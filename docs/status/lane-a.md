@@ -22,7 +22,7 @@ generated part stays current in every order tried (main + #575 + #573 both ways,
 
 | PR | What | Head | CI | Ahead of #573? |
 |---|---|---|---|---|
-| #573 | names read whole | f9c2f1e7 | 1 pass, 30 pending | f9c2f1e7 |
+| #573 | names read whole | f9c2f1e7 | 1 pass, 30 pending | — |
 | #575 | the remaining failing rows, and the checkbox fix | d25d20b1 | 2 pass, 29 pending | **yes**: no #573 commits, clean now and after #573 |
 | #574 | proposal: faster CI (conflicted with main too; fixed in 5bb557ce) | 5bb557ce | 1 pass, 18 pending | **yes**: clean now and after #573 |
 | #576 | the person being sued: defence view and Form 9A | ea05b7d6 | 2 pass, 29 pending | **yes as to #573**; it contains #575, so it goes after #575 |
