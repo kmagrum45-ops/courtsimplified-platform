@@ -140,6 +140,21 @@ check("(a) \"Roughly when did the situation happen\" still asks when", ASKS.when
   check("more stories confirm a kind by answer than leave it to the Understood step or \"I'm not sure\"", all.filter((journey) => journey.answers?.kind).length >= all.length / 2, String(all.filter((journey) => journey.answers?.kind).length));
 }
 
+// Owner, 28 Nov 2026: ordinary legal words are not raw values, and a section number does not end a sentence. Real ones
+// still fail.
+check("(c) \"null and void\" and \"an undefined time\" are words, not raw values", forbiddenOn("a clause giving less is null and void. A partnership for an undefined time ends on notice.", NEVER_SHOWN_ANYWHERE).length === 0);
+check("(c) a raw null or undefined still fails", forbiddenOn("The amount is null.", NEVER_SHOWN_ANYWHERE).length > 0 && forbiddenOn("Your court: undefined", NEVER_SHOWN_ANYWHERE).length > 0);
+check("(f) \"s. 18(15)\" does not end a sentence: two sentences that share a clause are not one sentence twice", duplicatesOn("The consumer must give notice within one year, although under s. 18(15) a court may disregard the notice requirement if it is in the interest of justice to do so.\nNotice must be given within a year after entering into the agreement, although under s. 18(15) a court may disregard the notice requirement if it is in the interest of justice to do so.").length === 0);
+check("(f) the same sentence with a section in it, twice, still fails", duplicatesOn("Under s. 18(15) a court may disregard the notice requirement if it is in the interest of justice to do so.\nUnder s. 18(15) a court may disregard the notice requirement if it is in the interest of justice to do so.").length > 0);
+
+// Owner, 28 Nov 2026: an official form's own box names are not questions; only prompts the site writes count, and a
+// repeated site question on a form screen still fails.
+{
+  const formScreen = "Form 9A, Defence, filled from your case\nReasons for disputing the claim and details. What happened? Where? When?: Missing: the reasons\nForm 10A, Defendant's Claim, filled from your case\nReasons for claims and details. What happened? Where? When?: Left blank: the reasons";
+  check("(o) the official box names of two forms are not a question asked twice", questionTwice(formScreen).length === 0, questionTwice(formScreen).join("; "));
+  check("(o) a site question twice on the same form screen still fails", questionTwice(`${formScreen}\nDo you have your own claim against the person who sued you?\nDo you have your own claim against the person who sued you?`).length > 0);
+}
+
 // 10. Rule (b) in the new flow (site owner, 27 Nov 2026, item 4): the Understood step's once-offer of a stated fact and a
 // review line are not questions; a Questions-page question asking a stated fact still fails, and so does the old flow's card.
 const kitchen = journeys.find((j) => j.id === "1")!;

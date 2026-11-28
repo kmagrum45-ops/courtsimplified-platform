@@ -3,6 +3,7 @@
  * docs/acceptance/small-claims-journeys.md) and the rules applied to one screen's visible text. Used by the browser
  * script (small-claims-journeys.spec.ts) and checked without a browser by test:acceptance-rules.
  */
+import { FORM_MAPS } from "../../../src/lib/case-system/forms/maps";
 export type Journey = { id: string; name: string; city: string; start: string; story: string; stated: Record<string, string>; neverShown: string[]; notStillToAdd?: string[]; answers?: { outcome?: string; ownDetails?: boolean; kind?: string } };
 export const DOC = "docs/acceptance/small-claims-journeys.md";
 
@@ -51,7 +52,11 @@ export const QUICK_SECONDS = 20;
 
 /** Rule (c) on one screen: which forbidden strings it shows. A plain word ("null", "undefined") counts only as a whole
  *  word, so "annulled" is not "null"; the rest count anywhere. */
+// Ordinary legal words that hold a forbidden word (site owner, 28 Nov 2026): "null and void" (a contract term), "an
+// undefined time" (the Partnerships Act). Taken out before the check; a raw "null" or "undefined" still fails.
+const ORDINARY_WORDS = /\bnull and void\b|\ban undefined time\b/gi;
 export function forbiddenOn(text: string, list: string[]): string[] {
+  text = text.replace(ORDINARY_WORDS, " ");
   return list.filter((s) => (/^\w+$/.test(s) ? new RegExp(`\\b${s}\\b`).test(text) : text.includes(s)));
 }
 export const NOT_SURE = "I do not know yet";
@@ -93,7 +98,8 @@ export type Row = { step: string; screen: string; rule: string; pass: boolean; s
 /** Sentences of 60+ characters, and each source in the one source list, counted on one screen's text (rule (f)). */
 export function duplicatesOn(text: string): string[] {
   const out: string[] = [];
-  const sentences = text.split(/(?<=[.!?])\s+|\n+/).map((s) => s.replace(/\s+/g, " ").trim()).filter((s) => s.length >= 60);
+  // A section, rule or paragraph number does not end a sentence ("under s. 18(15) a court may": site owner, 28 Nov 2026).
+  const sentences = text.split(/(?<!\b(?:s|ss|r|rr|para|paras|No|Reg|O|v|c|cl|sch)\.)(?<=[.!?])\s+|\n+/i).map((s) => s.replace(/\s+/g, " ").trim()).filter((s) => s.length >= 60);
   const counts = new Map<string, number>();
   for (const sentence of sentences) counts.set(sentence, (counts.get(sentence) ?? 0) + 1);
   for (const [sentence, n] of counts) if (n > 1) out.push(`${n}x sentence: "${sentence.slice(0, 120)}"`);
@@ -270,8 +276,14 @@ export function askedTwice(journeyAsks: Record<string, RegExp>, asked: string[],
  * fact shown as "not asked again" while the same screen asks it ("Kind of claim: … it is not asked again" above "What
  * kind of dispute is this?").
  */
+/** The official forms' own box names, as a filled form's row shows them ("Label: what it holds"): words of the court's form,
+ * not prompts the site writes (site owner, 28 Nov 2026). From the form maps, never a copied list. */
+const BOX_LABELS = [...new Set(FORM_MAPS.flatMap((map) => Object.keys(map.boxes)).map((box) => box.replace(/^Paintiff/, "Plaintiff").replace(/_continued$/, " (continued)")))];
+const withoutBoxLabels = (text: string) => text.split("\n").map((line) => { const label = BOX_LABELS.find((box) => line.startsWith(`${box}:`)); return label ? line.slice(label.length + 1) : line; }).join("\n");
+
 export function questionTwice(text: string): string[] {
   const out: string[] = [];
+  text = withoutBoxLabels(text);
   const asked = [...text.matchAll(/[^\n.!?]*\?/g)].map((m) => m[0].trim()).filter((q) => q.length > 3 && !/^Is this right\?$/i.test(q));
   const counts = new Map<string, number>();
   for (const q of asked) counts.set(norm(q), (counts.get(norm(q)) ?? 0) + 1);

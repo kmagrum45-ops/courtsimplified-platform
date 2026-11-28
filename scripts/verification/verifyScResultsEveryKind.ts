@@ -10,8 +10,7 @@
  *   2. rule (c): none of the strings no screen may show;
  *   3. every kind is read for both sides and draws something, with at least one source (a kind that draws nothing would
  *      pass 1 and 2 by being empty);
- *   4. the known list (four rows, 28 Nov 2026, each the script misreading ordinary words, waiting on the owner, who alone
- *      changes the rules) only shrinks: a row not on it fails, and a listed row that no longer fails must be deleted;
+ *   4. the known list (emptied 28 Nov 2026, when the owner changed the rules for its four rows) only shrinks: a row not on it fails, and a listed row that no longer fails must be deleted;
  *   5. self-tests: a planted repeated sentence, a planted source twice and a planted forbidden string each fail.
  *
  * Failure it exists to catch: catalogue text that repeats, or shows a raw value, on a kind no acceptance story reaches.
@@ -47,12 +46,7 @@ function drawn(kind: string, situation: object): { results: string; forms: strin
 const problemsOn = (text: string) => [...duplicatesOn(text), ...forbiddenOn(text, NEVER_SHOWN_ANYWHERE).map((words) => `shows "${words.trim()}"`)];
 
 /** Rows the rules flag that are ordinary words. Only the owner changes the rules; this list only shrinks. */
-const KNOWN: Record<string, { problem: string; why: string }> = {
-  "suing|sc-claim-wrongful-dismissal": { problem: 'shows "null"', why: 'the legal words "null and void"' },
-  "suing|sc-claim-unpaid-severance": { problem: 'shows "null"', why: 'the legal words "null and void"' },
-  "suing|sc-claim-partnership-or-joint-venture-breakup": { problem: 'shows "undefined"', why: 'the Partnerships Act words "an undefined time"' },
-  "suing|sc-claim-consumer-protection-act-issue": { problem: '2x sentence: "18(15) a court may disregard the notice requirement if it is in the interest of justice to do so."', why: 'two different sentences share a clause; the script splits at "s. 18(15)"' },
-};
+const KNOWN: Record<string, { problem: string; why: string }> = {};
 const kinds = CLAIM_TYPES.filter((type) => type.courtArea === "small-claims");
 check("every Small Claims kind is read", kinds.length > 100, String(kinds.length));
 const stillKnown = new Set<string>();
