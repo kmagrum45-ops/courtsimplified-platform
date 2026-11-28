@@ -37,7 +37,7 @@ import type { SlotFact } from "./slotFacts";
 export type StoryCourt = "small-claims" | "civil" | "family";
 export type StoryValue = { value: string | string[]; quote: string };
 /** What the story states, by fact; `filedDocuments` is the papers filed (a list), `childrenPartial` the children half-told. */
-export type StoryReading = Partial<Record<SlotFact | "filedDocuments" | "paymentHistory" | "settlementEfforts", StoryValue>> & { childrenPartial?: PartialStoryAnswer };
+export type StoryReading = Partial<Record<SlotFact | "filedDocuments" | "paymentHistory" | "settlementEfforts" | "publicationAudience", StoryValue>> & { childrenPartial?: PartialStoryAnswer };
 export type StoryReadInput = { story: string; reading?: readonly ReadingFact[]; court?: StoryCourt; oneClick?: boolean };
 
 const MONTH_AND_YEAR = new RegExp(`^(?:${MONTH_WORDS_EN.join("|")}) \\d{4}$`);
@@ -109,6 +109,17 @@ function settlementEffortsOf(story: string): StoryValue | null {
   return sentence ? { value: sentence, quote: sentence } : null;
 }
 
+/** Who received or saw the words, when the story names them ("sent a private text message to my father and my uncle
+ * saying ..."; "told my employer that ..."). "telling people" names no one. Only for the new flow's defamation question. */
+const AUDIENCE = /\b(?:messages?|texts?|e-?mails?|letters?|posts?)\b[^.]{0,40}?\bto ((?:my|our|the|his|her|their) [^.,;]{2,80}?)(?= saying\b| that\b| claiming\b|[.,;])|\btold ((?:my|our) [^.,;]{2,60}?)(?= (?:that|I|we|me)\b|[.,;])/i;
+function publicationAudienceOf(story: string): StoryValue | null {
+  for (const sentence of sentences(story)) {
+    const found = AUDIENCE.exec(sentence);
+    if (found) return { value: (found[1] ?? found[2]).trim(), quote: sentence.trim() };
+  }
+  return null;
+}
+
 /** Everything the story states, by fact, with the story's words for each. */
 export function readStoryFacts({ story, reading = [], court, oneClick = false }: StoryReadInput): StoryReading {
   const out: StoryReading = {};
@@ -152,5 +163,7 @@ export function readStoryFacts({ story, reading = [], court, oneClick = false }:
   // The evidence they say they have: only for the new flow's Understood step, as the two above (28 Nov 2026).
   const evidence = court === "small-claims" ? evidenceIn(story) : null;
   if (evidence) out.evidence = evidence;
+  const audience = court === "small-claims" ? publicationAudienceOf(story) : null;
+  if (audience) out.publicationAudience = audience;
   return out;
 }
