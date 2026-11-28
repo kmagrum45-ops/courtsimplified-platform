@@ -4,22 +4,35 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 28 Nov 2026, evening (Toronto): #572 merged; the owner's four decisions done; two CI failures explained.
+**Updated:** 28 Nov 2026, evening (Toronto): #573 and #574 had conflicted with main; both fixed. What can merge ahead of #573.
 
-## Merge order and CI (owner, 28 Nov; read with `gh pr checks`, PROVEN at the time read)
+## #573: what was wrong
 
-**Merged:** #572 (0e836b16). **Order now: #573, #575, #574, #576, #577, #578;** #579 stands alone (from main). Every stacked branch has
-main and the fix below merged in (PROVEN, `git merge-base`). Many runs are queued: with no cancelling yet (#574), each push adds a run.
+**No check failed.** All 35 passed on 25645750 (PROVEN, `gh pr checks`). What GitHub showed was a **merge conflict with main**
+("CONFLICTING", "DIRTY") after #572 merged. The only conflicting file was the generated suites index `docs/VERIFICATION_SUITES.md`
+(PROVEN). Fixed in f9c2f1e7: main merged in, the index regenerated, never hand-edited. On the merged code the name suites
+pass: `test:story-names-never-sent` (167 s), `test:name-reader-speed`, `test:date-entry-points`, `test:no-names-to-model`,
+`test:site-map`, and `tsc` (34 s). PROVEN. Its CI is re-running on f9c2f1e7.
 
-| PR | What | Head | CI |
-|---|---|---|---|
-| #573 | names read whole | 25645750 | 33 pass, 2 pending |
-| #574 | proposal: faster CI | cd9054c5 | 29 pass, 6 pending |
-| #575 | the remaining failing rows. **story-pack failed on 2a50820a (my bug, fixed in d25d20b1)** | d25d20b1 | 1 pass, 30 pending |
-| #576 | the person being sued: defence view and Form 9A | ea05b7d6 | 1 pass, 30 pending |
-| #577 | acceptance rules and the every-kind check | cf8c4509 | 29 pending |
-| #578 | decisions (4) and (5), the s. 4 statement, the round's fixes | b98dde14 | 1 pass, 30 pending |
-| #579 | **live case page:** the confirmed kind's name (own branch from main) | b1bd467b | 2 pass, 29 pending |
+## Merge order, CI, and what can go ahead of #573 (read 28 Nov 2026 evening; PROVEN at the time read)
+
+Checked for each PR: does it contain any of #573's commits; does it merge cleanly into main now; does it still merge cleanly
+after #573 (`git merge-tree`). Neither #573 nor any other PR changes a file the other needs, except `SITE_MAP.md`, whose
+generated part stays current in every order tried (main + #575 + #573 both ways, + #579, + #574: `test:site-map` passes). PROVEN.
+
+| PR | What | Head | CI | Ahead of #573? |
+|---|---|---|---|---|
+| #573 | names read whole | f9c2f1e7 | 1 pass, 30 pending | f9c2f1e7 |
+| #575 | the remaining failing rows, and the checkbox fix | d25d20b1 | 2 pass, 29 pending | **yes**: no #573 commits, clean now and after #573 |
+| #574 | proposal: faster CI (conflicted with main too; fixed in 5bb557ce) | 5bb557ce | 1 pass, 18 pending | **yes**: clean now and after #573 |
+| #576 | the person being sued: defence view and Form 9A | ea05b7d6 | 2 pass, 29 pending | **yes as to #573**; it contains #575, so it goes after #575 |
+| #577 | acceptance rules and the every-kind check | cf8c4509 | 29 pending | **yes as to #573**; after #576 |
+| #578 | decisions (4) and (5), the s. 4 statement | b98dde14 | 2 pass, 29 pending | **yes as to #573**; after #577 |
+| #579 | live case page: the confirmed kind's name (from main) | b1bd467b | 6 pass, 25 pending | **yes**: independent of all; needs one Chrome run on its preview |
+
+None is green yet: every run restarted after the pushes, and runs queue behind each other until #574's cancelling is merged.
+Whatever turns green can merge in this order: #575, #576, #577, #578 (each contains the one before); #573, #574 and #579 at any
+point.
 
 **#575 question-logs (after):** re-run of the same commit **passed** (before and after, PROVEN). The failing commit cannot reach the
 old results page (PROVEN, `git diff`). Why the event-date question appeared that once: NOT PROVEN.
