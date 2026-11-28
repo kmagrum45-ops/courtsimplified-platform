@@ -19,6 +19,7 @@
  * the person never confirmed, or an AI call coming back into the results (#568's switch-on run: no results at all,
  * because the old page waited on an AI analysis the new flow never ran).
  */
+import { citationOnce, drawnDash } from "../../src/lib/case-system/copy/drawnText";
 import fs from "node:fs";
 import path from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
@@ -82,6 +83,26 @@ check("6 every snow-and-ice notice line opens with \"If snow or ice was involved
 check("6 eight kept items are snow-and-ice notices", Object.values(DEADLINE_DECISIONS).filter((d) => d.keep && d.snowIce).length === 8);
 const limitationOnly = limitationLine(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" }));
 check("6 with no date held, the limitation line is the card's own period words", Boolean(limitationOnly && /^The general deadline to start a court case\. 2 years after the day the claim was discovered\.$/.test(limitationOnly.name)), limitationOnly?.name);
+// 7. A decision's neutral citation once on the page, the decision still named each time; " -- " drawn as a dash by the one
+// place in the root layout, the stored text untouched (acceptance run of 28 Nov 2026).
+{
+  const repeated: string[] = [], unnamed: string[] = [];
+  for (const type of CLAIM_TYPES.filter((each) => each.courtArea === "small-claims")) {
+    const results = scResults(recordWith({ "sc-orient-dispute-category": type.id }));
+    const text = [...results.deadlines, ...results.elements, ...results.considerations, ...results.notes].map((line) => `${line.name} ${line.text}`).join("\n");
+    const cites = text.match(/\b\d{4} (?:SCC|ONCA|ONSC) \d+\b/g) ?? [];
+    if (cites.length !== new Set(cites).size) repeated.push(type.id);
+    if (/ ,|,,|\. ,/.test(text)) unnamed.push(type.id);
+  }
+  check("7 a neutral citation shows once on the results step", repeated.length === 0, repeated.join(", "));
+  check("7 leaving one out leaves no stray comma", unnamed.length === 0, unnamed.join(", "));
+  const shown = new Set<string>();
+  check("7 the first citation is kept whole", citationOnce("In Grant v. Torstar Corp., 2009 SCC 61, the Supreme Court said", shown) === "In Grant v. Torstar Corp., 2009 SCC 61, the Supreme Court said");
+  check("7 a later one keeps the decision's name", citationOnce("In Grant v. Torstar Corp., 2009 SCC 61, the Supreme Court said", shown) === "In Grant v. Torstar Corp., the Supreme Court said" && citationOnce("listed in Grant v. Torstar Corp., 2009 SCC 61, is", shown) === "listed in Grant v. Torstar Corp. is");
+  check("7 a double hyphen is drawn as a dash", drawnDash("between individuals -- borrower hasn't repaid") === "between individuals — borrower hasn't repaid" && drawnDash("a--b --flag") === "a--b --flag");
+  check("7 the root layout draws it on every screen", /<DrawnDashes \/>/.test(fs.readFileSync(path.join(process.cwd(), "app/layout.tsx"), "utf8")));
+  check("7 no optional empty box is a row of its own on the filled form", !/Not given/.test(fs.readFileSync(path.join(process.cwd(), "app/_components/FilledForm.tsx"), "utf8")) && /OPTIONAL_BOXES_EMPTY/.test(fs.readFileSync(path.join(process.cwd(), "app/_components/FilledForm.tsx"), "utf8")));
+}
 const none = scResults(recordWith({}));
 check("3 no confirmed kind: nothing from the catalogue shows", none.claimTypeId === null && none.deadlines.length + none.elements.length + none.considerations.length + none.notes.length === 0);
 

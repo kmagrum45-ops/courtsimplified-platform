@@ -22,6 +22,9 @@ export const FLOW_CONTINUE = "Continue";
 export const UNDERSTOOD_EXTRA_LABELS = { paymentHistory: "What was paid", settlementEfforts: "What you have tried to settle it" } as const;
 /** The person's own details on "What we have so far" (caseFile/storyLines.ts heldExtraLines). */
 export const OWN_DETAIL_LABELS = { street: "Your street address", city: "Your city or town", province: "Your province", postalCode: "Your postal code", phone: "Your phone number", email: "Your email address" } as const;
+/** A filled form's empty boxes that only some people fill (FilledForm.tsx). */
+export const OPTIONAL_BOXES_EMPTY = (count: number) => (count === 1 ? "1 box is only for some people and is empty" : `${count} boxes are only for some people and are empty`);
+export const OPTIONAL_BOXES_INTRO = "Add these only if you have them.";
 /** Between two labels whose fact is the same sentence of the story (flow/oncePerScreen.ts). */
 export const LABELS_TOGETHER = " · ";
 
