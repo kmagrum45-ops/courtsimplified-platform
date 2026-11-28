@@ -69,13 +69,18 @@ export function kindNamedByReading(titles: readonly string[], kinds: readonly Cl
 
 /**
  * The story's own words for a value: the reader's quote when the story holds it; else (a date the story writes its own way,
- * "sept 14 2025", read as 2025-09-14) the story's sentence that holds the value's year, or its first sentence.
+ * "sept 14 2025", read as 2025-09-14) the story's sentence that holds the value's year; an amount, the sentence that holds
+ * its figure. Never a sentence that does not hold the value: a signed-in reading's amount carries the reading's own label
+ * ("Amount claimed: $12,500") and was shown as quoted from the story's first sentence (28 Nov 2026). "" when none does.
  */
 function storyWords(story: string, quote: string, value: string): string {
   if (quote && story.includes(quote)) return quote;
   const year = /(?:^|\D)(\d{4})(?:\D|$)/.exec(value)?.[1];
   const all = sentences(story).map((item) => item.trim()).filter(Boolean);
-  return (year ? all.find((sentence) => sentence.includes(year)) : undefined) ?? all[0] ?? story;
+  if (year) { const held = all.find((sentence) => sentence.includes(year)); if (held) return held; }
+  const figure = /^\$?\s?([\d,]+)(?:\.00)?$/.exec(value.trim())?.[1]?.replace(/,/g, "");
+  if (figure) return all.find((sentence) => (sentence.match(/\d[\d,]*/g) ?? []).some((number) => number.replace(/,/g, "") === figure)) ?? "";
+  return all.find((sentence) => sentence.toLowerCase().includes(value.trim().toLowerCase())) ?? (year ? all[0] ?? story : "");
 }
 
 /** The story's sentence a kind named by the reading rests on: its own signal phrase, else the story's first sentence. */

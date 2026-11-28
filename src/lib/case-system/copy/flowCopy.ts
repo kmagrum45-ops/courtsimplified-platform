@@ -20,6 +20,8 @@ export const UNDERSTOOD_NOTHING = "We did not find anything in your story to che
 export const FLOW_CONTINUE = "Continue";
 /** The Understood step's lines for facts with no slot of their own (flow/storyStated.ts STATED_EXTRAS). */
 export const UNDERSTOOD_EXTRA_LABELS = { paymentHistory: "What was paid", settlementEfforts: "What you have tried to settle it" } as const;
+/** Between two labels whose fact is the same sentence of the story (flow/oncePerScreen.ts). */
+export const LABELS_TOGETHER = " · ";
 
 /** The Questions page. */
 export const QUESTIONS_LEFT = (count: number) => (count === 1 ? "1 question left" : `${count} questions left`);

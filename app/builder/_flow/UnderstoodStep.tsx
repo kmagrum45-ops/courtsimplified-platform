@@ -17,9 +17,11 @@ import { FLOW_QUESTIONS, missingFacts } from "../../../src/lib/case-system/caseF
 import { understoodOfferKey, type StatedFact } from "../../../src/lib/case-system/flow/storyStated";
 import { CLAIM_TYPES } from "../../../src/lib/case-system/intake/claimTypes";
 import { formatForCourt, isRealIsoDate } from "../../../src/lib/case-system/dates";
-import { FLOW_CONTINUE, FLOW_STEP_HEADINGS, UNDERSTOOD_EXTRA_LABELS, UNDERSTOOD_INTRO, UNDERSTOOD_NOTHING, UNDERSTOOD_YES_ALL } from "../../../src/lib/case-system/copy/flowCopy";
+import { FLOW_CONTINUE, FLOW_STEP_HEADINGS, LABELS_TOGETHER, UNDERSTOOD_EXTRA_LABELS, UNDERSTOOD_INTRO, UNDERSTOOD_NOTHING, UNDERSTOOD_YES_ALL } from "../../../src/lib/case-system/copy/flowCopy";
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
 import { FACT_LABEL } from "../../_components/ChangeAnswer";
+import { linesWithQuotesOnce } from "../../../src/lib/case-system/flow/oncePerScreen";
+import { useOfferChoices } from "../../_components/offerChoiceSave";
 
 /** The question whose answer box keeps each fact (the Questions page's own list): one place, never a second key. */
 // A fact no question on that page asks (what was agreed, what was paid, what was tried to settle it) is kept under its own id,
@@ -33,6 +35,7 @@ export function UnderstoodStep({ onDone }: { onDone: () => void }) {
   const { record, recovery } = useFlowRecord();
   const [saving, setSaving] = useState(false);
   const offers = missingFacts(record, "reading");
+  const choices = useOfferChoices();
   const accept = (items: typeof offers) => {
     if (!recovery || !items.length) return;
     const before = recovery.read("builder", "initialAnswers");
@@ -44,18 +47,21 @@ export function UnderstoodStep({ onDone }: { onDone: () => void }) {
     <StepFrame step="reading" heading={FLOW_STEP_HEADINGS.reading}>
       <p className="text-sm leading-6 text-[#24463d]">{offers.length ? UNDERSTOOD_INTRO : UNDERSTOOD_NOTHING}</p>
       <ul className="space-y-3" data-testid="understood-lines">
-        {offers.map((item) => (
-          <li key={item.field} data-testid="understood-line" data-fact={item.field} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
+        {/* One sentence of the story once on the screen (flow/oncePerScreen.ts): facts that are the same sentence are one line. */}
+        {linesWithQuotesOnce(offers).map(({ items, quote }) => { const item = items[0]; const also = (choice: "no" | "unsure") => { for (const other of items.slice(1)) void choices.record({ key: understoodOfferKey(other.field as StatedFact), fact: other.facts[0] ?? null }, choice); }; return (
+          <li key={item.field} data-testid="understood-line" data-fact={items.map((each) => each.field).join(" ")} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
             <UseSuggestion
               offer={{ key: understoodOfferKey(item.field as StatedFact), fact: item.facts[0] ?? null }}
-              ask={<span className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{labelOf(item.field as StatedFact)}</span>}
+              ask={<span className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{items.map((each) => labelOf(each.field as StatedFact)).join(LABELS_TOGETHER)}</span>}
               what={shown(item.field, item.value ?? "")}
-              note={item.quote ? <>{FROM_YOUR_STORY} “{item.quote}”</> : null}
+              note={quote ? <>{FROM_YOUR_STORY} “{quote}”</> : null}
               testId={`understood-yes-${item.field}`}
-              onUse={() => accept([item])}
+              onUse={() => accept(items)}
+              onNo={() => also("no")}
+              onUnsure={() => also("unsure")}
             />
           </li>
-        ))}
+        ); })}
       </ul>
       <div className="flex flex-wrap gap-3">
         {/* Every line decided before going on: an open line would be neither confirmed nor asked (the Questions page asks only

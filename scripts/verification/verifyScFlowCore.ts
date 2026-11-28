@@ -33,6 +33,9 @@
  *      file read again), signed in and as a guest: nothing confirmed is offered or asked again, and the review
  *      (flow/reviewLines.ts) shows every confirmed fact once, in the words confirmed, never "Not answered yet" (#568's
  *      switch-on acceptance run, 27 Nov 2026: "March 2026" confirmed, then "When it happened: Not answered yet");
+ *  12. one sentence of the story shows once on the Understood step and once on the Review (flow/oncePerScreen.ts), every
+ *      fact still confirmed and kept, and a quote drawn under a value holds that value (the acceptance run of 28 Nov 2026:
+ *      story 8's first sentence four times; story 1's $12,500 "quoted" from a sentence with no amount in it);
  *   6. withStoryStated never changes the record it is given (the old screens read the record as before) and never
  *      replaces the person's own answer, "not sure", or a story value they said was not right.
  *
@@ -53,6 +56,7 @@ import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { elementMapForKind } from "../../src/lib/case-system/flow/elementMapForKind";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
 import { formatForCourt, isRealIsoDate } from "../../src/lib/case-system/dates";
+import { linesWithQuotesOnce, sameSentence, togetherBySentence } from "../../src/lib/case-system/flow/oncePerScreen";
 
 const ROOT = process.cwd();
 const smallClaimsOtherSide = (story: string) => offeredOtherParty(story, [], { court: "small-claims" });
@@ -260,6 +264,30 @@ for (const story of SMALL_CLAIMS) for (const signedIn of [true, false]) {
   const facts = lines.map((line) => line.fact);
   check(`11 ${who}: each review line once`, facts.length === new Set(facts).size, facts.join(", "));
 }
+
+// 12. One sentence once per screen, over the matrix stories and the acceptance stories (the screens as drawn: each line's
+// value, then its quote).
+const ACCEPTANCE = [...readFileSync(path.join(ROOT, "docs/acceptance/small-claims-journeys.md"), "utf8").matchAll(/"story": "((?:[^"\\]|\\.)*)"/g)].map((match, index) => ({ id: `acceptance-${index + 1}`, text: JSON.parse(`"${match[1]}"`) as string }));
+check("12 the acceptance stories are read", ACCEPTANCE.length >= 8, String(ACCEPTANCE.length));
+// Each story as a guest and signed in with a reading that labels the amount ("Amount claimed: $12,500": the reading's own words, never the story's).
+const guestAmount = (text: string) => missingFacts(withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text } } } as unknown as Checkpoint), { story: text, reading: null, signedIn: false, choices: {} }), "reading").find((item) => item.field === "amount")?.value;
+for (const story of [...SMALL_CLAIMS.map((item) => ({ id: item.id, text: item.text })), ...ACCEPTANCE].flatMap((item) => { const amount = guestAmount(item.text); return [{ ...item, reading: null as FlowReading | null }, ...(amount ? [{ id: `${item.id} (signed in)`, text: item.text, reading: { facts: [{ label: "Amount claimed", value: amount }], matterTitles: [] } as FlowReading }] : [])]; })) {
+  const make = (answers: Record<string, string>) => withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: story.text }, builder: { initialAnswers: answers } } } as unknown as Checkpoint), { story: story.text, reading: story.reading, signedIn: Boolean(story.reading), choices: {} });
+  const offers = missingFacts(make({}), "reading");
+  const drawn = linesWithQuotesOnce(offers);
+  const repeats = (texts: string[]) => texts.map(sameSentence).filter((words, index, all) => words.split(" ").length >= 4 && all.indexOf(words) !== index);
+  const understood = repeats(drawn.flatMap((line) => [line.items[0].value ?? "", line.quote ?? ""]));
+  check(`12 ${story.id}: no sentence twice on Understood`, understood.length === 0, understood.join(" | "));
+  check(`12 ${story.id}: every offered fact is still on a line`, drawn.flatMap((line) => line.items).length === offers.length);
+  const digits = (words: string) => words.replace(/[,\s]/g, "");
+  const wrong = offers.filter((item) => item.field === "amount" && item.quote && !digits(item.quote).includes(digits(item.value ?? "").replace(/^\$|\.00$/g, "")));
+  check(`12 ${story.id}: the amount's quote holds the amount`, wrong.length === 0, wrong.map((item) => `${item.value} <- "${item.quote}"`).join("; "));
+  const lines = reviewLines(make(Object.fromEntries(offers.filter((item) => item.value).map((item) => [questionIdOf(item.field), item.value as string]))));
+  const groups = togetherBySentence(lines, (line) => line.words);
+  const review = repeats(groups.map((group) => group[0].words));
+  check(`12 ${story.id}: no sentence twice on the Review, every line kept`, review.length === 0 && groups.flat().length === lines.length, review.join(" | "));
+}
+for (const [file, fn] of [["app/builder/_flow/UnderstoodStep.tsx", "linesWithQuotesOnce("], ["app/builder/_flow/ReviewStep.tsx", "togetherBySentence("]] as const) check(`12 ${file} draws its lines through ${fn})`, readFileSync(path.join(ROOT, file), "utf8").includes(fn));
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nThe new Small Claims flow's core: every check passed.");
