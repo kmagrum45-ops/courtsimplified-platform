@@ -31,8 +31,14 @@ const FULL_MONTHS = new Set(MONTH_WORDS_EN.map((month) => month.toLowerCase()));
 const SHORT_MONTHS = MONTH_NAMES_PATTERN.split("|").filter((name) => !FULL_MONTHS.has(name.toLowerCase()) && name.length <= 5);
 const MONTH_ABBREVIATION = new RegExp(String.raw`${WORD_START}(?:${SHORT_MONTHS.join("|")})\.$`, "i");
 
+// An initial ("J.", "A.J.", "J.R.R."): a name goes on into the next capital ("J. R. Tolkien", "A.J. Smith"). Before
+// 28 Nov 2026 the split cut the name there, so the name reader saw "Tolkien owes me..." alone and the name went to
+// OpenAI as typed (test:story-names-never-sent, the WHOLE wordings). "Plan B. Then" is joined too: one sentence.
+const INITIAL = new RegExp(String.raw`(?:^|[\s(.])\p{Lu}\.$`, "u");
+
 function continues(previous: string, next: string): boolean {
   if (TITLES.test(previous) || VERSUS.test(previous)) return true;
+  if (INITIAL.test(previous)) return /^\p{Lu}/u.test(next);
   if (COMPANY.test(previous)) return /^[a-z\d$(]/.test(next);
   if (BEFORE_NUMBER.test(previous)) return /^(?:\d|\(|v\.)/.test(next);
   return MONTH_ABBREVIATION.test(previous) && /^\d/.test(next);
