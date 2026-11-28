@@ -30,7 +30,7 @@ import {
 import { countable, dayWrittenBefore, findDates, findDayMonthWithoutYear, isRealIsoDate, MONTH_WORDS_EN } from "../dates";
 import { servedDateAt } from "../servedWords";
 import { sentences } from "../sentences";
-import { businessOtherSideIn } from "./storyFacts";
+import { businessOtherSideIn, evidenceIn } from "./storyFacts";
 import { offeredAmount, type ReadingFact } from "./storyOffers";
 import type { SlotFact } from "./slotFacts";
 
@@ -149,5 +149,8 @@ export function readStoryFacts({ story, reading = [], court, oneClick = false }:
   if (paid) out.paymentHistory = paid;
   const settle = settlementEffortsOf(story);
   if (settle) out.settlementEfforts = settle;
+  // The evidence they say they have: only for the new flow's Understood step, as the two above (28 Nov 2026).
+  const evidence = court === "small-claims" ? evidenceIn(story) : null;
+  if (evidence) out.evidence = evidence;
   return out;
 }

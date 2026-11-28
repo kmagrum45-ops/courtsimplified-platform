@@ -27,6 +27,8 @@ export const LABELS_TOGETHER = " · ";
 export const QUESTIONS_LEFT = (count: number) => (count === 1 ? "1 question left" : `${count} questions left`);
 export const QUESTIONS_NONE_LEFT = "Nothing is left to ask for now.";
 export const QUESTIONS_SAVE = "Save my answers";
+/** The defamation question, with only the parts still missing (missingFacts.ts publicationWords). */
+export const PUBLICATION_PARTS = { words: "What exact words were said or written?", wordsAndWho: "What exact words were said or written, and who received or saw them?" } as const;
 /** A yes-or-no question's two answers, saved as these words (the old review's own values, IntakeReviewPanel.tsx). */
 export const FLOW_YES_NO = ["Yes", "No"] as const;
 

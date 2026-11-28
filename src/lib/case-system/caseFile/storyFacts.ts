@@ -252,8 +252,9 @@ export function witnessIn(story: string): StoryFact | null {
   return null;
 }
 
-/** "I have …" naming things they hold, never "I have to respond" or "We have a case going". */
-const HAVE = /\b(?:I have|I've got|I kept|I still have|we have|I took|I saved|I've kept)\b\s+(?!to\b|no\b|not\b|been\b|a (?:case|lawyer|court)\b|an? (?:hearing|appointment)\b)(.+)$/i;
+/** "I have …" naming things they hold, never "I have to respond" or "We have a case going". "I left it clean and have
+ * photos" is the same words with the "I" earlier in the sentence (acceptance story 5, 28 Nov 2026). */
+const HAVE = /\b(?:I have|I\b[^.]{1,60}? and have|I've got|I kept|I still have|we have|I took|I saved|I've kept)\b\s+(?!to\b|no\b|not\b|been\b|a (?:case|lawyer|court)\b|an? (?:hearing|appointment)\b)(.+)$/i;
 /** A kind of record a person can show. */
 const EVIDENCE_WORDS = /\b(?:photos?|pictures?|screenshots?|texts?|text messages?|messages?|emails?|e-mails?|receipts?|invoices?|contracts?|agreements?|notes?|letters?|records?|reports?|videos?|recordings?|statements?|documents?|papers?|certificates?|bills?|estimates?|quotes?|cheques?|checks?|bank statements?|transcripts?|logs?|warranty|ticket|footage|proof|copies|copy|x-rays?|xrays?|scans?|prescriptions?)\b/i;
 /** Children, a partner or an arrangement had, never a record: "we have two kids", "joint custody". */
@@ -268,6 +269,17 @@ export function evidenceIn(story: string): StoryFact | null {
     const items = list.split(/\s*(?:,|;|\band\b)\s*/i).map((item) => trimEnd(item)).filter((item) => item.length > 2 && !/\bwitness/i.test(item) && !/^(?:no|nothing|none)\b/i.test(item));
     if (!items.length) continue;
     return { value: items.map((item) => firstUpper(yours(item.replace(/^(?:the|a|an) /i, (word) => word)))).join("; "), quote: sentence.trim() };
+  }
+  return null;
+}
+
+/** Who received or saw the words, when the story names them ("sent a private text message to my father and my uncle
+ * saying ..."; "told my employer that ..."). "telling people" names no one. */
+const AUDIENCE = /\b(?:messages?|texts?|e-?mails?|letters?|posts?)\b[^.]{0,40}?\bto ((?:my|our|the|his|her|their) [^.,;]{2,80}?)(?= saying\b| that\b| claiming\b|[.,;])|\btold ((?:my|our) [^.,;]{2,60}?)(?= (?:that|I|we|me)\b|[.,;])/i;
+export function audienceIn(story: string): StoryFact | null {
+  for (const sentence of sentences(story)) {
+    const found = AUDIENCE.exec(sentence);
+    if (found) return { value: firstUpper(yours((found[1] ?? found[2]).trim())), quote: sentence.trim() };
   }
   return null;
 }

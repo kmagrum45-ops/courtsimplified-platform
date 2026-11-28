@@ -36,6 +36,10 @@
  *  12. one sentence of the story shows once on the Understood step and once on the Review (flow/oncePerScreen.ts), every
  *      fact still confirmed and kept, and a quote drawn under a value holds that value (the acceptance run of 28 Nov 2026:
  *      story 8's first sentence four times; story 1's $12,500 "quoted" from a sentence with no amount in it);
+ *  13. what the story states is never asked on the Questions page (the acceptance run of 28 Nov 2026): the evidence the
+ *      person says they have is offered on Understood and not asked; the defamation question asks only the parts the
+ *      story and the record do not give (never when, once when it happened is held or offered; never who, when the story
+ *      names who received the words), and always the exact words;
  *   6. withStoryStated never changes the record it is given (the old screens read the record as before) and never
  *      replaces the person's own answer, "not sure", or a story value they said was not right.
  *
@@ -288,6 +292,24 @@ for (const story of [...SMALL_CLAIMS.map((item) => ({ id: item.id, text: item.te
   check(`12 ${story.id}: no sentence twice on the Review, every line kept`, review.length === 0 && groups.flat().length === lines.length, review.join(" | "));
 }
 for (const [file, fn] of [["app/builder/_flow/UnderstoodStep.tsx", "linesWithQuotesOnce("], ["app/builder/_flow/ReviewStep.tsx", "togetherBySentence("]] as const) check(`12 ${file} draws its lines through ${fn})`, readFileSync(path.join(ROOT, file), "utf8").includes(fn));
+
+// 13. What the story states is not asked.
+for (const story of ACCEPTANCE) {
+  const record = withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: story.text }, situation: { record: { ...SMALL_CLAIMS[0].situation, courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": /text message|telling people/.test(story.text) ? "sc-claim-defamation-libel-slander" : "" } } } } as unknown as Checkpoint), { story: story.text, reading: null, signedIn: false, choices: {} });
+  const asksNow = missingFacts(record, "questions");
+  if (/\bI have (?:the |screenshots)|\bhave photos\b/.test(story.text)) {
+    check(`13 ${story.id}: the evidence the story says they have is offered on Understood`, missingFacts(record, "reading").some((item) => item.field === "evidence"));
+    check(`13 ${story.id}: and not asked on the Questions page`, !asksNow.some((item) => item.field === "sc-evidence-available"));
+  }
+  const publication = asksNow.find((item) => item.field === "sc-defamation-publication-details");
+  if (publication) {
+    const words = publication.words ?? QUESTION_BANK.find((item) => item.id === publication.field)!.text;
+    check(`13 ${story.id}: the defamation question asks the exact words`, /exact words/.test(words), words);
+    check(`13 ${story.id}: it never asks when (the story gives the date)`, !/\bwhen\b/i.test(words), words);
+    if (/to my father and my uncle/.test(story.text)) check(`13 ${story.id}: it never asks who received them (the story says who)`, !/\bwho\b/i.test(words), words);
+    else check(`13 ${story.id}: it still asks who received them (the story names no one)`, /\bwho\b/i.test(words), words);
+  }
+}
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nThe new Small Claims flow's core: every check passed.");
