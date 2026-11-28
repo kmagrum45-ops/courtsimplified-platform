@@ -116,6 +116,13 @@ check("(g) a goal in the site's words fails even when the story states one (stor
 check("(g) \"What it's about: A deposit that wasn't returned\" fails as a kind", split("What it's about: A deposit that wasn't returned", journeys.find((j) => j.id === "1")!.story).invented.length === 1);
 check("(g) a question shown as a fact fails (story 5)", split("In your own words, which facts in the Plaintiff's Claim do you agree with?", journeys.find((j) => j.id === "5")!.story).invented.length === 1);
 
+// Two questions that are other facts (site owner, 28 Nov 2026): what the person accepts they owe is not the amount; the
+// date on the issued claim is not when it happened. The real questions for both still fail.
+check("(b) \"any part of this claim you accept you owe\" is not the amount question", !ASKS.amount.test("Is there any part of this claim you accept you owe? (If so, say whether the difficulty is the amount itself or paying it all at once.)"));
+check("(b) \"How much are you claiming?\" still asks the amount", ASKS.amount.test("How much are you claiming?") && ASKS.amount.test("What amount do you owe?"));
+check("(a) the claim's issue date is not when it happened", !ASKS.whenHappened.test("If a claim has been issued by the court, what date is on it?"));
+check("(a) \"Roughly when did the situation happen\" still asks when", ASKS.whenHappened.test("Roughly when did the situation that led to this claim happen?") && ASKS.whenHappened.test("What date did it happen?"));
+
 // 10. Rule (b) in the new flow (site owner, 27 Nov 2026, item 4): the Understood step's once-offer of a stated fact and a
 // review line are not questions; a Questions-page question asking a stated fact still fails, and so does the old flow's card.
 const kitchen = journeys.find((j) => j.id === "1")!;

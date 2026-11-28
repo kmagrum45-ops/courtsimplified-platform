@@ -28,7 +28,7 @@ Each numbered step is one screen, read **as the person sees it** (the visible te
 | Rule | What fails the step |
 |---|---|
 | **(a) Once** | A fact the story states appears twice in what the screen asks or offers. |
-| **(b) Never asked** | A question or a Yes / No / I'm not sure card asks a fact the story already states, or one already shown under "Here is what we understood" or already answered. |
+| **(b) Never asked** | A question or a Yes / No / I'm not sure card asks a fact the story already states, or one already shown under "Here is what we understood" or already answered. "Any part of this claim you accept you owe?" is not the amount question, and the claim's issue date is not when it happened (site owner, 28 Nov 2026; also for (a)). |
 | **(c) Never shown** | Any string in the story's `neverShown` list, or in the list for every story: `Not given`, ` -- `, `signal timed out`, `AbortError`, `Error:`, `undefined`, `[object`, `null`, `elementStateMap` (`null` and `undefined` only as whole words), `This card doesn't list`, `Your next steps come after the summary`, `Initial questions establish your situation`; and, for every story where nothing has been filed (`"start": "nothing-filed"`): `Claim served`, `Claim filed`, `Suggested step`; on the first screen of each story (home and the builder's start): `Intake saved to your account` (I2i); and in the new Small Claims flow: `Send my story` (I2k). |
 | **(d) Counts match** | "N still to answer" differs from the number of open questions on that screen; "N of M still to add" differs from the number of items shown to add. |
 | **(e) Console** | Any console error or unhandled rejection on the page. |

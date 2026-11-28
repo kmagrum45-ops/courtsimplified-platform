@@ -58,8 +58,10 @@ export const NOT_SURE = "I do not know yet";
 
 /** Words that make a question ask a fact (rule (b)): the fact's question, in the words screens use. */
 export const ASKS: Record<string, RegExp> = {
-  amount: /\bhow much\b|\bamount\b|\$\s?\d/i,
-  whenHappened: /\bwhen\b|\bwhat date\b|\bdate\b/i,
+  // What the person accepts they owe is its own question, not the amount (site owner, 28 Nov 2026; story 5).
+  amount: /^(?![\s\S]*\baccept you owe\b)[\s\S]*?(?:\bhow much\b|\bamount\b|\$\s?\d)/i,
+  // The date on the issued claim is not when it happened (site owner, 28 Nov 2026; stories 5 and 6).
+  whenHappened: /^(?![\s\S]*\bclaim has been issued\b)[\s\S]*?(?:\bwhen\b|\bwhat date\b|\bdate\b)/i,
   // Asks WHO the other side is (a script defect in the baseline: T6-08 "Has the other party been formally served" is not that).
   otherParty: /\bwho (?:is|are|was|were|did)\b|\bname of\b|\bother (?:party|side|person)(?:'s| is called)\b|\bwho (?:you are|are you) (?:suing|claiming against)\b/i,
   wants: /\basking the court\b|\bwant the court\b|\boutcome\b|\bwhat do you want\b/i,
