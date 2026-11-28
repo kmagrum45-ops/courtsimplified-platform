@@ -338,6 +338,14 @@ for (const story of ACCEPTANCE) {
   check("13b a loan's \"pay it back by\" is not a finish date", !missingFacts(withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: "He promised to pay it back by June 1, 2026." } } } as unknown as Checkpoint), { story: "He promised to pay it back by June 1, 2026.", reading: null, signedIn: false, choices: {} }), "reading").some((item) => item.field === "completionDate"));
 }
 
+// 13c. Every line of the Review can be changed ("Change anything that is not right"): the facts with no slot too, through
+// the one writer (the round of 28 Nov 2026: what was paid, what was tried and the finish date had no Change).
+{
+  const review = readFileSync(path.join(ROOT, "app/builder/_flow/ReviewStep.tsx"), "utf8");
+  check("13c a Review line with no slot has its Change, saved under its own answer id by the one writer", /line\.kind === "slot" \? <ChangeAnswer[\s\S]{0,160}: <ExtraChange/.test(review) && /writeAnswer\(recovery, "builder", "initialAnswers"[\s\S]{0,160}extraAnswerId\(fact\)/.test(review));
+  check("13c its open box is saved by Confirm like every other (openEdits.ts holdOpenEdit)", /holdOpenEdit\(`review-extra:/.test(review));
+}
+
 // 14. The case page's list, from the saved record (what a reload reads).
 for (const story of ACCEPTANCE) {
   const sections = (answers: Record<string, string>) => ({ story: { text: story.text }, builder: { initialAnswers: answers }, caseFile: { parties: { version: 1, declined: [], list: [{ id: "you", you: true, side: "yours", kind: "person", details: { street: "100 Test Street", postalCode: "K1A 0A1", phone: "613-555-0100", email: "acceptance.plaintiff@example.test" }, unsure: [] }] } } });

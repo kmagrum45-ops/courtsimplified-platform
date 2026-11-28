@@ -44,6 +44,8 @@ export const FLOW_YES_NO = ["Yes", "No"] as const;
 /** The Review step. */
 export const REVIEW_INTRO = "This is everything your case holds now. Change anything that is not right.";
 export const REVIEW_CONFIRM = "Continue";
+export const REVIEW_CHANGE = "Change";
+export const REVIEW_CHANGE_SAVE = "Save";
 
 /** The Forms step. */
 /** Asked once of the person being sued (site owner's words, 28 Nov 2026); only yes offers Form 10A. */
