@@ -40,6 +40,9 @@
  *      person says they have is offered on Understood and not asked; the defamation question asks only the parts the
  *      story and the record do not give (never when, once when it happened is held or offered; never who, when the story
  *      names who received the words), and always the exact words;
+ *  14. the case page lists what was confirmed with no slot of its own (what was paid, what was tried to settle it) and the
+ *      person's own address, postal code, phone and email, from the saved record as a reload reads it, no sentence twice
+ *      (the acceptance run of 28 Nov 2026: 12 rows, missing before and after a reload);
  *   6. withStoryStated never changes the record it is given (the old screens read the record as before) and never
  *      replaces the person's own answer, "not sure", or a story value they said was not right.
  *
@@ -60,6 +63,8 @@ import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { elementMapForKind } from "../../src/lib/case-system/flow/elementMapForKind";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
 import { formatForCourt, isRealIsoDate } from "../../src/lib/case-system/dates";
+import { heldExtraLines } from "../../src/lib/case-system/caseFile/storyLines";
+import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { linesWithQuotesOnce, sameSentence, togetherBySentence } from "../../src/lib/case-system/flow/oncePerScreen";
 
 const ROOT = process.cwd();
@@ -310,6 +315,23 @@ for (const story of ACCEPTANCE) {
     else check(`13 ${story.id}: it still asks who received them (the story names no one)`, /\bwho\b/i.test(words), words);
   }
 }
+
+// 14. The case page's list, from the saved record (what a reload reads).
+for (const story of ACCEPTANCE) {
+  const sections = (answers: Record<string, string>) => ({ story: { text: story.text }, builder: { initialAnswers: answers }, caseFile: { parties: { version: 1, declined: [], list: [{ id: "you", you: true, side: "yours", kind: "person", details: { street: "100 Test Street", postalCode: "K1A 0A1", phone: "613-555-0100", email: "acceptance.plaintiff@example.test" }, unsure: [] }] } } });
+  const checkpoint = (answers: Record<string, string>) => ({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: sections(answers) }) as unknown as Checkpoint;
+  const offers = missingFacts(withStoryStated(caseFileOf(checkpoint({})), { story: story.text, reading: null, signedIn: false, choices: {} }), "reading");
+  const saved = checkpoint(Object.fromEntries(offers.filter((item) => item.value).map((item) => [questionIdOf(item.field), item.value as string])));
+  const file = caseFileOfMaster({ intakeCheckpoint: saved } as never, "small-claims");
+  const lines = heldExtraLines(file);
+  const shownWords = [...lines.map((line) => line.value), String(file.agreementTerms?.value ?? "")].join("\n");
+  const missing = offers.filter((item) => (STATED_EXTRAS as readonly string[]).includes(item.field) && !shownWords.includes(item.value ?? ""));
+  check(`14 ${story.id}: what was paid and tried is on the case page`, missing.length === 0, missing.map((item) => item.field).join(", "));
+  check(`14 ${story.id}: and the person's own details`, ["100 Test Street", "K1A 0A1", "613-555-0100", "acceptance.plaintiff@example.test"].every((value) => shownWords.includes(value)), shownWords);
+  const all = [...lines.filter((line) => !line.joinedTo).map((line) => line.value), String(file.agreementTerms?.value ?? "")].map(sameSentence).filter((words) => words.split(" ").length >= 4);
+  check(`14 ${story.id}: no sentence twice`, all.length === new Set(all).size, all.join(" | "));
+}
+check("14 the case page draws them", /heldExtraLines\(file\)/.test(readFileSync(path.join(ROOT, "app/cases/_components/CaseFilePanel.tsx"), "utf8")));
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nThe new Small Claims flow's core: every check passed.");

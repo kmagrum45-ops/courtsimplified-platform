@@ -15,8 +15,9 @@ import { partyNames } from "../../../src/lib/case-system/parties/parties";
 import { factStatus } from "@/src/lib/case-system/caseFile/factStatus";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { inWords, optionWords } from "@/src/lib/case-system/copy/rawKeys";
-import { listedSlotFacts, storyLines } from "@/src/lib/case-system/caseFile/storyLines";
+import { heldExtraLines, listedSlotFacts, storyLines } from "@/src/lib/case-system/caseFile/storyLines";
 import { ADD_IT_LATER, AGREEMENT_TERMS_LABEL, NOT_ANSWERED_YET } from "@/src/lib/case-system/copy/askCopy";
+import { LABELS_TOGETHER } from "@/src/lib/case-system/copy/flowCopy";
 import type { CountedDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
 
 /** A rough time the person gave for a day ("July 2026"): kept and shown, the day still to add. */
@@ -91,7 +92,9 @@ export default function CaseFilePanel({ file, changeHref, situationHref, stepHre
   const status = (fact: SlotFact) => factStatus(file, fact);
   // The conference is the next court date: one day is listed once (26 Oct re-test, case 16 showed it twice).
   const lines = listedSlotFacts(file, toldInStory, (fact) => Boolean(shownValue(fact, file)), courtDateIsConference(file));
-  if (!lines.length && !fromStory.length && !deadlines.length) return null;
+  // What the case holds with no slot of its own (what was paid, what was tried, the person's own details).
+  const extras = heldExtraLines(file);
+  if (!lines.length && !extras.length && !fromStory.length && !deadlines.length) return null;
   return (
     <section aria-labelledby="case-file-heading" data-testid="case-file" className="rounded-3xl border border-[#d8e6df] bg-white p-5">
       <h2 id="case-file-heading" className="text-xl font-bold text-[#10231f]">What we have so far</h2>
@@ -107,7 +110,7 @@ export default function CaseFilePanel({ file, changeHref, situationHref, stepHre
           const href = question.startsWith("situation:") ? situationHref : /date|^step$/.test(question) ? stepHref : viaChange ? `${changeHref}${changeHref.includes("?") ? "&" : "?"}change=${fact}` : changeHref;
           return (
             <div key={fact} className="contents" data-testid="case-file-line" data-fact={fact} data-state={slot.state} data-question={fact} data-source={question}>
-              <dt className="font-semibold text-[#10231f]">{(fact === "conferenceDate" ? conferenceKind(slot) : null) ?? LABEL[fact]}</dt>
+              <dt className="font-semibold text-[#10231f]">{[(fact === "conferenceDate" ? conferenceKind(slot) : null) ?? LABEL[fact], ...extras.filter((line) => line.joinedTo === fact).map((line) => line.label)].join(LABELS_TOGETHER)}</dt>
               <dd>
                 {status(fact) === "settled" && slot.state === "unsure" && !roughTime(slot.value) ? (
                   // Said "not sure": never asked again (site owner, 31 Oct). The quiet line, and "Add it": a day on
@@ -129,6 +132,12 @@ export default function CaseFilePanel({ file, changeHref, situationHref, stepHre
             </div>
           );
         })}
+        {extras.filter((line) => !line.joinedTo || !lines.includes(line.joinedTo)).map((line) => (
+          <div key={line.fact} className="contents" data-testid="case-file-extra-line" data-fact={line.fact}>
+            <dt className="font-semibold text-[#10231f]">{line.label}</dt>
+            <dd>{line.value}{" "}<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link></dd>
+          </div>
+        ))}
         {/* The deadlines counted for the step, the same count as the next-step card (stepDeadlines.ts). */}
         {deadlines.map((deadline) => (
           <div key={deadline.id} className="contents" data-testid="case-file-deadline" data-fact="deadline">
