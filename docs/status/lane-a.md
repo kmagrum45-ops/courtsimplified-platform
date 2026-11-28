@@ -4,42 +4,45 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 28 Nov 2026, afternoon (Toronto): #571 all green; names-whole PR being finished.
+**Updated:** 28 Nov 2026, afternoon (Toronto): #572, #573 and #574 opened; step 2's first round of the ten stories is running.
 
-## Order of work (site owner, 28 Nov 2026)
+## Order of work (site owner, 28 Nov 2026, second order)
 
-1. #571, the name reader never stops the server: merge first. GREEN; Jason told (28 Nov).
-2. In progress on fix/names-read-whole (pushed). Local CI found one suite red, `test:date-entry-points`, from the new
-   initials rule ("R. v. Jordan" split, "Part V. It" joined); fixed in d4dd3cdd, full local CI re-running. PROVEN.
-   A small PR: names read whole (apostrophes, hyphens, accents, initials, particles, any length), with a test through
-   every AI route that fails if a name reaches a model call unlabelled, each route listed with its result.
-3. Every pattern applied to typed text in the request path, timed on long hostile input; report any over 100 ms.
-4. After #571 merges: rerun the two save specs on main.
-5. Report, not build: making names exact (the party fields and confirmed facts replaced everywhere by exact match; the
-   Understood step listing the people and businesses found, to confirm or add; the pattern reader as a time-limited
-   backstop): where in the code, what it changes, how many routes, how it is tested.
-6. Then the earlier order ("I have this" saving, and the rest).
+1. Open the PRs now: `feat/sc-results` (**#572**) and the names PR (**#573**). DONE.
+2. Every remaining failing row by its shared cause, repeated questions first. IN PROGRESS on `fix/sc-repeats` (on top of #572).
+3. The defendant-side check on the results step.
+4. The pattern timing probe, the two save specs on main, the exact-names report.
 
-## Open PRs and their CI checks (read 28 Nov 2026 with `gh pr checks`, PROVEN)
+**Testing rules (28 Nov):** locally only the changed files' suites and the typecheck; GitHub CI is the full run; re-check saved
+screens with `reevaluate.ts` when a rule changes; the ten stories side by side, real AI once per round; cheapest first, stop
+early; every report lists how long each test group took. The CI part is proposed in **#574**.
 
-### #571 the name reader never stops the server, head 90ea9fd2
+## Failing rows (ten stories, switch on)
 
-**All checks pass (PROVEN, `gh pr checks 571`, 28 Nov afternoon):** typecheck-and-build, browser-regression (1) and
-(2) and its summary, ask-once (1) to (6) and its summary, carry civil, family, small-claims guest and signed-in, and
-totals, matrix (1) to (8) and its report, question-logs before and after, story-pack (1) to (6), Vercel and Vercel
-Preview Comments. Ready for Jason to merge, first. Locally: `ci:local` 289 passed, 0 failed,
-11 skipped (billed OpenAI steps); the two save specs 3 of 3 passed (main: `understood-other-party` 3 of 3 failed). PROVEN.
+| Build | Failing rows | Label |
+|---|---|---|
+| `feat/sc-results` f9833c7b | 121 of 1,203 | PROVEN |
+| `fix/sc-repeats` 2a50820a | round running | NOT PROVEN |
 
-Cause, PROVEN: every gated route reads the names in the whole saved case first, on the server's only thread. The name
-word backtracked without end (136 s on one hostile sentence), and every copy of the saved text was read again (2.3
-million characters, 1,360 distinct lines). The server froze 7.7 to 10 s, and saves sent meanwhile passed their 10-second limit.
+## Merged today
 
-### #570 the acceptance script (tests only), head 23984342
+#571 (name reader speed, 48323508) and #570 (acceptance script, fd38899f). `case-workspace` fast-forwarded to fd38899f. PROVEN.
 
-All checks pass after the re-run of browser-regression (2), including browser-regression (1) and (2), typecheck-and-build,
-ask-once (1) to (6), carry (4) and totals, matrix (1) to (8) and its report, question-logs (2), story-pack (1) to (6) and
-Vercel (2). PROVEN. The first failure was the same save timeout #571 fixes (`update-screen-case-file.spec.ts:43`, "signal
-timed out").
+## Open PRs and their CI checks (read 28 Nov 2026 with `gh pr checks`)
+
+### #572 results step, conditions, review (switch off), head 42213a68
+
+CI running, none failed so far. Locally: 72 suites passed (440 s), tsc exit 0 (29 s), 24 workflows parsed. PROVEN.
+
+### #573 names read whole, head 25645750
+
+CI running, none failed so far. Locally: 46 suites passed (582 s), tsc exit 0 (52 s), 24 workflows parsed. PROVEN.
+A name only in the story CAN reach OpenAI on main when signed in (706 leaks, 9 of 18 wordings); 0 with this PR. PROVEN.
+
+### #574 proposal: four browser groups, older PR runs cancelled, cheapest first
+
+CI running, none failed so far. Locally: `test:browser-shards` (38 s) and `test:ci-local` (1 s) passed, 24 workflows parsed.
+PROVEN. The after times are NOT PROVEN until its checks finish.
 
 ### The other open PRs
 
@@ -117,9 +120,8 @@ The story-pack failures on #488 are the site's own daily AI limit (HTTP 429, `"l
   **190** of 760; `feat/sc-results` switch on **121** of 1,203. The results step is reached in 11 of 11, under 20
   seconds in 11 of 11, Forms leads on in 11 of 11, one notice on every screen. PROVEN. Report, with every failing row
   by component: https://github.com/kmagrum45-ops/courtsimplified-platform/pull/570#issuecomment-7235105708
-- **Open PRs:** #571 (merge first) and #570, both for Jason to merge when green.
-- **Held for review, no PR:** `fix/understood-saves`, `feat/catalogue-conditions`, `feat/sc-results` (which carries
-  both). It includes a security-gate change: the stage-answer route needs no saved AI analysis for Small Claims when
+- **Open PRs from today:** #572, #573, #574.
+- **#572** includes a security-gate change: the stage-answer route needs no saved AI analysis for Small Claims when
   SC_FLOW_V2 is on; a confirmed intake still is (`test:intake-guidance-gate`).
 - **Deadlines block:** the owner's three changes are done: snow-and-ice lines open with "If snow or ice was involved:"
   (8); the two-year limitation once for every confirmed kind; the condo encumbrancer notice stays cut under the
