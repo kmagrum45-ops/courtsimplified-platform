@@ -325,6 +325,19 @@ for (const story of ACCEPTANCE) {
   }
 }
 
+// 13b. The date the work was to be finished by, when the story says it (story 9), is offered on Understood and, confirmed
+// through the real write path, not asked for a contractor kind.
+{
+  const text = ACCEPTANCE.find((story) => /finish by April 15, 2026/.test(story.text))!.text;
+  const at = (answers: Record<string, string>) => withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text }, situation: { record: { ...SMALL_CLAIMS[0].situation, courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": "sc-claim-contractor-poor-or-incomplete-work", ...answers } } } } as unknown as Checkpoint), { story: text, reading: null, signedIn: false, choices: {} });
+  const offer = missingFacts(at({}), "reading").find((item) => item.field === "completionDate");
+  check("13b story 9: the finish date is offered from the story", /April 15, 2026/.test(offer?.value ?? ""), JSON.stringify(offer));
+  check("13b the question is asked when the story says nothing confirmed yet or never, not after Yes", !missingFacts(at({ [questionIdOf("completionDate")]: offer?.value ?? "x" }), "questions").some((item) => item.field === "sc-contractor-completion-date"));
+  check("13b while it is offered, it is not asked too", !missingFacts(at({}), "questions").some((item) => item.field === "sc-contractor-completion-date"));
+  check("13b confirmed, it is on the review", reviewLines(at({ [questionIdOf("completionDate")]: offer?.value ?? "x" })).some((line) => line.fact === "completionDate"));
+  check("13b a loan's \"pay it back by\" is not a finish date", !missingFacts(withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: "He promised to pay it back by June 1, 2026." } } } as unknown as Checkpoint), { story: "He promised to pay it back by June 1, 2026.", reading: null, signedIn: false, choices: {} }), "reading").some((item) => item.field === "completionDate"));
+}
+
 // 14. The case page's list, from the saved record (what a reload reads).
 for (const story of ACCEPTANCE) {
   const sections = (answers: Record<string, string>) => ({ story: { text: story.text }, builder: { initialAnswers: answers }, caseFile: { parties: { version: 1, declined: [], list: [{ id: "you", you: true, side: "yours", kind: "person", details: { street: "100 Test Street", postalCode: "K1A 0A1", phone: "613-555-0100", email: "acceptance.plaintiff@example.test" }, unsure: [] }] } } });

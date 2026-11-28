@@ -16,9 +16,9 @@ import { formContextOfFile } from "../../../src/lib/case-system/forms/formContex
 import FilledForm from "../../_components/FilledForm";
 import { FORM_9A } from "../../../src/lib/case-system/forms/maps/form9A";
 import { FORM_10A } from "../../../src/lib/case-system/forms/maps/form10A";
-import { writeChange } from "../../_components/caseWrite";
+import { writeAnswer } from "../../_components/caseWrite";
 import { OFFER_CHOICES } from "../../../src/lib/case-system/copy/suggestionCopy";
-import { evidenceForRecord, flowForm, ownClaimOf } from "../../../src/lib/case-system/results/scResults";
+import { evidenceForRecord, flowForm, OWN_CLAIM_ANSWER, ownClaimOf } from "../../../src/lib/case-system/results/scResults";
 import { EVIDENCE_GENERAL, EVIDENCE_HEADING, FLOW_SEE_NEXT_STEP, FLOW_STEP_HEADINGS, FLOW_YES_NO, FORM_NEEDS_REVIEW, OWN_CLAIM_QUESTION } from "../../../src/lib/case-system/copy/flowCopy";
 
 export function FormsStep({ onNext }: { onNext: () => void }) {
@@ -26,6 +26,13 @@ export function FormsStep({ onNext }: { onNext: () => void }) {
   const ctx = useMemo(() => (record ? formContextOfFile(record, askedQuestionsOf(recovery?.getReview().checkpoint)) : null), [record, recovery]);
   const evidence = evidenceForRecord(record);
   const ownClaim = ownClaimOf(record);
+  // An added answer, through the one writer: a Change after Confirm would cancel the confirmation and lose the next step.
+  const answerOwnClaim = (words: string | null) => {
+    if (!recovery) return;
+    const held = recovery.read("builder", words ? "initialAnswers" : "initialUnknowns");
+    if (words) writeAnswer(recovery, "builder", "initialAnswers", { ...(held && typeof held === "object" ? (held as Record<string, string>) : {}), [OWN_CLAIM_ANSWER]: words });
+    else writeAnswer(recovery, "builder", "initialUnknowns", [...new Set([...(Array.isArray(held) ? (held as string[]) : []), OWN_CLAIM_ANSWER])]);
+  };
   const choice = "rounded-xl border border-[#2f7d67] bg-white px-4 py-2 text-sm font-semibold text-[#2f7d67]";
   return (
     <StepFrame step="forms" heading={FLOW_STEP_HEADINGS.forms}>
@@ -37,9 +44,9 @@ export function FormsStep({ onNext }: { onNext: () => void }) {
         <div data-testid="own-claim-question" role="group" aria-label={OWN_CLAIM_QUESTION} className="rounded-2xl border border-[#d8e6df] bg-white p-4 text-sm">
           <p className="font-semibold text-[#16302b]">{OWN_CLAIM_QUESTION}</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" data-testid="own-claim-yes" onClick={() => writeChange(recovery, "defendantsClaim", { state: "answered", value: true })} className={choice}>{FLOW_YES_NO[0]}</button>
-            <button type="button" data-testid="own-claim-no" onClick={() => writeChange(recovery, "defendantsClaim", { state: "answered", value: false })} className={choice}>{FLOW_YES_NO[1]}</button>
-            <button type="button" data-testid="own-claim-unsure" onClick={() => writeChange(recovery, "defendantsClaim", { state: "unsure" })} className={choice}>{OFFER_CHOICES.unsure}</button>
+            <button type="button" data-testid="own-claim-yes" onClick={() => answerOwnClaim(FLOW_YES_NO[0])} className={choice}>{FLOW_YES_NO[0]}</button>
+            <button type="button" data-testid="own-claim-no" onClick={() => answerOwnClaim(FLOW_YES_NO[1])} className={choice}>{FLOW_YES_NO[1]}</button>
+            <button type="button" data-testid="own-claim-unsure" onClick={() => answerOwnClaim(null)} className={choice}>{OFFER_CHOICES.unsure}</button>
           </div>
         </div>
       ) : null}

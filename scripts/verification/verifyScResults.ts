@@ -25,7 +25,8 @@
  */
 import { claimTypeForSide, hiddenForDefendant } from "../../src/lib/case-system/intake/roleView";
 import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
-import { evidenceForRecord, flowForm, ownClaimOf } from "../../src/lib/case-system/results/scResults";
+import { confirmedAnswerChanged, confirmedFactMarks } from "../../src/lib/case-system/intakeReview";
+import { evidenceForRecord, flowForm, OWN_CLAIM_ANSWER, ownClaimOf } from "../../src/lib/case-system/results/scResults";
 import { sentences } from "../../src/lib/case-system/sentences";
 import { drawnDash } from "../../src/lib/case-system/copy/drawnText";
 import fs from "node:fs";
@@ -140,6 +141,16 @@ check("6 with no date held, the limitation line is the card's own period words",
   check("9 only yes offers Form 10A; no and not sure do not, and are never asked again", ownClaimOf(own(true)) === "yes" && ownClaimOf(own(false)) === "no" && ownClaimOf(own("unsure")) === "no");
   check("9 the person suing is never asked and never offered it", ownClaimOf(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" })) === "not-theirs");
   check("9 it is asked in one place: not on the Questions page too", !missingFacts(served("sc-claim-unpaid-debt-services"), "questions").some((item) => item.field === "sc-defendant-counterclaim"));
+  // Answered after Confirm, the own-claim answer must not cancel the confirmation (the round of 28 Nov 2026: it was saved
+  // as a Change, the next-step gate answered 409 and the card was lost), and must not be written as the outcome.
+  {
+    const at = (answers: object, unknowns: string[] = []) => ({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: { where: "served", court: "small-claims", papers: "small-claims-7A", receivedOn: "2026-11-10", courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": "sc-claim-unpaid-debt-services", ...answers }, initialUnknowns: unknowns } } }) as unknown as Checkpoint;
+    const workflow = { intakeReview: { confirmedFacts: confirmedFactMarks(at({})) } };
+    const written = [["yes", at({ [OWN_CLAIM_ANSWER]: "Yes" })], ["no", at({ [OWN_CLAIM_ANSWER]: "No" })], ["no", at({}, [OWN_CLAIM_ANSWER])]] as const;
+    check("9 answering it after Confirm keeps the confirmation", written.every(([, after]) => !confirmedAnswerChanged(workflow, at({}), after)));
+    check("9 each answer is read back, and none is written as the outcome", written.every(([want, after]) => ownClaimOf(caseFileOf(after)) === want && caseFileOf(after).outcome.state === "not-asked"));
+    check("9 the Forms step saves it as an added answer, never as a Change", /OWN_CLAIM_ANSWER/.test(fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/FormsStep.tsx"), "utf8")) && !/writeChange/.test(fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/FormsStep.tsx"), "utf8")));
+  }
   const formsStep = fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/FormsStep.tsx"), "utf8");
   check("9 the Forms step asks it, offers 10A with its needs-review notice, and no longer says \"not covered yet\"", /ownClaimOf\(record\)/.test(formsStep) && /FORM_10A/.test(formsStep) && /FORM_NEEDS_REVIEW/.test(formsStep) && !/FORM_NOT_COVERED|not covered yet\./.test(formsStep.replace(/\/\*[\s\S]*?\*\//g, "")));
   check("8 the step's headings follow the side", /RESULTS_HEADINGS_RESPONDING/.test(fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8")));

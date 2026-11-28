@@ -19,7 +19,7 @@ export const UNDERSTOOD_YES_ALL = "Yes, all of this is right";
 export const UNDERSTOOD_NOTHING = "We did not find anything in your story to check here.";
 export const FLOW_CONTINUE = "Continue";
 /** The Understood step's lines for facts with no slot of their own (flow/storyStated.ts STATED_EXTRAS). */
-export const UNDERSTOOD_EXTRA_LABELS = { paymentHistory: "What was paid", settlementEfforts: "What you have tried to settle it" } as const;
+export const UNDERSTOOD_EXTRA_LABELS = { paymentHistory: "What was paid", settlementEfforts: "What you have tried to settle it", completionDate: "When the work was to be finished" } as const;
 /** The person's own details on "What we have so far" (caseFile/storyLines.ts heldExtraLines). */
 export const OWN_DETAIL_LABELS = { street: "Your street address", city: "Your city or town", province: "Your province", postalCode: "Your postal code", phone: "Your phone number", email: "Your email address" } as const;
 /** A filled form's empty boxes that only some people fill (FilledForm.tsx). */

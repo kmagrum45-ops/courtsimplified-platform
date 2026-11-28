@@ -31,7 +31,10 @@ import { sentences } from "../sentences";
 export const STATED_FACTS = ["claimKind", "amount", "whenHappened", "wants", "otherParty", "agreementTerms", "evidence"] as const satisfies readonly SlotFact[];
 /** Facts with no slot of their own the Understood step also offers from the story (the kitchen story's deposit and demand
  * letter, 26 Nov 2026), held as the person's answer under the fact's own id (caseFile.ts file.answers). */
-export const STATED_EXTRAS = ["paymentHistory", "settlementEfforts"] as const;
+export const STATED_EXTRAS = ["paymentHistory", "settlementEfforts", "completionDate"] as const;
+/** The id an extra's answer is kept under: its question's when a question asks it, else the fact's own. */
+export const extraAnswerId = (fact: (typeof STATED_EXTRAS)[number]) => (fact === "completionDate" ? "sc-contractor-completion-date" : fact);
+export const extraAnswerOf = (record: Pick<CaseFile, "answers">, fact: (typeof STATED_EXTRAS)[number]) => record.answers?.[extraAnswerId(fact)]?.trim() ?? "";
 export type StatedFact = (typeof STATED_FACTS)[number] | (typeof STATED_EXTRAS)[number];
 
 /** The key the Understood step keeps a person's "No, that's not right" or "I'm not sure" under (caseFile/offerChoice.ts). */
@@ -110,7 +113,7 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   const extras: NonNullable<CaseFile["storyStated"]> = {};
   for (const fact of STATED_EXTRAS) {
     const found = (read as Partial<Record<string, { value: string | string[]; quote: string }>>)[fact];
-    if (!found || !words(found.value) || record.answers?.[fact]?.trim() || record.unknownQuestions?.includes(fact) || input.choices?.[understoodOfferKey(fact)]) continue;
+    if (!found || !words(found.value) || extraAnswerOf(record, fact) || record.unknownQuestions?.includes(extraAnswerId(fact)) || input.choices?.[understoodOfferKey(fact)]) continue;
     extras[fact] = { value: words(found.value), quote: storyWords(story, found.quote, words(found.value)) };
   }
   if (Object.keys(extras).length) next.storyStated = extras;

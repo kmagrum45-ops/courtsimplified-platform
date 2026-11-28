@@ -85,6 +85,8 @@ export const flowForm = (record: CaseFile | null | undefined): "small-claims/9A"
  * The person being sued's own claim (Form 10A), asked once, on the Forms step (site owner, 28 Nov 2026): "ask" until they
  * answer, "yes" offers the form, "no" (or "I'm not sure", never asked again) does not. The person suing is never asked.
  */
+/** The answer's id: the fact's own (an answer added after Confirm, never a Change, so the confirmation stands). */
+export const OWN_CLAIM_ANSWER = "defendantsClaim";
 export function ownClaimOf(record: CaseFile | null | undefined): "not-theirs" | "ask" | "yes" | "no" {
   if (!record || !respondsToTheCase(record)) return "not-theirs";
   const slot = record.defendantsClaim;
