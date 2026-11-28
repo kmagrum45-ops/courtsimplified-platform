@@ -30,7 +30,6 @@ import { caseDatesFrom } from "../deadlines/deadlineEvents";
 import { withCaseFileDates } from "../caseFile/caseFile";
 import { fullDayIn } from "../casePosition";
 import { sentences } from "../sentences";
-import { citationOnce } from "../copy/drawnText";
 
 export type SourcedLine = { key: string; name: string; text: string; sourceUrl: string | null; verifiedAt: string | null };
 export type ScResults = {
@@ -134,9 +133,6 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
     const kept = sentences(line.text).filter((sentence) => { const key = sentence.replace(/\s+/g, " ").trim().toLowerCase(); if (shownSentences.has(key)) return false; shownSentences.add(key); return true; });
     line.text = kept.join(" ");
   }
-  // A decision's neutral citation once on the page, the decision named each time (copy/drawnText.ts, 28 Nov 2026).
-  const citations = new Set<string>();
-  for (const line of [...drawn, ...elements, ...considerations, ...notes]) { line.name = citationOnce(line.name, citations); line.text = citationOnce(line.text, citations); }
   const seen = new Map<string, string | null>();
   for (const line of [...drawn, ...elements, ...considerations, ...notes]) if (line.sourceUrl && !seen.has(line.sourceUrl)) seen.set(line.sourceUrl, line.verifiedAt);
   return { claimTypeId: type.id, deadlines: drawn, elements, considerations, notes, sources: [...seen].map(([url, verifiedAt]) => ({ url, verifiedAt })), asks: [...asks] };
