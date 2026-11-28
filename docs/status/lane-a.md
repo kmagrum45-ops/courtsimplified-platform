@@ -4,18 +4,33 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 28 Nov 2026, afternoon (Toronto): step 2 counted (121 to 3) and opened as #575; step 3's defect found and fixed on a branch, browser run going.
+**Updated:** 28 Nov 2026, afternoon (Toronto): the owner's seven decisions; #572 green; #576 and #577 opened.
 
-## Order of work (site owner, 28 Nov 2026, second order)
+## Merge order and CI (owner, 28 Nov; read with `gh pr checks`, PROVEN at the time read)
 
-1. Open the PRs now: `feat/sc-results` (**#572**) and the names PR (**#573**). DONE.
-2. Every remaining failing row by its shared cause, repeated questions first. **#575** (merge after #572).
-3. The defendant-side check on the results step. DONE as a check: it FAILED (below); fix on `fix/sc-results-defendant`.
-4. The pattern timing probe, the two save specs on main, the exact-names report.
+Order: **#572, #573, #575, #574**, then the later ones in this order. No check has failed on any of them.
 
-**Testing rules (28 Nov):** locally only the changed files' suites and the typecheck; GitHub CI is the full run; re-check saved
-screens with `reevaluate.ts` when a rule changes; the ten stories side by side, real AI once per round; cheapest first, stop
-early; every report lists how long each test group took. The CI part is proposed in **#574**.
+| PR | What | Head | CI |
+|---|---|---|---|
+| #572 | results step, conditions, review (switch off). **GREEN: ready to merge first** | 42213a68 | 35 pass |
+| #573 | names read whole | 25645750 | 21 pass, 12 pending |
+| #575 | the remaining failing rows (on top of #572) | aca964ef | 2 pass, 29 pending |
+| #574 | proposal: faster CI | cd9054c5 | 12 pass, 21 pending |
+| #576 | the person being sued: defence view and Form 9A (after #575) | 48651bd4 | 2 pass, 29 pending |
+| #577 | acceptance rules and the every-kind check (after #576) | 4c34df2d | 1 pass, 30 pending |
+| no PR yet | `fix/sc-defendant-2`: decisions (4) and (5); browser round running | e805c5c1 | |
+
+After each squash merge the next stacked PR needs `main` merged in; I do that as soon as each merge lands.
+
+## The owner's seven decisions (28 Nov)
+
+1. Each statement keeps its source: rule (f) changed (#577); my citation stripping taken out of #575. **The 41 kinds: 4 still fail**, all ordinary words misread ("null and void" twice, "an undefined time", a shared clause split at "s. 18(15)"); 0 for the person being sued. PROVEN.
+2. The 3 rows: rules changed (#577). Re-count on the saved screens changes exactly those 3. PROVEN.
+3. Kinds confirmed in stories 4, 5, 8, 8b, 9 (and Yes on Understood in 1, 3, 7); 2 and 6 stay "I'm not sure". `test:sc-results-every-kind` in CI, 196 kinds, both sides. PROVEN offline; the browser round is NOT PROVEN yet.
+4. Two-year line hidden for the person being sued: done on the branch, PROVEN by check. The card shows the Defence deadline ("the last day for this is Monday 30 November 2026"): PROVEN in the browser. **The limitation defence: the check FAILED.** 172 of 196 kinds use the generic served view, which holds no limitation text; 17 of the 18 views that hold it draw it; the 18th waits on a question no screen asks. PROVEN.
+5. Form 10A: asked once on the Forms step, offered only on yes; "not covered yet" gone. PROVEN by check; browser NOT PROVEN yet. The map had no on-screen "needs review" notice (only the PR title said it), so one is added.
+6. #576 opened after the replay. DONE.
+7. This table. DONE.
 
 ## Failing rows (ten stories, switch on)
 
@@ -46,29 +61,11 @@ in 0ee457d0; the picker now also runs the repository-wide guards.
 | #575 typecheck | exit 0 | 63 s |
 | Defendant fix: 8 suites, typecheck | pass (one-decider after the fix) | 36 s + 73 s |
 
-### #575 the remaining failing rows, head 0ee457d0
-
-CI running, none failed so far (read 28 Nov).
-
 ## Merged today
 
 #571 (name reader speed, 48323508) and #570 (acceptance script, fd38899f). `case-workspace` fast-forwarded to fd38899f. PROVEN.
 
 ## Open PRs and their CI checks (read 28 Nov 2026 with `gh pr checks`)
-
-### #572 results step, conditions, review (switch off), head 42213a68
-
-CI running, none failed so far. Locally: 72 suites passed (440 s), tsc exit 0 (29 s), 24 workflows parsed. PROVEN.
-
-### #573 names read whole, head 25645750
-
-CI running, none failed so far. Locally: 46 suites passed (582 s), tsc exit 0 (52 s), 24 workflows parsed. PROVEN.
-A name only in the story CAN reach OpenAI on main when signed in (706 leaks, 9 of 18 wordings); 0 with this PR. PROVEN.
-
-### #574 proposal: four browser groups, older PR runs cancelled, cheapest first
-
-CI running, none failed so far. Locally: `test:browser-shards` (38 s) and `test:ci-local` (1 s) passed, 24 workflows parsed.
-PROVEN. The after times are NOT PROVEN until its checks finish.
 
 ### The other open PRs
 
