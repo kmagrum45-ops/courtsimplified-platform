@@ -16,7 +16,7 @@
  * site owner's choice, "Hide; ask once"). Nothing shows until the kind of claim is confirmed.
  */
 import type { CaseFile } from "../caseFile/caseFile";
-import { CLAIM_TYPES } from "../intake/claimTypes";
+import { CLAIM_TYPES, type EvidenceCategory } from "../intake/claimTypes";
 import { confirmedKind, itemKey, type ApplicabilityAnswers, type ApplicabilityFact } from "../applicability/catalogueConditions";
 import { itemApplies } from "../applicability/itemApplies";
 import { DEADLINE_LINE_ITEMS } from "../applicability/catalogueConditions.generated";
@@ -61,6 +61,24 @@ export function limitationLine(record: CaseFile): (SourcedLine & { days: number 
   const counted = computedDeadlinesFor([deadline], caseDatesFrom(withCaseFileDates({}, record, fullDayIn)), "scResults")[0];
   const words = counted ? `${deadline.what}. ${counted.statement}` : periodLine({ what: deadline.what, count: deadline.length.count, unit: deadline.length.unit, countFrom: deadline.countFrom });
   return { key: LIMITATION_KEY, name: words, text: words, sourceUrl: officialUrl(deadline.rule), verifiedAt: null, days: 730 };
+}
+
+/**
+ * The kind's evidence categories (the Forms step's general list), each once, from the elements whose catalogue condition
+ * the record meets: the one condition the results step uses (story 7, a private text: the newspaper and broadcast
+ * notice's evidence showed, 28 Nov 2026).
+ */
+export function evidenceForRecord(record: CaseFile | null | undefined, answers: ApplicabilityAnswers = {}): EvidenceCategory[] {
+  const id = confirmedKindOf(record);
+  const type = id ? CLAIM_TYPES.find((each) => each.id === id) : null;
+  if (!record || !type) return [];
+  const seen = new Set<string>();
+  return type.plaintiffElements.filter((element) => itemApplies(record, type.id, "element", element.id, answers).shows).flatMap((element) => element.evidenceCategories ?? []).filter((category) => {
+    const key = category.name.trim().toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 export function scResults(record: CaseFile | null | undefined, answers: ApplicabilityAnswers = {}, claimTypeId: string | null = confirmedKindOf(record)): ScResults {

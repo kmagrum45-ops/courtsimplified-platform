@@ -25,6 +25,10 @@ export const OWN_DETAIL_LABELS = { street: "Your street address", city: "Your ci
 /** A filled form's empty boxes that only some people fill (FilledForm.tsx). */
 export const OPTIONAL_BOXES_EMPTY = (count: number) => (count === 1 ? "1 box is only for some people and is empty" : `${count} boxes are only for some people and are empty`);
 export const OPTIONAL_BOXES_INTRO = "Add these only if you have them.";
+/** Under the person's own detail offered from another case of theirs (parties.ts ownDetailsOfCases). */
+export const FROM_YOUR_OTHER_CASE = "From another case in your account";
+/** Which party is asked, on the Parties step: never the same question twice on a page. */
+export const PERSON_OR_COMPANY = (party: string) => `${party}: a person or a company?`;
 /** Between two labels whose fact is the same sentence of the story (flow/oncePerScreen.ts). */
 export const LABELS_TOGETHER = " · ";
 
