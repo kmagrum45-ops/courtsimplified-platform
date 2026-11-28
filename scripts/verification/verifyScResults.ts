@@ -131,7 +131,7 @@ check("6 with no date held, the limitation line is the card's own period words",
   check("8 no part declared as speaking to the person suing", hidden.length === 0, hidden.join(", "));
   check("8 the Forms step's evidence is that view's", evidence.length === 0, `${evidence.length}: ${evidence.slice(0, 5).join(", ")}`);
   check("8 the person suing still sees their own kind", scResults(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" })).elements.every((line) => line.key.startsWith("sc-claim-deposit-not-returned|")));
-  check("8 the Forms step fills the form of the person's side: 9A for the person being sued, 7A for the person suing", flowForm(served("sc-claim-unpaid-debt-services")) === "small-claims/9A" && flowForm(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" })) === "small-claims/7A" && /flowForm(record)/.test(fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/FormsStep.tsx"), "utf8")));
+  check("8 the Forms step fills the form of the person's side: 9A for the person being sued, 7A for the person suing", flowForm(served("sc-claim-unpaid-debt-services")) === "small-claims/9A" && flowForm(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" })) === "small-claims/7A" && fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/FormsStep.tsx"), "utf8").includes("flowForm(record)"));
   check("8 the step's headings follow the side", /RESULTS_HEADINGS_RESPONDING/.test(fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8")));
 }
 const none = scResults(recordWith({}));
