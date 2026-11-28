@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-334 documented, 26 without a header.
+335 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -179,6 +179,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:mount-conditions` | **Surfaces that mount independently of the analysis pipeline are not gated on**<br>it. |
 | `npm run test:municipal-notice-first` | **The right municipality's law for an injury on a municipal way, and the**<br>10-day notice shown first in the intake (round 4 senior-lawyer review, 2026-10-14, persona civil-plaintiff-municipal-slip). |
 | `npm run test:mutations` | **Every family §3 / §2 check is proven able to fail.**<br>COSTS NOTHING. Local file edits plus suite runs. Slower than the suites themselves (it runs each one once per mutation), so it is not wired into the per-change loop — run it when a check is added or changed. |
+| `npm run test:name-reader-speed` | **THE NAME READER NEVER STOPS THE SERVER (28 Nov 2026; CI's update-screen-case-file timeout on #570, names-unhidden and**<br>one-asker-story-facts). |
 | `npm run test:narrative-prefill` | **What the narrative extractor reads from a story, and that nothing hands it to a form.**<br>What it checks: extractNarrativePrefill keeps the story exactly, reads only literal facts (names, amount, remedy, dates, evidence, contact, role and who served whom), and turns unclear or contradictory ones into questions; and the follow-up chat no longer pre- |
 | `npm run test:never-ask-twice` | **NEVER ASK TWICE: THE STORY PACK'S GATE, CHECKED WITHOUT A BROWSER (site owner, 28 Oct).**<br>The story pack (tests/browser/story-pack.spec.ts) records every question the site shows (tests/browser/harness/askOnce.ts), and fails a question whose fact the person already gave (factsAskedTwice) or whose fact the saved case holds as the person's own when it |
 | `npm run test:newest-answer-wins` | **THE NEWEST ANSWER WINS, FROM WHATEVER PLACE IT IS GIVEN (founder, 1 Nov: one rule, not an amount-only**<br>patch). Two answers to one fact from two places: the later one is the case file's value on every screen. |
