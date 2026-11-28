@@ -199,7 +199,9 @@ for (const story of SMALL_CLAIMS) {
     }
     builder.initialAnswers = answers;
     builder.initialUnknowns = missingFacts(read(), "questions").map((item) => item.field);
-    const left = remainingEssentialQuestions(checkpoint).map((question) => question.id);
+    const left = remainingEssentialQuestions(checkpoint, undefined, true).map((question) => question.id);
+    // With the switch off the old Confirm is unchanged: it still waits on everything else the same way (only the own-claim fact differs).
+    check(`${story.id} ${signedIn ? "signed in" : "guest"}: the new flow drops only the own-claim question from Confirm`, remainingEssentialQuestions(checkpoint, undefined, false).map((question) => question.id).filter((id) => !left.includes(id)).every((id) => factsOfQuestion(id).includes("defendantsClaim")));
     check(`${who}: after the flow's questions, the review's Confirm needs nothing more`, left.length === 0, left.join(", "));
   }
 }

@@ -1,4 +1,5 @@
 /** Review provenance on workflowStatus; intakeCompleted remains the completion flag. */
+import { SC_FLOW_V2 } from "./flow/scFlowSwitch";
 import { sentences as sharedSentences } from "./sentences";
 import { suggestionFits } from "./caseFile/factTypes";
 import { canonicalJson } from "./canonicalJson";
@@ -534,14 +535,16 @@ export function reviewQuestionList(checkpoint: Checkpoint, master?: unknown): { 
  * step page's dates). Site owner, 29 Oct: the review listed "What kind of dispute is this?" as still
  * needed while the overview showed the person's answer.
  */
-export function remainingEssentialQuestions(stored: Checkpoint, master?: unknown): { id: string; label: string }[] {
+export function remainingEssentialQuestions(stored: Checkpoint, master?: unknown, flowV2: boolean = SC_FLOW_V2): { id: string; label: string }[] {
   // The case file is the one gate (caseFile.ts): a question whose fact is held anywhere, answered
   // or "not sure", is not asked again here, never counted as remaining, and never blocks Confirm
   // (site owner, 31 Oct: it replaced option 1's "one more offer" of a not-sure fact in this review).
   // Those the person said they do not know are notAnsweredYet's quiet lines instead.
   const file = caseFileOf(stored, master);
   // Small Claims: the question engine itself asks the case file (the one asker, intake/asker.ts; founder, 1 Nov).
-  if (stored.courtPath === "small-claims") return oneQuestionPerFact(remainingBeforeCaseFile(stored, false, file));
+  // The new flow (SC_FLOW_V2) asks the person being sued about a claim of their own once, on the Forms step, after Confirm
+  // (site owner, 28 Nov 2026), so its Confirm does not wait on that fact. With the switch off nothing changes.
+  if (stored.courtPath === "small-claims") return oneQuestionPerFact(remainingBeforeCaseFile(stored, false, file)).filter((question) => !(flowV2 && slotsOfQuestion(question.id).includes("defendantsClaim")));
   // The one function (factStatus.ts): shown only while its fact is still to ask or to offer (the one asker's rule).
   return oneQuestionPerFact(remainingBeforeCaseFile(stored, false).filter(question => mayShowQuestion(file, question.id)));
 }

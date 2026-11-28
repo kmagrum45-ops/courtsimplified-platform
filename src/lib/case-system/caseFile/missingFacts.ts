@@ -199,7 +199,7 @@ export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string }[] = [
   { fact: "noticeToContractor", question: "sc-contractor-notice-before-replacement" },
   { fact: "responseFacts", question: "sc-defendant-response-facts" },
   { fact: "admission", question: "sc-defendant-admission-payment" },
-  { fact: "defendantsClaim", question: "sc-defendant-counterclaim" },
+  // A claim of the defendant's own is asked once, on the Forms step (results/scResults.ts ownClaimOf; owner, 28 Nov 2026).
   { fact: "evidence", question: "sc-evidence-available" },
 ];
 

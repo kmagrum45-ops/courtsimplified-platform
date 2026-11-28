@@ -20,9 +20,12 @@
  * because the old page waited on an AI analysis the new flow never ran).
  * 8. the person being sued sees the view for their side (intake/roleView.ts), on the step and in the Forms evidence list,
  *    never the plaintiff's kind (28 Nov 2026: 178 kinds showed the plaintiff's content to the person being sued).
+ * 9. the person being sued is not shown the general deadline to start a court case; Form 10A is offered only after a yes to
+ *    the one question on the Forms step; the person suing is neither asked nor told "not covered yet" (owner, 28 Nov 2026).
  */
 import { claimTypeForSide, hiddenForDefendant } from "../../src/lib/case-system/intake/roleView";
-import { evidenceForRecord, flowForm } from "../../src/lib/case-system/results/scResults";
+import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
+import { evidenceForRecord, flowForm, ownClaimOf } from "../../src/lib/case-system/results/scResults";
 import { sentences } from "../../src/lib/case-system/sentences";
 import { drawnDash } from "../../src/lib/case-system/copy/drawnText";
 import fs from "node:fs";
@@ -128,6 +131,17 @@ check("6 with no date held, the limitation line is the card's own period words",
   check("8 the Forms step's evidence is that view's", evidence.length === 0, `${evidence.length}: ${evidence.slice(0, 5).join(", ")}`);
   check("8 the person suing still sees their own kind", scResults(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" })).elements.every((line) => line.key.startsWith("sc-claim-deposit-not-returned|")));
   check("8 the Forms step fills the form of the person's side: 9A for the person being sued, 7A for the person suing", flowForm(served("sc-claim-unpaid-debt-services")) === "small-claims/9A" && flowForm(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" })) === "small-claims/7A" && fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/FormsStep.tsx"), "utf8").includes("flowForm(record)"));
+  // 9. Owner's decisions, 28 Nov 2026 (4) and (5).
+  const claimStart = [...CLAIM_TYPES].filter((each) => each.courtArea === "small-claims").filter((type) => scResults(served(type.id)).deadlines.some((line) => line.key === LIMITATION_KEY)).map((type) => type.id);
+  check("9 the general deadline to start a court case is never shown to the person being sued", claimStart.length === 0, `${claimStart.length} kinds`);
+  check("9 the person suing still sees it", scResults(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" })).deadlines.some((line) => line.key === LIMITATION_KEY));
+  const own = (value: boolean | "unsure" | null) => { const record = served("sc-claim-unpaid-debt-services"); return value === null ? record : { ...record, defendantsClaim: value === "unsure" ? { ...record.defendantsClaim, state: "unsure" as const, confirmed: true } : { ...record.defendantsClaim, state: "answered" as const, value, confirmed: true } }; };
+  check("9 Form 10A is not offered by default: the person being sued is asked once", ownClaimOf(own(null)) === "ask");
+  check("9 only yes offers Form 10A; no and not sure do not, and are never asked again", ownClaimOf(own(true)) === "yes" && ownClaimOf(own(false)) === "no" && ownClaimOf(own("unsure")) === "no");
+  check("9 the person suing is never asked and never offered it", ownClaimOf(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" })) === "not-theirs");
+  check("9 it is asked in one place: not on the Questions page too", !missingFacts(served("sc-claim-unpaid-debt-services"), "questions").some((item) => item.field === "sc-defendant-counterclaim"));
+  const formsStep = fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/FormsStep.tsx"), "utf8");
+  check("9 the Forms step asks it, offers 10A with its needs-review notice, and no longer says \"not covered yet\"", /ownClaimOf\(record\)/.test(formsStep) && /FORM_10A/.test(formsStep) && /FORM_NEEDS_REVIEW/.test(formsStep) && !/FORM_NOT_COVERED|not covered yet\./.test(formsStep.replace(/\/\*[\s\S]*?\*\//g, "")));
   check("8 the step's headings follow the side", /RESULTS_HEADINGS_RESPONDING/.test(fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8")));
 }
 const none = scResults(recordWith({}));

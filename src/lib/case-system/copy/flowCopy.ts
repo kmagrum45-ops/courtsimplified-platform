@@ -2,7 +2,7 @@
  * THE NEW SMALL CLAIMS FLOW'S WORDS, BY ID (site owner, 26 Nov 2026: one shared place for every piece of user text).
  *
  * The screens of app/builder/_flow/ read their words from here only. Plain words; states no law. A form's number is the
- * form the owner named (Form 10A), shown as not covered yet; no other statement is made about it.
+ * form the owner named (Form 10A), offered only to the person being sued who says they have their own claim; no other statement is made about it.
  */
 import { QUESTIONS_PAGE_HEADING } from "./askCopy";
 
@@ -46,7 +46,10 @@ export const REVIEW_INTRO = "This is everything your case holds now. Change anyt
 export const REVIEW_CONFIRM = "Continue";
 
 /** The Forms step. */
-export const FORM_NOT_COVERED = (form: string) => `${form}: not covered yet.`;
+/** Asked once of the person being sued (site owner's words, 28 Nov 2026); only yes offers Form 10A. */
+export const OWN_CLAIM_QUESTION = "Do you have your own claim against the person who sued you?";
+/** Beside a filled form whose filling the owner has not marked reviewed (Form 10A, #569 "needs review"). */
+export const FORM_NEEDS_REVIEW = (form: string) => `Needs review: how the site fills ${form} has not been reviewed yet. Check every box against the official form.`;
 export const EVIDENCE_HEADING = "Evidence people often gather for this kind of claim";
 export const EVIDENCE_GENERAL = "General information for this kind of claim. It does not look at your own facts.";
 
