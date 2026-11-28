@@ -142,7 +142,7 @@ export default function PartiesStep({ heading = "The parties" }: { heading?: str
   const named = heldOther ? { value: heldOther, quote: heldOther } : offeredOtherParty(storyOfFile(file), readingFactsOf(view?.checkpoint.sections as Record<string, unknown> | undefined, storyOfFile(file)), { court });
   // What the person gave outside the story too: the city at the start, and an address typed as an answer (findings 2, 3).
   const sections = view?.checkpoint.sections as Record<string, unknown> | undefined;
-  const offers = storyPartyOffers(storyOfFile(file), record, named, { location: locationOf((sections ?? {}) as never), answered: answeredInIntake(sections), ownDetails });
+  const offers = storyPartyOffers(storyOfFile(file), record, named, { location: locationOf((sections ?? {}) as never), ownDetails, answered: answeredInIntake(sections) });
   const acceptOffer = (offer: PartyOffer) => {
     const record = latest();
     const held = partyOfOffer(record, offer);
