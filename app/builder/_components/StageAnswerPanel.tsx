@@ -1,5 +1,7 @@
 "use client";
 
+import { periodUnit } from "../../../src/lib/content-library/periodWords";
+import { limitationWhat } from "../../../src/lib/case-system/results/scResults";
 import { questionStatus } from "../../../src/lib/case-system/caseFile/factStatus";
 import { slotText, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
 import { factsOfQuestion } from "../../../src/lib/case-system/caseFile/factsOfQuestion";
@@ -122,6 +124,14 @@ type NextStepSummary = {
   deadlines: ({ what: string; date: string; statement: string } & LimitSource)[];
   periods: ({ what: string; count: number; unit: string; countFrom: string } & LimitSource)[];
 };
+
+/** The card's step without the stage map's two-year limitation (known by the map's own words for it), for the new Small
+ * Claims flow, whose results step shows it once in its deadlines block. */
+export function withoutLimitation<T extends Pick<NextStepSummary, "deadlines" | "periods">>(summary: T | null | undefined): T | null | undefined {
+  if (!summary) return summary;
+  const what = limitationWhat();
+  return { ...summary, deadlines: summary.deadlines.filter((item) => item.what !== what), periods: summary.periods.filter((item) => item.what !== what) };
+}
 
 type Response =
   | { outcome: "rendered"; answer: RenderedAnswer; dateQuestions?: DateQuestion[]; nextStep?: NextStepSummary | null }
@@ -536,7 +546,11 @@ export function NextStepCard({
   noticeStepId = "",
   recordedAmount = "",
   notMarried = false,
+  withoutSourcesLine = false,
 }: {
+  /** The new Small Claims flow: the results step has ONE source list at its foot (block table row 5f merged), so the card's own
+   * "Sources: …" line is left out; each line keeps its own citation. */
+  withoutSourcesLine?: boolean;
   /** The person recorded that they were never married to the other person (the forms list leaves out Form 8A; B4). */
   notMarried?: boolean;
   /** The amount the record holds, so text about a claim of another size is left out (forThisPerson; B4). */
@@ -581,7 +595,7 @@ export function NextStepCard({
         amount: parseRecordedAmount(recordedAmount),
       })
     : "";
-  const unit = (count: number, word: string) => `${count} ${count === 1 ? word.replace(/s$/, "") : word}`;
+  const unit = periodUnit; // the one copy of a period's words (periodWords.ts), shared with the results step
   const { main, conditional, notClaimed, mipNote, changeMip, kept } = cardLimits(summary, responding, userWords, city, stepId);
   const mayApply = {
     deadlines: conditional.deadlines.filter((item) => !notClaimed.deadlines.includes(item) && !changeMip.deadlines.includes(item)),
@@ -857,7 +871,7 @@ export function NextStepCard({
           </p>
         );
       })()}
-      {answer.sources.length > 0 ? (
+      {answer.sources.length > 0 && !withoutSourcesLine ? (
         <p className="mt-3 text-xs leading-5 text-[#4d675f]">
           {answer.sources.slice(0, 4).map((source, index) => (
             <span key={`${source.name}-${source.pinpoint}`}>
@@ -1390,6 +1404,7 @@ export default function StageAnswerPanel({
   picture = null,
   motionToChange = null,
   suggestedStepId = null,
+  fromOwnAnswers = false,
   laterDates = [],
   file = null,
   stepNotSure = false,
@@ -1446,6 +1461,9 @@ export default function StageAnswerPanel({
    * suggestion, with "Not right? Choose another step"; never saved as theirs.
    */
   suggestedStepId?: string | null;
+  /** The step comes from the person's own answers (the new Small Claims flow, by rules): shown as theirs ("Your step:"), never
+   * as a suggestion with Yes / No (site owner, 27 Nov 2026, block table row 5b dropped). */
+  fromOwnAnswers?: boolean;
   /**
    * Date questions whose day the person said they do not know (caseFile.ts unsureDateQuestions):
    * never asked again (site owner, 31 Oct), shown folded as "Not answered yet: add it when you know"
@@ -1856,7 +1874,7 @@ export default function StageAnswerPanel({
         </p>
       ) : <>
       <p className="mt-2 text-sm leading-6 text-[#4d675f]">
-        {noticeFirst && suggested === stageId
+        {fromOwnAnswers && stageId ? null : noticeFirst && suggested === stageId
           ? "Before filing: this step may apply to the kind of claim you described. It shows a written-notice deadline counted from the day of the injury, with the rule it comes from. If it does not fit, choose the question closest to where your case is."
           : suggested
           ? "This step is suggested for your case. If it is not right, choose the question closest to where your case is."
@@ -1870,13 +1888,13 @@ export default function StageAnswerPanel({
           one click away. */}
       {stageId && !choosingStep ? (
         <p className="mt-4 text-sm text-[#16302b]" data-testid="stage-answer-current">
-          <span className="font-semibold">{stageId === suggested && stageId !== savedStep && stageId !== chosenHere ? "Suggested step: " : "Your step: "}</span>
+          <span className="font-semibold">{stageId === suggested && stageId !== savedStep && stageId !== chosenHere && !fromOwnAnswers ? "Suggested step: " : "Your step: "}</span>
           {/* Fitted to the one notice the person's words keep (walkthrough run
               38500825561, SW), else the step's own question. */}
           {(result?.outcome === "rendered" && result.nextStep ? stepTitleFor(result.nextStep, userWords, city) : null) ??
             options.find((option) => option.id === stageId)?.label ??
             ""}{" "}
-          {stageId === suggested && stageId !== savedStep && stageId !== chosenHere ? (
+          {stageId === suggested && stageId !== savedStep && stageId !== chosenHere && !fromOwnAnswers ? (
             <UseSuggestion
               offer={{ key: `step:${stageId}`, fact: "stage" }}
               testId="stage-answer-use-suggestion"
@@ -1948,7 +1966,10 @@ export default function StageAnswerPanel({
       {result?.outcome === "rendered" && result.nextStep ? (
         <NextStepCard
           onChooseStep={chooseStep}
-          summary={result.nextStep}
+          withoutSourcesLine={fromOwnAnswers}
+          // The new Small Claims flow: the two-year limitation is the results step's deadlines block's, shown there once
+          // (block table row D; site owner 27 Nov 2026), so the card leaves that one line out.
+          summary={fromOwnAnswers ? withoutLimitation(result.nextStep)! : result.nextStep}
           answer={result.answer}
           court={courtPath}
           userWords={userWords}
@@ -2279,7 +2300,8 @@ export default function StageAnswerPanel({
       ) : null}
 
       {result?.outcome === "rendered" && result.nextStep ? (
-        <details data-testid="stage-answer-full" className="mt-5 rounded-2xl border border-[#d8e6df] p-4">
+        // The new Small Claims flow drops the full answer (block table row 5j): it repeats the card and its sources.
+        fromOwnAnswers ? null : <details data-testid="stage-answer-full" className="mt-5 rounded-2xl border border-[#d8e6df] p-4">
           <summary className="cursor-pointer text-sm font-semibold text-[#2f7d67]">
             The full answer for this step, with every rule and source
           </summary>
