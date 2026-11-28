@@ -429,6 +429,7 @@
     "test:fact-registry": "node --import tsx scripts/verification/verifyFactRegistry.ts",
     "test:sc-flow-core": "node --import tsx scripts/verification/verifyScFlowCore.ts",
     "test:future-token-retry": "node --import tsx scripts/verification/verifyFutureTokenRetry.ts",
+    "test:sc-results-every-kind": "node --import tsx scripts/verification/verifyScResultsEveryKind.ts",
     "test:acceptance-rules": "node --import tsx scripts/verification/verifyAcceptanceRules.ts"
   },
   "dependencies": {

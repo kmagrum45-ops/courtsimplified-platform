@@ -950,6 +950,9 @@ jobs:
       - name: The acceptance script's rules catch what the person saw (the invented goal, duplicates, a stated fact asked)
         run: npm run test:acceptance-rules
 
+      - name: The acceptance rules on the results step of every Small Claims kind, both sides (no browser, no AI)
+        run: npm run test:sc-results-every-kind
+
       - name: Every provision a published answer was proved from is in its source list
         run: npm run test:verdict-sources
 

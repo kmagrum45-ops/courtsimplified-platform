@@ -90,21 +90,25 @@ export const ASKS: Record<string, RegExp> = {
 
 export type Row = { step: string; screen: string; rule: string; pass: boolean; seen: string };
 
-/** Sentences of 60+ characters and citations, each counted on one screen's text (rule (f)). */
+/** Sentences of 60+ characters, and each source in the one source list, counted on one screen's text (rule (f)). */
 export function duplicatesOn(text: string): string[] {
   const out: string[] = [];
   const sentences = text.split(/(?<=[.!?])\s+|\n+/).map((s) => s.replace(/\s+/g, " ").trim()).filter((s) => s.length >= 60);
   const counts = new Map<string, number>();
   for (const sentence of sentences) counts.set(sentence, (counts.get(sentence) ?? 0) + 1);
   for (const [sentence, n] of counts) if (n > 1) out.push(`${n}x sentence: "${sentence.slice(0, 120)}"`);
-  // A citation is read whole, with its clause and paragraph: r. 8.02 (a) and r. 8.02 (b) are two rules, and
-  // "O. Reg. 332/16 (…fees), s. 1 (2), para. 1" and "… para. 2" are two (a script defect on the new results step's card,
-  // 28 Nov 2026: each was counted as the same citation twice).
-  const PIN = String.raw`\d+(?:\.\d+)*(?:\s?\(\d+(?:\.\d+)?\))*(?:\s?\([a-z]\))?(?:,? para\. \d+)?`;
-  const CITATION = new RegExp(String.raw`\bO\. Reg\. \d+\/\d+(?: \([^)]{1,60}\))?(?:,? (?:r(?:ule)?s?\.?|s\.) ?${PIN})?|\b\d{4} (?:SCC|ONCA|ONSC) \d+\b|\b(?:R\.S\.O\.|S\.O\.) \d{4}, c\. [A-Z]?\.?\s?\d+(?:\.\d+)?(?:, Sched\. [A-Z])?(?:, s\. ${PIN})?|\bs(?:ection)?s?\. \d+(?:\.\d+)?(?:\s?\(\d+(?:\.\d+)?\))+(?:\s?\([a-z]\))?(?:,? para\. \d+)?(?: of the [A-Z][A-Za-z ,]+Act)?`, "g");
-  const cites = new Map<string, number>();
-  for (const cite of text.match(CITATION) ?? []) cites.set(cite, (cites.get(cite) ?? 0) + 1);
-  for (const [cite, n] of cites) if (n > 1) out.push(`${n}x citation: ${cite}`);
+  // Each statement keeps its own source (site owner, 28 Nov 2026): one section cited by different statements is allowed.
+  // The one source list (the lines under "Sources") names each source once, whatever date or brackets follow it.
+  const lines = text.split("\n").map((line) => line.trim());
+  for (let start = lines.indexOf("Sources"); start >= 0; start = lines.indexOf("Sources", start + 1)) {
+    const listed = new Map<string, number>();
+    for (const line of lines.slice(start + 1)) {
+      if (line === "CourtSimplified" || (listed.size > 0 && !line)) break;
+      const source = line.replace(/\s*\([^)]*\)\s*$/, "").replace(/\s*·.*$/, "").trim().toLowerCase();
+      if (source) listed.set(source, (listed.get(source) ?? 0) + 1);
+    }
+    for (const [source, n] of listed) if (n > 1) out.push(`${n}x in the source list: ${source.slice(0, 120)}`);
+  }
   return out;
 }
 

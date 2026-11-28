@@ -9,7 +9,8 @@
  *   2. rule (g): "Confirmed from the story: What you're asking the court to order: I want my $4,000 paid back." on story 8
  *      is flagged (the story never says it), a value the story does say is not, and a "From your story" quote not in the
  *      story is flagged;
- *   3. rule (f): a sentence of 60+ characters twice on one screen, and one citation twice, are flagged; once each is not;
+ *   3. rule (f): a sentence of 60+ characters twice on one screen, and one source twice in the source list, are flagged;
+ *      one section cited by different statements is not (site owner, 28 Nov 2026);
  *   4. rule (b): "When it happened: February 10, 2026" asks a date the contractor story states;
  *   5. rule (c): the raw timeout the #567 run showed ("signal timed out") and the other raw errors are flagged, and
  *      "null" as a whole word is, while "annulled" is not;
@@ -59,9 +60,14 @@ check("a quote in the story is not flagged", storyLabelProblems("From your story
 const paragraph = "Initial questions establish your situation, side, what has happened and what you want to do next.";
 check("a 60+ character sentence twice on one screen is flagged", duplicatesOn(`${paragraph}\nHere is what we have\n${paragraph}`).length > 0);
 check("the same sentence once is not", duplicatesOn(`${paragraph}\nHere is what we have`).length === 0);
-check("a citation twice on one screen is flagged", duplicatesOn("Rules of the Small Claims Court, O. Reg. 258/98, r. 7.01 (1). The law behind this: O. Reg. 258/98, r. 7.01 (1).").length > 0);
 check("(f) two clauses or paragraphs of one rule are two citations, not a duplicate", duplicatesOn("O. Reg. 258/98, r. 8.02 (a). O. Reg. 258/98, r. 8.02 (b). O. Reg. 332/16 (Small Claims Court fees), s. 1 (2), para. 1. O. Reg. 332/16 (Small Claims Court fees), s. 1 (2), para. 2.").length === 0, JSON.stringify(duplicatesOn("O. Reg. 258/98, r. 8.02 (a). O. Reg. 258/98, r. 8.02 (b). O. Reg. 332/16 (Small Claims Court fees), s. 1 (2), para. 1. O. Reg. 332/16 (Small Claims Court fees), s. 1 (2), para. 2.")));
-check("(f) the same clause twice is still a duplicate", duplicatesOn("O. Reg. 258/98, r. 8.02 (a). Again: O. Reg. 258/98, r. 8.02 (a).").length > 0);
+// Site owner, 28 Nov 2026: each statement keeps its own source. One section cited by different statements is allowed; the
+// same sentence twice, or the same source twice in the one source list, still fails.
+check("(f) one section cited by two different statements is allowed", duplicatesOn("An occupier owes a duty of care (s. 3(1)).\nThe duty in s. 3(1) covers the condition of the premises.\nGrant v. Torstar Corp., 2009 SCC 61, lists three things.\nIn Grant v. Torstar Corp., 2009 SCC 61, the court recognized a defence.").length === 0);
+check("(f) the same sentence twice still fails, its citation with it", duplicatesOn("Under s. 3(1) of the Occupiers' Liability Act, an occupier owes a duty to take care.\nOther words.\nUnder s. 3(1) of the Occupiers' Liability Act, an occupier owes a duty to take care.").length > 0);
+check("(f) the same source twice in the source list fails", duplicatesOn("Some text.\nSources\nhttps://www.ontario.ca/laws/statute/90o02 (verified 2026-10-07)\nhttps://www.ontario.ca/laws/statute/90o02\nCourtSimplified").length > 0);
+check("(f) two different sources in the list pass", duplicatesOn("Sources\nhttps://www.ontario.ca/laws/statute/90o02\nhttps://www.ontario.ca/laws/statute/02l24\nCourtSimplified").length === 0);
+check("(f) a citation line twice in the source list fails", duplicatesOn("Sources\nOccupiers' Liability Act, s. 3(1)\nOccupiers' Liability Act, s. 3(1)\nCourtSimplified").length > 0);
 check("a citation once is not", duplicatesOn("Rules of the Small Claims Court, O. Reg. 258/98, r. 7.01 (1).").length === 0);
 
 // 4. Rule (b): the contractor story's date asked as a card (browser test of 27 Nov 2026, Test 3).
