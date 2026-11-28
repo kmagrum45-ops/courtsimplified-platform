@@ -4,13 +4,13 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 28 Nov 2026, afternoon (Toronto): #572, #573 and #574 opened; step 2's first round of the ten stories is running.
+**Updated:** 28 Nov 2026, afternoon (Toronto): step 2 counted (121 to 3) and opened as #575; step 3's defect found and fixed on a branch, browser run going.
 
 ## Order of work (site owner, 28 Nov 2026, second order)
 
 1. Open the PRs now: `feat/sc-results` (**#572**) and the names PR (**#573**). DONE.
-2. Every remaining failing row by its shared cause, repeated questions first. IN PROGRESS on `fix/sc-repeats` (on top of #572).
-3. The defendant-side check on the results step.
+2. Every remaining failing row by its shared cause, repeated questions first. **#575** (merge after #572).
+3. The defendant-side check on the results step. DONE as a check: it FAILED (below); fix on `fix/sc-results-defendant`.
 4. The pattern timing probe, the two save specs on main, the exact-names report.
 
 **Testing rules (28 Nov):** locally only the changed files' suites and the typecheck; GitHub CI is the full run; re-check saved
@@ -22,7 +22,33 @@ early; every report lists how long each test group took. The CI part is proposed
 | Build | Failing rows | Label |
 |---|---|---|
 | `feat/sc-results` f9833c7b | 121 of 1,203 | PROVEN |
-| `fix/sc-repeats` 2a50820a | round running | NOT PROVEN |
+| `fix/sc-repeats` 2a50820a (#575) | **3 of 1,201** | PROVEN |
+
+The 3 left: story 5 "any part of this claim you accept you owe?" counted as asking the amount; stories 5 and 6, the claim's
+issue date counted as asking again when it happened. Both look like the rules misreading a question; only the owner changes them.
+
+**What the 3 does not show.** 8 of the 11 runs show no catalogue blocks on the results step (the script answers "I'm not
+sure" to the kind). With a kind confirmed, **41 of 196 kinds would still fail** rule (c) or (f) there, nearly all one section
+cited by two or three different statements. Not stripped: each statement needs its source. PROVEN (same rules, offline).
+
+**Step 3, the defendant side. PROVEN:** on the results step all 196 kinds drew the same blocks for the person being sued as
+for the person suing; 178 have a defence view (`intake/roleView.ts`) the step bypassed. Switch off on the live site, so no
+live user saw it. Fixed at the owner, red first (`test:sc-results` 8). In the browser: NOT PROVEN until the run finishes.
+
+**My miss:** #575's first commit failed `test:one-decider` (a second story reader); my suite picker did not choose it. Fixed
+in 0ee457d0; the picker now also runs the repository-wide guards.
+
+| Test group | Result | Time |
+|---|---|---|
+| Ten stories, 4 side by side, real AI once (11 calls) | 3 failing rows | 234 s (one at a time: 556 s) |
+| Build | done | 149 s |
+| #575: 115 suites, then 38 guards | all pass but 3 guards not caused by it (needs a build; 90 s cap; fails on main on Windows too) | 558 s + 273 s |
+| #575 typecheck | exit 0 | 63 s |
+| Defendant fix: 8 suites, typecheck | pass (one-decider after the fix) | 36 s + 73 s |
+
+### #575 the remaining failing rows, head 0ee457d0
+
+CI running, none failed so far (read 28 Nov).
 
 ## Merged today
 
