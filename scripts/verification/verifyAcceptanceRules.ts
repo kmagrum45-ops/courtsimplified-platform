@@ -28,6 +28,8 @@
  * Costs nothing. Run: npm run test:acceptance-rules
  */
 import { readFileSync } from "node:fs";
+import path from "node:path";
+import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { askedPart, ASKS, cardsOn, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, ownDetailsAgain, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, type SavedScreen } from "../../tests/browser/acceptance/rules";
 
 let failures = 0;
@@ -128,6 +130,15 @@ check("(b) \"any part of this claim you accept you owe\" is not the amount quest
 check("(b) \"How much are you claiming?\" still asks the amount", ASKS.amount.test("How much are you claiming?") && ASKS.amount.test("What amount do you owe?"));
 check("(a) the claim's issue date is not when it happened", !ASKS.whenHappened.test("If a claim has been issued by the court, what date is on it?"));
 check("(a) \"Roughly when did the situation happen\" still asks when", ASKS.whenHappened.test("Roughly when did the situation that led to this claim happen?") && ASKS.whenHappened.test("What date did it happen?"));
+
+// The kinds the stories confirm are real Small Claims kinds by name, most stories confirm one, and one or two do not.
+{
+  const names = new Set(CLAIM_TYPES.filter((type) => type.courtArea === "small-claims").map((type) => type.name));
+  const all = journeysOf(readFileSync(path.join(process.cwd(), DOC), "utf8"));
+  const unknown = all.filter((journey) => journey.answers?.kind && !names.has(journey.answers.kind)).map((journey) => `${journey.id}: ${journey.answers!.kind}`);
+  check("every kind a story confirms is a Small Claims kind by its name", unknown.length === 0, unknown.join("; "));
+  check("more stories confirm a kind by answer than leave it to the Understood step or \"I'm not sure\"", all.filter((journey) => journey.answers?.kind).length >= all.length / 2, String(all.filter((journey) => journey.answers?.kind).length));
+}
 
 // 10. Rule (b) in the new flow (site owner, 27 Nov 2026, item 4): the Understood step's once-offer of a stated fact and a
 // review line are not questions; a Questions-page question asking a stated fact still fails, and so does the old flow's card.

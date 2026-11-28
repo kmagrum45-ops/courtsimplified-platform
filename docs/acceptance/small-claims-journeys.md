@@ -73,6 +73,11 @@ A story with an `answers` block answers those questions in its own words instead
 is typed wherever the outcome is asked (home card or chat), and `ownDetails` fills the person's own boxes on the
 review with made-up test values. Rule (i) then checks they are kept; rule (k) checks story 8b does not ask them again.
 
+**The kind of claim (site owner, 28 Nov 2026).** Most stories confirm it as a person would: Yes where "Here is what we
+understood" offers it (stories 1, 3 and 7), else `kind` in the `answers` block, picked by its name in the list. Stories 2 and 6
+answer "I'm not sure" on purpose, so the screens with no kind are still followed. Before this, 8 of 11 runs showed no
+catalogue text on the results step.
+
 **Second route (Chrome's, I1c).** Story 8b is also followed, in its own account, by pressing "Stop initial questions
 and review" right after step 2 instead of the chat; steps 4 to 8 are the same.
 
@@ -111,7 +116,8 @@ and review" right after step 2 instead of the chat; steps 4 to 8 are the same.
 { "id": "4", "name": "fridge repair", "city": "Kingston", "start": "nothing-filed",
   "story": "In May 2026 I paid Testfix Appliance Repair Ltd. $1,850 to fix my fridge. It broke again two days later and they refuse to come back. I want my $1,850 back.",
   "stated": { "amount": "\\$?1,850", "whenHappened": "May 2026", "otherParty": "Testfix", "wants": "\\$?1,850 back", "whatFor": "fix my fridge", "demand": "refuse to come back" },
-  "neverShown": ["defamation", "Grant v. Torstar", "Libel and Slander Act", "Landlord and Tenant Board"] }
+  "neverShown": ["defamation", "Grant v. Torstar", "Libel and Slander Act", "Landlord and Tenant Board"],
+  "answers": { "kind": "Breach of contract — services not performed or substandard" } }
 ```
 
 ### Story 5: served as a defendant
@@ -120,7 +126,8 @@ and review" right after step 2 instead of the chat; steps 4 to 8 are the same.
 { "id": "5", "name": "served defendant", "city": "Kingston", "start": "served:small-claims-7A:2026-11-10",
   "story": "On November 10, 2026 I was served with a Plaintiff's Claim. My former landlord, Robin Testlandlord, says I owe $3,200 for damage to the apartment. I left it clean and have photos.",
   "stated": { "amount": "\\$?3,200", "servedDate": "November 10,? 2026", "otherParty": "Robin Testlandlord", "relationship": "former landlord", "whatFor": "damage to the apartment", "evidence": "have photos" },
-  "neverShown": ["Preparing your Plaintiff's Claim", "Plaintiff 1 (you)"] }
+  "neverShown": ["Preparing your Plaintiff's Claim", "Plaintiff 1 (you)"],
+  "answers": { "kind": "A landlord claiming against a former tenant" } }
 ```
 
 ### Story 6: filed in the wrong place
@@ -156,7 +163,7 @@ Stories 8 and 8b do not say what outcome the person wants. The site may ask it O
   "story": "My neighbour Jordan Testfield borrowed $4,000 from me on March 3, 2026 and promised to pay it back by June 1, 2026. He has not paid anything. I texted him twice asking for the money and he stopped answering.",
   "stated": { "amount": "\\$?4,000", "whenHappened": "March 3,? 2026", "otherParty": "Jordan Testfield", "relationship": "neighbour", "dueDate": "June 1,? 2026", "paidBack": "not paid anything", "demand": "texted him twice" },
   "neverShown": ["defamation", "Grant v. Torstar", "Libel and Slander Act", "Landlord and Tenant Board"],
-  "answers": { "outcome": "I want my $4,000 back", "ownDetails": true } }
+  "answers": { "kind": "Personal loan between individuals -- borrower hasn't repaid", "outcome": "I want my $4,000 back", "ownDetails": true } }
 ```
 
 ### Story 8b: loan to a friend, e-transfer receipt (site owner, 27 Nov 2026)
@@ -165,7 +172,8 @@ Stories 8 and 8b do not say what outcome the person wants. The site may ask it O
 { "id": "8b", "name": "loan to Alex Testwood", "city": "Ottawa", "start": "nothing-filed",
   "story": "I lent my friend Alex Testwood $3,000 in January 2026. He promised to repay me by April 30, 2026 and hasn't paid. I have the e-transfer receipt.",
   "stated": { "amount": "\\$?3,000", "whenHappened": "January 2026", "otherParty": "Alex Testwood", "relationship": "my friend", "dueDate": "April 30,? 2026", "paidBack": "hasn't paid", "evidence": "e-transfer receipt", "paymentMethod": "e-transfer" },
-  "neverShown": ["defamation", "Grant v. Torstar", "Libel and Slander Act", "Landlord and Tenant Board"] }
+  "neverShown": ["defamation", "Grant v. Torstar", "Libel and Slander Act", "Landlord and Tenant Board"],
+  "answers": { "kind": "Personal loan between individuals -- borrower hasn't repaid" } }
 ```
 
 ### Story 9: contractor left the kitchen half done (site owner, 27 Nov 2026)
@@ -178,7 +186,8 @@ amount claimed is not a repeat (`contractPrice`, not `amount`).
   "story": "I hired Test Fakebuild Contracting Inc. to renovate my kitchen for $12,000. We signed a contract on February 10, 2026 saying they would finish by April 15, 2026. I paid $6,000 up front. They stopped coming after two weeks and left the kitchen half done. I emailed them three times asking them to finish or refund me.",
   "stated": { "contractPrice": "\\$?12,000", "whenHappened": "February 10,? 2026", "otherParty": "Fakebuild", "whatFor": "renovate my kitchen", "agreementInWriting": "signed a contract", "finishDate": "April 15,? 2026", "paidUpFront": "\\$?6,000 up front", "workDone": "half done", "demand": "emailed them three times" },
   "neverShown": ["defamation", "Grant v. Torstar", "Libel and Slander Act", "Landlord and Tenant Board"],
-  "notStillToAdd": ["The work was not of a reasonably acceptable quality, or was not finished"] }
+  "notStillToAdd": ["The work was not of a reasonably acceptable quality, or was not finished"],
+  "answers": { "kind": "A contractor did poor or unfinished work" } }
 ```
 
 ## The PASS/FAIL table

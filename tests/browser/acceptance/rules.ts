@@ -3,7 +3,7 @@
  * docs/acceptance/small-claims-journeys.md) and the rules applied to one screen's visible text. Used by the browser
  * script (small-claims-journeys.spec.ts) and checked without a browser by test:acceptance-rules.
  */
-export type Journey = { id: string; name: string; city: string; start: string; story: string; stated: Record<string, string>; neverShown: string[]; notStillToAdd?: string[]; answers?: { outcome?: string; ownDetails?: boolean } };
+export type Journey = { id: string; name: string; city: string; start: string; story: string; stated: Record<string, string>; neverShown: string[]; notStillToAdd?: string[]; answers?: { outcome?: string; ownDetails?: boolean; kind?: string } };
 export const DOC = "docs/acceptance/small-claims-journeys.md";
 
 /** The stories, from the doc's own `json` blocks. */
