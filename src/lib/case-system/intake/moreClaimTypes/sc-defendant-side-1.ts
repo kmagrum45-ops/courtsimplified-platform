@@ -265,6 +265,9 @@ export const TYPES_SC_DEFENDANT_SIDE_1: ClaimType[] = [
     proceduralNotes: [
       { note: DEADLINE_NOTE, sourceUrl: SCJ_RESPOND, verifiedAt: VERIFIED },
       { note: DEFENCE_CONTENTS.trim(), sourceUrl: SC_RULES, verifiedAt: VERIFIED, consolidationPeriod: SC_RULES_CONSOLIDATION },
+      // The limitation period, for every person who is served (site owner, 28 Nov 2026): this file's stored statement, the one the other defence
+      // views here carry, word for word, with the same source and dates. Needs review, like the rest of this draft view.
+      { note: LIMITATION_NOTE, sourceUrl: LIMITATIONS, verifiedAt: VERIFIED, consolidationPeriod: LIMITATIONS_CONSOLIDATION },
     ],
     signals: [
       "i was served with papers",

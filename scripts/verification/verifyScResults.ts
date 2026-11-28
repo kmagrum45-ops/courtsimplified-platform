@@ -151,6 +151,23 @@ check("6 with no date held, the limitation line is the card's own period words",
     check("9 each answer is read back, and none is written as the outcome", written.every(([want, after]) => ownClaimOf(caseFileOf(after)) === want && caseFileOf(after).outcome.state === "not-asked"));
     check("9 the Forms step saves it as an added answer, never as a Change", /OWN_CLAIM_ANSWER/.test(fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/FormsStep.tsx"), "utf8")) && !/writeChange/.test(fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/FormsStep.tsx"), "utf8")));
   }
+  // 10. The limitation period for the person being sued (site owner, 28 Nov 2026): every defence view shows the stored s. 4
+  // Limitations Act statement, with its source, word for word as the other views carry it; it states the period and how it is
+  // counted and never says a claim is out of time.
+  {
+    const STORED = CLAIM_TYPES.find((type) => type.id === "sc-defence-sued-for-something-you-did-not-do")!.proceduralNotes.find((note) => /^Under s\. 4 of the Limitations Act, 2002/.test(note.note))!;
+    const missing: string[] = [], judged: string[] = [];
+    for (const type of CLAIM_TYPES.filter((each) => each.courtArea === "small-claims" && claimTypeForSide(each, true).id === "sc-defence-served-and-confused")) {
+      const results = scResults(served(type.id));
+      const line = [...results.elements, ...results.considerations, ...results.notes].find((each) => each.text.includes("Under s. 4 of the Limitations Act, 2002"));
+      if (!line || !line.text.includes(STORED.note.split(". Section 5(1)")[0]) || line.sourceUrl !== STORED.sourceUrl) missing.push(type.id);
+      if (line && /\b(?:out of time|too late|statute[- ]barred|expired|has passed)\b/i.test(line.text)) judged.push(type.id);
+    }
+    check("10 the generic served view shows the stored s. 4 statement with its source, for every kind that uses it", missing.length === 0, `${missing.length}: ${missing.slice(0, 4).join(", ")}`);
+    check("10 it never says a claim is out of time", judged.length === 0, judged.join(", "));
+    const view = CLAIM_TYPES.find((type) => type.id === "sc-defence-served-and-confused")!;
+    check("10 the view stays draft, so it is on the review list as needs review", view.status === "draft" && view.reviewedAt === null);
+  }
   const formsStep = fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/FormsStep.tsx"), "utf8");
   check("9 the Forms step asks it, offers 10A with its needs-review notice, and no longer says \"not covered yet\"", /ownClaimOf\(record\)/.test(formsStep) && /FORM_10A/.test(formsStep) && /FORM_NEEDS_REVIEW/.test(formsStep) && !/FORM_NOT_COVERED|not covered yet\./.test(formsStep.replace(/\/\*[\s\S]*?\*\//g, "")));
   check("8 the step's headings follow the side", /RESULTS_HEADINGS_RESPONDING/.test(fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8")));
