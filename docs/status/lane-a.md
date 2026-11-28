@@ -4,42 +4,68 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 28 Nov 2026, late afternoon (Toronto): #578 opened; two CI failures being read.
+**Updated:** 28 Nov 2026, evening (Toronto): #572 merged; the owner's four decisions done; two CI failures explained.
 
 ## Merge order and CI (owner, 28 Nov; read with `gh pr checks`, PROVEN at the time read)
 
-Order: **#572, #573, #575, #574**, then #576, #577, #578. After each squash merge the next stacked PR needs `main` merged in.
+**Merged:** #572 (0e836b16). **Order now: #573, #575, #574, #576, #577, #578;** #579 stands alone (from main). Every stacked branch has
+main and the fix below merged in (PROVEN, `git merge-base`). Many runs are queued: with no cancelling yet (#574), each push adds a run.
 
 | PR | What | Head | CI |
 |---|---|---|---|
-| #572 | results step, conditions, review (switch off). **GREEN: ready to merge first** | 42213a68 | 35 pass |
-| #573 | names read whole | 25645750 | 26 pass, 7 pending |
-| #574 | proposal: faster CI | cd9054c5 | 20 pass, 15 pending |
-| #575 | the remaining failing rows (on top of #572). **question-logs (after) failed once**, below | aca964ef | 3 pass, 28 pending |
-| #576 | the person being sued: defence view and Form 9A (after #575). **story-pack (2) and (3) failed**, logs not out yet (run still going) | 48651bd4 | 2 fail, 5 pass, 24 pending |
-| #577 | acceptance rules and the every-kind check (after #576) | 4c34df2d | 3 pass, 28 pending |
-| #578 | decisions (4) and (5), and the round's fixes (after #577) | ca87ae37 | 2 pass, 29 pending |
+| #573 | names read whole | 25645750 | 33 pass, 2 pending |
+| #574 | proposal: faster CI | cd9054c5 | 29 pass, 6 pending |
+| #575 | the remaining failing rows. **story-pack failed on 2a50820a (my bug, fixed in d25d20b1)** | d25d20b1 | 1 pass, 30 pending |
+| #576 | the person being sued: defence view and Form 9A | ea05b7d6 | 1 pass, 30 pending |
+| #577 | acceptance rules and the every-kind check | cf8c4509 | 29 pending |
+| #578 | decisions (4) and (5), the s. 4 statement, the round's fixes | b98dde14 | 1 pass, 30 pending |
+| #579 | **live case page:** the confirmed kind's name (own branch from main) | b1bd467b | 2 pass, 29 pending |
 
-**#575 question-logs (after), first 30 lines of the error** (`ask-once-pages.spec.ts:849`, sc-chrome561-kitchen):
+**#575 question-logs (after):** re-run of the same commit **passed** (before and after, PROVEN). The failing commit cannot reach the
+old results page (PROVEN, `git diff`). Why the event-date question appeared that once: NOT PROVEN.
+
+**#576 story-pack (2) and (3), first 30 lines (PROVEN, job logs):** 33 of 35 and 25 failed, every one:
 
 ```
-  1) tests/browser/ask-once-pages.spec.ts:849:7 › ask once on every page -- sc-chrome561-kitchen
-    Error: every question names its fact (fail closed)
-    expect(received).toEqual(expected) // deep equality
-    - Expected  - 1
-    + Received  + 3
-    - Array []
-    + Array [
-    +   "32. event-candidate @ /builder?step=results: \"“TEST Tess Plaintiff, Ottawa, hired TEST Fakebuild Contracting Inc., Ottawa, in January 2026 to renovate a kitchen.” What kind of step was this? Choose… Somethi\" names no fact (dateInOwnSentence)",
-    + ]
-      963 |       expect(log.held, "no question asked while the record held its fact").toEqual([]);
-      964 |       expect(log.twice, "no fact shown twice").toEqual([]);
-    > 965 |       expect(log.noFact, "every question names its fact (fail closed)").toEqual([]);
-        at tests/browser/ask-once-pages.spec.ts:965:73
-  1 failed
+  1) tests/browser/story-pack.spec.ts:569:9 › civil-construction (review)
+    Error: locator.check: Clicking the checkbox did not change its state
+    Call log:
+      - waiting for getByTestId('acknowledgement-checkbox')
+        - locator resolved to <input type="checkbox" class="mt-1 h-5 w-5" data-testid="acknowledgement-checkbox"/>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+        - done scrolling
+        - performing click action
+        - click action done
+        - waiting for scheduled navigations to finish
+        - navigations have finished
+       at harness/builderGate.ts:68
+      66 |   await expect(province.or(acknowledgement).or(situation)).toBeVisible({ timeout: 60_000 });
+      67 |   if (await acknowledgement.isVisible()) {
+    > 68 |     await acknowledgement.check();
+      69 |     await page.getByTestId("acknowledgement-continue").click();
+      70 |   }
+        at openBuilder (tests/browser/harness/builderGate.ts:68:27)
+        at tests/browser/story-pack.spec.ts:602:9
 ```
 
-Cause NOT PROVEN. What is PROVEN: the failing commit (aca964ef) changes only the site map, `test:sc-results`, `drawnText.ts` and the new flow's `scResults.ts`, none of which the old results page runs. The two earlier runs on the same branch passed and showed no event-candidate question. The rule fails whenever that question appears, because its fact name is not on the fact list. Re-run started.
+Cause: **mine, in #575** (its own story-pack on 2a50820a failed too, PROVEN). The quiet "saved" line's click listener ran on every
+builder page, switch off included, and set state in the capture phase, before the first-use checkbox changed. Fixed in d25d20b1:
+its own component, set after the press, nothing listening with the switch off. That the fix makes the box tick: NOT PROVEN until the
+local before/after run.
+
+## The owner's four decisions (28 Nov, second set)
+
+1. The stored s. 4 statement, with its source, on the generic served view; in the review packet as draft (needs review). Its
+   verification record re-checks the three quotes in the vendored Act. PROVEN (`test:sc-results` 10, `test:catalogue-verified`). #578.
+2. Rules: "null and void", "an undefined time" pass; "s. 18(15)" no longer splits. No saved-screen row changed; the every-kind
+   check's known list is empty; real repeats still fail. PROVEN. #577.
+3. The case page names the confirmed kind; nothing changes without one. PROVEN (`test:case-file`, red on the old naming). #579.
+   Ready for one Chrome run on its preview once its CI is green and the local case-page specs pass: NOT PROVEN yet.
+4. Official form box names are not questions; a repeated site question on a form screen still fails. Exactly the box-name row
+   changed on the three runs that had it. PROVEN. #577.
 
 ## The owner's seven decisions (28 Nov)
 
