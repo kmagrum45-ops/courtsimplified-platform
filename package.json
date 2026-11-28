@@ -189,6 +189,7 @@
     "test:lso-demo-cases": "node --import tsx scripts/verification/verifyLsoDemoCases.ts",
     "test:no-names-to-model": "node --import tsx scripts/verification/verifyNoNamesToModel.ts",
     "test:story-names-never-sent": "node --import tsx scripts/verification/verifyStoryNamesNeverSent.ts",
+    "test:name-reader-speed": "node --import tsx scripts/verification/verifyNameReaderSpeed.ts",
     "test:no-filenames": "node --import tsx scripts/verification/verifyNoFilenamesToModel.ts",
     "test:phase-scope": "node --import tsx scripts/verification/verifyPhaseScope.ts",
     "db:migrate": "node --import tsx scripts/db/applyMigrations.ts",
@@ -427,7 +428,8 @@
     "test:matrix-counters": "node --import tsx scripts/verification/verifyMatrixCounters.ts",
     "test:fact-registry": "node --import tsx scripts/verification/verifyFactRegistry.ts",
     "test:sc-flow-core": "node --import tsx scripts/verification/verifyScFlowCore.ts",
-    "test:future-token-retry": "node --import tsx scripts/verification/verifyFutureTokenRetry.ts"
+    "test:future-token-retry": "node --import tsx scripts/verification/verifyFutureTokenRetry.ts",
+    "test:acceptance-rules": "node --import tsx scripts/verification/verifyAcceptanceRules.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",

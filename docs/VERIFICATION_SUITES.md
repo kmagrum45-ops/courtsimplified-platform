@@ -5,12 +5,13 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-336 documented, 26 without a header.
+338 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
 | `npm run test:a2i-guard` | **The A2I guard: each of the 13 statements the site makes in its application**<br>to the Law Society of Ontario's Access to Innovation (A2I) sandbox, as checks that fail when the site breaks the statement. |
 | `npm run test:a2i-scope` | **The platform only does what A2I has approved.**<br>COSTS NOTHING. Pure data checks. |
+| `npm run test:acceptance-rules` | **THE ACCEPTANCE SCRIPT'S RULES CATCH WHAT THE PERSON SAW (site owner, 27 Nov 2026, item J), without a browser.**<br>What it checks: the pure rules the browser script applies to each screen's visible text (tests/browser/acceptance/rules.ts) flag the real findings of the 27 Nov browser test, word for word, and stay quiet on text that has none of them: 1. the doc's `json` bloc |
 | `npm run test:address-wins` | **THE ADDRESS WINS: a page that reads its case or court from the address opens**<br>the case the address names (npm run test:address-wins). |
 | `npm run test:agreement-terms` | **WHAT WAS AGREED IS ONE CASE-FILE FACT, ASKED ONCE (C9, site owner, 23 Nov 2026).**<br>The AI-written question "What are the specific terms of the contract with the contractor?" was dropped because the case file had no fact for the terms of an agreement. The owner: "Dropping a useful question is the wrong fix. Add a proper case-file fact for the |
 | `npm run test:ai-call-log-labels-only` | **THE AI CALL LOG HOLDS LABELS, COUNTS AND TIMES ONLY (site owner, 11 Nov 2026, option (a): "Store kind of request,**<br>model, token counts, times and result status. Never store story text, quotes, names or model output, in any column, including structured_output"). |
@@ -180,6 +181,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:mount-conditions` | **Surfaces that mount independently of the analysis pipeline are not gated on**<br>it. |
 | `npm run test:municipal-notice-first` | **The right municipality's law for an injury on a municipal way, and the**<br>10-day notice shown first in the intake (round 4 senior-lawyer review, 2026-10-14, persona civil-plaintiff-municipal-slip). |
 | `npm run test:mutations` | **Every family §3 / §2 check is proven able to fail.**<br>COSTS NOTHING. Local file edits plus suite runs. Slower than the suites themselves (it runs each one once per mutation), so it is not wired into the per-change loop — run it when a check is added or changed. |
+| `npm run test:name-reader-speed` | **THE NAME READER NEVER STOPS THE SERVER (28 Nov 2026; CI's update-screen-case-file timeout on #570, names-unhidden and**<br>one-asker-story-facts). |
 | `npm run test:narrative-prefill` | **What the narrative extractor reads from a story, and that nothing hands it to a form.**<br>What it checks: extractNarrativePrefill keeps the story exactly, reads only literal facts (names, amount, remedy, dates, evidence, contact, role and who served whom), and turns unclear or contradictory ones into questions; and the follow-up chat no longer pre- |
 | `npm run test:never-ask-twice` | **NEVER ASK TWICE: THE STORY PACK'S GATE, CHECKED WITHOUT A BROWSER (site owner, 28 Oct).**<br>The story pack (tests/browser/story-pack.spec.ts) records every question the site shows (tests/browser/harness/askOnce.ts), and fails a question whose fact the person already gave (factsAskedTwice) or whose fact the saved case holds as the person's own when it |
 | `npm run test:newest-answer-wins` | **THE NEWEST ANSWER WINS, FROM WHATEVER PLACE IT IS GIVEN (founder, 1 Nov: one rule, not an amount-only**<br>patch). Two answers to one fact from two places: the later one is the case file's value on every screen. |

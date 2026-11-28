@@ -504,7 +504,15 @@ const NOT_A_NAME =
  * cold in the guest Family chat, and signed in it went to OpenAI as typed. A title is never a name: it is read past.
  */
 const TITLE = "(?:(?:Mr|Mrs|Ms|Miss|Mx|Dr)\\.?\\s+)";
-const NAME_WORD = "\\p{Lu}\\p{Ll}+(?:[-'’]?\\p{Lu}?\\p{Ll}+)*";
+/*
+ * One capitalised word of a name: "Jordan", "O'Neil", "Smith-Jones", "McDonald". Each further part begins with a hyphen or
+ * apostrophe, or a capital, so a word can be read only one way. It accepts exactly the words the earlier form
+ * `\p{Lu}\p{Ll}+(?:[-'’]?\p{Lu}?\p{Ll}+)*` did (a part with neither only continued the lower-case run, which `\p{Ll}+`
+ * already reads), but that form could split one long lower-case run in exponentially many ways, and tried each one
+ * whenever the rest of a pattern failed: 1 to 1.4 seconds a pattern on a saved case's 4,000 sentences, the server answering
+ * nothing else meanwhile (CI's update-screen-case-file timeout, 28 Nov 2026; test:name-reader-speed).
+ */
+const NAME_WORD = "\\p{Lu}\\p{Ll}+(?:[-'’]\\p{Lu}?\\p{Ll}+|\\p{Lu}\\p{Ll}+)*";
 const PERSON = `${TITLE}?(${NAME_WORD}(?:\\s+${NAME_WORD}){0,2})`;
 const LEAD = "(?<![\\p{L}])";
 /** The other side of a Family case: a spouse or partner, past or present, or the other parent of the person's child. */
