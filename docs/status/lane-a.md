@@ -53,8 +53,8 @@ old results page (PROVEN, `git diff`). Why the event-date question appeared that
 
 Cause: **mine, in #575** (its own story-pack on 2a50820a failed too, PROVEN). The quiet "saved" line's click listener ran on every
 builder page, switch off included, and set state in the capture phase, before the first-use checkbox changed. Fixed in d25d20b1:
-its own component, set after the press, nothing listening with the switch off. That the fix makes the box tick: NOT PROVEN until the
-local before/after run.
+its own component, set after the press, nothing listening with the switch off. **PROVEN:** the same story-pack test failed on
+93373026 with the same error and passed on d25d20b1 (local, staging, 130 s and 127 s).
 
 ## The owner's four decisions (28 Nov, second set)
 
@@ -63,7 +63,7 @@ local before/after run.
 2. Rules: "null and void", "an undefined time" pass; "s. 18(15)" no longer splits. No saved-screen row changed; the every-kind
    check's known list is empty; real repeats still fail. PROVEN. #577.
 3. The case page names the confirmed kind; nothing changes without one. PROVEN (`test:case-file`, red on the old naming). #579.
-   Ready for one Chrome run on its preview once its CI is green and the local case-page specs pass: NOT PROVEN yet.
+   Local case-page browser specs: 57 of 57 passed (40 min, PROVEN). Ready for one Chrome run on its preview once its CI is green: NOT PROVEN yet.
 4. Official form box names are not questions; a repeated site question on a form screen still fails. Exactly the box-name row
    changed on the three runs that had it. PROVEN. #577.
 
