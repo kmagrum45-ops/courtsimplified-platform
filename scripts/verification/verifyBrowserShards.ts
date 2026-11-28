@@ -1,8 +1,8 @@
 /**
  * EVERY BROWSER-REGRESSION SPEC RUNS IN EXACTLY ONE SHARD (site owner, 16 Nov 2026).
  *
- * The browser-regression job of courtsimplified-ci.yml runs as two shards (browser-regression-shard, matrix shard 1 and
- * 2), each with its own list of spec files, balanced by measured CI time. The single job of 417 tests ran past its
+ * The browser-regression job of courtsimplified-ci.yml runs as four shards since 28 Nov 2026 (browser-regression-shard,
+ * two before), each with its own list of spec files, balanced by measured CI time. The single job of 417 tests ran past its
  * 70-minute limit on #550. Two hand-kept lists can drift: a new spec added to neither never runs, and one added to both
  * runs twice and hides nothing but costs time.
  *
