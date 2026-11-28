@@ -4,12 +4,14 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 28 Nov 2026, midday (Toronto), after opening #571.
+**Updated:** 28 Nov 2026, afternoon (Toronto): #571 all green; names-whole PR being finished.
 
 ## Order of work (site owner, 28 Nov 2026)
 
-1. #571, the name reader never stops the server: merge first. Tell Jason when it is green.
-2. A small PR: names read whole (apostrophes, hyphens, accents, initials, particles, any length), with a test through
+1. #571, the name reader never stops the server: merge first. GREEN; Jason told (28 Nov).
+2. In progress on fix/names-read-whole (pushed). Local CI found one suite red, `test:date-entry-points`, from the new
+   initials rule ("R. v. Jordan" split, "Part V. It" joined); fixed in d4dd3cdd, full local CI re-running. PROVEN.
+   A small PR: names read whole (apostrophes, hyphens, accents, initials, particles, any length), with a test through
    every AI route that fails if a name reaches a model call unlabelled, each route listed with its result.
 3. Every pattern applied to typed text in the request path, timed on long hostile input; report any over 100 ms.
 4. After #571 merges: rerun the two save specs on main.
@@ -22,7 +24,10 @@ fail, and the first 30 lines of the error of any failing check.
 
 ### #571 the name reader never stops the server, head 90ea9fd2
 
-CI started 28 Nov. Checks: pending (this file is updated when they finish). Locally: `ci:local` 289 passed, 0 failed,
+**All checks pass (PROVEN, `gh pr checks 571`, 28 Nov afternoon):** typecheck-and-build, browser-regression (1) and
+(2) and its summary, ask-once (1) to (6) and its summary, carry civil, family, small-claims guest and signed-in, and
+totals, matrix (1) to (8) and its report, question-logs before and after, story-pack (1) to (6), Vercel and Vercel
+Preview Comments. Ready for Jason to merge, first. Locally: `ci:local` 289 passed, 0 failed,
 11 skipped (billed OpenAI steps); the two save specs 3 of 3 passed (main: `understood-other-party` 3 of 3 failed). PROVEN.
 
 Cause, PROVEN: every gated route reads the names in the whole saved case first, on the server's only thread. The name
