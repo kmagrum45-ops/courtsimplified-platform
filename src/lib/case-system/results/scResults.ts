@@ -78,6 +78,10 @@ export function limitationLine(record: CaseFile): (SourcedLine & { days: number 
   return { key: LIMITATION_KEY, name: words, text: words, sourceUrl: officialUrl(deadline.rule), verifiedAt: null, days: 730 };
 }
 
+/** The form the Forms step fills, by the person's side: never the Plaintiff's Claim for the person being sued (story 5 with
+ * a kind picked, 28 Nov 2026: Form 7A offered to fill while the next step said to file a Defence). */
+export const flowForm = (record: CaseFile | null | undefined): "small-claims/9A" | "small-claims/7A" => (record && respondsToTheCase(record) ? "small-claims/9A" : "small-claims/7A");
+
 /**
  * The kind's evidence categories (the Forms step's general list), each once, from the elements whose catalogue condition
  * the record meets: the one condition the results step uses (story 7, a private text: the newspaper and broadcast
