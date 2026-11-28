@@ -4,67 +4,37 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 28 Nov 2026, morning (Toronto), after reading #570's failing check.
+**Updated:** 28 Nov 2026, midday (Toronto), after opening #571.
+
+## Order of work (site owner, 28 Nov 2026)
+
+1. #571, the name reader never stops the server: merge first. Tell Jason when it is green.
+2. A small PR: names read whole (apostrophes, hyphens, accents, initials, particles, any length), with a test through
+   every AI route that fails if a name reaches a model call unlabelled, each route listed with its result.
+3. Every pattern applied to typed text in the request path, timed on long hostile input; report any over 100 ms.
+4. After #571 merges: rerun the two save specs on main.
+5. Report, not build: making names exact (the party fields and confirmed facts replaced everywhere by exact match; the
+   Understood step listing the people and businesses found, to confirm or add; the pattern reader as a time-limited
+   backstop): where in the code, what it changes, how many routes, how it is tested.
+6. Then the earlier order ("I have this" saving, and the rest).
 
 ## Open PRs and their CI checks (read 28 Nov 2026 with `gh pr checks`, PROVEN)
 
+### #571 the name reader never stops the server, head 90ea9fd2
+
+CI started 28 Nov. Checks: pending (this file is updated when they finish). Locally: `ci:local` 289 passed, 0 failed,
+11 skipped (billed OpenAI steps); the two save specs 3 of 3 passed (main: `understood-other-party` 3 of 3 failed). PROVEN.
+
+Cause, PROVEN: every gated route reads the names in the whole saved case first, on the server's only thread. The name
+word backtracked without end (136 s on one hostile sentence), and every copy of the saved text was read again (2.3
+million characters, 1,360 distinct lines). The server froze 7.7 to 10 s, and saves sent meanwhile passed their 10-second limit.
+
 ### #570 the acceptance script (tests only), head 23984342
 
-| Check | Result |
-|---|---|
-| typecheck-and-build | pass |
-| browser-regression (1) | pass |
-| **browser-regression (2)** | **fail** (1 of 252 tests), **re-run started 28 Nov**, result pending |
-| browser-regression | fail (the summary of (1) and (2) only) |
-| ask-once, ask-once (1) to (6) | pass |
-| carry (civil), carry (family), carry (small-claims-guest), carry (small-claims-signed-in), totals | pass |
-| matrix (1) to (8), matrix report | pass |
-| question-logs (after), question-logs (before) | pass |
-| story-pack (1) to (6) | pass |
-| Vercel, Vercel Preview Comments | pass |
-
-browser-regression (2), first 30 lines of the error (lines 17 to 30 are the next tests' progress lines):
-
-```
-  1) tests/browser/update-screen-case-file.spec.ts:43:5 › "Update my next steps" on the case page shows "What we have so far" with the answer just added -- small-claims
-
-    TimeoutError: page.waitForResponse: Timeout 60000ms exceeded while waiting for event "response"
-
-      68 |     // next steps rest on (open finding, local run of 24 Nov). Not the evidence box: evidence is optional for the next
-      69 |     // steps (intakeReview.ts OPTIONAL), so adding it never made them out of date.
-    > 70 |     const sent = page.waitForResponse((response) => response.url().includes("/api/cases/facts") && response.request().method() === "POST", { timeout: 60_000 });
-         |                       ^
-      71 |     await page.getByTestId("sc-intake-goal").fill("Synthetic: repayment of the $5,000 for the roof work");
-      72 |     await page.getByTestId("sc-intake-goal").blur();
-      73 |     expect((await sent).ok(), "the new answer was not saved").toBe(true);
-        at /home/runner/work/courtsimplified-platform/courtsimplified-platform/tests/browser/update-screen-case-file.spec.ts:70:23
-
-    Error Context: test-results/update-screen-case-file--U-ded31--just-added----small-claims/error-context.md
-
-
-[215/252] tests/browser/finder-story-leak.spec.ts:59:7 › a story handed to one intake is gone once a new intake opens -- small-claims
-[216/252] tests/browser/finder-story-leak.spec.ts:59:7 › a story handed to one intake is gone once a new intake opens -- civil
-[217/252] tests/browser/finder-story-leak.spec.ts:59:7 › a story handed to one intake is gone once a new intake opens -- family
-[218/252] tests/browser/finder-story-leak.spec.ts:72:5 › the reported journey through the real finder, without Home in between -- small-claims
-[219/252] tests/browser/finder-story-leak.spec.ts:93:7 › refreshing the same intake at "Before you start" keeps the story for that person -- small-claims
-[220/252] tests/browser/finder-story-leak.spec.ts:93:7 › refreshing the same intake at "Before you start" keeps the story for that person -- civil
-[221/252] tests/browser/finder-story-leak.spec.ts:93:7 › refreshing the same intake at "Before you start" keeps the story for that person -- family
-[222/252] tests/browser/finder-story-leak.spec.ts:105:5 › opening a saved case's address drops a hand-off meant for another intake
-[223/252] tests/browser/tick-helper.spec.ts:29:5 › the helper passes when a box asking the same fact leaves after a tick
-[224/252] tests/browser/tick-helper.spec.ts:35:5 › the helper fails when a box asking a different fact leaves after a tick
-[225/252] tests/browser/tick-helper.spec.ts:40:5 › the helper fails when one tick ticks a second box
-[226/252] tests/browser/items-8-12.spec.ts:103:9 › 8. Small Claims (questions): a story with threats and fear shows the safety notice on the first screen, once: not again on the case page
-```
-
-**Cause: an intermittent save timeout on staging, not #570.**
-
-- **#570 does not touch this code.** It changes only the acceptance script, its docs and suite, `notInCi.json`, `verifyCanlii.ts` and two workflow files. It does not change this spec or any product code. PROVEN (`gh pr diff 570 --name-only`).
-- **The page shows the save timing out.** The failed run's error context shows the alert "signal timed out" with "Retry saving intake". The save to `/api/cases/facts` has a 10-second limit in the browser (`CASE_REQUEST_TIMEOUT_MS`, `positionSave.ts:64`; `IntakeRecovery.tsx:339-343`). The save timed out before staging answered, so no response came. PROVEN that the page showed the timeout. NOT PROVEN which request timed out.
-- **The same shard passed elsewhere.** It passed on main's latest run (65a3424a, #570's base, run 46087502040) and on #570's previous commit (ec39993f, run 46109657478). PROVEN.
-- **The same line has failed the same way on two other branches:** `names-unhidden` 7555c0b2 (25 Nov, run 45693080165) and `one-asker-story-facts` 07cd4714 (27 Nov, run 45991288186). PROVEN.
-- **No test change.** The test is right to fail when a save does not reach the account. Retrying or a longer wait would hide a real product fault: the open #567 save timeout, and the raw "signal timed out" message (rule (c)). The fault is product code, which this task does not touch.
-
-Other shard on main's latest run: browser-regression (1) failed `understood-other-party.spec.ts:46` ("Kind of claim you chose" not found). It failed the same way on #570's previous commit (run 46109657478) and on `one-asker-registry` and `one-asker` runs. It passed on #570's latest run. PROVEN. Its cause: NOT PROVEN.
+All checks pass after the re-run of browser-regression (2), including browser-regression (1) and (2), typecheck-and-build,
+ask-once (1) to (6), carry (4) and totals, matrix (1) to (8) and its report, question-logs (2), story-pack (1) to (6) and
+Vercel (2). PROVEN. The first failure was the same save timeout #571 fixes (`update-screen-case-file.spec.ts:43`, "signal
+timed out").
 
 ### The other open PRs
 
@@ -142,8 +112,7 @@ The story-pack failures on #488 are the site's own daily AI limit (HTTP 429, `"l
   **190** of 760; `feat/sc-results` switch on **121** of 1,203. The results step is reached in 11 of 11, under 20
   seconds in 11 of 11, Forms leads on in 11 of 11, one notice on every screen. PROVEN. Report, with every failing row
   by component: https://github.com/kmagrum45-ops/courtsimplified-platform/pull/570#issuecomment-7235105708
-- **Open PR:** #570, the acceptance script, tests only. For Jason to merge once browser-regression (2) passes; its
-  failure was an intermittent staging save timeout, not #570 (above), and the job is re-running.
+- **Open PRs:** #571 (merge first) and #570, both for Jason to merge when green.
 - **Held for review, no PR:** `fix/understood-saves`, `feat/catalogue-conditions`, `feat/sc-results` (which carries
   both). It includes a security-gate change: the stage-answer route needs no saved AI analysis for Small Claims when
   SC_FLOW_V2 is on; a confirmed intake still is (`test:intake-guidance-gate`).
