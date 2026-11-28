@@ -161,7 +161,10 @@ async function newFlowFront(page: Page, run: Run) {
     if (outcome && outcomeAsked(text)) {
       await page.getByTestId(`flow-answer-${field}`).fill(outcome).catch(() => {});
       if (!run.given.some((g) => g.where === "typed")) run.given.push({ what: "Outcome", value: outcome, where: "typed" });
-    } else await page.getByTestId(`flow-unsure-${field}`).click().catch(() => {});
+    // ANSWER_KIND: pick this kind instead of "I'm not sure", so the results step's catalogue blocks are reached (an extra run,
+    // never the script's own table: 8 of its 11 runs answer "not sure", 28 Nov 2026).
+    } else if (process.env.ANSWER_KIND && field === "sc-orient-dispute-category") await page.getByTestId(`flow-answer-${field}`).selectOption(process.env.ANSWER_KIND);
+    else await page.getByTestId(`flow-unsure-${field}`).click().catch(() => {});
     await page.waitForTimeout(400);
   }
   if (await page.getByTestId("questions-save").isVisible().catch(() => false)) await page.getByTestId("questions-save").click().catch(() => {});

@@ -64,6 +64,8 @@ export const RESULTS_HEADINGS = {
   next: "What you can do next",
   sources: "Sources",
 } as const;
+/** The same blocks for the person being sued (their side's view, intake/roleView.ts). Headings only; they state no law. */
+export const RESULTS_HEADINGS_RESPONDING = { checklist: "About the claim against you", considerations: "What you may be able to raise" } as const;
 /** A source's verified date, as the site writes it elsewhere ("verified 2026-10-06"). */
 export const RESULTS_VERIFIED = (date: string) => `verified ${date}`;
 /** "What you can do next": the old results page's own button words (builder page, old block 12), plus the way back to Review. */
