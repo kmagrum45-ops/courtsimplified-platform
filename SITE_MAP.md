@@ -1037,7 +1037,7 @@ The one place a filled official form is offered: its download, its button words,
 Each fact the story gives, in plain words with its sentence: the other side, losses, injury, evidence, last payment.
 
 - Reads (2): **src/lib/case-system/dates.ts**, **src/lib/case-system/sentences.ts**
-- Read by (7): src/lib/case-system/caseFile/missingFacts.ts, **src/lib/case-system/caseFile/storyLines.ts**, **src/lib/case-system/caseFile/storyOffers.ts**, src/lib/case-system/caseFile/storyReader.ts, src/lib/case-system/caseFile/understoodOtherParty.ts, **src/lib/case-system/intakeReview.ts**, src/lib/security/requestNames.ts
+- Read by (6): **src/lib/case-system/caseFile/storyLines.ts**, **src/lib/case-system/caseFile/storyOffers.ts**, src/lib/case-system/caseFile/storyReader.ts, src/lib/case-system/caseFile/understoodOtherParty.ts, **src/lib/case-system/intakeReview.ts**, src/lib/security/requestNames.ts
 - Checked by (6): scripts/verification/verifyChromePass2.ts, scripts/verification/verifyStaleCopies.ts, scripts/verification/verifyStoryFacts.ts, scripts/verification/verifyStoryOtherParty.ts, scripts/verification/verifyStoryOtherPartyRelations.ts, scripts/verification/verifyUiFaults.ts
 
 ### src/lib/case-system/copy/caseWords.ts

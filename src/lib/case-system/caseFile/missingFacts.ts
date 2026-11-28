@@ -25,7 +25,6 @@ import { slotStatus } from "./factStatus";
 import { contextOfFile, factApplies } from "./factRegistry";
 import { STATED_EXTRAS, STATED_FACTS } from "../flow/storyStated";
 import type { CaseFact } from "./factsOfQuestion";
-import { audienceIn } from "./storyFacts";
 import { PUBLICATION_PARTS } from "../copy/flowCopy";
 
 export { askedFacts, heldAnswer, type Held } from "./heldAnswer";
@@ -210,7 +209,7 @@ export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string }[] = [
  * again). When it happened has its own line on Understood or its own question above, so it is never asked here too.
  */
 function publicationWords(record: CaseFile): string {
-  return audienceIn(storyOf(record)) ? PUBLICATION_PARTS.words : PUBLICATION_PARTS.wordsAndWho;
+  return quotesOf(statedInStory(storyOf(record), [], "small-claims")).publicationAudience ? PUBLICATION_PARTS.words : PUBLICATION_PARTS.wordsAndWho;
 }
 
 /**

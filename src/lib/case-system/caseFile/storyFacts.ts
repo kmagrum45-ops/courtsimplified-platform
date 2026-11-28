@@ -273,17 +273,6 @@ export function evidenceIn(story: string): StoryFact | null {
   return null;
 }
 
-/** Who received or saw the words, when the story names them ("sent a private text message to my father and my uncle
- * saying ..."; "told my employer that ..."). "telling people" names no one. */
-const AUDIENCE = /\b(?:messages?|texts?|e-?mails?|letters?|posts?)\b[^.]{0,40}?\bto ((?:my|our|the|his|her|their) [^.,;]{2,80}?)(?= saying\b| that\b| claiming\b|[.,;])|\btold ((?:my|our) [^.,;]{2,60}?)(?= (?:that|I|we|me)\b|[.,;])/i;
-export function audienceIn(story: string): StoryFact | null {
-  for (const sentence of sentences(story)) {
-    const found = AUDIENCE.exec(sentence);
-    if (found) return { value: firstUpper(yours((found[1] ?? found[2]).trim())), quote: sentence.trim() };
-  }
-  return null;
-}
-
 // ---- a debt's last payment -------------------------------------------------------------------
 
 /** The last payment on a debt, when the story gives it ("November 2019"). */
