@@ -10,12 +10,13 @@
  *
  * Pure: no React, no network. States no law.
  */
+import { CLAIM_TYPES } from "../intake/claimTypes";
 import { sentences } from "../sentences";
 import { DANGER_WORDS } from "../intake/dangerWords";
 import { claimAmountFromStory, moneyMentions } from "../claimAmount";
 import { acknowledgedIn, againstThemIn, complaintIn, costsIn, evidenceIn, injuryIn, lastPaymentIn, lostPayIn, otherSideIn, otherSideSaysIn, propertyIn, witnessIn, type StoryFact } from "./storyFacts";
 import { otherPartyFromStory, otherPartyNameFromStory } from "../../../../app/builder/_components/storyAnswers";
-import { marriedWhereIn, SLOT_FACTS, type CaseFile, type SlotFact } from "./caseFile";
+import { claimKindOf, marriedWhereIn, SLOT_FACTS, type CaseFile, type SlotFact } from "./caseFile";
 import { factStatus } from "./factStatus";
 
 export type StoryLine = { fact: "otherParty" | "marriedWhere" | "amountAgainst" | "amount" | "safety" | "injury" | "property" | "complaint" | "witness" | "lostPay" | "costs" | "evidence" | "lastPayment" | "acknowledged" | "otherSideSays"; label: string; value: string; quote: string };
@@ -82,6 +83,18 @@ export function storyLines(story: string, file: CaseFile, responding: boolean): 
   const safety = sentences(story).filter((sentence) => DANGER_WORDS.test(sentence) || /\b(?:called|phoned) (?:the )?police\b|\bpolice (?:came|were called)\b/i.test(sentence)).map((sentence) => sentence.trim());
   if (safety.length) lines.push({ fact: "safety", label: "Safety", value: safety.join(" "), quote: safety.join(" ") });
   return lines;
+}
+
+/**
+ * The kind of claim as "What we have so far" names it (site owner, 28 Nov 2026): a kind the person CONFIRMED, by its own
+ * name, as they picked it; anything else (a proposal, a category, nothing) in the words every screen shows for it
+ * (caseFile.ts claimKindOf), unchanged. The side's view still decides what content shows (intake/roleView.ts); only the name
+ * of the kind they confirmed is theirs.
+ */
+export function caseFileKindWords(file: CaseFile): string {
+  const slot = file.claimKind;
+  const own = slot.state === "answered" && slot.confirmed && typeof slot.value === "string" ? CLAIM_TYPES.find((type) => type.id === slot.value)?.name : undefined;
+  return own ?? claimKindOf(file).words ?? "";
 }
 
 /**

@@ -1002,7 +1002,7 @@ The one field-to-fact table: which fact each (section, field) a save point write
 
 What the story says that no answer holds yet, for "What we have so far".
 
-- Reads (7): **app/builder/_components/storyAnswers.ts**, **src/lib/case-system/caseFile/caseFile.ts**, src/lib/case-system/caseFile/factStatus.ts, **src/lib/case-system/caseFile/storyFacts.ts**, **src/lib/case-system/claimAmount.ts**, src/lib/case-system/intake/dangerWords.ts, **src/lib/case-system/sentences.ts**
+- Reads (8): **app/builder/_components/storyAnswers.ts**, **src/lib/case-system/caseFile/caseFile.ts**, src/lib/case-system/caseFile/factStatus.ts, **src/lib/case-system/caseFile/storyFacts.ts**, **src/lib/case-system/claimAmount.ts**, src/lib/case-system/intake/claimTypes.ts, src/lib/case-system/intake/dangerWords.ts, **src/lib/case-system/sentences.ts**
 - Read by (3): app/builder/_components/SmallClaimsIntake.tsx, app/cases/_components/CaseFilePanel.tsx, app/cases/_components/CaseHomeContext.tsx
 - Checked by (8): scripts/verification/verifyCaseFile.ts, scripts/verification/verifyCharterRetest.ts, scripts/verification/verifyChrome29octSafety.ts, scripts/verification/verifyRemovedNotRefilled.ts, scripts/verification/verifyStaleCopies.ts, scripts/verification/verifyStoryFacts.ts, scripts/verification/verifyStoryOtherParty.ts, scripts/verification/verifyStoryOtherPartyRelations.ts
 
