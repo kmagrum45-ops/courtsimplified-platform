@@ -54,10 +54,24 @@ export function allText(value: unknown, depth = 0): string {
   return (Array.isArray(value) ? value : Object.values(value)).map((item) => allText(item, depth + 1)).filter((item) => item.trim()).join("\n");
 }
 
+/**
+ * The same text with each line once, in the order first given. Every line is still read: a saved case repeats the
+ * site's own saved texts (its analysis, the same library sentences many times over), so staging's largest held 2.3
+ * million characters in 32,000 lines, only 1,360 of them different, and reading every copy took the server's only
+ * thread for seconds on every request behind the guidance gate (28 Nov 2026; test:name-reader-speed). No sentence spans
+ * two lines (sentences.ts splits at a line break), so every name found inside a line is still found, in the same order
+ * (all 172 staging cases, 28 Nov 2026: none lost). What changes is only the fallback's run of capitalised words across a
+ * line break, which joins the end of one saved text to the start of the next ("Brief" + "Current"): with the copies gone,
+ * different texts are neighbours.
+ */
+export function distinctLines(words: string): string {
+  return [...new Set(words.split("\n"))].join("\n");
+}
+
 /** Every name the request's own body carries: its intake, its form input, its fields, its story, and every other text in it. */
 export function bodyNameLabels(body: Record<string, unknown>): NameLabel[] {
   const intake = { ...object(body.fields), ...object(body.input), ...object(body.intake), ...object(body.intakeData), ...object(body.caseData) };
-  const words = allText(body);
+  const words = distinctLines(allText(body));
   return mergeNameLabels(knownNameLabels(intake, storyNames(words)), peopleLabels(words), fallbackLabels(words));
 }
 
@@ -80,7 +94,7 @@ export function mergeNameLabels(...lists: readonly NameLabel[][]): NameLabel[] {
 export function savedCaseNameLabels(master: unknown): NameLabel[] {
   const intake = object(object(master).intakeData);
   const story = text(object(object(object(master).intakeCheckpoint).sections).story && object(object(object(object(master).intakeCheckpoint).sections).story).text) || text(intake.facts);
-  const words = [story, allText(intake), allText(object(object(master).intakeCheckpoint).sections)].filter((item) => item.trim()).join("\n");
+  const words = distinctLines([story, allText(intake), allText(object(object(master).intakeCheckpoint).sections)].filter((item) => item.trim()).join("\n"));
   return mergeNameLabels(partyNameLabels(object(object(master).intakeCheckpoint).sections), knownNameLabels(intake, storyNames(words)), peopleLabels(words), fallbackLabels(words));
 }
 
