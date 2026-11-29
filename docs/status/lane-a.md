@@ -6,7 +6,7 @@ fail, and the first 30 lines of the error of any failing check.
 
 **Updated:** 28 Nov 2026, evening (Toronto): #573 and #574 had conflicted with main; both fixed. What can merge ahead of #573.
 
-**Merge now:** nothing yet. #581 (the acceptance script, tests only) is open; its CI is NOT PROVEN until it finishes.
+**Merge now:** nothing yet. #581 (the acceptance script, tests only) is open; its CI is NOT PROVEN until it finishes. #582 (the kind line) is stacked on #581: merge after it.
 
 ## Change of method: fix by class, offline test first (owner, 29 Nov 2026)
 
@@ -15,7 +15,7 @@ Goal: Chrome finds nothing the script missed, twice in a row; then the new flow 
 | Class | Offline test | On main d4835f6a | State |
 |---|---|---|---|
 | (1) Fact matrix (A, B, C, D, J, "Not answered yet") | test:fact-matrix, about 6 s | **128 of 260 cells fail** (PROVEN) | red test committed (fix/fact-matrix 38a9473b); fix next |
-| (2) Determinism (E) | two readings per story | cause PROVEN (below) | test next |
+| (2) Determinism (E) | test:understood-stable | **18 of 20 checks fail** (PROVEN) | **fixed in #582**, passes (PROVEN) |
 | (3) Ten-story replay in CI | — | 114 of 1,540 rows fail; 407 s locally with the build (PROVEN) | after (1) |
 | (4) G, H, F, I, K | rules in #581 | H, F, I, K red (PROVEN); G not caught (the notice never shows in the harness) | after (1) |
 
@@ -26,7 +26,7 @@ Goal: Chrome finds nothing the script missed, twice in a row; then the new flow 
 
 Not yet in the matrix: the Understood, Forms and results screens, a second case in the account, and the states "stated in the story" and "from another case".
 
-**(c) and "day not given yet" (owner's call):** 25 of the 32 (c) rows are "March 2026 (day not given yet)". Ignoring capitals now matches it against "Not given". Not changed, as with "null and void".
+**(c) and "day not given yet" (owner, 29 Nov: acceptable):** changed in #581 (5ff1986b). On the same saved screens, failing rows went from 114 to 89 of 1,540, and exactly 25 rows changed, all (c) (PROVEN). A raw "Not given", on Form 7A or anywhere else, still fails (PROVEN, test:acceptance-rules).
 
 ## Chrome findings on #580: step 1, the script (29 Nov 2026)
 
