@@ -389,5 +389,17 @@ check("14 the case page draws them", /heldExtraLines\(file\)/.test(readFileSync(
   check("16 the kind's other evidence still shows", names.length > 0);
 }
 
+// 17. No event question on the new flow's results step (site owner, 29 Nov 2026, decision (a)). "What kind of step was
+// this?" (EventCandidateSurface) loads after the page and asks of a story sentence with no fact the record keeps; on the
+// results step it raced the question log (question-logs on #577 4c34df2d and #578 0debe4ee). The surface still mounts
+// everywhere else, so the old flow keeps it.
+{
+  const page = readFileSync(path.join(ROOT, "app/builder/page.tsx"), "utf8");
+  const at = page.indexOf("<EventCandidateSurface");
+  const mount = page.slice(page.lastIndexOf("{savedCaseId()", at), at);
+  check("17 the builder leaves the event question off the new flow's results step", /!scV2Results\b/.test(mount), mount.replace(/\s+/g, " ").slice(-200));
+  check("17 and still mounts it otherwise (one condition, not removed)", (page.match(/<EventCandidateSurface\b/g) ?? []).length === 1);
+}
+
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nThe new Small Claims flow's core: every check passed.");
