@@ -1,0 +1,47 @@
+/**
+ * THE QUESTIONS PAGE'S ANSWERS WITH NO SLOT OF THEIR OWN, READ ONCE (site owner, 29 Nov 2026, findings A and B; the fact
+ * matrix, test:fact-matrix). Whether the claim was served, the date on the issued claim, what was said and who heard it,
+ * when the work was to be finished, whether the contractor was told, the facts disputed, what is accepted as owed: kept
+ * by question id in the record's answers (caseFile.ts file.answers), and shown nowhere until now. The review
+ * (flow/reviewLines.ts) and the case page (storyLines.ts heldExtraLines) both draw them from here, so every screen shows
+ * the same lines.
+ *
+ * A line is the person's words, or NOT known yet: "I'm not sure" (the record's unknownQuestions), an answer emptied (the
+ * question's answer held as ""), or "I do not know yet" typed in its box. Pure. States no law.
+ */
+import { SLOT_FACTS, type CaseFile } from "./caseFile";
+import { FLOW_QUESTIONS } from "./missingFacts";
+import { FLOW_ANSWER_LABELS, NOT_KNOWN_YET } from "../copy/flowCopy";
+import { STATED_EXTRAS, extraAnswerId } from "../flow/storyStated";
+
+export type FlowAnswerLine = { fact: string; label: string; words: string; notKnown: boolean };
+
+/** Words a person types for "I don't know": kept as not known, never as an answer of those words. */
+export const NOT_KNOWN_WORDS = /^\s*(?:i\s+do\s+not\s+know(?:\s+yet)?|i\s+don'?t\s+know(?:\s+yet)?|i'?m\s+not\s+sure|not\s+sure(?:\s+yet)?|unknown|no\s+idea)\s*[.!]?\s*$/i;
+
+/** A stated extra (what was paid, what was tried, the finish date) as the record holds it: its words, "not known yet"
+ *  ("not sure", emptied, or "I do not know yet" typed), or null when nothing is held. One reading for every screen. */
+export function extraHeld(record: CaseFile, fact: (typeof STATED_EXTRAS)[number]): { words: string; notKnown: boolean } | null {
+  const id = extraAnswerId(fact);
+  const answer = record.answers?.[id];
+  const unsure = record.unknownQuestions?.includes(id) ?? false;
+  if (answer === undefined && !unsure) return null;
+  const words = typeof answer === "string" ? answer.trim() : "";
+  const notKnown = unsure || !words || NOT_KNOWN_WORDS.test(words);
+  return { words: notKnown ? NOT_KNOWN_YET : words, notKnown };
+}
+
+/** The Questions page's no-slot answers the record holds, in the page's order. */
+export function flowAnswerLines(record: CaseFile | null | undefined): FlowAnswerLine[] {
+  if (!record) return [];
+  const extras = new Set<string>(STATED_EXTRAS.map((fact) => extraAnswerId(fact)));
+  return FLOW_QUESTIONS.flatMap(({ fact, question }): FlowAnswerLine[] => {
+    if ((SLOT_FACTS as readonly string[]).includes(fact) || extras.has(question)) return [];
+    const answer = record.answers?.[question];
+    const unsure = record.unknownQuestions?.includes(question) ?? false;
+    if (answer === undefined && !unsure) return [];
+    const words = typeof answer === "string" ? answer.trim() : "";
+    const notKnown = unsure || !words || NOT_KNOWN_WORDS.test(words);
+    return [{ fact: question, label: FLOW_ANSWER_LABELS[fact] ?? fact, words: notKnown ? NOT_KNOWN_YET : words, notKnown }];
+  });
+}

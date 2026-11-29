@@ -308,7 +308,8 @@ export type GivenElsewhere = {
   ownDetails?: Partial<Record<PartyDetail, string>>;
 };
 
-const OWN_CARRIED: readonly PartyDetail[] = ["street", "city", "province", "postalCode", "phone", "email"];
+// The name too (site owner, 29 Nov 2026, Chrome on #580 (D): a second case asked "First name" and "Last name" again).
+const OWN_CARRIED: readonly PartyDetail[] = ["firstName", "secondName", "lastName", "street", "city", "province", "postalCode", "phone", "email"];
 /**
  * The person's own address, phone and email from their other cases' parties records, newest first (story 8b asked again
  * for what story 8 saved in the same account, 28 Nov 2026). Only the party marked as the person; a record not well
@@ -321,6 +322,16 @@ export function ownDetailsOfCases(records: readonly unknown[]): Partial<Record<P
     for (const detail of OWN_CARRIED) { const value = clean(you?.details[detail]); if (value && !own[detail]) own[detail] = value; }
   }
   return own;
+}
+
+/** Whether the person is a person or a company, from their other cases (Chrome on #580 (D): "a person or a company?" was
+ *  asked again in a second case). Newest first; null when none says. */
+export function ownKindOfCases(records: readonly unknown[]): PartyKind | null {
+  for (const raw of records) {
+    const kind = readParties(raw)?.list.find((party) => party.you)?.kind;
+    if (kind) return kind;
+  }
+  return null;
 }
 
 /** A question about the other side (the store, the business, the landlord...), not about the person themself. */

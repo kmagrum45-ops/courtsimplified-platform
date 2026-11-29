@@ -16,13 +16,19 @@ import { slotStatus } from "../caseFile/factStatus";
 import { FLOW_QUESTIONS } from "../caseFile/missingFacts";
 import { CLAIM_TYPES } from "../intake/claimTypes";
 import { formatForCourt } from "../dates";
-import { extraAnswerOf, STATED_EXTRAS } from "./storyStated";
+import { STATED_EXTRAS } from "./storyStated";
+import { extraHeld, flowAnswerLines } from "../caseFile/flowAnswers";
+import { NOT_KNOWN_YET } from "../copy/flowCopy";
 
 export const REVIEWED_FACTS: readonly SlotFact[] = [...FLOW_QUESTIONS.map((item) => item.fact), "agreementTerms"].filter((fact): fact is SlotFact => (SLOT_FACTS as readonly string[]).includes(fact));
 
+// `notAnswered` stays false for a fact the person settled: "I'm not sure", "I do not know yet" or removed is an answer,
+// shown as NOT_KNOWN_YET with Change (site owner, 29 Nov 2026, finding B: it was shown as "Not answered yet: add it when
+// you know"). An "answer" line is a Questions page answer with no slot of its own (caseFile/flowAnswers.ts, finding A).
 export type ReviewLine =
-  | { kind: "slot"; fact: SlotFact; words: string; notAnswered: boolean; value: unknown }
-  | { kind: "extra"; fact: (typeof STATED_EXTRAS)[number]; words: string };
+  | { kind: "slot"; fact: SlotFact; words: string; notAnswered: boolean; value: unknown; notKnown?: boolean }
+  | { kind: "extra"; fact: (typeof STATED_EXTRAS)[number]; words: string; notKnown?: boolean }
+  | { kind: "answer"; fact: string; label: string; words: string; notKnown: boolean };
 
 export function reviewLines(record: CaseFile | null | undefined): ReviewLine[] {
   if (!record) return [];
@@ -31,11 +37,14 @@ export function reviewLines(record: CaseFile | null | undefined): ReviewLine[] {
     const status = slotStatus(slot);
     if (status !== "known" && status !== "settled") return [];
     const words = fact === "claimKind" ? CLAIM_TYPES.find((type) => type.id === slot.value)?.name ?? String(slot.value ?? "") : slotText(slot, (iso) => formatForCourt(iso));
-    return [{ kind: "slot", fact, words, notAnswered: status === "settled" && words === "Not sure yet", value: slot.value }];
+    // "Settled" is also a partial answer ("March 2026 (day not given yet)"): only the "not sure" one reads as not known.
+    if (status === "settled" && words === "Not sure yet") return [{ kind: "slot", fact, words: NOT_KNOWN_YET, notAnswered: false, value: slot?.value, notKnown: true }];
+    return [{ kind: "slot", fact, words, notAnswered: false, value: slot.value }];
   });
   const extras = STATED_EXTRAS.flatMap((fact): ReviewLine[] => {
-    const words = extraAnswerOf(record, fact);
-    return words ? [{ kind: "extra", fact, words }] : [];
+    const held = extraHeld(record, fact);
+    return held ? [{ kind: "extra", fact, words: held.words, notKnown: held.notKnown }] : [];
   });
-  return [...slots, ...extras];
+  const answers = flowAnswerLines(record).map((line): ReviewLine => ({ kind: "answer", ...line }));
+  return [...slots, ...extras, ...answers];
 }

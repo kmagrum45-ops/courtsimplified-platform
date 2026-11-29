@@ -29,11 +29,12 @@ import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
 import { fillForm } from "../../src/lib/case-system/forms/formMap";
 import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
 import { flowForm } from "../../src/lib/case-system/results/scResults";
-import { ownDetailsOfCases } from "../../src/lib/case-system/parties/parties";
+import { ownDetailsOfCases, ownKindOfCases } from "../../src/lib/case-system/parties/parties";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
 import { heldExtraLines, listedSlotFacts } from "../../src/lib/case-system/caseFile/storyLines";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
-import { smallClaimsKinds, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
+import { NOT_KNOWN_YET } from "../../src/lib/case-system/copy/flowCopy";
+import { extraAnswerId, smallClaimsKinds, STATED_EXTRAS, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 
@@ -94,18 +95,18 @@ for (const side of Object.keys(SIDES) as (keyof typeof SIDES)[]) {
         if (state === "removed") continue;
         // 2-4. The review.
         const digits = (text: string) => text.replace(/[^0-9A-Za-z]+/g, "").replace(/00$/, "");
-        const lines = reviewLines(record).filter((line) => question.facts.includes(line.fact as never) || (line.kind === "extra" && line.fact === question.field));
+        const lines = reviewLines(record).filter((line) => question.facts.includes(line.fact as never) || (line.kind === "answer" && line.fact === question.field) || (line.kind === "extra" && extraAnswerId(line.fact) === question.field));
         const unsure = state !== "answered";
         if (!lines.length) cell("Review", "no line on the review");
         else if (!unsure) cell("Review", lines.some((line) => digits(line.words).includes(digits(typed)) || (line.kind === "slot" && digits(String(line.value ?? "")).includes(digits(typed)))) ? null : `shows "${lines.map((line) => line.words).join(" / ").slice(0, 60)}", not what was typed`);
-        else cell("Review", lines.some((line) => line.kind === "slot" && line.notAnswered) ? "shows \"Not answered yet\"" : lines.some((line) => line.words.includes(NOT_SURE_TYPED)) ? "shows the typed words as an answer" : null);
+        else cell("Review", lines.some((line) => line.kind === "slot" && line.notAnswered) ? "shows \"Not answered yet\"" : lines.some((line) => line.words.includes(NOT_SURE_TYPED)) ? "shows the typed words as an answer" : lines.every((line) => line.words === NOT_KNOWN_YET) ? null : `shows "${lines.map((line) => line.words).join(" / ").slice(0, 60)}", not "${NOT_KNOWN_YET}"`);
         // 6. The Forms step: a held answer is not a missing box (asked again there).
         const map = FORM_MAPS.find((item) => item.id === flowForm(record));
         if (map) cell("Forms", fillForm(map, formContextOfFile(record, [])).some((box) => box.state === "missing" && (question.facts.includes(box.fact as never) || box.fact === question.field)) ? "a box still asks it (Missing)" : null);
         // 5. The case page, and after a reload.
         for (const [screen, file] of [["Case page", record], ["Case page after a reload", reloaded(recovery.sections)]] as const) {
           const listed = [...listedSlotFacts(file, new Set<string>(), () => true, false).map(String), ...heldExtraLines(file).map((line) => line.fact)];
-          cell(screen, listed.some((fact) => question.facts.includes(fact as never) || fact === question.field) ? null : "not on the case page");
+          cell(screen, listed.some((fact) => question.facts.includes(fact as never) || fact === question.field || ((STATED_EXTRAS as readonly string[]).includes(fact) && extraAnswerId(fact as (typeof STATED_EXTRAS)[number]) === question.field)) ? null : "not on the case page");
         }
       }
     }
@@ -138,7 +139,7 @@ for (const journey of journeysOf(readFileSync(DOC, "utf8"))) {
 {
   const OWN = { kind: "person", firstName: "Testa", lastName: "Plaintiffson", street: "100 Test Street", city: "Ottawa", province: "ON", postalCode: "K2P 0Z9", phone: "613-555-0142", email: "testa@example.test" };
   const first = { version: 1, list: [{ id: "p1", side: "yours", you: true, kind: OWN.kind, details: Object.fromEntries(Object.entries(OWN).filter(([k]) => k !== "kind")), unsure: [] }], declined: [] };
-  const carried = ownDetailsOfCases([first]) as Record<string, string | undefined>;
+  const carried = { ...ownDetailsOfCases([first]), kind: ownKindOfCases([first]) ?? undefined } as Record<string, string | undefined>;
   for (const [detail, value] of Object.entries(OWN)) {
     cells += 1;
     if (carried[detail] !== value) failing.push({ side: "second case", kind: "", field: `you:${detail}`, facts: [`you:${detail}`], state: "from another case", screen: "Second case in the account", problem: `not carried from the account (${carried[detail] === undefined ? "absent" : "differs"})` });
