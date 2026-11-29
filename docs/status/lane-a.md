@@ -6,7 +6,8 @@ fail, and the first 30 lines of the error of any failing check.
 
 **Updated:** 28 Nov 2026, evening (Toronto): #573 and #574 had conflicted with main; both fixed. What can merge ahead of #573.
 
-**Merge now:** nothing yet, all three waiting on CI (29 Nov, after the #581 fix).
+**Merge now:** nothing yet; all waiting on CI. Order: #581, then #582 and #584 (both stacked on #581, independent of each other); #583 at any time.
+- **#584** (930b2a68): the fact matrix fix, stacked on #581. 0 of 489 cells fail (PROVEN). With it, #583's forms report drops from 8 to 2 (only Family 13.1's side; PROVEN).
 - **#581** (079c16af): its one red check, typecheck-and-build at test:sc-results-every-kind, was caused by #581 and is fixed. CI is re-running; that it passes is NOT PROVEN until it finishes. Merge first.
 - **#582** (7ff02888): stacked on #581, with the fix merged in. Merge after #581; its CI into main runs once its base becomes main.
 - **#583** (b2e61ef3): independent of #581. It merges cleanly into main now and after #581 (PROVEN, merge-tree). Merge any time once green.
@@ -29,7 +30,7 @@ Goal: Chrome finds nothing the script missed, twice in a row; then the new flow 
 
 | Class | Offline test | On main d4835f6a | State |
 |---|---|---|---|
-| (1) Fact matrix (A, B, C, D, J, "Not answered yet") | test:fact-matrix, about 6 s | **133 of 489 cells fail** (PROVEN) | red test extended to Forms, stated in the story, and a second case (fix/fact-matrix d02a43e2); fix next |
+| (1) Fact matrix (A, B, C, D, J, "Not answered yet") | test:fact-matrix, about 4 s | **133 of 489 cells fail** (PROVEN) | **green in #584: 0 of 489** (PROVEN). Left: D's "asked zero times" (offers to held), and the results step. |
 | (2) Determinism (E) | test:understood-stable | **18 of 20 checks fail** (PROVEN) | **fixed in #582**, passes (PROVEN) |
 | (3) Ten-story replay in CI | — | 114 of 1,540 rows fail; 407 s locally with the build (PROVEN) | after (1) |
 | (4) G, H, F, I, K | rules in #581 | H, F, I, K red (PROVEN); G not caught (the notice never shows in the harness) | after (1) |
