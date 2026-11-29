@@ -22,6 +22,10 @@ pass: `test:story-names-never-sent` (167 s), `test:name-reader-speed`, `test:dat
 - **#578's local checks (PROVEN):** tsc (34 s) and all 107 changed-file suites (437 s) pass.
 - **A trap worth knowing:** 13 suites need the Supabase address in the environment. Run locally without it, they fail at once with "supabaseUrl is required", on main too. `tsx` does not read `.env.local`, so those runs need it loaded first. CI sets it.
 - **#578's fresh CI is running.** Whether it passes is NOT PROVEN until it finishes.
+- **#578's question-logs (after) failed (10:27). #578 did not cause it (PROVEN).** The identical failure, question 31, `event-candidate @ /builder?step=results` naming no fact (`dateInOwnSentence`), happened on #577's 4c34df2d without #578's code.
+  - **Cause, a race (PROVEN by records and code):** EventCandidateSurface sits below the results step and fetches its candidates after it mounts. The harness logs the page when it is ready. The passing run 46269485600 logged 31 questions with no event-candidate; this run logged it.
+  - The failed job is re-run once its workflow finishes.
+- **Owner decision, open:** whenever the surface wins that race, the event question "What kind of step was this?" shows on the results step of the new flow with no fact the record keeps. Should it show there, and under which fact? Until decided, question-logs can fail on any PR whose story has a dated sentence (NOT PROVEN how often).
 
 ## After #576 and #579 merged (29 Nov 2026)
 
