@@ -14,7 +14,7 @@ Goal: Chrome finds nothing the script missed, twice in a row; then the new flow 
 
 | Class | Offline test | On main d4835f6a | State |
 |---|---|---|---|
-| (1) Fact matrix (A, B, C, D, J, "Not answered yet") | test:fact-matrix, about 6 s | **128 of 260 cells fail** (PROVEN) | red test committed (fix/fact-matrix 38a9473b); fix next |
+| (1) Fact matrix (A, B, C, D, J, "Not answered yet") | test:fact-matrix, about 6 s | **133 of 489 cells fail** (PROVEN) | red test extended to Forms, stated in the story, and a second case (fix/fact-matrix d02a43e2); fix next |
 | (2) Determinism (E) | test:understood-stable | **18 of 20 checks fail** (PROVEN) | **fixed in #582**, passes (PROVEN) |
 | (3) Ten-story replay in CI | — | 114 of 1,540 rows fail; 407 s locally with the build (PROVEN) | after (1) |
 | (4) G, H, F, I, K | rules in #581 | H, F, I, K red (PROVEN); G not caught (the notice never shows in the harness) | after (1) |
@@ -24,7 +24,13 @@ Goal: Chrome finds nothing the script missed, twice in a row; then the new flow 
 - **18 cells:** "I'm not sure", or "I do not know yet" typed (already saved as not sure), shows "Not answered yet" on the review (`reviewLines.ts` `notAnswered`).
 - **11 cells:** an emptied answer is asked again.
 
-Not yet in the matrix: the Understood, Forms and results screens, a second case in the account, and the states "stated in the story" and "from another case".
+Since extended (PROVEN):
+- **Forms:** 2 cells fail. The amount "not sure" is still a Missing box.
+- **Stated in the story:** 220 cells, all pass.
+- **A second case in the account:** 3 cells fail. "A person or a company?", the first name and the last name are not carried: `parties.ts` OWN_CARRIED holds only the address, phone and email, and the carried ones are offered with Yes/No (`PartiesStep.tsx`). This is the cause of finding D.
+- **Not in it yet:** the results step.
+
+**Queued after the matrix is green (owner, 29 Nov), each as an offline red test first:** (9) every form map filled from a full record, (10) deadlines against the stage map and the engine, (11) save failures (failed save, double click, back, two tabs, reload mid-step), and (7) both sides for every kind. Then the rule 14 inventory, a report only.
 
 **(c) and "day not given yet" (owner, 29 Nov: acceptable):** changed in #581 (5ff1986b). On the same saved screens, failing rows went from 114 to 89 of 1,540, and exactly 25 rows changed, all (c) (PROVEN). A raw "Not given", on Form 7A or anywhere else, still fails (PROVEN, test:acceptance-rules).
 
