@@ -199,7 +199,9 @@ for (const story of SMALL_CLAIMS) {
     }
     builder.initialAnswers = answers;
     builder.initialUnknowns = missingFacts(read(), "questions").map((item) => item.field);
-    const left = remainingEssentialQuestions(checkpoint).map((question) => question.id);
+    const left = remainingEssentialQuestions(checkpoint, undefined, true).map((question) => question.id);
+    // With the switch off the old Confirm is unchanged: it still waits on everything else the same way (only the own-claim fact differs).
+    check(`${story.id} ${signedIn ? "signed in" : "guest"}: the new flow drops only the own-claim question from Confirm`, remainingEssentialQuestions(checkpoint, undefined, false).map((question) => question.id).filter((id) => !left.includes(id)).every((id) => factsOfQuestion(id).includes("defendantsClaim")));
     check(`${who}: after the flow's questions, the review's Confirm needs nothing more`, left.length === 0, left.join(", "));
   }
 }
@@ -321,6 +323,27 @@ for (const story of ACCEPTANCE) {
     if (/to my father and my uncle/.test(story.text)) check(`13 ${story.id}: it never asks who received them (the story says who)`, !/\bwho\b/i.test(words), words);
     else check(`13 ${story.id}: it still asks who received them (the story names no one)`, /\bwho\b/i.test(words), words);
   }
+}
+
+// 13b. The date the work was to be finished by, when the story says it (story 9), is offered on Understood and, confirmed
+// through the real write path, not asked for a contractor kind.
+{
+  const text = ACCEPTANCE.find((story) => /finish by April 15, 2026/.test(story.text))!.text;
+  const at = (answers: Record<string, string>) => withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text }, situation: { record: { ...SMALL_CLAIMS[0].situation, courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": "sc-claim-contractor-poor-or-incomplete-work", ...answers } } } } as unknown as Checkpoint), { story: text, reading: null, signedIn: false, choices: {} });
+  const offer = missingFacts(at({}), "reading").find((item) => item.field === "completionDate");
+  check("13b story 9: the finish date is offered from the story", /April 15, 2026/.test(offer?.value ?? ""), JSON.stringify(offer));
+  check("13b the question is asked when the story says nothing confirmed yet or never, not after Yes", !missingFacts(at({ [questionIdOf("completionDate")]: offer?.value ?? "x" }), "questions").some((item) => item.field === "sc-contractor-completion-date"));
+  check("13b while it is offered, it is not asked too", !missingFacts(at({}), "questions").some((item) => item.field === "sc-contractor-completion-date"));
+  check("13b confirmed, it is on the review", reviewLines(at({ [questionIdOf("completionDate")]: offer?.value ?? "x" })).some((line) => line.fact === "completionDate"));
+  check("13b a loan's \"pay it back by\" is not a finish date", !missingFacts(withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: "He promised to pay it back by June 1, 2026." } } } as unknown as Checkpoint), { story: "He promised to pay it back by June 1, 2026.", reading: null, signedIn: false, choices: {} }), "reading").some((item) => item.field === "completionDate"));
+}
+
+// 13c. Every line of the Review can be changed ("Change anything that is not right"): the facts with no slot too, through
+// the one writer (the round of 28 Nov 2026: what was paid, what was tried and the finish date had no Change).
+{
+  const review = readFileSync(path.join(ROOT, "app/builder/_flow/ReviewStep.tsx"), "utf8");
+  check("13c a Review line with no slot has its Change, saved under its own answer id by the one writer", /line\.kind === "slot" \? <ChangeAnswer[\s\S]{0,160}: <ExtraChange/.test(review) && /writeAnswer\(recovery, "builder", "initialAnswers"[\s\S]{0,160}extraAnswerId\(fact\)/.test(review));
+  check("13c its open box is saved by Confirm like every other (openEdits.ts holdOpenEdit)", /holdOpenEdit\(`review-extra:/.test(review));
 }
 
 // 14. The case page's list, from the saved record (what a reload reads).

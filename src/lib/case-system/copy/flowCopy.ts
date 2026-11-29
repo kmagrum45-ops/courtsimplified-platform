@@ -2,7 +2,7 @@
  * THE NEW SMALL CLAIMS FLOW'S WORDS, BY ID (site owner, 26 Nov 2026: one shared place for every piece of user text).
  *
  * The screens of app/builder/_flow/ read their words from here only. Plain words; states no law. A form's number is the
- * form the owner named (Form 10A), shown as not covered yet; no other statement is made about it.
+ * form the owner named (Form 10A), offered only to the person being sued who says they have their own claim; no other statement is made about it.
  */
 import { QUESTIONS_PAGE_HEADING } from "./askCopy";
 
@@ -19,7 +19,7 @@ export const UNDERSTOOD_YES_ALL = "Yes, all of this is right";
 export const UNDERSTOOD_NOTHING = "We did not find anything in your story to check here.";
 export const FLOW_CONTINUE = "Continue";
 /** The Understood step's lines for facts with no slot of their own (flow/storyStated.ts STATED_EXTRAS). */
-export const UNDERSTOOD_EXTRA_LABELS = { paymentHistory: "What was paid", settlementEfforts: "What you have tried to settle it" } as const;
+export const UNDERSTOOD_EXTRA_LABELS = { paymentHistory: "What was paid", settlementEfforts: "What you have tried to settle it", completionDate: "When the work was to be finished" } as const;
 /** The person's own details on "What we have so far" (caseFile/storyLines.ts heldExtraLines). */
 export const OWN_DETAIL_LABELS = { street: "Your street address", city: "Your city or town", province: "Your province", postalCode: "Your postal code", phone: "Your phone number", email: "Your email address" } as const;
 /** A filled form's empty boxes that only some people fill (FilledForm.tsx). */
@@ -44,9 +44,14 @@ export const FLOW_YES_NO = ["Yes", "No"] as const;
 /** The Review step. */
 export const REVIEW_INTRO = "This is everything your case holds now. Change anything that is not right.";
 export const REVIEW_CONFIRM = "Continue";
+export const REVIEW_CHANGE = "Change";
+export const REVIEW_CHANGE_SAVE = "Save";
 
 /** The Forms step. */
-export const FORM_NOT_COVERED = (form: string) => `${form}: not covered yet.`;
+/** Asked once of the person being sued (site owner's words, 28 Nov 2026); only yes offers Form 10A. */
+export const OWN_CLAIM_QUESTION = "Do you have your own claim against the person who sued you?";
+/** Beside a filled form whose filling the owner has not marked reviewed (Form 10A, #569 "needs review"). */
+export const FORM_NEEDS_REVIEW = (form: string) => `Needs review: how the site fills ${form} has not been reviewed yet. Check every box against the official form.`;
 export const EVIDENCE_HEADING = "Evidence people often gather for this kind of claim";
 export const EVIDENCE_GENERAL = "General information for this kind of claim. It does not look at your own facts.";
 

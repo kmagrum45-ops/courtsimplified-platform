@@ -16,7 +16,7 @@ import { slotStatus } from "../caseFile/factStatus";
 import { FLOW_QUESTIONS } from "../caseFile/missingFacts";
 import { CLAIM_TYPES } from "../intake/claimTypes";
 import { formatForCourt } from "../dates";
-import { STATED_EXTRAS } from "./storyStated";
+import { extraAnswerOf, STATED_EXTRAS } from "./storyStated";
 
 export const REVIEWED_FACTS: readonly SlotFact[] = [...FLOW_QUESTIONS.map((item) => item.fact), "agreementTerms"].filter((fact): fact is SlotFact => (SLOT_FACTS as readonly string[]).includes(fact));
 
@@ -34,7 +34,7 @@ export function reviewLines(record: CaseFile | null | undefined): ReviewLine[] {
     return [{ kind: "slot", fact, words, notAnswered: status === "settled" && words === "Not sure yet", value: slot.value }];
   });
   const extras = STATED_EXTRAS.flatMap((fact): ReviewLine[] => {
-    const words = record.answers?.[fact]?.trim();
+    const words = extraAnswerOf(record, fact);
     return words ? [{ kind: "extra", fact, words }] : [];
   });
   return [...slots, ...extras];

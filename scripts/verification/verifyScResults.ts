@@ -20,9 +20,13 @@
  * because the old page waited on an AI analysis the new flow never ran).
  * 8. the person being sued sees the view for their side (intake/roleView.ts), on the step and in the Forms evidence list,
  *    never the plaintiff's kind (28 Nov 2026: 178 kinds showed the plaintiff's content to the person being sued).
+ * 9. the person being sued is not shown the general deadline to start a court case; Form 10A is offered only after a yes to
+ *    the one question on the Forms step; the person suing is neither asked nor told "not covered yet" (owner, 28 Nov 2026).
  */
 import { claimTypeForSide, hiddenForDefendant } from "../../src/lib/case-system/intake/roleView";
-import { evidenceForRecord, flowForm } from "../../src/lib/case-system/results/scResults";
+import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
+import { confirmedAnswerChanged, confirmedFactMarks } from "../../src/lib/case-system/intakeReview";
+import { evidenceForRecord, flowForm, OWN_CLAIM_ANSWER, ownClaimOf } from "../../src/lib/case-system/results/scResults";
 import { sentences } from "../../src/lib/case-system/sentences";
 import { drawnDash } from "../../src/lib/case-system/copy/drawnText";
 import fs from "node:fs";
@@ -128,6 +132,44 @@ check("6 with no date held, the limitation line is the card's own period words",
   check("8 the Forms step's evidence is that view's", evidence.length === 0, `${evidence.length}: ${evidence.slice(0, 5).join(", ")}`);
   check("8 the person suing still sees their own kind", scResults(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" })).elements.every((line) => line.key.startsWith("sc-claim-deposit-not-returned|")));
   check("8 the Forms step fills the form of the person's side: 9A for the person being sued, 7A for the person suing", flowForm(served("sc-claim-unpaid-debt-services")) === "small-claims/9A" && flowForm(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" })) === "small-claims/7A" && fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/FormsStep.tsx"), "utf8").includes("flowForm(record)"));
+  // 9. Owner's decisions, 28 Nov 2026 (4) and (5).
+  const claimStart = [...CLAIM_TYPES].filter((each) => each.courtArea === "small-claims").filter((type) => scResults(served(type.id)).deadlines.some((line) => line.key === LIMITATION_KEY)).map((type) => type.id);
+  check("9 the general deadline to start a court case is never shown to the person being sued", claimStart.length === 0, `${claimStart.length} kinds`);
+  check("9 the person suing still sees it", scResults(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" })).deadlines.some((line) => line.key === LIMITATION_KEY));
+  const own = (value: boolean | "unsure" | null) => { const record = served("sc-claim-unpaid-debt-services"); return value === null ? record : { ...record, defendantsClaim: value === "unsure" ? { ...record.defendantsClaim, state: "unsure" as const, confirmed: true } : { ...record.defendantsClaim, state: "answered" as const, value, confirmed: true } }; };
+  check("9 Form 10A is not offered by default: the person being sued is asked once", ownClaimOf(own(null)) === "ask");
+  check("9 only yes offers Form 10A; no and not sure do not, and are never asked again", ownClaimOf(own(true)) === "yes" && ownClaimOf(own(false)) === "no" && ownClaimOf(own("unsure")) === "no");
+  check("9 the person suing is never asked and never offered it", ownClaimOf(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" })) === "not-theirs");
+  check("9 it is asked in one place: not on the Questions page too", !missingFacts(served("sc-claim-unpaid-debt-services"), "questions").some((item) => item.field === "sc-defendant-counterclaim"));
+  // Answered after Confirm, the own-claim answer must not cancel the confirmation (the round of 28 Nov 2026: it was saved
+  // as a Change, the next-step gate answered 409 and the card was lost), and must not be written as the outcome.
+  {
+    const at = (answers: object, unknowns: string[] = []) => ({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: { where: "served", court: "small-claims", papers: "small-claims-7A", receivedOn: "2026-11-10", courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": "sc-claim-unpaid-debt-services", ...answers }, initialUnknowns: unknowns } } }) as unknown as Checkpoint;
+    const workflow = { intakeReview: { confirmedFacts: confirmedFactMarks(at({})) } };
+    const written = [["yes", at({ [OWN_CLAIM_ANSWER]: "Yes" })], ["no", at({ [OWN_CLAIM_ANSWER]: "No" })], ["no", at({}, [OWN_CLAIM_ANSWER])]] as const;
+    check("9 answering it after Confirm keeps the confirmation", written.every(([, after]) => !confirmedAnswerChanged(workflow, at({}), after)));
+    check("9 each answer is read back, and none is written as the outcome", written.every(([want, after]) => ownClaimOf(caseFileOf(after)) === want && caseFileOf(after).outcome.state === "not-asked"));
+    check("9 the Forms step saves it as an added answer, never as a Change", /OWN_CLAIM_ANSWER/.test(fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/FormsStep.tsx"), "utf8")) && !/writeChange/.test(fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/FormsStep.tsx"), "utf8")));
+  }
+  // 10. The limitation period for the person being sued (site owner, 28 Nov 2026): every defence view shows the stored s. 4
+  // Limitations Act statement, with its source, word for word as the other views carry it; it states the period and how it is
+  // counted and never says a claim is out of time.
+  {
+    const STORED = CLAIM_TYPES.find((type) => type.id === "sc-defence-sued-for-something-you-did-not-do")!.proceduralNotes.find((note) => /^Under s\. 4 of the Limitations Act, 2002/.test(note.note))!;
+    const missing: string[] = [], judged: string[] = [];
+    for (const type of CLAIM_TYPES.filter((each) => each.courtArea === "small-claims" && claimTypeForSide(each, true).id === "sc-defence-served-and-confused")) {
+      const results = scResults(served(type.id));
+      const line = [...results.elements, ...results.considerations, ...results.notes].find((each) => each.text.includes("Under s. 4 of the Limitations Act, 2002"));
+      if (!line || !line.text.includes(STORED.note.split(". Section 5(1)")[0]) || line.sourceUrl !== STORED.sourceUrl) missing.push(type.id);
+      if (line && /\b(?:out of time|too late|statute[- ]barred|expired|has passed)\b/i.test(line.text)) judged.push(type.id);
+    }
+    check("10 the generic served view shows the stored s. 4 statement with its source, for every kind that uses it", missing.length === 0, `${missing.length}: ${missing.slice(0, 4).join(", ")}`);
+    check("10 it never says a claim is out of time", judged.length === 0, judged.join(", "));
+    const view = CLAIM_TYPES.find((type) => type.id === "sc-defence-served-and-confused")!;
+    check("10 the view stays draft, so it is on the review list as needs review", view.status === "draft" && view.reviewedAt === null);
+  }
+  const formsStep = fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/FormsStep.tsx"), "utf8");
+  check("9 the Forms step asks it, offers 10A with its needs-review notice, and no longer says \"not covered yet\"", /ownClaimOf\(record\)/.test(formsStep) && /FORM_10A/.test(formsStep) && /FORM_NEEDS_REVIEW/.test(formsStep) && !/FORM_NOT_COVERED|not covered yet\./.test(formsStep.replace(/\/\*[\s\S]*?\*\//g, "")));
   check("8 the step's headings follow the side", /RESULTS_HEADINGS_RESPONDING/.test(fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8")));
 }
 const none = scResults(recordWith({}));

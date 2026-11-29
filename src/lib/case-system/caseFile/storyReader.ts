@@ -37,7 +37,7 @@ import type { SlotFact } from "./slotFacts";
 export type StoryCourt = "small-claims" | "civil" | "family";
 export type StoryValue = { value: string | string[]; quote: string };
 /** What the story states, by fact; `filedDocuments` is the papers filed (a list), `childrenPartial` the children half-told. */
-export type StoryReading = Partial<Record<SlotFact | "filedDocuments" | "paymentHistory" | "settlementEfforts" | "publicationAudience", StoryValue>> & { childrenPartial?: PartialStoryAnswer };
+export type StoryReading = Partial<Record<SlotFact | "filedDocuments" | "paymentHistory" | "settlementEfforts" | "publicationAudience" | "completionDate", StoryValue>> & { childrenPartial?: PartialStoryAnswer };
 export type StoryReadInput = { story: string; reading?: readonly ReadingFact[]; court?: StoryCourt; oneClick?: boolean };
 
 const MONTH_AND_YEAR = new RegExp(`^(?:${MONTH_WORDS_EN.join("|")}) \\d{4}$`);
@@ -120,6 +120,18 @@ function publicationAudienceOf(story: string): StoryValue | null {
   return null;
 }
 
+/** The date the work was to be finished by, when the story says it ("saying they would finish by April 15, 2026"). Only for
+ * the new flow's Understood step. "pay it back by" is not work being finished. */
+const FINISH_BY = /\b(?:finish(?:ed)?|complet(?:e|ed)|done|ready)\b[^.]{0,40}?\bby\s+([^.;]{4,40})/i;
+function completionDateOf(story: string): StoryValue | null {
+  for (const sentence of sentences(story)) {
+    const found = FINISH_BY.exec(sentence);
+    const date = found ? findDates(found[1])[0] : undefined;
+    if (found && date && found[1].indexOf(date.source) === 0) return { value: date.source, quote: sentence.trim() };
+  }
+  return null;
+}
+
 /** Everything the story states, by fact, with the story's words for each. */
 export function readStoryFacts({ story, reading = [], court, oneClick = false }: StoryReadInput): StoryReading {
   const out: StoryReading = {};
@@ -165,5 +177,7 @@ export function readStoryFacts({ story, reading = [], court, oneClick = false }:
   if (evidence) out.evidence = evidence;
   const audience = court === "small-claims" ? publicationAudienceOf(story) : null;
   if (audience) out.publicationAudience = audience;
+  const finish = court === "small-claims" ? completionDateOf(story) : null;
+  if (finish) out.completionDate = finish;
   return out;
 }

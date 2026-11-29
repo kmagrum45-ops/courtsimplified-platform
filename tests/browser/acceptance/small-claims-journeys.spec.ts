@@ -196,6 +196,12 @@ async function newFlowFront(page: Page, run: Run) {
   // Forms: (t) it must lead on to the next step (site owner, 27 Nov 2026: "Forms leads nowhere" is a failing row).
   await page.locator("[data-testid=sc-flow][data-flow-step=forms]").waitFor({ timeout: 60_000 }).catch(() => {});
   const forms = await run.screen("New flow: Forms");
+    // The person being sued is asked once whether they have their own claim (28 Nov 2026): answered yes, and Form 10A shows.
+    if (await page.getByTestId("own-claim-question").isVisible().catch(() => false)) {
+      await page.getByTestId(process.env.OWN_CLAIM === "no" ? "own-claim-no" : "own-claim-yes").click();
+      await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+      await run.screen("New flow: Forms, own claim answered");
+    }
   const onward = page.getByRole("button", { name: /next step/i }).or(page.getByRole("link", { name: /next step/i }));
   run.add(forms.step, "New flow: Forms", "(t) next step reachable", (await onward.first().isVisible().catch(() => false)) ? [] : ["Forms leads nowhere: no button or link to the next step"]);
 }

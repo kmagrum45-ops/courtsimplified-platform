@@ -266,6 +266,30 @@
       "howRead": "Vendored corpus file docs/sources/corpus/limitations-act-2002.txt; read 2026-10-07"
     },
     {
+      "key": "sc-defence-served-and-confused|proceduralNote|sc-defence-served-and-confused#note2",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "03b676d71a3b611b354ac79637492b5687e25948a02e6e82e47c0a5e92cccd65",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02l24_e.doc",
+          "pinpoint": "s. 4",
+          "quote": "4 Unless this Act provides otherwise, a proceeding shall not be commenced in respect of a claim after the second anniversary of the day on which the claim was discovered."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02l24_e.doc",
+          "pinpoint": "s. 5(1)",
+          "quote": "5 (1) A claim is discovered on the earlier of,"
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02l24_e.doc",
+          "pinpoint": "s. 5(2)",
+          "quote": "A person with a claim shall be presumed to have known of the matters referred to in clause (1) (a) on the day the act or omission on which the claim is based took place, unless the contrary is proved."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/limitations-act-2002.txt; the same statement as sc-defence-sued-for-something-you-did-not-do|proceduralNote|sc-defence-sued-for-something-you-did-not-do#note2 (read 2026-10-07); its three quotes re-checked word for word in the vendored file 2026-11-28 for the generic served view (site owner's decision, 28 Nov 2026)"
+    },
+    {
       "key": "sc-defence-sued-for-more-than-owed|plaintiffElement|plaintiff-must-prove-amount-more",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",

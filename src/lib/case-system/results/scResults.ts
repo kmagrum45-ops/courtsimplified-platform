@@ -82,6 +82,19 @@ export function limitationLine(record: CaseFile): (SourcedLine & { days: number 
 export const flowForm = (record: CaseFile | null | undefined): "small-claims/9A" | "small-claims/7A" => (record && respondsToTheCase(record) ? "small-claims/9A" : "small-claims/7A");
 
 /**
+ * The person being sued's own claim (Form 10A), asked once, on the Forms step (site owner, 28 Nov 2026): "ask" until they
+ * answer, "yes" offers the form, "no" (or "I'm not sure", never asked again) does not. The person suing is never asked.
+ */
+/** The answer's id: the fact's own (an answer added after Confirm, never a Change, so the confirmation stands). */
+export const OWN_CLAIM_ANSWER = "defendantsClaim";
+export function ownClaimOf(record: CaseFile | null | undefined): "not-theirs" | "ask" | "yes" | "no" {
+  if (!record || !respondsToTheCase(record)) return "not-theirs";
+  const slot = record.defendantsClaim;
+  if (slot?.state === "answered" && slot.confirmed) return slot.value === true || /^yes\b/i.test(String(slot.value)) ? "yes" : "no";
+  return slot?.state === "unsure" || (slot as { removed?: true } | undefined)?.removed ? "no" : "ask";
+}
+
+/**
  * The kind's evidence categories (the Forms step's general list), each once, from the elements whose catalogue condition
  * the record meets: the one condition the results step uses (story 7, a private text: the newspaper and broadcast
  * notice's evidence showed, 28 Nov 2026).
@@ -143,7 +156,9 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
   // The two-year limitation period, once, for every confirmed kind (site owner, 27 Nov 2026): the stage map's own
   // deadline (Limitations Act, 2002, s. 4), counted by the deadline engine when the record holds the day it runs from,
   // else in the card's own period words (periodWords.ts).
-  const limitation = limitationLine(record);
+  // Not for the person being sued: it is the deadline to START a case (site owner, 28 Nov 2026). Theirs, to file a Defence,
+  // is the next-step card's.
+  const limitation = responding ? null : limitationLine(record);
   if (limitation) deadlines.push(limitation);
   const drawn = deadlines.sort((a, b) => a.days - b.days);
   // Each sentence once on the page (acceptance rule (f), story 8 on this step, 28 Nov 2026: every "What the other side may

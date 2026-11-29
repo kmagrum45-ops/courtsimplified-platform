@@ -18,7 +18,7 @@ import { acknowledgedIn, againstThemIn, complaintIn, costsIn, evidenceIn, injury
 import { otherPartyFromStory, otherPartyNameFromStory } from "../../../../app/builder/_components/storyAnswers";
 import { claimKindOf, marriedWhereIn, SLOT_FACTS, type CaseFile, type SlotFact } from "./caseFile";
 import { factStatus } from "./factStatus";
-import { STATED_EXTRAS } from "../flow/storyStated";
+import { extraAnswerOf, STATED_EXTRAS } from "../flow/storyStated";
 import { sameSentence } from "../flow/oncePerScreen";
 import { OWN_DETAIL_LABELS, UNDERSTOOD_EXTRA_LABELS } from "../copy/flowCopy";
 
@@ -113,7 +113,7 @@ export type HeldExtraLine = { fact: string; label: string; value: string; joined
 export function heldExtraLines(file: CaseFile): HeldExtraLine[] {
   const agreed = file.agreementTerms?.state === "answered" ? sameSentence(String(file.agreementTerms.value ?? "")) : "";
   const extras = STATED_EXTRAS.flatMap((fact): HeldExtraLine[] => {
-    const value = file.answers?.[fact]?.trim();
+    const value = extraAnswerOf(file, fact);
     return value ? [{ fact, label: UNDERSTOOD_EXTRA_LABELS[fact], value, ...(agreed && sameSentence(value) === agreed ? { joinedTo: "agreementTerms" as const } : {}) }] : [];
   });
   const you = file.parties.list.find((party) => party.you);

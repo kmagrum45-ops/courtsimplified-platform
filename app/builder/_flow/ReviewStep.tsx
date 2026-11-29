@@ -6,19 +6,48 @@
  * the way the old review did (the recovery's review then confirm transitions; a change after confirming asks again).
  * It asks nothing new. Layout only: what to show comes from the record.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StepFrame } from "./StepFrame";
 import { useFlowRecord } from "./useFlowRecord";
 import ChangeAnswer, { FACT_LABEL } from "../../_components/ChangeAnswer";
 import { WorkingButton } from "../../_components/Working";
-import { saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
+import { holdOpenEdit, saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
 import { useIntakeReviewView } from "../../_components/IntakeRecovery";
 import { inputRevision } from "../../../src/lib/case-system/intakeReview";
 import { NOT_ANSWERED_YET } from "../../../src/lib/case-system/copy/askCopy";
 import { reviewLines } from "../../../src/lib/case-system/flow/reviewLines";
 import { togetherBySentence } from "../../../src/lib/case-system/flow/oncePerScreen";
-import { FLOW_STEP_HEADINGS, LABELS_TOGETHER, REVIEW_CONFIRM, REVIEW_INTRO, UNDERSTOOD_EXTRA_LABELS } from "../../../src/lib/case-system/copy/flowCopy";
+import { writeAnswer } from "../../_components/caseWrite";
+import { extraAnswerId, type STATED_EXTRAS } from "../../../src/lib/case-system/flow/storyStated";
+import { FLOW_STEP_HEADINGS, LABELS_TOGETHER, REVIEW_CHANGE, REVIEW_CHANGE_SAVE, REVIEW_CONFIRM, REVIEW_INTRO, UNDERSTOOD_EXTRA_LABELS } from "../../../src/lib/case-system/copy/flowCopy";
 
+
+/** "Change" on a fact with no slot of its own (what was paid, what was tried, the finish date): its words, in a box, saved
+ * under its own answer id through the one writer. Emptied: nothing is saved, the words stay. */
+function ExtraChange({ fact, current }: { fact: (typeof STATED_EXTRAS)[number]; current: string }) {
+  const { recovery } = useFlowRecord();
+  const [draft, setDraft] = useState<string | null>(null);
+  const save = (): "saved" | "empty" => {
+    const words = draft?.trim() ?? "";
+    const held = recovery?.read("builder", "initialAnswers");
+    if (recovery && words) writeAnswer(recovery, "builder", "initialAnswers", { ...(held && typeof held === "object" ? (held as Record<string, string>) : {}), [extraAnswerId(fact)]: words });
+    setDraft(null);
+    return words ? "saved" : "empty";
+  };
+  // Typed and not saved when Continue is pressed: saved first, through the one path (openEdits.ts).
+  const flush = useRef(save);
+  useEffect(() => { flush.current = save; });
+  const isOpen = draft !== null;
+  useEffect(() => (isOpen ? holdOpenEdit(`review-extra:${fact}`, { label: UNDERSTOOD_EXTRA_LABELS[fact], flush: () => flush.current() }) : undefined), [isOpen, fact]);
+  if (!recovery) return null;
+  if (draft === null) return <button type="button" data-testid={`flow-review-change-${fact}`} onClick={() => setDraft(current)} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</button>;
+  return (
+    <span className="mt-1 block space-y-2">
+      <textarea aria-label={UNDERSTOOD_EXTRA_LABELS[fact]} data-testid={`flow-review-box-${fact}`} rows={2} value={draft} onChange={(event) => setDraft(event.target.value)} className="w-full rounded-xl border border-[#d8e6df] px-3 py-2" />
+      <button type="button" data-testid={`flow-review-save-${fact}`} onClick={save} className="rounded-xl border border-[#2f7d67] bg-white px-4 py-2 text-sm font-semibold text-[#2f7d67]">{REVIEW_CHANGE_SAVE}</button>
+    </span>
+  );
+}
 
 export function ReviewStep({ onDone }: { onDone: () => void }) {
   const { record, recovery } = useFlowRecord();
@@ -51,7 +80,7 @@ export function ReviewStep({ onDone }: { onDone: () => void }) {
           <div key={line.fact} data-testid="flow-review-line" data-fact={group.map((each) => each.fact).join(" ")} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
             <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{group.map((each) => (each.kind === "slot" ? FACT_LABEL[each.fact] : UNDERSTOOD_EXTRA_LABELS[each.fact])).join(LABELS_TOGETHER)}</dt>
             <dd className="text-[#16302b]">{line.kind === "slot" && line.notAnswered ? NOT_ANSWERED_YET : line.words}</dd>
-            {line.kind === "slot" ? <ChangeAnswer fact={line.fact} court="small-claims" current={line.value} adding={line.notAnswered} /> : null}
+            {line.kind === "slot" ? <ChangeAnswer fact={line.fact} court="small-claims" current={line.value} adding={line.notAnswered} /> : <ExtraChange fact={line.fact} current={line.words} />}
           </div>
         ); })}
       </dl>

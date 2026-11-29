@@ -199,7 +199,7 @@ export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string }[] = [
   { fact: "noticeToContractor", question: "sc-contractor-notice-before-replacement" },
   { fact: "responseFacts", question: "sc-defendant-response-facts" },
   { fact: "admission", question: "sc-defendant-admission-payment" },
-  { fact: "defendantsClaim", question: "sc-defendant-counterclaim" },
+  // A claim of the defendant's own is asked once, on the Forms step (results/scResults.ts ownClaimOf; owner, 28 Nov 2026).
   { fact: "evidence", question: "sc-evidence-available" },
 ];
 
@@ -225,7 +225,7 @@ function flowQuestions(record: CaseFile | null | undefined): MissingFact[] {
     if (!factApplies(fact, context)) return [];
     // A fact with no slot of its own (what was published, the defence's facts) is held by its question's answer, or its
     // "not sure", in the record's answers (caseFile.ts file.answers, by question id).
-    if (!(SLOT_FACTS as readonly string[]).includes(fact)) return record.answers?.[question]?.trim() || record.unknownQuestions?.includes(question) ? [] : [{ field: question, facts: [], status: "ask" as const, ...(fact === "publication" ? { words: publicationWords(record) } : {}) }];
+    if (!(SLOT_FACTS as readonly string[]).includes(fact)) return record.answers?.[question]?.trim() || record.unknownQuestions?.includes(question) || (fact === "completionDate" && record.storyStated?.completionDate) ? [] : [{ field: question, facts: [], status: "ask" as const, ...(fact === "publication" ? { words: publicationWords(record) } : {}) }];
     const slotFact = fact as SlotFact;
     const slot = record[slotFact];
     const status = slotStatus(slot);
