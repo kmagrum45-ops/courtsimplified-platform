@@ -23,6 +23,10 @@
  *  4. Every name hidden before this change is still hidden (the "before" list).
  *  5. A guest reaches no AI on any route: every route, every wording, called as a guest, sends nothing to the model
  *     (site owner, 25 Nov 2026: a guest's story is read by the rule-based reader only).
+ *  6. Names read whole (site owner, 28 Nov 2026): apostrophes, hyphens, accents, initials, particles and names of any
+ *     length, each only in the story (WHOLE_WORDINGS). Before this change 9 of those 18 wordings went to OpenAI on 14
+ *     to 17 routes each, signed in (706 leaks). The suite prints every AI route by name with its result: names
+ *     labelled, the names it sent unlabelled, or no model call.
  *
  * No real model call, no database, no network: a request to any other host throws.
  *
@@ -98,6 +102,33 @@ const NEW_WORDINGS: Wording[] = [
   { story: "I spoke to Mrs Morvoren Hocking, who said the cheque bounced.", names: ["Morvoren Hocking"] },
 ];
 
+/**
+ * NAMES READ WHOLE (site owner, 28 Nov 2026): apostrophes, hyphens, accents, initials, particles, names of any length,
+ * each only in the story (no name field), in wordings the reader already knows for a plain name. Before this change the
+ * name word needed a lower-case letter after each capital ("O'Neil", "D'Arcy" and "J. R." were cut short or missed) and
+ * knew no particle ("de la", "van") or accented capital written as two code points.
+ */
+const WHOLE_WORDINGS: Wording[] = [
+  { story: "My landlord Seamus O'Neillan kept my deposit of $1,800.", names: ["Seamus O'Neillan", "O'Neillan"] },
+  { story: "My ex, Brianne D’Arcyfield, kept the car.", names: ["Brianne D’Arcyfield", "D’Arcyfield"], other: "Brianne D’Arcyfield" },
+  { story: "My neighbour Orla O’Shaughnaver damaged my fence.", names: ["Orla O’Shaughnaver", "O’Shaughnaver"] },
+  { story: "My tenant, Jean-Luc Berthiaume-Ostrander, left owing three months of rent.", names: ["Jean-Luc Berthiaume-Ostrander", "Berthiaume-Ostrander", "Berthiaume"] },
+  { story: "My boss, José Álvarez-Quintanilla, did not pay my last two weeks.", names: ["José Álvarez-Quintanilla", "Álvarez-Quintanilla", "Quintanilla"] },
+  { story: "My sister, Zoë Brontëvale, kept the receipts.", names: ["Zoë Brontëvale", "Brontëvale"] },
+  { story: "My ex Siobhán Ní Bhriainmore kept the car.", names: ["Siobhán Ní Bhriainmore", "Bhriainmore"], other: "Siobhán Ní Bhriainmore" },
+  { story: "My employer J. R. Tolkienford owes me $2,400 in wages.", names: ["J. R. Tolkienford", "Tolkienford"] },
+  { story: "My landlord A.J. Pemberforth kept my deposit.", names: ["A.J. Pemberforth", "Pemberforth"] },
+  { story: "My ex-wife Maria de la Cruzana moved to Ottawa with our son.", names: ["Maria de la Cruzana", "Cruzana"], other: "Maria de la Cruzana" },
+  { story: "My landlord Pieter van der Berghuis kept my deposit.", names: ["Pieter van der Berghuis", "Berghuis"] },
+  { story: "My neighbour Ludwig von Hollensteg damaged my fence.", names: ["Ludwig von Hollensteg", "Hollensteg"] },
+  { story: "My boss, Angus MacTavishton, did not pay my last two weeks.", names: ["Angus MacTavishton", "MacTavishton"] },
+  { story: "My tenant Fergal McQuarriebank left owing rent.", names: ["Fergal McQuarriebank", "McQuarriebank"] },
+  { story: "My employer Ahmed al-Rashidwood owes me $2,400 in wages.", names: ["Ahmed al-Rashidwood", "Rashidwood"] },
+  { story: "My ex named Priyanthi took me to court.", names: ["Priyanthi"], other: "Priyanthi" },
+  { story: "My landlord Maria del Carmen Lopez Garcilaso kept my deposit.", names: ["Maria del Carmen Lopez Garcilaso", "Garcilaso", "Carmen"] },
+  { story: "My son Thandiwe Okonkwo-Adeyemi is seven and lives with me.", names: ["Thandiwe Okonkwo-Adeyemi", "Okonkwo-Adeyemi", "Okonkwo", "Adeyemi"] },
+];
+
 /** Wordings the reader already picked out before this change: still hidden after it. */
 const BEFORE_WORDINGS: Wording[] = [
   { story: "My ex, Sarah Jones, kept the car.", names: ["Sarah Jones"], other: "Sarah Jones" },
@@ -118,7 +149,8 @@ function check(label: string, ok: boolean, detail = "") {
 
 /** Whether a body holds the name: the whole name, or any of its parts of three letters or more, as a word. */
 function holdsName(body: string, name: string): string | null {
-  const parts = [name, ...name.split(/\s+/).filter((part) => part.length >= 3)];
+  // A particle ("van", "del", "von") is an ordinary word in a prompt on its own: the name's other parts are checked.
+  const parts = [name, ...name.split(/\s+/).filter((part) => part.length >= 3 && !/^(?:van|von|der|den|del|della|des|dos|das|bin|ibn)$/i.test(part))];
   // "Test Partner" (Chrome's exact name): its parts are ordinary words in the prompts, so only the whole name counts.
   const checked = name === "Test Partner" ? [name] : parts;
   return checked.find((part) => new RegExp(`(?<![\\p{L}])${part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}])`, "u").test(body)) ?? null;
@@ -313,7 +345,9 @@ async function callRoute(route: string, handler: Handler, story: string, court: 
   const unreachedWordings: string[] = [];
   /** Per wording: the routes that sent a listed name, guest and signed in (the report's before / after table). */
   const leakTable: { story: string; guest: Set<string>; signedIn: Set<string> }[] = [];
-  for (const wording of process.env.NAMES_DEBUG ? NEW_WORDINGS.slice(0, 1) : [...NEW_WORDINGS, ...BEFORE_WORDINGS]) {
+  /** Per route: the names it sent unlabelled (signed in; a guest reaches no AI). */
+  const leakedBy = new Map<string, Set<string>>();
+  for (const wording of process.env.NAMES_DEBUG ? NEW_WORDINGS.slice(0, 1) : [...NEW_WORDINGS, ...WHOLE_WORDINGS, ...BEFORE_WORDINGS]) {
     let reachedThis = 0;
     const row = { story: wording.story, guest: new Set<string>(), signedIn: new Set<string>() };
     leakTable.push(row);
@@ -330,6 +364,7 @@ async function callRoute(route: string, handler: Handler, story: string, court: 
         for (const body of sent) for (const person of wording.names) {
           const found = holdsName(body, person);
           if (found) (signedIn ? row.signedIn : row.guest).add(`${name.slice("app/api/".length, -"/route.ts".length)} ("${found}")`);
+          if (found && signedIn) { if (!leakedBy.has(name)) leakedBy.set(name, new Set()); leakedBy.get(name)!.add(found); }
           if (found) leaks.push(`${signedIn ? "signed in" : "guest"} ${name}: "${found}" sent for "${wording.story}"`);
         }
       }
@@ -347,6 +382,9 @@ async function callRoute(route: string, handler: Handler, story: string, court: 
   // page gives them one description and no AI step). Measured on every AI route, every wording, as a guest.
   check(`A guest reaches no AI on any route (${guestCalls} guest calls)`, guestCalls > 0 && guestReached.size === 0, [...guestReached].join(", "));
   check("At least one route reached the stand-in for every wording (the check below is not passing by sending nothing)", unreachedWordings.length === 0, unreachedWordings.join(" | "));
+  // Every AI route by name, with its result signed in (a guest reaches no AI, checked above): the site owner's list, 28 Nov.
+  console.log("\nPer route, signed in: names labelled, or the names sent unlabelled");
+  for (const { name } of handlers) console.log(`  ${!reachedBy.has(name) ? "no model call   " : leakedBy.has(name) ? `NOT labelled (${leakedBy.get(name)!.size}): ${[...leakedBy.get(name)!].slice(0, 6).join(", ")}` : "names labelled  "}  ${name}`);
   console.log("\nPer wording: routes that sent a listed name (guest | signed in)");
   for (const row of leakTable) console.log(`  ${row.guest.size} | ${row.signedIn.size}  ${row.story}${row.signedIn.size ? `  -> ${[...row.signedIn].slice(0, 3).join(", ")}${row.signedIn.size > 3 ? ", ..." : ""}` : ""}`);
   check("No name typed in the story appears in any body sent to OpenAI, guest or signed in, on any route", leaks.length === 0, `${leaks.length} leak(s):\n    ${[...new Set(leaks)].slice(0, 60).join("\n    ")}`);
