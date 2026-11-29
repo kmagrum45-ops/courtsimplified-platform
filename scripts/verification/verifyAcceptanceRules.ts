@@ -21,7 +21,11 @@
  *   8. the six Chrome findings no rule caught, on the words Chrome saw: cards read (I1a), (o) a question twice and "not
  *      asked again" above its question (I1c), (n) (I2c), (p) the story in a box (I1f), (q) (I1j), (r), (c) first screen
  *      (I2i) and new flow (I2k), (k) the "(you):" boxes, and story 8's typed outcome and own details;
- *   9. rule (g) as set on 27 Nov: a paraphrase of a stated fact passes; a goal, a kind, a question shown as a fact fail.
+ *   9. rule (g) as set on 27 Nov: a paraphrase of a stated fact passes; a goal, a kind, a question shown as a fact fail;
+ *  10. (11 in the file) the Chrome findings on #580 (29 Nov 2026), on Chrome's own words: (i) every answer on its fact's
+ *      line and "I don't know yet" as not known (A, B), (b) the exact words and the contractor told (C), (k) own details
+ *      asked zero times in a second case (D), (r) the same labels on every run (E), (g) a kind's title is not from the
+ *      story (F), (c) ignores capitals (H), and (u) the person's role (I).
  * What failure it exists to catch: a rule that quietly stops catching the thing it was written for, so the acceptance
  * script passes while the person's screen still shows the problem.
  *
@@ -30,7 +34,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
-import { askedPart, ASKS, cardsOn, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, ownDetailsAgain, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, type SavedScreen } from "../../tests/browser/acceptance/rules";
+import { askedPart, ASKS, cardsOn, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, ownDetailsAgain, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, answersShownProblems, ownAsksProblems, labelsStableProblems, type SavedScreen } from "../../tests/browser/acceptance/rules";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -167,6 +171,50 @@ check("(b) new flow: a Questions-page question asking a stated date still fails"
 check("(b) new flow: the kind question is not read as asking the date through its options", bRow(v2("New flow: Questions", "", ["What kind of dispute is this?\nThe kind of dispute decides which follow-up questions we show you.\nA loan the other party did not pay back when promised\nI'm not sure"]))?.pass !== false);
 check("(b) new flow: the defamation question asking when it happened still fails", bRow(v2("New flow: Questions", "", ["What exact words were said or written, who received or saw them, and when did that happen?\nI'm not sure"]))?.pass === false);
 check("(b) old flow: a card offering a stated amount still fails", bRow({ ...v2("Chat: from your story", understoodText, []), flow: undefined })?.pass === false);
+
+// 11. The Chrome findings on #580 (site owner, 29 Nov 2026: "the script said 3 failing rows; Chrome found these"), on the
+// words Chrome saw. Each failed to be caught; each must be caught now, and the same rule stays quiet on a correct screen.
+{
+  const story = (id: string) => journeys.find((j) => j.id === id)!;
+  const q = (step: string, screen: string, questions: string[], text = ""): SavedScreen => ({ step, screen, text, bodyWithoutFooter: text, questions, emptyFields: [], console: [], flow: "v2" });
+  const rule = (rows: ReturnType<typeof screenRows>, name: string) => rows.find((r) => r.rule.startsWith(name));
+  // (A) An answer typed on the Questions page shows on the review and the case page, by its fact; "I don't know yet" shows
+  // as not known, never as "Not answered yet" and never blank.
+  const typed = { what: "What exact words were said or written", value: "She has been telling people I stole from her.", where: "typed" as const, facts: ["element:words-said"] };
+  check("(i) A: a typed answer with no line on the review fails", answersShownProblems([typed], [{ fact: "amount", text: "AMOUNT\n$10,000\nChange" }]).length > 0);
+  check("(i) A: a typed answer on its line passes", answersShownProblems([typed], [{ fact: "element:words-said", text: "WORDS SAID\nShe has been telling people I stole from her.\nChange" }]).length === 0);
+  const unsure = { what: "Kind of claim", value: "I do not know yet", where: "unsure" as const, facts: ["claimKind"] };
+  check("(i) A: \"I'm not sure\" to the kind left blank on the review fails", answersShownProblems([unsure], [{ fact: "claimKind", text: "KIND OF CLAIM\n\nChange" }]).length > 0);
+  check("(i) B: \"I do not know yet\" shown as \"Not answered yet: add it when you know\" fails", answersShownProblems([{ ...unsure, what: "Evidence", facts: ["evidence"] }], [{ fact: "evidence", text: "EVIDENCE YOU HAVE\nNot answered yet: add it when you know\nAdd it" }]).length > 0);
+  check("(i) B: shown as not known with a Change link passes", answersShownProblems([unsure], [{ fact: "claimKind", text: "KIND OF CLAIM\nNot known yet\nChange" }]).length === 0);
+  // (C) Rule (b): the questions Chrome saw ask what the story states.
+  const asksStated = (id: string, words: string) => rule(screenRows(story(id), q("T-04", "New flow: Questions", [words])), "(b)")?.pass === false;
+  check("(b) C: story 3 \"What exact words were said or written, and who received or saw them?\" fails", asksStated("3", "What exact words were said or written, and who received or saw them?"));
+  check("(b) C: story 7 \"What exact words were said or written?\" fails", asksStated("7", "What exact words were said or written?"));
+  check("(b) C: story 9 \"did you tell the original contractor about the problem and give them a chance to respond?\" fails", asksStated("9", "Before hiring anyone else to fix or finish the work, did you tell the original contractor about the problem and give them a chance to respond?"));
+  check("(b) C: a question the story does not answer still passes", !asksStated("9", "What outcome are you asking the court to order?"));
+  // (D) Rule (k): in a second case of the same account, the person's own details are asked zero times, offers included.
+  check("(k) D: \"a person or a company?\" and empty first and last name for the person, in the second case, fail", ownAsksProblems(["kind: Plaintiff 1: a person or a company?", "box: First name", "box: Last name"]).length === 3);
+  check("(k) D: an own-details offer from another case (Yes / No) counts as asked", ownAsksProblems(["offer: Street address: 100 Test Street, Unit 4"]).length === 1);
+  check("(k) D: nothing asked passes", ownAsksProblems([]).length === 0);
+  // (E) Rule (r): the labels of "Here is what we understood" are the same on every run of the same story.
+  const run1 = "Here is what we understood\nKIND OF CLAIM\nPersonal loan\nAMOUNT\n$3,000\nWHEN IT HAPPENED\nJanuary 2026\nWhat we still need to know";
+  const run2 = "Here is what we understood\nAMOUNT\n$3,000\nWHEN IT HAPPENED\nJanuary 2026\nWhat we still need to know";
+  check("(r) E: story 8b with KIND OF CLAIM on one run and not the other fails", labelsStableProblems([understoodLabels(run1), understoodLabels(run2)]).length > 0);
+  check("(r) E: the same labels on both runs pass", labelsStableProblems([understoodLabels(run1), understoodLabels(run1)]).length === 0);
+  // (F) Rule (g): a kind's title shown above "From your story" is not the person's words.
+  check("(g) F: story 1 \"KIND OF CLAIM / A deposit nobody gave back / From your story: \"deposit back\"\" fails", storyLabelProblems("KIND OF CLAIM\nA deposit nobody gave back\nFrom your story: \"deposit back\"", story("1").story).length > 0);
+  check("(g) F: story 3 \"Defamation (libel or slander)\" above its quote fails", storyLabelProblems("KIND OF CLAIM\nDefamation (libel or slander)\nFrom your story: \"My uncles ex girlfriend Rebecca Testsurname has been telling people I stole from her.\"", story("3").story).length > 0);
+  check("(g) F: a stated amount above its quote passes", storyLabelProblems("AMOUNT\n$12,500\nFrom your story: \"$12,500\"", story("1").story).length === 0);
+  // (H) Rule (c) ignores capitals: story 2 forbids "defamation"; the kind list shows "Defamation (libel or slander)".
+  check("(c) H: \"Defamation (libel or slander)\" in story 2's kind list fails", rule(screenRows(story("2"), q("T2-03", "New flow: Questions", [], "What kind of dispute is this?\nDefamation (libel or slander)")), "(c)")?.pass === false);
+  check("(c) H: a raw word still counts only whole (\"annulled\" is not \"null\")", forbiddenOn("The order was annulled.", ["null"]).length === 0);
+  // (I) The person's role: a person who started the case is not asked about filing a Defence, nor given the defendant's step.
+  const role = (id: string, saved: SavedScreen) => rule(screenRows(story(id), saved), "(u)")?.pass;
+  check("(u) I: story 6 (the person started it) asked \"Have you filed a Defence (Form 9A) with the court yet?\" fails", role("6", q("T6-04", "New flow: Questions", ["Have you filed a Defence (Form 9A) with the court yet?"])) === false);
+  check("(u) I: story 6's next step opening with the defendant's Defence step fails", role("6", q("T6-next", "Next step", [], "Your next step\nA defendant who disputes the claim must still serve and file a Defence (Form 9A) within 20 days")) === false);
+  check("(u) I: story 5 (being sued) asked about its Defence passes", role("5", q("T5-04", "New flow: Questions", ["Have you filed a Defence (Form 9A) with the court yet?"])) === true);
+}
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nThe acceptance script's rules: every check passed.");

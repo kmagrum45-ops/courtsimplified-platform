@@ -55,9 +55,11 @@ export const QUICK_SECONDS = 20;
 // Ordinary legal words that hold a forbidden word (site owner, 28 Nov 2026): "null and void" (a contract term), "an
 // undefined time" (the Partnerships Act). Taken out before the check; a raw "null" or "undefined" still fails.
 const ORDINARY_WORDS = /\bnull and void\b|\ban undefined time\b/gi;
+// Capitals are ignored (site owner, 29 Nov 2026, Chrome on #580: story 2 forbids "defamation"; its kind list showed
+// "Defamation (libel or slander)" and the rule passed).
 export function forbiddenOn(text: string, list: string[]): string[] {
-  text = text.replace(ORDINARY_WORDS, " ");
-  return list.filter((s) => (/^\w+$/.test(s) ? new RegExp(`\\b${s}\\b`).test(text) : text.includes(s)));
+  const lower = text.replace(ORDINARY_WORDS, " ").toLowerCase();
+  return list.filter((s) => (/^\w+$/.test(s) ? new RegExp(`\\b${s.toLowerCase()}\\b`).test(lower) : lower.includes(s.toLowerCase())));
 }
 export const NOT_SURE = "I do not know yet";
 
@@ -76,12 +78,14 @@ export const ASKS: Record<string, RegExp> = {
   whatFor: /\bwhat (?:was|were) (?:the )?(?:work|job|service|repair|loan|money|damage) (?:for|about)?\b|\bwhat (?:did you|was it) (?:pay|paid|hire|lend|lent)\b|\bwhat is (?:the claim|it) (?:for|about)\b/i,
   paymentMethod: /\bhow did you (?:pay|send)\b|\bpayment method\b|\bhow (?:was it|were they) paid\b/i,
   workDone: /\bwas (?:the|any) work (?:done|started|finished)\b|\bhow much (?:of the )?work\b|\bdid they (?:start|finish|do)\b/i,
-  demand: /\bdemand\b|\bdid you ask (?:them|him|her)\b|\bhave you (?:asked|contacted|told) (?:them|him|her)\b/i,
+  // "did you tell the original contractor about the problem" (Chrome on #580, story 9).
+  demand: /\bdemand\b|\bdid you ask (?:them|him|her)\b|\bhave you (?:asked|contacted|told) (?:them|him|her)\b|\bdid you (?:tell|contact|ask|email|text|write to) (?:them|him|her|the (?:original |other )?(?:contractor|landlord|tenant|seller|company|person|business))\b/i,
   interestCosts: /\binterest\b|\bcourt costs\b/i,
   relationship: /\brelationship\b|\bhow do you know\b/i,
   dueDate: /\bdue\b|\bpromised to (?:pay|repay)\b|\b(?:pay|repay)(?:ment)? (?:date|by)\b|\bwhen (?:was|were) (?:it|he|she|they) (?:to|supposed to) (?:pay|repay)\b/i,
   paidBack: /\b(?:paid|repaid) (?:anything|any of it|back|you)\b|\bpartial payment\b|\bhow much (?:has|have) (?:been )?(?:paid|repaid)\b/i,
-  whatSaid: /\bwhat (?:did|was) (?:she|he|they|it) say\b|\bwhat (?:was|were) (?:the )?words?\b|\bwhat was said\b/i,
+  // "What exact words were said or written" (Chrome on #580, stories 3 and 7).
+  whatSaid: /\bwhat (?:did|was) (?:she|he|they|it) say\b|\bwhat (?:was|were) (?:the )?words?\b|\bwhat was said\b|\bwhat (?:exact |precise )?words (?:were|was|did)\b/i,
   howSaid: /\bhow (?:was it|did (?:she|he|they)) (?:said|say|publish|post|send|spread)\b|\btext message\b|\bin writing or\b/i,
   whoHeard: /\bwho (?:saw|heard|received|read|was told)\b|\bto whom\b/i,
   evidence: /\bwhat (?:evidence|proof|documents|records)\b|\bdo you have (?:any )?(?:proof|evidence|documents|records|screenshots|receipts|photos|pictures)\b/i,
@@ -133,6 +137,17 @@ export function storyLabelSplit(text: string, story: string): { invented: string
   const said = norm(story);
   const quotes = [...text.matchAll(/From your story(?: we found)?:\s*[“"]([^”"]+)[”"]/g)].map((match) => match[1]);
   for (const quote of quotes) if (!said.includes(norm(quote))) invented.push(`quote not in the story: "${quote.slice(0, 100)}"`);
+  // A kind's title above "From your story" (site owner, 29 Nov 2026, Chrome on #580: "KIND OF CLAIM / A deposit nobody gave
+  // back / From your story: "deposit back""): the title is the site's words, not the person's. Its line says "Kind of
+  // claim"; only the person's own words are shown as from the story.
+  const shown = text.split("\n").map((line) => line.trim());
+  shown.forEach((line, at) => {
+    if (!/^From your story(?: we found)?:/i.test(line)) return;
+    const before = shown.slice(0, at).filter(Boolean);
+    const value = before[before.length - 1] ?? "";
+    const label = before[before.length - 2] ?? "";
+    if (/^(?:KIND OF CLAIM|WHAT IT'?S ABOUT|KIND OF DISPUTE)$/i.test(label) && value && !said.includes(norm(value))) invented.push(`the kind's title "${value.slice(0, 80)}" is shown as from your story (${line.slice(0, 80)})`);
+  });
   const block = text.match(/Confirmed from the story:\s*\n((?:\s*•[^\n]*\n?)+)/);
   if (block) for (const line of block[1].split("\n").map((l) => l.replace(/^\s*•\s*/, "").trim()).filter(Boolean)) {
     const label = line.includes(":") ? line.slice(0, line.indexOf(":")) : "";
@@ -172,7 +187,9 @@ export function storyLabelProblems(text: string, story: string): string[] {
  * (reevaluate.ts) without the AI. `text` is the body's visible text, `bodyWithoutFooter` the same with the footer's
  * text taken out, `questions` what the screen asked, `emptyFields` the labels of empty boxes on it.
  */
-export type SavedScreen = { step: string; screen: string; text: string; bodyWithoutFooter: string; questions: string[]; emptyFields: string[]; console: string[]; fieldValues?: string[]; flow?: string };
+export type SavedScreen = { step: string; screen: string; text: string; bodyWithoutFooter: string; questions: string[]; emptyFields: string[]; console: string[]; fieldValues?: string[]; flow?: string;
+  /** The review's and the case page's lines, by fact (rule (i) by fact). */ lines?: FactLine[];
+  /** What the person's own party asks on this screen: "kind: …", "box: …", "offer: …" (rule (k)). */ ownAsks?: string[] };
 
 /** The rules applied to one screen's text: (c), (f), (g), (j), (b) on its questions, (e). Live and offline alike. */
 export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
@@ -188,6 +205,7 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
     row("(f) duplicates", duplicatesOn(saved.text)),
     row("(g) from your story", storyLabelProblems(saved.text, journey.story)),
     row("(j) one notice", noticeProblems(saved.bodyWithoutFooter)),
+    row("(u) role", roleProblems(journey, saved)),
   ];
   // A Yes / No / I'm not sure card is a question too, wherever it shows (cardsOn: a script defect in the baseline read
   // the chat's cards as an empty list, so I1a and I1b were never checked).
@@ -212,8 +230,51 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
   return rows;
 }
 
-/** Rule (i): an answer the person gave, and where it was given. */
-export type Given = { what: string; value: string; where: "chat-yes" | "checklist-have" | "checklist-not" | "typed" | "own" };
+/** Rule (i): an answer the person gave, and where it was given. `facts`: the facts the question asked (its data-facts), so
+ *  the answer is looked for on the line that holds that fact. "unsure": "I don't know yet" (typed, or the button). */
+export type Given = { what: string; value: string; where: "chat-yes" | "checklist-have" | "checklist-not" | "typed" | "own" | "unsure" | "choice"; facts?: string[] };
+/** A line of the review or the case page, with the facts it holds (its data-fact). */
+export type FactLine = { fact: string; text: string };
+const NOT_KNOWN = /\b(?:not known|not sure|don'?t know|do not know|unknown)\b/i;
+
+/**
+ * Rule (i), every answer by its fact (site owner, 29 Nov 2026, Chrome on #580 (A) and (B)): what is typed on the Questions
+ * page, or chosen, shows on the line that holds its fact, on the review and on the case page; "I don't know yet" shows there
+ * as not known, never blank and never "Not answered yet: add it when you know". An answer whose fact has no line fails.
+ */
+export function answersShownProblems(given: Given[], lines: FactLine[], review = true): string[] {
+  return given.filter((answer) => answer.facts?.length).flatMap((answer) => {
+    const mine = lines.filter((line) => line.fact.split(/\s+/).some((fact) => answer.facts!.includes(fact)));
+    if (!mine.length) return [`"${answer.what}" (${answer.value.slice(0, 50)}) has no line here (facts ${answer.facts!.join(", ")})`];
+    const text = mine.map((line) => line.text).join("\n");
+    const held = text.split("\n").map((l) => l.trim()).filter((l) => l && l !== l.toUpperCase() && !/^(?:Change|Add it)$/.test(l)).join(" ");
+    if (answer.where === "unsure") {
+      if (/Not answered yet|add it when you know/i.test(text) || !NOT_KNOWN.test(held)) return [`"${answer.what}" was answered "I don't know yet" and shows "${held.slice(0, 80) || "(blank)"}"`];
+      if (review && !/\bChange\b/.test(text)) return [`"${answer.what}" shows as not known with no Change link`];
+      return [];
+    }
+    return shows(text, answer.value) ? [] : [`"${answer.what}" (${answer.value.slice(0, 60)}) is not on its line: "${held.slice(0, 80) || "(blank)"}"`];
+  });
+}
+
+/** Rule (k), a second case in the same account (site owner, 29 Nov 2026, Chrome on #580 (D)): the person's own details
+ *  come from the account and are asked zero times; a held detail offered with Yes / No counts as asked. */
+export const ownAsksProblems = (asks: string[]): string[] => asks.map((ask) => `asks the person's own details again: ${ask.slice(0, 100)}`);
+
+/** Rule (r) (site owner, 29 Nov 2026, Chrome on #580 (E)): every run of the same story shows the same labels. */
+export function labelsStableProblems(runs: string[][]): string[] {
+  const seen = runs.filter((labels) => labels.length);
+  return seen.length > 1 && seen.some((labels) => JSON.stringify(labels) !== JSON.stringify(seen[0])) ? [seen.map((labels, i) => `run ${i + 1}: ${labels.join(", ")}`).join(" / ")] : [];
+}
+
+/** Rule (u), the person's role (site owner, 29 Nov 2026, Chrome on #580 (I)): a person who started the case (every start
+ *  but "served") is not asked about their own Defence, and is not given the defendant's step. */
+export function roleProblems(journey: Journey, saved: SavedScreen): string[] {
+  if (journey.start.startsWith("served")) return [];
+  const asked = saved.questions.map((q) => askedPart(q.split("\n")[0])).filter((q) => /\b(?:a|your) Defence\b|\bForm 9A\b/i.test(q)).map((q) => `asks a person who started the case: "${q.slice(0, 100)}"`);
+  const step = /^Next step/.test(saved.screen) && /\bA defendant who disputes the claim must\b/.test(saved.text) ? ["gives a person who started the case the defendant's step: \"A defendant who disputes the claim must ...\""] : [];
+  return [...asked, ...step];
+}
 /** Whether `text` shows `value`, read the way rule (g) reads the story (amounts and months written either way). */
 export const shows = (text: string, value: string) => norm(text).includes(norm(value).replace(/[.!?]+$/, ""));
 /** Rule (i) on one screen: every answer given before it is still shown there. */

@@ -13,7 +13,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { DOC, journeysOf, keptProblems, ownDetailsAgain, prefilledProblems, QUICK_SECONDS, screenRows, understoodLabels, type Given, type Row, type SavedScreen } from "./rules";
+import { answersShownProblems, DOC, journeysOf, keptProblems, labelsStableProblems, ownAsksProblems, ownDetailsAgain, prefilledProblems, QUICK_SECONDS, screenRows, understoodLabels, type Given, type Row, type SavedScreen } from "./rules";
 
 const args = process.argv.slice(2);
 const outAt = args.indexOf("--out");
@@ -51,26 +51,31 @@ for (const one of all.sort((a, b) => a.key.localeCompare(b.key, "en", { numeric:
     rows.push(...screenRows(journey, saved));
     if (run && /^(Review|Case page|Case page after a reload)$/.test(saved.screen)) {
       // (i) on that screen counts what had been given before it (the review: the chat's answers and the typed outcome).
-      const given = saved.screen === "Review" ? run.given.filter((g) => g.where === "chat-yes" || g.where === "typed") : run.given;
+      const given = saved.screen === "Review" ? run.given.filter((g) => g.where === "chat-yes" || g.where === "typed") : run.given.filter((g) => g.where !== "unsure");
       row(saved.step, saved.screen, "(i) kept", keptProblems(given, saved.text));
+      // Every answer on the line of its fact (Chrome on #580 (A), (B)).
+      if (saved.lines) row(saved.step, saved.screen, "(i) every answer on its line", answersShownProblems(saved.screen === "Review" ? run.given.filter((g) => g.where !== "own") : run.given, saved.lines, saved.screen === "Review"));
     }
   }
   if (run) {
     // Also the new flow's own recorded rows: (t), and its (i) on the review (made live before the person confirmed).
-    for (const recorded of run.rows) if (/^(reached|finished|\(d\)|\(h\)|\(t\))/.test(recorded.rule) || (recorded.rule === "(i) kept" && recorded.screen === "Next step after a reload")) rows.push(recorded);
+    for (const recorded of run.rows) if (/^(reached|finished|\(d\)|\(h\)|\(t\)|\(v\)|\(w\))/.test(recorded.rule) || (recorded.rule === "(i) kept" && recorded.screen === "Next step after a reload")) rows.push(recorded);
     if (run.seen.nextSeconds !== undefined) row(`T${journey.id}-next`, "Next step", "(m) quick", run.seen.nextSeconds > QUICK_SECONDS ? [`${run.seen.nextSeconds} seconds (over ${QUICK_SECONDS})`] : []);
     if (journey.notStillToAdd?.length && run.seen.checklist !== undefined) row(`T${journey.id}-7a`, "Form 7A", "(l) checklist prefilled", prefilledProblems(journey, run.seen.stillToAdd ?? [], run.seen.checklist));
   }
-  if (journey.id === "8b" && one.route === "chat") {
-    const eight = all.find((o) => o.folder === one.folder && o.journey === "8" && o.route === "chat");
+  if (journey.id === "8b") {
+    const eight = all.find((o) => o.folder === one.folder && o.journey === "8" && o.route === one.route);
     if (eight) row("T8b-k", "Same account as story 8", "(k) account details once", ownDetailsAgain(eight.screens, screens));
+    // Zero times in the second case, offers included (Chrome on #580 (D)); on both routes (L).
+    if (eight) row("T8b-k0", "Same account as story 8", "(k) own details asked zero times", ownAsksProblems([...new Set(screens.flatMap((s) => s.ownAsks ?? []))]));
   }
-  // (r): the same story by the same route in another folder shows the same "Here is what we understood" labels.
-  const twin = all.find((o) => o !== one && o.journey === one.journey && o.route === one.route && o.folder !== one.folder);
-  if (twin && one.folder === folders[0]) {
-    const mine = understoodLabels(screens.find((s) => /Here is what we understood/.test(s.screen))?.text ?? "");
-    const theirs = understoodLabels(twin.screens.find((s) => /Here is what we understood/.test(s.screen))?.text ?? "");
-    row(`T${journey.id}-r`, "Here is what we understood, two runs", "(r) labels stable", JSON.stringify(mine) === JSON.stringify(theirs) ? [] : [`run 1: ${mine.join(", ")} / run 2: ${theirs.join(", ")}`]);
+  // (r): every run of the same story (any route, any folder) shows the same "Here is what we understood" labels on the
+  // builder (Chrome on #580 (E): story 8b's KIND OF CLAIM on run 1 only). Checked once per story, on its first run. It
+  // looked only for a screen named "Here is what we understood", which the new flow's "New flow: Understood" is not.
+  const twins = all.filter((o) => o.journey === one.journey);
+  if (twins.length > 1 && twins[0] === one) {
+    const labels = (o: One) => understoodLabels(o.screens.find((s) => /^New flow: Understood$|^Here is what we understood/.test(s.screen))?.text ?? "");
+    row(`T${journey.id}-r`, "Here is what we understood, every run", "(r) labels stable", labelsStableProblems(twins.map(labels)));
   }
   const tag = `${journey.id}${one.route === "chat" ? "" : ` (${one.route})`}${many ? ` [run ${folders.indexOf(one.folder) + 1}]` : ""}`;
   for (const r of rows) { if (!r.pass) fails += 1; lines.push(`| ${tag} | ${r.step} | ${r.screen} | ${r.rule} | ${r.pass ? "PASS" : "FAIL"} | ${r.seen.replace(/\|/g, "\\|").replace(/\n/g, " ")} |`); }
