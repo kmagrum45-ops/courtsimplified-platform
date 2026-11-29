@@ -432,7 +432,8 @@
     "test:sc-results-every-kind": "node --import tsx scripts/verification/verifyScResultsEveryKind.ts",
     "test:acceptance-rules": "node --import tsx scripts/verification/verifyAcceptanceRules.ts",
     "test:forms-invariants": "node --import tsx scripts/verification/verifyFormsInvariants.ts",
-    "test:fact-matrix": "node --import tsx scripts/verification/verifyFactMatrix.ts"
+    "test:fact-matrix": "node --import tsx scripts/verification/verifyFactMatrix.ts",
+    "test:understood-stable": "node --import tsx scripts/verification/verifyUnderstoodStable.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",

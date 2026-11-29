@@ -136,6 +136,8 @@ jobs:
         run: npm run test:forms-invariants
       - name: The fact matrix, every flow question in every state is shown where it should be, as not known with Change when unsure, and never asked again once held (both routes, a second case)
         run: npm run test:fact-matrix
+      - name: The Understood step's lines come out the same when a story is read twice (the Kind of claim line on every run, the picked kind or not chosen yet)
+        run: npm run test:understood-stable
       - name: The filled official form is reachable wherever its form is (every kind of claim, the 7A section and the Forms tab)
         run: npm run test:filled-form-reachable
       - name: Every offer of the amount and the other party reads the one offer reader (what the story reading showed)

@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-341 documented, 26 without a header.
+342 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -325,6 +325,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:ui-faults` | **THE MILESTONE TEST'S SCREEN FAULTS STAY FIXED (site owner, 16 Nov 2026; Chrome milestone test of #550, rows 4, 11, 12**<br>and "anything else wrong": S8's period and its dashboard title). |
 | `npm run test:understand-request` | **EVERY REQUEST THE HOME PAGE'S "UPDATE WITH MY ANSWERS" CAN SEND PASSES THE ROUTE'S OWN CHECK (hotfix, 21 Nov 2026).**<br>Chrome check of ad67c3f7, S6: "Update with my answers" answered "Your update did not finish" on every click. The card sent each answer with its question's id; /api/case/understand turned down any answer with a key other than question and answer. No test saw it |
 | `npm run test:understood-other-party` | **THE OTHER PARTY THE ACCEPTED STORY READING NAMES GOES ON THE RECORD, NEVER A WITNESS (Chrome check of production**<br>c38e69fd, 8 Nov 2026, B1). |
+| `npm run test:understood-stable` | **"HERE IS WHAT WE UNDERSTOOD" IS THE SAME ON EVERY READ (site owner, 29 Nov 2026, class (2), finding E).**<br>What it checks: each acceptance story (docs/acceptance/small-claims-journeys.md) is read twice, signed in, with two different AI readings of it, and the Understood step's lines (flow/understoodLines.ts, what UnderstoodStep.tsx shows) must be: 1. identical on b |
 | `npm run test:unsure-never-saved` | **"I DO NOT KNOW YET" IS NEVER SAVED AS THE ANSWER, AND "NOT SURE" WHERE THE CASE IS STAYS NOT SURE**<br>(founder's Chrome check of #541 at 354e36fb, 2 Nov, steps 1 and 2; every court). |
 | `npm run test:upcoming-deadline` | **Checks the in-app deadline reminder on "My cases"**<br>(src/lib/case-workspace/upcomingDeadline.ts, master plan 6D). |
 | `npm run test:user-story` | **The user's own words are what pages show back to them, never the labelled**<br>record the analysis reads; and a date in their story without a year is still offered for counting their deadline. |
