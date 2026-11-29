@@ -22,13 +22,13 @@ generated part stays current in every order tried (main + #575 + #573 both ways,
 
 | PR | What | Head | CI | Ahead of #573? |
 |---|---|---|---|---|
-| #573 | names read whole | f9c2f1e7 | 1 pass, 30 pending | — |
-| #575 | the remaining failing rows, and the checkbox fix | d25d20b1 | 2 pass, 29 pending | **yes**: no #573 commits, clean now and after #573 |
-| #574 | proposal: faster CI (conflicted with main too; fixed in 5bb557ce) | 5bb557ce | 1 pass, 18 pending | **yes**: clean now and after #573 |
-| #576 | the person being sued: defence view and Form 9A | ea05b7d6 | 2 pass, 29 pending | **yes as to #573**; it contains #575, so it goes after #575 |
-| #577 | acceptance rules and the every-kind check | cf8c4509 | 29 pending | **yes as to #573**; after #576 |
-| #578 | decisions (4) and (5), the s. 4 statement | b98dde14 | 2 pass, 29 pending | **yes as to #573**; after #577 |
-| #579 | live case page: the confirmed kind's name (from main) | b1bd467b | 6 pass, 25 pending | **yes**: independent of all; needs one Chrome run on its preview |
+| #573 | names read whole | f9c2f1e7 | 2 pass, 29 queued (22:55) | — |
+| #575 | the remaining failing rows, and the checkbox fix | d25d20b1 | 2 pass, 29 queued (22:55) | **yes**: no #573 commits, clean now and after #573 |
+| #574 | proposal: faster CI (conflicted with main too; fixed in 5bb557ce) | 5bb557ce | 2 pass, 17 queued (22:55) | **yes**: clean now and after #573 |
+| #576 | the person being sued: defence view and Form 9A | ea05b7d6 | 2 pass, 29 queued (22:55); older 21:23 CI run cancelled | **yes as to #573**; it contains #575, so it goes after #575 |
+| #577 | acceptance rules and the every-kind check | cf8c4509 | 29 queued (22:55) | **yes as to #573**; after #576 |
+| #578 | decisions (4) and (5), the s. 4 statement | b98dde14 | 2 pass, 29 queued (22:55); older 21:23 run set (6) cancelled | **yes as to #573**; after #577 |
+| #579 | live case page: the confirmed kind's name (from main) | b1bd467b | 26 pass, 7 running, 0 fail (22:55) | **yes**: independent of all; needs one Chrome run on its preview |
 
 None is green yet: every run restarted after the pushes, and runs queue behind each other until #574's cancelling is merged.
 Whatever turns green can merge in this order: #575, #576, #577, #578 (each contains the one before); #573, #574 and #579 at any
