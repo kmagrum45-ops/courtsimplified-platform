@@ -14,6 +14,15 @@ fail, and the first 30 lines of the error of any failing check.
 pass: `test:story-names-never-sent` (167 s), `test:name-reader-speed`, `test:date-entry-points`, `test:no-names-to-model`,
 `test:site-map`, and `tsc` (34 s). PROVEN. Its CI is re-running on f9c2f1e7.
 
+## After the owner's merges (28 Nov 2026, evening)
+
+- **Merged by the owner (PROVEN, `gh pr view`):** #573 (e6d5127a), #574 (468e33d5) and #575 (5aeb26dd).
+- **`case-workspace` fast-forwarded:** it equals main, 5aeb26dd (PROVEN).
+- **#576 has main merged in (bc71e24e).** The conflicts came from #575's squash. For scResults.ts, verifyScResults.ts and FormsStep.tsx, main held exactly #575's head copy, which #576 already had, so #576's version stood. SITE_MAP.md was merged three ways and regenerated.
+- **#576's local checks (PROVEN):** tsc (36 s), test:site-map (4 s), test:browser-shards (24 s), test:sc-results (4 s) and test:sc-flow-core (3 s) all pass.
+- **#576 in CI:** GitHub says it can merge, and its CI is queued (PROVEN).
+- **Next:** #577 after #576 merges, then #578 after #577.
+
 ## Runner queue order (owner, 28 Nov 2026, 23:00)
 
 - **Running now:** #574 first, then #573 and #575. #579 keeps running.
@@ -32,12 +41,12 @@ generated part stays current in every order tried (main + #575 + #573 both ways,
 
 | PR | What | Head | CI | Ahead of #573? |
 |---|---|---|---|---|
-| #573 | names read whole | f9c2f1e7 | **35/35 pass (21:21)**; ready to merge | — |
-| #575 | the remaining failing rows, and the checkbox fix | e450d0ed | **35/35 pass (21:44)**, the browser-regression (2) fix included; ready to merge | **yes**: no #573 commits, clean now and after #573 |
-| #574 | proposal: faster CI (conflicted with main too; fixed in 5bb557ce) | 5bb557ce | **37/37 pass (20:52)**; ready to merge | **yes**: clean now and after #573 |
-| #576 | the person being sued: defence view and Form 9A | ea05b7d6 | 2 pass, 29 queued (22:55); older 21:23 CI run cancelled | **yes as to #573**; it contains #575, so it goes after #575 |
-| #577 | acceptance rules and the every-kind check | cf8c4509 | 29 queued (22:55) | **yes as to #573**; after #576 |
-| #578 | decisions (4) and (5), the s. 4 statement | b98dde14 | 2 pass, 29 queued (22:55); older 21:23 run set (6) cancelled | **yes as to #573**; after #577 |
+| #573 | names read whole | e6d5127a on main | **merged** (owner) | — |
+| #575 | the remaining failing rows, and the checkbox fix | 5aeb26dd on main | **merged** (owner) | — |
+| #574 | proposal: faster CI (conflicted with main too; fixed in 5bb557ce) | 468e33d5 on main | **merged** (owner) | — |
+| #576 | the person being sued: defence view and Form 9A | bc71e24e | main merged in; CI queued (22:50) | next: running now |
+| #577 | acceptance rules and the every-kind check | cf8c4509 | held until #576 merges | after #576 |
+| #578 | decisions (4) and (5), the s. 4 statement | b98dde14 | held until #577 merges | after #577 |
 | #579 | live case page: the confirmed kind's name (from main) | b1bd467b | **35/35 pass (19:38)**; ready for one Chrome run on its preview | **yes**: independent of all; needs one Chrome run on its preview |
 
 None is green yet: every run restarted after the pushes, and runs queue behind each other until #574's cancelling is merged.
