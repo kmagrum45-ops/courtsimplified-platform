@@ -6,7 +6,12 @@ fail, and the first 30 lines of the error of any failing check.
 
 **Updated:** 28 Nov 2026, evening (Toronto): #573 and #574 had conflicted with main; both fixed. What can merge ahead of #573.
 
-**Merge now:** nothing yet. Open: #581 (the acceptance script, tests only), #582 (the kind line, stacked on #581: merge after it), and #583 (test:forms-invariants, tests only, a CI report). CI on each is NOT PROVEN until it finishes.
+**Merge now:** nothing yet, all three waiting on CI (29 Nov, after the #581 fix).
+- **#581** (079c16af): its one red check, typecheck-and-build at test:sc-results-every-kind, was caused by #581 and is fixed. CI is re-running; that it passes is NOT PROVEN until it finishes. Merge first.
+- **#582** (7ff02888): stacked on #581, with the fix merged in. Merge after #581; its CI into main runs once its base becomes main.
+- **#583** (b2e61ef3): independent of #581. It merges cleanly into main now and after #581 (PROVEN, merge-tree). Merge any time once green.
+
+**#581's red check (PROVEN):** typecheck-and-build failed at test:sc-results-every-kind, 10 kinds for the person suing. Main passes it (196 kinds, both sides). Cause: #581 made rule (c) ignore capitals for the raw-value list too, so ordinary wording read as the raw placeholder: "Termination notice or termination pay was not given as required", "an authorization not given in writing", "consent was not given", "a bank error:". Fix (079c16af): a raw value is matched as written, as on main. A story's own forbidden words still ignore capitals (finding H). Checks were written failing first. The ten-story re-count is unchanged (89 of 1,540).
 
 ## #583, test:forms-invariants (29 Nov 2026)
 
