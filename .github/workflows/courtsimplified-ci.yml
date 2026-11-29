@@ -10,6 +10,12 @@ on:
       - main
   workflow_dispatch:
 
+# A new commit on a pull request cancels the older run of this workflow (site owner, 28 Nov 2026). A push to main is its
+# own group (its commit), so main's runs are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   typecheck-and-build:
     runs-on: ubuntu-latest
@@ -121,10 +127,6 @@ jobs:
         run: npm run test:offer-choices
       - name: Every route builds its analysis input from the record plus the form, the record wins (Small Claims, Family, Civil, hand-off)
         run: npm run test:analysis-input-from-record
-      - name: No name reaches the model (every route and the AI client; a held name fills the form, "not sure" leaves it blank)
-        run: npm run test:no-names-to-model
-      - name: A name typed in the story never reaches OpenAI, through any AI route, guest or signed in (stand-in network)
-        run: npm run test:story-names-never-sent
       - name: The name reader never stops the server (no pattern backtracks without end; a saved case with its repeated saved texts is read in well under a second)
         run: npm run test:name-reader-speed
       - name: Every box of every form the site fills is mapped and fills from the case record (Small Claims 7A, 1A, 9A, 8A; Family 8, 10, 13, 13.1)
@@ -759,9 +761,6 @@ jobs:
       - name: The vendored law is unedited and current-consolidation
         run: npm run test:rules-corpus
 
-      - name: The published stage answers are the promoted, gated set
-        run: npm run test:published-library
-
       - name: The seven Small Claims wording changes of 2026-11-09 are in every stage named and no other
         run: npm run test:wording-20261109
 
@@ -962,6 +961,15 @@ jobs:
       - name: Free finish line (form, file/fee/service, counted deadline, no repeated date) stays at or above its floor
         run: npm run eval:free-finish-line
 
+      - name: No name reaches the model (every route and the AI client; a held name fills the form, "not sure" leaves it blank)
+        run: npm run test:no-names-to-model
+
+      - name: A name typed in the story never reaches OpenAI, through any AI route, guest or signed in (stand-in network)
+        run: npm run test:story-names-never-sent
+
+      - name: The published stage answers are the promoted, gated set
+        run: npm run test:published-library
+
       - name: Production build
         run: npm run build
 
@@ -999,7 +1007,7 @@ jobs:
   # comments, not by a local pass here. Once it has run clean on a few real
   # PRs, promoting it to a required check alongside typecheck-and-build is a
   # one-line change to the repo's ruleset.
-  # Two shards (site owner, 16 Nov 2026): one job of 417 tests ran past its 70-minute limit on #550 (358 done, none
+  # Four shards since 28 Nov 2026 (two before). The split (site owner, 16 Nov 2026): one job of 417 tests ran past its 70-minute limit on #550 (358 done, none
   # failed, then cancelled). Each shard has its own list, balanced by each spec's measured CI time (about 45 minutes of
   # tests each), because Playwright's --shard splits by test count in file-name order (48 and 28 minutes here) and
   # ignores the order given. Every spec is in exactly one shard: npm run test:browser-shards fails on a spec in neither
@@ -1009,96 +1017,102 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
-      fail-fast: false
+      # Stop early (site owner, 28 Nov 2026): one failing shard stops the others. Each shard lists its specs cheapest first,
+      # by the times measured on #571's green run (5,095 s of specs; about 1,275 s a shard).
+      fail-fast: true
       matrix:
         include:
           - shard: 1
             specs: >-
-              tests/browser/first-click-after-typing.spec.ts
-              tests/browser/intake-recovery.spec.ts
-              tests/browser/intake-review.spec.ts
-              tests/browser/intake-guidance-gate.spec.ts
-              tests/browser/guest-guidance.spec.ts
-              tests/browser/header-account.spec.ts
-              tests/browser/chat-follow-up.spec.ts
-              tests/browser/form-view-not-sure.spec.ts
+              tests/browser/overview-when-matches-case-page.spec.ts
+              tests/browser/tick-helper.spec.ts
+              tests/browser/box-offer-one-prompt.spec.ts
               tests/browser/chat-typed-answer-change.spec.ts
-              tests/browser/held-fill-continue.spec.ts
-              tests/browser/next-step-click-never-dropped.spec.ts
-              tests/browser/next-step-opens-overview.spec.ts
-              tests/browser/open-writes-nothing.spec.ts
-              tests/browser/deadlines-one-place.spec.ts
-              tests/browser/pick-everything-asked.spec.ts
-              tests/browser/claim-kind-one-value.spec.ts
-              tests/browser/chrome-31oct-review.spec.ts
-              tests/browser/change-answer.spec.ts
-              tests/browser/not-sure-never-asked.spec.ts
-              tests/browser/watcher-steady-by-screen.spec.ts
-              tests/browser/intake-reset.spec.ts
-              tests/browser/case-understanding-continuity.spec.ts
-              tests/browser/story-change-every-flow.spec.ts
-              tests/browser/retest-471.spec.ts
-              tests/browser/stage-rule.spec.ts
-              tests/browser/review-buttons-say-why.spec.ts
-              tests/browser/review-save-retry.spec.ts
-              tests/browser/whole-form-after-confirm.spec.ts
-              tests/browser/waiting-line-ends.spec.ts
-              tests/browser/saved-step-shows-at-once.spec.ts
+              tests/browser/review-answer-clears-unknown.spec.ts
+              tests/browser/guest-sign-in-carry.spec.ts
+              tests/browser/stage-not-sure.spec.ts
+              tests/browser/suggestions-offered.spec.ts
               tests/browser/restart-button-real-click.spec.ts
-              tests/browser/understood-other-party.spec.ts
-              tests/browser/worked-out-date-not-an-answer.spec.ts
-              tests/browser/tribunal-first.spec.ts
-              tests/browser/review-typed-goal-kept.spec.ts
-              tests/browser/never-ask-twice-reading.spec.ts
-              tests/browser/story-fact-chat.spec.ts
-              tests/browser/sc-asker.spec.ts
-              tests/browser/notice-on-case-pages.spec.ts
+              tests/browser/case-gate-shows-case-file.spec.ts
+              tests/browser/review-answered-kept.spec.ts
+              tests/browser/retest-471.spec.ts
+              tests/browser/restart-keeps-other-party.spec.ts
+              tests/browser/intake-recovery.spec.ts
+              tests/browser/stage-rule.spec.ts
+              tests/browser/open-writes-nothing.spec.ts
+              tests/browser/form-box-two-tabs.spec.ts
+              tests/browser/restart-asked-once.spec.ts
+              tests/browser/intake-review.spec.ts
+              tests/browser/home-notice.spec.ts
           - shard: 2
             specs: >-
-              tests/browser/parties-boxes-stay.spec.ts
-              tests/browser/box-offer-one-prompt.spec.ts
-              tests/browser/blind-boxes.spec.ts
-              tests/browser/filled-form-every-kind.spec.ts
+              tests/browser/header-account.spec.ts
               tests/browser/intake-reliability.spec.ts
-              tests/browser/family-civil-intake-reliability.spec.ts
-              tests/browser/intake-review-polish.spec.ts
-              tests/browser/guest-sign-in-carry.spec.ts
-              tests/browser/signup-confirmation.spec.ts
-              tests/browser/courthouses-phone.spec.ts
-              tests/browser/case-page-next-step.spec.ts
-              tests/browser/overview-when-matches-case-page.spec.ts
-              tests/browser/form-box-follows-record.spec.ts
-              tests/browser/form-box-two-tabs.spec.ts
-              tests/browser/case-gate-shows-case-file.spec.ts
-              tests/browser/no-finish-line-while-working.spec.ts
-              tests/browser/chrome-545-round.spec.ts
-              tests/browser/feedback-link.spec.ts
-              tests/browser/finder-story-leak.spec.ts
-              tests/browser/phone-width.spec.ts
+              tests/browser/blind-boxes.spec.ts
+              tests/browser/first-click-after-typing.spec.ts
+              tests/browser/watcher-steady-by-screen.spec.ts
+              tests/browser/parties-boxes-stay.spec.ts
+              tests/browser/intake-reset.spec.ts
               tests/browser/offer-never-without-buttons.spec.ts
-              tests/browser/notice-before-work.spec.ts
-              tests/browser/address-opens-chosen-case.spec.ts
-              tests/browser/removal-stays-removed.spec.ts
+              tests/browser/review-save-retry.spec.ts
+              tests/browser/next-step-click-never-dropped.spec.ts
+              tests/browser/guest-guidance.spec.ts
+              tests/browser/whole-form-after-confirm.spec.ts
               tests/browser/offer-choices.spec.ts
-              tests/browser/story-single-source.spec.ts
-              tests/browser/retest-470.spec.ts
-              tests/browser/tick-helper.spec.ts
-              tests/browser/items-8-12.spec.ts
+              tests/browser/intake-review-polish.spec.ts
+              tests/browser/family-civil-intake-reliability.spec.ts
+              tests/browser/chat-follow-up.spec.ts
+              tests/browser/filled-form-every-kind.spec.ts
               tests/browser/retest-29oct-flow.spec.ts
-              tests/browser/restart-asked-once.spec.ts
-              tests/browser/restart-keeps-answers.spec.ts
-              tests/browser/update-screen-case-file.spec.ts
-              tests/browser/restart-keeps-other-party.spec.ts
-              tests/browser/review-answered-kept.spec.ts
-              tests/browser/suggestions-offered.spec.ts
-              tests/browser/story-box-guidance.spec.ts
-              tests/browser/home-notice.spec.ts
-              tests/browser/review-answer-clears-unknown.spec.ts
-              tests/browser/not-sure-goal-review.spec.ts
-              tests/browser/review-newest-answer.spec.ts
-              tests/browser/stage-not-sure.spec.ts
-              tests/browser/review-save-on-leave.spec.ts
+              tests/browser/no-finish-line-while-working.spec.ts
+              tests/browser/story-change-every-flow.spec.ts
+              tests/browser/not-sure-never-asked.spec.ts
+          - shard: 3
+            specs: >-
+              tests/browser/feedback-link.spec.ts
+              tests/browser/never-ask-twice-reading.spec.ts
               tests/browser/review-writer.spec.ts
+              tests/browser/removal-stays-removed.spec.ts
+              tests/browser/finder-story-leak.spec.ts
+              tests/browser/review-typed-goal-kept.spec.ts
+              tests/browser/story-box-guidance.spec.ts
+              tests/browser/case-understanding-continuity.spec.ts
+              tests/browser/tribunal-first.spec.ts
+              tests/browser/story-single-source.spec.ts
+              tests/browser/phone-width.spec.ts
+              tests/browser/chrome-31oct-review.spec.ts
+              tests/browser/case-page-next-step.spec.ts
+              tests/browser/restart-keeps-answers.spec.ts
+              tests/browser/review-save-on-leave.spec.ts
+              tests/browser/retest-470.spec.ts
+              tests/browser/worked-out-date-not-an-answer.spec.ts
+              tests/browser/claim-kind-one-value.spec.ts
+              tests/browser/review-buttons-say-why.spec.ts
+              tests/browser/change-answer.spec.ts
+              tests/browser/chrome-545-round.spec.ts
+          - shard: 4
+            specs: >-
+              tests/browser/courthouses-phone.spec.ts
+              tests/browser/pick-everything-asked.spec.ts
+              tests/browser/story-fact-chat.spec.ts
+              tests/browser/next-step-opens-overview.spec.ts
+              tests/browser/update-screen-case-file.spec.ts
+              tests/browser/address-opens-chosen-case.spec.ts
+              tests/browser/waiting-line-ends.spec.ts
+              tests/browser/signup-confirmation.spec.ts
+              tests/browser/review-newest-answer.spec.ts
+              tests/browser/not-sure-goal-review.spec.ts
+              tests/browser/form-view-not-sure.spec.ts
+              tests/browser/saved-step-shows-at-once.spec.ts
+              tests/browser/sc-asker.spec.ts
+              tests/browser/intake-guidance-gate.spec.ts
+              tests/browser/held-fill-continue.spec.ts
+              tests/browser/notice-before-work.spec.ts
+              tests/browser/deadlines-one-place.spec.ts
+              tests/browser/understood-other-party.spec.ts
+              tests/browser/form-box-follows-record.spec.ts
+              tests/browser/items-8-12.spec.ts
+              tests/browser/notice-on-case-pages.spec.ts
 
     env:
       NODE_OPTIONS: --max-old-space-size=8192
@@ -1157,9 +1171,14 @@ jobs:
       - name: Browser regressions found by hand in the front door (no AI spend)
         env:
           PLAYWRIGHT_BASE_URL: http://localhost:3100
-        run: >
-          npx playwright test ${{ matrix.specs }}
-          --reporter=line --workers=1
+        # One call per spec, in the order listed: Playwright itself runs files alphabetically. The first failing spec ends
+        # the shard. Each keeps its own output folder, and its time is printed for the report.
+        run: |
+          for spec in ${{ matrix.specs }}; do
+            start=$(date +%s)
+            npx playwright test "$spec" --reporter=line --workers=1 --output "test-results/$(basename "$spec" .spec.ts)" || { echo "SPEC-TIME FAIL $(( $(date +%s) - start ))s $spec"; exit 1; }
+            echo "SPEC-TIME pass $(( $(date +%s) - start ))s $spec"
+          done
 
       # The story-box spec saves a full-page screenshot of every story box at desktop and
       # phone width (story-<box>-<width>.png). Kept on every run, pass or fail, so the
@@ -1185,14 +1204,14 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # The one check named browser-regression: it passes only when both shards passed (a cancelled or failed shard fails it).
+  # The one check named browser-regression: it passes only when all four shards passed (a cancelled or failed shard fails it).
   browser-regression:
     needs: browser-regression-shard
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Both shards passed
+      - name: All shards passed
         run: |
           echo "shards: ${{ needs.browser-regression-shard.result }}"
           test "${{ needs.browser-regression-shard.result }}" = "success"

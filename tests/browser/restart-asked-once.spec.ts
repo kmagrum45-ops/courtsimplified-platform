@@ -25,6 +25,7 @@
  * Browser only, synthetic account (fakeAccount), this commit's own server calls (serveFromThisCommit) and the
  * model routes' stand-ins (serveModelStandIns: the kind suggested, the story card proposing only the kind); no staging.
  */
+import { drawnDash } from "../../src/lib/case-system/copy/drawnText";
 import { expect, test, type Page } from "@playwright/test";
 import { fakeAccount } from "./harness/syntheticIntakeAccount";
 import { grantSiteAccess } from "./harness/siteAccess";
@@ -38,6 +39,8 @@ test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTi
 
 const STORY = "I lent a friend $2,650 and they have not paid it back.";
 const KIND = { claimTypeId: "sc-claim-personal-loan-between-individuals", claimTypeName: "Personal loan between individuals -- borrower hasn't repaid", quote: "I lent a friend $2,650" };
+// The screen draws the stored " -- " as a dash (copy/drawnText.ts, site owner 28 Nov 2026): compare what the person sees.
+const SHOWN_KIND = drawnDash(KIND.claimTypeName);
 const SITUATION = { where: "starting" as const, filed: "something" as const, stage: "plaintiff:claim-issued-not-served" };
 const QUESTIONS = "[data-testid=guided-message][data-from=assistant][data-question-id]";
 
@@ -125,7 +128,7 @@ test("A2: after the questions start again, the kind used on the suggestion card 
   const before = await answerChat(page, { "sc-amount-claimed": "$2,650", "sc-orient-when-happened": "I do not know yet" });
   // Right after "Yes": the kind is said back and "What kind of dispute is this?" is not asked.
   const said = await page.locator("[data-testid=guided-message][data-from=assistant]").allInnerTexts();
-  expect(said.some((text) => text.includes(`Got it: ${KIND.claimTypeName}.`)), "the kind was used on the suggestion card").toBe(true);
+  expect(said.some((text) => text.includes(`Got it: ${SHOWN_KIND}.`)), "the kind was used on the suggestion card").toBe(true);
   expect(before, `"What kind of dispute is this?" is not asked right after "Yes" (asked: ${before.join(", ")})`).not.toContain("sc-orient-dispute-category");
   await confirmReview(page);
   await addSentenceAndRestart(page, caseId);
@@ -137,7 +140,7 @@ test("A2: after the questions start again, the kind used on the suggestion card 
   const asked = await answerChat(page, { "sc-orient-dispute-category": "A loan I gave to a friend" });
   expect(asked, `"What kind of dispute is this?" is not asked after the restart either (asked: ${asked.join(", ")})`).not.toContain("sc-orient-dispute-category");
   await page.getByTestId("intake-start-review").click().catch(() => undefined);
-  await expect(page.getByTestId("intake-review"), "the review keeps the kind used").toContainText(`Kind of claim: ${KIND.claimTypeName}`, { timeout: 30_000 });
+  await expect(page.getByTestId("intake-review"), "the review keeps the kind used").toContainText(`Kind of claim: ${SHOWN_KIND}`, { timeout: 30_000 });
 });
 
 test("A3: after Show my next step and the questions started again, When it happened is still shown or asked again -- small-claims", async ({ page }) => {

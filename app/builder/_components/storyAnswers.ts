@@ -489,7 +489,7 @@ const MONTH_NAMES = new RegExp(`^(?:${MONTH_FULL_NAMES_PATTERN}|${WEEKDAY_NAMES_
  * gf" is not an answer to it.
  */
 const NOT_A_NAME =
-  /^(?:I|Is|He|She|They|We|You|The|A|An|My|Our|Your|Their|His|Her|Its|It|Was|Has|Had|And|But|So|Or|Then|Now|When|After|Before|Since|Because|Who|Which|That|This|There|Last|Next|Not|Also|Just|Still|Never|Always|Divorce|Custody|Support|Court|Police|Lawyer|Judge|Mom|Mum|Dad|Ontario|Canada|Mr|Mrs|Ms|Miss|Mx|Dr)\b/;
+  /^(?:I|Is|He|She|They|We|You|The|A|An|My|Our|Your|Their|His|Her|Its|It|Was|Has|Had|And|But|So|Or|Then|Now|When|After|Before|Since|Because|Who|Which|That|This|There|Last|Next|Not|Also|Just|Still|Never|Always|Divorce|Custody|Support|Court|Police|Lawyer|Judge|Mom|Mum|Dad|Ontario|Canada|Mr|Mrs|Ms|Miss|Mx|Dr)\b(?!\.[A-Z])/; // "A.J." is initials, not the word "A" (28 Nov 2026)
 
 /*
  * THE ONE NAME READER (site owner, 22 Nov 2026, batch (a3)). Every person's name the story gives, by the words around
@@ -512,8 +512,27 @@ const TITLE = "(?:(?:Mr|Mrs|Ms|Miss|Mx|Dr)\\.?\\s+)";
  * whenever the rest of a pattern failed: 1 to 1.4 seconds a pattern on a saved case's 4,000 sentences, the server answering
  * nothing else meanwhile (CI's update-screen-case-file timeout, 28 Nov 2026; test:name-reader-speed).
  */
-const NAME_WORD = "\\p{Lu}\\p{Ll}+(?:[-'’]\\p{Lu}?\\p{Ll}+|\\p{Lu}\\p{Ll}+)*";
-const PERSON = `${TITLE}?(${NAME_WORD}(?:\\s+${NAME_WORD}){0,2})`;
+/*
+ * NAMES READ WHOLE (site owner, 28 Nov 2026). Before, the word needed a lower-case letter after every capital, so
+ * "O'Neil" and "D'Arcy" were cut short, "J. R." and "A.J." were missed, "de la" and "van der" ended the name, and a
+ * name could be at most three words: the rest went to OpenAI as typed (test:story-names-never-sent, the WHOLE wordings).
+ * Each piece below still begins in exactly one way, so no text can be read two ways (test:name-reader-speed):
+ *   - a capital may carry combining accent marks (an accent typed as its own mark: "A" + U+0301);
+ *   - a word may open with a capital and an apostrophe before its next capital ("O'Neil", "D’Arcy"), or with a
+ *     lower-case prefix joined by a hyphen or an apostrophe ("al-Rashid", "d'Souza");
+ *   - an initial is a capital and a full stop, or several run together ("J.", "A.J.");
+ *   - a particle ("de", "la", "van", "der", "von", "del", "di", "da", "du", "le", "bin", "ibn", ...) may stand
+ *     between the parts, never first or last;
+ *   - up to five parts.
+ */
+const CAPITAL = "\\p{Lu}\\p{M}*";
+const LOWER = "[\\p{Ll}\\p{M}]";
+const WORD_PREFIX = "(?:(?:al|el|ben|bin|ibn|abu|d|l)[-'’])?";
+export const NAME_WORD = `${WORD_PREFIX}${CAPITAL}(?:${LOWER}+|[-'’]${CAPITAL}${LOWER}+)(?:[-'’](?:${CAPITAL})?${LOWER}+|${CAPITAL}${LOWER}+)*`;
+const INITIALS = `${CAPITAL}\\.(?:${CAPITAL}\\.)*`;
+const PARTICLE = "(?:de|la|le|del|della|der|den|van|von|di|da|du|dos|das|bin|ibn|ter|ten|zu|y)";
+const NAME_PART = `(?:${INITIALS}|${NAME_WORD})`;
+const PERSON = `${TITLE}?(${NAME_PART}(?:\\s+(?:${PARTICLE}\\s+)*${NAME_PART}){0,4})`;
 const LEAD = "(?<![\\p{L}])";
 /** The other side of a Family case: a spouse or partner, past or present, or the other parent of the person's child. */
 const OTHER_SIDE =

@@ -15,6 +15,12 @@ on:
       - main
   workflow_dispatch:
 
+# A new commit on a pull request cancels the older run of this workflow (site owner, 28 Nov 2026). A push to main is its
+# own group (its commit), so main's runs are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
