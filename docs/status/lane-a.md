@@ -34,7 +34,7 @@ generated part stays current in every order tried (main + #575 + #573 both ways,
 |---|---|---|---|---|
 | #573 | names read whole | f9c2f1e7 | 2 pass, 29 queued (22:55) | — |
 | #575 | the remaining failing rows, and the checkbox fix | e450d0ed | re-running (20:45); the browser-regression (2) fix | **yes**: no #573 commits, clean now and after #573 |
-| #574 | proposal: faster CI (conflicted with main too; fixed in 5bb557ce) | 5bb557ce | 2 pass, 17 queued (22:55) | **yes**: clean now and after #573 |
+| #574 | proposal: faster CI (conflicted with main too; fixed in 5bb557ce) | 5bb557ce | **37/37 pass (20:52)**; ready to merge | **yes**: clean now and after #573 |
 | #576 | the person being sued: defence view and Form 9A | ea05b7d6 | 2 pass, 29 queued (22:55); older 21:23 CI run cancelled | **yes as to #573**; it contains #575, so it goes after #575 |
 | #577 | acceptance rules and the every-kind check | cf8c4509 | 29 queued (22:55) | **yes as to #573**; after #576 |
 | #578 | decisions (4) and (5), the s. 4 statement | b98dde14 | 2 pass, 29 queued (22:55); older 21:23 run set (6) cancelled | **yes as to #573**; after #577 |
