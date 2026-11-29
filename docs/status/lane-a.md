@@ -14,6 +14,14 @@ fail, and the first 30 lines of the error of any failing check.
 pass: `test:story-names-never-sent` (167 s), `test:name-reader-speed`, `test:date-entry-points`, `test:no-names-to-model`,
 `test:site-map`, and `tsc` (34 s). PROVEN. Its CI is re-running on f9c2f1e7.
 
+## Runner queue order (owner, 28 Nov 2026, 23:00)
+
+- **Running now:** #574 first, then #573 and #575. #579 keeps running.
+- **Held:** #576, #577 and #578. Their waiting runs were cancelled at 23:00 (PROVEN: `gh run cancel` accepted on every run). They stack on #575 and would restart after it merges anyway.
+- **#573 and #575:** their waiting runs were cancelled too, so that #574 gets runners first. They are re-run once #574's runs have started (NOT PROVEN yet).
+- **Runs that stayed "queued":** some cancelled runs that never got a runner still show as "queued". GitHub's force-cancel was refused by this session's permission check. Whether they cost runner time when they start is NOT PROVEN; they should stop on pickup.
+- **After #575 merges:** merge main into #576 and re-trigger it. Then #577 after #576 merges, and #578 after #577.
+
 ## Merge order, CI, and what can go ahead of #573 (read 28 Nov 2026 evening; PROVEN at the time read)
 
 Checked for each PR: does it contain any of #573's commits; does it merge cleanly into main now; does it still merge cleanly
