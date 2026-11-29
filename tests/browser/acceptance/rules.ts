@@ -57,11 +57,15 @@ export const QUICK_SECONDS = 20;
 // "(day not given yet)" after a month and year (site owner, 29 Nov 2026): acceptable wording for a date with no day. The
 // raw "Not given" placeholder still fails.
 const ORDINARY_WORDS = /\bnull and void\b|\ban undefined time\b|\(day not given yet\)/gi;
-// Capitals are ignored (site owner, 29 Nov 2026, Chrome on #580: story 2 forbids "defamation"; its kind list showed
-// "Defamation (libel or slander)" and the rule passed).
-export function forbiddenOn(text: string, list: string[]): string[] {
-  const lower = text.replace(ORDINARY_WORDS, " ").toLowerCase();
-  return list.filter((s) => (/^\w+$/.test(s) ? new RegExp(`\\b${s.toLowerCase()}\\b`).test(lower) : lower.includes(s.toLowerCase())));
+// Capitals: a story's own forbidden words ignore them (site owner, 29 Nov 2026, Chrome on #580: story 2 forbids
+// "defamation"; its kind list showed "Defamation (libel or slander)" and the rule passed). A raw value ("Not given",
+// "Error:", "null") is matched as written: ignoring capitals there failed ordinary legal wording on 10 kinds ("notice ...
+// was not given as required", "a bank error:"; CI on #581). `ignoreCase` is set for the story's own list only.
+export function forbiddenOn(text: string, list: string[], ignoreCase = false): string[] {
+  const cleaned = text.replace(ORDINARY_WORDS, " ");
+  const seen = ignoreCase ? cleaned.toLowerCase() : cleaned;
+  const as = (s: string) => (ignoreCase ? s.toLowerCase() : s);
+  return list.filter((s) => (/^\w+$/.test(s) ? new RegExp(`\\b${as(s)}\\b`).test(seen) : seen.includes(as(s))));
 }
 export const NOT_SURE = "I do not know yet";
 
@@ -199,7 +203,7 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
   const firstScreen = /-01$/.test(saved.step) || saved.screen === "Builder: start";
   const forbidden = [...neverShownFor(journey), ...(firstScreen ? NEVER_SHOWN_FIRST_SCREEN : []), ...(saved.flow === "v2" ? NEVER_SHOWN_NEW_FLOW : [])];
   const rows = [
-    row("(c) never shown", forbiddenOn(saved.text, forbidden).map((s) => `shows "${s.trim()}"`)),
+    row("(c) never shown", [...forbiddenOn(saved.text, forbidden.filter((s) => !journey.neverShown.includes(s))), ...forbiddenOn(saved.text, journey.neverShown, true)].map((s) => `shows "${s.trim()}"`)),
     row("(n) not answered yet", notAnsweredButAnswered(saved.text)),
     row("(o) question twice", questionTwice(saved.text)),
     row("(p) story once", storyTwice(journey.story, saved.text, saved.fieldValues)),
