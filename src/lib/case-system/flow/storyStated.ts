@@ -10,8 +10,8 @@
  *   readers       the one story reader (intakeReview.ts statedInStory), for everyone. Signed in, it also reads the AI
  *                 reading's own facts (the amount the reading wrote, checked against the story's words by the reader);
  *                 a guest's reading is never used (guests get no AI, and no name is sent: privacy/nameLabels.ts).
- *   kind          the kind of claim the story shows by its own words (caseFile.ts claimKindOf, the story proposal); signed in, else the
- *                 one kind whose name the reading's matter names, when exactly one does. Otherwise none: it is asked on
+ *   kind          never offered here (site owner, 29 Nov 2026, finding E): the Understood step shows "Kind of claim" with
+ *                 the kind the person picked or "not chosen yet" (flow/understoodLines.ts); it is asked on
  *                 the Questions page (owner's change B, 26 Nov 2026).
  *   never         a slot the person already answered, said "not sure" to, removed, or said "not right" to is left alone.
  *
@@ -23,8 +23,7 @@ import { slotStatus } from "../caseFile/factStatus";
 import { readingFactsOf, type ReadingFact } from "../caseFile/storyOffers";
 import { quotesOf, statedInStory } from "../intakeReview";
 import { CLAIM_TYPES, type ClaimType } from "../intake/claimTypes";
-import { kindsOfClaim, storyQuoteFor } from "../intake/claimKind";
-import { claimKindOf } from "../caseFile/caseFile";
+import { kindsOfClaim } from "../intake/claimKind";
 import { sentences } from "../sentences";
 
 /** The facts the Understood step can hold from the story, in the order it shows them. */
@@ -55,20 +54,6 @@ function open(slot: Slot | undefined): boolean {
 
 const words = (value: string | string[]) => (Array.isArray(value) ? value.join(", ") : value).trim();
 
-/**
- * The one kind a reading's matter names, by the kind's first word (its name without what is in brackets): only when
- * exactly one kind has that word in a matter's title. "Defamation claim concerning ..." names three kinds
- * (defamation, online or in print, a bad reference), so it names none: the person picks.
- */
-export function kindNamedByReading(titles: readonly string[], kinds: readonly ClaimType[] = smallClaimsKinds()): ClaimType | null {
-  const lead = (type: ClaimType) => type.name.replace(/\([^)]*\)/g, "").trim().split(/\s+/)[0]?.toLowerCase() ?? "";
-  for (const title of titles) {
-    const said = title.toLowerCase();
-    const named = kinds.filter((type) => lead(type).length >= 5 && new RegExp(`\\b${lead(type).replace(/[^a-z]/g, "")}\\b`).test(said));
-    if (named.length === 1) return named[0];
-  }
-  return null;
-}
 
 /**
  * The story's own words for a value: the reader's quote when the story holds it; else (a date the story writes its own way,
@@ -86,10 +71,6 @@ function storyWords(story: string, quote: string, value: string): string {
   return all.find((sentence) => sentence.toLowerCase().includes(value.trim().toLowerCase())) ?? (year ? all[0] ?? story : "");
 }
 
-/** The story's sentence a kind named by the reading rests on: its own signal phrase, else the story's first sentence. */
-function quoteForKind(story: string, kind: ClaimType): string {
-  return storyQuoteFor(story, kind) ?? sentences(story).map((item) => item.trim()).find(Boolean) ?? story.trim();
-}
 
 /**
  * The record with the story's facts added as stated in the story (offers), where the record holds nothing from the person.
@@ -117,16 +98,10 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
     extras[fact] = { value: words(found.value), quote: storyWords(story, found.quote, words(found.value)) };
   }
   if (Object.keys(extras).length) next.storyStated = extras;
-  if (open(record.claimKind) && !saidNo.has("claimKind")) {
-    const kinds = smallClaimsKinds();
-    // The kind the story shows by its own words, as the case file reads it (caseFile.ts claimKindOf: never a kind the
-    // person turned down or removed).
-    const proposed = claimKindOf(record).proposal;
-    const byStory = proposed ? { claimType: kinds.find((type) => type.id === proposed.claimTypeId) ?? null, quote: proposed.quote } : null;
-    const byReading = !byStory?.claimType && reading ? kindNamedByReading(reading.matterTitles, kinds) : null;
-    const kind = byStory?.claimType ?? byReading;
-    if (kind) next.claimKind = { state: "answered", value: kind.id, source: { kind: "story", quote: (byStory?.claimType ? byStory.quote : null) ?? quoteForKind(story, kind) }, confirmed: false };
-  }
+  // The kind of claim is never offered from the story here (site owner, 29 Nov 2026, finding E): the Understood step's
+  // "Kind of claim" line shows the kind the person picked or "not chosen yet" (flow/understoodLines.ts), and the person
+  // picks it on the Questions page. It was offered when exactly one kind's first word was in the AI's matter title, so
+  // two readings of one story showed different lines.
   return next;
 }
 

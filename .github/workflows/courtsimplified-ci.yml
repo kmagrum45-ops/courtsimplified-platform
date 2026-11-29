@@ -134,6 +134,8 @@ jobs:
       # A report for now (site owner, 29 Nov 2026): it lists failing boxes and exits 0; FORMS_INVARIANTS_STRICT=1 makes it a gate.
       - name: REPORT, every form filled from a full record (every box filled or blank by design, no placeholder, one fact read the same on every form, "not sure" prints blank)
         run: npm run test:forms-invariants
+      - name: The Understood step's lines come out the same when a story is read twice (the Kind of claim line on every run, the picked kind or not chosen yet)
+        run: npm run test:understood-stable
       - name: The filled official form is reachable wherever its form is (every kind of claim, the 7A section and the Forms tab)
         run: npm run test:filled-form-reachable
       - name: Every offer of the amount and the other party reads the one offer reader (what the story reading showed)

@@ -17,6 +17,8 @@ export const FLOW_STEP_HEADINGS = {
 export const UNDERSTOOD_INTRO = "We read your story. Check each line: say Yes if it is right, or tell us it is not.";
 export const UNDERSTOOD_YES_ALL = "Yes, all of this is right";
 export const UNDERSTOOD_NOTHING = "We did not find anything in your story to check here.";
+/** The "Kind of claim" line's value before the person picks one (site owner, 29 Nov 2026, finding E). */
+export const KIND_NOT_CHOSEN = "not chosen yet";
 export const FLOW_CONTINUE = "Continue";
 /** The Understood step's lines for facts with no slot of their own (flow/storyStated.ts STATED_EXTRAS). */
 export const UNDERSTOOD_EXTRA_LABELS = { paymentHistory: "What was paid", settlementEfforts: "What you have tried to settle it", completionDate: "When the work was to be finished" } as const;
