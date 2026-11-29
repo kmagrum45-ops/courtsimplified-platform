@@ -48,7 +48,7 @@ generated part stays current in every order tried (main + #575 + #573 both ways,
 | #576 | the person being sued: defence view and Form 9A | bc71e24e | **37/37 pass (01:02, 29 Nov)**; ready to merge | merge next; then #577 starts |
 | #577 | acceptance rules and the every-kind check | cf8c4509 | held until #576 merges | after #576 |
 | #578 | decisions (4) and (5), the s. 4 statement | b98dde14 | held until #577 merges | after #577 |
-| #579 | live case page: the confirmed kind's name (from main) | fa91a40d | main merged in and pushed (01:03); CI running | after CI: one Chrome run on the new preview |
+| #579 | live case page: the confirmed kind's name (from main) | fa91a40d | **37/37 pass (01:55)** after main merged in | after CI: one Chrome run on the new preview |
 
 None is green yet: every run restarted after the pushes, and runs queue behind each other until #574's cancelling is merged.
 Whatever turns green can merge in this order: #575, #576, #577, #578 (each contains the one before); #573, #574 and #579 at any
