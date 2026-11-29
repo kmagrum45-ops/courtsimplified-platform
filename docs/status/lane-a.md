@@ -21,6 +21,7 @@ pass: `test:story-names-never-sent` (167 s), `test:name-reader-speed`, `test:dat
 - **#576 has main merged in (bc71e24e).** The conflicts came from #575's squash. For scResults.ts, verifyScResults.ts and FormsStep.tsx, main held exactly #575's head copy, which #576 already had, so #576's version stood. SITE_MAP.md was merged three ways and regenerated.
 - **#576's local checks (PROVEN):** tsc (36 s), test:site-map (4 s), test:browser-shards (24 s), test:sc-results (4 s) and test:sc-flow-core (3 s) all pass.
 - **#576 in CI:** GitHub says it can merge, and its CI is queued (PROVEN).
+- **#579 conflicts with main since the merges (PROVEN, `git merge-tree`):** in storyLines.ts and CaseFilePanel.tsx, where #575 added `heldExtraLines` beside #579's `caseFileKindWords`, and in SITE_MAP.md's generated part. It is resolved locally in fa91a40d, keeping both functions. On the result, tsc (45 s), test:site-map and test:case-file pass, and no conflict markers remain (PROVEN). The push is held until #576 is green, so #576 gets the runners. Its Chrome run should be done after that push, on the new preview.
 - **Next:** #577 after #576 merges, then #578 after #577.
 
 ## Runner queue order (owner, 28 Nov 2026, 23:00)
@@ -47,7 +48,7 @@ generated part stays current in every order tried (main + #575 + #573 both ways,
 | #576 | the person being sued: defence view and Form 9A | bc71e24e | main merged in; CI queued (22:50) | next: running now |
 | #577 | acceptance rules and the every-kind check | cf8c4509 | held until #576 merges | after #576 |
 | #578 | decisions (4) and (5), the s. 4 statement | b98dde14 | held until #577 merges | after #577 |
-| #579 | live case page: the confirmed kind's name (from main) | b1bd467b | **35/35 pass (19:38)**; ready for one Chrome run on its preview | **yes**: independent of all; needs one Chrome run on its preview |
+| #579 | live case page: the confirmed kind's name (from main) | b1bd467b (fa91a40d local) | 35/35 on b1bd467b; **conflicts with main since #575** (fixed locally, push held so #576 gets the runners) | push after #576 is green, then CI and one Chrome run |
 
 None is green yet: every run restarted after the pushes, and runs queue behind each other until #574's cancelling is merged.
 Whatever turns green can merge in this order: #575, #576, #577, #578 (each contains the one before); #573, #574 and #579 at any
