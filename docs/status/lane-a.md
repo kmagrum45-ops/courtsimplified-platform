@@ -14,6 +14,18 @@ fail, and the first 30 lines of the error of any failing check.
 pass: `test:story-names-never-sent` (167 s), `test:name-reader-speed`, `test:date-entry-points`, `test:no-names-to-model`,
 `test:site-map`, and `tsc` (34 s). PROVEN. Its CI is re-running on f9c2f1e7.
 
+## Round done; the new flow in staging (29 Nov 2026)
+
+- **Every PR of this round is on main (PROVEN, merge commits are ancestors of main):** #572 0e836b16, #573 e6d5127a, #574 468e33d5, #575 5aeb26dd, #576 02fead23, #577 f234a59f, #578 3f94a643 and #579 fad2f85a. `case-workspace` equals main, 3f94a643 (PROVEN).
+- **#580, owner decision (a):** the builder leaves `EventCandidateSurface` off the new flow's results step (`!scV2Results`).
+  - `test:sc-flow-core` check 17 failed before the change and passes after (PROVEN). tsc (50 s) passes.
+  - The 49 suites that read the builder page pass (151 s), except `test:case-events` and `test:case-load-restore`. Those two fail the same way on main and are in no workflow (PROVEN).
+- **The new flow is switched on in staging only.** `NEXT_PUBLIC_SC_FLOW_V2=on` is set for Vercel's Preview environment; Production has no value, so it stays off (PROVEN, `vercel env ls`). Previews use the staging database.
+- **The Chrome run's address:** https://courtsimplified-platform-git-fi-ee285c-kmagrum45-2765s-projects.vercel.app
+  - It is #580's preview, rebuilt after the switch was set (deployment dg54ivs01, ready; PROVEN). It was built from c7fcb1ed: main 3f94a643 plus the #580 fix.
+  - That the page shows the new flow is NOT PROVEN until it is opened.
+- **Earlier previews still show the old flow:** a `NEXT_PUBLIC_` value is baked in at build. Any preview built from now on gets the new flow.
+
 ## After #577 merged (29 Nov 2026)
 
 - **Merged by the owner (PROVEN):** #577 (f234a59f). `case-workspace` was fast-forwarded and equals f234a59f (PROVEN).
@@ -70,8 +82,9 @@ generated part stays current in every order tried (main + #575 + #573 both ways,
 | #574 | proposal: faster CI (conflicted with main too; fixed in 5bb557ce) | 468e33d5 on main | **merged** (owner) | — |
 | #576 | the person being sued: defence view and Form 9A | 02fead23 on main | **merged** (owner) | — |
 | #577 | acceptance rules and the every-kind check | f234a59f on main | **merged** (owner) | — |
-| #578 | decisions (4) and (5), the s. 4 statement | 0debe4ee | **37/37 pass** (question-logs passed on re-run; the race is open) ; ready to merge | last in the stack |
+| #578 | decisions (4) and (5), the s. 4 statement | 3f94a643 on main | **merged** (owner) | — |
 | #579 | live case page: the confirmed kind's name (from main) | fad2f85a on main | **merged** (owner) | — |
+| #580 | no event question on the new flow's results step (owner decision (a)) | c7fcb1ed | CI running | its preview is the staging Chrome run |
 
 None is green yet: every run restarted after the pushes, and runs queue behind each other until #574's cancelling is merged.
 Whatever turns green can merge in this order: #575, #576, #577, #578 (each contains the one before); #573, #574 and #579 at any
