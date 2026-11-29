@@ -21,6 +21,7 @@ pass: `test:story-names-never-sent` (167 s), `test:name-reader-speed`, `test:dat
 - **#573 and #575:** their waiting runs were cancelled too, so that #574 gets runners first. They were re-run from 19:16, once #574's runs had started (PROVEN).
 - **Runs that stayed "queued":** some cancelled runs that never got a runner still show as "queued". GitHub's force-cancel was refused by this session's permission check. Whether they cost runner time when they start is NOT PROVEN; they should stop on pickup.
 - **The red "ask-once" on #575 (19:44) is not a code failure (PROVEN).** It is the summary step of the run I cancelled. Its log reads `shards: cancelled`, then `test "cancelled" = "success"`, then exit code 1. That run was re-run (attempt 2), and every held #573 and #575 run has now been re-run (PROVEN: `gh run rerun` accepted each one).
+- **#575's browser-regression (2) failed (20:31): #575 caused it, fixed in e450d0ed.** Two tests looked for the stored name with " -- ", which #575 now draws as a dash on screen (PROVEN, CI's received text). The specs compare the drawn name; story-pack's kind lookup was fixed too. Whether CI passes is NOT PROVEN until the new run finishes. The runs on the old head were cancelled. Details are in the PR comment.
 - **After #575 merges:** merge main into #576 and re-trigger it. Then #577 after #576 merges, and #578 after #577.
 
 ## Merge order, CI, and what can go ahead of #573 (read 28 Nov 2026 evening; PROVEN at the time read)
@@ -32,7 +33,7 @@ generated part stays current in every order tried (main + #575 + #573 both ways,
 | PR | What | Head | CI | Ahead of #573? |
 |---|---|---|---|---|
 | #573 | names read whole | f9c2f1e7 | 2 pass, 29 queued (22:55) | — |
-| #575 | the remaining failing rows, and the checkbox fix | d25d20b1 | 2 pass, 29 queued (22:55) | **yes**: no #573 commits, clean now and after #573 |
+| #575 | the remaining failing rows, and the checkbox fix | e450d0ed | re-running (20:45); the browser-regression (2) fix | **yes**: no #573 commits, clean now and after #573 |
 | #574 | proposal: faster CI (conflicted with main too; fixed in 5bb557ce) | 5bb557ce | 2 pass, 17 queued (22:55) | **yes**: clean now and after #573 |
 | #576 | the person being sued: defence view and Form 9A | ea05b7d6 | 2 pass, 29 queued (22:55); older 21:23 CI run cancelled | **yes as to #573**; it contains #575, so it goes after #575 |
 | #577 | acceptance rules and the every-kind check | cf8c4509 | 29 queued (22:55) | **yes as to #573**; after #576 |
