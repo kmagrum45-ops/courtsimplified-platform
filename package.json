@@ -430,7 +430,8 @@
     "test:sc-flow-core": "node --import tsx scripts/verification/verifyScFlowCore.ts",
     "test:future-token-retry": "node --import tsx scripts/verification/verifyFutureTokenRetry.ts",
     "test:sc-results-every-kind": "node --import tsx scripts/verification/verifyScResultsEveryKind.ts",
-    "test:acceptance-rules": "node --import tsx scripts/verification/verifyAcceptanceRules.ts"
+    "test:acceptance-rules": "node --import tsx scripts/verification/verifyAcceptanceRules.ts",
+    "test:fact-matrix": "node --import tsx scripts/verification/verifyFactMatrix.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",
