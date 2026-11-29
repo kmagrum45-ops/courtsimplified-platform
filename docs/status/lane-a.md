@@ -6,7 +6,17 @@ fail, and the first 30 lines of the error of any failing check.
 
 **Updated:** 28 Nov 2026, evening (Toronto): #573 and #574 had conflicted with main; both fixed. What can merge ahead of #573.
 
-**Merge now:** nothing yet. #581 (the acceptance script, tests only) is open; its CI is NOT PROVEN until it finishes. #582 (the kind line) is stacked on #581: merge after it.
+**Merge now:** nothing yet. Open: #581 (the acceptance script, tests only), #582 (the kind line, stacked on #581: merge after it), and #583 (test:forms-invariants, tests only, a CI report). CI on each is NOT PROVEN until it finishes.
+
+## #583, test:forms-invariants (29 Nov 2026)
+
+- **The maps (PROVEN):** 9 form maps (Small Claims 7A, 1A, 9A, 10A, 8A; Family 8, 10, 13, 13.1). No Civil map.
+- **Result: 8 failing boxes on main d4835f6a (PROVEN, about 3 s offline).**
+  - 7A, 9A and 10A (6 boxes): the person's street and phone marked "not sure" are counted as Missing. They still print blank.
+  - Family 13.1 (2 boxes): the "filed by" ticks are missing for a case being started, because the side is "not asked" for "nothing filed". Whether the live Family flow does the same is NOT PROVEN.
+- No placeholder prints, and no fact reads differently across forms (PROVEN).
+- 984 boxes are blank by design, each with its reason.
+- **CI:** a report only; it exits 0. FORMS_INVARIANTS_STRICT=1 makes it a gate.
 
 ## Change of method: fix by class, offline test first (owner, 29 Nov 2026)
 
