@@ -209,6 +209,11 @@ check("(b) old flow: a card offering a stated amount still fails", bRow({ ...v2(
   // (H) Rule (c) ignores capitals: story 2 forbids "defamation"; the kind list shows "Defamation (libel or slander)".
   check("(c) H: \"Defamation (libel or slander)\" in story 2's kind list fails", rule(screenRows(story("2"), q("T2-03", "New flow: Questions", [], "What kind of dispute is this?\nDefamation (libel or slander)")), "(c)")?.pass === false);
   check("(c) H: a raw word still counts only whole (\"annulled\" is not \"null\")", forbiddenOn("The order was annulled.", ["null"]).length === 0);
+  // Site owner, 29 Nov 2026: "March 2026 (day not given yet)" is acceptable wording; the raw "Not given" placeholder (on
+  // Form 7A or anywhere) still fails.
+  check("(c) \"March 2026 (day not given yet)\" is acceptable wording", forbiddenOn("WHEN IT HAPPENED\nMarch 2026 (day not given yet)\nChange", NEVER_SHOWN_ANYWHERE).length === 0);
+  check("(c) the raw \"Not given\" placeholder on Form 7A still fails", forbiddenOn("Form 7A, Plaintiff's Claim\nDate of the event: Not given", NEVER_SHOWN_ANYWHERE).length > 0);
+  check("(c) and \"not given\" in any other words still fails", forbiddenOn("The amount: not given.", NEVER_SHOWN_ANYWHERE).length > 0);
   // (I) The person's role: a person who started the case is not asked about filing a Defence, nor given the defendant's step.
   const role = (id: string, saved: SavedScreen) => rule(screenRows(story(id), saved), "(u)")?.pass;
   check("(u) I: story 6 (the person started it) asked \"Have you filed a Defence (Form 9A) with the court yet?\" fails", role("6", q("T6-04", "New flow: Questions", ["Have you filed a Defence (Form 9A) with the court yet?"])) === false);
