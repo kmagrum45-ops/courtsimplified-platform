@@ -30,6 +30,8 @@ import { caseDatesFrom } from "../deadlines/deadlineEvents";
 import { withCaseFileDates } from "../caseFile/caseFile";
 import { fullDayIn } from "../casePosition";
 import { sentences } from "../sentences";
+import { claimTypeForSide } from "../intake/roleView";
+import { respondsToTheCase } from "../caseFile/caseFile";
 
 export type SourcedLine = { key: string; name: string; text: string; sourceUrl: string | null; verifiedAt: string | null };
 export type ScResults = {
@@ -40,9 +42,22 @@ export type ScResults = {
   notes: SourcedLine[];
   sources: { url: string; verifiedAt: string | null }[];
   asks: ApplicabilityFact[];
+  /** The person is the one being sued: the blocks are the view for their side, under their side's headings. */
+  responding: boolean;
 };
 
-const EMPTY: ScResults = { claimTypeId: null, deadlines: [], elements: [], considerations: [], notes: [], sources: [], asks: [] };
+const EMPTY: ScResults = { claimTypeId: null, deadlines: [], elements: [], considerations: [], notes: [], sources: [], asks: [], responding: false };
+
+/**
+ * The kind's content for the person's side (intake/roleView.ts, the one place), and the record its conditions are read
+ * against: a defence view's items wait on that view being the kind, which it is for the person being sued. Until 28 Nov
+ * 2026 this step drew the plaintiff's kind to both sides (196 of 196 kinds the same).
+ */
+function viewForSide(record: CaseFile, type: (typeof CLAIM_TYPES)[number]) {
+  const responding = respondsToTheCase(record);
+  const shown = claimTypeForSide(type, responding);
+  return { responding, shown, against: shown.id === type.id ? record : { ...record, claimKind: { ...record.claimKind, value: shown.id } } };
+}
 
 /** The confirmed catalogue kind, or null: a proposal or a "not sure" shows nothing (hidden by default). */
 export function confirmedKindOf(record: CaseFile | null | undefined): string | null {
@@ -62,6 +77,10 @@ export function limitationLine(record: CaseFile): (SourcedLine & { days: number 
   return { key: LIMITATION_KEY, name: words, text: words, sourceUrl: officialUrl(deadline.rule), verifiedAt: null, days: 730 };
 }
 
+/** The form the Forms step fills, by the person's side: never the Plaintiff's Claim for the person being sued (story 5 with
+ * a kind picked, 28 Nov 2026: Form 7A offered to fill while the next step said to file a Defence). */
+export const flowForm = (record: CaseFile | null | undefined): "small-claims/9A" | "small-claims/7A" => (record && respondsToTheCase(record) ? "small-claims/9A" : "small-claims/7A");
+
 /**
  * The kind's evidence categories (the Forms step's general list), each once, from the elements whose catalogue condition
  * the record meets: the one condition the results step uses (story 7, a private text: the newspaper and broadcast
@@ -69,10 +88,11 @@ export function limitationLine(record: CaseFile): (SourcedLine & { days: number 
  */
 export function evidenceForRecord(record: CaseFile | null | undefined, answers: ApplicabilityAnswers = {}): EvidenceCategory[] {
   const id = confirmedKindOf(record);
-  const type = id ? CLAIM_TYPES.find((each) => each.id === id) : null;
-  if (!record || !type) return [];
+  const held = id ? CLAIM_TYPES.find((each) => each.id === id) : null;
+  if (!record || !held) return [];
+  const { shown: type, against } = viewForSide(record, held);
   const seen = new Set<string>();
-  return type.plaintiffElements.filter((element) => itemApplies(record, type.id, "element", element.id, answers).shows).flatMap((element) => element.evidenceCategories ?? []).filter((category) => {
+  return type.plaintiffElements.filter((element) => itemApplies(against, type.id, "element", element.id, answers).shows).flatMap((element) => element.evidenceCategories ?? []).filter((category) => {
     const key = category.name.trim().toLowerCase();
     if (seen.has(key)) return false;
     seen.add(key);
@@ -81,11 +101,12 @@ export function evidenceForRecord(record: CaseFile | null | undefined, answers: 
 }
 
 export function scResults(record: CaseFile | null | undefined, answers: ApplicabilityAnswers = {}, claimTypeId: string | null = confirmedKindOf(record)): ScResults {
-  const type = claimTypeId ? CLAIM_TYPES.find((each) => each.id === claimTypeId && each.courtArea === "small-claims") : null;
-  if (!record || !type) return EMPTY;
+  const held = claimTypeId ? CLAIM_TYPES.find((each) => each.id === claimTypeId && each.courtArea === "small-claims") : null;
+  if (!record || !held) return EMPTY;
+  const { responding, shown: type, against } = viewForSide(record, held);
   const asks = new Set<ApplicabilityFact>();
   const shows = (list: "element" | "consideration" | "note", id: string | number) => {
-    const verdict = itemApplies(record, type.id, list, id, answers);
+    const verdict = itemApplies(against, type.id, list, id, answers);
     if (!verdict.shows) verdict.ask.forEach((fact) => asks.add(fact));
     return verdict.shows;
   };
@@ -135,5 +156,5 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
   }
   const seen = new Map<string, string | null>();
   for (const line of [...drawn, ...elements, ...considerations, ...notes]) if (line.sourceUrl && !seen.has(line.sourceUrl)) seen.set(line.sourceUrl, line.verifiedAt);
-  return { claimTypeId: type.id, deadlines: drawn, elements, considerations, notes, sources: [...seen].map(([url, verifiedAt]) => ({ url, verifiedAt })), asks: [...asks] };
+  return { claimTypeId: type.id, deadlines: drawn, elements, considerations, notes, sources: [...seen].map(([url, verifiedAt]) => ({ url, verifiedAt })), asks: [...asks], responding };
 }

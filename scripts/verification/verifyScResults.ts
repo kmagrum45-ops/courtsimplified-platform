@@ -18,7 +18,11 @@
  * Failure it exists to catch: the results showing a deadline twice, an element in two blocks, catalogue text for a kind
  * the person never confirmed, or an AI call coming back into the results (#568's switch-on run: no results at all,
  * because the old page waited on an AI analysis the new flow never ran).
+ * 8. the person being sued sees the view for their side (intake/roleView.ts), on the step and in the Forms evidence list,
+ *    never the plaintiff's kind (28 Nov 2026: 178 kinds showed the plaintiff's content to the person being sued).
  */
+import { claimTypeForSide, hiddenForDefendant } from "../../src/lib/case-system/intake/roleView";
+import { evidenceForRecord, flowForm } from "../../src/lib/case-system/results/scResults";
 import { sentences } from "../../src/lib/case-system/sentences";
 import { drawnDash } from "../../src/lib/case-system/copy/drawnText";
 import fs from "node:fs";
@@ -98,6 +102,33 @@ check("6 with no date held, the limitation line is the card's own period words",
   check("7 a double hyphen is drawn as a dash", drawnDash("between individuals -- borrower hasn't repaid") === "between individuals — borrower hasn't repaid" && drawnDash("a--b --flag") === "a--b --flag");
   check("7 the root layout draws it on every screen", /<DrawnDashes \/>/.test(fs.readFileSync(path.join(process.cwd(), "app/layout.tsx"), "utf8")));
   check("7 no optional empty box is a row of its own on the filled form", !/Not given/.test(fs.readFileSync(path.join(process.cwd(), "app/_components/FilledForm.tsx"), "utf8")) && /OPTIONAL_BOXES_EMPTY/.test(fs.readFileSync(path.join(process.cwd(), "app/_components/FilledForm.tsx"), "utf8")));
+}
+// 8. The person being sued sees the view for their side (roleView.ts, the one place), never the plaintiff's kind: on the
+// step and in the Forms step's evidence list (site owner's defendant-side check, 28 Nov 2026: 196 of 196 kinds were the same).
+{
+  const served = (kind: string) => caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: { where: "served", court: "small-claims", papers: "small-claims-7A", receivedOn: "2026-11-10", courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": kind } } } } as unknown as Checkpoint);
+  const wrong: string[] = [], empty: string[] = [], hidden: string[] = [], evidence: string[] = [];
+  let checked = 0;
+  for (const type of CLAIM_TYPES.filter((each) => each.courtArea === "small-claims")) {
+    const shown = claimTypeForSide(type, true);
+    const results = scResults(served(type.id));
+    const keys = [...results.deadlines, ...results.elements, ...results.considerations, ...results.notes].map((line) => line.key).filter((key) => key !== LIMITATION_KEY);
+    if (keys.some((key) => !key.startsWith(`${shown.id}|`))) wrong.push(type.id);
+    if (!keys.length) empty.push(type.id);
+    if ([...results.elements].some((line) => hiddenForDefendant(line.text))) hidden.push(type.id);
+    const allowed = new Set(shown.plaintiffElements.flatMap((element) => (element.evidenceCategories ?? []).map((category) => category.name)));
+    if (evidenceForRecord(served(type.id)).some((category) => !allowed.has(category.name))) evidence.push(type.id);
+    if (!results.responding) wrong.push(`${type.id} (side not read)`);
+    checked += 1;
+  }
+  check("8 every kind is read for the person being sued", checked > 100, String(checked));
+  check("8 the person being sued sees only the view for their side", wrong.length === 0, `${wrong.length}: ${wrong.slice(0, 5).join(", ")}`);
+  check("8 that view is never empty", empty.length === 0, empty.slice(0, 5).join(", "));
+  check("8 no part declared as speaking to the person suing", hidden.length === 0, hidden.join(", "));
+  check("8 the Forms step's evidence is that view's", evidence.length === 0, `${evidence.length}: ${evidence.slice(0, 5).join(", ")}`);
+  check("8 the person suing still sees their own kind", scResults(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" })).elements.every((line) => line.key.startsWith("sc-claim-deposit-not-returned|")));
+  check("8 the Forms step fills the form of the person's side: 9A for the person being sued, 7A for the person suing", flowForm(served("sc-claim-unpaid-debt-services")) === "small-claims/9A" && flowForm(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" })) === "small-claims/7A" && fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/FormsStep.tsx"), "utf8").includes("flowForm(record)"));
+  check("8 the step's headings follow the side", /RESULTS_HEADINGS_RESPONDING/.test(fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8")));
 }
 const none = scResults(recordWith({}));
 check("3 no confirmed kind: nothing from the catalogue shows", none.claimTypeId === null && none.deadlines.length + none.elements.length + none.considerations.length + none.notes.length === 0);

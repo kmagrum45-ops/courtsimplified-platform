@@ -13,7 +13,9 @@ import { useFlowRecord } from "./useFlowRecord";
 import FilledForm7A from "../../_components/FilledForm7A";
 import { askedQuestionsOf } from "../../../src/lib/case-system/caseFile/caseFile";
 import { formContextOfFile } from "../../../src/lib/case-system/forms/formContext";
-import { evidenceForRecord } from "../../../src/lib/case-system/results/scResults";
+import FilledForm from "../../_components/FilledForm";
+import { FORM_9A } from "../../../src/lib/case-system/forms/maps/form9A";
+import { evidenceForRecord, flowForm } from "../../../src/lib/case-system/results/scResults";
 import { EVIDENCE_GENERAL, EVIDENCE_HEADING, FLOW_SEE_NEXT_STEP, FLOW_STEP_HEADINGS, FORM_NOT_COVERED } from "../../../src/lib/case-system/copy/flowCopy";
 
 export function FormsStep({ onNext }: { onNext: () => void }) {
@@ -22,7 +24,9 @@ export function FormsStep({ onNext }: { onNext: () => void }) {
   const evidence = evidenceForRecord(record);
   return (
     <StepFrame step="forms" heading={FLOW_STEP_HEADINGS.forms}>
-      {ctx ? <FilledForm7A ctx={ctx} caseId={recovery?.getCaseId() ?? null} addHref={() => "?step=questions"} /> : null}
+      {ctx ? (flowForm(record) === "small-claims/9A"
+        ? <FilledForm map={FORM_9A} ctx={ctx} caseId={recovery?.getCaseId() ?? null} addHref={() => "?step=questions"} testId="filled-form-9a" />
+        : <FilledForm7A ctx={ctx} caseId={recovery?.getCaseId() ?? null} addHref={() => "?step=questions"} />) : null}
       <p data-testid="form-not-covered" data-form="10A" className="text-sm text-[#24463d]">{FORM_NOT_COVERED("Form 10A")}</p>
       {evidence.length ? (
         <section data-testid="evidence-guidance" className="rounded-2xl border border-[#d8e6df] bg-white p-4">
