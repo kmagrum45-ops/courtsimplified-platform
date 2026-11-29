@@ -18,6 +18,11 @@
  * decided on its own (Jason's walkthrough findings 1-3 and the 22 repeats the ask-once
  * gate found on 2026-10-23).
  */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
+import { claimKindOf } from "../../src/lib/case-system/caseFile/caseFile";
+import { caseFileKindWords } from "../../src/lib/case-system/caseFile/storyLines";
 import { slotText, type SlotFact, slotsOfQuestion, caseFileOf, withCaseFileDates, withoutCaseFileDates, withUnsure, isUnsureAnswer, CASE_FILE_SECTION } from "../../src/lib/case-system/caseFile/caseFile";
 // The one asker (caseFile/heldAnswer.ts, 23 Nov 2026): caseFile.ts's alreadyAsked, nextQuestion, askable, notAsked and
 // chatQuestionToAsk were deleted with it; the checks below read the same decisions under their old names, unchanged.
@@ -207,6 +212,21 @@ const checkpoint = (courtPath: Checkpoint["courtPath"], sections: Record<string,
   check("court of a saved row: the column is the fallback when the saved case holds no court", courtOfSavedRow(rowOf("small-claims", null)) === "small-claims");
   check("court of a saved row: nothing known, no court (never a default)", courtOfSavedRow({}) === null && courtOfSavedRow({ court_path: "unknown" }) === null);
   check("court of a saved row: the columns read are the saved case and the column", SAVED_COURT_COLUMNS.includes("master_result") && SAVED_COURT_COLUMNS.includes("court_path"));
+}
+
+// The case page names the kind the person confirmed (site owner, 28 Nov 2026): story 5 picked "A landlord claiming against a
+// former tenant" and the case page said "Being served and not understanding the papers", the generic served view's name.
+// With no confirmed kind, it shows what it did before.
+{
+  const served = { situation: { record: { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court: "small-claims", courtFrom: "choice" } } };
+  const picked = CLAIM_TYPES.find((type) => type.id === "sc-claim-landlord-against-former-tenant")!;
+  const confirmed = caseFileOf(checkpoint("small-claims", { ...served, builder: { initialAnswers: { "sc-orient-dispute-category": picked.id } } }));
+  check("case page: a confirmed kind is named as the person picked it, for the person being sued", confirmed.claimKind.confirmed === true && caseFileKindWords(confirmed) === picked.name, String(caseFileKindWords(confirmed)));
+  const suing = caseFileOf(checkpoint("small-claims", { builder: { initialAnswers: { "sc-orient-dispute-category": picked.id } } }));
+  check("case page: and for the person suing", caseFileKindWords(suing) === picked.name);
+  const none = caseFileOf(checkpoint("small-claims", served));
+  check("case page: with no confirmed kind, the words are what they were", caseFileKindWords(none) === (claimKindOf(none).words ?? ""));
+  check("case page: the panel reads the kind through caseFileKindWords", /caseFileKindWords\(file\)/.test(readFileSync(path.join(process.cwd(), "app/cases/_components/CaseFilePanel.tsx"), "utf8")));
 }
 
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }

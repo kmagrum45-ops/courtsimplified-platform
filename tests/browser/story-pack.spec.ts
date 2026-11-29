@@ -27,6 +27,7 @@
  * build on port 3100, like CI), or point PLAYWRIGHT_BASE_URL at a preview with that
  * preview's SITE_ACCESS_PASSWORD in the environment.
  */
+import { drawnDash } from "../../src/lib/case-system/copy/drawnText";
 import fs from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { openBuilder } from "./harness/builderGate";
@@ -519,7 +520,8 @@ const CLAIM_KIND: Record<string, string[]> = {
   "sc-rent-unclear": ["sc-claim-deposit-not-returned"],
   ...Object.fromEntries([...MESSY_STORIES, ...WALKTHROUGH_STORIES].filter((story) => story.kinds).map((story) => [story.id, story.kinds!])),
 };
-const CLAIM_NAME = new Map((CLAIM_TYPES as { id: string; name: string }[]).map((type) => [type.id, type.name]));
+// The screen draws the stored " -- " as a dash (copy/drawnText.ts, site owner 28 Nov 2026): compare what the person sees.
+const CLAIM_NAME = new Map((CLAIM_TYPES as { id: string; name: string }[]).map((type) => [type.id, drawnDash(type.name)]));
 const KIND_LINE = /Kind of claim (?:this matches|you confirmed)\s*([^\n]*)/g;
 /** Every kind of claim a screen names: one the story fits, or "not sure" with a question, with the story's words beside it. */
 function checkClaimKind(run: string, where: string, text: string, story: Story) {

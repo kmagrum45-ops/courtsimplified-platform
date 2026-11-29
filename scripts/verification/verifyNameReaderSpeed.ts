@@ -16,9 +16,9 @@
  *      possessive);
  *   2. the whole name reader (namesInStory, storyNames, the saved-case and request-body labels) reads a synthetic saved
  *      case of over 250,000 characters within a budget far above what it needs and far below what the old word took;
- *   3. the word reads the same words as the earlier form, `\p{Lu}\p{Ll}+(?:[-'’]?\p{Lu}?\p{Ll}+)*`, on every short
- *      word built from capitals, lower case, hyphens and apostrophes (so the change made it faster and found nothing
- *      different);
+ *   3. the word still reads every word the earlier form, `\p{Lu}\p{Ll}+(?:[-'’]?\p{Lu}?\p{Ll}+)*`, read, on every short
+ *      word built from capitals, lower case, hyphens and apostrophes (it may read more: names read whole), and answers
+ *      long words with a failing tail within the per-pattern budget;
  *   4. names written with a hyphen, an apostrophe or an inner capital are still found whole;
  *   5. a saved case whose saved texts repeat (as the site's own saved analysis does: staging's largest held 2.3 million
  *      characters in 32,000 lines, 1,360 of them different) is read within the budget, each line once, and a name in
@@ -29,7 +29,7 @@
  *
  * Costs nothing. Run: npm run test:name-reader-speed
  */
-import { namesInStory, STORY_NAME_PATTERNS } from "../../app/builder/_components/storyAnswers";
+import { NAME_WORD, namesInStory, STORY_NAME_PATTERNS } from "../../app/builder/_components/storyAnswers";
 import { bodyNameLabels, savedCaseNameLabels, storyNames } from "../../src/lib/security/requestNames";
 
 let failures = 0;
@@ -79,25 +79,29 @@ const [labels, wholeMs] = timed(() => [savedCaseNameLabels(saved), bodyNameLabel
 check(`2. the whole name reader reads a ${Math.round(size / 1000)} KB saved case within ${WHOLE_MS} ms`, size > 250_000 && wholeMs < WHOLE_MS, `${Math.round(wholeMs)} ms`);
 check("2. it still finds the name the story gives", JSON.stringify(labels[0]).includes("Jordan Testfield"), JSON.stringify(labels[0]).slice(0, 200));
 
-// 3. The word reads the same words as the earlier form (on every short word over a small alphabet).
+// 3. Every word the earlier form read is still read (on every short word over a small alphabet). The word may read more
+// (names read whole, 28 Nov 2026: "O'Neil", "al-Rashid"); it may never stop reading a word it read.
 const OLD_WORD = new RegExp("^\\p{Lu}\\p{Ll}+(?:[-'’]?\\p{Lu}?\\p{Ll}+)*$", "u");
-const wordPattern = /\(\?:\(\?:Mr\|Mrs\|Ms\|Miss\|Mx\|Dr\)\\\.\?\\s\+\)\?\((.+?)\(\?:\\s\+/u;
-const personSource = STORY_NAME_PATTERNS.find(({ pattern }) => pattern.source.includes(" and I "))!.pattern.source;
-const nameWord = wordPattern.exec(personSource)?.[1] ?? "";
-const NEW_WORD = new RegExp(`^${nameWord}$`, "u");
+const NEW_WORD = new RegExp(`^${NAME_WORD}$`, "u");
 const ALPHABET = ["A", "B", "a", "b", "-", "'"];
-const differ: string[] = [];
+const lost: string[] = [];
 let tried = 0;
+let gained = 0;
 const grow = (word: string) => {
   if (word.length) {
     tried += 1;
-    if (OLD_WORD.test(word) !== NEW_WORD.test(word)) differ.push(word);
+    const before = OLD_WORD.test(word);
+    const now = NEW_WORD.test(word);
+    if (before && !now) lost.push(word);
+    if (!before && now) gained += 1;
   }
   if (word.length < 7) for (const letter of ALPHABET) grow(word + letter);
 };
 grow("");
-check("3. the name word is read from the patterns", nameWord.length > 10, personSource.slice(0, 120));
-check(`3. the word reads the same words as the earlier form (${tried} words of up to 7 characters)`, differ.length === 0, differ.slice(0, 8).join(", "));
+check(`3. every word the earlier form read is still read (${tried} words of up to 7 characters; ${gained} more read now)`, lost.length === 0, lost.slice(0, 8).join(", "));
+// The same, timed: the longest of these words, each with a failing tail, read within the per-pattern budget.
+const [, wordsMs] = timed(() => { for (const word of ["Aaaaaaaaaaaaaaaaaaaaaaaa", "A'Bbbbbbbbbbbbbbbbbbbbb", "al-Bbbbbbbbbbbbbbbbbbbbb"]) new RegExp(`(?:^|\\s)(?:${NAME_WORD}\\s+){1,4}zzz`, "u").test(`${word} ${word} ${word} ${word} ${word}.`); });
+check(`3. the word answers long words with a failing tail within ${PER_PATTERN_MS} ms`, wordsMs < PER_PATTERN_MS, `${Math.round(wordsMs)} ms`);
 
 // 4. Names with a hyphen, an apostrophe or an inner capital are still found whole.
 const found = (sentence: string) => namesInStory(sentence).map((person) => person.name);

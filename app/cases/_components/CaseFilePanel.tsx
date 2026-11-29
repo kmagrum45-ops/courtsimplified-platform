@@ -15,7 +15,7 @@ import { partyNames } from "../../../src/lib/case-system/parties/parties";
 import { factStatus } from "@/src/lib/case-system/caseFile/factStatus";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { inWords, optionWords } from "@/src/lib/case-system/copy/rawKeys";
-import { heldExtraLines, listedSlotFacts, storyLines } from "@/src/lib/case-system/caseFile/storyLines";
+import { caseFileKindWords, heldExtraLines, listedSlotFacts, storyLines } from "@/src/lib/case-system/caseFile/storyLines";
 import { ADD_IT_LATER, AGREEMENT_TERMS_LABEL, NOT_ANSWERED_YET } from "@/src/lib/case-system/copy/askCopy";
 import { LABELS_TOGETHER } from "@/src/lib/case-system/copy/flowCopy";
 import type { CountedDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
@@ -75,7 +75,8 @@ function shownValue(fact: SlotFact, file: CaseFile): string {
     if (optionWords(slot.value) && fact !== "claimKind") return optionWords(slot.value)!;
   }
   // The kind of claim in the words every screen shows for it (caseFile.ts claimKindOf, site owner 29 Oct).
-  if (fact === "claimKind" && slot.state === "answered") return claimKindOf(file, inWords).words ?? "";
+  // A confirmed kind by the name the person picked (storyLines.ts caseFileKindWords, site owner 28 Nov 2026); else as before.
+  if (fact === "claimKind" && slot.state === "answered") return slot.confirmed && typeof slot.value === "string" ? caseFileKindWords(file) : claimKindOf(file, inWords).words ?? "";
   // A list of choices ("decision-making-responsibility, parenting-time" on case 14): each in its words.
   if (slot.state === "answered" && Array.isArray(slot.value)) return inWords(slot.value.filter((item) => item !== "not-sure"));
   return slotText(slot, formatForCourt);
