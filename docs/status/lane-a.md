@@ -6,6 +6,37 @@ fail, and the first 30 lines of the error of any failing check.
 
 **Updated:** 28 Nov 2026, evening (Toronto): #573 and #574 had conflicted with main; both fixed. What can merge ahead of #573.
 
+## Chrome findings on #580: step 1, the script (29 Nov 2026)
+
+**Merge now:** nothing. #580 is merged (d4835f6a). `case-workspace` equals main, d4835f6a (PROVEN).
+
+**Why the script said 3 when Chrome found many (PROVEN, by reading the script):**
+
+| Finding | Rule that should have caught it | Why it did not |
+|---|---|---|
+| A | (i) kept | The script pressed "I'm not sure" on every question but the outcome and the kind, so nothing it typed could be checked. It read the review's text, not each fact's line. Story 8's name boxes show only after "a person or a company?", which it never answered. |
+| B | (i), and a new (v) not asked again | It never typed "I do not know yet", and a date box (`input type=date`) takes no letters. |
+| C | (b) | ASKS.whatSaid had no "what exact words were said", and ASKS.demand had no "did you tell the contractor". |
+| D | (k) | It counted only what the first case also asked, and missed "a person or a company?" and the held details offered with Yes/No. |
+| E | (r) | It looked for a screen named "Here is what we understood", which is "New flow: Understood" in the new flow, and compared only the same route across two folders. |
+| F | (g) | It checked that the quote is in the story, not the title shown above it. |
+| G | (j) | It read the start screen only after the first-use notice was gone. |
+| H | (c) | It was case-sensitive. |
+| I | none | No rule. Now (u) role. |
+| J | none | No rule. Now (w) next step shown. |
+| K | (h), (l) | Skipped in the new flow, so a step with no checklist passed. Now "(h) checklist present". |
+| L | (k) | The new flow has no "Stop initial questions and review". 8b's second route now follows the new flow after story 8 in the same account. |
+
+**The rules (branch test/acceptance-rules-3):** `test:acceptance-rules` has new checks on Chrome's own words. They failed before the rules existed and pass now (PROVEN). tsc passes (104 s).
+
+**The count on the current build is NOT PROVEN until it finishes:** main d4835f6a, new flow on, ten stories replayed from the recorded readings.
+
+**(E), the cause (PROVEN, staging records read only):**
+- "Kind of claim" shows only when exactly one kind's first word is in the AI's matter title (`storyStated.ts` `kindNamedByReading`).
+- Chrome's 8b run 1 (17:13, account 1) had the title "Claim for repayment of a $3,000 personal loan". That holds only "personal", so it named the loan kind.
+- Runs 2 (17:17, account 1) and 3 (17:28, account 2) had "Unpaid $3,000 personal loan". "Unpaid" is the first word of 10 other kinds, so 11 matched and none was named.
+- Ruled out: no stored kind proposal on any of the three cases, no cache in the reading route, and the story's own words give no kind (`kindFromStory`). It is the AI's wording.
+
 ## #573: what was wrong
 
 **No check failed.** All 35 passed on 25645750 (PROVEN, `gh pr checks`). What GitHub showed was a **merge conflict with main**
