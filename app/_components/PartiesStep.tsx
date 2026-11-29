@@ -14,7 +14,9 @@
  *
  * No model is involved, and nothing here is sent to one (rule 3). States no law.
  */
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { supabase } from "../../src/lib/supabase/client";
+import { PERSON_OR_COMPANY } from "../../src/lib/case-system/copy/flowCopy";
 import { FROM_YOUR_STORY } from "../../src/lib/case-system/caseFile/storyOffers";
 import { afterPointer } from "./afterPointer";
 import { useIntakeRecovery } from "./IntakeRecovery";
@@ -23,7 +25,7 @@ import { UseSuggestion } from "./UseSuggestion";
 import { answeredInIntake, bringsTheCase, caseFileOf, heldOtherName, storyOfFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { locationOf } from "../../src/lib/case-system/intakeStory";
 import {
-  detailStatus, detailsToAsk, partyName, partyOfOffer, partySideWord, sideWordsOf, storyPartyOffers, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation,
+  detailStatus, detailsToAsk, ownDetailsOfCases, partyName, partyOfOffer, partySideWord, sideWordsOf, storyPartyOffers, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation,
   type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer,
   isCompanyName,
 } from "../../src/lib/case-system/parties/parties";
@@ -67,6 +69,20 @@ export default function PartiesStep({ heading = "The parties" }: { heading?: str
   // remade its entry each time (a box typed in lost its words) and a change to it could find no party.
   const placeholder = useRef(newId());
   const [error, setError] = useState("");
+  // The person's own address, phone and email saved in another case of theirs: offered here, never asked again cold and
+  // never filled in (28 Nov 2026). Only the parties records are read, under the person's own sign-in; a failed read
+  // leaves the boxes asked as before.
+  const [ownDetails, setOwnDetails] = useState<Partial<Record<PartyDetail, string>>>({});
+  const ownerId = recovery?.ownerId ?? null;
+  const thisCase = recovery?.getCaseId() ?? null;
+  useEffect(() => {
+    if (!ownerId) return;
+    let active = true;
+    void Promise.resolve(supabase.from("cases").select("id,parties:master_result->intakeCheckpoint->sections->caseFile->parties").eq("user_id", ownerId).order("updated_at", { ascending: false }).limit(5))
+      .then(({ data }) => { if (active) setOwnDetails(ownDetailsOfCases(((data ?? []) as { id: string; parties: unknown }[]).filter((row) => row.id !== thisCase).map((row) => row.parties))); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [ownerId, thisCase]);
   const [showOptional, setShowOptional] = useState<Record<string, boolean>>({});
   // A box typed in stays a box while the focus is still in its party's entry, showing what was saved: it became one line
   // the moment it was left, so the boxes below moved up under the next click and typing landed in the wrong box (Chrome
@@ -126,7 +142,7 @@ export default function PartiesStep({ heading = "The parties" }: { heading?: str
   const named = heldOther ? { value: heldOther, quote: heldOther } : offeredOtherParty(storyOfFile(file), readingFactsOf(view?.checkpoint.sections as Record<string, unknown> | undefined, storyOfFile(file)), { court });
   // What the person gave outside the story too: the city at the start, and an address typed as an answer (findings 2, 3).
   const sections = view?.checkpoint.sections as Record<string, unknown> | undefined;
-  const offers = storyPartyOffers(storyOfFile(file), record, named, { location: locationOf((sections ?? {}) as never), answered: answeredInIntake(sections) });
+  const offers = storyPartyOffers(storyOfFile(file), record, named, { location: locationOf((sections ?? {}) as never), ownDetails, answered: answeredInIntake(sections) });
   const acceptOffer = (offer: PartyOffer) => {
     const record = latest();
     const held = partyOfOffer(record, offer);
@@ -232,7 +248,7 @@ export default function PartiesStep({ heading = "The parties" }: { heading?: str
                 settles it on Yes, and after "No" this is asked (one asker; the question logs of #563: asked beside the offer). */}
             {!party.kind && !own.some((offer) => offer.kind && (offer.detail === "fullName" || offer.detail === "companyName")) ? (
               <div role="group" aria-label={`Is ${partyName(party) || "this party"} a person or a company?`} className="flex flex-wrap gap-2 text-sm" data-testid="parties-kind">
-                <span className="font-semibold">A person or a company?</span>
+                <span className="font-semibold">{PERSON_OR_COMPANY(partyName(party) || `${sideWord(party)} ${number}`)}</span>
                 <button type="button" data-testid="parties-kind-person" className="rounded border px-3 py-1" onClick={() => setKind(party.id, "person")}>A person</button>
                 <button type="button" data-testid="parties-kind-company" className="rounded border px-3 py-1" onClick={() => setKind(party.id, "company")}>A company or business</button>
               </div>

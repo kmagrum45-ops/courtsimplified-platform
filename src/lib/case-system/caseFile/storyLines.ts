@@ -18,6 +18,9 @@ import { acknowledgedIn, againstThemIn, complaintIn, costsIn, evidenceIn, injury
 import { otherPartyFromStory, otherPartyNameFromStory } from "../../../../app/builder/_components/storyAnswers";
 import { claimKindOf, marriedWhereIn, SLOT_FACTS, type CaseFile, type SlotFact } from "./caseFile";
 import { factStatus } from "./factStatus";
+import { STATED_EXTRAS } from "../flow/storyStated";
+import { sameSentence } from "../flow/oncePerScreen";
+import { OWN_DETAIL_LABELS, UNDERSTOOD_EXTRA_LABELS } from "../copy/flowCopy";
 
 export type StoryLine = { fact: "otherParty" | "marriedWhere" | "amountAgainst" | "amount" | "safety" | "injury" | "property" | "complaint" | "witness" | "lostPay" | "costs" | "evidence" | "lastPayment" | "acknowledged" | "otherSideSays"; label: string; value: string; quote: string };
 
@@ -77,6 +80,9 @@ export function storyLines(story: string, file: CaseFile, responding: boolean): 
   for (const [fact, label, read] of FACT_LINES) {
     if (removed(fact)) continue;
     const found = read(story);
+    // Already held in the same words (confirmed on Understood): listed once, as the person's answer.
+    const held = (file as unknown as Record<string, { state?: string; value?: unknown } | undefined>)[fact];
+    if (found && held?.state === "answered" && sameSentence(String(held.value ?? "")) === sameSentence(found.value)) continue;
     if (found) lines.push({ fact, label, value: found.value, quote: found.quote });
   }
   // Threats, fear for safety and a call to the police (case 16), each sentence as written.
@@ -95,6 +101,27 @@ export function caseFileKindWords(file: CaseFile): string {
   const slot = file.claimKind;
   const own = slot.state === "answered" && slot.confirmed && typeof slot.value === "string" ? CLAIM_TYPES.find((type) => type.id === slot.value)?.name : undefined;
   return own ?? claimKindOf(file).words ?? "";
+}
+
+/**
+ * What the case holds with no slot of its own: what was paid and what was tried to settle it (confirmed on Understood,
+ * kept in the answers), and the person's own address, phone and email (the Parties step). "What we have so far" listed
+ * slot facts only, so these were saved and never shown there (acceptance run, 28 Nov 2026). A line whose words are the
+ * same sentence as what was agreed is `joinedTo` it: its label goes beside that one, the sentence shows once.
+ */
+export type HeldExtraLine = { fact: string; label: string; value: string; joinedTo?: SlotFact };
+export function heldExtraLines(file: CaseFile): HeldExtraLine[] {
+  const agreed = file.agreementTerms?.state === "answered" ? sameSentence(String(file.agreementTerms.value ?? "")) : "";
+  const extras = STATED_EXTRAS.flatMap((fact): HeldExtraLine[] => {
+    const value = file.answers?.[fact]?.trim();
+    return value ? [{ fact, label: UNDERSTOOD_EXTRA_LABELS[fact], value, ...(agreed && sameSentence(value) === agreed ? { joinedTo: "agreementTerms" as const } : {}) }] : [];
+  });
+  const you = file.parties.list.find((party) => party.you);
+  const own = (Object.keys(OWN_DETAIL_LABELS) as (keyof typeof OWN_DETAIL_LABELS)[]).flatMap((detail): HeldExtraLine[] => {
+    const value = you?.details[detail]?.trim();
+    return value ? [{ fact: `you:${detail}`, label: OWN_DETAIL_LABELS[detail], value }] : [];
+  });
+  return [...extras, ...own];
 }
 
 /**

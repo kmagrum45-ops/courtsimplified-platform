@@ -46,7 +46,7 @@ export function QuestionsStep({ onDone }: { onDone: () => void }) {
           return (
             <li key={item.field} data-testid="flow-question" data-question-id={item.field} data-facts={item.facts.join(",")} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
               <label className="block text-sm">
-                <span className="font-semibold text-[#16302b]">{bank.text}</span>
+                <span className="font-semibold text-[#16302b]">{item.words ?? bank.text}</span>
                 {bank.whyAsked ? <span className="mt-1 block text-xs text-[#4d675f]">{bank.whyAsked}</span> : null}
                 {item.field === KIND_QUESTION ? (
                   <select data-testid={`flow-answer-${item.field}`} value={value} onChange={(event) => set(event.target.value)} className="mt-2 w-full rounded-xl border border-[#d8e6df] px-3 py-2">

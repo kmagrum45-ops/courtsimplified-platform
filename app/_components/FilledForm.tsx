@@ -19,6 +19,7 @@ import { useState } from "react";
 import { WorkingButton } from "./Working";
 import { useIntakeRecovery } from "./IntakeRecovery";
 import { fillForm, type AddPlace, type BoxResult, type FormContext, type FormMapDefinition } from "../../src/lib/case-system/forms/formMap";
+import { OPTIONAL_BOXES_EMPTY, OPTIONAL_BOXES_INTRO } from "../../src/lib/case-system/copy/flowCopy";
 import { FILE_DOWNLOAD_FAILED, saveFile } from "../../src/lib/case-workspace/fileFetch";
 
 const ADD_WORDS: Record<AddPlace, string> = { parties: "Add it in The parties", amount: "Add the amount", story: "Add it to your story" };
@@ -75,13 +76,14 @@ export default function FilledForm({ map, ctx, caseId, addHref, extra = [], test
   const { busy, error, download } = useFilledFormDownload(caseId);
   const results = fillForm(map, ctx);
   const missing = results.filter((result) => result.state === "missing");
+  const optional = results.filter((result) => result.state === "not-given");
 
   const row = (result: BoxResult) => (
     <li key={result.box} data-testid="form-box" data-box={result.box} data-state={result.state} className="text-sm">
       <span className="font-semibold">{label(result.box)}: </span>
       {result.state === "filled" ? <span data-testid="form-box-value">{typeof result.value === "boolean" ? (result.value ? "Ticked" : "Not ticked") : result.value}</span>
         : result.state === "missing" ? <span className="text-[#8a4b12]">Missing: {result.what}. <a data-testid="form-box-add" href={addHref(result.addAt)} className="font-semibold underline">{ADD_WORDS[result.addAt]}</a></span>
-        : result.state === "not-given" ? <span className="text-[#4d675f]">Not given (only if you have it). <a href={addHref(result.addAt)} className="underline">{ADD_WORDS[result.addAt]}</a></span>
+        : result.state === "not-given" ? <a href={addHref(result.addAt)} className="underline">{ADD_WORDS[result.addAt]}</a>
         : <span className="text-[#4d675f]">Left blank: {result.why}</span>}
     </li>
   );
@@ -103,7 +105,15 @@ export default function FilledForm({ map, ctx, caseId, addHref, extra = [], test
       </div>
       {!caseId ? <p className="text-sm text-[#4d675f]">Save your case (sign in) to download the filled form.</p> : null}
       {error ? <p role="alert" className="text-sm text-[#8a4b12]">{error}</p> : null}
-      <ul className="space-y-1">{results.map(row)}</ul>
+      <ul className="space-y-1">{results.filter((result) => result.state !== "not-given").map(row)}</ul>
+      {/* The boxes only some people fill (a second name, a representative), empty: one folded line, never a row each. */}
+      {optional.length ? (
+        <details data-testid="form-optional-boxes" className="text-sm text-[#4d675f]">
+          <summary className="cursor-pointer">{OPTIONAL_BOXES_EMPTY(optional.length)}</summary>
+          <p className="mt-1">{OPTIONAL_BOXES_INTRO}</p>
+          <ul className="mt-1 space-y-1">{optional.map(row)}</ul>
+        </details>
+      ) : null}
     </section>
   );
 }
