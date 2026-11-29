@@ -14,6 +14,15 @@ fail, and the first 30 lines of the error of any failing check.
 pass: `test:story-names-never-sent` (167 s), `test:name-reader-speed`, `test:date-entry-points`, `test:no-names-to-model`,
 `test:site-map`, and `tsc` (34 s). PROVEN. Its CI is re-running on f9c2f1e7.
 
+## After #577 merged (29 Nov 2026)
+
+- **Merged by the owner (PROVEN):** #577 (f234a59f). `case-workspace` was fast-forwarded and equals f234a59f (PROVEN).
+- **#578's red checks on b98dde14 were not code failures (PROVEN, job logs).** They were the summary steps of the runs cancelled on 28 Nov: "shards: cancelled" for ask-once and browser-regression, and "No run records found" for totals.
+- **#578 has main merged in (0debe4ee).** It used #577's old head, cf8c4509, as the merge base, because a plain merge gave 11 false conflicts. No file conflicted, and the tree equals `merge-tree --merge-base` (PROVEN).
+- **#578's local checks (PROVEN):** tsc (34 s) and all 107 changed-file suites (437 s) pass.
+- **A trap worth knowing:** 13 suites need the Supabase address in the environment. Run locally without it, they fail at once with "supabaseUrl is required", on main too. `tsx` does not read `.env.local`, so those runs need it loaded first. CI sets it.
+- **#578's fresh CI is running.** Whether it passes is NOT PROVEN until it finishes.
+
 ## After #576 and #579 merged (29 Nov 2026)
 
 - **Merged by the owner (PROVEN):** #576 (02fead23) and #579 (fad2f85a). `case-workspace` was fast-forwarded and equals main, fad2f85a (PROVEN).
@@ -56,8 +65,8 @@ generated part stays current in every order tried (main + #575 + #573 both ways,
 | #575 | the remaining failing rows, and the checkbox fix | 5aeb26dd on main | **merged** (owner) | — |
 | #574 | proposal: faster CI (conflicted with main too; fixed in 5bb557ce) | 468e33d5 on main | **merged** (owner) | — |
 | #576 | the person being sued: defence view and Form 9A | 02fead23 on main | **merged** (owner) | — |
-| #577 | acceptance rules and the every-kind check | b2885ac3 | **37/37 pass (09:56, 29 Nov)**; ready to merge | now; #578 after it merges |
-| #578 | decisions (4) and (5), the s. 4 statement | b98dde14 | held until #577 merges | after #577 |
+| #577 | acceptance rules and the every-kind check | f234a59f on main | **merged** (owner) | — |
+| #578 | decisions (4) and (5), the s. 4 statement | 0debe4ee | main merged in; fresh CI running (red on b98dde14 was the cancelled runs) | last in the stack |
 | #579 | live case page: the confirmed kind's name (from main) | fad2f85a on main | **merged** (owner) | — |
 
 None is green yet: every run restarted after the pushes, and runs queue behind each other until #574's cancelling is merged.
