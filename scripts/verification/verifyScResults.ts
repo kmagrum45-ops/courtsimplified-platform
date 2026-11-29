@@ -19,6 +19,8 @@
  * the person never confirmed, or an AI call coming back into the results (#568's switch-on run: no results at all,
  * because the old page waited on an AI analysis the new flow never ran).
  */
+import { sentences } from "../../src/lib/case-system/sentences";
+import { drawnDash } from "../../src/lib/case-system/copy/drawnText";
 import fs from "node:fs";
 import path from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
@@ -82,6 +84,21 @@ check("6 every snow-and-ice notice line opens with \"If snow or ice was involved
 check("6 eight kept items are snow-and-ice notices", Object.values(DEADLINE_DECISIONS).filter((d) => d.keep && d.snowIce).length === 8);
 const limitationOnly = limitationLine(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" }));
 check("6 with no date held, the limitation line is the card's own period words", Boolean(limitationOnly && /^The general deadline to start a court case\. 2 years after the day the claim was discovered\.$/.test(limitationOnly.name)), limitationOnly?.name);
+// 7. Each statement keeps its own citation; " -- " drawn as a dash by the one
+// place in the root layout, the stored text untouched (acceptance run of 28 Nov 2026).
+{
+  // Each statement keeps its own source (site owner, 28 Nov 2026): nothing leaves a citation out of a stored statement.
+  const cut: string[] = [];
+  for (const type of CLAIM_TYPES.filter((each) => each.courtArea === "small-claims")) {
+    const stored = [...type.plaintiffElements.map((e) => e.plainExplanation), ...type.defendantConsiderations.map((c) => `${c.plainExplanation} ${c.whenThisComesUp}`), ...type.proceduralNotes.map((n) => n.note)].join(" ").replace(/\s+/g, " ");
+    const results = scResults(recordWith({ "sc-orient-dispute-category": type.id }));
+    for (const line of [...results.elements, ...results.considerations, ...results.notes]) for (const sentence of sentences(line.text)) if (!stored.includes(sentence.replace(/\s+/g, " ").trim())) { cut.push(`${line.key}: ${sentence.slice(0, 80)}`); break; }
+  }
+  check("7 every sentence drawn is the stored one, its citation with it", cut.length === 0, cut.slice(0, 4).join(", "));
+  check("7 a double hyphen is drawn as a dash", drawnDash("between individuals -- borrower hasn't repaid") === "between individuals — borrower hasn't repaid" && drawnDash("a--b --flag") === "a--b --flag");
+  check("7 the root layout draws it on every screen", /<DrawnDashes \/>/.test(fs.readFileSync(path.join(process.cwd(), "app/layout.tsx"), "utf8")));
+  check("7 no optional empty box is a row of its own on the filled form", !/Not given/.test(fs.readFileSync(path.join(process.cwd(), "app/_components/FilledForm.tsx"), "utf8")) && /OPTIONAL_BOXES_EMPTY/.test(fs.readFileSync(path.join(process.cwd(), "app/_components/FilledForm.tsx"), "utf8")));
+}
 const none = scResults(recordWith({}));
 check("3 no confirmed kind: nothing from the catalogue shows", none.claimTypeId === null && none.deadlines.length + none.elements.length + none.considerations.length + none.notes.length === 0);
 

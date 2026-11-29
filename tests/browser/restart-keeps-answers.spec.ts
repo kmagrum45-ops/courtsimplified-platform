@@ -12,6 +12,7 @@
  *
  * WHAT FAILURE THIS CATCHES: a restart that asks again what the person already gave or confirmed.
  */
+import { drawnDash } from "../../src/lib/case-system/copy/drawnText";
 import { expect, test, type Page } from "@playwright/test";
 import { fakeAccount } from "./harness/syntheticIntakeAccount";
 import { grantSiteAccess } from "./harness/siteAccess";
@@ -25,6 +26,8 @@ test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTi
 
 const STORY = "I lent a friend $2,650 and they have not paid it back.";
 const KIND = { claimTypeId: "sc-claim-personal-loan-between-individuals", claimTypeName: "Personal loan between individuals -- borrower hasn't repaid", quote: "I lent a friend $2,650" };
+// The screen draws the stored " -- " as a dash (copy/drawnText.ts, site owner 28 Nov 2026): compare what the person sees.
+const SHOWN_KIND = drawnDash(KIND.claimTypeName);
 const SITUATION = { where: "starting" as const, filed: "something" as const, stage: "plaintiff:claim-issued-not-served" };
 const QUESTIONS = "[data-testid=guided-message][data-from=assistant][data-question-id]";
 
@@ -120,7 +123,7 @@ test("after a sentence is added and the questions start again, the kind and the 
   expect(asked, `asked after the restart: ${asked.join(", ")}`).not.toContain("sc-orient-when-happened");
   await page.getByTestId("intake-start-review").click().catch(() => undefined);
   const review = page.getByTestId("intake-review");
-  await expect(review, "the review keeps the kind").toContainText(KIND.claimTypeName, { timeout: 30_000 });
+  await expect(review, "the review keeps the kind").toContainText(SHOWN_KIND, { timeout: 30_000 });
   // The date is the value of its box in the review.
   await expect(review.getByLabel("Review: Roughly when did the situation that led to this claim happen?"), "the review keeps the date").toHaveValue(/March 15, 2025/, { timeout: 30_000 });
 });

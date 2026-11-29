@@ -33,6 +33,21 @@
  *      file read again), signed in and as a guest: nothing confirmed is offered or asked again, and the review
  *      (flow/reviewLines.ts) shows every confirmed fact once, in the words confirmed, never "Not answered yet" (#568's
  *      switch-on acceptance run, 27 Nov 2026: "March 2026" confirmed, then "When it happened: Not answered yet");
+ *  12. one sentence of the story shows once on the Understood step and once on the Review (flow/oncePerScreen.ts), every
+ *      fact still confirmed and kept, and a quote drawn under a value holds that value (the acceptance run of 28 Nov 2026:
+ *      story 8's first sentence four times; story 1's $12,500 "quoted" from a sentence with no amount in it);
+ *  13. what the story states is never asked on the Questions page (the acceptance run of 28 Nov 2026): the evidence the
+ *      person says they have is offered on Understood and not asked; the defamation question asks only the parts the
+ *      story and the record do not give (never when, once when it happened is held or offered; never who, when the story
+ *      names who received the words), and always the exact words;
+ *  14. the case page lists what was confirmed with no slot of its own (what was paid, what was tried to settle it) and the
+ *      person's own address, postal code, phone and email, from the saved record as a reload reads it, no sentence twice
+ *      (the acceptance run of 28 Nov 2026: 12 rows, missing before and after a reload);
+ *  15. the person's own details saved in another of their cases are offered on the Parties step, once each, never filled
+ *      in for them, never the other side's, and never over a detail this case holds (story 8b asked again for the address,
+ *      postal code, phone and email story 8 saved in the same account, 28 Nov 2026);
+ *  16. the Forms step's evidence list shows only elements whose catalogue condition the record meets (story 7, a private
+ *      text: "broadcast", "written notice");
  *   6. withStoryStated never changes the record it is given (the old screens read the record as before) and never
  *      replaces the person's own answer, "not sure", or a story value they said was not right.
  *
@@ -53,6 +68,11 @@ import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { elementMapForKind } from "../../src/lib/case-system/flow/elementMapForKind";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
 import { formatForCourt, isRealIsoDate } from "../../src/lib/case-system/dates";
+import { ownDetailsOfCases, storyPartyOffers, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
+import { evidenceForRecord } from "../../src/lib/case-system/results/scResults";
+import { heldExtraLines } from "../../src/lib/case-system/caseFile/storyLines";
+import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
+import { linesWithQuotesOnce, sameSentence, togetherBySentence } from "../../src/lib/case-system/flow/oncePerScreen";
 
 const ROOT = process.cwd();
 const smallClaimsOtherSide = (story: string) => offeredOtherParty(story, [], { court: "small-claims" });
@@ -259,6 +279,91 @@ for (const story of SMALL_CLAIMS) for (const signedIn of [true, false]) {
   check(`11 ${who}: every confirmed fact is on the review, in its own words`, missing.length === 0, missing.map((item) => `${item.field}="${item.value}" -> ${JSON.stringify(lines.find((each) => each.fact === item.field) ?? "not listed")}`).join("; "));
   const facts = lines.map((line) => line.fact);
   check(`11 ${who}: each review line once`, facts.length === new Set(facts).size, facts.join(", "));
+}
+
+// 12. One sentence once per screen, over the matrix stories and the acceptance stories (the screens as drawn: each line's
+// value, then its quote).
+const ACCEPTANCE = [...readFileSync(path.join(ROOT, "docs/acceptance/small-claims-journeys.md"), "utf8").matchAll(/"story": "((?:[^"\\]|\\.)*)"/g)].map((match, index) => ({ id: `acceptance-${index + 1}`, text: JSON.parse(`"${match[1]}"`) as string }));
+check("12 the acceptance stories are read", ACCEPTANCE.length >= 8, String(ACCEPTANCE.length));
+// Each story as a guest and signed in with a reading that labels the amount ("Amount claimed: $12,500": the reading's own words, never the story's).
+const guestAmount = (text: string) => missingFacts(withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text } } } as unknown as Checkpoint), { story: text, reading: null, signedIn: false, choices: {} }), "reading").find((item) => item.field === "amount")?.value;
+for (const story of [...SMALL_CLAIMS.map((item) => ({ id: item.id, text: item.text })), ...ACCEPTANCE].flatMap((item) => { const amount = guestAmount(item.text); return [{ ...item, reading: null as FlowReading | null }, ...(amount ? [{ id: `${item.id} (signed in)`, text: item.text, reading: { facts: [{ label: "Amount claimed", value: amount }], matterTitles: [] } as FlowReading }] : [])]; })) {
+  const make = (answers: Record<string, string>) => withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: story.text }, builder: { initialAnswers: answers } } } as unknown as Checkpoint), { story: story.text, reading: story.reading, signedIn: Boolean(story.reading), choices: {} });
+  const offers = missingFacts(make({}), "reading");
+  const drawn = linesWithQuotesOnce(offers);
+  const repeats = (texts: string[]) => texts.map(sameSentence).filter((words, index, all) => words.split(" ").length >= 4 && all.indexOf(words) !== index);
+  const understood = repeats(drawn.flatMap((line) => [line.items[0].value ?? "", line.quote ?? ""]));
+  check(`12 ${story.id}: no sentence twice on Understood`, understood.length === 0, understood.join(" | "));
+  check(`12 ${story.id}: every offered fact is still on a line`, drawn.flatMap((line) => line.items).length === offers.length);
+  const digits = (words: string) => words.replace(/[,\s]/g, "");
+  const wrong = offers.filter((item) => item.field === "amount" && item.quote && !digits(item.quote).includes(digits(item.value ?? "").replace(/^\$|\.00$/g, "")));
+  check(`12 ${story.id}: the amount's quote holds the amount`, wrong.length === 0, wrong.map((item) => `${item.value} <- "${item.quote}"`).join("; "));
+  const lines = reviewLines(make(Object.fromEntries(offers.filter((item) => item.value).map((item) => [questionIdOf(item.field), item.value as string]))));
+  const groups = togetherBySentence(lines, (line) => line.words);
+  const review = repeats(groups.map((group) => group[0].words));
+  check(`12 ${story.id}: no sentence twice on the Review, every line kept`, review.length === 0 && groups.flat().length === lines.length, review.join(" | "));
+}
+for (const [file, fn] of [["app/builder/_flow/UnderstoodStep.tsx", "linesWithQuotesOnce("], ["app/builder/_flow/ReviewStep.tsx", "togetherBySentence("]] as const) check(`12 ${file} draws its lines through ${fn})`, readFileSync(path.join(ROOT, file), "utf8").includes(fn));
+
+// 13. What the story states is not asked.
+for (const story of ACCEPTANCE) {
+  const record = withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: story.text }, situation: { record: { ...SMALL_CLAIMS[0].situation, courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": /text message|telling people/.test(story.text) ? "sc-claim-defamation-libel-slander" : "" } } } } as unknown as Checkpoint), { story: story.text, reading: null, signedIn: false, choices: {} });
+  const asksNow = missingFacts(record, "questions");
+  if (/\bI have (?:the |screenshots)|\bhave photos\b/.test(story.text)) {
+    check(`13 ${story.id}: the evidence the story says they have is offered on Understood`, missingFacts(record, "reading").some((item) => item.field === "evidence"));
+    check(`13 ${story.id}: and not asked on the Questions page`, !asksNow.some((item) => item.field === "sc-evidence-available"));
+  }
+  const publication = asksNow.find((item) => item.field === "sc-defamation-publication-details");
+  if (publication) {
+    const words = publication.words ?? QUESTION_BANK.find((item) => item.id === publication.field)!.text;
+    check(`13 ${story.id}: the defamation question asks the exact words`, /exact words/.test(words), words);
+    check(`13 ${story.id}: it never asks when (the story gives the date)`, !/\bwhen\b/i.test(words), words);
+    if (/to my father and my uncle/.test(story.text)) check(`13 ${story.id}: it never asks who received them (the story says who)`, !/\bwho\b/i.test(words), words);
+    else check(`13 ${story.id}: it still asks who received them (the story names no one)`, /\bwho\b/i.test(words), words);
+  }
+}
+
+// 14. The case page's list, from the saved record (what a reload reads).
+for (const story of ACCEPTANCE) {
+  const sections = (answers: Record<string, string>) => ({ story: { text: story.text }, builder: { initialAnswers: answers }, caseFile: { parties: { version: 1, declined: [], list: [{ id: "you", you: true, side: "yours", kind: "person", details: { street: "100 Test Street", postalCode: "K1A 0A1", phone: "613-555-0100", email: "acceptance.plaintiff@example.test" }, unsure: [] }] } } });
+  const checkpoint = (answers: Record<string, string>) => ({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: sections(answers) }) as unknown as Checkpoint;
+  const offers = missingFacts(withStoryStated(caseFileOf(checkpoint({})), { story: story.text, reading: null, signedIn: false, choices: {} }), "reading");
+  const saved = checkpoint(Object.fromEntries(offers.filter((item) => item.value).map((item) => [questionIdOf(item.field), item.value as string])));
+  const file = caseFileOfMaster({ intakeCheckpoint: saved } as never, "small-claims");
+  const lines = heldExtraLines(file);
+  const shownWords = [...lines.map((line) => line.value), String(file.agreementTerms?.value ?? "")].join("\n");
+  const missing = offers.filter((item) => (STATED_EXTRAS as readonly string[]).includes(item.field) && !shownWords.includes(item.value ?? ""));
+  check(`14 ${story.id}: what was paid and tried is on the case page`, missing.length === 0, missing.map((item) => item.field).join(", "));
+  check(`14 ${story.id}: and the person's own details`, ["100 Test Street", "K1A 0A1", "613-555-0100", "acceptance.plaintiff@example.test"].every((value) => shownWords.includes(value)), shownWords);
+  const all = [...lines.filter((line) => !line.joinedTo).map((line) => line.value), String(file.agreementTerms?.value ?? "")].map(sameSentence).filter((words) => words.split(" ").length >= 4);
+  check(`14 ${story.id}: no sentence twice`, all.length === new Set(all).size, all.join(" | "));
+}
+check("14 the case page draws them", /heldExtraLines\(file\)/.test(readFileSync(path.join(ROOT, "app/cases/_components/CaseFilePanel.tsx"), "utf8")));
+
+// 15. The person's own details from another case of theirs.
+{
+  const other = { version: 1, declined: [], list: [{ id: "you", you: true, side: "yours", kind: "person", details: { firstName: "Sam", lastName: "Testperson", street: "100 Test Street", postalCode: "K1A 0A1", phone: "613-555-0100", email: "a@example.test" }, unsure: [] }, { id: "o", side: "other", details: { fullName: "Jordan Testfield", street: "9 Other Road", phone: "613-555-0199" }, unsure: [] }] };
+  const older = { ...other, list: [{ ...other.list[0], details: { street: "1 Old Street", city: "Ottawa" } }] };
+  const own = ownDetailsOfCases([other, "not a record", null, older]);
+  check("15 the newest case's value wins, an older one fills what it lacks", own.street === "100 Test Street" && own.city === "Ottawa", JSON.stringify(own));
+  check("15 never the other side's details", !JSON.stringify(own).includes("9 Other Road") && !JSON.stringify(own).includes("0199") && !JSON.stringify(own).includes("Jordan"));
+  const here: PartiesRecord = { version: 1, declined: [], list: [{ id: "you", you: true, side: "yours", kind: "person", details: { email: "new@example.test" }, unsure: ["phone"] }] };
+  const before = JSON.stringify(here);
+  const offers = storyPartyOffers("I lent my friend $3,000.", here, null, { ownDetails: own });
+  const details = offers.filter((offer) => offer.from === "account").map((offer) => offer.detail);
+  check("15 the address and postal code are offered to the person", details.includes("street") && details.includes("postalCode") && offers.every((offer) => offer.from !== "account" || offer.party === "you"), details.join(", "));
+  check("15 not a detail this case holds or the person is not sure about", !details.includes("email") && !details.includes("phone"), details.join(", "));
+  check("15 each once, and nothing is filled in", details.length === new Set(details).size && JSON.stringify(here) === before);
+  check("15 the Parties step reads them", /ownDetails/.test(readFileSync(path.join(ROOT, "app/_components/PartiesStep.tsx"), "utf8")));
+}
+
+// 16. The Forms step's evidence list by the catalogue's conditions.
+{
+  const text = ACCEPTANCE.find((story) => /private text message/.test(story.text))!.text;
+  const record = caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text }, builder: { initialAnswers: { "sc-orient-dispute-category": "sc-claim-defamation-libel-slander" } } } } as unknown as Checkpoint);
+  const names = evidenceForRecord(record).map((category) => `${category.name} ${category.why} ${category.examples.join(" ")}`).join("\n");
+  check("16 a private text: no newspaper or broadcast notice evidence", !/broadcast|written notice/i.test(names), names.match(/[^\n]*(?:broadcast|written notice)[^\n]*/i)?.[0]?.slice(0, 160));
+  check("16 the kind's other evidence still shows", names.length > 0);
 }
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }

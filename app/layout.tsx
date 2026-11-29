@@ -1,3 +1,4 @@
+import { DrawnDashes } from "./_components/DrawnDashes";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -203,6 +204,8 @@ export default function RootLayout({
             </div>
           </footer>
         </div>
+        {/* " -- " in stored text is drawn as a dash on every screen (copy/drawnText.ts). */}
+        <DrawnDashes />
       </body>
     </html>
   );

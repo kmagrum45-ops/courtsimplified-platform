@@ -20,11 +20,24 @@ export const UNDERSTOOD_NOTHING = "We did not find anything in your story to che
 export const FLOW_CONTINUE = "Continue";
 /** The Understood step's lines for facts with no slot of their own (flow/storyStated.ts STATED_EXTRAS). */
 export const UNDERSTOOD_EXTRA_LABELS = { paymentHistory: "What was paid", settlementEfforts: "What you have tried to settle it" } as const;
+/** The person's own details on "What we have so far" (caseFile/storyLines.ts heldExtraLines). */
+export const OWN_DETAIL_LABELS = { street: "Your street address", city: "Your city or town", province: "Your province", postalCode: "Your postal code", phone: "Your phone number", email: "Your email address" } as const;
+/** A filled form's empty boxes that only some people fill (FilledForm.tsx). */
+export const OPTIONAL_BOXES_EMPTY = (count: number) => (count === 1 ? "1 box is only for some people and is empty" : `${count} boxes are only for some people and are empty`);
+export const OPTIONAL_BOXES_INTRO = "Add these only if you have them.";
+/** Under the person's own detail offered from another case of theirs (parties.ts ownDetailsOfCases). */
+export const FROM_YOUR_OTHER_CASE = "From another case in your account";
+/** Which party is asked, on the Parties step: never the same question twice on a page. */
+export const PERSON_OR_COMPANY = (party: string) => `${party}: a person or a company?`;
+/** Between two labels whose fact is the same sentence of the story (flow/oncePerScreen.ts). */
+export const LABELS_TOGETHER = " · ";
 
 /** The Questions page. */
 export const QUESTIONS_LEFT = (count: number) => (count === 1 ? "1 question left" : `${count} questions left`);
 export const QUESTIONS_NONE_LEFT = "Nothing is left to ask for now.";
 export const QUESTIONS_SAVE = "Save my answers";
+/** The defamation question, with only the parts still missing (missingFacts.ts publicationWords). */
+export const PUBLICATION_PARTS = { words: "What exact words were said or written?", wordsAndWho: "What exact words were said or written, and who received or saw them?" } as const;
 /** A yes-or-no question's two answers, saved as these words (the old review's own values, IntakeReviewPanel.tsx). */
 export const FLOW_YES_NO = ["Yes", "No"] as const;
 

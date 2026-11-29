@@ -28,7 +28,7 @@ import { claimKindOf } from "../caseFile/caseFile";
 import { sentences } from "../sentences";
 
 /** The facts the Understood step can hold from the story, in the order it shows them. */
-export const STATED_FACTS = ["claimKind", "amount", "whenHappened", "wants", "otherParty", "agreementTerms"] as const satisfies readonly SlotFact[];
+export const STATED_FACTS = ["claimKind", "amount", "whenHappened", "wants", "otherParty", "agreementTerms", "evidence"] as const satisfies readonly SlotFact[];
 /** Facts with no slot of their own the Understood step also offers from the story (the kitchen story's deposit and demand
  * letter, 26 Nov 2026), held as the person's answer under the fact's own id (caseFile.ts file.answers). */
 export const STATED_EXTRAS = ["paymentHistory", "settlementEfforts"] as const;
@@ -69,13 +69,18 @@ export function kindNamedByReading(titles: readonly string[], kinds: readonly Cl
 
 /**
  * The story's own words for a value: the reader's quote when the story holds it; else (a date the story writes its own way,
- * "sept 14 2025", read as 2025-09-14) the story's sentence that holds the value's year, or its first sentence.
+ * "sept 14 2025", read as 2025-09-14) the story's sentence that holds the value's year; an amount, the sentence that holds
+ * its figure. Never a sentence that does not hold the value: a signed-in reading's amount carries the reading's own label
+ * ("Amount claimed: $12,500") and was shown as quoted from the story's first sentence (28 Nov 2026). "" when none does.
  */
 function storyWords(story: string, quote: string, value: string): string {
   if (quote && story.includes(quote)) return quote;
   const year = /(?:^|\D)(\d{4})(?:\D|$)/.exec(value)?.[1];
   const all = sentences(story).map((item) => item.trim()).filter(Boolean);
-  return (year ? all.find((sentence) => sentence.includes(year)) : undefined) ?? all[0] ?? story;
+  if (year) { const held = all.find((sentence) => sentence.includes(year)); if (held) return held; }
+  const figure = /^\$?\s?([\d,]+)(?:\.00)?$/.exec(value.trim())?.[1]?.replace(/,/g, "");
+  if (figure) return all.find((sentence) => (sentence.match(/\d[\d,]*/g) ?? []).some((number) => number.replace(/,/g, "") === figure)) ?? "";
+  return all.find((sentence) => sentence.toLowerCase().includes(value.trim().toLowerCase())) ?? (year ? all[0] ?? story : "");
 }
 
 /** The story's sentence a kind named by the reading rests on: its own signal phrase, else the story's first sentence. */
@@ -96,7 +101,7 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   const saidNo = new Set(STATED_FACTS.filter((fact) => input.choices?.[understoodOfferKey(fact)] === "no"));
   for (const fact of saidNo) if (open(record[fact])) next[fact] = { ...(record[fact] ?? { state: "not-asked", confirmed: false }), declined: true };
   const read = quotesOf(statedInStory(story, reading?.facts ?? [], "small-claims")) as Partial<Record<SlotFact, { value: string | string[]; quote: string }>>;
-  for (const fact of ["amount", "whenHappened", "wants", "otherParty", "agreementTerms"] as const) {
+  for (const fact of ["amount", "whenHappened", "wants", "otherParty", "agreementTerms", "evidence"] as const) {
     const found = read[fact];
     if (!found || !words(found.value) || !open(record[fact]) || saidNo.has(fact)) continue;
     next[fact] = { state: "answered", value: words(found.value), source: { kind: "story", quote: storyWords(story, found.quote, words(found.value)) }, confirmed: false };

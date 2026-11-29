@@ -25,11 +25,12 @@ import { slotStatus } from "./factStatus";
 import { contextOfFile, factApplies } from "./factRegistry";
 import { STATED_EXTRAS, STATED_FACTS } from "../flow/storyStated";
 import type { CaseFact } from "./factsOfQuestion";
+import { PUBLICATION_PARTS } from "../copy/flowCopy";
 
 export { askedFacts, heldAnswer, type Held } from "./heldAnswer";
 
 /** One fact a place may still show: to ask, or to offer from the story (its value and the story's words). */
-export type MissingFact = { field: string; facts: SlotFact[]; status: "ask" | "offer"; value?: string; quote?: string };
+export type MissingFact = { field: string; facts: SlotFact[]; status: "ask" | "offer"; value?: string; quote?: string; /** The question's words here, when the record holds part of what the bank's question asks. */ words?: string };
 
 /** The Small Claims whole form's boxes the story can give, by box (the form's own field names). */
 export const STORY_FORM_FIELDS = ["amountClaimed", "timeline", "evidence", "settlementEfforts", "yourEmail", "goal", "otherParty", "yourName"] as const;
@@ -203,6 +204,15 @@ export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string }[] = [
 ];
 
 /**
+ * The defamation question asks three things (the exact words, who received them, when). Only the parts the story and the
+ * record do not give are asked (acceptance stories 3 and 7, 28 Nov 2026: the date and "my father and my uncle" asked
+ * again). When it happened has its own line on Understood or its own question above, so it is never asked here too.
+ */
+function publicationWords(record: CaseFile): string {
+  return quotesOf(statedInStory(storyOf(record), [], "small-claims")).publicationAudience ? PUBLICATION_PARTS.words : PUBLICATION_PARTS.wordsAndWho;
+}
+
+/**
  * "questions": every fact still unknown, on ONE page, in FLOW_QUESTIONS' order (owner's change A, 26 Nov 2026): not held
  * (answered, "not sure", removed), not waiting on the Understood step's confirm (an offer), and applying to this case
  * (factRegistry.ts factApplies: nothing about court papers when nothing is filed; the defence only for the person
@@ -215,7 +225,7 @@ function flowQuestions(record: CaseFile | null | undefined): MissingFact[] {
     if (!factApplies(fact, context)) return [];
     // A fact with no slot of its own (what was published, the defence's facts) is held by its question's answer, or its
     // "not sure", in the record's answers (caseFile.ts file.answers, by question id).
-    if (!(SLOT_FACTS as readonly string[]).includes(fact)) return record.answers?.[question]?.trim() || record.unknownQuestions?.includes(question) ? [] : [{ field: question, facts: [], status: "ask" as const }];
+    if (!(SLOT_FACTS as readonly string[]).includes(fact)) return record.answers?.[question]?.trim() || record.unknownQuestions?.includes(question) ? [] : [{ field: question, facts: [], status: "ask" as const, ...(fact === "publication" ? { words: publicationWords(record) } : {}) }];
     const slotFact = fact as SlotFact;
     const slot = record[slotFact];
     const status = slotStatus(slot);

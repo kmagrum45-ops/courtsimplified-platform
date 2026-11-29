@@ -202,6 +202,28 @@ export function signInOffer(notice: string, signedIn: boolean, hasStore: boolean
   return hasStore ? "Sign in or create a free account (what you entered comes with you)" : "Sign in for account recovery";
 }
 
+/** The plain "saved" line, left out while `quiet` (nothing done on this page yet); every other notice as it is. */
+export const quietSaved = (notice: string, quiet: boolean): string => (quiet && notice === "Intake saved to your account." ? "" : notice);
+
+/**
+ * The plain "saved" line, quiet in the new Small Claims flow until the person has done something on this builder page
+ * (pressed or typed): on the first screens nothing of theirs was saved here yet (acceptance rule (c), 28 Nov 2026). Its own
+ * component, and set only after the press has finished: set during the press, in the capture phase, it re-rendered the
+ * frame before the first-use notice's checkbox had changed, and the box stayed unticked (story-pack on #575, 28 Nov 2026:
+ * "Clicking the checkbox did not change its state").
+ */
+function SavedLine({ notice, quietable }: { notice: string; quietable: boolean }) {
+  const [actedHere, setActedHere] = useState(false);
+  useEffect(() => {
+    if (!quietable || actedHere || !window.location.pathname.startsWith("/builder")) return;
+    const acted = (event: Event) => { if ((event.target as Element | null)?.closest?.("button, input, select, textarea")) window.setTimeout(() => setActedHere(true), 0); };
+    document.addEventListener("click", acted);
+    document.addEventListener("input", acted);
+    return () => { document.removeEventListener("click", acted); document.removeEventListener("input", acted); };
+  }, [quietable, actedHere]);
+  return <>{quietSaved(notice, quietable && !actedHere)}</>;
+}
+
 function RecoveryProvider({ court, selectedId, requestedFlow, children }: { court: IntakeCourt; selectedId: string | null; requestedFlow: string | null; children: ReactNode }) {
   const [recovery, setRecovery] = useState<Recovery | null>(null);
   const [notice, setNotice] = useState("Opening your intake…");
@@ -678,7 +700,7 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
   </div>;
   return <Context.Provider value={recovery}>
     <div className="mx-auto max-w-6xl px-6 py-3 text-sm" role={failed ? "alert" : "status"} data-testid="intake-save-status">
-      {failed ? failureWords(notice, signedIn || Boolean(recovery?.ownerId)) : notice}{" "}
+      {failed ? failureWords(notice, signedIn || Boolean(recovery?.ownerId)) : <SavedLine notice={notice} quietable={SC_FLOW_V2 && court === "small-claims"} />}{" "}
       {failed && <WorkingButton className="underline" working={retrying} workingLabel="Saving intake…" onClick={async () => { if (!recovery) { setAttempt((value) => value + 1); return; } setRetrying(true); try { await recovery.retry(); } catch { /* the notice says what failed */ } finally { setRetrying(false); } }}>Retry saving intake</WorkingButton>}{" "}
       {(() => {
         const offer = (recovery || failed) && (!recovery?.ownerId || failed) ? signInOffer(notice, signedIn || Boolean(recovery?.ownerId), Boolean(recovery)) : null;

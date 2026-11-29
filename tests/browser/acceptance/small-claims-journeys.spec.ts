@@ -383,6 +383,37 @@ for (const journey of chosen) {
   if (STOP_AND_REVIEW.includes(journey.id) && process.env.ROUTES !== "chat") groups.push({ journeys: [journey], route: "stop-and-review" });
 }
 
+// The stories run side by side (site owner, 28 Nov 2026), each group in its own account: `--workers=4`. The spend cap is the
+// server's (AI_SPEND_CAP_USD, one ledger), so it holds whatever the number of workers.
+test.describe.configure({ mode: "parallel" });
+
+/**
+ * Real AI once per round, recorded answers for loops (site owner, 28 Nov 2026). ACCEPTANCE_AI=record keeps the story
+ * reading's answer for each story and route in ACCEPTANCE_AI_DIR; ACCEPTANCE_AI=replay answers from there, and a story with
+ * no recording fails by name, never calls the AI. Unset: real AI, nothing kept. The stories are made up.
+ */
+const AI_MODE = process.env.ACCEPTANCE_AI ?? "";
+const AI_DIR = process.env.ACCEPTANCE_AI_DIR ?? "";
+async function recordedReading(page: Page, key: string) {
+  if (!AI_MODE) return;
+  if (!AI_DIR) throw new Error("ACCEPTANCE_AI needs ACCEPTANCE_AI_DIR");
+  let call = 0;
+  await page.unroute("**/api/case/understand").catch(() => {});
+  await page.route("**/api/case/understand", async (intercepted) => {
+    const file = path.join(AI_DIR, `${key}-${++call}.json`);
+    if (AI_MODE === "replay") {
+      if (!fs.existsSync(file)) return intercepted.fulfill({ status: 599, contentType: "application/json", body: JSON.stringify({ error: `no recorded reading: ${path.basename(file)}` }) });
+      const kept = JSON.parse(fs.readFileSync(file, "utf8")) as { status: number; body: string };
+      return intercepted.fulfill({ status: kept.status, contentType: "application/json", body: kept.body });
+    }
+    const response = await intercepted.fetch({ timeout: 120_000 });
+    const body = await response.text();
+    fs.mkdirSync(AI_DIR, { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ status: response.status(), body }));
+    return intercepted.fulfill({ response, body });
+  });
+}
+
 for (const { journeys: group, route } of groups) {
   test(`acceptance: Small Claims ${group.map((j) => `story ${j.id} (${j.name})`).join(" then ")}${route === "chat" ? "" : ` by "${route}"`}`, async ({ page }, info) => {
     test.setTimeout(1_200_000 * group.length);
@@ -392,6 +423,7 @@ for (const { journeys: group, route } of groups) {
       for (const journey of group) {
         const run = new Run(page, journey, info);
         runs.push(run);
+        await recordedReading(page, `${journey.id}-${route}`);
         try { await follow(page, run, route); } catch (error) { run.add(`T${journey.id}-stop`, "The run", "finished", [`stopped: ${String((error as Error).message ?? error).split("\n")[0].slice(0, 200)}`]); }
       }
       if (runs.length === 2) {

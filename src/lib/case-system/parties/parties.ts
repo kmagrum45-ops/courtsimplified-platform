@@ -18,6 +18,7 @@
  *
  * Pure: no React, no network, no model. States no law.
  */
+import { FROM_YOUR_OTHER_CASE } from "../copy/flowCopy";
 import { sentences } from "../sentences";
 import { isPlaceName, partyDetailFits } from "../caseFile/factTypes";
 
@@ -141,7 +142,7 @@ export type PartyOffer = {
   /** The story's own words the value comes from (or, `from` not "story", the words to show where it came from). */
   quote: string;
   /** Where it came from: the story (default), the start's city, or an answer the person typed (findings 2, 3). */
-  from?: "story" | "start" | "answer";
+  from?: "story" | "start" | "answer" | "account";
 };
 
 // An English street ("100 Sample Road") or a French one, the street word first ("8 rue de l'Église"; Chrome pass 3 on
@@ -303,7 +304,24 @@ export type GivenElsewhere = {
   location?: { city: string; province?: string } | null;
   /** The questions the person answered in the intake (the home page's reading, the chat), with their words. */
   answered?: readonly { question: string; answer: string }[];
+  /** The person's own details saved in another case of theirs (ownDetailsOfCases): offered, never filled in. */
+  ownDetails?: Partial<Record<PartyDetail, string>>;
 };
+
+const OWN_CARRIED: readonly PartyDetail[] = ["street", "city", "province", "postalCode", "phone", "email"];
+/**
+ * The person's own address, phone and email from their other cases' parties records, newest first (story 8b asked again
+ * for what story 8 saved in the same account, 28 Nov 2026). Only the party marked as the person; a record not well
+ * formed is left out.
+ */
+export function ownDetailsOfCases(records: readonly unknown[]): Partial<Record<PartyDetail, string>> {
+  const own: Partial<Record<PartyDetail, string>> = {};
+  for (const raw of records) {
+    const you = readParties(raw)?.list.find((party) => party.you);
+    for (const detail of OWN_CARRIED) { const value = clean(you?.details[detail]); if (value && !own[detail]) own[detail] = value; }
+  }
+  return own;
+}
 
 /** A question about the other side (the store, the business, the landlord...), not about the person themself. */
 const ABOUT_OTHER_SIDE = /\b(?:store|shop|business|company|operator|owner|landlord|tenant|contractor|neighbou?r|employer|seller|buyer|defendant|other (?:party|side|person)|they|their|them)\b/i;
@@ -445,6 +463,11 @@ function elsewhereOffers(record: PartiesRecord, given: GivenElsewhere, namedOthe
   const answeredProvince = provinceAnsweredForStartCity(given);
   if (answeredProvince) {
     offers.push(...offersOf("you", [{ detail: "province", value: answeredProvince.value, quote: `You answered “${answeredProvince.answer}”` }]).map((offer) => ({ ...offer, from: "answer" as const })));
+  }
+  for (const [detail, value] of Object.entries(given.ownDetails ?? {}) as [PartyDetail, string][]) {
+    // The city and province of this case come from the start: another case's never compete with them.
+    if ((detail === "city" || detail === "province") && given.location?.city) continue;
+    if (!offers.some((offer) => offer.detail === detail)) offers.push(...offersOf("you", [{ detail, value, quote: FROM_YOUR_OTHER_CASE }]).map((offer) => ({ ...offer, from: "account" as const })));
   }
   const firstOther = record.list.find((party) => party.side === "other");
   for (const { question, answer } of given.answered ?? []) {
