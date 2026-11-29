@@ -156,19 +156,35 @@ async function newFlowFront(page: Page, run: Run) {
   await page.getByTestId("questions-left").waitFor({ timeout: 60_000 }).catch(() => {});
   await run.screen("New flow: Questions", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
   if (journey.answers?.ownDetails) await fillOwnDetails(page, run);
+  // A kind picked can bring that kind's own questions once it is saved: a person answers those too, so the page is answered
+  // until nothing is left (at most three rounds).
+  for (let round = 0; round < 3; round += 1) {
   const fields = await page.getByTestId("flow-question").evaluateAll((rows) => rows.map((row) => ({ field: row.getAttribute("data-question-id") ?? "", text: (row as HTMLElement).innerText }))).catch(() => [] as { field: string; text: string }[]);
   for (const { field, text } of fields) {
     if (outcome && outcomeAsked(text)) {
       await page.getByTestId(`flow-answer-${field}`).fill(outcome).catch(() => {});
-      if (!run.given.some((g) => g.where === "typed")) run.given.push({ what: "Outcome", value: outcome, where: "typed" });
-    // ANSWER_KIND: pick this kind instead of "I'm not sure", so the results step's catalogue blocks are reached (an extra run,
-    // never the script's own table: 8 of its 11 runs answer "not sure", 28 Nov 2026).
-    } else if (process.env.ANSWER_KIND && field === "sc-orient-dispute-category") await page.getByTestId(`flow-answer-${field}`).selectOption(process.env.ANSWER_KIND);
+      if (!run.given.some((g) => g.what === "Outcome")) run.given.push({ what: "Outcome", value: outcome, where: "typed" });
+    // The kind, picked by its name as a person would (the story's `kind`); ANSWER_KIND picks another by id for an extra run.
+    } else if (field === "sc-orient-dispute-category" && (process.env.ANSWER_KIND || journey.answers?.kind)) {
+      const box = page.getByTestId(`flow-answer-${field}`);
+      if (process.env.ANSWER_KIND) await box.selectOption(process.env.ANSWER_KIND);
+      else {
+        // The list draws " -- " as a dash, so the name is matched either way.
+        const wanted = journey.answers!.kind!.replace(/ -- /g, " — ");
+        const value = await box.locator("option").evaluateAll((options, name) => (options as HTMLOptionElement[]).find((option) => (option.textContent ?? "").replace(/ -- /g, " — ").trim() === name)?.value ?? "", wanted);
+        if (!value) throw new Error(`the kind "${wanted}" is not in the list`);
+        await box.selectOption(value);
+        run.given.push({ what: "Kind of claim", value: wanted, where: "typed" });
+      }
+    }
     else await page.getByTestId(`flow-unsure-${field}`).click().catch(() => {});
     await page.waitForTimeout(400);
   }
   if (await page.getByTestId("questions-save").isVisible().catch(() => false)) await page.getByTestId("questions-save").click().catch(() => {});
   await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+  if (round === 0 && (await page.getByTestId("flow-question").count())) await run.screen("New flow: Questions for the kind picked", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
+  if (!(await page.getByTestId("flow-question").count())) break;
+  }
   await run.screen("New flow: Questions answered", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
   await page.getByTestId("questions-continue").click({ timeout: 30_000 }).catch(() => {});
   // Review: (i) what was given is in it; then confirm.

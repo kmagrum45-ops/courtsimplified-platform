@@ -9,7 +9,8 @@
  *   2. rule (g): "Confirmed from the story: What you're asking the court to order: I want my $4,000 paid back." on story 8
  *      is flagged (the story never says it), a value the story does say is not, and a "From your story" quote not in the
  *      story is flagged;
- *   3. rule (f): a sentence of 60+ characters twice on one screen, and one citation twice, are flagged; once each is not;
+ *   3. rule (f): a sentence of 60+ characters twice on one screen, and one source twice in the source list, are flagged;
+ *      one section cited by different statements is not (site owner, 28 Nov 2026);
  *   4. rule (b): "When it happened: February 10, 2026" asks a date the contractor story states;
  *   5. rule (c): the raw timeout the #567 run showed ("signal timed out") and the other raw errors are flagged, and
  *      "null" as a whole word is, while "annulled" is not;
@@ -27,6 +28,8 @@
  * Costs nothing. Run: npm run test:acceptance-rules
  */
 import { readFileSync } from "node:fs";
+import path from "node:path";
+import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { askedPart, ASKS, cardsOn, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, ownDetailsAgain, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, type SavedScreen } from "../../tests/browser/acceptance/rules";
 
 let failures = 0;
@@ -59,9 +62,14 @@ check("a quote in the story is not flagged", storyLabelProblems("From your story
 const paragraph = "Initial questions establish your situation, side, what has happened and what you want to do next.";
 check("a 60+ character sentence twice on one screen is flagged", duplicatesOn(`${paragraph}\nHere is what we have\n${paragraph}`).length > 0);
 check("the same sentence once is not", duplicatesOn(`${paragraph}\nHere is what we have`).length === 0);
-check("a citation twice on one screen is flagged", duplicatesOn("Rules of the Small Claims Court, O. Reg. 258/98, r. 7.01 (1). The law behind this: O. Reg. 258/98, r. 7.01 (1).").length > 0);
 check("(f) two clauses or paragraphs of one rule are two citations, not a duplicate", duplicatesOn("O. Reg. 258/98, r. 8.02 (a). O. Reg. 258/98, r. 8.02 (b). O. Reg. 332/16 (Small Claims Court fees), s. 1 (2), para. 1. O. Reg. 332/16 (Small Claims Court fees), s. 1 (2), para. 2.").length === 0, JSON.stringify(duplicatesOn("O. Reg. 258/98, r. 8.02 (a). O. Reg. 258/98, r. 8.02 (b). O. Reg. 332/16 (Small Claims Court fees), s. 1 (2), para. 1. O. Reg. 332/16 (Small Claims Court fees), s. 1 (2), para. 2.")));
-check("(f) the same clause twice is still a duplicate", duplicatesOn("O. Reg. 258/98, r. 8.02 (a). Again: O. Reg. 258/98, r. 8.02 (a).").length > 0);
+// Site owner, 28 Nov 2026: each statement keeps its own source. One section cited by different statements is allowed; the
+// same sentence twice, or the same source twice in the one source list, still fails.
+check("(f) one section cited by two different statements is allowed", duplicatesOn("An occupier owes a duty of care (s. 3(1)).\nThe duty in s. 3(1) covers the condition of the premises.\nGrant v. Torstar Corp., 2009 SCC 61, lists three things.\nIn Grant v. Torstar Corp., 2009 SCC 61, the court recognized a defence.").length === 0);
+check("(f) the same sentence twice still fails, its citation with it", duplicatesOn("Under s. 3(1) of the Occupiers' Liability Act, an occupier owes a duty to take care.\nOther words.\nUnder s. 3(1) of the Occupiers' Liability Act, an occupier owes a duty to take care.").length > 0);
+check("(f) the same source twice in the source list fails", duplicatesOn("Some text.\nSources\nhttps://www.ontario.ca/laws/statute/90o02 (verified 2026-10-07)\nhttps://www.ontario.ca/laws/statute/90o02\nCourtSimplified").length > 0);
+check("(f) two different sources in the list pass", duplicatesOn("Sources\nhttps://www.ontario.ca/laws/statute/90o02\nhttps://www.ontario.ca/laws/statute/02l24\nCourtSimplified").length === 0);
+check("(f) a citation line twice in the source list fails", duplicatesOn("Sources\nOccupiers' Liability Act, s. 3(1)\nOccupiers' Liability Act, s. 3(1)\nCourtSimplified").length > 0);
 check("a citation once is not", duplicatesOn("Rules of the Small Claims Court, O. Reg. 258/98, r. 7.01 (1).").length === 0);
 
 // 4. Rule (b): the contractor story's date asked as a card (browser test of 27 Nov 2026, Test 3).
@@ -115,6 +123,37 @@ check("(g) \"The amount: $1,850.00\" is a paraphrase (story 4)", split("The amou
 check("(g) a goal in the site's words fails even when the story states one (story 1)", split("What you're asking the court to order: Return of my $12,500 deposit", journeys.find((j) => j.id === "1")!.story).invented.length === 1);
 check("(g) \"What it's about: A deposit that wasn't returned\" fails as a kind", split("What it's about: A deposit that wasn't returned", journeys.find((j) => j.id === "1")!.story).invented.length === 1);
 check("(g) a question shown as a fact fails (story 5)", split("In your own words, which facts in the Plaintiff's Claim do you agree with?", journeys.find((j) => j.id === "5")!.story).invented.length === 1);
+
+// Two questions that are other facts (site owner, 28 Nov 2026): what the person accepts they owe is not the amount; the
+// date on the issued claim is not when it happened. The real questions for both still fail.
+check("(b) \"any part of this claim you accept you owe\" is not the amount question", !ASKS.amount.test("Is there any part of this claim you accept you owe? (If so, say whether the difficulty is the amount itself or paying it all at once.)"));
+check("(b) \"How much are you claiming?\" still asks the amount", ASKS.amount.test("How much are you claiming?") && ASKS.amount.test("What amount do you owe?"));
+check("(a) the claim's issue date is not when it happened", !ASKS.whenHappened.test("If a claim has been issued by the court, what date is on it?"));
+check("(a) \"Roughly when did the situation happen\" still asks when", ASKS.whenHappened.test("Roughly when did the situation that led to this claim happen?") && ASKS.whenHappened.test("What date did it happen?"));
+
+// The kinds the stories confirm are real Small Claims kinds by name, most stories confirm one, and one or two do not.
+{
+  const names = new Set(CLAIM_TYPES.filter((type) => type.courtArea === "small-claims").map((type) => type.name));
+  const all = journeysOf(readFileSync(path.join(process.cwd(), DOC), "utf8"));
+  const unknown = all.filter((journey) => journey.answers?.kind && !names.has(journey.answers.kind)).map((journey) => `${journey.id}: ${journey.answers!.kind}`);
+  check("every kind a story confirms is a Small Claims kind by its name", unknown.length === 0, unknown.join("; "));
+  check("more stories confirm a kind by answer than leave it to the Understood step or \"I'm not sure\"", all.filter((journey) => journey.answers?.kind).length >= all.length / 2, String(all.filter((journey) => journey.answers?.kind).length));
+}
+
+// Owner, 28 Nov 2026: ordinary legal words are not raw values, and a section number does not end a sentence. Real ones
+// still fail.
+check("(c) \"null and void\" and \"an undefined time\" are words, not raw values", forbiddenOn("a clause giving less is null and void. A partnership for an undefined time ends on notice.", NEVER_SHOWN_ANYWHERE).length === 0);
+check("(c) a raw null or undefined still fails", forbiddenOn("The amount is null.", NEVER_SHOWN_ANYWHERE).length > 0 && forbiddenOn("Your court: undefined", NEVER_SHOWN_ANYWHERE).length > 0);
+check("(f) \"s. 18(15)\" does not end a sentence: two sentences that share a clause are not one sentence twice", duplicatesOn("The consumer must give notice within one year, although under s. 18(15) a court may disregard the notice requirement if it is in the interest of justice to do so.\nNotice must be given within a year after entering into the agreement, although under s. 18(15) a court may disregard the notice requirement if it is in the interest of justice to do so.").length === 0);
+check("(f) the same sentence with a section in it, twice, still fails", duplicatesOn("Under s. 18(15) a court may disregard the notice requirement if it is in the interest of justice to do so.\nUnder s. 18(15) a court may disregard the notice requirement if it is in the interest of justice to do so.").length > 0);
+
+// Owner, 28 Nov 2026: an official form's own box names are not questions; only prompts the site writes count, and a
+// repeated site question on a form screen still fails.
+{
+  const formScreen = "Form 9A, Defence, filled from your case\nReasons for disputing the claim and details. What happened? Where? When?: Missing: the reasons\nForm 10A, Defendant's Claim, filled from your case\nReasons for claims and details. What happened? Where? When?: Left blank: the reasons";
+  check("(o) the official box names of two forms are not a question asked twice", questionTwice(formScreen).length === 0, questionTwice(formScreen).join("; "));
+  check("(o) a site question twice on the same form screen still fails", questionTwice(`${formScreen}\nDo you have your own claim against the person who sued you?\nDo you have your own claim against the person who sued you?`).length > 0);
+}
 
 // 10. Rule (b) in the new flow (site owner, 27 Nov 2026, item 4): the Understood step's once-offer of a stated fact and a
 // review line are not questions; a Questions-page question asking a stated fact still fails, and so does the old flow's card.
