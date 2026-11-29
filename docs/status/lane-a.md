@@ -14,6 +14,16 @@ fail, and the first 30 lines of the error of any failing check.
 pass: `test:story-names-never-sent` (167 s), `test:name-reader-speed`, `test:date-entry-points`, `test:no-names-to-model`,
 `test:site-map`, and `tsc` (34 s). PROVEN. Its CI is re-running on f9c2f1e7.
 
+## After #576 and #579 merged (29 Nov 2026)
+
+- **Merged by the owner (PROVEN):** #576 (02fead23) and #579 (fad2f85a). `case-workspace` was fast-forwarded and equals main, fad2f85a (PROVEN).
+- **#577 has main merged in (b2885ac3).**
+  - CaseFilePanel.tsx and storyLines.ts take main's copy, which differs from #577 only by #579's `caseFileKindWords` (PROVEN, diff).
+  - The journeys spec keeps #577's own line (`g.what === "Outcome"`), because main still had the older line.
+  - SITE_MAP.md was regenerated.
+- **#577's local checks (PROVEN):** the CI workflow's only change from main is #577's added step, and all 24 workflows parse. tsc (35 s), test:site-map (4 s), test:acceptance-rules (2 s), test:sc-results-every-kind (3 s), test:sc-results (3 s) and test:ci-local (1 s) pass. GitHub says it can merge, and its CI is running.
+- **#578:** held until #577 merges.
+
 ## After the owner's merges (28 Nov 2026, evening)
 
 - **Merged by the owner (PROVEN, `gh pr view`):** #573 (e6d5127a), #574 (468e33d5) and #575 (5aeb26dd).
@@ -45,10 +55,10 @@ generated part stays current in every order tried (main + #575 + #573 both ways,
 | #573 | names read whole | e6d5127a on main | **merged** (owner) | — |
 | #575 | the remaining failing rows, and the checkbox fix | 5aeb26dd on main | **merged** (owner) | — |
 | #574 | proposal: faster CI (conflicted with main too; fixed in 5bb557ce) | 468e33d5 on main | **merged** (owner) | — |
-| #576 | the person being sued: defence view and Form 9A | bc71e24e | **37/37 pass (01:02, 29 Nov)**; ready to merge | merge next; then #577 starts |
-| #577 | acceptance rules and the every-kind check | cf8c4509 | held until #576 merges | after #576 |
+| #576 | the person being sued: defence view and Form 9A | 02fead23 on main | **merged** (owner) | — |
+| #577 | acceptance rules and the every-kind check | b2885ac3 | main merged in; CI running | now; #578 after it merges |
 | #578 | decisions (4) and (5), the s. 4 statement | b98dde14 | held until #577 merges | after #577 |
-| #579 | live case page: the confirmed kind's name (from main) | fa91a40d | **37/37 pass (01:55)** after main merged in | after CI: one Chrome run on the new preview |
+| #579 | live case page: the confirmed kind's name (from main) | fad2f85a on main | **merged** (owner) | — |
 
 None is green yet: every run restarted after the pushes, and runs queue behind each other until #574's cancelling is merged.
 Whatever turns green can merge in this order: #575, #576, #577, #578 (each contains the one before); #573, #574 and #579 at any
