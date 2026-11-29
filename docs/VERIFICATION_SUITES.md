@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-340 documented, 26 without a header.
+341 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -140,6 +140,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:form-explanations` | **Every official form is in the guide, explained from the rules that name it,**<br>and the rule quotes are still the regulation's own words. |
 | `npm run test:form-maps` | **EVERY BOX OF EVERY FORM THE SITE FILLS IS MAPPED, AND FILLS FROM THE CASE RECORD (site owner, 14 Nov 2026, rules 2, 4,**<br>5, 8; Chrome forms test on #550: no filled PDF existed, the parties were "not entered", a second defendant was merged). |
 | `npm run test:forms-from-case-file` | **What reaches a draft form is the person's own case-file facts, under the**<br>right labels, and every fact they gave reaches it (site owner's Chrome re-test, 29 Oct 2026, items A and B). |
+| `npm run test:forms-invariants` | **EVERY FORM, FILLED FROM A FULL CASE RECORD (site owner, 29 Nov 2026): a report over every form map in the repository**<br>(forms/maps: Small Claims 1A, 7A, 8A, 9A, 10A and the Family forms; a Civil map is checked when one exists). Each is filled (forms/formMap.ts fillForm, then pdfValues and printableValues: what is printed on the official PDF) from one full synthetic case record |
 | `npm run test:future-token-retry` | **A SIGNED-IN READ IS NEVER LOST TO ONE "JWT ISSUED AT FUTURE" (27 Nov 2026, the new Small Claims flow's matrix).**<br>The database's API (PostgREST) refuses a sign-in token whose issue time is ahead of its own clock, with 401 and code PGRST303 ("JWT issued at future"). Just after a sign-in, the clock of the sign-in server and the clock of the database's API can disagree by a  |
 | `npm run test:generic-library` | **Stage-independent content rests on quoted sources, renders the same whatever stage**<br>the case is in, and renders NOTHING while nothing is verified. |
 | `npm run test:glossary` | **Every glossary entry says what a word means wherever it is used, rests on**<br>sources whose quoted words are really in the saved copy, and keeps the law's own definitions verbatim. |
