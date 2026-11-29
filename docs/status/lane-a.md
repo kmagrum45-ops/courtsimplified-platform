@@ -4,13 +4,11 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 28 Nov 2026, evening (Toronto): #573 and #574 had conflicted with main; both fixed. What can merge ahead of #573.
+**Updated:** 29 Nov 2026, evening (Toronto): #582 and #584 red on test:tests-in-ci (cause found, fixed, pushed); #582's ask-once shard 6 failed on a busy Docker port on the runner.
 
-**Merge now:** nothing yet. #581 (6d606487) and #583 (133f592c) were merged by the owner; case-workspace equals main, 133f592c (PROVEN). #582 (5c171246) and #584 (15735b9a) now have main as their base, with main merged in; their full CI is running and NOT PROVEN until it finishes. Merge either first; the other will then conflict on two-line additions (package.json, SITE_MAP.md, flowCopy.ts: PROVEN, both orders simulated), and main is merged into it.
-- **#584** (930b2a68): the fact matrix fix, stacked on #581. 0 of 489 cells fail (PROVEN). With it, #583's forms report drops from 8 to 2 (only Family 13.1's side; PROVEN).
-- **#581** (079c16af): its one red check, typecheck-and-build at test:sc-results-every-kind, was caused by #581 and is fixed. CI is re-running; that it passes is NOT PROVEN until it finishes. Merge first.
-- **#582** (7ff02888): stacked on #581, with the fix merged in. Merge after #581; its CI into main runs once its base becomes main.
-- **#583** (b2e61ef3): independent of #581. It merges cleanly into main now and after #581 (PROVEN, merge-tree). Merge any time once green.
+**Merge now:** nothing yet. #582 (a9f02da4) and #584 (3d09e4e1) were pushed with the fix; their full CI is re-running and NOT PROVEN until it finishes. Merge either first once green; main is then merged into the other (two-line conflicts, PROVEN both orders).
+- **Cause of both red typecheck-and-build (PROVEN, CI log):** test:tests-in-ci, "not in CI and not listed": verifyUnderstoodStable.ts (#582) and verifyFactMatrix.ts (#584). My new suites were in package.json but in no workflow. Fixed: a CI step for each after test:forms-invariants; test:tests-in-ci passes locally on both (389 in CI), all 24 workflows parse, test:site-map passes (PROVEN).
+- **#582 ask-once (6) (PROVEN, CI log):** not the code: Docker could not start supabase_db_cs-carry-local-0, "failed to bind host port 0.0.0.0:56022/tcp: address already in use" on the runner. Shards 1-5 passed. The new push re-runs all six; why the port was taken on that runner is NOT PROVEN.
 
 **#581's red check (PROVEN):** typecheck-and-build failed at test:sc-results-every-kind, 10 kinds for the person suing. Main passes it (196 kinds, both sides). Cause: #581 made rule (c) ignore capitals for the raw-value list too, so ordinary wording read as the raw placeholder: "Termination notice or termination pay was not given as required", "an authorization not given in writing", "consent was not given", "a bank error:". Fix (079c16af): a raw value is matched as written, as on main. A story's own forbidden words still ignore capitals (finding H). Checks were written failing first. The ten-story re-count is unchanged (89 of 1,540).
 
