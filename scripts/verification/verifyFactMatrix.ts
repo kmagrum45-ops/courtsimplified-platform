@@ -8,7 +8,12 @@
  *   3. "I'm not sure", the review shows it as not known with its Change link, never "Not answered yet" and never blank;
  *   4. "I do not know yet" typed in its box is "I'm not sure" (3), not an answer of those words;
  *   5. answered or "I'm not sure", the case page lists it (caseFile/storyLines.ts listedSlotFacts and heldExtraLines:
- *      the case page's "What we have so far"), and after a reload the same.
+ *      the case page's "What we have so far"), and after a reload the same;
+ *   6. held, no box of the Forms step's form asks it (Missing) (forms/formMap.ts fillForm);
+ *   7. stated in the story and confirmed on the Understood step (each acceptance story, no AI): not asked again, on the
+ *      review and on the case page;
+ *   8. a second case in the same account: every detail of the person's own the first case held, the name and "a person
+ *      or a company?" included, comes from the account (parties.ts ownDetailsOfCases).
  * What failure it exists to catch: Chrome on #580, findings A and B and the "Not answered yet" contradiction: an answer
  * typed on the Questions page (the exact words, the facts disagreed with, what is accepted as owed, the contractor told)
  * saved and never shown, and "I do not know yet" shown as "Not answered yet". It counts every failing cell, so a fix is
@@ -18,10 +23,17 @@
  */
 import { writeAnswer, type CaseWriteRecovery } from "../../app/_components/caseWrite";
 import { caseFileOf, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
-import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
+import { FLOW_QUESTIONS, missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
+import { readFileSync } from "node:fs";
+import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
+import { fillForm } from "../../src/lib/case-system/forms/formMap";
+import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
+import { flowForm } from "../../src/lib/case-system/results/scResults";
+import { ownDetailsOfCases } from "../../src/lib/case-system/parties/parties";
+import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
 import { heldExtraLines, listedSlotFacts } from "../../src/lib/case-system/caseFile/storyLines";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
-import { smallClaimsKinds } from "../../src/lib/case-system/flow/storyStated";
+import { smallClaimsKinds, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 
@@ -87,6 +99,9 @@ for (const side of Object.keys(SIDES) as (keyof typeof SIDES)[]) {
         if (!lines.length) cell("Review", "no line on the review");
         else if (!unsure) cell("Review", lines.some((line) => digits(line.words).includes(digits(typed)) || (line.kind === "slot" && digits(String(line.value ?? "")).includes(digits(typed)))) ? null : `shows "${lines.map((line) => line.words).join(" / ").slice(0, 60)}", not what was typed`);
         else cell("Review", lines.some((line) => line.kind === "slot" && line.notAnswered) ? "shows \"Not answered yet\"" : lines.some((line) => line.words.includes(NOT_SURE_TYPED)) ? "shows the typed words as an answer" : null);
+        // 6. The Forms step: a held answer is not a missing box (asked again there).
+        const map = FORM_MAPS.find((item) => item.id === flowForm(record));
+        if (map) cell("Forms", fillForm(map, formContextOfFile(record, [])).some((box) => box.state === "missing" && (question.facts.includes(box.fact as never) || box.fact === question.field)) ? "a box still asks it (Missing)" : null);
         // 5. The case page, and after a reload.
         for (const [screen, file] of [["Case page", record], ["Case page after a reload", reloaded(recovery.sections)]] as const) {
           const listed = [...listedSlotFacts(file, new Set<string>(), () => true, false).map(String), ...heldExtraLines(file).map((line) => line.fact)];
@@ -94,6 +109,39 @@ for (const side of Object.keys(SIDES) as (keyof typeof SIDES)[]) {
         }
       }
     }
+  }
+}
+
+// 7. "Stated in the story": each acceptance story read (no AI), its Understood offers accepted as "Yes, all of this is
+// right" accepts them (UnderstoodStep.tsx accept), then read on every screen like an answer.
+const questionOfFact = (fact: string) => FLOW_QUESTIONS.find((item) => item.fact === fact)?.question ?? fact;
+for (const journey of journeysOf(readFileSync(DOC, "utf8"))) {
+  const situation = journey.start.startsWith("served") ? SIDES.sued : SIDES.suing;
+  const base = { ...situation, story: { text: journey.story }, builder: { initialAnswers: {} } } as Sections;
+  const offers = missingFacts(withStoryStated(caseFileOf(cp(base)), { story: journey.story, signedIn: false }), "reading");
+  const recovery = standIn(base);
+  writeAnswer(recovery, "builder", "initialAnswers", Object.fromEntries(offers.filter((item) => item.value).map((item) => [questionOfFact(item.field), item.value!])));
+  const record = withStoryStated(caseFileOf(cp(recovery.sections)), { story: journey.story, signedIn: false });
+  for (const offer of offers.filter((item) => item.value)) {
+    const facts = [offer.field];
+    const cell = (screen: string, problem: string | null) => { cells += 1; if (problem) failing.push({ side: `story ${journey.id}`, kind: "", field: questionOfFact(offer.field), facts, state: "stated in the story", screen, problem }); };
+    cell("Understood", null);
+    cell("Questions", missingFacts(record, "questions").some((item) => item.facts.includes(offer.field as never) || item.field === questionOfFact(offer.field)) ? "asked again" : null);
+    cell("Review", reviewLines(record).some((line) => line.fact === offer.field) ? null : "no line on the review");
+    const listed = [...listedSlotFacts(record, new Set<string>(), () => true, false).map(String), ...heldExtraLines(record).map((line) => line.fact)];
+    cell("Case page", listed.includes(offer.field) ? null : "not on the case page");
+  }
+}
+
+// 8. A second case in the same account: every detail of the person's own that the first case held comes from the account
+// (parties.ts ownDetailsOfCases), the name and "a person or a company?" included (Chrome on #580 (D)).
+{
+  const OWN = { kind: "person", firstName: "Testa", lastName: "Plaintiffson", street: "100 Test Street", city: "Ottawa", province: "ON", postalCode: "K2P 0Z9", phone: "613-555-0142", email: "testa@example.test" };
+  const first = { version: 1, list: [{ id: "p1", side: "yours", you: true, kind: OWN.kind, details: Object.fromEntries(Object.entries(OWN).filter(([k]) => k !== "kind")), unsure: [] }], declined: [] };
+  const carried = ownDetailsOfCases([first]) as Record<string, string | undefined>;
+  for (const [detail, value] of Object.entries(OWN)) {
+    cells += 1;
+    if (carried[detail] !== value) failing.push({ side: "second case", kind: "", field: `you:${detail}`, facts: [`you:${detail}`], state: "from another case", screen: "Second case in the account", problem: `not carried from the account (${carried[detail] === undefined ? "absent" : "differs"})` });
   }
 }
 
