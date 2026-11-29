@@ -21,7 +21,7 @@ pass: `test:story-names-never-sent` (167 s), `test:name-reader-speed`, `test:dat
 - **#578 has main merged in (0debe4ee).** It used #577's old head, cf8c4509, as the merge base, because a plain merge gave 11 false conflicts. No file conflicted, and the tree equals `merge-tree --merge-base` (PROVEN).
 - **#578's local checks (PROVEN):** tsc (34 s) and all 107 changed-file suites (437 s) pass.
 - **A trap worth knowing:** 13 suites need the Supabase address in the environment. Run locally without it, they fail at once with "supabaseUrl is required", on main too. `tsx` does not read `.env.local`, so those runs need it loaded first. CI sets it.
-- **#578's fresh CI is running.** Whether it passes is NOT PROVEN until it finishes.
+- **#578's CI: 37 of 37 passed on 0debe4ee (PROVEN)**, question-logs (after) on its re-run. Ready for the owner to merge.
 - **#578's question-logs (after) failed (10:27). #578 did not cause it (PROVEN).** The identical failure, question 31, `event-candidate @ /builder?step=results` naming no fact (`dateInOwnSentence`), happened on #577's 4c34df2d without #578's code.
   - **Cause, a race (PROVEN by records and code):** EventCandidateSurface sits below the results step and fetches its candidates after it mounts. The harness logs the page when it is ready. The passing run 46269485600 logged 31 questions with no event-candidate; this run logged it.
   - The failed job is re-run once its workflow finishes.
@@ -70,7 +70,7 @@ generated part stays current in every order tried (main + #575 + #573 both ways,
 | #574 | proposal: faster CI (conflicted with main too; fixed in 5bb557ce) | 468e33d5 on main | **merged** (owner) | — |
 | #576 | the person being sued: defence view and Form 9A | 02fead23 on main | **merged** (owner) | — |
 | #577 | acceptance rules and the every-kind check | f234a59f on main | **merged** (owner) | — |
-| #578 | decisions (4) and (5), the s. 4 statement | 0debe4ee | main merged in; fresh CI running (red on b98dde14 was the cancelled runs) | last in the stack |
+| #578 | decisions (4) and (5), the s. 4 statement | 0debe4ee | **37/37 pass** (question-logs passed on re-run; the race is open) ; ready to merge | last in the stack |
 | #579 | live case page: the confirmed kind's name (from main) | fad2f85a on main | **merged** (owner) | — |
 
 None is green yet: every run restarted after the pushes, and runs queue behind each other until #574's cancelling is merged.
