@@ -54,7 +54,9 @@ export const QUICK_SECONDS = 20;
  *  word, so "annulled" is not "null"; the rest count anywhere. */
 // Ordinary legal words that hold a forbidden word (site owner, 28 Nov 2026): "null and void" (a contract term), "an
 // undefined time" (the Partnerships Act). Taken out before the check; a raw "null" or "undefined" still fails.
-const ORDINARY_WORDS = /\bnull and void\b|\ban undefined time\b/gi;
+// "(day not given yet)" after a month and year (site owner, 29 Nov 2026): acceptable wording for a date with no day. The
+// raw "Not given" placeholder still fails.
+const ORDINARY_WORDS = /\bnull and void\b|\ban undefined time\b|\(day not given yet\)/gi;
 // Capitals are ignored (site owner, 29 Nov 2026, Chrome on #580: story 2 forbids "defamation"; its kind list showed
 // "Defamation (libel or slander)" and the rule passed).
 export function forbiddenOn(text: string, list: string[]): string[] {
