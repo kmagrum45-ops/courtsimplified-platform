@@ -2495,7 +2495,9 @@ function BuilderPageContent() {
           nothing to do with it.
         */}
         {/* Small Claims only: the event vocabulary and table are Small Claims (see CaseTimeline canRecord). */}
-        {savedCaseId() && courtPath === "small-claims" && !loadingExistingCase && !caseLoadError ? (
+        {/* Not on the new flow's results step (site owner, 29 Nov 2026, decision (a)): there it asked "What kind of step
+            was this?" of a story sentence, with no fact the record keeps, after the page had loaded. */}
+        {savedCaseId() && courtPath === "small-claims" && !scV2Results && !loadingExistingCase && !caseLoadError ? (
           <div className="mt-8">
             <EventCandidateSurface
               caseId={savedCaseId() as string}
