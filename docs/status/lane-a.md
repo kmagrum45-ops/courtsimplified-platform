@@ -6,7 +6,7 @@ fail, and the first 30 lines of the error of any failing check.
 
 **Updated:** 28 Nov 2026, evening (Toronto): #573 and #574 had conflicted with main; both fixed. What can merge ahead of #573.
 
-**Merge now:** nothing yet; all waiting on CI. Order: #581, then #582 and #584 (both stacked on #581, independent of each other); #583 at any time.
+**Merge now:** **#581 and #583**, both 37/37 green and clean, both tests only (PROVEN). Not yet: #582 and #584. They are stacked on #581, so only 2 checks have run; after #581 merges, main is merged into each and their full CI runs.
 - **#584** (930b2a68): the fact matrix fix, stacked on #581. 0 of 489 cells fail (PROVEN). With it, #583's forms report drops from 8 to 2 (only Family 13.1's side; PROVEN).
 - **#581** (079c16af): its one red check, typecheck-and-build at test:sc-results-every-kind, was caused by #581 and is fixed. CI is re-running; that it passes is NOT PROVEN until it finishes. Merge first.
 - **#582** (7ff02888): stacked on #581, with the fix merged in. Merge after #581; its CI into main runs once its base becomes main.
