@@ -21,6 +21,7 @@ import { FLOW_CONTINUE, FLOW_STEP_HEADINGS, LABELS_TOGETHER, UNDERSTOOD_EXTRA_LA
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
 import { FACT_LABEL } from "../../_components/ChangeAnswer";
 import { linesWithQuotesOnce } from "../../../src/lib/case-system/flow/oncePerScreen";
+import { understoodKindWords } from "../../../src/lib/case-system/flow/understoodLines";
 import { useOfferChoices } from "../../_components/offerChoiceSave";
 
 /** The question whose answer box keeps each fact (the Questions page's own list): one place, never a second key. */
@@ -47,6 +48,12 @@ export function UnderstoodStep({ onDone }: { onDone: () => void }) {
     <StepFrame step="reading" heading={FLOW_STEP_HEADINGS.reading}>
       <p className="text-sm leading-6 text-[#24463d]">{offers.length ? UNDERSTOOD_INTRO : UNDERSTOOD_NOTHING}</p>
       <ul className="space-y-3" data-testid="understood-lines">
+        {/* "Kind of claim" first on every read (flow/understoodLines.ts; site owner, 29 Nov 2026, finding E): the kind the
+            person picked, or "not chosen yet". Shown, never offered: the person picks it on the Questions page. */}
+        <li data-testid="understood-kind" data-fact="claimKind" className="rounded-2xl border border-[#d8e6df] bg-white p-4">
+          <span className="block text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{FACT_LABEL.claimKind}</span>
+          <span className="mt-1 block text-sm text-[#16302b]">{understoodKindWords(record)}</span>
+        </li>
         {/* One sentence of the story once on the screen (flow/oncePerScreen.ts): facts that are the same sentence are one line. */}
         {linesWithQuotesOnce(offers).map(({ items, quote }) => { const item = items[0]; const also = (choice: "no" | "unsure") => { for (const other of items.slice(1)) void choices.record({ key: understoodOfferKey(other.field as StatedFact), fact: other.facts[0] ?? null }, choice); }; return (
           <li key={item.field} data-testid="understood-line" data-fact={items.map((each) => each.field).join(" ")} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
