@@ -18,8 +18,9 @@ pass: `test:story-names-never-sent` (167 s), `test:name-reader-speed`, `test:dat
 
 - **Running now:** #574 first, then #573 and #575. #579 keeps running.
 - **Held:** #576, #577 and #578. Their waiting runs were cancelled at 23:00 (PROVEN: `gh run cancel` accepted on every run). They stack on #575 and would restart after it merges anyway.
-- **#573 and #575:** their waiting runs were cancelled too, so that #574 gets runners first. They are re-run once #574's runs have started (NOT PROVEN yet).
+- **#573 and #575:** their waiting runs were cancelled too, so that #574 gets runners first. They were re-run from 19:16, once #574's runs had started (PROVEN).
 - **Runs that stayed "queued":** some cancelled runs that never got a runner still show as "queued". GitHub's force-cancel was refused by this session's permission check. Whether they cost runner time when they start is NOT PROVEN; they should stop on pickup.
+- **The red "ask-once" on #575 (19:44) is not a code failure (PROVEN).** It is the summary step of the run I cancelled. Its log reads `shards: cancelled`, then `test "cancelled" = "success"`, then exit code 1. That run was re-run (attempt 2), and every held #573 and #575 run has now been re-run (PROVEN: `gh run rerun` accepted each one).
 - **After #575 merges:** merge main into #576 and re-trigger it. Then #577 after #576 merges, and #578 after #577.
 
 ## Merge order, CI, and what can go ahead of #573 (read 28 Nov 2026 evening; PROVEN at the time read)
