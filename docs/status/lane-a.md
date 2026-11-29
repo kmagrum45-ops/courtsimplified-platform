@@ -6,6 +6,28 @@ fail, and the first 30 lines of the error of any failing check.
 
 **Updated:** 28 Nov 2026, evening (Toronto): #573 and #574 had conflicted with main; both fixed. What can merge ahead of #573.
 
+**Merge now:** nothing yet. #581 (the acceptance script, tests only) is open; its CI is NOT PROVEN until it finishes.
+
+## Change of method: fix by class, offline test first (owner, 29 Nov 2026)
+
+Goal: Chrome finds nothing the script missed, twice in a row; then the new flow goes on for production.
+
+| Class | Offline test | On main d4835f6a | State |
+|---|---|---|---|
+| (1) Fact matrix (A, B, C, D, J, "Not answered yet") | test:fact-matrix, about 6 s | **128 of 260 cells fail** (PROVEN) | red test committed (fix/fact-matrix 38a9473b); fix next |
+| (2) Determinism (E) | two readings per story | cause PROVEN (below) | test next |
+| (3) Ten-story replay in CI | — | 114 of 1,540 rows fail; 407 s locally with the build (PROVEN) | after (1) |
+| (4) G, H, F, I, K | rules in #581 | H, F, I, K red (PROVEN); G not caught (the notice never shows in the harness) | after (1) |
+
+**The fact matrix's three classes (PROVEN):**
+- **99 cells:** a question with no slot of its own has no line on the review or the case page. These are served, the issue date, defence filed, the exact words, the contractor told, the facts disagreed with, and what is accepted as owed. They are kept by question id (`file.answers`), while `reviewLines` lists only slot facts (`REVIEWED_FACTS`) and the case page lists only slots and the stated extras.
+- **18 cells:** "I'm not sure", or "I do not know yet" typed (already saved as not sure), shows "Not answered yet" on the review (`reviewLines.ts` `notAnswered`).
+- **11 cells:** an emptied answer is asked again.
+
+Not yet in the matrix: the Understood, Forms and results screens, a second case in the account, and the states "stated in the story" and "from another case".
+
+**(c) and "day not given yet" (owner's call):** 25 of the 32 (c) rows are "March 2026 (day not given yet)". Ignoring capitals now matches it against "Not given". Not changed, as with "null and void".
+
 ## Chrome findings on #580: step 1, the script (29 Nov 2026)
 
 **Merge now:** nothing. #580 is merged (d4835f6a). `case-workspace` equals main, d4835f6a (PROVEN).
