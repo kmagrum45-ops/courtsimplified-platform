@@ -13,9 +13,9 @@ import { useFlowRecord } from "./useFlowRecord";
 import PartiesStep from "../../_components/PartiesStep";
 import { writeAnswer } from "../../_components/caseWrite";
 import { missingFacts } from "../../../src/lib/case-system/caseFile/missingFacts";
-import { smallClaimsKinds } from "../../../src/lib/case-system/flow/storyStated";
+import { kindChoices, smallClaimsKinds } from "../../../src/lib/case-system/flow/storyStated";
 import { QUESTION_BANK } from "../../../src/lib/case-system/intake/questionBank";
-import { FLOW_CONTINUE, FLOW_STEP_HEADINGS, QUESTIONS_LEFT, QUESTIONS_NONE_LEFT, QUESTIONS_SAVE, FLOW_YES_NO } from "../../../src/lib/case-system/copy/flowCopy";
+import { FLOW_CONTINUE, FLOW_STEP_HEADINGS, KINDS_SHOW_ALL, QUESTIONS_LEFT, QUESTIONS_NONE_LEFT, QUESTIONS_SAVE, FLOW_YES_NO } from "../../../src/lib/case-system/copy/flowCopy";
 import { OFFER_CHOICES } from "../../../src/lib/case-system/copy/suggestionCopy";
 
 const KIND_QUESTION = "sc-orient-dispute-category";
@@ -25,6 +25,9 @@ const listOf = (value: unknown): string[] => (Array.isArray(value) ? value.filte
 export function QuestionsStep({ onDone }: { onDone: () => void }) {
   const { record, recovery } = useFlowRecord();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  // The kinds that fit the story first (H); every kind once the person asks for them.
+  const [showAllKinds, setShowAllKinds] = useState(false);
+  const kinds = kindChoices(record, showAllKinds);
   const questions = missingFacts(record, "questions");
   const save = (unsure: string[] = []) => {
     if (!recovery) return;
@@ -51,7 +54,7 @@ export function QuestionsStep({ onDone }: { onDone: () => void }) {
                 {item.field === KIND_QUESTION ? (
                   <select data-testid={`flow-answer-${item.field}`} value={value} onChange={(event) => set(event.target.value)} className="mt-2 w-full rounded-xl border border-[#d8e6df] px-3 py-2">
                     <option value="" />
-                    {smallClaimsKinds().map((kind) => <option key={kind.id} value={kind.id}>{kind.name}</option>)}
+                    {kinds.map((kind) => <option key={kind.id} value={kind.id}>{kind.name}</option>)}
                   </select>
                 ) : bank.answerType === "yes-no" ? (
                   <select data-testid={`flow-answer-${item.field}`} value={value} onChange={(event) => set(event.target.value)} className="mt-2 w-full rounded-xl border border-[#d8e6df] px-3 py-2">
@@ -64,6 +67,9 @@ export function QuestionsStep({ onDone }: { onDone: () => void }) {
                   <textarea data-testid={`flow-answer-${item.field}`} rows={bank.answerType === "short-text" ? 3 : 1} value={value} onChange={(event) => set(event.target.value)} className="mt-2 w-full rounded-xl border border-[#d8e6df] px-3 py-2" />
                 )}
               </label>
+              {item.field === KIND_QUESTION && kinds.length < smallClaimsKinds().length ? (
+                <button type="button" data-testid="flow-kinds-show-all" onClick={() => setShowAllKinds(true)} className="mt-2 mr-4 text-sm font-semibold text-[#2f7d67] underline">{KINDS_SHOW_ALL}</button>
+              ) : null}
               <button type="button" data-testid={`flow-unsure-${item.field}`} onClick={() => save([item.field])} className="mt-2 text-sm font-semibold text-[#2f7d67] underline">
                 {OFFER_CHOICES.unsure}
               </button>

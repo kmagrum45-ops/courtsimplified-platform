@@ -58,7 +58,7 @@ import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { caseFileOf, type CaseFile, type SlotFact } from "../../src/lib/case-system/caseFile/caseFile";
 import { missingFacts, FLOW_QUESTIONS } from "../../src/lib/case-system/caseFile/missingFacts";
-import { withStoryStated, STATED_EXTRAS, STATED_FACTS, understoodOfferKey, type FlowReading, type StatedFact } from "../../src/lib/case-system/flow/storyStated";
+import { kindChoices, readingOfSections, smallClaimsKinds, withStoryStated, STATED_EXTRAS, STATED_FACTS, understoodOfferKey, type FlowReading, type StatedFact } from "../../src/lib/case-system/flow/storyStated";
 import { factsOfQuestion } from "../../src/lib/case-system/caseFile/factsOfQuestion";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
@@ -410,6 +410,24 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   const record = caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: story.text }, situation: { record: { ...story.situation, courtFrom: "choice" } } } } as unknown as Checkpoint);
   const asked = missingFacts(record, "questions").map((item) => item.field);
   check(`18 ${id} (${story.side}): the defence question is ${wanted}, never ${never}`, asked.includes(wanted) && !asked.includes(never), asked.join(", "));
+}
+
+// 19. The kind list shows the kinds that fit the story (site owner, 30 Nov 2026, H): the reading names them from the site's
+// list, they travel with the case (home.understood, as the reading's facts do), and the Questions page offers only those,
+// with every kind behind "Show all kinds". No kinds named: every kind, as before. The person picks (s. 4).
+{
+  const LOAN = "sc-claim-personal-loan-between-individuals";
+  const story = "I lent my neighbour $4,000 on March 3, 2026 and he never paid it back.";
+  const sections = (kinds: unknown) => ({ story: { text: story }, home: { readFrom: story, understood: { understanding: { facts: [], matters: [{ title: "Unpaid loan", court: "small-claims" }], kinds } } } });
+  const reading = readingOfSections(sections([LOAN, "not-a-kind"]), story);
+  check("19 the reading's kinds travel with the case, only real kinds", JSON.stringify(reading?.kinds) === JSON.stringify([LOAN]), JSON.stringify(reading?.kinds));
+  const record = (kinds: unknown, signedIn = true) => withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: sections(kinds) } as unknown as Checkpoint), { story, reading: readingOfSections(sections(kinds), story), signedIn });
+  const all = smallClaimsKinds().map((kind) => kind.id);
+  check("19 the Questions page offers only the kinds that fit", JSON.stringify(kindChoices(record([LOAN]), false).map((kind) => kind.id)) === JSON.stringify([LOAN]));
+  check("19 \"Show all kinds\" offers every kind", JSON.stringify(kindChoices(record([LOAN]), true).map((kind) => kind.id)) === JSON.stringify(all));
+  check("19 no kinds named: every kind, as before", JSON.stringify(kindChoices(record([]), false).map((kind) => kind.id)) === JSON.stringify(all));
+  const page = readFileSync(path.join(ROOT, "app/builder/_flow/QuestionsStep.tsx"), "utf8");
+  check("19 the Questions page draws the kind list from kindChoices, with its \"Show all kinds\" in the shared copy", /kindChoices\(record, showAllKinds\)/.test(page) && /KINDS_SHOW_ALL/.test(page) && !/smallClaimsKinds\(\)\.map/.test(page));
 }
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }

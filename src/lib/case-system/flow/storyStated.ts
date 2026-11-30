@@ -40,11 +40,23 @@ export type StatedFact = (typeof STATED_FACTS)[number] | (typeof STATED_EXTRAS)[
 export const understoodOfferKey = (fact: StatedFact) => `understood:${fact}`;
 
 /** What the home page's AI reading gave (signed in only): its facts and its matters' titles. */
-export type FlowReading = { facts: readonly ReadingFact[]; matterTitles: readonly string[] };
+export type FlowReading = { facts: readonly ReadingFact[]; matterTitles: readonly string[]; /** The Small Claims kinds the reading named as fitting (H). */ kinds?: readonly string[] };
 
 /** The Small Claims kinds of claim (the kinds a person may hold: claimKind.ts kindsOfClaim). */
 export function smallClaimsKinds(): ClaimType[] {
   return kindsOfClaim(CLAIM_TYPES.filter((type) => type.courtArea === "small-claims"));
+}
+
+/**
+ * The kinds the Questions page offers (site owner, 30 Nov 2026, H): the kinds the reading named as fitting the story,
+ * best first, when it named any; every kind when it named none, or when the person pressed "Show all kinds". Only kinds
+ * the list holds. The person picks (s. 4).
+ */
+export function kindChoices(record: CaseFile | null | undefined, showAll: boolean): ClaimType[] {
+  const all = smallClaimsKinds();
+  if (showAll) return all;
+  const fit = (record?.kindsThatFit ?? []).flatMap((id) => all.filter((kind) => kind.id === id));
+  return fit.length ? fit : all;
 }
 
 /** A slot the story may fill: nothing the person said is there (no answer, no "not sure", not removed, not "not right"). */
@@ -98,6 +110,8 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
     extras[fact] = { value: words(found.value), quote: storyWords(story, found.quote, words(found.value)) };
   }
   if (Object.keys(extras).length) next.storyStated = extras;
+  // The kinds the reading named as fitting the story (H): what the Questions page offers first. Never a kind answer.
+  if (reading?.kinds?.length) next.kindsThatFit = [...reading.kinds];
   // The kind of claim is never offered from the story here (site owner, 29 Nov 2026, finding E): the Understood step's
   // "Kind of claim" line shows the kind the person picked or "not chosen yet" (flow/understoodLines.ts), and the person
   // picks it on the Questions page. It was offered when exactly one kind's first word was in the AI's matter title, so
@@ -117,5 +131,8 @@ export function readingOfSections(sections: Record<string, unknown> | undefined,
   if (!readFrom || !story.trim().startsWith(readFrom)) return null;
   const matters = object(object(home.understood).understanding).matters;
   const matterTitles = (Array.isArray(matters) ? matters : []).flatMap((matter) => { const title = object(matter).title; return typeof title === "string" ? [title] : []; });
-  return { facts, matterTitles };
+  const named = object(object(home.understood).understanding).kinds;
+  const known = new Set(smallClaimsKinds().map((kind) => kind.id));
+  const kinds = (Array.isArray(named) ? named : []).filter((id): id is string => typeof id === "string" && known.has(id));
+  return { facts, matterTitles, kinds };
 }

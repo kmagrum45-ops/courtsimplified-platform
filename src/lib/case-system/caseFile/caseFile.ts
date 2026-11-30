@@ -112,6 +112,9 @@ export type CaseFile = Record<SlotFact, Slot> & {
   area?: string;
   /** An older saved case with no checkpoint story: the story it saved, read only to word a proposal (claimKindOf). */
   savedStory?: string;
+  /** The Small Claims kinds the story reading named as fitting (site owner, 30 Nov 2026, H): offered first on the
+   *  Questions page (storyStated.ts kindChoices). A suggestion, never the person's kind. */
+  kindsThatFit?: string[];
   /** The story's words a ticked suggestion was shown with (kept with the tick). */
   claimKindQuote?: string;
   /**
