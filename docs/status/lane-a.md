@@ -4,11 +4,19 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 30 Nov 2026 (Toronto): #488, #506, #507 closed (branches kept). Class (3) is #586; class (4) G is #587 (stacked on #586).
+**Updated:** 30 Nov 2026 (Toronto): #586 green (41 of 41); class (4) G #587, I #588, K #589 open; H in progress (readings being re-recorded).
 
-**Merge now:** nothing yet. #586 (class (3), the ten-story replay in CI) once its CI is green (NOT PROVEN yet), then #587 (G). Parked, untouched, not counted: #513, #522, #523, #526, #527, #562.
+**Merge now:** #586 (class (3), the ten-story replay in CI): 41 of 41 checks pass (PROVEN, gh pr checks). Its CI replay report: 1,540 rows, 72 FAIL, the same rows by rule as the local run (PROVEN, the run's table). Then #587 (G), #588 (I), #589 (K), stacked in that order, once each is green (NOT PROVEN yet). Parked, untouched, not counted: #513, #522, #523, #526, #527, #562.
 
-**Ten-story replay, local stack, recorded readings (PROVEN):** main 0986f307: 72 of 1,540 rows fail (was 114 on d4835f6a, 89 after #581). By rule: (i) every answer on its line 29, (h) checklist present 12, (w) next step shown 11, (c) never shown 8, (i) kept 4, (v) 2, (k) zero times 2, (e) 2, (u) 1, (t) 1. 617 s with the build; zero AI calls.
+**Owner's decisions (30 Nov 2026):** H: the story reading names the kinds that fit; rule (u): narrowed to the person's own Defence (done in #588, b4c433ac); story 6's wrong-place next step: drafted for approval as a separate needs-review PR; K: buttons on both sides (done in #589).
+
+**Ten-story replay, local stack, recorded readings (PROVEN):** main 0986f307: 72 of 1,540 rows fail (was 114 on d4835f6a, 89 after #581). By rule: (i) every answer on its line 29, (h) checklist present 12, (w) next step shown 11, (c) never shown 8, (i) kept 4, (v) 2, (k) zero times 2, (e) 2, (u) 1, (t) 1.
+
+**I (#588, PROVEN):** story 6 is asked the plaintiff's "Has the other party filed a Defence with the court?"; sc-flow-core 18 failing first. Story 6: 9 to 8 failing rows with rule (u) narrowed; left: the wrong-place next step (stage map, legal wording).
+
+**K (#589, PROVEN):** "I have this" / "I don't have this" on the results checklist, both sides, saved in the case file's element map and shown pressed after a reload. Stories 4, 5, 8, 8b: (h) present and (h) kept after a reload pass.
+
+**A mistake (30 Nov):** a suite loop ran the billed test:live-stories once (one made-up story, real AI, about 34-40 requests by its own estimate; exact cost NOT PROVEN). The record file it rewrote was restored; nothing from it is committed.
 
 **G (#587, PROVEN on story 1):** "Before you start" on the home page was never read by the script (a harness stand-in ticked it). Now read: (j) "not a law firm" 2 times and (f) the library sentence twice, both FAIL before, PASS after. Story 1: 8 to 6 failing rows. Fact matrix: every cell passes.
 - **Cause of both red typecheck-and-build (PROVEN, CI log):** test:tests-in-ci, "not in CI and not listed": verifyUnderstoodStable.ts (#582) and verifyFactMatrix.ts (#584). My new suites were in package.json but in no workflow. Fixed: a CI step for each after test:forms-invariants; test:tests-in-ci passes locally on both (389 in CI), all 24 workflows parse, test:site-map passes (PROVEN).
