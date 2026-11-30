@@ -277,7 +277,10 @@ export function labelsStableProblems(runs: string[][]): string[] {
  *  but "served") is not asked about their own Defence, and is not given the defendant's step. */
 export function roleProblems(journey: Journey, saved: SavedScreen): string[] {
   if (journey.start.startsWith("served")) return [];
-  const asked = saved.questions.map((q) => askedPart(q.split("\n")[0])).filter((q) => /\b(?:a|your) Defence\b|\bForm 9A\b/i.test(q)).map((q) => `asks a person who started the case: "${q.slice(0, 100)}"`);
+  // The person's OWN Defence (site owner, 30 Nov 2026): "you" filing or serving one, "your Defence", or a Form 9A asked of
+  // them. Whether the other party has filed one is the person suing's own question.
+  const own = /\byou(?:r)?\b[^?]*\b(?:Defence|Form 9A)\b/i;
+  const asked = saved.questions.map((q) => askedPart(q.split("\n")[0])).filter((q) => own.test(q)).map((q) => `asks a person who started the case: "${q.slice(0, 100)}"`);
   const step = /^Next step/.test(saved.screen) && /\bA defendant who disputes the claim must\b/.test(saved.text) ? ["gives a person who started the case the defendant's step: \"A defendant who disputes the claim must ...\""] : [];
   return [...asked, ...step];
 }
