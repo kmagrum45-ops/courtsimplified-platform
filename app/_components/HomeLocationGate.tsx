@@ -763,12 +763,14 @@ function HomeLocationGateContent() {
             the court-path classifier -- before they have seen any other part
             of the product. The notice belongs where the first call happens,
             not only in the builder.
+            One notice on the screen (Chrome on #580 (G), acceptance rule (j)): while "Before you start" is shown, it is the
+            notice. It says how AI is used and that this is not a law firm, so the AI box would say both a second time.
           */}
-          <div className="mt-5">
-            <AiUseNotice activity="read what you write, work out your situation and next step, and check the law it states against the official text" />
-          </div>
-
-          {noticeAsked && noticeWaits !== false ? <div className="mt-5" data-testid="home-notice"><FirstUseAcknowledgement /></div> : null}
+          {noticeAsked && noticeWaits !== false ? <div className="mt-5" data-testid="home-notice"><FirstUseAcknowledgement /></div> : (
+            <div className="mt-5">
+              <AiUseNotice activity="read what you write, work out your situation and next step, and check the law it states against the official text" />
+            </div>
+          )}
 
           <button type="button" onClick={continueToIntake} disabled={!isOntarioReady || checking} className="mt-6 rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">{checking ? "Reading your story and checking the law (this can take a minute or two)…" : understood ? "Check again" : `Continue to ${pathLabels[path]} intake`}</button>
           {/* A button that cannot be pressed says why (item 12: a blank city gave no message). */}
