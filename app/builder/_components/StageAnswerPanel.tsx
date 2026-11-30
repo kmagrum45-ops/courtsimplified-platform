@@ -171,6 +171,7 @@ export { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep
 import { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep";
 import { isLeaveSentence, withLeaveRulesQuoted } from "@/src/lib/content-library/leaveRuleWords";
 import { ADD_IT_LATER, NOT_ANSWERED_YET } from "@/src/lib/case-system/copy/askCopy";
+import { withoutOtherSidesStep } from "@/src/lib/content-library/sideOwnSentences";
 
 export function orderGroupsForReader<T extends { side: string; label: string }>(
   groups: readonly T[],
@@ -1542,7 +1543,9 @@ export default function StageAnswerPanel({
   const [serverResult, setResult] = useState<Response | null>(null);
   // The answer as this person reads it: a person the record says was not married never reads the married-only
   // sentences (marriedOnly.ts withoutMarriedOnlyAnswer; Chrome check of #550, 7.2). The card and the full answer read it.
-  const result = useMemo(() => withoutMarriedOnlyAnswer(serverResult, notMarried), [serverResult, notMarried]);
+  // And the person who started the case, by their own answer, never reads the defendant's own step on an either-side step
+  // (sideOwnSentences.ts; acceptance story 6, rule (u), site owner 30 Nov 2026).
+  const result = useMemo(() => withoutOtherSidesStep(withoutMarriedOnlyAnswer(serverResult, notMarried), stageId, { responding, sideKnown: sideFromRecord }), [serverResult, notMarried, stageId, responding, sideFromRecord]);
   const [municipality, setMunicipality] = useState("");
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
