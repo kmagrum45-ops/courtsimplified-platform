@@ -403,5 +403,14 @@ check("14 the case page draws them", /heldExtraLines\(file\)/.test(readFileSync(
   check("17 and still mounts it otherwise (one condition, not removed)", (page.match(/<EventCandidateSurface\b/g) ?? []).length === 1);
 }
 
+// 18. Whether a Defence is filed is asked in the words of the person's own side (Chrome on #580 (I), acceptance rule (u):
+// story 6, who filed the claim, was asked "Have you filed a Defence (Form 9A) with the court yet?").
+for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-defendant-defence-filed"], ["sc-served-defendant", "sc-defendant-defence-filed", "sc-defence-filed"]] as const) {
+  const story = SMALL_CLAIMS.find((entry) => entry.id === id)!;
+  const record = caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: story.text }, situation: { record: { ...story.situation, courtFrom: "choice" } } } } as unknown as Checkpoint);
+  const asked = missingFacts(record, "questions").map((item) => item.field);
+  check(`18 ${id} (${story.side}): the defence question is ${wanted}, never ${never}`, asked.includes(wanted) && !asked.includes(never), asked.join(", "));
+}
+
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nThe new Small Claims flow's core: every check passed.");
