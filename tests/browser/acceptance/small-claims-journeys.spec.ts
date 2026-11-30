@@ -28,7 +28,7 @@ import { expect, test, type Page, type Request, type TestInfo } from "@playwrigh
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser } from "../harness/realTestSession";
-import { autoAnswerSituation, STARTING_NOTHING_FILED, type SituationAnswers } from "../harness/situation";
+import { autoAnswerSituation, HOME_NOTICE_BY_SPEC, STARTING_NOTHING_FILED, type SituationAnswers } from "../harness/situation";
 import { recordInitialUnknowns, tickIfAsked } from "../harness/intakeReview";
 import { chooseOffers } from "../harness/offers";
 import { answersShownProblems, ASKS, DOC, journeysOf, keptProblems, NOT_SURE, offeredValue, ownAsksProblems, ownDetailsAgain, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, type Given, type Journey, type Row, type SavedScreen } from "./rules";
@@ -267,12 +267,21 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   const outcome = journey.answers?.outcome;
   const outcomeAsked = (q: string) => /\boutcome\b|asking the court|want the court|what do you want/i.test(q);
   await autoAnswerSituation(page, startOf(journey.start));
+  // The home page's "Before you start" notice is read and answered here, as the person sees it, not by the harness's
+  // stand-in (Chrome on #580 (G): "not a law firm" twice on the first intake screen; the stand-in ticked it unseen).
+  await page.addInitScript((flag) => window.sessionStorage.setItem(flag, "1"), HOME_NOTICE_BY_SPEC);
   // 1. Home: the city, the story, "Continue to Small Claims intake"; the reading card.
   await page.goto("/?path=small-claims");
   await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
   await page.getByLabel("City or municipality").fill(journey.city);
   await page.getByLabel(STORY_LABEL, { exact: true }).fill(journey.story);
   await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
+  const homeNotice = page.getByTestId("home-notice");
+  if (await homeNotice.waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false)) {
+    await run.screen("Home: first-use notice");
+    await homeNotice.getByTestId("acknowledgement-checkbox").check();
+    await homeNotice.getByTestId("acknowledgement-continue").click();
+  }
   const card = page.getByTestId("case-understanding");
   if (await visible(page, "case-understanding", 120_000)) {
     const asks = await card.locator("[data-testid=case-understanding-questions] li label > span").allInnerTexts().catch(() => []);
