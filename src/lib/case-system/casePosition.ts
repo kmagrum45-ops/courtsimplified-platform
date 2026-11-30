@@ -23,7 +23,7 @@
  * Pure: no I/O. The route that writes it is app/api/cases/position.
  */
 
-import { dateSpans, findDayMonthWithoutYear, firstWordedDate, mentionsDate, offeredDate } from "./dates";
+import { MONTH_NAMES_PATTERN, dateSpans, findDayMonthWithoutYear, firstWordedDate, mentionsDate, offeredDate } from "./dates";
 import { sentences as splitSentences } from "./sentences";
 import { SERVICE_RULES, type ServiceCourt, type ServiceMethod } from "./deadlines/serviceEffectiveDate";
 import {
@@ -832,14 +832,27 @@ export function storyHintsForDates(story: string | null | undefined, now: Date =
  * sentence (held-back walkthrough, 2026-10-09: "Now the trial is on January
  * 14 2027" was quoted and the date box was empty). A full date, year written,
  * fills the date; a month and day without a year fills only the words, since
- * the year would be a guess. The person still records it themselves.
+ * the year would be a guess. A month and year with no day ("in January 2026") fills only the words too: it is not a
+ * day, so no day is guessed (site owner's Chrome test of 29 Oct, OWNER-1; the ask-once check on #584, 29 Nov 2026,
+ * found its empty "When, in your words" beside "in January 2026"). The person still records it themselves.
  */
 export function dateInSentence(sentence: string | null | undefined): { raw: string; iso: string | null } | null {
   if (!sentence) return null;
   const worded = firstWordedDate(sentence);
   if (worded) return { raw: worded.source, iso: parseUserDate(worded.source) };
   const partial = findDayMonthWithoutYear(sentence).find((date) => !date.numeric);
-  return partial ? { raw: partial.source, iso: null } : null;
+  if (partial) return { raw: partial.source, iso: null };
+  const monthYear = monthAndYearIn(sentence);
+  return monthYear ? { raw: monthYear, iso: null } : null;
+}
+
+/** A written month (a short form with or without its full stop) and a four-digit year: "January 2026", "Sept. 2025".
+ *  "May" counts only with its capital, never the verb ("it may 2026"). */
+const MONTH_AND_YEAR_OTHER = new RegExp(String.raw`\b(?:${MONTH_NAMES_PATTERN.split("|").filter((name) => name !== "may").join("|")})\b\.?,?\s+\d{4}\b`, "i");
+const MONTH_AND_YEAR_MAY = /\bMay\b,?\s+\d{4}\b/;
+function monthAndYearIn(sentence: string): string | null {
+  const found = [MONTH_AND_YEAR_OTHER.exec(sentence), MONTH_AND_YEAR_MAY.exec(sentence)].filter((match): match is RegExpExecArray => Boolean(match));
+  return found.sort((a, b) => a.index - b.index)[0]?.[0] ?? null;
 }
 
 /** The one full day (with its year) an answer's words give, as YYYY-MM-DD, or null: a day with no year is asked, never guessed. */
