@@ -14,7 +14,8 @@
  * The words that fill a box come only from the person's own words and the case record (rule 6): no box is written by a
  * model and none carries wording of the site's own. Pure: no React, no network, no model. States no law.
  */
-import type { CaseFile } from "../caseFile/caseFile";
+import { SLOT_FACTS, type CaseFile, type SlotFact } from "../caseFile/caseFile";
+import { slotStatus } from "../caseFile/factStatus";
 import type { Party } from "../parties/parties";
 import { fitValue } from "./textFit";
 
@@ -119,8 +120,23 @@ export function fillForm(map: FormMapDefinition, ctx: FormContext): BoxResult[] 
       return { box, state: "filled", fact: entry.fact, value: fit?.fits ? fit.value : value.trim() };
     }
     if (present(value)) return { box, state: "filled", fact: entry.fact, value };
-    return { box, state: entry.optional ? "not-given" : "missing", fact: entry.fact, what: entry.missing.what, addAt: entry.missing.addAt };
+    // Said "not sure" by the person: blank on the official form and not counted as missing, as an optional box is (site
+    // owner, 29 Nov 2026: the fact matrix and test:forms-invariants; it was shown as Missing).
+    return { box, state: entry.optional || saidNotSure(entry.fact, ctx) ? "not-given" : "missing", fact: entry.fact, what: entry.missing.what, addAt: entry.missing.addAt };
   });
+}
+
+/** Whether the person said "not sure" to the fact a box reads: a slot of the case file ("amount"), or a party's detail
+ *  ("plaintiffs[0].phone", "defendants[0].street", "additional[1].email"; a "lastName | companyName" box by its first). */
+export function saidNotSure(fact: string, ctx: FormContext): boolean {
+  const first = fact.split("|")[0].trim();
+  const party = /^(plaintiffs|defendants|additional)\[(\d+)\]\.([A-Za-z]+)$/.exec(first);
+  if (party) {
+    const index = Number(party[2]);
+    const held = party[1] === "plaintiffs" ? ctx.plaintiffs[index] : party[1] === "defendants" ? ctx.defendants[index] : ctx.additional?.[index]?.party;
+    return Boolean(held?.unsure?.includes(party[3] as never));
+  }
+  return (SLOT_FACTS as readonly string[]).includes(first) && slotStatus(ctx.file[first as SlotFact]) === "settled";
 }
 
 /** The values to write into the official PDF: filled boxes only (a missing or blank box stays empty on the form). */

@@ -18,8 +18,9 @@ import { acknowledgedIn, againstThemIn, complaintIn, costsIn, evidenceIn, injury
 import { otherPartyFromStory, otherPartyNameFromStory } from "../../../../app/builder/_components/storyAnswers";
 import { claimKindOf, marriedWhereIn, SLOT_FACTS, type CaseFile, type SlotFact } from "./caseFile";
 import { factStatus } from "./factStatus";
-import { extraAnswerOf, STATED_EXTRAS } from "../flow/storyStated";
+import { STATED_EXTRAS } from "../flow/storyStated";
 import { sameSentence } from "../flow/oncePerScreen";
+import { extraHeld, flowAnswerLines } from "./flowAnswers";
 import { OWN_DETAIL_LABELS, UNDERSTOOD_EXTRA_LABELS } from "../copy/flowCopy";
 
 export type StoryLine = { fact: "otherParty" | "marriedWhere" | "amountAgainst" | "amount" | "safety" | "injury" | "property" | "complaint" | "witness" | "lostPay" | "costs" | "evidence" | "lastPayment" | "acknowledged" | "otherSideSays"; label: string; value: string; quote: string };
@@ -112,16 +113,22 @@ export function caseFileKindWords(file: CaseFile): string {
 export type HeldExtraLine = { fact: string; label: string; value: string; joinedTo?: SlotFact };
 export function heldExtraLines(file: CaseFile): HeldExtraLine[] {
   const agreed = file.agreementTerms?.state === "answered" ? sameSentence(String(file.agreementTerms.value ?? "")) : "";
+  // The same reading as the review (flowAnswers.ts extraHeld): "not sure" or "I do not know yet" is "Not known yet".
   const extras = STATED_EXTRAS.flatMap((fact): HeldExtraLine[] => {
-    const value = extraAnswerOf(file, fact);
-    return value ? [{ fact, label: UNDERSTOOD_EXTRA_LABELS[fact], value, ...(agreed && sameSentence(value) === agreed ? { joinedTo: "agreementTerms" as const } : {}) }] : [];
+    const held = extraHeld(file, fact);
+    if (!held) return [];
+    const value = held.words;
+    return [{ fact, label: UNDERSTOOD_EXTRA_LABELS[fact], value, ...(!held.notKnown && agreed && sameSentence(value) === agreed ? { joinedTo: "agreementTerms" as const } : {}) }];
   });
   const you = file.parties.list.find((party) => party.you);
   const own = (Object.keys(OWN_DETAIL_LABELS) as (keyof typeof OWN_DETAIL_LABELS)[]).flatMap((detail): HeldExtraLine[] => {
     const value = you?.details[detail]?.trim();
     return value ? [{ fact: `you:${detail}`, label: OWN_DETAIL_LABELS[detail], value }] : [];
   });
-  return [...extras, ...own];
+  // The Questions page's answers with no slot of their own, from the one reader the review uses too (flowAnswers.ts;
+  // site owner, 29 Nov 2026, finding A: typed there and shown nowhere).
+  const answers = flowAnswerLines(file).map((line): HeldExtraLine => ({ fact: line.fact, label: line.label, value: line.words }));
+  return [...extras, ...own, ...answers];
 }
 
 /**

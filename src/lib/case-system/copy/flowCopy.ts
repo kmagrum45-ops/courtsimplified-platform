@@ -17,6 +17,19 @@ export const FLOW_STEP_HEADINGS = {
 export const UNDERSTOOD_INTRO = "We read your story. Check each line: say Yes if it is right, or tell us it is not.";
 export const UNDERSTOOD_YES_ALL = "Yes, all of this is right";
 export const UNDERSTOOD_NOTHING = "We did not find anything in your story to check here.";
+/** A fact the person answered "I'm not sure" or "I do not know yet", or emptied: shown as not known, with Change (29 Nov 2026,
+ *  findings A and B). Never "Not answered yet": they did answer. */
+export const NOT_KNOWN_YET = "Not known yet";
+/** The labels of the Questions page's answers with no slot of their own, on the review and the case page (finding A). */
+export const FLOW_ANSWER_LABELS: Readonly<Record<string, string>> = {
+  claimServed: "Whether the claim was served",
+  claimIssuedDate: "Date on the issued claim",
+  publication: "What was said, and who saw or heard it",
+  completionDate: "When the work was to be finished",
+  noticeToContractor: "Whether the contractor was told first",
+  responseFacts: "The facts you disagree with",
+  admission: "What you accept you owe",
+};
 /** The "Kind of claim" line's value before the person picks one (site owner, 29 Nov 2026, finding E). */
 export const KIND_NOT_CHOSEN = "not chosen yet";
 export const FLOW_CONTINUE = "Continue";
