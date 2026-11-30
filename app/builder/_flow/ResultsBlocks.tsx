@@ -7,11 +7,22 @@
  */
 import { useFlowRecord } from "./useFlowRecord";
 import { scResults } from "../../../src/lib/case-system/results/scResults";
-import { RESULTS_ACTIONS, RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING, RESULTS_NO_KIND, RESULTS_VERIFIED } from "../../../src/lib/case-system/copy/flowCopy";
+import { RESULTS_ACTIONS, RESULTS_ELEMENT_DONT, RESULTS_ELEMENT_HAVE, RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING, RESULTS_NO_KIND, RESULTS_VERIFIED } from "../../../src/lib/case-system/copy/flowCopy";
+import { writeAnswer } from "../../_components/caseWrite";
+import { recordCannotProvide, recordDepthAnswer, withElements, type ElementStateMap } from "../../../src/lib/case-system/intake/depth/elementStateMap";
 
 export function ResultsBlocks({ onCasePage, onCaseSection }: { onCasePage: () => void; onCaseSection: (section: "documents" | "forms") => void }) {
-  const { record } = useFlowRecord();
+  const { record, recovery } = useFlowRecord();
   const results = scResults(record);
+  // "I have this" / "I don't have this" on each item (Chrome on #580 (K)): saved in the case file's element map by the one
+  // writer, read back from the saved case (scResults recorded), so a reload shows what was pressed. On both sides
+  // (site owner, 30 Nov 2026): the person responding gets the same two buttons on their side's list.
+  const record_ = (elementId: string, have: boolean) => {
+    if (!recovery || !record) return;
+    const held = withElements((record.elementStates ?? {}) as ElementStateMap, results.elements.map((line) => ({ id: line.elementId, name: line.name })));
+    const args = { elementId, questionId: `attestation:${elementId}` };
+    writeAnswer(recovery, "flow", "elementStates", have ? recordDepthAnswer(held, { ...args, answerText: "" }) : recordCannotProvide(held, args));
+  };
   const headings = results.responding ? { ...RESULTS_HEADINGS, ...RESULTS_HEADINGS_RESPONDING } : RESULTS_HEADINGS;
   const box = "rounded-2xl border border-[#d8e6df] bg-white p-4";
   return (
@@ -35,6 +46,12 @@ export function ResultsBlocks({ onCasePage, onCaseSection }: { onCasePage: () =>
               <li key={line.key} data-testid="results-element" data-key={line.key} className="text-sm">
                 <span className="font-semibold text-[#16302b]">{line.name}</span>
                 <span className="block text-[#24463d]">{line.text}</span>
+                <span className="mt-2 flex flex-wrap gap-2" role="group" aria-label={line.name}>
+                  {([[true, RESULTS_ELEMENT_HAVE, "have"], [false, RESULTS_ELEMENT_DONT, "dont"]] as const).map(([have, words, value]) => (
+                    <button key={value} type="button" data-testid={`results-element-${value}`} aria-pressed={line.recorded === value} onClick={() => record_(line.elementId, have)}
+                      className={`rounded-xl px-4 py-2 text-sm font-semibold ${line.recorded === value ? "bg-[#2f7d67] text-white" : "border border-[#2f7d67] bg-white text-[#2f7d67]"}`}>{words}</button>
+                  ))}
+                </span>
               </li>
             ))}
           </ul>

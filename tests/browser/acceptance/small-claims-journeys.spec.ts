@@ -407,11 +407,19 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   if (!reached) return;
   await run.screen("Next step");
   const overviewUrl = page.url();
+  let pressedKey: string | null = null;
   // (h) in the new flow (Chrome on #580 (K)): the checklist with "I have this" / "I don't have this" must be there, so
   // rules (h) and (l) can be applied. It was skipped in the new flow, so a step with no checklist passed.
   if (v2) {
     const have = page.getByRole("button", { name: "I have this", exact: true });
     run.add(`T${id}-7a`, "Next step", "(h) checklist present", (await have.first().isVisible().catch(() => false)) ? [] : ["no checklist with \"I have this\" / \"I don't have this\" on the next step"]);
+    // Pressed here, checked after the reload below (Chrome on #580 (K): saved and kept after a reload).
+    const first = page.getByTestId("results-element").filter({ has: page.getByTestId("results-element-have") }).first();
+    if (await first.isVisible().catch(() => false)) {
+      pressedKey = await first.getAttribute("data-key");
+      await first.getByTestId("results-element-have").click();
+      await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+    }
   }
   // 6. Form 7A: (d) the count, (l) what the story covers, (h) the two buttons on every item.
   const section = page.getByTestId("statement-of-claim-surface").first();
@@ -470,6 +478,10 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     const answered = run.given.filter((g) => g.where !== "chat-yes").map((g) => g.what.replace(/^I (?:have|don't have) this: /, ""));
     const reloadedOverview = await run.screen("Next step after a reload");
     run.add(reloadedOverview.step, "Next step after a reload", "(i) kept", answered.filter((label) => back.some((row) => row.split("\n")[0].trim() === label)).map((label) => `"${label}" is back on "still to add"`));
+    if (v2 && pressedKey) {
+      const pressed = await page.locator(`[data-testid="results-element"][data-key="${pressedKey}"] [data-testid="results-element-have"]`).getAttribute("aria-pressed").catch(() => null);
+      run.add(reloadedOverview.step, "Next step after a reload", "(h) checklist kept after a reload", pressed === "true" ? [] : [`"I have this" was pressed on ${pressedKey} and is not shown pressed after the reload`]);
+    }
   }
 }
 

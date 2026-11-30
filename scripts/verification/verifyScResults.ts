@@ -203,5 +203,28 @@ while (queue.length) {
 check("5 the results step's import closure reaches no AI client or AI route", ai.length === 0, ai.join("; "));
 check("5 the closure was walked (more than the two files)", seen.size > 2, String(seen.size));
 
+// 11. The checklist's "I have this" / "I don't have this" (Chrome on #580 (K), acceptance rule (h)): what the person
+// recorded is on its line, read from the saved case (the flow's element map, as a reload reads it), and nothing is
+// recorded for an item until the person presses a button.
+{
+  const kind = SC.find((type) => scResults(recordWith({ "sc-orient-dispute-category": type.id })).elements.length >= 3)!;
+  const [have, dont, untouched] = scResults(recordWith({ "sc-orient-dispute-category": kind.id })).elements;
+  const idOf = (line: { elementId?: string }) => line.elementId ?? "";
+  const saved = caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: "Synthetic story." }, situation: { record: { where: "nothing", side: "starting", courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": kind.id } }, flow: { elementStates: {
+    [idOf(have)]: { elementId: idOf(have), elementName: have.name, state: "provided", providedVia: "depth-answer", userText: "", questionId: `attestation:${idOf(have)}` },
+    [idOf(dont)]: { elementId: idOf(dont), elementName: dont.name, state: "cannot-provide", questionId: `attestation:${idOf(dont)}` },
+  } } } } as unknown as Checkpoint);
+  const lines = scResults(saved).elements;
+  const line = (id: string) => lines.find((each) => each.elementId === id);
+  check("11 every checklist line names its element", scResults(saved).elements.every((each) => Boolean(each.elementId)), kind.id);
+  check("11 \"I have this\", saved, is on its line after a reload", line(idOf(have))?.recorded === "have", JSON.stringify(line(idOf(have))));
+  check("11 \"I don't have this\", saved, is on its line after a reload", line(idOf(dont))?.recorded === "dont", JSON.stringify(line(idOf(dont))));
+  check("11 an item nobody pressed a button for has nothing recorded", line(idOf(untouched))?.recorded === null, JSON.stringify(line(idOf(untouched))));
+  const blocks = fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8");
+  // Both sides (site owner, 30 Nov 2026): the person responding gets the same two buttons on their list.
+  check("11 the buttons are shown on both sides (not hidden for the person responding)", !/results\.responding\s*\?\s*null\s*:\s*\(\s*<span[^>]*role="group"/.test(blocks));
+  check("11 the results checklist has the two buttons, in the shared copy, saved by the one writer to the flow's element map", /RESULTS_ELEMENT_HAVE/.test(blocks) && /RESULTS_ELEMENT_DONT/.test(blocks) && /writeAnswer\(\s*recovery,\s*"flow",\s*"elementStates"/.test(blocks));
+}
+
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nThe Small Claims results step: every check passed.");
