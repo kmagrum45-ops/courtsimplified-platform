@@ -221,6 +221,8 @@ check("5 the closure was walked (more than the two files)", seen.size > 2, Strin
   check("11 \"I don't have this\", saved, is on its line after a reload", line(idOf(dont))?.recorded === "dont", JSON.stringify(line(idOf(dont))));
   check("11 an item nobody pressed a button for has nothing recorded", line(idOf(untouched))?.recorded === null, JSON.stringify(line(idOf(untouched))));
   const blocks = fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8");
+  // Both sides (site owner, 30 Nov 2026): the person responding gets the same two buttons on their list.
+  check("11 the buttons are shown on both sides (not hidden for the person responding)", !/results\.responding\s*\?\s*null\s*:\s*\(\s*<span[^>]*role="group"/.test(blocks));
   check("11 the results checklist has the two buttons, in the shared copy, saved by the one writer to the flow's element map", /RESULTS_ELEMENT_HAVE/.test(blocks) && /RESULTS_ELEMENT_DONT/.test(blocks) && /writeAnswer\(\s*recovery,\s*"flow",\s*"elementStates"/.test(blocks));
 }
 

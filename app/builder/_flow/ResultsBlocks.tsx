@@ -15,8 +15,8 @@ export function ResultsBlocks({ onCasePage, onCaseSection }: { onCasePage: () =>
   const { record, recovery } = useFlowRecord();
   const results = scResults(record);
   // "I have this" / "I don't have this" on each item (Chrome on #580 (K)): saved in the case file's element map by the one
-  // writer, read back from the saved case (scResults recorded), so a reload shows what was pressed. Only the person
-  // bringing the case: the person responding sees the claim against them, not a list of their own to tick.
+  // writer, read back from the saved case (scResults recorded), so a reload shows what was pressed. On both sides
+  // (site owner, 30 Nov 2026): the person responding gets the same two buttons on their side's list.
   const record_ = (elementId: string, have: boolean) => {
     if (!recovery || !record) return;
     const held = withElements((record.elementStates ?? {}) as ElementStateMap, results.elements.map((line) => ({ id: line.elementId, name: line.name })));
@@ -46,14 +46,12 @@ export function ResultsBlocks({ onCasePage, onCaseSection }: { onCasePage: () =>
               <li key={line.key} data-testid="results-element" data-key={line.key} className="text-sm">
                 <span className="font-semibold text-[#16302b]">{line.name}</span>
                 <span className="block text-[#24463d]">{line.text}</span>
-                {results.responding ? null : (
-                  <span className="mt-2 flex flex-wrap gap-2" role="group" aria-label={line.name}>
-                    {([[true, RESULTS_ELEMENT_HAVE, "have"], [false, RESULTS_ELEMENT_DONT, "dont"]] as const).map(([have, words, value]) => (
-                      <button key={value} type="button" data-testid={`results-element-${value}`} aria-pressed={line.recorded === value} onClick={() => record_(line.elementId, have)}
-                        className={`rounded-xl px-4 py-2 text-sm font-semibold ${line.recorded === value ? "bg-[#2f7d67] text-white" : "border border-[#2f7d67] bg-white text-[#2f7d67]"}`}>{words}</button>
-                    ))}
-                  </span>
-                )}
+                <span className="mt-2 flex flex-wrap gap-2" role="group" aria-label={line.name}>
+                  {([[true, RESULTS_ELEMENT_HAVE, "have"], [false, RESULTS_ELEMENT_DONT, "dont"]] as const).map(([have, words, value]) => (
+                    <button key={value} type="button" data-testid={`results-element-${value}`} aria-pressed={line.recorded === value} onClick={() => record_(line.elementId, have)}
+                      className={`rounded-xl px-4 py-2 text-sm font-semibold ${line.recorded === value ? "bg-[#2f7d67] text-white" : "border border-[#2f7d67] bg-white text-[#2f7d67]"}`}>{words}</button>
+                  ))}
+                </span>
               </li>
             ))}
           </ul>
