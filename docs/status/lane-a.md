@@ -4,9 +4,9 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 29 Nov 2026, evening (Toronto): #582 merged; main merged into #584.
+**Updated:** 29 Nov 2026, night (Toronto): #584's red checks traced to OWNER-1; fix opened as #585.
 
-**Merge now:** nothing yet. #582 was merged by the owner (c00c282d); case-workspace equals main (PROVEN). #584 has main merged in (bc3cc5e5: both new suites kept; tsc, site-map, tests-in-ci, no-conflict-markers, understood-stable, sc-flow-core and fact-matrix 0 of 485 pass locally, PROVEN). Its full CI is running; merge #584 when it is green (NOT PROVEN yet).
+**Merge now:** nothing yet. #585 (91193b5e) first, once its CI is green (NOT PROVEN yet): it fixes the cause of #584's two red checks. Then main is merged into #584 (bc3cc5e5, 35 of 37 pass), and #584 merges once green. The cause (PROVEN): dateInSentence read no month and year ("in January 2026"), so the old flow's event box left "When, in your words" empty and the ask-once and question-log recorders flagged it (known since 29 Oct as OWNER-1). It showed in 2 of 3 runs of the combined code and in none of either PR alone; why it is on screen in some runs is NOT PROVEN. Shard 6's earlier failure was a busy Docker port (56022, inside Linux's range for outgoing connections; what held it NOT PROVEN).
 - **Cause of both red typecheck-and-build (PROVEN, CI log):** test:tests-in-ci, "not in CI and not listed": verifyUnderstoodStable.ts (#582) and verifyFactMatrix.ts (#584). My new suites were in package.json but in no workflow. Fixed: a CI step for each after test:forms-invariants; test:tests-in-ci passes locally on both (389 in CI), all 24 workflows parse, test:site-map passes (PROVEN).
 - **#582 ask-once (6) (PROVEN, CI log):** not the code: Docker could not start supabase_db_cs-carry-local-0, "failed to bind host port 0.0.0.0:56022/tcp: address already in use" on the runner. Shards 1-5 passed. The new push re-runs all six; why the port was taken on that runner is NOT PROVEN.
 
