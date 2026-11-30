@@ -223,6 +223,11 @@ check("(b) old flow: a card offering a stated amount still fails", bRow({ ...v2(
   check("(u) I: story 6 (the person started it) asked \"Have you filed a Defence (Form 9A) with the court yet?\" fails", role("6", q("T6-04", "New flow: Questions", ["Have you filed a Defence (Form 9A) with the court yet?"])) === false);
   check("(u) I: story 6's next step opening with the defendant's Defence step fails", role("6", q("T6-next", "Next step", [], "Your next step\nA defendant who disputes the claim must still serve and file a Defence (Form 9A) within 20 days")) === false);
   check("(u) I: story 5 (being sued) asked about its Defence passes", role("5", q("T5-04", "New flow: Questions", ["Have you filed a Defence (Form 9A) with the court yet?"])) === true);
+  // Rule (u) is about the person's OWN Defence (site owner, 30 Nov 2026): asking the person suing whether the other party
+  // has filed one is their side's own question and passes; their own Defence, in other words, still fails.
+  check("(u) I: story 6 asked \"Has the other party filed a Defence with the court?\" passes", role("6", q("T6-05", "New flow: Questions", ["Has the other party filed a Defence with the court?"])) === true);
+  check("(u) I: story 6 asked \"Did you serve your Defence?\" still fails", role("6", q("T6-05", "New flow: Questions", ["Did you serve your Defence on the plaintiff?"])) === false);
+  check("(u) I: story 6 asked to fill in a Form 9A still fails", role("6", q("T6-05", "New flow: Questions", ["When will you file your Form 9A?"])) === false);
 }
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }

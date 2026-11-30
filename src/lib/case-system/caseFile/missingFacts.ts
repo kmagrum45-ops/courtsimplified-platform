@@ -184,7 +184,7 @@ function understoodOffers(record: CaseFile | null | undefined): MissingFact[] {
  * and the person responding each get their own; a fact that is the other side's does not apply (factRegistry.ts rules).
  * The names and addresses are the Parties step's (parties.ts), on the same page.
  */
-export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string }[] = [
+export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string; bringing?: string }[] = [
   { fact: "claimKind", question: "sc-orient-dispute-category" },
   { fact: "whenHappened", question: "sc-orient-when-happened" },
   { fact: "amount", question: "sc-amount-claimed" },
@@ -193,7 +193,9 @@ export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string }[] = [
   // "not sure" (intakeReview.ts remainingEssentialQuestions), so the Questions page asks them (26 Nov 2026).
   { fact: "claimServed", question: "sc-defendant-served" },
   { fact: "claimIssuedDate", question: "sc-date-claim-issued" },
-  { fact: "defenceFiled", question: "sc-defendant-defence-filed" },
+  // In the words of the person's own side (Chrome on #580 (I)): the person bringing the case is asked whether the other
+  // party has filed one, never "Have you filed a Defence" (situation.ts picks the same two by side).
+  { fact: "defenceFiled", question: "sc-defendant-defence-filed", bringing: "sc-defence-filed" },
   { fact: "publication", question: "sc-defamation-publication-details" },
   { fact: "completionDate", question: "sc-contractor-completion-date" },
   { fact: "noticeToContractor", question: "sc-contractor-notice-before-replacement" },
@@ -221,7 +223,8 @@ function publicationWords(record: CaseFile): string {
 function flowQuestions(record: CaseFile | null | undefined): MissingFact[] {
   if (!record) return [];
   const context = contextOfFile(record);
-  return FLOW_QUESTIONS.flatMap(({ fact, question }) => {
+  return FLOW_QUESTIONS.flatMap(({ fact, question: asked, bringing }) => {
+    const question = bringing && context.side === "bringing" ? bringing : asked;
     if (!factApplies(fact, context)) return [];
     // A fact with no slot of its own (what was published, the defence's facts) is held by its question's answer, or its
     // "not sure", in the record's answers (caseFile.ts file.answers, by question id).
