@@ -235,6 +235,9 @@ for (const file of ["app/builder/_components/IntelligenceOverviewPanel.tsx", "ap
   );
   check("a written date fills the timeline's date box", dateInSentence("Now the trial is on January 14 2027.")?.iso === "2027-01-14");
   check("a date without a year fills only the words", dateInSentence("The papers came on December 3.")?.iso === null);
+  // A month and year with no day fills the words and never a day (OWNER-1; #584's ask-once run, 29 Nov 2026); "may" the verb is no month.
+  check("a month and year fills only the words", JSON.stringify(dateInSentence("They were hired in January 2026 to renovate a kitchen.")) === JSON.stringify({ raw: "January 2026", iso: null }) && dateInSentence("We met in May 2025.")?.raw === "May 2025");
+  check("\"may\" the verb before a year is not a month", dateInSentence("It may 2026 be fine.") === null);
 }
 
 // The safety question only when the person's words suggest danger (site owner, 2026-10-10).

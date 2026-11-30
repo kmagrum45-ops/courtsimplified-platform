@@ -74,12 +74,6 @@ export const KNOWN_PROBLEMS_29OCT_FLOW: readonly KnownProblem[] = [
 
   // The owner's Chrome test of #501's preview (29 Oct, second round). Each was also there before #501.
   {
-    id: "OWNER-1-month-year-asked",
-    reason:
-      "A story sentence \"... in March 2026 ...\" is offered under \"Things that may have happened in your case\" with \"When, in your words\" empty and \"The exact date\" asked: dateInSentence (casePosition.ts:808) reads a full day or a day and month only, so a month and year fills nothing (EventCandidateSurface.tsx emptyDraft). Small Claims only (the surface is Small Claims only).",
-    test: "OWNER-1: a month and year in an event's own sentence fills \"When, in your words\"",
-  },
-  {
     id: "OWNER-3-topic-cut-mid-word",
     reason:
       "A chat answer ended \"...Ottawa Small Claims Co.\": a statement that is not confirmed is listed by its first 80 characters (checkedAnswer.ts:478, 616-617, 624-625, statement.text.slice(0, 80)) and the list is closed with a full stop (CheckedAnswerPanel.tsx:129).",
