@@ -4,9 +4,9 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 30 Nov 2026 (Toronto): #585 merged by the owner (main 2c9f3a63); main merged into #584 (cb252197), CI rerunning.
+**Updated:** 30 Nov 2026 (Toronto): #584 green, 37 of 37 checks pass on cb252197 (PROVEN, gh pr checks).
 
-**Merge now:** nothing yet. #584 (cb252197) once its CI is green (NOT PROVEN yet). It now carries #585's month-and-year fix from main. Locally on cb252197 (PROVEN): tsc, test:fact-matrix, test:understood-stable, test:user-story, test:chrome-29oct-flow, test:site-map and test:tests-in-ci pass. case-workspace fast-forwarded to main 2c9f3a63 (PROVEN, ls-remote).
+**Merge now:** #584 (cb252197): all 37 CI checks pass (PROVEN), including ask-once (6) and question-logs (after). It carries #585's month-and-year fix from main. case-workspace is at main 2c9f3a63 and is fast-forwarded again after the merge.
 - **Cause of both red typecheck-and-build (PROVEN, CI log):** test:tests-in-ci, "not in CI and not listed": verifyUnderstoodStable.ts (#582) and verifyFactMatrix.ts (#584). My new suites were in package.json but in no workflow. Fixed: a CI step for each after test:forms-invariants; test:tests-in-ci passes locally on both (389 in CI), all 24 workflows parse, test:site-map passes (PROVEN).
 - **#582 ask-once (6) (PROVEN, CI log):** not the code: Docker could not start supabase_db_cs-carry-local-0, "failed to bind host port 0.0.0.0:56022/tcp: address already in use" on the runner. Shards 1-5 passed. The new push re-runs all six; why the port was taken on that runner is NOT PROVEN.
 
