@@ -85,6 +85,9 @@ export const RESULTS_HEADINGS = {
   sources: "Sources",
 } as const;
 /** The same blocks for the person being sued (their side's view, intake/roleView.ts). Headings only; they state no law. */
+/** The results checklist's two buttons on each item (Chrome on #580 (K); the Form 7A section's own words). */
+export const RESULTS_ELEMENT_HAVE = "I have this";
+export const RESULTS_ELEMENT_DONT = "I don't have this";
 export const RESULTS_HEADINGS_RESPONDING = { checklist: "About the claim against you", considerations: "What you may be able to raise" } as const;
 /** A source's verified date, as the site writes it elsewhere ("verified 2026-10-06"). */
 export const RESULTS_VERIFIED = (date: string) => `verified ${date}`;

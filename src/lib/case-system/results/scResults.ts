@@ -34,10 +34,13 @@ import { claimTypeForSide } from "../intake/roleView";
 import { respondsToTheCase } from "../caseFile/caseFile";
 
 export type SourcedLine = { key: string; name: string; text: string; sourceUrl: string | null; verifiedAt: string | null };
+/** A checklist line: its element, and what the person recorded with the checklist's buttons, read from the saved case. */
+export type ElementLine = SourcedLine & { elementId: string; recorded: "have" | "dont" | null };
 export type ScResults = {
   claimTypeId: string | null;
   deadlines: (SourcedLine & { days: number })[];
-  elements: SourcedLine[];
+  /** Each element of the kind, with what the person recorded for it ("I have this" / "I don't have this"), or null. */
+  elements: ElementLine[];
   considerations: SourcedLine[];
   notes: SourcedLine[];
   sources: { url: string; verifiedAt: string | null }[];
@@ -45,6 +48,12 @@ export type ScResults = {
   /** The person is the one being sued: the blocks are the view for their side, under their side's headings. */
   responding: boolean;
 };
+
+/** What the person recorded for an element with the checklist's buttons (the case file's element map), or null. */
+function recordedFor(record: CaseFile, elementId: string): ElementLine["recorded"] {
+  const state = (record.elementStates?.[elementId] as { state?: string } | undefined)?.state;
+  return state === "provided" ? "have" : state === "cannot-provide" ? "dont" : null;
+}
 
 const EMPTY: ScResults = { claimTypeId: null, deadlines: [], elements: [], considerations: [], notes: [], sources: [], asks: [], responding: false };
 
@@ -137,7 +146,7 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
     if (!shows("element", element.id)) return [];
     const line = lineOf(key, element.name, element.plainExplanation, element.sourceUrl, element.verifiedAt);
     // A cut deadline element is still something to show the court: it stays in the checklist (the cut is from D only).
-    return route(key, line) === "deadline" ? [] : [line];
+    return route(key, line) === "deadline" ? [] : [{ ...line, elementId: element.id, recorded: recordedFor(record, element.id) }];
   });
   const considerations = type.defendantConsiderations.flatMap((item) => {
     const key = itemKey(type.id, "consideration", item.id);
