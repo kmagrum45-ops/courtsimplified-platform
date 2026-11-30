@@ -4,9 +4,13 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 30 Nov 2026 (Toronto): #584 merged by the owner (main 0986f307); case-workspace fast-forwarded to it (PROVEN, ls-remote).
+**Updated:** 30 Nov 2026 (Toronto): #488, #506, #507 closed (branches kept). Class (3) is #586; class (4) G is #587 (stacked on #586).
 
-**Merge now:** nothing. #582, #585 and #584 are merged. Next from the pending list: class (3), the ten-story recorded replay in GitHub CI.
+**Merge now:** nothing yet. #586 (class (3), the ten-story replay in CI) once its CI is green (NOT PROVEN yet), then #587 (G). Parked, untouched, not counted: #513, #522, #523, #526, #527, #562.
+
+**Ten-story replay, local stack, recorded readings (PROVEN):** main 0986f307: 72 of 1,540 rows fail (was 114 on d4835f6a, 89 after #581). By rule: (i) every answer on its line 29, (h) checklist present 12, (w) next step shown 11, (c) never shown 8, (i) kept 4, (v) 2, (k) zero times 2, (e) 2, (u) 1, (t) 1. 617 s with the build; zero AI calls.
+
+**G (#587, PROVEN on story 1):** "Before you start" on the home page was never read by the script (a harness stand-in ticked it). Now read: (j) "not a law firm" 2 times and (f) the library sentence twice, both FAIL before, PASS after. Story 1: 8 to 6 failing rows. Fact matrix: every cell passes.
 - **Cause of both red typecheck-and-build (PROVEN, CI log):** test:tests-in-ci, "not in CI and not listed": verifyUnderstoodStable.ts (#582) and verifyFactMatrix.ts (#584). My new suites were in package.json but in no workflow. Fixed: a CI step for each after test:forms-invariants; test:tests-in-ci passes locally on both (389 in CI), all 24 workflows parse, test:site-map passes (PROVEN).
 - **#582 ask-once (6) (PROVEN, CI log):** not the code: Docker could not start supabase_db_cs-carry-local-0, "failed to bind host port 0.0.0.0:56022/tcp: address already in use" on the runner. Shards 1-5 passed. The new push re-runs all six; why the port was taken on that runner is NOT PROVEN.
 
