@@ -45,6 +45,7 @@ import {
   askedSide,
   kindCatalogueIds,
   reasonUserPrompt,
+  intakeUserPrompt,
   UNDERSTAND_SYSTEM_PROMPT,
 } from "../../src/lib/case-system/understanding/understandCase";
 import { isMapOwnedProcedure } from "../../src/lib/case-system/procedureOwnership";
@@ -372,6 +373,10 @@ async function main() {
     check("H no kinds for a matter in another court", (parseUnderstanding(reply("civil", [SMALL]))?.understanding.kinds ?? []).length === 0);
     check("H no kinds when the reply gives none, or not a list", (parseUnderstanding(reply("small-claims", "sc-claim-x"))?.understanding.kinds ?? []).length === 0);
     check("H the model is asked for \"kinds\" from the list in the message", /"kinds"/.test(UNDERSTAND_SYSTEM_PROMPT) && reasonUserPrompt("Synthetic story.").includes(SMALL));
+    // The home page's reading is the intake one (route intakeOnly): its own message must carry the list too. The check
+    // above passed while the real request sent the story alone, and every recorded reading came back with no kinds
+    // (30 Nov 2026, 11 readings re-recorded).
+    check("H the home page's intake reading is sent the kind list too", intakeUserPrompt("Synthetic story.", "small-claims").includes(SMALL) && intakeUserPrompt("Synthetic story.", "small-claims").includes("Synthetic story."));
     check("H the list in the message holds only Small Claims kinds of claim", kindCatalogueIds().every((id) => id.startsWith("sc-claim-")) && kindCatalogueIds().includes(SMALL), String(kindCatalogueIds().length));
   }
 

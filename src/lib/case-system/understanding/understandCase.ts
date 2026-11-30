@@ -644,6 +644,14 @@ export function reasonUserPrompt(story: string, chosenCourt?: RetrievalCourt | n
     .join("\n\n");
 }
 
+/**
+ * The home page's intake reading's message (the route's intakeOnly): the story, the provisional court, and the Small
+ * Claims kinds of claim to choose "kinds" from (site owner, 30 Nov 2026, H). No step map: the intake returns no step.
+ */
+export function intakeUserPrompt(story: string, chosenCourt?: RetrievalCourt | null): string {
+  return `INITIAL INTAKE. THEIR WORDS:\n${story}\nTheir provisional court choice: ${chosenCourt ?? "unknown"}\n\nTHE SITE'S SMALL CLAIMS KINDS OF CLAIM (choose "kinds" from this list):\n${kindCatalogue()}`;
+}
+
 export async function reasonWithModel(story: string, chosenCourt?: RetrievalCourt | null, signal?: AbortSignal, timeoutMs = UNDERSTAND_TIME_MS, intakeOnly = false): Promise<string> {
   const { withAiCallContext } = await import("../../audit/aiCallLog");
   const { createOpenAIClient, withAbortableTimeout } = await import("../openaiClient");
@@ -656,7 +664,7 @@ export async function reasonWithModel(story: string, chosenCourt?: RetrievalCour
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: UNDERSTAND_SYSTEM_PROMPT + (intakeOnly ? "\nINITIAL INTAKE ONLY: restate factual circumstances, suggest court/case categories and ask only essential initial questions. Do not generate procedural steps, forms, deadlines, evidence guidance or legal points. Return step:null and points:[]; omit procedural recommendations from every field, including questions and why explanations." : "") },
-        { role: "user", content: intakeOnly ? `INITIAL INTAKE. THEIR WORDS:\n${story}\nTheir provisional court choice: ${chosenCourt ?? "unknown"}` : reasonUserPrompt(story, chosenCourt) },
+        { role: "user", content: intakeOnly ? intakeUserPrompt(story, chosenCourt) : reasonUserPrompt(story, chosenCourt) },
       ],
     }, { signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal }), timeoutMs);
     return response?.choices[0]?.message?.content ?? "";
