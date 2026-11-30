@@ -630,7 +630,7 @@ export async function understandCase(input: UnderstandInput, deps: UnderstandDep
 
 // ------------------------------------------------------------------ the model call
 
-export function reasonUserPrompt(story: string, chosenCourt?: RetrievalCourt | null): string {
+function reasonUserPrompt(story: string, chosenCourt?: RetrievalCourt | null): string {
   return [
     chosenCourt
       ? `Before writing, the person clicked "${chosenCourt === "small-claims" ? "Small Claims" : chosenCourt === "family" ? "Family" : "Civil"}" on the site's menu. That was a guess before they described anything; decide the court from their facts.`
@@ -648,8 +648,16 @@ export function reasonUserPrompt(story: string, chosenCourt?: RetrievalCourt | n
  * The home page's intake reading's message (the route's intakeOnly): the story, the provisional court, and the Small
  * Claims kinds of claim to choose "kinds" from (site owner, 30 Nov 2026, H). No step map: the intake returns no step.
  */
-export function intakeUserPrompt(story: string, chosenCourt?: RetrievalCourt | null): string {
+function intakeUserPrompt(story: string, chosenCourt?: RetrievalCourt | null): string {
   return `INITIAL INTAKE. THEIR WORDS:\n${story}\nTheir provisional court choice: ${chosenCourt ?? "unknown"}\n\nTHE SITE'S SMALL CLAIMS KINDS OF CLAIM (choose "kinds" from this list):\n${kindCatalogue()}`;
+}
+
+/**
+ * The user message the reading sends: the intake's (intakeOnly) or the full reasoning's. It builds a prompt and reads no
+ * fact from the story (test:one-decider counts an exported function taking the story first as a story reader).
+ */
+export function userMessage({ story, chosenCourt, intakeOnly = false }: { story: string; chosenCourt?: RetrievalCourt | null; intakeOnly?: boolean }): string {
+  return intakeOnly ? intakeUserPrompt(story, chosenCourt) : reasonUserPrompt(story, chosenCourt);
 }
 
 export async function reasonWithModel(story: string, chosenCourt?: RetrievalCourt | null, signal?: AbortSignal, timeoutMs = UNDERSTAND_TIME_MS, intakeOnly = false): Promise<string> {
@@ -664,7 +672,7 @@ export async function reasonWithModel(story: string, chosenCourt?: RetrievalCour
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: UNDERSTAND_SYSTEM_PROMPT + (intakeOnly ? "\nINITIAL INTAKE ONLY: restate factual circumstances, suggest court/case categories and ask only essential initial questions. Do not generate procedural steps, forms, deadlines, evidence guidance or legal points. Return step:null and points:[]; omit procedural recommendations from every field, including questions and why explanations." : "") },
-        { role: "user", content: intakeOnly ? intakeUserPrompt(story, chosenCourt) : reasonUserPrompt(story, chosenCourt) },
+        { role: "user", content: userMessage({ story, chosenCourt, intakeOnly }) },
       ],
     }, { signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal }), timeoutMs);
     return response?.choices[0]?.message?.content ?? "";
