@@ -4,9 +4,9 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 30 Nov 2026 (Toronto): #586 green (41 of 41); class (4) G #587, I #588, K #589 open; H in progress (readings being re-recorded).
+**Updated:** 30 Nov 2026 (Toronto): #586 merged by the owner (main 5e8c316d); case-workspace fast-forwarded (PROVEN). H readings being re-recorded.
 
-**Merge now:** #586 (class (3), the ten-story replay in CI): 41 of 41 checks pass (PROVEN, gh pr checks). Its CI replay report: 1,540 rows, 72 FAIL, the same rows by rule as the local run (PROVEN, the run's table). Then #587 (G), #588 (I), #589 (K), stacked in that order, once each is green (NOT PROVEN yet). Parked, untouched, not counted: #513, #522, #523, #526, #527, #562.
+**Merge now:** #587 (G) once its CI is green (37 pass, 4 pending; NOT PROVEN yet), then #588 (I), then #589 (K). All three merge cleanly with main 5e8c316d (PROVEN, local merge-tree). Parked, untouched, not counted: #513, #522, #523, #526, #527, #562.
 
 **Owner's decisions (30 Nov 2026):** H: the story reading names the kinds that fit; rule (u): narrowed to the person's own Defence (done in #588, b4c433ac); story 6's wrong-place next step: drafted for approval as a separate needs-review PR; K: buttons on both sides (done in #589).
 
