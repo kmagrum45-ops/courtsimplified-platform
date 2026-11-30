@@ -1149,7 +1149,7 @@ An amount typed, as a number.
 The kind of claim.
 
 - Reads (2): src/lib/case-system/intake/claimTypeMatcher.ts, src/lib/case-system/intake/claimTypes.ts
-- Read by (10): app/builder/_components/GuidedSmallClaimsIntake.tsx, app/builder/_components/IntelligenceOverviewPanel.tsx, **src/lib/case-system/caseFile/caseFile.ts**, src/lib/case-system/flow/storyStated.ts, src/lib/case-system/intake/claimTypeAiClassifier.ts, src/lib/case-system/intake/claimTypeOverviewContent.ts, src/lib/case-system/intake/extractIntakeFacts.ts, src/lib/case-system/intake/orchestrateIntakeTurn.ts, src/lib/case-system/intake/storyAnswerProposals.ts, **src/lib/case-system/intakeReview.ts**
+- Read by (11): app/builder/_components/GuidedSmallClaimsIntake.tsx, app/builder/_components/IntelligenceOverviewPanel.tsx, **src/lib/case-system/caseFile/caseFile.ts**, src/lib/case-system/flow/storyStated.ts, src/lib/case-system/intake/claimTypeAiClassifier.ts, src/lib/case-system/intake/claimTypeOverviewContent.ts, src/lib/case-system/intake/extractIntakeFacts.ts, src/lib/case-system/intake/orchestrateIntakeTurn.ts, src/lib/case-system/intake/storyAnswerProposals.ts, **src/lib/case-system/intakeReview.ts**, src/lib/case-system/understanding/understandCase.ts
 - Checked by (0): no suite imports it directly
 
 ### src/lib/case-system/dates.ts
