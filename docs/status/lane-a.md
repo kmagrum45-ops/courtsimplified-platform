@@ -4,7 +4,7 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 30 Nov 2026 (Toronto). Step A (sizing) done; (B) and (C) fixed as PRs; (D) started with cause 9. Each PR is branched from main alone (no stacking).
+**Updated:** 30 Nov 2026 (Toronto). Step A done; (B), (C) and (D) causes 4, 9, 10 as PRs; the wrong-place plaintiff draft (#603). Causes 11 and 12 wait for #596 (their checks live there; fixing first would turn main red). Kinds cost: about 3,653 extra input tokens per reading, about $0.0076 a reading (PROVEN from the ledgers x the price table); as a fixed cached block, about $0.0004 a reading, but caching needs a breakpoint, which the cost rules of 8 Oct forbid (owner to decide).
 
 **Merge now:** #592 is green on every check (41 of 41) but changes a rule: yours to merge (needs review). Nothing else is green yet.
 
@@ -15,14 +15,17 @@ fail, and the first 30 lines of the error of any failing check.
 | #597 | 2 (w) next step shown | display | 1,647 rows, 44 FAIL ((w) 12 to 0) | me, once green |
 | #599 | 5 (v) date question takes words | display | 1,621 rows, 54 FAIL ((v) 2 to 0) | me, once green |
 | #598 | 7 (k) own details carried | changes what is saved | 1,647 rows, 54 FAIL ((k) 2 to 0) | owner |
-| #600 | 9 evidence question by side | changes which question is asked | running | owner |
+| #600 | 9 evidence question by side | changes which question is asked | 1,647 rows, 56 FAIL (offline-only cause: 196 kinds to 0 in test:sc-flow-core 23) | owner |
+| #601 | 10 test:forms-invariants uses the real "starting" | tests only | (not a replay change; strict run 2 to 0) | me, once green |
+| #602 | 4 own name on "What we have so far" | display | first run invalid (timeouts, 504s, 1,723 s while other work ran); re-run in progress | me, once green |
+| #603 | wrong place, the plaintiff's next step: DRAFT (shows nothing) | legal wording | - | owner (needs review) |
 | #592 | 6 rule (o) | rule change | re-scored: 54 FAIL ((o) 2 to 0) | owner (needs review) |
 | #593 | 17 Form 9A and the defence fee by side | form/fee by side | not run | owner (needs review) |
 | #594 | 3 rule (h) | rule change | 1,687 rows, 48 FAIL ((h) 5 to 0; 3 (b) exposed) | owner (needs review) |
 
 Main is at 56 failing rows of 1,647. Together these remove (i) 29, (w) 12, (h) 5, (v) 2, (o) 2, (k) 2 = 52 rows; left on main after all: (i) kept 4 (cause 4) and the 3 (b) rows #594 exposes (cause 8), NOT PROVEN until replayed together.
 
-**Waiting for the owner:** #592, #593, #594 (needs review); #598, #600 (owner merges: not display-only); decisions: cause 13 (defence kinds for the person suing), 14 (Parties from two tabs), 15 (typed words lost before Save), 16 (no civil form maps), and the amount question for the person being sued (cause 9's open part). Parked, untouched: #513, #522, #523, #526, #527, #562.
+**Waiting for the owner:** #592, #593, #594, #603 (needs review); #598, #600 (owner merges: not display-only); decisions: cause 13 (defence kinds for the person suing), 14 (Parties from two tabs), 15 (typed words lost before Save), 16 (no civil form maps), and the amount question for the person being sued (cause 9's open part). Parked, untouched: #513, #522, #523, #526, #527, #562.
 
 **Correction (30 Nov):** cause 10 is **test wrong**, not site wrong. test:forms-invariants built the person suing with `where: "nothing-filed"`, a value the site never records; with the real `where: "starting"` the case file reads the side "bringing" in all three courts (PROVEN, caseFileOf run). The fix is a one-line test change (fix/forms-invariants-starting).
 
