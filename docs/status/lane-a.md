@@ -4,9 +4,27 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 30 Nov 2026 (Toronto), owner's instruction of 30 Nov (replaces all earlier prompts). Step A, the sizing, is done: the table below is the size of the job. Fixing now goes by cause, biggest first, in the owner's order (B, C, D).
+**Updated:** 30 Nov 2026 (Toronto). Step A (sizing) done; (B) and (C) fixed as PRs; (D) started with cause 9. Each PR is branched from main alone (no stacking).
 
-**Merge now:** nothing needs you to merge yet. #595 ((i), display) and #596 (sizing suites, tests only) are eligible for me to self-merge once every check is green. **Waiting for the owner (needs review, never self-merged):** #592 (rule (o): narrows a rule), #593 (Form 9A and the "Filing a defence" fee by side), #594 (rule (h): the script picks an offered kind; the no-kind line). Parked, untouched: #513, #522, #523, #526, #527, #562.
+**Merge now:** #592 is green on every check (41 of 41) but changes a rule: yours to merge (needs review). Nothing else is green yet.
+
+| PR | Cause | Type | Local replay on its own branch (PROVEN) | Who merges |
+|---|---|---|---|---|
+| #595 | 1 (i) "Not known yet" everywhere | display | 1,647 rows, 27 FAIL ((i) 29 to 0) | me, once green |
+| #596 | sizing suites (deadlines, both sides, failure behaviour) | tests only | (not a replay change) | me, once green |
+| #597 | 2 (w) next step shown | display | 1,647 rows, 44 FAIL ((w) 12 to 0) | me, once green |
+| #599 | 5 (v) date question takes words | display | 1,621 rows, 54 FAIL ((v) 2 to 0) | me, once green |
+| #598 | 7 (k) own details carried | changes what is saved | 1,647 rows, 54 FAIL ((k) 2 to 0) | owner |
+| #600 | 9 evidence question by side | changes which question is asked | running | owner |
+| #592 | 6 rule (o) | rule change | re-scored: 54 FAIL ((o) 2 to 0) | owner (needs review) |
+| #593 | 17 Form 9A and the defence fee by side | form/fee by side | not run | owner (needs review) |
+| #594 | 3 rule (h) | rule change | 1,687 rows, 48 FAIL ((h) 5 to 0; 3 (b) exposed) | owner (needs review) |
+
+Main is at 56 failing rows of 1,647. Together these remove (i) 29, (w) 12, (h) 5, (v) 2, (o) 2, (k) 2 = 52 rows; left on main after all: (i) kept 4 (cause 4) and the 3 (b) rows #594 exposes (cause 8), NOT PROVEN until replayed together.
+
+**Waiting for the owner:** #592, #593, #594 (needs review); #598, #600 (owner merges: not display-only); decisions: cause 13 (defence kinds for the person suing), 14 (Parties from two tabs), 15 (typed words lost before Save), 16 (no civil form maps), and the amount question for the person being sued (cause 9's open part). Parked, untouched: #513, #522, #523, #526, #527, #562.
+
+**Correction (30 Nov):** cause 10 is **test wrong**, not site wrong. test:forms-invariants built the person suing with `where: "nothing-filed"`, a value the site never records; with the real `where: "starting"` the case file reads the side "bringing" in all three courts (PROVEN, caseFileOf run). The fix is a one-line test change (fix/forms-invariants-starting).
 
 
 
