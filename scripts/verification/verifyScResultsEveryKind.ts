@@ -21,6 +21,9 @@ import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { evidenceForRecord, scResults } from "../../src/lib/case-system/results/scResults";
 import { drawnDash } from "../../src/lib/case-system/copy/drawnText";
 import { duplicatesOn, forbiddenOn, NEVER_SHOWN_ANYWHERE } from "../../tests/browser/acceptance/rules";
+import { practicalFor } from "../../src/lib/content-library/nextStepPractical";
+import { findStage } from "../../src/lib/case-system/stage-map/stageMap";
+import { ownClaimStep } from "../../src/lib/case-system/results/ownClaimStep";
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -64,6 +67,55 @@ for (const [side, situation] of Object.entries(SIDES)) {
   console.log(`      ${side}: ${kinds.length} kinds, ${bad.length} with a new failing row, ${[...stillKnown].filter((key) => key.startsWith(`${side}|`)).length} on the known list`);
   check(`the person ${side}: rules (c) and (f) pass on every kind`, bad.length === 0, bad.join("\n      "));
   check(`the person ${side}: every kind draws something, with a source`, empty.length === 0, empty.join(", "));
+}
+
+// THE PERSON BEING SUED'S OWN CLAIM, A DEFENDANT'S CLAIM (site owner, 1 Dec 2026, correction to decision 2). Once the
+// person being sued says yes to their own claim, the results step shows its step from the map only (stage
+// "defendant:considering-defendants-claim" and its practical card): Form 10A, the $108 fee apart from the $77 defence fee,
+// the 20 days from the day the defence is filed (or, past them, the leave note), service within six months (r. 8.01 (2))
+// and Form 8A. Every kind; never for the person suing, nor before a yes. The person suing who is served with a defendant's
+// claim keeps Form 9A and the 20 days after service. Failure it exists to catch: the defendant's claim shown with no step,
+// its fee merged into the defence's, or offered to the wrong side.
+{
+  const TODAY = "2026-12-01";
+  const recordOf = (kind: string, situation: object, answers: Record<string, string> = {}) => caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: { ...situation, courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": kind, ...answers } } } } as unknown as Checkpoint);
+  const view = (record: ReturnType<typeof caseFileOf>) => ownClaimStep(record, TODAY);
+  const bad: Record<string, string[]> = { shown: [], form: [], fee: [], period: [], leave: [], counted: [], serve: [], proof: [], suing: [], noYes: [] };
+  for (const type of kinds) {
+    const yes = view(recordOf(type.id, SIDES["being sued"], { defendantsClaim: "Yes" }));
+    if (!yes) { for (const list of [bad.shown, bad.form, bad.fee, bad.period, bad.serve, bad.proof]) list.push(type.id); }
+    if (yes && !yes.forms.includes("10A")) bad.form.push(type.id);
+    if (yes && JSON.stringify(yes.fees.map((fee) => [fee.id, fee.amount])) !== JSON.stringify([["sc-defendants-claim", 108]])) bad.fee.push(`${type.id}: ${JSON.stringify(yes.fees)}`);
+    if (yes && (yes.deadline.date !== null || !/\b20\b/.test(yes.deadline.words) || !/Form 10A/.test(yes.deadline.what))) bad.period.push(`${type.id}: ${JSON.stringify(yes.deadline)}`);
+    if (yes && !yes.serving.some((line) => /six months/.test(line))) bad.serve.push(type.id);
+    if (yes && !yes.serving.some((line) => /Form 8A/.test(line))) bad.proof.push(type.id);
+    const late = view(recordOf(type.id, SIDES["being sued"], { defendantsClaim: "Yes", "sc-date-defence-filed": "2026-11-02" }));
+    if (!late?.deadline.passed || !late.deadline.leave || !/leave of the court/.test(late.deadline.leave)) bad.leave.push(`${type.id}: ${JSON.stringify(late?.deadline)}`);
+    const inTime = view(recordOf(type.id, SIDES["being sued"], { defendantsClaim: "Yes", "sc-date-defence-filed": "2026-11-25" }));
+    if (!inTime || inTime.deadline.passed || inTime.deadline.date !== "2026-12-15") bad.counted.push(`${type.id}: ${JSON.stringify(inTime?.deadline)}`);
+    if (view(recordOf(type.id, SIDES.suing, { defendantsClaim: "Yes" }))) bad.suing.push(type.id);
+    for (const answers of [{}, { defendantsClaim: "No" }] as Record<string, string>[]) if (view(recordOf(type.id, SIDES["being sued"], answers))) bad.noYes.push(`${type.id} ${JSON.stringify(answers)}`);
+  }
+  const n = kinds.length;
+  const first = (list: string[]) => list.slice(0, 4).join(" | ");
+  check(`own claim: after yes, the person being sued is shown the defendant's claim step (${n} kinds)`, bad.shown.length === 0, first(bad.shown));
+  check(`own claim: its form is Form 10A (${n} kinds)`, bad.form.length === 0, first(bad.form));
+  check(`own claim: its one fee is the $108 defendant's claim fee, apart from the $77 defence fee (${n} kinds)`, bad.fee.length === 0, first(bad.fee));
+  check(`own claim: with no defence date, the 20 days from the day the defence is filed, as a period (${n} kinds)`, bad.period.length === 0, first(bad.period));
+  check(`own claim: defence filed 2026-11-02, past the 20 days on ${TODAY}: the leave note (${n} kinds)`, bad.leave.length === 0, first(bad.leave));
+  check(`own claim: defence filed 2026-11-25: the 20 days counted to 2026-12-15, not passed (${n} kinds)`, bad.counted.length === 0, first(bad.counted));
+  check(`own claim: service within six months (${n} kinds)`, bad.serve.length === 0, first(bad.serve));
+  check(`own claim: proof of service, Form 8A (${n} kinds)`, bad.proof.length === 0, first(bad.proof));
+  check(`own claim: never shown to the person suing (${n} kinds)`, bad.suing.length === 0, first(bad.suing));
+  check(`own claim: never shown before a yes, nor after a no (${n} kinds)`, bad.noYes.length === 0, first(bad.noYes));
+  // The defence step's own card keeps the $77 defence fee (the two fees are two lines).
+  const defenceCard = practicalFor("defendant:served-defence-period-running", "small-claims", "", true, "", "", { sideKnown: true });
+  check("own claim: the defence step's card keeps the $77 defence fee", Boolean(defenceCard?.fees.some((fee) => fee.id === "sc-defence" && fee.amount === 77)), JSON.stringify(defenceCard?.fees.map((fee) => fee.id)));
+  // The person suing served with a defendant's claim keeps Form 9A, within 20 days after service (r. 10.03).
+  const served = practicalFor("plaintiff:served-with-defendants-claim", "small-claims", "", false, "", "", { sideKnown: true });
+  const servedDeadline = findStage("plaintiff:served-with-defendants-claim")?.deadlines.find((item) => item.id === "deadline:defence-to-defendants-claim-20-days");
+  check("served with a defendant's claim: the person suing keeps Form 9A and the $77 defence fee", Boolean(served?.forms.some((form) => form.number === "9A") && served.fees.some((fee) => fee.id === "sc-defence")), JSON.stringify({ forms: served?.forms.map((form) => form.number), fees: served?.fees.map((fee) => fee.id) }));
+  check("served with a defendant's claim: 20 days, counted from the day it was served", servedDeadline?.length.count === 20 && servedDeadline.length.unit === "days" && servedDeadline.countFromEvent === "defendants-claim-served", JSON.stringify(servedDeadline?.length));
 }
 
 const gone = Object.keys(KNOWN).filter((key) => !stillKnown.has(key));

@@ -42,6 +42,10 @@ export type FactContext = {
   nothingFiled: boolean;
   /** The kind of claim the person gave or confirmed (a claim type id), or null while it is not known. */
   claimKind?: string | null;
+  /** The person being sued said yes to a claim of their own (a defendant's claim; the Forms step's question). */
+  ownClaim?: boolean;
+  /** Their own claim is against another person (alone, or with the person who sued them). */
+  ownClaimAgainstOther?: boolean;
 };
 
 export type FactHome = "case-file slot" | "parties record" | "start answers" | "intake answer" | "step dates" | "uploaded documents";
@@ -52,6 +56,12 @@ const respondingOnly = (context: FactContext) => context.side === "responding";
 /** A kind's own question: only once the person's kind is known and is that kind (never on a guess). */
 const kindIs = (words: RegExp) => (context: FactContext) => typeof context.claimKind === "string" && words.test(context.claimKind);
 const NO_PAPERS_YET = "nothing has been filed with a court yet, so there are no court papers for this to be about";
+/** The person being sued in Small Claims who said yes to their own claim (a defendant's claim, Form 10A). */
+const ownClaimMade = (context: FactContext) => context.court === "small-claims" && context.side === "responding" && context.ownClaim === true;
+const OWN_CLAIM_WHO = "the person being sued in Small Claims, once they say they have their own claim";
+const OWN_CLAIM_WHY = "these facts are about the person's own claim (a defendant's claim), so they are asked only once the person says they have one; until then nothing about it is asked (site owner, 1 Dec 2026)";
+/** The answer the Forms step keeps for "who is your own claim against?" that names someone other than the person who sued. */
+export const OWN_CLAIM_AGAINST_OTHER = /\b(?:another person|both|someone else)\b/i;
 
 /** Facts kept in the Parties record (parties/parties.ts), not as case-file slots. */
 const PARTIES: readonly CaseFact[] = ["otherParty", "yourName", "yourLastName", "otherPartyLastName", "otherPartyMunicipality"];
@@ -82,6 +92,10 @@ const RULES: Partial<Record<CaseFact, { who: string; when: (context: FactContext
   publication: { who: "a defamation claim", when: kindIs(/defamation/), why: "who heard or read the words is about a defamation claim only" },
   completionDate: { who: "a claim about a contractor's work", when: kindIs(/contractor/), why: "when the work was finished is about a contractor's work only" },
   noticeToContractor: { who: "a claim about a contractor's work", when: kindIs(/contractor/), why: "telling the contractor before hiring someone else is about a contractor's work only" },
+  ownClaimAmount: { who: OWN_CLAIM_WHO, when: ownClaimMade, why: OWN_CLAIM_WHY },
+  ownClaimFor: { who: OWN_CLAIM_WHO, when: ownClaimMade, why: OWN_CLAIM_WHY },
+  ownClaimAgainst: { who: OWN_CLAIM_WHO, when: ownClaimMade, why: OWN_CLAIM_WHY },
+  ownClaimConnection: { who: `${OWN_CLAIM_WHO}, against another person`, when: (context) => ownClaimMade(context) && context.ownClaimAgainstOther === true, why: "how a claim against another person connects to the claim against them is asked only when the person's own claim is against someone other than the person who sued them" },
 };
 
 const ALL_FACTS: readonly CaseFact[] = [
@@ -92,6 +106,7 @@ const ALL_FACTS: readonly CaseFact[] = [
   "settlementEfforts", "publication", "twentyDaysPassed", "notedInDefault", "responseFacts", "admission", "completionDate",
   "noticeToContractor", "timeline", "livingSituation", "livingHistory", "property", "adoption", "missingEvidence", "yourName",
   "divorceSought", "cohabitation", "municipality", "otherPartyMunicipality",
+  "ownClaimAmount", "ownClaimFor", "ownClaimAgainst", "ownClaimConnection",
 ];
 
 const homeOf = (fact: CaseFact): FactHome =>
@@ -164,11 +179,17 @@ export function contextOfFile(file: unknown): FactContext {
   const held = (fact: string) => (slots[fact]?.state === "answered" ? slots[fact]?.value : undefined);
   const court = held("court");
   const side = held("side");
+  const ownClaimYes = slots.defendantsClaim?.state === "answered" && (slots.defendantsClaim as { confirmed?: boolean }).confirmed === true && (slots.defendantsClaim.value === true || /^yes\b/i.test(String(slots.defendantsClaim.value ?? "")));
+  const againstOther = OWN_CLAIM_AGAINST_OTHER.test(String((file as { answers?: Record<string, string> } | null)?.answers?.["sc-own-claim-against"] ?? ""));
   return {
     court: court === "small-claims" || court === "civil" || court === "family" ? court : null,
     side: side === "bringing" || side === "responding" ? side : null,
     nothingFiled: held("filed") === false && side !== "responding",
     // The kind only as the person's own (answered or confirmed): a story value waiting on its confirm is a guess.
     claimKind: slots.claimKind?.state === "answered" && (slots.claimKind as { confirmed?: boolean }).confirmed === true && typeof slots.claimKind.value === "string" ? slots.claimKind.value : null,
+    // The own-claim yes as the person's answer (results/scResults.ts ownClaimOf reads it the same way), and whom it is
+    // against: each said only when true, so a case with no own claim has the same context as before.
+    ...(ownClaimYes ? { ownClaim: true } : {}),
+    ...(ownClaimYes && againstOther ? { ownClaimAgainstOther: true } : {}),
   };
 }

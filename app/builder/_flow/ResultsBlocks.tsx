@@ -9,11 +9,17 @@ import { useFlowRecord } from "./useFlowRecord";
 import { scResults } from "../../../src/lib/case-system/results/scResults";
 import { RESULTS_ACTIONS, RESULTS_ELEMENT_DONT, RESULTS_ELEMENT_HAVE, RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING, RESULTS_NO_KIND, RESULTS_VERIFIED } from "../../../src/lib/case-system/copy/flowCopy";
 import { writeAnswer } from "../../_components/caseWrite";
+import NextStepPractical from "../../_components/NextStepPractical";
+import { ownClaimStep } from "../../../src/lib/case-system/results/ownClaimStep";
+import { todayInOntario } from "../../../src/lib/case-system/dates";
+import { OWN_CLAIM_CARD_HEADING, OWN_CLAIM_DEADLINE_PASSED } from "../../../src/lib/case-system/copy/flowCopy";
 import { recordCannotProvide, recordDepthAnswer, withElements, type ElementStateMap } from "../../../src/lib/case-system/intake/depth/elementStateMap";
 
 export function ResultsBlocks({ onCasePage, onCaseSection }: { onCasePage: () => void; onCaseSection: (section: "documents" | "forms") => void }) {
   const { record, recovery } = useFlowRecord();
   const results = scResults(record);
+  // The person being sued's own claim, after their yes on the Forms step (site owner, 1 Dec 2026): its step, from the map.
+  const ownClaim = ownClaimStep(record, todayInOntario());
   // "I have this" / "I don't have this" on each item (Chrome on #580 (K)): saved in the case file's element map by the one
   // writer, read back from the saved case (scResults recorded), so a reload shows what was pressed. On both sides
   // (site owner, 30 Nov 2026): the person responding gets the same two buttons on their side's list.
@@ -28,6 +34,16 @@ export function ResultsBlocks({ onCasePage, onCaseSection }: { onCasePage: () =>
   return (
     <div data-testid="sc-results-blocks" className="space-y-4">
       {!results.claimTypeId ? <p data-testid="results-no-kind" className="text-sm text-[#24463d]">{RESULTS_NO_KIND}</p> : null}
+      {ownClaim ? (
+        <section data-testid="results-own-claim" data-step={ownClaim.stepId} className={box}>
+          <h3 className="font-bold text-[#10231f]">{OWN_CLAIM_CARD_HEADING}</h3>
+          <p data-testid="own-claim-deadline" data-date={ownClaim.deadline.date ?? ""} className="mt-2 text-sm text-[#16302b]">{ownClaim.deadline.words}</p>
+          {ownClaim.deadline.leave ? <p data-testid="own-claim-leave" className="mt-1 text-sm text-[#8a4b12]">{OWN_CLAIM_DEADLINE_PASSED} {ownClaim.deadline.leave}</p> : null}
+          {ownClaim.deadline.sourceUrl ? <a href={ownClaim.deadline.sourceUrl} target="_blank" rel="noreferrer" className="mt-1 block text-xs text-[#2f7d67] underline">{ownClaim.deadline.sourceUrl}</a> : null}
+          {/* The form, its fee and how to serve it: the stage's own practical card (nextStepPractical.ts), the same as every step's. */}
+          <NextStepPractical stepId={ownClaim.stepId} court="small-claims" responding sideKnown />
+        </section>
+      ) : null}
       {results.deadlines.length ? (
         <section data-testid="results-deadlines" className={box}>
           <h3 className="font-bold text-[#10231f]">{headings.deadlines}</h3>
