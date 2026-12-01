@@ -15,7 +15,7 @@ fail, and the first 30 lines of the error of any failing check.
 
 | Rule | Stories (rows) | What was seen | Label | Why |
 |---|---|---|---|---|
-| (i) every answer on its line | 1 (3), 2 (3), 3 (3), 4 (2), 5 (2), 6 (3), 7 (3), 8 (4), 8 stop-and-review (4), 8b (2), 8b stop-and-review (2), 9 (2) = **31** | An answer of "I don't know yet" shows on the Case page (14 rows) and after a reload (14) as "Not answered yet: add it when you know" (evidence 14, kind 10, outcome 8, when 6, amount 2, defence filed 2), and on Review (5) as "(blank)" for the kind | **site wrong** | The fact matrix shows "Not known yet" for not sure (#584); the Case page and Review read "not sure" as never answered |
+| (i) every answer on its line | 1 (3), 2 (3), 3 (3), 4 (2), 5 (2), 6 (3), 7 (3), 8 (4), 8 stop-and-review (4), 8b (2), 8b stop-and-review (2), 9 (2) = **33** | An answer of "I don't know yet" shows on the Case page (14 rows) and after a reload (14) as "Not answered yet: add it when you know" (evidence 14, kind 10, outcome 8, when 6, amount 2, defence filed 2), and on Review (5) as "(blank)" for the kind | **site wrong** | The fact matrix shows "Not known yet" for not sure (#584); the Case page and Review read "not sure" as never answered |
 | (w) next step shown | 1, 2, 3, 4, 5, 6, 7, 8, 8 stop-and-review, 8b, 8b stop-and-review, 9 (1 each) = **12** | The Case page says "Your next step has not been shown yet" after the Next step page showed it | **site wrong** | The step was shown; the Case page does not read that it was |
 | (h) checklist present | 1, 2, 3, 6, 7 (1 each) = **5** | No "I have this / I don't have this" checklist on the Next step | **not yet decided** | The script answers "I don't know yet" to the kind, so there are no elements to list. Either the script picks a kind the reading offered (H), or the rule allows no checklist when no kind is chosen |
 | (o) question twice | 2 (2) = **2** | "a person or a company?" for Plaintiff 1 and Defendant 1 | **rule wrong** | Owner, 30 Nov: one question per party. Fixed by #592 (re-scored: 54 FAIL, 0 (o)) |
@@ -23,7 +23,7 @@ fail, and the first 30 lines of the error of any failing check.
 | (k) own details asked zero times | 8b (1), 8b stop-and-review (1) = **2** | A second case on the same account offers the person's own details again (person or company, first and last name) | **site wrong** | The account's own details should carry to the second case |
 | other rules | **0** | (c), (f), (g), (j), (n), (u) and the rest have no failing rows | | |
 
-Totals: site wrong 47, not yet decided 5, rule wrong 2 (fixed in #592), = 56. After #592: 54.
+Totals: site wrong 49 ((i) 33, (w) 12, (v) 2, (k) 2), not yet decided 5, rule wrong 2 (fixed in #592) = 56. After #592: 54.
 
 
 **Next (owner's order):** (10) deadlines offline red test, every kind against the stage map and the deadline engine; (11) failure tests (failed save, double click, back, two tabs, reload mid-step); (7) side tests, both sides for every kind; then the Chrome-ready report. No PR stacked above an unmerged one.
