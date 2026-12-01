@@ -341,6 +341,17 @@ async function main() {
       assert.ok(!values.some((value) => value.includes(theirs)), `${theirs} is on Form 10A`);
     }
   });
+  // The own claim's amount and reasons (site owner, 1 Dec 2026, correction to decision 2): after a yes, from the person's
+  // own two answers, never the plaintiff's claim amount ($3,200 here) or story; with no answers, both stay blank.
+  await check("10. 10A: the amount and reasons boxes fill from the person's own-claim answers, never the plaintiff's claim", () => {
+    const own = checkpoint("small-claims", { ...(DEFENCE.sections as Record<string, unknown>), builder: { initialAnswers: { defendantsClaim: "Yes", "sc-own-claim-amount": "$1,200", "sc-own-claim-for": "I paid a $1,200 deposit for cabinets that were never installed." } } });
+    const filled = pdfValues(fillForm(FORM_10A, formContextOf(own)));
+    assert.equal(filled["Principal amount claimed (in dollars)"], "1,200.00");
+    assert.equal(filled["Reasons for claims and details. What happened? Where? When?"], "I paid a $1,200 deposit for cabinets that were never installed.");
+    const none = pdfValues(fillForm(FORM_10A, formContextOf(DEFENCE)));
+    assert.equal(none["Principal amount claimed (in dollars)"], undefined);
+    assert.equal(none["Reasons for claims and details. What happened? Where? When?"], undefined);
+  });
   await check("10. negative control: a 10A map that fills the Defendant name box from the other side is caught by the table", async () => {
     const leaky: FormMapDefinition = { ...FORM_10A, boxes: { ...FORM_10A.boxes, "Last name, or name of company - Defendant": { kind: "fill", fact: "plaintiffs[0].companyName", read: (ctx) => ctx.plaintiffs[0]?.details.companyName, missing: { what: "x", addAt: "parties" } } } };
     const wrong = differences(await readBack(await filledPdf(leaky, formContextOf(DEFENCE))), EXPECTED_10A);
