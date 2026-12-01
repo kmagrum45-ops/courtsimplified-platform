@@ -4,13 +4,12 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 1 Dec 2026 (Toronto). #596 merged by me (tests only, 41 of 41 green; 28d9968a). #592 merged by the owner. `case-workspace` = main 28d9968a (PROVEN, pushed). Main merged into all 11 open PRs (one conflict, #593: CI steps, package.json and the two generated docs; both sides kept, docs regenerated, its five suites and tsc pass locally, PROVEN). On #600, Q3 now passes, so its known entry is deleted; Q4 stays known with a new reason: 7 contractor kinds still ask the person being sued sc-contractor-completion-date and sc-contractor-notice-before-replacement (PROVEN, test:both-sides-every-kind). All 11 re-running CI. No new PRs until the queue drains (owner).
+**Updated:** 1 Dec 2026 (Toronto). Merged by me: #596 (tests only, 28d9968a) and #595 (display, "Not known yet" everywhere, 41 of 41 green; 7d5a469c). Merged by the owner: #592. `case-workspace` = main 7d5a469c (PROVEN, ls-remote). #595 made #597, #599, #602 (the end of test:sc-flow-core), #594 (rules.ts) and #600 conflict; each resolved keeping both sides, and on each test:sc-flow-core (or test:acceptance-rules), tsc, test:site-map, test:case-file-guard and test:one-decider pass locally (PROVEN); pushed, CI re-running. #601 failed only on the runner (ask-once shard: "address already in use" starting the local database), re-run (PROVEN, run 46589897015 log). No new PRs until the queue drains (owner).
 
-**Merge now:** nothing is green yet (CI re-running after the main merge).
+**Merge now:** for you, all green before the main merge, CI re-running now on #594 and #600 only: #593, #598, #603, #604 are green on 41 of 41 and merge clean into main (PROVEN, trial merge); #594 and #600 were green and are re-running after the conflict fix.
 
 | PR | Cause | Type | Local replay on its own branch (PROVEN) | Who merges |
 |---|---|---|---|---|
-| #595 | 1 (i) "Not known yet" everywhere | display | 1,647 rows, 27 FAIL ((i) 29 to 0) | me, once green |
 | #597 | 2 (w) next step shown | display | 1,647 rows, 44 FAIL ((w) 12 to 0) | me, once green |
 | #599 | 5 (v) date question takes words | display | 1,621 rows, 54 FAIL ((v) 2 to 0) | me, once green |
 | #601 | 10 test:forms-invariants uses the real "starting" | tests only | (not a replay change; strict run 2 to 0) | me, once green |
@@ -22,7 +21,7 @@ fail, and the first 30 lines of the error of any failing check.
 | #593 | 17 Form 9A and the defence fee by side | form/fee by side | CI 56 (before main merge) | owner (needs review) |
 | #594 | 3 rule (h) | rule change | 1,687 rows, 48 FAIL ((h) 5 to 0; 3 (b) exposed) | owner (needs review) |
 
-Merged: #596 (me), #592 (owner). Main is at 54 failing rows of 1,647 (#592's re-score; NOT PROVEN until main is replayed). The rest together remove (i) 29, (w) 12, (h) 5, (v) 2, (k) 2, (b) 3; left after all: (i) kept 4 (cause 4, #602), NOT PROVEN until replayed together.
+Merged: #596, #595 (me), #592 (owner). Main is at 54 failing rows of 1,647 (#592's re-score; NOT PROVEN until main is replayed). The rest together remove (i) 29, (w) 12, (h) 5, (v) 2, (k) 2, (b) 3; left after all: (i) kept 4 (cause 4, #602), NOT PROVEN until replayed together.
 
 **Waiting for the owner:** #593, #594, #603, #604 (needs review); #598, #600 (owner merges: not display-only); whether Understood's Yes/No on a story's amount counts as asking the person being sued (decision 2). Parked, untouched: #513, #522, #523, #526, #527, #562.
 
