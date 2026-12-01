@@ -430,5 +430,31 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   check("19 the Questions page draws the kind list from kindChoices, with its \"Show all kinds\" in the shared copy", /kindChoices\(record, showAllKinds\)/.test(page) && /KINDS_SHOW_ALL/.test(page) && !/smallClaimsKinds\(\)\.map/.test(page));
 }
 
+// 23. Each side is asked only its own questions, for every kind (site owner, 30 Nov 2026, sizing cause 9: the person being
+// sued was asked "What is the total dollar amount you are claiming?" and "What evidence do you have to support your
+// claim?" on all 196 kinds). The question bank's own role marking (appliesWhen role) is the reference, never the registry
+// the fix changes: no question the bank marks for one role is asked of the other side.
+{
+  const ID = "00000000-0000-4000-8000-000000000001";
+  const roleOf = (id: string) => { const when = (QUESTION_BANK.find((question) => question.id === id) as { appliesWhen?: { field?: string; value?: unknown } } | undefined)?.appliesWhen; return when?.field === "role" ? String(when.value) : null; };
+  const SIDES = {
+    suing: { situation: { where: "starting", court: "small-claims", courtFrom: "choice" }, wrongRole: "defendant" },
+    "being sued": { situation: { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court: "small-claims", courtFrom: "papers" }, wrongRole: "plaintiff" },
+  } as const;
+  // Not yet decided (owner): the amount, for the person being sued, has no question in their own words in the bank; the
+  // fact matrix asks it once they say the story's amount is not right. Only shrinks: delete an entry once it passes.
+  const KNOWN_ROLE: Record<string, string> = { "being sued sc-amount-claimed": "no question in the bank asks the person being sued the claim's amount in their own words (owner to decide its wording)" };
+  for (const [side, { situation, wrongRole }] of Object.entries(SIDES)) {
+    const wrong: string[] = [];
+    const knownHere = new Set<string>();
+    for (const kind of CLAIM_TYPES) {
+      const record = caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: situation }, builder: { initialAnswers: { "sc-orient-dispute-category": kind.id } } } } as unknown as Checkpoint);
+      for (const item of missingFacts(record, "questions")) if (roleOf(item.field) === wrongRole) { if (KNOWN_ROLE[`${side} ${item.field}`]) knownHere.add(item.field); else wrong.push(`${kind.id}: ${item.field}`); }
+    }
+    for (const key of Object.keys(KNOWN_ROLE).filter((key) => key.startsWith(`${side} `))) check(`23 known, not yet decided: ${key} still asked (delete the entry once it is not)`, knownHere.has(key.slice(side.length + 1)), KNOWN_ROLE[key]);
+    check(`23 the person ${side} is never asked a question the bank marks for the ${wrongRole} (${CLAIM_TYPES.length} kinds)`, wrong.length === 0, `${wrong.length}: ${[...new Set(wrong.map((w) => w.split(": ")[1]))].join(", ")}`);
+  }
+}
+
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nThe new Small Claims flow's core: every check passed.");

@@ -184,7 +184,7 @@ function understoodOffers(record: CaseFile | null | undefined): MissingFact[] {
  * and the person responding each get their own; a fact that is the other side's does not apply (factRegistry.ts rules).
  * The names and addresses are the Parties step's (parties.ts), on the same page.
  */
-export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string; bringing?: string }[] = [
+export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string; bringing?: string; responding?: string }[] = [
   { fact: "claimKind", question: "sc-orient-dispute-category" },
   { fact: "whenHappened", question: "sc-orient-when-happened" },
   { fact: "amount", question: "sc-amount-claimed" },
@@ -202,7 +202,9 @@ export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string; bringi
   { fact: "responseFacts", question: "sc-defendant-response-facts" },
   { fact: "admission", question: "sc-defendant-admission-payment" },
   // A claim of the defendant's own is asked once, on the Forms step (results/scResults.ts ownClaimOf; owner, 28 Nov 2026).
-  { fact: "evidence", question: "sc-evidence-available" },
+  // The evidence, in the words of the person's own side (site owner, 30 Nov 2026, sizing cause 9: the person being sued
+  // was asked "What evidence do you have to support your claim?", which the question bank marks role=plaintiff).
+  { fact: "evidence", question: "sc-evidence-available", responding: "sc-defendant-response-evidence" },
 ];
 
 /**
@@ -223,8 +225,8 @@ function publicationWords(record: CaseFile): string {
 function flowQuestions(record: CaseFile | null | undefined): MissingFact[] {
   if (!record) return [];
   const context = contextOfFile(record);
-  return FLOW_QUESTIONS.flatMap(({ fact, question: asked, bringing }) => {
-    const question = bringing && context.side === "bringing" ? bringing : asked;
+  return FLOW_QUESTIONS.flatMap(({ fact, question: asked, bringing, responding }) => {
+    const question = bringing && context.side === "bringing" ? bringing : responding && context.side === "responding" ? responding : asked;
     if (!factApplies(fact, context)) return [];
     // A fact with no slot of its own (what was published, the defence's facts) is held by its question's answer, or its
     // "not sure", in the record's answers (caseFile.ts file.answers, by question id).
