@@ -47,8 +47,8 @@ const STORY = "On March 3, 2026 I lent my neighbour $4,000. He promised to repay
 /** The full record: three parties a side; the person on side "yours"; `unsure` details marked not sure for the person. */
 function fullRecord(court: Court, startsTheCase: boolean, unsure: string[] = []) {
   const situation = court === "small-claims"
-    ? (startsTheCase ? { where: "nothing-filed", court, courtFrom: "choice" } : { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court, courtFrom: "papers" })
-    : (startsTheCase ? { where: "nothing-filed", court, courtFrom: "choice" } : { where: "served", papers: "not-sure", receivedOn: "2026-11-10", court, courtFrom: "choice" });
+    ? (startsTheCase ? { where: "starting", court, courtFrom: "choice" } : { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court, courtFrom: "papers" })
+    : (startsTheCase ? { where: "starting", court, courtFrom: "choice" } : { where: "served", papers: "not-sure", receivedOn: "2026-11-10", court, courtFrom: "choice" });
   const sections: Sections = {
     story: { text: STORY },
     situation: { record: situation },
