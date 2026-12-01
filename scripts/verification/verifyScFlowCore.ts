@@ -141,7 +141,10 @@ for (const story of SMALL_CLAIMS) {
     if (stated.length) {
       const first = stated[0];
       const wrong = notRight(before, story, signedIn, first);
-      check(`${who}: "${first}" said not right is asked on the Questions page and not offered again`, asked(wrong).includes(first) && !offered(wrong).includes(first), `${asked(wrong)} / ${offered(wrong)}`);
+      // Asked on the Questions page when the fact applies to the person's side; a fact that does not (the claim's amount
+      // for the person being sued: site owner, 30 Nov 2026, decision 2) is never asked. Never offered again either way.
+      const applies = !(first === "amount" && story.side === "defendant");
+      check(`${who}: "${first}" said not right is ${applies ? "asked on the Questions page" : "never asked (not the person's side's)"} and not offered again`, asked(wrong).includes(first) === applies && !offered(wrong).includes(first), `${asked(wrong)} / ${offered(wrong)}`);
       check(`${who}: "${first}" said not sure is never asked or offered`, !asked(notSure(record, first)).includes(first) && !offered(notSure(record, first)).includes(first));
       check(`${who}: a second reading never replaces a value said not right`, withStoryStated(wrong, { story: story.text, reading: readingOf(story.id), signedIn, choices: { [understoodOfferKey(first)]: "no" } })[first].declined === true);
     }
@@ -443,7 +446,7 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   } as const;
   // Not yet decided (owner): the amount, for the person being sued, has no question in their own words in the bank; the
   // fact matrix asks it once they say the story's amount is not right. Only shrinks: delete an entry once it passes.
-  const KNOWN_ROLE: Record<string, string> = { "being sued sc-amount-claimed": "no question in the bank asks the person being sued the claim's amount in their own words (owner to decide its wording)" };
+  const KNOWN_ROLE: Record<string, string> = {};
   for (const [side, { situation, wrongRole }] of Object.entries(SIDES)) {
     const wrong: string[] = [];
     const knownHere = new Set<string>();

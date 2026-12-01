@@ -75,6 +75,9 @@ const RULES: Partial<Record<CaseFact, { who: string; when: (context: FactContext
   responseFacts: { who: "the person responding", when: respondingOnly, why: "a defence response is written by the person responding to someone else's claim" },
   defendantsClaim: { who: "the person responding", when: respondingOnly, why: "a claim of the defendant's own is the responding side's" },
   wants: { who: "anyone except the person responding in Small Claims", when: (context) => !(context.court === "small-claims" && context.side === "responding"), why: "in Small Claims the person responding says what they want in the defence's own question (what outcome they want, and any claim of their own), not as the claim's order" },
+  // The claim's amount is not asked of the person being sued (site owner, 30 Nov 2026, decision 2): it is the claim's,
+  // set by the person bringing it (the question bank marks sc-amount-claimed role=plaintiff).
+  amount: { who: "anyone except the person responding in Small Claims", when: (context) => !(context.court === "small-claims" && context.side === "responding"), why: "in Small Claims the amount is the claim's, set by the person bringing it; the person being sued is not asked it (site owner, 30 Nov 2026)" },
   admission: { who: "the person responding", when: respondingOnly, why: "admitting or paying part of a claim is for the person a claim is made against" },
   publication: { who: "a defamation claim", when: kindIs(/defamation/), why: "who heard or read the words is about a defamation claim only" },
   completionDate: { who: "a claim about a contractor's work", when: kindIs(/contractor/), why: "when the work was finished is about a contractor's work only" },

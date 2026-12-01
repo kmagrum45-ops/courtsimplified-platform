@@ -66,7 +66,9 @@ for (const fact of ["claimServed", "servedDate", "claimIssuedDate", "courtFileNu
 for (const fact of ["claimServed", "servedDate", "claimIssuedDate", "courtFileNumber"]) check(`"${fact}" applies once something is filed`, factApplies(fact, filedCase));
 check("whether the claim was served is not asked of the person responding (they were served)", !factApplies("claimServed", responding));
 check("a defence response applies only to the person responding", !factApplies("responseFacts", filedCase) && factApplies("responseFacts", responding));
-check("a fact with no rule applies to everyone", factApplies("amount", starting) && factApplies("amount", responding));
+check("a fact with no rule applies to everyone", factApplies("whenHappened", starting) && factApplies("whenHappened", responding));
+// The site owner, 30 Nov 2026 (decision 2): the claim's amount is never asked of the person being sued in Small Claims.
+check("the claim's amount is not asked of the person being sued in Small Claims, and is of the person suing", !factApplies("amount", responding) && factApplies("amount", starting) && factApplies("amount", { ...responding, court: "civil" }));
 
 console.log("\n4. The start's questions read the registry");
 check("\"Has anything been filed?\" is not asked after \"I want to start a case\"", nextSituationQuestion({ where: "starting" } as never, null) !== "filed", String(nextSituationQuestion({ where: "starting" } as never, null)));
