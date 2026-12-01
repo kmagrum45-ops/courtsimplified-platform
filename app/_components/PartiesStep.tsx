@@ -25,7 +25,7 @@ import { UseSuggestion } from "./UseSuggestion";
 import { answeredInIntake, bringsTheCase, caseFileOf, heldOtherName, storyOfFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { locationOf } from "../../src/lib/case-system/intakeStory";
 import {
-  detailStatus, detailsToAsk, ownDetailsOfCases, partyName, partyOfOffer, partySideWord, sideWordsOf, storyPartyOffers, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation,
+  detailStatus, detailsToAsk, ownDetailsOfCases, ownKindOfCases, partyName, partyOfOffer, partySideWord, sideWordsOf, storyPartyOffers, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation, withOwnCarried,
   type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer,
   isCompanyName,
 } from "../../src/lib/case-system/parties/parties";
@@ -69,20 +69,25 @@ export default function PartiesStep({ heading = "The parties" }: { heading?: str
   // remade its entry each time (a box typed in lost its words) and a change to it could find no party.
   const placeholder = useRef(newId());
   const [error, setError] = useState("");
-  // The person's own address, phone and email saved in another case of theirs: offered here, never asked again cold and
-  // never filled in (28 Nov 2026). Only the parties records are read, under the person's own sign-in; a failed read
-  // leaves the boxes asked as before.
-  const [ownDetails, setOwnDetails] = useState<Partial<Record<PartyDetail, string>>>({});
+  // The person's own details and "a person or a company?" saved in another case of theirs: carried into their own entry,
+  // held with Change and saved with this case, never offered or asked again (site owner, 30 Nov 2026, rule (k);
+  // parties.ts withOwnCarried). Only the parties records are read, under the person's own sign-in; a failed read leaves
+  // the boxes asked as before.
+  const [own, setOwn] = useState<{ details: Partial<Record<PartyDetail, string>>; kind: PartyKind | null }>({ details: {}, kind: null });
   const ownerId = recovery?.ownerId ?? null;
   const thisCase = recovery?.getCaseId() ?? null;
   useEffect(() => {
     if (!ownerId) return;
     let active = true;
     void Promise.resolve(supabase.from("cases").select("id,parties:master_result->intakeCheckpoint->sections->caseFile->parties").eq("user_id", ownerId).order("updated_at", { ascending: false }).limit(5))
-      .then(({ data }) => { if (active) setOwnDetails(ownDetailsOfCases(((data ?? []) as { id: string; parties: unknown }[]).filter((row) => row.id !== thisCase).map((row) => row.parties))); })
+      .then(({ data }) => { if (!active) return; const records = ((data ?? []) as { id: string; parties: unknown }[]).filter((row) => row.id !== thisCase).map((row) => row.parties); setOwn({ details: ownDetailsOfCases(records), kind: ownKindOfCases(records) }); })
       .catch(() => {});
     return () => { active = false; };
   }, [ownerId, thisCase]);
+  // What was carried is saved with this case once it is read (so this case's forms have it): set below, once the save path
+  // exists, and called when the other cases' details arrive.
+  const saveCarried = useRef<(() => void) | null>(null);
+  useEffect(() => { if (Object.keys(own.details).length || own.kind) saveCarried.current?.(); }, [own]);
   const [showOptional, setShowOptional] = useState<Record<string, boolean>>({});
   // A box typed in stays a box while the focus is still in its party's entry, showing what was saved: it became one line
   // the moment it was left, so the boxes below moved up under the next click and typing landed in the wrong box (Chrome
@@ -108,7 +113,7 @@ export default function PartiesStep({ heading = "The parties" }: { heading?: str
   // The person's own city and province from the home page (C9): shown as held in their entry, never asked again here.
   const givenOf = (sections: Record<string, unknown> | undefined) => ({ location: locationOf((sections ?? {}) as never), answered: answeredInIntake(sections) });
   const recordOf = (list: readonly Party[], declined: readonly string[], placeholderId?: string): PartiesRecord => { const held = startingRecord(list, declined, placeholderId); return { ...held, list: held.list.map(asPerson) }; };
-  const withHeld = (held: PartiesRecord, sections: Record<string, unknown> | undefined, otherName: string): PartiesRecord => ({ ...held, list: withNameParts(withHeldYourName(withHeldOtherName(withStartLocation(held.list, givenOf(sections)), otherName), familyYourName(sections))) });
+  const withHeld = (held: PartiesRecord, sections: Record<string, unknown> | undefined, otherName: string): PartiesRecord => ({ ...held, list: withNameParts(withHeldYourName(withHeldOtherName(withOwnCarried(withStartLocation(held.list, givenOf(sections)), own, givenOf(sections)), otherName), familyYourName(sections))) });
   // The person's own name typed in the Family form (C9): held in their own entry, never asked again here.
   const familyYourName = (sections: Record<string, unknown> | undefined) => { const name = (sections?.family as Record<string, unknown> | undefined)?.yourName; return typeof name === "string" ? name : null; };
   const placeholderId = placeholder.current;
@@ -135,6 +140,11 @@ export default function PartiesStep({ heading = "The parties" }: { heading?: str
   const give = (id: string, detail: PartyDetail, value: string) => update(id, (party) => ({ ...party, details: { ...party.details, [detail]: value.trim() }, unsure: party.unsure.filter((item) => item !== detail), heldElsewhere: party.heldElsewhere?.filter((item) => item !== detail) }));
   const unsure = (id: string, detail: PartyDetail) => update(id, (party) => ({ ...party, unsure: [...new Set([...party.unsure, detail])] }));
   const setKind = (id: string, kind: PartyKind) => update(id, (party) => ({ ...party, kind }));
+  // The carried details are in the held record (withHeld); saved when the record this case holds lacks them.
+  saveCarried.current = () => {
+    const saved = file.parties.list;
+    if (JSON.stringify(withOwnCarried(saved, own, givenOf(view?.checkpoint.sections as Record<string, unknown> | undefined))) !== JSON.stringify(saved)) save((current) => current);
+  };
 
   // The other party's name: the answer the case holds (not from this step), else the story reading's (storyOffers.ts).
   const heldOther = heldOtherName(file);
@@ -142,7 +152,7 @@ export default function PartiesStep({ heading = "The parties" }: { heading?: str
   const named = heldOther ? { value: heldOther, quote: heldOther } : offeredOtherParty(storyOfFile(file), readingFactsOf(view?.checkpoint.sections as Record<string, unknown> | undefined, storyOfFile(file)), { court });
   // What the person gave outside the story too: the city at the start, and an address typed as an answer (findings 2, 3).
   const sections = view?.checkpoint.sections as Record<string, unknown> | undefined;
-  const offers = storyPartyOffers(storyOfFile(file), record, named, { location: locationOf((sections ?? {}) as never), ownDetails, answered: answeredInIntake(sections) });
+  const offers = storyPartyOffers(storyOfFile(file), record, named, { location: locationOf((sections ?? {}) as never), answered: answeredInIntake(sections) });
   const acceptOffer = (offer: PartyOffer) => {
     const record = latest();
     const held = partyOfOffer(record, offer);

@@ -679,15 +679,31 @@
       "id": "sc.motion.trial-place",
       "kind": "motion",
       "title": "Moving the trial to another place",
-      "says": "A case is tried where it was started, but the court may order it tried elsewhere if the balance of convenience substantially favours that place. A judge who finds the case was started in the wrong place may move it to a proper place.",
+      "says": "A case is tried where it was started, but if the court is satisfied that the balance of convenience substantially favours holding the trial at another place than those described in r. 6.01(1), it may order the case tried there.",
       "source": {
         "corpusId": "oreg-258-98-small-claims-rules",
         "pinpoint": "r. 6.01(2)",
         "expect": "balance of convenience substantially favours"
       },
       "review": {
+        "verdict": "unsupported",
+        "problem": "The second sentence (a judge who finds the wrong place may move the case) is r. 6.01(3), not (2); the first dropped \"if the court is satisfied\" and \"another place than those described in subrule (1)\". Second-agent review, 30 Nov 2026.",
+        "fixed": "2026-11-30"
+      }
+    },
+    {
+      "id": "sc.motion.trial-place-judge",
+      "kind": "motion",
+      "title": "A judge moving a case started in the wrong place",
+      "says": "If, when the case is called for trial, a settlement conference or a trial management conference, the judge finds it was started in a place that is not the proper place of trial, the court may order it tried in any other place where it could have been started.",
+      "source": {
+        "corpusId": "oreg-258-98-small-claims-rules",
+        "pinpoint": "r. 6.01(3)",
+        "expect": "is not the proper place of trial"
+      },
+      "review": {
         "verdict": "ok",
-        "date": "2026-10-13"
+        "date": "2026-11-30"
       }
     },
     {
