@@ -93,7 +93,9 @@ export const ASKS: Record<string, RegExp> = {
   dueDate: /\bdue\b|\bpromised to (?:pay|repay)\b|\b(?:pay|repay)(?:ment)? (?:date|by)\b|\bwhen (?:was|were) (?:it|he|she|they) (?:to|supposed to) (?:pay|repay)\b/i,
   paidBack: /\b(?:paid|repaid) (?:anything|any of it|back|you)\b|\bpartial payment\b|\bhow much (?:has|have) (?:been )?(?:paid|repaid)\b/i,
   // "What exact words were said or written" (Chrome on #580, stories 3 and 7).
-  whatSaid: /\bwhat (?:did|was) (?:she|he|they|it) say\b|\bwhat (?:was|were) (?:the )?words?\b|\bwhat was said\b|\bwhat (?:exact |precise )?words (?:were|was|did)\b/i,
+  // Not a question asking for the exact words: a story's gist is never its exact words (site owner, 30 Nov 2026, decision
+  // 3), so asking for them is not asking what the story states.
+  whatSaid: /^(?![\s\S]*\b(?:exact|precise) words\b)[\s\S]*?(?:\bwhat (?:did|was) (?:she|he|they|it) say\b|\bwhat (?:was|were) (?:the )?words?\b|\bwhat was said\b|\bwhat words (?:were|was|did)\b)/i,
   howSaid: /\bhow (?:was it|did (?:she|he|they)) (?:said|say|publish|post|send|spread)\b|\btext message\b|\bin writing or\b/i,
   whoHeard: /\bwho (?:saw|heard|received|read|was told)\b|\bto whom\b/i,
   evidence: /\bwhat (?:evidence|proof|documents|records)\b|\bdo you have (?:any )?(?:proof|evidence|documents|records|screenshots|receipts|photos|pictures)\b/i,
