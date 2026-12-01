@@ -35,6 +35,7 @@ import { supabase } from "../../src/lib/supabase/client";
 import { earlierAnswerWords } from "../../src/lib/case-system/earlierAnswerWords";
 import { savedStepOf } from "../../src/lib/case-system/savedStep";
 import PartiesStep from "./PartiesStep";
+import { NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
 
 /** What an answer with no line of its own is, in words. */
 const HIDDEN_ANSWER_NAMES: Record<string, string> = {
@@ -504,7 +505,7 @@ export default function IntakeReviewPanel() {
           return <div key={`${entry.section}:${entry.nested ?? ""}:${entry.field}`} data-testid="intake-entry" data-field={entry.field} data-empty={empty(entry.value) && !entry.fromStart && !held && !notYet && !notFilled ? "true" : "false"} className="block text-sm">
           {entry.label}{!entry.essential && " (optional later detail)"}
           {entry.hint && empty(entry.value) && <span className="block text-[#4d675f]">{entry.hint}</span>}
-          {offerChoices[offerKeyOfEntry(entry)] === "unsure" && empty(entry.value) && !notYet ? <span data-testid="review-offer-unsure-note" className="block text-[#4d675f]">Marked not sure. You can add it when you know.</span> : null}
+          {offerChoices[offerKeyOfEntry(entry)] === "unsure" && empty(entry.value) && !notYet ? <span data-testid="review-offer-unsure-note" className="block text-[#4d675f]">{NOT_KNOWN_YET}.</span> : null}
           {entry.fromStory && empty(entry.value) && !notYet && !offerChoices[offerKeyOfEntry(entry)] ? reviewOffer(offerKeyOfEntry(entry), undefined, { testId: "intake-entry-from-story", disabled: busy, onUse: () => edit(entry, entry.fromStory!.value), what: entry.fromStory.value.length > 160 ? `${entry.fromStory.value.slice(0, 157)}…` : entry.fromStory.value, className: "rounded border px-3 py-1 text-left text-sm" }) : null}
           {boxOfferUndecided(entry, caseFile, offerChoices) ? otherChoices(offerKeyOfEntry(entry)) : null}
           {staleKeys.has(`${entry.section}.${entry.nested ? `${entry.nested}.` : ""}${entry.field}`) && <span data-testid="intake-answer-stale" className="block text-[#7a4b12]">Answered for an earlier version of your story. Answer it again, or start the questions again.</span>}

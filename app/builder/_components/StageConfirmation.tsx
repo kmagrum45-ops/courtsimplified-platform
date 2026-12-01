@@ -7,7 +7,8 @@ import type { UniversalStage } from "./builderTypes";
 import { UseSuggestion } from "../../_components/UseSuggestion";
 import type { HeldStage } from "../../../src/lib/case-system/caseFile/stageHeld";
 import { findStage } from "../../../src/lib/case-system/stage-map/stageMap";
-import { ADD_IT_LATER, NOT_ANSWERED_YET } from "../../../src/lib/case-system/copy/askCopy";
+import { ADD_IT_LATER } from "../../../src/lib/case-system/copy/askCopy";
+import { NOT_KNOWN_YET } from "../../../src/lib/case-system/copy/flowCopy";
 
 /**
  * Suggest-then-confirm for the detected case stage.
@@ -103,7 +104,7 @@ export default function StageConfirmation({
   if (!confirmedStage && !changing && held?.kind === "settled") {
     return (
       <section data-testid="stage-held-unsure" className="rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm">
-        <p className="text-sm text-[#4d675f]">{NOT_ANSWERED_YET}</p>
+        <p className="text-sm text-[#4d675f]">{NOT_KNOWN_YET}</p>
         <button type="button" onClick={() => setChanging(true)} className="mt-2 text-sm font-semibold text-[#2f7d67] underline">{ADD_IT_LATER}</button>
       </section>
     );
