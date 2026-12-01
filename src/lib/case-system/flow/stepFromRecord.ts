@@ -2,7 +2,7 @@
  * WHEN THE NEXT STEP IS BUILT FROM THE RECORD (site owner, 30 Nov 2026; acceptance rule (w)).
  *
  * The new Small Claims flow (SC_FLOW_V2) builds its results step from the case record, by rules, with no analysis
- * (app/builder/page.tsx scV2Results). So the marker the older flow saved with its analysis (guidanceInputRevision) is
+ * (app/builder/page.tsx scV2Results). So the revision marker the older flow saved with its analysis is
  * never written, and anything that reads that marker as "the next step was made" must ask this rule first:
  *   - the stage-answer route, which needs no analysis for these cases (intakeGuidanceGate.ts noAnalysisFor);
  *   - the Case page's confirmed screen, which said "Your next step has not been shown yet" after it was shown.
