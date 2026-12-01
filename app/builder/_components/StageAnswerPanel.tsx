@@ -170,7 +170,8 @@ function groupOf(stage: { id: string; side: string }): string {
 export { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep";
 import { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep";
 import { isLeaveSentence, withLeaveRulesQuoted } from "@/src/lib/content-library/leaveRuleWords";
-import { ADD_IT_LATER, NOT_ANSWERED_YET } from "@/src/lib/case-system/copy/askCopy";
+import { ADD_IT_LATER } from "@/src/lib/case-system/copy/askCopy";
+import { NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
 import { withoutOtherSidesStep } from "@/src/lib/content-library/sideOwnSentences";
 
 export function orderGroupsForReader<T extends { side: string; label: string }>(
@@ -1468,7 +1469,7 @@ export default function StageAnswerPanel({
   /**
    * Date questions whose day the person said they do not know (caseFile.ts unsureDateQuestions):
    * never asked again (site owner, 31 Oct), shown folded as "Not answered yet: add it when you know"
-   * (askCopy.ts NOT_ANSWERED_YET) with "Add it", which the person may open; never a second question.
+   * (askCopy.ts NOT_KNOWN_YET) with "Add it", which the person may open; never a second question.
    */
   laterDates?: readonly string[];
   /** The case file: a date question whose fact it holds as settled ("not sure") is folded too (caseFile/factStatus.ts). */
@@ -1872,7 +1873,7 @@ export default function StageAnswerPanel({
       {(stepNotSure || stepUnsureHere) && !stageId && !choosingStep ? (
         // Said "not sure" where the case is: the quiet line, never the question again (founder, 1 Nov).
         <p className="mt-4 text-sm text-[#4d675f]" data-testid="stage-not-answered-yet" data-fact="stage">
-          <span className="font-semibold text-[#16302b]">Where is your case: </span>{NOT_ANSWERED_YET}.{" "}
+          <span className="font-semibold text-[#16302b]">Where is your case: </span>{NOT_KNOWN_YET}.{" "}
           <button type="button" data-testid="not-answered-yet-add" onClick={() => setChoosingStep(true)} className="font-semibold text-[#2f7d67] underline">{ADD_IT_LATER}</button>
         </p>
       ) : <>
@@ -2011,7 +2012,7 @@ export default function StageAnswerPanel({
                 const rough = file ? factsOfQuestion(question.id).map((fact) => (fact in file ? slotText(file[fact as SlotFact], (iso) => iso) : "")).find((words) => words.endsWith("(day not given yet)")) : undefined;
                 return (
                   <p key={question.id} data-testid="stage-answer-date-later" className="text-sm text-[#16302b]">
-                    <span className="font-semibold">{shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span> {rough ? <span data-testid="stage-answer-date-rough" data-fact={factsOfQuestion(question.id)[0]}>{rough}.</span> : <span data-testid="not-answered-yet">{NOT_ANSWERED_YET}.</span>}{" "}
+                    <span className="font-semibold">{shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span> {rough ? <span data-testid="stage-answer-date-rough" data-fact={factsOfQuestion(question.id)[0]}>{rough}.</span> : <span data-testid="not-answered-yet">{NOT_KNOWN_YET}.</span>}{" "}
                     <button type="button" onClick={() => setOpenedLater((now) => ({ ...now, [question.id]: true }))} className="font-semibold text-[#2f7d67] underline">{ADD_IT_LATER}</button>
                   </p>
                 );

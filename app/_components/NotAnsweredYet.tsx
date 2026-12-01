@@ -6,7 +6,7 @@
  *
  * After "I don't know" or "not sure" (a skip, the words typed, or "I do not know yet"), no screen asks
  * the question again, in any court. Where a screen would ask for that fact, it shows this line instead
- * (askCopy.ts NOT_ANSWERED_YET), with a control the person may use when they know:
+ * (askCopy.ts NOT_KNOWN_YET), with a control the person may use when they know:
  *   - NotAnsweredYet: the review's line, with ChangeAnswer ("Add it"), so filling it goes through the
  *     one change path (caseFile.ts withChange; the change record wins over every older source). Side,
  *     court, stage and papers are changed with the start questions at the top, as everywhere;
@@ -19,7 +19,8 @@ import { useState, type ReactNode } from "react";
 import ChangeAnswer, { CHANGED_AT_THE_START, changeChoices } from "./ChangeAnswer";
 import { useIntakeRecovery, useIntakeReviewView } from "./IntakeRecovery";
 import { caseFileOf, isUnsureAnswer, slotsOfQuestion, type CaseFile, type SlotFact } from "../../src/lib/case-system/caseFile/caseFile";
-import { ADD_IT_LATER, NOT_ANSWERED_YET } from "../../src/lib/case-system/copy/askCopy";
+import { ADD_IT_LATER } from "../../src/lib/case-system/copy/askCopy";
+import { NOT_KNOWN_YET } from "../../src/lib/case-system/copy/flowCopy";
 import { settledNotSure, stillNeeded } from "../../src/lib/case-system/caseFile/factStatus";
 
 /** The review's quiet line for a fact: its name (when given), the words, and the control to add it. */
@@ -28,7 +29,7 @@ export default function NotAnsweredYet({ fact, court, name, startOpen = false, c
     : fact && CHANGED_AT_THE_START.has(fact) ? <span className="text-[#4d675f]"> (change it with the start questions at the top of the page)</span> : null);
   return (
     <p className="mt-1 text-sm text-[#4d675f]" data-testid="not-answered-yet" data-fact={fact}>
-      {name ? <span className="font-semibold text-[#16302b]">{name}: </span> : null}{NOT_ANSWERED_YET}.{own}
+      {name ? <span className="font-semibold text-[#16302b]">{name}: </span> : null}{NOT_KNOWN_YET}.{own}
     </p>
   );
 }
@@ -70,7 +71,7 @@ export function NotAnsweredYetField({ field, facts, value, label, children }: { 
     return (
       <div className="block" data-testid="not-answered-yet" data-fact={own[0]} data-field={field}>
         <span className="font-semibold text-[#16302b]">{label}</span>
-        <p className="mt-2 text-sm text-[#4d675f]">{NOT_ANSWERED_YET}. <button type="button" data-testid="not-answered-yet-add" onClick={() => setOpened(true)} className="font-semibold text-[#2f7d67] underline">{ADD_IT_LATER}</button></p>
+        <p className="mt-2 text-sm text-[#4d675f]">{NOT_KNOWN_YET}. <button type="button" data-testid="not-answered-yet-add" onClick={() => setOpened(true)} className="font-semibold text-[#2f7d67] underline">{ADD_IT_LATER}</button></p>
       </div>
     );
   }

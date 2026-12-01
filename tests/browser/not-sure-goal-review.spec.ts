@@ -38,7 +38,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { STORY_LABEL } from "../../src/lib/case-system/copy/storyGuidance";
-import { NOT_ANSWERED_YET } from "../../src/lib/case-system/copy/askCopy";
+import { NOT_KNOWN_YET } from "../../src/lib/case-system/copy/flowCopy";
 import { slotsOfQuestion } from "../../src/lib/case-system/caseFile/caseFile";
 import { authenticateRealTestUser } from "./harness/intakeDriver";
 import { deleteHarnessUser, harnessAdmin } from "./harness/realTestSession";
@@ -143,7 +143,7 @@ async function checkReview(page: Page, where: string) {
     const unanswered = await panel.locator("[data-testid=intake-initial-question][data-answered=false]").count();
     expect(left, `"N still to answer" counts only questions still asked, never the goal said not sure (${where})`).toBe(unanswered);
   }
-  await expect.soft(panel.locator(`[data-testid=not-answered-yet][data-fact="${FACT}"]`).first(), `the quiet line is shown for the goal (${where})`).toContainText(NOT_ANSWERED_YET, { timeout: 30_000 });
+  await expect.soft(panel.locator(`[data-testid=not-answered-yet][data-fact="${FACT}"]`).first(), `the quiet line is shown for the goal (${where})`).toContainText(NOT_KNOWN_YET, { timeout: 30_000 });
 }
 
 test("the goal said \"unsure\" in the Small Claims guided chat is never an empty Goal box or asked again (seen once, run 41347257269 attempt 1)", async ({ page }) => {
