@@ -388,20 +388,21 @@ export function checklistOrKindLine({ kindChosen, checklistShown, text }: { kind
   return out;
 }
 
-/** Rule (n): "Not answered yet" / "add it when you know" for a fact the same screen shows as answered (I2c). */
+/** Rule (n): "Not answered yet" / "Not known yet" / "add it when you know" for a fact the same screen shows as answered
+ *  (I2c; "Not known yet" since 30 Nov 2026, the site's one wording for a fact not known). */
 export function notAnsweredButAnswered(text: string): string[] {
   const out: string[] = [];
-  for (const match of text.matchAll(/([A-Z][^\n:]{2,60}):?\s*\n?\s*(?:Not answered yet|[^\n]*add it when you know)/g)) {
+  for (const match of text.matchAll(/([A-Z][^\n:]{2,60}):?\s*\n?\s*(?:Not answered yet|Not known yet|[^\n]*add it when you know)/g)) {
     const label = match[1].trim();
     const at = match.index ?? 0;
     const rest = text.slice(0, at) + text.slice(at + match[0].length);
     const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     // The label must start its line ("Amount" inside a sentence is not the fact shown as answered).
-    const answered = new RegExp(`(?:^|\\n)[\\s•]*${escaped}\\s*:?\\s*\\n?\\s*(?!Not answered yet|Not sure|add it)([^\\n]{2,})`, "i").exec(rest);
+    const answered = new RegExp(`(?:^|\\n)[\\s•]*${escaped}\\s*:?\\s*\\n?\\s*(?!Not answered yet|Not known yet|Not sure|add it)([^\\n]{2,})`, "i").exec(rest);
     const near = /Answered:\s*[^\n]+/.exec(text.slice(at, at + 400));
     if (near) out.push(`"${label}: Not answered yet" next to "${near[0].slice(0, 60)}"`);
     // "I do not know yet" is not an answer: "Not answered yet" beside it is true.
-    else if (answered && !/^\s*(?:Add it|Change|I do not know yet|I don't know|Not sure)\b/i.test(answered[1])) out.push(`"${label}: Not answered yet" while the screen shows "${label}: ${answered[1].trim().slice(0, 60)}"`);
+    else if (answered && !/^\s*(?:Add it|Change|I do not know yet|I don't know|Not sure|Not known yet|Not answered yet)\b/i.test(answered[1])) out.push(`"${label}: Not answered yet" while the screen shows "${label}: ${answered[1].trim().slice(0, 60)}"`);
   }
   return out;
 }

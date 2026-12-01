@@ -6,7 +6,7 @@
  * the person knows it. The next step never asks it again: it shows the day given, or folds it.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
-import { NOT_ANSWERED_YET } from "../../../src/lib/case-system/copy/askCopy";
+import { NOT_KNOWN_YET } from "../../../src/lib/case-system/copy/flowCopy";
 import { tickIfAsked } from "./intakeReview";
 
 const SERVED_IDS = ["sc-date-claim-served", "sc-date-defendants-claim-served", "case-date-served-with-application", "case-date-served-with-motion-to-change"];
@@ -16,7 +16,7 @@ export async function expectServedNotAskedInReview(page: Page) {
   const panel = page.getByTestId("intake-review");
   await expect(panel.getByRole("textbox", { name: "Review: Day you were served", exact: true }), "the review does not ask the day served again (no box)").toHaveCount(0);
   await expect(panel.locator('[data-testid=intake-initial-question][data-question="servedDate"][data-answered=false]'), "nor as a question").toHaveCount(0);
-  await expect(servedQuietLine(page), "the quiet line stands in its place").toContainText(NOT_ANSWERED_YET);
+  await expect(servedQuietLine(page), "the quiet line stands in its place").toContainText(NOT_KNOWN_YET);
 }
 
 /** The review's quiet line for the day served (its box's place). */
