@@ -6,14 +6,13 @@ fail, and the first 30 lines of the error of any failing check.
 
 **Updated:** 1 Dec 2026, evening (Toronto). Merged today: by the owner #592, #593, #594, #598, #603, #604; by me #596, #595, #601 (tests only), #597, #602 (display). `case-workspace` = main (PROVEN, ls-remote). #600 now holds the owner's correction to decision 2, the defendant's claim (95a07859; main merged 225d47ac): four registry facts asked once after yes, Form 10A step from the map ($108 apart from $77, the 20 days or the leave note, six months, Form 8A), Form 10A amount and reasons filled. Red first: sc-results-every-kind 8 failing to 0, fact-matrix 893 failing cells to 0 (PROVEN, local). Reports (5) and (6) are on #600 (comment 7323600617). #602 merged by me (5be2f53a) after all 41 checks passed. Main merged into #599 (49237c7e) and #600 (2efb96e1): one conflict each at the end of sc-flow-core, both checks kept; sc-flow-core, site-map, case-file-guard, one-decider (and fact-registry, fact-places on #600) and tsc pass locally (PROVEN); CI running. No new PRs until the queue drains (owner).
 
-**Merge now:** nothing green yet. Mine, once its last 6 checks are green: #599 (its CI replay: 0 failing rows, PROVEN). Yours once green: #600 (needs review; re-running CI on bb78727b, which fixes 2 (f) rows its replay found). `case-workspace` = main 5be2f53a (PROVEN).
+**Merge now:** nothing green yet. Yours once green: #600 (needs review; CI re-running on 0e3712d6, which holds main 98de4fab). #599 merged by me (98de4fab) after all 41 checks passed. `case-workspace` = main 98de4fab (PROVEN).
 
 | PR | Cause | Type | Local replay on its own branch (PROVEN) | Who merges |
 |---|---|---|---|---|
-| #599 | 5 (v) date question takes words | display | CI run 46753847965 on 49237c7e: 1,661 rows, **0 FAIL** (attempt 1 stories 1-4, 8, 8b; attempt 2 re-ran shard 2: stories 5, 6, 7, 9) | me, once green |
 | #600 | 9 questions by side + decision 2 + the defendant's claim (owner, 1 Dec) | changes which questions are asked, new questions, results step, Form 10A boxes | CI run 46754043619 on 2efb96e1: 1,687 rows, 4 FAIL = (v) 2 (fixed by #599) + **(f) 2 new, story 5**: the own claim's card repeated the defence card's $108, fee waiver and filing lines. Site wrong; fixed in bb78727b (red first, sc-results-every-kind on 20 steps); CI replay re-running | owner (needs review) |
 
-Merged: #596, #595, #601, #597, #602 (me); #592, #593, #594, #598, #603, #604 (owner).
+Merged: #596, #595, #601, #597, #602, #599 (me); #592, #593, #594, #598, #603, #604 (owner).
 
 **Ten-story replay on main 5be2f53a (PROVEN: CI run 46753580255, push to main after #602, all three shards recorded): 1,687 rows, 2 FAIL.**
 
@@ -36,7 +35,7 @@ Every other rule, every story: 0 failing rows. Runs: stories 1-9, 8b, and 8 and 
 | (v) not asked again | 2 | **2** | site wrong | #599, open |
 | (b) never asked, exposed by #594 | (3) | 0 | test wrong (rule change, owner merged) | #604 |
 
-56 to 2; 0 once #599 merges (its own CI replay, PROVEN). Not yet decided: none in the replay. The total grew from 1,647 to 1,687 rows because #594 picks a kind, which adds the kind's screens.
+56 to 2 on main 5be2f53a; #599 is now merged (98de4fab), its own CI replay 0 of 1,661 (PROVEN); main's own replay after #599 NOT PROVEN until its push run finishes. Not yet decided: none in the replay. The total grew from 1,647 to 1,687 rows because #594 picks a kind, which adds the kind's screens.
 
 **Found on the way: the replay reports success with a shard missing.** #599's first attempt lost shard 2 to the runner's port fault ("address already in use"), the job still passed, and the report showed 1,090 rows with stories 5, 6, 7 and 9 absent and "0 FAIL". A count is only PROVEN when every story is in the table. To fix later (a test that fails on a missing story); no new PR until the queue drains.
 
