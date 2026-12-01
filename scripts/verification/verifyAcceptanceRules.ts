@@ -34,7 +34,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
-import { askedPart, ASKS, cardsOn, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, ownDetailsAgain, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, answersShownProblems, ownAsksProblems, labelsStableProblems, type SavedScreen } from "../../tests/browser/acceptance/rules";
+import { RESULTS_NO_KIND } from "../../src/lib/case-system/copy/flowCopy";
+import { askedPart, ASKS, cardsOn, checklistOrKindLine, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, ownDetailsAgain, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, answersShownProblems, ownAsksProblems, labelsStableProblems, type SavedScreen } from "../../tests/browser/acceptance/rules";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -150,6 +151,18 @@ check("(c) \"null and void\" and \"an undefined time\" are words, not raw values
 check("(c) a raw null or undefined still fails", forbiddenOn("The amount is null.", NEVER_SHOWN_ANYWHERE).length > 0 && forbiddenOn("Your court: undefined", NEVER_SHOWN_ANYWHERE).length > 0);
 check("(f) \"s. 18(15)\" does not end a sentence: two sentences that share a clause are not one sentence twice", duplicatesOn("The consumer must give notice within one year, although under s. 18(15) a court may disregard the notice requirement if it is in the interest of justice to do so.\nNotice must be given within a year after entering into the agreement, although under s. 18(15) a court may disregard the notice requirement if it is in the interest of justice to do so.").length === 0);
 check("(f) the same sentence with a section in it, twice, still fails", duplicatesOn("Under s. 18(15) a court may disregard the notice requirement if it is in the interest of justice to do so.\nUnder s. 18(15) a court may disregard the notice requirement if it is in the interest of justice to do so.").length > 0);
+
+// Owner, 30 Nov 2026, rule (h): with a kind chosen, the checklist and its buttons; with the kind unknown, one plain line
+// asking for the kind (the shared copy RESULTS_NO_KIND), never a blank checklist.
+{
+  const noKind = `Deadlines\n${RESULTS_NO_KIND}\nWhat you can do next`;
+  check("(h) kind unknown, the one plain line asking for the kind: passes", checklistOrKindLine({ kindChosen: false, checklistShown: false, text: noKind }).length === 0);
+  check("(h) kind unknown, no line and no checklist: fails", checklistOrKindLine({ kindChosen: false, checklistShown: false, text: "Deadlines\nWhat you can do next" }).length > 0);
+  check("(h) kind unknown, a blank checklist heading with no items: fails", checklistOrKindLine({ kindChosen: false, checklistShown: false, text: `${noKind}\nWhat you will need to show\nWhat you can do next` }).length > 0);
+  check("(h) kind unknown, the line twice: fails", checklistOrKindLine({ kindChosen: false, checklistShown: false, text: `${noKind}\n${RESULTS_NO_KIND}` }).length > 0);
+  check("(h) kind chosen, the checklist with its buttons: passes", checklistOrKindLine({ kindChosen: true, checklistShown: true, text: "What you will need to show\nI have this" }).length === 0);
+  check("(h) kind chosen, no checklist: fails (the line is no excuse once a kind is chosen)", checklistOrKindLine({ kindChosen: true, checklistShown: false, text: noKind }).length > 0);
+}
 
 // Owner, 28 Nov 2026: an official form's own box names are not questions; only prompts the site writes count, and a
 // repeated site question on a form screen still fails.

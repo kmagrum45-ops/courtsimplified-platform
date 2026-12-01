@@ -31,7 +31,7 @@ import { deleteHarnessUser } from "../harness/realTestSession";
 import { autoAnswerSituation, HOME_NOTICE_BY_SPEC, STARTING_NOTHING_FILED, type SituationAnswers } from "../harness/situation";
 import { recordInitialUnknowns, tickIfAsked } from "../harness/intakeReview";
 import { chooseOffers } from "../harness/offers";
-import { answersShownProblems, ASKS, DOC, journeysOf, keptProblems, NOT_SURE, offeredValue, ownAsksProblems, ownDetailsAgain, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, type Given, type Journey, type Row, type SavedScreen } from "./rules";
+import { answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, NOT_SURE, offeredValue, ownAsksProblems, ownDetailsAgain, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, type Given, type Journey, type Row, type SavedScreen } from "./rules";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
   // A protected Vercel preview: the bypass the site owner sets as a secret (never kept in the repository).
@@ -210,7 +210,17 @@ async function newFlowFront(page: Page, run: Run) {
       run.given.push({ what: first.slice(0, 80), value: words, where: words === NOT_SURE ? "unsure" : "typed", facts });
       answered.set(field, words);
     } else if (field === "sc-orient-dispute-category" && !(process.env.ANSWER_KIND || journey.answers?.kind)) {
-      await unsureButton();
+      // No kind in the story's script: the first of the kinds the reading offered, as a person picks from a short list
+      // (site owner, 30 Nov 2026). The list is the reading's own only when "Show all kinds of claim" is beside it; with
+      // no kind offered, "I'm not sure", so the next step's one line asking for the kind is checked (rule (h)).
+      const offered = await page.getByTestId("flow-kinds-show-all").isVisible().catch(() => false);
+      const box = page.getByTestId(`flow-answer-${field}`);
+      const pick = offered ? await box.locator("option").evaluateAll((options) => (options as HTMLOptionElement[]).map((option) => ({ value: option.value, name: (option.textContent ?? "").trim() })).find((option) => option.value)).catch(() => undefined) : undefined;
+      if (pick) {
+        await box.selectOption(pick.value);
+        run.given.push({ what: "Kind of claim", value: pick.name, where: "choice", facts });
+        answered.set(field, "the kind");
+      } else await unsureButton();
     } else if (field === "sc-orient-dispute-category" && (process.env.ANSWER_KIND || journey.answers?.kind)) {
       const box = page.getByTestId(`flow-answer-${field}`);
       if (process.env.ANSWER_KIND) await box.selectOption(process.env.ANSWER_KIND);
@@ -412,7 +422,8 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // rules (h) and (l) can be applied. It was skipped in the new flow, so a step with no checklist passed.
   if (v2) {
     const have = page.getByRole("button", { name: "I have this", exact: true });
-    run.add(`T${id}-7a`, "Next step", "(h) checklist present", (await have.first().isVisible().catch(() => false)) ? [] : ["no checklist with \"I have this\" / \"I don't have this\" on the next step"]);
+    const kindChosen = run.given.some((given) => given.what === "Kind of claim");
+    run.add(`T${id}-7a`, "Next step", "(h) checklist, or the line asking for the kind", checklistOrKindLine({ kindChosen, checklistShown: await have.first().isVisible().catch(() => false), text: await page.locator("body").innerText().catch(() => "") }));
     // Pressed here, checked after the reload below (Chrome on #580 (K): saved and kept after a reload).
     const first = page.getByTestId("results-element").filter({ has: page.getByTestId("results-element-have") }).first();
     if (await first.isVisible().catch(() => false)) {

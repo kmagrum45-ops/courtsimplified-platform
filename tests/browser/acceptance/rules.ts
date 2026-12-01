@@ -4,6 +4,7 @@
  * script (small-claims-journeys.spec.ts) and checked without a browser by test:acceptance-rules.
  */
 import { FORM_MAPS } from "../../../src/lib/case-system/forms/maps";
+import { RESULTS_HEADINGS, RESULTS_NO_KIND } from "../../../src/lib/case-system/copy/flowCopy";
 export type Journey = { id: string; name: string; city: string; start: string; story: string; stated: Record<string, string>; neverShown: string[]; notStillToAdd?: string[]; answers?: { outcome?: string; ownDetails?: boolean; kind?: string } };
 export const DOC = "docs/acceptance/small-claims-journeys.md";
 
@@ -365,6 +366,22 @@ export function questionTwice(text: string): string[] {
     const word = key.length >= 4 && !["when", "what", "your", "this", "that"].includes(key) ? key : label.toLowerCase();
     if (label && asked.some((q) => q.toLowerCase().includes(word))) out.push(`"${label}" is shown as not asked again, and the screen asks it: "${asked.find((q) => q.toLowerCase().includes(word))!.slice(0, 80)}"`);
   }
+  return out;
+}
+
+/**
+ * Rule (h) on the next step (site owner, 30 Nov 2026): with a kind of claim chosen, the checklist with its "I have this"
+ * / "I don't have this" buttons; with the kind unknown, one plain line asking for it (RESULTS_NO_KIND, the shared copy),
+ * once, and never a blank checklist (its heading with no items).
+ */
+export function checklistOrKindLine({ kindChosen, checklistShown, text }: { kindChosen: boolean; checklistShown: boolean; text: string }): string[] {
+  if (checklistShown) return [];
+  if (kindChosen) return ["a kind of claim was chosen and there is no checklist with \"I have this\" / \"I don't have this\""];
+  const out: string[] = [];
+  const lines = text.split("\n").map((line) => line.trim());
+  const asked = lines.filter((line) => line === RESULTS_NO_KIND).length;
+  if (asked !== 1) out.push(asked === 0 ? `the kind is unknown and the line asking for it is not shown ("${RESULTS_NO_KIND}")` : `the line asking for the kind is shown ${asked} times`);
+  if (lines.includes(RESULTS_HEADINGS.checklist)) out.push(`the kind is unknown and a blank checklist is shown ("${RESULTS_HEADINGS.checklist}" with no items)`);
   return out;
 }
 
