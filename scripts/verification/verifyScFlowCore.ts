@@ -483,5 +483,21 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   check("24 never the other side's name, and no line when the person gave no name", !nameLine(withYou({ kind: "person", details: { street: "1 Road" } })) && !JSON.stringify(heldExtraLines(withYou({ kind: "person", details: {} }))).includes("Jordan"));
 }
 
+// 22. A date question takes words (site owner, 30 Nov 2026, acceptance rule (v), stories 5 and 6): the question bank says a
+// rough answer like "spring 2025" is fine and lists typed examples, but the Questions page drew a date picker, which takes
+// no letters, so "I do not know yet" never landed and the question was asked again. A text box, with the review's example
+// words from the shared copy; what is typed is held, and never asked again.
+{
+  const page = readFileSync(path.join(ROOT, "app/builder/_flow/QuestionsStep.tsx"), "utf8");
+  check("22 the Questions page draws no date picker for a question (a rough date or \"I do not know yet\" can be typed)", !/type="date"/.test(page));
+  check("22 its date box shows the example words from the shared copy, as the review's does", /DATE_BOX_EXAMPLE/.test(page) && /DATE_BOX_EXAMPLE/.test(readFileSync(path.join(ROOT, "app/_components/IntakeReviewPanel.tsx"), "utf8")));
+  const ID = "00000000-0000-4000-8000-000000000001";
+  const typed = (answers: Record<string, string>) => caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: { where: "claim-filed", court: "small-claims", courtFrom: "choice" } }, builder: { initialAnswers: answers } } } as unknown as Checkpoint);
+  for (const [id, words] of [["sc-orient-when-happened", "spring 2025"], ["sc-orient-when-happened", "I do not know yet"], ["sc-date-claim-issued", "I do not know yet"], ["sc-date-claim-issued", "3 April 2026"]] as const) {
+    const left = missingFacts(typed({ [id]: words }), "questions").map((item) => item.field);
+    check(`22 "${words}" typed for ${id} is held: not asked again`, !left.includes(id), left.join(", "));
+  }
+}
+
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nThe new Small Claims flow's core: every check passed.");

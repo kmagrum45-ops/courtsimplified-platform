@@ -20,6 +20,8 @@ export const UNDERSTOOD_NOTHING = "We did not find anything in your story to che
 /** A fact the person answered "I'm not sure" or "I do not know yet", or emptied: shown as not known, with Change (29 Nov 2026,
  *  findings A and B). Never "Not answered yet": they did answer. */
 export const NOT_KNOWN_YET = "Not known yet";
+/** The example words in a date question's box, on the Questions page and the review (a rough date is fine; 30 Nov 2026, rule (v)). */
+export const DATE_BOX_EXAMPLE = "For example: August 2026, or 2026-08-15";
 /** The Case page's confirmed screen when the next step is built from the record (flow/stepFromRecord.ts; 30 Nov 2026, rule
  *  (w)): it is never "not shown yet", since it is made from the confirmed answers whenever it is opened. */
 export const CASE_NEXT_STEP_READY = "Your next step is ready. Open it from your confirmed information; nothing needs to be answered again.";
