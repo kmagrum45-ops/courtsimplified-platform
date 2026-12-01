@@ -170,7 +170,8 @@ function groupOf(stage: { id: string; side: string }): string {
 export { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep";
 import { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep";
 import { isLeaveSentence, withLeaveRulesQuoted } from "@/src/lib/content-library/leaveRuleWords";
-import { ADD_IT_LATER, NOT_ANSWERED_YET } from "@/src/lib/case-system/copy/askCopy";
+import { ADD_IT_LATER } from "@/src/lib/case-system/copy/askCopy";
+import { NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
 import { withoutOtherSidesStep } from "@/src/lib/content-library/sideOwnSentences";
 
 export function orderGroupsForReader<T extends { side: string; label: string }>(
@@ -548,7 +549,10 @@ export function NextStepCard({
   recordedAmount = "",
   notMarried = false,
   withoutSourcesLine = false,
+  sideKnown = false,
 }: {
+  /** The person's side is known from their own answer (the either-side step's other side's form is left out; onlyFor). */
+  sideKnown?: boolean;
   /** The new Small Claims flow: the results step has ONE source list at its foot (block table row 5f merged), so the card's own
    * "Sources: …" line is left out; each line keeps its own citation. */
   withoutSourcesLine?: boolean;
@@ -582,7 +586,7 @@ export function NextStepCard({
   const today = todayIso();
   // The counted last day the filing and service lines are timed against (walkthrough run 38525903567, SD).
   const filingDeadline = cardFilingDeadline(summary, arrival, responding, userWords, city, stepId);
-  const practical = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, userWords, noticeStepId, { deadline: filingDeadline.filing, serveBy: filingDeadline.serving, today, divisionalOnly: filingDeadline.divisionalOnly }), notMarried);
+  const practical = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, userWords, noticeStepId, { deadline: filingDeadline.filing, serveBy: filingDeadline.serving, today, divisionalOnly: filingDeadline.divisionalOnly, sideKnown }), notMarried);
   const toDo = answer.sections.find((section) => section.heading === "What to do next")?.text ?? "";
   // The answer's first paragraph speaks of every notice the step covers; once
   // the notice filter has narrowed them, the card leaves it to the full
@@ -848,7 +852,7 @@ export function NextStepCard({
       {shownLead ? <SentenceRulesBox entries={(answer.sentenceRules ?? []).filter((entry) => !isLeaveSentence(entry.sentence) && shownLead.includes(courtWords(entry.sentence, court)))} /> : null}
       {/* The form, fee, filing and service for this step (Phase 2); the forms
           the answer's text names are the fallback for a step with none recorded. */}
-      {practical ? <NextStepPractical stepId={stepId} court={court} city={city} responding={responding} story={userWords} noticeStepId={noticeStepId} deadline={filingDeadline.filing} serveBy={filingDeadline.serving} divisionalOnly={filingDeadline.divisionalOnly} today={today} timeRanOut={Boolean(ranOut)} notMarried={notMarried} /> : null}
+      {practical ? <NextStepPractical stepId={stepId} court={court} city={city} responding={responding} story={userWords} noticeStepId={noticeStepId} deadline={filingDeadline.filing} serveBy={filingDeadline.serving} divisionalOnly={filingDeadline.divisionalOnly} today={today} timeRanOut={Boolean(ranOut)} notMarried={notMarried} sideKnown={sideKnown} /> : null}
       {!practical?.forms.length && toDo ? <FormsNamedHere texts={[toDo]} court={court} userWords={userWords} heading="Forms for this step" notMarried={notMarried} /> : null}
       {(() => {
         // Say what the card doesn't list yet, instead of leaving a gap the
@@ -1468,7 +1472,7 @@ export default function StageAnswerPanel({
   /**
    * Date questions whose day the person said they do not know (caseFile.ts unsureDateQuestions):
    * never asked again (site owner, 31 Oct), shown folded as "Not answered yet: add it when you know"
-   * (askCopy.ts NOT_ANSWERED_YET) with "Add it", which the person may open; never a second question.
+   * (askCopy.ts NOT_KNOWN_YET) with "Add it", which the person may open; never a second question.
    */
   laterDates?: readonly string[];
   /** The case file: a date question whose fact it holds as settled ("not sure") is folded too (caseFile/factStatus.ts). */
@@ -1872,7 +1876,7 @@ export default function StageAnswerPanel({
       {(stepNotSure || stepUnsureHere) && !stageId && !choosingStep ? (
         // Said "not sure" where the case is: the quiet line, never the question again (founder, 1 Nov).
         <p className="mt-4 text-sm text-[#4d675f]" data-testid="stage-not-answered-yet" data-fact="stage">
-          <span className="font-semibold text-[#16302b]">Where is your case: </span>{NOT_ANSWERED_YET}.{" "}
+          <span className="font-semibold text-[#16302b]">Where is your case: </span>{NOT_KNOWN_YET}.{" "}
           <button type="button" data-testid="not-answered-yet-add" onClick={() => setChoosingStep(true)} className="font-semibold text-[#2f7d67] underline">{ADD_IT_LATER}</button>
         </p>
       ) : <>
@@ -1980,6 +1984,7 @@ export default function StageAnswerPanel({
           stepId={stageId}
           city={city}
           responding={responding}
+          sideKnown={sideFromRecord}
           noticeStepId={noticeStepId ?? ""}
           recordedAmount={recordedAmount}
           notMarried={notMarried}
@@ -2011,7 +2016,7 @@ export default function StageAnswerPanel({
                 const rough = file ? factsOfQuestion(question.id).map((fact) => (fact in file ? slotText(file[fact as SlotFact], (iso) => iso) : "")).find((words) => words.endsWith("(day not given yet)")) : undefined;
                 return (
                   <p key={question.id} data-testid="stage-answer-date-later" className="text-sm text-[#16302b]">
-                    <span className="font-semibold">{shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span> {rough ? <span data-testid="stage-answer-date-rough" data-fact={factsOfQuestion(question.id)[0]}>{rough}.</span> : <span data-testid="not-answered-yet">{NOT_ANSWERED_YET}.</span>}{" "}
+                    <span className="font-semibold">{shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span> {rough ? <span data-testid="stage-answer-date-rough" data-fact={factsOfQuestion(question.id)[0]}>{rough}.</span> : <span data-testid="not-answered-yet">{NOT_KNOWN_YET}.</span>}{" "}
                     <button type="button" onClick={() => setOpenedLater((now) => ({ ...now, [question.id]: true }))} className="font-semibold text-[#2f7d67] underline">{ADD_IT_LATER}</button>
                   </p>
                 );

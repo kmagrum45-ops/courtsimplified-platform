@@ -114,6 +114,9 @@ check("(o) the same short question twice on one screen fails", questionTwice("Wh
 check("(o) \"not asked again\" above its own question fails (I1c kind)", questionTwice("Kind of claim: A loan or debt (your answer already given; it is not asked again)\nWhat kind of dispute is this?").length === 1);
 check("(n) \"Not answered yet\" next to \"Answered: January 2026\" fails (I2c)", notAnsweredButAnswered("When it happened: Not answered yet: add it when you know. Add it\nAnswered: January 2026. You can change it here.").length === 1);
 check("(n) \"Not answered yet\" beside \"I do not know yet\" passes", notAnsweredButAnswered("When it happened: Not answered yet\nWhen it happened: I do not know yet").length === 0);
+// The site's words for a fact not known are "Not known yet" since 30 Nov 2026 (rule (i)): rule (n) reads them too.
+check("(n) \"Not known yet\" while the same screen shows the fact answered fails", notAnsweredButAnswered("Amount: Not known yet\nAmount: $4,000").length === 1);
+check("(n) \"Not known yet\" beside \"Not known yet\" again is not an answer", notAnsweredButAnswered("Amount: Not known yet\nAmount: Not known yet").length === 0);
 check("(p) the story's first sentence in the text and again in a box fails (I1f)", storyTwice(eight.story, `Your story\n${eight.story}`, [eight.story]).length === 1 && storyTwice(eight.story, `Your story\n${eight.story}`).length === 0);
 check("(q) \"Not right\" and \"Yes, that's right\" on one card fails (I1j)", doubleControls("From your story we found:\nWhat the contractor agreed to do\nNot right\nIs this right?\nYes, that's right").length === 1 && doubleControls("From your story we found:\nWhat the contractor agreed to do\nIs this right?\nYes, that's right").length === 0);
 check("(r) the Understood labels are read in order", JSON.stringify(understoodLabels("Here is what we understood\n\nsummary\n\nLOAN AMOUNT\n$3,000\nRECORD OF PAYMENT\nNone\nThis is our reading")) === JSON.stringify(["LOAN AMOUNT", "RECORD OF PAYMENT"]));
@@ -133,6 +136,13 @@ check("(g) a question shown as a fact fails (story 5)", split("In your own words
 check("(b) \"any part of this claim you accept you owe\" is not the amount question", !ASKS.amount.test("Is there any part of this claim you accept you owe? (If so, say whether the difficulty is the amount itself or paying it all at once.)"));
 check("(b) \"How much are you claiming?\" still asks the amount", ASKS.amount.test("How much are you claiming?") && ASKS.amount.test("What amount do you owe?"));
 check("(a) the claim's issue date is not when it happened", !ASKS.whenHappened.test("If a claim has been issued by the court, what date is on it?"));
+// A date agreed for the work to be finished is the completion date, a fact of its own (missingFacts completionDate), not
+// when it happened (30 Nov 2026, sizing cause 8, story 1 with the kind picked).
+check("(a) the date agreed for the work to be finished is not when it happened", !ASKS.whenHappened.test("Was a date agreed for the work to be finished? If so, what was it?"));
+// The story's gist of what was said is not its exact words (site owner, 30 Nov 2026, decision 3): a question asking for the
+// exact words is not asking what the story states; asking what was said, when the story says it, still fails.
+check("(b) asking for the exact words is not asking what the story's gist states", !ASKS.whatSaid.test("What exact words were said or written, and who received or saw them?") && !ASKS.whatSaid.test("What exact words were said or written?"));
+check("(b) \"What did she say?\" still asks what was said", ASKS.whatSaid.test("What did she say?") && ASKS.whatSaid.test("What was said?"));
 check("(a) \"Roughly when did the situation happen\" still asks when", ASKS.whenHappened.test("Roughly when did the situation that led to this claim happen?") && ASKS.whenHappened.test("What date did it happen?"));
 
 // The kinds the stories confirm are real Small Claims kinds by name, most stories confirm one, and one or two do not.
@@ -198,8 +208,11 @@ check("(b) old flow: a card offering a stated amount still fails", bRow({ ...v2(
   check("(i) B: shown as not known with a Change link passes", answersShownProblems([unsure], [{ fact: "claimKind", text: "KIND OF CLAIM\nNot known yet\nChange" }]).length === 0);
   // (C) Rule (b): the questions Chrome saw ask what the story states.
   const asksStated = (id: string, words: string) => rule(screenRows(story(id), q("T-04", "New flow: Questions", [words])), "(b)")?.pass === false;
-  check("(b) C: story 3 \"What exact words were said or written, and who received or saw them?\" fails", asksStated("3", "What exact words were said or written, and who received or saw them?"));
-  check("(b) C: story 7 \"What exact words were said or written?\" fails", asksStated("7", "What exact words were said or written?"));
+  // Replaced by the site owner's decision 3 (30 Nov 2026): a story's gist ("I stole from her") is never its exact words,
+  // so asking for the exact words is not asking what the story states (until 30 Nov these two were expected to fail).
+  check("(b) C: story 3 \"What exact words were said or written, and who received or saw them?\" passes (decision 3)", !asksStated("3", "What exact words were said or written, and who received or saw them?"));
+  check("(b) C: story 7 \"What exact words were said or written?\" passes (decision 3)", !asksStated("7", "What exact words were said or written?"));
+  check("(b) C: story 7 \"What did she say?\" still fails (the story says it)", asksStated("7", "What did she say?"));
   check("(b) C: story 9 \"did you tell the original contractor about the problem and give them a chance to respond?\" fails", asksStated("9", "Before hiring anyone else to fix or finish the work, did you tell the original contractor about the problem and give them a chance to respond?"));
   check("(b) C: a question the story does not answer still passes", !asksStated("9", "What outcome are you asking the court to order?"));
   // (D) Rule (k): in a second case of the same account, the person's own details are asked zero times, offers included.

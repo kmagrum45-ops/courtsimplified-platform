@@ -48,6 +48,7 @@ import { STORY_LABEL } from "../../src/lib/case-system/copy/storyGuidance";
 import { homeQuestionsFor } from "../../src/lib/case-system/caseFile/factQuestions";
 import { chooseOffers } from "./harness/offers";
 import { tickIfAsked } from "./harness/intakeReview";
+import { NOT_KNOWN_YET } from "../../src/lib/case-system/copy/flowCopy";
 
 // Actions wait up to 60 s: on a slow runner the story is read, and a guided turn answered,
 // in more than 20 s, and a button still disabled then is waiting, not broken.
@@ -1255,7 +1256,7 @@ test("conference audit case 16 as a respondent: asked what happened since servic
   // The review answered the court date "not sure": "not sure" is a state, never refilled from the story (contract rule 4;
   // site owner, 9 Nov 2026), so the conference line says so. Before 9 Nov this expected the story's November 16, 2026, which
   // only a date kept from the story overriding "not sure" could show (Chrome check of production c38e69fd, B2).
-  await expect(file.locator('[data-testid=case-file-line][data-fact="conferenceDate"]'), "What we have so far: the conference date the review said is not known yet").toContainText("Not answered yet: add it when you know");
+  await expect(file.locator('[data-testid=case-file-line][data-fact="conferenceDate"]'), "What we have so far: the conference date the review said is not known yet").toContainText(NOT_KNOWN_YET);
   // The conference's day is not shown a second time as a court date (the harness may answer the court date question with another day).
   await expect(file.locator('[data-testid=case-file-line][data-fact="courtDate"]').filter({ hasText: /November 16, 2026/ }), "the conference day is not also a court date").toHaveCount(0);
 

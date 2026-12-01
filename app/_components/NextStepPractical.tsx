@@ -53,7 +53,10 @@ export default function NextStepPractical({
   today = "",
   timeRanOut = false,
   notMarried = false,
+  sideKnown = false,
 }: {
+  /** The person's side is known from their own answer: an either-side step leaves out the other side's own form (onlyFor). */
+  sideKnown?: boolean;
   /** The person recorded that they were never married to the other person: Form 8A is not listed (B4). */
   notMarried?: boolean;
   stepId: string;
@@ -76,7 +79,7 @@ export default function NextStepPractical({
 }) {
   if (court !== "small-claims" && court !== "civil" && court !== "family") return null;
   // The same not-married view the next-step panel shows (nextStepPractical.ts withoutDivorceApplication).
-  const found = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, story, noticeStepId, { deadline, serveBy, today, divisionalOnly, notMarried }), notMarried);
+  const found = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, story, noticeStepId, { deadline, serveBy, today, divisionalOnly, notMarried, sideKnown }), notMarried);
   if (!found) return null;
   // Form 18B, the notice of intent to defend, is delivered "within the time for delivering a
   // statement of defence" (r. 18.02 (1), as the step's own content quotes it): once that time

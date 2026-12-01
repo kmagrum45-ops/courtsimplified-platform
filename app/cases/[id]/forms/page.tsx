@@ -1,5 +1,6 @@
 "use client";
 
+import { sideOf, situationOfCase } from "@/src/lib/case-system/situation/situation";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -36,8 +37,11 @@ export default function CaseFormsSection() {
   const noticeStepId = noticeStepForCase(caseRecord.master_result, courtPath ?? null) ?? "";
   // Never married, as the person recorded it (the Family card): no Form 8A (B4; the same rule as the Overview card).
   const notMarried = hidesMarriedOnly(caseFileOfMaster(caseRecord.master_result, courtPath));
+  // The person's side, from their own answer (the case page's sideFromRecord): an either-side step leaves out the other
+  // side's own form (onlyFor; site owner, 30 Nov 2026).
+  const sideKnown = sideOf(situationOfCase(caseRecord.master_result)) !== null;
   const practical =
-    withoutDivorceApplication(courtPath && stepId ? practicalFor(stepId, courtPath as PracticalCourt, city, responding, userWords, noticeStepId) : null, notMarried);
+    withoutDivorceApplication(courtPath && stepId ? practicalFor(stepId, courtPath as PracticalCourt, city, responding, userWords, noticeStepId, { sideKnown }) : null, notMarried);
 
   useEffect(() => {
     if (!courtPath || !position.confirmedStage) {
@@ -88,6 +92,7 @@ export default function CaseFormsSection() {
             story={userWords}
             noticeStepId={noticeStepId}
             notMarried={notMarried}
+            sideKnown={sideKnown}
           />
         </section>
       ) : stepTexts &&

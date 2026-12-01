@@ -4,7 +4,7 @@
  * "WHAT WE HAVE SO FAR" (Jason, 2026-10-24): the case file, one line per fact the person
  * has answered or said "not sure" to, each with where it came from and a Change link.
  * A fact they were not sure of is never asked again (site owner, 31 Oct): it shows the quiet line
- * "Not answered yet: add it when you know" (askCopy.ts NOT_ANSWERED_YET), with "Add it".
+ * "Not answered yet: add it when you know" (askCopy.ts NOT_KNOWN_YET), with "Add it".
  *
  * Restates the person's own answers; states no law.
  */
@@ -16,7 +16,8 @@ import { factStatus } from "@/src/lib/case-system/caseFile/factStatus";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { inWords, optionWords } from "@/src/lib/case-system/copy/rawKeys";
 import { caseFileKindWords, heldExtraLines, listedSlotFacts, storyLines } from "@/src/lib/case-system/caseFile/storyLines";
-import { ADD_IT_LATER, AGREEMENT_TERMS_LABEL, NOT_ANSWERED_YET } from "@/src/lib/case-system/copy/askCopy";
+import { ADD_IT_LATER, AGREEMENT_TERMS_LABEL } from "@/src/lib/case-system/copy/askCopy";
+import { NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
 import { LABELS_TOGETHER } from "@/src/lib/case-system/copy/flowCopy";
 import type { CountedDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
 
@@ -117,7 +118,7 @@ export default function CaseFilePanel({ file, changeHref, situationHref, stepHre
                   // Said "not sure": never asked again (site owner, 31 Oct). The quiet line, and "Add it": a day on
                   // the step page below (folded there too), a start answer at the top, anything else in the review.
                   <>
-                    <span data-testid="not-answered-yet" data-fact={fact}>{NOT_ANSWERED_YET}.</span>{" "}
+                    <span data-testid="not-answered-yet" data-fact={fact}>{NOT_KNOWN_YET}.</span>{" "}
                     <Link data-testid="case-file-change" href={STEP_PAGE_DATES.has(fact) ? stepHref : ["side", "court", "stage", "papers"].includes(fact) ? situationHref : `${changeHref}${changeHref.includes("?") ? "&" : "?"}change=${fact}`} className="font-semibold text-[#2f7d67] underline">{ADD_IT_LATER}</Link>
                   </>
                 ) : <>

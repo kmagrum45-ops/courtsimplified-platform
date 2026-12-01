@@ -67,8 +67,10 @@ import { offeredOtherParty } from "../../src/lib/case-system/caseFile/storyOffer
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { elementMapForKind } from "../../src/lib/case-system/flow/elementMapForKind";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
+import { NOT_KNOWN_YET } from "../../src/lib/case-system/copy/flowCopy";
 import { formatForCourt, isRealIsoDate } from "../../src/lib/case-system/dates";
 import { ownDetailsOfCases, storyPartyOffers, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
+import * as partiesModule from "../../src/lib/case-system/parties/parties";
 import { evidenceForRecord } from "../../src/lib/case-system/results/scResults";
 import { heldExtraLines } from "../../src/lib/case-system/caseFile/storyLines";
 import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
@@ -374,12 +376,27 @@ check("14 the case page draws them", /heldExtraLines\(file\)/.test(readFileSync(
   check("15 never the other side's details", !JSON.stringify(own).includes("9 Other Road") && !JSON.stringify(own).includes("0199") && !JSON.stringify(own).includes("Jordan"));
   const here: PartiesRecord = { version: 1, declined: [], list: [{ id: "you", you: true, side: "yours", kind: "person", details: { email: "new@example.test" }, unsure: ["phone"] }] };
   const before = JSON.stringify(here);
-  const offers = storyPartyOffers("I lent my friend $3,000.", here, null, { ownDetails: own });
-  const details = offers.filter((offer) => offer.from === "account").map((offer) => offer.detail);
-  check("15 the address and postal code are offered to the person", details.includes("street") && details.includes("postalCode") && offers.every((offer) => offer.from !== "account" || offer.party === "you"), details.join(", "));
-  check("15 not a detail this case holds or the person is not sure about", !details.includes("email") && !details.includes("phone"), details.join(", "));
-  check("15 each once, and nothing is filled in", details.length === new Set(details).size && JSON.stringify(here) === before);
-  check("15 the Parties step reads them", /ownDetails/.test(readFileSync(path.join(ROOT, "app/_components/PartiesStep.tsx"), "utf8")));
+  // Carried, never offered (site owner, 30 Nov 2026, acceptance rule (k)): the person's own details and "a person or a
+  // company?" from their other cases are held in their own entry, with Change, and saved with this case; never offered
+  // with Yes / No, never another party's, never over a detail this case holds or the person said they are not sure of.
+  const carryFn = (partiesModule as { withOwnCarried?: typeof partiesModule.withOwnCarried }).withOwnCarried;
+  check("15 the person's own details from another case are carried into their entry (withOwnCarried)", typeof carryFn === "function");
+  if (carryFn) {
+    const carried = carryFn(here.list, { details: own, kind: "person" });
+    const you = carried.find((party) => party.you)!;
+    check("15 the name, address and postal code are held in the person's own entry", you.details.firstName === "Sam" && you.details.lastName === "Testperson" && you.details.street === "100 Test Street" && you.details.postalCode === "K1A 0A1", JSON.stringify(you.details));
+    check("15 not over a detail this case holds or the person is not sure about", you.details.email === "new@example.test" && !you.details.phone && you.unsure.includes("phone"), JSON.stringify(you));
+    const companyCase = carryFn([{ id: "you", you: true, side: "yours", details: {}, unsure: [] } as never], { details: {}, kind: "company" });
+    check("15 \"a person or a company?\" is carried too, and a kind this case holds is kept", companyCase[0].kind === "company" && carryFn(here.list, { details: {}, kind: "company" })[0].kind === "person");
+    const withOther = carryFn([...here.list, { id: "o1", side: "other", details: {}, unsure: [] } as never], { details: own, kind: "person" });
+    check("15 never into another party's entry", JSON.stringify(withOther.find((party) => !party.you)?.details) === "{}");
+    check("15 the city given at the start wins over another case's", carryFn([{ id: "you", you: true, side: "yours", details: {}, unsure: [] } as never], { details: { city: "Ottawa" }, kind: null }, { location: { city: "Kingston" } })[0].details.city !== "Ottawa");
+    check("15 nothing is changed in place", JSON.stringify(here) === before);
+  }
+  const offers = storyPartyOffers("I lent my friend $3,000.", here, null, { ownDetails: own } as never);
+  check("15 nothing from another case is offered with Yes / No", offers.every((offer) => (offer.from as string) !== "account" && !Object.values(own).includes(offer.value)), offers.filter((offer) => (offer.from as string) === "account").map((offer) => offer.detail).join(", "));
+  const page = readFileSync(path.join(ROOT, "app/_components/PartiesStep.tsx"), "utf8");
+  check("15 the Parties step carries them and saves them with this case", /withOwnCarried\(/.test(page) && /ownKindOfCases\(/.test(page));
 }
 
 // 16. The Forms step's evidence list by the catalogue's conditions.
@@ -428,6 +445,16 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   check("19 no kinds named: every kind, as before", JSON.stringify(kindChoices(record([]), false).map((kind) => kind.id)) === JSON.stringify(all));
   const page = readFileSync(path.join(ROOT, "app/builder/_flow/QuestionsStep.tsx"), "utf8");
   check("19 the Questions page draws the kind list from kindChoices, with its \"Show all kinds\" in the shared copy", /kindChoices\(record, showAllKinds\)/.test(page) && /KINDS_SHOW_ALL/.test(page) && !/smallClaimsKinds\(\)\.map/.test(page));
+}
+
+// 20. "I don't know yet" reads "Not known yet" on the review for every fact, the kind of claim too (site owner, 30 Nov 2026,
+// acceptance rule (i): a kind said not sure showed "(blank)").
+{
+  const unsure = (fact: SlotFact) => reviewLines(notSure(caseFileOf(null as never), fact)).find((line) => line.fact === fact);
+  for (const fact of ["claimKind", "amount", "whenHappened"] as SlotFact[]) {
+    const line = unsure(fact);
+    check(`20 ${fact} said not sure reads "${NOT_KNOWN_YET}" on the review, never blank`, line?.words === NOT_KNOWN_YET && Boolean((line as { notKnown?: boolean } | undefined)?.notKnown), JSON.stringify(line));
+  }
 }
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }

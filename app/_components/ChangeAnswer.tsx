@@ -96,7 +96,7 @@ export function changeChoices(
   return { kind: "text", day: DAYS.has(fact) };
 }
 
-export default function ChangeAnswer({ fact, court, startOpen = false, current, adding = false }: { fact: SlotFact; court: string | null | undefined; startOpen?: boolean; current?: unknown; /** For a fact not answered yet ("I don't know"): "Add it", nothing to remove (askCopy.ts NOT_ANSWERED_YET). */ adding?: boolean }) {
+export default function ChangeAnswer({ fact, court, startOpen = false, current, adding = false }: { fact: SlotFact; court: string | null | undefined; startOpen?: boolean; current?: unknown; /** For a fact not answered yet ("I don't know"): "Add it", nothing to remove (askCopy.ts NOT_KNOWN_YET). */ adding?: boolean }) {
   const recovery = useIntakeRecovery();
   const [open, setOpen] = useState(startOpen);
   const [typed, setTyped] = useState("");
