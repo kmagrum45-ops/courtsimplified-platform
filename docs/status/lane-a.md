@@ -4,29 +4,27 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 30 Nov 2026, late (Toronto). The owner's seven decisions recorded below; 2 and 3 are in #600 and #604. No new PRs until the queue drains (owner). Merging eligible PRs as they go green.
+**Updated:** 1 Dec 2026 (Toronto). #596 merged by me (tests only, 41 of 41 green; 28d9968a). #592 merged by the owner. `case-workspace` = main 28d9968a (PROVEN, pushed). Main merged into all 11 open PRs (one conflict, #593: CI steps, package.json and the two generated docs; both sides kept, docs regenerated, its five suites and tsc pass locally, PROVEN). On #600, Q3 now passes, so its known entry is deleted; Q4 stays known with a new reason: 7 contractor kinds still ask the person being sued sc-contractor-completion-date and sc-contractor-notice-before-replacement (PROVEN, test:both-sides-every-kind). All 11 re-running CI. No new PRs until the queue drains (owner).
 
-**Merge now:** #592 is green on every check (41 of 41) but changes a rule: yours to merge (needs review). Nothing else is green yet.
+**Merge now:** nothing is green yet (CI re-running after the main merge).
 
 | PR | Cause | Type | Local replay on its own branch (PROVEN) | Who merges |
 |---|---|---|---|---|
 | #595 | 1 (i) "Not known yet" everywhere | display | 1,647 rows, 27 FAIL ((i) 29 to 0) | me, once green |
-| #596 | sizing suites (deadlines, both sides, failure behaviour) | tests only | (not a replay change) | me, once green |
 | #597 | 2 (w) next step shown | display | 1,647 rows, 44 FAIL ((w) 12 to 0) | me, once green |
 | #599 | 5 (v) date question takes words | display | 1,621 rows, 54 FAIL ((v) 2 to 0) | me, once green |
-| #598 | 7 (k) own details carried | changes what is saved | 1,647 rows, 54 FAIL ((k) 2 to 0) | owner |
-| #600 | 9 evidence question by side | changes which question is asked | 1,647 rows, 56 FAIL (offline-only cause: 196 kinds to 0 in test:sc-flow-core 23) | owner |
 | #601 | 10 test:forms-invariants uses the real "starting" | tests only | (not a replay change; strict run 2 to 0) | me, once green |
 | #602 | 4 own name on "What we have so far" | display | local runs not usable (see below); count from CI | me, once green |
-| #604 | 8 rule (b): a date agreed for the work to be finished is not when it happened (story 1) | rule change | re-scored #594 screens: 48 to 47 | owner (needs review) |
+| #598 | 7 (k) own details carried | changes what is saved | 1,647 rows, 54 FAIL ((k) 2 to 0) | owner |
+| #600 | 9 evidence question by side + decision 2 (no amount question for the person sued) | changes which question is asked | 1,647 rows, 56 FAIL (offline-only cause; both-sides Q3 now passes) | owner |
+| #604 | 8 rule (b) + decision 3 (exact words) | rule change | re-scored #594 screens: 45 FAIL, (b) 0 | owner (needs review) |
 | #603 | wrong place, the plaintiff's next step: DRAFT (shows nothing) | legal wording | - | owner (needs review) |
-| #592 | 6 rule (o) | rule change | re-scored: 54 FAIL ((o) 2 to 0) | owner (needs review) |
-| #593 | 17 Form 9A and the defence fee by side | form/fee by side | not run | owner (needs review) |
+| #593 | 17 Form 9A and the defence fee by side | form/fee by side | CI 56 (before main merge) | owner (needs review) |
 | #594 | 3 rule (h) | rule change | 1,687 rows, 48 FAIL ((h) 5 to 0; 3 (b) exposed) | owner (needs review) |
 
-Main is at 56 failing rows of 1,647. Together these remove (i) 29, (w) 12, (h) 5, (v) 2, (o) 2, (k) 2 = 52 rows; left on main after all: (i) kept 4 (cause 4) and the 3 (b) rows #594 exposes (cause 8), NOT PROVEN until replayed together.
+Merged: #596 (me), #592 (owner). Main is at 54 failing rows of 1,647 (#592's re-score; NOT PROVEN until main is replayed). The rest together remove (i) 29, (w) 12, (h) 5, (v) 2, (k) 2, (b) 3; left after all: (i) kept 4 (cause 4, #602), NOT PROVEN until replayed together.
 
-**Waiting for the owner:** #592, #593, #594, #603, #604 (needs review); cause 8's stories 3 and 7 ("What exact words were said or written…": the story gives the gist; ask the exact words, or not?); #598, #600 (owner merges: not display-only); decisions: cause 13 (defence kinds for the person suing), 14 (Parties from two tabs), 15 (typed words lost before Save), 16 (no civil form maps), and the amount question for the person being sued (cause 9's open part). Parked, untouched: #513, #522, #523, #526, #527, #562.
+**Waiting for the owner:** #593, #594, #603, #604 (needs review); #598, #600 (owner merges: not display-only); whether Understood's Yes/No on a story's amount counts as asking the person being sued (decision 2). Parked, untouched: #513, #522, #523, #526, #527, #562.
 
 **Correction (30 Nov):** cause 10 is **test wrong**, not site wrong. test:forms-invariants built the person suing with `where: "nothing-filed"`, a value the site never records; with the real `where: "starting"` the case file reads the side "bringing" in all three courts (PROVEN, caseFileOf run). The fix is a one-line test change (fix/forms-invariants-starting).
 
