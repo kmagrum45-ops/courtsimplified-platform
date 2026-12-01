@@ -4,7 +4,7 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 30 Nov 2026 (Toronto). Step A done; (B), (C) and (D) causes 4, 9, 10 as PRs; the wrong-place plaintiff draft (#603). Causes 11 and 12 wait for #596 (their checks live there; fixing first would turn main red). Kinds cost: about 3,653 extra input tokens per reading, about $0.0076 a reading (PROVEN from the ledgers x the price table); as a fixed cached block, about $0.0004 a reading, but caching needs a breakpoint, which the cost rules of 8 Oct forbid (owner to decide).
+**Updated:** 30 Nov 2026, late (Toronto). The owner's seven decisions recorded below; 2 and 3 are in #600 and #604. No new PRs until the queue drains (owner). Merging eligible PRs as they go green.
 
 **Merge now:** #592 is green on every check (41 of 41) but changes a rule: yours to merge (needs review). Nothing else is green yet.
 
@@ -518,3 +518,18 @@ rows were the script reading the kind question's option list.
 **Local replays degraded (30 Nov, evening; PROVEN by a control run):** a replay of the (v) branch c790b96d, clean an hour earlier (644 s, 1,621 rows), took 1,044 s with 1,488 rows and a story that never finished; two runs of #602 took 19 min or more with a different story timing out each time. The cause is the local stack, not the code. Counts from here come from each PR's own CI replay (courtsimplified-acceptance-replay.yml), which matched the local counts where both exist (#592 54, #594 48).
 
 **CI replay counts so far (PROVEN):** #592 54, #593 56, #594 48, #596 56, all of 1,647 (1,687 for #594). The others are queued.
+
+
+## The owner's decisions of 30 Nov 2026 (evening), and where each is
+
+| # | Decision | Where |
+|---|---|---|
+| 1 | No prompt caching; the kind-list cost stays (about $0.0076 a reading) | nothing to do |
+| 2 | The person being sued is never asked the claim amount | #600 (a5dc9afc): factRegistry amount rule; check 23's known entry removed; test:fact-registry checks it. Local suites pass (PROVEN). Still offered once on Understood when the story states it (a Yes/No): listed for the owner, since an offer counts as asking under rule (k) |
+| 3 | A story's gist is never shown as "exact words" | the site already follows it (story 7: "What was said, and who saw or heard it", "From your story"); rule (b) changed in #604 so asking for the exact words passes. Re-scored #594 screens: 45 FAIL, (b) 0 (PROVEN) |
+| 4 | A person suing who picks a defence-type kind sees it in their own side's words | to do, a new PR once the queue drains (cause 13) |
+| 5 | Parties from two tabs: a notice, never a silent overwrite | to do, after causes 11 and 12 (cause 14) |
+| 6 | Words typed on the Questions page: saved as a draft, same privacy rules as the case record | to do, a new PR once the queue drains (cause 15) |
+| 7 | Civil form maps: a known gap for the Civil stage, listed, not built | listed here: no civil form has a map (test:forms-invariants: 9 maps, civil 0) |
+
+**Merge order:** #596 before #600 (its known list names cause 9; I merge main into #600 and delete the entry after #596 is in).
