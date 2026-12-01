@@ -20,9 +20,12 @@ export const QUESTIONS_PAGE_HEADING = "What we still need to know";
  * the question again, in any court. Where the fact would be asked, this quiet line shows instead, with
  * a control the person may use to add it (ADD_IT_LATER; the review's through ChangeAnswer, the one
  * change path). Never counted as still to answer, never blocks Confirm.
+ *
+ * The line's words are flowCopy.ts NOT_KNOWN_YET, "Not known yet", on every screen (site owner, 30 Nov 2026,
+ * acceptance rule (i)): the id NOT_ANSWERED_YET ("Not answered yet: add it when you know") was deleted, since they did
+ * answer.
  */
-export const NOT_ANSWERED_YET = "Not answered yet: add it when you know";
-/** The control beside NOT_ANSWERED_YET. */
+/** The control beside NOT_KNOWN_YET. */
 export const ADD_IT_LATER = "Add it";
 /**
  * Said where married-only topics are left out because the person answered "I'm not sure" to whether they were married
