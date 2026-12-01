@@ -15,15 +15,18 @@
  *
  * Failure it exists to catch: catalogue text that repeats, or shows a raw value, on a kind no acceptance story reaches.
  */
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { evidenceForRecord, scResults } from "../../src/lib/case-system/results/scResults";
 import { drawnDash } from "../../src/lib/case-system/copy/drawnText";
 import { duplicatesOn, forbiddenOn, NEVER_SHOWN_ANYWHERE } from "../../tests/browser/acceptance/rules";
-import { practicalFor } from "../../src/lib/content-library/nextStepPractical";
-import { findStage } from "../../src/lib/case-system/stage-map/stageMap";
-import { ownClaimStep } from "../../src/lib/case-system/results/ownClaimStep";
+import { practicalFor, SOURCE_SAVED_ON, withoutLines, type PlainLine, type PracticalView } from "../../src/lib/content-library/nextStepPractical";
+import { findStage, stagesForPathway } from "../../src/lib/case-system/stage-map/stageMap";
+import { sourceName } from "../../src/lib/case-system/stage-map/citations";
+import { OWN_CLAIM_STEP, ownClaimStep } from "../../src/lib/case-system/results/ownClaimStep";
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -116,6 +119,47 @@ for (const [side, situation] of Object.entries(SIDES)) {
   const servedDeadline = findStage("plaintiff:served-with-defendants-claim")?.deadlines.find((item) => item.id === "deadline:defence-to-defendants-claim-20-days");
   check("served with a defendant's claim: the person suing keeps Form 9A and the $77 defence fee", Boolean(served?.forms.some((form) => form.number === "9A") && served.fees.some((fee) => fee.id === "sc-defence")), JSON.stringify({ forms: served?.forms.map((form) => form.number), fees: served?.fees.map((fee) => fee.id) }));
   check("served with a defendant's claim: 20 days, counted from the day it was served", servedDeadline?.length.count === 20 && servedDeadline.length.unit === "days" && servedDeadline.countFromEvent === "defendants-claim-served", JSON.stringify(servedDeadline?.length));
+
+  // One page shows the step card above (StageAnswerPanel) and the own claim's card below it: nothing is said twice (rule
+  // (f)), on every Small Claims step the person being sued can be on. Replay of #600 (CI run 46754043619), story 5: the
+  // defence card's $108 line, the fee waiver and the filing lines were repeated by the own claim's card. The page's card
+  // text is drawn as NextStepPractical draws it: each line, then its source with the day it was saved.
+  const said = (line: PlainLine) => [line.say, `${sourceName(line.cite)}, ${line.cite.pinpoint}${SOURCE_SAVED_ON[line.cite.sourceId] ? ` · checked ${SOURCE_SAVED_ON[line.cite.sourceId]}` : ""}`];
+  const cardText = (card: PracticalView | null) => card ? [
+    ...card.forms.map((form) => `Form ${form.number}`),
+    ...card.fees.flatMap((fee) => [`${fee.label}: $${fee.amount}`, ...said({ say: "", cite: fee.cite }).slice(1)]),
+    ...[...card.feeNotes, ...(card.feeWaiver ? [card.feeWaiver] : []), ...card.filing, ...(card.courtOffices?.place ?? []), ...card.serving].flatMap(said),
+  ].join("\n") : "";
+  const record = recordOf(kinds[0].id, SIDES["being sued"], { defendantsClaim: "Yes" });
+  const steps = stagesForPathway("small-claims").filter((stage) => stage.side === "defendant" || stage.side === "both");
+  const twice: string[] = [], lost: string[] = [], hidden: string[] = [];
+  for (const stage of steps) {
+    const own = ownClaimStep(record, TODAY, stage.id);
+    if (stage.id === OWN_CLAIM_STEP) { if (own) hidden.push(stage.id); continue; }
+    if (!own) { lost.push(`${stage.id}: no own claim card`); continue; }
+    // Both cards are drawn with the person's city, or with none. What one card repeats on its own (with no city, both
+    // portals cite one page) is that card's; between the two cards, nothing is said twice.
+    for (const city of ["Ottawa", "Toronto", ""]) {
+      const main = cardText(practicalFor(stage.id, "small-claims", city, true, "", "", { sideKnown: true }));
+      const ownCard = practicalFor(OWN_CLAIM_STEP, "small-claims", city, true, "", "", { sideKnown: true });
+      const ownText = cardText(ownCard ? withoutLines(ownCard, ownClaimStep(record, TODAY, stage.id, city)?.leaveOut ?? []) : null);
+      const alone = [...duplicatesOn(main), ...duplicatesOn(ownText)];
+      const added = duplicatesOn(`${main}\n${ownText}`).filter((problem) => !alone.includes(problem));
+      if (added.length) twice.push(`${stage.id} (city "${city}"): ${added.join("; ").slice(0, 240)}`);
+    }
+    const ownCard = practicalFor(OWN_CLAIM_STEP, "small-claims", "", true, "", "", { sideKnown: true });
+    const page = `${cardText(practicalFor(stage.id, "small-claims", "", true, "", "", { sideKnown: true }))}\n${cardText(ownCard ? withoutLines(ownCard, own.leaveOut) : null)}`;
+    for (const [what, re] of [["$108", /\$108\b/], ["Form 10A", /Form 10A/], ["six months", /six months/], ["Form 8A", /Form 8A/]] as const) if (!re.test(page)) lost.push(`${stage.id}: ${what}`);
+  }
+  check(`own claim: no line twice on one page, with each step card above it (${steps.length} steps)`, twice.length === 0, twice.slice(0, 4).join(" | "));
+  check(`own claim: the page still shows $108, Form 10A, six months and Form 8A (${steps.length} steps)`, lost.length === 0, lost.slice(0, 4).join(" | "));
+  check("own claim: on the defendant's claim step itself, the step card above says it all, and no second card shows", hidden.length === 0, hidden.join(", "));
+  // The page draws it that way: the panel tells the step it shows, the results blocks read it with the city, and the own
+  // claim's card is given what to leave out.
+  const read = (file: string) => readFileSync(path.join(__dirname, "../..", file), "utf8");
+  const blocks = read("app/builder/_flow/ResultsBlocks.tsx"), page = read("app/builder/page.tsx"), panel = read("app/builder/_components/StageAnswerPanel.tsx");
+  check("own claim: the page passes the step the card above shows, and the city, to the results blocks", /onStepShown=\{setScV2ShownStep\}/.test(page) && /<ResultsBlocks[^>]*shownStepId=\{scV2Stage \? scV2ShownStep : null\}[^>]*city=/.test(page) && /onStepShown\?\.\(stageId \|\| null\)/.test(panel));
+  check("own claim: its card is drawn with the city and leaves out what the card above says", /ownClaimStep\(record, todayInOntario\(\), shownStepId, city\)/.test(blocks) && /<NextStepPractical stepId=\{ownClaim\.stepId\}[^>]*city=\{city\}[^>]*leaveOut=\{ownClaim\.leaveOut\}/.test(blocks));
 }
 
 const gone = Object.keys(KNOWN).filter((key) => !stillKnown.has(key));

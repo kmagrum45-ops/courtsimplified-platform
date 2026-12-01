@@ -1543,6 +1543,8 @@ function BuilderPageContent() {
   // rules (stageFromAnswers.ts), never from an AI reading; "not sure" leaves the card out (the blocks still show).
   const scV2 = SC_FLOW_V2 && courtPath === "small-claims";
   const scV2Results = scV2 && stepParam === "results";
+  // The step the results step's card shows (StageAnswerPanel tells it): the own claim's card below leaves out what it says.
+  const [scV2ShownStep, setScV2ShownStep] = useState<string | null>(null);
   const scV2Stage = scV2Results ? stageRecordedFromAnswers(courtPath, null, "not-sure", situation)?.stage ?? null : null;
   useEffect(() => {
     // The new Small Claims flow never adopts an old analysis: its results step is built from the record (site owner, 27 Nov 2026).
@@ -2247,6 +2249,7 @@ function BuilderPageContent() {
                     courtPath={courtPath}
                     confirmedStage={scV2Stage}
                     fromOwnAnswers
+                    onStepShown={setScV2ShownStep}
                     responding={respondingSide}
                     sideFromRecord={sideOf(situation) !== null}
                     caseId={savedCaseId()}
@@ -2267,7 +2270,7 @@ function BuilderPageContent() {
                     }}
                   />
                 ) : null}
-                <ResultsBlocks onCasePage={goToDashboardCase} onCaseSection={goToCaseSection} />
+                <ResultsBlocks onCasePage={goToDashboardCase} onCaseSection={goToCaseSection} shownStepId={scV2Stage ? scV2ShownStep : null} city={confirmedLocation?.city ?? ""} />
               </section>
             ) : null}
             {!SC_FLOW_V2 && courtPath === "small-claims" && smallClaimsMode === "choose" && !(stepParam === "results" && intakeConfirmed) && (

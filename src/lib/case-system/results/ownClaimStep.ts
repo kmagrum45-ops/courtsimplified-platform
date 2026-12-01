@@ -12,12 +12,17 @@
  *     court's-leave note;
  *   - how to serve it: the card's service lines (within six months, r. 8.01 (2)) and its proof (Form 8A, r. 8.09.1 (2)).
  * Never for the person suing, nor before a yes. Pure. States no law of its own: every word is the map's.
+ *
+ * The page shows the step the person is on above it (StageAnswerPanel, `shownStepId`), so nothing is said twice (rule (f);
+ * replay of #600, story 5, 1 Dec 2026: the defence card's $108 line, fee waiver and filing lines were repeated): the own
+ * claim's card leaves out what that card shows (`leaveOut`, read with the person's city, as both cards are drawn), and on the defendant's claim step itself there is no
+ * second card at all.
  */
 import { withCaseFileDates, type CaseFile } from "../caseFile/caseFile";
 import { ownClaimOf } from "./scResults";
 import { findStage, type StageDeadline } from "../stage-map/stageMap";
 import { officialUrl } from "../stage-map/citations";
-import { practicalFor, type Fee } from "../../content-library/nextStepPractical";
+import { practicalFor, practicalKeys, type Fee } from "../../content-library/nextStepPractical";
 import { computedDeadlinesFor } from "../../content-library/computedDeadline";
 import { periodLine } from "../../content-library/periodWords";
 import { caseDatesFrom } from "../deadlines/deadlineEvents";
@@ -46,10 +51,12 @@ export type OwnClaimView = {
   };
   /** The card's service lines, then its proof of service line. */
   serving: string[];
+  /** What the step card above it on the page already shows (practicalKeys): the own claim's card leaves it out. */
+  leaveOut: string[];
 };
 
-export function ownClaimStep(record: CaseFile | null | undefined, today: string): OwnClaimView | null {
-  if (!record || ownClaimOf(record) !== "yes") return null;
+export function ownClaimStep(record: CaseFile | null | undefined, today: string, shownStepId: string | null = null, city = ""): OwnClaimView | null {
+  if (!record || ownClaimOf(record) !== "yes" || shownStepId === OWN_CLAIM_STEP) return null;
   const stage = findStage(OWN_CLAIM_STEP);
   const deadline = (stage?.deadlines as readonly StageDeadline[] | undefined)?.find((item) => item.id === ISSUE_DEADLINE);
   const card = practicalFor(OWN_CLAIM_STEP, "small-claims", "", true, "", "", { sideKnown: true });
@@ -71,5 +78,6 @@ export function ownClaimStep(record: CaseFile | null | undefined, today: string)
       sourceUrl: officialUrl(deadline.rule),
     },
     serving: card.serving.map((line) => line.say),
+    leaveOut: shownStepId ? [...practicalKeys(practicalFor(shownStepId, "small-claims", city, true, "", "", { sideKnown: true }))] : [],
   };
 }

@@ -15,11 +15,18 @@ import { todayInOntario } from "../../../src/lib/case-system/dates";
 import { OWN_CLAIM_CARD_HEADING, OWN_CLAIM_DEADLINE_PASSED } from "../../../src/lib/case-system/copy/flowCopy";
 import { recordCannotProvide, recordDepthAnswer, withElements, type ElementStateMap } from "../../../src/lib/case-system/intake/depth/elementStateMap";
 
-export function ResultsBlocks({ onCasePage, onCaseSection }: { onCasePage: () => void; onCaseSection: (section: "documents" | "forms") => void }) {
+export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, city = "" }: {
+  onCasePage: () => void;
+  onCaseSection: (section: "documents" | "forms") => void;
+  /** The step the card above shows (StageAnswerPanel): the own claim's card leaves out what it says. */
+  shownStepId?: string | null;
+  /** The person's city, as the card above is given it. */
+  city?: string;
+}) {
   const { record, recovery } = useFlowRecord();
   const results = scResults(record);
   // The person being sued's own claim, after their yes on the Forms step (site owner, 1 Dec 2026): its step, from the map.
-  const ownClaim = ownClaimStep(record, todayInOntario());
+  const ownClaim = ownClaimStep(record, todayInOntario(), shownStepId, city);
   // "I have this" / "I don't have this" on each item (Chrome on #580 (K)): saved in the case file's element map by the one
   // writer, read back from the saved case (scResults recorded), so a reload shows what was pressed. On both sides
   // (site owner, 30 Nov 2026): the person responding gets the same two buttons on their side's list.
@@ -41,7 +48,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection }: { onCasePage: () =>
           {ownClaim.deadline.leave ? <p data-testid="own-claim-leave" className="mt-1 text-sm text-[#8a4b12]">{OWN_CLAIM_DEADLINE_PASSED} {ownClaim.deadline.leave}</p> : null}
           {ownClaim.deadline.sourceUrl ? <a href={ownClaim.deadline.sourceUrl} target="_blank" rel="noreferrer" className="mt-1 block text-xs text-[#2f7d67] underline">{ownClaim.deadline.sourceUrl}</a> : null}
           {/* The form, its fee and how to serve it: the stage's own practical card (nextStepPractical.ts), the same as every step's. */}
-          <NextStepPractical stepId={ownClaim.stepId} court="small-claims" responding sideKnown />
+          <NextStepPractical stepId={ownClaim.stepId} court="small-claims" city={city} responding sideKnown leaveOut={ownClaim.leaveOut} />
         </section>
       ) : null}
       {results.deadlines.length ? (
