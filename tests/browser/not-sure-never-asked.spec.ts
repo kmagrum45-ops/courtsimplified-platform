@@ -6,7 +6,7 @@
  * civil or Family questions one at a time, or "I don't know" typed in the whole form -- no screen
  * asks that question again: not the review, not the whole form, not the overview, not the case page,
  * not after a reload. The review shows a quiet line instead, "Not answered yet: add it when you know"
- * (askCopy.ts NOT_ANSWERED_YET), with a control (ChangeAnswer) to fill it in, which saves through the
+ * (askCopy.ts NOT_KNOWN_YET), with a control (ChangeAnswer) to fill it in, which saves through the
  * one change path (the case file's change record).
  *
  * What it checks, per court and per way of saying it, signed in through the real save path:
@@ -32,7 +32,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { STORY_LABEL } from "../../src/lib/case-system/copy/storyGuidance";
-import { NOT_ANSWERED_YET } from "../../src/lib/case-system/copy/askCopy";
+import { NOT_KNOWN_YET } from "../../src/lib/case-system/copy/flowCopy";
 import { slotsOfQuestion } from "../../src/lib/case-system/caseFile/caseFile";
 import { authenticateRealTestUser } from "./harness/intakeDriver";
 import { deleteHarnessUser, harnessAdmin } from "./harness/realTestSession";
@@ -212,7 +212,7 @@ async function checkReview(page: Page, where: string) {
   const panel = panelOf(page);
   const quiet = panel.locator(`[data-testid=not-answered-yet][data-fact="${FACT}"]`).first();
   await expect.soft(quiet, `the review shows the quiet line for what they want (${where})`).toBeVisible({ timeout: 30_000 });
-  await expect.soft(quiet, `in the owner's words (${where})`).toContainText(NOT_ANSWERED_YET);
+  await expect.soft(quiet, `in the owner's words (${where})`).toContainText(NOT_KNOWN_YET);
   await expect.soft(quiet.getByTestId("change-answer-open"), `with a control to fill it in (${where})`).toBeVisible();
   expect.soft(await reviewAsks(page), `no question or empty box in the review asks for it again (${where})`).toEqual([]);
 }
@@ -223,7 +223,7 @@ async function checkCasePage(page: Page, caseId: string, where: string) {
   await page.waitForTimeout(1_500);
   const line = page.locator(`[data-testid=case-file-line][data-fact="${FACT}"]`);
   await expect.soft(line, `the case page lists what they want once (${where})`).toHaveCount(1);
-  await expect.soft(line.getByTestId("not-answered-yet"), `as the quiet line (${where})`).toContainText(NOT_ANSWERED_YET);
+  await expect.soft(line.getByTestId("not-answered-yet"), `as the quiet line (${where})`).toContainText(NOT_KNOWN_YET);
   await expect.soft(page.getByTestId("case-file-answer-now"), `no answer-now offer on the case page (${where})`).toHaveCount(0);
 }
 

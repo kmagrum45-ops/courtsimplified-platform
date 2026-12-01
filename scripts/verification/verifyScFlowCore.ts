@@ -67,6 +67,7 @@ import { offeredOtherParty } from "../../src/lib/case-system/caseFile/storyOffer
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { elementMapForKind } from "../../src/lib/case-system/flow/elementMapForKind";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
+import { NOT_KNOWN_YET } from "../../src/lib/case-system/copy/flowCopy";
 import { formatForCourt, isRealIsoDate } from "../../src/lib/case-system/dates";
 import { ownDetailsOfCases, storyPartyOffers, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
 import { evidenceForRecord } from "../../src/lib/case-system/results/scResults";
@@ -428,6 +429,16 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   check("19 no kinds named: every kind, as before", JSON.stringify(kindChoices(record([]), false).map((kind) => kind.id)) === JSON.stringify(all));
   const page = readFileSync(path.join(ROOT, "app/builder/_flow/QuestionsStep.tsx"), "utf8");
   check("19 the Questions page draws the kind list from kindChoices, with its \"Show all kinds\" in the shared copy", /kindChoices\(record, showAllKinds\)/.test(page) && /KINDS_SHOW_ALL/.test(page) && !/smallClaimsKinds\(\)\.map/.test(page));
+}
+
+// 20. "I don't know yet" reads "Not known yet" on the review for every fact, the kind of claim too (site owner, 30 Nov 2026,
+// acceptance rule (i): a kind said not sure showed "(blank)").
+{
+  const unsure = (fact: SlotFact) => reviewLines(notSure(caseFileOf(null as never), fact)).find((line) => line.fact === fact);
+  for (const fact of ["claimKind", "amount", "whenHappened"] as SlotFact[]) {
+    const line = unsure(fact);
+    check(`20 ${fact} said not sure reads "${NOT_KNOWN_YET}" on the review, never blank`, line?.words === NOT_KNOWN_YET && Boolean((line as { notKnown?: boolean } | undefined)?.notKnown), JSON.stringify(line));
+  }
 }
 
 // 22. A date question takes words (site owner, 30 Nov 2026, acceptance rule (v), stories 5 and 6): the question bank says a

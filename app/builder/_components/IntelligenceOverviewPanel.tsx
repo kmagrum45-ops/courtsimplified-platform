@@ -40,7 +40,8 @@ import { inWords } from "@/src/lib/case-system/copy/rawKeys";
 import { WorkingButton } from "@/app/_components/Working";
 import { UseSuggestion } from "@/app/_components/UseSuggestion";
 import { useOfferChoices } from "@/app/_components/offerChoiceSave";
-import { ADD_IT_LATER, NOT_ANSWERED_YET } from "@/src/lib/case-system/copy/askCopy";
+import { ADD_IT_LATER } from "@/src/lib/case-system/copy/askCopy";
+import { NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
 import { answerWords } from "../../../src/lib/case-system/caseFile/unsureAnswer";
 import { missingWords } from "../../../src/lib/case-system/caseFile/heldAnswer";
 import { quotesOf, statedInStory } from "../../../src/lib/case-system/intakeReview";
@@ -628,7 +629,7 @@ function ClaimKindChooser({ caseId, chosen, onChosen, saidNotSure = false }: { c
     setOpen(false);
   };
   if (!open) {
-    return <span><span data-testid="not-answered-yet" data-fact="claimKind">{NOT_ANSWERED_YET}.</span> <button type="button" data-testid="claim-kind-choose" onClick={() => setOpen(true)} className="font-semibold text-[#2f7d67] underline">{ADD_IT_LATER}</button></span>;
+    return <span><span data-testid="not-answered-yet" data-fact="claimKind">{NOT_KNOWN_YET}.</span> <button type="button" data-testid="claim-kind-choose" onClick={() => setOpen(true)} className="font-semibold text-[#2f7d67] underline">{ADD_IT_LATER}</button></span>;
   }
   return (
     <span data-testid="claim-kind-chooser" className="block">

@@ -54,6 +54,7 @@ import { WorkingButton, WorkingNote } from "@/app/_components/Working";
 import { UseSuggestion } from "@/app/_components/UseSuggestion";
 import StoryGuidance from "@/app/_components/StoryGuidance";
 import { STORY_LABEL, storyLengthNote, storyTooLong } from "@/src/lib/case-system/copy/storyGuidance";
+import { NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
 
 type IntakeFacts = Record<string, string | number | boolean>;
 
@@ -220,7 +221,7 @@ function otherOfferLines(drafts: readonly ProposalDraft[], responding = false): 
   const label = (draft: ProposalDraft) => cardLabel(draft.questionId, draft.questionText, { responding });
   const no = drafts.filter((draft) => draft.choice === "no").map(label);
   const unsure = drafts.filter((draft) => draft.choice === "unsure").map(label);
-  return [...(no.length ? [`Not right, so you'll be asked: ${no.join("; ")}`] : []), ...(unsure.length ? [`Not sure for now (add it when you know): ${unsure.join("; ")}`] : [])];
+  return [...(no.length ? [`Not right, so you'll be asked: ${no.join("; ")}`] : []), ...(unsure.length ? [`${NOT_KNOWN_YET}: ${unsure.join("; ")}`] : [])];
 }
 
 /** The neutral note a card's choices leave in the conversation: never the person's own bubble (11 Nov 2026). */
