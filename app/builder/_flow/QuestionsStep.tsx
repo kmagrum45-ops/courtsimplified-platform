@@ -15,7 +15,7 @@ import { writeAnswer } from "../../_components/caseWrite";
 import { missingFacts } from "../../../src/lib/case-system/caseFile/missingFacts";
 import { kindChoices, smallClaimsKinds } from "../../../src/lib/case-system/flow/storyStated";
 import { QUESTION_BANK } from "../../../src/lib/case-system/intake/questionBank";
-import { FLOW_CONTINUE, FLOW_STEP_HEADINGS, KINDS_SHOW_ALL, QUESTIONS_LEFT, QUESTIONS_NONE_LEFT, QUESTIONS_SAVE, FLOW_YES_NO } from "../../../src/lib/case-system/copy/flowCopy";
+import { FLOW_CONTINUE, FLOW_STEP_HEADINGS, KINDS_SHOW_ALL, QUESTIONS_LEFT, QUESTIONS_NONE_LEFT, QUESTIONS_SAVE, FLOW_YES_NO, DATE_BOX_EXAMPLE } from "../../../src/lib/case-system/copy/flowCopy";
 import { OFFER_CHOICES } from "../../../src/lib/case-system/copy/suggestionCopy";
 
 const KIND_QUESTION = "sc-orient-dispute-category";
@@ -62,7 +62,8 @@ export function QuestionsStep({ onDone }: { onDone: () => void }) {
                     {FLOW_YES_NO.map((choice) => <option key={choice} value={choice}>{choice}</option>)}
                   </select>
                 ) : bank.answerType === "date" ? (
-                  <input type="date" data-testid={`flow-answer-${item.field}`} value={value} onChange={(event) => set(event.target.value)} className="mt-2 rounded-xl border border-[#d8e6df] px-3 py-2" />
+                  // Words, not a date picker: the bank says a rough answer is fine (30 Nov 2026, rule (v)); the case file reads the words.
+                  <input type="text" placeholder={DATE_BOX_EXAMPLE} data-testid={`flow-answer-${item.field}`} value={value} onChange={(event) => set(event.target.value)} className="mt-2 w-full rounded-xl border border-[#d8e6df] px-3 py-2" />
                 ) : (
                   <textarea data-testid={`flow-answer-${item.field}`} rows={bank.answerType === "short-text" ? 3 : 1} value={value} onChange={(event) => set(event.target.value)} className="mt-2 w-full rounded-xl border border-[#d8e6df] px-3 py-2" />
                 )}

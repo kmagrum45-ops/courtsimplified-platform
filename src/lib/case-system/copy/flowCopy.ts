@@ -20,6 +20,8 @@ export const UNDERSTOOD_NOTHING = "We did not find anything in your story to che
 /** A fact the person answered "I'm not sure" or "I do not know yet", or emptied: shown as not known, with Change (29 Nov 2026,
  *  findings A and B). Never "Not answered yet": they did answer. */
 export const NOT_KNOWN_YET = "Not known yet";
+/** The example words in a date question's box, on the Questions page and the review (a rough date is fine; 30 Nov 2026, rule (v)). */
+export const DATE_BOX_EXAMPLE = "For example: August 2026, or 2026-08-15";
 /** The labels of the Questions page's answers with no slot of their own, on the review and the case page (finding A). */
 export const FLOW_ANSWER_LABELS: Readonly<Record<string, string>> = {
   claimServed: "Whether the claim was served",
