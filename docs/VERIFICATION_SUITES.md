@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-342 documented, 26 without a header.
+345 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -40,6 +40,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:assistant-blocks` | **The guided assistant can only say catalogued things.**<br>COSTS NOTHING. Reads source off disk and calls pure functions. |
 | `npm run test:assistant-context` | **Owned-context and canonical engine contracts, plus actual anonymous HTTP**<br>refusals. Full guidance is no longer available through anonymous fallback. Core factories isolate offline behavior; staging walkthroughs cover real auth. |
 | `npm run test:assistant-law` | **"The law on your question" in the Court Assistant**<br>(src/lib/case-system/retrieval/researchQuestion.ts, /api/assistant/law). |
+| `npm run test:both-sides-every-kind` | **BOTH SIDES, EVERY KIND, ALL THREE COURTS (site owner, 30 Nov 2026: "both sides for every kind (the 196 kinds, both**<br>sides, all three courts)"). A sizing suite: it states the property and counts what breaks it. No browser, no AI. |
 | `npm run test:box-follows-other-tab` | **A FORM BOX FOLLOWS ANOTHER TAB'S NEWER SAVE OF THE SAME BOX; ITS OWN UNSAVED WORDS ARE NEVER OVERWRITTEN**<br>(fact-two-tabs.spec.ts, 10 Nov 2026; owner's rule: after a reload the form shows the saved answer). |
 | `npm run test:box-view` | **WHAT A FORM BOX SHOWS, IN EVERY FACT STATE (site owner, 24 Nov 2026: "ONE pure function, boxView(factState, ownAnswer), in**<br>the shared asker code. Every form box uses it, and no screen decides this on its own"). |
 | `npm run test:browser-shards` | **EVERY BROWSER-REGRESSION SPEC RUNS IN EXACTLY ONE SHARD (site owner, 16 Nov 2026).**<br>The browser-regression job of courtsimplified-ci.yml runs as four shards since 28 Nov 2026 (browser-regression-shard, two before), each with its own list of spec files, balanced by measured CI time. The single job of 417 tests ran past its 70-minute limit on # |
@@ -106,6 +107,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:db-environments` | **Nothing in this repository says "dev" when it means production, and no**<br>migration can reach production without passing staging. |
 | `npm run test:deadline-date-keeps-when` | **A DATE THE PERSON GIVES ON THE STEP PAGE TO WORK OUT A DEADLINE NEVER REPLACES THEIR "WHEN IT HAPPENED" ANSWER**<br>(Chrome re-check of #545 at dc909096, 10 Nov 2026: "The date I gave for working out the deadline replaced the 'When it happened' answer: it changed from March 2026 to May 15, 2026"). |
 | `npm run test:deadlines` | **Does the deadline engine count correctly?**<br>Every case here is one somebody could actually be in, and every one of them is a date a person would get wrong by reasoning casually. A deadline that is right in the ordinary case and wrong across a long weekend is not 95% correct; it is a trap that springs ex |
+| `npm run test:deadlines-every-kind` | **DEADLINES: EVERY KIND OF CLAIM AGAINST THE STAGE MAP AND THE DEADLINE ENGINE, NONE MISSING, NONE TWICE (site owner,**<br>30 Nov 2026). |
 | `npm run test:defendant-view` | **A PERSON BEING SUED IS NEVER SHOWN WHAT IS WRITTEN FOR THE PERSON SUING (Chrome check of #550, S5; site owner's**<br>decision on 6c, 13 Nov 2026). |
 | `npm run test:depth-questions` | **Verifies the intake depth layer, offline.**<br>COSTS NOTHING. Every decision the depth layer makes about WHICH questions are asked is pure, so all four load-bearing properties are checkable without a single API call. The only model involvement is the voice lead-in, which is exercised by the paraphrase harn |
 | `npm run test:described-evidence` | **"No evidence identified" must only be said when it is true.**<br>evidenceIntelligenceEngine raises a high-severity "No evidence identified" gap when the normalized intake holds no evidence items. The keyword extractor that fills that list knows seven categories, so a user who listed invoices, contracts, photos, a bill of sa |
@@ -136,6 +138,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:fixture-guards` | **Asserts that runFixtures.ts cannot write a .actual.md from a run that**<br>threw, timed out, or silently degraded. |
 | `npm run test:fixtures` | **Session 35 -- runs the three whole-case fixtures in fixtures/ through the**<br>REAL pipeline the app uses, end to end, and writes what actually happened to fixtures/<id>.actual.md. |
 | `npm run test:fixtures:generated` | **Session 36 -- scales Session 35's fixture harness from 3 hand-written**<br>fixtures to a generated batch, checked against rules instead of one hand-written expectation per story. |
+| `npm run test:flow-failures` | **THE NEW SMALL CLAIMS FLOW UNDER FAILURE, WITHOUT A BROWSER (site owner, 30 Nov 2026: "failure tests: failed save,**<br>double click, back button, two tabs, reload mid-step"). A SIZING suite: written to state each property, run against the code as it is, and every failure reported; nothing in the site was changed to make it pass. |
 | `npm run test:form-completion-paused` | **While official-form completion is paused, every door to it stays shut.**<br>FORM_COMPLETION_PAUSED (src/lib/content-library/phaseScope.ts) was set on 2026-09-27 for the LSO A2I application, which tells the Law Society that filling official court forms and drafting claim particulars are out of scope until it gives guidance. That statem |
 | `npm run test:form-count` | **EVERY PAGE GIVES ONE COUNT OF A COURT'S OFFICIAL FORMS, FROM ONE SOURCE, AND THE FORMS TAB SHOWS EACH FORM ONCE**<br>(Chrome check of production c38e69fd, 8 Nov 2026, B5). |
 | `npm run test:form-explanations` | **Every official form is in the guide, explained from the rules that name it,**<br>and the rule quotes are still the regulation's own words. |
