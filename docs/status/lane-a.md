@@ -17,7 +17,8 @@ fail, and the first 30 lines of the error of any failing check.
 | #598 | 7 (k) own details carried | changes what is saved | 1,647 rows, 54 FAIL ((k) 2 to 0) | owner |
 | #600 | 9 evidence question by side | changes which question is asked | 1,647 rows, 56 FAIL (offline-only cause: 196 kinds to 0 in test:sc-flow-core 23) | owner |
 | #601 | 10 test:forms-invariants uses the real "starting" | tests only | (not a replay change; strict run 2 to 0) | me, once green |
-| #602 | 4 own name on "What we have so far" | display | first run invalid (timeouts, 504s, 1,723 s while other work ran); re-run in progress | me, once green |
+| #602 | 4 own name on "What we have so far" | display | local runs not usable (see below); count from CI | me, once green |
+| #604 | 8 rule (b): a date agreed for the work to be finished is not when it happened (story 1) | rule change | re-scored #594 screens: 48 to 47 | owner (needs review) |
 | #603 | wrong place, the plaintiff's next step: DRAFT (shows nothing) | legal wording | - | owner (needs review) |
 | #592 | 6 rule (o) | rule change | re-scored: 54 FAIL ((o) 2 to 0) | owner (needs review) |
 | #593 | 17 Form 9A and the defence fee by side | form/fee by side | not run | owner (needs review) |
@@ -25,7 +26,7 @@ fail, and the first 30 lines of the error of any failing check.
 
 Main is at 56 failing rows of 1,647. Together these remove (i) 29, (w) 12, (h) 5, (v) 2, (o) 2, (k) 2 = 52 rows; left on main after all: (i) kept 4 (cause 4) and the 3 (b) rows #594 exposes (cause 8), NOT PROVEN until replayed together.
 
-**Waiting for the owner:** #592, #593, #594, #603 (needs review); #598, #600 (owner merges: not display-only); decisions: cause 13 (defence kinds for the person suing), 14 (Parties from two tabs), 15 (typed words lost before Save), 16 (no civil form maps), and the amount question for the person being sued (cause 9's open part). Parked, untouched: #513, #522, #523, #526, #527, #562.
+**Waiting for the owner:** #592, #593, #594, #603, #604 (needs review); cause 8's stories 3 and 7 ("What exact words were said or written…": the story gives the gist; ask the exact words, or not?); #598, #600 (owner merges: not display-only); decisions: cause 13 (defence kinds for the person suing), 14 (Parties from two tabs), 15 (typed words lost before Save), 16 (no civil form maps), and the amount question for the person being sued (cause 9's open part). Parked, untouched: #513, #522, #523, #526, #527, #562.
 
 **Correction (30 Nov):** cause 10 is **test wrong**, not site wrong. test:forms-invariants built the person suing with `where: "nothing-filed"`, a value the site never records; with the real `where: "starting"` the case file reads the side "bringing" in all three courts (PROVEN, caseFileOf run). The fix is a one-line test change (fix/forms-invariants-starting).
 
@@ -512,3 +513,8 @@ rows were the script reading the kind question's option list.
 
 - Seeing the new flow on a Vercel preview needs `NEXT_PUBLIC_SC_FLOW_V2=on` on Preview (a Vercel setting; not changed
   by me). The local runs build it with the switch on instead.
+
+
+**Local replays degraded (30 Nov, evening; PROVEN by a control run):** a replay of the (v) branch c790b96d, clean an hour earlier (644 s, 1,621 rows), took 1,044 s with 1,488 rows and a story that never finished; two runs of #602 took 19 min or more with a different story timing out each time. The cause is the local stack, not the code. Counts from here come from each PR's own CI replay (courtsimplified-acceptance-replay.yml), which matched the local counts where both exist (#592 54, #594 48).
+
+**CI replay counts so far (PROVEN):** #592 54, #593 56, #594 48, #596 56, all of 1,647 (1,687 for #594). The others are queued.
