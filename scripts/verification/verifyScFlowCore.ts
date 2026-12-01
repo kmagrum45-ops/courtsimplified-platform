@@ -486,5 +486,39 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   }
 }
 
+// 25. Decision 2, confirmed (site owner, 1 Dec 2026): the person being sued is not asked to confirm the amount on the
+// Understood step either. The amount the story states is shown as read, with no Yes/No and outside "Yes, all of this is
+// right", and the Review page lists it with Change so they can correct it. The person suing is still offered it (Yes/No).
+// Every kind. The rule is the registry's (factApplies): a story fact that does not apply to the person is shown, never
+// offered, so this holds for any such fact, not the amount alone.
+{
+  const ID = "00000000-0000-4000-8000-000000000001";
+  const STORY = "I received a claim saying I owe $4,500 for the fence work. I do not agree with it.";
+  const SIDES = {
+    suing: { where: "starting", court: "small-claims", courtFrom: "choice" },
+    "being sued": { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court: "small-claims", courtFrom: "papers" },
+  } as const;
+  const bad: Record<string, string[]> = { offered: [], shown: [], review: [], suingOffered: [] };
+  for (const kind of CLAIM_TYPES) {
+    for (const [side, situation] of Object.entries(SIDES)) {
+      const before = caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: situation }, builder: { initialAnswers: { "sc-orient-dispute-category": kind.id } } } } as unknown as Checkpoint);
+      const record = withStoryStated(before, { story: STORY, signedIn: false });
+      const amount = missingFacts(record, "reading").find((item) => item.field === "amount");
+      if (side === "suing") { if (!amount || amount.shownOnly) bad.suingOffered.push(kind.id); continue; }
+      if (!amount) { bad.shown.push(kind.id); continue; }
+      if (!amount.shownOnly) bad.offered.push(kind.id);
+      const line = reviewLines(record).find((each) => each.kind === "slot" && each.fact === "amount");
+      if (!line || !/4,?500/.test(line.words)) bad.review.push(kind.id);
+    }
+  }
+  const n = CLAIM_TYPES.length;
+  check(`25 the person suing is still offered the story's amount with Yes/No (${n} kinds)`, bad.suingOffered.length === 0, bad.suingOffered.slice(0, 5).join(", "));
+  check(`25 the person being sued sees the story's amount on the Understood step (${n} kinds)`, bad.shown.length === 0, bad.shown.slice(0, 5).join(", "));
+  check(`25 ...shown only: no Yes/No for the person being sued (${n} kinds)`, bad.offered.length === 0, bad.offered.slice(0, 5).join(", "));
+  check(`25 ...and the Review page lists it, as read, with Change (${n} kinds)`, bad.review.length === 0, bad.review.slice(0, 5).join(", "));
+  const page = readFileSync(path.join(ROOT, "app/builder/_flow/UnderstoodStep.tsx"), "utf8");
+  check("25 the Understood step draws a shown-only line without the Yes/No control and leaves it out of \"Yes, all\"", /data-testid="understood-shown"/.test(page) && /const offers = lines\.filter\(\(item\) => !item\.shownOnly\)/.test(page) && /accept\(offers\)/.test(page));
+}
+
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nThe new Small Claims flow's core: every check passed.");

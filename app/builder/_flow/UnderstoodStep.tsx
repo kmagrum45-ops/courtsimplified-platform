@@ -5,6 +5,8 @@
  * as stated in the story (missingFacts "reading"), with the story's own words. "Yes, all of this is right" makes each
  * the person's answer; each line also has the one offer control (Yes / No, that's not right / I'm not sure). After that no
  * screen asks it again (the Questions page asks only what is missing; a value said not right is asked there, once).
+ * A fact not asked of this person (missingFacts shownOnly: the amount, for the person being sued) is shown as read, with
+ * no Yes/No and outside "Yes, all"; the Review page lists it with Change (site owner, decision 2, confirmed 1 Dec 2026).
  * Layout only: what to show comes from the record, what is saved goes through the one writer (caseWrite.ts writeAnswer).
  */
 import { useState } from "react";
@@ -35,7 +37,8 @@ const shown = (fact: string, value: string) => (fact === "claimKind" ? CLAIM_TYP
 export function UnderstoodStep({ onDone }: { onDone: () => void }) {
   const { record, recovery } = useFlowRecord();
   const [saving, setSaving] = useState(false);
-  const offers = missingFacts(record, "reading");
+  const lines = missingFacts(record, "reading");
+  const offers = lines.filter((item) => !item.shownOnly);
   const choices = useOfferChoices();
   const accept = (items: typeof offers) => {
     if (!recovery || !items.length) return;
@@ -55,11 +58,17 @@ export function UnderstoodStep({ onDone }: { onDone: () => void }) {
           <span className="mt-1 block text-sm text-[#16302b]">{understoodKindWords(record)}</span>
         </li>
         {/* One sentence of the story once on the screen (flow/oncePerScreen.ts): facts that are the same sentence are one line. */}
-        {linesWithQuotesOnce(offers).map(({ items, quote }) => { const item = items[0]; const also = (choice: "no" | "unsure") => { for (const other of items.slice(1)) void choices.record({ key: understoodOfferKey(other.field as StatedFact), fact: other.facts[0] ?? null }, choice); }; return (
+        {linesWithQuotesOnce(lines).map(({ items: all, quote }) => { const items = all.filter((each) => !each.shownOnly); if (!items.length) { const item = all[0]; return (
+          <li key={item.field} data-testid="understood-shown" data-fact={all.map((each) => each.field).join(" ")} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
+            <span className="block text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{all.map((each) => labelOf(each.field as StatedFact)).join(LABELS_TOGETHER)}</span>
+            <span className="mt-1 block text-sm text-[#16302b]">{shown(item.field, item.value ?? "")}</span>
+            {quote ? <span className="mt-1 block text-xs text-[#4d675f]">{FROM_YOUR_STORY} “{quote}”</span> : null}
+          </li>
+        ); } const item = items[0]; const also = (choice: "no" | "unsure") => { for (const other of items.slice(1)) void choices.record({ key: understoodOfferKey(other.field as StatedFact), fact: other.facts[0] ?? null }, choice); }; return (
           <li key={item.field} data-testid="understood-line" data-fact={items.map((each) => each.field).join(" ")} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
             <UseSuggestion
               offer={{ key: understoodOfferKey(item.field as StatedFact), fact: item.facts[0] ?? null }}
-              ask={<span className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{items.map((each) => labelOf(each.field as StatedFact)).join(LABELS_TOGETHER)}</span>}
+              ask={<span className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{all.map((each) => labelOf(each.field as StatedFact)).join(LABELS_TOGETHER)}</span>}
               what={shown(item.field, item.value ?? "")}
               note={quote ? <>{FROM_YOUR_STORY} “{quote}”</> : null}
               testId={`understood-yes-${item.field}`}

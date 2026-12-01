@@ -30,7 +30,7 @@ import { PUBLICATION_PARTS } from "../copy/flowCopy";
 export { askedFacts, heldAnswer, type Held } from "./heldAnswer";
 
 /** One fact a place may still show: to ask, or to offer from the story (its value and the story's words). */
-export type MissingFact = { field: string; facts: SlotFact[]; status: "ask" | "offer"; value?: string; quote?: string; /** The question's words here, when the record holds part of what the bank's question asks. */ words?: string };
+export type MissingFact = { field: string; facts: SlotFact[]; status: "ask" | "offer"; value?: string; quote?: string; /** The question's words here, when the record holds part of what the bank's question asks. */ words?: string; /** On the Understood step: shown as read from the story, never offered (a fact not asked of this person; factApplies). */ shownOnly?: boolean };
 
 /** The Small Claims whole form's boxes the story can give, by box (the form's own field names). */
 export const STORY_FORM_FIELDS = ["amountClaimed", "timeline", "evidence", "settlementEfforts", "yourEmail", "goal", "otherParty", "yourName"] as const;
@@ -160,15 +160,18 @@ export function form7aFromRecord(record: CaseFile | null | undefined, elements: 
 /**
  * "reading": the story's facts the Understood step offers once (flow/storyStated.ts wrote them as stated in the story),
  * in its order, each with its value and the story's words. A fact the person confirmed, said "not sure" to, removed or
- * said "not right" to is not offered again.
+ * said "not right" to is not offered again. A fact not asked of this person (factRegistry.ts factApplies: the amount, for
+ * the person being sued in Small Claims) is shown as read, never offered: no Yes/No, and the Review page lists it with
+ * Change (site owner, decision 2, confirmed 1 Dec 2026).
  */
 function understoodOffers(record: CaseFile | null | undefined): MissingFact[] {
   if (!record) return [];
+  const context = contextOfFile(record);
   const slots: MissingFact[] = STATED_FACTS.flatMap((fact) => {
     const slot = record[fact];
     if (slotStatus(slot) !== "offer" || slot?.declined || slot?.source?.kind !== "story") return [];
     const value = Array.isArray(slot.value) ? slot.value.join(", ") : String(slot.value ?? "");
-    return value.trim() ? [{ field: fact, facts: [fact], status: "offer" as const, value, quote: slot.source.quote }] : [];
+    return value.trim() ? [{ field: fact, facts: [fact], status: "offer" as const, value, quote: slot.source.quote, ...(factApplies(fact, context) ? {} : { shownOnly: true }) }] : [];
   });
   // The facts with no slot the story states (what was paid, what was tried to settle it), after the slots.
   const extras: MissingFact[] = STATED_EXTRAS.flatMap((fact) => {
