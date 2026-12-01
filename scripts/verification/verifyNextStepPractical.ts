@@ -393,7 +393,7 @@ console.log("\n8. Walkthrough fixes, 2026-10-13 (each a property, not today's li
     const formsPage = readFileSync(path.join(ROOT, "app", "cases", "[id]", "forms", "page.tsx"), "utf8");
     check(
       "the Forms tab's practicalFor gets the person's words and the notice step",
-      /practicalFor\(stepId, courtPath as PracticalCourt, city, responding, userWords, noticeStepId\)/.test(formsPage) && /noticeStepForCase\(caseRecord\.master_result/.test(formsPage),
+      /practicalFor\(stepId, courtPath as PracticalCourt, city, responding, userWords, noticeStepId(?:, \{[^}]*\})?\)/.test(formsPage) && /noticeStepForCase\(caseRecord\.master_result/.test(formsPage),
     );
     check("the Forms tab's card gets them too", /<NextStepPractical[\s\S]{0,200}story=\{userWords\}[\s\S]{0,80}noticeStepId=\{noticeStepId\}/.test(formsPage));
     const persona = PERSONAS.find((candidate) => candidate.id === "family-respondent-parenting")!;
