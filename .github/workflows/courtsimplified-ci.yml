@@ -134,6 +134,8 @@ jobs:
       # A report for now (site owner, 29 Nov 2026): it lists failing boxes and exits 0; FORMS_INVARIANTS_STRICT=1 makes it a gate.
       - name: REPORT, every form filled from a full record (every box filled or blank by design, no placeholder, one fact read the same on every form, "not sure" prints blank)
         run: npm run test:forms-invariants
+      - name: No form of the other side is listed for the person, for every kind of claim and both sides (no Defence for the person suing, no claim form for the person responding; all three courts)
+        run: npm run test:forms-by-side
       - name: The fact matrix, every flow question in every state is shown where it should be, as not known with Change when unsure, and never asked again once held (both routes, a second case)
         run: npm run test:fact-matrix
       - name: The Understood step's lines come out the same when a story is read twice (the Kind of claim line on every run, the picked kind or not chosen yet)

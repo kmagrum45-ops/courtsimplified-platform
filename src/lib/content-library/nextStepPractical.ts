@@ -62,6 +62,11 @@ export type StepPractical = {
    * the card says so instead of "doesn't list the fee".
    */
   noFee?: true;
+  /**
+   * An either-side step's forms that only one side files (site owner, 30 Nov 2026; acceptance story 6): left out for a
+   * person whose own answer puts them on the other side. With the side not known, every form is listed.
+   */
+  onlyFor?: { responding?: string[]; bringing?: string[] };
 };
 
 /**
@@ -1417,7 +1422,7 @@ export const STEP_PRACTICAL: Record<string, StepPractical> = {
   // ---- Small Claims: either side
   "both:missed-settlement-conference": { forms: ["13A"], fees: [], files: true, serve: "ordinary", noFee: true },
   "both:missed-trial": { forms: ["15A", "15B"], fees: ["sc-motion"], files: true, serve: "ordinary", also: [SC_HEARING_DATE] },
-  "both:filed-in-wrong-place": { forms: ["9A", "15A"], fees: ["sc-defence", "sc-motion"], files: true, serve: "ordinary", also: [SC_HEARING_DATE] },
+  "both:filed-in-wrong-place": { forms: ["9A", "15A"], fees: ["sc-defence", "sc-motion"], files: true, serve: "ordinary", also: [SC_HEARING_DATE], onlyFor: { responding: ["9A"] } },
   // ---- Small Claims: steps added from the law map (2026-10-13)
   "both:bringing-a-motion": { forms: ["15A"], fees: ["sc-motion"], files: true, serve: "ordinary", also: [SC_HEARING_DATE] },
   "both:responding-to-a-motion": { forms: ["15B"], fees: [], files: true, serve: "ordinary" },
@@ -2732,7 +2737,7 @@ export function practicalFor(
    * replaces the online-portal lines, and a Small Claims step served the
    * ordinary way gets the mail timing lines.
    */
-  timing: { deadline?: string; serveBy?: string; today?: string; divisionalOnly?: boolean; notMarried?: boolean } = {},
+  timing: { deadline?: string; serveBy?: string; today?: string; divisionalOnly?: boolean; notMarried?: boolean; sideKnown?: boolean } = {},
 ): PracticalView | null {
   const step = STEP_PRACTICAL[stepId];
   if (!step || (step.forms.length === 0 && step.fees.length === 0 && !step.files && !step.serve && !(step.also ?? []).length)) return null;
@@ -2747,7 +2752,11 @@ export function practicalFor(
   // The divorce-answer fee is for an answer that asks for a divorce; it goes last when their words name none.
   const fees = claims && claims.known && !claims.divorce ? [...allFees.filter((fee) => fee.id !== "fam-answer-divorce"), ...allFees.filter((fee) => fee.id === "fam-answer-divorce")] : allFees;
   const serviceLines = step.serve ? linesAbout(SERVICE[court][step.serve], story, isMunicipalNoticeStep(noticeStepId, story, city)) : [];
+  // An either-side step's form only the other side files is left out once the person's own answer gives their side
+  // (onlyFor; site owner, 30 Nov 2026, acceptance story 6). With the side not known, every form is listed.
+  const otherSidesOnly = new Set(timing.sideKnown ? (responding ? step.onlyFor?.bringing : step.onlyFor?.responding) ?? [] : []);
   const allForms = step.forms
+    .filter((form) => !otherSidesOnly.has(form))
     .map((form) => {
       const [other, number] = form.includes(":") ? form.split(":") : [court, form];
       return { court: other as PracticalCourt, number };
