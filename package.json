@@ -432,6 +432,7 @@
     "test:sc-results-every-kind": "node --import tsx scripts/verification/verifyScResultsEveryKind.ts",
     "test:acceptance-rules": "node --import tsx scripts/verification/verifyAcceptanceRules.ts",
     "test:forms-invariants": "node --import tsx scripts/verification/verifyFormsInvariants.ts",
+    "test:forms-by-side": "node --import tsx scripts/verification/verifyFormsBySide.ts",
     "test:deadlines-every-kind": "node --import tsx scripts/verification/verifyDeadlinesEveryKind.ts",
     "test:both-sides-every-kind": "node --import tsx scripts/verification/verifyBothSidesEveryKind.ts",
     "test:flow-failures": "node --import tsx scripts/verification/verifyFlowFailures.ts",

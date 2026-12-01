@@ -18,7 +18,6 @@
  *
  * Pure: no React, no network, no model. States no law.
  */
-import { FROM_YOUR_OTHER_CASE } from "../copy/flowCopy";
 import { sentences } from "../sentences";
 import { isPlaceName, partyDetailFits } from "../caseFile/factTypes";
 
@@ -142,7 +141,7 @@ export type PartyOffer = {
   /** The story's own words the value comes from (or, `from` not "story", the words to show where it came from). */
   quote: string;
   /** Where it came from: the story (default), the start's city, or an answer the person typed (findings 2, 3). */
-  from?: "story" | "start" | "answer" | "account";
+  from?: "story" | "start" | "answer";
 };
 
 // An English street ("100 Sample Road") or a French one, the street word first ("8 rue de l'Église"; Chrome pass 3 on
@@ -304,8 +303,6 @@ export type GivenElsewhere = {
   location?: { city: string; province?: string } | null;
   /** The questions the person answered in the intake (the home page's reading, the chat), with their words. */
   answered?: readonly { question: string; answer: string }[];
-  /** The person's own details saved in another case of theirs (ownDetailsOfCases): offered, never filled in. */
-  ownDetails?: Partial<Record<PartyDetail, string>>;
 };
 
 // The name too (site owner, 29 Nov 2026, Chrome on #580 (D): a second case asked "First name" and "Last name" again).
@@ -332,6 +329,29 @@ export function ownKindOfCases(records: readonly unknown[]): PartyKind | null {
     if (kind) return kind;
   }
   return null;
+}
+
+/**
+ * THE PERSON'S OWN DETAILS, CARRIED FROM THEIR OTHER CASES (site owner, 30 Nov 2026; acceptance rule (k), story 8b: a
+ * second case on the same account offered "a person or a company?", the first and last name and the address again).
+ * Filled into the person's own entry as theirs, shown as held with Change and saved with this case (so its forms have
+ * them), never offered with Yes / No. Not over a detail this case holds or the person said they are not sure of; never
+ * another party's entry; the city and province given at the start of this case win (withStartLocation). A kind this case
+ * holds is kept.
+ */
+export function withOwnCarried(list: readonly Party[], own: { details: Partial<Record<PartyDetail, string>>; kind: PartyKind | null }, given: Pick<GivenElsewhere, "location"> = {}): Party[] {
+  return list.map((party) => {
+    if (!party.you) return party;
+    const fill: Partial<Record<PartyDetail, string>> = {};
+    for (const detail of OWN_CARRIED) {
+      const value = clean(own.details[detail]);
+      if (!value || clean(party.details[detail]) || party.unsure.includes(detail)) continue;
+      if ((detail === "city" || detail === "province") && given.location?.city) continue;
+      fill[detail] = value;
+    }
+    const kind = !party.kind && own.kind ? { kind: own.kind } : {};
+    return Object.keys(fill).length || "kind" in kind ? { ...party, ...kind, details: { ...party.details, ...fill } } : party;
+  });
 }
 
 /** A question about the other side (the store, the business, the landlord...), not about the person themself. */
@@ -475,11 +495,7 @@ function elsewhereOffers(record: PartiesRecord, given: GivenElsewhere, namedOthe
   if (answeredProvince) {
     offers.push(...offersOf("you", [{ detail: "province", value: answeredProvince.value, quote: `You answered “${answeredProvince.answer}”` }]).map((offer) => ({ ...offer, from: "answer" as const })));
   }
-  for (const [detail, value] of Object.entries(given.ownDetails ?? {}) as [PartyDetail, string][]) {
-    // The city and province of this case come from the start: another case's never compete with them.
-    if ((detail === "city" || detail === "province") && given.location?.city) continue;
-    if (!offers.some((offer) => offer.detail === detail)) offers.push(...offersOf("you", [{ detail, value, quote: FROM_YOUR_OTHER_CASE }]).map((offer) => ({ ...offer, from: "account" as const })));
-  }
+  // The person's own details from their other cases are carried, never offered (withOwnCarried; 30 Nov 2026, rule (k)).
   const firstOther = record.list.find((party) => party.side === "other");
   for (const { question, answer } of given.answered ?? []) {
     const address = addressIn(answer);
