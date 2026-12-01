@@ -134,6 +134,12 @@ jobs:
       # A report for now (site owner, 29 Nov 2026): it lists failing boxes and exits 0; FORMS_INVARIANTS_STRICT=1 makes it a gate.
       - name: REPORT, every form filled from a full record (every box filled or blank by design, no placeholder, one fact read the same on every form, "not sure" prints blank)
         run: npm run test:forms-invariants
+      - name: Deadlines, every kind of claim against the stage map and the deadline engine, both sides (none missing, none twice)
+        run: npm run test:deadlines-every-kind
+      - name: Both sides, every kind of claim and all three courts (questions, step, results and checklist for the person suing and the person being sued; known failures only shrink)
+        run: npm run test:both-sides-every-kind
+      - name: Failure behaviour of the new Small Claims flow (failed save, double click, back, two tabs, reload; known failures only shrink)
+        run: npm run test:flow-failures
       - name: The fact matrix, every flow question in every state is shown where it should be, as not known with Change when unsure, and never asked again once held (both routes, a second case)
         run: npm run test:fact-matrix
       - name: The Understood step's lines come out the same when a story is read twice (the Kind of claim line on every run, the picked kind or not chosen yet)

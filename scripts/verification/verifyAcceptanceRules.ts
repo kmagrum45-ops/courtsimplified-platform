@@ -172,6 +172,15 @@ check("(f) the same sentence with a section in it, twice, still fails", duplicat
   check("(o) a site question twice on the same form screen still fails", questionTwice(`${formScreen}\nDo you have your own claim against the person who sued you?\nDo you have your own claim against the person who sued you?`).length > 0);
 }
 
+// Owner, 30 Nov 2026: the same question for two different parties is two questions. "a person or a company?" counts once
+// per party label ("Plaintiff 1", "Defendant 1"); the same party asked it twice still fails (acceptance story 2).
+{
+  const parties = "Plaintiff 1 (you)\nPlaintiff 1: a person or a company?\nA person\nDefendant 1\nDefendant 1: a person or a company?\nA company or business";
+  check("(o) the same question for Plaintiff 1 and Defendant 1 is not one question asked twice", questionTwice(parties).length === 0, questionTwice(parties).join("; "));
+  check("(o) the same party asked \"a person or a company?\" twice still fails", questionTwice(`${parties}\nDefendant 1: a person or a company?`).length > 0);
+  check("(o) Plaintiff 1 and Plaintiff 2 are different parties", questionTwice("Plaintiff 1: a person or a company?\nPlaintiff 2: a person or a company?").length === 0);
+}
+
 // 10. Rule (b) in the new flow (site owner, 27 Nov 2026, item 4): the Understood step's once-offer of a stated fact and a
 // review line are not questions; a Questions-page question asking a stated fact still fails, and so does the old flow's card.
 const kitchen = journeys.find((j) => j.id === "1")!;
