@@ -32,7 +32,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { findStage } from "../../src/lib/case-system/stage-map/stageMap";
-import { practicalFor, STEP_PRACTICAL, type PracticalCourt } from "../../src/lib/content-library/nextStepPractical";
+import { FEES, practicalFor, STEP_PRACTICAL, type PracticalCourt } from "../../src/lib/content-library/nextStepPractical";
 import { officialFormFor } from "../../src/lib/content-library/forms/officialFormLink";
 
 let failures = 0;
@@ -44,6 +44,9 @@ function check(name: string, ok: boolean, detail = "") {
 const DEFENCE_SIDE = /^(?:Statement of )?Defence$|^Answer$/;
 const CLAIM_SIDE = /^Plaintiff['’]s Claim$|^Statement of Claim\b|^Application \((?:General|Divorce)\)$/;
 const titleOf = (court: string, number: string) => officialFormFor(court, number)?.title ?? "";
+/** A fee's side, from the court's fee source's own words (the fee's quoted item), never from the step map (owner, 30 Nov 2026). */
+const DEFENCE_FEE = /^On the filing of a defence\b|\ba statement of defence\b|^On the filing of an answer\b/;
+const CLAIM_FEE = /^On the filing of a claim\b|^A statement of claim\b|^On the filing of an application\b/;
 
 /**
  * A step written for the person's own side whose form is theirs although its title is the other side's: the map's own
@@ -52,6 +55,10 @@ const titleOf = (court: string, number: string) => officialFormFor(court, number
 const OWN_STEP_KEEPS: Record<string, string> = {
   "small-claims plaintiff:served-with-defendants-claim 9A":
     "the plaintiff's own step when the defendant has made a claim against them: the Defence here is the plaintiff's answer to that claim",
+  "small-claims plaintiff:served-with-defendants-claim fee sc-defence":
+    "the same step: the fee for filing that Defence is the plaintiff's own",
+  "civil civil:plaintiff:served-with-counterclaim fee civ-defence":
+    "the plaintiff's own step when served with a counterclaim: the fee item names \"a defence to counterclaim\" (Form 27C)",
 };
 
 type Side = "suing" | "responding";
@@ -66,7 +73,8 @@ function stepsFor(court: PracticalCourt, side: Side) {
   return Object.keys(STEP_PRACTICAL).map((id) => findStage(id)).filter((stage): stage is NonNullable<typeof stage> => Boolean(stage) && courtOf(stage!.id) === court && (stage!.side === "both" || OWN[side].includes(stage!.side)));
 }
 
-/** The other side's forms the person is given on a step: in its forms, its folded forms, and its forms-page leads. */
+/** The other side's forms the person is given on a step (in its forms, its folded forms, and its forms-page leads), and
+ * the other side's fees ("fee <id>": in its fees and its folded fees). */
 function otherSidesForms(stepId: string, court: PracticalCourt, side: Side, sideKnown = true): string[] {
   const view = practicalFor(stepId, court, "", side === "responding", "", "", { sideKnown });
   if (!view) return [];
@@ -76,7 +84,9 @@ function otherSidesForms(stepId: string, court: PracticalCourt, side: Side, side
     ...view.formsIfClaimed.map((form) => `${form.court}:${form.number}`),
     ...view.leadForms.map((lead) => `${court}:${lead.number}`),
   ];
-  return [...new Set(numbers)].filter((key) => { const [c, n] = key.split(":"); return wrong.test(titleOf(c, n)); }).map((key) => key.split(":")[1]);
+  const wrongFee = side === "suing" ? DEFENCE_FEE : CLAIM_FEE;
+  const fees = [...view.fees, ...(view.feesIfClaimed?.fees ?? [])].filter((fee) => wrongFee.test(fee.cite.quote)).map((fee) => `fee ${fee.id}`);
+  return [...[...new Set(numbers)].filter((key) => { const [c, n] = key.split(":"); return wrong.test(titleOf(c, n)); }).map((key) => key.split(":")[1]), ...new Set(fees)];
 }
 
 const found: string[] = [];
@@ -95,13 +105,13 @@ for (const court of courts) {
       for (const number of otherSidesForms(stage.id, court, side)) {
         const key = `${court} ${stage.id} ${number}`;
         if (stage.side !== "both" && OWN_STEP_KEEPS[key]) { kept.add(key); continue; }
-        found.push(`${key} (${stage.side} step, the person ${side}: "${titleOf(court, number)}")`);
+        found.push(`${key} (${stage.side} step, the person ${side}${number.startsWith("fee ") ? "" : `: "${titleOf(court, number)}"`})`);
       }
     }
   }
 }
 console.log(`${CLAIM_TYPES.length} kinds x 2 sides; ${runs} kind-step-side readings across ${courts.size} courts.`);
-check("no step gives the person suing a Defence-side form, or the person responding a claim-side form", found.length === 0, found.join("\n      "));
+check("no step gives the person suing a Defence-side form or fee, or the person responding a claim-side form or fee", found.length === 0, found.join("\n      "));
 const stale = Object.keys(OWN_STEP_KEEPS).filter((key) => !kept.has(key));
 check("every own-step keep still lists its form (delete one that does not)", stale.length === 0, stale.join("; "));
 
@@ -111,6 +121,8 @@ check("every own-step keep still lists its form (delete one that does not)", sta
   check("story 6: the person who filed in the wrong place is not given Form 9A", !otherSidesForms(step, "small-claims", "suing").includes("9A"));
   const defendant = practicalFor(step, "small-claims", "", true, "", "", { sideKnown: true });
   check("story 6: the defendant on the same step is still given Form 9A", Boolean(defendant?.forms.some((form) => form.number === "9A")));
+  check("story 6: the person who filed in the wrong place is not given the fee for filing a defence", !otherSidesForms(step, "small-claims", "suing").includes("fee sc-defence"));
+  check("story 6: the defendant on the same step is still given the fee for filing a defence", Boolean(defendant?.fees.some((fee) => DEFENCE_FEE.test(fee.cite.quote))));
   check("side not known: the whole list is shown (the person may be either)", Boolean(practicalFor(step, "small-claims", "", false, "", "", { sideKnown: false })?.forms.some((form) => form.number === "9A")));
 }
 
@@ -128,6 +140,8 @@ check("every own-step keep still lists its form (delete one that does not)", sta
 // Self-test: the title rule catches each side's forms in all three courts.
 check("self-test: the Defence-side titles are found in all three courts", DEFENCE_SIDE.test(titleOf("small-claims", "9A")) && DEFENCE_SIDE.test(titleOf("civil", "18A")) && DEFENCE_SIDE.test(titleOf("family", "10")));
 check("self-test: the claim-side titles are found in all three courts", CLAIM_SIDE.test(titleOf("small-claims", "7A")) && CLAIM_SIDE.test(titleOf("civil", "14A")) && CLAIM_SIDE.test(titleOf("family", "8")));
+check("self-test: the fee source's defence and claim items are found in all three courts", ["sc-defence", "civ-defence", "fam-answer"].every((id) => DEFENCE_FEE.test(FEES[id]?.cite.quote ?? "")) && ["sc-claim", "civ-claim", "fam-application"].every((id) => CLAIM_FEE.test(FEES[id]?.cite.quote ?? "")));
+check("self-test: a defendant's claim fee is not the defence fee", !DEFENCE_FEE.test(FEES["sc-defendants-claim"].cite.quote) && !CLAIM_FEE.test(FEES["sc-defendants-claim"].cite.quote));
 check("self-test: a Defence to Counterclaim or a Defendant's Claim is not the main Defence or claim", !DEFENCE_SIDE.test(titleOf("civil", "27C")) && !CLAIM_SIDE.test(titleOf("small-claims", "10A")));
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }

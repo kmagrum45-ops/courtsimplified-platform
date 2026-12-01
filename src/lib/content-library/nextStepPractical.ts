@@ -2723,6 +2723,18 @@ export function withoutDivorceApplication(view: PracticalView | null, notMarried
   };
 }
 
+/**
+ * Which side a fee is for, read from the court's fee source's own item (the fee's quote), never from the step map (site
+ * owner, 30 Nov 2026): filing a defence, a statement of defence or an answer is the responding side's; filing a claim, a
+ * statement of claim or an application is the side that starts the case. Null for every other fee.
+ */
+export function feeSideOf(fee: Fee): "responding" | "bringing" | null {
+  const quote = fee.cite.quote;
+  if (/^On the filing of a defence\b|\ba statement of defence\b|^On the filing of an answer\b/.test(quote)) return "responding";
+  if (/^On the filing of a claim\b|^A statement of claim\b|^On the filing of an application\b/.test(quote)) return "bringing";
+  return null;
+}
+
 export function practicalFor(
   stepId: string,
   court: PracticalCourt,
@@ -2748,7 +2760,14 @@ export function practicalFor(
   // leads the fees (walkthrough 2026-10-13: "$171" first, the no-fee rule
   // for a parenting case buried under it).
   const exemptionLeads = Boolean(claims && claims.known && !claims.property && !claims.home && !claims.divorce);
-  const allFees = step.fees.map((id) => FEES[id]).filter(Boolean);
+  // An either-side step's fee that only the other side pays, by the court's fee source's own item (feeSideOf), is left
+  // out once the person's own answer gives their side (site owner, 30 Nov 2026: the fee for filing a defence, not for the
+  // person who started the case). With the side not known, every fee is listed.
+  const eitherSide = /^(?:(?:civil|family):)?both:/.test(stepId);
+  const allFees = step.fees
+    .map((id) => FEES[id])
+    .filter(Boolean)
+    .filter((fee) => !(timing.sideKnown && eitherSide && feeSideOf(fee) === (responding ? "bringing" : "responding")));
   // The divorce-answer fee is for an answer that asks for a divorce; it goes last when their words name none.
   const fees = claims && claims.known && !claims.divorce ? [...allFees.filter((fee) => fee.id !== "fam-answer-divorce"), ...allFees.filter((fee) => fee.id === "fam-answer-divorce")] : allFees;
   const serviceLines = step.serve ? linesAbout(SERVICE[court][step.serve], story, isMunicipalNoticeStep(noticeStepId, story, city)) : [];
