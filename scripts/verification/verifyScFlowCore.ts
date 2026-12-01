@@ -457,6 +457,20 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   }
 }
 
+// 21. The Case page never says "Your next step has not been shown yet" for a confirmed case whose next step is built from
+// the record (the new Small Claims flow: no analysis, so the marker the old gate read is never written). Acceptance rule
+// (w), 12 rows on 30 Nov 2026. One rule for "built from the record", read by the stage-answer route and the Case page.
+{
+  let stepFromRecordOnly: null | ((court: string | null | undefined, on?: boolean) => boolean) = null;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  try { stepFromRecordOnly = (require("../../src/lib/case-system/flow/stepFromRecord") as { stepFromRecordOnly: typeof stepFromRecordOnly }).stepFromRecordOnly; } catch { /* missing: the check below fails */ }
+  check("21 one rule says when the next step is built from the record: Small Claims with the new flow on, nothing else", Boolean(stepFromRecordOnly) && stepFromRecordOnly!("small-claims", true) && !stepFromRecordOnly!("small-claims", false) && !stepFromRecordOnly!("civil", true) && !stepFromRecordOnly!("family", true));
+  const layout = readFileSync(path.join(ROOT, "app/cases/[id]/layout.tsx"), "utf8");
+  check("21 the Case page's confirmed screen says the step is ready when it is built from the record, from the shared copy", /stepFromRecordOnly\(caseRecord\.court_path\)\s*\?[^:]*CASE_NEXT_STEP_READY/.test(layout));
+  const route = readFileSync(path.join(ROOT, "app/api/case/stage-answer/route.ts"), "utf8");
+  check("21 the stage-answer route reads the same rule", /noAnalysisFor: (?:\(court\) => )?stepFromRecordOnly/.test(route) && !/SC_FLOW_V2 && court === "small-claims"/.test(route));
+}
+
 // 24. The person's own name is on "What we have so far" with their other details (site owner, 30 Nov 2026, sizing cause 4:
 // story 8's Case page showed the address, phone and email it saved, never the name; acceptance rule (i) kept).
 {
