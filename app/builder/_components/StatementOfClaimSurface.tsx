@@ -38,6 +38,7 @@ import {
   SMALL_CLAIMS_RULES_SOURCE,
 } from "@/src/lib/content-library/smallClaimsStartingSteps";
 import { publicSourceUrl } from "../../../src/lib/content-library/publicSourceUrl";
+import { NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
 
 /**
  * Sourced general information shown in place of the draft. Nothing here is
@@ -292,7 +293,7 @@ export default function StatementOfClaimSurface({
         </h3>
         {remedyHeld ? (
           <p data-testid="remedy-held" className="mt-3 text-sm text-[#10231f]">
-            {heldWants.held && heldWants.words ? heldWants.words : "Not answered yet: add it when you know."}
+            {heldWants.held && heldWants.words ? heldWants.words : `${NOT_KNOWN_YET}.`}
           </p>
         ) : (
         <div className="mt-3 space-y-2">
