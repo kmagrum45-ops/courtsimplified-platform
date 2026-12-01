@@ -353,7 +353,10 @@ export function askedTwice(journeyAsks: Record<string, RegExp>, asked: string[],
 /** The official forms' own box names, as a filled form's row shows them ("Label: what it holds"): words of the court's form,
  * not prompts the site writes (site owner, 28 Nov 2026). From the form maps, never a copied list. */
 const BOX_LABELS = [...new Set(FORM_MAPS.flatMap((map) => Object.keys(map.boxes)).map((box) => box.replace(/^Paintiff/, "Plaintiff").replace(/_continued$/, " (continued)")))];
-const withoutBoxLabels = (text: string) => text.split("\n").map((line) => { const label = BOX_LABELS.find((box) => line.startsWith(`${box}:`)); return label ? line.slice(label.length + 1) : line; }).join("\n");
+/** A party's own label ("Plaintiff 1", "Defendant 2"): kept, so the same question for two parties is two questions (site
+ * owner, 30 Nov 2026), and the same party asked it twice is still one question twice. */
+const PARTY_LABEL = /^(?:Plaintiff|Defendant) \d+$/;
+const withoutBoxLabels = (text: string) => text.split("\n").map((line) => { const label = BOX_LABELS.find((box) => line.startsWith(`${box}:`) && !PARTY_LABEL.test(box)); return label ? line.slice(label.length + 1) : line; }).join("\n");
 
 export function questionTwice(text: string): string[] {
   const out: string[] = [];
