@@ -4,12 +4,27 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 30 Nov 2026 (Toronto): class (4) all merged: G #587, I #588, K #589, H #590, wrong place #591 (owner approved the left-out sentence). case-workspace fast-forwarded to e9e144d3 (PROVEN).
+**Updated:** 30 Nov 2026 (Toronto): owner's two decisions done as PRs: rule (o) per party (#592), Form 9A by side with test:forms-by-side (#593, needs review). Table of the 56 failing replay rows below.
 
-**Merge now:** nothing of mine is open. Parked, untouched, not counted: #513, #522, #523, #526, #527, #562. Owner decisions open: rule (o) per-party labels on story 2; Form 9A listed for the plaintiff on wrong place (nextStepPractical.ts:1420).
+**Merge now:** #592 (rule (o); test-only) once green, then #593 (Form 9A by side; needs review: merging it is the approval). Each is on main alone, not stacked. Parked, untouched, not counted: #513, #522, #523, #526, #527, #562. Owner decision open: the fee "Filing a defence" still shown to the person who filed in the wrong place (#593 body).
 
 
 **Ten-story replay in CI, failing rows (PROVEN, CI runs):** 72 before G; 64 on main after G, I, K (run 46511940664); 58 on #590; 56 on #591, of 1,647 rows. Two lessons: squash-merging a stack makes the PRs above it conflict (fix: merge main in, keep the branch's own lines); an exported function taking the story first counts as a story reader in test:one-decider (fix: one exported message builder taking an object).
+
+**The 56 failing replay rows on main after #591 (PROVEN: CI run 46547890647, 1,647 rows, 56 FAIL), by rule and story.** Labels are my reading of each row (NOT PROVEN until fixed and replayed): "site wrong" = the site should change; "rule wrong" = the script's rule should change; "not yet decided" = needs the owner.
+
+| Rule | Stories (rows) | What was seen | Label | Why |
+|---|---|---|---|---|
+| (i) every answer on its line | 1 (3), 2 (3), 3 (3), 4 (2), 5 (2), 6 (3), 7 (3), 8 (4), 8 stop-and-review (4), 8b (2), 8b stop-and-review (2), 9 (2) = **31** | An answer of "I don't know yet" shows on the Case page (14 rows) and after a reload (14) as "Not answered yet: add it when you know" (evidence 14, kind 10, outcome 8, when 6, amount 2, defence filed 2), and on Review (5) as "(blank)" for the kind | **site wrong** | The fact matrix shows "Not known yet" for not sure (#584); the Case page and Review read "not sure" as never answered |
+| (w) next step shown | 1, 2, 3, 4, 5, 6, 7, 8, 8 stop-and-review, 8b, 8b stop-and-review, 9 (1 each) = **12** | The Case page says "Your next step has not been shown yet" after the Next step page showed it | **site wrong** | The step was shown; the Case page does not read that it was |
+| (h) checklist present | 1, 2, 3, 6, 7 (1 each) = **5** | No "I have this / I don't have this" checklist on the Next step | **not yet decided** | The script answers "I don't know yet" to the kind, so there are no elements to list. Either the script picks a kind the reading offered (H), or the rule allows no checklist when no kind is chosen |
+| (o) question twice | 2 (2) = **2** | "a person or a company?" for Plaintiff 1 and Defendant 1 | **rule wrong** | Owner, 30 Nov: one question per party. Fixed by #592 (re-scored: 54 FAIL, 0 (o)) |
+| (v) not asked again | 5 (1), 6 (1) = **2** | Asked again after "I do not know yet": "Roughly when did the situation … happen?" and "If a claim has been issued by the court, what date is on it?" | **site wrong** | Never re-ask after not sure (owner, 31 Oct) |
+| (k) own details asked zero times | 8b (1), 8b stop-and-review (1) = **2** | A second case on the same account offers the person's own details again (person or company, first and last name) | **site wrong** | The account's own details should carry to the second case |
+| other rules | **0** | (c), (f), (g), (j), (n), (u) and the rest have no failing rows | | |
+
+Totals: site wrong 47, not yet decided 5, rule wrong 2 (fixed in #592), = 56. After #592: 54.
+
 
 **Next (owner's order):** (10) deadlines offline red test, every kind against the stage map and the deadline engine; (11) failure tests (failed save, double click, back, two tabs, reload mid-step); (7) side tests, both sides for every kind; then the Chrome-ready report. No PR stacked above an unmerged one.
 **Class (4), the stack replayed (G+I+K+H), local stack (PROVEN):** 1,647 rows, 58 FAIL (main: 1,540 rows, 72 FAIL). (c) never shown 8 to 0 (H); (h) 12 to 5 (K; the 5 left have no kind confirmed, so no checklist); (u) 1 to 2, then 0 on story 6 with #591; (g) F: 0 failing rows. New: (o) 2 on story 2 (rule (o) strips the form box labels "Plaintiff 1" and "Defendant 1", so one question per party counts as twice; owner's decision). Fact matrix: every cell passes on #588, #589 and #590 (PROVEN).
