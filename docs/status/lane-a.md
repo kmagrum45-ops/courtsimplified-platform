@@ -4,7 +4,7 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 1 Dec 2026, afternoon (Toronto). Merged by the owner: #593, #598, #603, #604 (main 62952f26). Merged by me: #596, #595. Earlier: #592 (owner). `case-workspace` = main 62952f26 (PROVEN, ls-remote). Main merged into the six still open (one conflict, #602: the generated site map, regenerated). On each, test:site-map, sc-flow-core, acceptance-rules, both-sides-every-kind, flow-failures, forms-by-side, fact-registry, case-file-guard, one-decider and tsc pass locally (PROVEN); pushed, CI running fresh. The failures on the earlier runs were all GitHub runners failing to download Ubuntu packages ("Connection failed" to security.ubuntu.com, exit code 100) before any test ran (PROVEN, 7 job logs read); no test failed. No new PRs until the queue drains (owner).
+**Updated:** 1 Dec 2026, afternoon (Toronto). Decision 2 (confirmed by the owner) added to #600 (aad24e9f): Understood shows the story amount to the person being sued with no Yes/No; Review lists it with Change; red-first check 25 (PROVEN). Merged by the owner earlier today: #593, #598, #603, #604 (main 62952f26); by me: #596, #595. `case-workspace` = main 62952f26 (PROVEN). Main merged into the six open; suites and tsc pass locally on each (PROVEN); CI running. Earlier failures were GitHub runners failing to download Ubuntu packages, no test failed (PROVEN, 7 job logs). No new PRs until the queue drains (owner).
 
 **Merge now:** nothing; CI running on all six.
 
@@ -19,7 +19,7 @@ fail, and the first 30 lines of the error of any failing check.
 
 Merged: #596, #595 (me); #592, #593, #598, #603, #604 (owner). Main is at 54 failing rows of 1,647 (#592's re-score; NOT PROVEN until main is replayed). The rest together remove (i) 29, (w) 12, (h) 5, (v) 2, (k) 2, (b) 3; left after all: (i) kept 4 (cause 4, #602), NOT PROVEN until replayed together.
 
-**Waiting for the owner:** #594 (needs review, rule (h)) and #600 (owner merges: which question is asked), once green; whether Understood's Yes/No on a story's amount counts as asking the person being sued (decision 2). Parked, untouched: #513, #522, #523, #526, #527, #562.
+**Waiting for the owner:** #594 (needs review, rule (h)) and #600 (owner merges: which question is asked; now also decision 2 on Understood), once green. Parked, untouched: #513, #522, #523, #526, #527, #562.
 
 **Correction (30 Nov):** cause 10 is **test wrong**, not site wrong. test:forms-invariants built the person suing with `where: "nothing-filed"`, a value the site never records; with the real `where: "starting"` the case file reads the side "bringing" in all three courts (PROVEN, caseFileOf run). The fix is a one-line test change (fix/forms-invariants-starting).
 
@@ -518,7 +518,7 @@ rows were the script reading the kind question's option list.
 | # | Decision | Where |
 |---|---|---|
 | 1 | No prompt caching; the kind-list cost stays (about $0.0076 a reading) | nothing to do |
-| 2 | The person being sued is never asked the claim amount | #600 (a5dc9afc): factRegistry amount rule; check 23's known entry removed; test:fact-registry checks it. Local suites pass (PROVEN). Still offered once on Understood when the story states it (a Yes/No): listed for the owner, since an offer counts as asking under rule (k) |
+| 2 | The person being sued is never asked the claim amount, nor asked to confirm it on Understood (confirmed 1 Dec) | #600: a5dc9afc (not asked on Questions) and aad24e9f (Understood shows it as read, no Yes/No, outside "Yes, all"; Review lists it with Change). Red first: test:sc-flow-core check 25, 196 kinds x both sides, 3 of 5 failing before, all passing after (PROVEN). Same rule shows "wants" as read for the person being sued (registry). |
 | 3 | A story's gist is never shown as "exact words" | the site already follows it (story 7: "What was said, and who saw or heard it", "From your story"); rule (b) changed in #604 so asking for the exact words passes. Re-scored #594 screens: 45 FAIL, (b) 0 (PROVEN) |
 | 4 | A person suing who picks a defence-type kind sees it in their own side's words | to do, a new PR once the queue drains (cause 13) |
 | 5 | Parties from two tabs: a notice, never a silent overwrite | to do, after causes 11 and 12 (cause 14) |
