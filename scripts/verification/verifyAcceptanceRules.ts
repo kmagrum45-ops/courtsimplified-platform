@@ -133,7 +133,10 @@ check("(g) a question shown as a fact fails (story 5)", split("In your own words
 check("(b) \"any part of this claim you accept you owe\" is not the amount question", !ASKS.amount.test("Is there any part of this claim you accept you owe? (If so, say whether the difficulty is the amount itself or paying it all at once.)"));
 check("(b) \"How much are you claiming?\" still asks the amount", ASKS.amount.test("How much are you claiming?") && ASKS.amount.test("What amount do you owe?"));
 check("(a) the claim's issue date is not when it happened", !ASKS.whenHappened.test("If a claim has been issued by the court, what date is on it?"));
-check("(a) \"Roughly when did the situation happen\" still asks when", ASKS.whenHappened.test("Roughly when did the situation that led to this claim happen?") && ASKS.whenHappened.test("What date did it happen?"));
+// A date agreed for the work to be finished is the completion date, a fact of its own (missingFacts completionDate), not
+// when it happened (30 Nov 2026, sizing cause 8, story 1 with the kind picked).
+check("(a) the date agreed for the work to be finished is not when it happened", !ASKS.whenHappened.test("Was a date agreed for the work to be finished? If so, what was it?"));
+check("(a) \"Roughly when did the situation happen\" still asks when",ASKS.whenHappened.test("Roughly when did the situation that led to this claim happen?") && ASKS.whenHappened.test("What date did it happen?"));
 
 // The kinds the stories confirm are real Small Claims kinds by name, most stories confirm one, and one or two do not.
 {
