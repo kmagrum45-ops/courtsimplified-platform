@@ -6,14 +6,39 @@ fail, and the first 30 lines of the error of any failing check.
 
 **Updated:** 1 Dec 2026, evening (Toronto). Merged today: by the owner #592, #593, #594, #598, #603, #604; by me #596, #595, #601 (tests only), #597, #602 (display). `case-workspace` = main (PROVEN, ls-remote). #600 now holds the owner's correction to decision 2, the defendant's claim (95a07859; main merged 225d47ac): four registry facts asked once after yes, Form 10A step from the map ($108 apart from $77, the 20 days or the leave note, six months, Form 8A), Form 10A amount and reasons filled. Red first: sc-results-every-kind 8 failing to 0, fact-matrix 893 failing cells to 0 (PROVEN, local). Reports (5) and (6) are on #600 (comment 7323600617). #602 merged by me (5be2f53a) after all 41 checks passed. Main merged into #599 (49237c7e) and #600 (2efb96e1): one conflict each at the end of sc-flow-core, both checks kept; sc-flow-core, site-map, case-file-guard, one-decider (and fact-registry, fact-places on #600) and tsc pass locally (PROVEN); CI running. No new PRs until the queue drains (owner).
 
-**Merge now:** nothing green. Mine, once green: #599. Yours once green: #600 (needs review). Both hold main 5be2f53a. `case-workspace` = 5be2f53a (PROVEN).
+**Merge now:** nothing green yet. Mine, once its last 6 checks are green: #599 (its CI replay: 0 failing rows, PROVEN). Yours once green: #600 (needs review; re-running CI on bb78727b, which fixes 2 (f) rows its replay found). `case-workspace` = main 5be2f53a (PROVEN).
 
 | PR | Cause | Type | Local replay on its own branch (PROVEN) | Who merges |
 |---|---|---|---|---|
-| #599 | 5 (v) date question takes words | display | 1,621 rows, 54 FAIL ((v) 2 to 0) | me, once green |
-| #600 | 9 questions by side + decision 2 + the defendant's claim (owner, 1 Dec) | changes which questions are asked, new questions, results step, Form 10A boxes | offline: fact-matrix 0 failing of 4,419 cells; sc-results-every-kind 0 failing | owner (needs review) |
+| #599 | 5 (v) date question takes words | display | CI run 46753847965 on 49237c7e: 1,661 rows, **0 FAIL** (attempt 1 stories 1-4, 8, 8b; attempt 2 re-ran shard 2: stories 5, 6, 7, 9) | me, once green |
+| #600 | 9 questions by side + decision 2 + the defendant's claim (owner, 1 Dec) | changes which questions are asked, new questions, results step, Form 10A boxes | CI run 46754043619 on 2efb96e1: 1,687 rows, 4 FAIL = (v) 2 (fixed by #599) + **(f) 2 new, story 5**: the own claim's card repeated the defence card's $108, fee waiver and filing lines. Site wrong; fixed in bb78727b (red first, sc-results-every-kind on 20 steps); CI replay re-running | owner (needs review) |
 
-Merged: #596, #595, #601, #597, #602 (me); #592, #593, #594, #598, #603, #604 (owner). Main is at 54 failing rows of 1,647 (#592's re-score; NOT PROVEN until main is replayed). The rest together remove (i) 29, (w) 12, (h) 5, (v) 2, (k) 2, (b) 3; left after all: (i) kept 4 (cause 4, #602), NOT PROVEN until replayed together.
+Merged: #596, #595, #601, #597, #602 (me); #592, #593, #594, #598, #603, #604 (owner).
+
+**Ten-story replay on main 5be2f53a (PROVEN: CI run 46753580255, push to main after #602, all three shards recorded): 1,687 rows, 2 FAIL.**
+
+| Rule | Story (rows) | What was seen | Label | Fix |
+|---|---|---|---|---|
+| (v) not asked again | 5 (1), 6 (1) | Asked again after "I do not know yet": "Roughly when did the situation that led to this claim happen?" and "If a claim has been issued by the court, what date is on it?" | site wrong | #599 (its CI replay: 0) |
+
+Every other rule, every story: 0 failing rows. Runs: stories 1-9, 8b, and 8 and 8b stopped and reviewed (12 runs). Main before #602 (710dfcf9, CI run 46734207593): 6 FAIL, (i) kept 4 (story 8 and its stop-and-review) + (v) 2.
+
+**What remains of the original 56** (main after #591, CI run 46547890647, 1,647 rows):
+
+| Rule | Was | Now | Label | Removed by |
+|---|---|---|---|---|
+| (i) every answer on its line | 29 | 0 | site wrong | #595 ("Not known yet" everywhere) |
+| (w) next step shown | 12 | 0 | site wrong | #597 |
+| (h) checklist | 5 | 0 | test wrong (owner decided 30 Nov) | #594 (the script picks an offered kind) |
+| (i) kept | 4 | 0 | site wrong | #602 |
+| (o) question twice | 2 | 0 | test wrong (owner decided 30 Nov) | #592 |
+| (k) own details asked zero times | 2 | 0 | site wrong | #598 |
+| (v) not asked again | 2 | **2** | site wrong | #599, open |
+| (b) never asked, exposed by #594 | (3) | 0 | test wrong (rule change, owner merged) | #604 |
+
+56 to 2; 0 once #599 merges (its own CI replay, PROVEN). Not yet decided: none in the replay. The total grew from 1,647 to 1,687 rows because #594 picks a kind, which adds the kind's screens.
+
+**Found on the way: the replay reports success with a shard missing.** #599's first attempt lost shard 2 to the runner's port fault ("address already in use"), the job still passed, and the report showed 1,090 rows with stories 5, 6, 7 and 9 absent and "0 FAIL". A count is only PROVEN when every story is in the table. To fix later (a test that fails on a missing story); no new PR until the queue drains.
 
 **Waiting for the owner:** #600 (needs review, once green). In #600 for your review: four draft questions, four review labels, the card heading and two short lines, Form 10A amount and reasons filling; the Forms step question still says "against the person who sued you" (your words of 28 Nov) though a defendant's claim may be against another person. (5): the $50,000 limit on a defendant's claim and the over-limit rule are NOT PROVEN from the saved sources; the $77 and $108 fee lines are PROVEN, who pays the $77 when the plaintiff answers is NOT PROVEN. (6): Civil has the same gap (defendant asked the amount, no counterclaim facts, no Form 27A on the card, no 27A map); Family's gap is Form 10's own-claim boxes left to the person. Listed, not built. Parked, untouched: #513, #522, #523, #526, #527, #562.
 
