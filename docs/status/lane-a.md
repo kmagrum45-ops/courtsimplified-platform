@@ -4,9 +4,9 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 1 Dec 2026 (Toronto). Merged by me: #596 (tests only, 28d9968a) and #595 (display, "Not known yet" everywhere, 41 of 41 green; 7d5a469c). Merged by the owner: #592. `case-workspace` = main 7d5a469c (PROVEN, ls-remote). #595 made #597, #599, #602 (the end of test:sc-flow-core), #594 (rules.ts) and #600 conflict; each resolved keeping both sides, and on each test:sc-flow-core (or test:acceptance-rules), tsc, test:site-map, test:case-file-guard and test:one-decider pass locally (PROVEN); pushed, CI re-running. #601 failed only on the runner (ask-once shard: "address already in use" starting the local database), re-run (PROVEN, run 46589897015 log). No new PRs until the queue drains (owner).
+**Updated:** 1 Dec 2026, afternoon (Toronto). Merged by the owner: #593, #598, #603, #604 (main 62952f26). Merged by me: #596, #595. Earlier: #592 (owner). `case-workspace` = main 62952f26 (PROVEN, ls-remote). Main merged into the six still open (one conflict, #602: the generated site map, regenerated). On each, test:site-map, sc-flow-core, acceptance-rules, both-sides-every-kind, flow-failures, forms-by-side, fact-registry, case-file-guard, one-decider and tsc pass locally (PROVEN); pushed, CI running fresh. The failures on the earlier runs were all GitHub runners failing to download Ubuntu packages ("Connection failed" to security.ubuntu.com, exit code 100) before any test ran (PROVEN, 7 job logs read); no test failed. No new PRs until the queue drains (owner).
 
-**Merge now:** for you, all green before the main merge, CI re-running now on #594 and #600 only: #593, #598, #603, #604 are green on 41 of 41 and merge clean into main (PROVEN, trial merge); #594 and #600 were green and are re-running after the conflict fix.
+**Merge now:** nothing; CI running on all six.
 
 | PR | Cause | Type | Local replay on its own branch (PROVEN) | Who merges |
 |---|---|---|---|---|
@@ -21,9 +21,9 @@ fail, and the first 30 lines of the error of any failing check.
 | #593 | 17 Form 9A and the defence fee by side | form/fee by side | CI 56 (before main merge) | owner (needs review) |
 | #594 | 3 rule (h) | rule change | 1,687 rows, 48 FAIL ((h) 5 to 0; 3 (b) exposed) | owner (needs review) |
 
-Merged: #596, #595 (me), #592 (owner). Main is at 54 failing rows of 1,647 (#592's re-score; NOT PROVEN until main is replayed). The rest together remove (i) 29, (w) 12, (h) 5, (v) 2, (k) 2, (b) 3; left after all: (i) kept 4 (cause 4, #602), NOT PROVEN until replayed together.
+Merged: #596, #595 (me); #592, #593, #598, #603, #604 (owner). Main is at 54 failing rows of 1,647 (#592's re-score; NOT PROVEN until main is replayed). The rest together remove (i) 29, (w) 12, (h) 5, (v) 2, (k) 2, (b) 3; left after all: (i) kept 4 (cause 4, #602), NOT PROVEN until replayed together.
 
-**Waiting for the owner:** #593, #594, #603, #604 (needs review); #598, #600 (owner merges: not display-only); whether Understood's Yes/No on a story's amount counts as asking the person being sued (decision 2). Parked, untouched: #513, #522, #523, #526, #527, #562.
+**Waiting for the owner:** #594 (needs review, rule (h)) and #600 (owner merges: which question is asked), once green; whether Understood's Yes/No on a story's amount counts as asking the person being sued (decision 2). Parked, untouched: #513, #522, #523, #526, #527, #562.
 
 **Correction (30 Nov):** cause 10 is **test wrong**, not site wrong. test:forms-invariants built the person suing with `where: "nothing-filed"`, a value the site never records; with the real `where: "starting"` the case file reads the side "bringing" in all three courts (PROVEN, caseFileOf run). The fix is a one-line test change (fix/forms-invariants-starting).
 
