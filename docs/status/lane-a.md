@@ -4,10 +4,14 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 30 Nov 2026 (Toronto): class (4) done as a stack: G #587, I #588, K #589, H #590, and the wrong-place draft #591 (needs review).
+**Updated:** 30 Nov 2026 (Toronto): class (4) all merged: G #587, I #588, K #589, H #590, wrong place #591 (owner approved the left-out sentence). case-workspace fast-forwarded to e9e144d3 (PROVEN).
 
-**Merge now:** #587 (G) once its last check is green (40 of 41 pass; NOT PROVEN yet), then #588 (I), #589 (K), #590 (H), #591 (wrong place, needs review: merging it is the approval), in that order, each once green. Parked, untouched, not counted: #513, #522, #523, #526, #527, #562.
+**Merge now:** nothing of mine is open. Parked, untouched, not counted: #513, #522, #523, #526, #527, #562. Owner decisions open: rule (o) per-party labels on story 2; Form 9A listed for the plaintiff on wrong place (nextStepPractical.ts:1420).
 
+
+**Ten-story replay in CI, failing rows (PROVEN, CI runs):** 72 before G; 64 on main after G, I, K (run 46511940664); 58 on #590; 56 on #591, of 1,647 rows. Two lessons: squash-merging a stack makes the PRs above it conflict (fix: merge main in, keep the branch's own lines); an exported function taking the story first counts as a story reader in test:one-decider (fix: one exported message builder taking an object).
+
+**Next (owner's order):** (10) deadlines offline red test, every kind against the stage map and the deadline engine; (11) failure tests (failed save, double click, back, two tabs, reload mid-step); (7) side tests, both sides for every kind; then the Chrome-ready report. No PR stacked above an unmerged one.
 **Class (4), the stack replayed (G+I+K+H), local stack (PROVEN):** 1,647 rows, 58 FAIL (main: 1,540 rows, 72 FAIL). (c) never shown 8 to 0 (H); (h) 12 to 5 (K; the 5 left have no kind confirmed, so no checklist); (u) 1 to 2, then 0 on story 6 with #591; (g) F: 0 failing rows. New: (o) 2 on story 2 (rule (o) strips the form box labels "Plaintiff 1" and "Defendant 1", so one question per party counts as twice; owner's decision). Fact matrix: every cell passes on #588, #589 and #590 (PROVEN).
 
 **H's recordings (PROVEN, ledger):** second run, 12 calls, 64,827 input and 6,769 output tokens; every story names fitting kinds, story 6 none. Each reading on the site now sends about 3,500 more input tokens (the kind list). The first run returned no kinds: my check tested the wrong prompt; fixed failing first.
