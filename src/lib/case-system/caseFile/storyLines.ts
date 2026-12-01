@@ -21,7 +21,8 @@ import { factStatus } from "./factStatus";
 import { STATED_EXTRAS } from "../flow/storyStated";
 import { sameSentence } from "../flow/oncePerScreen";
 import { extraHeld, flowAnswerLines } from "./flowAnswers";
-import { OWN_DETAIL_LABELS, UNDERSTOOD_EXTRA_LABELS } from "../copy/flowCopy";
+import { OWN_DETAIL_LABELS, OWN_NAME_LABEL, UNDERSTOOD_EXTRA_LABELS } from "../copy/flowCopy";
+import { partyName } from "../parties/parties";
 
 export type StoryLine = { fact: "otherParty" | "marriedWhere" | "amountAgainst" | "amount" | "safety" | "injury" | "property" | "complaint" | "witness" | "lostPay" | "costs" | "evidence" | "lastPayment" | "acknowledged" | "otherSideSays"; label: string; value: string; quote: string };
 
@@ -121,6 +122,9 @@ export function heldExtraLines(file: CaseFile): HeldExtraLine[] {
     return [{ fact, label: UNDERSTOOD_EXTRA_LABELS[fact], value, ...(!held.notKnown && agreed && sameSentence(value) === agreed ? { joinedTo: "agreementTerms" as const } : {}) }];
   });
   const you = file.parties.list.find((party) => party.you);
+  // The person's own name first, as the Parties step holds it (a person's name, or a company's), then their details.
+  const ownName = you ? partyName(you) : "";
+  const named: HeldExtraLine[] = ownName ? [{ fact: "you:name", label: OWN_NAME_LABEL, value: ownName }] : [];
   const own = (Object.keys(OWN_DETAIL_LABELS) as (keyof typeof OWN_DETAIL_LABELS)[]).flatMap((detail): HeldExtraLine[] => {
     const value = you?.details[detail]?.trim();
     return value ? [{ fact: `you:${detail}`, label: OWN_DETAIL_LABELS[detail], value }] : [];
@@ -128,7 +132,7 @@ export function heldExtraLines(file: CaseFile): HeldExtraLine[] {
   // The Questions page's answers with no slot of their own, from the one reader the review uses too (flowAnswers.ts;
   // site owner, 29 Nov 2026, finding A: typed there and shown nowhere).
   const answers = flowAnswerLines(file).map((line): HeldExtraLine => ({ fact: line.fact, label: line.label, value: line.words }));
-  return [...extras, ...own, ...answers];
+  return [...extras, ...named, ...own, ...answers];
 }
 
 /**

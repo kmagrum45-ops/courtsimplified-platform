@@ -474,6 +474,18 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   check("21 the stage-answer route reads the same rule", /noAnalysisFor: (?:\(court\) => )?stepFromRecordOnly/.test(route) && !/SC_FLOW_V2 && court === "small-claims"/.test(route));
 }
 
+// 24. The person's own name is on "What we have so far" with their other details (site owner, 30 Nov 2026, sizing cause 4:
+// story 8's Case page showed the address, phone and email it saved, never the name; acceptance rule (i) kept).
+{
+  const ID = "00000000-0000-4000-8000-000000000001";
+  const withYou = (you: Record<string, unknown>) => caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: { where: "starting", court: "small-claims", courtFrom: "choice" } }, caseFile: { parties: { version: 1, declined: [], list: [{ id: "you", you: true, side: "yours", unsure: [], ...you }, { id: "o1", side: "other", kind: "person", details: { firstName: "Jordan", lastName: "Otherside" }, unsure: [] }] } } } } as unknown as Checkpoint);
+  const nameLine = (file: CaseFile) => heldExtraLines(file).find((line) => line.fact === "you:name");
+  const person = nameLine(withYou({ kind: "person", details: { firstName: "Sam", lastName: "Testperson", street: "100 Test Street" } }));
+  check("24 the person's own name is listed with their details", person?.value === "Sam Testperson", JSON.stringify(person));
+  check("24 a company's own name is listed as the company's", nameLine(withYou({ kind: "company", details: { companyName: "Testco Ltd." } }))?.value === "Testco Ltd.");
+  check("24 never the other side's name, and no line when the person gave no name", !nameLine(withYou({ kind: "person", details: { street: "1 Road" } })) && !JSON.stringify(heldExtraLines(withYou({ kind: "person", details: {} }))).includes("Jordan"));
+}
+
 // 23. Each side is asked only its own questions, for every kind (site owner, 30 Nov 2026, sizing cause 9: the person being
 // sued was asked "What is the total dollar amount you are claiming?" and "What evidence do you have to support your
 // claim?" on all 196 kinds). The question bank's own role marking (appliesWhen role) is the reference, never the registry
