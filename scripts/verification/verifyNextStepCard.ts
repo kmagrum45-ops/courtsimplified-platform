@@ -930,6 +930,26 @@ async function main() {
     );
   }
 
+  // The other side's own step on an either-side step (site owner, 30 Nov 2026; acceptance story 6, rule (u)): the person
+  // who started the case, by their own answer, is not shown the defendant's "A defendant who disputes the claim must ..."
+  // on "filed in the wrong place". Only that sentence is left out: nothing is reworded, nothing is added. The defendant,
+  // and anyone whose side is not known, still reads it.
+  {
+    const { withoutOtherSidesStep } = await import("../../src/lib/content-library/sideOwnSentences");
+    const WRONG_PLACE = "both:filed-in-wrong-place";
+    const DEFENDANT = "A defendant who disputes the claim must still serve and file a Defence (Form 9A) within 20 days of being served.";
+    const REST = "The defence can raise the place of trial. The court may also move a trial to another place, but only if the balance of convenience substantially favours it.";
+    const result = { answer: { sections: [{ heading: "What to do next", text: `${DEFENDANT} ${REST}` }, { heading: "Where things stand", text: "A case must be started where the problem arose." }] } };
+    const text = (out: typeof result | null) => out?.answer.sections.map((section) => section.text).join("\n") ?? "";
+    const started = withoutOtherSidesStep(result, WRONG_PLACE, { responding: false, sideKnown: true });
+    check("the person who started the case is not shown the defendant's own step on an either-side step", !text(started).includes("A defendant who disputes") && text(started).includes(REST) && text(started).includes("A case must be started where the problem arose."), text(started));
+    check("the defendant still reads it", text(withoutOtherSidesStep(result, WRONG_PLACE, { responding: true, sideKnown: true })).includes(DEFENDANT));
+    check("a person whose side is not known still reads it", text(withoutOtherSidesStep(result, WRONG_PLACE, { responding: false, sideKnown: false })).includes(DEFENDANT));
+    check("a one-side step is never changed", text(withoutOtherSidesStep(result, "defendant:served-defence-period-running", { responding: false, sideKnown: true })).includes(DEFENDANT));
+    const panelSource = readFileSync(path.join(process.cwd(), "app/builder/_components/StageAnswerPanel.tsx"), "utf8");
+    check("the panel's card and full answer read the answer for the person's side", /withoutOtherSidesStep\(withoutMarriedOnlyAnswer\(serverResult, notMarried\), stageId, \{ responding, sideKnown: sideFromRecord \}\)/.test(panelSource));
+  }
+
   if (failures > 0) {
     console.log(`\n${failures} check(s) failed.`);
     process.exit(1);

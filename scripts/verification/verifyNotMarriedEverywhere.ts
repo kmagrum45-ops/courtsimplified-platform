@@ -88,7 +88,9 @@ async function main() {
 
   check("5. wiring: the next-step panel filters the answer it holds; the fees card applies the panel's view", () => {
     const panel = readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8");
-    assert.ok(/const result = useMemo\(\(\) => withoutMarriedOnlyAnswer\(/.test(panel), "StageAnswerPanel.tsx does not filter the answer it holds");
+    // The answer the panel holds passes through the married-only filter, whatever else wraps it (the side filter,
+    // sideOwnSentences.ts, 30 Nov 2026, wraps it; the check pinned the old line's exact start).
+    assert.ok(/const result = useMemo\(\(\) => [^\n]*withoutMarriedOnlyAnswer\(serverResult, notMarried\)/.test(panel), "StageAnswerPanel.tsx does not filter the answer it holds");
     const card = readFileSync("app/_components/NextStepPractical.tsx", "utf8");
     assert.ok(/withoutDivorceApplication\(practicalFor\(/.test(card), "NextStepPractical.tsx does not apply the not-married view");
   });
