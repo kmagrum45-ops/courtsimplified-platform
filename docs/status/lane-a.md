@@ -14,11 +14,7 @@ fail, and the first 30 lines of the error of any failing check.
 | #599 | 5 (v) date question takes words | display | 1,621 rows, 54 FAIL ((v) 2 to 0) | me, once green |
 | #601 | 10 test:forms-invariants uses the real "starting" | tests only | (not a replay change; strict run 2 to 0) | me, once green |
 | #602 | 4 own name on "What we have so far" | display | local runs not usable (see below); count from CI | me, once green |
-| #598 | 7 (k) own details carried | changes what is saved | 1,647 rows, 54 FAIL ((k) 2 to 0) | owner |
 | #600 | 9 evidence question by side + decision 2 (no amount question for the person sued) | changes which question is asked | 1,647 rows, 56 FAIL (offline-only cause; both-sides Q3 now passes) | owner |
-| #604 | 8 rule (b) + decision 3 (exact words) | rule change | re-scored #594 screens: 45 FAIL, (b) 0 | owner (needs review) |
-| #603 | wrong place, the plaintiff's next step: DRAFT (shows nothing) | legal wording | - | owner (needs review) |
-| #593 | 17 Form 9A and the defence fee by side | form/fee by side | CI 56 (before main merge) | owner (needs review) |
 | #594 | 3 rule (h) | rule change | 1,687 rows, 48 FAIL ((h) 5 to 0; 3 (b) exposed) | owner (needs review) |
 
 Merged: #596, #595 (me); #592, #593, #598, #603, #604 (owner). Main is at 54 failing rows of 1,647 (#592's re-score; NOT PROVEN until main is replayed). The rest together remove (i) 29, (w) 12, (h) 5, (v) 2, (k) 2, (b) 3; left after all: (i) kept 4 (cause 4, #602), NOT PROVEN until replayed together.
