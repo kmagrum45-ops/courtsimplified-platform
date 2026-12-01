@@ -41,6 +41,8 @@ export const FLOW_CONTINUE = "Continue";
 /** The Understood step's lines for facts with no slot of their own (flow/storyStated.ts STATED_EXTRAS). */
 export const UNDERSTOOD_EXTRA_LABELS = { paymentHistory: "What was paid", settlementEfforts: "What you have tried to settle it", completionDate: "When the work was to be finished" } as const;
 /** The person's own details on "What we have so far" (caseFile/storyLines.ts heldExtraLines). */
+/** The person's own name on "What we have so far" (heldExtraLines; 30 Nov 2026, sizing cause 4). */
+export const OWN_NAME_LABEL = "Your name";
 export const OWN_DETAIL_LABELS = { street: "Your street address", city: "Your city or town", province: "Your province", postalCode: "Your postal code", phone: "Your phone number", email: "Your email address" } as const;
 /** A filled form's empty boxes that only some people fill (FilledForm.tsx). */
 export const OPTIONAL_BOXES_EMPTY = (count: number) => (count === 1 ? "1 box is only for some people and is empty" : `${count} boxes are only for some people and are empty`);
