@@ -4,10 +4,39 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 30 Nov 2026 (Toronto): owner's decisions of 30 Nov in progress. Open: #592 (o), #593 (Form 9A and the defence fee by side, needs review), #594 (h). Ready on a branch, PR held for the queue limit: fix/i-not-known-yet ((i) "Not known yet"). Next: (w), then (v), (k), then deadlines, failure and both-sides tests.
+**Updated:** 30 Nov 2026 (Toronto), owner's instruction of 30 Nov (replaces all earlier prompts). Step A, the sizing, is done: the table below is the size of the job. Fixing now goes by cause, biggest first, in the owner's order (B, C, D).
 
-**Merge now:** #592 (rule (o), test only) once green, then #593 (Form 9A and the "Filing a defence" fee for the person who started the case; needs review: merging it is the approval), then #594 (rule (h), test only). None stacked. Parked, untouched, not counted: #513, #522, #523, #526, #527, #562.
+**Merge now:** nothing needs you to merge yet. #595 ((i), display) and #596 (sizing suites, tests only) are eligible for me to self-merge once every check is green. **Waiting for the owner (needs review, never self-merged):** #592 (rule (o): narrows a rule), #593 (Form 9A and the "Filing a defence" fee by side), #594 (rule (h): the script picks an offered kind; the no-kind line). Parked, untouched: #513, #522, #523, #526, #527, #562.
 
+
+
+## The size of the job (step A, 30 Nov 2026)
+
+Every failing item, grouped by cause. Counts are PROVEN (the replay of main after #591 in CI run 46547890647; the offline suites run locally on main e9e144d3). Labels are my reading: "site wrong" (the site must change), "test wrong" (the test or rule must change), "not yet decided" (needs the owner).
+
+| # | Cause | Where it shows | Count | Label | State |
+|---|---|---|---|---|---|
+| 1 | "I don't know yet" shown as "Not answered yet: add it when you know" or "(blank)" | replay (i) every answer | 29 rows | site wrong | fixed in #595 (local replay of #595: 27 FAIL, (i) 0) |
+| 2 | The Case page says "Your next step has not been shown yet" after it was shown: the new flow's results are built from the record and never save the marker the Case page's gate reads (guidanceInputRevision) | replay (w) | 12 rows | site wrong | next (B) |
+| 3 | The script left the kind "not sure", so there was no checklist | replay (h) | 5 rows | test wrong (owner decided) | #594, needs review |
+| 4 | The person's own name is not on the Case page | replay (i) kept, story 8 | 4 rows | site wrong | (D) |
+| 5 | Asked again after "I do not know yet" (when it happened; the claim's date) | replay (v), stories 5 and 6 | 2 rows | site wrong (cause NOT PROVEN yet) | (C) |
+| 6 | Rule (o) counted one question per party as twice | replay (o), story 2 | 2 rows | test wrong (owner decided) | #592, needs review |
+| 7 | A second case on the same account offers the person's own details again | replay (k), story 8b | 2 rows | site wrong | (C) |
+| 8 | With the kind picked, a kind's question asks what the story says (story 1 "Was a date agreed for the work to be finished?"; stories 3 and 7 "What exact words were said or written") | replay (b), seen only with #594 | 3 rows | not yet decided (site or rule mapping, to check) | (D) |
+| 9 | The person being sued is asked "What is the total dollar amount you are claiming?" and "What evidence do you have to support your claim?" (the question bank marks both plaintiff-only; FLOW_QUESTIONS ignores it) | test:both-sides-every-kind Q3, Q4 | 196 kinds (2 checks) | site wrong | (D), biggest offline cause |
+| 10 | The case file does not record the side "bringing" when the person says nothing is filed yet, in all three courts (sideOf in situation.ts does) | test:forms-invariants, Family 13.1 "filed by" boxes | 2 boxes, every reader of file.side | site wrong | (D) |
+| 11 | Save-failure words: one notice not mapped to plain words; the Review step's alert shows the raw error | test:flow-failures FS4a, FS4b | 2 checks | site wrong | (D) |
+| 12 | A second Confirm on an unchanged confirmed case unconfirms it until the second write lands | test:flow-failures DC3b | 1 check | site wrong | (D) |
+| 13 | A person suing who picks a defence kind (18 sc-defence-* kinds) is shown it as written | test:both-sides-every-kind R2b | 18 kinds x 2 situations | not yet decided | owner |
+| 14 | Parties saves from two tabs: the last save wins silently (recorded as the owner's choice of 24 Nov) | test:flow-failures TT3 | 1 check | not yet decided | owner |
+| 15 | Words typed on the Questions page before Save are lost on reload or Back, with no warning | test:flow-failures RL5 | 1 check | not yet decided | owner |
+| 16 | No civil form maps exist, so "every form" covers Small Claims and Family only | test:forms-invariants | 0 civil maps | not yet decided | owner |
+| 17 | Form 9A and the defence fee for the person who started the case | test:forms-by-side | 1 step | site wrong | #593, needs review |
+| - | Deadlines: every kind against the stage map and the engine | test:deadlines-every-kind | **0** | - | passes |
+| - | Browser needed (not offline): failed save shown, double click on "Yes, all" and Continue, Back/Forward, a second tab told, reload on Questions | test:flow-failures | 6 items | - | for the live-preview run |
+
+Totals: 17 causes. Site wrong 10 (1, 2, 4, 5, 7, 9, 10, 11, 12, 17), test wrong 2 (3, 6), not yet decided 5 (8, 13, 14, 15, 16). Replay rows: 56 on main; 27 with #595 alone.
 
 **Ten-story replay in CI, failing rows (PROVEN, CI runs):** 72 before G; 64 on main after G, I, K (run 46511940664); 58 on #590; 56 on #591, of 1,647 rows. Two lessons: squash-merging a stack makes the PRs above it conflict (fix: merge main in, keep the branch's own lines); an exported function taking the story first counts as a story reader in test:one-decider (fix: one exported message builder taking an object).
 
