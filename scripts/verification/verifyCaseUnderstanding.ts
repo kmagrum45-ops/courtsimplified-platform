@@ -43,6 +43,9 @@ import {
   aboutWhetherFiled,
   withoutFilingStatus,
   askedSide,
+  kindCatalogueIds,
+  userMessage,
+  UNDERSTAND_SYSTEM_PROMPT,
 } from "../../src/lib/case-system/understanding/understandCase";
 import { isMapOwnedProcedure } from "../../src/lib/case-system/procedureOwnership";
 import { homeAsks, homeQuestionsFor } from "../../src/lib/case-system/caseFile/factQuestions";
@@ -354,6 +357,26 @@ async function main() {
       check(`${name}: the home page does not ask the amount cold`, !homeAsks(null, "sc-amount-claimed", S1_STORY, facts));
       check(`${name}: no row, and not the offer's quote, states the filing status`, !facts.some((fact) => FILING_SHOWN.test(`${fact.label}: ${fact.value}`)) && !FILING_SHOWN.test(offer?.quote ?? ""), JSON.stringify(facts));
     }
+  }
+
+  // H (site owner, 30 Nov 2026): the reading names the Small Claims kinds that fit the story, from the site's own list. A
+  // kind id the list does not hold is dropped, at most five are kept, and none for another court. The model is shown the
+  // list and asked for them; it never writes a kind of its own.
+  {
+    const SMALL = "sc-claim-personal-loan-between-individuals";
+    const reply = (court: string, kinds: unknown) => JSON.stringify({ summary: "You lent your neighbour $4,000 and it was not repaid.", facts: [], matters: [{ title: "Unpaid loan", court }], side: "starting", stage: "", questions: [], asksForPrediction: false, step: "", points: [{ text: "A synthetic point long enough.", cites: [] }], kinds });
+    const parsed = parseUnderstanding(reply("small-claims", [SMALL, "not-a-kind", "sc-claim-defamation-libel-slander", SMALL]));
+    check("H the reading's kinds are kept when they are Small Claims kinds of claim, once each", JSON.stringify(parsed?.understanding.kinds) === JSON.stringify([SMALL, "sc-claim-defamation-libel-slander"]), JSON.stringify(parsed?.understanding.kinds));
+    const many = kindCatalogueIds().slice(0, 9);
+    check("H at most five kinds are kept", parseUnderstanding(reply("small-claims", many))?.understanding.kinds?.length === 5, JSON.stringify(parseUnderstanding(reply("small-claims", many))?.understanding.kinds));
+    check("H no kinds for a matter in another court", (parseUnderstanding(reply("civil", [SMALL]))?.understanding.kinds ?? []).length === 0);
+    check("H no kinds when the reply gives none, or not a list", (parseUnderstanding(reply("small-claims", "sc-claim-x"))?.understanding.kinds ?? []).length === 0);
+    check("H the model is asked for \"kinds\" from the list in the message", /"kinds"/.test(UNDERSTAND_SYSTEM_PROMPT) && userMessage({ story: "Synthetic story." }).includes(SMALL));
+    // The home page's reading is the intake one (route intakeOnly): its own message must carry the list too. The check
+    // above passed while the real request sent the story alone, and every recorded reading came back with no kinds
+    // (30 Nov 2026, 11 readings re-recorded).
+    check("H the home page's intake reading is sent the kind list too", userMessage({ story: "Synthetic story.", chosenCourt: "small-claims", intakeOnly: true }).includes(SMALL) && userMessage({ story: "Synthetic story.", chosenCourt: "small-claims", intakeOnly: true }).includes("Synthetic story."));
+    check("H the list in the message holds only Small Claims kinds of claim", kindCatalogueIds().every((id) => id.startsWith("sc-claim-")) && kindCatalogueIds().includes(SMALL), String(kindCatalogueIds().length));
   }
 
   console.log(failures ? `\n${failures} failed` : "\nAll passed");
