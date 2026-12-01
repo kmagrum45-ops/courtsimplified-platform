@@ -26,7 +26,7 @@
  * the first whose facts are all not asked, or null. A fact the person said they do not know
  * is never asked again, anywhere, by any screen (site owner, 31 Oct; it replaced "offered once
  * more at the end", option 1 of 24 Oct): screens show it as the quiet line "Not answered yet: add
- * it when you know" (askCopy.ts NOT_ANSWERED_YET), and the person adds it through the one change
+ * it when you know" (flowCopy.ts NOT_KNOWN_YET, "Not known yet", since 30 Nov 2026), and the person adds it through the one change
  * path (withChange) when they know.
  *
  * Pure: no React, no network. States no law.

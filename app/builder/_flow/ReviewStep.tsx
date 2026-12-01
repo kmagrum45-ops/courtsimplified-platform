@@ -14,7 +14,7 @@ import { WorkingButton } from "../../_components/Working";
 import { holdOpenEdit, saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
 import { useIntakeReviewView } from "../../_components/IntakeRecovery";
 import { inputRevision } from "../../../src/lib/case-system/intakeReview";
-import { NOT_ANSWERED_YET } from "../../../src/lib/case-system/copy/askCopy";
+import { NOT_KNOWN_YET } from "../../../src/lib/case-system/copy/flowCopy";
 import { reviewLines } from "../../../src/lib/case-system/flow/reviewLines";
 import { togetherBySentence } from "../../../src/lib/case-system/flow/oncePerScreen";
 import { writeAnswer } from "../../_components/caseWrite";
@@ -107,7 +107,7 @@ export function ReviewStep({ onDone }: { onDone: () => void }) {
         {togetherBySentence(reviewLines(record), (line) => ("notKnown" in line && line.notKnown ? `not-known:${line.fact}` : line.words)).map((group) => { const line = group[0]; return (
           <div key={line.fact} data-testid="flow-review-line" data-fact={group.map((each) => each.fact).join(" ")} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
             <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{group.map((each) => (each.kind === "slot" ? FACT_LABEL[each.fact] : each.kind === "answer" ? each.label : UNDERSTOOD_EXTRA_LABELS[each.fact])).join(LABELS_TOGETHER)}</dt>
-            <dd className="text-[#16302b]">{line.kind === "slot" && line.notAnswered ? NOT_ANSWERED_YET : line.words}</dd>
+            <dd className="text-[#16302b]">{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : line.words}</dd>
             {line.kind === "slot" ? <ChangeAnswer fact={line.fact} court="small-claims" current={line.notKnown ? "" : line.value} adding={line.notAnswered} /> : line.kind === "answer" ? <AnswerChange answerId={line.fact} label={line.label} current={line.notKnown ? "" : line.words} /> : <ExtraChange fact={line.fact} current={line.words} />}
           </div>
         ); })}

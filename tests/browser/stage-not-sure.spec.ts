@@ -24,7 +24,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { openBuilder } from "./harness/builderGate";
 import { fakeAccount } from "./harness/syntheticIntakeAccount";
 import { serveFromThisCommit } from "./harness/thisCommitServer";
-import { NOT_ANSWERED_YET } from "../../src/lib/case-system/copy/askCopy";
+import { NOT_KNOWN_YET } from "../../src/lib/case-system/copy/flowCopy";
 import { STORY_LABEL } from "../../src/lib/case-system/copy/storyGuidance";
 import { grantSiteAccess } from "./harness/siteAccess";
 import { autoAnswerSituation } from "./harness/situation";
@@ -90,7 +90,7 @@ async function expectFolded(page: Page, where: string) {
   await expect.soft(page.getByTestId("stage-confirmation"), `${where}: the stage chooser is not on screen`).toHaveCount(0);
   const quiet = page.locator("[data-testid=stage-not-answered-yet]");
   await expect(quiet, `${where}: the quiet line for where the case is`).toBeVisible({ timeout: 10_000 });
-  await expect(quiet).toContainText(NOT_ANSWERED_YET);
+  await expect(quiet).toContainText(NOT_KNOWN_YET);
 }
 
 for (const court of ["civil", "family"] as const) {

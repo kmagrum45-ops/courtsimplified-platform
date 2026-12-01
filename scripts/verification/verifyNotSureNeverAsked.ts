@@ -36,7 +36,7 @@ import * as review from "../../src/lib/case-system/intakeReview";
 import { stageHeldElsewhere } from "../../src/lib/case-system/caseFile/stageHeld";
 import { mayShowQuestion, questionStatus } from "../../src/lib/case-system/caseFile/factStatus";
 import { emptyCaseFile as emptyCaseFileForTest, heldServiceWords as heldServiceWordsForTest } from "../../src/lib/case-system/caseFile/caseFile";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { BASIS_SECTION, staleAnswerKeys, storyVersion } from "../../src/lib/case-system/storyBasis";
 
@@ -180,7 +180,7 @@ for (const item of CASES) {
   check("7. C9: a stage the person gave on the step page is held as known for the stage card", known?.kind === "known" && known.stage === "sc-trial-scheduled", JSON.stringify(known));
   check("7. C9 self-test: a stage only read from the story, never confirmed, is not held (the card offers it)", stageHeldElsewhere(fileWith({ state: "answered", value: "responding", confirmed: false, source: { kind: "story", quote: "I was served" } })) === null);
   const card = readFileSync("app/builder/_components/StageConfirmation.tsx", "utf8");
-  check("7. C9: the card shows the quiet line for a settled stage and never its question", /held\?\.kind === "settled"[\s\S]{0,200}NOT_ANSWERED_YET/.test(card));
+  check("7. C9: the card shows the quiet line for a settled stage and never its question", /held\?\.kind === "settled"[\s\S]{0,200}NOT_KNOWN_YET/.test(card));
   const pages = [readFileSync("app/builder/page.tsx", "utf8"), readFileSync("app/cases/[id]/page.tsx", "utf8")];
   check("7. C9: both pages pass the case file's stage to the card", pages.every((page) => /held=\{stageHeldElsewhere\(caseFileOf\(/.test(page)));
 }
@@ -213,6 +213,20 @@ for (const item of CASES) {
   const withDocs = { ...emptyCaseFileForTest(), documents: ["statement-of-claim"] };
   check("10. C9: papers held in the case file are not asked again by the civil or Family chat", !mayShowQuestion(withDocs as never, "documents") && !mayShowQuestion(withDocs as never, "filedDocuments"));
   check("10. C9 self-test: with no papers held, they are asked", mayShowQuestion(emptyCaseFileForTest() as never, "documents"));
+}
+
+// 11. One wording for a fact the person said they do not know (site owner, 30 Nov 2026, acceptance rule (i)): "Not known
+// yet" (flowCopy.ts NOT_KNOWN_YET) on the case page, the review, the step card and the chat, never "Not answered yet: add
+// it when you know". Code lines only: a comment that tells the history is not a screen.
+{
+  const walk = (dir: string): string[] => readdirSync(dir).flatMap((name) => { const p = `${dir}/${name}`; return statSync(p).isDirectory() ? walk(p) : /\.(ts|tsx)$/.test(name) ? [p] : []; });
+  const codeOf = (file: string) => readFileSync(file, "utf8").split("\n").filter((line) => !/^\s*(\*|\/\/|\/\*\*)/.test(line)).join("\n");
+  const said = [...walk("app"), ...walk("src")].filter((file) => /add it when you know/i.test(codeOf(file)));
+  check("11. no screen says \"add it when you know\" for a fact the person said they do not know", said.length === 0, said.join(", "));
+  check("11. NOT_ANSWERED_YET is gone: the one wording is NOT_KNOWN_YET", !/export const NOT_ANSWERED_YET\b/.test(readFileSync("src/lib/case-system/copy/askCopy.ts", "utf8")));
+  const panel = readFileSync("app/cases/_components/CaseFilePanel.tsx", "utf8");
+  check("11. the case page shows NOT_KNOWN_YET for a settled fact, with Add it", /\{NOT_KNOWN_YET\}/.test(panel) && /ADD_IT_LATER/.test(panel));
+  check("11. self-test: the walk finds the shared copy files", [...walk("src")].some((file) => file.endsWith("flowCopy.ts")));
 }
 
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }

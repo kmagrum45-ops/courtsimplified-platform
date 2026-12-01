@@ -628,7 +628,7 @@ export type NotAnsweredYetLine = { id: string; label: string; facts: SlotFact[];
 /**
  * THE REVIEW'S QUIET LINES (site owner, 31 Oct). Each fact the person said they do not know -- a
  * skip, "I don't know" typed, or the review's own "I do not know yet" -- shown once as "Not answered
- * yet: add it when you know" (askCopy.ts NOT_ANSWERED_YET), never as a question or a box asking for
+ * yet: add it when you know" (flowCopy.ts NOT_KNOWN_YET, "Not known yet", since 30 Nov 2026), never as a question or a box asking for
  * it. Listed: the review's questions marked "I do not know yet" here (kept in their place, marked),
  * the review's questions whose facts are all held not sure, and each other not-sure fact with no box
  * and no question here (`question: false`). A box for a not-sure fact shows the line itself
