@@ -200,6 +200,13 @@ const v2 = (screen: string, text: string, questions: string[]): SavedScreen => (
 check("(b) new flow: the Understood step's lines are not questions", bRow(v2("New flow: Understood", understoodText, ["AMOUNT\n$12,500\nFrom your story: “x”\nYes\nNo, that's not right\nI'm not sure"]))?.pass !== false, JSON.stringify(bRow(v2("New flow: Understood", understoodText, []))));
 check("(b) new flow: a review line is not a question", bRow(v2("Review", "WHEN IT HAPPENED\nMarch 2026 (day not given yet)\nChange\n", ["WHEN IT HAPPENED\nMarch 2026 (day not given yet)\nChange", "AMOUNT\n$12,500.00\nChange"]))?.pass !== false);
 check("(b) new flow: a Questions-page question asking a stated date still fails", bRow(v2("New flow: Questions", "", ["Roughly when did the situation that led to this claim happen?\nI'm not sure"]))?.pass === false);
+// A yes / no question is a list whose choices read "Yes" and "No" on their own lines: it is still a question (story 11 on the
+// preview, 1 Dec 2026: rule (b) took it for a card and never looked at it; finding 4).
+const rebecca = journeys.find((j) => j.stated.defenceFiled);
+if (rebecca) {
+  const yesNo = ["Has the other party filed a Defence with the court?\nYes\nNo\nI'm not sure"];
+  check("(b) new flow: a yes / no question asking a stated fact still fails (its Yes / No choices are not a card)", screenRows(rebecca, v2("Page 1: questions", "", yesNo)).find((row) => row.rule === "(b) never asked")?.pass === false);
+} else check("(b) new flow: a story states whether a defence was filed (story 11), for the yes / no check", false);
 check("(b) new flow: the kind question is not read as asking the date through its options", bRow(v2("New flow: Questions", "", ["What kind of dispute is this?\nThe kind of dispute decides which follow-up questions we show you.\nA loan the other party did not pay back when promised\nI'm not sure"]))?.pass !== false);
 check("(b) new flow: the defamation question asking when it happened still fails", bRow(v2("New flow: Questions", "", ["What exact words were said or written, who received or saw them, and when did that happen?\nI'm not sure"]))?.pass === false);
 check("(b) old flow: a card offering a stated amount still fails", bRow({ ...v2("Chat: from your story", understoodText, []), flow: undefined })?.pass === false);
