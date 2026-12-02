@@ -26,9 +26,8 @@ import { isUnsureAnswer } from "../../src/lib/case-system/caseFile/unsureAnswer"
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 30_000 });
 
-type Court = "small-claims" | "civil" | "family";
+type Court = "civil" | "family";
 const STORIES: Record<Court, string> = {
-  "small-claims": "Synthetic: I hired Test Decks Ltd. in March 2026 to build a deck for $8,000. I paid $2,000 and $6,000 is still owed.",
   civil: "Synthetic: my neighbour's contractor damaged the foundation of my house on June 3, 2025 while digging next door.",
   family: "Synthetic: my former partner and I separated in March 2026 and we disagree about parenting time for our daughter.",
 };
@@ -41,17 +40,10 @@ const SKIP = /story|city|municipality|your name|your full legal name|your addres
  */
 const FORM_BOXES = ["input[type=text]", "input:not([type])", "textarea", "select"].map((kind) => `${kind}:not([data-testid^="parties-"]):visible`).join(", ");
 
-async function openForm(page: Page, court: Court) {
-  if (court === "small-claims") {
-    await openBuilder(page, "small-claims", { city: "Kingston" });
-    await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-    await page.getByLabel("Case story", { exact: true }).fill(STORIES[court]);
-    await saveCaseStory(page);
-  } else {
-    await openBuilder(page, court, { city: "Kingston", story: STORIES[court] });
-    await expect(page.getByTestId("guided-form-question")).toBeVisible({ timeout: 60_000 });
-    await page.getByTestId("guided-form-show-form").click();
-  }
+async function openForm(page: Page, court: "civil" | "family") {
+  await openBuilder(page, court, { city: "Kingston", story: STORIES[court] });
+  await expect(page.getByTestId("guided-form-question")).toBeVisible({ timeout: 60_000 });
+  await page.getByTestId("guided-form-show-form").click();
   await page.waitForTimeout(2_000);
 }
 
@@ -66,7 +58,7 @@ async function boxes(page: Page) {
   }));
 }
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`whole form view: no box shows "I do not know yet" as its answer after a reload -- ${court}`, async ({ page }) => {
     test.setTimeout(480_000);
     await grantSiteAccess(page);
@@ -95,13 +87,8 @@ for (const court of ["small-claims", "civil", "family"] as const) {
 
     // Reloaded (a box being typed in stays open for that visit): what the whole form view shows now.
     await page.reload();
-    if (court !== "small-claims") {
-      const show = page.getByTestId("guided-form-show-form");
-      if (await show.isVisible({ timeout: 20_000 }).catch(() => false)) await show.click();
-    } else {
-      const fill = page.getByRole("button", { name: "Fill in the form yourself" });
-      if (await fill.isVisible({ timeout: 10_000 }).catch(() => false)) await fill.click();
-    }
+    const show = page.getByTestId("guided-form-show-form");
+    if (await show.isVisible({ timeout: 20_000 }).catch(() => false)) await show.click();
     await page.waitForTimeout(4_000);
     const shown = await page.locator("main").locator("input:visible, textarea:visible, select:visible").evaluateAll((nodes) => nodes.map((node) => {
       const element = node as HTMLInputElement;

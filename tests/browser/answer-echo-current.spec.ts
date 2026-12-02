@@ -39,7 +39,7 @@ import { STORY_LABEL } from "../../src/lib/case-system/copy/storyGuidance";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 60_000 });
 
-type Court = "family" | "civil" | "small-claims";
+type Court = "family" | "civil";
 const CONFIRM_AGAIN = "You changed an answer, so please review and confirm again.";
 // The summary's words when an answer changed after Continue (site owner, 12 Nov 2026: "New words"); the case page keeps CONFIRM_AGAIN.
 const CHANGED_NOTE = "You changed an answer. Here is what we have now.";
@@ -59,17 +59,14 @@ async function openReview(page: Page) {
 }
 
 /** The kind changed with the review's "Change": a list (civil, Family) or one choice (Small Claims). */
-async function changeKind(page: Page, court: Court, from: string, to: string) {
+async function changeKind(page: Page, court: "civil" | "family", from: string, to: string) {
   const line = reviewKindLine(page);
   await expect(line, "the kind shows as held in the review").toHaveCount(1, { timeout: 60_000 });
   await line.getByTestId("change-answer-open").click();
   const control = line.getByTestId("change-answer");
-  if (court === "small-claims") await control.getByTestId("change-answer-choice").filter({ hasText: new RegExp(`^${to}$`) }).click();
-  else {
-    await control.locator(`input[data-testid=change-answer-pick][value="${from}"]`).uncheck();
-    await control.locator(`input[data-testid=change-answer-pick][value="${to}"]`).check();
-    await control.getByTestId("change-answer-save").click();
-  }
+  await control.locator(`input[data-testid=change-answer-pick][value="${from}"]`).uncheck();
+  await control.locator(`input[data-testid=change-answer-pick][value="${to}"]`).check();
+  await control.getByTestId("change-answer-save").click();
 }
 
 // 1. The questions one at a time repeat back the case file's answer, after a change made in the review.
@@ -154,33 +151,19 @@ for (const court of ["civil", "family"] as const) {
 const STORY: Record<Court, string> = {
   family: "Synthetic: we separated in May 2026 and cannot agree on dividing the house. The plum-yellow house is in both names.",
   civil: "Synthetic: a supplier never delivered the machine I ordered in April 2026. The plum-yellow invoice is all I have.",
-  "small-claims": "A moving company broke my dining table in May 2026. Their truck was parked outside. I have photos.",
 };
 const KIND: Record<Court, { question: string; first: { value: string; words: string }; then: { value: string; words: string } }> = {
   family: { question: "issues", first: { value: "property-division", words: "Dividing property (equalization)" }, then: { value: "child-support", words: "Child support" } },
   civil: { question: "issues", first: { value: "contract", words: "Contract / agreement dispute" }, then: { value: "debt", words: "Debt / money owed" } },
-  "small-claims": { question: "sc-orient-dispute-category", first: { value: "Property damage", words: "Property damage" }, then: { value: "A contract or agreement dispute", words: "A contract or agreement dispute" } },
 };
 
-async function start(page: Page, court: Court) {
-  if (court === "small-claims") {
-    await page.goto("/?path=small-claims");
-    await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-    await page.getByLabel("City or municipality").fill("Kingston");
-    await page.getByLabel(STORY_LABEL, { exact: true }).fill(STORY[court]);
-    await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-    await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 });
-    const ack = page.getByTestId("acknowledgement-checkbox");
-    await expect(ack.or(page.getByRole("button", { name: "Fill in the form yourself" }))).toBeVisible({ timeout: 60_000 });
-    if (await ack.isVisible()) { await ack.check(); await page.getByTestId("acknowledgement-continue").click(); }
-  } else {
-    await openBuilder(page, court, { city: "Kingston", story: STORY[court], situation: STARTING_NOTHING_FILED });
-    await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 }).catch(() => {});
-  }
+async function start(page: Page, court: "civil" | "family") {
+  await openBuilder(page, court, { city: "Kingston", story: STORY[court], situation: STARTING_NOTHING_FILED });
+  await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 }).catch(() => {});
 }
 
 // Reloaded at once as well (Small Claims, where the founder saw it): before the change has reached the saved case.
-for (const [court, atOnce] of [["small-claims", false], ["small-claims", true], ["civil", false], ["family", false]] as const) {
+for (const [court, atOnce] of [["civil", false], ["family", false]] as const) {
   test(`changed after Confirm (${court}): the review says so after a reload${atOnce ? " made at once" : ""}, and the case page shows the new answer and the message before confirming again`, async ({ page }) => {
     test.setTimeout(900_000);
     const kind = KIND[court];
@@ -193,8 +176,7 @@ for (const [court, atOnce] of [["small-claims", false], ["small-claims", true], 
       await openReview(page);
       const question = panelOf(page).locator(`[data-question="${kind.question}"]`);
       await expect(question).toHaveCount(1, { timeout: 60_000 });
-      if (court === "small-claims") await question.getByRole("button", { name: new RegExp(`^${kind.first.value}`) }).click();
-      else { await question.locator(`input[data-testid=intake-field-pick][value="${kind.first.value}"]`).check(); await question.getByTestId("intake-field-save").click(); }
+      await question.locator(`input[data-testid=intake-field-pick][value="${kind.first.value}"]`).check(); await question.getByTestId("intake-field-save").click();
       await recordInitialUnknowns(page);
       await tickIfAsked(page);
       await page.getByTestId("intake-confirm").click();

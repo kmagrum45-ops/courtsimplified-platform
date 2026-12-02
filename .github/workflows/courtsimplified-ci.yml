@@ -1081,7 +1081,6 @@ jobs:
               tests/browser/case-page-next-step.spec.ts
               tests/browser/retest-470.spec.ts
               tests/browser/worked-out-date-not-an-answer.spec.ts
-              tests/browser/claim-kind-one-value.spec.ts
               tests/browser/review-buttons-say-why.spec.ts
               tests/browser/change-answer.spec.ts
               tests/browser/chrome-545-round.spec.ts

@@ -26,16 +26,9 @@ import { CONFIRMED_CASE_STORY } from "./harness/confirmedCase";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000 });
 
-async function toParties(page: Page, court: "small-claims" | "civil" | "family") {
-  if (court === "small-claims") {
-    await openBuilder(page, court, { city: "Ottawa" });
-    await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-    await page.getByLabel("Case story", { exact: true }).fill(CONFIRMED_CASE_STORY);
-    await saveCaseStory(page);
-  } else {
-    await openBuilder(page, court, { city: "Ottawa", story: CONFIRMED_CASE_STORY });
-    await page.getByTestId("guided-form-show-form").click();
-  }
+async function toParties(page: Page, court: "civil" | "family") {
+  await openBuilder(page, court, { city: "Ottawa", story: CONFIRMED_CASE_STORY });
+  await page.getByTestId("guided-form-show-form").click();
   await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
   const panel = page.getByTestId("intake-review");
   if (await panel.getAttribute("data-phase") === "collecting") await page.getByTestId("intake-start-review").filter({ visible: true }).first().click();
@@ -47,7 +40,7 @@ async function toParties(page: Page, court: "small-claims" | "civil" | "family")
 
 const TYPED = [["street", "100 Sample Road"], ["city", "Ottawa"], ["postalCode", "K1B 0B1"]] as const;
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`a party's boxes stay where they are while typed in, down the form -- ${court}`, async ({ page }) => {
     test.setTimeout(600_000);
     const userId = await authenticateRealTestUser(page, { realCases: true });

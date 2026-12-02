@@ -32,11 +32,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Small Claims: six runs (every route, guest and signed in) over two machines, by who.
-          - part: small-claims-guest
-            grep: "carry end to end -- small-claims (questions|review|form) guest$"
-          - part: small-claims-signed-in
-            grep: "carry end to end -- small-claims (questions|review|form) signed-in$"
           - part: civil
             grep: "carry end to end -- civil "
           - part: family

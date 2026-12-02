@@ -78,25 +78,6 @@ async function checkPhone(page: Page, name: string, parties: boolean) {
 
 type Open = (page: Page) => Promise<void>;
 const PAGES: [string, boolean, Open][] = [
-  ["small-claims form", true, async (page) => {
-    await openBuilder(page, "small-claims");
-    await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-    await openEveryPartiesBox(page);
-  }],
-  ["small-claims review panel", true, async (page) => {
-    await openBuilder(page, "small-claims");
-    await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-    await page.getByLabel("Case story", { exact: true }).fill(STORY);
-    await saveCaseStory(page);
-    await page.getByTestId("intake-start-review").click();
-    await expect(page.getByTestId("intake-review")).toHaveAttribute("data-phase", "reviewing");
-    await openEveryPartiesBox(page);
-  }],
-  ["small-claims one at a time", false, async (page) => {
-    await openBuilder(page, "small-claims");
-    await page.getByRole("button", { name: "Answer questions one at a time with AI help" }).click();
-    await expect(page.getByRole("button", { name: "Send", exact: true })).toBeVisible({ timeout: 60_000 });
-  }],
   ...(["family", "civil"] as const).flatMap((court): [string, boolean, Open][] => [
     [`${court} one at a time`, false, async (page) => {
       await openBuilder(page, court);

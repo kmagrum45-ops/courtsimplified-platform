@@ -36,7 +36,6 @@ test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTi
 
 const OLD = "Plum Yellow Movers Ltd.";
 const STORY: Record<Court, string> = {
-  "small-claims": "Synthetic: a moving company broke my dining table in May 2026. I have photos.",
   civil: "Synthetic: a supplier never delivered the machine I ordered in April 2026. I have the invoice.",
   family: "Synthetic: we separated in May 2026 and cannot agree on dividing the house.",
 };
@@ -57,7 +56,7 @@ async function reviewAndNextStep(page: Page): Promise<{ review: string; overview
   return { review, overview: await overview.innerText() };
 }
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`coexistence (${court}): the other party removed through POST /api/cases/facts stays removed on every screen after an unconverted form rewrites the old name`, async ({ page }) => {
     test.setTimeout(900_000);
     await autoAnswerSituation(page, STARTING_NOTHING_FILED);

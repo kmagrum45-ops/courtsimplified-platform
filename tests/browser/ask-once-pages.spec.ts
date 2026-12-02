@@ -5,8 +5,8 @@
  * Each story (the 32 of test:story-invariants, the tree story from the live site, the slip-and-fall, and three of Chrome's
  * check of #550 read on the home page with its own questions: 5b, 5c, 5d, and Chrome's forms story: the person's details and
  * two defendants typed in the story, the Parties step answered from its offers; and a Family story whose "Were you married?" is answered "I'm not sure" in the triage, decision A of 14 Nov 2026) is given
- * once, signed in, and taken through the questions (Small Claims: the chat, pressing Continue on its story offers
- * without ticking, as the person on the live site did; civil and Family: one question at a time, using an offer
+ * once, signed in, and taken through the questions (Small Claims: the two pages, page 1's questions answered in turn,
+ * since 2 Dec 2026, when the old chat was removed; civil and Family: one question at a time, using an offer
  * from the story when one is made), the review, the next step, the case page, the case file page and, for a Small
  * Claims claim, the draft. The ask-once recorder (harness/askOnce.ts) watches every question on every screen, after
  * every answer. Violations, per story, by fact and screen:
@@ -436,7 +436,7 @@ async function answerTriageAsChrome(page: Page, story: Story, seen: string[]) {
 const homeAnswers: string[] = [];
 async function giveStory(page: Page, story: Story) {
   // The two pages (SC_FLOW_V2, 1 Dec 2026): the story is told on page 1, and its questions open under it, on the same page.
-  if (SC_FLOW && story.court === "small-claims") { await pageOneStory(page, story); return; }
+  if (story.court === "small-claims") { await pageOneStory(page, story); return; }
   if (story.home || story.realAi) {
     // The home page, as Chrome used it: the start screen first (answered by the page's handler), the story, then the
     // reading's questions answered in their boxes and "Update with my answers", then the suggested court.
@@ -476,17 +476,8 @@ async function giveStory(page: Page, story: Story) {
     if (story.realAi) homeAnswers.push(`court-question: ${(await page.getByTestId("case-understanding-court-question").isVisible().catch(() => false)) ? "shown" : "hidden"}`);
     await page.getByTestId("case-understanding-continue-suggested").or(page.getByTestId("case-understanding-continue-chosen")).first().click();
     await page.waitForURL(/\/builder\?.*intake=/, { timeout: 90_000 });
-  } else if (story.court === "small-claims") {
-    await page.goto("/?path=small-claims");
-    await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-    await page.getByLabel("City or municipality").fill(story.city ?? "Kingston");
-    await page.getByLabel(STORY_LABEL, { exact: true }).fill(story.text);
-    await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-    await page.waitForURL(/\/builder\?.*intake=/, { timeout: 90_000 });
-  } else {
-    await openBuilder(page, story.court, { city: story.city ?? "Kingston", story: story.text, situation: situationOf(story) });
-    await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 }).catch(() => {});
-  }
+  } else await openBuilder(page, story.court, { city: story.city ?? "Kingston", story: story.text, situation: situationOf(story) });
+  await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 }).catch(() => {});
   // The first-use notice and the situation questions, whenever they come.
   for (let round = 0; round < 5; round++) {
     const notice = page.getByTestId("acknowledgement-checkbox");
@@ -503,8 +494,6 @@ async function giveStory(page: Page, story: Story) {
 }
 
 /** Small Claims: the chat, one question at a time; the story offers left unticked and "Continue" pressed (the live case). */
-/** The new Small Claims flow is built into the site under test (SC_FLOW_V2; the same switch the build reads). */
-const SC_FLOW = process.env.NEXT_PUBLIC_SC_FLOW_V2 === "on";
 
 /**
  * PAGE 1 OF THE TWO PAGES (site owner, 1 Dec 2026): where the person is answered first (its questions are on the page,
@@ -564,70 +553,6 @@ async function smallClaimsFlowJourney(page: Page, seen: string[]): Promise<boole
   const waits = await page.getByTestId("show-my-case-waits").textContent({ timeout: 2_000 }).catch(() => null);
   seen.push(`sc-flow: page 2 did not show after "Show me my case" (${new URL(page.url()).pathname}${new URL(page.url()).search.replace(/intake=[^&]*/, "intake=…")}; message: ${said ?? "(none)"}; waits: ${waits ?? "(none)"})`);
   return false;
-}
-
-async function smallClaimsChat(page: Page, story: Story, typed: Map<string, string>) {
-  const choose = page.getByRole("button", { name: /Answer questions one at a time/ });
-  if (await visible(choose, 20_000)) await choose.click();
-  const send = page.getByTestId("guided-send-saved-story");
-  if (await visible(send, 10_000)) await send.click();
-  let last = "";
-  for (let i = 0; i < 25; i++) {
-    const finished = page.getByText("That's everything needed for now");
-    const proposals = page.getByTestId("story-proposals");
-    const suggestion = page.getByTestId("claim-type-suggestion");
-    const question = page.locator("[data-testid=guided-message][data-from=assistant]").last();
-    await expect(finished.or(proposals).or(suggestion).or(question).first()).toBeVisible({ timeout: 90_000 });
-    await page.waitForTimeout(800);
-    if (await finished.isVisible().catch(() => false)) break;
-    // The chat is over once the review has opened (it is on the page while collecting too: only its open phases count).
-    if (/^(?:reviewing|user-confirmed)$/.test((await page.getByTestId("intake-review").getAttribute("data-phase").catch(() => null)) ?? "")) break;
-    if (await proposals.isVisible().catch(() => false)) {
-      // Each offer answered Yes: the story's values are the person's (an offer never asked cold afterward).
-      await chooseOffers(proposals, "yes");
-      await proposals.getByTestId("story-proposals-continue").click();
-      await expect(proposals.getByTestId("working-note")).toHaveCount(0, { timeout: 120_000 }).catch(() => {});
-      continue;
-    }
-    if (await suggestion.isVisible().catch(() => false)) {
-      await suggestion.getByRole("button").first().click();
-      continue;
-    }
-    // A reply that asks nothing ("Got it: Personal loan between individuals…", said when a kind of claim is chosen) can be
-    // the last message for a moment while the next question is read at the model's recorded speed: wait for a message that
-    // carries a question id, or another state, instead of a fixed pause (matrix stability, 25 Nov 2026: chrome-alex
-    // stopped here in one run of three). None within the wait: the chat has nothing more to ask; the page checks decide,
-    // and a screen left with nothing to do is the sampler's (check 10).
-    const asking = page.locator("[data-testid=guided-message][data-from=assistant][data-question-id]").last();
-    const settled = await expect.poll(async () => (await finished.isVisible().catch(() => false)) || (await proposals.isVisible().catch(() => false)) || (await suggestion.isVisible().catch(() => false)) || ((await question.getAttribute("data-question-id").catch(() => null)) !== null && (await asking.isVisible().catch(() => false))), { timeout: 90_000 }).toBe(true).then(() => true, () => false);
-    if (!settled) break;
-    if (!(await question.getAttribute("data-question-id").catch(() => null))) continue;
-    const text = (await question.innerText()).replace(/\s+/g, " ");
-    if (text === last) break;
-    last = text;
-    const { value, fact } = answerFor(story, text);
-    if (fact && value !== TYPED_NOT_SURE) typed.set(fact, value);
-    const before = await page.locator("[data-testid=guided-message]").count();
-    /*
-     * The answer goes into the box named by the shown question's id, never "the last box on the page" (site owner,
-     * 19 Nov 2026: S4 reading r2 typed "Test Neighbour" into "Review: City" once the review had opened). A shown
-     * question with no box of its own means the chat has ended: nothing is typed, and the page checks below decide.
-     */
-    const askedId = await question.getAttribute("data-question-id");
-    expect(askedId, `the chat's question carries its id: ${text.slice(0, 120)}`).toBeTruthy();
-    const box = page.locator(`[data-testid=guided-answer][data-question-id="${askedId}"]`);
-    if (!(await visible(box, 10_000))) {
-      // No box for the shown question: only an ended chat may show none (finished, or the review open). Anything else
-      // is a chat that stopped asking with a question on screen, and nothing is typed anywhere else.
-      const phase = (await page.getByTestId("intake-review").getAttribute("data-phase").catch(() => null)) ?? "";
-      const ended = (await finished.isVisible().catch(() => false)) || /^(?:reviewing|user-confirmed)$/.test(phase);
-      expect(ended, `the chat shows "${text.slice(0, 120)}" with no answer box of its own, and has not ended`).toBe(true);
-      break;
-    }
-    await box.fill(value);
-    await box.locator("xpath=..").getByRole("button", { name: "Send", exact: true }).click();
-    await expect.poll(() => page.locator("[data-testid=guided-message]").count(), { timeout: 90_000 }).toBeGreaterThan(before + 1).catch(() => {});
-  }
 }
 
 /** Civil and Family: one question at a time; an offer from the story is used, anything else typed or set aside. */
@@ -893,11 +818,12 @@ for (const story of MATRIX ? [] : STORIES) for (const reading of story.realAi ? 
       const id = new URL(page.url()).searchParams.get("intake") ?? "";
       const married = story.married ?? (story.marriedUnsure ? "unsure" : undefined);
       let triaged = married ? await triageMarriedUnsure(page, seen, 20_000, married) : false;
-      if (story.court === "small-claims") await smallClaimsChat(page, story, typed);
-      else await guidedForm(page, story, typed);
+      // Small Claims is the two pages (2 Dec 2026: the old chat is gone): its questions, review and forms, as the matrix runs it.
+      const flowEnded = story.court === "small-claims" ? await smallClaimsFlowJourney(page, seen) : null;
+      if (flowEnded === null) await guidedForm(page, story, typed);
       if (married && !triaged) triaged = await triageMarriedUnsure(page, seen, 30_000, married);
       reached = "questions";
-      const nextStep = await reviewAndNextStep(page, story, typed, found, seen);
+      const nextStep = flowEnded ?? await reviewAndNextStep(page, story, typed, found, seen);
       // The page asks "Were you married?" only once the questions are finished (the review's Continue: familyQuestionsDone,
       // page.tsx), so it is looked for after the review too.
       if (married && !triaged) triaged = await triageMarriedUnsure(page, seen, 60_000, married);
@@ -919,18 +845,6 @@ for (const story of MATRIX ? [] : STORIES) for (const reading of story.realAi ? 
       const known = new Set<string>([...Object.keys(story.stated).filter((fact) => fact !== "when").concat(story.stated.when && /\d{1,2}, \d{4}/.test(story.stated.when) ? ["whenHappened"] : []), ...typed.keys()]);
       await readLabels(page, story, id, known, found, seen);
       if (story.parties) await checkFilledForms(page, id, seen, story);
-      // The other side's name, given once on the Parties step (the form's own box is removed, 23 Nov 2026), is shown on the
-      // Form 7A section of the next step and on the review; the filled Form 7A is checked above (checkFilledForms).
-      if (story.name.endsWith("chrome561-kitchen")) {
-        await page.goto(`/builder?path=small-claims&intake=${id}`);
-        // Reopened, the confirmed case shows "Show my next step"; the Form 7A section is drawn on the step's overview.
-        const show = page.getByTestId("intake-continue-guidance").filter({ visible: true }).first();
-        if (await visible(show, 60_000)) await show.click();
-        await expect(page.getByTestId("completed-case-overview"), "the next step's overview").toBeVisible({ timeout: 240_000 });
-        await expect(page.getByTestId("statement-of-claim-surface").first(), "Form 7A section: the other side's name").toContainText("TEST Fakebuild Contracting Inc.", { timeout: 120_000 });
-        await page.goto(`/builder?path=small-claims&intake=${id}&change=amount`);
-        await expect(page.getByTestId("intake-review"), "the review: the other side's name").toContainText("TEST Fakebuild Contracting Inc.", { timeout: 120_000 });
-      }
       if (married) {
         // Every married-only text (marriedOnly.ts MARRIED_ONLY_SCREEN_TEXT: the sentences, the folded fees part, the divorce
         // line, the Divorce Act in the law list, the divorce and equalization steps), on the next-step page and the case
@@ -1080,12 +994,9 @@ for (const ms of MATRIX ? MATRIX_STORIES : []) for (const mode of MODES) {
       seen.push(...homeAnswers.splice(0));
       const id = new URL(page.url()).searchParams.get("intake") ?? "";
       record.caseId = Boolean(id);
-      // The new Small Claims flow (SC_FLOW_V2) has its own questions, review and forms; the old route otherwise.
-      const flowEnded = SC_FLOW && story.court === "small-claims" ? await smallClaimsFlowJourney(page, seen) : null;
-      if (flowEnded === null) {
-        if (story.court === "small-claims") await smallClaimsChat(page, story, typed);
-        else await guidedForm(page, story, typed);
-      }
+      // The Small Claims flow (the two pages) has its own questions, review and forms; Civil and Family their own route.
+      const flowEnded = story.court === "small-claims" ? await smallClaimsFlowJourney(page, seen) : null;
+      if (flowEnded === null) await guidedForm(page, story, typed);
       const nextStep = flowEnded ?? await reviewAndNextStep(page, story, typed, found, seen);
       if (story.court === "family") await answerTriageAsChrome(page, story, seen);
       record.ended = Boolean(nextStep);

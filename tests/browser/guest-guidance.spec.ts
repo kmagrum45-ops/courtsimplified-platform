@@ -48,44 +48,6 @@ for (const court of ["family", "civil"] as const) {
   });
 }
 
-test("small-claims guest: switching route keeps the confirmation; Show my next step asks for sign-in", async ({ page }) => {
-  test.setTimeout(240_000);
-  const calls = watchAnalysis(page);
-  await grantSiteAccess(page);
-  await page.route("**/api/case/understand", (route) => route.fulfill({ json: { ok: true, skipped: "off" } }));
-  await page.route("**/api/classify-court-path", (route) => route.fulfill({ json: { primaryPath: "small-claims", confidence: 0.95 } }));
-  await page.goto("/?path=small-claims");
-  await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-  await page.getByLabel("City or municipality").fill("Sudbury");
-  await page.getByLabel(STORY_LABEL, { exact: true }).fill(STORY["small-claims"]);
-  await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-  await page.waitForURL(/\/builder\?/, { timeout: 60_000 });
-  const acknowledgement = page.getByTestId("acknowledgement-checkbox");
-  await expect(acknowledgement.or(page.getByRole("button", { name: "Fill in the form yourself" }))).toBeVisible({ timeout: 60_000 });
-  if (await acknowledgement.isVisible()) {
-    await acknowledgement.check();
-    await page.getByTestId("acknowledgement-continue").click();
-  }
-
-  await confirmInitialInformation(page);
-  await page.getByRole("button", { name: "Answer questions one at a time with AI help" }).click();
-  await confirmed(page);
-  // The guided route: Show my next step says sign-in is needed.
-  await page.getByTestId("intake-continue-guidance").click();
-  // Said on the screen, and since L27 beside the button too: either copy will do.
-  await expect(page.getByText("Please sign in to continue. Small Claims intake requires a signed-in account").first()).toBeVisible({ timeout: 60_000 });
-  await confirmed(page);
-
-  // Back on the chooser, it opens the form, which says the same.
-  await page.goBack();
-  await expect(page.getByRole("button", { name: "Fill in the form yourself" })).toBeVisible();
-  await confirmed(page);
-  await page.getByTestId("intake-continue-guidance").click();
-  await expect(page.getByTestId("sign-in-for-safety-check")).toContainText("Small Claims intake requires a signed-in account");
-  await confirmed(page);
-  expect(calls, "a guest's story never reaches analysis unchecked").toEqual([]);
-});
-
 // Re-test round 2: say up front that guidance needs a free account, and make the
 // sign-in link bring this intake along (the carry rules: verifyGuestCarry).
 test("guests are told up front, and signing in from the intake marks it to come along", async ({ page }) => {

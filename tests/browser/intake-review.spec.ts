@@ -41,16 +41,12 @@ test("Small Claims guided route: review edits update the existing unsent story",
   await expect(panel).toHaveAttribute("data-phase", "collecting");
 });
 
-for (const court of ["small-claims", "family", "civil"] as const) {
+for (const court of ["family", "civil"] as const) {
   test(`${court}: review is editable and durable; only explicit confirmation completes intake`, async ({ page }) => {
     test.setTimeout(240_000);
     const account = await fakeAccount(page);
-    await openBuilder(page, court, { story: court === "small-claims" ? undefined : STORY });
-    if (court === "small-claims") {
-      await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-      await page.getByLabel("Case story", { exact: true }).fill(STORY);
-      await saveCaseStory(page);
-    } else await page.getByTestId("guided-form-show-form").click();
+    await openBuilder(page, court, { story: STORY });
+    await page.getByTestId("guided-form-show-form").click();
     const panel = page.getByTestId("intake-review");
     await expect(panel).toHaveAttribute("data-phase", "collecting");
     await expect(page.getByTestId("intake-start-review")).toBeEnabled();
@@ -97,7 +93,7 @@ for (const court of ["small-claims", "family", "civil"] as const) {
     expect(master().documents).toEqual({ reference: "synthetic-owned-document" });
     await page.reload();
     await expect(panel).toHaveAttribute("data-phase", "user-confirmed");
-    if (court !== "small-claims") await page.getByRole("button", { name: "Edit case story", exact: true }).click();
+    await page.getByRole("button", { name: "Edit case story", exact: true }).click();
     const originalForm = page.getByLabel("Case story", { exact: true });
     await expect(originalForm).toHaveValue(CORRECTION);
     await originalForm.fill(`${CORRECTION} Further material change.`);
@@ -109,12 +105,7 @@ for (const court of ["small-claims", "family", "civil"] as const) {
   test(`${court}: failed confirmation never claims success; legacy completion is not new confirmation`, async ({ page }) => {
     test.setTimeout(240_000);
     const account = await fakeAccount(page);
-    await openBuilder(page, court, { story: court === "small-claims" ? undefined : STORY });
-    if (court === "small-claims") {
-      await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-      await page.getByLabel("Case story", { exact: true }).fill(STORY);
-      await saveCaseStory(page);
-    }
+    await openBuilder(page, court, { story: STORY });
     const panel = page.getByTestId("intake-review");
     await page.getByTestId("intake-start-review").click();
     await expect(panel).toHaveAttribute("data-phase", "reviewing");
@@ -147,12 +138,7 @@ for (const court of ["small-claims", "family", "civil"] as const) {
   test(`${court}: guest review and confirmation recover only in this tab's exact flow`, async ({ page }) => {
     test.setTimeout(180_000);
     await page.route("**/api/**", route => route.fulfill({ status: 503, json: { ok: false } }));
-    await openBuilder(page, court, { story: court === "small-claims" ? undefined : STORY });
-    if (court === "small-claims") {
-      await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-      await page.getByLabel("Case story", { exact: true }).fill(STORY);
-      await saveCaseStory(page);
-    }
+    await openBuilder(page, court, { story: STORY });
     const panel = page.getByTestId("intake-review");
     // Each transition must land before the reload that tests its recovery (CI race, 2026-10-18).
     await page.getByTestId("intake-start-review").click();
@@ -181,12 +167,7 @@ for (const court of ["small-claims", "family", "civil"] as const) {
   test(`${court}: a stale reviewing tab cannot confirm another tab's newer facts`, async ({ page }) => {
     test.setTimeout(180_000);
     const account = await fakeAccount(page);
-    await openBuilder(page, court, { story: court === "small-claims" ? undefined : STORY });
-    if (court === "small-claims") {
-      await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-      await page.getByLabel("Case story", { exact: true }).fill(STORY);
-      await saveCaseStory(page);
-    }
+    await openBuilder(page, court, { story: STORY });
     await page.getByTestId("intake-start-review").click();
     await expect(page.getByTestId("intake-review")).toHaveAttribute("data-phase", "reviewing");
     const row = [...account.rows.values()][0];

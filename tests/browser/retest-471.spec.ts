@@ -62,34 +62,13 @@ async function guided(page: Page, court: "civil" | "family", side: string, filed
   await expect(panel(page)).toHaveAttribute("data-phase", "reviewing");
 }
 
-/** Small Claims from the home page, into the review, with the side and "No" answered there. */
-async function smallClaimsReview(page: Page) {
-  await page.goto("/?path=small-claims");
-  await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-  await page.getByLabel("City or municipality").fill("Sudbury");
-  await page.getByLabel(STORY_LABEL, { exact: true }).fill(STORY["small-claims"]);
-  await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-  await page.waitForURL(/\/builder\?/, { timeout: 60_000 });
-  const acknowledgement = page.getByTestId("acknowledgement-checkbox");
-  await expect(acknowledgement.or(page.getByRole("button", { name: "Fill in the form yourself" }))).toBeVisible({ timeout: 60_000 });
-  if (await acknowledgement.isVisible()) { await acknowledgement.check(); await page.getByTestId("acknowledgement-continue").click(); }
-  await page.getByTestId("intake-start-review").click();
-  await expect(panel(page)).toHaveAttribute("data-phase", "reviewing");
-  // The side and "nothing filed" were given in the situation questions (step 2): not asked here.
-  await expect(question(page, "sc-orient-role")).toHaveCount(0);
-  await expect(question(page, "sc-claim-filed")).toHaveCount(0);
-}
-
-async function start(page: Page, court: Court) {
+async function start(page: Page, court: "civil" | "family") {
   await grantSiteAccess(page);
   await autoAnswerSituation(page, { where: "starting", filed: "nothing" });
   const account = await fakeAccount(page);
   await serveFromThisCommit(page, court, account.rows as unknown as Rows);
-  if (court === "small-claims") await smallClaimsReview(page);
-  else {
-    await openBuilder(page, court, { story: STORY[court] });
-    await guided(page, court, STARTING[court], ["nothing"]);
-  }
+  await openBuilder(page, court, { story: STORY[court] });
+  await guided(page, court, STARTING[court], ["nothing"]);
   return account;
 }
 
@@ -101,25 +80,19 @@ async function changeStory(page: Page) {
   await expect(panel(page).getByTestId("review-story-save")).toBeDisabled();
 }
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`${court}: after the story changes, the side and "filed" given at the start are never set aside or asked again`, async ({ page }) => {
     test.setTimeout(240_000);
     await start(page, court);
-    const given = court === "small-claims" ? "You're suing in Small Claims Court · nothing filed yet" : court === "civil" ? "You're bringing a civil case · nothing filed yet" : "You're bringing a family case · nothing filed yet";
+    const given = court === "civil" ? "You're bringing a civil case · nothing filed yet" : "You're bringing a family case · nothing filed yet";
     // Setup: the side and "nothing filed" were really given at the start, before the change and the check.
     await expect(page.getByTestId("situation-line"), "setup: the side and the filed status were given at the start").toContainText(given);
     await changeStory(page);
-    const sideId = court === "small-claims" ? "sc-orient-role" : "yourRole";
-    const filedId = court === "small-claims" ? "sc-claim-filed" : court === "civil" ? "documents" : "filedDocuments";
+    const sideId = "yourRole";
+    const filedId = court === "civil" ? "documents" : "filedDocuments";
     await expect(question(page, sideId), "the side is not asked again").toHaveCount(0);
     await expect(question(page, filedId), "\"filed\" is not asked again").toHaveCount(0);
     const needs = page.getByTestId("intake-confirm-needs");
-    if (court === "small-claims") {
-      // Not vacuous: the review is in the state described, with these (and only answers of this kind) still needed.
-      for (const item of ["Roughly when did the situation that led to this claim happen?", "What kind of dispute is this?", "What is the total dollar amount you are claiming?", "What outcome are you asking the court to order?"]) {
-        await expect(needs, `the review still needs: ${item}`).toContainText(item);
-      }
-    }
     // Once the side and the filed status are answered, the "still needed" text never mentions side or filed (no line: no text).
     const needsText = (await needs.count()) ? await needs.innerText() : "";
     expect(needsText, "the 'still needed' text never mentions side or filed").not.toMatch(/side|filed/i);
@@ -150,7 +123,7 @@ for (const court of ["small-claims", "civil", "family"] as const) {
     const row = [...account.rows.values()][0] as Record<string, unknown>;
     await page.goto(`/cases/${row.id}`);
     // The case page's top line: the person's own answers from before their story (step 2), with Change.
-    await expect(page.getByTestId("situation-line")).toContainText(court === "small-claims" ? "You're suing in Small Claims Court" : court === "civil" ? "You're bringing a civil case" : "You're bringing a family case", { timeout: 60_000 });
+    await expect(page.getByTestId("situation-line")).toContainText(court === "civil" ? "You're bringing a civil case" : "You're bringing a family case", { timeout: 60_000 });
     await expect(page.getByTestId("situation-change")).toHaveAttribute("href", /situation=change/);
   });
 }
@@ -188,12 +161,4 @@ test(`Family: the review's "Day you were served" box asks for the year, and a ty
   if (/October 6, 2026/.test(results)) expect(results, "the day is shown as the person's own").toMatch(/October 6, 2026[\s\S]{0,40}Saved to your case|From your answer: “[^”]*October 6, 2026/);
   // Never asked again: the next step does not ask it.
   await expectServedNotAskedOnNextStep(page);
-});
-
-test("Small Claims: \"nothing filed yet\", given at the start, stays shown as the answer given", async ({ page }) => {
-  test.setTimeout(180_000);
-  await start(page, "small-claims");
-  // Answered once, in the situation questions (step 2): shown in the top line, never asked again.
-  await expect(page.getByTestId("situation-line")).toContainText("nothing filed yet");
-  await expect(question(page, "sc-claim-filed")).toHaveCount(0);
 });

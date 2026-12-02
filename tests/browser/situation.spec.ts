@@ -90,14 +90,6 @@ for (const court of ["civil", "family"] as const) {
   });
 }
 
-test("small-claims: the form shows the side from the situation answers, with no role to choose", async ({ page }) => {
-  test.setTimeout(120_000);
-  await openBuilder(page, "small-claims", { situation: { where: "served", papers: "small-claims-7A", receivedOn: "October 6, 2026" } });
-  await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-  await expect(page.getByTestId("sc-intake-yourRole-from-start")).toContainText("Defendant / responding party");
-  await expect(page.getByTestId("sc-intake-yourRole")).toHaveCount(0);
-});
-
 test("family: a story that says the other side is asked about, never applied", async ({ page }) => {
   test.setTimeout(120_000);
   await openBuilder(page, "family", { story: "Synthetic: I was served with an application by my former partner.", situation: { where: "starting", filed: "nothing" } });

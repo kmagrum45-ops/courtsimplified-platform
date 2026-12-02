@@ -35,6 +35,7 @@ import { confirmInitialInformation } from "./harness/intakeReview";
 import { GUEST_INTAKE_SESSION_KEY } from "../../src/lib/case-system/storage/intakeStorageKeys";
 import { HELD_BACK_PERSONAS } from "./walkthrough/heldBackPersonas";
 import { PERSONAS, type Persona } from "./walkthrough/personas";
+type CivilOrFamily = Persona & { path: "civil" | "family" };
 import { chooseOffers } from "./harness/offers";
 
 const OUT = path.resolve(process.cwd(), "walkthrough-output");
@@ -255,33 +256,6 @@ async function familyOrCivil(page: Page, persona: Persona, steps: Step[]) {
   await capture(page, persona, steps, "after-analysis");
 }
 
-async function smallClaims(page: Page, persona: Persona, steps: Step[]) {
-  const chooseForm = page.getByRole("button", { name: /Fill in the form yourself/i });
-  await expect(chooseForm).toBeVisible({ timeout: 60_000 });
-  await capture(page, persona, steps, "mode-chooser");
-  await chooseForm.click();
-  await expect(page.getByTestId("sc-intake-analyze")).toBeVisible({ timeout: 60_000 });
-  await capture(page, persona, steps, "intake-form");
-
-  const story = page.getByTestId("sc-intake-facts");
-  if (!(await story.isVisible().catch(() => false))) await page.getByTestId("sc-intake-edit-story").click();
-  await story.fill(persona.story);
-  await page.getByTestId("sc-intake-yourRole").selectOption(persona.role);
-  await page.getByTestId("sc-intake-caseStage").selectOption(persona.stage);
-  for (const [name, value] of Object.entries(persona.fields ?? {})) {
-    await page.getByTestId(`sc-intake-${name}`).fill(value).catch(() => undefined);
-  }
-  await runSpellingCheck(page, persona, steps);
-  await capture(page, persona, steps, "intake-filled");
-
-  await reviewAndConfirm(page, persona, steps);
-  await page.getByTestId("sc-intake-analyze").click();
-  await expect(page.getByTestId("completed-case-overview")).toBeVisible({ timeout: 180_000 });
-  await page.waitForTimeout(4_000);
-  await capture(page, persona, steps, "after-analysis");
-}
-
-
 /**
  * Answers one guided-intake question the way the persona would, from the
  * persona's backstory only. A model plays the user because the questions are
@@ -321,84 +295,6 @@ async function waitUntilIdle(page: Page) {
   await expect
     .poll(async () => page.locator('[data-working="true"], [data-testid="working-note"]').count(), { timeout: 180_000 })
     .toBe(0);
-}
-
-/**
- * The guided Small Claims intake, played start to finish (2026-10-06). Every
- * question is answered from the persona's backstory; the page is captured at
- * each kind of screen the user meets, and the whole conversation at the end.
- */
-async function guidedSmallClaims(page: Page, persona: Persona, steps: Step[]) {
-  const chooseGuided = page.getByRole("button", { name: /Answer questions one at a time/i });
-  await expect(chooseGuided).toBeVisible({ timeout: 60_000 });
-  await capture(page, persona, steps, "mode-chooser");
-  await chooseGuided.click();
-  // The story box is named, not placeholdered: its guidance is the shared text above it (StoryGuidance, 30 Oct).
-  const input = page.getByRole("textbox", { name: /Tell us what happened/i });
-  await expect(input).toBeVisible({ timeout: 60_000 });
-  await capture(page, persona, steps, "guided-start");
-  await input.fill(persona.story);
-  await page.getByRole("button", { name: "Send", exact: true }).click();
-
-  const overview = page.getByTestId("completed-case-overview");
-  const seen = new Set<string>();
-  const transcript: string[] = [`Person: ${persona.story}`];
-  let questionsAnswered = 0;
-  for (let turn = 0; turn < 60; turn += 1) {
-    await waitUntilIdle(page);
-    if (await overview.isVisible().catch(() => false)) break;
-
-    if (await page.getByTestId("intake-review").getAttribute("data-phase") === "reviewing") {
-      await reviewAndConfirm(page, persona, steps);
-      await page.getByTestId("intake-continue-guidance").click();
-      continue;
-    }
-
-    const proposals = page.getByTestId("story-proposals");
-    if (await proposals.isVisible().catch(() => false)) {
-      if (!seen.has("proposals")) await capture(page, persona, steps, "story-proposals", "What the AI took from the story, offered for confirmation.");
-      seen.add("proposals");
-      // Offered, never pre-ticked (owner, 31 Oct): the persona uses each suggestion, then continues.
-      await chooseOffers(proposals, "yes");
-      await proposals.getByTestId("story-proposals-continue").click();
-      continue;
-    }
-    const confirmType = page.getByTestId("claim-type-use-suggestion");
-    if (await confirmType.isVisible().catch(() => false)) {
-      if (!seen.has("claim-type")) await capture(page, persona, steps, "claim-type-suggestion");
-      seen.add("claim-type");
-      await confirmType.click();
-      continue;
-    }
-    const nextSteps = page.getByRole("button", { name: /Continue to your next steps|Skip and continue/ });
-    if (await nextSteps.isVisible().catch(() => false)) {
-      // Give the sourced questions a chance to load before reading them.
-      await expect(page.getByRole("button", { name: "Continue to your next steps" }))
-        .toBeVisible({ timeout: 60_000 })
-        .catch(() => undefined);
-      await capture(page, persona, steps, "guided-conversation", `${questionsAnswered} questions answered.`);
-      await answerMunicipalNotice(page, persona, steps);
-      await nextSteps.first().click();
-      continue;
-    }
-    const answerBox = page.getByPlaceholder(/Your answer/i);
-    if (await answerBox.isVisible().catch(() => false)) {
-      const messages = page.getByTestId("guided-message");
-      const count = await messages.count();
-      const question = count ? (await messages.nth(count - 1).innerText()).trim() : "";
-      if (questionsAnswered === 0) await capture(page, persona, steps, "first-question");
-      const reply = await answerAsPersona(persona, transcript, question);
-      transcript.push(`Website: ${question}`, `Person: ${reply}`);
-      await answerBox.fill(reply);
-      await page.getByRole("button", { name: "Send", exact: true }).click();
-      questionsAnswered += 1;
-      continue;
-    }
-    await page.waitForTimeout(2_000);
-  }
-  await expect(overview).toBeVisible({ timeout: 180_000 });
-  await page.waitForTimeout(4_000);
-  await capture(page, persona, steps, "after-analysis");
 }
 
 async function confirmStage(page: Page, persona: Persona, steps: Step[]) {
@@ -534,7 +430,10 @@ async function visitCaseHome(page: Page, persona: Persona, steps: Step[]) {
  * workflow can play 20 personas in parallel jobs inside its time limit
  * (2026-10-07: 8 took ~2 hours on one runner). Unset runs them all.
  */
-function shardOf(all: Persona[]): Persona[] {
+function shardOf(every: Persona[]): CivilOrFamily[] {
+  // Civil and Family only: the Small Claims personas played the old Small Claims screens, removed 2 Dec 2026 (the
+  // personas stay in walkthrough/personas.ts, where other suites read them).
+  const all = every.filter((persona): persona is CivilOrFamily => persona.path !== "small-claims");
   // WALKTHROUGH_PERSONAS="id1,id2" plays only those (2026-10-08: re-running the
   // cases a fix touches costs a fraction of all 20).
   const only = (process.env.WALKTHROUGH_PERSONAS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
@@ -603,9 +502,7 @@ test.describe("page walkthrough", () => {
         // Real case rows (staging only, see the guard) so the case page can open.
         harnessUserId = await authenticateRealTestUser(page, { realCases: true });
         await passGate(page, persona, steps);
-        if (persona.path === "small-claims" && persona.mode === "guided") await guidedSmallClaims(page, persona, steps);
-        else if (persona.path === "small-claims") await smallClaims(page, persona, steps);
-        else await familyOrCivil(page, persona, steps);
+        await familyOrCivil(page, persona, steps);
         await expect.poll(() => generations.length).toBeGreaterThan(0);
         expect(generations.every(result => result.authenticated && result.available && result.mode === "structured-ai"), "A fallback is not successful paid-AI verification").toBe(true);
         await confirmStage(page, persona, steps);

@@ -32,7 +32,6 @@ import { answerTriage, takeTriageOffer } from "./harness/triageAnswer";
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000 });
 
 const STORIES = {
-  "small-claims": { story: "Synthetic: In March 2026 I lent my friend Alex Testwood $4,500 for a car repair. He promised in a text message to pay me back by June 1, 2026. He has not paid anything back.", read: { month: 6, day: 1, date: "2026-06-01", quote: "He promised in a text message to pay me back by June 1, 2026." } },
   civil: { story: "Synthetic: In June 2025 I lent my former business partner, Dana Testwood, $85,000 by e-transfer to buy equipment. She signed a one-page note promising to repay it by March 1, 2026. She has paid nothing.", read: { month: 3, day: 1, date: "2026-03-01", quote: "promising to repay it by March 1, 2026" } },
   family: { story: "Synthetic: Jordan Testfield and I lived together from 2018 to August 2025 but never married. Our daughter is 6 and lives with me. I want a regular parenting-time schedule.", read: null },
 } as const;
@@ -40,20 +39,8 @@ const STORIES = {
 /** A confirmed case with its next step shown, in the given court; returns its id. */
 async function confirmedCase(page: Page, court: keyof typeof STORIES): Promise<string> {
   const { story } = STORIES[court];
-  if (court === "small-claims") {
-    await page.goto("/?path=small-claims");
-    await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-    await page.getByLabel("City or municipality").fill("Ottawa");
-    await page.getByLabel(STORY_LABEL, { exact: true }).fill(story);
-    await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-    await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 });
-    const notice = page.getByTestId("acknowledgement-checkbox");
-    if (await notice.waitFor({ state: "visible", timeout: 20_000 }).then(() => true, () => false)) { await notice.check(); await page.getByTestId("acknowledgement-continue").click(); }
-    await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-  } else {
-    await openBuilder(page, court, { city: "Ottawa", story });
-    await page.getByTestId("guided-form-show-form").click();
-  }
+  await openBuilder(page, court, { city: "Ottawa", story });
+  await page.getByTestId("guided-form-show-form").click();
   await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
   const id = new URL(page.url()).searchParams.get("intake") ?? "";
   const panel = page.getByTestId("intake-review");
@@ -154,7 +141,7 @@ async function changeOnCasePage(page: Page, id: string, fact: string, words: str
   await expect.poll(async () => String((await savedRow(id)).facts[fact]?.value ?? ""), { timeout: 45_000, message: `the change of ${fact} was saved: ${JSON.stringify(await savedRow(id).then((row) => ({ fact: row.facts[fact], changes: row.changes, caseTitle: row.master.caseTitle })))}` }).toBe(words);
 }
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`case pages: the story's date named as the story's, the dashboard title, the case file's amount and other party -- ${court}`, async ({ page }) => {
     test.setTimeout(900_000);
     const userId = await authenticateRealTestUser(page, { realCases: true });
@@ -216,28 +203,15 @@ for (const court of ["small-claims", "civil", "family"] as const) {
       await expect(line).toBeVisible({ timeout: 90_000 });
       await line.getByRole("link").first().click();
       const review = page.getByTestId("intake-review");
-      if (court === "small-claims") {
-        // The whole form's own box: the first amount typed and left (saved as it is held), then the second typed.
-        const formBox = formBoxFor(page, fact)!;
-        await expect(formBox).toBeVisible({ timeout: 60_000 });
-        await formBox.fill(first);
-        await formBox.blur();
-        await page.waitForTimeout(1_000);
-        await formBox.fill("");
-        await formBox.pressSequentially(second, { delay: 20 });
-        await formBox.blur();
-        if (await review.getAttribute("data-phase") === "collecting") await page.getByTestId("intake-start-review").filter({ visible: true }).first().click();
-      } else {
-        const box = review.locator(`[data-testid="change-answer"][data-fact="${fact}"]`).first();
-        await expect(box).toHaveAttribute("data-open", "true", { timeout: 60_000 });
-        await box.getByTestId("change-answer-text").fill(first);
-        await box.getByTestId("change-answer-save").click();
-        // While that save is on its way: the second answer typed in Change, and Confirm pressed straight away.
-        await expect(page.getByTestId("intake-confirm")).toBeVisible({ timeout: 30_000 });
-        if (await box.getByTestId("change-answer-open").isVisible().catch(() => false)) await box.getByTestId("change-answer-open").click();
-        await box.getByTestId("change-answer-text").fill("");
-        await box.getByTestId("change-answer-text").pressSequentially(second, { delay: 20 });
-      }
+      const box = review.locator(`[data-testid="change-answer"][data-fact="${fact}"]`).first();
+      await expect(box).toHaveAttribute("data-open", "true", { timeout: 60_000 });
+      await box.getByTestId("change-answer-text").fill(first);
+      await box.getByTestId("change-answer-save").click();
+      // While that save is on its way: the second answer typed in Change, and Confirm pressed straight away.
+      await expect(page.getByTestId("intake-confirm")).toBeVisible({ timeout: 30_000 });
+      if (await box.getByTestId("change-answer-open").isVisible().catch(() => false)) await box.getByTestId("change-answer-open").click();
+      await box.getByTestId("change-answer-text").fill("");
+      await box.getByTestId("change-answer-text").pressSequentially(second, { delay: 20 });
       await expect(page.getByTestId("intake-confirm")).toBeVisible({ timeout: 30_000 });
       const ack = page.getByTestId("intake-review-acknowledgement");
       if (await ack.isVisible().catch(() => false) && !(await ack.isChecked())) await ack.check();

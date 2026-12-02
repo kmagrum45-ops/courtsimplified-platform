@@ -69,7 +69,9 @@ import { createRealTestAccount, deleteHarnessUser, harnessAdmin } from "./harnes
 import { grantSiteAccess } from "./harness/siteAccess";
 import { answerSituation, autoAnswerSituation, situationAnswersFor, STARTING_NOTHING_FILED, type SituationAnswers } from "./harness/situation";
 import { openBuilder } from "./harness/builderGate";
-import { serveModelStandIns, type Court } from "./harness/thisCommitServer";
+import { serveModelStandIns } from "./harness/thisCommitServer";
+/** Civil and Family: the old Small Claims routes (questions, review, form) were removed 2 Dec 2026, and their runs with them. */
+type Court = "civil" | "family";
 import { factsAskedTwice, heldFacts, heldViolations, recordAsks, repeatViolations, type Asked, type HeldState } from "./harness/askOnce";
 import { countsLine, countsOf, readBaseline, shows, splitByBaseline, splitUnreached, writeRunRecord, type CarryKind, type CarryViolation } from "./harness/carryCounts";
 import { asksForDate } from "../../src/lib/case-system/dates";
@@ -88,10 +90,6 @@ const TRACK: Record<Court, {
   change: { fact: string; fields: string[]; box: string; v1: Value; v2: Value };
   remove: { fact: string; fields: string[]; box: string; value: Value };
 }> = {
-  "small-claims": {
-    change: { fact: "amount", fields: ["amountClaimed", "amountClaimedText", "amount"], box: "sc-intake-amountClaimed", v1: { text: "$6,400", amount: 6400 }, v2: { text: "$7,250", amount: 7250 } },
-    remove: { fact: "otherParty", fields: ["otherParty", "defendantName", "otherPartyName"], box: "(the Parties step: readRemoved)", value: { text: "Jordan Testwood", marker: /Testwood/ } },
-  },
   civil: {
     change: { fact: "amount", fields: ["amountClaimed"], box: "Amount claimed or disputed", v1: { text: "$96,400", amount: 96400 }, v2: { text: "$97,250", amount: 97250 } },
     remove: { fact: "otherParty", fields: ["otherParty"], box: "Other party", value: { text: "Testwood Contracting Ltd.", marker: /Testwood/ } },
@@ -104,10 +102,6 @@ const TRACK: Record<Court, {
 
 /** Two stories per court, each with its own marker word, naming no tracked value. */
 const STORIES: Record<Court, { a: string; b: string }> = {
-  "small-claims": {
-    a: "I hired a deck builder in March 2026 to build a deck at my home. They never finished it and kept the money I paid. My neighbour remembers their teal-orange van. I have the contract and text messages.",
-    b: "A moving company broke my dining table in May 2026. Their plum-yellow truck was parked outside. I have photos.",
-  },
   civil: {
     a: "Synthetic: I hired a builder in March 2026 to build an addition to my home and they abandoned the job in June 2026. Their teal-orange van was there every day. I have the contract and emails.",
     b: "Synthetic: a supplier never delivered the machine I ordered in April 2026. The plum-yellow invoice is all I have.",
@@ -119,8 +113,8 @@ const STORIES: Record<Court, { a: string; b: string }> = {
 };
 const MARK_A = /teal-orange/i;
 const MARK_B = /plum-yellow/i;
-const SIDE: Record<Court, "plaintiff" | "applicant"> = { "small-claims": "plaintiff", civil: "plaintiff", family: "applicant" };
-const ISSUE: Record<Court, string> = { "small-claims": "", civil: "contract", family: "parenting-time" };
+const SIDE: Record<Court, "plaintiff" | "applicant"> = { civil: "plaintiff", family: "applicant" };
+const ISSUE: Record<Court, string> = { civil: "contract", family: "parenting-time" };
 
 /**
  * FOUNDER'S CHROME CHECK OF #541 (2 Nov), CARRIED HERE (each counted as below, on the baseline rule of #540):
@@ -134,7 +128,7 @@ const ISSUE: Record<Court, string> = { "small-claims": "", civil: "contract", fa
  *           information" pressed straight away: the amount is kept on every screen -- screens-disagree, fact
  *           "amount", screen "<screen> (typed in Change, then Confirm)".
  */
-const NOT_SURE_TYPED: Record<Court, string> = { "small-claims": "I don't know", civil: "I do not know yet", family: "I do not know yet" };
+const NOT_SURE_TYPED: Record<Court, string> = { civil: "I do not know yet", family: "I do not know yet" };
 const SAID_NOT_SURE = /\bI (?:do not|don'?t) know(?: yet)?\b/i;
 const GOING_NOT_SURE: SituationAnswers = { where: "going", started: "me", stage: "not-sure" };
 const TYPED_THEN_CONFIRM: Value = { text: "$9,350", amount: 9350 };
@@ -146,7 +140,6 @@ const ROUTES: RouteName[] = ["questions", "review", "form"];
  * signed in on the form.
  */
 const RUNS: { court: Court; route: RouteName; who: Who }[] = [
-  ...ROUTES.flatMap((route) => (["guest", "signed-in"] as Who[]).map((who) => ({ court: "small-claims" as Court, route, who }))),
   ...(["civil", "family"] as Court[]).flatMap((court) => ROUTES.map((route) => ({ court, route, who: (route === "form" ? "signed-in" : "guest") as Who }))),
 ];
 
@@ -204,10 +197,7 @@ async function passNotice(page: Page) {
   const ready = page.getByTestId("intake-review")
     .or(page.getByTestId("guided-form-question"))
     .or(page.getByTestId("guided-form-show-form"))
-    .or(page.getByRole("button", { name: "Fill in the form yourself" }))
-    .or(page.getByTestId("sc-intake-otherParty"))
-    .or(page.getByTestId("completed-case-overview"))
-    .or(page.locator("[data-testid=guided-message]").first());
+    .or(page.getByTestId("completed-case-overview"));
   for (let round = 0; round < 5; round++) {
     await expect(acknowledgement.or(situation).or(ready).first()).toBeVisible({ timeout: 60_000 });
     // The notice decides after the page draws (it reads the account first): give it that moment.
@@ -229,19 +219,8 @@ async function passNotice(page: Page) {
 
 /** The story given at the start: the home page for Small Claims, the builder's first question elsewhere. */
 async function giveStory(page: Page, court: Court, story: string, situation: SituationAnswers = STARTING_NOTHING_FILED) {
-  if (court === "small-claims") {
-    await page.goto("/?path=small-claims");
-    await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-    await page.getByLabel("City or municipality").fill("Kingston");
-    await page.getByLabel(STORY_LABEL, { exact: true }).fill(story);
-    await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-    await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 });
-    await expect(page.getByTestId("acknowledgement-checkbox").or(page.getByRole("button", { name: "Fill in the form yourself" })).first()).toBeVisible({ timeout: 60_000 });
-    await passNotice(page);
-  } else {
-    await openBuilder(page, court, { city: "Kingston", story, situation });
-    await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 }).catch(() => {});
-  }
+  await openBuilder(page, court, { city: "Kingston", story, situation });
+  await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 }).catch(() => {});
 }
 
 /** The guest signs in from the builder's header, through the site's own login form, with a real staging account. */
@@ -277,45 +256,6 @@ async function openFromDashboard(page: Page, id: string) {
   await link.click();
   await page.waitForURL((url) => url.href.includes(id), { timeout: 60_000 });
   await page.waitForTimeout(3_000);
-}
-
-/** The Small Claims questions one at a time, each answered once, the tracked facts with the person's values. */
-async function smallClaimsQuestions(run: Run) {
-  const { page } = run;
-  const track = TRACK["small-claims"];
-  await page.getByRole("button", { name: /Answer questions one at a time/ }).click();
-  const send = page.getByTestId("guided-send-saved-story");
-  if (await send.isVisible({ timeout: 5_000 }).catch(() => false)) await send.click();
-  let last = "";
-  for (let i = 0; i < 25; i++) {
-    const finished = page.getByText("That's everything needed for now");
-    const proposals = page.getByTestId("story-proposals");
-    const question = page.locator("[data-testid=guided-message][data-from=assistant]").last();
-    await expect(finished.or(proposals).or(question).first()).toBeVisible({ timeout: 60_000 });
-    await page.waitForTimeout(600);
-    if (await finished.isVisible().catch(() => false)) break;
-    if (await proposals.isVisible().catch(() => false)) {
-      await chooseOffers(proposals, "no"); await proposals.getByTestId("story-proposals-continue").click();
-      await expect(proposals.getByTestId("working-note")).toHaveCount(0, { timeout: 120_000 });
-      continue;
-    }
-    const text = (await question.innerText()).replace(/\s+/g, " ");
-    if (text === last) break;
-    last = text;
-    const answer = /add the year/i.test(text) ? "October 6, 2026"
-      : /how much|amount/i.test(text) ? track.change.v1.text
-      : /\bwho\b.*\b(other party|suing|sue|defendant)|name of the (other|person|business)/i.test(text) ? track.remove.value.text
-      : asksForDate(text) ? "March 3, 2026"
-      : /bringing this claim|responding to a claim/i.test(text) ? "Bringing the claim (plaintiff)"
-      : /kind of dispute/i.test(text) ? "A contract or agreement dispute"
-      : /filed|served/i.test(text) ? "No"
-      : NOT_SURE_TYPED["small-claims"];
-    if (answer === NOT_SURE_TYPED["small-claims"]) run.saidNotSure = true;
-    const before = await page.locator("[data-testid=guided-message]").count();
-    await page.locator("textarea").last().fill(answer);
-    await page.getByRole("button", { name: "Send", exact: true }).click();
-    await expect.poll(() => page.locator("[data-testid=guided-message]").count(), { timeout: 60_000 }).toBeGreaterThan(before + 1).catch(() => {});
-  }
 }
 
 /** Civil and Family questions one at a time, each answered once. */
@@ -372,35 +312,29 @@ async function guidedFormQuestions(run: Run) {
  * (the form's own "Other party name" box is removed, site owner, 23 Nov 2026); on civil and Family the form's own box.
  */
 async function readRemoved(page: Page, court: Court): Promise<string | null> {
-  if (court === "small-claims") return otherPartyNameShown(page).catch(() => null);
   return (await formBox(page, court, TRACK[court].remove.box)).inputValue().catch(() => null);
 }
 async function giveRemoved(page: Page, court: Court, value: string): Promise<void> {
-  if (court === "small-claims") { if (!TRACK[court].remove.value.marker!.test((await readRemoved(page, court)) ?? "")) await giveOtherPartyName(page, value); return; }
   const field = await formBox(page, court, TRACK[court].remove.box);
   if (!(await field.inputValue()).trim()) await typeInto(field, value);
 }
 async function takeRemoved(page: Page, court: Court, caseId: string): Promise<void> {
-  if (court === "small-claims") return removeOtherPartyName(page, `/builder?path=small-claims&intake=${caseId}&change=otherParty`);
   await typeInto(await formBox(page, court, TRACK[court].remove.box), "");
 }
 
 async function formBox(page: Page, court: Court, box: string): Promise<Locator> {
-  if (court === "small-claims") return page.getByTestId(box);
   return page.locator("label").filter({ has: page.locator("span.font-semibold", { hasText: new RegExp(`^${box.replace(/[?().]/g, "\\$&")}$`) }) }).locator("input, textarea").first();
 }
 
 async function openForm(run: Run, id = run.caseA) {
   const { page, court } = run;
-  await page.goto(`/builder?path=${court}&intake=${id}${court === "small-claims" ? "&step=form" : ""}`);
+  await page.goto(`/builder?path=${court}&intake=${id}${""}`);
   await passNotice(page);
-  if (court !== "small-claims") {
-    const show = page.getByTestId("guided-form-show-form");
-    await expect(show.or(await formBox(page, court, TRACK[court].remove.box)).first()).toBeVisible({ timeout: 60_000 });
-    if (await show.isVisible().catch(() => false)) await show.click();
-  }
+  const show = page.getByTestId("guided-form-show-form");
+  await expect(show.or(await formBox(page, court, TRACK[court].remove.box)).first()).toBeVisible({ timeout: 60_000 });
+  if (await show.isVisible().catch(() => false)) await show.click();
   // The form is open: its tracked box (Small Claims: the amount; the other party is on the Parties step there).
-  await expect(await formBox(page, court, court === "small-claims" ? TRACK[court].change.box : TRACK[court].remove.box)).toBeVisible({ timeout: 60_000 });
+  await expect(await formBox(page, court, TRACK[court].remove.box)).toBeVisible({ timeout: 60_000 });
 }
 
 /** Waits until the case's saved row holds (or no longer holds) a value: the real save path, read from staging. */
@@ -436,7 +370,6 @@ async function answerReview(run: Run) {
   if (await kind.count()) await kind.click();
   if (await q("sc-claim-filed").count()) await q("sc-claim-filed").getByRole("button", { name: "No", exact: true }).click();
   const amount = q("sc-amount-claimed").getByRole("textbox");
-  if (court === "small-claims" && (await amount.count())) { await amount.fill(TRACK["small-claims"].change.v1.text); await amount.press("Enter"); }
   if (await q("yourRole").count()) await q("yourRole").getByRole("button", { name: SIDE[court] === "applicant" ? /starting it/i : /plaintiff/i }).first().click();
   for (const id of ["documents", "filedDocuments", "issues"]) {
     const box = q(id);
@@ -459,7 +392,7 @@ async function confirmAndShow(run: Run) {
   const { page, court } = run;
   // Small Claims questions continue from the questions (step=guided): only that route's completion
   // draws the Form 7A section (app/builder/page.tsx:1319 setDraftInput, read at :2678).
-  const step = court !== "small-claims" ? "" : run.route === "questions" ? "&step=guided" : "&step=form";
+  const step = "";
   await page.goto(`/builder?path=${court}&intake=${run.caseA}${step}`);
   await passNotice(page);
   await answerReview(run);
@@ -559,14 +492,6 @@ async function readEchoes(run: Run, when: string) {
   const { page, court } = run;
   // Only where an answer was repeated back: the questions route (the other routes never answer in these screens).
   if (run.route !== "questions") return;
-  if (court === "small-claims") {
-    await page.goto(`/builder?path=small-claims&intake=${run.caseA}&step=guided`);
-    await passNotice(page);
-    await page.waitForTimeout(3_000);
-    const confirmed = (await page.locator("[data-testid=guided-message][data-from=user], [data-testid=guided-message][data-from=note]").allInnerTexts()).filter((text) => /^Confirmed from/.test(text.trim()));
-    if (confirmed.length) judge(run, `questions echo (${when})`, {}, confirmed.join("\n"));
-    return;
-  }
   const oneAtATime = page.getByRole("button", { name: "Answer one question at a time instead" });
   if (await oneAtATime.isVisible().catch(() => false)) await oneAtATime.click();
   const chat = page.getByTestId("guided-form-chat");
@@ -581,16 +506,6 @@ async function readOverview(run: Run, when: string) {
   const overview = await page.getByTestId("completed-case-overview").innerText();
   judge(run, `overview (${when})`, {}, overview);
   judgeNotSure(run, `overview (${when})`, overview);
-  const surface = page.getByTestId("statement-of-claim-surface").first();
-  if (run.court === "small-claims") {
-    await surface.waitFor({ state: "visible", timeout: 30_000 }).catch(() => {});
-    if (await surface.isVisible().catch(() => false)) judge(run, `form-7a (${when})`, {}, await surface.innerText());
-    // Owner (30 Oct): the Form 7A section must appear on every Small Claims route. Missing, it is a
-    // COUNTED violation (screens-disagree, fact "form-7a-section", screen "form-7a (<when>)"), so it can be
-    // listed in the baseline like any other and fails the run until it is. Today main draws it only after
-    // the questions one at a time (app/builder/page.tsx:1319 sets draftInput there and nowhere else; :2678).
-    else run.add("screens-disagree", "form-7a-section", `form-7a (${when})`, `the Form 7A section ("Preparing your Plaintiff's Claim (Form 7A)") was not drawn after "Show my next step" on the ${run.route} route, while the other screens show the case`);
-  }
 }
 
 /** The case page: "What we have so far" (by fact), "Check my case file", and the whole page. */
@@ -614,178 +529,6 @@ async function readCasePage(run: Run, when: string, id = run.caseA, caseKey: "a"
     await expect(review.getByRole("button", { name: /Check again/ }).or(review.locator("p.text-\\[\\#a63b3b\\]")).first()).toBeVisible({ timeout: 90_000 });
     judge(run, `check my case file (${when})`, {}, await review.innerText());
   } else run.unreached.push(`check my case file (${when}): not shown on the case page`);
-}
-
-/**
- * AN ANSWERED AMOUNT CHANGED IN THE SMALL CLAIMS REVIEW (founder's Chrome re-test of #536, 1 Nov): the amount
- * was changed in the review's box from $2,400 to $2,650, and the review's own "Initial questions" list still
- * said "Answered: $2,400. You can change it here." (after a reload too), the case page showed $2,400.00, while
- * the box held $2,650. Rule 5: the newest answer shows on every screen at once. Each screen not showing the
- * new amount is counted as screens-disagree, fact "amount", screen "<screen> (after the review change...)".
- * Its own value, so it never mixes with the tracked change (v1 -> v2) the other steps judge.
- */
-const REVIEW_CHANGE: Value = { text: "$8,150", amount: 8150 };
-
-/** The review's box for the amount, as the founder changed it: its own entry, else the answered question's box. */
-async function reviewAmountBox(page: Page): Promise<Locator | null> {
-  const panel = page.getByTestId("intake-review");
-  for (const field of TRACK["small-claims"].change.fields) {
-    const input = panel.locator(`[data-testid=intake-entry][data-field="${field}"]`).first().locator("input, textarea").first();
-    if (await input.count()) return input;
-  }
-  const question = panel.locator('[data-testid=intake-initial-question][data-question="sc-amount-claimed"]').getByRole("textbox").first();
-  return (await question.count()) ? question : null;
-}
-
-/** Opens the Small Claims review on the route's own step, its entries shown (a confirmed review opened for correction). */
-async function openReviewEntries(run: Run) {
-  const { page } = run;
-  await page.goto(`/builder?path=small-claims&intake=${run.caseA}${run.route === "questions" ? "&step=guided" : "&step=form"}`);
-  await passNotice(page);
-  const panel = page.getByTestId("intake-review");
-  await expect(panel).toBeVisible({ timeout: 60_000 });
-  if ((await panel.getAttribute("data-phase")) === "collecting") await page.getByTestId("intake-start-review").click();
-  const view = page.getByTestId("intake-view-review");
-  if (await view.isVisible().catch(() => false)) await view.click();
-  await page.waitForTimeout(800);
-}
-
-function judgeReviewChange(run: Run, where: string, text: string | null) {
-  if (text === null) return;
-  if (!shows(text, REVIEW_CHANGE)) run.add("screens-disagree", "amount", where, `shows "${text.trim().slice(0, 120)}", the person changed the amount in the review to "${REVIEW_CHANGE.text}"`);
-}
-
-/** The review's list line ("Answered: ...") and its box for the amount. */
-async function readReviewAmount(run: Run, when: string) {
-  const { page } = run;
-  const answered = page.locator('[data-testid=intake-initial-question][data-question="sc-amount-claimed"] [data-testid=intake-question-answered]');
-  judgeReviewChange(run, `review list (${when})`, (await answered.count()) ? await answered.first().innerText() : null);
-  const box = await reviewAmountBox(page);
-  // An answered amount may show as its held line (answer and "Change") instead of a box: read what it shows.
-  const held = page.getByTestId("intake-review").locator("[data-testid=intake-entry-held][data-fact=amount]").first();
-  judgeReviewChange(run, `review box (${when})`, box ? await box.inputValue() : (await held.count()) ? await held.innerText() : null);
-}
-
-async function changeAmountInReview(run: Run) {
-  const { page } = run;
-  await openReviewEntries(run);
-  const box = await reviewAmountBox(page);
-  if (box) await typeInto(box, REVIEW_CHANGE.text);
-  else {
-    // The answered amount shows as its held line: the person presses its "Change", then types (1 Nov).
-    const held = page.getByTestId("intake-review").locator("[data-testid=intake-entry-held][data-fact=amount]").first();
-    if (!(await held.count())) throw new Error("the Small Claims review shows no box and no answered line for the amount");
-    await held.getByTestId("change-answer-open").click();
-    const typed = held.getByTestId("change-answer-text");
-    await typeInto(typed, REVIEW_CHANGE.text);
-    await held.getByTestId("change-answer-save").click();
-  }
-  // The tab saves 400 ms after the last change (IntakeRecovery.tsx), then the case is written.
-  await page.waitForTimeout(3_000);
-  await readReviewAmount(run, "after the review change");
-  await openReviewEntries(run);
-  await readReviewAmount(run, "after the review change and reload");
-  await confirmAndShow(run);
-  judgeReviewChange(run, "overview (after the review change)", await page.getByTestId("completed-case-overview").innerText());
-  await page.goto(`/cases/${run.caseA}`);
-  await expect(page.getByTestId("case-file").or(page.getByTestId("case-guidance-outdated")).or(page.getByTestId("case-review")).first()).toBeVisible({ timeout: 90_000 });
-  await page.waitForTimeout(2_000);
-  const line = page.locator('[data-testid=case-file-line][data-fact="amount"]');
-  judgeReviewChange(run, "case file (after the review change)", (await line.count()) ? (await line.allInnerTexts()).join(" ") : null);
-}
-
-/**
- * The review draws the chat's answer to "Roughly when did the situation ... happen?" in a box (timelineText); the
- * change record never held it. The person clears the box and leaves it; then the review after a reload, the case
- * page's case file line and the first case by its address must not show the cleared words: each that does is
- * returned-after-removal, fact whenHappened (founder, 2 Nov; the fix belongs to G2(d)).
- */
-async function clearChatAnswerInReview(run: Run) {
-  const { page } = run;
-  await openReviewEntries(run);
-  const box = page.getByTestId("intake-review").locator("[data-testid=intake-entry][data-field=timelineText]").locator("textarea, input").first();
-  if (!(await box.count())) throw new Error("the review shows no box for the chat's answer to when it happened");
-  const words = (await box.inputValue()).trim();
-  if (!words) throw new Error("the review's box for when it happened is empty before clearing");
-  await box.click();
-  await box.press("Control+A");
-  await box.press("Backspace");
-  await box.blur();
-  await page.waitForTimeout(3_000);
-  const judgeCleared = (where: string, text: string | null) => {
-    if (text !== null && text.includes(words)) run.add("returned-after-removal", "whenHappened", where, `"${words}" shown again after the person cleared it`);
-  };
-  const reviewReading = async () => {
-    const panel = page.getByTestId("intake-review");
-    const entry = panel.locator("[data-testid=intake-entry][data-field=timelineText]").first();
-    const boxes = (await entry.count()) ? await entry.locator("input, textarea").evaluateAll((items) => items.map((item) => (item as HTMLInputElement).value).join(" ")) : "";
-    const held = panel.locator("[data-testid=intake-entry-held][data-fact=whenHappened]");
-    const line = panel.locator('[data-testid=intake-initial-question][data-question="sc-orient-when-happened"] [data-testid=intake-question-answered]');
-    return `${boxes} ${(await held.count()) ? await held.allInnerTexts() : ""} ${(await line.count()) ? await line.allInnerTexts() : ""}`;
-  };
-  await page.reload();
-  await openReviewEntries(run);
-  judgeCleared("review (after clearing and reload)", await reviewReading());
-  const caseLine = async () => { const line = page.locator('[data-testid=case-file-line][data-fact="whenHappened"]'); return (await line.count()) ? (await line.allInnerTexts()).join(" ") : null; };
-  await page.goto(`/cases/${run.caseA}`);
-  await expect(page.getByTestId("case-file").or(page.getByTestId("case-guidance-outdated")).or(page.getByTestId("case-review")).first()).toBeVisible({ timeout: 90_000 });
-  await page.waitForTimeout(2_000);
-  judgeCleared("case file (after clearing)", await caseLine());
-  await page.reload();
-  await expect(page.getByTestId("case-file").or(page.getByTestId("case-guidance-outdated")).or(page.getByTestId("case-review")).first()).toBeVisible({ timeout: 90_000 });
-  await page.waitForTimeout(2_000);
-  judgeCleared("case page by its address (after clearing)", await caseLine());
-}
-
-/**
- * Step 3 (Chrome check of #541): the review's "Change" on the amount opened, a new amount typed, and "Confirm my
- * initial information" pressed straight away, never "Save". Every screen must then show the typed amount.
- */
-async function typeInChangeThenConfirm(run: Run) {
-  const { page } = run;
-  await openReviewEntries(run);
-  const panel = page.getByTestId("intake-review");
-  // The founder's order: a first change saved (a confirmed review shows Confirm again only after a change), then the
-  // new amount typed and Confirm pressed straight away. Through "Change" where the review offers it (the shared Change
-  // box), else through the review's own amount box (the form route), as step 10 does.
-  const change = panel.locator('[data-testid=change-answer][data-fact="amount"]').first();
-  const firstBox = await reviewAmountBox(page);
-  if (await change.count()) {
-    await change.getByTestId("change-answer-open").click();
-    await change.getByTestId("change-answer-text").fill("9100");
-    await change.getByTestId("change-answer-save").click();
-  } else if (firstBox) await typeInto(firstBox, "$9,100");
-  else throw new Error("the Small Claims review shows no box and no Change for the amount");
-  await expect(page.getByTestId("intake-confirm")).toBeVisible({ timeout: 30_000 });
-  const again = panel.locator('[data-testid=change-answer][data-fact="amount"]').first();
-  if (await again.count()) {
-    await again.getByTestId("change-answer-open").click();
-    await again.getByTestId("change-answer-text").pressSequentially(String(TYPED_THEN_CONFIRM.amount), { delay: 20 });
-  } else {
-    const box = await reviewAmountBox(page);
-    if (!box) throw new Error("the Small Claims review shows no box and no Change for the amount");
-    await box.fill("");
-    await box.pressSequentially(TYPED_THEN_CONFIRM.text, { delay: 20 });
-  }
-  const ack = page.getByTestId("intake-review-acknowledgement");
-  if (await ack.isVisible().catch(() => false) && !(await ack.isChecked())) await ack.check();
-  await page.getByTestId("intake-confirm").click();
-  await expect(panel).toHaveAttribute("data-phase", "user-confirmed", { timeout: 90_000 });
-  await page.waitForTimeout(3_000);
-  const judgeTyped = (where: string, text: string | null) => {
-    if (text !== null && !shows(text, TYPED_THEN_CONFIRM)) run.add("screens-disagree", "amount", where, `shows "${text.trim().slice(0, 120)}", the person typed "${TYPED_THEN_CONFIRM.amount}" in Change and pressed Confirm`);
-  };
-  await openReviewEntries(run);
-  const held = panel.locator("[data-testid=intake-entry-held][data-fact=amount]").first();
-  const box = await reviewAmountBox(page);
-  judgeTyped("review (typed in Change, then Confirm)", box ? await box.inputValue() : (await held.count()) ? await held.innerText() : null);
-  await confirmAndShow(run);
-  judgeTyped("overview (typed in Change, then Confirm)", await page.getByTestId("completed-case-overview").innerText());
-  await page.goto(`/cases/${run.caseA}`);
-  await expect(page.getByTestId("case-file").or(page.getByTestId("case-guidance-outdated")).or(page.getByTestId("case-review")).first()).toBeVisible({ timeout: 90_000 });
-  await page.waitForTimeout(2_000);
-  const line = page.locator('[data-testid=case-file-line][data-fact="amount"]');
-  judgeTyped("case file (typed in Change, then Confirm)", (await line.count()) ? (await line.allInnerTexts()).join(" ") : null);
 }
 
 /**
@@ -894,19 +637,12 @@ for (const { court, route, who } of RUNS) {
       });
 
       // A guest on the Small Claims questions signs in first: the questions one at a time need an account.
-      if (who === "guest" && court === "small-claims" && route === "questions") {
-        await run.step("sign in from the builder (before the questions)", async () => { await signInFromBuilder(run, account!); signedIn = true; current = run.caseA; });
-      }
 
       // 2. Each question once, by the route.
       await run.step(`answer the questions (${route})`, async () => {
         if (route === "questions") {
-          if (court === "small-claims") await smallClaimsQuestions(run);
-          else await guidedFormQuestions(run);
-        } else if (route === "form" && court === "small-claims") {
-          await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-        }
-        if (route === "review") await answerReview(run);
+          await guidedFormQuestions(run);
+        } else        if (route === "review") await answerReview(run);
       });
 
       // 3. The tracked facts, given in the form where they are not yet given.
@@ -1000,12 +736,9 @@ for (const { court, route, who } of RUNS) {
         await readCasePage(run, "first case by address, after the second case");
       });
       // 10. Small Claims: the answered amount changed in the review shows on every screen (founder, 1 Nov).
-      if (court === "small-claims") await run.step("change the answered amount in the review", async () => { await changeAmountInReview(run); });
       // 11. Small Claims: a new amount typed in the review's open Change box, then Confirm straight away (Chrome check of #541, step 3).
-      if (court === "small-claims") await run.step("type in Change, then Confirm straight away", async () => { await typeInChangeThenConfirm(run); });
       // 12. An answer held in another place (not the change record) cleared in a box: it stays removed (founder, 2 Nov).
       // Only where the review draws such an answer in a box: the Small Claims questions route (the chat's answers).
-      if (court === "small-claims" && route === "questions") await run.step("clear the chat's answer in the review", async () => { await clearChatAnswerInReview(run); });
       segments.push({ from: segmentStart, to: asked.length, key: segmentKey });
     } finally {
       clearInterval(refresh);

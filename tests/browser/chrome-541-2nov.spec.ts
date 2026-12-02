@@ -39,57 +39,6 @@ const SC_STORY = "Synthetic story: I painted Sam Tester's house in Ottawa. I fin
 type Rows = Map<string, Record<string, unknown>>;
 const rowOf = (rows: Rows) => [...rows.values()][0] as { id?: string; master_result?: Record<string, unknown> } | undefined;
 
-async function smallClaimsStart(page: Page, rows: Rows) {
-  await serveFromThisCommit(page, "small-claims", rows);
-  await page.goto("/?path=small-claims");
-  await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-  await page.getByLabel("City or municipality").fill("Ottawa");
-  await page.getByLabel(STORY_LABEL, { exact: true }).fill(SC_STORY);
-  await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-  await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 });
-  const acknowledgement = page.getByTestId("acknowledgement-checkbox");
-  await expect(acknowledgement.or(page.getByRole("button", { name: /Answer questions one at a time/ })).first()).toBeVisible({ timeout: 60_000 });
-  if (await acknowledgement.isVisible()) { await acknowledgement.check(); await page.getByTestId("acknowledgement-continue").click(); }
-}
-
-/** The Small Claims chat: `goal` typed to sc-remedy-sought, a plain answer to everything else. */
-async function smallClaimsChat(page: Page, goal: string, amount = "$3,000"): Promise<boolean> {
-  await page.getByRole("button", { name: /Answer questions one at a time/ }).click();
-  const send = page.getByTestId("guided-send-saved-story");
-  if (await send.isVisible({ timeout: 5_000 }).catch(() => false)) await send.click();
-  let last = "";
-  let askedGoal = false;
-  for (let i = 0; i < 25; i++) {
-    const finished = page.getByText("That's everything needed for now");
-    const proposals = page.getByTestId("story-proposals");
-    const message = page.locator("[data-testid=guided-message][data-from=assistant]").last();
-    await expect(finished.or(proposals).or(message).first()).toBeVisible({ timeout: 60_000 });
-    await page.waitForTimeout(600);
-    if (await finished.isVisible().catch(() => false)) break;
-    if (await proposals.isVisible().catch(() => false)) { await chooseOffers(proposals, "no"); await proposals.getByTestId("story-proposals-continue").click(); await expect(proposals.getByTestId("working-note")).toHaveCount(0, { timeout: 120_000 }); continue; }
-    const text = (await message.innerText()).replace(/\s+/g, " ");
-    if (text === last) break;
-    last = text;
-    const id = await page.locator("[data-testid=guided-message][data-question-id]").last().getAttribute("data-question-id");
-    if (id === "sc-remedy-sought") askedGoal = true;
-    const answer = id === "sc-remedy-sought" ? goal
-      : /add the year/i.test(text) ? "March 20, 2026"
-      : /how much|amount/i.test(text) ? amount
-      : /\bwho\b|name of the/i.test(text) ? "Sam Tester"
-      : /when|date/i.test(text) ? "March 20, 2026"
-      : /bringing this claim|responding to a claim/i.test(text) ? "Bringing the claim (plaintiff)"
-      : /kind of dispute/i.test(text) ? "Unpaid money owed to me"
-      : /filed|served/i.test(text) ? "No"
-      : "Synthetic: the invoice and texts";
-    const before = await page.locator("[data-testid=guided-message]").count();
-    await page.locator("textarea").last().fill(answer);
-    // The Send button moves while the chat draws its reply: pressed once it has stopped.
-    await page.getByRole("button", { name: "Send", exact: true }).click({ timeout: 60_000 });
-    await expect.poll(() => page.locator("[data-testid=guided-message]").count(), { timeout: 60_000 }).toBeGreaterThan(before + 1).catch(() => {});
-  }
-  return askedGoal;
-}
-
 async function toReview(page: Page) {
   const panel = page.getByTestId("intake-review");
   await expect(panel).toBeVisible({ timeout: 60_000 });
@@ -136,21 +85,6 @@ async function expectPhraseNotSaved(page: Page, rows: Rows, where: string) {
   await expect(page.getByTestId("case-file"), `${where}: the case file page never shows "${PHRASE}" as an answer`).not.toContainText(PHRASE);
 }
 
-test(`1. Small Claims chat: "${PHRASE}" typed to the goal question is never saved as the answer`, async ({ page }) => {
-  test.setTimeout(400_000);
-  await grantSiteAccess(page);
-  await autoAnswerSituation(page, STARTING_NOTHING_FILED);
-  const account = await fakeAccount(page);
-  const rows = account.rows as unknown as Rows;
-  await smallClaimsStart(page, rows);
-  expect(await smallClaimsChat(page, PHRASE), "the chat asked the goal question").toBe(true);
-  await toReview(page);
-  await expect(page.locator('[data-testid=not-answered-yet][data-fact="wants"]').first(), "the review shows the quiet line for the goal").toBeVisible({ timeout: 30_000 });
-  await confirmReview(page);
-  await nextStep(page);
-  await expectPhraseNotSaved(page, rows, "small-claims chat");
-});
-
 /** Civil and Family chat: every text question about the goal or anything urgent answered by typing the phrase. */
 for (const court of ["civil", "family"] as const satisfies readonly Court[]) {
   test(`1. ${court} chat: "${PHRASE}" typed (not skipped) is never saved as the answer`, async ({ page }) => {
@@ -189,89 +123,3 @@ for (const court of ["civil", "family"] as const satisfies readonly Court[]) {
 
 /** The saved case's amount, read through the case file (what every screen reads). */
 const savedAmount = (rows: Rows) => { const master = rowOf(rows)?.master_result as { intakeCheckpoint?: never } | undefined; return String(caseFileOf(master?.intakeCheckpoint ?? null, master).amount.value ?? ""); };
-
-test("3a. Small Claims: 5200 typed into the open Change box (\"Add it\" on the amount), then \"Confirm my initial information\" straight away: 5200 is kept", async ({ page }) => {
-  test.setTimeout(400_000);
-  await grantSiteAccess(page);
-  await autoAnswerSituation(page, STARTING_NOTHING_FILED);
-  const account = await fakeAccount(page);
-  const rows = account.rows as unknown as Rows;
-  await smallClaimsStart(page, rows);
-  // The amount said "not sure" in the chat: the review offers it through the one Change box ("Add it").
-  await smallClaimsChat(page, "Payment of the money owed", "I don't know");
-  await toReview(page);
-  await confirmReview(page);
-  await nextStep(page);
-  await page.goto(`/builder?path=small-claims&intake=${rowOf(rows)?.id ?? ""}&step=guided`);
-  await toReview(page);
-  const panel = page.getByTestId("intake-review");
-  const change = panel.locator('[data-testid=change-answer][data-fact="amount"]').first();
-  // The founder's order: a first change saved with "Save" ($4,500), which brings Confirm back; then the box
-  // opened again, 5200 typed, and Confirm pressed straight away.
-  await change.getByTestId("change-answer-open").click();
-  await change.getByTestId("change-answer-text").fill("4500");
-  await change.getByTestId("change-answer-save").click();
-  await expect.poll(() => savedAmount(rows), { timeout: 30_000, message: "the $4,500 change is saved" }).toMatch(/^4,?500/);
-  await expect(page.getByTestId("intake-confirm")).toBeVisible({ timeout: 30_000 });
-  const again = panel.locator('[data-testid=change-answer][data-fact="amount"]').first();
-  await again.getByTestId("change-answer-open").click();
-  await again.getByTestId("change-answer-text").pressSequentially("5200", { delay: 20 });
-  const ack = page.getByTestId("intake-review-acknowledgement");
-  if (await ack.isVisible().catch(() => false) && !(await ack.isChecked())) await ack.check();
-  await page.getByTestId("intake-confirm").click();
-  await expect(panel).toHaveAttribute("data-phase", "user-confirmed", { timeout: 90_000 });
-  await expect.poll(() => savedAmount(rows), { timeout: 30_000, message: "the saved case holds 5200, typed before Confirm" }).toMatch(/^5,?200/);
-  await page.reload();
-  await toReview(page);
-  await expect(panel, "the review shows $5,200 after a reload").toContainText(/5,200/);
-});
-
-test("3b. Small Claims: the review's own amount box changed first, then 5200 typed in its Change box, then \"Confirm my initial information\" straight away: $5,200 is kept", async ({ page }) => {
-  test.setTimeout(400_000);
-  await grantSiteAccess(page);
-  await autoAnswerSituation(page, STARTING_NOTHING_FILED);
-  const account = await fakeAccount(page);
-  const rows = account.rows as unknown as Rows;
-  await smallClaimsStart(page, rows);
-  await smallClaimsChat(page, "Payment of the money owed");
-  await toReview(page);
-  await confirmReview(page);
-  await nextStep(page);
-  await page.goto(`/builder?path=small-claims&intake=${rowOf(rows)?.id ?? ""}&step=guided`);
-  await toReview(page);
-  const panel = page.getByTestId("intake-review");
-  const box = panel.getByRole("textbox", { name: "Review: What is the total dollar amount you are claiming?", exact: true });
-  // The founder's order: a first change ($4,500, the box left), which brings Confirm back; then $5,200 typed and
-  // Confirm pressed straight away.
-  await box.fill("$4,500");
-  await box.blur();
-  await expect(page.getByTestId("intake-confirm")).toBeVisible({ timeout: 30_000 });
-  // A saved answer to the amount now shows as its line with "Change" (the one Change box): opened, $5,200 typed.
-  const change = panel.locator('[data-testid=change-answer][data-fact="amount"]').first();
-  await change.getByTestId("change-answer-open").click();
-  await change.getByTestId("change-answer-text").pressSequentially("5200", { delay: 20 });
-  const ack = page.getByTestId("intake-review-acknowledgement");
-  if (await ack.isVisible().catch(() => false) && !(await ack.isChecked())) await ack.check();
-  await page.getByTestId("intake-confirm").click();
-  await expect(panel).toHaveAttribute("data-phase", "user-confirmed", { timeout: 90_000 });
-  await expect.poll(() => savedAmount(rows), { timeout: 30_000, message: "the saved case holds $5,200, typed before Confirm" }).toMatch(/^5,?200/);
-});
-
-test("4. Small Claims: after the story is rewritten, the earlier answers are listed in words: no internal code, no [object Object]", async ({ page }) => {
-  test.setTimeout(400_000);
-  await grantSiteAccess(page);
-  await autoAnswerSituation(page, STARTING_NOTHING_FILED);
-  const account = await fakeAccount(page);
-  const rows = account.rows as unknown as Rows;
-  await smallClaimsStart(page, rows);
-  await smallClaimsChat(page, "Payment of the money owed");
-  await toReview(page);
-  await confirmReview(page);
-  const panel = page.getByTestId("intake-review");
-  await page.getByTestId("intake-view-review").click();
-  await panel.getByRole("textbox", { name: "Review: Your story", exact: true }).fill("Synthetic story: I painted Sam Tester's fence in Ottawa in April 2026 and sent an invoice for $3,800. Sam has not paid.");
-  await panel.getByTestId("review-story-save").click();
-  await expect(panel).toHaveAttribute("data-phase", "reviewing");
-  await expect(panel.getByTestId("intake-hidden-stale"), "the earlier answers are listed").toBeVisible({ timeout: 30_000 });
-  await expectNoInternalCodes(page, "review after the story was rewritten");
-});

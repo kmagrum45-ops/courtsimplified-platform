@@ -45,7 +45,7 @@ const CALM: Record<Court, string> = {
 type Rows = Map<string, Record<string, unknown>>;
 
 /** From the home page, as a person starts: the city, the story, Continue, the first-use notice. */
-async function startFromHome(page: Page, court: Court, story: string, situation: SituationAnswers = STARTING_NOTHING_FILED): Promise<Rows> {
+async function startFromHome(page: Page, court: "civil" | "family", story: string, situation: SituationAnswers = STARTING_NOTHING_FILED): Promise<Rows> {
   await grantSiteAccess(page);
   await autoAnswerSituation(page, situation);
   const account = await fakeAccount(page);
@@ -71,15 +71,9 @@ async function passNotice(page: Page, then: ReturnType<Page["getByTestId"]>) {
 }
 
 /** The route the person takes: the questions one at a time, or the form. Then the review. */
-async function takeRoute(page: Page, court: Court, route: "questions" | "form") {
-  await passNotice(page, court === "small-claims" ? page.getByRole("button", { name: "Fill in the form yourself" }) : page.getByTestId("guided-form-chat"));
-  if (court === "small-claims") {
-    await page.getByRole("button", { name: route === "form" ? "Fill in the form yourself" : /Answer questions one at a time/ }).click();
-    if (route === "form") {
-      const save = page.locator('[data-testid$="story-save"]:visible').first();
-      if ((await save.count()) && (await save.isEnabled())) await save.click();
-    }
-  } else if (route === "form") {
+async function takeRoute(page: Page, court: "civil" | "family", route: "questions" | "form") {
+  await passNotice(page, page.getByTestId("guided-form-chat"));
+  if (route === "form") {
     await page.getByTestId("guided-form-show-form").click();
   } else {
     await expect(page.getByTestId("guided-form-chat")).toBeVisible({ timeout: 60_000 });
@@ -98,7 +92,7 @@ async function openCasePage(page: Page, rows: Rows) {
 // ---------------------------------------------------------------------------
 // 8. The safety notice.
 // ---------------------------------------------------------------------------
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   for (const route of ["questions", "form"] as const) {
     test(`8. ${AREA[court]} (${route}): a story with threats and fear shows the safety notice on the first screen, once: not again on the case page`, async ({ page }) => {
       test.setTimeout(240_000);
@@ -139,13 +133,9 @@ for (const court of ["small-claims", "civil", "family"] as const) {
 // everyone. The decision is storyNamesPresentDanger (dangerWords.ts), the one rule every
 // SafetyNotice reads; the terminal suite test:safety-footer holds it to the same cases.
 // ---------------------------------------------------------------------------
-const NOTICE_CASES: { name: string; court: Court; story: string; shows: boolean }[] = [
-  { name: "(a) a threat and fear now", court: "small-claims", shows: true,
-    story: "Synthetic story: He threatened me and I'm scared. He owes me $2,000 for the car I sold him in May 2026. I have the bill of sale." },
+const NOTICE_CASES: { name: string; court: "civil" | "family"; story: string; shows: boolean }[] = [
   { name: "(b) not safe at home", court: "family", shows: true,
     story: "Synthetic story: we separated in May 2026 and I don't feel safe at home. I want a parenting order for our son, age 6." },
-  { name: "(c) a legal threat only", court: "small-claims", shows: false,
-    story: "Synthetic story: The customer threatened to sue me over the invoice. I finished his renovation in April 2026 and he has not paid me the $4,000 balance. I have the invoice." },
   { name: "(d) a Family case with no danger", court: "family", shows: false,
     story: "Synthetic story: our relationship ended last year. We have two children, ages 4 and 7, who live with me. I want child support; he has paid nothing since March 2026." },
 ];
@@ -187,36 +177,6 @@ for (const entry of [
     if (entry.open) await expect(box, "open: the story says the person is in danger now").toHaveAttribute("open", "");
     else await expect(box, "closed: no danger in the story").not.toHaveAttribute("open", /.*/);
     await expect(box, "the support information is the same").toContainText("Who to contact, and how");
-  });
-}
-
-// ---------------------------------------------------------------------------
-// 9. A failed next step is never silent.
-// ---------------------------------------------------------------------------
-for (const route of ["questions", "form"] as const) {
-  test(`9. Small Claims (${route}): a next step that fails shows a plain message and Try again, and Try again gets it`, async ({ page }) => {
-    test.setTimeout(240_000);
-    await startFromHome(page, "small-claims", CALM["small-claims"]);
-    await takeRoute(page, "small-claims", route);
-    let failing = true;
-    await page.route("**/api/small-claims/analyze", async (request) => {
-      if (failing) return request.fulfill({ status: 500, json: { ok: false, error: "Synthetic failure." } });
-      return request.fallback();
-    });
-    const panel = page.getByTestId("intake-review");
-    const unknowns = panel.locator('input[data-testid="intake-unknown"]:not(:checked)');
-    while (await unknowns.count()) { const count = await unknowns.count(); await unknowns.first().check(); await expect(unknowns).toHaveCount(count - 1); }
-    await tickIfAsked(page);
-    await page.getByTestId("intake-confirm").click();
-    await expect(panel).toHaveAttribute("data-phase", "user-confirmed");
-    await page.getByRole("button", { name: /^(Continue to your next steps|Show my next step)$/ }).first().click();
-    const retry = page.getByRole("button", { name: "Try again" }).first();
-    await expect(retry, "a failed next step offers Try again").toBeVisible({ timeout: 90_000 });
-    await expect(page.getByTestId("next-step-error").or(page.getByTestId("guided-analysis-error")).or(page.getByTestId("analysis-retry")).first(), "and says so").toBeVisible();
-    await expect(page.getByTestId("completed-case-overview")).toHaveCount(0);
-    failing = false;
-    await retry.click();
-    await expect(page.getByTestId("completed-case-overview"), "Try again gets the next step").toBeVisible({ timeout: 90_000 });
   });
 }
 
@@ -279,16 +239,6 @@ test("12. A day served after today is refused, with a plain reason", async ({ pa
   await expect(gate).toHaveAttribute("data-question", "received");
 });
 
-test("12. A blank city says what is missing", async ({ page }) => {
-  test.setTimeout(120_000);
-  await grantSiteAccess(page);
-  await page.goto("/?path=small-claims");
-  await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-  await page.getByLabel(STORY_LABEL, { exact: true }).fill(CALM["small-claims"]);
-  await expect(page.getByTestId("location-missing")).toContainText("city or municipality");
-  await expect(page.getByRole("button", { name: "Continue to Small Claims intake" })).toBeDisabled();
-});
-
 /** A day N days before today, as the person types it ("October 21, 2026"). */
 const daysAgo = (n: number) => { const day = new Date(); day.setDate(day.getDate() - n); return day.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }); };
 
@@ -310,23 +260,3 @@ for (const [label, ago, listed] of [["still running", 2, true], ["passed", 40, f
     }
   });
 }
-
-test("12. At phone width nothing pushes the page sideways, and the top line stays in view while scrolling", async ({ page }) => {
-  test.setTimeout(240_000);
-  await page.setViewportSize({ width: 390, height: 844 });
-  const rows = await startFromHome(page, "small-claims", CALM["small-claims"]);
-  const wide = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(await wide(), "the builder fits the screen").toBeLessThanOrEqual(1);
-  await takeRoute(page, "small-claims", "form");
-  await confirmAndShowNextStep(page);
-  expect(await wide(), "the results fit the screen").toBeLessThanOrEqual(1);
-  await page.mouse.wheel(0, 3000);
-  await page.waitForTimeout(500);
-  const line = await page.getByTestId("situation-line").boundingBox();
-  expect(line, "the top line is on screen after scrolling").not.toBeNull();
-  expect(line!.y).toBeGreaterThanOrEqual(-1);
-  expect(line!.y).toBeLessThan(844);
-  await openCasePage(page, rows);
-  await expect(page.getByTestId("case-file").or(page.getByText("Where your case is")).first()).toBeVisible({ timeout: 60_000 });
-  expect(await wide(), "the case page fits the screen").toBeLessThanOrEqual(1);
-});

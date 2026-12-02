@@ -37,21 +37,18 @@ import { STORY_LABEL } from "../../src/lib/case-system/copy/storyGuidance";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 60_000 });
 
-type Court = "family" | "civil" | "small-claims";
+type Court = "family" | "civil";
 const STORY: Record<Court, string> = {
   family: "Synthetic: we separated in May 2026 and cannot agree on dividing the house. The plum-yellow house is in both names.",
   civil: "Synthetic: a supplier never delivered the machine I ordered in April 2026. The plum-yellow invoice is all I have.",
-  "small-claims": "Synthetic: a contractor I paid in April 2026 never finished my deck. The plum-yellow receipt is all I have.",
 };
 /** The kind question each court's review asks, and the choice made, in the words every screen shows. */
 const KIND: Record<Court, { question: string; value: string; words: string }> = {
   family: { question: "issues", value: "property-division", words: "Dividing property (equalization)" },
   civil: { question: "issues", value: "contract", words: "Contract / agreement dispute" },
-  "small-claims": { question: "sc-orient-dispute-category", value: "A contract or agreement dispute", words: "A contract or agreement dispute" },
 };
 /** The goal question, by its own words (guidedFields.ts, questionBank.ts). */
 const GOAL: Record<Court, { id: string; label: string }> = {
-  "small-claims": { id: "sc-remedy-sought", label: "What outcome are you asking the court to order?" },
   civil: { id: "legalRemedy", label: "What would you like the court to order?" },
   family: { id: "goal", label: "What would you like to happen in the end?" },
 };
@@ -65,21 +62,9 @@ async function openReview(page: Page) {
   await expect(panel).toHaveAttribute("data-phase", "reviewing", { timeout: 60_000 });
 }
 
-async function start(page: Page, court: Court): Promise<void> {
-  if (court === "small-claims") {
-    await page.goto("/?path=small-claims");
-    await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-    await page.getByLabel("City or municipality").fill("Kingston");
-    await page.getByLabel(STORY_LABEL, { exact: true }).fill(STORY[court]);
-    await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-    await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 });
-    const ack = page.getByTestId("acknowledgement-checkbox");
-    await expect(ack.or(page.getByRole("button", { name: "Fill in the form yourself" }))).toBeVisible({ timeout: 60_000 });
-    if (await ack.isVisible()) { await ack.check(); await page.getByTestId("acknowledgement-continue").click(); }
-  } else {
-    await openBuilder(page, court, { city: "Kingston", story: STORY[court], situation: STARTING_NOTHING_FILED });
-    await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 }).catch(() => {});
-  }
+async function start(page: Page, court: "civil" | "family"): Promise<void> {
+  await openBuilder(page, court, { city: "Kingston", story: STORY[court], situation: STARTING_NOTHING_FILED });
+  await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 }).catch(() => {});
   await openReview(page);
 }
 
@@ -89,8 +74,7 @@ async function savedSections(userId: string): Promise<Record<string, any>> {
   const checkpoint = ((data ?? []) as { master_result?: { intakeCheckpoint?: Record<string, any> } }[]).map((row) => row.master_result?.intakeCheckpoint).find(Boolean);
   return checkpoint?.sections ?? {};
 }
-function savedAnswers(court: Court, sections: Record<string, any>): { kind: unknown; goal: unknown } {
-  if (court === "small-claims") return { kind: sections.builder?.initialAnswers?.[KIND[court].question], goal: sections.builder?.initialAnswers?.[GOAL[court].id] };
+function savedAnswers(court: "civil" | "family", sections: Record<string, any>): { kind: unknown; goal: unknown } {
   if (court === "civil") return { kind: sections.civil?.input?.issues, goal: sections.civil?.input?.legalRemedy };
   return { kind: sections.family?.issues, goal: sections.family?.goal };
 }
@@ -109,7 +93,7 @@ async function shownList(page: Page): Promise<Shown> {
 }
 
 /** The review on `page` shows the same list as `expected`, both answers marked answered in their place. */
-async function sameAsBefore(page: Page, court: Court, expected: Shown, goal: string, where: string) {
+async function sameAsBefore(page: Page, court: "civil" | "family", expected: Shown, goal: string, where: string) {
   await openReview(page);
   // Drawn once the saved case is read: the kind question is listed (answered) or the run fails here.
   await expect(panelOf(page).locator(`[data-testid=intake-initial-question][data-question="${KIND[court].question}"]`), `${where}: the answered kind question is still listed`).toHaveCount(1, { timeout: 30_000 }).catch(() => {});
@@ -127,7 +111,7 @@ async function sameAsBefore(page: Page, court: Court, expected: Shown, goal: str
   expect.soft(now.remaining, `${where}: the same count still to answer`).toBe(expected.remaining);
 }
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`review answered kept (${court}): answered in the review, the same list and places after a reload, in a second tab, on the overview and the case page`, async ({ page, context }) => {
     test.setTimeout(600_000);
     await autoAnswerSituation(page, STARTING_NOTHING_FILED);
@@ -145,8 +129,7 @@ for (const court of ["small-claims", "civil", "family"] as const) {
 
       // Answered as a person answers them.
       const kindQuestion = panel.locator(`[data-testid=intake-initial-question][data-question="${KIND[court].question}"]`);
-      if (court === "small-claims") await kindQuestion.getByRole("button", { name: KIND[court].value, exact: true }).click();
-      else { await kindQuestion.locator(`input[data-testid=intake-field-pick][value="${KIND[court].value}"]`).check(); await kindQuestion.getByTestId("intake-field-save").click(); }
+      await kindQuestion.locator(`input[data-testid=intake-field-pick][value="${KIND[court].value}"]`).check(); await kindQuestion.getByTestId("intake-field-save").click();
       await expect(kindQuestion, "the kind is marked answered in its place").toHaveAttribute("data-answered", "true", { timeout: 30_000 });
       const goalBox = panel.getByLabel(`Answer: ${GOAL[court].label}`, { exact: true });
       await goalBox.fill(goal);
@@ -179,11 +162,6 @@ for (const court of ["small-claims", "civil", "family"] as const) {
       await expect(panel).toHaveAttribute("data-phase", "user-confirmed", { timeout: 90_000 });
       await page.getByRole("button", { name: /^(Continue to your next steps|Show my next step)$/ }).first().click();
       await expect(page.getByTestId("completed-case-overview")).toBeVisible({ timeout: 180_000 });
-      if (court === "small-claims") {
-        const kindLine = page.getByTestId("claim-kind").first();
-        await expect(kindLine, "the overview's kind line is drawn").toBeVisible({ timeout: 60_000 });
-        expect.soft((await kindLine.innerText()).split("\n")[0].trim(), "the overview shows the kind answered in the review").toBe(KIND[court].words);
-      }
       await page.goto(`/cases/${caseId}`);
       await expect(page.getByTestId("case-file")).toBeVisible({ timeout: 60_000 });
       const kindLine = page.locator('[data-testid="case-file-line"][data-fact="claimKind"]');

@@ -10,30 +10,21 @@ const OWNER = "11111111-1111-4111-8111-111111111111";
 const STORY = "Synthetic unfinished intake: the events and documents still need to be organized.";
 
 
-for (const court of ["small-claims", "family", "civil"] as const) {
+for (const court of ["family", "civil"] as const) {
   test(`${court}: refresh and navigation recover unsent answers; failed saves block AI and retry`, async ({ page }) => {
     test.setTimeout(240_000);
     const account = await fakeAccount(page);
-    await openBuilder(page, court, { story: court === "small-claims" ? undefined : STORY });
-    if (court === "small-claims") await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-    else await page.getByTestId("guided-form-show-form").click();
+    await openBuilder(page, court, { story: STORY });
+    await page.getByTestId("guided-form-show-form").click();
     // Small Claims asks the person's name in the Parties step (site owner, 14 Nov 2026, rule 1): a person, then the first
     // name, saved when the box is left; once saved it is shown as the held line, not a box. Civil and Family: their box.
     const NAME = "Synthetic unfinished name";
     const you = page.locator('[data-testid="parties-party"][data-party="you"]');
     const nameShown = async () => {
-      if (court === "small-claims") await expect(you.getByTestId("parties-detail-held").filter({ hasText: NAME }), "the name is shown after the reload").toBeVisible({ timeout: 60_000 });
-      else await expect(page.getByLabel("Your name", { exact: true })).toHaveValue(NAME, { timeout: 60_000 });
+      await expect(page.getByLabel("Your name", { exact: true })).toHaveValue(NAME, { timeout: 60_000 });
     };
-    if (court === "small-claims") {
-      await you.getByTestId("parties-kind-person").click();
-      await you.getByTestId("parties-input-firstName").fill(NAME);
-      await you.getByTestId("parties-input-firstName").blur();
-    } else await page.getByLabel("Your name", { exact: true }).fill(NAME);
-    if (court === "small-claims") {
-      await page.getByLabel("Case story", { exact: true }).fill(STORY);
-      await saveCaseStory(page);
-    } else await page.getByRole("button", { name: "Edit case story", exact: true }).click();
+    await page.getByLabel("Your name", { exact: true }).fill(NAME);
+    await page.getByRole("button", { name: "Edit case story", exact: true }).click();
     const story = page.getByLabel("Case story", { exact: true });
     await expect.poll(() => [...account.rows.values()].some(row => JSON.stringify(row.master_result).includes("Synthetic unfinished name"))).toBe(true);
     const address = page.url();
@@ -50,7 +41,7 @@ for (const court of ["small-claims", "family", "civil"] as const) {
     await saveCaseStory(page);
     await expect(page.getByTestId("intake-save-status")).toContainText("could not be saved", { timeout: 20_000 });
     const callsBefore = account.calls();
-    const submit = court === "small-claims" ? page.getByRole("button", { name: /Continue to your next steps|Analyze my case|Analyse/ }).last() : page.getByTestId(`${court}-intake-continue`);
+    const submit = page.getByTestId(`${court}-intake-continue`);
     await submit.click();
     await expect(page.getByTestId("intake-save-status")).toContainText("could not be saved");
     expect(account.calls()).toBe(callsBefore);
@@ -93,27 +84,22 @@ for (const court of ["small-claims", "family", "civil"] as const) {
     test.setTimeout(180_000);
     const account = await fakeAccount(page);
     await openBuilder(page, court);
-    if (court === "small-claims") await page.getByRole("button", { name: "Answer questions one at a time with AI help" }).click();
-    const question = court === "small-claims" ? page.getByRole("textbox", { name: STORY_LABEL, exact: true }) : page.getByTestId("guided-form-question").getByRole("textbox");
+    const question = page.getByTestId("guided-form-question").getByRole("textbox");
     await question.fill(STORY);
     await expect.poll(() => JSON.stringify([...account.rows.values()])).toContain(STORY);
     await page.reload();
     // A story saved before the guided route opens is shown as text (with Send and Edit), not hidden in the box (2026-10-18).
-    if (court === "small-claims") await expect(page.getByTestId("guided-saved-story")).toContainText(STORY, { timeout: 60_000 });
-    else await expect(question).toHaveValue(STORY, { timeout: 60_000 });
-    if (court !== "small-claims") {
-      // Correcting an earlier answer in the form must not attach its unsent chat draft to a new question.
-      await page.getByTestId("guided-form-show-form").click();
-      await page.getByRole("button", { name: "Edit case story", exact: true }).click();
-      await page.getByLabel("Case story", { exact: true }).fill(`${STORY} Corrected in the form.`);
-      await saveCaseStory(page);
-      await page.getByRole("button", { name: "Answer one question at a time instead", exact: true }).click();
-      const position = page.getByTestId("guided-form-question");
-      await expect(position).not.toHaveAttribute("data-key", "facts");
-      const key = await position.getAttribute("data-key");
-      await page.reload();
-      await expect(position).toHaveAttribute("data-key", key!);
-    }
+    await expect(question).toHaveValue(STORY, { timeout: 60_000 });
+    await page.getByTestId("guided-form-show-form").click();
+    await page.getByRole("button", { name: "Edit case story", exact: true }).click();
+    await page.getByLabel("Case story", { exact: true }).fill(`${STORY} Corrected in the form.`);
+    await saveCaseStory(page);
+    await page.getByRole("button", { name: "Answer one question at a time instead", exact: true }).click();
+    const position = page.getByTestId("guided-form-question");
+    await expect(position).not.toHaveAttribute("data-key", "facts");
+    const key = await position.getAttribute("data-key");
+    await page.reload();
+    await expect(position).toHaveAttribute("data-key", key!);
     const savedId = [...account.rows.keys()][0];
     await page.goto(`/builder?path=${court}&caseId=55555555-5555-4555-8555-555555555555`);
     await expect(page.getByTestId("intake-save-status")).toContainText("unavailable for this account or court");
@@ -142,7 +128,7 @@ for (const court of ["small-claims", "family", "civil"] as const) {
     const story = page.getByLabel(STORY_LABEL, { exact: true });
     await story.fill(STORY);
     await saveCaseStory(page);
-    const label = court === "small-claims" ? "Small Claims" : court === "family" ? "Family" : "Civil";
+    const label = court === "family" ? "Family" : "Civil";
     await page.getByRole("button", { name: `Continue to ${label} intake` }).click();
     await expect(page.getByRole("alert").filter({ hasText: "Your answers are still here" })).toBeVisible();
     await expect(page.getByLabel("Stale question?", { exact: true })).toHaveCount(0);

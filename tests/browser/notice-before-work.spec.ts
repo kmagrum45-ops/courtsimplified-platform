@@ -48,7 +48,9 @@ async function accept(page: Page) {
   await page.getByTestId("acknowledgement-continue").click();
 }
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+// Civil and Family: the case is made through confirmedCase, which the old Small Claims form (removed 2 Dec 2026) no
+// longer serves; Small Claims keeps the builder test below.
+for (const court of ["civil", "family"] as const) {
   test(`from the case page, no work starts before the notice is accepted; then the next step is worked out -- ${court}`, async ({ page }) => {
     test.setTimeout(600_000);
     const userId = await authenticateRealTestUser(page, { realCases: true });
@@ -81,7 +83,9 @@ for (const court of ["small-claims", "civil", "family"] as const) {
       await deleteHarnessUser(userId);
     }
   });
+}
 
+for (const court of ["small-claims", "civil", "family"] as const) {
   test(`the builder opened directly for a new case: no work starts before the notice is accepted -- ${court}`, async ({ page }) => {
     test.setTimeout(600_000);
     const userId = await authenticateRealTestUser(page, { realCases: true });

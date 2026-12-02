@@ -35,7 +35,7 @@ async function screenNow(page: Page): Promise<ScreenState | null> {
     return {
       screen: `${location.pathname}${location.search.replace(/([?&](?:intake|caseId)=)[^&]+/g, "$1…")}`,
       box: [...main.querySelectorAll("textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select")].some((el) => shown(el) && !(el as HTMLInputElement).disabled && !(el as HTMLInputElement).readOnly),
-      question: any("[data-testid=situation-questions], [data-testid=guided-message][data-from=assistant], [data-testid=guided-form-question], [data-testid=story-proposals], [data-testid=triage-question], [data-use-suggestion]"),
+      question: any("[data-testid=situation-questions], [data-testid=guided-form-question], [data-testid=triage-question], [data-use-suggestion]"),
       forward: [...main.querySelectorAll("button, a[href]")].some((el) => shown(el) && !(el as HTMLButtonElement).disabled),
       working: /Reading your story|Reading what you told us|Saving…|Working on it|Please wait|Thinking|Checking|Loading/i.test(text) || any("[aria-busy=true], [data-testid=working-note]"),
       idleWords: /Send your story below to get started/.test(text),
@@ -111,18 +111,14 @@ async function openReview(page: Page, court: string, id: string) {
 }
 
 /** One detail of the other side "I'm not sure", another typed then emptied (removed); a reload; what each shows. */
-/** Where the other side's details can be changed once the case is confirmed: the Small Claims whole form (the review shows
- * no Parties step after Confirm). Civil and Family: none found yet, so check 8 is "not measured" there, never zero. */
-async function openParties(page: Page, court: string, id: string): Promise<boolean> {
-  if (court !== "small-claims") return false;
-  await page.goto(`/builder?path=${court}&intake=${id}&step=form`);
-  const form = page.getByRole("button", { name: "Fill in the form yourself" });
-  if (await form.isVisible({ timeout: 15_000 }).catch(() => false)) await form.click();
-  return page.locator("[data-testid=parties-party][data-party=other]").first().waitFor({ timeout: 60_000 }).then(() => true, () => false);
+/** Where the other side's details can be changed once the case is confirmed. It was the old Small Claims whole form,
+ * removed 2 Dec 2026; no place is found yet in any court, so check 8 is "not measured", never zero. */
+async function openParties(_page: Page, _court: string, _id: string): Promise<boolean> {
+  return false;
 }
 
 export async function probeNotSureAndRemoved(page: Page, court: string, id: string): Promise<{ notMeasured: string } | { notSure: { fact: string; shown: string; askedAgain: boolean }; removed: { fact: string; shown: string; askedAgain: boolean } } | undefined> {
-  if (!(await openParties(page, court, id))) return { notMeasured: court === "small-claims" ? "the whole form showed no Parties step" : "no place to change the other side's details after Confirm" };
+  if (!(await openParties(page, court, id))) return { notMeasured: "no place to change the other side's details after Confirm" };
   const party = page.locator("[data-testid=parties-party][data-party=other]").first();
   const shot = async (why: string) => { await page.screenshot({ path: `${MATRIX_RECORDS}/probe-${id}.png`, fullPage: true }).catch(() => {}); console.log(`MATRIX probe: ${why} (${page.url()})`); return undefined; };
   if (!(await party.isVisible().catch(() => false))) return shot("no other party on the review");

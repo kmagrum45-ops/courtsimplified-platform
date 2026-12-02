@@ -28,7 +28,7 @@ import { analyzeSmallClaimsWithBrain } from "../../src/lib/case-system/intellige
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 30_000 });
 
-type Court = "small-claims" | "family" | "civil";
+type Court = "family" | "civil";
 const STORY = "Synthetic facts: I need help organizing this matter, the parties and dates.";
 const ERROR = "could not respond right now";
 const LAW_ANSWER = { status: "answered", statements: [{ text: "Synthetic checked statement.", sources: [] }], notConfirmed: [], declinedToJudge: false };
@@ -45,9 +45,8 @@ async function chatOnNewCase(page: Page, court: Court, chatRoutes: () => Promise
   // After fakeAccount: its catch-all for /api would otherwise answer the chat routes.
   await chatRoutes();
   await page.route(`**/api/${court}/analyze`, async (route) => route.fulfill({ json: await reply(route, court) }));
-  await openBuilder(page, court, { story: court === "small-claims" ? undefined : STORY });
-  if (court === "small-claims") { await page.getByRole("button", { name: "Fill in the form yourself" }).click(); await page.getByLabel("Case story", { exact: true }).fill(STORY); await saveCaseStory(page); }
-  else await page.getByTestId("guided-form-show-form").click();
+  await openBuilder(page, court, { story: STORY });
+  await page.getByTestId("guided-form-show-form").click();
   await confirmInitialInformation(page);
   await page.getByRole("button", { name: "Continue to your next steps", exact: true }).click();
   await expect(page.getByTestId("completed-case-overview")).toBeVisible({ timeout: 90_000 });
@@ -61,7 +60,7 @@ async function ask(page: Page, question: string) {
   await page.getByRole("button", { name: "Ask", exact: true }).click();
 }
 
-for (const court of ["small-claims", "family", "civil"] as const) {
+for (const court of ["family", "civil"] as const) {
   test(`${court}: the chat sends the saved case's id and shows the reply`, async ({ page }) => {
     test.setTimeout(240_000);
     let body: Record<string, unknown> = {};
@@ -96,20 +95,10 @@ for (const court of ["small-claims", "family", "civil"] as const) {
   });
 }
 
-test("small-claims: when the assistant and the law lookup both come back empty, the error shows", async ({ page }) => {
-  test.setTimeout(240_000);
-  await chatOnNewCase(page, "small-claims", async () => {
-    await page.route("**/api/guided-assistant", (route) => route.fulfill({ status: 500, json: { ok: false, error: "Synthetic failure" } }));
-    await page.route("**/api/assistant/law", (route) => route.fulfill({ json: { findings: [] } }));
-  });
-  await ask(page, "What happens next?");
-  await expect(page.getByTestId("case-partner-transcript")).toContainText(ERROR, { timeout: 30_000 });
-});
-
 // L47 (#466 re-test): after the review is confirmed, the first reply is the
 // assistant's, not "must confirm the province, amount and remedy" (Small Claims,
 // civil) or a wrong-court-path line (Family).
-for (const court of ["small-claims", "family", "civil"] as const) {
+for (const court of ["family", "civil"] as const) {
   test(`${court}: after confirmation the chat's first line is the reply, not a request to confirm the court path`, async ({ page }) => {
     test.setTimeout(240_000);
     await chatOnNewCase(page, court, async () => {
@@ -128,15 +117,3 @@ for (const court of ["small-claims", "family", "civil"] as const) {
     await expect(transcript).not.toContainText("wrong court path");
   });
 }
-
-// #468 re-test: the Small Claims limit is still said after confirmation, as a dollar amount.
-test("small-claims: an amount over the limit is still flagged after confirmation, with the dollar sign", async ({ page }) => {
-  test.setTimeout(240_000);
-  await chatOnNewCase(page, "small-claims", async () => {
-    await page.route("**/api/assistant/law", (route) => route.fulfill({ json: { findings: [] } }));
-    await page.route("**/api/guided-assistant", (route) => route.fulfill({ json: { ok: true, answer: "Synthetic assistant reply.", conversationIntelligence: { conversationFocus: { courtArea: "small-claims" } } } }));
-  });
-  await ask(page, "I am claiming $62,000.");
-  const transcript = page.getByTestId("case-partner-transcript");
-  await expect(transcript).toContainText("$50,000", { timeout: 60_000 });
-});

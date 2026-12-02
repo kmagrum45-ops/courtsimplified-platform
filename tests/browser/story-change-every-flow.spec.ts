@@ -156,20 +156,17 @@ for (const court of ["family", "civil"] as const) {
  * stage) is worked out on the server from the database, which this synthetic
  * test cannot reach; verifyStoryDataRegistry asserts it (eventsForStory).
  */
-type Court = "small-claims" | "family" | "civil";
-const COURTS = ["small-claims", "family", "civil"] as const;
+type Court = "family" | "civil";
+const COURTS = ["family", "civil"] as const;
 const ANALYSIS_STORY = "Synthetic facts: I need help organizing this matter, the parties and dates.";
-async function reply(route: Route, court: Court) {
+async function reply(route: Route, court: "civil" | "family") {
   const { input } = route.request().postDataJSON();
   const result = court === "family" ? await runFamilyIntakeCanonicalIntegration(input, { allowExternalCognition: false }) : court === "civil" ? await runCivilIntakeCanonicalIntegration(input, { allowExternalCognition: false }) : await analyzeSmallClaimsWithBrain(input, { allowExternalCognition: false });
   return { ok: true, result, authenticated: true, reasoningMode: "deterministic-fallback", analysisAvailable: false };
 }
-async function openForm(page: Page, court: Court, story?: string) {
-  await openBuilder(page, court, { story: court === "small-claims" ? undefined : ANALYSIS_STORY });
-  if (court === "small-claims") {
-    await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-    if (story) await page.getByLabel("Case story", { exact: true }).fill(story); await saveCaseStory(page);
-  } else await page.getByTestId("guided-form-show-form").click();
+async function openForm(page: Page, court: "civil" | "family", story?: string) {
+  await openBuilder(page, court, { story: ANALYSIS_STORY });
+  await page.getByTestId("guided-form-show-form").click();
 }
 
 for (const court of COURTS) {
@@ -189,7 +186,7 @@ for (const court of COURTS) {
 
     await page.goto(`/builder?path=${court}&caseId=${row.id}&step=form`);
     await expect(page.getByTestId("intake-review")).toHaveAttribute("data-phase", "user-confirmed");
-    if (court !== "small-claims") await page.getByRole("button", { name: "Edit case story", exact: true }).click();
+    await page.getByRole("button", { name: "Edit case story", exact: true }).click();
     await page.getByLabel("Case story", { exact: true }).fill("Synthetic new story: a different matter with different dates.");
     await saveCaseStory(page);
     const restart = page.getByTestId("questions-story-changed").getByRole("button", { name: "Start the questions again from my story" });
@@ -260,7 +257,7 @@ for (const court of COURTS) {
 
     await page.goto(`/builder?path=${court}&caseId=${row.id}&step=form`);
     await expect(page.getByTestId("intake-review")).toHaveAttribute("data-phase", "user-confirmed");
-    if (court !== "small-claims") await page.getByRole("button", { name: "Edit case story", exact: true }).click();
+    await page.getByRole("button", { name: "Edit case story", exact: true }).click();
     await page.getByLabel("Case story", { exact: true }).fill("Synthetic new story: a different matter, analysed again.");
     await saveCaseStory(page);
     const restart = page.getByTestId("questions-story-changed").getByRole("button", { name: "Start the questions again from my story" });
@@ -352,7 +349,6 @@ for (const court of COURTS) {
   test(`${court}: editing the story keeps every keystroke, stays open while empty, and changes the story only on Save`, async ({ page }) => {
     test.setTimeout(180_000);
     await openForm(page, court, ANALYSIS_STORY);
-    if (court === "small-claims") await saveCaseStory(page);
     const toggle = page.getByRole("button", { name: "Edit case story", exact: true });
     if (await toggle.isVisible()) await toggle.click();
     const box = page.getByLabel("Case story", { exact: true });
@@ -370,26 +366,3 @@ for (const court of COURTS) {
     await expect.poll(storyNow, { message: "saved on Save" }).toBe(" We separated in March 2026.");
   });
 }
-
-// #468 re-test, under step 2: the side is the person's situation answer, given before the
-// story, so changing the story and starting the questions again never sets it aside or
-// empties it (it used to be the form's own answer, emptied by the restart).
-test("small-claims: the side given at the start stands after the story changes and the questions start again", async ({ page }) => {
-  test.setTimeout(180_000);
-  await autoAnswerSituation(page, { where: "served", papers: "small-claims-7A", receivedOn: "October 6, 2026" });
-  await openForm(page, "small-claims", ANALYSIS_STORY);
-  const role = page.getByTestId("sc-intake-yourRole-from-start");
-  await expect(role).toContainText("Defendant / responding party");
-  // An answer based on the story, so changing the story has something to set aside.
-  await page.getByTestId("sc-intake-amountClaimed").fill("$4,200");
-  const toggle = page.getByRole("button", { name: "Edit case story", exact: true });
-  if (await toggle.isVisible()) await toggle.click();
-  await page.getByLabel("Case story", { exact: true }).fill("Synthetic new story: a different matter.");
-  await saveCaseStory(page);
-  const restart = page.getByTestId("questions-story-changed").getByRole("button", { name: "Start the questions again from my story" });
-  await expect(restart).toBeVisible({ timeout: 30_000 });
-  await restart.click();
-  await expect(role).toContainText("Defendant / responding party");
-  await expect(page.getByTestId("sc-intake-yourRole"), "no role to choose again").toHaveCount(0);
-  await expect(page.getByTestId("situation-line")).toContainText("You're being sued in Small Claims Court");
-});

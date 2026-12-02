@@ -75,27 +75,3 @@ for (const [court, label] of [["small-claims", "Small Claims"], ["family", "Fami
     expect(lastAnswers[questions.length - 1].answer).toBe("A draft that must travel with Check again.");
   });
 }
-
-test("editing the story cancels an older reading without losing the new story", async ({ page }) => {
-  test.setTimeout(180_000);
-  await grantSiteAccess(page);
-  let release!: () => void;
-  let arrived!: () => void;
-  const received = new Promise<void>((resolve) => { arrived = resolve; });
-  await page.route("**/api/case/understand", async (route) => {
-    arrived();
-    await new Promise<void>((resolve) => { release = resolve; });
-    await route.fulfill({ json: reading("small-claims", 99) }).catch(() => {});
-  });
-  await page.goto("/?path=small-claims", { timeout: 120_000 });
-  await page.getByLabel("City or municipality").fill("Ottawa");
-  const story = page.getByLabel(STORY_LABEL, { exact: true });
-  await story.fill("The original synthetic description.");
-  await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-  await received;
-  await story.fill("The newer synthetic description must remain intact.");
-  release();
-  await expect(page.getByRole("button", { name: "Continue to Small Claims intake" })).toBeEnabled();
-  await expect(story).toHaveValue("The newer synthetic description must remain intact.");
-  await expect(page.getByTestId(/^case-understanding-answer-/)).toHaveCount(0);
-});

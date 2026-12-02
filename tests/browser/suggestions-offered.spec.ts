@@ -44,19 +44,6 @@ const OFFER = "[data-use-suggestion]";
 /** Every offer's Yes reads "Yes" (the three choices, 14 Nov 2026). */
 const offerWords = OFFER_CHOICES.yes;
 
-async function startSmallClaims(page: Page, story: string): Promise<string> {
-  await page.goto("/?path=small-claims");
-  await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-  await page.getByLabel("City or municipality").fill("Kingston");
-  await page.getByLabel(STORY_LABEL, { exact: true }).fill(story);
-  await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-  await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 });
-  const ack = page.getByTestId("acknowledgement-checkbox");
-  await expect(ack.or(page.getByRole("button", { name: "Fill in the form yourself" }))).toBeVisible({ timeout: 60_000 });
-  if (await ack.isVisible()) { await ack.check(); await page.getByTestId("acknowledgement-continue").click(); }
-  return new URL(page.url()).searchParams.get("intake") ?? "";
-}
-
 async function toReview(page: Page) {
   const panel = page.getByTestId("intake-review");
   await expect(panel).toBeVisible({ timeout: 60_000 });
@@ -67,95 +54,6 @@ async function toReview(page: Page) {
 
 /** The review's one list of initial questions, in a fixed order; an answered one keeps its place, marked answered. */
 const questionList = (page: Page) => page.getByTestId("intake-initial-questions");
-
-test("Small Claims review: the kind of dispute is offered, not pressed; ignored saves nothing; one click saves it", async ({ page }) => {
-  test.setTimeout(300_000);
-  await autoAnswerSituation(page, STARTING_NOTHING_FILED);
-  const userId = await authenticateRealTestUser(page, { realCases: true });
-  try {
-    await serveModelStandIns(page, "small-claims", userId);
-    await startSmallClaims(page, "A moving company broke my dining table in May 2026. Their truck was parked outside. I have photos.");
-    await toReview(page);
-    const question = () => questionList(page).locator('[data-question="sc-orient-dispute-category"]');
-    await expect(question(), "asked once").toHaveCount(1, { timeout: 60_000 });
-    await expect(question(), "not yet answered").toHaveAttribute("data-answered", "false");
-    await expect(question().locator('button[aria-pressed="true"]'), "no choice is pressed before the person presses one").toHaveCount(0);
-    const offer = question().locator(OFFER);
-    await expect(offer, "the story's suggestion is offered with the one control").toHaveCount(1);
-    await expect(offer).toHaveText(OFFER_CHOICES.yes);
-    await expect(offer, "named with what is offered").toHaveAttribute("aria-label", suggestionLabel("Property damage"));
-
-    // Ignored, and the page read again: nothing was saved.
-    await page.reload();
-    await toReview(page);
-    await expect(question(), "ignored, it is still asked").toHaveCount(1, { timeout: 60_000 });
-    await expect(question(), "ignored, it is still not answered").toHaveAttribute("data-answered", "false");
-    await expect(question().locator('button[aria-pressed="true"]'), "ignored, nothing was saved").toHaveCount(0);
-
-    await question().locator(OFFER).click();
-    await expect(question(), "one click saves it: answered, in its place").toHaveAttribute("data-answered", "true", { timeout: 30_000 });
-    await expect(question().locator('button[aria-pressed="true"]')).toHaveText(/^Property damage$/);
-  } finally {
-    await deleteHarnessUser(userId);
-  }
-});
-
-/** Small Claims questions one at a time, as a defendant, until "Here's what I understood" shows. */
-async function guidedUntilProposals(page: Page) {
-  await page.getByRole("button", { name: /Answer questions one at a time/ }).click();
-  const send = page.getByTestId("guided-send-saved-story");
-  if (await send.isVisible({ timeout: 5_000 }).catch(() => false)) await send.click();
-  const proposals = page.getByTestId("story-proposals");
-  const question = page.locator("[data-testid=guided-message][data-from=assistant]").last();
-  for (let turn = 0; turn < 12; turn++) {
-    await expect(proposals.or(question).first()).toBeVisible({ timeout: 60_000 });
-    await page.waitForTimeout(600);
-    if (await proposals.isVisible().catch(() => false)) return proposals;
-    const text = (await question.innerText()).replace(/\s+/g, " ");
-    const answer = /bringing this claim|responding to a claim/i.test(text) ? "Responding to a claim (defendant)" : /add the year/i.test(text) ? "May 3, 2026" : "I don't know";
-    const before = await page.locator("[data-testid=guided-message]").count();
-    await page.locator("textarea").last().fill(answer);
-    await page.getByRole("button", { name: "Send", exact: true }).click();
-    await expect.poll(() => page.locator("[data-testid=guided-message]").count(), { timeout: 60_000 }).toBeGreaterThan(before + 1).catch(() => {});
-  }
-  throw new Error("the story card was not shown");
-}
-
-const DEFENDANT_STORY = "My former landlord sued me in Small Claims Court in May 2026 for $3,000 of rent. I was served with his claim. He kept my $1,500 deposit.";
-
-for (const use of [false, true]) {
-  test(`Small Claims "Here's what I understood": a row starts unticked and empty; ${use ? "one click uses it and it is recorded" : "ignored, nothing is confirmed"}`, async ({ page }) => {
-    test.setTimeout(300_000);
-    await autoAnswerSituation(page, situationForSide("defendant"));
-    const userId = await authenticateRealTestUser(page, { realCases: true });
-    try {
-      await serveModelStandIns(page, "small-claims", userId);
-      await startSmallClaims(page, DEFENDANT_STORY);
-      const proposals = await guidedUntilProposals(page);
-      const row = proposals.getByTestId("story-proposal-row").first();
-      // Site owner, 11 Nov 2026: three explicit choices replace the tick box and the one "Use the suggestion" control,
-      // and what was chosen is a neutral note, never the person's own bubble ("Confirmed from my story" and "None of
-      // those were right" were written in their name). The rule this test guards stays: nothing is chosen for them.
-      await expect(row.locator("[aria-pressed=true]"), "no choice made before the person chooses").toHaveCount(0);
-      await expect(row.locator("input[type=text]:not([disabled]), select:not([disabled])"), "no answer box filled in before the person chooses it").toHaveCount(0);
-      const offer = row.locator(OFFER);
-      await expect(offer, "offered with the one control").toHaveCount(1);
-      await expect(offer).toHaveText("Yes");
-      for (const [choice, words] of [["yes", "Yes"], ["no", "No, that's not right"], ["unsure", "I'm not sure"]]) await expect(row.getByTestId(`story-proposal-${choice}`), "offered with the three choices").toHaveText(words);
-      const before = await page.locator("[data-testid=guided-message][data-from=note]").count();
-      await chooseOffers(proposals, use ? "yes" : "no");
-      if (use) await expect(row.getByTestId("story-proposal-yes"), "one click chooses it").toHaveAttribute("aria-pressed", "true");
-      await proposals.getByTestId("story-proposals-continue").click();
-      const said = page.locator("[data-testid=guided-message][data-from=note]").nth(before);
-      await expect(said).toBeVisible({ timeout: 60_000 });
-      if (use) await expect(said, "what was used is recorded").toContainText("Confirmed from the story");
-      else await expect(said, "ignored, nothing is confirmed").toHaveText(/Not right, so you'll be asked/);
-      await expect(page.locator("[data-testid=guided-message][data-from=user]").filter({ hasText: /Confirmed from|None of those/ }), "nothing written in the person's name").toHaveCount(0);
-    } finally {
-      await deleteHarnessUser(userId);
-    }
-  });
-}
 
 test("Civil questions one at a time: a story offer is the one control; 'No, let me answer' saves nothing and presses nothing; one click saves it", async ({ page }) => {
   test.setTimeout(300_000);

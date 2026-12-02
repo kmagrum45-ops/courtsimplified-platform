@@ -106,18 +106,6 @@ async function finderBox(page: Page): Promise<Box> {
   return { box: page.getByLabel("Guide what happened"), button: page.getByRole("button", { name: "Review possible court paths" }) };
 }
 
-async function smallClaimsFormBox(page: Page): Promise<Box> {
-  await openBuilder(page, "small-claims");
-  await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-  return { box: page.getByLabel("Case story", { exact: true }), button: page.getByTestId("sc-story-save") };
-}
-
-async function smallClaimsGuidedBox(page: Page): Promise<Box> {
-  await openBuilder(page, "small-claims");
-  await page.getByRole("button", { name: "Answer questions one at a time with AI help" }).click();
-  return { box: page.getByRole("textbox", { name: STORY_LABEL, exact: true }), button: page.getByRole("button", { name: "Send", exact: true }), named: true };
-}
-
 function guidedQuestionsBox(court: "family" | "civil") {
   return async (page: Page): Promise<Box> => {
     await openBuilder(page, court);
@@ -136,26 +124,13 @@ function wholeFormBox(court: "family" | "civil") {
   };
 }
 
-async function reviewPanelBox(page: Page): Promise<Box> {
-  const { box } = await smallClaimsFormBox(page);
-  await box.fill(STORY);
-  await saveCaseStory(page);
-  await page.getByTestId("intake-start-review").click();
-  const panel = page.getByTestId("intake-review");
-  await expect(panel).toHaveAttribute("data-phase", "reviewing");
-  return { box: panel.getByTestId("review-story-draft"), button: panel.getByTestId("review-story-save") };
-}
-
 const BOXES: [string, (page: Page) => Promise<Box>][] = [
   ["home", homeBox],
   ["not-sure-guide", finderBox],
-  ["small-claims-form", smallClaimsFormBox],
-  ["small-claims-one-at-a-time", smallClaimsGuidedBox],
   ["family-one-at-a-time", guidedQuestionsBox("family")],
   ["civil-one-at-a-time", guidedQuestionsBox("civil")],
   ["family-form", wholeFormBox("family")],
   ["civil-form", wholeFormBox("civil")],
-  ["review-panel", reviewPanelBox],
 ];
 
 for (const [name, open] of BOXES) {

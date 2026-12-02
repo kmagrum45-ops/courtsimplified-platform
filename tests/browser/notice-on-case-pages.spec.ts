@@ -58,7 +58,7 @@ async function noticeFirst(page: Page, address: string, pageShown: () => Promise
   await pageShown();
 }
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`no recorded acceptance: every case page and the public forms page show the notice first and send no work -- ${court}`, async ({ page }) => {
     test.setTimeout(900_000);
     const userId = await authenticateRealTestUser(page, { realCases: true });

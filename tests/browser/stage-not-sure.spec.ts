@@ -109,34 +109,3 @@ for (const court of ["civil", "family"] as const) {
     await expect(page.getByTestId("stage-answer-select"), "Add it opens the list").toBeVisible({ timeout: 20_000 });
   });
 }
-
-/*
- * SMALL CLAIMS (founder's Chrome check of #541 at 354e36fb, step 2, 2 Nov): "A case is already going" ->
- * "I started it" -> "I'm not sure" showed the chooser on the step page and the case page, with no quiet line;
- * civil and Family passed. The same three answers here, through the Small Claims review.
- */
-test(`small-claims: a case going, its step "not sure" at the start: the stage is never asked again; "Add it" opens the chooser`, async ({ page }) => {
-  test.setTimeout(300_000);
-  await grantSiteAccess(page);
-  await autoAnswerSituation(page, { where: "going", started: "me", stage: "not-sure" });
-  const account = await fakeAccount(page);
-  await serveFromThisCommit(page, "small-claims", account.rows as unknown as Map<string, Record<string, unknown>>);
-  await page.goto("/?path=small-claims");
-  await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-  await page.getByLabel("City or municipality").fill("Ottawa");
-  await page.getByLabel(STORY_LABEL, { exact: true }).fill("Synthetic story: I lent Sam Tester $2,000 in March 2026 and he has not paid it back. I sued him last month.");
-  await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-  await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 });
-  const acknowledgement = page.getByTestId("acknowledgement-checkbox");
-  await expect(acknowledgement.or(page.getByTestId("intake-start-review")).first()).toBeVisible({ timeout: 60_000 });
-  if (await acknowledgement.isVisible()) { await acknowledgement.check(); await page.getByTestId("acknowledgement-continue").click(); }
-  await page.getByTestId("intake-start-review").click();
-  await expect(page.getByTestId("intake-review")).toHaveAttribute("data-phase", "reviewing", { timeout: 60_000 });
-  await confirmAndContinue(page);
-  await expectFolded(page, "results");
-  const row = [...account.rows.values()][0] as Record<string, unknown>;
-  await page.goto(`/cases/${row.id}`);
-  await expectFolded(page, "case page");
-  await page.locator("[data-testid=stage-not-answered-yet]").getByTestId("not-answered-yet-add").click();
-  await expect(page.getByTestId("stage-answer-select"), "Add it opens the list").toBeVisible({ timeout: 20_000 });
-});
