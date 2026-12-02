@@ -55,7 +55,9 @@ for (const file of files.filter((each) => /screens-.+\.json$/.test(path.basename
   // refused reading, and the page rows alone read as clean).
   const recordedFile = path.join(path.dirname(file), path.basename(file).replace(/^screens-/, "run-"));
   const recorded = fs.existsSync(recordedFile) ? (JSON.parse(fs.readFileSync(recordedFile, "utf8")) as { rows: { step: string; screen: string; rule: string; pass: boolean; seen: string }[] }).rows : [];
-  for (const row of recorded.filter((each) => !each.pass)) {
+  // Only what the pages cannot show: a rule screenRows applies to a page is already in that page's row.
+  const pageRule = /^\((?:a|b|c|e|f|g|j|n|o|p|q|u|x|key)\)/;
+  for (const row of recorded.filter((each) => !each.pass && !pageRule.test(each.rule))) {
     failed += 1;
     lines.push(`| ${tag} | ${row.step} | ${cell(row.screen)} (recorded by the run) | - | - | FAIL | ${cell(`${row.rule}: ${row.seen}`).slice(0, 500)} |`);
   }
