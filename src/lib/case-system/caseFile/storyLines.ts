@@ -109,17 +109,24 @@ export function caseFileKindWords(file: CaseFile): string {
  * What the case holds with no slot of its own: what was paid and what was tried to settle it (confirmed on Understood,
  * kept in the answers), and the person's own address, phone and email (the Parties step). "What we have so far" listed
  * slot facts only, so these were saved and never shown there (acceptance run, 28 Nov 2026). A line whose words are the
- * same sentence as what was agreed is `joinedTo` it: its label goes beside that one, the sentence shows once.
+ * same sentence as what was agreed, the evidence or what the person wants is `joinedTo` it: its label goes beside that one,
+ * the sentence shows once (rule (f); 2 Dec 2026: with a words fact held as its story sentence, the evidence and what was tried
+ * to settle it both held "I emailed them three times asking them to finish or refund me.").
  */
 export type HeldExtraLine = { fact: string; label: string; value: string; joinedTo?: SlotFact };
 export function heldExtraLines(file: CaseFile): HeldExtraLine[] {
-  const agreed = file.agreementTerms?.state === "answered" ? sameSentence(String(file.agreementTerms.value ?? "")) : "";
+  // The words slots an extra line may join, in this order (the first that holds the same sentence).
+  const joinable = (["agreementTerms", "evidence", "wants"] as const).flatMap((slot) => {
+    const held = file[slot];
+    return held?.state === "answered" ? [{ slot, sentence: sameSentence(Array.isArray(held.value) ? held.value.join(", ") : String(held.value ?? "")) }] : [];
+  }).filter((each) => each.sentence);
   // The same reading as the review (flowAnswers.ts extraHeld): "not sure" or "I do not know yet" is "Not known yet".
   const extras = STATED_EXTRAS.flatMap((fact): HeldExtraLine[] => {
     const held = extraHeld(file, fact);
     if (!held) return [];
     const value = held.words;
-    return [{ fact, label: UNDERSTOOD_EXTRA_LABELS[fact], value, ...(!held.notKnown && agreed && sameSentence(value) === agreed ? { joinedTo: "agreementTerms" as const } : {}) }];
+    const joined = held.notKnown ? undefined : joinable.find((each) => each.sentence === sameSentence(value))?.slot;
+    return [{ fact, label: UNDERSTOOD_EXTRA_LABELS[fact], value, ...(joined ? { joinedTo: joined } : {}) }];
   });
   const you = file.parties.list.find((party) => party.you);
   // The person's own name first, as the Parties step holds it (a person's name, or a company's), then their details.
