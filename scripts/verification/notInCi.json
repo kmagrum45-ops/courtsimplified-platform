@@ -443,6 +443,10 @@
       "file": "tests/browser/flow-step-top.spec.ts",
       "script": "npx playwright test tests/browser/flow-step-top.spec.ts (a build with NEXT_PUBLIC_SC_FLOW_V2=on)",
       "reason": "checks the new Small Claims flow, which is behind SC_FLOW_V2 and off in every CI build: it fails by design with the switch off (proven 26 Nov 2026) and passes with it on; it joins browser-regression in the PR that switches the flow on"
+    },
+    {
+      "file": "tests/browser/acceptance/other-courts-live.spec.ts",
+      "reason": "the live run of the other courts (site owner, 2 Dec 2026, item 6): real AI on a Vercel preview with a real staging account, run by hand after every merge with the Small Claims live run (LIVE_SPEC=other-courts scripts/browser/liveRun.sh), never on every pull request"
     }
   ]
 }

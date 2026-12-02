@@ -6,6 +6,7 @@
 # .tmp-src/aiSpend.mts is present (staging's ai_call_log, token counts only).
 #
 # Usage: bash scripts/browser/liveRun.sh <preview URL> <out dir> [stories, default all] [env file, default .env.local]
+#   LIVE_SPEC=other-courts runs one live story each for Civil, Family and a residential tenancy (other-courts-live.spec.ts).
 # Secrets: the preview's gate password (PREVIEW_SITE_ACCESS_PASSWORD) and the staging keys are read from the env file
 # inside this script, never printed, never written anywhere. It refuses any database but staging.
 set -u
@@ -20,6 +21,18 @@ export PLAYWRIGHT_BASE_URL="$URL" NEXT_PUBLIC_SC_FLOW_V2=on
 RUN_DIR="$(mktemp -d)/run"
 SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 START=$(date +%s)
+if [ "${LIVE_SPEC:-}" = "other-courts" ]; then
+  # One live story each for Civil, Family and a residential tenancy (owner, 2 Dec 2026, item 6): its own table, no Small
+  # Claims answer key.
+  npx playwright test tests/browser/acceptance/other-courts-live.spec.ts --workers=3 --output "$RUN_DIR" > "$RUN_DIR.log" 2>&1
+  echo "playwright exit $? in $(( $(date +%s) - START ))s"
+  unset SITE_ACCESS_PASSWORD SUPABASE_SERVICE_ROLE_KEY
+  mkdir -p "$OUT_DIR"
+  find "$RUN_DIR" -name "*.jpg" -exec cp {} "$OUT_DIR/" \;
+  { echo "# Other courts, live: $URL (${PREVIEW_COMMIT:-$(git rev-parse --short HEAD)})"; echo; echo "| Court | Page | Words seen | PASS/FAIL | Why |"; echo "|---|---|---|---|---|"; cat $(find "$RUN_DIR" -name "other-courts-*.md" | sort) 2>/dev/null; } > "$OUT_DIR/other-courts.md"
+  grep -cE "\| FAIL \|" "$OUT_DIR/other-courts.md" | sed 's/^/failing pages: /'
+  exit 0
+fi
 npx playwright test tests/browser/acceptance/small-claims-journeys.spec.ts --workers=8 --output "$RUN_DIR" > "$RUN_DIR.log" 2>&1
 echo "playwright exit $? in $(( $(date +%s) - START ))s"
 unset SITE_ACCESS_PASSWORD SUPABASE_SERVICE_ROLE_KEY
