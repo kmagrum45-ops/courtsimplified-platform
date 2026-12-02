@@ -2299,6 +2299,8 @@ export const MORE_CARD_LINES: PlainLine[] = [
 export type LeadForm = { number: string; label: "For your step" | "After the notice" | "Optional: your own claim" };
 
 export type PracticalView = {
+  /** A fee of this step left out because it is the other side's (feesOnlyFor): not a gap; the card says nothing is missing. */
+  feesWithheldForSide?: true;
   /** `note`: the condition a rule sets for this form, shown beside it (Form 13 on a responding step). */
   forms: { court: PracticalCourt; number: string; note?: PlainLine }[];
   /** Forms a rule needs only with a claim the person's words do not name, with that rule. Shown folded. */
@@ -2794,12 +2796,13 @@ export function practicalFor(
   // out once the person's own answer gives their side (site owner, 30 Nov 2026: the fee for filing a defence, not for the
   // person who started the case). With the side not known, every fee is listed.
   const eitherSide = /^(?:(?:civil|family):)?both:/.test(stepId);
+  const feeKeptForOtherSide = (id: string) => Boolean(timing.sideKnown && (responding ? step.feesOnlyFor?.bringing : step.feesOnlyFor?.responding)?.includes(id));
   const allFees = step.fees
     .map((id) => FEES[id])
     .filter(Boolean)
     .filter((fee) => !(timing.sideKnown && eitherSide && feeSideOf(fee) === (responding ? "bringing" : "responding")))
     // A fee the step keeps for the other side (feesOnlyFor; owner's key, story 6: "quote no fee for moving it").
-    .filter((fee) => !(timing.sideKnown && (responding ? step.feesOnlyFor?.bringing : step.feesOnlyFor?.responding)?.includes(fee.id)));
+    .filter((fee) => !feeKeptForOtherSide(fee.id));
   // The divorce-answer fee is for an answer that asks for a divorce; it goes last when their words name none.
   const fees = claims && claims.known && !claims.divorce ? [...allFees.filter((fee) => fee.id !== "fam-answer-divorce"), ...allFees.filter((fee) => fee.id === "fam-answer-divorce")] : allFees;
   const serviceLines = step.serve ? linesAbout(SERVICE[court][step.serve], story, isMunicipalNoticeStep(noticeStepId, story, city)) : [];
@@ -2836,6 +2839,7 @@ export function practicalFor(
   const portalLines = [...(toronto === true ? [filingLines.toronto] : toronto === false ? [filingLines.elsewhere] : [filingLines.toronto, filingLines.elsewhere]), ...filingLines.more];
   const mailTiming = iso(timing.serveBy) && iso(timing.today) && court === "small-claims" && step.serve === "ordinary" ? mailTimingLines(timing.today!, timing.serveBy!) : [];
   return {
+    ...(step.fees.some(feeKeptForOtherSide) ? { feesWithheldForSide: true as const } : {}),
     // On a responding step, Form 13 carries r. 13 (1) (b)'s condition beside it.
     forms: allForms
       .filter((form) => !folded(form))

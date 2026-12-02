@@ -127,6 +127,8 @@ check("every own-step keep still lists its form (delete one that does not)", sta
   const suing = practicalFor(step, "small-claims", "", false, "", "", { sideKnown: true });
   check("story 6: the person who filed in the wrong place is given no fee for moving the claim (no $127 motion fee)", Boolean(suing) && !suing!.fees.some((fee) => fee.id === "sc-motion" || fee.amount === 127), JSON.stringify(suing?.fees.map((fee) => fee.id)));
   check("story 6: the defendant on the same step still has the motion fee", Boolean(defendant?.fees.some((fee) => fee.id === "sc-motion")));
+  // The withheld fee is not a gap: the card must not say "This card doesn't list the fee" (rule (c); the live run of #625).
+  check("story 6: the person suing's card marks the fee as the other side's, so it never says the fee is not listed", suing?.feesWithheldForSide === true && !defendant?.feesWithheldForSide);
   check("side not known: the whole list is shown (the person may be either)", Boolean(practicalFor(step, "small-claims", "", false, "", "", { sideKnown: false })?.forms.some((form) => form.number === "9A")));
 }
 
