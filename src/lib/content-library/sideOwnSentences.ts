@@ -16,15 +16,20 @@
  */
 import { findStage } from "../case-system/stage-map/stageMap";
 import { sentences } from "../case-system/sentences";
+import { feesWithheldFor } from "./nextStepPractical";
 
 /** The defendant's own step, as an either-side answer writes it. */
 const DEFENDANTS_OWN_STEP = /^A defendant who\b/;
 
-/** The text without the defendant's own step sentences, paragraph by paragraph. */
-function withoutDefendantsStep(text: string): string {
+/** A sentence quoting one of these dollar amounts. */
+const quotesAmount = (sentence: string, amounts: readonly number[]) => amounts.some((amount) => new RegExp(`\\$\\s?${amount}(?![\\d,])`).test(sentence));
+
+/** The text without the defendant's own step sentences, and without a sentence quoting a fee the step keeps for the other
+ *  side (feesOnlyFor: owner's key, story 6, "quote no fee for moving it"), paragraph by paragraph. */
+function withoutDefendantsStep(text: string, withheld: readonly number[] = []): string {
   return text
     .split(/\n\s*\n/)
-    .map((paragraph) => sentences(paragraph).filter((sentence) => !DEFENDANTS_OWN_STEP.test(sentence.trim())).map((sentence) => sentence.trim()).join(" "))
+    .map((paragraph) => sentences(paragraph).filter((sentence) => !DEFENDANTS_OWN_STEP.test(sentence.trim()) && !quotesAmount(sentence, withheld)).map((sentence) => sentence.trim()).join(" "))
     .filter((paragraph) => paragraph.trim())
     .join("\n\n");
 }
@@ -33,5 +38,6 @@ function withoutDefendantsStep(text: string): string {
 export function withoutOtherSidesStep<T extends object>(result: T | null, stageId: string, { responding, sideKnown }: { responding: boolean; sideKnown: boolean }): T | null {
   const answer = result && "answer" in result ? (result as { answer?: { sections?: { heading: string; text: string }[] } | null }).answer : null;
   if (!answer?.sections || responding || !sideKnown || findStage(stageId)?.side !== "both") return result;
-  return { ...result, answer: { ...answer, sections: answer.sections.map((section) => ({ ...section, text: withoutDefendantsStep(section.text) })) } } as T;
+  const withheld = feesWithheldFor(stageId, responding, sideKnown);
+  return { ...result, answer: { ...answer, sections: answer.sections.map((section) => ({ ...section, text: withoutDefendantsStep(section.text, withheld) })) } } as T;
 }

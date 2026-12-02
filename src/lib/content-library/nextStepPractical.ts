@@ -2767,6 +2767,13 @@ export function withoutLines(view: PracticalView, leaveOut: ReadonlySet<string> 
   };
 }
 
+/** The amounts of the fees a step keeps for the other side (feesOnlyFor), for this person once their side is known. */
+export function feesWithheldFor(stepId: string, responding: boolean, sideKnown: boolean): number[] {
+  const step = STEP_PRACTICAL[stepId];
+  const ids = sideKnown ? (responding ? step?.feesOnlyFor?.bringing : step?.feesOnlyFor?.responding) ?? [] : [];
+  return ids.map((id) => FEES[id]?.amount).filter((amount): amount is number => typeof amount === "number");
+}
+
 export function practicalFor(
   stepId: string,
   court: PracticalCourt,
