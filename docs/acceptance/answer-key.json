@@ -310,6 +310,42 @@
       ],
       "note": "Her claim is filed and the defendant noted in default (the story), so her next step is not filing a claim: the $108 filing fee and the 6 months to serve are not her step. The owner's key: the same defamation decision as stories 3 and 7 applies."
     },
+    "15": {
+      "name": "unpaid design invoice",
+      "groups": [
+        "plaintiff"
+      ],
+      "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side."
+    },
+    "16": {
+      "name": "brake job overcharge",
+      "groups": [
+        "plaintiff"
+      ],
+      "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side."
+    },
+    "17": {
+      "name": "served over a birthday gift",
+      "groups": [
+        "served",
+        "own-claim"
+      ],
+      "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side."
+    },
+    "18": {
+      "name": "neighbour's tree on the fence",
+      "groups": [
+        "plaintiff"
+      ],
+      "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side."
+    },
+    "19": {
+      "name": "canoe never delivered",
+      "groups": [
+        "plaintiff"
+      ],
+      "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side."
+    },
     "8b": {
       "name": "loan to Alex Testwood",
       "groups": [
