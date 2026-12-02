@@ -56,7 +56,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Check today's OpenAI spend
         env:
@@ -134,6 +133,7 @@ jobs:
             acceptance-results/**/run-*.json
             acceptance-results/**/saves-*.json
             acceptance-table.md
+          retention-days: 3
           if-no-files-found: warn
 
       - name: Fail if any step failed
