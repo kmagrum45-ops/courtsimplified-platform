@@ -32,6 +32,9 @@ export const FLOW_ANSWER_LABELS: Readonly<Record<string, string>> = {
   publication: "What was said, and who saw or heard it",
   completionDate: "When the work was to be finished",
   noticeToContractor: "Whether the contractor was told first",
+  // Neutral words (2 Dec 2026, live run of #630: the line showed its raw id): a private statement never shows "newspaper"
+  // or "broadcast" on page 2 (owner's key), and the person still sees and can change their answer (CLAUDE.md s. 4).
+  publishedInNewspaperOrBroadcast: "Whether the words were published in the media",
   responseFacts: "The facts you disagree with",
   admission: "What you accept you owe",
   // The person being sued's own claim (site owner, 1 Dec 2026).
