@@ -1098,6 +1098,7 @@ jobs:
               tests/browser/understood-other-party.spec.ts
               tests/browser/items-8-12.spec.ts
               tests/browser/notice-on-case-pages.spec.ts
+              tests/browser/two-pages-one-tab.spec.ts
 
     env:
       NODE_OPTIONS: --max-old-space-size=8192
