@@ -59,7 +59,7 @@ import path from "node:path";
 import { caseFileOf, type CaseFile, type SlotFact } from "../../src/lib/case-system/caseFile/caseFile";
 import { missingFacts, FLOW_QUESTIONS } from "../../src/lib/case-system/caseFile/missingFacts";
 import { kindChoices, readingOfSections, smallClaimsKinds, withStoryStated, STATED_EXTRAS, STATED_FACTS, understoodOfferKey, type FlowReading, type StatedFact } from "../../src/lib/case-system/flow/storyStated";
-import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
+import { KIND_QUESTION, NOTICE_QUESTION, storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
 import { factsOfQuestion } from "../../src/lib/case-system/caseFile/factsOfQuestion";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
@@ -345,6 +345,29 @@ for (const story of ACCEPTANCE) {
       check(`13 ${story.id} (${where.where}): whether a defence was filed is never asked (the story says)`, asked.length === 0, asked.map((item) => item.field).join(", "));
     }
   }
+}
+
+// 13a. The contractor told first (site owner's decision, 2 Dec 2026, "hold it from the story"): a contractor story that says
+// the person asked the contractor to finish, fix, refund or pay back (a demand letter; emails asking them to finish) is
+// never asked "did you tell the original contractor about the problem...?": page 1 holds Yes from the story (page 2 lists
+// it with Change). A contractor story that says no such thing is still asked. Each story's own stated `demand`.
+{
+  const CONTRACTOR = "sc-claim-contractor-poor-or-incomplete-work";
+  const pageOne = (text: string) => {
+    const at = (answers: Record<string, string>) => withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text }, situation: { record: { ...SMALL_CLAIMS[0].situation, courtFrom: "choice" } }, builder: { initialAnswers: { [KIND_QUESTION]: CONTRACTOR, ...answers } } } } as unknown as Checkpoint), { story: text, signedIn: false });
+    const held = storyAnswers(at({}), { [KIND_QUESTION]: CONTRACTOR });
+    return { held, asked: missingFacts(at(held), "questions").map((item) => item.field) };
+  };
+  // The contractor stories that state the ask (stories 1 and 9); a loan or defamation story's ask is not a contractor's.
+  const told = ACCEPTANCE.filter((story) => statedOf(story.text).demand && /\bcontract(?:ing|or)\b/i.test(story.text));
+  check("13a the journeys document has contractor-told stories (stories 1 and 9)", told.length >= 2, String(told.length));
+  for (const story of told) {
+    const { held, asked } = pageOne(story.text);
+    check(`13a ${story.id}: page 1 holds "Yes" from the story for telling the contractor first`, held[NOTICE_QUESTION] === "Yes", JSON.stringify(held));
+    check(`13a ${story.id}: and never asks it`, !asked.includes(NOTICE_QUESTION), asked.join(", "));
+  }
+  const silent = pageOne("I hired Test Fakebuild Contracting Inc. to redo my bathroom for $8,000 and paid it all. The tiles are cracked and the tub leaks.");
+  check("13a a contractor story that says nothing of it is still asked", silent.asked.includes(NOTICE_QUESTION) && silent.held[NOTICE_QUESTION] === undefined, JSON.stringify(silent));
 }
 
 // 13b. The date the work was to be finished by, when the story says it (story 9), is offered on Understood and, confirmed

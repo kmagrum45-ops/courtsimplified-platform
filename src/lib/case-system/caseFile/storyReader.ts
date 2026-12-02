@@ -37,7 +37,7 @@ import type { SlotFact } from "./slotFacts";
 export type StoryCourt = "small-claims" | "civil" | "family";
 export type StoryValue = { value: string | string[]; quote: string };
 /** What the story states, by fact; `filedDocuments` is the papers filed (a list), `childrenPartial` the children half-told. */
-export type StoryReading = Partial<Record<SlotFact | "filedDocuments" | "paymentHistory" | "settlementEfforts" | "publicationAudience" | "completionDate" | "ownClaimAmount" | "ownClaimFor", StoryValue>> & { childrenPartial?: PartialStoryAnswer };
+export type StoryReading = Partial<Record<SlotFact | "filedDocuments" | "paymentHistory" | "settlementEfforts" | "publicationAudience" | "completionDate" | "ownClaimAmount" | "ownClaimFor" | "noticeToContractor", StoryValue>> & { childrenPartial?: PartialStoryAnswer };
 export type StoryReadInput = { story: string; reading?: readonly ReadingFact[]; court?: StoryCourt; oneClick?: boolean };
 
 const MONTH_AND_YEAR = new RegExp(`^(?:${MONTH_WORDS_EN.join("|")}) \\d{4}$`);
@@ -127,6 +127,15 @@ function publicationAudienceOf(story: string): StoryValue | null {
  * A defendant noted in default has filed none. Read with no AI; "No" first, so "did not file a defence" is never a yes. */
 const NO_DEFENCE = /\b(?:did not|didn't|has not|hasn't|have not|haven't|never) (?:yet )?(?:file|filed|serve|served) (?:a |any |their |her |his |the )?defen[cs]e\b|\bno defen[cs]e (?:was|has been|had been) (?:filed|served)\b|\bnoted in default\b/i;
 const A_DEFENCE = /\b(?:she|he|they|the defendant|[A-Z][a-z]+) (?:has |have |had )?(?:filed|served) (?:a|her|his|their|its) defen[cs]e\b/;
+/** That the person asked the contractor to finish, fix, refund or pay back, when the story says so (site owner's decision,
+ * 2 Dec 2026: "hold it from the story": a demand letter, or emails asking them to finish, answers "did you tell the original
+ * contractor about the problem and give them a chance to respond?" with Yes; page 2 lists it with Change). Read with no AI. */
+const ASKED_CONTRACTOR = /\b(?:demand letter|letter of demand|(?:asked|asking|told|telling) (?:them|him|her|it) to (?:finish|fix|complete|redo|repair|come back|return|refund|pay)|(?:asked|asking) (?:them |him |her |it )?for (?:the|my|a|our) (?:deposit|money|payment|refund)(?: back)?|to finish or refund)\b/i;
+function noticeToContractorOf(story: string): StoryValue | null {
+  const sentence = sentences(story).map((line) => line.trim()).find((line) => ASKED_CONTRACTOR.test(line));
+  return sentence ? { value: "Yes", quote: sentence } : null;
+}
+
 function defenceFiledOf(story: string): StoryValue | null {
   const all = sentences(story).map((line) => line.trim());
   const no = all.find((line) => NO_DEFENCE.test(line));
@@ -209,6 +218,8 @@ export function readStoryFacts({ story, reading = [], court, oneClick = false }:
   if (audience) out.publicationAudience = audience;
   const defence = court === "small-claims" ? defenceFiledOf(story) : null;
   if (defence) out.defenceFiled = defence;
+  const notice = court === "small-claims" ? noticeToContractorOf(story) : null;
+  if (notice) out.noticeToContractor = notice;
   const finish = court === "small-claims" ? completionDateOf(story) : null;
   if (finish) out.completionDate = finish;
   const own = court === "small-claims" ? ownClaimSentenceOf(story) : null;
