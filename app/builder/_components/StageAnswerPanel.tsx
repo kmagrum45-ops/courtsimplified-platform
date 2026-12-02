@@ -1415,7 +1415,10 @@ export default function StageAnswerPanel({
   stepNotSure = false,
   heldServiceWords = null,
   onSaved,
+  onStepShown,
 }: {
+  /** Told the step this panel shows, whenever it changes (the new results step: the own claim's card below leaves out what this card says). */
+  onStepShown?: (stepId: string | null) => void;
   courtPath: StagePathway;
   confirmedStage?: string | null;
   responding?: boolean;
@@ -1536,6 +1539,7 @@ export default function StageAnswerPanel({
   const savedStep = initialStepId && options.some((option) => option.id === initialStepId) ? initialStepId : "";
   const startingStep = savedStep || (stepNotSure ? "" : suggested);
   const [stageId, setStageId] = useState(startingStep);
+  useEffect(() => { onStepShown?.(stageId || null); }, [stageId, onStepShown]);
   const [choosingStep, setChoosingStep] = useState(false);
   // "I'm not sure" on the suggested step (the one offer handler settles the step in the case file): folded at once.
   const [stepUnsureHere, setStepUnsureHere] = useState(false);

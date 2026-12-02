@@ -15,7 +15,8 @@ import { writeAnswer } from "../../_components/caseWrite";
 import { missingFacts } from "../../../src/lib/case-system/caseFile/missingFacts";
 import { kindChoices, smallClaimsKinds } from "../../../src/lib/case-system/flow/storyStated";
 import { QUESTION_BANK } from "../../../src/lib/case-system/intake/questionBank";
-import { FLOW_CONTINUE, FLOW_STEP_HEADINGS, KINDS_SHOW_ALL, QUESTIONS_LEFT, QUESTIONS_NONE_LEFT, QUESTIONS_SAVE, FLOW_YES_NO, DATE_BOX_EXAMPLE } from "../../../src/lib/case-system/copy/flowCopy";
+import { FLOW_CONTINUE, FLOW_STEP_HEADINGS, KINDS_SHOW_ALL, QUESTIONS_LEFT, QUESTIONS_NONE_LEFT, QUESTIONS_SAVE, FLOW_YES_NO, USE_STORY_WORDS, DATE_BOX_EXAMPLE } from "../../../src/lib/case-system/copy/flowCopy";
+import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
 import { OFFER_CHOICES } from "../../../src/lib/case-system/copy/suggestionCopy";
 
 const KIND_QUESTION = "sc-orient-dispute-category";
@@ -61,6 +62,11 @@ export function QuestionsStep({ onDone }: { onDone: () => void }) {
                     <option value="" />
                     {FLOW_YES_NO.map((choice) => <option key={choice} value={choice}>{choice}</option>)}
                   </select>
+                ) : bank.answerType === "choice" && bank.choices?.length ? (
+                  <select data-testid={`flow-answer-${item.field}`} value={value} onChange={(event) => set(event.target.value)} className="mt-2 w-full rounded-xl border border-[#d8e6df] px-3 py-2">
+                    <option value="" />
+                    {bank.choices.map((choice) => <option key={choice} value={choice}>{choice}</option>)}
+                  </select>
                 ) : bank.answerType === "date" ? (
                   // Words, not a date picker: the bank says a rough answer is fine (30 Nov 2026, rule (v)); the case file reads the words.
                   <input type="text" placeholder={DATE_BOX_EXAMPLE} data-testid={`flow-answer-${item.field}`} value={value} onChange={(event) => set(event.target.value)} className="mt-2 w-full rounded-xl border border-[#d8e6df] px-3 py-2" />
@@ -68,6 +74,13 @@ export function QuestionsStep({ onDone }: { onDone: () => void }) {
                   <textarea data-testid={`flow-answer-${item.field}`} rows={bank.answerType === "short-text" ? 3 : 1} value={value} onChange={(event) => set(event.target.value)} className="mt-2 w-full rounded-xl border border-[#d8e6df] px-3 py-2" />
                 )}
               </label>
+              {/* The story's own words for this answer, offered once (the person's own claim; missingFacts offer): they decide. */}
+              {item.offer ? (
+                <p data-testid={`flow-offer-${item.field}`} className="mt-2 text-xs text-[#4d675f]">
+                  {FROM_YOUR_STORY} “{item.offer.quote}”{" "}
+                  <button type="button" data-testid={`flow-use-offer-${item.field}`} onClick={() => set(item.offer!.value)} className="font-semibold text-[#2f7d67] underline">{USE_STORY_WORDS}</button>
+                </p>
+              ) : null}
               {item.field === KIND_QUESTION && kinds.length < smallClaimsKinds().length ? (
                 <button type="button" data-testid="flow-kinds-show-all" onClick={() => setShowAllKinds(true)} className="mt-2 mr-4 text-sm font-semibold text-[#2f7d67] underline">{KINDS_SHOW_ALL}</button>
               ) : null}

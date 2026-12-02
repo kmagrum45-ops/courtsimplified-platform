@@ -10,6 +10,9 @@
  * - What was agreed (a slot no question asks) and the story's facts with no slot (what was paid, what was tried to settle
  *   it), held in the record's answers under their own id: shown, never asked (acceptance rule (i), same run).
  * - The other side's name is the Parties step's, on the Questions page, so it is not listed again.
+ * - A story fact not asked of this person (factRegistry.ts factApplies: the amount, for the person being sued): shown on the
+ *   Understood step as read, with no Yes/No, so it is listed here as read, with Change to correct it (site owner,
+ *   decision 2, confirmed 1 Dec 2026).
  */
 import { slotText, SLOT_FACTS, type CaseFile, type SlotFact } from "../caseFile/caseFile";
 import { slotStatus } from "../caseFile/factStatus";
@@ -19,6 +22,7 @@ import { formatForCourt } from "../dates";
 import { STATED_EXTRAS } from "./storyStated";
 import { extraHeld, flowAnswerLines } from "../caseFile/flowAnswers";
 import { NOT_KNOWN_YET } from "../copy/flowCopy";
+import { contextOfFile, factApplies } from "../caseFile/factRegistry";
 
 export const REVIEWED_FACTS: readonly SlotFact[] = [...FLOW_QUESTIONS.map((item) => item.fact), "agreementTerms"].filter((fact): fact is SlotFact => (SLOT_FACTS as readonly string[]).includes(fact));
 
@@ -32,10 +36,12 @@ export type ReviewLine =
 
 export function reviewLines(record: CaseFile | null | undefined): ReviewLine[] {
   if (!record) return [];
+  const context = contextOfFile(record);
   const slots = REVIEWED_FACTS.flatMap((fact): ReviewLine[] => {
     const slot = record[fact];
     const status = slotStatus(slot);
-    if (status !== "known" && status !== "settled") return [];
+    const shownAsRead = status === "offer" && !slot?.declined && slot?.source?.kind === "story" && !factApplies(fact, context);
+    if (status !== "known" && status !== "settled" && !shownAsRead) return [];
     const words = fact === "claimKind" ? CLAIM_TYPES.find((type) => type.id === slot.value)?.name ?? String(slot.value ?? "") : slotText(slot, (iso) => formatForCourt(iso));
     // "Settled" is also a partial answer ("March 2026 (day not given yet)"): only the "not sure" one reads as not known. A
     // kind of claim said not sure has no name to show: it reads as not known too, never blank (30 Nov 2026, rule (i)).

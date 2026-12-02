@@ -24,7 +24,9 @@ export type CaseFact =
   | "courtLocation" | "paymentHistory" | "damagesBreakdown" | "deadlineDetails" | "settlementEfforts"
   | "publication" | "twentyDaysPassed" | "notedInDefault" | "responseFacts" | "admission" | "completionDate" | "noticeToContractor"
   | "timeline" | "livingSituation" | "livingHistory" | "property" | "adoption" | "missingEvidence" | "yourName"
-  | "divorceSought" | "cohabitation" | "municipality" | "otherPartyMunicipality";
+  | "divorceSought" | "cohabitation" | "municipality" | "otherPartyMunicipality"
+  // The person being sued's own claim, a defendant's claim (site owner, 1 Dec 2026): asked once each, after they say yes.
+  | "ownClaimAmount" | "ownClaimFor" | "ownClaimAgainst" | "ownClaimConnection";
 
 const FACTS: Record<string, readonly CaseFact[]> = {
   // The situation questions (situation.ts).
@@ -112,6 +114,10 @@ const FACTS: Record<string, readonly CaseFact[]> = {
   "sc-date-claim-issued": ["claimIssuedDate"],
   // A defence FILED with the court; a defence served on the other side is another moment (its own step-page date only).
   "sc-date-defence-filed": ["defenceFiledDate"],
+  "sc-own-claim-amount": ["ownClaimAmount"],
+  "sc-own-claim-for": ["ownClaimFor"],
+  "sc-own-claim-against": ["ownClaimAgainst"],
+  "sc-own-claim-connection": ["ownClaimConnection"],
   "case-date-own-defence-delivered": ["defenceFiledDate"],
   "case-date-act-or-omission": ["whenHappened"],
   // The Family triage.

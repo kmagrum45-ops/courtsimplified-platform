@@ -1,5 +1,5 @@
 import { officialFormFor } from "@/src/lib/content-library/forms/officialFormLink";
-import { CARD_TEXT, FEES_IF_CLAIMED_LABEL, SOURCE_SAVED_ON, practicalFor, withoutDivorceApplication, type PlainLine, type PracticalCourt } from "@/src/lib/content-library/nextStepPractical";
+import { CARD_TEXT, FEES_IF_CLAIMED_LABEL, SOURCE_SAVED_ON, practicalFor, withoutDivorceApplication, withoutLines, type PlainLine, type PracticalCourt } from "@/src/lib/content-library/nextStepPractical";
 import { officialUrl, sourceName, type RuleCitation } from "@/src/lib/case-system/stage-map/citations";
 
 /**
@@ -54,7 +54,10 @@ export default function NextStepPractical({
   timeRanOut = false,
   notMarried = false,
   sideKnown = false,
+  leaveOut = [],
 }: {
+  /** What another card on the same page already shows (practicalKeys): left out here, so nothing is said twice. */
+  leaveOut?: readonly string[];
   /** The person's side is known from their own answer: an either-side step leaves out the other side's own form (onlyFor). */
   sideKnown?: boolean;
   /** The person recorded that they were never married to the other person: Form 8A is not listed (B4). */
@@ -79,8 +82,9 @@ export default function NextStepPractical({
 }) {
   if (court !== "small-claims" && court !== "civil" && court !== "family") return null;
   // The same not-married view the next-step panel shows (nextStepPractical.ts withoutDivorceApplication).
-  const found = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, story, noticeStepId, { deadline, serveBy, today, divisionalOnly, notMarried, sideKnown }), notMarried);
-  if (!found) return null;
+  const read = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, story, noticeStepId, { deadline, serveBy, today, divisionalOnly, notMarried, sideKnown }), notMarried);
+  if (!read) return null;
+  const found = withoutLines(read, leaveOut);
   // Form 18B, the notice of intent to defend, is delivered "within the time for delivering a
   // statement of defence" (r. 18.02 (1), as the step's own content quotes it): once that time
   // has passed, it is not offered (item 12, case 11).

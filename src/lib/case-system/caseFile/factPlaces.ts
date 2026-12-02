@@ -204,6 +204,11 @@ export const FACT_PLACES: readonly Place[] = [
       { fact: "responseFacts", kind: "ask", courts: SC, gate: copy("the chat's own answered list"), ids: ["sc-defendant-response-facts"] },
       { fact: "admission", kind: "ask", courts: SC, gate: copy("the chat's own answered list"), ids: ["sc-defendant-admission-payment"] },
       { fact: "completionDate", kind: "ask", courts: SC, gate: copy("the chat's own answered list"), ids: ["sc-contractor-completion-date"] },
+      // The person being sued's own claim, after their yes (site owner, 1 Dec 2026): asked once each, by the registry.
+      { fact: "ownClaimAmount", kind: "ask", courts: SC, gate: FILE, ids: ["sc-own-claim-amount"] },
+      { fact: "ownClaimFor", kind: "ask", courts: SC, gate: FILE, ids: ["sc-own-claim-for"] },
+      { fact: "ownClaimAgainst", kind: "ask", courts: SC, gate: FILE, ids: ["sc-own-claim-against"] },
+      { fact: "ownClaimConnection", kind: "ask", courts: SC, gate: FILE, ids: ["sc-own-claim-connection"] },
       { fact: "noticeToContractor", kind: "ask", courts: SC, gate: copy("the chat's own answered list"), ids: ["sc-contractor-notice-before-replacement"] },
       { fact: "claimIssuedDate", kind: "ask", courts: SC, gate: { by: "answers" }, ids: ["sc-date-claim-issued"] },
       { fact: "defenceFiledDate", kind: "ask", courts: SC, gate: { by: "answers" }, ids: ["sc-date-defence-filed"] },

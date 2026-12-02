@@ -143,7 +143,10 @@ for (const story of SMALL_CLAIMS) {
     if (stated.length) {
       const first = stated[0];
       const wrong = notRight(before, story, signedIn, first);
-      check(`${who}: "${first}" said not right is asked on the Questions page and not offered again`, asked(wrong).includes(first) && !offered(wrong).includes(first), `${asked(wrong)} / ${offered(wrong)}`);
+      // Asked on the Questions page when the fact applies to the person's side; a fact that does not (the claim's amount
+      // for the person being sued: site owner, 30 Nov 2026, decision 2) is never asked. Never offered again either way.
+      const applies = !(first === "amount" && story.side === "defendant");
+      check(`${who}: "${first}" said not right is ${applies ? "asked on the Questions page" : "never asked (not the person's side's)"} and not offered again`, asked(wrong).includes(first) === applies && !offered(wrong).includes(first), `${asked(wrong)} / ${offered(wrong)}`);
       check(`${who}: "${first}" said not sure is never asked or offered`, !asked(notSure(record, first)).includes(first) && !offered(notSure(record, first)).includes(first));
       check(`${who}: a second reading never replaces a value said not right`, withStoryStated(wrong, { story: story.text, reading: readingOf(story.id), signedIn, choices: { [understoodOfferKey(first)]: "no" } })[first].declined === true);
     }
@@ -497,6 +500,66 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
     const left = missingFacts(typed({ [id]: words }), "questions").map((item) => item.field);
     check(`22 "${words}" typed for ${id} is held: not asked again`, !left.includes(id), left.join(", "));
   }
+}
+
+// 23. Each side is asked only its own questions, for every kind (site owner, 30 Nov 2026, sizing cause 9: the person being
+// sued was asked "What is the total dollar amount you are claiming?" and "What evidence do you have to support your
+// claim?" on all 196 kinds). The question bank's own role marking (appliesWhen role) is the reference, never the registry
+// the fix changes: no question the bank marks for one role is asked of the other side.
+{
+  const ID = "00000000-0000-4000-8000-000000000001";
+  const roleOf = (id: string) => { const when = (QUESTION_BANK.find((question) => question.id === id) as { appliesWhen?: { field?: string; value?: unknown } } | undefined)?.appliesWhen; return when?.field === "role" ? String(when.value) : null; };
+  const SIDES = {
+    suing: { situation: { where: "starting", court: "small-claims", courtFrom: "choice" }, wrongRole: "defendant" },
+    "being sued": { situation: { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court: "small-claims", courtFrom: "papers" }, wrongRole: "plaintiff" },
+  } as const;
+  // Not yet decided (owner): the amount, for the person being sued, has no question in their own words in the bank; the
+  // fact matrix asks it once they say the story's amount is not right. Only shrinks: delete an entry once it passes.
+  const KNOWN_ROLE: Record<string, string> = {};
+  for (const [side, { situation, wrongRole }] of Object.entries(SIDES)) {
+    const wrong: string[] = [];
+    const knownHere = new Set<string>();
+    for (const kind of CLAIM_TYPES) {
+      const record = caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: situation }, builder: { initialAnswers: { "sc-orient-dispute-category": kind.id } } } } as unknown as Checkpoint);
+      for (const item of missingFacts(record, "questions")) if (roleOf(item.field) === wrongRole) { if (KNOWN_ROLE[`${side} ${item.field}`]) knownHere.add(item.field); else wrong.push(`${kind.id}: ${item.field}`); }
+    }
+    for (const key of Object.keys(KNOWN_ROLE).filter((key) => key.startsWith(`${side} `))) check(`23 known, not yet decided: ${key} still asked (delete the entry once it is not)`, knownHere.has(key.slice(side.length + 1)), KNOWN_ROLE[key]);
+    check(`23 the person ${side} is never asked a question the bank marks for the ${wrongRole} (${CLAIM_TYPES.length} kinds)`, wrong.length === 0, `${wrong.length}: ${[...new Set(wrong.map((w) => w.split(": ")[1]))].join(", ")}`);
+  }
+}
+
+// 25. Decision 2, confirmed (site owner, 1 Dec 2026): the person being sued is not asked to confirm the amount on the
+// Understood step either. The amount the story states is shown as read, with no Yes/No and outside "Yes, all of this is
+// right", and the Review page lists it with Change so they can correct it. The person suing is still offered it (Yes/No).
+// Every kind. The rule is the registry's (factApplies): a story fact that does not apply to the person is shown, never
+// offered, so this holds for any such fact, not the amount alone.
+{
+  const ID = "00000000-0000-4000-8000-000000000001";
+  const STORY = "I received a claim saying I owe $4,500 for the fence work. I do not agree with it.";
+  const SIDES = {
+    suing: { where: "starting", court: "small-claims", courtFrom: "choice" },
+    "being sued": { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court: "small-claims", courtFrom: "papers" },
+  } as const;
+  const bad: Record<string, string[]> = { offered: [], shown: [], review: [], suingOffered: [] };
+  for (const kind of CLAIM_TYPES) {
+    for (const [side, situation] of Object.entries(SIDES)) {
+      const before = caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: situation }, builder: { initialAnswers: { "sc-orient-dispute-category": kind.id } } } } as unknown as Checkpoint);
+      const record = withStoryStated(before, { story: STORY, signedIn: false });
+      const amount = missingFacts(record, "reading").find((item) => item.field === "amount");
+      if (side === "suing") { if (!amount || amount.shownOnly) bad.suingOffered.push(kind.id); continue; }
+      if (!amount) { bad.shown.push(kind.id); continue; }
+      if (!amount.shownOnly) bad.offered.push(kind.id);
+      const line = reviewLines(record).find((each) => each.kind === "slot" && each.fact === "amount");
+      if (!line || !/4,?500/.test(line.words)) bad.review.push(kind.id);
+    }
+  }
+  const n = CLAIM_TYPES.length;
+  check(`25 the person suing is still offered the story's amount with Yes/No (${n} kinds)`, bad.suingOffered.length === 0, bad.suingOffered.slice(0, 5).join(", "));
+  check(`25 the person being sued sees the story's amount on the Understood step (${n} kinds)`, bad.shown.length === 0, bad.shown.slice(0, 5).join(", "));
+  check(`25 ...shown only: no Yes/No for the person being sued (${n} kinds)`, bad.offered.length === 0, bad.offered.slice(0, 5).join(", "));
+  check(`25 ...and the Review page lists it, as read, with Change (${n} kinds)`, bad.review.length === 0, bad.review.slice(0, 5).join(", "));
+  const page = readFileSync(path.join(ROOT, "app/builder/_flow/UnderstoodStep.tsx"), "utf8");
+  check("25 the Understood step draws a shown-only line without the Yes/No control and leaves it out of \"Yes, all\"", /data-testid="understood-shown"/.test(page) && /const offers = lines\.filter\(\(item\) => !item\.shownOnly\)/.test(page) && /accept\(offers\)/.test(page));
 }
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }

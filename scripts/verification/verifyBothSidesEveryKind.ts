@@ -71,8 +71,7 @@ let failures = 0;
  * is deleted (the fix PR deletes it). Each entry says its cause and label.
  */
 const KNOWN: Record<string, string> = {
-  "being sued: Q3 the Questions page never asks about a claim of their own": "site wrong: the person being sued is asked sc-amount-claimed and sc-evidence-available, which the question bank marks role=plaintiff (FLOW_QUESTIONS ignores appliesWhen)",
-  "being sued: Q4 no question the bank marks for the other side only": "site wrong: the same cause as Q3",
+  "being sued: Q4 no question the bank marks for the other side only": "site wrong: 7 contractor kinds still ask the person being sued sc-contractor-completion-date and sc-contractor-notice-before-replacement, which the bank marks role=plaintiff (the amount and evidence questions were fixed by #600)",
   "suing, nothing filed: R2b a kind written for the person responding is not drawn as is to the person suing": "not yet decided: a sc-defence-* kind picked by the person suing is drawn as written (roleView.ts kindForSide maps only for the person responding)",
   "suing, claim filed: R2b a kind written for the person responding is not drawn as is to the person suing": "not yet decided: the same as above",
 };
