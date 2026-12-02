@@ -200,7 +200,9 @@ function verifyCheckBeforeEveryAnalysis(): void {
     );
   }
 
-  const ASKS = /\/api\/(?:small-claims|civil|family)\/analyze|\brequestSmallClaimsAnalysis\s*\(/;
+  // The AI reading of the story (/api/case/understand) is an analysis of the person's narrative too (2 Dec 2026: page 1 of
+  // the two pages sent the story to it with no safety pass, and this scan, which listed only the analyze routes, missed it).
+  const ASKS = /\/api\/(?:small-claims|civil|family)\/analyze|\/api\/case\/understand|\brequestSmallClaimsAnalysis\s*\(/;
   const SHARED = /\b(?:ensureSafetyChecked|runFormSafetyCheck)\s*\(/;
   const clients = filesUnder("app").filter((file) => !file.startsWith(path.join("app", "api")));
   const askers = clients.filter((file) => {
@@ -216,6 +218,15 @@ function verifyCheckBeforeEveryAnalysis(): void {
       "Use ensureSafetyChecked (clientSafetyCheck.ts) before the analysis request: one retry, and a failure is never read as clear.",
     );
   }
+  // The AI reading: the safety pass comes BEFORE the request in the code that sends the story.
+  for (const file of askers) {
+    const text = read(file);
+    const reading = text.search(/["'`]\/api\/case\/understand["'`]/);
+    if (reading < 0) continue;
+    const safety = text.search(/\bensureSafetyChecked\s*\(/);
+    check(`${file} runs the safety pass before it sends the story to the AI reading`, safety >= 0 && safety < reading, "Await ensureSafetyChecked on the story before posting it to /api/case/understand; stop on present danger.");
+  }
+  check("self-test: the reading route is an analysis this scan finds", ASKS.test(`await fetch("/api/case/understand", {`));
   for (const file of [...clients, ...filesUnder("src")]) {
     if (file.endsWith("clientSafetyCheck.ts")) continue;
     if (/runClientSafetyCheck\s*\(/.test(read(file))) {
