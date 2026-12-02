@@ -1,0 +1,68 @@
+{
+  "about": "THE ANSWER KEY FOR THE LIVE RUN (site owner, 2 Dec 2026: 'a story passes only if the words, fees, forms and dates on the screen match the answer key'). For each story of docs/acceptance/small-claims-journeys.md, what page 2 ('Your case, together') must show and must never show. Every expected form, fee and date is taken from the saved legal source named beside it (docs/sources/corpus), never from the site's code, so the live run cannot pass because the code agrees with itself. The three rules the owner gave on 2 Dec 2026 are kept as they were given ('ownerRule'). A pattern is a case-insensitive regular expression read against the page's visible text.",
+  "sources": {
+    "r7.01": { "id": "oreg-258-98-small-claims-rules", "pinpoint": "r. 7.01 (1)", "words": "An action shall be commenced by filing a plaintiff's claim (Form 7A) with the clerk" },
+    "r9.01": { "id": "oreg-258-98-small-claims-rules", "pinpoint": "r. 9.01", "words": "A defendant who wishes to dispute a plaintiff's claim shall, within 20 days of being served with the claim, (a) serve on every other party a defence (Form 9A)" },
+    "r10.01": { "id": "oreg-258-98-small-claims-rules", "pinpoint": "r. 10.01 (2)", "words": "The defendant's claim shall be in Form 10A" },
+    "fee-claim": { "id": "oreg-332-16", "pinpoint": "Schedule, item 1", "words": "On the filing of a claim by an infrequent claimant, $108." },
+    "fee-defendants-claim": { "id": "oreg-332-16", "pinpoint": "Schedule, item 3", "words": "On the filing of a defendant's claim, $108." },
+    "fee-defence": { "id": "oreg-332-16", "pinpoint": "Schedule, item 5", "words": "On the filing of a defence, $77." },
+    "owner-defamation": { "ownerRule": "Libel and slander: do not offer Form 7A. The site says it can't confirm Small Claims Court can hear it and points to a lawyer or legal clinic. (site owner, 2 Dec 2026)" },
+    "owner-plaintiff-answer-fee": { "ownerRule": "The plaintiff's fee to answer a defendant's claim: show no dollar amount. Say it is on the court's fee list. (site owner, 2 Dec 2026)" },
+    "owner-limit": { "ownerRule": "The limit is $50,000, including on a defendant's claim. (site owner, 2 Dec 2026)" }
+  },
+  "groups": {
+    "plaintiff": {
+      "show": [
+        { "label": "the plaintiff's claim form", "pattern": "Form 7A", "source": "r7.01" },
+        { "label": "the fee to file a claim", "pattern": "\\$108\\b", "source": "fee-claim" }
+      ],
+      "never": [
+        { "label": "the person suing told to serve or file a defence", "pattern": "\\b(?:serve|file) (?:a |your )defence\\b|\\byour defence\\b", "source": "r9.01" }
+      ]
+    },
+    "served": {
+      "show": [
+        { "label": "the defence form", "pattern": "Form 9A", "source": "r9.01" },
+        { "label": "the fee to file a defence", "pattern": "\\$77\\b", "source": "fee-defence" },
+        { "label": "the 20 days to defend", "pattern": "20 days", "source": "r9.01" }
+      ],
+      "never": [
+        { "label": "the plaintiff's claim prepared for the person being sued", "pattern": "Preparing your Plaintiff's Claim", "source": "r7.01" }
+      ]
+    },
+    "own-claim": {
+      "show": [
+        { "label": "the defendant's claim form", "pattern": "Form 10A", "source": "r10.01" },
+        { "label": "the fee to file a defendant's claim", "pattern": "\\$108\\b", "source": "fee-defendants-claim" }
+      ],
+      "never": []
+    },
+    "defamation": {
+      "show": [
+        { "label": "it cannot be confirmed the Small Claims Court can hear it", "pattern": "can(?:not|'t|’t) confirm", "source": "owner-defamation" },
+        { "label": "a lawyer or a legal clinic", "pattern": "lawyer[^.]{0,40}legal clinic|legal clinic[^.]{0,40}lawyer", "source": "owner-defamation" }
+      ],
+      "never": [
+        { "label": "Form 7A offered for libel or slander", "pattern": "Form 7A", "source": "owner-defamation" }
+      ]
+    }
+  },
+  "stories": {
+    "1": { "groups": ["plaintiff"] },
+    "2": { "groups": ["plaintiff"] },
+    "3": { "groups": ["defamation"] },
+    "4": { "groups": ["plaintiff"] },
+    "5": { "groups": ["served", "own-claim"], "show": [{ "label": "the last day to defend, 20 days after November 10, 2026", "pattern": "November 30, 2026|Nov(?:ember)?\\.? 30,? 2026|2026-11-30", "source": "r9.01" }] },
+    "6": { "groups": [], "never": [{ "label": "the person suing told to serve or file a defence", "pattern": "\\b(?:serve|file) (?:a |your )defence\\b|\\byour defence\\b", "source": "r9.01" }], "note": "Filed in the wrong place: the next step is not yet in this key (no saved source read for it); only the side is checked." },
+    "7": { "groups": ["defamation"] },
+    "8": { "groups": ["plaintiff"] },
+    "8b": { "groups": ["plaintiff"] },
+    "9": { "groups": ["plaintiff"] },
+    "10": { "groups": ["served", "own-claim"] },
+    "11": { "groups": ["defamation"] },
+    "12": { "groups": ["served", "own-claim"] },
+    "13": { "groups": ["served", "own-claim"] },
+    "14": { "groups": ["served", "own-claim"] }
+  }
+}

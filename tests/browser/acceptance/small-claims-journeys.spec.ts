@@ -89,7 +89,8 @@ class Run {
     await page.waitForTimeout(800);
     this.n += 1;
     const step = `T${journey.id}-${String(this.n).padStart(2, "0")}`;
-    await page.screenshot({ path: this.info.outputPath(`${step}.png`), fullPage: true }).catch(() => {});
+    // A JPEG of every page, kept with the run (docs/status/live-run/, site owner 2 Dec 2026): 58 MB a run as PNG.
+    await page.screenshot({ path: this.info.outputPath(`${step}.jpg`), fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
     const read = await page.evaluate(() => {
       const body = document.body.innerText;
       const footer = [...document.querySelectorAll("footer, [role=contentinfo]")].map((e) => (e as HTMLElement).innerText).join("\n");

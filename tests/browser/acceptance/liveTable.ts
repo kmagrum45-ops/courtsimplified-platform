@@ -1,0 +1,62 @@
+/**
+ * THE LIVE RUN'S TABLE (site owner, 2 Dec 2026: "the only test that counts is the live run ... save the screenshots and a
+ * table to docs/status/live-run/ with one row per story and page: the exact words seen, the answer-key words, and pass or
+ * fail"). Reads one live run's saved pages (screens-<story>.json and the page screenshots, written by
+ * small-claims-journeys.spec.ts against a Vercel preview with the real AI), applies every rule to each page again
+ * (rules.ts screenRows, with the answer key on page 2), and writes:
+ *   <out>/table.md    one row per story and page: the page, the answer-key words, the words seen, PASS or FAIL, and why;
+ *   <out>/<story>/    each page's screenshot, named by its step;
+ *   <out>/summary.md  the run's address, commit, time, story count and failures.
+ * A story missing from the run is a FAIL row of its own. Nothing here calls the AI or the site.
+ *
+ * Run: npx tsx tests/browser/acceptance/liveTable.ts <run folder> <out folder> --preview <url> --commit <sha>
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { DOC, expectedRuns, journeysOf, keyFor, missingRuns, screenRows, type SavedScreen } from "./rules";
+
+const args = process.argv.slice(2);
+const flag = (name: string) => { const at = args.indexOf(name); return at >= 0 ? args[at + 1] : ""; };
+const [runDir, outDir] = args.filter((arg, index) => !arg.startsWith("--") && !(index > 0 && args[index - 1].startsWith("--")));
+if (!runDir || !outDir) { console.error("usage: liveTable.ts <run folder> <out folder> --preview <url> --commit <sha>"); process.exit(2); }
+const journeys = journeysOf(fs.readFileSync(DOC, "utf8"));
+const files = fs.readdirSync(runDir, { recursive: true, encoding: "utf8" }).map((file) => path.join(runDir, file));
+const cell = (text: string) => text.replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
+
+fs.rmSync(outDir, { recursive: true, force: true });
+fs.mkdirSync(outDir, { recursive: true });
+const lines = ["| Story | Page | Screen | Answer-key words | Words seen | PASS/FAIL | Why |", "|---|---|---|---|---|---|---|"];
+let pages = 0;
+let failed = 0;
+const saved: { journey: string; route?: string }[] = [];
+for (const file of files.filter((each) => /screens-.+\.json$/.test(path.basename(each))).sort((a, b) => path.basename(a).localeCompare(path.basename(b), "en", { numeric: true }))) {
+  const run = JSON.parse(fs.readFileSync(file, "utf8")) as { journey: string; route?: string; screens: SavedScreen[] };
+  saved.push({ journey: run.journey, route: run.route });
+  const journey = journeys.find((each) => each.id === run.journey);
+  if (!journey) continue;
+  const tag = `${journey.id}${run.route && run.route !== "chat" ? ` (${run.route})` : ""}`;
+  const shotDir = path.join(outDir, tag.replace(/[^\w-]+/g, "-"));
+  fs.mkdirSync(shotDir, { recursive: true });
+  for (const screen of run.screens) {
+    pages += 1;
+    const rows = screenRows(journey, screen);
+    const fails = rows.filter((row) => !row.pass);
+    if (fails.length) failed += 1;
+    const isTogether = screen.screen === "Next step: Your case, together";
+    const expected = isTogether ? keyFor(journey.id) : null;
+    const keyWords = expected ? [...expected.show.map((item) => `shows ${item.label}`), ...expected.never.map((item) => `never ${item.label}`)].join("; ") : "(rules (a) to (x) only)";
+    const seen = isTogether ? rows.filter((row) => row.rule.startsWith("(key)")).map((row) => `${row.rule.replace(/^\(key\) /, "")}: ${row.seen}`).join(" / ") : screen.text.replace(/^[\s\S]*?Log out\s*/, "").slice(0, 220);
+    const shot = files.find((each) => path.basename(each) === `${screen.step}.jpg` && path.dirname(each) === path.dirname(file));
+    if (shot) fs.copyFileSync(shot, path.join(shotDir, `${screen.step}.jpg`));
+    lines.push(`| ${tag} | ${screen.step}${shot ? ` [image](${encodeURI(`${path.basename(shotDir)}/${screen.step}.jpg`)})` : ""} | ${cell(screen.screen)} | ${cell(keyWords)} | ${cell(seen).slice(0, 700)} | ${fails.length ? "FAIL" : "PASS"} | ${cell(fails.map((row) => `${row.rule}: ${row.seen}`).join("; ")).slice(0, 500)} |`);
+  }
+}
+// Every story of the journeys document, or a FAIL row naming it.
+for (const missing of missingRuns(expectedRuns(journeys, "v2"), saved)) {
+  failed += 1;
+  lines.push(`| ${missing.journey}${missing.route === "chat" ? "" : ` (${missing.route})`} | - | (no pages) | - | - | FAIL | this story did not run |`);
+}
+fs.writeFileSync(path.join(outDir, "table.md"), lines.join("\n") + "\n");
+const summary = [`# Live run`, "", `- Preview: ${flag("--preview") || "(not given)"}`, `- Commit: ${flag("--commit") || "(not given)"}`, `- Written: ${new Date().toISOString()}`, `- Stories: ${new Set(saved.map((each) => each.journey)).size} of ${journeys.length}; runs saved: ${saved.length} of ${expectedRuns(journeys, "v2").length}`, `- Pages: ${pages}; pages failing: ${failed}`, "", "One row per story and page: [table.md](table.md). Screenshots beside it, one folder per story."].join("\n");
+fs.writeFileSync(path.join(outDir, "summary.md"), summary + "\n");
+console.log(`${pages} pages, ${failed} failing (stories ${new Set(saved.map((each) => each.journey)).size} of ${journeys.length})`);

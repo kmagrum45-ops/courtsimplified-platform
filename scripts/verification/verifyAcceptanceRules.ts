@@ -35,7 +35,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { RESULTS_NO_KIND } from "../../src/lib/case-system/copy/flowCopy";
-import { askedPart, ASKS, cardsOn, checklistOrKindLine, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, ownDetailsAgain, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, answersShownProblems, ownAsksProblems, labelsStableProblems, type SavedScreen } from "../../tests/browser/acceptance/rules";
+import { answerKeyRows, askedPart, ASKS, keyFor, cardsOn, checklistOrKindLine, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, ownDetailsAgain, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, answersShownProblems, ownAsksProblems, labelsStableProblems, type SavedScreen } from "../../tests/browser/acceptance/rules";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -263,6 +263,21 @@ check("(b) old flow: a card offering a stated amount still fails", bRow({ ...v2(
   check("(u) I: story 6 asked \"Has the other party filed a Defence with the court?\" passes", role("6", q("T6-05", "New flow: Questions", ["Has the other party filed a Defence with the court?"])) === true);
   check("(u) I: story 6 asked \"Did you serve your Defence?\" still fails", role("6", q("T6-05", "New flow: Questions", ["Did you serve your Defence on the plaintiff?"])) === false);
   check("(u) I: story 6 asked to fill in a Form 9A still fails", role("6", q("T6-05", "New flow: Questions", ["When will you file your Form 9A?"])) === false);
+}
+
+// 12. The answer key on page 2 (site owner, 2 Dec 2026): every story has a key; a page 2 missing a key word fails, one with it
+// passes, and a word the key says never to show fails when it shows. Read from docs/acceptance/answer-key.json.
+{
+  const missingKey = journeys.filter((journey) => !keyFor(journey.id)).map((journey) => journey.id);
+  check("12 every story of the journeys document has an answer key", missingKey.length === 0, missingKey.join(", "));
+  const served = journeys.find((journey) => journey.start.startsWith("served"));
+  if (served) {
+    const fails = (text: string) => answerKeyRows(served.id, text).filter((row) => row.problems.length).map((row) => row.rule);
+    check("12 a served story's page 2 without Form 9A fails the key", fails("Your next step. File a defence with $77.").some((rule) => /defence form/.test(rule)));
+    check("12 with Form 9A, $77 and 20 days, those key rows pass", !fails("Serve a defence (Form 9A) within 20 days. The fee is $77. Form 10A $108. November 30, 2026").some((rule) => /defence form|fee to file a defence|20 days/.test(rule)));
+  } else check("12 a served story is in the journeys document", false);
+  const plaintiff = journeys.find((journey) => keyFor(journey.id)?.never.some((item) => /serve or file a defence/.test(item.label)));
+  if (plaintiff) check("12 the person suing told to file a defence fails the key; the defendant's Form 9A named as theirs does not", answerKeyRows(plaintiff.id, "You must file your defence.").some((row) => /never/.test(row.rule) && row.problems.length) && !answerKeyRows(plaintiff.id, "The defendant answers with a Defence (Form 9A).").some((row) => /never/.test(row.rule) && row.problems.length));
 }
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
