@@ -21,6 +21,12 @@
  *   10. Form 10A (26 Nov 2026): the person's own details only when the record says they are the defendant, and no value
  *      of the other side's in any box (the record does not say who the claim is against). Negative control: a 10A map
  *      that fills a "Defendant" box from the other side is caught by the table.
+ *   11. Form 9A's three response boxes follow the person's own answer to "Is there any part of this claim you accept you
+ *      owe?" (2 Dec 2026, finding 6): "no" ticks "Dispute the claim" on the official PDF and neither admit box; any other
+ *      words tick nothing and quote them; "not sure" ticks nothing; not answered, the box is missing and links to that
+ *      question;
+ *   12. no box of any form gives a reason about the site ("the site", "not asked", "does not ask"), filled from full
+ *      and empty records; a negative control shows the pattern catches it.
  *
  * WHAT FAILURE THIS CATCHES: a saved official form with no map, a box filled from anything but the record, a party on the
  * wrong side of a form, or a map whose box names drifted from the PDF.
@@ -45,6 +51,7 @@ import type { PartiesRecord } from "../../src/lib/case-system/parties/parties";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { siteQuestions } from "../../src/lib/case-system/siteQuestions";
 import { sourcedAnswerListText } from "../../app/builder/_components/sourcedAnswers";
+import { questionOfFormFact } from "../../src/lib/case-system/flow/pageAddress";
 
 const ID = "00000000-0000-4000-8000-000000000613";
 const checkpoint = (court: "small-claims" | "family", sections: Record<string, unknown>): Checkpoint => ({ version: 1, flowId: ID, courtPath: court, revision: ID, sections: sections as never });
@@ -356,6 +363,54 @@ async function main() {
     const leaky: FormMapDefinition = { ...FORM_10A, boxes: { ...FORM_10A.boxes, "Last name, or name of company - Defendant": { kind: "fill", fact: "plaintiffs[0].companyName", read: (ctx) => ctx.plaintiffs[0]?.details.companyName, missing: { what: "x", addAt: "parties" } } } };
     const wrong = differences(await readBack(await filledPdf(leaky, formContextOf(DEFENCE))), EXPECTED_10A);
     assert.deepEqual(wrong, [`Last name, or name of company - Defendant: "Example Renovations Inc." (expected "")`]);
+  });
+
+  // What the person says to the claim (site owner, 1 Dec 2026, finding 6: the person said they dispute it, and Form 9A
+  // printed "Left blank: The site does not ask yet..."). The answer is their own to "Is there any part of this claim you
+  // accept you owe?" (sc-defendant-admission-payment); "no" is the whole claim disputed. Read back from the official PDF.
+  const RESPONSE_BOXES = ["Dispute the claim made against me/us", "Admit the full claim and propose the following terms of payment", "Admit part of the claim in the amount of"] as const;
+  const withAdmission = (answer: string | null, unsure = false) => checkpoint("small-claims", { ...(DEFENCE.sections as Record<string, unknown>), builder: { initialAnswers: answer === null ? {} : { "sc-defendant-admission-payment": answer }, ...(unsure ? { initialUnknowns: ["sc-defendant-admission-payment"] } : {}) } });
+  const responseOf = (record: Checkpoint) => RESPONSE_BOXES.map((box) => fillForm(FORM_9A, formContextOf(record)).find((item) => item.box === box)!);
+  for (const said of ["No", "none", "Nothing. I do not owe them anything.", "I don't owe any of it", "No part of it"]) {
+    await check(`11. 9A: "${said}" to what you accept ticks "Dispute the claim" on the official PDF, and neither admit box`, async () => {
+      const read = await readBack(await filledPdf(FORM_9A, formContextOf(withAdmission(said))));
+      assert.deepEqual(RESPONSE_BOXES.map((box) => read.get(box)), [true, false, false]);
+    });
+  }
+  for (const said of ["I owe $500 of it", "No, but I accept the $500 for the sink", "Some of it, I can't pay it all at once"]) {
+    await check(`11. 9A: "${said}" ticks nothing; each box says to tick by hand, with the person's own words`, () => {
+      const results = responseOf(withAdmission(said));
+      assert.ok(results.every((item) => item.state === "blank" && item.why.includes(said)), JSON.stringify(results));
+    });
+  }
+  await check("11. 9A: \"I'm not sure\" ticks nothing, and each box says to tick by hand the one that matches (not asked again)", () => {
+    const results = responseOf(withAdmission(null, true));
+    assert.ok(results.every((item) => item.state === "blank" && /tick by hand/i.test(item.why)), JSON.stringify(results));
+  });
+  await check("11. 9A: not answered, \"Dispute the claim\" is missing and its Add link goes to the question it names", () => {
+    const [dispute] = responseOf(withAdmission(null));
+    assert.ok(dispute.state === "missing", JSON.stringify(dispute));
+    assert.equal(questionOfFormFact(dispute.addAt, dispute.fact), "sc-defendant-admission-payment");
+  });
+  // No reason anywhere says what the site does or asks (finding 6: "never print 'The site does not ask yet' to a person;
+  // every blank box gets a plain reason for the person"): every form, filled from a full record and from an empty one.
+  await check("12. no box of any form gives a reason about the site (\"the site\", \"not asked\", \"does not ask\")", () => {
+    const empty = { "small-claims": checkpoint("small-claims", {}), family: checkpoint("family", {}) };
+    const records = [DEFENCE, FAMILY_APPLICANT, FAMILY_RESPONDENT, withAdmission(null), withAdmission("Some of it"), withAdmission(null, true)];
+    const bad = new Set<string>();
+    for (const map of FORM_MAPS) {
+      for (const record of [...records.filter((item) => item.courtPath === map.court), empty[map.court as keyof typeof empty]].filter(Boolean)) {
+        for (const item of fillForm(map, formContextOf(record))) {
+          const words = item.state === "blank" ? item.why : item.state === "missing" || item.state === "not-given" ? item.what : "";
+          if (/\bthe site\b|\bnot asked\b|\bdoes not ask\b|\bdoesn't ask\b/i.test(words)) bad.add(`${map.id} "${item.box}": ${words}`);
+        }
+      }
+    }
+    assert.deepEqual([...bad], []);
+  });
+  await check("12. negative control: a box whose reason says \"The site does not ask\" is caught", () => {
+    const item = fillForm({ ...FORM_9A, boxes: { "Signature of defendant or representative": { kind: "blank", why: "The site does not ask yet. Tick by hand." } } }, formContextOf(DEFENCE))[0];
+    assert.ok(item.state === "blank" && /\bdoes not ask\b/i.test(item.why));
   });
 
   await check("9. Family 10: an address too long for the one-line applicant box is left blank, and the screen gives the whole address to write by hand", () => {
