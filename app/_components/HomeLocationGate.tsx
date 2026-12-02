@@ -45,7 +45,7 @@ import FirstUseAcknowledgement from "./FirstUseAcknowledgement";
 import { CaseQuestions } from "../builder/_flow/CaseQuestions";
 import { situationWithHeld } from "../../src/lib/case-system/caseFile/situationHeld";
 import { nextSituationQuestion } from "../../src/lib/case-system/situation/situation";
-import { PAGE_HEADINGS } from "../../src/lib/case-system/copy/flowCopy";
+import { PAGE_HEADINGS, READING_PROGRESS } from "../../src/lib/case-system/copy/flowCopy";
 import { loadNoticeStatus, noticeOutstandingNow, useNoticeOutstanding } from "./noticeStatus";
 
 const pathLabels: Record<BuilderDraftCourtPath, string> = {
@@ -172,6 +172,8 @@ function HomeLocationGateContent() {
   const [userId, setUserId] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [checking, setChecking] = useState(false);
+  // Which part of reading the story is running, for the progress line under the button (two pages; finding 8).
+  const [readingPhase, setReadingPhase] = useState<"reading" | "saving">("reading");
   // Which "go to the intake" button was pressed: it says so while the story is saved and the page moves on,
   // and none is pressed twice (fresh review, 28 Oct: they were not held at all).
   const [opening, setOpening] = useState<string | null>(null);
@@ -392,6 +394,7 @@ function HomeLocationGateContent() {
     if (await noticeFirst()) return;
 
     setChecking(true);
+    setReadingPhase("reading");
     setRequestError("");
     setSuggestion(null);
 
@@ -412,7 +415,7 @@ function HomeLocationGateContent() {
       // Page 1 (two pages): a reading that agrees with Small Claims, with no tribunal and no regime of its own, opens the
       // questions here at once; a reading that points elsewhere shows its card, and the person chooses (CLAUDE.md s. 4).
       const read = (lastReadingRef.current as UnderstandResponse | null)?.understanding;
-      if (twoPages && read && asCourtPath(read.mainCourt) === "small-claims" && !read.regime && !read.matters.some((matter) => matter.court === "tribunal")) await goToIntake(path, answers, true);
+      if (twoPages && read && asCourtPath(read.mainCourt) === "small-claims" && !read.regime && !read.matters.some((matter) => matter.court === "tribunal")) { setReadingPhase("saving"); await goToIntake(path, answers, true); }
       setChecking(false);
       return;
     }
@@ -794,7 +797,8 @@ function HomeLocationGateContent() {
             </div>
           )}
 
-          {questionsOpen && continuedWith === facts.trim() ? null : <button type="button" data-testid="read-story" onClick={continueToIntake} disabled={!isOntarioReady || checking} className="mt-6 rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">{checking ? "Reading your story and checking the law (this can take a minute or two)…" : twoPages ? (questionsOpen ? "Read my story again" : "Continue") : understood ? "Check again" : `Continue to ${pathLabels[path]} intake`}</button>}
+          {questionsOpen && continuedWith === facts.trim() ? null : <button type="button" data-testid="read-story" onClick={continueToIntake} disabled={!isOntarioReady || checking} className="mt-6 rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">{checking ? (twoPages ? READING_PROGRESS.button : "Reading your story and checking the law (this can take a minute or two)…") : twoPages ? (questionsOpen ? "Read my story again" : "Continue") : understood ? "Check again" : `Continue to ${pathLabels[path]} intake`}</button>}
+          {checking && twoPages ? <p data-testid="read-progress" data-phase={readingPhase} role="status" aria-live="polite" className="mt-2 text-sm text-[#24463d]">{READING_PROGRESS[readingPhase]}</p> : null}
           {/* A button that cannot be pressed says why (item 12: a blank city gave no message). */}
           {questionsOpen ? <CaseQuestions /> : null}
           {province === "Ontario" && !checking && !isOntarioReady ? <p data-testid="location-missing" role="status" className="mt-2 text-sm text-[#8a4b12]">{[situationOpen ? "Answer where you are with this" : "", !city.trim() ? "Add your city or municipality" : "", !facts.trim() ? "tell us what happened" : ""].filter(Boolean).join(" and ").replace(/^./, (c) => c.toUpperCase())} to continue.</p> : null}
