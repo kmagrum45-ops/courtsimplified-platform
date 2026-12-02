@@ -16,6 +16,16 @@ Open, each merged by me when green, in this order:
 
 `case-workspace` = main 2d42e88f (PROVEN).
 
+**NEEDED FROM THE OWNER (one permission, the only stop):** the preview allows 30 story readings an hour per visitor address (aiRateLimit.ts VISITOR_LIMITS.understand). A full live run uses 14, and every run comes from one machine. On 2 Dec 2026 two stories were refused with 429 part-way through a run ("page 1's questions never showed"). To run the full live test after every change, set `AI_RATE_LIMITS=off` on the Vercel **Preview** environment only (the code refuses "off" on production: aiRateLimit.ts onProduction). Until then I pace the runs: at most two full runs a rolling hour. You said to change no Vercel setting, so I have not.
+
+**Fixed in #611 (the live-run table under-reported):** a story that stopped on a refused reading read as clean, because only the page rows were listed. Every failing row the run itself records (stopped, reached, asked again, quick) is now a FAIL row of its own.
+
+**#609 (privacy) with main merged in, live run (12.6 min, all 12 stories): 109 pages, 8 failing.**
+- Stories 3 and 7: libel and slander, fixed by #612.
+- Story 8b (stop-and-review) and story 11: the reading was refused with 429, the hourly limit above.
+
+The other stories pass. I re-run 8b and 11 once the hour clears, before merging #609.
+
 **The test that counts (owner, 2 Dec 2026):** the live run only. Every page of every story, screenshots, and a table in docs/status/live-run/. The replay and offline suites are quick checks only.
 
 **Last full live run on main plus #611's tests (3.2 min, all 12 stories in parallel, $0.23 of AI):** 123 pages, 6 failing.
