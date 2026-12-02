@@ -37,7 +37,7 @@ import type { SlotFact } from "./slotFacts";
 export type StoryCourt = "small-claims" | "civil" | "family";
 export type StoryValue = { value: string | string[]; quote: string };
 /** What the story states, by fact; `filedDocuments` is the papers filed (a list), `childrenPartial` the children half-told. */
-export type StoryReading = Partial<Record<SlotFact | "filedDocuments" | "paymentHistory" | "settlementEfforts" | "publicationAudience" | "completionDate", StoryValue>> & { childrenPartial?: PartialStoryAnswer };
+export type StoryReading = Partial<Record<SlotFact | "filedDocuments" | "paymentHistory" | "settlementEfforts" | "publicationAudience" | "completionDate" | "ownClaimAmount" | "ownClaimFor", StoryValue>> & { childrenPartial?: PartialStoryAnswer };
 export type StoryReadInput = { story: string; reading?: readonly ReadingFact[]; court?: StoryCourt; oneClick?: boolean };
 
 const MONTH_AND_YEAR = new RegExp(`^(?:${MONTH_WORDS_EN.join("|")}) \\d{4}$`);
@@ -132,6 +132,21 @@ function completionDateOf(story: string): StoryValue | null {
   return null;
 }
 
+/**
+ * The person being sued's own claim, as their story says it (site owner, 1 Dec 2026, correction to decision 2): the
+ * sentence in which they want, or are owed, money back, and the amount written in it, word for word ("I want $1,200 back
+ * from her for the deposit I paid"). A sentence naming only money claimed from them ("She says I owe her $900") is not
+ * theirs. Only for the new flow's own-claim questions, offered once the person says yes to a claim of their own.
+ */
+const OWN_MONEY = /\b(?:I want|I'd like|I would like|I'm owed|I am owed|owes me|owed me|owe me|pay me back|paid back|give me back|refund|my money back|back from)\b/i;
+const MONEY_WRITTEN = /\$\s?\d[\d,]*(?:\.\d{2})?/;
+function ownClaimSentenceOf(story: string): { amount: StoryValue | null; reasons: StoryValue } | null {
+  const sentence = sentences(story).map((line) => line.trim()).find((line) => OWN_MONEY.test(line) && MONEY_WRITTEN.test(line));
+  if (!sentence) return null;
+  const amount = sentence.match(MONEY_WRITTEN)?.[0].replace(/\s/g, "") ?? "";
+  return { amount: amount ? { value: amount, quote: sentence } : null, reasons: { value: sentence, quote: sentence } };
+}
+
 /** Everything the story states, by fact, with the story's words for each. */
 export function readStoryFacts({ story, reading = [], court, oneClick = false }: StoryReadInput): StoryReading {
   const out: StoryReading = {};
@@ -179,5 +194,8 @@ export function readStoryFacts({ story, reading = [], court, oneClick = false }:
   if (audience) out.publicationAudience = audience;
   const finish = court === "small-claims" ? completionDateOf(story) : null;
   if (finish) out.completionDate = finish;
+  const own = court === "small-claims" ? ownClaimSentenceOf(story) : null;
+  if (own?.amount) out.ownClaimAmount = own.amount;
+  if (own) out.ownClaimFor = own.reasons;
   return out;
 }

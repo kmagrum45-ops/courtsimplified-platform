@@ -58,12 +58,22 @@ const reloaded = (sections: Sections): CaseFile => caseFileOf(cp(JSON.parse(JSON
 const SIDES = {
   suing: { situation: { record: { where: "nothing-filed", court: "small-claims", courtFrom: "choice" } } },
   sued: { situation: { record: { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court: "small-claims", courtFrom: "papers" } } },
+  // The person being sued who said yes to their own claim (a defendant's claim; site owner, 1 Dec 2026), against the
+  // person who sued them, and against another person (the connection question is asked only then).
+  "sued, own claim": { situation: { record: { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court: "small-claims", courtFrom: "papers" } } },
+  "sued, own claim against another person": { situation: { record: { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court: "small-claims", courtFrom: "papers" } } },
 } as const;
+/** Answers each side holds before the questions are put into their states (the own-claim yes is the Forms step's). */
+const OWN_CLAIM_YES = "defendantsClaim";
+const HELD: Partial<Record<keyof typeof SIDES, Record<string, string>>> = {
+  "sued, own claim": { [OWN_CLAIM_YES]: "Yes" },
+  "sued, own claim against another person": { [OWN_CLAIM_YES]: "Yes", "sc-own-claim-against": "Another person" },
+};
 
 /** Every question the Questions page asks for this kind and side, with the facts it asks. */
 function questionsFor(side: keyof typeof SIDES, kindId: string) {
   const recovery = standIn({ ...SIDES[side], builder: { initialAnswers: {} } });
-  writeAnswer(recovery, "builder", "initialAnswers", { [KIND]: kindId });
+  writeAnswer(recovery, "builder", "initialAnswers", { [KIND]: kindId, ...HELD[side] });
   return missingFacts(caseFileOf(cp(recovery.sections)), "questions").filter((item) => item.field !== KIND);
 }
 const sample = (field: string) => {
@@ -83,11 +93,11 @@ for (const side of Object.keys(SIDES) as (keyof typeof SIDES)[]) {
       if (seen.has(key)) continue;
       seen.add(key);
       for (const state of ["answered", "not sure", "typed not sure", "removed"] as const) {
-        const recovery = standIn({ ...SIDES[side], builder: { initialAnswers: { [KIND]: kind.id } } });
+        const recovery = standIn({ ...SIDES[side], builder: { initialAnswers: { [KIND]: kind.id, ...HELD[side] } } });
         const typed = state === "answered" ? sample(question.field) : NOT_SURE_TYPED;
         if (state === "not sure") writeAnswer(recovery, "builder", "initialUnknowns", [question.field]);
-        else writeAnswer(recovery, "builder", "initialAnswers", { [KIND]: kind.id, [question.field]: state === "removed" ? sample(question.field) : typed });
-        if (state === "removed") writeAnswer(recovery, "builder", "initialAnswers", { [KIND]: kind.id, [question.field]: "" });
+        else writeAnswer(recovery, "builder", "initialAnswers", { [KIND]: kind.id, ...HELD[side], [question.field]: state === "removed" ? sample(question.field) : typed });
+        if (state === "removed") writeAnswer(recovery, "builder", "initialAnswers", { [KIND]: kind.id, ...HELD[side], [question.field]: "" });
         const record = caseFileOf(cp(recovery.sections));
         const cell = (screen: string, problem: string | null) => { cells += 1; if (problem) failing.push({ side, kind: kind.id, field: question.field, facts: question.facts, state, screen, problem }); };
         // 1. Never asked again once held.
@@ -144,6 +154,55 @@ for (const journey of journeysOf(readFileSync(DOC, "utf8"))) {
     cells += 1;
     if (carried[detail] !== value) failing.push({ side: "second case", kind: "", field: `you:${detail}`, facts: [`you:${detail}`], state: "from another case", screen: "Second case in the account", problem: `not carried from the account (${carried[detail] === undefined ? "absent" : "differs"})` });
   }
+}
+
+// 9. The person being sued's own claim (site owner, 1 Dec 2026, correction to decision 2): until they say yes, nothing
+// about it is asked and the story's amount is shown as read (Understood), never asked; after yes, they are the claiming
+// party for that claim only: its amount, what it is for and who it is against, each asked once, and how it connects to
+// the claim against them only when it is against another person. Never the plaintiff's claim amount. Every kind; never
+// for the person suing. A story that says they want money back offers its amount and its sentence on those questions.
+{
+  const OWN = ["sc-own-claim-amount", "sc-own-claim-for", "sc-own-claim-against"];
+  const CONNECTION = "sc-own-claim-connection";
+  const asked = (side: keyof typeof SIDES, kindId: string, extra: Record<string, string> = {}) => {
+    const recovery = standIn({ ...SIDES[side], builder: { initialAnswers: {} } });
+    writeAnswer(recovery, "builder", "initialAnswers", { [KIND]: kindId, ...extra });
+    return missingFacts(caseFileOf(cp(recovery.sections)), "questions").map((item) => item.field);
+  };
+  const cell = (field: string, kind: string, state: string, problem: string | null) => { cells += 1; if (problem) failing.push({ side: "own claim", kind, field, facts: [], state, screen: "Questions", problem }); };
+  for (const kind of smallClaimsKinds()) {
+    const yes = asked("sued", kind.id, { [OWN_CLAIM_YES]: "Yes" });
+    for (const field of OWN) cell(field, kind.id, "after yes", yes.includes(field) ? null : "not asked after yes");
+    cell(CONNECTION, kind.id, "after yes, against the person who sued them", yes.includes(CONNECTION) ? "asked though the claim is not against another person" : null);
+    cell("sc-amount-claimed", kind.id, "after yes", yes.includes("sc-amount-claimed") ? "the plaintiff's claim amount is asked" : null);
+    for (const against of ["Another person", "Both"]) cell(CONNECTION, kind.id, `after yes, against: ${against}`, asked("sued", kind.id, { [OWN_CLAIM_YES]: "Yes", "sc-own-claim-against": against }).includes(CONNECTION) ? null : "not asked");
+    cell(CONNECTION, kind.id, "after yes, against the person who sued them (answered)", asked("sued", kind.id, { [OWN_CLAIM_YES]: "Yes", "sc-own-claim-against": "The person who sued me" }).includes(CONNECTION) ? "asked" : null);
+    for (const [label, side, extra] of [["before a yes", "sued", {}], ["after no", "sued", { [OWN_CLAIM_YES]: "No" }], ["the person suing", "suing", { [OWN_CLAIM_YES]: "Yes" }]] as const) {
+      const list = asked(side, kind.id, extra);
+      for (const field of [...OWN, CONNECTION]) cell(field, kind.id, label, list.includes(field) ? "asked" : null);
+    }
+  }
+  // A story where the person being sued wants money back.
+  const STORY = "She says I owe her for the fence. I want $1,200 back from her for the deposit I paid.";
+  const storied = (story: string, extra: Record<string, string>) => {
+    const recovery = standIn({ ...SIDES.sued, story: { text: story }, builder: { initialAnswers: {} } });
+    writeAnswer(recovery, "builder", "initialAnswers", { [KIND]: smallClaimsKinds()[0].id, ...extra });
+    return withStoryStated(caseFileOf(cp(recovery.sections)), { story, signedIn: false });
+  };
+  type Offered = { field: string; offer?: { value: string; quote: string } };
+  const before = storied(STORY, {});
+  cell("sc-amount-claimed", "story", "before a yes", missingFacts(before, "questions").some((item) => item.field === "sc-amount-claimed") ? "the plaintiff's claim amount is asked" : null);
+  const shown = missingFacts(before, "reading").find((item) => item.field === "amount");
+  cell("amount", "story", "before a yes, Understood", shown && !shown.shownOnly ? "offered with Yes/No" : null);
+  const after = missingFacts(storied(STORY, { [OWN_CLAIM_YES]: "Yes" }), "questions") as Offered[];
+  cell("sc-amount-claimed", "story", "after yes", after.some((item) => item.field === "sc-amount-claimed") ? "the plaintiff's claim amount is asked" : null);
+  const ownAmount = after.find((item) => item.field === "sc-own-claim-amount");
+  cell("sc-own-claim-amount", "story", "after yes", !ownAmount ? "not asked" : ownAmount.offer?.value !== "$1,200" ? `not offered from the story (${JSON.stringify(ownAmount.offer)})` : null);
+  const ownFor = after.find((item) => item.field === "sc-own-claim-for");
+  cell("sc-own-claim-for", "story", "after yes", !ownFor ? "not asked" : !/deposit/.test(ownFor.offer?.value ?? "") ? `not offered from the story (${JSON.stringify(ownFor.offer)})` : null);
+  // A story that names only the money claimed against them offers nothing as their own (never a guess).
+  const plain = (missingFacts(storied("She says I owe her $900 for the fence. I do not agree.", { [OWN_CLAIM_YES]: "Yes" }), "questions") as Offered[]).find((item) => item.field === "sc-own-claim-amount");
+  cell("sc-own-claim-amount", "story", "the claim against them only", !plain ? "not asked" : plain.offer ? `offered the plaintiff's amount as their own (${JSON.stringify(plain.offer)})` : null);
 }
 
 const byClass = new Map<string, number>();

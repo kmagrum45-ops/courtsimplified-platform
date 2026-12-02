@@ -11,8 +11,9 @@
  *     defendant. Whether anyone else on their side joins the claim is not held, so the Form 1A tick stays blank.
  *   - The "Defendant" boxes stay blank unless the record says who the claim is against. It does not yet, so they are
  *     blank and the fact is listed (neededFacts).
- *   - Boxes the record does not hold (the claim's own reasons and amount, the claim number, the court office) are blank,
- *     each with the fact it needs.
+ *   - Boxes the record does not hold (the claim number, the court office) are blank, each with the fact it needs.
+ * Site owner, 1 Dec 2026 (correction to decision 2): the person's own claim's amount and what it is for are asked once
+ * after their yes (sc-own-claim-amount, sc-own-claim-for), and fill the amount and reasons boxes, as typed.
  *
  * Boxes that are not what they look like: "Additonal pages are attached because more room was needed" (sic) is a text
  * box 8 points square, not a check box; "Claim Number, page 1", "Name of Small Claims Court" and "Address of Small Claims
@@ -25,6 +26,8 @@ import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import type { BoxEntry, FormMapDefinition, FormContext } from "../formMap";
 import { blank, each, needsWording } from "../mapHelpers";
 import { partyBoxes } from "../partyBoxes";
+import { splitToBoxes } from "../textFit";
+import { formatRecordedAmount } from "../../format/recordedAmount";
 
 const PDF_FILE = "docs/sources/forms/scr-10a-aug22-fil-en.pdf";
 
@@ -43,6 +46,10 @@ const OTHERS_ON_SIDE = "whether anyone else on the person's side makes the defen
 const OWN_REASONS = "the reasons for the person's own claim against the other party, in their own words (what happened, where, when), held apart from their defence";
 const OWN_AMOUNT = "the principal amount of the person's own claim";
 
+/** The person's own claim, as they answered it (the Questions page's own-claim questions, held by id). */
+const ownAnswer = (ctx: FormContext, id: "sc-own-claim-amount" | "sc-own-claim-for"): string => (ctx.file.answers?.[id] ?? "").trim();
+const REASON_BOXES = ["Reasons for claims and details. What happened? Where? When?", "Reasons for claims and details. What happened? Where? When? (Continued)"];
+const ownReasons = (ctx: FormContext) => splitToBoxes(PDF_FILE, REASON_BOXES, ownAnswer(ctx, "sc-own-claim-for"));
 const claimNumberBox = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
 const courtBox = blank(FORM_BOX_WHY.courtOfficeNotHeld, COURT_OFFICE);
 const againstWhomBox = blank(FORM_BOX_WHY.againstWhomNotHeld, AGAINST_WHOM);
@@ -83,13 +90,13 @@ export const FORM_10A: FormMapDefinition = {
 
     // ---- Pages 2 and 3: the reasons for the person's own claim (not their defence: the record holds no such words yet)
     "Claim number, page 2": claimNumberBox,
-    "Reasons for claims and details. What happened? Where? When?": blank(FORM_BOX_WHY.ownClaimReasonsNotHeld, OWN_REASONS),
+    "Reasons for claims and details. What happened? Where? When?": { kind: "fill", fact: `answers["sc-own-claim-for"] (${OWN_REASONS})`, read: (ctx) => (ownAnswer(ctx, "sc-own-claim-for") ? ownReasons(ctx)[0] : null), missing: { what: "what your own claim is for", addAt: "amount" }, blankWhen: notTheDefendant },
     "Claim number, page 3": claimNumberBox,
-    "Reasons for claims and details. What happened? Where? When? (Continued)": blank(FORM_BOX_WHY.ownClaimReasonsNotHeld, OWN_REASONS),
+    "Reasons for claims and details. What happened? Where? When? (Continued)": { kind: "fill", fact: `answers["sc-own-claim-for"], continued`, read: (ctx) => ownReasons(ctx)[1] || null, missing: { what: "", addAt: "amount" }, optional: true, blankWhen: notTheDefendant },
     "Additonal pages are attached because more room was needed": blank(FORM_BOX_WHY.pagesAttachedByHand),
 
     // ---- Page 3: how much, interest, dates and signatures
-    "Principal amount claimed (in dollars)": blank(FORM_BOX_WHY.ownClaimAmountNotHeld, OWN_AMOUNT),
+    "Principal amount claimed (in dollars)": { kind: "fill", fact: `answers["sc-own-claim-amount"] (${OWN_AMOUNT})`, read: (ctx) => (ownAnswer(ctx, "sc-own-claim-amount") ? formatRecordedAmount(ownAnswer(ctx, "sc-own-claim-amount")).replace(/^\$/, "") : null), missing: { what: "the amount of your own claim", addAt: "amount" }, blankWhen: notTheDefendant },
     "Date": needsWording(FORM_BOX_WHY.interestNoWording),
     "the Courts of Justice Act": needsWording(FORM_BOX_WHY.interestUnderNoWording),
     "an agreement at the rate of": needsWording(FORM_BOX_WHY.interestUnderNoWording),

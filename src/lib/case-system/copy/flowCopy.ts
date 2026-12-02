@@ -34,6 +34,11 @@ export const FLOW_ANSWER_LABELS: Readonly<Record<string, string>> = {
   noticeToContractor: "Whether the contractor was told first",
   responseFacts: "The facts you disagree with",
   admission: "What you accept you owe",
+  // The person being sued's own claim (site owner, 1 Dec 2026).
+  ownClaimAmount: "Amount of your own claim",
+  ownClaimFor: "What your own claim is for",
+  ownClaimAgainst: "Who your own claim is against",
+  ownClaimConnection: "How your own claim connects to the claim against you",
 };
 /** The "Kind of claim" line's value before the person picks one (site owner, 29 Nov 2026, finding E). */
 export const KIND_NOT_CHOSEN = "not chosen yet";
@@ -68,6 +73,12 @@ export const REVIEW_CHANGE = "Change";
 export const REVIEW_CHANGE_SAVE = "Save";
 
 /** The Forms step. */
+/** The results step's card for the person being sued's own claim, after their yes (results/ownClaimStep.ts, 1 Dec 2026):
+ *  its heading, and the line beside the deadline once the counted day has passed (the stage's own leave words follow). */
+export const OWN_CLAIM_CARD_HEADING = "Your own claim (a defendant's claim)";
+/** Beside a Questions page box the story answers (the own claim's amount and reasons): puts the story's words in the box. */
+export const USE_STORY_WORDS = "Use these words";
+export const OWN_CLAIM_DEADLINE_PASSED = "That day has passed.";
 /** Asked once of the person being sued (site owner's words, 28 Nov 2026); only yes offers Form 10A. */
 export const OWN_CLAIM_QUESTION = "Do you have your own claim against the person who sued you?";
 /** Beside a filled form whose filling the owner has not marked reviewed (Form 10A, #569 "needs review"). */

@@ -2735,6 +2735,34 @@ export function feeSideOf(fee: Fee): "responding" | "bringing" | null {
   return null;
 }
 
+/**
+ * The keys of what a card shows, so a second card on the same page can leave them out (withoutLines): each form by its
+ * number, each fee by the section it cites (two labels for one fee are one fee), each line by its words.
+ */
+export function practicalKeys(view: PracticalView | null): Set<string> {
+  if (!view) return new Set();
+  const lines = [...view.feeNotes, ...(view.feeWaiver ? [view.feeWaiver] : []), ...view.filing, ...(view.courtOffices?.place ?? []), ...view.serving];
+  return new Set([...view.forms.map((form) => `form:${form.court}-${form.number}`), ...view.fees.map(feeKey), ...lines.map((line) => `line:${line.say}`)]);
+}
+const feeKey = (fee: Fee) => `fee:${fee.cite.sourceId}|${fee.cite.pinpoint}`;
+
+/** A card without what another card on the page already shows (practicalKeys). Leaves nothing out when given nothing. */
+export function withoutLines(view: PracticalView, leaveOut: ReadonlySet<string> | readonly string[] = []): PracticalView {
+  const out = new Set(leaveOut);
+  if (!out.size) return view;
+  const keep = (line: PlainLine) => !out.has(`line:${line.say}`);
+  return {
+    ...view,
+    forms: view.forms.filter((form) => !out.has(`form:${form.court}-${form.number}`)),
+    fees: view.fees.filter((fee) => !out.has(feeKey(fee))),
+    feeNotes: view.feeNotes.filter(keep),
+    feeWaiver: view.feeWaiver && keep(view.feeWaiver) ? view.feeWaiver : null,
+    filing: view.filing.filter(keep),
+    courtOffices: view.courtOffices ? { ...view.courtOffices, place: view.courtOffices.place.filter(keep) } : null,
+    serving: view.serving.filter(keep),
+  };
+}
+
 export function practicalFor(
   stepId: string,
   court: PracticalCourt,

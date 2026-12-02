@@ -26,11 +26,13 @@ import { contextOfFile, factApplies } from "./factRegistry";
 import { STATED_EXTRAS, STATED_FACTS } from "../flow/storyStated";
 import type { CaseFact } from "./factsOfQuestion";
 import { PUBLICATION_PARTS } from "../copy/flowCopy";
+/** The story's own words offered beside an answer box: the value to put in it, and the sentence it came from. */
+export type OwnClaimOffer = { value: string; quote: string };
 
 export { askedFacts, heldAnswer, type Held } from "./heldAnswer";
 
 /** One fact a place may still show: to ask, or to offer from the story (its value and the story's words). */
-export type MissingFact = { field: string; facts: SlotFact[]; status: "ask" | "offer"; value?: string; quote?: string; /** The question's words here, when the record holds part of what the bank's question asks. */ words?: string };
+export type MissingFact = { field: string; facts: SlotFact[]; status: "ask" | "offer"; value?: string; quote?: string; /** The question's words here, when the record holds part of what the bank's question asks. */ words?: string; /** On the Understood step: shown as read from the story, never offered (a fact not asked of this person; factApplies). */ shownOnly?: boolean; /** On the Questions page: the story's own words for this answer, offered once beside the box (the person's own claim). */ offer?: OwnClaimOffer };
 
 /** The Small Claims whole form's boxes the story can give, by box (the form's own field names). */
 export const STORY_FORM_FIELDS = ["amountClaimed", "timeline", "evidence", "settlementEfforts", "yourEmail", "goal", "otherParty", "yourName"] as const;
@@ -160,15 +162,18 @@ export function form7aFromRecord(record: CaseFile | null | undefined, elements: 
 /**
  * "reading": the story's facts the Understood step offers once (flow/storyStated.ts wrote them as stated in the story),
  * in its order, each with its value and the story's words. A fact the person confirmed, said "not sure" to, removed or
- * said "not right" to is not offered again.
+ * said "not right" to is not offered again. A fact not asked of this person (factRegistry.ts factApplies: the amount, for
+ * the person being sued in Small Claims) is shown as read, never offered: no Yes/No, and the Review page lists it with
+ * Change (site owner, decision 2, confirmed 1 Dec 2026).
  */
 function understoodOffers(record: CaseFile | null | undefined): MissingFact[] {
   if (!record) return [];
+  const context = contextOfFile(record);
   const slots: MissingFact[] = STATED_FACTS.flatMap((fact) => {
     const slot = record[fact];
     if (slotStatus(slot) !== "offer" || slot?.declined || slot?.source?.kind !== "story") return [];
     const value = Array.isArray(slot.value) ? slot.value.join(", ") : String(slot.value ?? "");
-    return value.trim() ? [{ field: fact, facts: [fact], status: "offer" as const, value, quote: slot.source.quote }] : [];
+    return value.trim() ? [{ field: fact, facts: [fact], status: "offer" as const, value, quote: slot.source.quote, ...(factApplies(fact, context) ? {} : { shownOnly: true }) }] : [];
   });
   // The facts with no slot the story states (what was paid, what was tried to settle it), after the slots.
   const extras: MissingFact[] = STATED_EXTRAS.flatMap((fact) => {
@@ -184,7 +189,7 @@ function understoodOffers(record: CaseFile | null | undefined): MissingFact[] {
  * and the person responding each get their own; a fact that is the other side's does not apply (factRegistry.ts rules).
  * The names and addresses are the Parties step's (parties.ts), on the same page.
  */
-export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string; bringing?: string }[] = [
+export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string; bringing?: string; responding?: string }[] = [
   { fact: "claimKind", question: "sc-orient-dispute-category" },
   { fact: "whenHappened", question: "sc-orient-when-happened" },
   { fact: "amount", question: "sc-amount-claimed" },
@@ -202,7 +207,15 @@ export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string; bringi
   { fact: "responseFacts", question: "sc-defendant-response-facts" },
   { fact: "admission", question: "sc-defendant-admission-payment" },
   // A claim of the defendant's own is asked once, on the Forms step (results/scResults.ts ownClaimOf; owner, 28 Nov 2026).
-  { fact: "evidence", question: "sc-evidence-available" },
+  // After a yes, its own facts, each once (site owner, 1 Dec 2026): the person is the claiming party for that claim only,
+  // so its amount is its own, never the claim against them. Whom each applies to is the registry's (ownClaim*).
+  { fact: "ownClaimAmount", question: "sc-own-claim-amount" },
+  { fact: "ownClaimFor", question: "sc-own-claim-for" },
+  { fact: "ownClaimAgainst", question: "sc-own-claim-against" },
+  { fact: "ownClaimConnection", question: "sc-own-claim-connection" },
+  // The evidence, in the words of the person's own side (site owner, 30 Nov 2026, sizing cause 9: the person being sued
+  // was asked "What evidence do you have to support your claim?", which the question bank marks role=plaintiff).
+  { fact: "evidence", question: "sc-evidence-available", responding: "sc-defendant-response-evidence" },
 ];
 
 /**
@@ -210,6 +223,13 @@ export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string; bringi
  * record do not give are asked (acceptance stories 3 and 7, 28 Nov 2026: the date and "my father and my uncle" asked
  * again). When it happened has its own line on Understood or its own question above, so it is never asked here too.
  */
+/** The story's words offered beside the own claim's amount and reasons (the one story reader), when the story says them. */
+function ownClaimOfferFor(record: CaseFile, fact: CaseFact): { offer?: OwnClaimOffer } {
+  if (fact !== "ownClaimAmount" && fact !== "ownClaimFor") return {};
+  const found = quotesOf(statedInStory(storyOf(record), [], "small-claims"))[fact];
+  return found ? { offer: { value: Array.isArray(found.value) ? found.value.join(", ") : found.value, quote: found.quote } } : {};
+}
+
 function publicationWords(record: CaseFile): string {
   return quotesOf(statedInStory(storyOf(record), [], "small-claims")).publicationAudience ? PUBLICATION_PARTS.words : PUBLICATION_PARTS.wordsAndWho;
 }
@@ -223,14 +243,14 @@ function publicationWords(record: CaseFile): string {
 function flowQuestions(record: CaseFile | null | undefined): MissingFact[] {
   if (!record) return [];
   const context = contextOfFile(record);
-  return FLOW_QUESTIONS.flatMap(({ fact, question: asked, bringing }) => {
-    const question = bringing && context.side === "bringing" ? bringing : asked;
+  return FLOW_QUESTIONS.flatMap(({ fact, question: asked, bringing, responding }) => {
+    const question = bringing && context.side === "bringing" ? bringing : responding && context.side === "responding" ? responding : asked;
     if (!factApplies(fact, context)) return [];
     // A fact with no slot of its own (what was published, the defence's facts) is held by its question's answer, or its
     // "not sure", in the record's answers (caseFile.ts file.answers, by question id).
     // Held once answered, said "not sure" to, or emptied (an emptied answer is kept as "", the slot facts' removal: never
     // asked again; site owner, 29 Nov 2026, the fact matrix).
-    if (!(SLOT_FACTS as readonly string[]).includes(fact)) return record.answers?.[question] !== undefined || record.unknownQuestions?.includes(question) || (fact === "completionDate" && record.storyStated?.completionDate) ? [] : [{ field: question, facts: [], status: "ask" as const, ...(fact === "publication" ? { words: publicationWords(record) } : {}) }];
+    if (!(SLOT_FACTS as readonly string[]).includes(fact)) return record.answers?.[question] !== undefined || record.unknownQuestions?.includes(question) || (fact === "completionDate" && record.storyStated?.completionDate) ? [] : [{ field: question, facts: [], status: "ask" as const, ...(fact === "publication" ? { words: publicationWords(record) } : {}), ...ownClaimOfferFor(record, fact) }];
     const slotFact = fact as SlotFact;
     const slot = record[slotFact];
     const status = slotStatus(slot);
