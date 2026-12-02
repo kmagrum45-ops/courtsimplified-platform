@@ -110,6 +110,8 @@ export type CaseUnderstanding = {
    * the main matter is not in the Small Claims Court.
    */
   advice?: string[];
+  /** The legal points this person needs that no entry of the checked law list covers: for the gap list, never shown (owner, 2 Dec 2026). */
+  gaps?: string[];
   /**
    * A court fixed by law decided in code (intelligence/fixedRegimes.ts), with
    * the sourced reason. `ownProcedure`: the statute has its own procedure the
@@ -188,6 +190,7 @@ Return JSON:
  "stated": [{"fact": string, "value": string, "quote": string}],
  "missing": [string],
  "advice": [string],
+ "gaps": [string],
  "points": [{"text": string, "cites": [string]}]
 }
 
@@ -221,6 +224,8 @@ stated: every fact from the site's fact list in the message that the story itsel
 missing: the ids from the site's fact list that matter to this person's matter and that the story does not state, or states unclearly (for example, two amounts and it is not clear which one is claimed, or a date that could be either of two events). A fact you put in "stated" is not also in "missing" unless what the story says about it is unclear. Only ids from that list.
 
 advice: when the main matter is in the Small Claims Court, the ids of up to ${MAX_ADVICE} entries from the site's checked law list in the message that apply to THIS person now (what they must show, the limits and time limits that apply to them, the options the law gives them, a step people miss), most important first. Choose only ids from that list, and only entries their facts actually raise. You write nothing for them: the site shows each entry's own checked words. Use [] for any other court, or when none applies.
+
+gaps: the legal points this person needs to know now that no entry in the site's checked law list covers, each a short plain description of the point (for example "how to move a claim filed in the wrong court office"), not the law itself. These are never shown to the person; the site's editors use them to add checked entries. Use [] when the list covers what they need.
 
 points: up to ${MAX_POINTS} statements of the law that applies to THIS person now, most important first. The site already shows the next step, its form and its deadline from its checked step map, so do NOT write those: no form numbers, no response deadlines in days or weeks, no "your next step is", no "file / serve / deliver" instructions. Write, as they apply:
 - which court, named exactly (for example "the Small Claims Court", "the Superior Court of Justice", "the Ontario Court of Justice"), and why; when an amount is over a court's limit, say the limit and that they may sue in the lower court only by giving up the amount over it;
@@ -344,6 +349,7 @@ export function parseUnderstanding(raw: string): ParsedUnderstanding | null {
   const stated = statedEntries(record.stated);
   const missing = Array.isArray(record.missing) ? [...new Set(record.missing.filter((id): id is string => typeof id === "string"))].slice(0, 30) : [];
   const advice = validAdvice(record.advice, allMatters[0].court);
+  const gaps = Array.isArray(record.gaps) ? record.gaps.filter((gap): gap is string => typeof gap === "string" && gap.trim().length > 0).map((gap) => gap.trim().slice(0, 200)).slice(0, 8) : [];
   return {
     understanding: {
       summary,
@@ -360,6 +366,7 @@ export function parseUnderstanding(raw: string): ParsedUnderstanding | null {
       stated,
       missing,
       advice,
+      gaps,
       regime: null,
     },
     // A point stating a step, form or deadline is the map's (s. 2a); the

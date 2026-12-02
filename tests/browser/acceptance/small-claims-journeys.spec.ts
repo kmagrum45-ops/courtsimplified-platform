@@ -60,7 +60,7 @@ class Run {
   screens: SavedScreen[] = [];
   given: Given[] = [];
   /** What the stateful rules saw, kept with the screens (run-<story>.json) so they too are re-checked offline. */
-  seen: { nextSeconds?: number; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
+  seen: { gaps?: { point: string; kinds: string[]; side: string }[]; nextSeconds?: number; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
   n = 0;
   /** Every call that saves or reads the case (item D): what it was, its status or error, and how long it took. */
   saves: { at: number; method: string; url: string; status: number | string; ms: number }[] = [];
@@ -78,6 +78,13 @@ class Run {
     page.on("requestfailed", (request) => done(request, request.failure()?.errorText ?? "failed"));
     page.on("console", (m) => { if (m.type() === "error") this.console.push(m.text().replace(/\s+/g, " ").slice(0, 240)); });
     page.on("pageerror", (e) => this.console.push(`unhandled: ${e.message.slice(0, 240)}`));
+    // The reading's library gaps (owner, 2 Dec 2026): the points it needed that no checked entry covers, with the kind and side.
+    page.on("response", async (response) => {
+      if (!/\/api\/case\/understand\b/.test(response.url())) return;
+      const understanding = ((await response.json().catch(() => null)) as { understanding?: { gaps?: unknown; kinds?: unknown; side?: unknown } } | null)?.understanding;
+      const gaps = Array.isArray(understanding?.gaps) ? (understanding!.gaps as unknown[]).filter((gap): gap is string => typeof gap === "string") : [];
+      if (gaps.length) this.seen.gaps = gaps.map((point) => ({ point, kinds: Array.isArray(understanding?.kinds) ? (understanding!.kinds as string[]) : [], side: String(understanding?.side ?? "") }));
+    });
   }
   add(step: string, screen: string, rule: string, problems: string[]) {
     this.rows.push({ step, screen, rule, pass: problems.length === 0, seen: problems.join("; ").slice(0, 600) || "ok" });
