@@ -7,7 +7,8 @@ import { useIntakeReviewView, usePrepareCaseGuidance, intakeGuidanceHeaders, use
 import { SC_FLOW_V2 } from "../../src/lib/case-system/flow/scFlowSwitch";
 import { SmallClaimsFlow } from "./_flow/SmallClaimsFlow";
 import { ResultsBlocks } from "./_flow/ResultsBlocks";
-import { TogetherForms, TogetherHeading, WhatWeHave } from "./_flow/CaseTogether";
+import { NotConfirmedNotice, TogetherForms, TogetherHeading, WhatWeHave } from "./_flow/CaseTogether";
+import { claimFormWithheld } from "../../src/lib/case-system/results/notConfirmed";
 import { PAGE_HEADINGS, TOGETHER_HEADINGS } from "../../src/lib/case-system/copy/flowCopy";
 import { answerSituation, sideOf, situationAnswers, stepFromSituation, withSituationDates, type Situation } from "../../src/lib/case-system/situation/situation";
 import { caseFileOf, childSupportStartFrom, claimKindOf, heldServiceWords, kindForAnalysis, unsureDateQuestions, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
@@ -2251,9 +2252,11 @@ function BuilderPageContent() {
             {scV2Results ? (
               <section data-testid="sc-results" className="space-y-6">
                 <TogetherHeading>{PAGE_HEADINGS.together}</TogetherHeading>
+                <NotConfirmedNotice />
                 <WhatWeHave />
                 <h3 className="font-bold text-[#10231f]">{TOGETHER_HEADINGS.next}</h3>
-                {scV2Stage ? (
+                {/* A libel or slander claim, for the person bringing it: no step to file Form 7A (site owner's answer key). */}
+                {scV2Stage && !claimFormWithheld(builderCaseFile) ? (
                   <StageAnswerPanel
                     courtPath={courtPath}
                     confirmedStage={scV2Stage}

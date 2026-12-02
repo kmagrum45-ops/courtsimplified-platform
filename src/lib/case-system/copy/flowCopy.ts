@@ -147,3 +147,5 @@ export const BACK_TO_PAGE_ONE = "Go back to your questions";
 export const OPENING_YOUR_CASE = "Opening your case…";
 /** Page 2: a filled form, folded until the person opens it. */
 export const FORM_SUMMARY = (form: string) => `${form}, filled in from your case (open to see every box)`;
+/** A libel or slander claim (site owner's answer key, 2 Dec 2026): the site cannot confirm the court, and points to help. */
+export const LIBEL_SLANDER_NOT_CONFIRMED = "We can't confirm that the Small Claims Court can hear a claim for libel or slander. Before you file anything, speak with a lawyer or a legal clinic.";

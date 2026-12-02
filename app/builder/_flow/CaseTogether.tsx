@@ -30,9 +30,10 @@ import { inputRevision, remainingEssentialQuestions, reviewPhase } from "../../.
 import { reviewLines } from "../../../src/lib/case-system/flow/reviewLines";
 import { togetherBySentence } from "../../../src/lib/case-system/flow/oncePerScreen";
 import { extraAnswerId, type STATED_EXTRAS } from "../../../src/lib/case-system/flow/storyStated";
+import { claimFormWithheld, libelOrSlander } from "../../../src/lib/case-system/results/notConfirmed";
 import { pageOneHref, questionOfFormFact } from "../../../src/lib/case-system/flow/pageAddress";
 import {
-  BACK_TO_PAGE_ONE, EVIDENCE_GENERAL, FORM_SUMMARY, EVIDENCE_HEADING, FORM_NEEDS_REVIEW, LABELS_TOGETHER, NOT_KNOWN_YET, REVIEW_CHANGE, REVIEW_CHANGE_SAVE,
+  BACK_TO_PAGE_ONE, EVIDENCE_GENERAL, LIBEL_SLANDER_NOT_CONFIRMED, FORM_SUMMARY, EVIDENCE_HEADING, FORM_NEEDS_REVIEW, LABELS_TOGETHER, NOT_KNOWN_YET, REVIEW_CHANGE, REVIEW_CHANGE_SAVE,
   SAVE_FAILED, TOGETHER_HEADINGS, TOGETHER_INTRO, TOGETHER_NOT_CONFIRMED, UNDERSTOOD_EXTRA_LABELS,
 } from "../../../src/lib/case-system/copy/flowCopy";
 
@@ -102,6 +103,14 @@ export function TogetherHeading({ children }: { children: string }) {
   return <h1 ref={ref} tabIndex={-1} data-testid="together-heading" className="text-3xl font-bold tracking-tight text-[#10231f] outline-none">{children}</h1>;
 }
 
+/** A libel or slander claim (site owner's answer key, 2 Dec 2026): the site says it cannot confirm the court, and points to a
+ * lawyer or a legal clinic. For either side. */
+export function NotConfirmedNotice() {
+  const { record } = useFlowRecord();
+  if (!libelOrSlander(record)) return null;
+  return <p data-testid="libel-slander-not-confirmed" role="note" className="rounded-2xl border border-[#f0c88a] bg-[#fffaf2] px-4 py-3 text-sm text-[#7a4b12]">{LIBEL_SLANDER_NOT_CONFIRMED}</p>;
+}
+
 /** What we have: every line the case holds, each with Change in place. */
 export function WhatWeHave() {
   const { record, recovery } = useFlowRecord();
@@ -146,14 +155,15 @@ export function TogetherForms() {
       <h3 className="font-bold text-[#10231f]">{TOGETHER_HEADINGS.forms}</h3>
       {/* Each form folded, opened on request: its boxes repeat what "What we have" already shows above, so the page says
           each fact once (acceptance rules (f) and (p)); everything in it is one click away. */}
-      <details data-testid="together-form" data-form={flowForm(record)} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
+      {/* A libel or slander claim, for the person bringing it: no Form 7A (site owner's answer key, 2 Dec 2026). */}
+      {claimFormWithheld(record) ? null : <details data-testid="together-form" data-form={flowForm(record)} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
         <summary className="cursor-pointer font-semibold text-[#2f7d67]">{FORM_SUMMARY(flowForm(record) === "small-claims/9A" ? "Form 9A" : "Form 7A")}</summary>
         <div className="mt-3">
           {flowForm(record) === "small-claims/9A"
             ? <FilledForm map={FORM_9A} ctx={ctx} caseId={recovery?.getCaseId() ?? null} addHref={addHref} testId="filled-form-9a" />
             : <FilledForm7A ctx={ctx} caseId={recovery?.getCaseId() ?? null} addHref={addHref} />}
         </div>
-      </details>
+      </details>}
       {ownClaimOf(record) === "yes" ? (
         <details data-testid="together-form" data-form="small-claims/10A" className="rounded-2xl border border-[#d8e6df] bg-white p-4">
           <summary className="cursor-pointer font-semibold text-[#2f7d67]">{FORM_SUMMARY("Form 10A")}</summary>
