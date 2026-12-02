@@ -33,7 +33,10 @@ import { recordInitialUnknowns, tickIfAsked } from "../harness/intakeReview";
 import { chooseOffers } from "../harness/offers";
 import { answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, NOT_SURE, offeredValue, ownAsksProblems, ownDetailsAgain, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
 
+/** Phone size (owner, 2 Dec 2026, item 5: "Run every story at a phone screen size as well as desktop"): LIVE_VIEWPORT=phone. */
+const PHONE = process.env.LIVE_VIEWPORT === "phone";
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
+  ...(PHONE ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : {}),
   // A protected Vercel preview: the bypass the site owner sets as a secret (never kept in the repository).
   ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
 
@@ -118,9 +121,16 @@ class Run {
         ...[...own.querySelectorAll("[data-testid=parties-detail-ask]")].map((e) => `box: ${textOf(e).split("\n")[0]}`),
         ...[...own.querySelectorAll("[data-testid=parties-offer-yes]")].map((e) => `offer: ${textOf(e.parentElement?.parentElement ?? e).split("\n")[0]}`),
       ] : [];
-      return { body, footer, emptyFields, fieldValues, lines, ownAsks };
-    }).catch(() => ({ body: "", footer: "", emptyFields: [] as string[], fieldValues: [] as string[], lines: [] as { fact: string; text: string }[], ownAsks: [] as string[] }));
-    const saved: SavedScreen = { step, screen, text: read.body, bodyWithoutFooter: read.footer && read.body.includes(read.footer) ? read.body.replace(read.footer, "") : read.body, questions, emptyFields: read.emptyFields, console: this.console.splice(0), fieldValues: read.fieldValues, flow: FLOW, lines: read.lines, ownAsks: read.ownAsks };
+      // At phone size: how far the page runs past the screen's width, and each button, box or link cut off at its edge.
+      const width = document.documentElement.clientWidth;
+      const overflowPx = Math.max(0, document.documentElement.scrollWidth - width);
+      const cutOff = [...document.querySelectorAll("button, a[href], input, select, textarea")].filter((e) => {
+        const box = e.getBoundingClientRect();
+        return box.width > 0 && box.height > 0 && (box.right > width + 1 || box.left < -1);
+      }).map((e) => ((e as HTMLElement).innerText || e.getAttribute("aria-label") || (e as HTMLInputElement).placeholder || e.tagName).replace(/\s+/g, " ").trim().slice(0, 60));
+      return { body, footer, emptyFields, fieldValues, lines, ownAsks, overflowPx, cutOff };
+    }).catch(() => ({ body: "", footer: "", emptyFields: [] as string[], fieldValues: [] as string[], lines: [] as { fact: string; text: string }[], ownAsks: [] as string[], overflowPx: 0, cutOff: [] as string[] }));
+    const saved: SavedScreen = { step, screen, text: read.body, bodyWithoutFooter: read.footer && read.body.includes(read.footer) ? read.body.replace(read.footer, "") : read.body, questions, emptyFields: read.emptyFields, console: this.console.splice(0), fieldValues: read.fieldValues, flow: FLOW, lines: read.lines, ownAsks: read.ownAsks, ...(PHONE ? { phone: { overflowPx: read.overflowPx, cutOff: read.cutOff } } : {}) };
     this.screens.push(saved);
     this.rows.push(...screenRows(journey, saved));
     return { step, text: saved.text, lines: saved.lines ?? [] };

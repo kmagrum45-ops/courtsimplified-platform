@@ -246,6 +246,9 @@ jobs:
       - name: Fees as of a date; the Small Claims fee list checked again after each fee change (O. Reg. 332/16 s. 4)
         run: npm run test:fees-as-of
 
+      - name: The Small Claims fees page agrees with the one fee list
+        run: npm run test:fees-page
+
       - name: Source links name their law
         run: npm run test:source-link-labels
 
