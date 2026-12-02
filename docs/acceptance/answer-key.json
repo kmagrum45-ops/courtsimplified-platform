@@ -1,381 +1,381 @@
 {
- "about": "THE ANSWER KEY FOR THE LIVE RUN, from the owner-approved Claude Doc 'Small Claims answer keys: what the site must do for each story' (https://claude.ai/artifact/BWGX9vo4q8urozZ6mMtc4E, read 2 Dec 2026; site owner: 'a story passes only if the words, fees, forms and dates on the screen match the answer key'). For each story of docs/acceptance/small-claims-journeys.md, what page 2 ('Your case, together') must show and must never show. What page 1 must read and never ask is the journeys document's own `stated` (rule (b)). Each form, fee and date is taken from the saved legal source named beside it (docs/sources/corpus), never from the site's code; an owner decision is kept in the owner's words ('ownerRule'). A pattern is a case-insensitive regular expression read against the page's visible text. Each story carries the owner's name for it, used in every report.",
- "sources": {
-  "r7.01": {
-   "id": "oreg-258-98-small-claims-rules",
-   "pinpoint": "r. 7.01 (1)",
-   "words": "An action shall be commenced by filing a plaintiff's claim (Form 7A) with the clerk"
+  "about": "THE ANSWER KEY FOR THE LIVE RUN, from the owner-approved Claude Doc 'Small Claims answer keys: what the site must do for each story' (https://claude.ai/artifact/BWGX9vo4q8urozZ6mMtc4E, read 2 Dec 2026; site owner: 'a story passes only if the words, fees, forms and dates on the screen match the answer key'). For each story of docs/acceptance/small-claims-journeys.md, what page 2 ('Your case, together') must show and must never show. What page 1 must read and never ask is the journeys document's own `stated` (rule (b)). Each form, fee and date is taken from the saved legal source named beside it (docs/sources/corpus), never from the site's code; an owner decision is kept in the owner's words ('ownerRule'). A pattern is a case-insensitive regular expression read against the page's visible text. Each story carries the owner's name for it, used in every report.",
+  "sources": {
+    "r7.01": {
+      "id": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 7.01 (1)",
+      "words": "An action shall be commenced by filing a plaintiff's claim (Form 7A) with the clerk"
+    },
+    "r8.01-2": {
+      "id": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 8.01 (2)",
+      "words": "A claim shall be served within six months after the date it is issued"
+    },
+    "r9.01": {
+      "id": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 9.01",
+      "words": "A defendant who wishes to dispute a plaintiff's claim shall, within 20 days of being served with the claim, (a) serve on every other party a defence (Form 9A)"
+    },
+    "r10.01-2": {
+      "id": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 10.01 (2)",
+      "words": "The defendant's claim shall be in Form 10A and may be issued, (a) within 20 days after the day on which the defence is filed; or (b) after the time described in clause (a) but before trial or default judgment, with leave of the court."
+    },
+    "r10.04-1": {
+      "id": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 10.04 (1)",
+      "words": "A defendant's claim shall be tried and disposed of at the trial of the action, unless the court orders otherwise."
+    },
+    "fee-claim": {
+      "id": "oreg-332-16",
+      "pinpoint": "Schedule, item 1",
+      "words": "On the filing of a claim by an infrequent claimant, $108."
+    },
+    "fee-defendants-claim": {
+      "id": "oreg-332-16",
+      "pinpoint": "Schedule, item 3",
+      "words": "On the filing of a defendant's claim, $108."
+    },
+    "fee-defence": {
+      "id": "oreg-332-16",
+      "pinpoint": "Schedule, item 5",
+      "words": "On the filing of a defence, $77."
+    },
+    "owner-defamation": {
+      "ownerRule": "Defamation (libel or slander) for money is a Small Claims claim: Form 7A, $108, serve within 6 months of issue. Remove any rule that withholds Form 7A for defamation. (site owner, 2 Dec 2026)"
+    },
+    "owner-libel-scope": {
+      "ownerRule": "The Libel and Slander Act's 6-week notice and 3-month rule apply only to Ontario newspapers and broadcasts (s. 7). Show them only when the story involves one. A private text message, post to named people, or similar must never show them. Story 7 must never mention newspapers or broadcasts, section 111, set-off, or landlord and tenant matters. (site owner, 2 Dec 2026)"
+    },
+    "owner-plaintiff-answer-fee": {
+      "ownerRule": "The plaintiff's fee to answer a defendant's claim: show no dollar amount. Say it is on the court's fee list. (site owner, 2 Dec 2026)"
+    },
+    "owner-wrong-place": {
+      "ownerRule": "Wrong place (story 6): the site says the claim belongs in Kingston and gives the refile steps for the person suing. Quote no fee for moving it. Never show Form 9A to the plaintiff. (site owner, 2 Dec 2026)"
+    },
+    "owner-dana-unverified": {
+      "ownerRule": "Dana: whether the $50,000 limit applies to a defendant's claim, and what the plaintiff pays to answer it, are UNVERIFIED; the site says 'check with the court' on those two points rather than guess. (answer keys, 2 Dec 2026)"
+    },
+    "owner-evidence": {
+      "ownerRule": "Story 7 lists the screenshots as the evidence to attach; story 8b lists the e-transfer receipt (r. 7.01 (2): a claim based on a document attaches a copy); story 9 attaches the contract and the emails. (answer keys, 2 Dec 2026)"
+    },
+    "owner-fees-as-of": {
+      "ownerRule": "Court fees change on January 1, 2027: show \"fees as of [date]\" on page 2. (owner, 2 Dec 2026)"
+    }
   },
-  "r8.01-2": {
-   "id": "oreg-258-98-small-claims-rules",
-   "pinpoint": "r. 8.01 (2)",
-   "words": "A claim shall be served within six months after the date it is issued"
+  "groups": {
+    "plaintiff": {
+      "show": [
+        {
+          "label": "the plaintiff's claim form (Form 7A)",
+          "pattern": "Form 7A",
+          "source": "r7.01"
+        },
+        {
+          "label": "the $108 fee to file a claim",
+          "pattern": "\\$108\\b",
+          "source": "fee-claim"
+        },
+        {
+          "label": "serve the claim within 6 months of issue",
+          "pattern": "(?:6|six) months",
+          "source": "r8.01-2"
+        },
+        {
+          "label": "the date the fees are as of",
+          "pattern": "Fees as of (?:January|February|March|April|May|June|July|August|September|October|November|December) \\d{1,2}, \\d{4}",
+          "source": "owner-fees-as-of"
+        }
+      ],
+      "never": [
+        {
+          "label": "the person suing told to serve or file a defence",
+          "pattern": "\\b(?:serve|file) (?:a |your )defence\\b|\\byour defence\\b",
+          "source": "r9.01"
+        }
+      ]
+    },
+    "defamation": {
+      "show": [],
+      "never": [
+        {
+          "label": "Form 7A withheld (the site cannot confirm the court)",
+          "pattern": "can(?:not|'t|’t) confirm",
+          "source": "owner-defamation"
+        },
+        {
+          "label": "newspapers or broadcasts (a private statement is not one)",
+          "pattern": "newspaper|broadcast",
+          "source": "owner-libel-scope"
+        },
+        {
+          "label": "section 111",
+          "pattern": "\\b(?:section|s\\.)\\s?111\\b",
+          "source": "owner-libel-scope"
+        },
+        {
+          "label": "set-off",
+          "pattern": "set-?off",
+          "source": "owner-libel-scope"
+        },
+        {
+          "label": "landlord and tenant matters",
+          "pattern": "landlord and tenant",
+          "source": "owner-libel-scope"
+        }
+      ]
+    },
+    "served": {
+      "show": [
+        {
+          "label": "the defence form (Form 9A)",
+          "pattern": "Form 9A",
+          "source": "r9.01"
+        },
+        {
+          "label": "the $77 fee to file a defence",
+          "pattern": "\\$77\\b",
+          "source": "fee-defence"
+        },
+        {
+          "label": "the 20 days to defend",
+          "pattern": "20 days",
+          "source": "r9.01"
+        },
+        {
+          "label": "the date the fees are as of",
+          "pattern": "Fees as of (?:January|February|March|April|May|June|July|August|September|October|November|December) \\d{1,2}, \\d{4}",
+          "source": "owner-fees-as-of"
+        }
+      ],
+      "never": [
+        {
+          "label": "a plaintiff's claim prepared for the person being sued",
+          "pattern": "Preparing your Plaintiff's Claim",
+          "source": "r7.01"
+        }
+      ]
+    },
+    "own-claim": {
+      "show": [
+        {
+          "label": "the defendant's claim form (Form 10A)",
+          "pattern": "Form 10A",
+          "source": "r10.01-2"
+        },
+        {
+          "label": "the $108 fee to file a defendant's claim",
+          "pattern": "\\$108\\b",
+          "source": "fee-defendants-claim"
+        },
+        {
+          "label": "issued within 20 days after the defence is filed",
+          "pattern": "20 days after[^.]{0,60}defence",
+          "source": "r10.01-2"
+        }
+      ],
+      "never": []
+    }
   },
-  "r9.01": {
-   "id": "oreg-258-98-small-claims-rules",
-   "pinpoint": "r. 9.01",
-   "words": "A defendant who wishes to dispute a plaintiff's claim shall, within 20 days of being served with the claim, (a) serve on every other party a defence (Form 9A)"
-  },
-  "r10.01-2": {
-   "id": "oreg-258-98-small-claims-rules",
-   "pinpoint": "r. 10.01 (2)",
-   "words": "The defendant's claim shall be in Form 10A and may be issued, (a) within 20 days after the day on which the defence is filed; or (b) after the time described in clause (a) but before trial or default judgment, with leave of the court."
-  },
-  "r10.04-1": {
-   "id": "oreg-258-98-small-claims-rules",
-   "pinpoint": "r. 10.04 (1)",
-   "words": "A defendant's claim shall be tried and disposed of at the trial of the action, unless the court orders otherwise."
-  },
-  "fee-claim": {
-   "id": "oreg-332-16",
-   "pinpoint": "Schedule, item 1",
-   "words": "On the filing of a claim by an infrequent claimant, $108."
-  },
-  "fee-defendants-claim": {
-   "id": "oreg-332-16",
-   "pinpoint": "Schedule, item 3",
-   "words": "On the filing of a defendant's claim, $108."
-  },
-  "fee-defence": {
-   "id": "oreg-332-16",
-   "pinpoint": "Schedule, item 5",
-   "words": "On the filing of a defence, $77."
-  },
-  "owner-defamation": {
-   "ownerRule": "Defamation (libel or slander) for money is a Small Claims claim: Form 7A, $108, serve within 6 months of issue. Remove any rule that withholds Form 7A for defamation. (site owner, 2 Dec 2026)"
-  },
-  "owner-libel-scope": {
-   "ownerRule": "The Libel and Slander Act's 6-week notice and 3-month rule apply only to Ontario newspapers and broadcasts (s. 7). Show them only when the story involves one. A private text message, post to named people, or similar must never show them. Story 7 must never mention newspapers or broadcasts, section 111, set-off, or landlord and tenant matters. (site owner, 2 Dec 2026)"
-  },
-  "owner-plaintiff-answer-fee": {
-   "ownerRule": "The plaintiff's fee to answer a defendant's claim: show no dollar amount. Say it is on the court's fee list. (site owner, 2 Dec 2026)"
-  },
-  "owner-wrong-place": {
-   "ownerRule": "Wrong place (story 6): the site says the claim belongs in Kingston and gives the refile steps for the person suing. Quote no fee for moving it. Never show Form 9A to the plaintiff. (site owner, 2 Dec 2026)"
-  },
-  "owner-dana-unverified": {
-   "ownerRule": "Dana: whether the $50,000 limit applies to a defendant's claim, and what the plaintiff pays to answer it, are UNVERIFIED; the site says 'check with the court' on those two points rather than guess. (answer keys, 2 Dec 2026)"
-  },
-  "owner-evidence": {
-   "ownerRule": "Story 7 lists the screenshots as the evidence to attach; story 8b lists the e-transfer receipt (r. 7.01 (2): a claim based on a document attaches a copy); story 9 attaches the contract and the emails. (answer keys, 2 Dec 2026)"
-  },
-  "owner-fees-as-of": {
-   "ownerRule": "Court fees change on January 1, 2027: show \"fees as of [date]\" on page 2. (owner, 2 Dec 2026)"
+  "stories": {
+    "1": {
+      "name": "kitchen deposit",
+      "groups": [
+        "plaintiff"
+      ],
+      "show": [
+        {
+          "label": "the $12,500 claimed",
+          "pattern": "\\$12,500",
+          "source": "r7.01"
+        }
+      ]
+    },
+    "2": {
+      "name": "loan to Alex",
+      "groups": [
+        "plaintiff"
+      ]
+    },
+    "3": {
+      "name": "Rebecca defamation",
+      "groups": [
+        "plaintiff",
+        "defamation"
+      ]
+    },
+    "4": {
+      "name": "fridge repair",
+      "groups": [
+        "plaintiff"
+      ]
+    },
+    "5": {
+      "name": "served as defendant",
+      "groups": [
+        "served",
+        "own-claim"
+      ],
+      "show": [
+        {
+          "label": "the last day to defend, 20 days after November 10, 2026",
+          "pattern": "November 30, 2026|Nov(?:ember)?\\.? 30,? 2026|30 Nov(?:ember)?\\.?,? 2026|2026-11-30",
+          "source": "r9.01"
+        }
+      ]
+    },
+    "6": {
+      "name": "filed in wrong place",
+      "groups": [],
+      "show": [
+        {
+          "label": "the claim belongs in Kingston",
+          "pattern": "Kingston",
+          "source": "owner-wrong-place"
+        }
+      ],
+      "never": [
+        {
+          "label": "Form 9A shown to the person suing",
+          "pattern": "Form 9A",
+          "source": "owner-wrong-place"
+        },
+        {
+          "label": "the person suing told to serve or file a defence",
+          "pattern": "\\b(?:serve|file) (?:a |your )defence\\b|\\byour defence\\b",
+          "source": "r9.01"
+        },
+        {
+          "label": "a fee for moving the claim (the $127 motion fee)",
+          "pattern": "\\$127\\b",
+          "source": "owner-wrong-place"
+        }
+      ]
+    },
+    "7": {
+      "name": "defamation by private text",
+      "groups": [
+        "plaintiff",
+        "defamation"
+      ],
+      "show": [
+        {
+          "label": "the screenshots as the evidence to attach",
+          "pattern": "screenshot",
+          "source": "owner-evidence"
+        }
+      ]
+    },
+    "8": {
+      "name": "loan to Jordan",
+      "groups": [
+        "plaintiff"
+      ]
+    },
+    "9": {
+      "name": "contractor half done",
+      "groups": [
+        "plaintiff"
+      ],
+      "show": [
+        {
+          "label": "the contract to attach",
+          "pattern": "\\bcontract\\b",
+          "source": "owner-evidence"
+        },
+        {
+          "label": "the emails to attach",
+          "pattern": "e-?mails?\\b",
+          "source": "owner-evidence"
+        }
+      ]
+    },
+    "10": {
+      "name": "Dana",
+      "groups": [
+        "served",
+        "own-claim"
+      ],
+      "show": [
+        {
+          "label": "service of her own claim within 6 months, with Form 8A",
+          "pattern": "Form 8A",
+          "source": "r10.01-2"
+        },
+        {
+          "label": "the plaintiff answers her claim with Form 9A",
+          "pattern": "Form 9A",
+          "source": "r9.01"
+        },
+        {
+          "label": "'check with the court' on the two unverified points",
+          "pattern": "check with the court",
+          "source": "owner-dana-unverified"
+        }
+      ]
+    },
+    "11": {
+      "name": "Rebecca",
+      "groups": [
+        "defamation"
+      ],
+      "show": [
+        {
+          "label": "the plaintiff's claim form (Form 7A): defamation for money is a Small Claims claim",
+          "pattern": "Form 7A",
+          "source": "owner-defamation"
+        }
+      ],
+      "note": "Her claim is filed and the defendant noted in default (the story), so her next step is not filing a claim: the $108 filing fee and the 6 months to serve are not her step. The owner's key: the same defamation decision as stories 3 and 7 applies."
+    },
+    "15": {
+      "name": "unpaid design invoice",
+      "groups": [
+        "plaintiff"
+      ],
+      "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side."
+    },
+    "16": {
+      "name": "brake job overcharge",
+      "groups": [
+        "plaintiff"
+      ],
+      "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side."
+    },
+    "17": {
+      "name": "served over a birthday gift",
+      "groups": [
+        "served",
+        "own-claim"
+      ],
+      "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side."
+    },
+    "18": {
+      "name": "neighbour's tree on the fence",
+      "groups": [
+        "plaintiff"
+      ],
+      "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side."
+    },
+    "19": {
+      "name": "canoe never delivered",
+      "groups": [
+        "plaintiff"
+      ],
+      "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side."
+    },
+    "8b": {
+      "name": "loan to Alex Testwood",
+      "groups": [
+        "plaintiff"
+      ],
+      "show": [
+        {
+          "label": "the e-transfer receipt as the evidence to attach",
+          "pattern": "e-?transfer receipt|receipt",
+          "source": "owner-evidence"
+        }
+      ]
+    }
   }
- },
- "groups": {
-  "plaintiff": {
-   "show": [
-    {
-     "label": "the plaintiff's claim form (Form 7A)",
-     "pattern": "Form 7A",
-     "source": "r7.01"
-    },
-    {
-     "label": "the $108 fee to file a claim",
-     "pattern": "\\$108\\b",
-     "source": "fee-claim"
-    },
-    {
-     "label": "serve the claim within 6 months of issue",
-     "pattern": "(?:6|six) months",
-     "source": "r8.01-2"
-    },
-    {
-     "label": "the date the fees are as of",
-     "pattern": "Fees as of (?:January|February|March|April|May|June|July|August|September|October|November|December) \\d{1,2}, \\d{4}",
-     "source": "owner-fees-as-of"
-    }
-   ],
-   "never": [
-    {
-     "label": "the person suing told to serve or file a defence",
-     "pattern": "\\b(?:serve|file) (?:a |your )defence\\b|\\byour defence\\b",
-     "source": "r9.01"
-    }
-   ]
-  },
-  "defamation": {
-   "show": [],
-   "never": [
-    {
-     "label": "Form 7A withheld (the site cannot confirm the court)",
-     "pattern": "can(?:not|'t|’t) confirm",
-     "source": "owner-defamation"
-    },
-    {
-     "label": "newspapers or broadcasts (a private statement is not one)",
-     "pattern": "newspaper|broadcast",
-     "source": "owner-libel-scope"
-    },
-    {
-     "label": "section 111",
-     "pattern": "\\b(?:section|s\\.)\\s?111\\b",
-     "source": "owner-libel-scope"
-    },
-    {
-     "label": "set-off",
-     "pattern": "set-?off",
-     "source": "owner-libel-scope"
-    },
-    {
-     "label": "landlord and tenant matters",
-     "pattern": "landlord and tenant",
-     "source": "owner-libel-scope"
-    }
-   ]
-  },
-  "served": {
-   "show": [
-    {
-     "label": "the defence form (Form 9A)",
-     "pattern": "Form 9A",
-     "source": "r9.01"
-    },
-    {
-     "label": "the $77 fee to file a defence",
-     "pattern": "\\$77\\b",
-     "source": "fee-defence"
-    },
-    {
-     "label": "the 20 days to defend",
-     "pattern": "20 days",
-     "source": "r9.01"
-    },
-    {
-     "label": "the date the fees are as of",
-     "pattern": "Fees as of (?:January|February|March|April|May|June|July|August|September|October|November|December) \\d{1,2}, \\d{4}",
-     "source": "owner-fees-as-of"
-    }
-   ],
-   "never": [
-    {
-     "label": "a plaintiff's claim prepared for the person being sued",
-     "pattern": "Preparing your Plaintiff's Claim",
-     "source": "r7.01"
-    }
-   ]
-  },
-  "own-claim": {
-   "show": [
-    {
-     "label": "the defendant's claim form (Form 10A)",
-     "pattern": "Form 10A",
-     "source": "r10.01-2"
-    },
-    {
-     "label": "the $108 fee to file a defendant's claim",
-     "pattern": "\\$108\\b",
-     "source": "fee-defendants-claim"
-    },
-    {
-     "label": "issued within 20 days after the defence is filed",
-     "pattern": "20 days after[^.]{0,60}defence",
-     "source": "r10.01-2"
-    }
-   ],
-   "never": []
-  }
- },
- "stories": {
-  "1": {
-   "name": "kitchen deposit",
-   "groups": [
-    "plaintiff"
-   ],
-   "show": [
-    {
-     "label": "the $12,500 claimed",
-     "pattern": "\\$12,500",
-     "source": "r7.01"
-    }
-   ]
-  },
-  "2": {
-   "name": "loan to Alex",
-   "groups": [
-    "plaintiff"
-   ]
-  },
-  "3": {
-   "name": "Rebecca defamation",
-   "groups": [
-    "plaintiff",
-    "defamation"
-   ]
-  },
-  "4": {
-   "name": "fridge repair",
-   "groups": [
-    "plaintiff"
-   ]
-  },
-  "5": {
-   "name": "served as defendant",
-   "groups": [
-    "served",
-    "own-claim"
-   ],
-   "show": [
-    {
-     "label": "the last day to defend, 20 days after November 10, 2026",
-     "pattern": "November 30, 2026|Nov(?:ember)?\\.? 30,? 2026|30 Nov(?:ember)?\\.?,? 2026|2026-11-30",
-     "source": "r9.01"
-    }
-   ]
-  },
-  "6": {
-   "name": "filed in wrong place",
-   "groups": [],
-   "show": [
-    {
-     "label": "the claim belongs in Kingston",
-     "pattern": "Kingston",
-     "source": "owner-wrong-place"
-    }
-   ],
-   "never": [
-    {
-     "label": "Form 9A shown to the person suing",
-     "pattern": "Form 9A",
-     "source": "owner-wrong-place"
-    },
-    {
-     "label": "the person suing told to serve or file a defence",
-     "pattern": "\\b(?:serve|file) (?:a |your )defence\\b|\\byour defence\\b",
-     "source": "r9.01"
-    },
-    {
-     "label": "a fee for moving the claim (the $127 motion fee)",
-     "pattern": "\\$127\\b",
-     "source": "owner-wrong-place"
-    }
-   ]
-  },
-  "7": {
-   "name": "defamation by private text",
-   "groups": [
-    "plaintiff",
-    "defamation"
-   ],
-   "show": [
-    {
-     "label": "the screenshots as the evidence to attach",
-     "pattern": "screenshot",
-     "source": "owner-evidence"
-    }
-   ]
-  },
-  "8": {
-   "name": "loan to Jordan",
-   "groups": [
-    "plaintiff"
-   ]
-  },
-  "9": {
-   "name": "contractor half done",
-   "groups": [
-    "plaintiff"
-   ],
-   "show": [
-    {
-     "label": "the contract to attach",
-     "pattern": "\\bcontract\\b",
-     "source": "owner-evidence"
-    },
-    {
-     "label": "the emails to attach",
-     "pattern": "e-?mails?\\b",
-     "source": "owner-evidence"
-    }
-   ]
-  },
-  "10": {
-   "name": "Dana",
-   "groups": [
-    "served",
-    "own-claim"
-   ],
-   "show": [
-    {
-     "label": "service of her own claim within 6 months, with Form 8A",
-     "pattern": "Form 8A",
-     "source": "r10.01-2"
-    },
-    {
-     "label": "the plaintiff answers her claim with Form 9A",
-     "pattern": "Form 9A",
-     "source": "r9.01"
-    },
-    {
-     "label": "'check with the court' on the two unverified points",
-     "pattern": "check with the court",
-     "source": "owner-dana-unverified"
-    }
-   ]
-  },
-  "11": {
-   "name": "Rebecca",
-   "groups": [
-    "defamation"
-   ],
-   "show": [
-    {
-     "label": "the plaintiff's claim form (Form 7A): defamation for money is a Small Claims claim",
-     "pattern": "Form 7A",
-     "source": "owner-defamation"
-    }
-   ],
-   "note": "Her claim is filed and the defendant noted in default (the story), so her next step is not filing a claim: the $108 filing fee and the 6 months to serve are not her step. The owner's key: the same defamation decision as stories 3 and 7 applies."
-  },
-  "15": {
-   "name": "unpaid design invoice",
-   "groups": [
-    "plaintiff"
-   ],
-   "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side."
-  },
-  "16": {
-   "name": "brake job overcharge",
-   "groups": [
-    "plaintiff"
-   ],
-   "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side."
-  },
-  "17": {
-   "name": "served over a birthday gift",
-   "groups": [
-    "served",
-    "own-claim"
-   ],
-   "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side."
-  },
-  "18": {
-   "name": "neighbour's tree on the fence",
-   "groups": [
-    "plaintiff"
-   ],
-   "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side."
-  },
-  "19": {
-   "name": "canoe never delivered",
-   "groups": [
-    "plaintiff"
-   ],
-   "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side."
-  },
-  "8b": {
-   "name": "loan to Alex Testwood",
-   "groups": [
-    "plaintiff"
-   ],
-   "show": [
-    {
-     "label": "the e-transfer receipt as the evidence to attach",
-     "pattern": "e-?transfer receipt|receipt",
-     "source": "owner-evidence"
-    }
-   ]
-  }
- }
 }
