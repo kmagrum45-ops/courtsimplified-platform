@@ -117,7 +117,11 @@ for (const [side, situation] of Object.entries(SIDES)) {
   // The person suing served with a defendant's claim keeps Form 9A, within 20 days after service (r. 10.03).
   const served = practicalFor("plaintiff:served-with-defendants-claim", "small-claims", "", false, "", "", { sideKnown: true });
   const servedDeadline = findStage("plaintiff:served-with-defendants-claim")?.deadlines.find((item) => item.id === "deadline:defence-to-defendants-claim-20-days");
-  check("served with a defendant's claim: the person suing keeps Form 9A and the $77 defence fee", Boolean(served?.forms.some((form) => form.number === "9A") && served.fees.some((fee) => fee.id === "sc-defence")), JSON.stringify({ forms: served?.forms.map((form) => form.number), fees: served?.fees.map((fee) => fee.id) }));
+  // The fee to answer it: no dollar amount, the fee list (site owner's answer key, 2 Dec 2026); it was the $77 defence fee.
+  check("served with a defendant's claim: the person suing keeps Form 9A, and its fee is on the court's fee list with no dollar amount", Boolean(served?.forms.some((form) => form.number === "9A") && served.fees.length === 0 && served.feeNotes.some((line) => /on the court's fee list/.test(line.say)) && !/\$\d/.test(JSON.stringify([...served.fees, ...served.feeNotes.map((line) => line.say)]))), JSON.stringify({ forms: served?.forms.map((form) => form.number), fees: served?.fees.map((fee) => fee.id), notes: served?.feeNotes.map((line) => line.say) }));
+  // The $50,000 limit on the own claim's card, with the rule applying the rules to a defendant's claim (owner's answer key).
+  const ownCard = practicalFor("defendant:considering-defendants-claim", "small-claims", "", true, "", "", { sideKnown: true });
+  check("own claim: its card says the $50,000 limit and that the rules apply to a defendant's claim as to a plaintiff's claim", JSON.stringify(ownCard?.also ?? []).includes("$50,000") && JSON.stringify(ownCard?.also ?? []).includes("r. 10.05 (1)"), JSON.stringify(ownCard?.also ?? []).slice(0, 300));
   check("served with a defendant's claim: 20 days, counted from the day it was served", servedDeadline?.length.count === 20 && servedDeadline.length.unit === "days" && servedDeadline.countFromEvent === "defendants-claim-served", JSON.stringify(servedDeadline?.length));
 
   // One page shows the step card above (StageAnswerPanel) and the own claim's card below it: nothing is said twice (rule

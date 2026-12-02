@@ -63,6 +63,11 @@ export type StepPractical = {
    */
   noFee?: true;
   /**
+   * Small Claims: the fee is on the court's fee list, and no dollar amount is shown (site owner's answer key, 2 Dec 2026:
+   * the plaintiff's fee to answer a defendant's claim).
+   */
+  feeOnList?: true;
+  /**
    * An either-side step's forms that only one side files (site owner, 30 Nov 2026; acceptance story 6): left out for a
    * person whose own answer puts them on the other side. With the side not known, every form is listed.
    */
@@ -116,6 +121,8 @@ export const SOURCE_SAVED_ON: Partial<Record<RuleCitation["sourceId"], string>> 
 // ---------------------------------------------------------------- fees
 
 const sc = (pinpoint: string, quote: string) => cite("oreg-332-16-small-claims-fees", pinpoint, quote);
+/** The fee is on the court's fee list, with no dollar amount (site owner's answer key, 2 Dec 2026). */
+const SC_FEE_ON_LIST: PlainLine = { say: "The fee to file your defence to a defendant's claim is on the court's fee list.", cite: sc("s. 1 (2)", "The following fees are payable to clerks of the Small Claims Court in respect of proceedings in that Court") };
 const sup = (pinpoint: string, quote: string) => cite("oreg-293-92-superior-court-fees", pinpoint, quote);
 
 const FEE_LIST: Fee[] = [
@@ -1206,6 +1213,8 @@ const SC_ATTACH = scr(
   "r. 7.01 (2), para. 2",
   "If the plaintiff's claim is based in whole or in part on a document, a copy of the document shall be attached to each copy of the claim, unless it is unavailable, in which case the claim shall state the reason why the document is not attached.",
 );
+const SC_LIMIT = cite("oreg-626-00-monetary-jurisdiction", "s. 1 (1)", "The maximum amount of a claim in the Small Claims Court is $50,000.");
+const SC_DEFENDANTS_CLAIM_AS_CLAIM = scr("r. 10.05 (1)", "These rules apply, with necessary modifications, to a defendant's claim as if it were a plaintiff's claim");
 const SC_ATTACH_DEFENCE = scr(
   "r. 9.02 (1), para. 2",
   "If the defence is based in whole or in part on a document, a copy of the document shall be attached to each copy of the defence",
@@ -1403,7 +1412,8 @@ export const STEP_PRACTICAL: Record<string, StepPractical> = {
   "plaintiff:assessment-of-damages-needed": { forms: ["15A", "9B"], fees: ["sc-motion", "sc-trial"], files: true, serve: null },
   "plaintiff:default-judgment-signed": { forms: ["20P", "20E", "20H", "20C", "20D", "20A", "20I", "20F"], fees: ["sc-garnishment", "sc-writ-exam"], files: true, serve: "garnishment" },
   "plaintiff:defence-filed": { forms: ["13A", "20L", "20M"], fees: [], files: true, serve: "ordinary" },
-  "plaintiff:served-with-defendants-claim": { forms: ["9A"], fees: ["sc-defence"], files: true, serve: "ordinary", also: [SC_ATTACH_DEFENCE] },
+  // The plaintiff's fee to answer a defendant's claim: no dollar amount, the fee list (site owner's answer key, 2 Dec 2026).
+  "plaintiff:served-with-defendants-claim": { forms: ["9A"], fees: [], feeOnList: true, files: true, serve: "ordinary", also: [SC_ATTACH_DEFENCE] },
   "plaintiff:awaiting-settlement-conference": { forms: ["13A", "1B"], fees: [], files: true, serve: "ordinary", noFee: true },
   "plaintiff:settlement-conference-held": { forms: ["9B", "14D"], fees: ["sc-trial"], files: true, serve: null },
   "plaintiff:trial-date-set": { forms: ["18A"], fees: ["sc-summons"], files: true, serve: "summons", also: [SC_COSTS_CAP] },
@@ -1415,7 +1425,9 @@ export const STEP_PRACTICAL: Record<string, StepPractical> = {
   "defendant:noted-in-default": { forms: ["15A", "11.2A"], fees: ["sc-motion"], files: true, serve: "ordinary", also: [SC_HEARING_DATE] },
   "defendant:default-judgment-against-me": { forms: ["15A", "11.2A"], fees: ["sc-motion"], files: true, serve: "ordinary", also: [SC_HEARING_DATE] },
   "defendant:defence-filed": { forms: ["13A"], fees: [], files: true, serve: "ordinary", noFee: true },
-  "defendant:considering-defendants-claim": { forms: ["10A"], fees: ["sc-defendants-claim"], files: true, serve: "originating" },
+  // The $50,000 limit, including on a defendant's claim (site owner's answer key, 2 Dec 2026): the limit, and the rule that
+  // applies the rules to a defendant's claim as if it were a plaintiff's claim.
+  "defendant:considering-defendants-claim": { forms: ["10A"], fees: ["sc-defendants-claim"], files: true, serve: "originating", also: [SC_LIMIT, SC_DEFENDANTS_CLAIM_AS_CLAIM] },
   "defendant:awaiting-settlement-conference": { forms: ["13A"], fees: [], files: true, serve: "ordinary", noFee: true },
   "defendant:trial-date-set": { forms: ["18A"], fees: ["sc-summons"], files: true, serve: "summons", also: [SC_COSTS_CAP] },
   "defendant:judgment-against-me": { forms: ["15A", "11.2A", "20I"], fees: ["sc-motion", "sc-appeal"], files: true, serve: "ordinary", also: [APPEAL_START] },
@@ -2882,9 +2894,11 @@ export function practicalFor(
     feeNotes: foldFees
       ? familyNotes.filter((line) => line !== FAMILY_COURT_BRANCH_FEE && line !== FAMILY_DIVORCE_FEE_NOTE)
       : court !== "family"
-        ? step.noFee && fees.length === 0
-          ? SC_NO_STEP_FEE
-          : []
+        ? step.feeOnList
+          ? [SC_FEE_ON_LIST]
+          : step.noFee && fees.length === 0
+            ? SC_NO_STEP_FEE
+            : []
         : fees.some((fee) => FIRST_INSTANCE_FAMILY_FEES.has(fee.id))
           ? familyFeeNotesFor(claims, exemptionLeads)
           : fees.some((fee) => fee.id.startsWith("fam-appeal"))
