@@ -4,7 +4,40 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 2 Dec 2026, midday (Toronto); see "where things stand" below. Earlier: 1 Dec 2026, evening (Toronto). Merged today: by the owner #592, #593, #594, #598, #603, #604; by me #596, #595, #601 (tests only), #597, #602 (display). `case-workspace` = main (PROVEN, ls-remote). #600 now holds the owner's correction to decision 2, the defendant's claim (95a07859; main merged 225d47ac): four registry facts asked once after yes, Form 10A step from the map ($108 apart from $77, the 20 days or the leave note, six months, Form 8A), Form 10A amount and reasons filled. Red first: sc-results-every-kind 8 failing to 0, fact-matrix 893 failing cells to 0 (PROVEN, local). Reports (5) and (6) are on #600 (comment 7323600617). #602 merged by me (5be2f53a) after all 41 checks passed. Main merged into #599 (49237c7e) and #600 (2efb96e1): one conflict each at the end of sc-flow-core, both checks kept; sc-flow-core, site-map, case-file-guard, one-decider (and fact-registry, fact-places on #600) and tsc pass locally (PROVEN); CI running. No new PRs until the queue drains (owner).
+**Updated:** 2 Dec 2026, afternoon (Toronto); the owner's complete prompt is in force (see the first section).
+
+**2 Dec 2026, afternoon (Toronto): the owner's complete prompt ("Lane A: complete prompt") is the one in force.**
+- **The live preview can be driven (PROVEN):** the saved password opens the gate; full runs today used a real browser and the real AI against Vercel previews.
+- **Merged:** #610 (stated facts never asked; 4cd0e1d1, its live run of kitchen deposit, contractor half done and Rebecca clean). `case-workspace` = main 4cd0e1d1 (PROVEN, ls-remote).
+- **Closed, not merged: #612.** The owner's decision says defamation for money is a Small Claims claim (Form 7A, $108, serve within 6 months), and #612 withheld Form 7A.
+- **The answer keys are the owner's (#611):** answer-key.json now follows the Claude Doc "Small Claims answer keys", and the table names every story by the owner's name. **Live run on main 4cd0e1d1 with the owner's keys (PROVEN, docs/status/live-run/main-4cd0e1d1/): 119 pages, 2 failing.**
+  - Dana: page 2 never says "check with the court" on the two unverified points. Fixed in #616.
+  - Rebecca: her key asked for the filing fee and the 6 months to serve. Her claim is already filed and the defendant noted in default, so those are not her step; her key now keeps Form 7A and the defamation rules.
+  - Kitchen deposit, loan to Alex, Rebecca defamation, fridge repair, served as defendant, filed in wrong place, defamation by private text, loan to Jordan, loan to Alex Testwood (both routes) and contractor half done: pass.
+- **Five stories not in the keys (#611; PROVEN, docs/status/live-run/five-new-stories/, 43 pages):**
+  - 16 brake job overcharge (Sudbury), 17 served over a birthday gift (London), 18 neighbour's tree on the fence (Windsor) and 19 canoe never delivered (Thunder Bay): pass.
+  - 15 unpaid design invoice (Hamilton): asked "What evidence do you have…" although the story names the invoice and the reminder emails. Nothing on main reads evidence from those words. Step 5 (#617) is where the AI reading states it.
+- **Open PRs, each merged by me when green and its own live run is clean:**
+  - #609 privacy (one check left);
+  - #611 the owner's keys and the five stories (tests only);
+  - #613 Form 9A blanks;
+  - #614 page 1 safety pass (its browser-regression failed on the runner: "Could not create a harness test user"; kitchen deposit and served as defendant pass live on its preview, and its failed jobs re-run);
+  - #615 "told the contractor" only when the person sent the demand (the owner's correction to #610; red first, 3 FAIL);
+  - #616 the plaintiff's answering fee "on the court's fee list", and Dana's "check with the court";
+  - #617 step 5: one reading states each fact by id with the story's words; rules keep only what the story says; missing or unclear facts come back by id and are asked;
+  - #618 library batch 1;
+  - #619 control characters;
+  - #620 explanation text (finding 7);
+  - #621 reading progress (finding 8).
+- **Library (#618; PROVEN, law-map:check):**
+  - sc.defam.libel-scope (s. 7) and sc.service.affidavit-each-party were added; Small Claims now has 274 entries, all matching their source and all reviewed. The second-agent review found both ok and tightened the first to the Act's own words.
+  - **Item 3:** the Small Claims defamation flow does not use civ.pre.notice.libel or civ.pre.libel.time (they appear nowhere in src/ or app/). Its own s. 5(1) and s. 6 items show only when `publishedInNewspaperOrBroadcast` is true, and no code supplies that fact, so they never show, even for a newspaper story. **Next:** that fact becomes one the step 5 reading states, so a newspaper or broadcast story shows them and a private message never does.
+- **Owner's key note:** the key cites r. 10.04(2) for "tried together". The saved text has (1) saying a defendant's claim "shall be tried and disposed of at the trial of the action", while (2) allows separate trials. The key file cites r. 10.04(1).
+- **Decisions made without asking (autopilot):**
+  - The court-office reader on fix/court-office-one-source is a pattern reader, and the prompt says step 5 replaces those. It will be rebuilt on step 5: the court office becomes a fact the AI reading states.
+  - One path (feat/one-path, not pushed): the old Small Claims screens, the builder's guided route, readinessGate.ts, statementOfClaimDraftEngine.ts, four API routes no page calls, and about 48 browser specs that drive the deleted screens are being removed.
+  - The fixture harness (CLAUDE.md s. 7) stays, as harness-only code: guidedIntakeToSmallClaimsInput.ts moves into scripts/verification/fixtures/. **For the owner:** it now tests a pipeline no page uses.
+- **Speed:** the model and its effort are unchanged. Reading the story: 11.1 s at the median, 14.2 s at p90 (134 readings). The page 1 safety pass adds 1.6 s at the median and 2.4 s at p90 (395 calls). **Options for the owner:** AI_EFFORT_UNDERSTAND=low; a smaller prompt (only the chosen court's steps and kinds).
 
 **Merge now (autopilot, 2 Dec 2026: I merge my own PRs when checks are green and my live run passes):** #607 merged (2d42e88f).
 
