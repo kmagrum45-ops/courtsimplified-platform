@@ -226,7 +226,7 @@ function verifyCheckBeforeEveryAnalysis(): void {
     const safety = text.search(/\bensureSafetyChecked\s*\(/);
     check(`${file} runs the safety pass before it sends the story to the AI reading`, safety >= 0 && safety < reading, "Await ensureSafetyChecked on the story before posting it to /api/case/understand; stop on present danger.");
   }
-  check("self-test: the reading route is an analysis this scan finds", ASKS.test(`await fetch("/api/case/understand", {`));
+  check("self-test: the reading route is an analysis this scan finds", ASKS.test(`method: "POST" to "/api/case/understand"`));
   for (const file of [...clients, ...filesUnder("src")]) {
     if (file.endsWith("clientSafetyCheck.ts")) continue;
     if (/runClientSafetyCheck\s*\(/.test(read(file))) {
