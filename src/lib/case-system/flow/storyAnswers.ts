@@ -45,8 +45,16 @@ export function storyAnswers(record: CaseFile | null | undefined, held: Readonly
   // The contractor told first (site owner's decision, 2 Dec 2026, "hold it from the story"): when the story says the person
   // asked the contractor to finish, fix, refund or pay back, and the question applies to this case (it is on page 1's list).
   const story = (record.storyText || record.savedStory || "").trim();
-  const notice = story ? storyReadOf(record).noticeToContractor : undefined;
-  if (notice && held[NOTICE_QUESTION] === undefined && missingFacts(record, "questions").some((item) => item.field === NOTICE_QUESTION)) out[NOTICE_QUESTION] = "Yes";
+  // Each yes/no fact the story answers, as the story answers it (a "No" stays "No"; it was written as "Yes" whatever the
+  // story said until 2 Dec 2026), when its question is on page 1's list.
+  const read = story ? storyReadOf(record) : {};
+  const asking = missingFacts(record, "questions");
+  for (const [fact, question] of [["noticeToContractor", NOTICE_QUESTION], ["publishedInNewspaperOrBroadcast", storyAnswerKey("publishedInNewspaperOrBroadcast")]] as const) {
+    const found = (read as Partial<Record<string, { value: string | string[] }>>)[fact];
+    const value = Array.isArray(found?.value) ? found?.value[0] : found?.value;
+    const answer = /^no$/i.test(String(value ?? "").trim()) ? "No" : found ? "Yes" : null;
+    if (answer && held[question] === undefined && asking.some((item) => item.field === question)) out[question] = answer;
+  }
   return out;
 }
 

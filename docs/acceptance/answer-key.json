@@ -58,6 +58,9 @@
     },
     "owner-evidence": {
       "ownerRule": "Story 7 lists the screenshots as the evidence to attach; story 8b lists the e-transfer receipt (r. 7.01 (2): a claim based on a document attaches a copy); story 9 attaches the contract and the emails. (answer keys, 2 Dec 2026)"
+    },
+    "owner-yes-no": {
+      "ownerRule": "A yes/no fact from the reading is kept only when its quote itself shows the answer; a fact that fails the check is asked on page 1. (owner, 2 Dec 2026)"
     }
   },
   "groups": {
@@ -350,6 +353,54 @@
         "plaintiff"
       ],
       "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side."
+    },
+    "20": {
+      "name": "contractor's demand letter",
+      "groups": [
+        "plaintiff"
+      ],
+      "note": "Not in the owner's answer keys (a yes/no story the owner asked for, 2 Dec 2026): page 2 is checked against the owner-approved groups for the same side; page 1 must ask the yes/no fact the story does not answer.",
+      "asks": [
+        {
+          "label": "whether you told the contractor (only the contractor's own demand letter is in the story)",
+          "pattern": "did you tell the original contractor",
+          "source": "owner-yes-no"
+        }
+      ]
+    },
+    "21": {
+      "name": "other side writing a defence",
+      "groups": [],
+      "note": "Not in the owner's answer keys (a yes/no story the owner asked for, 2 Dec 2026): page 2 is checked against the owner-approved groups for the same side; page 1 must ask the yes/no fact the story does not answer.",
+      "never": [
+        {
+          "label": "the person suing told to serve or file a defence",
+          "pattern": "\\b(?:serve|file) (?:a |your )defence\\b|\\byour defence\\b",
+          "source": "r9.01"
+        }
+      ],
+      "asks": [
+        {
+          "label": "whether the other party has filed a Defence (the story says only that he is writing one)",
+          "pattern": "Has the other party filed a Defence",
+          "source": "owner-yes-no"
+        }
+      ]
+    },
+    "22": {
+      "name": "rumour at the gym",
+      "groups": [
+        "plaintiff",
+        "defamation"
+      ],
+      "note": "Not in the owner's answer keys (a yes/no story the owner asked for, 2 Dec 2026): page 2 is checked against the owner-approved groups for the same side; page 1 must ask the yes/no fact the story does not answer.",
+      "asks": [
+        {
+          "label": "whether the words were printed in a newspaper or broadcast (the coworker only said he would go to one)",
+          "pattern": "printed in a newspaper, or broadcast",
+          "source": "owner-yes-no"
+        }
+      ]
     },
     "8b": {
       "name": "loan to Alex Testwood",

@@ -51,6 +51,7 @@ export const FACT_MEANINGS: Readonly<Record<CaseFact, string>> = {
   admission: "any part of the claim the person being sued accepts owing",
   completionDate: "the date agreed for the work to be finished",
   noticeToContractor: "whether the contractor was told of the problem before someone else was hired",
+  publishedInNewspaperOrBroadcast: "in a defamation claim, whether the words were printed in a newspaper or broadcast on radio or television",
   timeline: "in a family case, the important dates in order",
   livingSituation: "where everyone lives now and who the children live with",
   livingHistory: "past caregiving and living arrangements",

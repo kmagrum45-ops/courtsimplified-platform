@@ -9,9 +9,12 @@
  *   fact     it is one of READ_FACTS (the page 1 facts by their registry id; never a name: names stay with the local
  *            reader and never reach the model, privacy/nameLabels.ts);
  *   quote    its words are in the story, word for word (spacing, quote marks and case aside), and at least three words;
- *   value    the quote holds it: an amount's digits; a date the quote writes (a day, or a month and year); "Yes" or "No"
- *            for a yes/no fact; for words, every content word of the value is in the quote (the value adds nothing the
- *            story does not say).
+ *   value    the quote holds it: an amount's digits; a date the quote writes (a day, or a month and year); for words,
+ *            every content word of the value is in the quote (the value adds nothing the story does not say); for a
+ *            yes/no fact, "Yes" or "No" AND the quote's own words show that answer, by the fact's own check (YES_NO_SHOWN;
+ *            owner, 2 Dec 2026: "kept only when its quote itself shows the answer, not merely when the quote is somewhere
+ *            in the story ... A 'No' the quote does not show is never kept, because a wrong 'No' hides rules"). A yes/no
+ *            fact not kept is asked on page 1.
  * The first kept entry of a fact is the fact's. Every entry not kept is listed with its reason, for the run's table, never
  * shown to the person. Pure. States no law. No model call.
  */
@@ -41,7 +44,10 @@ export const READ_FACTS = {
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
-export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "fact already read" };
+export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "the quote does not show the answer" | "fact already read" };
+
+/** Page 1's question for the newspaper or broadcast fact (its one id: missingFacts.ts FLOW_QUESTIONS, questionBank.ts). */
+export const NEWSPAPER_QUESTION = "sc-defamation-newspaper-or-broadcast";
 export type StatedCheck = { kept: StatedEntry[]; rejected: StatedRejection[] };
 
 /** The reading's "missing" ids that are facts of the list, once each (anything else is dropped). */
@@ -50,8 +56,14 @@ export function readFactIds(ids: unknown): ReadFact[] {
 }
 
 /** The applicability answers the reading gives (catalogueConditions.ts): the checked yes/no facts it stated. */
-export function readingAnswersOf(record: { readStated?: Partial<Record<string, { value: string }>>; readUnclear?: string[] } | null | undefined): Record<string, boolean> {
+export function readingAnswersOf(record: { readStated?: Partial<Record<string, { value: string }>>; readUnclear?: string[]; answers?: Record<string, unknown> } | null | undefined): Record<string, boolean> {
   const out: Record<string, boolean> = {};
+  // The person's own answer on page 1 (or the story's, written as theirs: storyAnswers.ts) comes first (CLAUDE.md s. 4).
+  const answered = record?.answers?.[NEWSPAPER_QUESTION];
+  if (typeof answered === "string" && /^(?:yes|no)$/i.test(answered.trim())) {
+    out.publishedInNewspaperOrBroadcast = /^yes$/i.test(answered.trim());
+    return out;
+  }
   const said = record?.readStated?.publishedInNewspaperOrBroadcast?.value;
   if (said && !record?.readUnclear?.includes("publishedInNewspaperOrBroadcast")) out.publishedInNewspaperOrBroadcast = /^yes$/i.test(said);
   return out;
@@ -65,6 +77,57 @@ export function readFactsCatalogue(): string {
 const normal = (text: string) => text.replace(/[‘’‛]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim().toLowerCase();
 /** Words naming a newspaper or a broadcast (radio, television, a station). */
 const MEDIUM = /\b(?:newspapers?|broadcast\w*|radio|television|tv|station)\b/i;
+/** A denial word ("not", "never", "yet to", "haven't"), followed within three words by what it denies. */
+const DENY = String.raw`(?:\b(?:not|never|yet to)\b|n['’]t\b)(?:\s+[a-z'’]+){0,3}?\s+`;
+/** A defence denied: "I have not filed a defence", "no defence has been filed", "noted in default". */
+const DEFENCE_DENIED = new RegExp(`${DENY}(?:filed|file|served|serve|submitted|submit|sent|send|put in|delivered|deliver)\\b|\\bno defen[cs]e\\b|\\bnoted in default\\b`, "i");
+/** A newspaper or broadcast denied: "it was never printed", "it was not in the newspaper", "nothing was broadcast". */
+const MEDIUM_DENIED = new RegExp(`${DENY}(?:printed|published|ran|aired|broadcast\\w*|reported|in (?:the|a|any) (?:newspaper|paper)|on (?:the )?(?:radio|tv|television|air))\\b`, "i");
+/** Something said as a plan or a threat, not done: "will", "would", "going to", "threatened to". */
+const NOT_DONE = /\b(?:will|would|going to|gonna|plans? to|threaten\w*)\b|['’]ll\b|['’]d\b/i;
+/** A defence named. */
+const DEFENCE = /\bdefen[cs]e\b|\bform 9a\b/i;
+/** A paper put in with the court or given to the other side. */
+const FILED = /\b(?:filed|served|submitted|delivered|entered|sent in|handed in)\b/i;
+/** The person themselves sent, said or asked (first person): "I emailed him", "we asked them", "my demand letter". */
+const PERSON_ACTED = /\b(?:i|we)\b(?:\s+[a-z'’]+){0,3}?\s+(?:sent|wrote|emailed|e-mailed|texted|mailed|messaged|called|phoned|told|asked|demanded|gave|delivered|complained)\b|\b(?:my|our)\s+(?:demand letter|letter of demand)\b/i;
+/** To the contractor, or an ask to finish, fix, refund or pay back. */
+const TO_CONTRACTOR = /\b(?:him|her|them|contractor|company|business|finish\w*|fix\w*|refund\w*|repay\w*|pay\w*\s+(?:\w+\s+)?back|(?:money|deposit|it|them) back|repair\w*|complet\w*|come back|return)\b/i;
+/** The person says they did not tell or ask: "I never told him", "we didn't contact them". */
+const PERSON_DID_NOT = /\b(?:i|we)\s+(?:never|didn['’]t|did not|haven['’]t|have not|hadn['’]t|had not)\s+(?:[a-z'’]+\s+){0,2}?(?:told|tell|asked|ask|contacted|contact|sent|send|wrote|write|complained|complain|called|call|emailed|email|texted|text|let)\b/i;
+/** The words went out some other way than a newspaper or broadcast: said, texted, emailed, posted. */
+const OTHER_CHANNEL = /\b(?:said|told|spoke|telling|text(?:ed|s|ing)?|messag\w*|e-?mail\w*|post(?:ed|s|ing)?|facebook|instagram|twitter|tiktok|whatsapp|snapchat|group chat|wrote)\b/i;
+/** Printed or broadcast, as done: "printed", "published", "ran a story", "aired", "an article". */
+const PUT_OUT = /\b(?:printed|published|ran|aired|broadcast(?:ed)?|article|column|editorial|segment|interview(?:ed)?|appeared|reported)\b/i;
+
+/**
+ * Whether the quote's own words show the answer, one check for each yes/no fact (owner, 2 Dec 2026). A fact with no check of
+ * its own is never kept from the reading (it is asked on page 1). Pure; reads only the quote.
+ */
+const YES_NO_SHOWN: Record<string, { yes: (quote: string) => boolean; no: (quote: string) => boolean }> = {
+  // A defence filed or served, not denied; "No" only when the quote denies one ("I haven't filed a defence").
+  defenceFiled: {
+    yes: (quote) => DEFENCE.test(quote) && FILED.test(quote) && !DEFENCE_DENIED.test(quote) && !NOT_DONE.test(quote),
+    no: (quote) => DEFENCE.test(quote) && DEFENCE_DENIED.test(quote),
+  },
+  // A message the PERSON sent, or their ask to finish, fix, refund or pay back; never a letter the other side sent.
+  noticeToContractor: {
+    yes: (quote) => PERSON_ACTED.test(quote) && TO_CONTRACTOR.test(quote) && !PERSON_DID_NOT.test(quote),
+    no: (quote) => PERSON_DID_NOT.test(quote),
+  },
+  // A newspaper or broadcast named, with the words put out in it; "No" only when the quote names another way and no medium.
+  publishedInNewspaperOrBroadcast: {
+    yes: (quote) => MEDIUM.test(quote) && PUT_OUT.test(quote) && !MEDIUM_DENIED.test(quote) && !NOT_DONE.test(quote),
+    no: (quote) => (OTHER_CHANNEL.test(quote) && !MEDIUM.test(quote)) || (MEDIUM.test(quote) && MEDIUM_DENIED.test(quote)),
+  },
+};
+
+/** Whether a yes/no value is shown by its quote's own words (exported for the suite and the live run's table). */
+export function quoteShowsAnswer(fact: string, value: string, quote: string): boolean {
+  const check = YES_NO_SHOWN[fact];
+  if (!check) return false;
+  return /^yes$/i.test(value.trim()) ? check.yes(quote) : /^no$/i.test(value.trim()) ? check.no(quote) : false;
+}
 /** "$4,000", "$ 4000.50", and "10000 dollars" (acceptance story 3 writes its amount with no "$"). */
 const AMOUNT = /\$\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)|(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*(?:dollars|bucks)\b/gi;
 const cents = (digits: string) => Math.round(Number(digits.replace(/[$,\s]/g, "")) * 100);
@@ -104,8 +167,8 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     if (!words || said.split(/\s+/).length < 3) { rejected.push({ fact: id, why: "no words" }); continue; }
     if (!whole.includes(normal(said))) { rejected.push({ fact: id, why: "quote not in the story" }); continue; }
     if (!valueInQuote(READ_FACTS[id as ReadFact].type, words, said)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
-    // A newspaper or broadcast only when the quote names one (a "Yes" the story's words do not show is never kept).
-    if (id === "publishedInNewspaperOrBroadcast" && /^yes$/i.test(words) && !MEDIUM.test(said)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
+    // A yes/no answer only when the quote's own words show it (a "Yes" or a "No" the words do not show is never kept).
+    if (READ_FACTS[id as ReadFact].type === "yes-no" && !quoteShowsAnswer(id, words, said)) { rejected.push({ fact: id, why: "the quote does not show the answer" }); continue; }
     if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     kept.push({ fact: id as ReadFact, value: words, quote: said });
   }

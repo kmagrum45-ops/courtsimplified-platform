@@ -125,7 +125,7 @@ export const ASKS: Record<string, RegExp> = {
  */
 export const ANSWER_KEY = "docs/acceptance/answer-key.json";
 export type KeyItem = { label: string; pattern: string; source: string };
-type AnswerKey = { groups: Record<string, { show: KeyItem[]; never: KeyItem[] }>; stories: Record<string, { name?: string; groups: string[]; show?: KeyItem[]; never?: KeyItem[] }> };
+type AnswerKey = { groups: Record<string, { show: KeyItem[]; never: KeyItem[] }>; stories: Record<string, { name?: string; groups: string[]; show?: KeyItem[]; never?: KeyItem[]; asks?: KeyItem[] }> };
 let keyCache: AnswerKey | null = null;
 export function answerKey(): AnswerKey {
   keyCache ??= JSON.parse(fs.readFileSync(path.join(process.cwd(), ANSWER_KEY), "utf8")) as AnswerKey;
@@ -142,6 +142,17 @@ export function keyFor(storyId: string, key: AnswerKey = answerKey()): { show: K
   if (!story) return null;
   const groups = story.groups.map((name) => key.groups[name]).filter(Boolean);
   return { show: [...groups.flatMap((group) => group.show), ...(story.show ?? [])], never: [...groups.flatMap((group) => group.never), ...(story.never ?? [])] };
+}
+/** What page 1 must ask (a yes/no fact the story leaves open; owner, 2 Dec 2026), checked on the screen that holds every
+ *  question page 1 asked. */
+export const PAGE_ONE_ALL_ASKED = "Page 1: questions answered";
+export function pageOneKeyRows(storyId: string, questions: readonly string[], key: AnswerKey = answerKey()): { rule: string; problems: string[]; seen: string }[] {
+  const asks = key.stories[storyId]?.asks ?? [];
+  const text = questions.join("\n");
+  return asks.map((item) => {
+    const found = new RegExp(item.pattern, "i").exec(text);
+    return { rule: `(key) page 1 asks ${item.label}`, problems: found ? [] : [`not asked on page 1 (key: /${item.pattern}/, ${item.source})`], seen: found ? around(text, found.index, found[0].length) : "not asked" };
+  });
 }
 /** The words around a match, as the person reads them, for the table. */
 const around = (text: string, at: number, length: number) => text.slice(Math.max(0, at - 60), at + length + 60).replace(/\s+/g, " ").trim();
@@ -331,6 +342,7 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
   rows.push(row("(e) console", saved.console));
   // The answer key on page 2: its words, fees, forms and dates (docs/acceptance/answer-key.json).
   if (saved.screen === "Next step: Your case, together") for (const item of answerKeyRows(journey.id, saved.text)) rows.push({ ...row(item.rule, item.problems), seen: item.problems.length ? item.problems.join("; ").slice(0, 600) : item.seen.slice(0, 600) });
+  if (saved.screen === PAGE_ONE_ALL_ASKED) for (const item of pageOneKeyRows(journey.id, saved.questions)) rows.push({ ...row(item.rule, item.problems), seen: item.problems.length ? item.problems.join("; ").slice(0, 600) : item.seen.slice(0, 600) });
   return rows;
 }
 

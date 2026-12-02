@@ -26,6 +26,7 @@ import { contextOfFile, factApplies } from "./factRegistry";
 import { STATED_EXTRAS, STATED_FACTS } from "../flow/storyStated";
 import type { CaseFact } from "./factsOfQuestion";
 import { PUBLICATION_PARTS } from "../copy/flowCopy";
+import { NEWSPAPER_QUESTION } from "./readingStated";
 /** The story's own words offered beside an answer box: the value to put in it, and the sentence it came from. */
 export type OwnClaimOffer = { value: string; quote: string };
 
@@ -212,6 +213,8 @@ export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string; bringi
   // party has filed one, never "Have you filed a Defence" (situation.ts picks the same two by side).
   { fact: "defenceFiled", question: "sc-defendant-defence-filed", bringing: "sc-defence-filed" },
   { fact: "publication", question: "sc-defamation-publication-details" },
+  // Asked when the reading did not keep it (its quote did not show the answer): readingStated.ts YES_NO_SHOWN.
+  { fact: "publishedInNewspaperOrBroadcast", question: NEWSPAPER_QUESTION },
   { fact: "completionDate", question: "sc-contractor-completion-date" },
   { fact: "noticeToContractor", question: "sc-contractor-notice-before-replacement" },
   { fact: "responseFacts", question: "sc-defendant-response-facts" },
