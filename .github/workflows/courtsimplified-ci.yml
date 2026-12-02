@@ -243,6 +243,9 @@ jobs:
       - name: The law map is well-formed and judges no case
         run: npm run test:law-map
 
+      - name: The Small Claims fees page agrees with the one fee list
+        run: npm run test:fees-page
+
       - name: Source links name their law
         run: npm run test:source-link-labels
 
@@ -907,6 +910,9 @@ jobs:
 
       - name: No control character in any source file (a "\b" a shell turned into a backspace)
         run: npm run test:no-control-characters
+
+      - name: The facts the AI read are checked by rules (quote in the story, value in the quote)
+        run: npm run test:reading-stated
 
       - name: Starting documents only for the starting side
         run: npm run test:responding-side
