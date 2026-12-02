@@ -4,7 +4,7 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 2 Dec 2026, 16:05 (Toronto); the owner's complete prompt is in force (see the first section).
+**Updated:** 2 Dec 2026, 17:00 (Toronto); the owner's complete prompt is in force (see the first section).
 
 ## Preview for the owner's Chrome tests
 
@@ -12,6 +12,28 @@ fail, and the first 30 lines of the error of any failing check.
 - **Built from:** main 73861086 (the `case-workspace` branch, fast-forwarded to main after each merge). It is **not behind main** as of 2 Dec 2026, 16:05 (Toronto) (PROVEN: `git ls-remote` shows case-workspace at main's commit).
 - **The new Small Claims flow is on:** NEXT_PUBLIC_SC_FLOW_V2 is set for every Preview build, this one included (PROVEN: `vercel env ls preview`). Decision: I did not narrow it to this one preview, because that would switch the new flow off on the PR previews my live runs use. #622 removes the switch, so the new flow becomes the only flow.
 - Uses staging data (Preview), never production.
+
+**2 Dec 2026, 17:00 (Toronto).**
+- **Full live run on main 73861086 (PROVEN): 166 pages, 17 of 17 stories, 3 failing pages.** Saved in docs/status/live-run/. Both failures are fixed by PRs not yet merged:
+  - filed in wrong place shows the $127 motion fee: fixed by #625;
+  - unpaid design invoice is asked its evidence again: fixed by #617.
+- **The owner's added sections (the prompt of 2 Dec, "this is an addition") are queued in this order, one PR each, after the yes/no PR:**
+  1. Same story, same questions: the reading kept with the case, three runs per story, rule (r).
+  2. The AI failing or slow: the story is saved, the rules reader asks, page 1 says the reading is taking longer. Also seconds per page and AI cost per story.
+  3. Stories that try to instruct the AI.
+  4. Changing the story or an answer.
+  5. Phone size.
+  6. One live story each for Civil, Family and Landlord and Tenant after every merge.
+  7. The 1 January 2027 fee check, with "fees as of" on page 2.
+  8. The fees page in the monthly change watch.
+- **Yes/no facts from the reading (owner's section), branch feat/yes-no-quote-checks:**
+  - Each yes/no fact has its own check on the quote's words: a defence filed or denied; a message the person sent or their ask to finish, fix, refund or pay back; a newspaper or broadcast that printed or aired the words. A "Yes" or "No" the quote does not show is never kept.
+  - The newspaper or broadcast fact is now a case-file fact, with its own page 1 question for a defamation claim when the reading did not keep it.
+  - Fixed on the way: a read "No" to "did you tell the contractor" was written as "Yes" (storyAnswers.ts).
+  - Red first (PROVEN, offline): #617's checker keeps all five wrong answers, for example "his company sent me a demand letter" read as the person telling the contractor. The new checks reject them.
+  - Live stories added: contractor's demand letter (Oshawa), writing a defence (Peterborough), rumour at the gym (Barrie). Each key requires page 1 to ask the open yes/no question. What each reading returned goes to docs/status/live-run/yes-no.md. Their run on main (before the fix) is running.
+- **CI:** #611's required check failed on one-decider ("the list only shrinks"), because the branch was older than main. I merged main into #611, #614, #617 and #625. The merge watcher now ignores the optional replay workflows, which never decide a pass (ONE TEST).
+- **Artifact deletion:** about 1,000 of 4,015 old artifacts deleted so far, one failed (still running).
 
 **2 Dec 2026, 16:05 (Toronto).**
 - **Merged:** #613 (Form 9A "Dispute"), #615 ("told the contractor" only when the person sent it), #616 (fees by the owner's keys) (PROVEN, main 73861086). Each had passed its live run on its own preview.
