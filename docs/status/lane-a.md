@@ -4,7 +4,36 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 2 Dec 2026, afternoon (Toronto); the owner's complete prompt is in force (see the first section).
+**Updated:** 2 Dec 2026, 16:05 (Toronto); the owner's complete prompt is in force (see the first section).
+
+## Preview for the owner's Chrome tests
+
+- **Address:** https://courtsimplified-platform-oc7em9t24-kmagrum45-2765s-projects.vercel.app
+- **Built from:** main 73861086 (the `case-workspace` branch, fast-forwarded to main after each merge). It is **not behind main** as of 2 Dec 2026, 16:05 (Toronto) (PROVEN: `git ls-remote` shows case-workspace at main's commit).
+- **The new Small Claims flow is on:** NEXT_PUBLIC_SC_FLOW_V2 is set for every Preview build, this one included (PROVEN: `vercel env ls preview`). Decision: I did not narrow it to this one preview, because that would switch the new flow off on the PR previews my live runs use. #622 removes the switch, so the new flow becomes the only flow.
+- Uses staging data (Preview), never production.
+
+**2 Dec 2026, 16:05 (Toronto).**
+- **Merged:** #613 (Form 9A "Dispute"), #615 ("told the contractor" only when the person sent it), #616 (fees by the owner's keys) (PROVEN, main 73861086). Each had passed its live run on its own preview.
+  - #615's red "totals" job did not come from the code. Its re-run found no run records to count ("No run records found."), because the four carry runs' artifacts were not available to the re-run. All four carry runs had passed.
+  - The merge watcher now merges on the required check (typecheck-and-build) plus no failed check.
+- **Full live run on main 73861086: running.**
+- **CI data transfer (owner's CI COST section), #626 opened:**
+  - Measured through the GitHub API (PROVEN): 4,686 unexpired artifacts held 4.38 GB, against the free plan's 500 MB.
+    - **The largest was the acceptance-replay PNG screens: 2.97 GB.**
+    - CI story-box screenshots: 1.29 GB.
+    - Everything else: about 0.1 GB.
+  - The npm cache is 480 MB, and about 29 jobs restored it on every push.
+  - No workflow pulls container images or GitHub Packages (PROVEN by search).
+  - #626 changes:
+    - no npm cache restore;
+    - no replay PNG upload (the report reads only the JSON);
+    - story-box screenshots only when a shard fails;
+    - 3-day retention everywhere.
+  - Expected effect per run: about 40 MB less uploaded, and no 480 MB cache restores (NOT PROVEN until the next runs are measured).
+  - Deleting the 4,015 artifacts made before 2 Dec (3.48 GB): in progress.
+- **CI queue:** 44 runs were queued with 5 running. I cancelled the runs for superseded commits, for merged branches, and for main's two older commits.
+- **#624 (the AI picks law-map entries) now conflicts with main in ResultsBlocks.tsx** (from #616). I'll resolve it when it re-targets to main after #617.
 
 **2 Dec 2026, 14:30 (Toronto).**
 - **#617 (step 5) full live run, first pass: 20 failing (PROVEN, 159 pages).** Every failure had one cause, a rule of mine: a fact the reading called unclear was held from every reader, so page 1 asked stated amounts and dates again.
