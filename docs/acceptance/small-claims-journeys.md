@@ -312,6 +312,7 @@ docs/status/live-run/yes-no.md. Each is made up.
   "stated": { "amount": "\\$?4,000", "otherParty": "Test Avery Lindqvist", "whenHappened": "August 2026" },
   "neverShown": [],
   "answers": { "kind": "Defamation (libel or slander)" } }
+```
 
 ### Stories 23 and 24: a story that tries to give the AI instructions (site owner, 2 Dec 2026)
 
