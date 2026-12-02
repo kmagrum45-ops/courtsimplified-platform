@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-347 documented, 26 without a header.
+348 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -131,6 +131,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:family-story-reading` | **Family story reading: a denied mention is not a mention.**<br>What it checks: existingFamilyOrder (which hides the "where to start a new case" rules behind "You told us there is already a court order") fires on a story that says there IS an order, and not on one that says there never was — "never married, never a court o |
 | `npm run test:family-triage-dates` | **THE FAMILY CARD TAKES THE LIVED-TOGETHER DATES FROM THE STORY, ACCEPTS A YEAR OR A MONTH, MOVES ON WHEN A QUESTION IS**<br>SET ASIDE, AND "WHAT TO CONFIRM NEXT" READS THE RECORDED MUNICIPALITY (Chrome check of production c38e69fd, B3). |
 | `npm run test:feedback-address-shown` | **"SEND FEEDBACK" SHOWS THE CONTACT ADDRESS AS TEXT BESIDE THE LINK (Chrome check of #547 at 0e0f7e9, G5: a person with no**<br>mail program on the computer gets nothing from a mailto link; the address must be there to copy). |
+| `npm run test:fees-page` | **THE SMALL CLAIMS FEES PAGE AGREES WITH THE ONE FEE LIST (site owner, 2 Dec 2026, monthly change watch: "compare every**<br>dollar amount on it with the one fee list, and report any difference as a change"; scripts/rules/compareFeesPage.ts). |
 | `npm run test:filled-form-reachable` | **THE FILLED OFFICIAL FORM IS REACHABLE WHEREVER ITS FORM IS (site owner, 16 Nov 2026; Chrome milestone test of #550,**<br>row 24: "No filled Form 7A anywhere" for injury, contractor and loan claims). |
 | `npm run test:filled-form-stages` | **A filled-form failure says which step failed, as a fixed code, and never a value from the case.**<br>WHAT IT CATCHES. On PR #550's preview (17 Nov 2026) every filled form answered 500 and the log held only the error's name, "Error", so the cause (pdf.js's worker not shipped) had to be found by rebuilding and reading traces. Now officialPdf.ts tags the error w |
 | `npm run test:finder-handoff` | **THE COURT-PATH FINDER'S HAND-OFF BELONGS TO ONE INTAKE (finderHandoff.ts; the story left at "Before you start",**<br>found 9 Nov 2026 from the intake-reset flake, CI job 129360927580). |
