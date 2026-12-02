@@ -81,10 +81,14 @@ for (const one of all.sort((a, b) => a.key.localeCompare(b.key, "en", { numeric:
   // (r): every run of the same story (any route, any folder) shows the same "Here is what we understood" labels on the
   // builder (Chrome on #580 (E): story 8b's KIND OF CLAIM on run 1 only). Checked once per story, on its first run. It
   // looked only for a screen named "Here is what we understood", which the new flow's "New flow: Understood" is not.
-  const twins = all.filter((o) => o.journey === one.journey);
+  // The two pages (1 Dec 2026) have no Understood screen: page 2's lines hold the answers given too, and the routes answer
+  // different questions, so there the same story is compared by the same route (in another round), never across routes.
+  const understoodShown = (o: One) => o.screens.some((s) => /^New flow: Understood$|^Here is what we understood/.test(s.screen));
+  const twins = all.filter((o) => o.journey === one.journey && (understoodShown(one) || o.route === one.route));
   if (twins.length > 1 && twins[0] === one) {
     // The two pages have no Understood screen: page 2's lines, by the facts they hold, are what every run must show alike.
-    const labels = (o: One) => { const understood = o.screens.find((s) => /^New flow: Understood$|^Here is what we understood/.test(s.screen)); if (understood) return understoodLabels(understood.text); return (o.screens.find((s) => s.screen === "Next step: Your case, together")?.lines ?? []).map((line) => line.fact); };
+    const labels = (o: One) => { const understood = o.screens.find((s) => /^New flow: Understood$|^Here is what we understood/.test(s.screen)); if (understood) return understoodLabels(understood.text); return (o.screens.find((s) => s.screen === "Next step: Your case, together")?.lines ?? []).filter((line) => !/Not known yet/.test(line.text)).map((line) => line.fact); };
+    // Only lines holding a value: the routes answer different questions "I don't know yet", which page 2 lists as not known.
     row(`T${journey.id}-r`, "Here is what we understood, every run", "(r) labels stable", labelsStableProblems(twins.map(labels)));
   }
   const tag = `${journey.id}${one.route === "chat" ? "" : ` (${one.route})`}${many ? ` [run ${folders.indexOf(one.folder) + 1}]` : ""}`;

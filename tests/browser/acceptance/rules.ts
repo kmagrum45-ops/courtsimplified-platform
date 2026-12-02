@@ -80,7 +80,9 @@ export const ASKS: Record<string, RegExp> = {
   // The date on the issued claim is not when it happened (site owner, 28 Nov 2026; stories 5 and 6).
   // Not the claim's issue date, and not a date agreed for the work to be finished (the completion date, its own fact;
   // 30 Nov 2026, sizing cause 8): neither is when the situation happened.
-  whenHappened: /^(?![\s\S]*\bclaim has been issued\b)(?![\s\S]*\bdate agreed for the work\b)(?![\s\S]*\byour own claim\b)[\s\S]*?(?:\bwhen\b|\bwhat date\b|\bdate\b)/i,
+  // Nor the date of a court step ("If a defence has been filed, what date was it filed?", "If you were served with a
+  // defendant's claim, what date was it served?"): each is that step's own date (two pages, story 11, 1 Dec 2026).
+  whenHappened: /^(?![\s\S]*\bclaim has been issued\b)(?![\s\S]*\bdate agreed for the work\b)(?![\s\S]*\byour own claim\b)(?![\s\S]*\bif\b[^?]*\bhas been (?:filed|served|made|entered|scheduled|set)\b)(?![\s\S]*\bif you were served\b)[\s\S]*?(?:\bwhen\b|\bwhat date\b|\bdate\b)/i,
   // Asks WHO the other side is (a script defect in the baseline: T6-08 "Has the other party been formally served" is not that).
   otherParty: /^(?![\s\S]*\byour own claim\b)[\s\S]*?(?:\bwho (?:is|are|was|were|did)\b|\bname of\b|\bother (?:party|side|person)(?:'s| is called)\b|\bwho (?:you are|are you) (?:suing|claiming against)\b)/i,
   wants: /\basking the court\b|\bwant the court\b|\boutcome\b|\bwhat do you want\b/i,
@@ -425,7 +427,8 @@ export function checklistOrKindLine({ kindChosen, checklistShown, text }: { kind
   if (kindChosen) return ["a kind of claim was chosen and there is no checklist with \"I have this\" / \"I don't have this\""];
   const out: string[] = [];
   const lines = text.split("\n").map((line) => line.trim());
-  const asked = lines.filter((line) => line === RESULTS_NO_KIND).length;
+  // The line may end with its own way to the kind question ("Add it", two pages, 1 Dec 2026).
+  const asked = lines.filter((line) => line === RESULTS_NO_KIND || line.startsWith(`${RESULTS_NO_KIND} `)).length;
   if (asked !== 1) out.push(asked === 0 ? `the kind is unknown and the line asking for it is not shown ("${RESULTS_NO_KIND}")` : `the line asking for the kind is shown ${asked} times`);
   if (lines.includes(RESULTS_HEADINGS.checklist)) out.push(`the kind is unknown and a blank checklist is shown ("${RESULTS_HEADINGS.checklist}" with no items)`);
   return out;

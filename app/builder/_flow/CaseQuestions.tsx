@@ -87,13 +87,11 @@ export function CaseQuestions() {
   const wordsRef = useRef<Record<string, string>>({});
   for (const item of missing) if (item.words && !wordsRef.current[item.field]) wordsRef.current[item.field] = item.words;
   for (const item of essentials) if (!wordsRef.current[item.id]) wordsRef.current[item.id] = item.label;
-  const missingKey = missingIds.join("|");
-  const [shown, setShown] = useState<string[]>([]);
-  useEffect(() => {
-    const now = missingKey ? missingKey.split("|") : [];
-    setShown((old) => (now.every((id) => old.includes(id)) ? old : [...old, ...now.filter((id) => !old.includes(id))]));
-  }, [missingKey]);
-  const fields = [...new Set([...shown, ...missingIds])].filter((id) => id === OWN_CLAIM_ANSWER ? ownClaim !== "not-theirs" : true).sort((a, b) => orderOf(a) - orderOf(b));
+  // A question the person answered on this visit stays where it was, with its answer (nothing jumps away while they type).
+  // Only theirs: a question the story's facts answered as the page opened was never theirs to answer, so it is not listed.
+  const [touched, setTouched] = useState<string[]>([]);
+  const touch = (field: string) => setTouched((old) => (old.includes(field) ? old : [...old, field]));
+  const fields = [...new Set([...touched, ...missingIds])].filter((id) => id === OWN_CLAIM_ANSWER ? ownClaim !== "not-theirs" : true).sort((a, b) => orderOf(a) - orderOf(b));
 
   const answers = objectOf(recovery?.read("builder", "initialAnswers"));
   const unknowns = listOf(recovery?.read("builder", "initialUnknowns"));
@@ -101,6 +99,7 @@ export function CaseQuestions() {
 
   const save = (field: string, words: string) => {
     if (!recovery) return;
+    touch(field);
     clearTimeout(timers.current[field]);
     delete timers.current[field];
     const value = words.trim();
@@ -112,6 +111,7 @@ export function CaseQuestions() {
     setDrafts((old) => { const { [field]: _, ...rest } = old; void _; return rest; });
   };
   const type = (field: string, words: string, now = false) => {
+    touch(field);
     setDrafts((old) => ({ ...old, [field]: words }));
     clearTimeout(timers.current[field]);
     if (now) save(field, words);
@@ -119,6 +119,7 @@ export function CaseQuestions() {
   };
   const notSure = (field: string) => {
     if (!recovery) return;
+    touch(field);
     clearTimeout(timers.current[field]);
     delete timers.current[field];
     setDrafts((old) => { const { [field]: _, ...rest } = old; void _; return rest; });
