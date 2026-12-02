@@ -55,8 +55,6 @@ const CLAIM_FEE = /^On the filing of a claim\b|^A statement of claim\b|^On the f
 const OWN_STEP_KEEPS: Record<string, string> = {
   "small-claims plaintiff:served-with-defendants-claim 9A":
     "the plaintiff's own step when the defendant has made a claim against them: the Defence here is the plaintiff's answer to that claim",
-  "small-claims plaintiff:served-with-defendants-claim fee sc-defence":
-    "the same step: the fee for filing that Defence is the plaintiff's own",
   "civil civil:plaintiff:served-with-counterclaim fee civ-defence":
     "the plaintiff's own step when served with a counterclaim: the fee item names \"a defence to counterclaim\" (Form 27C)",
 };
