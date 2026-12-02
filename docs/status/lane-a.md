@@ -45,10 +45,9 @@ Page 2, "Your case, together", shows what we have (editable in place), the next 
     - "Defence filed" is now a fact the story can state.
   - **Red first (PROVEN, local):** test:sc-flow-core check 13 now reads each story's own stated facts, not a pinned phrase; story 11 failed it on both sides before the fix and passes after. A new acceptance-rules self-test proves a yes/no question asking a stated fact fails.
   - **Live preview, real AI, all 12 stories (https://courtsimplified-platform-4qinxtyby-kmagrum45-2765s-projects.vercel.app): 1,449 rows, 4 FAIL**, and story 11 passes (PROVEN). AI spend: 14 calls, $0.23.
-  - **The 4 left, NOT YET DECIDED (yours):** the tightened rule (b) now sees "Before hiring anyone else to finish or fix the work, did you tell the original contractor about the problem and give them a chance to respond?" in stories 1 and 9.
-    - Story 1 says "I sent them a demand letter by email asking for the deposit back within 14 days".
-    - Story 9 says "I emailed them three times asking them to finish or refund me".
-    - Whether those sentences answer the notice question is a judgement about a contractor claim, so I have not decided it.
+  - **The 4 left: decided by the owner (2 Dec 2026), "hold it from the story".** When a contractor story says the person asked the contractor to finish, fix, refund or pay back (a demand letter; emails asking them to finish), page 1 holds "Yes" and does not ask "did you tell the original contractor first?". Page 2 lists it with Change. Check 13a, red first: stories 1 and 9 failed it before the fix; a contractor story that says nothing of it is still asked. Branch fix/stated-never-asked, 8774324f.
+  - **Live preview, real AI, all 12 stories, on that branch, which includes #607 (https://courtsimplified-platform-q4ntrvbnj-kmagrum45-2765s-projects.vercel.app): 1,426 rows, 0 FAIL, 12 of 12 groups pass, all 14 runs saved (PROVEN).** AI spend: 14 calls, $0.23.
+- **#607's first CI replay:** 1,283 rows, 2 FAIL. Both were stories 10 and 11, never run because no shard selected them. The missing-story check from #605 caught it, as it is meant to. **Fixed on #607** (7230a7a3): a fourth shard, and test:replay-every-story now checks that every run is in exactly one shard (red first). CI is re-running.
 - **5 to 10:** queued in the owner's order.
 
 **Ten-story replay on main 5be2f53a (PROVEN: CI run 46753580255, push to main after #602, all three shards recorded): 1,687 rows, 2 FAIL.**
