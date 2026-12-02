@@ -6,13 +6,12 @@ fail, and the first 30 lines of the error of any failing check.
 
 **Updated:** 1 Dec 2026, evening (Toronto). Merged today: by the owner #592, #593, #594, #598, #603, #604; by me #596, #595, #601 (tests only), #597, #602 (display). `case-workspace` = main (PROVEN, ls-remote). #600 now holds the owner's correction to decision 2, the defendant's claim (95a07859; main merged 225d47ac): four registry facts asked once after yes, Form 10A step from the map ($108 apart from $77, the 20 days or the leave note, six months, Form 8A), Form 10A amount and reasons filled. Red first: sc-results-every-kind 8 failing to 0, fact-matrix 893 failing cells to 0 (PROVEN, local). Reports (5) and (6) are on #600 (comment 7323600617). #602 merged by me (5be2f53a) after all 41 checks passed. Main merged into #599 (49237c7e) and #600 (2efb96e1): one conflict each at the end of sc-flow-core, both checks kept; sc-flow-core, site-map, case-file-guard, one-decider (and fact-registry, fact-places on #600) and tsc pass locally (PROVEN); CI running. No new PRs until the queue drains (owner).
 
-**Merge now:** nothing for you. #605 merged by me (aa8271bb) after all 41 checks passed: its replay 1,661 rows, 0 FAIL, 12 of 12 runs, the report run with --expect-every-story, test:replay-every-story 9 of 9 in CI (PROVEN). `case-workspace` = main aa8271bb (PROVEN, ls-remote). #606 (forms-invariants own-claim record; tests only) is open with CI running; I merge it myself once every check is green.
+**Merge now:** nothing for you. #606 merged by me (713e59e9) after all 41 checks passed (browser-regression was cancelled by the runner on its first attempt, every test in it had passed; the re-run passed). `case-workspace` = main 713e59e9 (PROVEN, ls-remote). Next: the two-page rebuild (owner's instruction of 1 Dec, evening), branch feat/sc-two-pages, PR to open when the live-preview run is clean.
 
 | PR | Cause | Type | Local replay on its own branch (PROVEN) | Who merges |
 |---|---|---|---|---|
-| #606 | test:forms-invariants' full record held no own-claim answers, so Form 10A's amount and reasons read as missing after #600 (test wrong) | tests only; no check removed or weakened | On main: 2 failing boxes, after: 0, strict exits 0, rest of the report identical (local). CI running | me, once green |
 
-Merged: #596, #595, #601, #597, #602, #599, #605 (me); #592, #593, #594, #598, #603, #604, #600 (owner).
+Merged: #596, #595, #601, #597, #602, #599, #605, #606 (me); #592, #593, #594, #598, #603, #604, #600 (owner).
 
 **Next, after #606:** the queue is then empty. Next in the order: causes 11 and 12 (FS4a/b, DC3b), then decisions 4, 5 and 6, the 7 contractor kinds, then the live-preview run and the Chrome-ready report. With 0 failing boxes, test:forms-invariants could become a CI gate (strict); that is your call of 29 Nov, so it stays report-only.
 
