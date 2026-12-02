@@ -19,6 +19,12 @@ fail, and the first 30 lines of the error of any failing check.
   - low effort (AI_EFFORT_UNDERSTAND=low on Vercel);
   - sending only the kinds and steps of the chosen court (a smaller prompt);
   - the AI rate limit off on Preview, so live runs are not refused.
+- **Ready locally, pushed once the queue drains (each red-first or with negative controls, PROVEN by its suite):**
+  - **fix/control-characters (1b2b6157):** three regexes on main never matched, because a "" written through the shell became a backspace byte. One was the replay's "Not known yet" filter in reevaluate.ts (since #607, mine); two were in runLiveStoryBatch.ts (since September). All are fixed. The new test:no-control-characters (in CI) scans 1,809 source files.
+  - **feat/law-advice (0ab7b8f2), design step 6:** the reading picks law-map ids. results/lawAdvice.ts checks each against the map, the stage map's step, its deadlines and forms, and the fee list. Page 2 shows each kept entry's reviewed words with its pinpoint and link, or says plainly that none applies. test:law-advice. Needs review (legal words shown).
+  - **feat/structured-reading (89df6eee), design step 5:** the reading states each page-1 fact by id with the story's words. caseFile/readingStated.ts keeps an entry only when its quote is in the story and its value is in the quote. Kept facts win over the rules reader (missingFacts.ts storyReadOf). test:reading-stated; it found that "10000 dollars" was not read as an amount.
+- **#613 browser-regression failed on the CI runner (PROVEN, failure snapshot):** "Could not create a harness test user: fetch failed". That is setup, not the change, and fail-fast cancelled the other shards. Its failed jobs re-run when the run ends.
+- **Next, after the open PRs merge: one path.** The old Small Claims screens (SmallClaimsIntake, GuidedSmallClaimsIntake, StatementOfClaimSurface) are read by about 45 files: 39 verification suites, browser specs and the harness. Each suite has its Small Claims part removed, or is deleted when that part is all it checks. scFlowSwitch.ts has no importer left.
 
 Open, each merged by me when green, in this order:
 - **#609** privacy;
