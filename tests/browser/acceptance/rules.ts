@@ -275,7 +275,12 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
   // for the kind, every kind's name as an option ("What kind of dispute is this?" read as asking the date and the other
   // side: a script defect, 7 rows on the same run).
   const ownWords = (q: string) => (saved.flow === "v2" ? q.split("\n")[0] : q);
-  const asked = [...saved.questions.filter((q) => !BUTTON_LINE.test(q) && !shownNotAsked(q)).map(ownWords).map(askedPart), ...cards].filter(Boolean);
+  // A new-flow question is never a card: a yes / no question is a list whose choices read "Yes" and "No" on their own lines,
+  // which BUTTON_LINE took for a card, so (b) never looked at a yes / no question on the page (story 11 on the preview, 1 Dec
+  // 2026: "Has the other party filed a Defence?" asked though the story says none was filed, and no row failed; finding 4).
+  // A card is still told by its own words ("No, that's not right", the one offer of a stated fact), which a list never has.
+  const offerCard = (q: string) => (saved.flow === "v2" ? /\bNo, that's not right\b/.test(q) : BUTTON_LINE.test(q));
+  const asked = [...saved.questions.filter((q) => !offerCard(q) && !shownNotAsked(q)).map(ownWords).map(askedPart), ...cards].filter(Boolean);
   const asks = (q: string) => (cards.includes(q) ? q.split(": ")[0] : q);
   if (asked.length) rows.push(row("(b) never asked", asked.flatMap((q) => Object.entries(ASKS).filter(([fact, words]) => journey.stated[fact] && words.test(asks(q))).map(([fact]) => `asks ${fact} (the story says it): "${q.replace(/\s+/g, " ").slice(0, 140)}"`))));
   if (asked.length) rows.push(row("(a) once", askedTwice(ASKS, asked, asks)));
