@@ -7,6 +7,8 @@ import { useIntakeReviewView, usePrepareCaseGuidance, intakeGuidanceHeaders, use
 import { SC_FLOW_V2 } from "../../src/lib/case-system/flow/scFlowSwitch";
 import { SmallClaimsFlow } from "./_flow/SmallClaimsFlow";
 import { ResultsBlocks } from "./_flow/ResultsBlocks";
+import { TogetherForms, WhatWeHave } from "./_flow/CaseTogether";
+import { PAGE_HEADINGS, TOGETHER_HEADINGS } from "../../src/lib/case-system/copy/flowCopy";
 import { answerSituation, sideOf, situationAnswers, stepFromSituation, withSituationDates, type Situation } from "../../src/lib/case-system/situation/situation";
 import { caseFileOf, childSupportStartFrom, claimKindOf, heldServiceWords, kindForAnalysis, unsureDateQuestions, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
 import { stageHeldElsewhere } from "../../src/lib/case-system/caseFile/stageHeld";
@@ -2040,7 +2042,9 @@ function BuilderPageContent() {
           {/* One notice in the new Small Claims flow and its results step (site owner, 27 Nov 2026, block table row Z): the
               AI notice as stored, with the disclaimer's "Read more" link; both said "not a law firm" (acceptance rule (j)). */}
           {SC_FLOW_V2 && courtPath === "small-claims" ? null : <LegalInformationNotice />}
-          <AiUseNotice activity="read what you write, pull out dates and names, and suggest which court path and stage fit" readMore={SC_FLOW_V2 && courtPath === "small-claims"} />
+          {/* The two pages (site owner, 1 Dec 2026): "How AI is used here" shows once, on page 1, the first screen the person
+              sees; page 2 does not repeat it. */}
+          {SC_FLOW_V2 && courtPath === "small-claims" ? null : <AiUseNotice activity="read what you write, pull out dates and names, and suggest which court path and stage fit" />}
         </div>
 
         
@@ -2057,7 +2061,9 @@ function BuilderPageContent() {
           </div>
         ) : null}
 
-        {!loadingExistingCase && !caseLoadError && !resultsVisible && !confirmedLocation && (
+        {/* The two pages: any builder address but page 2 opens page 1 of the same case (SmallClaimsFlow.tsx). */}
+        {scV2 && !scV2Results && !loadingExistingCase && !caseLoadError ? <SmallClaimsFlow /> : null}
+        {!loadingExistingCase && !caseLoadError && !resultsVisible && !confirmedLocation && !scV2 && (
           <section className="mx-auto max-w-3xl rounded-3xl border border-[#d8e6df] bg-white p-6 shadow-sm">
             <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[#2f7d67]">{pathLabel} intake</p>
             <h1 className="mt-2 text-3xl font-bold text-[#10231f]">{pathLabel} structured intake</h1>
@@ -2164,7 +2170,8 @@ function BuilderPageContent() {
         )}
         {!loadingExistingCase && !caseLoadError && confirmedLocation && (
           <section hidden={resultsVisible} className="rounded-3xl border border-[#d8e6df] bg-white p-6 shadow-sm">
-            <div className="mb-6">
+            {/* Not on page 2 of the two pages: its own heading says what it is. */}
+            {scV2 ? null : <div className="mb-6">
               <p className="mb-2 text-sm font-semibold uppercase tracking-[0.24em] text-[#2f7d67]">
                 Structured intake
               </p>
@@ -2220,7 +2227,7 @@ function BuilderPageContent() {
                   </button>
                 </p>
               ) : null}
-            </div>
+            </div>}
 
             {courtPath === "family" && (
               <FamilyIntake
@@ -2235,7 +2242,6 @@ function BuilderPageContent() {
             )}
 
             {/* Not on the overview once confirmed: the case page's next-step buttons open it, and the step is worked out there (F6). */}
-            {scV2 && !scV2Results ? <SmallClaimsFlow /> : null}
             {/*
               THE NEW SMALL CLAIMS RESULTS STEP (site owner, 27 Nov 2026; block table approved with changes): built from the
               record and the stage by rules, with no AI call and no saved analysis. Row A, the next-step card, is the stage
@@ -2244,6 +2250,9 @@ function BuilderPageContent() {
             */}
             {scV2Results ? (
               <section data-testid="sc-results" className="space-y-6">
+                <h1 data-testid="together-heading" className="text-3xl font-bold tracking-tight text-[#10231f]">{PAGE_HEADINGS.together}</h1>
+                <WhatWeHave />
+                <h3 className="font-bold text-[#10231f]">{TOGETHER_HEADINGS.next}</h3>
                 {scV2Stage ? (
                   <StageAnswerPanel
                     courtPath={courtPath}
@@ -2270,6 +2279,7 @@ function BuilderPageContent() {
                     }}
                   />
                 ) : null}
+                <TogetherForms />
                 <ResultsBlocks onCasePage={goToDashboardCase} onCaseSection={goToCaseSection} shownStepId={scV2Stage ? scV2ShownStep : null} city={confirmedLocation?.city ?? ""} />
               </section>
             ) : null}

@@ -725,7 +725,7 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
  * the intake, with a Change link. ?situation=change (the case page's Change link)
  * opens them again.
  */
-function SituationGate({ court, ownerId, children }: { court: IntakeCourt; ownerId: string | null; children: ReactNode }) {
+function useSituationBlock(court: IntakeCourt, ownerId: string | null) {
   const recovery = useIntakeRecovery();
   const params = useSearchParams();
   const [situation, setSituation] = useSituation();
@@ -776,6 +776,21 @@ function SituationGate({ court, ownerId, children }: { court: IntakeCourt; owner
     if (!writeIntakeSession(sessionStorage, session)) return;
     window.location.assign(`${window.location.pathname}?path=${target}&intake=${flowId}`);
   };
+  return { recovery, situation, setSituation, changing, setChanging, notice, setNotice, known, file, held, incomplete, finderStoryWaiting, switchCourt };
+}
+
+function SituationGate({ court, ownerId, children }: { court: IntakeCourt; ownerId: string | null; children: ReactNode }) {
+  const { setSituation, changing, setChanging, notice, setNotice, known, file, held, incomplete, finderStoryWaiting, switchCourt } = useSituationBlock(court, ownerId);
+  // The Small Claims two pages (site owner, 1 Dec 2026): the situation questions are on page 1 with the story and every other
+  // question (SituationInline), never a screen of their own before it; page 2 shows the line, whose Change opens page 1.
+  if (SC_FLOW_V2 && court === "small-claims") {
+    const onBuilder = typeof window !== "undefined" && window.location.pathname.startsWith("/builder");
+    return <>
+      {onBuilder && !incomplete ? <SituationLine situation={held} onChange={() => { const url = new URL(window.location.href); url.pathname = "/"; url.searchParams.delete("step"); url.searchParams.set("situation", "change"); window.location.assign(url.toString()); }} /> : null}
+      <IntakeSafetyNotice />
+      {children}
+    </>;
+  }
   // On the builder, as before; the home page has always taken the city and story before it.
   const onBuilder = typeof window !== "undefined" && window.location.pathname.startsWith("/builder");
   // Also held while the notice is outstanding when the finder's story waits, even with the start already answered (a
@@ -801,6 +816,27 @@ function SituationGate({ court, ownerId, children }: { court: IntakeCourt; owner
     <IntakeSafetyNotice />
     {children}
   </>;
+}
+
+
+/**
+ * THE SITUATION QUESTIONS ON PAGE 1 (site owner, 1 Dec 2026: the Small Claims flow is two pages). The same questions, the
+ * same answers and the same rules as the gate above (useSituationBlock), drawn in place among page 1's questions: the next
+ * one still unanswered, then the line with Change once all are answered. ?situation=change opens them again.
+ */
+export function SituationInline({ court }: { court: IntakeCourt }) {
+  const recovery = useIntakeRecovery();
+  const { setSituation, changing, setChanging, known, file, held, incomplete, switchCourt } = useSituationBlock(court, recovery?.ownerId ?? null);
+  if (incomplete || changing) {
+    return <div data-testid="situation-gate" id="q-situation">
+      <SituationQuestions situation={known} held={file} chosenCourt={court} reviewing={changing && !incomplete} onChange={setSituation} onSwitchCourt={switchCourt} onDone={() => setChanging(false)} />
+      {changing && !incomplete && <button type="button" data-testid="situation-change-done" onClick={() => setChanging(false)} className="mt-3 text-sm font-semibold text-[#2f7d67] underline">Keep my answers as they are</button>}
+    </div>;
+  }
+  return <div id="q-situation">
+    <SituationLine situation={held} onChange={() => setChanging(true)} />
+    <SideCrossCheck court={court} situation={known} onChange={() => setChanging(true)} />
+  </div>;
 }
 
 /**

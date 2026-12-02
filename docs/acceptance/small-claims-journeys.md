@@ -192,6 +192,33 @@ amount claimed is not a repeat (`contractPrice`, not `amount`).
   "answers": { "kind": "A contractor did poor or unfinished work" } }
 ```
 
+### Story 10: Dana's deck, the person being sued with a claim of their own (site owner, 1 Dec 2026)
+
+The person is being sued for $2,000. The $2,500 repair quote and the $2,000 paid up front are facts for their own claim,
+not the claim against them; that check is added with its fix (finding 3). Not `amount` here, so the own claim's amount
+question is not read as asking the claim's amount.
+
+```json
+{ "id": "10", "name": "Dana's deck", "city": "Ottawa", "start": "served:small-claims-7A",
+  "story": "I hired Dana to rebuild my deck for $4,000 and paid half up front. She left it unfinished with uneven boards. A contractor says fixing it will cost $2,500. Dana is now suing me in Small Claims for the other $2,000. I think she owes me money back for the repair and the half I paid.",
+  "stated": { "contractPrice": "\\$?4,000", "otherParty": "Dana", "whatFor": "rebuild my deck", "paidUpFront": "paid half up front", "workDone": "left it unfinished" },
+  "neverShown": ["Preparing your Plaintiff's Claim"],
+  "answers": { "kind": "A contractor did poor or unfinished work" } }
+```
+
+### Story 11: Rebecca, written by a relative, noted in default (site owner, 1 Dec 2026)
+
+Written by a relative of the person who sued (finding 10, who the case is for: proposed, not built). The story states that
+no defence was filed and that Rebecca was noted in default, so whether a defence was filed is never asked (finding 4).
+
+```json
+{ "id": "11", "name": "Rebecca, noted in default", "city": "Ottawa", "start": "going:not-sure",
+  "story": "Rebecca sent my uncle Nick messages saying false and degrading things about my niece Mackenzie. Mackenzie was questioned by family, and her relationship was strained for months. Rebecca refuses to take it back. Mackenzie started a Small Claims case for $10,000 and Rebecca did not file a defence; she has been noted in default.",
+  "stated": { "amount": "\\$?10,000", "otherParty": "Rebecca", "whatSaid": "false and degrading", "whoHeard": "my uncle Nick", "filed": "started a Small Claims case", "defenceFiled": "did not file a defence" },
+  "neverShown": [],
+  "answers": { "kind": "Defamation (libel or slander)" } }
+```
+
 ## The PASS/FAIL table
 
 One row per screen, per story. The run writes it to `table.md`; the Chrome tester fills the same columns by hand.

@@ -1,0 +1,162 @@
+"use client";
+
+/**
+ * PAGE 2, "YOUR CASE, TOGETHER" (site owner, 1 Dec 2026: the Small Claims flow is two pages): its own sections, drawn by the
+ * builder's results address above and around the next-step card and the catalogue's blocks (ResultsBlocks):
+ *   - What we have: every line the case holds (flow/reviewLines.ts, the old Review step's one function), each editable in
+ *     place through the one change path (ChangeAnswer.tsx, or the answer's own box), "Not known yet" for what the person
+ *     does not know, with their own name and address (the parties);
+ *   - Your forms: Form 7A, or 9A for the person being sued, and 10A after their yes, filled from the record; a box still
+ *     missing links to the question on page 1 it names (pageAddress.ts), never My cases.
+ * An edit here keeps the case confirmed: the person is changing their own confirmed case on its own page, so once the edit
+ * is saved and nothing Confirm needs is open, the review and confirm transitions run again (otherwise the case page would
+ * send them to a review that no longer exists). A save that fails says what failed. Layout only: what to show comes from
+ * the record.
+ */
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFlowRecord } from "./useFlowRecord";
+import ChangeAnswer, { FACT_LABEL } from "../../_components/ChangeAnswer";
+import FilledForm7A from "../../_components/FilledForm7A";
+import FilledForm from "../../_components/FilledForm";
+import { holdOpenEdit, saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
+import { useIntakeReviewView } from "../../_components/IntakeRecovery";
+import { writeAnswer } from "../../_components/caseWrite";
+import { askedQuestionsOf } from "../../../src/lib/case-system/caseFile/caseFile";
+import { formContextOfFile } from "../../../src/lib/case-system/forms/formContext";
+import { FORM_9A } from "../../../src/lib/case-system/forms/maps/form9A";
+import { FORM_10A } from "../../../src/lib/case-system/forms/maps/form10A";
+import { evidenceForRecord, flowForm, ownClaimOf } from "../../../src/lib/case-system/results/scResults";
+import { inputRevision, remainingEssentialQuestions, reviewPhase } from "../../../src/lib/case-system/intakeReview";
+import { reviewLines } from "../../../src/lib/case-system/flow/reviewLines";
+import { togetherBySentence } from "../../../src/lib/case-system/flow/oncePerScreen";
+import { extraAnswerId, type STATED_EXTRAS } from "../../../src/lib/case-system/flow/storyStated";
+import { pageOneHref, questionOfFormFact } from "../../../src/lib/case-system/flow/pageAddress";
+import {
+  BACK_TO_PAGE_ONE, EVIDENCE_GENERAL, EVIDENCE_HEADING, FORM_NEEDS_REVIEW, LABELS_TOGETHER, NOT_KNOWN_YET, REVIEW_CHANGE, REVIEW_CHANGE_SAVE,
+  SAVE_FAILED, TOGETHER_HEADINGS, TOGETHER_INTRO, TOGETHER_NOT_CONFIRMED, UNDERSTOOD_EXTRA_LABELS,
+} from "../../../src/lib/case-system/copy/flowCopy";
+
+const objectOf = (value: unknown): Record<string, string> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, string>) : {});
+
+/** "Change" on an answer with no slot of its own: its words in a box, saved under its own id through the one writer. A
+ * "not known yet" line opens empty. Emptied: nothing is saved. */
+function WordsChange({ answerId, label, current, testId }: { answerId: string; label: string; current: string; testId: string }) {
+  const { recovery } = useFlowRecord();
+  const [draft, setDraft] = useState<string | null>(null);
+  const save = (): "saved" | "empty" => {
+    const words = draft?.trim() ?? "";
+    if (recovery && words) writeAnswer(recovery, "builder", "initialAnswers", { ...objectOf(recovery.read("builder", "initialAnswers")), [answerId]: words });
+    setDraft(null);
+    return words ? "saved" : "empty";
+  };
+  const flush = useRef(save);
+  useEffect(() => { flush.current = save; });
+  const isOpen = draft !== null;
+  useEffect(() => (isOpen ? holdOpenEdit(`together:${answerId}`, { label, flush: () => flush.current() }) : undefined), [isOpen, answerId, label]);
+  if (!recovery) return null;
+  if (draft === null) return <button type="button" data-testid={`flow-review-change-${testId}`} onClick={() => setDraft(current)} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</button>;
+  return (
+    <span className="mt-1 block space-y-2">
+      <textarea aria-label={label} data-testid={`flow-review-box-${testId}`} rows={2} value={draft} onChange={(event) => setDraft(event.target.value)} className="w-full rounded-xl border border-[#d8e6df] px-3 py-2" />
+      <button type="button" data-testid={`flow-review-save-${testId}`} onClick={save} className="rounded-xl border border-[#2f7d67] bg-white px-4 py-2 text-sm font-semibold text-[#2f7d67]">{REVIEW_CHANGE_SAVE}</button>
+    </span>
+  );
+}
+
+/** Runs the review and confirm transitions again after an edit on page 2, once nothing Confirm needs is open. */
+function useKeepConfirmed(onError: (message: string) => void) {
+  const { recovery } = useFlowRecord();
+  const view = useIntakeReviewView();
+  const intakeReview = objectOf(view?.workflowStatus.intakeReview) as Record<string, unknown>;
+  const phase = view ? reviewPhase(view.workflowStatus, view.checkpoint) : null;
+  const changed = intakeReview.changedAfterConfirm === true;
+  const open = view && recovery ? remainingEssentialQuestions(view.checkpoint, recovery.getSavedMaster() ?? undefined).length : 1;
+  const revision = view ? inputRevision(view.checkpoint) : "";
+  useEffect(() => {
+    if (!recovery || phase === "user-confirmed" || !changed || open) return;
+    const timer = setTimeout(() => {
+      if (!saveOpenEditsBeforeConfirm(() => undefined)) return;
+      void (async () => {
+        try {
+          await recovery.flush();
+          const now = inputRevision(recovery.getReview().checkpoint);
+          await recovery.transition("review", now);
+          await recovery.transition("confirm", now);
+        } catch (problem) {
+          onError(SAVE_FAILED(problem instanceof Error ? problem.message : String(problem)));
+        }
+      })();
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [recovery, phase, changed, open, revision, onError]);
+  return { confirmedOnce: phase === "user-confirmed" || changed };
+}
+
+/** What we have: every line the case holds, each with Change in place. */
+export function WhatWeHave() {
+  const { record, recovery } = useFlowRecord();
+  const [error, setError] = useState("");
+  const { confirmedOnce } = useKeepConfirmed(setError);
+  const at = { caseId: recovery?.getCaseId() ?? null, flowId: recovery?.flowId ?? null };
+  return (
+    <section data-testid="together-have" className="rounded-2xl border border-[#d8e6df] bg-white p-4">
+      <h3 className="font-bold text-[#10231f]">{TOGETHER_HEADINGS.have}</h3>
+      <p className="mt-1 text-sm text-[#4d675f]">{TOGETHER_INTRO}</p>
+      {!confirmedOnce ? (
+        <p data-testid="together-not-confirmed" className="mt-2 text-sm text-[#8a4b12]">
+          {TOGETHER_NOT_CONFIRMED} <a href={pageOneHref(at)} className="font-semibold underline">{BACK_TO_PAGE_ONE}</a>
+        </p>
+      ) : null}
+      <dl className="mt-3 space-y-3" data-testid="flow-review">
+        {togetherBySentence(reviewLines(record), (line) => ("notKnown" in line && line.notKnown ? `not-known:${line.fact}` : line.words)).map((group) => { const line = group[0]; return (
+          <div key={line.fact} data-testid="flow-review-line" data-fact={group.map((each) => each.fact).join(" ")} className="rounded-xl border border-[#e3ede8] p-3">
+            <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{group.map((each) => (each.kind === "slot" ? FACT_LABEL[each.fact] : each.kind === "answer" ? each.label : UNDERSTOOD_EXTRA_LABELS[each.fact])).join(LABELS_TOGETHER)}</dt>
+            <dd className="text-[#16302b]">{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : line.words}</dd>
+            {line.kind === "slot" ? <ChangeAnswer fact={line.fact} court="small-claims" current={line.notKnown ? "" : line.value} adding={line.notAnswered} />
+              : line.kind === "answer" ? <WordsChange answerId={line.fact} label={line.label} current={line.notKnown ? "" : line.words} testId={line.fact} />
+              : <WordsChange answerId={extraAnswerId(line.fact as (typeof STATED_EXTRAS)[number])} label={UNDERSTOOD_EXTRA_LABELS[line.fact as (typeof STATED_EXTRAS)[number]]} current={line.words} testId={line.fact} />}
+          </div>
+        ); })}
+      </dl>
+      {error ? <p role="alert" data-testid="together-save-error" className="mt-2 text-sm text-red-800">{error}</p> : null}
+    </section>
+  );
+}
+
+/** Your forms: the side's form filled from the record, Form 10A after a yes, and the evidence people often gather. */
+export function TogetherForms() {
+  const { record, recovery } = useFlowRecord();
+  const ctx = useMemo(() => (record ? formContextOfFile(record, askedQuestionsOf(recovery?.getReview().checkpoint)) : null), [record, recovery]);
+  const evidence = evidenceForRecord(record);
+  const at = { caseId: recovery?.getCaseId() ?? null, flowId: recovery?.flowId ?? null };
+  const addHref = (place: "parties" | "amount" | "story", fact: string) => pageOneHref(at, questionOfFormFact(place, fact));
+  if (!ctx) return null;
+  return (
+    <section data-testid="together-forms" className="space-y-3">
+      <h3 className="font-bold text-[#10231f]">{TOGETHER_HEADINGS.forms}</h3>
+      {flowForm(record) === "small-claims/9A"
+        ? <FilledForm map={FORM_9A} ctx={ctx} caseId={recovery?.getCaseId() ?? null} addHref={addHref} testId="filled-form-9a" />
+        : <FilledForm7A ctx={ctx} caseId={recovery?.getCaseId() ?? null} addHref={addHref} />}
+      {ownClaimOf(record) === "yes" ? (
+        <div className="space-y-2">
+          <p data-testid="form-needs-review" data-form="10A" className="text-sm text-[#8a4b12]">{FORM_NEEDS_REVIEW("Form 10A")}</p>
+          <FilledForm map={FORM_10A} ctx={ctx} caseId={recovery?.getCaseId() ?? null} addHref={addHref} testId="filled-form-10a" />
+        </div>
+      ) : null}
+      {evidence.length ? (
+        <section data-testid="evidence-guidance" className="rounded-2xl border border-[#d8e6df] bg-white p-4">
+          <h4 className="font-bold text-[#10231f]">{EVIDENCE_HEADING}</h4>
+          <p className="mt-1 text-xs text-[#4d675f]">{EVIDENCE_GENERAL}</p>
+          <ul className="mt-3 space-y-2">
+            {evidence.map((category) => (
+              <li key={category.name} data-testid="evidence-category" className="text-sm">
+                <span className="font-semibold text-[#16302b]">{category.name}</span>: {category.why}
+                {category.examples.length ? <span className="block text-xs text-[#4d675f]">{category.examples.join(" · ")}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </section>
+  );
+}

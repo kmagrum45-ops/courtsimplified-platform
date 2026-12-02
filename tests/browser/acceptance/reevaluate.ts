@@ -56,12 +56,14 @@ for (const one of all.sort((a, b) => a.key.localeCompare(b.key, "en", { numeric:
   const row = (step: string, screen: string, rule: string, problems: string[]) => rows.push({ step, screen, rule, pass: problems.length === 0, seen: problems.join("; ").slice(0, 600) || "ok" });
   for (const saved of screens) {
     rows.push(...screenRows(journey, saved));
-    if (run && /^(Review|Case page|Case page after a reload)$/.test(saved.screen)) {
+    // Page 2 of the two pages ("Next step: Your case, together") holds the old review's lines, and is checked as it was.
+    const reviewLike = saved.screen === "Review" || saved.screen === "Next step: Your case, together";
+    if (run && (reviewLike || /^(Case page|Case page after a reload)$/.test(saved.screen))) {
       // (i) on that screen counts what had been given before it (the review: the chat's answers and the typed outcome).
-      const given = saved.screen === "Review" ? run.given.filter((g) => g.where === "chat-yes" || g.where === "typed") : run.given.filter((g) => g.where !== "unsure");
+      const given = reviewLike ? run.given.filter((g) => g.where === "chat-yes" || g.where === "typed") : run.given.filter((g) => g.where !== "unsure");
       row(saved.step, saved.screen, "(i) kept", keptProblems(given, saved.text));
       // Every answer on the line of its fact (Chrome on #580 (A), (B)).
-      if (saved.lines) row(saved.step, saved.screen, "(i) every answer on its line", answersShownProblems(saved.screen === "Review" ? run.given.filter((g) => g.where !== "own") : run.given, saved.lines, saved.screen === "Review"));
+      if (saved.lines) row(saved.step, saved.screen, "(i) every answer on its line", answersShownProblems(reviewLike ? run.given.filter((g) => g.where !== "own") : run.given, saved.lines, reviewLike));
     }
   }
   if (run) {
@@ -81,7 +83,8 @@ for (const one of all.sort((a, b) => a.key.localeCompare(b.key, "en", { numeric:
   // looked only for a screen named "Here is what we understood", which the new flow's "New flow: Understood" is not.
   const twins = all.filter((o) => o.journey === one.journey);
   if (twins.length > 1 && twins[0] === one) {
-    const labels = (o: One) => understoodLabels(o.screens.find((s) => /^New flow: Understood$|^Here is what we understood/.test(s.screen))?.text ?? "");
+    // The two pages have no Understood screen: page 2's lines, by the facts they hold, are what every run must show alike.
+    const labels = (o: One) => { const understood = o.screens.find((s) => /^New flow: Understood$|^Here is what we understood/.test(s.screen)); if (understood) return understoodLabels(understood.text); return (o.screens.find((s) => s.screen === "Next step: Your case, together")?.lines ?? []).map((line) => line.fact); };
     row(`T${journey.id}-r`, "Here is what we understood, every run", "(r) labels stable", labelsStableProblems(twins.map(labels)));
   }
   const tag = `${journey.id}${one.route === "chat" ? "" : ` (${one.route})`}${many ? ` [run ${folders.indexOf(one.folder) + 1}]` : ""}`;

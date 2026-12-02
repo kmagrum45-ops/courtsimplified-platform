@@ -109,9 +109,39 @@ export const KINDS_SHOW_ALL = "Show all kinds of claim";
 export const RESULTS_HEADINGS_RESPONDING = { checklist: "About the claim against you", considerations: "What you may be able to raise" } as const;
 /** A source's verified date, as the site writes it elsewhere ("verified 2026-10-06"). */
 export const RESULTS_VERIFIED = (date: string) => `verified ${date}`;
-/** "What you can do next": the old results page's own button words (builder page, old block 12), plus the way back to Review. */
+/** "What you can do next": the old results page's own button words (builder page, old block 12), plus the way back to page 1. */
 export const RESULTS_ACTIONS = { casePage: "Open your case page", documents: "Add documents and evidence", forms: "Check official forms", change: "Change your answers" } as const;
 /** Before the kind of claim is confirmed nothing from the catalogue shows (hidden by default). */
-export const RESULTS_NO_KIND = "Confirm the kind of claim on the review to see what applies to it.";
+export const RESULTS_NO_KIND = "Choose the kind of claim on “Your case” to see what applies to it.";
 /** Opens every snow-and-ice notice line in the deadlines block (site owner, 27 Nov 2026), before the item's own words. */
 export const SNOW_ICE_OPENING = "If snow or ice was involved:";
+
+/**
+ * THE TWO PAGES (site owner, 1 Dec 2026: the Small Claims flow is two pages). Page 1, "Your case": the location and the
+ * story, then every question still missing on the same page, saved as typed. Page 2, "Your case, together": what the case
+ * holds, the next step, the forms, the deadlines, the checklist and the sources. Plain words; they state no law.
+ */
+export const PAGE_HEADINGS = { case: "Your case", together: "Your case, together" } as const;
+/** Page 1, under the story once it is read. */
+export const CASE_QUESTIONS_HEADING = "What we still need to know";
+export const CASE_QUESTIONS_INTRO = "Your answers save as you type. Choose \u201cI'm not sure\u201d for anything you do not know yet.";
+/** The quiet line beside an answer once it is saved, and beside a question answered "I'm not sure". */
+export const ANSWER_SAVED = "Saved";
+export const ANSWER_UNSURE_SAVED = "Saved as \u201cI'm not sure\u201d. You can still type an answer.";
+/** Page 1's button to page 2, and what it says while it saves and opens. */
+export const SHOW_MY_CASE = "Show me my case";
+export const SHOW_MY_CASE_WORKING = "Saving and opening your case\u2026";
+/** Under the disabled button: each question it waits for, by its words (a disabled button always says why). */
+export const SHOW_MY_CASE_WAITS = (items: string[]) => `Still needed: ${items.join("; ")}. Answer it, or choose \u201cI'm not sure\u201d.`;
+/** A save that failed says what failed, never only "please retry" (site owner, 1 Dec 2026, finding 1). */
+export const SAVE_FAILED = (what: string) => `Your case could not be saved: ${what} Your answers are still on this page.`;
+/** Page 2's sections. */
+export const TOGETHER_HEADINGS = { have: "What we have", next: "Your next step", forms: "Your forms" } as const;
+export const TOGETHER_INTRO = "Everything your case holds now. Change any line here; it saves at once.";
+/** Page 2, when an answer it needs is still missing: the way to that question on page 1. */
+export const ADD_ON_PAGE_ONE = "Add it";
+/** Page 2, opened before "Show me my case" was pressed (the case is not confirmed yet). */
+export const TOGETHER_NOT_CONFIRMED = "Some questions on \u201cYour case\u201d are still open.";
+export const BACK_TO_PAGE_ONE = "Go back to your questions";
+/** While an old address of the flow moves to page 1 or page 2 of the same case. */
+export const OPENING_YOUR_CASE = "Opening your case…";

@@ -12,7 +12,7 @@ import { FORM_1A, additionalParties, form1ACopies } from "../../src/lib/case-sys
 import type { AddPlace, FormContext } from "../../src/lib/case-system/forms/formMap";
 import { partyName } from "../../src/lib/case-system/parties/parties";
 
-export default function FilledForm7A({ ctx, caseId, addHref }: { ctx: FormContext; caseId: string | null; addHref: (place: AddPlace) => string }) {
+export default function FilledForm7A({ ctx, caseId, addHref }: { ctx: FormContext; caseId: string | null; addHref: (place: AddPlace, fact: string) => string }) {
   const copies = form1ACopies(additionalParties(ctx.plaintiffs, ctx.defendants));
   const extra = copies.map((copy, index) => ({
     form: FORM_1A.id,

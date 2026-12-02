@@ -105,6 +105,8 @@ export const ASKS: Record<string, RegExp> = {
   rightPlace: /\bwhich (?:court|courthouse|office|place)\b|\bwhere (?:should|will|do) you file\b/i,
   agreementInWriting: /\bin writing\b|\bwritten (?:contract|agreement)\b|\bsign(?:ed)? (?:a|the|any) (?:contract|agreement)\b/i,
   finishDate: /\bfinish (?:date|by)\b|\bcomplet(?:e|ed|ion) (?:date|by)\b|\bwhen (?:was|were) (?:it|they|the work) (?:to be|supposed to be) (?:done|finished)\b/i,
+  // Whether the other side filed a Defence (story 11 states none was filed, and the default; site owner, 1 Dec 2026).
+  defenceFiled: /\bfiled (?:a|any|their|her|his) defence\b|\bdefence (?:been |was )?filed\b|\bhas the other (?:party|side) filed\b/i,
   paidUpFront: /\bhow much (?:did|have) you (?:already )?paid\b|\bamount (?:you )?(?:already )?paid\b|\bpaid (?:up front|so far|already)\b|\bdeposit\b/i,
 };
 

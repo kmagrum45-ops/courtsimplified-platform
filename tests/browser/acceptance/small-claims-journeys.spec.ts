@@ -47,6 +47,8 @@ function startOf(start: string): SituationAnswers {
 
 const visible = (page: Page, testId: string, ms: number) => page.getByTestId(testId).first().waitFor({ state: "visible", timeout: ms }).then(() => true, () => false);
 const TYPED = "The screenshots and the emails I kept";
+/** Page 2's screen name: "Next step" first, so the rules about the next step (rule (u)) read it as the next step. */
+const PAGE_TWO = "Next step: Your case, together";
 /** Which Small Claims screens the site under test shows (the same switch its build reads). */
 const FLOW = process.env.NEXT_PUBLIC_SC_FLOW_V2 === "on" ? "v2" : "old";
 /** Made-up details for the person's own boxes (rule (k)), by the Parties step's detail name. Never real. */
@@ -151,120 +153,134 @@ async function fillOwnDetails(page: Page, run: Run) {
   await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
 }
 
-/** The new Small Claims flow's front half: Understood, Questions, Review, Forms (the doc's click path, new-flow version). */
-async function newFlowFront(page: Page, run: Run) {
+/**
+ * Page 1 of the two pages (site owner, 1 Dec 2026), "Your case": where the person is (the situation questions, answered by
+ * the harness's handler as they show), the city and the story, Continue; then every question on the same page, each
+ * answered as a person answers it (saved as typed: no Save button), and "Show me my case". Returns when it was pressed.
+ * The stop-and-review route answers nothing but what "Show me my case" waits for, with "I'm not sure", and presses it.
+ */
+async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   const { journey } = run;
   const outcome = journey.answers?.outcome;
   const outcomeAsked = (q: string) => /\boutcome\b|asking the court|want the court|what do you want/i.test(q);
-  // Understood: every line offered from the story; "Yes, all" for what the story states.
-  if (await visible(page, "understood-lines", 120_000)) {
-    const lines = await page.getByTestId("understood-line").allInnerTexts().catch(() => []);
-    await run.screen("New flow: Understood", lines);
-    for (const line of lines) { const offered = offeredValue(line); if (offered.value) run.given.push({ what: offered.what, value: offered.value, where: "chat-yes" }); }
-    const all = page.getByTestId("understood-yes-all");
-    if (await all.isVisible().catch(() => false)) await all.click();
-    else await page.getByTestId("understood-continue").click().catch(() => {});
-  } else await run.screen("New flow: Understood (not shown)");
-  // Questions: every unknown on one page; the outcome in the story's own words, "I'm not sure" for the rest.
-  await page.getByTestId("questions-left").waitFor({ timeout: 60_000 }).catch(() => {});
-  await run.screen("New flow: Questions", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
+  await page.goto("/?path=small-claims");
+  await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
+  // The first screen as the person first sees it: the one notice, and the first situation question (rules (j), (c)).
+  await run.screen("Page 1: Your case");
+  await page.getByLabel("City or municipality").fill(journey.city);
+  await page.getByLabel(STORY_LABEL, { exact: true }).fill(journey.story);
+  await page.getByTestId("read-story").click();
+  const homeNotice = page.getByTestId("home-notice");
+  if (await homeNotice.waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false)) {
+    await run.screen("Page 1: first-use notice");
+    await homeNotice.getByTestId("acknowledgement-checkbox").check();
+    await homeNotice.getByTestId("acknowledgement-continue").click();
+  }
+  // A reading that points elsewhere shows its card: the story's person continues with Small Claims, the court they chose.
+  const card = page.getByTestId("case-understanding");
+  await expect(card.or(page.getByTestId("case-questions")).first()).toBeVisible({ timeout: 180_000 }).catch(() => {});
+  if (await card.isVisible().catch(() => false)) {
+    await run.screen("Page 1: Here is what we understood");
+    await page.getByTestId("case-understanding-continue-chosen").or(page.getByTestId("case-understanding-continue-suggested")).first().click().catch(() => {});
+  }
+  if (!(await visible(page, "case-questions", 120_000))) {
+    run.add(`T${journey.id}-p1`, "Page 1", "reached", ["page 1's questions never showed under the story"]);
+    return Date.now();
+  }
+  await run.screen("Page 1: questions", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
   if (journey.answers?.ownDetails) await fillOwnDetails(page, run);
-  // A kind picked can bring that kind's own questions once it is saved: a person answers those too, so the page is answered
-  // until nothing is left (at most three rounds).
-  // Every question answered as a person answers it (site owner, 29 Nov 2026, Chrome on #580: the script pressed "I'm not
-  // sure" on all but two, so nothing it typed could be checked): a question about what the story states gets the story's
-  // own sentence; a Yes / No the story answers gets "Yes"; every other box gets "I do not know yet" typed, a date box
-  // included; the kind with no `kind` answer gets "I'm not sure". Each answer is kept with the facts its question asks
-  // (data-facts), so rule (i) looks for it on that fact's line. A question still shown after its answer is asked again.
-  const sentenceOf = (fact: string) => { const words = new RegExp(journey.stated[fact], "i"); return journey.story.split(/(?<=[.!?])\s+/).find((sentence) => words.test(sentence)); };
-  const answered = new Map<string, string>();
-  for (let round = 0; round < 3; round += 1) {
-  const fields = await page.getByTestId("flow-question").evaluateAll((rows) => rows.map((row) => ({ field: row.getAttribute("data-question-id") ?? "", text: (row as HTMLElement).innerText, facts: (row.getAttribute("data-facts") ?? "").split(",").filter(Boolean), control: row.querySelector("select") ? "select" : row.querySelector("input[type=date]") ? "date" : "text" }))).catch(() => [] as { field: string; text: string; facts: string[]; control: string }[]);
-  const again = fields.filter((item) => answered.has(item.field));
-  if (again.length) run.add(`T${journey.id}-q${round}`, "New flow: Questions", "(v) not asked again", again.map((item) => `asked again after "${answered.get(item.field)}": "${item.text.split("\n")[0].slice(0, 100)}"`));
-  for (const { field, text, facts, control } of fields) {
-    const first = text.split("\n")[0];
-    const unsureButton = async () => {
-      await page.getByTestId(`flow-unsure-${field}`).click().catch(() => {});
-      run.given.push({ what: first.slice(0, 80), value: NOT_SURE, where: "unsure", facts });
-    };
-    // Asked again after an answer: "I'm not sure", so the run goes on (the row above already failed).
-    if (answered.has(field)) { await unsureButton(); await page.waitForTimeout(400); continue; }
-    const stated = Object.keys(journey.stated).find((fact) => ASKS[fact]?.test(first));
-    if (outcome && outcomeAsked(text)) {
-      await page.getByTestId(`flow-answer-${field}`).fill(outcome).catch(() => {});
-      if (!run.given.some((g) => g.what === "Outcome")) run.given.push({ what: "Outcome", value: outcome, where: "typed", facts });
-      answered.set(field, outcome);
-    // The kind, picked by its name as a person would (the story's `kind`); ANSWER_KIND picks another by id for an extra run.
-    } else if (field !== "sc-orient-dispute-category" && control === "select") {
-      if (stated) { await page.getByTestId(`flow-answer-${field}`).selectOption("Yes").catch(() => {}); run.given.push({ what: first.slice(0, 80), value: "Yes", where: "choice", facts }); answered.set(field, "Yes"); }
-      else await unsureButton();
-    } else if (field !== "sc-orient-dispute-category") {
-      const words = (stated && sentenceOf(stated)) || NOT_SURE;
-      const box = page.getByTestId(`flow-answer-${field}`);
-      // Typed as a person types, so a box that drops words drops them here too (a date box takes no letters).
-      if (control === "date") { await box.click().catch(() => {}); await page.keyboard.type(words).catch(() => {}); } else await box.fill(words).catch(() => {});
-      run.given.push({ what: first.slice(0, 80), value: words, where: words === NOT_SURE ? "unsure" : "typed", facts });
-      answered.set(field, words);
-    } else if (field === "sc-orient-dispute-category" && !(process.env.ANSWER_KIND || journey.answers?.kind)) {
-      // No kind in the story's script: the first of the kinds the reading offered, as a person picks from a short list
-      // (site owner, 30 Nov 2026). The list is the reading's own only when "Show all kinds of claim" is beside it; with
-      // no kind offered, "I'm not sure", so the next step's one line asking for the kind is checked (rule (h)).
-      const offered = await page.getByTestId("flow-kinds-show-all").isVisible().catch(() => false);
-      const box = page.getByTestId(`flow-answer-${field}`);
-      const pick = offered ? await box.locator("option").evaluateAll((options) => (options as HTMLOptionElement[]).map((option) => ({ value: option.value, name: (option.textContent ?? "").trim() })).find((option) => option.value)).catch(() => undefined) : undefined;
-      if (pick) {
-        await box.selectOption(pick.value);
-        run.given.push({ what: "Kind of claim", value: pick.name, where: "choice", facts });
-        answered.set(field, "the kind");
-      } else await unsureButton();
-    } else if (field === "sc-orient-dispute-category" && (process.env.ANSWER_KIND || journey.answers?.kind)) {
-      const box = page.getByTestId(`flow-answer-${field}`);
-      if (process.env.ANSWER_KIND) await box.selectOption(process.env.ANSWER_KIND);
-      else {
-        // The list draws " -- " as a dash, so the name is matched either way.
-        const wanted = journey.answers!.kind!.replace(/ -- /g, " — ");
-        const value = await box.locator("option").evaluateAll((options, name) => (options as HTMLOptionElement[]).find((option) => (option.textContent ?? "").replace(/ -- /g, " — ").trim() === name)?.value ?? "", wanted);
-        if (!value) throw new Error(`the kind "${wanted}" is not in the list`);
-        await box.selectOption(value);
-        run.given.push({ what: "Kind of claim", value: wanted, where: "typed", facts });
+  // A question is open while it has no "Saved" line; one answered stays shown with its answer (it never jumps away).
+  const open = () => page.getByTestId("flow-question").evaluateAll((rows) => rows.filter((row) => !row.querySelector("[data-testid^=answer-saved-], [data-testid^=answer-unsure-]")).map((row) => ({ field: row.getAttribute("data-question-id") ?? "", text: (row as HTMLElement).innerText, facts: (row.getAttribute("data-facts") ?? "").split(",").filter(Boolean), control: row.querySelector("select") ? "select" : row.querySelector("[data-testid^=own-claim-]") ? "own-claim" : row.querySelector("input[type=text]") ? "date" : "text" }))).catch(() => [] as { field: string; text: string; facts: string[]; control: string }[]);
+  const settle = async () => { await page.waitForTimeout(1_500); await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {}); };
+  const unsureId = (field: string) => (field === "defendantsClaim" ? "own-claim-unsure" : `flow-unsure-${field}`);
+  if (route === "stop-and-review") {
+    // Only what the button waits for, "I'm not sure" on each (Chrome's second route, I1c: stop and go on).
+    for (const { field, text, facts } of await open()) {
+      if (!(await page.getByTestId("show-my-case").isDisabled().catch(() => false))) break;
+      await page.getByTestId(unsureId(field)).click().catch(() => {});
+      run.given.push({ what: text.split("\n")[0].slice(0, 80), value: NOT_SURE, where: "unsure", facts });
+      await page.waitForTimeout(300);
+    }
+  } else {
+    // Every question answered as a person answers it (site owner, 29 Nov 2026): a question about what the story states gets
+    // the story's own sentence; a Yes / No the story answers gets "Yes"; every other box gets "I do not know yet" typed; the
+    // kind with no `kind` answer gets the first kind the reading offered, else "I'm not sure". Each answer is kept with the
+    // facts its question asks (data-facts), so rule (i) looks for it on that fact's line. A question still open after its
+    // answer was saved is asked again (rule (v)).
+    const sentenceOf = (fact: string) => { const words = new RegExp(journey.stated[fact], "i"); return journey.story.split(/(?<=[.!?])\s+/).find((sentence) => words.test(sentence)); };
+    const answered = new Map<string, string>();
+    for (let round = 0; round < 4; round += 1) {
+      const fields = await open();
+      const again = fields.filter((item) => answered.has(item.field));
+      if (again.length) run.add(`T${journey.id}-q${round}`, "Page 1: questions", "(v) not asked again", again.map((item) => `asked again after "${answered.get(item.field)}": "${item.text.split("\n")[0].slice(0, 100)}"`));
+      if (!fields.length) break;
+      for (const { field, text, facts, control } of fields) {
+        const first = text.split("\n")[0];
+        const unsureButton = async () => {
+          await page.getByTestId(unsureId(field)).click().catch(() => {});
+          run.given.push({ what: first.slice(0, 80), value: NOT_SURE, where: "unsure", facts });
+        };
+        if (answered.has(field)) { await unsureButton(); await page.waitForTimeout(400); continue; }
+        const stated = Object.keys(journey.stated).find((fact) => ASKS[fact]?.test(first));
+        if (control === "own-claim") {
+          // The person being sued is asked once whether they have their own claim (28 Nov 2026): yes, unless OWN_CLAIM=no.
+          await page.getByTestId(process.env.OWN_CLAIM === "no" ? "own-claim-no" : "own-claim-yes").click().catch(() => {});
+          answered.set(field, process.env.OWN_CLAIM === "no" ? "No" : "Yes");
+        } else if (outcome && outcomeAsked(text)) {
+          await page.getByTestId(`flow-answer-${field}`).fill(outcome).catch(() => {});
+          if (!run.given.some((g) => g.what === "Outcome")) run.given.push({ what: "Outcome", value: outcome, where: "typed", facts });
+          answered.set(field, outcome);
+        } else if (field !== "sc-orient-dispute-category" && control === "select") {
+          if (stated) { await page.getByTestId(`flow-answer-${field}`).selectOption("Yes").catch(() => {}); run.given.push({ what: first.slice(0, 80), value: "Yes", where: "choice", facts }); answered.set(field, "Yes"); }
+          else await unsureButton();
+        } else if (field !== "sc-orient-dispute-category") {
+          const words = (stated && sentenceOf(stated)) || NOT_SURE;
+          const box = page.getByTestId(`flow-answer-${field}`);
+          // Typed as a person types, then the box is left (it saves as typed, and at once when left).
+          await box.click().catch(() => {});
+          await page.keyboard.type(words).catch(() => {});
+          await box.press("Tab").catch(() => {});
+          run.given.push({ what: first.slice(0, 80), value: words, where: words === NOT_SURE ? "unsure" : "typed", facts });
+          answered.set(field, words);
+        } else if (!(process.env.ANSWER_KIND || journey.answers?.kind)) {
+          const offered = await page.getByTestId("flow-kinds-show-all").isVisible().catch(() => false);
+          const box = page.getByTestId(`flow-answer-${field}`);
+          const pick = offered ? await box.locator("option").evaluateAll((options) => (options as HTMLOptionElement[]).map((option) => ({ value: option.value, name: (option.textContent ?? "").trim() })).find((option) => option.value)).catch(() => undefined) : undefined;
+          if (pick) { await box.selectOption(pick.value); run.given.push({ what: "Kind of claim", value: pick.name, where: "choice", facts }); answered.set(field, "the kind"); }
+          else await unsureButton();
+        } else {
+          const box = page.getByTestId(`flow-answer-${field}`);
+          if (process.env.ANSWER_KIND) await box.selectOption(process.env.ANSWER_KIND);
+          else {
+            const wanted = journey.answers!.kind!.replace(/ -- /g, " — ");
+            const value = await box.locator("option").evaluateAll((options, name) => (options as HTMLOptionElement[]).find((option) => (option.textContent ?? "").replace(/ -- /g, " — ").trim() === name)?.value ?? "", wanted);
+            if (!value) throw new Error(`the kind "${wanted}" is not in the list`);
+            await box.selectOption(value);
+            run.given.push({ what: "Kind of claim", value: wanted, where: "typed", facts });
+          }
+          answered.set(field, "the kind");
+        }
+        await page.waitForTimeout(400);
       }
-      answered.set(field, "the kind");
+      await settle();
+      if (round === 0 && (await open()).length) await run.screen("Page 1: questions for the answers given", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
     }
-    else await page.getByTestId(`flow-unsure-${field}`).click().catch(() => {});
-    await page.waitForTimeout(400);
+    // Still open after the last round: "I'm not sure" on each, so the run reaches page 2 (its rows already failed).
+    for (const { field } of await open()) { await page.getByTestId(unsureId(field)).click().catch(() => {}); await page.waitForTimeout(300); }
   }
-  if (await page.getByTestId("questions-save").isVisible().catch(() => false)) await page.getByTestId("questions-save").click().catch(() => {});
-  await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
-  if (round === 0 && (await page.getByTestId("flow-question").count())) await run.screen("New flow: Questions for the kind picked", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
-  if (!(await page.getByTestId("flow-question").count())) break;
-  }
-  // Still open after the last round: "I'm not sure" on each, so the run reaches the review (its rows already failed).
-  for (const field of await page.getByTestId("flow-question").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-question-id") ?? "")).catch(() => [] as string[])) {
-    await page.getByTestId(`flow-unsure-${field}`).click().catch(() => {});
-    await page.waitForTimeout(300);
-  }
-  await run.screen("New flow: Questions answered", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
-  await page.getByTestId("questions-continue").click({ timeout: 30_000 }).catch(() => {});
-  // Review: (i) what was given is in it; then confirm.
-  if (await visible(page, "flow-review", 60_000)) {
-    const review = await run.screen("Review", await page.getByTestId("flow-review-line").allInnerTexts().catch(() => []));
-    run.add(review.step, "Review", "(i) kept", keptProblems(run.given.filter((g) => g.where === "chat-yes" || g.where === "typed"), review.text));
-    // Every answer on the line of its fact; "I don't know yet" as not known with a Change link (Chrome on #580 (A), (B)).
-    run.add(review.step, "Review", "(i) every answer on its line", answersShownProblems(run.given, review.lines, true));
-    await page.getByTestId("flow-review-confirm").click().catch(() => {});
-  }
-  // Forms: (t) it must lead on to the next step (site owner, 27 Nov 2026: "Forms leads nowhere" is a failing row).
-  await page.locator("[data-testid=sc-flow][data-flow-step=forms]").waitFor({ timeout: 60_000 }).catch(() => {});
-  const forms = await run.screen("New flow: Forms");
-    // The person being sued is asked once whether they have their own claim (28 Nov 2026): answered yes, and Form 10A shows.
-    if (await page.getByTestId("own-claim-question").isVisible().catch(() => false)) {
-      await page.getByTestId(process.env.OWN_CLAIM === "no" ? "own-claim-no" : "own-claim-yes").click();
-      await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
-      await run.screen("New flow: Forms, own claim answered");
-    }
-  const onward = page.getByRole("button", { name: /next step/i }).or(page.getByRole("link", { name: /next step/i }));
-  run.add(forms.step, "New flow: Forms", "(t) next step reachable", (await onward.first().isVisible().catch(() => false)) ? [] : ["Forms leads nowhere: no button or link to the next step"]);
+  await settle();
+  const done = await run.screen("Page 1: questions answered", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
+  // (t) Page 1 leads on: "Show me my case" is there and can be pressed once every question is answered or "I'm not sure".
+  const show = page.getByTestId("show-my-case");
+  const shown = await show.isVisible().catch(() => false);
+  const enabled = shown && !(await show.isDisabled().catch(() => true));
+  run.add(done.step, "Page 1: questions answered", "(t) next step reachable", !shown ? ["page 1 has no \"Show me my case\" button"] : !enabled ? [`"Show me my case" cannot be pressed: ${(await page.getByTestId("show-my-case-waits").innerText().catch(() => "no reason shown")).slice(0, 200)}`] : []);
+  const pressedAt = Date.now();
+  if (enabled) await show.click().catch(() => {});
+  // A save that fails says what failed and does not loop (site owner, 1 Dec 2026, finding 1).
+  const failed = await page.getByTestId("show-my-case-error").waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false);
+  if (failed) run.add(done.step, "Page 1: questions answered", "saved", [`"Show me my case" did not save: ${(await page.getByTestId("show-my-case-error").innerText().catch(() => "")).slice(0, 200)}`]);
+  return pressedAt;
 }
 
 /** One story, start to end, in the signed-in account the page already has. */
@@ -277,6 +293,11 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // The home page's "Before you start" notice is read and answered here, as the person sees it, not by the harness's
   // stand-in (Chrome on #580 (G): "not a law firm" twice on the first intake screen; the stand-in ticked it unseen).
   await page.addInitScript((flag) => window.sessionStorage.setItem(flag, "1"), HOME_NOTICE_BY_SPEC);
+  // The new Small Claims flow (SC_FLOW_V2 on) is two pages (site owner, 1 Dec 2026): page 1 here, page 2 below.
+  const v2 = FLOW === "v2";
+  let pressedAt = 0;
+  if (v2) pressedAt = await pageOne(page, run, route);
+  if (!v2) {
   // 1. Home: the city, the story, "Continue to Small Claims intake"; the reading card.
   await page.goto("/?path=small-claims");
   await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
@@ -318,10 +339,6 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     await page.getByTestId("acknowledgement-continue").click().catch(() => {});
   }
   await run.screen("Builder: start");
-  // The new Small Claims flow (SC_FLOW_V2 on): Understood, Questions, Review, Forms, instead of the chat and its review.
-  const v2 = FLOW === "v2" && (await page.getByTestId("sc-flow").isVisible({ timeout: 30_000 }).catch(() => false));
-  if (v2) await newFlowFront(page, run);
-  if (!v2) {
   // Chrome's second route (I1c): straight to "Stop initial questions and review".
   if (route === "stop-and-review") await page.getByTestId("intake-start-review").filter({ visible: true }).first().click({ timeout: 30_000 }).catch(() => {});
   // 3. The chat, one screen per card or question.
@@ -397,22 +414,22 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     await run.screen("Confirmed");
   }
   }
-  // 5. The next step: (m) how long it takes. The new flow's Forms step leads nowhere yet (row (t)), so the results page is
-  // opened by its address, timed from there, until the new results step replaces it.
+  // 5. The next step: (m) how long it takes; in the two pages, page 2 ("Your case, together").
   const next = page.getByRole("button", { name: /^(Continue to your next steps|Show my next step)$/ }).first();
   const clicked = v2 || (await next.isVisible({ timeout: 10_000 }).catch(() => false));
-  const pressedAt = Date.now();
-  // The new flow: the Forms step's own "See your next step" when it has one, else the results address (before it had one).
-  const onward = page.getByTestId("flow-see-next-step");
-  if (v2 && (await onward.isVisible().catch(() => false))) await onward.click();
-  else if (v2) { const url = new URL(page.url()); url.searchParams.set("step", "results"); await page.goto(url.toString()); }
-  else if (clicked) await next.click();
+  // The two pages: timed from "Show me my case" on page 1 (pageOne pressed it).
+  if (!v2) { pressedAt = Date.now(); if (clicked) await next.click(); }
   const reached = v2 ? await visible(page, "sc-results", 300_000) : await visible(page, "completed-case-overview", 300_000);
   run.seen.nextSeconds = Math.round((Date.now() - pressedAt) / 1000);
   run.add(`T${id}-next`, "Next step", "reached", reached ? [] : ["the next-step overview never showed"]);
   run.add(`T${id}-next`, "Next step", "(m) quick", !clicked ? ["\"Show my next step\" was not shown"] : !reached ? ["never reached"] : run.seen.nextSeconds > QUICK_SECONDS ? [`${run.seen.nextSeconds} seconds (over ${QUICK_SECONDS})`] : []);
   if (!reached) return;
-  await run.screen("Next step");
+  const together = await run.screen(v2 ? PAGE_TWO : "Next step", v2 ? await page.getByTestId("flow-review-line").allInnerTexts().catch(() => []) : []);
+  if (v2) {
+    // (i) on page 2, where the old review's lines now are: every answer given, on the line of its fact (Chrome on #580 (A), (B)).
+    run.add(together.step, PAGE_TWO, "(i) kept", keptProblems(run.given.filter((g) => g.where === "typed" || g.where === "chat-yes"), together.text));
+    run.add(together.step, PAGE_TWO, "(i) every answer on its line", answersShownProblems(run.given, together.lines, true));
+  }
   const overviewUrl = page.url();
   let pressedKey: string | null = null;
   // (h) in the new flow (Chrome on #580 (K)): the checklist with "I have this" / "I don't have this" must be there, so
