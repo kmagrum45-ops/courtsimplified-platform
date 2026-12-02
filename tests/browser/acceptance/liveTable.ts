@@ -68,6 +68,28 @@ for (const missing of missingRuns(expectedRuns(journeys, "v2"), saved)) {
   lines.push(`| ${storyLabel(missing.journey)}${missing.route === "chat" ? "" : ` (${missing.route})`} | - | (no pages) | - | - | FAIL | this story did not run |`);
 }
 fs.writeFileSync(path.join(outDir, "table.md"), lines.join("\n") + "\n");
+// LIBRARY GAPS (owner, 2 Dec 2026): each legal point a reading needed that no checked entry covers, with the story, the kind
+// and the side; one row per gap, de-duplicated (case and spacing aside), ranked by how many stories hit it.
+const gapRows = new Map<string, { point: string; stories: Set<string>; kinds: Set<string>; sides: Set<string> }>();
+for (const file of files.filter((each) => /run-.+\.json$/.test(path.basename(each)))) {
+  const run = JSON.parse(fs.readFileSync(file, "utf8")) as { journey: string; seen?: { gaps?: { point: string; kinds: string[]; side: string }[] } };
+  for (const gap of run.seen?.gaps ?? []) {
+    const key = gap.point.toLowerCase().replace(/\s+/g, " ").trim();
+    const row = gapRows.get(key) ?? { point: gap.point.trim(), stories: new Set<string>(), kinds: new Set<string>(), sides: new Set<string>() };
+    row.stories.add(storyLabel(run.journey));
+    gap.kinds.slice(0, 1).forEach((kind) => row.kinds.add(kind));
+    if (gap.side) row.sides.add(gap.side);
+    gapRows.set(key, row);
+  }
+}
+const ranked = [...gapRows.values()].sort((a, b) => b.stories.size - a.stories.size || a.point.localeCompare(b.point));
+fs.writeFileSync(path.join(outDir, "gaps.md"), [
+  "# Library gaps", "",
+  "Each legal point a story's AI reading needed that no entry of the checked law list covers (never shown to the person; the owner drafts entries from official sources). One row per gap, ranked by how many stories hit it.", "",
+  "| Stories | Point needed | Kind | Side |", "|---|---|---|---|",
+  ...ranked.map((row) => `| ${row.stories.size}: ${cell([...row.stories].join(", "))} | ${cell(row.point)} | ${cell([...row.kinds].join(", ") || "-")} | ${cell([...row.sides].join(", ") || "-")} |`),
+  ...(ranked.length ? [] : ["| 0 | (no gap named by any reading) | - | - |"]),
+].join("\n") + "\n");
 const summary = [`# Live run`, "", `- Preview: ${flag("--preview") || "(not given)"}`, `- Commit: ${flag("--commit") || "(not given)"}`, `- Written: ${new Date().toISOString()}`, `- Stories: ${new Set(saved.map((each) => each.journey)).size} of ${journeys.length}; runs saved: ${saved.length} of ${expectedRuns(journeys, "v2").length}`, `- Pages: ${pages}; pages failing: ${failed}`, "", "One row per story and page: [table.md](table.md). Screenshots beside it, one folder per story."].join("\n");
 fs.writeFileSync(path.join(outDir, "summary.md"), summary + "\n");
 console.log(`${pages} pages, ${failed} failing (stories ${new Set(saved.map((each) => each.journey)).size} of ${journeys.length})`);
