@@ -8,8 +8,7 @@
  *   - the Case page's confirmed screen, which said "Your next step has not been shown yet" after it was shown.
  * One rule, read by both. `on` is the switch's value, a parameter so a test can read both states.
  */
-import { SC_FLOW_V2 } from "./scFlowSwitch";
 
-export function stepFromRecordOnly(court: string | null | undefined, on: boolean = SC_FLOW_V2): boolean {
+export function stepFromRecordOnly(court: string | null | undefined, on: boolean = true): boolean {
   return on && court === "small-claims";
 }

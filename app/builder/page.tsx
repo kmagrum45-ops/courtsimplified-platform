@@ -4,7 +4,6 @@ import { factStatus } from "../../src/lib/case-system/caseFile/factStatus";
 import { OPEN_WHOLE_FORM_EVENT } from "./_components/openWholeForm";
 import { partyNames } from "../../src/lib/case-system/parties/parties";
 import { useIntakeReviewView, usePrepareCaseGuidance, intakeGuidanceHeaders, useIntakeState, useStory, useCaseLocation, useContinueHandler, useIntakeRecovery, useBeforeIntakeAI, useValidateIntakeResponse, IntakeRecoveryBoundary, useSituation } from "../_components/IntakeRecovery";
-import { SC_FLOW_V2 } from "../../src/lib/case-system/flow/scFlowSwitch";
 import { SmallClaimsFlow } from "./_flow/SmallClaimsFlow";
 import { ResultsBlocks } from "./_flow/ResultsBlocks";
 import { TogetherForms, TogetherHeading, WhatWeHave } from "./_flow/CaseTogether";
@@ -1541,9 +1540,9 @@ function BuilderPageContent() {
    * address, or "Show my next step" in the review panel) shows it as saved, with no new AI run and nothing written.
    * It goes through the same handleComplete a fresh run uses, so the overview is drawn the same way.
    */
-  // The new Small Claims flow (SC_FLOW_V2) and its results step: the stage from the person's own situation answers, by
+  // The Small Claims two pages and their results step: the stage from the person's own situation answers, by
   // rules (stageFromAnswers.ts), never from an AI reading; "not sure" leaves the card out (the blocks still show).
-  const scV2 = SC_FLOW_V2 && courtPath === "small-claims";
+  const scV2 = courtPath === "small-claims";
   const scV2Results = scV2 && stepParam === "results";
   // The step the results step's card shows (StageAnswerPanel tells it): the own claim's card below leaves out what it says.
   const [scV2ShownStep, setScV2ShownStep] = useState<string | null>(null);
@@ -2041,10 +2040,10 @@ function BuilderPageContent() {
         <div className="mb-8 space-y-4">
           {/* One notice in the new Small Claims flow and its results step (site owner, 27 Nov 2026, block table row Z): the
               AI notice as stored, with the disclaimer's "Read more" link; both said "not a law firm" (acceptance rule (j)). */}
-          {SC_FLOW_V2 && courtPath === "small-claims" ? null : <LegalInformationNotice />}
+          {courtPath === "small-claims" ? null : <LegalInformationNotice />}
           {/* The two pages (site owner, 1 Dec 2026): "How AI is used here" shows once, on page 1, the first screen the person
               sees; page 2 does not repeat it. */}
-          {SC_FLOW_V2 && courtPath === "small-claims" ? null : <AiUseNotice activity="read what you write, pull out dates and names, and suggest which court path and stage fit" />}
+          {courtPath === "small-claims" ? null : <AiUseNotice activity="read what you write, pull out dates and names, and suggest which court path and stage fit" />}
         </div>
 
         
@@ -2111,7 +2110,7 @@ function BuilderPageContent() {
                   }}
                   className="mt-6 rounded-xl bg-[#2f7d67] px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300"
                 >
-                  {courtPath === "small-claims" ? "Continue" : `Continue with ${pathLabel} questions`}
+                  {`Continue with ${pathLabel} questions`}
                 </button>
               </>
             )}
@@ -2163,7 +2162,7 @@ function BuilderPageContent() {
           />
         )}
 
-        {resultsVisible && intakeConfirmed && !loadingExistingCase && !caseLoadError && (courtPath === "small-claims" || courtPath === "civil" || courtPath === "family") && (
+        {resultsVisible && intakeConfirmed && !loadingExistingCase && !caseLoadError && (courtPath === "civil" || courtPath === "family") && (
           <p className="mx-auto max-w-6xl text-sm">
             <button type="button" data-testid="open-whole-form" onClick={openWholeForm} className="font-semibold text-[#2f7d67] underline">Open the whole form (all your answers)</button>
           </p>
@@ -2283,84 +2282,7 @@ function BuilderPageContent() {
                 <ResultsBlocks onCasePage={goToDashboardCase} onCaseSection={goToCaseSection} shownStepId={scV2Stage ? scV2ShownStep : null} city={confirmedLocation?.city ?? ""} />
               </section>
             ) : null}
-            {!SC_FLOW_V2 && courtPath === "small-claims" && smallClaimsMode === "choose" && !(stepParam === "results" && intakeConfirmed) && (
-              <div className="grid gap-4 md:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => pushStep("form")}
-                  className="rounded-2xl border border-[#d8e6df] bg-[#f8fcfa] p-6 text-left transition hover:border-[#2f7d67]"
-                >
-                  <h3 className="text-lg font-bold text-[#10231f]">Fill in the form yourself</h3>
-                  <p className="mt-2 text-sm leading-6 text-[#4d675f]">
-                    Work through the structured intake form at your own pace, filling in each section directly.
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => pushStep("guided")}
-                  className="rounded-2xl border border-[#d8e6df] bg-[#f8fcfa] p-6 text-left transition hover:border-[#2f7d67]"
-                >
-                  <h3 className="text-lg font-bold text-[#10231f]">Answer questions one at a time with AI help</h3>
-                  <p className="mt-2 text-sm leading-6 text-[#4d675f]">
-                    Describe what happened in your own words and answer follow-up questions one at a time.
-                  </p>
-                </button>
-              </div>
-            )}
-
-            {!SC_FLOW_V2 && courtPath === "small-claims" && startedModes.form && (
-              <div hidden={visibleMode !== "form"}>
-                <div ref={setChatNoticeSlot} data-testid="sc-chat-notice-slot" />
-                <SmallClaimsIntake
-                  onComplete={handleComplete}
-                  location={confirmedLocation}
-                  initialStory={homeStory}
-                  storedValues={queryCaseId ? storedIntakeValues(existingMasterResult) : undefined}
-                />
-              </div>
-            )}
-
-            {!SC_FLOW_V2 && courtPath === "small-claims" && startedModes.guided && (
-              <div hidden={visibleMode !== "guided"}>
-                <GuidedSmallClaimsIntake
-                  noticeSlot={visibleMode === "form" ? chatNoticeSlot : null}
-                  location={confirmedLocation}
-                  initialStory={homeStory}
-                  onComplete={handleGuidedComplete}
-                  // Coming back to a saved case: start from what it holds,
-                  // so nothing already answered is asked again (Step 2A).
-                  previous={
-                    queryCaseId && Array.isArray(asRecord(existingMasterResult).intakeAnswers)
-                      ? {
-                          answers: asRecord(existingMasterResult).intakeAnswers as { questionId: string; answerText: string }[],
-                          facts: asRecord(asRecord(existingMasterResult).intakeFacts),
-                          sourcedAnswers: earlierSourcedAnswers,
-                        }
-                      : undefined
-                  }
-                />
-                {guidedAnalyzing ? (
-                  <AnalyzingNote />
-                ) : null}
-                {guidedSafety.halt ? (
-                  <div data-testid="guided-safety-halt" className="mt-4 whitespace-pre-wrap rounded-2xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-800">
-                    {guidedSafety.halt}
-                  </div>
-                ) : null}
-                {guidedSafety.distress ? (
-                  <div data-testid="guided-safety-distress" className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
-                    {guidedSafety.distress}
-                  </div>
-                ) : null}
-                {guidedAnalysisError ? (
-                  <div role="alert" data-testid="guided-analysis-error" className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                    {guidedAnalysisError}{" "}
-                    {lastGuidedResult.current ? <button type="button" data-testid="guided-analysis-retry" data-replaced-while-working="the retry clears the error and shows the analysing note" onClick={() => void handleGuidedComplete(lastGuidedResult.current!)} className="font-semibold underline">Try again</button> : null}
-                  </div>
-                ) : null}
-              </div>
-            )}
+            {/* The old Small Claims screens (the chooser, the whole form, the chat) were deleted with the switch: the two pages are Small Claims (site owner, 2 Dec 2026). */}
 
             {courtPath === "civil" && (
               <CivilIntake
@@ -2663,13 +2585,6 @@ function BuilderPageContent() {
             {/* Paused with official-form completion: see FORM_COMPLETION_PAUSED in phaseScope.ts. */}
             {/* Never for a defendant: a served person was shown "Preparing your
                 Plaintiff's Claim (Form 7A)" (page review, 2026-10-06). */}
-            {courtPath === "small-claims" && !respondingSide && !FORM_COMPLETION_PAUSED ? (
-              <StatementOfClaimSurface
-                caseFile={builderCaseFile}
-                elementStatesThisVisit={draftElementStateMap}
-                onStateMapChange={setDraftElementStateMap}
-              />
-            ) : null}
             {/* The step answer above already cites its rules; this repeated them
                 once the stage was confirmed (page review, 2026-10-06). */}
             {/* With the motion-to-change route on top, the catalogue's
@@ -2739,11 +2654,6 @@ function BuilderPageContent() {
                 </div>
               ) : null}
               <div className="mt-4 flex flex-wrap gap-3">
-                {COURT_DOCUMENT_DRAFTING_ENABLED && !FORM_COMPLETION_PAUSED && courtPath === "small-claims" && savedCaseId() && offerOriginatingDraft ? (
-                  <button type="button" onClick={createSmallClaimsClaimDraft} className="rounded-xl bg-[#16302b] px-5 py-3 text-sm font-semibold text-white">
-                    Create Plaintiff&apos;s Claim draft (Form 7A)
-                  </button>
-                ) : null}
                 {COURT_DOCUMENT_DRAFTING_ENABLED && !FORM_COMPLETION_PAUSED && courtPath === "civil" && savedCaseId() && offerOriginatingDraft ? (
                   <button type="button" onClick={() => createCourtAreaWorkingDraft("civil")} className="rounded-xl bg-[#16302b] px-5 py-3 text-sm font-semibold text-white">
                     Create Statement of Claim draft (Form 14A)
