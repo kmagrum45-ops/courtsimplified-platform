@@ -1,6 +1,6 @@
 /**
  * THE NEW SMALL CLAIMS FLOW'S ONE REVIEW, AS LINES (site owner, 26-27 Nov 2026). Everything the case holds that the review
- * lists, in the Questions page's order, each once, in the words the person gave: ReviewStep.tsx draws these, nothing else.
+ * lists, in the Questions page's order, each once, in the words the person gave: page 2 (CaseTogether.tsx WhatWeHave) draws these, nothing else.
  *
  * - A slot fact the record holds (answered, or settled): its words through the one reader (caseFile.ts slotText), so a
  *   rough time confirmed on the Understood step ("March 2026": held unsure, because it is not a day; site owner, 31 Oct)

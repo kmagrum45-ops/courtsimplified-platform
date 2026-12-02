@@ -70,6 +70,13 @@ const DELIBERATELY_DORMANT: DormantEntry[] = [
       "test:fact-meanings, which fails when two fact ids declare the same meaning. No screen shows it.",
   },
   {
+    file: "src/lib/case-system/flow/understoodLines.ts",
+    reason:
+      "The Understood step's lines (29 Nov 2026, finding E). The Small Claims two pages (site owner, 1 Dec 2026) removed " +
+      "the step; test:understood-stable still reads it to prove the story's reading gives the same lines on every read, " +
+      "the rule page 2's lines inherit. Delete both once page 2 has its own stability check.",
+  },
+  {
     file: "src/lib/case-system/caseFile/factPlaces.ts",
     reason:
       "The when-and-where table (C9, 23 Nov 2026): every place a fact is asked, offered or shown back, " +

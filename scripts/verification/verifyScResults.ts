@@ -131,7 +131,7 @@ check("6 with no date held, the limitation line is the card's own period words",
   check("8 no part declared as speaking to the person suing", hidden.length === 0, hidden.join(", "));
   check("8 the Forms step's evidence is that view's", evidence.length === 0, `${evidence.length}: ${evidence.slice(0, 5).join(", ")}`);
   check("8 the person suing still sees their own kind", scResults(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" })).elements.every((line) => line.key.startsWith("sc-claim-deposit-not-returned|")));
-  check("8 the Forms step fills the form of the person's side: 9A for the person being sued, 7A for the person suing", flowForm(served("sc-claim-unpaid-debt-services")) === "small-claims/9A" && flowForm(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" })) === "small-claims/7A" && fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/FormsStep.tsx"), "utf8").includes("flowForm(record)"));
+  check("8 page 2 fills the form of the person's side: 9A for the person being sued, 7A for the person suing", flowForm(served("sc-claim-unpaid-debt-services")) === "small-claims/9A" && flowForm(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" })) === "small-claims/7A" && fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/CaseTogether.tsx"), "utf8").includes("flowForm(record)"));
   // 9. Owner's decisions, 28 Nov 2026 (4) and (5).
   const claimStart = [...CLAIM_TYPES].filter((each) => each.courtArea === "small-claims").filter((type) => scResults(served(type.id)).deadlines.some((line) => line.key === LIMITATION_KEY)).map((type) => type.id);
   check("9 the general deadline to start a court case is never shown to the person being sued", claimStart.length === 0, `${claimStart.length} kinds`);
@@ -149,7 +149,8 @@ check("6 with no date held, the limitation line is the card's own period words",
     const written = [["yes", at({ [OWN_CLAIM_ANSWER]: "Yes" })], ["no", at({ [OWN_CLAIM_ANSWER]: "No" })], ["no", at({}, [OWN_CLAIM_ANSWER])]] as const;
     check("9 answering it after Confirm keeps the confirmation", written.every(([, after]) => !confirmedAnswerChanged(workflow, at({}), after)));
     check("9 each answer is read back, and none is written as the outcome", written.every(([want, after]) => ownClaimOf(caseFileOf(after)) === want && caseFileOf(after).outcome.state === "not-asked"));
-    check("9 the Forms step saves it as an added answer, never as a Change", /OWN_CLAIM_ANSWER/.test(fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/FormsStep.tsx"), "utf8")) && !/writeChange/.test(fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/FormsStep.tsx"), "utf8")));
+    // Asked on page 1 of the two pages (1 Dec 2026; it was the Forms step).
+    check("9 page 1 saves it as an added answer, never as a Change", /OWN_CLAIM_ANSWER/.test(fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/CaseQuestions.tsx"), "utf8")) && !/writeChange/.test(fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/CaseQuestions.tsx"), "utf8")));
   }
   // 10. The limitation period for the person being sued (site owner, 28 Nov 2026): every defence view shows the stored s. 4
   // Limitations Act statement, with its source, word for word as the other views carry it; it states the period and how it is
@@ -168,8 +169,10 @@ check("6 with no date held, the limitation line is the card's own period words",
     const view = CLAIM_TYPES.find((type) => type.id === "sc-defence-served-and-confused")!;
     check("10 the view stays draft, so it is on the review list as needs review", view.status === "draft" && view.reviewedAt === null);
   }
-  const formsStep = fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/FormsStep.tsx"), "utf8");
-  check("9 the Forms step asks it, offers 10A with its needs-review notice, and no longer says \"not covered yet\"", /ownClaimOf\(record\)/.test(formsStep) && /FORM_10A/.test(formsStep) && /FORM_NEEDS_REVIEW/.test(formsStep) && !/FORM_NOT_COVERED|not covered yet\./.test(formsStep.replace(/\/\*[\s\S]*?\*\//g, "")));
+  // The two pages (1 Dec 2026): page 1 asks it (CaseQuestions), page 2 offers 10A (CaseTogether); it was all the Forms step.
+  const pageOne = fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/CaseQuestions.tsx"), "utf8");
+  const formsStep = fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/CaseTogether.tsx"), "utf8");
+  check("9 page 1 asks it; page 2 offers 10A with its needs-review notice, and no longer says \"not covered yet\"", /ownClaimOf\(record\)/.test(pageOne) && /ownClaimOf\(record\) === "yes"/.test(formsStep) && /FORM_10A/.test(formsStep) && /FORM_NEEDS_REVIEW/.test(formsStep) && !/FORM_NOT_COVERED|not covered yet\./.test(formsStep.replace(/\/\*[\s\S]*?\*\//g, "")));
   check("8 the step's headings follow the side", /RESULTS_HEADINGS_RESPONDING/.test(fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8")));
 }
 const none = scResults(recordWith({}));

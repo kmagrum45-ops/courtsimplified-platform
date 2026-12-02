@@ -435,6 +435,8 @@ async function answerTriageAsChrome(page: Page, story: Story, seen: string[]) {
 /** What the home page's reading asked and what was answered (Chrome's answers), kept in the record for the report. */
 const homeAnswers: string[] = [];
 async function giveStory(page: Page, story: Story) {
+  // The two pages (SC_FLOW_V2, 1 Dec 2026): the story is told on page 1, and its questions open under it, on the same page.
+  if (SC_FLOW && story.court === "small-claims") { await pageOneStory(page, story); return; }
   if (story.home || story.realAi) {
     // The home page, as Chrome used it: the start screen first (answered by the page's handler), the story, then the
     // reading's questions answered in their boxes and "Update with my answers", then the suggested court.
@@ -505,40 +507,62 @@ async function giveStory(page: Page, story: Story) {
 const SC_FLOW = process.env.NEXT_PUBLIC_SC_FLOW_V2 === "on";
 
 /**
- * THE NEW SMALL CLAIMS FLOW, AS A PERSON WOULD GO THROUGH IT (site owner, 26 Nov 2026): Yes to what the Understood step
- * read from their story, the Parties step answered as answerParties does, every question left said "I'm not sure" (the
- * journey types nothing the story does not give), the review confirmed, the forms shown. True when the forms step shows.
+ * PAGE 1 OF THE TWO PAGES (site owner, 1 Dec 2026): where the person is answered first (its questions are on the page,
+ * above the story), then the city and the story, Continue; a reading that points elsewhere shows its card and the person
+ * continues with Small Claims, as they chose; then the questions open under the story, on the same page.
+ */
+async function pageOneStory(page: Page, story: Story) {
+  await page.goto("/?path=small-claims");
+  await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
+  for (let round = 0; round < 8; round += 1) {
+    if (!(await page.getByTestId("situation-questions").isVisible().catch(() => false))) break;
+    await answerSituation(page, situationAnswersFor(page));
+    await page.waitForTimeout(500);
+  }
+  await page.getByLabel("City or municipality").fill(story.city ?? "Kingston");
+  await page.getByLabel(STORY_LABEL, { exact: true }).fill(story.text);
+  await page.getByTestId("read-story").click();
+  const card = page.getByTestId("case-understanding");
+  const questions = page.getByTestId("case-questions");
+  await expect(card.or(questions).first()).toBeVisible({ timeout: 180_000 });
+  if (await card.isVisible().catch(() => false)) {
+    // The court was chosen at the start: the reading's same court is not asked again (Chrome milestone test of #550, row 6).
+    const courtAgain = card.getByRole("button", { name: /^(No, that.s not right|I.m not sure)$/ });
+    if (process.env.MATRIX === "1") { if (await courtAgain.count()) homeAnswers.push("court-asked-again: the reading asked where the case belongs after the court was chosen at the start"); }
+    else await expect(courtAgain, "the court chosen at the start is not asked again").toHaveCount(0);
+    await page.getByTestId("case-understanding-continue-chosen").or(page.getByTestId("case-understanding-continue-suggested")).first().click();
+  }
+  await expect(questions).toBeVisible({ timeout: 120_000 });
+}
+
+/**
+ * THE TWO PAGES, AS A PERSON WOULD GO THROUGH THEM (site owner, 26 Nov 2026; two pages, 1 Dec 2026): the Parties step
+ * answered as answerParties does, every question left said "I'm not sure" (the journey types nothing the story does not
+ * give), "Show me my case", and page 2. True when page 2 shows. (It went Understood, Questions, Review, Forms.)
  */
 async function smallClaimsFlowJourney(page: Page, seen: string[]): Promise<boolean> {
-  const flow = page.getByTestId("sc-flow");
-  if (!(await visible(flow, 60_000))) {
-    // What showed instead, for the report: the address and a picture (27 Nov 2026: a guest's case after sign-up).
+  const questions = page.getByTestId("case-questions");
+  if (!(await visible(questions, 60_000))) {
+    // What showed instead, for the report: the address and a picture.
     const where = new URL(page.url());
     if (process.env.MATRIX_RECORDS) await page.screenshot({ path: `${process.env.MATRIX_RECORDS}/no-flow-${Date.now()}.png`, fullPage: true }).catch(() => {});
-    seen.push(`sc-flow: the new flow did not show (${where.pathname}?${[...where.searchParams.keys()].join("&")})`);
+    seen.push(`sc-flow: page 1's questions did not show (${where.pathname}?${[...where.searchParams.keys()].join("&")})`);
     return false;
   }
-  const yesAll = page.getByTestId("understood-yes-all");
-  const onward = page.getByTestId("understood-continue");
-  await expect(yesAll.or(onward).first()).toBeVisible({ timeout: 30_000 });
-  await (await yesAll.isVisible().catch(() => false) ? yesAll : onward).click();
-  await expect(page.locator("[data-flow-step=questions]")).toBeVisible({ timeout: 30_000 });
   await answerParties(page, seen);
-  for (let round = 0; round < 20; round += 1) {
-    const item = page.getByTestId("flow-question").first();
-    if (!(await item.isVisible().catch(() => false))) break;
-    const id = (await item.getAttribute("data-question-id")) ?? "";
-    await page.getByTestId(`flow-unsure-${id}`).click();
-    await expect(page.locator(`[data-testid=flow-question][data-question-id="${id}"]`)).toHaveCount(0, { timeout: 30_000 });
+  for (let round = 0; round < 30; round += 1) {
+    const open = page.locator("[data-testid=flow-question]:not(:has([data-testid^=answer-saved-])):not(:has([data-testid^=answer-unsure-]))").first();
+    if (!(await open.isVisible().catch(() => false))) break;
+    const id = (await open.getAttribute("data-question-id")) ?? "";
+    await page.getByTestId(id === "defendantsClaim" ? "own-claim-unsure" : `flow-unsure-${id}`).click();
+    await expect(page.locator(`[data-testid=flow-question][data-question-id="${id}"] [data-testid^=answer-unsure-], [data-testid=flow-question][data-question-id="${id}"] [aria-pressed=true]`).first()).toBeVisible({ timeout: 30_000 });
   }
-  await page.getByTestId("questions-continue").click();
-  await expect(page.locator("[data-flow-step=review]")).toBeVisible({ timeout: 30_000 });
-  await page.getByTestId("flow-review-confirm").click();
-  if (await visible(page.locator("[data-flow-step=forms]"), 120_000)) return true;
-  // Why it stopped, in the record: the review's own message and the address (never a value the person typed).
-  const said = await page.locator("[data-step=review] [role=alert]").first().textContent({ timeout: 2_000 }).catch(() => null);
-  const step = await page.getByTestId("sc-flow").getAttribute("data-flow-step", { timeout: 2_000 }).catch(() => null);
-  seen.push(`sc-flow: the forms step did not show after the review's Continue (step ${step ?? "(no flow)"}; ${new URL(page.url()).pathname}${new URL(page.url()).search.replace(/intake=[^&]*/, "intake=…")}; message: ${said ?? "(none)"})`);
+  await page.getByTestId("show-my-case-confirm").click();
+  if (await visible(page.getByTestId("sc-results"), 120_000)) return true;
+  // Why it stopped, in the record: page 1's own message, what it waits for, and the address (never a value typed).
+  const said = await page.getByTestId("show-my-case-error").textContent({ timeout: 2_000 }).catch(() => null);
+  const waits = await page.getByTestId("show-my-case-waits").textContent({ timeout: 2_000 }).catch(() => null);
+  seen.push(`sc-flow: page 2 did not show after "Show me my case" (${new URL(page.url()).pathname}${new URL(page.url()).search.replace(/intake=[^&]*/, "intake=…")}; message: ${said ?? "(none)"}; waits: ${waits ?? "(none)"})`);
   return false;
 }
 

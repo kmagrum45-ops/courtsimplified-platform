@@ -8,13 +8,15 @@
  *   2. with the new flow on, that is 12 runs: every story by the chat, and 8 and 8b again by stop-and-review;
  *   3. reevaluate.ts --expect-every-story writes one FAIL row for each expected run with no saved screens, and none when
  *      every run is saved (a folder of stand-in saved screens, built here);
- *   4. the replay workflow's report runs it with that flag and the new flow's switch.
+ *   4. the replay workflow's report runs it with that flag and the new flow's switch;
+ *   5. every run is selected by exactly one of the workflow's shards (a story no shard selects never runs).
  * Failure it exists to catch: a replay table that reads "0 FAIL" because a story was never recorded.
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import YAML from "yaml";
 import { DOC, expectedRuns, journeysOf, missingRuns, storyGroups } from "../../tests/browser/acceptance/rules";
 
 let failures = 0;
@@ -63,6 +65,17 @@ fs.rmSync(dir, { recursive: true, force: true });
 // 4. The workflow uses it.
 const workflow = read(".github/workflows/courtsimplified-acceptance-replay.yml");
 check("4 the replay report runs reevaluate.ts with --expect-every-story and the new flow's switch", /NEXT_PUBLIC_SC_FLOW_V2=on npx tsx tests\/browser\/acceptance\/reevaluate\.ts all-screens --out table\.md --expect-every-story/.test(workflow));
+
+// 5. Every run is in exactly one shard (#607's first replay, 1 Dec 2026: stories 10 and 11 were in no shard's grep, so they
+// never ran; the report named them). Each run's title as the spec writes it, against each shard's grep as Playwright reads it.
+const shards = (YAML.parse(workflow) as { jobs: Record<string, { strategy?: { matrix?: { include?: { shard: number; grep: string }[] } } }> }).jobs["replay-shard"]?.strategy?.matrix?.include ?? [];
+const titles = storyGroups(journeys, "v2").map(({ journeys: group, route }) => `acceptance: Small Claims ${group.map((j) => `story ${j.id} (${j.name})`).join(" then ")}${route === "chat" ? "" : ` by "${route}"`}`);
+const spread = titles.map((title) => ({ title, in: shards.filter((shard) => new RegExp(shard.grep).test(title)).map((shard) => shard.shard) }));
+check("5 the replay has shards, each with a grep", shards.length > 0 && shards.every((shard) => typeof shard.grep === "string" && shard.grep.length > 0), JSON.stringify(shards));
+check("5 every run of every story is in exactly one shard", spread.every((run) => run.in.length === 1), JSON.stringify(spread.filter((run) => run.in.length !== 1)));
+check("5 the spec still names its runs this way (the titles above)", /test\(`acceptance: Small Claims \$\{group\.map\(\(j\) => `story \$\{j\.id\} \(\$\{j\.name\}\)`\)\.join\(" then "\)\}/.test(spec));
+// Self-test: a story no grep matches is found.
+check("5 self-test: a run no shard selects is found", !shards.some((shard) => new RegExp(shard.grep).test("acceptance: Small Claims story 99 (made up)")));
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nThe replay counts every story: every check passed.");

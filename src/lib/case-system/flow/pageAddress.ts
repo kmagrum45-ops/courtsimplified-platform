@@ -1,0 +1,41 @@
+/**
+ * THE TWO PAGES' ADDRESSES (site owner, 1 Dec 2026: the Small Claims flow is two pages). Page 1, "Your case", is the home
+ * page's Small Claims start (/?path=small-claims), where the location, the story and every question still missing are;
+ * page 2, "Your case, together", is the builder's results address (?step=results), which the case page's "Show my next
+ * step" already opens. Every link between them is built here, so none drops the case: a query-only link ("?step=review")
+ * replaced the whole query and opened "Opening your cases..." with no case (found 1 Dec 2026).
+ *
+ * A link to one question on page 1 ends in its anchor (#q-<question id>): the question it names, never My cases.
+ */
+export type CaseAddress = { caseId: string | null; flowId: string | null };
+
+const which = ({ caseId, flowId }: CaseAddress): string => (caseId ? `caseId=${encodeURIComponent(caseId)}` : flowId ? `intake=${encodeURIComponent(flowId)}` : "");
+
+/** The anchor of one question on page 1 (its element's id). */
+export const questionAnchor = (questionId: string): string => `q-${questionId.replace(/[^A-Za-z0-9_-]/g, "-")}`;
+
+/** Page 1 of this case; with a question id, that question. */
+export function pageOneHref(at: CaseAddress, questionId?: string): string {
+  const id = which(at);
+  return `/?path=small-claims${id ? `&${id}` : ""}${questionId ? `#${questionAnchor(questionId)}` : ""}`;
+}
+
+/** Page 2 of this case. */
+export function pageTwoHref(at: CaseAddress): string {
+  const id = which(at);
+  return `/builder?path=small-claims${id ? `&${id}` : ""}&step=results`;
+}
+
+/**
+ * The page 1 question a form box's missing fact names (forms/formMap.ts: each box carries the fact it reads). An answer's
+ * own question (answers["sc-own-claim-for"]) is that question; the claim's amount is the amount question; the parties and
+ * the story have their own places on page 1 (q-parties, q-story). Until 1 Dec 2026 a box only knew one of three places, so
+ * "what your own claim is for" said "Add the amount" and went to My cases.
+ */
+export function questionOfFormFact(addAt: "parties" | "amount" | "story", fact: string): string {
+  const answer = /answers\["([^"]+)"\]/.exec(fact);
+  if (answer) return answer[1];
+  if (addAt === "parties") return "parties";
+  if (addAt === "story") return "story";
+  return "sc-amount-claimed";
+}

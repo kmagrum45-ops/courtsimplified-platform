@@ -12,7 +12,9 @@ import { writeAnswer } from "../../_components/caseWrite";
 import NextStepPractical from "../../_components/NextStepPractical";
 import { ownClaimStep } from "../../../src/lib/case-system/results/ownClaimStep";
 import { todayInOntario } from "../../../src/lib/case-system/dates";
-import { OWN_CLAIM_CARD_HEADING, OWN_CLAIM_DEADLINE_PASSED } from "../../../src/lib/case-system/copy/flowCopy";
+import { ADD_ON_PAGE_ONE, OWN_CLAIM_CARD_HEADING, OWN_CLAIM_DEADLINE_PASSED } from "../../../src/lib/case-system/copy/flowCopy";
+import { pageOneHref } from "../../../src/lib/case-system/flow/pageAddress";
+import { KIND_QUESTION } from "../../../src/lib/case-system/flow/storyAnswers";
 import { recordCannotProvide, recordDepthAnswer, withElements, type ElementStateMap } from "../../../src/lib/case-system/intake/depth/elementStateMap";
 
 export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, city = "" }: {
@@ -36,11 +38,13 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
     const args = { elementId, questionId: `attestation:${elementId}` };
     writeAnswer(recovery, "flow", "elementStates", have ? recordDepthAnswer(held, { ...args, answerText: "" }) : recordCannotProvide(held, args));
   };
+  // Page 1 of this case (the two pages): every "change" or "add" here opens it, with the case, never a step address alone.
+  const at = { caseId: recovery?.getCaseId() ?? null, flowId: recovery?.flowId ?? null };
   const headings = results.responding ? { ...RESULTS_HEADINGS, ...RESULTS_HEADINGS_RESPONDING } : RESULTS_HEADINGS;
   const box = "rounded-2xl border border-[#d8e6df] bg-white p-4";
   return (
     <div data-testid="sc-results-blocks" className="space-y-4">
-      {!results.claimTypeId ? <p data-testid="results-no-kind" className="text-sm text-[#24463d]">{RESULTS_NO_KIND}</p> : null}
+      {!results.claimTypeId ? <p data-testid="results-no-kind" className="text-sm text-[#24463d]">{RESULTS_NO_KIND} <a data-testid="results-no-kind-add" href={pageOneHref(at, KIND_QUESTION)} className="font-semibold underline">{ADD_ON_PAGE_ONE}</a></p> : null}
       {ownClaim ? (
         <section data-testid="results-own-claim" data-step={ownClaim.stepId} className={box}>
           <h3 className="font-bold text-[#10231f]">{OWN_CLAIM_CARD_HEADING}</h3>
@@ -112,7 +116,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
           <button type="button" data-testid="open-case-home" onClick={onCasePage} className="rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white">{RESULTS_ACTIONS.casePage}</button>
           <button type="button" onClick={() => onCaseSection("documents")} className="rounded-xl border border-[#2f7d67] bg-white px-5 py-3 text-sm font-semibold text-[#2f7d67]">{RESULTS_ACTIONS.documents}</button>
           <button type="button" onClick={() => onCaseSection("forms")} className="rounded-xl border border-[#2f7d67] bg-white px-5 py-3 text-sm font-semibold text-[#2f7d67]">{RESULTS_ACTIONS.forms}</button>
-          <a href="?step=review" data-testid="results-change-answers" className="rounded-xl border border-[#2f7d67] bg-white px-5 py-3 text-sm font-semibold text-[#2f7d67]">{RESULTS_ACTIONS.change}</a>
+          <a href={pageOneHref(at)} data-testid="results-change-answers" className="rounded-xl border border-[#2f7d67] bg-white px-5 py-3 text-sm font-semibold text-[#2f7d67]">{RESULTS_ACTIONS.change}</a>
         </div>
       </section>
       {results.sources.length ? (

@@ -48,6 +48,10 @@ jobs:
             grep: "Small Claims story [5679] \\("
           - shard: 3
             grep: "Small Claims story 8 \\("
+          # Stories 10 and 11 (two pages, 1 Dec 2026). Every story of the journeys document is in exactly one shard
+          # (test:replay-every-story checks it; #607's first replay left these two out and the report named them).
+          - shard: 4
+            grep: "Small Claims story 1[01] \\("
     env:
       NODE_OPTIONS: --max-old-space-size=8192
       NEXT_TELEMETRY_DISABLED: 1
