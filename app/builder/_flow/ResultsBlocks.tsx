@@ -6,6 +6,7 @@
  * own stored words. The next-step card above it (row A) is the stage map's (StageAnswerPanel), drawn by the builder page.
  */
 import { useFlowRecord } from "./useFlowRecord";
+import { courtCityOf } from "@/src/lib/case-system/caseFile/courtCity";
 import { scResults } from "../../../src/lib/case-system/results/scResults";
 import { RESULTS_ACTIONS, RESULTS_ELEMENT_DONT, RESULTS_ELEMENT_HAVE, RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING, RESULTS_NO_KIND, RESULTS_VERIFIED } from "../../../src/lib/case-system/copy/flowCopy";
 import { writeAnswer } from "../../_components/caseWrite";
@@ -53,7 +54,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
           {ownClaim.deadline.sourceUrl ? <a href={ownClaim.deadline.sourceUrl} target="_blank" rel="noreferrer" className="mt-1 block text-xs text-[#2f7d67] underline">{ownClaim.deadline.sourceUrl}</a> : null}
           <p data-testid="own-claim-check-with-court" className="mt-1 text-sm text-[#16302b]">{OWN_CLAIM_CHECK_WITH_COURT}</p>
           {/* The form, its fee and how to serve it: the stage's own practical card (nextStepPractical.ts), the same as every step's. */}
-          <NextStepPractical stepId={ownClaim.stepId} court="small-claims" city={city} responding sideKnown leaveOut={ownClaim.leaveOut} />
+          <NextStepPractical stepId={ownClaim.stepId} court="small-claims" city={city} courtCity={courtCityOf(record)} responding sideKnown leaveOut={ownClaim.leaveOut} />
         </section>
       ) : null}
       {results.deadlines.length ? (
