@@ -231,6 +231,11 @@
           "label": "the person suing told to serve or file a defence",
           "pattern": "\\b(?:serve|file) (?:a |your )defence\\b|\\byour defence\\b",
           "source": "r9.01"
+        },
+        {
+          "label": "a fee for moving the claim (the $127 motion fee)",
+          "pattern": "\\$127\\b",
+          "source": "owner-wrong-place"
         }
       ]
     },
