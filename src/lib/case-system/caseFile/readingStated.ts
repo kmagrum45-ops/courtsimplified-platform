@@ -73,7 +73,7 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
 }
 
 /** Each entry the reading returned, checked against the story; the first kept entry of a fact is the fact's. */
-export function checkedStated(story: string, stated: unknown): StatedCheck {
+export function checkedStated(stated: unknown, story: string): StatedCheck {
   const kept: StatedEntry[] = [];
   const rejected: StatedRejection[] = [];
   const whole = normal(story);

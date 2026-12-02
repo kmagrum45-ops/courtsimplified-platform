@@ -10,7 +10,10 @@
  *   5. PROPERTY over the journeys document's stories (docs/acceptance/small-claims-journeys.md): for each story's own
  *      `stated` amount, an entry quoting the story's sentence and giving the amount is kept; the same entry with the
  *      amount changed by one dollar is rejected;
- *   6. the list the reading is given names every fact the checker reads, and no name fact.
+ *   6. the list the reading is given names every fact the checker reads, and no name fact;
+ *   7. the page's record (withStoryStated over the saved reading, signed in): a checked fact of the reading wins over the
+ *      rules reader (the Dana story's $2,000 claimed against them); a rejected entry is never kept; an invented amount
+ *      never becomes the record's; page 1's reader (missingFacts.ts storyReadOf) reads the same.
  *
  * WHAT FAILURE THIS CATCHES: a fact on page 1 taken on the model's word: an invented amount or date, a quote the person
  * never wrote, or a value that says more than the story.
@@ -21,13 +24,17 @@ import { readFileSync } from "node:fs";
 import { checkedStated, READ_FACTS, readFactsCatalogue } from "../../src/lib/case-system/caseFile/readingStated";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
 import { sentences } from "../../src/lib/case-system/sentences";
+import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
+import { storyReadOf } from "../../src/lib/case-system/caseFile/missingFacts";
+import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
+import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = "") => {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok || !detail ? "" : `\n      ${detail}`}`);
   if (!ok) failed += 1;
 };
-const why = (story: string, entry: Record<string, unknown>): string => checkedStated(story, [entry]).rejected[0]?.why ?? "kept";
+const why = (story: string, entry: Record<string, unknown>): string => checkedStated([entry], story).rejected[0]?.why ?? "kept";
 
 const STORY = "On March 3, 2026 my neighbour borrowed $4,000 from me and promised to pay it back by June 1, 2026. He has not paid anything. I texted him twice and I have the messages. I want my $4,000 back.";
 
@@ -42,7 +49,7 @@ check("3. a date the quote writes is kept", why(STORY, { fact: "whenHappened", v
 check("3. a yes/no fact answered with other words is rejected", why(STORY, { fact: "defenceFiled", value: "probably not", quote: "He has not paid anything." }) === "value not in the quote");
 check("3. words with a word the quote lacks are rejected (the value adds to the story)", why(STORY, { fact: "evidence", value: "the messages and a signed contract", quote: "I texted him twice and I have the messages." }) === "value not in the quote");
 check("3. words the quote holds are kept", why(STORY, { fact: "evidence", value: "the messages", quote: "I texted him twice and I have the messages." }) === "kept");
-const twice = checkedStated(STORY, [{ fact: "amount", value: "$4,000", quote: "my neighbour borrowed $4,000 from me" }, { fact: "amount", value: "$4,000", quote: "I want my $4,000 back." }]);
+const twice = checkedStated([{ fact: "amount", value: "$4,000", quote: "my neighbour borrowed $4,000 from me" }, { fact: "amount", value: "$4,000", quote: "I want my $4,000 back." }], STORY);
 check("4. each fact is read once", twice.kept.length === 1 && twice.rejected[0]?.why === "fact already read", JSON.stringify(twice));
 
 // 5: every journey story's stated amount, quoted from its own sentence.
@@ -64,6 +71,21 @@ check(`5. every journey story with an amount (${withAmount.length}): its own amo
 // 6: the list the reading is given.
 const listed = readFactsCatalogue().split("\n").map((line) => line.split(":")[0]);
 check("6. the reading's list names every fact the checker reads, and no name", JSON.stringify(listed) === JSON.stringify(Object.keys(READ_FACTS)) && !listed.some((fact) => /name|otherParty/i.test(fact)));
+
+// 7: the page's record (useFlowRecord: withStoryStated over the saved reading), signed in: a checked fact of the reading
+// wins over the rules reader, an unchecked one is never used, and page 1's reader (storyReadOf) reads the same.
+const DANA = "I hired Dana to rebuild my deck for $4,000 and paid half up front. She left it unfinished with uneven boards. A contractor says fixing it will cost $2,500. Dana is now suing me in Small Claims for the other $2,000. I think she owes me money back for the repair and the half I paid.";
+const recordWith = (stated: unknown[]) => {
+  const sections = { story: { text: DANA }, home: { readFrom: DANA, understood: { understanding: { stated, kinds: [] } } } };
+  const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000615", courtPath: "small-claims", revision: "r", sections } as unknown as Checkpoint);
+  return withStoryStated(base, { story: DANA, reading: readingOfSections(sections, DANA), signedIn: true });
+};
+const good = recordWith([{ fact: "amount", value: "$2,000", quote: "Dana is now suing me in Small Claims for the other $2,000." }, { fact: "evidence", value: "photos", quote: "She left it unfinished with uneven boards." }]);
+check("7. a checked fact of the reading is the record's (the amount claimed against them, $2,000)", /2,?000/.test(String(good.amount?.value ?? "")) && good.readStated?.amount?.value === "$2,000", JSON.stringify(good.amount));
+check("7. an entry the checks reject is never kept (photos are not in its quote)", !good.readStated?.evidence, JSON.stringify(good.readStated));
+check("7. page 1's reader reads the same value", JSON.stringify(storyReadOf(good).amount?.value) === JSON.stringify("$2,000"));
+const invented = recordWith([{ fact: "amount", value: "$9,999", quote: "Dana is now suing me in Small Claims for the other $2,000." }]);
+check("7. an invented amount is never the record's: the rules reader's stands", !invented.readStated?.amount && !/9,?999/.test(String(invented.amount?.value ?? "")), JSON.stringify(invented.amount));
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
 console.log("\nThe facts the AI read are checked: every check passed.");

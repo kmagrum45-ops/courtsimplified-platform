@@ -115,6 +115,8 @@ export type CaseFile = Record<SlotFact, Slot> & {
   /** The Small Claims kinds the story reading named as fitting (site owner, 30 Nov 2026, H): offered first on the
    *  Questions page (storyStated.ts kindChoices). A suggestion, never the person's kind. */
   kindsThatFit?: string[];
+  /** The facts the AI reading stated, each kept only after caseFile/readingStated.ts checkedStated (design step 5). */
+  readStated?: Partial<Record<string, { value: string; quote: string }>>;
   /** The story's words a ticked suggestion was shown with (kept with the tick). */
   claimKindQuote?: string;
   /**
