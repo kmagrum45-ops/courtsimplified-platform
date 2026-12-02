@@ -1,0 +1,132 @@
+/**
+ * THE FACTS THE AI READ ARE CHECKED BY RULES (site owner, 2 Dec 2026, design step 5; caseFile/readingStated.ts).
+ *
+ * What it asserts, with no browser, model, database or network:
+ *   1. a fact the reading does not read (a name, or an unknown id) is rejected;
+ *   2. a quote that is not in the story word for word is rejected (spacing, quote marks and case aside);
+ *   3. a value the quote does not hold is rejected: an amount whose digits are not in the quote; a date the quote does
+ *      not write; a yes/no fact answered with anything but Yes or No; words with a content word the quote lacks;
+ *   4. each fact is read once (the first kept entry);
+ *   5. PROPERTY over the journeys document's stories (docs/acceptance/small-claims-journeys.md): for each story's own
+ *      `stated` amount, an entry quoting the story's sentence and giving the amount is kept; the same entry with the
+ *      amount changed by one dollar is rejected;
+ *   6. the list the reading is given names every fact the checker reads, and no name fact;
+ *   7. the page's record (withStoryStated over the saved reading, signed in): a checked fact of the reading wins over the
+ *      rules reader (the Dana story's $2,000 claimed against them); a rejected entry is never kept; an invented amount
+ *      never becomes the record's; page 1's reader (missingFacts.ts storyReadOf) reads the same;
+ *   8. "missing facts come back as fact ids": kept on the record (list ids only); a fact the story states is still held when
+ *      the reading marks it unclear (never asked again), and with none marked the rules reader reads it as before;
+ *   9. the Libel and Slander Act's notice and time limit (owner, 2 Dec 2026: only for a newspaper or a broadcast): a story
+ *      the reading states as one shows them on page 2 (scResults reads the answer from the record); a private text never
+ *      does; a "Yes" whose quote names no newspaper or broadcast is not kept. Red first: without the record's answers, the
+ *      newspaper story showed nothing.
+ *
+ * WHAT FAILURE THIS CATCHES: a fact on page 1 taken on the model's word: an invented amount or date, a quote the person
+ * never wrote, or a value that says more than the story.
+ *
+ * Run: npm run test:reading-stated
+ */
+import { readFileSync } from "node:fs";
+import { checkedStated, READ_FACTS, readFactsCatalogue } from "../../src/lib/case-system/caseFile/readingStated";
+import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
+import { sentences } from "../../src/lib/case-system/sentences";
+import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
+import { storyReadOf } from "../../src/lib/case-system/caseFile/missingFacts";
+import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
+import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
+import { scResults } from "../../src/lib/case-system/results/scResults";
+
+let failed = 0;
+const check = (name: string, ok: boolean, detail = "") => {
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok || !detail ? "" : `\n      ${detail}`}`);
+  if (!ok) failed += 1;
+};
+const why = (story: string, entry: Record<string, unknown>): string => checkedStated([entry], story).rejected[0]?.why ?? "kept";
+
+const STORY = "On March 3, 2026 my neighbour borrowed $4,000 from me and promised to pay it back by June 1, 2026. He has not paid anything. I texted him twice and I have the messages. I want my $4,000 back.";
+
+check("1. a name is not a fact the reading reads", why(STORY, { fact: "otherParty", value: "my neighbour", quote: "my neighbour borrowed $4,000" }) === "not a fact the reading reads");
+check("1. an unknown id is rejected", why(STORY, { fact: "favouriteColour", value: "blue", quote: "my neighbour borrowed $4,000" }) === "not a fact the reading reads");
+check("2. a quote the story does not hold is rejected", why(STORY, { fact: "amount", value: "$4,000", quote: "he borrowed $4,000 last spring" }) === "quote not in the story");
+check("2. spacing, quote marks and case are not differences", why(STORY, { fact: "amount", value: "$4,000", quote: "MY  neighbour borrowed $4,000" }) === "kept");
+check("3. an amount the quote does not write is rejected", why(STORY, { fact: "amount", value: "$4,500", quote: "my neighbour borrowed $4,000 from me" }) === "value not in the quote");
+check("3. an amount the quote writes is kept", why(STORY, { fact: "amount", value: "4000", quote: "my neighbour borrowed $4,000 from me" }) === "kept");
+check("3. a date the quote does not write is rejected", why(STORY, { fact: "whenHappened", value: "2026-03-04", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "value not in the quote");
+check("3. a date the quote writes is kept", why(STORY, { fact: "whenHappened", value: "2026-03-03", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "kept");
+check("3. a yes/no fact answered with other words is rejected", why(STORY, { fact: "defenceFiled", value: "probably not", quote: "He has not paid anything." }) === "value not in the quote");
+check("3. words with a word the quote lacks are rejected (the value adds to the story)", why(STORY, { fact: "evidence", value: "the messages and a signed contract", quote: "I texted him twice and I have the messages." }) === "value not in the quote");
+check("3. words the quote holds are kept", why(STORY, { fact: "evidence", value: "the messages", quote: "I texted him twice and I have the messages." }) === "kept");
+const twice = checkedStated([{ fact: "amount", value: "$4,000", quote: "my neighbour borrowed $4,000 from me" }, { fact: "amount", value: "$4,000", quote: "I want my $4,000 back." }], STORY);
+check("4. each fact is read once", twice.kept.length === 1 && twice.rejected[0]?.why === "fact already read", JSON.stringify(twice));
+
+// 5: every journey story's stated amount, quoted from its own sentence.
+const journeys = journeysOf(readFileSync(DOC, "utf8"));
+const withAmount = journeys.filter((journey) => journey.stated?.amount);
+const bad: string[] = [];
+for (const journey of withAmount) {
+  const pattern = new RegExp(journey.stated.amount, "i");
+  const sentence = sentences(journey.story).map((line) => line.trim()).find((line) => pattern.test(line));
+  const written = sentence ? pattern.exec(sentence)![0] : "";
+  if (!sentence || !written) { bad.push(`${journey.id}: no sentence holds its amount`); continue; }
+  const amount = written.startsWith("$") ? written : `$${written}`;
+  if (why(journey.story, { fact: "amount", value: amount, quote: sentence }) !== "kept") bad.push(`${journey.id}: the story's own amount was rejected`);
+  const off = `$${(Number(amount.replace(/[$,]/g, "")) + 1).toLocaleString("en-CA")}`;
+  if (why(journey.story, { fact: "amount", value: off, quote: sentence }) === "kept") bad.push(`${journey.id}: ${off} was kept`);
+}
+check(`5. every journey story with an amount (${withAmount.length}): its own amount is kept, one dollar off is rejected`, withAmount.length >= 5 && bad.length === 0, bad.join("; "));
+
+// 6: the list the reading is given.
+const listed = readFactsCatalogue().split("\n").map((line) => line.split(":")[0]);
+check("6. the reading's list names every fact the checker reads, and no name", JSON.stringify(listed) === JSON.stringify(Object.keys(READ_FACTS)) && !listed.some((fact) => /name|otherParty/i.test(fact)));
+
+// 7: the page's record (useFlowRecord: withStoryStated over the saved reading), signed in: a checked fact of the reading
+// wins over the rules reader, an unchecked one is never used, and page 1's reader (storyReadOf) reads the same.
+const DANA = "I hired Dana to rebuild my deck for $4,000 and paid half up front. She left it unfinished with uneven boards. A contractor says fixing it will cost $2,500. Dana is now suing me in Small Claims for the other $2,000. I think she owes me money back for the repair and the half I paid.";
+const recordWith = (stated: unknown[]) => {
+  const sections = { story: { text: DANA }, home: { readFrom: DANA, understood: { understanding: { stated, kinds: [] } } } };
+  const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000615", courtPath: "small-claims", revision: "r", sections } as unknown as Checkpoint);
+  return withStoryStated(base, { story: DANA, reading: readingOfSections(sections, DANA), signedIn: true });
+};
+const good = recordWith([{ fact: "amount", value: "$2,000", quote: "Dana is now suing me in Small Claims for the other $2,000." }, { fact: "evidence", value: "photos", quote: "She left it unfinished with uneven boards." }]);
+check("7. a checked fact of the reading is the record's (the amount claimed against them, $2,000)", /2,?000/.test(String(good.amount?.value ?? "")) && good.readStated?.amount?.value === "$2,000", JSON.stringify(good.amount));
+check("7. an entry the checks reject is never kept (photos are not in its quote)", !good.readStated?.evidence, JSON.stringify(good.readStated));
+check("7. page 1's reader reads the same value", JSON.stringify(storyReadOf(good).amount?.value) === JSON.stringify("$2,000"));
+const invented = recordWith([{ fact: "amount", value: "$9,999", quote: "Dana is now suing me in Small Claims for the other $2,000." }]);
+check("7. an invented amount is never the record's: the rules reader's stands", !invented.readStated?.amount && !/9,?999/.test(String(invented.amount?.value ?? "")), JSON.stringify(invented.amount));
+
+// 8: "missing facts come back as fact ids", kept on the record; and a fact the story states is never asked (owner): the
+// list never takes away a value a reader found in the story (the live run of 2 Dec 2026, 14:00: the reading called a stated
+// $950 and a stated $5,200 unclear, and page 1 asked them again; this check said the opposite and was wrong).
+const recordMissing = (stated: unknown[], missing: unknown[]) => {
+  const sections = { story: { text: STORY }, home: { readFrom: STORY, understood: { understanding: { stated, missing, kinds: [] } } } };
+  const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000616", courtPath: "small-claims", revision: "r", sections } as unknown as Checkpoint);
+  return withStoryStated(base, { story: STORY, reading: readingOfSections(sections, STORY), signedIn: true });
+};
+const unclearAmount = recordMissing([], ["amount", "not-a-fact"]);
+check("8. an amount the story states is still held when the reading marks it unclear (a stated fact is never asked)", /4,?000/.test(String(unclearAmount.amount?.value ?? "")) && Boolean(storyReadOf(unclearAmount).amount), JSON.stringify(unclearAmount.amount));
+check("8. the unclear list keeps only ids of the fact list", JSON.stringify(unclearAmount.readUnclear) === JSON.stringify(["amount"]), JSON.stringify(unclearAmount.readUnclear));
+check("8. with nothing marked unclear, the rules reader still reads it", Boolean(storyReadOf(recordMissing([], [])).amount));
+
+// 9. The Libel and Slander Act's notice and time limit only for a newspaper or a broadcast (site owner, 2 Dec 2026; s. 7):
+// the reading's checked yes/no reaches page 2's results (scResults reads it from the record), a private message never.
+{
+  const KIND = "sc-claim-defamation-libel-slander";
+  const resultsFor = (text: string, stated: unknown[]) => {
+    const sections = { story: { text }, home: { readFrom: text, understood: { understanding: { stated, kinds: [] } } } };
+    const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000617", courtPath: "small-claims", revision: "r", sections: { ...sections, situation: { record: { where: "starting", court: "small-claims", courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": KIND } } } } as unknown as Checkpoint);
+    const record = withStoryStated(base, { story: text, reading: readingOfSections(sections, text), signedIn: true });
+    return scResults(record);
+  };
+  const libelItems = (results: ReturnType<typeof scResults>) => [...results.elements, ...results.considerations, ...results.notes].filter((line) => /six weeks|three months|newspaper|broadcast/i.test(`${line.name} ${line.text}`));
+  const PAPER = "On May 3, 2026 the Test Valley Gazette newspaper printed that I stole from my employer. It is false. I want $8,000.";
+  const TEXT = "On May 3, 2026 my neighbour texted my sister that I stole from my employer. It is false. I want $8,000.";
+  const paper = resultsFor(PAPER, [{ fact: "publishedInNewspaperOrBroadcast", value: "Yes", quote: "the Test Valley Gazette newspaper printed that I stole from my employer" }]);
+  check("9. a newspaper story the reading states as one shows the newspaper and broadcast libel items", libelItems(paper).length > 0, JSON.stringify(libelItems(paper).map((line) => line.name)));
+  const text = resultsFor(TEXT, [{ fact: "publishedInNewspaperOrBroadcast", value: "No", quote: "my neighbour texted my sister that I stole from my employer" }]);
+  check("9. a private text message never shows them", libelItems(text).length === 0, JSON.stringify(libelItems(text).map((line) => line.name)));
+  const claimed = resultsFor(TEXT, [{ fact: "publishedInNewspaperOrBroadcast", value: "Yes", quote: "my neighbour texted my sister that I stole from my employer" }]);
+  check("9. a \"Yes\" whose quote names no newspaper or broadcast is not kept, and shows nothing", libelItems(claimed).length === 0, JSON.stringify(libelItems(claimed).map((line) => line.name)));
+}
+
+if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
+console.log("\nThe facts the AI read are checked: every check passed.");
