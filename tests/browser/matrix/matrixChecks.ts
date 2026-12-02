@@ -113,9 +113,9 @@ export const SURFACE_FILES: Record<string, string> = {
   "home-story": "app/_components/HomeLocationGate.tsx",
   "sc-guided": "app/builder/_components/GuidedSmallClaimsIntake.tsx",
   "sc-proposal": "app/builder/_components/GuidedSmallClaimsIntake.tsx",
-  // The new Small Claims flow (SC_FLOW_V2, 26 Nov 2026).
-  "understood-offer": "app/builder/_flow/UnderstoodStep.tsx",
-  "flow-question": "app/builder/_flow/QuestionsStep.tsx",
+  // The new Small Claims flow (SC_FLOW_V2): its questions are on page 1 of the two pages (1 Dec 2026). The Understood
+  // step and its offers are gone (no surface names them now).
+  "flow-question": "app/builder/_flow/CaseQuestions.tsx",
   "story-proposal-row": "app/builder/_components/GuidedSmallClaimsIntake.tsx",
   "story-box": "app/builder/_components/GuidedSmallClaimsIntake.tsx",
   review: "app/_components/IntakeReviewPanel.tsx",

@@ -56,7 +56,12 @@ function startingRecord(list: readonly Party[], declined: readonly string[], pla
 // A whole name is split into a first and last name on read (parties.ts withNameParts), shown filled in with Change, never
 // offered (the split was offered again after the chat had confirmed the name: site owner, 23 Nov 2026).
 
-export default function PartiesStep({ heading = "The parties" }: { heading?: string }) {
+export default function PartiesStep({ heading = "The parties", storyInView = false }: {
+  heading?: string;
+  /** The story is on the same page, just above (page 1 of the Small Claims two pages): an offer says it is from the story
+   *  without quoting its sentence a second time on the screen (acceptance rule (p), story once; 1 Dec 2026). */
+  storyInView?: boolean;
+}) {
   const recovery = useIntakeRecovery();
   const view = useSyncExternalStore(recovery?.subscribe ?? (() => () => {}), recovery?.getReview ?? (() => null), () => null);
   const file = useMemo(() => (view ? caseFileOf(view.checkpoint, recovery?.getSavedMaster() ?? undefined) : null), [view, recovery]);
@@ -252,7 +257,7 @@ export default function PartiesStep({ heading = "The parties" }: { heading?: str
             onBlur={() => afterPointer(() => window.setTimeout(() => leftEntry(party.id), 0))}>
             <h3 className="font-semibold">{sideWord(party)} {number}{party.you ? " (you)" : ""}{partyName(party) ? `: ${partyName(party)}` : ""}</h3>
             {own.map((offer) => (
-              <UseSuggestion key={offer.key} offer={{ key: offer.key, fact: null, recordedBy: "screen" }} testId="parties-offer-yes" noTestId="parties-offer-no" unsureTestId="parties-offer-unsure" what={`${LABELS[offer.detail]}: ${offer.value}`} note={offer.from && offer.from !== "story" ? offer.quote : `${FROM_YOUR_STORY} "${offer.quote}"`} onUse={() => acceptOffer(offer)} onNo={() => declineOffer(offer)} onUnsure={() => unsureOffer(offer)} />
+              <UseSuggestion key={offer.key} offer={{ key: offer.key, fact: null, recordedBy: "screen" }} testId="parties-offer-yes" noTestId="parties-offer-no" unsureTestId="parties-offer-unsure" what={`${LABELS[offer.detail]}: ${offer.value}`} note={offer.from && offer.from !== "story" ? offer.quote : storyInView ? FROM_YOUR_STORY : `${FROM_YOUR_STORY} "${offer.quote}"`} onUse={() => acceptOffer(offer)} onNo={() => declineOffer(offer)} onUnsure={() => unsureOffer(offer)} />
             ))}
             {/* Not asked while the story's name for this party is offered with its kind ("Inc." is a company): the offer
                 settles it on Yes, and after "No" this is asked (one asker; the question logs of #563: asked beside the offer). */}
@@ -277,7 +282,7 @@ export default function PartiesStep({ heading = "The parties" }: { heading?: str
         <div data-testid="parties-story-others" className="space-y-2">
           <p className="text-sm font-semibold">Your story also names:</p>
           {unheldOffers.filter((offer) => offer.detail === "companyName" || offer.detail === "fullName").map((offer) => (
-            <UseSuggestion key={offer.key} offer={{ key: offer.key, fact: null, recordedBy: "screen" }} testId="parties-offer-yes" noTestId="parties-offer-no" unsureTestId="parties-offer-unsure" what={`Another ${(personSues ? words.responds : words.starts).toLowerCase()}: ${offer.value}`} note={offer.from && offer.from !== "story" ? offer.quote : `${FROM_YOUR_STORY} "${offer.quote}"`} onUse={() => acceptOffer(offer)} onNo={() => declineOffer(offer)} onUnsure={() => declineOffer(offer)} />
+            <UseSuggestion key={offer.key} offer={{ key: offer.key, fact: null, recordedBy: "screen" }} testId="parties-offer-yes" noTestId="parties-offer-no" unsureTestId="parties-offer-unsure" what={`Another ${(personSues ? words.responds : words.starts).toLowerCase()}: ${offer.value}`} note={offer.from && offer.from !== "story" ? offer.quote : storyInView ? FROM_YOUR_STORY : `${FROM_YOUR_STORY} "${offer.quote}"`} onUse={() => acceptOffer(offer)} onNo={() => declineOffer(offer)} onUnsure={() => declineOffer(offer)} />
           ))}
         </div>
       ) : null}

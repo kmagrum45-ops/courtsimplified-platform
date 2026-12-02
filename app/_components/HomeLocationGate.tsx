@@ -5,7 +5,7 @@ import { SC_FLOW_V2 } from "../../src/lib/case-system/flow/scFlowSwitch";
 import { frontDoorStory } from "../../src/lib/case-system/personWords";
 import { courtOfPapers, situationFromRaw, situationSection, SITUATION_FIELD, SITUATION_SECTION, withKnownCourt } from "../../src/lib/case-system/situation/situation";
 import { writeIntakeSession } from "../../src/lib/case-system/intakeCheckpoint";
-import { useIntakeState, useIntakeRef, useStory, useCaseLocation, useIntakeRecovery, useBeforeIntakeAI, useValidateIntakeResponse, useSituation, useIntakeReviewView, IntakeRecoveryBoundary } from "./IntakeRecovery";
+import { SituationInline, useIntakeState, useIntakeRef, useStory, useCaseLocation, useIntakeRecovery, useBeforeIntakeAI, useValidateIntakeResponse, useSituation, useIntakeReviewView, IntakeRecoveryBoundary } from "./IntakeRecovery";
 import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
 import { factStatus } from "../../src/lib/case-system/caseFile/factStatus";
 
@@ -42,6 +42,10 @@ import { offeredOtherParty } from "../../src/lib/case-system/caseFile/storyOffer
 import StoryGuidance from "./StoryGuidance";
 import { STORY_LABEL } from "../../src/lib/case-system/copy/storyGuidance";
 import FirstUseAcknowledgement from "./FirstUseAcknowledgement";
+import { CaseQuestions } from "../builder/_flow/CaseQuestions";
+import { situationWithHeld } from "../../src/lib/case-system/caseFile/situationHeld";
+import { nextSituationQuestion } from "../../src/lib/case-system/situation/situation";
+import { PAGE_HEADINGS } from "../../src/lib/case-system/copy/flowCopy";
 import { loadNoticeStatus, noticeOutstandingNow, useNoticeOutstanding } from "./noticeStatus";
 
 const pathLabels: Record<BuilderDraftCourtPath, string> = {
@@ -184,6 +188,14 @@ function HomeLocationGateContent() {
    */
   const [readFrom, setReadFrom] = useIntakeState("home", "readFrom", "");
   const readIsCurrent = readFrom === facts.trim();
+  // THE SMALL CLAIMS TWO PAGES (site owner, 1 Dec 2026): this is page 1, "Your case". Once the story is read (or the court
+  // check finds nothing to suggest), the questions open on this same page, under the story, instead of a move to the builder.
+  const twoPages = SC_FLOW_V2 && path === "small-claims";
+  // Saved through the one writer (caseWrite.ts), so a reload keeps the questions open under the story it read.
+  const continuedWith = typeof recovery?.read("home", "continuedWith") === "string" ? String(recovery.read("home", "continuedWith")) : "";
+  const setContinuedWith = (story: string) => { if (recovery) writeAnswer(recovery, "home", "continuedWith", story); };
+  const questionsOpen = twoPages && continuedWith !== "";
+  const lastReadingRef = useRef<UnderstandResponse | null>(null);
   const suggestion = readIsCurrent ? storedSuggestion : null;
   const understood = readIsCurrent ? storedUnderstood : null;
   const readingOutdated = !readIsCurrent && Boolean(storedSuggestion || storedUnderstood);
@@ -255,7 +267,9 @@ function HomeLocationGateContent() {
   }, [suggestion, understood]);
 
   if (!path) return null;
-  const isOntarioReady = province === "Ontario" && city.trim().length > 0 && facts.trim().length > 0;
+  // Page 1 (two pages): where the person is comes first, on this page, so the story is read knowing their side.
+  const situationOpen = twoPages && nextSituationQuestion(situationWithHeld(withKnownCourt(situation, "small-claims"), homeFile), "small-claims") !== null;
+  const isOntarioReady = province === "Ontario" && city.trim().length > 0 && facts.trim().length > 0 && !situationOpen;
 
   /** Commits to a path and leaves the gate. Only ever called from a user action. */
   function openIntake(key: string, chosenPath: BuilderDraftCourtPath, answers: { question: string; answer: string }[] = []) {
@@ -286,6 +300,7 @@ function HomeLocationGateContent() {
         // and every screen reads it from there (Chrome check of production c38e69fd, B1; never a witness).
         if (acceptedOtherParty) writeAnswer(recovery, "home", "otherParty", acceptedOtherParty);
         await recovery.flush();
+        if (twoPages) { setContinuedWith(facts.trim()); return; }
         router.push(`/builder?path=${chosenPath}&intake=${recovery.flowId}`);
       } else {
         // An explicit court change starts a distinct case; the user's story and their
@@ -343,6 +358,7 @@ function HomeLocationGateContent() {
       if (limited) { setRequestError(`${limited} Your answers are still here.`); return true; }
       if (!response.ok || !result.understanding || !result.answer) throw new Error("Your update could not be processed. Your answers are still here; please try again.");
       setUnderstood({ understanding: result.understanding, answer: result.answer });
+      lastReadingRef.current = { understanding: result.understanding, answer: result.answer };
       setReadFrom(facts.trim());
       setUnderstoodAnswers(answers);
       draftAnswersRef.current = [];
@@ -391,7 +407,12 @@ function HomeLocationGateContent() {
 
     const drafts = draftAnswersRef.current;
     const answers = [...understoodAnswers.filter((old) => !drafts.some((item) => item.question === old.question)), ...drafts];
+    lastReadingRef.current = null;
     if (await understandStory(answers)) {
+      // Page 1 (two pages): a reading that agrees with Small Claims, with no tribunal and no regime of its own, opens the
+      // questions here at once; a reading that points elsewhere shows its card, and the person chooses (CLAUDE.md s. 4).
+      const read = (lastReadingRef.current as UnderstandResponse | null)?.understanding;
+      if (twoPages && read && asCourtPath(read.mainCourt) === "small-claims" && !read.regime && !read.matters.some((matter) => matter.court === "tribunal")) await goToIntake(path, answers, true);
       setChecking(false);
       return;
     }
@@ -517,9 +538,10 @@ function HomeLocationGateContent() {
     <section className="border-y border-[#d9e6df] bg-white" data-testid="court-path-location-gate" tabIndex={-1}>
       <div className="mx-auto max-w-4xl px-6 py-12">
         <p className="text-sm font-bold uppercase tracking-[0.24em] text-[#2f7d67]">{pathLabels[path]} intake</p>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight text-[#10231f]">Your location and your story</h1>
+        <h1 className="mt-3 text-3xl font-bold tracking-tight text-[#10231f]">{twoPages ? PAGE_HEADINGS.case : "Your location and your story"}</h1>
         {!hydrated ? <p className="mt-6 text-sm font-semibold text-[#4d675f]" aria-live="polite">Preparing a private case start…</p> : <div data-testid="court-path-location-gate-ready">
           {/* The guest account message is shown once, by the frame (IntakeRecovery.tsx GUEST_ACCOUNT_NOTICE; Chrome, test of #561, 1.1). */}
+          {twoPages ? <SituationInline court="small-claims" /> : null}
           <div className="mt-6 grid gap-5 md:grid-cols-2">
             {/*
               Ontario only, for now: a single fixed option, not a real choice
@@ -545,7 +567,7 @@ function HomeLocationGateContent() {
             </WorkingButton>
           )}
           {readingOutdated && <p data-testid="reading-outdated" className="mt-5 rounded-2xl border border-[#ead9a7] bg-[#fffaf0] p-4 text-sm text-[#5c4a14]">Your story has changed since it was last read, so the earlier reading is not shown. Continue to have the corrected story read.</p>}
-          {understood && (
+          {understood && !questionsOpen && (
             <div ref={suggestionRef} tabIndex={-1}>
               <CaseUnderstandingCard
                 result={understood}
@@ -772,9 +794,10 @@ function HomeLocationGateContent() {
             </div>
           )}
 
-          <button type="button" onClick={continueToIntake} disabled={!isOntarioReady || checking} className="mt-6 rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">{checking ? "Reading your story and checking the law (this can take a minute or two)…" : understood ? "Check again" : `Continue to ${pathLabels[path]} intake`}</button>
+          {questionsOpen && continuedWith === facts.trim() ? null : <button type="button" data-testid="read-story" onClick={continueToIntake} disabled={!isOntarioReady || checking} className="mt-6 rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">{checking ? "Reading your story and checking the law (this can take a minute or two)…" : twoPages ? (questionsOpen ? "Read my story again" : "Continue") : understood ? "Check again" : `Continue to ${pathLabels[path]} intake`}</button>}
           {/* A button that cannot be pressed says why (item 12: a blank city gave no message). */}
-          {province === "Ontario" && !checking && !isOntarioReady ? <p data-testid="location-missing" role="status" className="mt-2 text-sm text-[#8a4b12]">{[!city.trim() ? "Add your city or municipality" : "", !facts.trim() ? "tell us what happened" : ""].filter(Boolean).join(" and ").replace(/^./, (c) => c.toUpperCase())} to continue.</p> : null}
+          {questionsOpen ? <CaseQuestions /> : null}
+          {province === "Ontario" && !checking && !isOntarioReady ? <p data-testid="location-missing" role="status" className="mt-2 text-sm text-[#8a4b12]">{[situationOpen ? "Answer where you are with this" : "", !city.trim() ? "Add your city or municipality" : "", !facts.trim() ? "tell us what happened" : ""].filter(Boolean).join(" and ").replace(/^./, (c) => c.toUpperCase())} to continue.</p> : null}
         </div>}
       </div>
     </section>

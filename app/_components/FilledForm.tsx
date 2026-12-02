@@ -16,6 +16,7 @@
  * States no law. No model.
  */
 import { useState } from "react";
+import { ADD_ON_PAGE_ONE } from "../../src/lib/case-system/copy/flowCopy";
 import { WorkingButton } from "./Working";
 import { useIntakeRecovery } from "./IntakeRecovery";
 import { fillForm, type AddPlace, type BoxResult, type FormContext, type FormMapDefinition } from "../../src/lib/case-system/forms/formMap";
@@ -23,6 +24,9 @@ import { OPTIONAL_BOXES_EMPTY, OPTIONAL_BOXES_INTRO } from "../../src/lib/case-s
 import { FILE_DOWNLOAD_FAILED, saveFile } from "../../src/lib/case-workspace/fileFetch";
 
 const ADD_WORDS: Record<AddPlace, string> = { parties: "Add it in The parties", amount: "Add the amount", story: "Add it to your story" };
+/** A box that reads an answer's own question says "Add it" (it opens that question), never another fact's words: the reasons
+ *  for the person's own claim said "Add the amount" (site owner, 1 Dec 2026). */
+const addWords = (place: AddPlace, fact: string) => (/answers\["/.test(fact) ? ADD_ON_PAGE_ONE : ADD_WORDS[place]);
 
 /** The box's own label, from the official PDF's name, made readable. */
 const label = (box: string) => box.replace(/^Paintiff/, "Plaintiff").replace(/_continued$/, " (continued)");
@@ -68,7 +72,8 @@ export default function FilledForm({ map, ctx, caseId, addHref, extra = [], test
   map: FormMapDefinition;
   ctx: FormContext;
   caseId: string | null;
-  addHref: (place: AddPlace) => string;
+  /** Where an "Add" link goes: the place, and the fact the box reads (its own question, on the two pages). */
+  addHref: (place: AddPlace, fact: string) => string;
   /** More downloads that belong with this form (Form 1A copies with Form 7A). */
   extra?: readonly Extra[];
   testId?: string;
@@ -82,8 +87,8 @@ export default function FilledForm({ map, ctx, caseId, addHref, extra = [], test
     <li key={result.box} data-testid="form-box" data-box={result.box} data-state={result.state} className="text-sm">
       <span className="font-semibold">{label(result.box)}: </span>
       {result.state === "filled" ? <span data-testid="form-box-value">{typeof result.value === "boolean" ? (result.value ? "Ticked" : "Not ticked") : result.value}</span>
-        : result.state === "missing" ? <span className="text-[#8a4b12]">Missing: {result.what}. <a data-testid="form-box-add" href={addHref(result.addAt)} className="font-semibold underline">{ADD_WORDS[result.addAt]}</a></span>
-        : result.state === "not-given" ? <a href={addHref(result.addAt)} className="underline">{ADD_WORDS[result.addAt]}</a>
+        : result.state === "missing" ? <span className="text-[#8a4b12]">Missing: {result.what}. <a data-testid="form-box-add" href={addHref(result.addAt, result.fact)} className="font-semibold underline">{addWords(result.addAt, result.fact)}</a></span>
+        : result.state === "not-given" ? <a data-testid="form-box-add" href={addHref(result.addAt, result.fact)} className="underline">{addWords(result.addAt, result.fact)}</a>
         : <span className="text-[#4d675f]">Left blank: {result.why}</span>}
     </li>
   );

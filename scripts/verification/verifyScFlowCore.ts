@@ -59,6 +59,7 @@ import path from "node:path";
 import { caseFileOf, type CaseFile, type SlotFact } from "../../src/lib/case-system/caseFile/caseFile";
 import { missingFacts, FLOW_QUESTIONS } from "../../src/lib/case-system/caseFile/missingFacts";
 import { kindChoices, readingOfSections, smallClaimsKinds, withStoryStated, STATED_EXTRAS, STATED_FACTS, understoodOfferKey, type FlowReading, type StatedFact } from "../../src/lib/case-system/flow/storyStated";
+import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { factsOfQuestion } from "../../src/lib/case-system/caseFile/factsOfQuestion";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
@@ -250,7 +251,8 @@ for (const story of SMALL_CLAIMS) {
   check("the checkpoint's map is read as the case file's element map", withKind(null, held).elementStates?.[first.id] !== undefined);
   check("no kind confirmed: nothing is built", elementMapForKind(withKind(null)) === null);
   check("a category word is not a catalogue kind: nothing is built", elementMapForKind(withKind("Work or a service you paid for (e.g. a contractor)")) === null);
-  const shell = readFileSync(path.join(ROOT, "app/builder/_flow/SmallClaimsFlow.tsx"), "utf8");
+  // Page 1 of the two pages builds and saves it (1 Dec 2026; it was the flow's shell).
+  const shell = readFileSync(path.join(ROOT, "app/builder/_flow/CaseQuestions.tsx"), "utf8");
   check("the flow saves the built map once, through the one writer, into flow.elementStates", /elementMapForKind\(record\)/.test(shell) && /writeAnswer\(recovery,\s*"flow",\s*"elementStates"/.test(shell));
 }
 
@@ -310,7 +312,8 @@ for (const story of [...SMALL_CLAIMS.map((item) => ({ id: item.id, text: item.te
   const review = repeats(groups.map((group) => group[0].words));
   check(`12 ${story.id}: no sentence twice on the Review, every line kept`, review.length === 0 && groups.flat().length === lines.length, review.join(" | "));
 }
-for (const [file, fn] of [["app/builder/_flow/UnderstoodStep.tsx", "linesWithQuotesOnce("], ["app/builder/_flow/ReviewStep.tsx", "togetherBySentence("]] as const) check(`12 ${file} draws its lines through ${fn})`, readFileSync(path.join(ROOT, file), "utf8").includes(fn));
+// The two pages (1 Dec 2026): page 2's "What we have" draws the review's lines; the Understood step is gone.
+for (const [file, fn] of [["app/builder/_flow/CaseTogether.tsx", "togetherBySentence("]] as const) check(`12 ${file} draws its lines through ${fn})`, readFileSync(path.join(ROOT, file), "utf8").includes(fn));
 
 // 13. What the story states is not asked.
 for (const story of ACCEPTANCE) {
@@ -346,11 +349,13 @@ for (const story of ACCEPTANCE) {
 // 13c. Every line of the Review can be changed ("Change anything that is not right"): the facts with no slot too, through
 // the one writer (the round of 28 Nov 2026: what was paid, what was tried and the finish date had no Change).
 {
-  const review = readFileSync(path.join(ROOT, "app/builder/_flow/ReviewStep.tsx"), "utf8");
-  // Every kind of line has its Change: a slot by ChangeAnswer, a stated extra by ExtraChange, a Questions page answer with
-  // no slot (caseFile/flowAnswers.ts, 29 Nov 2026) by AnswerChange; each saved under its own answer id by the one writer.
-  check("13c a Review line with no slot has its Change, saved under its own answer id by the one writer", /line\.kind === "slot" \? <ChangeAnswer[\s\S]{0,260}: <ExtraChange/.test(review) && /line\.kind === "answer" \? <AnswerChange answerId=\{line\.fact\}/.test(review) && /writeAnswer\(recovery, "builder", "initialAnswers"[\s\S]{0,160}extraAnswerId\(fact\)/.test(review) && /writeAnswer\(recovery, "builder", "initialAnswers"[\s\S]{0,160}\[answerId\]: words/.test(review));
-  check("13c its open box is saved by Confirm like every other (openEdits.ts holdOpenEdit)", /holdOpenEdit\(`review-extra:/.test(review) && /holdOpenEdit\(`review-answer:/.test(review));
+  // Page 2's "What we have" (two pages, 1 Dec 2026; it was the Review step).
+  const review = readFileSync(path.join(ROOT, "app/builder/_flow/CaseTogether.tsx"), "utf8");
+  // Every kind of line has its Change: a slot by ChangeAnswer; a page 1 answer with no slot (caseFile/flowAnswers.ts, 29
+  // Nov 2026) and a stated extra by the one words box (WordsChange), the extra under its own answer id (extraAnswerId);
+  // each saved by the one writer.
+  check("13c a line with no slot has its Change, saved under its own answer id by the one writer", /line\.kind === "slot" \? <ChangeAnswer[\s\S]{0,300}line\.kind === "answer" \? <WordsChange answerId=\{line\.fact\}[\s\S]{0,300}: <WordsChange answerId=\{extraAnswerId\(/.test(review) && /writeAnswer\(recovery, "builder", "initialAnswers"[\s\S]{0,160}\[answerId\]: words/.test(review));
+  check("13c its open box is saved by Confirm like every other (openEdits.ts holdOpenEdit)", /holdOpenEdit\(`together:/.test(review));
 }
 
 // 14. The case page's list, from the saved record (what a reload reads).
@@ -446,7 +451,7 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   check("19 the Questions page offers only the kinds that fit", JSON.stringify(kindChoices(record([LOAN]), false).map((kind) => kind.id)) === JSON.stringify([LOAN]));
   check("19 \"Show all kinds\" offers every kind", JSON.stringify(kindChoices(record([LOAN]), true).map((kind) => kind.id)) === JSON.stringify(all));
   check("19 no kinds named: every kind, as before", JSON.stringify(kindChoices(record([]), false).map((kind) => kind.id)) === JSON.stringify(all));
-  const page = readFileSync(path.join(ROOT, "app/builder/_flow/QuestionsStep.tsx"), "utf8");
+  const page = readFileSync(path.join(ROOT, "app/builder/_flow/CaseQuestions.tsx"), "utf8");
   check("19 the Questions page draws the kind list from kindChoices, with its \"Show all kinds\" in the shared copy", /kindChoices\(record, showAllKinds\)/.test(page) && /KINDS_SHOW_ALL/.test(page) && !/smallClaimsKinds\(\)\.map/.test(page));
 }
 
@@ -491,7 +496,7 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
 // no letters, so "I do not know yet" never landed and the question was asked again. A text box, with the review's example
 // words from the shared copy; what is typed is held, and never asked again.
 {
-  const page = readFileSync(path.join(ROOT, "app/builder/_flow/QuestionsStep.tsx"), "utf8");
+  const page = readFileSync(path.join(ROOT, "app/builder/_flow/CaseQuestions.tsx"), "utf8");
   check("22 the Questions page draws no date picker for a question (a rough date or \"I do not know yet\" can be typed)", !/type="date"/.test(page));
   check("22 its date box shows the example words from the shared copy, as the review's does", /DATE_BOX_EXAMPLE/.test(page) && /DATE_BOX_EXAMPLE/.test(readFileSync(path.join(ROOT, "app/_components/IntakeReviewPanel.tsx"), "utf8")));
   const ID = "00000000-0000-4000-8000-000000000001";
@@ -540,13 +545,17 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
     suing: { where: "starting", court: "small-claims", courtFrom: "choice" },
     "being sued": { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court: "small-claims", courtFrom: "papers" },
   } as const;
-  const bad: Record<string, string[]> = { offered: [], shown: [], review: [], suingOffered: [] };
+  const bad: Record<string, string[]> = { offered: [], shown: [], review: [], suingOffered: [], written: [], suingNotHeld: [] };
   for (const kind of CLAIM_TYPES) {
     for (const [side, situation] of Object.entries(SIDES)) {
       const before = caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: situation }, builder: { initialAnswers: { "sc-orient-dispute-category": kind.id } } } } as unknown as Checkpoint);
       const record = withStoryStated(before, { story: STORY, signedIn: false });
       const amount = missingFacts(record, "reading").find((item) => item.field === "amount");
-      if (side === "suing") { if (!amount || amount.shownOnly) bad.suingOffered.push(kind.id); continue; }
+      // Page 1 of the two pages holds what the story states as the person's answers (flow/storyAnswers.ts): the amount for the
+      // person suing, never for the person being sued (it is not theirs to claim).
+      const written = storyAnswers(record);
+      if (side === "suing") { if (!amount || amount.shownOnly) bad.suingOffered.push(kind.id); if (!written["sc-amount-claimed"]) bad.suingNotHeld.push(kind.id); continue; }
+      if (written["sc-amount-claimed"] !== undefined) bad.written.push(kind.id);
       if (!amount) { bad.shown.push(kind.id); continue; }
       if (!amount.shownOnly) bad.offered.push(kind.id);
       const line = reviewLines(record).find((each) => each.kind === "slot" && each.fact === "amount");
@@ -555,11 +564,12 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   }
   const n = CLAIM_TYPES.length;
   check(`25 the person suing is still offered the story's amount with Yes/No (${n} kinds)`, bad.suingOffered.length === 0, bad.suingOffered.slice(0, 5).join(", "));
-  check(`25 the person being sued sees the story's amount on the Understood step (${n} kinds)`, bad.shown.length === 0, bad.shown.slice(0, 5).join(", "));
+  check(`25 the person being sued has the story's amount as read (${n} kinds)`, bad.shown.length === 0, bad.shown.slice(0, 5).join(", "));
   check(`25 ...shown only: no Yes/No for the person being sued (${n} kinds)`, bad.offered.length === 0, bad.offered.slice(0, 5).join(", "));
-  check(`25 ...and the Review page lists it, as read, with Change (${n} kinds)`, bad.review.length === 0, bad.review.slice(0, 5).join(", "));
-  const page = readFileSync(path.join(ROOT, "app/builder/_flow/UnderstoodStep.tsx"), "utf8");
-  check("25 the Understood step draws a shown-only line without the Yes/No control and leaves it out of \"Yes, all\"", /data-testid="understood-shown"/.test(page) && /const offers = lines\.filter\(\(item\) => !item\.shownOnly\)/.test(page) && /accept\(offers\)/.test(page));
+  check(`25 ...and page 2 lists it, as read, with Change (${n} kinds)`, bad.review.length === 0, bad.review.slice(0, 5).join(", "));
+  // The two pages (1 Dec 2026) have no Understood step: page 1 writes the story's facts as answers, never a shown-only one.
+  check(`25 page 1 never holds the story's amount as the answer of the person being sued (${n} kinds)`, bad.written.length === 0, bad.written.slice(0, 5).join(", "));
+  check(`25 ...and holds it for the person suing (${n} kinds)`, bad.suingNotHeld.length === 0, bad.suingNotHeld.slice(0, 5).join(", "));
 }
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }

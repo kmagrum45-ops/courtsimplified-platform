@@ -11,7 +11,7 @@
  * Those pieces are pure or take a database client, so they run here on a stand-in database. The store itself lives inside
  * a React effect (IntakeRecovery.tsx RecoveryProvider) and cannot be run without a browser: its `put` is stood in for by a
  * plain tab (`tabOf`, which, as the real put does, changes nothing for a value it already holds), and the Questions page's
- * Save (QuestionsStep.tsx `save`) is copied as `pressQuestionsSave`. Each is named where it is used.
+ * saves (CaseQuestions.tsx `save`, `notSure`) are copied as `pressQuestionsSave`. Each is named where it is used.
  *
  * Properties, one group per behaviour:
  *   FAILED SAVE  a save the database refuses or loses leaves the saved case as it was (no half-written record); the retry
@@ -44,6 +44,7 @@ import { missingFacts, FLOW_QUESTIONS } from "../../src/lib/case-system/caseFile
 import { offerChoicesOf } from "../../src/lib/case-system/caseFile/offerChoice";
 import { readingOfSections, withStoryStated, kindChoices, smallClaimsKinds } from "../../src/lib/case-system/flow/storyStated";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
+import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import { FLOW_YES_NO } from "../../src/lib/case-system/copy/flowCopy";
 import { canonicalJson } from "../../src/lib/case-system/canonicalJson";
@@ -65,10 +66,8 @@ const failed: string[] = [];
  */
 const KNOWN: Record<string, string> = {
   FS4a: "site wrong: IntakeRecovery.tsx's \"Your intake has not been saved…\" is not mapped by failureWords, so a signed-in person reads \"intake\"",
-  FS4b: "site wrong: ReviewStep.tsx confirm() shows the store's raw error, not failureWords' plain words (the same rule, not applied everywhere)",
   DC3b: "site wrong: a second Confirm on an unchanged confirmed case writes \"review\" first (intakeReview.ts transitionReview), unconfirming it until the second write lands",
   TT3: "not yet decided: Parties saves are last-write-wins by the owner's choice of 24 Nov 2026 (serverFacts.ts); a second tab replaces the first silently",
-  RL5: "not yet decided: words typed on the Questions page before Save are held only in component state; a reload or Back loses them with no warning",
 };
 const knownSeen = new Set<string>();
 const check = (name: string, ok: boolean, detail = "") => {
@@ -140,8 +139,9 @@ function otherAnswerFor(item: ReturnType<typeof missingFacts>[number], first: st
 }
 const questionsOf = (record: CaseFile) => missingFacts(record, "questions").filter((item) => QUESTION_BANK.some((question) => question.id === item.field));
 
-/** COPY of QuestionsStep.tsx `save` (the component's own function cannot run without React): the typed drafts for
- * questions still on the page merged over the saved answers; "I'm not sure" added to the unknowns, once each. */
+/** COPY of page 1's saves (CaseQuestions.tsx `save` and `notSure`; the component's own functions cannot run without
+ * React): each typed answer for a question still on the page merged over the saved answers; "I'm not sure" added to the
+ * unknowns, once each. (Two pages, 1 Dec 2026; it was QuestionsStep.tsx `save`.) */
 function pressQuestionsSave(recovery: CaseWriteRecovery, record: CaseFile, drafts: Record<string, string>, unsure: string[] = []) {
   const questions = missingFacts(record, "questions");
   const typed = Object.fromEntries(Object.entries(drafts).filter(([id, words]) => words.trim() && questions.some((item) => item.field === id)));
@@ -150,13 +150,13 @@ function pressQuestionsSave(recovery: CaseWriteRecovery, record: CaseFile, draft
   if (unsure.length) writeAnswer(recovery, "builder", "initialUnknowns", [...new Set([...listOf(recovery.read("builder", "initialUnknowns")), ...unsure])]);
 }
 
-/** COPY of UnderstoodStep.tsx `accept` for "Yes, all of this is right". */
+/** What the story states, held as the person's answers when page 1 reads it: the real function (flow/storyAnswers.ts), as
+ * CaseQuestions.tsx writes it. (Two pages, 1 Dec 2026; it was a copy of the Understood step's "Yes, all".) */
 function pressYesAll(recovery: CaseWriteRecovery, record: CaseFile) {
-  const offers = missingFacts(record, "reading");
-  if (!offers.length) return;
-  const answers = { ...object(recovery.read("builder", "initialAnswers")) } as Record<string, string>;
-  for (const item of offers) { const question = FLOW_QUESTIONS.find((entry) => entry.fact === item.field)?.question ?? item.field; if (question && item.value) answers[question] = item.value; }
-  writeAnswer(recovery, "builder", "initialAnswers", answers);
+  const held = object(recovery.read("builder", "initialAnswers")) as Record<string, string>;
+  const fromStory = storyAnswers(record, held);
+  if (!Object.keys(fromStory).length) return;
+  writeAnswer(recovery, "builder", "initialAnswers", { ...held, ...fromStory });
 }
 
 /** A stand-in database (the cases table, one row) with failures on demand. Every write stamps a new updated_at. */
@@ -285,10 +285,11 @@ async function main() {
       const unplain = messages.filter((message) => !P.plainWords(failureWords!(message, true)));
       check(`FS4a failed save: each of the store's ${messages.length} "not saved" notices reaches a signed-in person in plain words (no "intake", says try again)`, unplain.length === 0, unplain.map((message) => `"${message}" -> "${failureWords!(message, true)}"`).join("\n      "));
     }
-    // The flow's own Review step shows a refused Confirm's error itself (ReviewStep.tsx `setError(problem.message)`).
-    const review = readFileSync(path.join(ROOT, "app/builder/_flow/ReviewStep.tsx"), "utf8");
-    const rawError = /setError\(problem instanceof Error \? problem\.message/.test(review) && !/failureWords/.test(review);
-    check("FS4b failed save (static, source read): the Review step's alert puts a save failure through the plain-words rule, not the store's raw error", !rawError, "app/builder/_flow/ReviewStep.tsx confirm(): setError(problem.message) shows e.g. \"Your intake could not be saved. Your pending text remains in this tab. Please retry before continuing.\" or \"Review was not saved. Please retry.\" as thrown");
+    // Page 1 shows a refused Confirm's error itself ("Show me my case", CaseQuestions.tsx; two pages, 1 Dec 2026, it was the
+    // Review step), and page 2 a refused re-confirm (CaseTogether.tsx): each through the plain-words rule.
+    const review = readFileSync(path.join(ROOT, "app/builder/_flow/CaseQuestions.tsx"), "utf8") + readFileSync(path.join(ROOT, "app/builder/_flow/CaseTogether.tsx"), "utf8");
+    const rawError = /\b(?:setError|onError)\((?:SAVE_FAILED\()?problem instanceof Error \? problem\.message/.test(review) || (review.match(/failureWords\(/g) ?? []).length < 2;
+    check("FS4b failed save (static, source read): the Review step's alert puts a save failure through the plain-words rule, not the store's raw error", !rawError, "app/builder/_flow/CaseQuestions.tsx confirm(): setError(problem.message) shows e.g. \"Your intake could not be saved. Your pending text remains in this tab. Please retry before continuing.\" or \"Review was not saved. Please retry.\" as thrown");
   }
 
   // ===== DOUBLE CLICK ==================================================================================================
@@ -325,7 +326,7 @@ async function main() {
     const sent2 = sent1.ok ? applyFactWrites(sent1.master, COURT, ID, writes, new Date()) : sent1;
     check("DC2 double click: the same facts sent twice are numbered once, with no conflict", writes.length > 0 && sent1.ok && sent2.ok && P.numberedOnce(highestSeq(sent1.facts), highestSeq(sent2.facts), sent2.conflicts.length), JSON.stringify({ writes: writes.length, sent1: sent1.ok && highestSeq(sent1.facts), sent2: sent2.ok && { seq: highestSeq(sent2.facts), conflicts: sent2.conflicts.length } }));
 
-    // Confirm pressed twice (ReviewStep.tsx confirm(): transition("review") then transition("confirm"), each saved).
+    // Confirm pressed twice (page 1's "Show me my case", CaseQuestions.tsx: transition("review") then transition("confirm"), each saved).
     const confirmStore = fakeDb();
     const ready = tabOf(startCheckpoint());
     pressYesAll(ready.recovery, ready.record());
@@ -448,19 +449,24 @@ async function main() {
     const askedFromAccount = fromAccount ? askedAgain(flowRecord(fromAccount, store.master(), true), Object.keys(signedDrafts)) : null;
     check("RL4 reload: with the tab's storage gone, the saved case has the answers and asks none of them again", savedNow.ok && P.holdsAnswers(fromAccount, signedDrafts) && askedFromAccount?.length === 0, JSON.stringify({ saved: savedNow.ok, askedFromAccount }));
 
-    // Typed and not saved: the Questions page keeps typed words in component state (QuestionsStep.tsx `drafts`).
-    const questionsSource = readFileSync(path.join(ROOT, "app/builder/_flow/QuestionsStep.tsx"), "utf8");
-    const typingLine = questionsSource.split("\n").findIndex((line) => /const set = \(words: string\)/.test(line));
-    const typingHandler = typingLine >= 0 ? questionsSource.split("\n")[typingLine] : "";
-    const persisted = /writeAnswer|recovery\.put|sessionStorage|localStorage|holdOpenEdit/.test(typingHandler) || /holdOpenEdit|beforeunload/.test(questionsSource);
-    check("RL5 reload (static, source read): words typed on the Questions page before Save reach somewhere a reload reads, or the page is held before leaving", typingLine >= 0 && persisted, typingLine < 0 ? "test wrong: could not find the typing handler in QuestionsStep.tsx" : `app/builder/_flow/QuestionsStep.tsx:${typingLine + 1} ${typingHandler.trim()} -- typed words live only in useState(drafts); no open-edit hold, no beforeunload, so a reload or Back before "Save my answers" drops them without a word`);
+    // Typed and not saved: page 1 (two pages, 1 Dec 2026; it was the Questions page, QuestionsStep.tsx `drafts`) saves as
+    // typed (site owner, decision of 1 Dec 2026: "Answers save as typed (autosave)"). The typing handler must lead to the one
+    // writer: it schedules `save` (or saves at once), and `save` writes through writeAnswer.
+    const questionsSource = readFileSync(path.join(ROOT, "app/builder/_flow/CaseQuestions.tsx"), "utf8");
+    const lines = questionsSource.split("\n");
+    const typingLine = lines.findIndex((line) => /const type = \(field: string, words: string/.test(line));
+    const block = (from: number) => (from >= 0 ? lines.slice(from, lines.findIndex((line, index) => index > from && /^\s{2}};\s*$/.test(line)) + 1).join("\n") : "");
+    const typingHandler = block(typingLine);
+    const saveBody = block(lines.findIndex((line) => /const save = \(field: string, words: string\)/.test(line)));
+    const persisted = /setTimeout\(\(\) => save\(field, words\)/.test(typingHandler) && /if \(now\) save\(field, words\)/.test(typingHandler) && /writeAnswer\(recovery, "builder", "initialAnswers"/.test(saveBody);
+    check("RL5 reload (static, source read): words typed on the Questions page before Save reach somewhere a reload reads, or the page is held before leaving", typingLine >= 0 && persisted, typingLine < 0 ? "test wrong: could not find the typing handler in CaseQuestions.tsx" : `app/builder/_flow/CaseQuestions.tsx:${typingLine + 1} -- the typing handler does not lead to a save through writeAnswer`);
   }
 
   // ===== BROWSER NEEDED ================================================================================================
   needsBrowser("failed save: the answer is not shown as saved", "with POST /api/cases/facts and the cases update answering 500, after \"Save my answers\" the page shows the failure notice (role=status line in IntakeRecovery) and \"Retry saving intake\", the leave guard holds, and Continue to the review does not drop the answer; after the route recovers, Retry clears the notice and a reload shows the answer");
-  needsBrowser("double click: \"Yes, all of this is right\" pressed twice", "one history entry for ?step=questions (UnderstoodStep sets saving true and false in the same handler, so WorkingButton never disables; SmallClaimsFlow go() pushes a step each call) -- Back once from the Questions page returns to the Understood step");
+  needsBrowser("double click: \"Show me my case\" pressed twice", "one confirm and one navigation to page 2 (the button is a WorkingButton held while it saves), one history entry, and page 2 shows the case confirmed");
   needsBrowser("double click: \"See your next step\" / Continue pressed twice", "one navigation, one history entry, no second save of the case");
-  needsBrowser("back button: browser Back and Forward between steps", "data-flow-step follows ?step= on popstate, each step's answers are on screen after Back then Forward, and nothing already answered is listed on the Questions page");
+  needsBrowser("back button: browser Back and Forward between the two pages", "Back from page 2 opens page 1 of the same case with nothing already answered listed as open, Forward opens page 2 with the same lines, and no tab shows \"Another tab changed this intake\"");
   needsBrowser("two tabs: the second tab is told", "two pages on the same case, answer in each, the second tab shows \"Another tab changed this intake\" and keeps its typed words on screen; the first tab's answer is on the saved case");
   needsBrowser("reload mid-step: reload on ?step=questions after saving some answers", "the same step opens (?step kept), the saved answers are not asked again, and the count of questions left is the same as before the reload");
 

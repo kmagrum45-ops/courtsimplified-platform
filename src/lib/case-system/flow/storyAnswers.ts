@@ -1,0 +1,46 @@
+/**
+ * WHAT THE STORY STATES, HELD AS ANSWERS (site owner, 1 Dec 2026: two pages; "stated facts are never asked", no "is this
+ * right?" step). Page 1 reads the story once; each fact it states (missingFacts "reading": the rules' and, signed in, the
+ * reading's) is written as the person's answer under the same key the Understood step's "Yes, all of this is right" wrote,
+ * so the questions below never ask it and the forms fill from it. Page 2 lists each one, marked as from the story, with
+ * Change (CLAUDE.md s. 4: the person can override every one). A fact not asked of this person (shownOnly: the claim's
+ * amount for the person being sued) is not written as theirs.
+ *
+ * The kind of claim: written only when the reading names exactly one kind that fits (the site owner's rule: "if the reading
+ * is unsure of the kind, one question at the top"); several or none leave the kind question at the top of page 1.
+ */
+import type { CaseFile } from "../caseFile/caseFile";
+import { FLOW_QUESTIONS, missingFacts } from "../caseFile/missingFacts";
+import { slotStatus } from "../caseFile/factStatus";
+import { smallClaimsKinds, type StatedFact } from "./storyStated";
+
+/** The key each stated fact is kept under (the Questions list's own question; a fact no question asks, its own id). */
+export const storyAnswerKey = (fact: StatedFact | string): string => FLOW_QUESTIONS.find((item) => item.fact === fact)?.question ?? fact;
+
+/** The kind question's key. */
+export const KIND_QUESTION = "sc-orient-dispute-category";
+
+/** The one kind the reading names, when it names exactly one Small Claims kind; else null. */
+export function onlyKindRead(record: CaseFile | null | undefined): string | null {
+  const known = new Set(smallClaimsKinds().map((kind) => kind.id));
+  const fit = [...new Set((record?.kindsThatFit ?? []).filter((id) => known.has(id)))];
+  return fit.length === 1 ? fit[0] : null;
+}
+
+/**
+ * The answers to add from the story: every stated fact not yet held, plus the one kind read. Empty when the record holds
+ * them all already (so writing it twice changes nothing).
+ */
+export function storyAnswers(record: CaseFile | null | undefined, held: Readonly<Record<string, unknown>> = {}): Record<string, string> {
+  if (!record) return {};
+  const out: Record<string, string> = {};
+  for (const item of missingFacts(record, "reading")) {
+    if (item.shownOnly || !item.value?.trim()) continue;
+    const key = storyAnswerKey(item.field);
+    if (held[key] === undefined) out[key] = item.value;
+  }
+  const kind = onlyKindRead(record);
+  const kindHeld = ["known", "settled"].includes(slotStatus(record.claimKind));
+  if (kind && !kindHeld && held[KIND_QUESTION] === undefined) out[KIND_QUESTION] = kind;
+  return out;
+}
