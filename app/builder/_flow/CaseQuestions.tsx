@@ -151,7 +151,7 @@ export function CaseQuestions() {
     <section data-testid="case-questions" className="mt-6 space-y-4">
       <h2 className="text-2xl font-bold text-[#10231f]">{CASE_QUESTIONS_HEADING}</h2>
       <p className="text-sm text-[#4d675f]">{CASE_QUESTIONS_INTRO}</p>
-      <div id="q-parties"><PartiesStep heading="The parties" /></div>
+      <div id="q-parties"><PartiesStep heading="The parties" storyInView /></div>
       <ol className="space-y-4">
         {fields.map((field) => {
           const item = missing.find((each) => each.field === field);

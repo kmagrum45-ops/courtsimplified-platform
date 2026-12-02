@@ -45,12 +45,24 @@ Each numbered step is one screen, read **as the person sees it** (the visible te
 | **(o) Question twice** | The same question (text ending in "?", any length, compared the way (f) compares) shows twice on one screen; or a fact is shown as "not asked again" while the same screen asks it (I1c). |
 | **(p) Story once** | The story's first sentence shows more than once on one screen, counting what is inside boxes (I1f). |
 | **(q) One control** | A card with an "Is this right? Yes, that's right" control also has a separate "Not right" button (I1j). |
-| **(r) Labels stable** | Stories 8b and 9, each run twice: the "Here is what we understood" labels differ between the two runs (I2d). |
+| **(r) Labels stable** | Every run of the same story: the "Here is what we understood" labels differ between runs (I2d). In the two pages (site owner, 1 Dec 2026), which have no such screen, the facts on page 2's "What we have" differ between runs. |
 | **(s) Sign-up words true** | The page says an email link confirms the address, and one real sign-up through the form is signed in at once (I2h). Run once per run. |
-| **(t) Next step reachable** | In the new Small Claims flow, the Forms step has no button or link that leads on to the next step (site owner, 27 Nov 2026: "Forms leads nowhere" is a failing row). |
-| **(m) Quick** | More than 20 seconds from pressing "Show my next step" to the overview showing. (About 1 to 1.5 minutes on 27 Nov 2026, so this fails today; it is tightened later.) |
+| **(t) Next step reachable** | In the new Small Claims flow, page 1 has no "Show me my case" button, or it cannot be pressed once every question is answered or "I'm not sure" (two pages, 1 Dec 2026; it was the Forms step's way on, 27 Nov 2026: "Forms leads nowhere" is a failing row). |
+| **(m) Quick** | More than 20 seconds from pressing "Show my next step" (in the two pages, "Show me my case") to the overview (page 2) showing. (About 1 to 1.5 minutes on 27 Nov 2026, so this fails today; it is tightened later.) |
 
 ## The click path (every story)
+
+**The two pages (SC_FLOW_V2 on, site owner, 1 Dec 2026).** 1. **Page 1, "Your case"** (`/?path=small-claims`): read the
+first screen (the one AI notice, "Where are you with this?"). Answer the start questions as the story says. Type the city,
+then the story. Press Continue; tick "Before you start" if asked. If the reading points to another court, continue with
+Small Claims. Under the story, every question still missing is on the same page: answer each as below (a value the story
+states gets its sentence; a Yes / No it answers gets Yes; the kind as the story's `kind`, else the first kind offered;
+"I do not know yet" typed for the rest; the person being sued says Yes to a claim of their own). Answers save as typed.
+Press "Show me my case". 2. **Page 2, "Your case, together"**: read it (rule (i) on "What we have"; rule (m) times it).
+Press "I have this" on the first checklist item. Then steps 7 and 8 below. The stop-and-review route answers only what
+"Show me my case" waits for, with "I'm not sure", and presses it.
+
+The chat (SC_FLOW_V2 off):
 
 1. **T-01 Home.** Signed in. Open `/?path=small-claims`. Type the city, then the story (word for word, below). Press
    "Continue to Small Claims intake". Read "Here is what we understood" and "What we still need to know". Answer
@@ -81,7 +93,8 @@ answer "I'm not sure" on purpose, so the screens with no kind are still followed
 catalogue text on the results step.
 
 **Second route (Chrome's, I1c).** Story 8b is also followed, in its own account, by pressing "Stop initial questions
-and review" right after step 2 instead of the chat; steps 4 to 8 are the same.
+and review" right after step 2 instead of the chat; steps 4 to 8 are the same. In the two pages, stories 8 and 8b are also
+followed by pressing "Show me my case" with only what it waits for answered "I'm not sure".
 
 ## The stories
 

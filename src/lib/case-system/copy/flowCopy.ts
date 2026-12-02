@@ -145,3 +145,5 @@ export const TOGETHER_NOT_CONFIRMED = "Some questions on \u201cYour case\u201d a
 export const BACK_TO_PAGE_ONE = "Go back to your questions";
 /** While an old address of the flow moves to page 1 or page 2 of the same case. */
 export const OPENING_YOUR_CASE = "Opening your case…";
+/** Page 2: a filled form, folded until the person opens it. */
+export const FORM_SUMMARY = (form: string) => `${form}, filled in from your case (open to see every box)`;
