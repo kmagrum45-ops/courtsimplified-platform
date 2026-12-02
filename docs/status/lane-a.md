@@ -37,7 +37,18 @@ Page 2, "Your case, together", shows what we have (editable in place), the next 
 - **1, Rebecca can't get past Review. Cause PROVEN on the preview:** Confirm requires questions the old Questions page never listed (for story 11: the date a defence was filed, the date a defendant's claim was served, a settlement conference date). Confirm was refused, and the Review said "Review was not saved. Please retry." **Fixed in #607:** page 1 lists them, and story 11 reaches page 2.
 - **2, Another tab:** next.
 - **3, Dana:** story 10 is added. The "claimed against them" amount check comes with its fix.
-- **4, stated facts never asked:** next PR, red first on story 11.
+- **4, stated facts never asked:** ready on branch fix/stated-never-asked (cda162f1). It builds on #607, so its PR opens after #607 merges (no stacking).
+  - **Why the earlier checks passed:** rule (b) took every yes/no question on the page for a Yes/No card (its "Yes" and "No" choices sit on their own lines), so it never looked at one. "Has the other party filed a Defence?" passed unseen.
+  - **The fix:**
+    - The story reader finds that no defence was filed, or that the other side was noted in default.
+    - It finds who received the words when the person comes first ("sent my uncle Nick messages").
+    - "Defence filed" is now a fact the story can state.
+  - **Red first (PROVEN, local):** test:sc-flow-core check 13 now reads each story's own stated facts, not a pinned phrase; story 11 failed it on both sides before the fix and passes after. A new acceptance-rules self-test proves a yes/no question asking a stated fact fails.
+  - **Live preview, real AI, all 12 stories (https://courtsimplified-platform-4qinxtyby-kmagrum45-2765s-projects.vercel.app): 1,449 rows, 4 FAIL**, and story 11 passes (PROVEN). AI spend: 14 calls, $0.23.
+  - **The 4 left, NOT YET DECIDED (yours):** the tightened rule (b) now sees "Before hiring anyone else to finish or fix the work, did you tell the original contractor about the problem and give them a chance to respond?" in stories 1 and 9.
+    - Story 1 says "I sent them a demand letter by email asking for the deposit back within 14 days".
+    - Story 9 says "I emailed them three times asking them to finish or refund me".
+    - Whether those sentences answer the notice question is a judgement about a contractor claim, so I have not decided it.
 - **5 to 10:** queued in the owner's order.
 
 **Ten-story replay on main 5be2f53a (PROVEN: CI run 46753580255, push to main after #602, all three shards recorded): 1,687 rows, 2 FAIL.**
@@ -90,7 +101,7 @@ All 41 checks pass (PROVEN, `gh pr checks 600`). Its replay (CI run 46771925361)
 
 **Found on the way: the replay reports success with a shard missing.** #599's first attempt lost shard 2 to the runner's port fault ("address already in use"), the job still passed, and the report showed 1,090 rows with stories 5, 6, 7 and 9 absent and "0 FAIL". A count is only PROVEN when every story is in the table. Fix ready on branch fix/replay-every-story (1418561a, pushed): a run with no saved screens is a FAIL row; on #599 attempt 1's real artifacts it writes 4 FAIL rows naming stories 5, 6, 7 and 9 (without it: 0 FAIL), on #600's complete run none (PROVEN, local reevaluate on the CI artifacts). New suite test:replay-every-story, in CI. PR opens after #600 merges (owner, 1 Dec).
 
-**Waiting for the owner:** nothing to merge. Merged in #600, still for your review: four draft questions, four review labels, the card heading and two short lines, Form 10A amount and reasons filling; the Forms step question still says "against the person who sued you" (your words of 28 Nov) though a defendant's claim may be against another person. (5): the $50,000 limit on a defendant's claim and the over-limit rule are NOT PROVEN from the saved sources; the $77 and $108 fee lines are PROVEN, who pays the $77 when the plaintiff answers is NOT PROVEN. (6): Civil has the same gap (defendant asked the amount, no counterclaim facts, no Form 27A on the card, no 27A map); Family's gap is Form 10's own-claim boxes left to the person. Listed, not built. Parked, untouched: #513, #522, #523, #526, #527, #562.
+**Waiting for the owner:** nothing to merge. Merged in #600, still for your review: four draft questions, four review labels, the card heading and two short lines, Form 10A amount and reasons filling; the Forms step question still says "against the person who sued you" (your words of 28 Nov) though a defendant's claim may be against another person. (5): the $50,000 limit on a defendant's claim and the over-limit rule are NOT PROVEN from the saved sources; the $77 and $108 fee lines are PROVEN, who pays the $77 when the plaintiff answers is NOT PROVEN. (6): Civil has the same gap (defendant asked the amount, no counterclaim facts, no Form 27A on the card, no 27A map); Family's gap is Form 10's own-claim boxes left to the person. Listed, not built. Parked, untouched: #513, #522, #523, #526, #527, #562. **And: the contractor notice question (stories 1 and 9), see finding 4 under "The two pages".**
 
 **Correction (30 Nov):** cause 10 is **test wrong**, not site wrong. test:forms-invariants built the person suing with `where: "nothing-filed"`, a value the site never records; with the real `where: "starting"` the case file reads the side "bringing" in all three courts (PROVEN, caseFileOf run). The fix is a one-line test change (fix/forms-invariants-starting).
 
