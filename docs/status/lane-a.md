@@ -4,14 +4,26 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 2 Dec 2026, 17:00 (Toronto); the owner's complete prompt is in force (see the first section).
+**Updated:** 2 Dec 2026, 18:10 (Toronto); the owner's complete prompt is in force (see the first section).
 
 ## Preview for the owner's Chrome tests
 
-- **Address:** https://courtsimplified-platform-oc7em9t24-kmagrum45-2765s-projects.vercel.app
-- **Built from:** main 73861086 (the `case-workspace` branch, fast-forwarded to main after each merge). It is **not behind main** as of 2 Dec 2026, 16:05 (Toronto) (PROVEN: `git ls-remote` shows case-workspace at main's commit).
+- **Address:** https://courtsimplified-platform-eh5pbm145-kmagrum45-2765s-projects.vercel.app
+- **Built from:** main 4df7f14c (the `case-workspace` branch, fast-forwarded to main after each merge). It is **not behind main** as of 2 Dec 2026, 18:10 (Toronto) (PROVEN: `git ls-remote` shows case-workspace at main's commit).
 - **The new Small Claims flow is on:** NEXT_PUBLIC_SC_FLOW_V2 is set for every Preview build, this one included (PROVEN: `vercel env ls preview`). Decision: I did not narrow it to this one preview, because that would switch the new flow off on the PR previews my live runs use. #622 removes the switch, so the new flow becomes the only flow.
 - Uses staging data (Preview), never production.
+
+**2 Dec 2026, 18:10 (Toronto).**
+- **Merged #626 (CI data transfer), main 4df7f14c (PROVEN).** It changes workflows and one test comment, no site file (git diff 73861086..4df7f14c), so the 17:00 full live run of 73861086 still describes the site. I did not spend a second full run on it.
+- **npm caches deleted:** both node-cache entries, 480 MB. No workflow on main restores them now. Branches made before #626 recreate one until they take main.
+- **Monthly change watch, December line:** 2 Dec 2026, issue #608.
+  - Rule sources: new consolidations of O. Reg. 333/08, the Highway Traffic Act and the Municipal Act; seven practical pages changed, including "File a Small Claims case online"; three sources could not be reached.
+  - Forms: civil Forms 4F, 14E.1, 16C and 68A have newer dates.
+  - Fees: no change. The new fees-page check finds 12 of 12 Small Claims fees on the live ontario.ca page (PROVEN, 2 Dec).
+  - Updates: none brought in yet. Queued after the Small Claims exit test, with "File a Small Claims case online" first.
+- **Ready, not pushed (holding them out of the CI queue):**
+  - feat/fees-as-of: "Fees as of" on page 2, and test:fees-as-of, which fails from 1 January 2027 until the fee list is checked again;
+  - feat/fees-page-watch: the change watch compares the fees page with the fee list each month.
 
 **2 Dec 2026, 17:00 (Toronto).**
 - **Full live run on main 73861086 (PROVEN): 166 pages, 17 of 17 stories, 3 failing pages.** Saved in docs/status/live-run/. Both failures are fixed by PRs not yet merged:
