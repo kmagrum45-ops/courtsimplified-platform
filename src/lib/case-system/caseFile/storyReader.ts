@@ -111,13 +111,28 @@ function settlementEffortsOf(story: string): StoryValue | null {
 
 /** Who received or saw the words, when the story names them ("sent a private text message to my father and my uncle
  * saying ..."; "told my employer that ..."). "telling people" names no one. Only for the new flow's defamation question. */
-const AUDIENCE = /\b(?:messages?|texts?|e-?mails?|letters?|posts?)\b[^.]{0,40}?\bto ((?:my|our|the|his|her|their) [^.,;]{2,80}?)(?= saying\b| that\b| claiming\b|[.,;])|\btold ((?:my|our) [^.,;]{2,60}?)(?= (?:that|I|we|me)\b|[.,;])/i;
+// Also with the person first: "Rebecca sent my uncle Nick messages saying ..." (story 11, site owner, 1 Dec 2026, finding 4:
+// the defamation question asked who received them though the story says).
+const AUDIENCE = /\b(?:messages?|texts?|e-?mails?|letters?|posts?)\b[^.]{0,40}?\bto ((?:my|our|the|his|her|their) [^.,;]{2,80}?)(?= saying\b| that\b| claiming\b|[.,;])|\btold ((?:my|our) [^.,;]{2,60}?)(?= (?:that|I|we|me)\b|[.,;])|\b(?:sent|texted|emailed|messaged|wrote)\s+((?:my|our|his|her|their) [^.,;]{2,60}?)\s+(?:a |an |some |several |many )?(?:private |public )?(?:messages?|texts?|e-?mails?|letters?|posts?)\b/i;
 function publicationAudienceOf(story: string): StoryValue | null {
   for (const sentence of sentences(story)) {
     const found = AUDIENCE.exec(sentence);
-    if (found) return { value: (found[1] ?? found[2]).trim(), quote: sentence.trim() };
+    if (found) return { value: (found[1] ?? found[2] ?? found[3]).trim(), quote: sentence.trim() };
   }
   return null;
+}
+
+/** Whether the other side filed a Defence, when the story says so (story 11, site owner, 1 Dec 2026, finding 4: "Rebecca
+ * did not file a defence; she has been noted in default", and the page still asked "Has the other party filed a Defence?").
+ * A defendant noted in default has filed none. Read with no AI; "No" first, so "did not file a defence" is never a yes. */
+const NO_DEFENCE = /\b(?:did not|didn't|has not|hasn't|have not|haven't|never) (?:yet )?(?:file|filed|serve|served) (?:a |any |their |her |his |the )?defen[cs]e\b|\bno defen[cs]e (?:was|has been|had been) (?:filed|served)\b|\bnoted in default\b/i;
+const A_DEFENCE = /\b(?:she|he|they|the defendant|[A-Z][a-z]+) (?:has |have |had )?(?:filed|served) (?:a|her|his|their|its) defen[cs]e\b/;
+function defenceFiledOf(story: string): StoryValue | null {
+  const all = sentences(story).map((line) => line.trim());
+  const no = all.find((line) => NO_DEFENCE.test(line));
+  if (no) return { value: "No", quote: no };
+  const yes = all.find((line) => A_DEFENCE.test(line) && !/\b(?:not|never|n't)\b/i.test(line));
+  return yes ? { value: "Yes", quote: yes } : null;
 }
 
 /** The date the work was to be finished by, when the story says it ("saying they would finish by April 15, 2026"). Only for
@@ -192,6 +207,8 @@ export function readStoryFacts({ story, reading = [], court, oneClick = false }:
   if (evidence) out.evidence = evidence;
   const audience = court === "small-claims" ? publicationAudienceOf(story) : null;
   if (audience) out.publicationAudience = audience;
+  const defence = court === "small-claims" ? defenceFiledOf(story) : null;
+  if (defence) out.defenceFiled = defence;
   const finish = court === "small-claims" ? completionDateOf(story) : null;
   if (finish) out.completionDate = finish;
   const own = court === "small-claims" ? ownClaimSentenceOf(story) : null;

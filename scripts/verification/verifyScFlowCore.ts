@@ -60,6 +60,7 @@ import { caseFileOf, type CaseFile, type SlotFact } from "../../src/lib/case-sys
 import { missingFacts, FLOW_QUESTIONS } from "../../src/lib/case-system/caseFile/missingFacts";
 import { kindChoices, readingOfSections, smallClaimsKinds, withStoryStated, STATED_EXTRAS, STATED_FACTS, understoodOfferKey, type FlowReading, type StatedFact } from "../../src/lib/case-system/flow/storyStated";
 import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
+import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
 import { factsOfQuestion } from "../../src/lib/case-system/caseFile/factsOfQuestion";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
@@ -293,6 +294,9 @@ for (const story of SMALL_CLAIMS) for (const signedIn of [true, false]) {
 // 12. One sentence once per screen, over the matrix stories and the acceptance stories (the screens as drawn: each line's
 // value, then its quote).
 const ACCEPTANCE = [...readFileSync(path.join(ROOT, "docs/acceptance/small-claims-journeys.md"), "utf8").matchAll(/"story": "((?:[^"\\]|\\.)*)"/g)].map((match, index) => ({ id: `acceptance-${index + 1}`, text: JSON.parse(`"${match[1]}"`) as string }));
+/** What each story of the journeys document states (its `stated`), by the story's words: the property a check reads, never a pinned phrase. */
+const STATED_BY_STORY = new Map(journeysOf(readFileSync(path.join(ROOT, DOC), "utf8")).map((journey) => [journey.story, journey.stated] as const));
+const statedOf = (text: string): Record<string, string> => STATED_BY_STORY.get(text) ?? {};
 check("12 the acceptance stories are read", ACCEPTANCE.length >= 8, String(ACCEPTANCE.length));
 // Each story as a guest and signed in with a reading that labels the amount ("Amount claimed: $12,500": the reading's own words, never the story's).
 const guestAmount = (text: string) => missingFacts(withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text } } } as unknown as Checkpoint), { story: text, reading: null, signedIn: false, choices: {} }), "reading").find((item) => item.field === "amount")?.value;
@@ -328,8 +332,18 @@ for (const story of ACCEPTANCE) {
     const words = publication.words ?? QUESTION_BANK.find((item) => item.id === publication.field)!.text;
     check(`13 ${story.id}: the defamation question asks the exact words`, /exact words/.test(words), words);
     check(`13 ${story.id}: it never asks when (the story gives the date)`, !/\bwhen\b/i.test(words), words);
-    if (/to my father and my uncle/.test(story.text)) check(`13 ${story.id}: it never asks who received them (the story says who)`, !/\bwho\b/i.test(words), words);
+    // By what the story states (the journeys document's own `stated`), never a pinned phrase: story 11 names who received the
+    // messages another way ("sent my uncle Nick messages"), and was asked (site owner, 1 Dec 2026, finding 4).
+    if (statedOf(story.text).whoHeard) check(`13 ${story.id}: it never asks who received them (the story says who)`, !/\bwho\b/i.test(words), words);
     else check(`13 ${story.id}: it still asks who received them (the story names no one)`, /\bwho\b/i.test(words), words);
+  }
+  // Whether a defence was filed, when the story says (story 11: "did not file a defence; she has been noted in default"):
+  // never asked, on either side's wording of the question (finding 4).
+  if (statedOf(story.text).defenceFiled) {
+    for (const where of [{ where: "going", started: "me", stage: "not-sure", court: "small-claims", courtFrom: "choice" }, { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court: "small-claims", courtFrom: "papers" }]) {
+      const asked = missingFacts(withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: story.text }, situation: { record: where } } } as unknown as Checkpoint), { story: story.text, signedIn: false }), "questions").filter((item) => item.facts.includes("defenceFiled") || /defence-filed$/.test(item.field));
+      check(`13 ${story.id} (${where.where}): whether a defence was filed is never asked (the story says)`, asked.length === 0, asked.map((item) => item.field).join(", "));
+    }
   }
 }
 
