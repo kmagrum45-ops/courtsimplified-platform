@@ -6,7 +6,23 @@ fail, and the first 30 lines of the error of any failing check.
 
 **Updated:** 1 Dec 2026, evening (Toronto). Merged today: by the owner #592, #593, #594, #598, #603, #604; by me #596, #595, #601 (tests only), #597, #602 (display). `case-workspace` = main (PROVEN, ls-remote). #600 now holds the owner's correction to decision 2, the defendant's claim (95a07859; main merged 225d47ac): four registry facts asked once after yes, Form 10A step from the map ($108 apart from $77, the 20 days or the leave note, six months, Form 8A), Form 10A amount and reasons filled. Red first: sc-results-every-kind 8 failing to 0, fact-matrix 893 failing cells to 0 (PROVEN, local). Reports (5) and (6) are on #600 (comment 7323600617). #602 merged by me (5be2f53a) after all 41 checks passed. Main merged into #599 (49237c7e) and #600 (2efb96e1): one conflict each at the end of sc-flow-core, both checks kept; sc-flow-core, site-map, case-file-guard, one-decider (and fact-registry, fact-places on #600) and tsc pass locally (PROVEN); CI running. No new PRs until the queue drains (owner).
 
-**Merge now (autopilot, 2 Dec 2026: I merge my own PRs when checks are green and my live run passes):** #607 merged by me (2d42e88f) after all 42 checks passed. Its replay had every story, 14 of 14 runs: 1,519 rows, 5 FAIL, all story 11, finding 4's. **#610** (finding 4) and **#609** (privacy) are open, with CI running. `case-workspace` = main 2d42e88f (PROVEN).
+**Merge now (autopilot, 2 Dec 2026: I merge my own PRs when checks are green and my live run passes):** #607 merged (2d42e88f).
+
+Open, each merged by me when green, in this order:
+- **#609** privacy;
+- **#610** finding 4 (its own preview, stories 1, 9 and 11: 303 rows, 0 FAIL);
+- **#611** the live run decides (the answer key, the live-run table and screenshots; tests only);
+- **#612** libel and slander (owner's answer key; live, stories 3, 7 and 11 pass the key on page 2).
+
+`case-workspace` = main 2d42e88f (PROVEN).
+
+**The test that counts (owner, 2 Dec 2026):** the live run only. Every page of every story, screenshots, and a table in docs/status/live-run/. The replay and offline suites are quick checks only.
+
+**Last full live run on main plus #611's tests (3.2 min, all 12 stories in parallel, $0.23 of AI):** 123 pages, 6 failing.
+- Story 11, page 1: finding 4, fixed by #610.
+- Stories 3, 7 and 11, page 2: libel and slander, fixed by #612.
+- **Decision (autopilot):** story 5's key checks the last day the page counts after "Count my deadline" (Monday 30 November 2026), which the run now presses as a person does. The page counts only on that press because a mailed claim counts as served later (r. 8.07).
+- **Decision (autopilot):** screenshots are saved as JPEG (a run was 58 MB as PNG), and docs/status/live-run/ keeps only the latest run.
 
 | PR | Cause | Type | Local replay on its own branch (PROVEN) | Who merges |
 |---|---|---|---|---|
