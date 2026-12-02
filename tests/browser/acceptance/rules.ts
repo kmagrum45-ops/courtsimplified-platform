@@ -286,7 +286,8 @@ export function storyLabelProblems(text: string, story: string): string[] {
  */
 export type SavedScreen = { step: string; screen: string; text: string; bodyWithoutFooter: string; questions: string[]; emptyFields: string[]; console: string[]; fieldValues?: string[]; flow?: string;
   /** The review's and the case page's lines, by fact (rule (i) by fact). */ lines?: FactLine[];
-  /** What the person's own party asks on this screen: "kind: …", "box: …", "offer: …" (rule (k)). */ ownAsks?: string[] };
+  /** What the person's own party asks on this screen: "kind: …", "box: …", "offer: …" (rule (k)). */ ownAsks?: string[];
+  /** At phone size (LIVE_VIEWPORT=phone): how far the page runs past the screen, and what is cut off at its edge. */ phone?: { overflowPx: number; cutOff: string[] } };
 
 /** The rules applied to one screen's text: (c), (f), (g), (j), (b) on its questions, (e). Live and offline alike. */
 export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
@@ -329,6 +330,9 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
   if (asked.length) rows.push(row("(b) never asked", asked.flatMap((q) => Object.entries(ASKS).filter(([fact, words]) => journey.stated[fact] && words.test(asks(q))).map(([fact]) => `asks ${fact} (the story says it): "${q.replace(/\s+/g, " ").slice(0, 140)}"`))));
   if (asked.length) rows.push(row("(a) once", askedTwice(ASKS, asked, asks)));
   rows.push(row("(e) console", saved.console));
+  // Phone size (owner, 2 Dec 2026, item 5): nothing cut off. The page never runs past the screen's width, and no button, box
+  // or link sits past its edge (buttons reachable; autosave is the same rules' (saved) and reload rows at phone size).
+  if (saved.phone) rows.push(row("(phone) nothing cut off", [...(saved.phone.overflowPx > 1 ? [`the page is ${saved.phone.overflowPx}px wider than the phone's screen`] : []), ...saved.phone.cutOff.map((name) => `cut off at the screen's edge: "${name}"`)]));
   // The answer key on page 2: its words, fees, forms and dates (docs/acceptance/answer-key.json).
   if (saved.screen === "Next step: Your case, together") for (const item of answerKeyRows(journey.id, saved.text)) rows.push({ ...row(item.rule, item.problems), seen: item.problems.length ? item.problems.join("; ").slice(0, 600) : item.seen.slice(0, 600) });
   return rows;
