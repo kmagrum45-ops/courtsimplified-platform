@@ -6,7 +6,7 @@ fail, and the first 30 lines of the error of any failing check.
 
 **Updated:** 1 Dec 2026, evening (Toronto). Merged today: by the owner #592, #593, #594, #598, #603, #604; by me #596, #595, #601 (tests only), #597, #602 (display). `case-workspace` = main (PROVEN, ls-remote). #600 now holds the owner's correction to decision 2, the defendant's claim (95a07859; main merged 225d47ac): four registry facts asked once after yes, Form 10A step from the map ($108 apart from $77, the 20 days or the leave note, six months, Form 8A), Form 10A amount and reasons filled. Red first: sc-results-every-kind 8 failing to 0, fact-matrix 893 failing cells to 0 (PROVEN, local). Reports (5) and (6) are on #600 (comment 7323600617). #602 merged by me (5be2f53a) after all 41 checks passed. Main merged into #599 (49237c7e) and #600 (2efb96e1): one conflict each at the end of sc-flow-core, both checks kept; sc-flow-core, site-map, case-file-guard, one-decider (and fact-registry, fact-places on #600) and tsc pass locally (PROVEN); CI running. No new PRs until the queue drains (owner).
 
-**Merge now:** nothing for you. #606 merged by me (713e59e9) after all 41 checks passed (browser-regression was cancelled by the runner on its first attempt, every test in it had passed; the re-run passed). `case-workspace` = main 713e59e9 (PROVEN, ls-remote). Next: the two-page rebuild (owner's instruction of 1 Dec, evening), branch feat/sc-two-pages, PR to open when the live-preview run is clean.
+**Merge now:** nothing green yet. Yours once green: **#607** (needs review: the Small Claims two pages; acceptance rules follow the pages, each listed with its reason in the PR). `case-workspace` = main 713e59e9 (PROVEN).
 
 | PR | Cause | Type | Local replay on its own branch (PROVEN) | Who merges |
 |---|---|---|---|---|
@@ -14,6 +14,31 @@ fail, and the first 30 lines of the error of any failing check.
 Merged: #596, #595, #601, #597, #602, #599, #605, #606 (me); #592, #593, #594, #598, #603, #604, #600 (owner).
 
 **Next, after #606:** the queue is then empty. Next in the order: causes 11 and 12 (FS4a/b, DC3b), then decisions 4, 5 and 6, the 7 contractor kinds, then the live-preview run and the Chrome-ready report. With 0 failing boxes, test:forms-invariants could become a CI gate (strict); that is your call of 29 Nov, so it stays report-only.
+
+
+## The two pages (owner's instruction, 1 Dec 2026, evening)
+
+**#607** (branch feat/sc-two-pages, a9e53179), needs review. Page 1, "Your case" (`/?path=small-claims`), shows:
+- the one AI notice;
+- where you are with this;
+- the city and the story, then Continue (read once);
+- what the story states, held as answers;
+- every question still missing, saved as typed with "I'm not sure" on each, including the own-claim questions in place and every question Confirm requires;
+- "Show me my case".
+
+Page 2, "Your case, together", shows what we have (editable in place), the next step, the forms, the deadlines, the checklist and the sources. Every "Add it" and "Change" link opens its question on page 1. The four steps are removed.
+
+**Live preview, real AI, all 12 stories (14 runs), 1,471 rows, 5 FAIL (PROVEN, local Playwright against https://courtsimplified-platform-l6hwgwhh8-kmagrum45-2765s-projects.vercel.app).**
+- All 5 are story 11. The site asks "who received or saw them" though the story says uncle Nick did; the other two rows are the story typed back into that box. Finding 4, **site wrong**, next PR.
+- Earlier rounds on the way: 7, 19, 32 and 7 FAIL, each fixed.
+- AI spend for the full run: 14 calls, **$0.23** (staging's call log, token counts; OpenAI's usage page is the bill).
+
+**Findings:**
+- **1, Rebecca can't get past Review. Cause PROVEN on the preview:** Confirm requires questions the old Questions page never listed (for story 11: the date a defence was filed, the date a defendant's claim was served, a settlement conference date). Confirm was refused, and the Review said "Review was not saved. Please retry." **Fixed in #607:** page 1 lists them, and story 11 reaches page 2.
+- **2, Another tab:** next.
+- **3, Dana:** story 10 is added. The "claimed against them" amount check comes with its fix.
+- **4, stated facts never asked:** next PR, red first on story 11.
+- **5 to 10:** queued in the owner's order.
 
 **Ten-story replay on main 5be2f53a (PROVEN: CI run 46753580255, push to main after #602, all three shards recorded): 1,687 rows, 2 FAIL.**
 
