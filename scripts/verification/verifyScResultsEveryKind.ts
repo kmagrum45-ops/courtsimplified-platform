@@ -11,7 +11,9 @@
  *   3. every kind is read for both sides and draws something, with at least one source (a kind that draws nothing would
  *      pass 1 and 2 by being empty);
  *   4. the known list (emptied 28 Nov 2026, when the owner changed the rules for its four rows) only shrinks: a row not on it fails, and a listed row that no longer fails must be deleted;
- *   5. self-tests: a planted repeated sentence, a planted source twice and a planted forbidden string each fail.
+ *   5. self-tests: a planted repeated sentence, a planted source twice and a planted forbidden string each fail;
+ *   6. every checklist, consideration and note item has explanation text of its own, every kind, both sides (site owner,
+ *      1 Dec 2026, finding 7), with a self-test.
  *
  * Failure it exists to catch: catalogue text that repeats, or shows a raw value, on a kind no acceptance story reaches.
  */
@@ -49,6 +51,8 @@ function drawn(kind: string, situation: object): { results: string; forms: strin
   const forms = drawnDash(evidenceForRecord(record).flatMap((category) => [`${category.name}: ${category.why}`, category.examples.join(" · ")]).join("\n"));
   return { results, forms, sources: r.sources.length, lines: lines.length };
 }
+/** An item with its explanation: words of its own beyond its name. */
+const explained = (line: { name: string; text: string }) => Boolean(line.text?.trim()) && line.text.trim() !== line.name?.trim();
 const problemsOn = (text: string) => [...duplicatesOn(text), ...forbiddenOn(text, NEVER_SHOWN_ANYWHERE).map((words) => `shows "${words.trim()}"`)];
 
 /** Rows the rules flag that are ordinary words. Only the owner changes the rules; this list only shrinks. */
@@ -70,6 +74,13 @@ for (const [side, situation] of Object.entries(SIDES)) {
   console.log(`      ${side}: ${kinds.length} kinds, ${bad.length} with a new failing row, ${[...stillKnown].filter((key) => key.startsWith(`${side}|`)).length} on the known list`);
   check(`the person ${side}: rules (c) and (f) pass on every kind`, bad.length === 0, bad.join("\n      "));
   check(`the person ${side}: every kind draws something, with a source`, empty.length === 0, empty.join(", "));
+  // 6. Every checklist, consideration and note item has its explanation (site owner, 1 Dec 2026, finding 7: "How the amount
+  // claimed is worked out" showed with no explanation text to the person being sued).
+  const unexplained = kinds.flatMap((type) => {
+    const r = scResults(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: { ...situation, courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": type.id } } } } as unknown as Checkpoint));
+    return [...r.elements, ...r.considerations, ...r.notes].filter((line) => !explained(line)).map((line) => `${type.id}: "${line.name}"`);
+  });
+  check(`the person ${side}: every checklist, consideration and note item has explanation text`, unexplained.length === 0, unexplained.join("; "));
 }
 
 // THE PERSON BEING SUED'S OWN CLAIM, A DEFENDANT'S CLAIM (site owner, 1 Dec 2026, correction to decision 2). Once the
@@ -167,6 +178,7 @@ check("every row on the known list still fails (delete one that no longer does)"
 const long = "Under the rule, the person who was served has a set number of days to answer the claim.";
 check("self-test: a sentence drawn twice fails", problemsOn(`${long}\nOther words.\n${long}`).length > 0);
 check("self-test: a source twice in the list fails", problemsOn("Sources\nhttps://www.ontario.ca/laws/x\nhttps://www.ontario.ca/laws/x (verified 2026-10-07)\nCourtSimplified").length > 0);
+check("self-test: an item with no explanation text is caught", !explained({ name: "How the amount claimed is worked out", text: "" }) && !explained({ name: "X", text: "X" }) && explained({ name: "X", text: "Why X." }));
 check("self-test: a raw value fails", problemsOn("The amount is undefined.").length > 0);
 check("self-test: one section cited by two statements passes", problemsOn("The duty is in s. 3(1).\nThe limits on s. 3(1) follow.").length === 0);
 
