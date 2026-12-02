@@ -64,7 +64,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - run: npm ci
       - uses: supabase/setup-cli@v1
         with:
@@ -91,9 +90,8 @@ jobs:
             acceptance-out/test-results/**/run-*.json
             acceptance-out/test-results/**/saves-*.json
             acceptance-out/test-results/**/table-*.md
-            acceptance-out/test-results/**/*.png
             acceptance-out/*.log
-          retention-days: 14
+          retention-days: 3
           if-no-files-found: warn
 
   replay-report:
@@ -106,7 +104,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - run: npm ci
       - uses: actions/download-artifact@v4
         with:
@@ -133,4 +130,4 @@ jobs:
           path: |
             table.md
             count.txt
-          retention-days: 30
+          retention-days: 3
