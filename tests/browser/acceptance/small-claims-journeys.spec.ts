@@ -196,7 +196,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   if (route === "stop-and-review") {
     // Only what the button waits for, "I'm not sure" on each (Chrome's second route, I1c: stop and go on).
     for (const { field, text, facts } of await open()) {
-      if (!(await page.getByTestId("show-my-case").isDisabled().catch(() => false))) break;
+      if (!(await page.getByTestId("show-my-case-confirm").isDisabled().catch(() => false))) break;
       await page.getByTestId(unsureId(field)).click().catch(() => {});
       run.given.push({ what: text.split("\n")[0].slice(0, 80), value: NOT_SURE, where: "unsure", facts });
       await page.waitForTimeout(300);
@@ -276,7 +276,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   await settle();
   const done = await run.screen("Page 1: questions answered", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
   // (t) Page 1 leads on: "Show me my case" is there and can be pressed once every question is answered or "I'm not sure".
-  const show = page.getByTestId("show-my-case");
+  const show = page.getByTestId("show-my-case-confirm");
   const shown = await show.isVisible().catch(() => false);
   const enabled = shown && !(await show.isDisabled().catch(() => true));
   run.add(done.step, "Page 1: questions answered", "(t) next step reachable", !shown ? ["page 1 has no \"Show me my case\" button"] : !enabled ? [`"Show me my case" cannot be pressed: ${(await page.getByTestId("show-my-case-waits").innerText().catch(() => "no reason shown")).slice(0, 200)}`] : []);

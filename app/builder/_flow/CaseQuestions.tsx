@@ -19,9 +19,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFlowRecord } from "./useFlowRecord";
 import PartiesStep from "../../_components/PartiesStep";
-import { useIntakeReviewView } from "../../_components/IntakeRecovery";
+import { failureWords, useIntakeReviewView } from "../../_components/IntakeRecovery";
 import { writeAnswer } from "../../_components/caseWrite";
 import { WorkingButton } from "../../_components/Working";
+import { afterPointer } from "../../_components/afterPointer";
 import { saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
 import { FLOW_QUESTIONS, missingFacts } from "../../../src/lib/case-system/caseFile/missingFacts";
 import { kindChoices, smallClaimsKinds } from "../../../src/lib/case-system/flow/storyStated";
@@ -58,6 +59,13 @@ export function CaseQuestions() {
   const [showAllKinds, setShowAllKinds] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // When the questions open under the story, the page goes to them and their heading takes the focus (site owner, 26 Nov
+  // 2026, change 6: a person on a phone or with a screen reader starts where the next thing begins, never below it).
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    headingRef.current?.scrollIntoView({ block: "start" });
+    headingRef.current?.focus({ preventScroll: true });
+  }, []);
 
   // What the story states, held as the person's answers once read (never asked below); page 2 lists each with Change.
   const fromStory = useMemo(() => (recovery && record ? storyAnswers(record, objectOf(recovery.read("builder", "initialAnswers"))) : {}), [recovery, record]);
@@ -150,7 +158,8 @@ export function CaseQuestions() {
       }
       window.location.assign(pageTwoHref({ caseId: recovery.getCaseId(), flowId: recovery.flowId }));
     } catch (problem) {
-      setError(SAVE_FAILED(problem instanceof Error ? problem.message : String(problem)));
+      // In plain words, through the store's one wording rule (failureWords), and saying what failed.
+      setError(SAVE_FAILED(failureWords(problem instanceof Error ? problem.message : String(problem), Boolean(recovery.ownerId))));
       setBusy(false);
     }
   };
@@ -158,7 +167,7 @@ export function CaseQuestions() {
   const box = "mt-2 w-full rounded-xl border border-[#d8e6df] px-3 py-2";
   return (
     <section data-testid="case-questions" className="mt-6 space-y-4">
-      <h2 className="text-2xl font-bold text-[#10231f]">{CASE_QUESTIONS_HEADING}</h2>
+      <h2 ref={headingRef} tabIndex={-1} data-testid="case-questions-heading" className="text-2xl font-bold text-[#10231f] outline-none">{CASE_QUESTIONS_HEADING}</h2>
       <p className="text-sm text-[#4d675f]">{CASE_QUESTIONS_INTRO}</p>
       <div id="q-parties"><PartiesStep heading="The parties" storyInView /></div>
       <ol className="space-y-4">
@@ -198,8 +207,8 @@ export function CaseQuestions() {
                 {field === KIND_QUESTION ? choose(kinds.map((kind) => ({ value: kind.id, label: kind.name })))
                   : bank.answerType === "yes-no" ? choose(FLOW_YES_NO.map((choice) => ({ value: choice, label: choice })))
                   : bank.answerType === "choice" && bank.choices?.length ? choose(bank.choices.map((choice) => ({ value: choice, label: choice })))
-                  : bank.answerType === "date" ? <input type="text" placeholder={DATE_BOX_EXAMPLE} data-testid={`flow-answer-${field}`} value={value} onChange={(event) => type(field, event.target.value)} onBlur={(event) => type(field, event.target.value, true)} className={box} />
-                  : <textarea data-testid={`flow-answer-${field}`} rows={bank.answerType === "short-text" ? 3 : 1} value={value} onChange={(event) => type(field, event.target.value)} onBlur={(event) => type(field, event.target.value, true)} className={box} />}
+                  : bank.answerType === "date" ? <input type="text" placeholder={DATE_BOX_EXAMPLE} data-testid={`flow-answer-${field}`} value={value} onChange={(event) => type(field, event.target.value)} onBlur={() => afterPointer(() => type(field, value, true))} className={box} />
+                  : <textarea data-testid={`flow-answer-${field}`} rows={bank.answerType === "short-text" ? 3 : 1} value={value} onChange={(event) => type(field, event.target.value)} onBlur={() => afterPointer(() => type(field, value, true))} className={box} />}
               </label>
               {item?.offer && held === undefined ? (
                 <p data-testid={`flow-offer-${field}`} className="mt-2 text-xs text-[#4d675f]">
@@ -217,7 +226,7 @@ export function CaseQuestions() {
       </ol>
       {waits.length ? <p data-testid="show-my-case-waits" id="show-my-case-waits" className="rounded-2xl border border-[#f0c88a] bg-[#fffaf2] px-4 py-3 text-sm text-[#7a4b12]">{SHOW_MY_CASE_WAITS(waits.map((item) => item.label))}</p> : null}
       {error ? <p role="alert" data-testid="show-my-case-error" className="text-sm text-red-800">{error}</p> : null}
-      <WorkingButton type="button" data-testid="show-my-case" disabled={waits.length > 0 || !recovery} aria-describedby={waits.length ? "show-my-case-waits" : undefined} working={busy} workingLabel={SHOW_MY_CASE_WORKING} onClick={() => void showMyCase()} className="rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">
+      <WorkingButton type="button" data-testid="show-my-case-confirm" disabled={waits.length > 0 || !recovery} aria-describedby={waits.length ? "show-my-case-waits" : undefined} working={busy} workingLabel={SHOW_MY_CASE_WORKING} onClick={() => void showMyCase()} className="rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">
         {SHOW_MY_CASE}
       </WorkingButton>
     </section>

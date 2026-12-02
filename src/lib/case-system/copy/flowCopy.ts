@@ -123,7 +123,7 @@ export const SNOW_ICE_OPENING = "If snow or ice was involved:";
  */
 export const PAGE_HEADINGS = { case: "Your case", together: "Your case, together" } as const;
 /** Page 1, under the story once it is read. */
-export const CASE_QUESTIONS_HEADING = "What we still need to know";
+export const CASE_QUESTIONS_HEADING = QUESTIONS_PAGE_HEADING;
 export const CASE_QUESTIONS_INTRO = "Your answers save as you type. Choose \u201cI'm not sure\u201d for anything you do not know yet.";
 /** The quiet line beside an answer once it is saved, and beside a question answered "I'm not sure". */
 export const ANSWER_SAVED = "Saved";

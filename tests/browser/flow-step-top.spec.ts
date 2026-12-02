@@ -1,16 +1,19 @@
 /**
- * EVERY STEP OF THE NEW SMALL CLAIMS FLOW STARTS AT THE TOP, ITS HEADING FOCUSED (site owner, 26 Nov 2026, change 6).
+ * EACH OF THE TWO SMALL CLAIMS PAGES STARTS WHERE THE NEXT THING BEGINS, ITS HEADING FOCUSED (site owner, 26 Nov 2026,
+ * change 6; the two pages, 1 Dec 2026).
  *
  * Jason's live test: the Small Claims chat opened at the bottom of the page, under the start's questions and the review
- * panel, so the person had to find where the new step began. The new flow (SC_FLOW_V2) frames each step (StepFrame.tsx):
- * on entering it, and on every step change, the page is at the top and the step's heading has the focus.
+ * panel, so the person had to find where the new step began. In the two pages (SC_FLOW_V2): when page 1's questions open
+ * under the story, the page goes to them and their heading ("What we still need to know") has the focus; page 2 ("Your
+ * case, together") opens at the top with its heading focused. (It checked the four steps' frame, StepFrame.tsx, until the
+ * steps were removed.)
  *
  * What it checks, signed in with the real save path (realTestSession.ts refuses production) and the model stand-ins:
- * the home page story -> Continue -> the Understood step, then the Questions page, then the review: at each, the window
- * is scrolled to the top and the focused element is that step's own heading. With the old Small Claims screens (the switch
- * off) there is no such heading, so the check fails: it passes only on the new flow.
+ * the home page story -> Continue -> page 1's questions in view, heading focused; every question "I'm not sure" ->
+ * "Show me my case" -> page 2 at the top, heading focused. With the old Small Claims screens (the switch off) there is no
+ * such heading, so the check fails: it passes only on the two pages.
  *
- * WHAT FAILURE THIS CATCHES: a step that opens in the middle or at the bottom of the page, or leaves the focus behind.
+ * WHAT FAILURE THIS CATCHES: a page that opens in the middle or at the bottom, or leaves the focus behind.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { authenticateRealTestUser } from "./harness/intakeDriver";
@@ -23,14 +26,9 @@ test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTi
 
 const STORY = "Synthetic: In March 2026 I lent my friend Alex Testwood $4,500 for a car repair. He has not paid any of it back. I want my $4,500 back.";
 
-/** The step shown, at the top of the page, with its own heading focused. */
-async function atTopWithHeading(page: Page, step: string) {
-  await expect(page.locator(`[data-testid=flow-step][data-step=${step}]`), `the ${step} step shows`).toBeVisible({ timeout: 60_000 });
-  await expect.poll(() => page.evaluate(() => Math.round(window.scrollY)), { message: `the ${step} step starts at the top`, timeout: 10_000 }).toBe(0);
-  await expect.poll(() => page.evaluate(() => { const el = document.activeElement; return el?.getAttribute("data-testid") === "flow-step-heading" ? el.closest("[data-testid=flow-step]")?.getAttribute("data-step") ?? "" : ""; }), { message: `the ${step} step's heading has the focus`, timeout: 10_000 }).toBe(step);
-}
+const focusedTestId = (page: Page) => page.evaluate(() => document.activeElement?.getAttribute("data-testid") ?? "");
 
-test("every step of the Small Claims flow starts at the top, with its heading focused", async ({ page }) => {
+test("each of the two Small Claims pages starts where the next thing begins, with its heading focused", async ({ page }) => {
   test.setTimeout(600_000);
   const userId = await authenticateRealTestUser(page, { realCases: true });
   try {
@@ -40,31 +38,32 @@ test("every step of the Small Claims flow starts at the top, with its heading fo
     await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
     await page.getByLabel("City or municipality").fill("Ottawa");
     await page.getByLabel(STORY_LABEL, { exact: true }).fill(STORY);
-    await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-    const accept = page.getByTestId("case-understanding-continue-suggested").or(page.getByTestId("case-understanding-continue-chosen")).first();
-    if (await accept.waitFor({ state: "visible", timeout: 60_000 }).then(() => true, () => false)) await accept.click();
-    await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 });
-    const notice = page.getByTestId("acknowledgement-checkbox");
-    if (await notice.waitFor({ state: "visible", timeout: 20_000 }).then(() => true, () => false)) { await notice.check(); await page.getByTestId("acknowledgement-continue").click(); }
+    await page.getByTestId("read-story").click();
+    const accept = page.getByTestId("case-understanding-continue-chosen").or(page.getByTestId("case-understanding-continue-suggested")).first();
+    const questions = page.getByTestId("case-questions");
+    await expect(accept.or(questions).first()).toBeVisible({ timeout: 120_000 });
+    if (await accept.isVisible().catch(() => false)) await accept.click();
 
-    await atTopWithHeading(page, "reading");
-    // Scrolled down before going on, so "at the top" is the step's doing.
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    const yesAll = page.getByTestId("understood-yes-all");
-    await (await yesAll.isVisible().catch(() => false) ? yesAll : page.getByTestId("understood-continue")).click();
-    await atTopWithHeading(page, "questions");
+    // Page 1: the questions open in view, their heading focused.
+    await expect(page.getByTestId("case-questions-heading"), "page 1's questions show").toBeVisible({ timeout: 60_000 });
+    await expect.poll(() => focusedTestId(page), { message: "page 1's questions heading has the focus", timeout: 10_000 }).toBe("case-questions-heading");
+    await expect.poll(() => page.getByTestId("case-questions-heading").evaluate((el) => Math.round(el.getBoundingClientRect().top)), { message: "the questions start at the top of the window", timeout: 10_000 }).toBeLessThan(80);
 
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    for (let round = 0; round < 20; round += 1) {
-      const item = page.getByTestId("flow-question").first();
-      if (!(await item.isVisible().catch(() => false))) break;
-      const id = (await item.getAttribute("data-question-id")) ?? "";
-      await page.getByTestId(`flow-unsure-${id}`).click();
-      await expect(page.locator(`[data-testid=flow-question][data-question-id="${id}"]`)).toHaveCount(0, { timeout: 30_000 });
+    // Every question "I'm not sure", then "Show me my case".
+    for (let round = 0; round < 30; round += 1) {
+      const open = page.locator("[data-testid=flow-question]:not(:has([data-testid^=answer-saved-])):not(:has([data-testid^=answer-unsure-]))").first();
+      if (!(await open.isVisible().catch(() => false))) break;
+      const id = (await open.getAttribute("data-question-id")) ?? "";
+      await page.getByTestId(id === "defendantsClaim" ? "own-claim-unsure" : `flow-unsure-${id}`).click();
+      await expect(page.locator(`[data-testid=flow-question][data-question-id="${id}"] [data-testid^=answer-unsure-], [data-testid=flow-question][data-question-id="${id}"] [aria-pressed=true]`).first()).toBeVisible({ timeout: 30_000 });
     }
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await page.getByTestId("questions-continue").click();
-    await atTopWithHeading(page, "review");
+    await page.getByTestId("show-my-case-confirm").click();
+
+    // Page 2: at the top, its heading focused.
+    await expect(page.getByTestId("together-heading"), "page 2 shows").toBeVisible({ timeout: 120_000 });
+    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY)), { message: "page 2 starts at the top", timeout: 10_000 }).toBe(0);
+    await expect.poll(() => focusedTestId(page), { message: "page 2's heading has the focus", timeout: 10_000 }).toBe("together-heading");
   } finally {
     await deleteHarnessUser(userId).catch(() => {});
   }

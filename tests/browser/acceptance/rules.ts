@@ -477,5 +477,5 @@ export function understoodLabels(text: string): string[] {
 const BUTTON_ONLY = /^(?:Yes|No|No, that's not right|I'm not sure|Change|Yes, that's right|Not right)$/i;
 /** A question's text that is a whole card (its buttons inside it). */
 const BUTTON_LINE = /\bNo, that's not right\b|\nYes\n/;
-/** A new-flow review line: a label, what is held, and its Change or Add it control (ReviewStep.tsx). */
+/** A new-flow review line: a label, what is held, and its Change or Add it control (page 2, CaseTogether.tsx). */
 export const REVIEW_LINE = /\n(?:Change|Add it)\s*$/;

@@ -191,7 +191,9 @@ function HomeLocationGateContent() {
   // THE SMALL CLAIMS TWO PAGES (site owner, 1 Dec 2026): this is page 1, "Your case". Once the story is read (or the court
   // check finds nothing to suggest), the questions open on this same page, under the story, instead of a move to the builder.
   const twoPages = SC_FLOW_V2 && path === "small-claims";
-  const [continuedWith, setContinuedWith] = useIntakeState("home", "continuedWith", "");
+  // Saved through the one writer (caseWrite.ts), so a reload keeps the questions open under the story it read.
+  const continuedWith = typeof recovery?.read("home", "continuedWith") === "string" ? String(recovery.read("home", "continuedWith")) : "";
+  const setContinuedWith = (story: string) => { if (recovery) writeAnswer(recovery, "home", "continuedWith", story); };
   const questionsOpen = twoPages && continuedWith !== "";
   const lastReadingRef = useRef<UnderstandResponse | null>(null);
   const suggestion = readIsCurrent ? storedSuggestion : null;

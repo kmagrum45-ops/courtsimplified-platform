@@ -7,7 +7,7 @@ import { useIntakeReviewView, usePrepareCaseGuidance, intakeGuidanceHeaders, use
 import { SC_FLOW_V2 } from "../../src/lib/case-system/flow/scFlowSwitch";
 import { SmallClaimsFlow } from "./_flow/SmallClaimsFlow";
 import { ResultsBlocks } from "./_flow/ResultsBlocks";
-import { TogetherForms, WhatWeHave } from "./_flow/CaseTogether";
+import { TogetherForms, TogetherHeading, WhatWeHave } from "./_flow/CaseTogether";
 import { PAGE_HEADINGS, TOGETHER_HEADINGS } from "../../src/lib/case-system/copy/flowCopy";
 import { answerSituation, sideOf, situationAnswers, stepFromSituation, withSituationDates, type Situation } from "../../src/lib/case-system/situation/situation";
 import { caseFileOf, childSupportStartFrom, claimKindOf, heldServiceWords, kindForAnalysis, unsureDateQuestions, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
@@ -2250,7 +2250,7 @@ function BuilderPageContent() {
             */}
             {scV2Results ? (
               <section data-testid="sc-results" className="space-y-6">
-                <h1 data-testid="together-heading" className="text-3xl font-bold tracking-tight text-[#10231f]">{PAGE_HEADINGS.together}</h1>
+                <TogetherHeading>{PAGE_HEADINGS.together}</TogetherHeading>
                 <WhatWeHave />
                 <h3 className="font-bold text-[#10231f]">{TOGETHER_HEADINGS.next}</h3>
                 {scV2Stage ? (

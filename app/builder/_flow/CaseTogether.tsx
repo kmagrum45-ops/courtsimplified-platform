@@ -19,7 +19,7 @@ import ChangeAnswer, { FACT_LABEL } from "../../_components/ChangeAnswer";
 import FilledForm7A from "../../_components/FilledForm7A";
 import FilledForm from "../../_components/FilledForm";
 import { holdOpenEdit, saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
-import { useIntakeReviewView } from "../../_components/IntakeRecovery";
+import { failureWords, useIntakeReviewView } from "../../_components/IntakeRecovery";
 import { writeAnswer } from "../../_components/caseWrite";
 import { askedQuestionsOf } from "../../../src/lib/case-system/caseFile/caseFile";
 import { formContextOfFile } from "../../../src/lib/case-system/forms/formContext";
@@ -83,13 +83,23 @@ function useKeepConfirmed(onError: (message: string) => void) {
           await recovery.transition("review", now);
           await recovery.transition("confirm", now);
         } catch (problem) {
-          onError(SAVE_FAILED(problem instanceof Error ? problem.message : String(problem)));
+          onError(SAVE_FAILED(failureWords(problem instanceof Error ? problem.message : String(problem), Boolean(recovery.ownerId))));
         }
       })();
     }, 800);
     return () => clearTimeout(timer);
   }, [recovery, phase, changed, open, revision, onError]);
   return { confirmedOnce: phase === "user-confirmed" || changed };
+}
+
+/** Page 2's heading: the page opens at its top with the heading focused (site owner, 26 Nov 2026, change 6). */
+export function TogetherHeading({ children }: { children: string }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+    ref.current?.focus({ preventScroll: true });
+  }, []);
+  return <h1 ref={ref} tabIndex={-1} data-testid="together-heading" className="text-3xl font-bold tracking-tight text-[#10231f] outline-none">{children}</h1>;
 }
 
 /** What we have: every line the case holds, each with Change in place. */
