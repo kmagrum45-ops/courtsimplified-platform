@@ -17,6 +17,7 @@
  */
 import { findDates, isRealIsoDate } from "../dates";
 import type { CaseFact } from "./factsOfQuestion";
+import { sentences } from "../sentences";
 
 /** The facts the reading reads, by registry id, each with its value type (factTypes.ts) and what it means for the model. */
 export const READ_FACTS = {
@@ -91,6 +92,23 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
 }
 
 /** Each entry the reading returned, checked against the story; the first kept entry of a fact is the fact's. */
+/**
+ * SAME STORY, SAME WORDS (site owner, 2 Dec 2026, item 1, rule (r)): a words fact is shown in the story's own sentence where the
+ * reading's quote begins, never the model's own wording of it. Three readings of one story worded the same fact three ways
+ * ("signed a contract", "a contract"; "$12,500 deposit by e-transfer", the whole sentence) while quoting the same sentence;
+ * the reasoning model takes no temperature, so the words shown come from the story. Null when no sentence holds the quote.
+ */
+function sentenceHolding(quote: string, story: string): string | null {
+  const start = normal(quote).split(" ").slice(0, 4).join(" ");
+  if (!start) return null;
+  return sentences(story).map((sentence) => sentence.trim()).find((sentence) => normal(sentence).includes(start)) ?? null;
+}
+
+/** The value a kept entry is held as: a words fact in its story sentence (sentenceHolding), any other as checked. */
+export function heldValueOf(entry: StatedEntry, story: string): string {
+  return READ_FACTS[entry.fact].type === "words" ? sentenceHolding(entry.quote, story) ?? entry.value : entry.value;
+}
+
 export function checkedStated(stated: unknown, story: string): StatedCheck {
   const kept: StatedEntry[] = [];
   const rejected: StatedRejection[] = [];
