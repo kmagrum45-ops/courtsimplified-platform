@@ -34,7 +34,10 @@ export const READ_FACTS = {
   publication: { type: "words", means: "for words said or written about someone: what was said and who heard or read it" },
   ownClaimAmount: { type: "amount", means: "for the person being sued: the amount of their own claim against the other side" },
   ownClaimFor: { type: "words", means: "for the person being sued: what their own claim is for" },
-} as const satisfies Partial<Record<CaseFact, { type: "amount" | "date" | "words" | "yes-no"; means: string }>>;
+  // The Libel and Slander Act's notice and time limit apply only to newspapers and broadcasts (s. 7; owner, 2 Dec 2026).
+  publishedInNewspaperOrBroadcast: { type: "yes-no", means: "for words said or written about someone: Yes when they were printed in a newspaper or broadcast on radio or television, No when they were said, texted, emailed or posted some other way" },
+  // (The facts are the registry's, plus one applicability fact the catalogue's conditions read: catalogueConditions.ts.)
+} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast", { type: "amount" | "date" | "words" | "yes-no"; means: string }>>;
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
@@ -52,12 +55,22 @@ export function withoutFacts<T extends Record<string, unknown>>(read: T, facts: 
   return Object.fromEntries(Object.entries(read).filter(([fact]) => !facts.includes(fact))) as T;
 }
 
+/** The applicability answers the reading gives (catalogueConditions.ts): the checked yes/no facts it stated. */
+export function readingAnswersOf(record: { readStated?: Partial<Record<string, { value: string }>>; readUnclear?: string[] } | null | undefined): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  const said = record?.readStated?.publishedInNewspaperOrBroadcast?.value;
+  if (said && !record?.readUnclear?.includes("publishedInNewspaperOrBroadcast")) out.publishedInNewspaperOrBroadcast = /^yes$/i.test(said);
+  return out;
+}
+
 /** The list the reading is given: one fact a line, its id and what it means. */
 export function readFactsCatalogue(): string {
   return Object.entries(READ_FACTS).map(([fact, { means }]) => `${fact}: ${means}`).join("\n");
 }
 
 const normal = (text: string) => text.replace(/[‘’‛]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim().toLowerCase();
+/** Words naming a newspaper or a broadcast (radio, television, a station). */
+const MEDIUM = /\b(?:newspapers?|broadcast\w*|radio|television|tv|station)\b/i;
 /** "$4,000", "$ 4000.50", and "10000 dollars" (acceptance story 3 writes its amount with no "$"). */
 const AMOUNT = /\$\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)|(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*(?:dollars|bucks)\b/gi;
 const cents = (digits: string) => Math.round(Number(digits.replace(/[$,\s]/g, "")) * 100);
@@ -97,6 +110,8 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     if (!words || said.split(/\s+/).length < 3) { rejected.push({ fact: id, why: "no words" }); continue; }
     if (!whole.includes(normal(said))) { rejected.push({ fact: id, why: "quote not in the story" }); continue; }
     if (!valueInQuote(READ_FACTS[id as ReadFact].type, words, said)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
+    // A newspaper or broadcast only when the quote names one (a "Yes" the story's words do not show is never kept).
+    if (id === "publishedInNewspaperOrBroadcast" && /^yes$/i.test(words) && !MEDIUM.test(said)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
     if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     kept.push({ fact: id as ReadFact, value: words, quote: said });
   }

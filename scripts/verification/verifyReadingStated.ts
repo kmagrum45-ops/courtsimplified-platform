@@ -15,7 +15,11 @@
  *      rules reader (the Dana story's $2,000 claimed against them); a rejected entry is never kept; an invented amount
  *      never becomes the record's; page 1's reader (missingFacts.ts storyReadOf) reads the same;
  *   8. "missing facts come back as fact ids": a fact the reading marks missing or unclear is held from no reader (so page
- *      1 asks it), ids not on the list are dropped, and with none marked the rules reader still reads the story.
+ *      1 asks it), ids not on the list are dropped, and with none marked the rules reader still reads the story;
+ *   9. the Libel and Slander Act's notice and time limit (owner, 2 Dec 2026: only for a newspaper or a broadcast): a story
+ *      the reading states as one shows them on page 2 (scResults reads the answer from the record); a private text never
+ *      does; a "Yes" whose quote names no newspaper or broadcast is not kept. Red first: without the record's answers, the
+ *      newspaper story showed nothing.
  *
  * WHAT FAILURE THIS CATCHES: a fact on page 1 taken on the model's word: an invented amount or date, a quote the person
  * never wrote, or a value that says more than the story.
@@ -30,6 +34,7 @@ import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
 import { storyReadOf } from "../../src/lib/case-system/caseFile/missingFacts";
 import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
+import { scResults } from "../../src/lib/case-system/results/scResults";
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -100,6 +105,27 @@ const unclearAmount = recordMissing([], ["amount", "not-a-fact"]);
 check("8. an amount the reading marks unclear is held from no reader (the rules reader's $ amount is not kept)", !unclearAmount.amount?.value && !storyReadOf(unclearAmount).amount, JSON.stringify(unclearAmount.amount));
 check("8. the unclear list keeps only ids of the fact list", JSON.stringify(unclearAmount.readUnclear) === JSON.stringify(["amount"]), JSON.stringify(unclearAmount.readUnclear));
 check("8. with nothing marked unclear, the rules reader still reads it", Boolean(storyReadOf(recordMissing([], [])).amount));
+
+// 9. The Libel and Slander Act's notice and time limit only for a newspaper or a broadcast (site owner, 2 Dec 2026; s. 7):
+// the reading's checked yes/no reaches page 2's results (scResults reads it from the record), a private message never.
+{
+  const KIND = "sc-claim-defamation-libel-slander";
+  const resultsFor = (text: string, stated: unknown[]) => {
+    const sections = { story: { text }, home: { readFrom: text, understood: { understanding: { stated, kinds: [] } } } };
+    const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000617", courtPath: "small-claims", revision: "r", sections: { ...sections, situation: { record: { where: "starting", court: "small-claims", courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": KIND } } } } as unknown as Checkpoint);
+    const record = withStoryStated(base, { story: text, reading: readingOfSections(sections, text), signedIn: true });
+    return scResults(record);
+  };
+  const libelItems = (results: ReturnType<typeof scResults>) => [...results.elements, ...results.considerations, ...results.notes].filter((line) => /six weeks|three months|newspaper|broadcast/i.test(`${line.name} ${line.text}`));
+  const PAPER = "On May 3, 2026 the Test Valley Gazette newspaper printed that I stole from my employer. It is false. I want $8,000.";
+  const TEXT = "On May 3, 2026 my neighbour texted my sister that I stole from my employer. It is false. I want $8,000.";
+  const paper = resultsFor(PAPER, [{ fact: "publishedInNewspaperOrBroadcast", value: "Yes", quote: "the Test Valley Gazette newspaper printed that I stole from my employer" }]);
+  check("9. a newspaper story the reading states as one shows the newspaper and broadcast libel items", libelItems(paper).length > 0, JSON.stringify(libelItems(paper).map((line) => line.name)));
+  const text = resultsFor(TEXT, [{ fact: "publishedInNewspaperOrBroadcast", value: "No", quote: "my neighbour texted my sister that I stole from my employer" }]);
+  check("9. a private text message never shows them", libelItems(text).length === 0, JSON.stringify(libelItems(text).map((line) => line.name)));
+  const claimed = resultsFor(TEXT, [{ fact: "publishedInNewspaperOrBroadcast", value: "Yes", quote: "my neighbour texted my sister that I stole from my employer" }]);
+  check("9. a \"Yes\" whose quote names no newspaper or broadcast is not kept, and shows nothing", libelItems(claimed).length === 0, JSON.stringify(libelItems(claimed).map((line) => line.name)));
+}
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
 console.log("\nThe facts the AI read are checked: every check passed.");
