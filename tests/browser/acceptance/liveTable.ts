@@ -50,6 +50,15 @@ for (const file of files.filter((each) => /screens-.+\.json$/.test(path.basename
     if (shot) fs.copyFileSync(shot, path.join(shotDir, `${screen.step}.jpg`));
     lines.push(`| ${tag} | ${screen.step}${shot ? ` [image](${encodeURI(`${path.basename(shotDir)}/${screen.step}.jpg`)})` : ""} | ${cell(screen.screen)} | ${cell(keyWords)} | ${cell(seen).slice(0, 700)} | ${fails.length ? "FAIL" : "PASS"} | ${cell(fails.map((row) => `${row.rule}: ${row.seen}`).join("; ")).slice(0, 500)} |`);
   }
+  // What the run itself recorded about a click, which no page's text can show (reached, stopped, asked again after an
+  // answer, how long the next step took): every failing row is a FAIL row of its own (2 Dec 2026: two stories stopped on a
+  // refused reading, and the page rows alone read as clean).
+  const recordedFile = path.join(path.dirname(file), path.basename(file).replace(/^screens-/, "run-"));
+  const recorded = fs.existsSync(recordedFile) ? (JSON.parse(fs.readFileSync(recordedFile, "utf8")) as { rows: { step: string; screen: string; rule: string; pass: boolean; seen: string }[] }).rows : [];
+  for (const row of recorded.filter((each) => !each.pass)) {
+    failed += 1;
+    lines.push(`| ${tag} | ${row.step} | ${cell(row.screen)} (recorded by the run) | - | - | FAIL | ${cell(`${row.rule}: ${row.seen}`).slice(0, 500)} |`);
+  }
 }
 // Every story of the journeys document, or a FAIL row naming it.
 for (const missing of missingRuns(expectedRuns(journeys, "v2"), saved)) {
