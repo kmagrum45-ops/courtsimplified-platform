@@ -7,6 +7,8 @@
 #
 # Usage: bash scripts/browser/liveRun.sh <preview URL> <out dir> [stories, default all] [env file, default .env.local]
 #   LIVE_SPEC=other-courts runs one live story each for Civil, Family and a residential tenancy (other-courts-live.spec.ts).
+#   LIVE_VIEWPORT=phone runs every page at a phone's size (390 x 844) and adds rule (phone): nothing cut off.
+#   PREVIEW_COMMIT=<sha> names the preview's commit in summary.md.
 # Secrets: the preview's gate password (PREVIEW_SITE_ACCESS_PASSWORD) and the staging keys are read from the env file
 # inside this script, never printed, never written anywhere. It refuses any database but staging.
 set -u
@@ -37,6 +39,7 @@ npx playwright test tests/browser/acceptance/small-claims-journeys.spec.ts --wor
 echo "playwright exit $? in $(( $(date +%s) - START ))s"
 unset SITE_ACCESS_PASSWORD SUPABASE_SERVICE_ROLE_KEY
 grep -E "passed|failed|flaky" "$RUN_DIR.log" | tail -3
-COMMIT=$(git rev-parse --short HEAD)
+# The preview's own commit when given (PREVIEW_COMMIT); else this checkout's (the script's, which may differ).
+COMMIT="${PREVIEW_COMMIT:-$(git rev-parse --short HEAD)}"
 npx tsx tests/browser/acceptance/liveTable.ts "$RUN_DIR" "$OUT_DIR" --preview "$URL" --commit "$COMMIT"
 [ -f .tmp-src/aiSpend.mts ] && npx tsx .tmp-src/aiSpend.mts "$SINCE" 2>&1 | tail -1
