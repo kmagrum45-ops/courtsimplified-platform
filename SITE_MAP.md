@@ -1012,7 +1012,7 @@ What the story says that no answer holds yet, for "What we have so far".
 
 The one offer reader: the amount and the other party the story reading showed, when the story writes them, else the story's own.
 
-- Reads (5): **app/builder/_components/storyAnswers.ts**, src/lib/case-system/caseFile/factTypes.ts, **src/lib/case-system/caseFile/storyFacts.ts**, src/lib/case-system/caseFile/understoodOtherParty.ts, **src/lib/case-system/sentences.ts**
+- Reads (6): **app/builder/_components/storyAnswers.ts**, src/lib/case-system/caseFile/factTypes.ts, **src/lib/case-system/caseFile/storyFacts.ts**, src/lib/case-system/caseFile/understoodOtherParty.ts, **src/lib/case-system/claimAmount.ts**, **src/lib/case-system/sentences.ts**
 - Read by (13): app/_components/HomeLocationGate.tsx, app/_components/IntakeReviewPanel.tsx, app/_components/PartiesStep.tsx, app/builder/_components/GuidedSmallClaimsIntake.tsx, app/builder/_components/SmallClaimsIntake.tsx, app/builder/_components/StatementOfClaimSurface.tsx, app/builder/_flow/CaseQuestions.tsx, src/lib/case-system/caseFile/factQuestions.ts, src/lib/case-system/caseFile/storyReader.ts, src/lib/case-system/flow/storyStated.ts, src/lib/case-system/intake/orchestrateIntakeTurn.ts, src/lib/case-system/intake/statedProposals.ts, **src/lib/case-system/intakeReview.ts**
 - Checked by (5): scripts/verification/verifyCaseUnderstanding.ts, scripts/verification/verifyFactTypes.ts, scripts/verification/verifyOffersOneSource.ts, scripts/verification/verifyPass3AskedTwice.ts, scripts/verification/verifyScFlowCore.ts
 
@@ -1133,7 +1133,7 @@ The civil and Family questions and their choices.
 The amount offered from the story.
 
 - Reads (1): **src/lib/case-system/sentences.ts**
-- Read by (3): **app/builder/_components/storyAnswers.ts**, **src/lib/case-system/caseFile/storyLines.ts**, src/lib/case-system/intelligence/narrativePrefill.ts
+- Read by (4): **app/builder/_components/storyAnswers.ts**, **src/lib/case-system/caseFile/storyLines.ts**, **src/lib/case-system/caseFile/storyOffers.ts**, src/lib/case-system/intelligence/narrativePrefill.ts
 - Checked by (3): scripts/verification/verifyCharterRetest.ts, scripts/verification/verifyClaimAmount.ts, scripts/verification/verifyFactStatus.ts
 
 ### src/lib/case-system/format/recordedAmount.ts

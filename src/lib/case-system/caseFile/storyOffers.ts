@@ -19,6 +19,7 @@ import { businessOtherSideIn } from "./storyFacts";
 import { sentences } from "../sentences";
 import { otherPartyFromUnderstanding } from "./understoodOtherParty";
 import { fitsFactType } from "./factTypes";
+import { moneyMentions } from "../claimAmount";
 
 export type ReadingFact = { label: string; value: string };
 export type StoryOffer = { value: string; quote: string; from: "reading" | "story" };
@@ -82,6 +83,12 @@ const shown = (amount: number) => `$${(amount / 100).toLocaleString("en-CA", { m
 
 /** The amount to offer: the story reading's, when the story writes it (or its parts), else the story's own reader's. */
 export function offeredAmount(story: string, reading: readonly ReadingFact[], options: { oneClick?: boolean } = {}): StoryOffer | null {
+  // Each amount by its role (claimAmount.ts moneyMentions): the amount someone claims against the person ("Dana is now suing
+  // me in Small Claims for the other $2,000", "says I owe $3,200") is the claim's amount, ahead of any reading label; a cost,
+  // a quote or a payment in the same story is not (site owner's acceptance story 10, 1 Dec 2026, finding 3: the reading's
+  // "$2,500" repair quote was shown as the claim's amount). Two different amounts against them: which one is unclear, so on.
+  const against = moneyMentions(story).filter((mention) => mention.kind === "against");
+  if (against.length && new Set(against.map((mention) => mention.number)).size === 1) return { value: against[0].value, quote: against[0].quote, from: "story" };
   for (const label of AMOUNT_LABELS) {
     for (const fact of reading) {
       if (!label.test(fact.label)) continue;

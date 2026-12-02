@@ -572,5 +572,28 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   check(`25 ...and holds it for the person suing (${n} kinds)`, bad.suingNotHeld.length === 0, bad.suingNotHeld.slice(0, 5).join(", "));
 }
 
+// 26. Each amount by its role (site owner, 1 Dec 2026, finding 3): for the person being sued, the claim's amount is the one
+// claimed against them, never a cost, a quote or a payment in the same story; the person who sued them is offered as the
+// other side. The Dana story (acceptance story 10, with the reading's wrong "$2,500" label as the live preview had it) and
+// three more defendant stories, each with a payment, a cost or a quote beside the amount claimed.
+{
+  const DEFENDANTS = [
+    { story: "I hired Dana to rebuild my deck for $4,000 and paid half up front. She left it unfinished with uneven boards. A contractor says fixing it will cost $2,500. Dana is now suing me in Small Claims for the other $2,000. I think she owes me money back for the repair and the half I paid.", against: "$2,000", other: "Dana", reading: [{ label: "Amount claimed", value: "$2,500 to fix the deck" }] },
+    { story: "My old roommate Priya says I owe her $1,800 for rent. I already paid her $600 in June, and the fridge I bought for us cost $900.", against: "$1,800", other: null, reading: [] },
+    { story: "I was served with a claim last week. Testco Renovations Inc. is suing me for $7,500. I paid them $5,000 already and another company quoted $3,200 to fix their work.", against: "$7,500", other: null, reading: [] },
+    { story: "Marco sued me for $4,200 after I backed into his car. My insurance paid $1,000 and the body shop estimate was $2,800.", against: "$4,200", other: "Marco", reading: [{ label: "Estimate", value: "$2,800 body shop estimate" }] },
+  ];
+  const served = { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court: "small-claims", courtFrom: "papers" };
+  const norm26 = (words: string) => words.replace(/[$,\s]|\.00\b/g, "");
+  for (const [index, item] of DEFENDANTS.entries()) {
+    const record = withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: item.story }, situation: { record: served } } } as unknown as Checkpoint), { story: item.story, reading: { facts: item.reading, matterTitles: [], kinds: [] }, signedIn: true });
+    const read = missingFacts(record, "reading").find((line) => line.field === "amount");
+    check(`26 defendant story ${index + 1}: the amount read is the one claimed against them (${item.against}), never a cost, quote or payment`, Boolean(read) && norm26(read!.value ?? "") === norm26(item.against), JSON.stringify(read ?? null));
+    const line = reviewLines(record).find((each) => each.kind === "slot" && each.fact === "amount");
+    check(`26 defendant story ${index + 1}: page 2 lists that amount`, Boolean(line) && norm26(line!.words).includes(norm26(item.against)), JSON.stringify(line ?? null));
+    if (item.other) check(`26 defendant story ${index + 1}: the person suing them (${item.other}) is offered as the other side`, smallClaimsOtherSide(item.story)?.value === item.other, JSON.stringify(smallClaimsOtherSide(item.story)));
+  }
+}
+
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nThe new Small Claims flow's core: every check passed.");

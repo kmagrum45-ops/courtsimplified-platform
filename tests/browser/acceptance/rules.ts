@@ -5,7 +5,8 @@
  */
 import { FORM_MAPS } from "../../../src/lib/case-system/forms/maps";
 import { RESULTS_HEADINGS, RESULTS_NO_KIND } from "../../../src/lib/case-system/copy/flowCopy";
-export type Journey = { id: string; name: string; city: string; start: string; story: string; stated: Record<string, string>; neverShown: string[]; notStillToAdd?: string[]; answers?: { outcome?: string; ownDetails?: boolean; kind?: string } };
+export type Journey = { id: string; name: string; city: string; start: string; story: string; stated: Record<string, string>; neverShown: string[]; notStillToAdd?: string[];
+  /** For the person being sued: the amount claimed against them, as the story writes it ("2,000"). Rule (x). */ claimedAgainst?: string; answers?: { outcome?: string; ownDetails?: boolean; kind?: string } };
 export const DOC = "docs/acceptance/small-claims-journeys.md";
 
 /** The stories, from the doc's own `json` blocks. */
@@ -279,6 +280,14 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
   if (asked.length) rows.push(row("(b) never asked", asked.flatMap((q) => Object.entries(ASKS).filter(([fact, words]) => journey.stated[fact] && words.test(asks(q))).map(([fact]) => `asks ${fact} (the story says it): "${q.replace(/\s+/g, " ").slice(0, 140)}"`))));
   if (asked.length) rows.push(row("(a) once", askedTwice(ASKS, asked, asks)));
   rows.push(row("(e) console", saved.console));
+  // (x) Each amount by its role (site owner, 1 Dec 2026, finding 3): for the person being sued, the amount line of "What we
+  // have" (page 2) shows the amount claimed against them, never a cost, a quote or a payment from the same story.
+  if (journey.claimedAgainst && saved.screen === "Next step: Your case, together") {
+    const line = (saved.lines ?? []).find((each) => each.fact.split(/\s+/).includes("amount"));
+    const want = journey.claimedAgainst.replace(/[$,]/g, "");
+    const shown = (line?.text ?? "").replace(/[$,]|\.00\b/g, "");
+    rows.push(row("(x) amount by role", !line ? ["no amount line on page 2"] : new RegExp(`(?<!\\d)${want}(?!\\d)`).test(shown) ? [] : [`the amount line shows "${(line.text ?? "").replace(/\n/g, " ").slice(0, 80)}", not the $${journey.claimedAgainst} claimed against them`]));
+  }
   return rows;
 }
 
