@@ -6,7 +6,7 @@ fail, and the first 30 lines of the error of any failing check.
 
 **Updated:** 1 Dec 2026, evening (Toronto). Merged today: by the owner #592, #593, #594, #598, #603, #604; by me #596, #595, #601 (tests only), #597, #602 (display). `case-workspace` = main (PROVEN, ls-remote). #600 now holds the owner's correction to decision 2, the defendant's claim (95a07859; main merged 225d47ac): four registry facts asked once after yes, Form 10A step from the map ($108 apart from $77, the 20 days or the leave note, six months, Form 8A), Form 10A amount and reasons filled. Red first: sc-results-every-kind 8 failing to 0, fact-matrix 893 failing cells to 0 (PROVEN, local). Reports (5) and (6) are on #600 (comment 7323600617). #602 merged by me (5be2f53a) after all 41 checks passed. Main merged into #599 (49237c7e) and #600 (2efb96e1): one conflict each at the end of sc-flow-core, both checks kept; sc-flow-core, site-map, case-file-guard, one-decider (and fact-registry, fact-places on #600) and tsc pass locally (PROVEN); CI running. No new PRs until the queue drains (owner).
 
-**Merge now:** nothing green yet. Yours once green: **#609 first** (privacy: names reached OpenAI on production; see below), then **#607** (needs review: the two pages; CI re-running with the fourth replay shard, 33 of 40 passed so far). After #607 merges I open finding 4's PR (ready, live run 0 FAIL). `case-workspace` = main 713e59e9 (PROVEN).
+**Merge now (autopilot, 2 Dec 2026: I merge my own PRs when checks are green and my live run passes):** #607 merged by me (2d42e88f) after all 42 checks passed. Its replay had every story, 14 of 14 runs: 1,519 rows, 5 FAIL, all story 11, finding 4's. **#610** (finding 4) and **#609** (privacy) are open, with CI running. `case-workspace` = main 2d42e88f (PROVEN).
 
 | PR | Cause | Type | Local replay on its own branch (PROVEN) | Who merges |
 |---|---|---|---|---|
@@ -16,6 +16,38 @@ Merged: #596, #595, #601, #597, #602, #599, #605, #606 (me); #592, #593, #594, #
 **Next, after #606:** the queue is then empty. Next in the order: causes 11 and 12 (FS4a/b, DC3b), then decisions 4, 5 and 6, the 7 contractor kinds, then the live-preview run and the Chrome-ready report. With 0 failing boxes, test:forms-invariants could become a CI gate (strict); that is your call of 29 Nov, so it stays report-only.
 
 
+
+
+## Autopilot (owner, 2 Dec 2026): decisions I made, and the order of work
+
+**Exit test, all required together:**
+- the replay at 0 failures, with every story in the table;
+- every answer-key story (1–9, 8b, Dana = 10, Rebecca = 11) passes on the live preview with the real AI;
+- every checker rule of the design holds.
+
+Then "Ready for Chrome canary 2" goes here, with the preview address and commit.
+
+**Decisions made without asking (autopilot), each reversible:**
+- **The answer keys document:** no file of that name exists in the repository or on the Desktop. I treat the three rules in the combined prompt as its content:
+  - libel and slander: no Form 7A, and the site says it cannot confirm the Small Claims Court can hear it, pointing to a lawyer or legal clinic;
+  - the plaintiff's fee to answer a defendant's claim: no dollar amount, only "it is on the court's fee list";
+  - the $50,000 limit applies, including on a defendant's claim.
+
+  Its stories are the journeys document's 1–9, 8b, 10 and 11, with 12–14 added for finding 3.
+- **Switches (owner's choice, 2 Dec):** SC_FLOW_V2 is removed. The advice-feature switches stay.
+- **Old code (owner's choice, 2 Dec):** every old Small Claims screen and its tests is deleted. Civil, then Family, are rebuilt on the two pages, and each one's old screens are deleted once it passes the live run.
+- **Contractor notice (owner's choice, 2 Dec):** held from the story.
+- **Order:**
+  1. #609 privacy;
+  2. #610 finding 4;
+  3. finding 3 (amount by role, stories 12–14; ready, live run passes for its stories);
+  4. one path (switch removed, old Small Claims code deleted; work in progress on branch feat/one-path);
+  5. one structured AI reading, checked by rules (kind, side, facts by id with quotes, missing facts);
+  6. the AI picks advice ids from the law map and the reviewed blocks, page 2 shows their exact words, and rules check ids, deadlines, forms and fees;
+  7. the three answer-key rules;
+  8. the address and courthouse source, Form 9A blanks, explanation text, speed.
+
+  After every merge: the full replay and the full live run, and any failure is fixed before anything new.
 
 ## Privacy, found while fixing finding 3 (2 Dec 2026): names reached OpenAI on production
 
