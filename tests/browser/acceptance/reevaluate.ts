@@ -9,13 +9,20 @@
  * we understood" labels of each story compared across them. Carried as recorded (about what a click did, which text
  * cannot replay): reached, (d), (h), the (i) row for the reloaded checklist, and a run that stopped.
  *
- * Run: npx tsx tests/browser/acceptance/reevaluate.ts <results folder> [<more folders> ...] [--out <table.md>]
+ * Every story, or the count fails (site owner, 1 Dec 2026): with --expect-every-story, each run the spec makes (rules.ts
+ * storyGroups, read with the same switches NEXT_PUBLIC_SC_FLOW_V2 and ROUTES) that saved no screens is a FAIL row of its
+ * own, so a runner that never started can no longer leave its stories out of a table that reads "0 FAIL" (#599's CI replay,
+ * attempt 1: stories 5, 6, 7 and 9 absent, "1,090 rows, 0 FAIL").
+ *
+ * Run: npx tsx tests/browser/acceptance/reevaluate.ts <results folder> [<more folders> ...] [--out <table.md>] [--expect-every-story]
  */
 import fs from "node:fs";
 import path from "node:path";
-import { answersShownProblems, DOC, journeysOf, keptProblems, labelsStableProblems, ownAsksProblems, ownDetailsAgain, prefilledProblems, QUICK_SECONDS, screenRows, understoodLabels, type Given, type Row, type SavedScreen } from "./rules";
+import { answersShownProblems, DOC, expectedRuns, journeysOf, missingRuns, keptProblems, labelsStableProblems, ownAsksProblems, ownDetailsAgain, prefilledProblems, QUICK_SECONDS, screenRows, understoodLabels, type Given, type Row, type SavedScreen } from "./rules";
 
-const args = process.argv.slice(2);
+const EXPECT_ALL = "--expect-every-story";
+const expectAll = process.argv.includes(EXPECT_ALL);
+const args = process.argv.slice(2).filter((a) => a !== EXPECT_ALL);
 const outAt = args.indexOf("--out");
 const out = outAt >= 0 ? args[outAt + 1] : (args.length === 2 && args[1].endsWith(".md") ? args[1] : undefined);
 const folders = args.filter((a, i) => a !== "--out" && i !== outAt + 1 && !(a === out));
@@ -79,6 +86,17 @@ for (const one of all.sort((a, b) => a.key.localeCompare(b.key, "en", { numeric:
   }
   const tag = `${journey.id}${one.route === "chat" ? "" : ` (${one.route})`}${many ? ` [run ${folders.indexOf(one.folder) + 1}]` : ""}`;
   for (const r of rows) { if (!r.pass) fails += 1; lines.push(`| ${tag} | ${r.step} | ${r.screen} | ${r.rule} | ${r.pass ? "PASS" : "FAIL"} | ${r.seen.replace(/\|/g, "\\|").replace(/\n/g, " ")} |`); }
+}
+if (expectAll) {
+  // One FAIL row per expected run that saved nothing, in every folder given.
+  const expected = expectedRuns(journeys, process.env.NEXT_PUBLIC_SC_FLOW_V2 === "on" ? "v2" : "old", process.env.ROUTES);
+  for (const folder of folders) {
+    for (const run of missingRuns(expected, all.filter((one) => one.folder === folder))) {
+      fails += 1;
+      const tag = `${run.journey}${run.route === "chat" ? "" : ` (${run.route})`}${many ? ` [run ${folders.indexOf(folder) + 1}]` : ""}`;
+      lines.push(`| ${tag} | T${run.journey}-saved | Saved screens | every story saved | FAIL | no saved screens for this run: its runner did not record it (see that shard's log) |`);
+    }
+  }
 }
 const table = lines.join("\n") + "\n";
 if (out) fs.writeFileSync(out, table); else process.stdout.write(table);

@@ -111,7 +111,7 @@ jobs:
       - name: The table
         run: |
           stories=$(find all-screens -name 'screens-*.json' | wc -l)
-          npx tsx tests/browser/acceptance/reevaluate.ts all-screens --out table.md 2> count.txt || true
+          NEXT_PUBLIC_SC_FLOW_V2=on npx tsx tests/browser/acceptance/reevaluate.ts all-screens --out table.md --expect-every-story 2> count.txt || true
           {
             echo "## Acceptance replay: commit $GITHUB_SHA"
             echo

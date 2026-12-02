@@ -110,6 +110,40 @@ export const ASKS: Record<string, RegExp> = {
 
 export type Row = { step: string; screen: string; rule: string; pass: boolean; seen: string };
 
+/** Chrome's second route (I1c): "Stop initial questions and review" right after the start, instead of the chat. */
+export const STOP_AND_REVIEW = ["8b"];
+/** Rule (k): stories 8 and 8b run one after the other in ONE signed-in account. */
+export const SAME_ACCOUNT = ["8", "8b"];
+export type Route = "chat" | "stop-and-review";
+/**
+ * The story runs the spec makes, in groups that share an account: one copy, read by the spec (which runs them) and by the
+ * report (reevaluate.ts, which fails any run that saved no screens). Every story by the chat, 8 and 8b together; then the
+ * stop-and-review route, which in the new flow follows story 8 in the same account (site owner, 29 Nov 2026, Chrome on #580
+ * (L)), so rule (k) checks the account's details are not asked again there too. The old flow keeps its own account.
+ */
+export function storyGroups<J extends { id: string }>(chosen: J[], flow: "v2" | "old", routes?: string): { journeys: J[]; route: Route }[] {
+  const groups: { journeys: J[]; route: Route }[] = [];
+  for (const journey of chosen) {
+    if (SAME_ACCOUNT.includes(journey.id) && chosen.filter((j) => SAME_ACCOUNT.includes(j.id)).length === SAME_ACCOUNT.length) {
+      if (journey.id === SAME_ACCOUNT[0]) groups.push({ journeys: SAME_ACCOUNT.map((id) => chosen.find((j) => j.id === id)!), route: "chat" });
+    } else groups.push({ journeys: [journey], route: "chat" });
+    if (STOP_AND_REVIEW.includes(journey.id) && routes !== "chat") {
+      const eight = chosen.find((j) => j.id === SAME_ACCOUNT[0]);
+      groups.push({ journeys: flow === "v2" && eight ? [eight, journey] : [journey], route: "stop-and-review" });
+    }
+  }
+  return groups;
+}
+/** Every run (story and route) the groups make. */
+export const expectedRuns = <J extends { id: string }>(chosen: J[], flow: "v2" | "old", routes?: string) =>
+  storyGroups(chosen, flow, routes).flatMap((group) => group.journeys.map((journey) => ({ journey: journey.id, route: group.route })));
+/**
+ * The expected runs that saved no screens (site owner, 1 Dec 2026). A runner that never started (#599's CI replay, attempt
+ * 1: the local Supabase port was "already in use") left stories 5, 6, 7 and 9 out of the table, which still read "0 FAIL".
+ */
+export const missingRuns = (expected: { journey: string; route: string }[], saved: { journey: string; route?: string }[]) =>
+  expected.filter((run) => !saved.some((one) => one.journey === run.journey && (one.route ?? "chat") === run.route));
+
 /** Sentences of 60+ characters, and each source in the one source list, counted on one screen's text (rule (f)). */
 export function duplicatesOn(text: string): string[] {
   const out: string[] = [];
