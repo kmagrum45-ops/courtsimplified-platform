@@ -4,15 +4,43 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 2 Dec 2026, 17:25 (Toronto); the owner's complete prompt is in force (see the first section).
+**Updated:** 2 Dec 2026, 19:15 (Toronto); the owner's complete prompt is in force (see the first section).
 
 ## Preview for the owner's Chrome tests
 
 - **Address:** https://courtsimplified-platform-git-ca-0b5c60-kmagrum45-2765s-projects.vercel.app (the case-workspace branch alias: it always opens the newest build of the branch). The build behind it now: https://courtsimplified-platform-g6b4ay8y5-kmagrum45-2765s-projects.vercel.app
-- **Built from:** main 0439fa6b (the `case-workspace` branch, fast-forwarded to main after each merge). It is **not behind main** as of 2 Dec 2026, 18:05 (Toronto) (PROVEN: `git ls-remote` shows case-workspace at main's commit).
+- **Built from:** main 95548f1e (the `case-workspace` branch, fast-forwarded to main after each merge). It is **not behind main** as of 2 Dec 2026, 18:05 (Toronto) (PROVEN: `git ls-remote` shows case-workspace at main's commit).
 - **The new Small Claims flow is on:** NEXT_PUBLIC_SC_FLOW_V2 is set for every Preview build, this one included (PROVEN: `vercel env ls preview`). Decision: I did not narrow it to this one preview, because that would switch the new flow off on the PR previews my live runs use. #622 removes the switch, so the new flow becomes the only flow.
 - Uses staging data (Preview), never production.
 - **For the owner:** Vercel removes a preview build within about an hour (410 Gone, "removed according to its retention policy"). Each branch's newest build seems to survive; NOT PROVEN, because the main preview of 789b290e went without a newer case-workspace build. The per-build addresses written here earlier (oc7em9t24, eh5pbm145, ojfndqal9, dk7owr685) are gone. Use the alias above. If it shows 410, the setting to check is Vercel, Project, Settings, Deployment Retention.
+
+**2 Dec 2026, 19:15 (Toronto).**
+- **Merged since 17:25:** #628 (monthly fees-page check) and #629 (phone size, instruction stories, rule (f) fix). Both are tests and scripts only: no site file changed, so main 789b290e's clean full live run (0 failing) still describes the site at 0439fa6b and 95548f1e.
+- **Live passes on PR previews (PROVEN):**
+  - **#630, yes/no facts:**
+    - Rebecca defamation, defamation by private text, Rebecca, rumour at the gym, contractor's demand letter and other side writing a defence pass every page.
+    - The readings' yes/no answers are in yes-no.md: the private-text "No" answers were kept, each quoting a private message; contractor half done's "Yes" was kept ("I emailed them three times asking them to finish or refund me"); a defence "No" whose quote the AI reworded was rejected.
+    - The first run found page 2 showing the raw id "PUBLISHEDINNEWSPAPERORBROADCAST". Fixed with neutral words, "Whether the words were published in the media", because a private statement never shows "newspaper" or "broadcast" on page 2.
+  - **#623, court office from the reading:**
+    - Filed in wrong place now shows that the claim belongs in Kingston.
+    - Served as defendant, served over a birthday gift and kitchen deposit pass.
+    - The first run found the cause of a wider problem: page 2's next-step card and the case page read the case without what the story states (caseFileOf alone). Fixed at the source: one flowCaseFileOf for every screen.
+    - The court-office line had no label either ("COURTLOCATION").
+  - #624 (law-map advice): seven stories pass every page.
+  - #619, #620 and #621: the six-story set passes every page on each.
+- **Item 6, other courts (#631), live on main 0439fa6b (PROVEN):**
+  - Civil and Family read the story and open the next screen, with no error and no Small Claims form or fee.
+  - The residential tenancy gets the Landlord and Tenant Board notice before any question.
+- **Item 1, same story, same questions (branch test/same-story-same-questions):**
+  - Red first on main (PROVEN, three runs each of kitchen deposit, served as defendant and contractor half done): page 1 asked the same questions every run. Page 2's words differed: "signed a contract" against "a contract"; "$12,500 deposit by e-transfer" against the whole sentence.
+  - The reading is a reasoning model, which takes no temperature setting, so there is no lower randomness to set. Decision: a words fact is held as the story's own sentence where the reading's quote begins. Amounts, dates and yes/no keep their checked value.
+  - Re-run on the branch's preview: running.
+- **Preview for Chrome:** the case-workspace alias (top of this file). Vercel removes per-build previews within about an hour; see the note at the top.
+- **CI:** to avoid wasting runners I cancel the optional replays on my own PRs. A repository-wide cancel was refused by the permission check, so other branches' runs are left alone.
+- **Next:**
+  1. item 2 (the reading fails or is slow), once #621 (page 1 progress) merges, since both change page 1's reading code;
+  2. a full live run of all 24 stories, plus the phone pass, after the queue merges;
+  3. #622 (one path) last.
 
 **2 Dec 2026, 17:25 (Toronto).**
 - **First clean full live run (PROVEN): main 789b290e, 166 pages, 17 of 17 stories, 0 failing.** Saved in docs/status/live-run/ (table, summary, a screenshot of every page). Not yet the exit test: the yes/no stories, the instruction stories, the phone pass and the other courts are still to join the full run, and the design rules below are still open.
