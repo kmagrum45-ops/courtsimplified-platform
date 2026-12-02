@@ -49,12 +49,6 @@ export function readFactIds(ids: unknown): ReadFact[] {
   return Array.isArray(ids) ? [...new Set(ids.filter((id): id is ReadFact => typeof id === "string" && id in READ_FACTS))] : [];
 }
 
-/** A reading of the story without the facts the AI said are missing or unclear (they are asked, never held). */
-export function withoutFacts<T extends Record<string, unknown>>(read: T, facts: readonly string[]): T {
-  if (!facts.length) return read;
-  return Object.fromEntries(Object.entries(read).filter(([fact]) => !facts.includes(fact))) as T;
-}
-
 /** The applicability answers the reading gives (catalogueConditions.ts): the checked yes/no facts it stated. */
 export function readingAnswersOf(record: { readStated?: Partial<Record<string, { value: string }>>; readUnclear?: string[] } | null | undefined): Record<string, boolean> {
   const out: Record<string, boolean> = {};

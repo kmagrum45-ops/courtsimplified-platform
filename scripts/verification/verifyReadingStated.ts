@@ -14,8 +14,8 @@
  *   7. the page's record (withStoryStated over the saved reading, signed in): a checked fact of the reading wins over the
  *      rules reader (the Dana story's $2,000 claimed against them); a rejected entry is never kept; an invented amount
  *      never becomes the record's; page 1's reader (missingFacts.ts storyReadOf) reads the same;
- *   8. "missing facts come back as fact ids": a fact the reading marks missing or unclear is held from no reader (so page
- *      1 asks it), ids not on the list are dropped, and with none marked the rules reader still reads the story;
+ *   8. "missing facts come back as fact ids": kept on the record (list ids only); a fact the story states is still held when
+ *      the reading marks it unclear (never asked again), and with none marked the rules reader reads it as before;
  *   9. the Libel and Slander Act's notice and time limit (owner, 2 Dec 2026: only for a newspaper or a broadcast): a story
  *      the reading states as one shows them on page 2 (scResults reads the answer from the record); a private text never
  *      does; a "Yes" whose quote names no newspaper or broadcast is not kept. Red first: without the record's answers, the
@@ -94,15 +94,16 @@ check("7. page 1's reader reads the same value", JSON.stringify(storyReadOf(good
 const invented = recordWith([{ fact: "amount", value: "$9,999", quote: "Dana is now suing me in Small Claims for the other $2,000." }]);
 check("7. an invented amount is never the record's: the rules reader's stands", !invented.readStated?.amount && !/9,?999/.test(String(invented.amount?.value ?? "")), JSON.stringify(invented.amount));
 
-// 8: "missing facts come back as fact ids": a fact the reading marks missing or unclear is never held from the story, by
-// any reader, so page 1 asks it; an id not on the list is dropped.
+// 8: "missing facts come back as fact ids", kept on the record; and a fact the story states is never asked (owner): the
+// list never takes away a value a reader found in the story (the live run of 2 Dec 2026, 14:00: the reading called a stated
+// $950 and a stated $5,200 unclear, and page 1 asked them again; this check said the opposite and was wrong).
 const recordMissing = (stated: unknown[], missing: unknown[]) => {
   const sections = { story: { text: STORY }, home: { readFrom: STORY, understood: { understanding: { stated, missing, kinds: [] } } } };
   const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000616", courtPath: "small-claims", revision: "r", sections } as unknown as Checkpoint);
   return withStoryStated(base, { story: STORY, reading: readingOfSections(sections, STORY), signedIn: true });
 };
 const unclearAmount = recordMissing([], ["amount", "not-a-fact"]);
-check("8. an amount the reading marks unclear is held from no reader (the rules reader's $ amount is not kept)", !unclearAmount.amount?.value && !storyReadOf(unclearAmount).amount, JSON.stringify(unclearAmount.amount));
+check("8. an amount the story states is still held when the reading marks it unclear (a stated fact is never asked)", /4,?000/.test(String(unclearAmount.amount?.value ?? "")) && Boolean(storyReadOf(unclearAmount).amount), JSON.stringify(unclearAmount.amount));
 check("8. the unclear list keeps only ids of the fact list", JSON.stringify(unclearAmount.readUnclear) === JSON.stringify(["amount"]), JSON.stringify(unclearAmount.readUnclear));
 check("8. with nothing marked unclear, the rules reader still reads it", Boolean(storyReadOf(recordMissing([], [])).amount));
 

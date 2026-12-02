@@ -25,7 +25,7 @@ import { quotesOf, statedInStory } from "../intakeReview";
 import { CLAIM_TYPES, type ClaimType } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
 import { sentences } from "../sentences";
-import { checkedStated, readFactIds, withoutFacts } from "../caseFile/readingStated";
+import { checkedStated, readFactIds } from "../caseFile/readingStated";
 
 /** The facts the Understood step can hold from the story, in the order it shows them. */
 // "defenceFiled" (site owner, 1 Dec 2026, finding 4): a story that says no defence was filed, or the other side was noted in
@@ -103,10 +103,11 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   // (design step 5): they win over the rules reader's; the rules reader reads the rest.
   const checked = reading?.stated?.length ? checkedStated(reading.stated, story).kept : [];
   if (checked.length) next.readStated = Object.fromEntries(checked.map((entry) => [entry.fact, { value: entry.value, quote: entry.quote }]));
-  // The facts it said are missing or unclear are never held from the story, by any reader: page 1 asks them.
+  // The facts it said are missing or unclear, kept by id. A fact the story states is never asked (owner): the list never
+  // removes a value a reader found in the story (a live run showed the reading calling a stated $950 unclear).
   const unclear = readFactIds(reading?.missing);
   if (unclear.length) next.readUnclear = unclear;
-  const read = withoutFacts({ ...quotesOf(statedInStory(story, reading?.facts ?? [], "small-claims")), ...(next.readStated ?? {}) }, unclear) as Partial<Record<SlotFact, { value: string | string[]; quote: string }>>;
+  const read = { ...quotesOf(statedInStory(story, reading?.facts ?? [], "small-claims")), ...(next.readStated ?? {}) } as Partial<Record<SlotFact, { value: string | string[]; quote: string }>>;
   for (const fact of ["amount", "whenHappened", "wants", "otherParty", "agreementTerms", "evidence", "defenceFiled"] as const) {
     const found = read[fact];
     if (!found || !words(found.value) || !open(record[fact]) || saidNo.has(fact)) continue;
