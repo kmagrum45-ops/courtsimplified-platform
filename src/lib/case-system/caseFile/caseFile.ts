@@ -119,6 +119,8 @@ export type CaseFile = Record<SlotFact, Slot> & {
   readStated?: Partial<Record<string, { value: string; quote: string }>>;
   /** The facts the AI reading said the story does not state, or states unclearly: never held from the story (design step 5). */
   readUnclear?: string[];
+  /** The law-list ids the reading picked for this person (understandCase.ts advice); checked on page 2 (lawAdvice.ts). */
+  adviceIds?: string[];
   /** The story's words a ticked suggestion was shown with (kept with the tick). */
   claimKindQuote?: string;
   /**

@@ -907,6 +907,8 @@ jobs:
 
       - name: The facts the AI read are checked by rules (quote in the story, value in the quote)
         run: npm run test:reading-stated
+      - name: The law for this case is the AI's ids, checked by rules (map, deadline, form, fee)
+        run: npm run test:law-advice
 
       - name: Starting documents only for the starting side
         run: npm run test:responding-side

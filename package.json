@@ -439,7 +439,8 @@
     "test:flow-failures": "node --import tsx scripts/verification/verifyFlowFailures.ts",
     "test:fact-matrix": "node --import tsx scripts/verification/verifyFactMatrix.ts",
     "test:understood-stable": "node --import tsx scripts/verification/verifyUnderstoodStable.ts",
-    "test:reading-stated": "node --import tsx scripts/verification/verifyReadingStated.ts"
+    "test:reading-stated": "node --import tsx scripts/verification/verifyReadingStated.ts",
+    "test:law-advice": "node --import tsx scripts/verification/verifyLawAdvice.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",
