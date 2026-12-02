@@ -31,7 +31,7 @@ import { deleteHarnessUser } from "../harness/realTestSession";
 import { autoAnswerSituation, HOME_NOTICE_BY_SPEC, STARTING_NOTHING_FILED, type SituationAnswers } from "../harness/situation";
 import { recordInitialUnknowns, tickIfAsked } from "../harness/intakeReview";
 import { chooseOffers } from "../harness/offers";
-import { answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, NOT_SURE, offeredValue, ownAsksProblems, ownDetailsAgain, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, type Given, type Journey, type Row, type SavedScreen } from "./rules";
+import { answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, NOT_SURE, offeredValue, ownAsksProblems, ownDetailsAgain, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
   // A protected Vercel preview: the bypass the site owner sets as a secret (never kept in the repository).
@@ -51,9 +51,6 @@ const TYPED = "The screenshots and the emails I kept";
 const FLOW = process.env.NEXT_PUBLIC_SC_FLOW_V2 === "on" ? "v2" : "old";
 /** Made-up details for the person's own boxes (rule (k)), by the Parties step's detail name. Never real. */
 const OWN_TEST_DETAILS: Record<string, string> = { firstName: "Testplaintiff", lastName: "Acceptance", street: "100 Test Street", city: "Ottawa", province: "ON", postalCode: "K1A 0A1", phone: "613-555-0100", email: "acceptance.plaintiff@example.test" };
-/** Chrome's second route (I1c): "Stop initial questions and review" right after the start, instead of the chat. */
-const STOP_AND_REVIEW = ["8b"];
-type Route = "chat" | "stop-and-review";
 
 class Run {
   rows: Row[] = [];
@@ -499,21 +496,8 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
 const ALL = journeysOf(fs.readFileSync(path.join(process.cwd(), DOC), "utf8"));
 const ONLY = (process.env.STORIES ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const chosen = ALL.filter((j) => !ONLY.length || ONLY.includes(j.id));
-// Rule (k): stories 8 and 8b run one after the other in ONE signed-in account.
-const SAME_ACCOUNT = ["8", "8b"];
-const groups: { journeys: Journey[]; route: Route }[] = [];
-for (const journey of chosen) {
-  if (SAME_ACCOUNT.includes(journey.id) && chosen.filter((j) => SAME_ACCOUNT.includes(j.id)).length === SAME_ACCOUNT.length) {
-    if (journey.id === SAME_ACCOUNT[0]) groups.push({ journeys: SAME_ACCOUNT.map((id) => chosen.find((j) => j.id === id)!), route: "chat" });
-  } else groups.push({ journeys: [journey], route: "chat" });
-  // Chrome's second route (I1c). The new flow has no "Stop initial questions and review" (site owner, 29 Nov 2026, Chrome
-  // on #580 (L)): the route follows the new flow's own path, after story 8 in the same account, so rule (k) checks that the
-  // account's details are not asked again there too. The old flow keeps its own account.
-  if (STOP_AND_REVIEW.includes(journey.id) && process.env.ROUTES !== "chat") {
-    const eight = chosen.find((j) => j.id === SAME_ACCOUNT[0]);
-    groups.push({ journeys: FLOW === "v2" && eight ? [eight, journey] : [journey], route: "stop-and-review" });
-  }
-}
+// The runs and their accounts: one copy, in rules.ts (the report fails any run that saved no screens).
+const groups = storyGroups(chosen, FLOW, process.env.ROUTES);
 
 // The stories run side by side (site owner, 28 Nov 2026), each group in its own account: `--workers=4`. The spend cap is the
 // server's (AI_SPEND_CAP_USD, one ledger), so it holds whatever the number of workers.

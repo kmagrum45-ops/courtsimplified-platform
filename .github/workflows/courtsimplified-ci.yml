@@ -967,6 +967,9 @@ jobs:
       - name: The acceptance rules on the results step of every Small Claims kind, both sides (no browser, no AI)
         run: npm run test:sc-results-every-kind
 
+      - name: The ten-story replay counts every story, or fails (a runner that never started is a FAIL row, never a quiet 0)
+        run: npm run test:replay-every-story
+
       - name: Every provision a published answer was proved from is in its source list
         run: npm run test:verdict-sources
 

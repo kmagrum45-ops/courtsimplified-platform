@@ -430,6 +430,7 @@
     "test:sc-flow-core": "node --import tsx scripts/verification/verifyScFlowCore.ts",
     "test:future-token-retry": "node --import tsx scripts/verification/verifyFutureTokenRetry.ts",
     "test:sc-results-every-kind": "node --import tsx scripts/verification/verifyScResultsEveryKind.ts",
+    "test:replay-every-story": "node --import tsx scripts/verification/verifyReplayEveryStory.ts",
     "test:acceptance-rules": "node --import tsx scripts/verification/verifyAcceptanceRules.ts",
     "test:forms-invariants": "node --import tsx scripts/verification/verifyFormsInvariants.ts",
     "test:forms-by-side": "node --import tsx scripts/verification/verifyFormsBySide.ts",

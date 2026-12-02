@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-346 documented, 26 without a header.
+347 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -248,6 +248,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:recorded-amount` | **A recorded amount is formatted when it is a plain number, and returned**<br>untouched when it is not. |
 | `npm run test:reference-not-shipped` | **Nothing under `app/` or `src/` reads the non-shipping reference folders, and no**<br>commercial publication is a corpus source. |
 | `npm run test:removed-not-refilled` | **A FACT THE PERSON REMOVED IS NEVER REFILLED FROM THE STORY ON THE CASE PAGE (item 3, 6 Nov 2026).**<br>Founder's Chrome check of #543 (5 Nov), steps 5 and 6: in Civil and Family the other party's name was removed on the review and confirmed; every screen showed it removed except the case page's "What we have so far", which showed "The other party / Your neighbo |
+| `npm run test:replay-every-story` | **THE TEN-STORY REPLAY COUNTS EVERY STORY, OR IT FAILS (site owner, 1 Dec 2026).**<br>#599's CI replay (run 46753847965, attempt 1) lost one of its three shards to the runner ("address already in use" on the local Supabase port); the job still passed and the report read "1,090 rows, 0 FAIL" with stories 5, 6, 7 and 9 absent, the very stories #5 |
 | `npm run test:research-case-context` | **THE AI RESEARCH IS TOLD THE CASE FILE'S KIND OF CLAIM, IN ALL THREE COURTS (site owner, 31 Oct,**<br>Chrome check item 4; rule 8: every AI call gets its case context from the case file through one shared builder, src/lib/case-system/caseFile/aiCaseContext.ts). |
 | `npm run test:research-step` | **The research step (src/lib/case-system/retrieval/researchStory.ts): the**<br>model chooses the questions and reads the passages, and code decides what counts as an answer. |
 | `npm run test:reset-intake` | **resetIntake clears everything an intake left behind, and nothing it should**<br>not. |
