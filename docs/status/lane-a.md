@@ -6,6 +6,8 @@ fail, and the first 30 lines of the error of any failing check.
 
 **Updated:** 2 Dec 2026, afternoon (Toronto); the owner's complete prompt is in force (see the first section).
 
+**2 Dec 2026, 13:40: AI_RATE_LIMITS=off set on the Vercel Preview environment only, at the owner's request (PROVEN, vercel env ls: Preview has it; Production and Development do not).** The code ignores "off" on production (aiRateLimit.ts: VERCEL_ENV=production keeps the limits). It applies to preview builds made from now on; previews built earlier keep the 30-an-hour limit.
+
 **2 Dec 2026, 13:30 (Toronto).**
 - **Merged:**
   - #609 privacy (f06c7788). `case-workspace` = main f06c7788 (PROVEN, ls-remote).
