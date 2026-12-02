@@ -30,7 +30,30 @@ import type {
 } from "../../../src/lib/case-system/intelligence/smallClaimsIntelligenceEngine";
 import type { UniversalStage } from "./builderTypes";
 import { answerWords } from "../../../src/lib/case-system/caseFile/unsureAnswer";
-import type { GuidedIntakeCompletionResult } from "./GuidedSmallClaimsIntake";
+import type { SourcedAnswer } from "./SourcedQuestions";
+import type { ConfirmedStoryAnswer } from "@/src/lib/case-system/intake/storyAnswerProposals";
+
+/**
+ * What a finished guided Small Claims intake hands the analysis (moved here on 2 Dec 2026 from GuidedSmallClaimsIntake.tsx,
+ * deleted with the old Small Claims screens: site owner, "i want all old code gone"). The fixture harness
+ * (scripts/verification/fixtures/) and the analysis input still build from it.
+ */
+export type GuidedIntakeCompletionResult = {
+  facts: Record<string, string | number | boolean>;
+  answeredIds: string[];
+  /** Null if no claim type ever matched. The results page reads the kind only from the case file (29 Oct). */
+  matchedClaimType?: { claimTypeId: string; claimTypeName: string; userConfirmed?: boolean; quote?: string } | null;
+  /** Per-element record state from the depth phase, when it ran: the same map the readiness gate reads. */
+  elementStateMap?: Record<string, unknown>;
+  /** The story as the person sent it. */
+  storyText?: string;
+  /** Answers to the questions written from the law that applies, as text to add to the story; absent when none. */
+  followUpText?: string;
+  /** Every follow-up answer to keep with the case. */
+  sourcedAnswers?: SourcedAnswer[];
+  /** Every answer the person confirmed or typed, by question id. */
+  answers?: ConfirmedStoryAnswer[];
+};
 import { CLAIM_TYPES } from "../../../src/lib/case-system/intake/claimTypes";
 import { analysisClaimType } from "../../../src/lib/case-system/caseFile/caseFile";
 

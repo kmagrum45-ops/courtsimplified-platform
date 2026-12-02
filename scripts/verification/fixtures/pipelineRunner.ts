@@ -23,7 +23,7 @@ import { CLAIM_TYPES } from "../../../src/lib/case-system/intake/claimTypes";
 import type { IntakeFacts } from "../../../src/lib/case-system/intake/selectQuestions";
 import { analyzeSmallClaimsWithBrain } from "../../../src/lib/case-system/intelligence/smallClaimsIntelligenceEngine";
 import { mapGuidedIntakeToSmallClaimsInput } from "../../../app/builder/_components/guidedIntakeToSmallClaimsInput";
-import type { GuidedIntakeCompletionResult } from "../../../app/builder/_components/GuidedSmallClaimsIntake";
+import type { GuidedIntakeCompletionResult } from "../../../app/builder/_components/guidedIntakeToSmallClaimsInput";
 
 /*
  * Safety cap on the turn loop, derived from the bank rather than pinned.

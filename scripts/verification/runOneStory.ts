@@ -49,7 +49,7 @@ import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import type { IntakeFacts } from "../../src/lib/case-system/intake/selectQuestions";
 import { analyzeSmallClaimsWithBrain } from "../../src/lib/case-system/intelligence/smallClaimsIntelligenceEngine";
 import { mapGuidedIntakeToSmallClaimsInput } from "../../app/builder/_components/guidedIntakeToSmallClaimsInput";
-import type { GuidedIntakeCompletionResult } from "../../app/builder/_components/GuidedSmallClaimsIntake";
+import type { GuidedIntakeCompletionResult } from "../../app/builder/_components/guidedIntakeToSmallClaimsInput";
 import { assertNotProduction } from "../db/assertNotProduction";
 
 const MAX_TURNS = QUESTION_BANK.length + 5;

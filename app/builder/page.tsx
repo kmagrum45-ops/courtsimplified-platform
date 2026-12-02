@@ -3,58 +3,36 @@
 import { factStatus } from "../../src/lib/case-system/caseFile/factStatus";
 import { OPEN_WHOLE_FORM_EVENT } from "./_components/openWholeForm";
 import { partyNames } from "../../src/lib/case-system/parties/parties";
-import { useIntakeReviewView, usePrepareCaseGuidance, intakeGuidanceHeaders, useIntakeState, useStory, useCaseLocation, useContinueHandler, useIntakeRecovery, useBeforeIntakeAI, useValidateIntakeResponse, IntakeRecoveryBoundary, useSituation } from "../_components/IntakeRecovery";
+import { useIntakeReviewView, useIntakeState, useStory, useCaseLocation, useIntakeRecovery, IntakeRecoveryBoundary, useSituation } from "../_components/IntakeRecovery";
 import { SmallClaimsFlow } from "./_flow/SmallClaimsFlow";
 import { ResultsBlocks } from "./_flow/ResultsBlocks";
 import { TogetherForms, TogetherHeading, WhatWeHave } from "./_flow/CaseTogether";
 import { PAGE_HEADINGS, TOGETHER_HEADINGS } from "../../src/lib/case-system/copy/flowCopy";
-import { answerSituation, sideOf, situationAnswers, stepFromSituation, withSituationDates, type Situation } from "../../src/lib/case-system/situation/situation";
+import { answerSituation, sideOf, situationAnswers, stepFromSituation, withSituationDates } from "../../src/lib/case-system/situation/situation";
 import { caseFileOf, childSupportStartFrom, claimKindOf, heldServiceWords, kindForAnalysis, unsureDateQuestions, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
 import { stageHeldElsewhere } from "../../src/lib/case-system/caseFile/stageHeld";
 import { hidesMarriedOnly } from "../../src/lib/case-system/family/marriedOnly";
-import { analysisFactsOf, formAnalysisInput } from "../../src/lib/case-system/caseFile/chatTurnFacts";
+import { formAnalysisInput } from "../../src/lib/case-system/caseFile/chatTurnFacts";
 import { withoutUnsureAnswers } from "../../src/lib/case-system/caseFile/unsureAnswer";
-import { researchCaseContext } from "../../src/lib/case-system/caseFile/aiCaseContext";
 import { fullDayIn } from "../../src/lib/case-system/casePosition";
-
-/** The Small Claims side and filing answer the situation answers settle, in the stage map's terms. */
-function personAnswersFromSituation(situation: Situation): { side?: "plaintiff" | "defendant"; claimFiled?: boolean } {
-  const fromStart = situationAnswers("small-claims", situation);
-  const side = fromStart.role === "plaintiff" || fromStart.role === "defendant" ? fromStart.role : undefined;
-  return { ...(side ? { side } : {}), ...(side === "plaintiff" && fromStart.claimFiled !== undefined ? { claimFiled: fromStart.claimFiled } : {}) };
-}
 import SafetyCheckUnavailable from "./_components/SafetyCheckUnavailable";
 import { confirmedLocationOf, storyOf } from "../../src/lib/case-system/intakeStory";
-import { positionForStory, storyAnswersOutdated } from "../../src/lib/case-system/storyBasis";
-import { panelAnswerFacts } from "../../src/lib/case-system/intakeReview";
+import { positionForStory } from "../../src/lib/case-system/storyBasis";
 
 import { factsRevision, guidanceFactsRevision, reviewPhase } from "../../src/lib/case-system/intakeReview";
-import { IntakeRequest } from "../_components/intakeRequest";
-
 import { recordedAmountOf } from "@/src/lib/case-system/amountNotes";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { documentsOf, storedIntakeValues } from "@/src/lib/case-system/caseRecord";
-import Link from "next/link";
 import { startSignIn } from "../_components/startSignIn";
-import { usePublishNextStepStatus } from "../_components/NextStepStatus";
 import GetHelp from "../_components/GetHelp";
 import { readStoredPicture, stepFromPicture, type CasePicture } from "../../src/lib/case-system/intake/caseReader";
 import { stepNamedInStory } from "../../src/lib/case-system/stage-map/suggestedStep";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-
 import FamilyIntake, { type FamilyScope } from "./_components/FamilyIntake";
 import { ChildSupportTableCard } from "./_components/ChildSupportTableCard";
 import ChildSupportIntake from "./_components/ChildSupportIntake";
 import { childSupportPrefill } from "./_components/childSupportPrefill";
-import SmallClaimsIntake, {
-  lateSafetyOutcome,
-  requestSmallClaimsAnalysis,
-  runFormSafetyCheck,
-} from "./_components/SmallClaimsIntake";
-import GuidedSmallClaimsIntake, {
-  type GuidedIntakeCompletionResult,
-} from "./_components/GuidedSmallClaimsIntake";
 import { readSourcedAnswers } from "./_components/SourcedQuestions";
 import {
   CASE_REQUEST_TIMEOUT_MS,
@@ -74,10 +52,7 @@ import {
 import { WorkingNote } from "../_components/Working";
 import { updateMasterResult } from "@/src/lib/case-system/updateCaseRecord";
 import type { ServiceMethod } from "@/src/lib/case-system/deadlines/serviceEffectiveDate";
-import { mapGuidedIntakeToSmallClaimsInput } from "./_components/guidedIntakeToSmallClaimsInput";
-import StatementOfClaimSurface from "./_components/StatementOfClaimSurface";
 import { COURT_DOCUMENT_DRAFTING_ENABLED } from "@/src/lib/case-system/policy/courtDocumentDrafting";
-import type { ElementStateMap } from "@/src/lib/case-system/intake/depth/elementStateMap";
 import CivilIntake from "./_components/CivilIntake";
 import FamilyStatusTriage, {
   existingFamilyOrder,
@@ -96,7 +71,6 @@ import EventCandidateSurface from "./_components/EventCandidateSurface";
 import { buildDerivedFrom } from "../../src/lib/case-system/events/caseAnalysisFreshness";
 import { filingFactsFromDocuments } from "../../src/lib/case-system/intelligence/answeredQuestions";
 import type { CaseEventRow } from "../../src/lib/case-system/events/caseEventAdapter";
-
 import {
   AnalysisResult,
   CourtPath,
@@ -120,32 +94,28 @@ import {
   type MotionToChangeKind,
   type ReadingChoice,
 } from "./_components/motionToChange";
-import { personAnswersFromGuided, personAnswersOf, stageRecordedFromAnswers, suggestionForSide, type StageFromAnswers } from "./_components/stageFromAnswers";
+import { personAnswersOf, stageRecordedFromAnswers, suggestionForSide, type StageFromAnswers } from "./_components/stageFromAnswers";
 import StageAnswerPanel from "./_components/StageAnswerPanel";
 import { respondingDocumentDraft, respondingDocumentTitle, type RespondingDocumentIntake } from "../../src/lib/case-system/drafts/respondingDocumentDraft";
 import { movingOnMotionToChange, originatingDocumentRecorded, respondingDocumentStillDue, userIsResponding } from "./_components/respondingSide";
 import { savedStepOf } from "../../src/lib/case-system/savedStep";
-import { readCasePosition, storyHintsForDates, storyWithTimeline, suggestedDatesFromAnswers, type SuggestedDate } from "../../src/lib/case-system/casePosition";
+import { readCasePosition, storyHintsForDates, storyWithTimeline } from "../../src/lib/case-system/casePosition";
 import { suggestedNoticeStep } from "../../src/lib/case-system/claim-types/noticeStep";
 import { caseTitleFromIntake, isGeneratedTitle } from "../../src/lib/case-system/caseTitle";
 import { caseFileOfMaster, heldWordsOf } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { userWordsOf } from "../../src/lib/content-library/forms/formsInText";
 import { type CaseDraft } from "../../src/lib/case-system/drafts/caseDrafts";
-import { claimDraftOfRecord } from "../../src/lib/case-system/drafts/recordDrafts";
-import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { startingDocumentDraft } from "../../src/lib/case-system/drafts/startingDocumentDraft";
 import AiUseNotice from "../_components/AiUseNotice";
 import PathwayUnavailable from "../_components/PathwayUnavailable";
 import { FORM_COMPLETION_PAUSED, isPathwayAvailable, type KnownPathway } from "../../src/lib/content-library/phaseScope";
 import FirstUseAcknowledgement from "../_components/FirstUseAcknowledgement";
 import LegalInformationNotice from "../_components/LegalInformationNotice";
-
 import { supabase } from "../../src/lib/supabase/client";
 import { COURT_PATH_FINDER_KEY, SHARED_STORAGE_KEYS } from "../../src/lib/case-system/storage/intakeStorageKeys";
 import { openCaseFromAddress } from "../../src/lib/case-system/openCase";
 import { userStory } from "@/src/lib/case-system/userStory";
 import { canonicalJson } from "@/src/lib/case-system/canonicalJson";
-
 /** The UniversalStage codes, for validating a resolved stage before use. */
 const STAGE_CODES = [
   "starting-case",
@@ -268,13 +238,10 @@ function BuilderPageContent() {
   const recovery = useIntakeRecovery();
   const [situation, setSituation] = useSituation();
   const reviewView = useIntakeReviewView();
-  const prepareCaseGuidance = usePrepareCaseGuidance();
   const intakeConfirmed = Boolean(reviewView && reviewPhase(reviewView.workflowStatus, reviewView.checkpoint) === "user-confirmed");
   const analysisInputRevision = useRef<string | null>(null);
   /** The facts version the shown analysis was made from: an answer added after Confirm outdates it (D1 review). */
   const analysisFactsRevision = useRef<string | null>(null);
-  const beforeIntakeAI = useBeforeIntakeAI();
-  const validateIntakeResponse = useValidateIntakeResponse();
   const searchParams = useSearchParams();
 
   // Which case is open: the address and nothing else (openCase.ts, rule 1).
@@ -348,10 +315,8 @@ function BuilderPageContent() {
   // Session 48 — inputs the Statement of Claim surface needs. Retained from
   // the completing guided turn rather than rebuilt, so the readiness gate reads
   // the same element states the depth phase produced.
-  const [draftElementStateMap, setDraftElementStateMap] = useState<ElementStateMap>({});
   // Guided intake produces real IntakeFacts. Retained so the save site can
   // persist them -- see the intakeFacts block in masterPayload for why.
-  const [draftIntakeFacts, setDraftIntakeFacts] = useState<Record<string, unknown> | null>(null);
 
   /*
    * The family triage's recorded answers, persisted at the same save site as
@@ -384,14 +349,11 @@ function BuilderPageContent() {
   );
   const [savingMaster, setSavingMaster] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const [localDraftWarning, setLocalDraftWarning] = useState("");
-  const [lastSavedAt, setLastSavedAt] = useState("");
   const [canonicalIntakeSaved, setCanonicalIntakeSaved] = useState(false);
   const completedOverviewRef = useRef<HTMLElement | null>(null);
   const [showFollowUp, setShowFollowUp] = useState(false);
   // Where the Small Claims chat, kept on the page but hidden while the whole form shows, puts its "Start the questions
   // again from my story" so it can be seen and pressed (Chrome check of #544 on 9b960f7, F16).
-  const [chatNoticeSlot, setChatNoticeSlot] = useState<HTMLDivElement | null>(null);
   /**
    * Whether `confirmedLocation` came from the loaded case rather than from the
    * user answering the gate in this session.
@@ -450,39 +412,6 @@ function BuilderPageContent() {
   if ((visibleMode === "form" || visibleMode === "guided") && !startedModes[visibleMode]) {
     setStartedModes({ ...startedModes, [visibleMode]: true });
   }
-  // Session 29: guided intake's completion result is now mapped into
-  // SmallClaimsIntelligenceInput and run through the same
-  // /api/small-claims/analyze -> handleComplete pipeline the form uses --
-  // see guidedIntakeToSmallClaimsInput.ts for exactly which fields are
-  // real versus left empty. These two only cover the brief window between
-  // "conversation complete" and the analysis call resolving; once it
-  // succeeds, handleComplete's own analysis/canonicalIntakeSaved state
-  // takes over rendering, same as the form path.
-  const [guidedAnalyzing, setGuidedAnalyzing] = useState(false);
-  const guidedRequest = useRef(new IntakeRequest());
-  useEffect(() => {
-    const request = guidedRequest.current;
-    return () => request.cancel();
-  }, [queryCaseId, courtPath]);
-  const [guidedAnalysisError, setGuidedAnalysisError] = useState("");
-  // The safety check's words for this route, when it found danger or distress (item N, 2026-10-29).
-  const [guidedSafety, setGuidedSafety] = useState<{ halt?: string; distress?: string }>({});
-  // The guided route's analysis, shown beside "Show my next step" at the top too (L27).
-  // A failed next step is never silent: the message, and Try again with the same answers (item 9).
-  const lastGuidedResult = useRef<GuidedIntakeCompletionResult | null>(null);
-  usePublishNextStepStatus(guidedAnalyzing, guidedAnalysisError, undefined, () => { if (lastGuidedResult.current) void handleGuidedComplete(lastGuidedResult.current); });
-  // Dates confirmed in the guided intake, offered on the next-steps panel.
-  const [guidedDates, setGuidedDates] = useState<Record<string, SuggestedDate>>({});
-  /*
-   * Dates the user confirmed in the guided intake are THEIR answers, so they
-   * are saved to the case's position with it and counted straight away
-   * (page review, 2026-10-07: the injury and service dates were confirmed in
-   * the intake and the next-steps panel and case page asked for them again).
-   * A ref, because the save runs after the state update that sets them.
-   */
-  const guidedDatesRef = useRef<Record<string, string>>({});
-  /** Every answer the person confirmed in the guided intake, kept with the case (Phase 1). */
-  const guidedAnswersRef = useRef<{ questionId: string; answerText: string }[]>([]);
   /** What the panel saved this visit, so Back then Forward shows it (page review, 2026-10-07). */
   // The case reader's checked reading of what the person wrote (CASE_READER).
   const [casePicture, setCasePicture] = useState<CasePicture | null>(null);
@@ -507,23 +436,6 @@ function BuilderPageContent() {
    * here; from the Small Claims chooser it opens the form, whose own action runs
    * as soon as it mounts. Neither changes a fact, so neither un-confirms.
    */
-  useContinueHandler("guided", () => {
-    const saved = recovery?.getReview().checkpoint.sections.guided ?? {};
-    // A conversation that read an earlier story gives no guidance, and no claim
-    // type, for the corrected one (re-test 2026-10-18).
-    const view = recovery?.getReview();
-    if (view && storyAnswersOutdated(view.checkpoint)) {
-      setGuidedAnalysisError("Your story has changed since the questions read it. Start the questions again from your story first, so your next step comes from what you have now.");
-      return;
-    }
-    // The review panel's answers are answers too (re-test round 7).
-    const panel = view ? panelAnswerFacts(view.checkpoint) : {};
-    void handleGuidedComplete({ facts: { ...panel, ...(saved.facts ?? {}) } as GuidedIntakeCompletionResult["facts"], answeredIds: Array.isArray(saved.answeredIds) ? saved.answeredIds as string[] : [], storyText: homeStory, answers: (Array.isArray(saved.earlierAnswers) ? saved.earlierAnswers : []) as NonNullable<GuidedIntakeCompletionResult["answers"]> });
-  });
-  useContinueHandler("choose", () => {
-    pushStep("form");
-    recovery?.continueToGuidance();
-  });
 
   /**
    * From the overview of a confirmed case, the whole form (every box): Chrome check of #544 on a8c8cf57, 7 Nov. The
@@ -699,7 +611,6 @@ function BuilderPageContent() {
     setCaseLoadError("");
     setLoadingExistingCase(false);
     setSaveError("");
-    setLastSavedAt("");
     setChatSessionId(createChatSessionId(courtPath));
   }, [courtPath, initialPath, queryCaseId]);
 
@@ -869,7 +780,6 @@ function BuilderPageContent() {
 
       setSavingMaster(true);
       setSaveError("");
-      setLocalDraftWarning("");
 
       const {
         data: { user },
@@ -1067,7 +977,6 @@ function BuilderPageContent() {
           ...(filingFacts.defenceOnRecord ? { defenceFiled: true } : {}),
           // Guided facts last: they are the user's direct answer, so they
           // override anything read back out of document selections.
-          ...(draftIntakeFacts || {}),
         };
 
         /*
@@ -1126,20 +1035,6 @@ function BuilderPageContent() {
         const analysedStory = asRecord(storedMaster.intakeData).facts;
         if (userOwned.position) userOwned.position = positionForStory(asRecord(userOwned.position), analysedStory, caseData.facts);
         setPositionThisVisit((current) => positionForStory(current, analysedStory, caseData.facts));
-        // Dates confirmed in the guided intake join the position; a date the
-        // user gave on the case page since wins.
-        if (guidedAnswersRef.current.length) userOwned.intakeAnswers = guidedAnswersRef.current;
-        if (Object.keys(guidedDatesRef.current).length) {
-          const storedPosition = asRecord(userOwned.position);
-          userOwned.position = {
-            ...storedPosition,
-            dateAnswers: { ...guidedDatesRef.current, ...asRecord(storedPosition.dateAnswers) },
-          };
-          setPositionThisVisit((current) => ({
-            ...current,
-            dateAnswers: { ...guidedDatesRef.current, ...(current.dateAnswers ?? {}) },
-          }));
-        }
 
         let write = supabase
           .from("cases")
@@ -1207,7 +1102,6 @@ function BuilderPageContent() {
         }
       }
 
-      setLastSavedAt(user && activeId ? now : "");
       setCanonicalIntakeSaved(true);
       setSavingMaster(false);
 
@@ -1278,7 +1172,7 @@ function BuilderPageContent() {
     }
     if (analysis && caseData) lastSavedInputsRef.current = { analysis, caseData, courtPath, attempt: saveAttempt };
     saveChainRef.current = saveChainRef.current.then(saveMasterCase).catch(() => undefined);
-  }, [analysis, caseData, courtPath, draftIntakeFacts, masterCaseId, queryCaseId, recovery, saveAttempt, triageState]);
+  }, [analysis, caseData, courtPath, masterCaseId, queryCaseId, recovery, saveAttempt, triageState]);
 
   /*
    * Family questions answered AFTER the case was saved were never saved: the
@@ -1314,141 +1208,6 @@ function BuilderPageContent() {
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [triageState, canonicalIntakeSaved, courtPath]);
-
-  /*
-   * Session 29: reshapes guided intake's result into
-   * SmallClaimsIntelligenceInput (guidedIntakeToSmallClaimsInput.ts),
-   * calls the exact same requestSmallClaimsAnalysis() the form path uses,
-   * then calls the exact same handleComplete() with the result -- no new
-   * save logic, no new destination. confirmedLocation is guaranteed set
-   * here (guided mode only ever renders once it is).
-   */
-  async function handleGuidedComplete(result: GuidedIntakeCompletionResult) {
-    lastGuidedResult.current = result;
-    if (guidedRequest.current.pending) return;
-    if (!confirmedLocation) {
-      setGuidedAnalysisError("Your city is needed first. Add it at the top of this page, then press Try again.");
-      return;
-    }
-    // The same rule as the Small Claims form ("Session 19"): its analysis needs the
-    // AI safety check first, and that check needs an account. The review panel's
-    // Continue made this reachable by a guest (2026-10-18), so it is checked here too.
-    if (recovery && !recovery.ownerId) {
-      setGuidedAnalysisError("Please sign in to continue. Small Claims intake requires a signed-in account so CourtSimplified can run its safety check before analyzing your case.");
-      return;
-    }
-
-    try {
-      await guidedRequest.current.run(async (signal) => {
-        // The one gate first, before the working note or any AI step (Chrome check of #544, 6 Nov, F5: after "Start the
-        // questions again" the chat showed "Working out your next steps..." while the intake was unconfirmed).
-        // "guided": the review-needed line shows beside the questions route’s own Continue (rule 7; it said nothing).
-        setGuidedAnalysisError("");
-        if (!(await prepareCaseGuidance("guided"))) return;
-        setGuidedAnalyzing(true);
-        setGuidedSafety({});
-        await beforeIntakeAI(signal);
-      // The side and filing are the situation answers, current even before the next guided turn (step 2).
-      const situationFacts = personAnswersFromSituation(situation);
-      // The kind of claim the analysis follows, from the case file (the person's, else the one the
-      // story shows), the same value every screen shows (site owner, 29 Oct).
-      const fileNow = caseFileOf(reviewView?.checkpoint ?? null, existingMasterResult);
-      // The record's answers, not the chat's older copy (rule 3; chatTurnFacts.ts factsWithRecord): an amount changed on
-      // the review while the chat was open goes to the analysis at its new value; a removed answer does not go.
-      // The review's answers too, whichever way the analysis started (the chat finishing on its own carried only its own
-      // facts, so an amount given in the review went out empty: run 43490561082; chatTurnFacts.ts analysisFactsOf).
-      const checkpointNow = recovery?.getReview().checkpoint ?? reviewView?.checkpoint ?? null;
-      const recordFacts = analysisFactsOf((result.facts ?? {}) as Record<string, unknown>, checkpointNow, caseFileOf(checkpointNow, recovery?.getSavedMaster() ?? existingMasterResult)) as GuidedIntakeCompletionResult["facts"];
-      const heldNow = claimKindOf(fileNow);
-      // The kind in words, told to the AI research, from the same case file through the shared builder
-      // (aiCaseContext.ts, rule 8; site owner, 31 Oct): a dispute category has no catalogue id.
-      const mappedInput = { ...mapGuidedIntakeToSmallClaimsInput({ ...result, facts: { ...(recordFacts ?? {}), ...(situationFacts.side ? { role: situationFacts.side } : {}), ...(situationFacts.claimFiled !== undefined ? { claimFiled: situationFacts.claimFiled } : {}) } }, confirmedLocation, homeStory, kindForAnalysis(heldNow)), caseContext: researchCaseContext(fileNow) };
-
-      // The element record the depth questions made, until the analysis saves it with the case (the
-      // Form 7A section reads the case file's saved copy first).
-      setDraftElementStateMap((result.elementStateMap as ElementStateMap) || {});
-      // Guided intake produces real IntakeFacts — claimFiled, claimServed,
-      // defenceFiled among them. Retained so the save site can persist them;
-      // without that, deriveCaseStageWithEvents receives {} and the stage comes
-      // entirely from confirmed events.
-      setDraftIntakeFacts(recordFacts as Record<string, unknown>);
-      guidedAnswersRef.current = (result.answers ?? []);
-      const confirmedDates = suggestedDatesFromAnswers(result.answers ?? []);
-      setGuidedDates(confirmedDates);
-      // Only dates the person gave in full are kept as their answers; a date
-      // whose year we guessed is offered on the card for them to choose.
-      guidedDatesRef.current = Object.fromEntries(
-        Object.entries(confirmedDates)
-          .filter(([, suggestion]) => !suggestion.yearAssumed)
-          .map(([questionId, suggestion]) => [questionId, suggestion.value]),
-      );
-
-      // The safety check before the analysis, as on the form: this route reached
-      // the analysis with none when the story came from the home page or the
-      // review panel (item N, 2026-10-29). Danger stops here; distress is shown;
-      // a failed check carries on, and the route checks and records it itself.
-      const safety = await runFormSafetyCheck([mappedInput.facts, mappedInput.urgent].filter((text) => text.trim()).join("\n\n"));
-      signal.throwIfAborted();
-      if (safety.halted) {
-        setGuidedSafety({ halt: safety.haltMessage || "" });
-        return;
-      }
-      if (safety.distressAcknowledgment) setGuidedSafety({ distress: safety.distressAcknowledgment });
-
-      // The active case, so the run sees the events the user confirmed.
-      const response = await requestSmallClaimsAnalysis(
-        mappedInput,
-        recovery?.getCaseId() ?? getActiveCaseId(),
-        signal,
-        intakeGuidanceHeaders(recovery),
-      );
-      const late = lateSafetyOutcome(safety, response);
-      if (late?.halted) {
-        setGuidedSafety({ halt: late.haltMessage || "" });
-        return;
-      }
-      if (late?.distressAcknowledgment) setGuidedSafety({ distress: late.distressAcknowledgment });
-      const analysisResult = response.result!;
-      const payload: StoredCaseData = {
-        ...analysisResult.payload,
-        extra: {
-          ...(analysisResult.payload.extra || {}),
-          analysisExecution: {
-            reasoningMode: response.reasoningMode,
-            analysisAvailable: response.analysisAvailable === true,
-            authenticated: response.authenticated === true,
-            completedAt: new Date().toISOString(),
-          },
-          // Per-element record state from the depth phase, carried through so
-          // the readiness gate reads the SAME map the depth answers populated
-          // rather than rebuilding its own (design section 5). Absent when no
-          // claim type was confirmed or the user skipped — both legitimate.
-          ...(result.elementStateMap ? { elementStateMap: result.elementStateMap } : {}),
-          // The kind of claim is not copied here (29 Oct): it lives in the case file (the guided
-          // answers and the ticked or proposed match in the checkpoint, the overview's pick in the
-          // position), read through caseFile.ts claimKindOf by every screen.
-          // Follow-up answers, kept with the case so a return visit doesn't ask them again (Step 2A).
-          ...(result.sourcedAnswers?.length ? { sourcedAnswers: result.sourcedAnswers } : {}),
-          // The side and filing answers the person gave or confirmed in the
-          // conversation itself (stageFromAnswers.ts), never the story alone.
-          // The situation answers (situation.ts) are the person's own and win; the guided answers add what they do not settle.
-          personAnswers: { ...personAnswersFromGuided(result.answers ?? [], (recordFacts ?? {}) as Record<string, unknown>), ...personAnswersFromSituation(situation) },
-        },
-      };
-      await validateIntakeResponse(signal);
-      signal.throwIfAborted();
-      handleComplete(analysisResult.analysis, payload);
-      });
-    } catch (error) {
-      setGuidedAnalysisError(
-        error instanceof Error
-          ? error.message
-          : "CourtSimplified could not complete the guided intake analysis. Please review the intake and try again.",
-      );
-    } finally {
-      setGuidedAnalyzing(false);
-    }
-  }
 
   function handleComplete(
     result: AnalysisResult,
@@ -1586,7 +1345,7 @@ function BuilderPageContent() {
   const respondingSide = userIsResponding({
     confirmedStage,
     caseData,
-    intakeFacts: draftIntakeFacts,
+    intakeFacts: null,
     situation,
   });
   // With an order already in place, the support-table card moves below the
@@ -1638,7 +1397,7 @@ function BuilderPageContent() {
   const originatingDocumentFiled = originatingDocumentRecorded({
     courtPath,
     caseData,
-    intakeFacts: draftIntakeFacts,
+    intakeFacts: null,
     confirmedStage,
     motionToChangeMover,
   });
@@ -1681,7 +1440,7 @@ function BuilderPageContent() {
     dateAnswers: withCaseFileDates(
       withSituationDates({ ...storedPosition.dateAnswers, ...(positionThisVisit.dateAnswers ?? {}) }, courtPath, situation),
       // A day given anywhere else (the guided questions, the review) is the answer here too (caseFile.ts).
-      caseFileOf(reviewView?.checkpoint ?? null, { ...asRecord(existingMasterResult), intakeAnswers: guidedAnswersRef.current.length ? guidedAnswersRef.current : asRecord(existingMasterResult).intakeAnswers }),
+      caseFileOf(reviewView?.checkpoint ?? null, existingMasterResult),
       fullDayIn,
     ),
   };
@@ -1796,19 +1555,6 @@ function BuilderPageContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canonicalIntakeSaved, confirmedStage, stageBasis, clearAnswersStage, motionAnswerThisVisit, positionThisVisit, masterCaseId]);
 
-  function createSmallClaimsClaimDraft() {
-    if (FORM_COMPLETION_PAUSED) return; // paused: see phaseScope.ts
-    const caseId = savedCaseId();
-    if (!caseData || !caseId || courtPath !== "small-claims") {
-      setSaveError("Save the selected Small Claims case before creating a working claim draft.");
-      return;
-    }
-
-    // From the case record (site owner, 14 Nov 2026, rule 7): the parties, the person's own words, the amount (recordDrafts.ts).
-    const draft = claimDraftOfRecord(formContextOf(reviewView?.checkpoint ?? null, existingMasterResult), { timeline: [], intake: caseData as unknown as Record<string, unknown>, now: new Date() });
-    if (draft) void saveDraftAndOpen(caseId, draft);
-  }
-
   function createCourtAreaWorkingDraft(court: "civil" | "family") {
     if (FORM_COMPLETION_PAUSED) return; // paused: see phaseScope.ts
     const caseId = savedCaseId();
@@ -1917,52 +1663,6 @@ function BuilderPageContent() {
           }
         : current,
     );
-  }
-
-  /*
-   * Edit Intake keeps the current case and chat because the user is editing
-   * the same matter, not creating a new one.
-   */
-  function editCurrentIntake() {
-    setAnalysis(null);
-    // A cleared analysis means the stage must be confirmed again rather than
-    // inheriting the previous case's answer.
-    setConfirmedStage(null);
-    setCaseData(null);
-    setSaveError("");
-    setLastSavedAt("");
-    setCanonicalIntakeSaved(false);
-  }
-
-  /*
-   * Start New Case removes only temporary active-case context and creates a
-   * completely new chat session. It does not delete any saved case.
-   */
-  function startNewCase() {
-    if (savingMaster) {
-      return;
-    }
-
-    clearTransientCaseContext();
-
-    setAnalysis(null);
-    // A cleared analysis means the stage must be confirmed again rather than
-    // inheriting the previous case's answer.
-    setConfirmedStage(null);
-    setCaseData(null);
-    setMasterCaseId(null);
-    setExistingMasterResult({});
-    setExistingCaseStage("");
-    setCaseLoadError("");
-    setLoadingExistingCase(false);
-    setSaveError("");
-    setLastSavedAt("");
-    setCanonicalIntakeSaved(false);
-    setChatSessionId(createChatSessionId(courtPath));
-    // A new case starts with no story: the previous case's must not prefill it.
-    setHomeStory("");
-
-    router.replace(`/builder?path=${courtPath}`);
   }
 
   /*
@@ -2544,7 +2244,6 @@ function BuilderPageContent() {
                 }}
                 storyHints={storyHintsForDates(storyWithTimeline(userStory(caseData), caseData?.timeline))}
                 storyText={[userStory(caseData), caseData?.goal, caseData?.urgent].filter(Boolean).join("\n")}
-                suggestedDates={guidedDates}
                 userWords={userWordsOf(caseData)}
                 recordedAmount={recordedAmountOf(caseData)}
                 city={confirmedLocation?.city ?? ""}
@@ -2766,27 +2465,5 @@ export default function BuilderPage() {
     >
       <IntakeRecoveryBoundary><BuilderPageContent /></IntakeRecoveryBoundary>
     </Suspense>
-  );
-}
-
-/**
- * What a person sees while their answers are analysed. The analysis researches
- * the law before it writes and can take a few minutes; a bare "Analyzing..."
- * read as frozen after 30 seconds (outside test, 2026-10-10). This says how
- * long to expect and counts the time, so it is plainly still working.
- */
-function AnalyzingNote() {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => setSeconds((value) => value + 1), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  const minutes = Math.floor(seconds / 60);
-  const elapsed = minutes > 0 ? `${minutes} min ${seconds % 60} s` : `${seconds} s`;
-  return (
-    <p data-testid="guided-analyzing" className="mt-4 text-sm font-semibold text-[#4d675f]" aria-live="polite">
-      Working out your next steps from the court rules. This usually takes one to three minutes; please keep this page
-      open. ({elapsed})
-    </p>
   );
 }
