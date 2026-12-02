@@ -1,26 +1,56 @@
 /**
  * WHY A BOX OF A FILLED FORM IS LEFT BLANK: the words shown beside the box, by id (site owner, 22 Nov 2026: text a person
  * sees goes in the shared copy files by id, never typed into a screen). Started with Form 10A (maps/form10A.ts, 26 Nov
- * 2026); the older maps still hold their own reasons and move here when they are next changed.
+ * 2026); Forms 7A and 9A and the Family forms moved here on 2 Dec 2026.
+ *
+ * Each reason is written for the person: what to do with the box. None says what the site asks or does not ask (site
+ * owner, 1 Dec 2026, finding 6: "never print 'The site does not ask yet' to a person; every blank box gets a plain reason
+ * for the person"; test:form-maps check 12).
  *
  * Plain product words: none states law, a deadline or what any box means in law. Pure.
  */
 export const FORM_BOX_WHY = {
   claimNumberNotHeld: "The claim number is not held in the case record yet. Fill it in by hand.",
   courtOfficeNotHeld: "The court office is not held in the case record yet. Fill it in by hand.",
-  ageNotAsked: "The site does not ask a party's age. If this party is under 18, tick the box by hand.",
+  underEighteenByHand: "If this party is under 18, tick this box by hand.",
   othersOnYourSideNotHeld: "Whether anyone else on your side makes this claim with you is not held in the case record yet. If they do, tick the box by hand and attach Form 1A.",
   onlyWhenYouAreTheDefendant: "Filled from the case record only when it says you are the defendant.",
   againstWhomNotHeld: "Who your claim is against is not held in the case record yet. Fill in that party's details by hand.",
   ownClaimReasonsNotHeld: "The reasons for your own claim are not held in the case record yet. Write them in your own words.",
   ownClaimAmountNotHeld: "How much your own claim is for is not held in the case record yet. Fill it in by hand.",
-  interestNoWording: "Whether to claim prejudgment interest, and from what date, is not asked: the site has no checked wording for it yet.",
-  interestUnderNoWording: "Which interest the claim is under is not asked: the site has no checked wording for it yet.",
-  interestRateNoWording: "An agreed interest rate is not asked: the site has no checked wording for it yet.",
+  interestByHand: "If you claim prejudgment interest, write by hand the date it runs from.",
+  interestUnderByHand: "If you claim interest, tick by hand what it is claimed under.",
+  interestRateByHand: "If you and the other side agreed on an interest rate, write it by hand.",
   pagesAttachedByHand: "Tick by hand if you attach pages.",
   writtenOnTheDay: "Written by hand on the day you sign.",
   signedByHand: "Signed by hand.",
   forTheCourtOffice: "For the court office.",
+  // Form 9A, what the person says to the claim (maps/form9A.ts).
+  responseByHand: "Tick by hand the one box that matches what you say to the claim: you dispute it, you admit all of it, or you admit part.",
+  responseNoneAccepted: "You said you accept none of the claim, so this box stays unticked.",
+  termsByHand: "If you admit any of the claim, write by hand the terms of payment you propose.",
+  admittedAmountByHand: "If you admit part of the claim, write by hand how much.",
+  disagreeInYourWords: "Write in your own words why you disagree with all or part of the claim.",
+  // The Family forms (maps/familyForm8.ts, familyForm10.ts, familyForm13.ts, familyForm13_1.ts).
+  fillByHand: "Fill in by hand.",
+  fillByHandIfItApplies: "Fill in by hand if it applies.",
+  completedWhenIssued: "Completed when the application is issued (the first court date, its place, and the case track).",
+  childrenByHand: "Fill in each child's details by hand.",
+  ordersInYourWords: "Write the orders you ask for in your own words, or with legal help.",
+  ordersYouAskFor: "Which orders you ask for is your choice. Tick by hand.",
+  divorceGroundsByHand: "Fill in by hand if you claim a divorce.",
+  claimFactsInYourWords: "Write the facts for each claim in your own words. They follow the claims you tick, so they are not filled from your story.",
+  positionByHand: "Which claims you agree or disagree with is your choice. Fill in by hand.",
+  ownClaimsByHand: "Your own claims are your choice. Tick by hand.",
+  familyHistoryByHand: "Tick by hand whether the family history in the application is correct.",
+  positionFactsInYourWords: "Write the facts for your position in your own words. They follow the claims you agree or disagree with, so they are not filled from your story.",
 } as const;
 
 export type FormBoxWhyId = keyof typeof FORM_BOX_WHY;
+
+/** Form 9A: what the person said they accept, in their own words, and the box to tick by hand. */
+export const responseInYourWords = (words: string) => `You said this about what you accept: "${words}". Tick by hand the box that matches it: you dispute the claim, you admit all of it, or you admit part.`;
+/** Family Forms 13 and 13.1: one page of the financial statement. */
+export const financesByHand = (page: number) => `Fill in your financial details on page ${page} by hand.`;
+/** What is missing when Form 9A's response is not answered (the Add link goes to the question). */
+export const RESPONSE_MISSING = "whether you accept any part of the claim";
