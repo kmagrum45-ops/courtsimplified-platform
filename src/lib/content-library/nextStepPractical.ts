@@ -1213,8 +1213,6 @@ const SC_ATTACH = scr(
   "r. 7.01 (2), para. 2",
   "If the plaintiff's claim is based in whole or in part on a document, a copy of the document shall be attached to each copy of the claim, unless it is unavailable, in which case the claim shall state the reason why the document is not attached.",
 );
-const SC_LIMIT = cite("oreg-626-00-monetary-jurisdiction", "s. 1 (1)", "The maximum amount of a claim in the Small Claims Court is $50,000.");
-const SC_DEFENDANTS_CLAIM_AS_CLAIM = scr("r. 10.05 (1)", "These rules apply, with necessary modifications, to a defendant's claim as if it were a plaintiff's claim");
 const SC_ATTACH_DEFENCE = scr(
   "r. 9.02 (1), para. 2",
   "If the defence is based in whole or in part on a document, a copy of the document shall be attached to each copy of the defence",
@@ -1427,7 +1425,7 @@ export const STEP_PRACTICAL: Record<string, StepPractical> = {
   "defendant:defence-filed": { forms: ["13A"], fees: [], files: true, serve: "ordinary", noFee: true },
   // The $50,000 limit, including on a defendant's claim (site owner's answer key, 2 Dec 2026): the limit, and the rule that
   // applies the rules to a defendant's claim as if it were a plaintiff's claim.
-  "defendant:considering-defendants-claim": { forms: ["10A"], fees: ["sc-defendants-claim"], files: true, serve: "originating", also: [SC_LIMIT, SC_DEFENDANTS_CLAIM_AS_CLAIM] },
+  "defendant:considering-defendants-claim": { forms: ["10A"], fees: ["sc-defendants-claim"], files: true, serve: "originating" },
   "defendant:awaiting-settlement-conference": { forms: ["13A"], fees: [], files: true, serve: "ordinary", noFee: true },
   "defendant:trial-date-set": { forms: ["18A"], fees: ["sc-summons"], files: true, serve: "summons", also: [SC_COSTS_CAP] },
   "defendant:judgment-against-me": { forms: ["15A", "11.2A", "20I"], fees: ["sc-motion", "sc-appeal"], files: true, serve: "ordinary", also: [APPEAL_START] },
