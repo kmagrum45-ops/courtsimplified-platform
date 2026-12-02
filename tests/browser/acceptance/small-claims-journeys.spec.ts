@@ -258,7 +258,11 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
           if (process.env.ANSWER_KIND) await box.selectOption(process.env.ANSWER_KIND);
           else {
             const wanted = journey.answers!.kind!.replace(/ -- /g, " — ");
-            const value = await box.locator("option").evaluateAll((options, name) => (options as HTMLOptionElement[]).find((option) => (option.textContent ?? "").replace(/ -- /g, " — ").trim() === name)?.value ?? "", wanted);
+            const find = () => box.locator("option").evaluateAll((options, name) => (options as HTMLOptionElement[]).find((option) => (option.textContent ?? "").replace(/ -- /g, " — ").trim() === name)?.value ?? "", wanted);
+            let value = await find();
+            // Not among the kinds that fit the story: "Show all kinds of claim", as a person would (a script defect on the
+            // preview, 2 Dec 2026: story 13's kind was behind it, and the script stopped).
+            if (!value && (await page.getByTestId("flow-kinds-show-all").isVisible().catch(() => false))) { await page.getByTestId("flow-kinds-show-all").click(); value = await find(); }
             if (!value) throw new Error(`the kind "${wanted}" is not in the list`);
             await box.selectOption(value);
             run.given.push({ what: "Kind of claim", value: wanted, where: "typed", facts });
