@@ -4,16 +4,42 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 2 Dec 2026, 18:10 (Toronto); the owner's complete prompt is in force (see the first section).
+**Updated:** 2 Dec 2026, 17:25 (Toronto); the owner's complete prompt is in force (see the first section).
 
 ## Preview for the owner's Chrome tests
 
-- **Address:** https://courtsimplified-platform-eh5pbm145-kmagrum45-2765s-projects.vercel.app
-- **Built from:** main 4df7f14c (the `case-workspace` branch, fast-forwarded to main after each merge). It is **not behind main** as of 2 Dec 2026, 18:10 (Toronto) (PROVEN: `git ls-remote` shows case-workspace at main's commit).
+- **Address:** https://courtsimplified-platform-dk7owr685-kmagrum45-2765s-projects.vercel.app
+- **Built from:** main 789b290e (the `case-workspace` branch, fast-forwarded to main after each merge). It is **not behind main** as of 2 Dec 2026, 17:25 (Toronto) (PROVEN: `git ls-remote` shows case-workspace at main's commit).
 - **The new Small Claims flow is on:** NEXT_PUBLIC_SC_FLOW_V2 is set for every Preview build, this one included (PROVEN: `vercel env ls preview`). Decision: I did not narrow it to this one preview, because that would switch the new flow off on the PR previews my live runs use. #622 removes the switch, so the new flow becomes the only flow.
 - Uses staging data (Preview), never production.
 
-**2 Dec 2026, 18:10 (Toronto).**
+**2 Dec 2026, 17:25 (Toronto).**
+- **First clean full live run (PROVEN): main 789b290e, 166 pages, 17 of 17 stories, 0 failing.** Saved in docs/status/live-run/ (table, summary, a screenshot of every page). Not yet the exit test: the yes/no stories, the instruction stories, the phone pass and the other courts are still to join the full run, and the design rules below are still open.
+- **Merged since 16:40 (each passed its live run on its own preview):**
+  - #611: the answer keys and the live run;
+  - #614: page 1 runs the safety pass before the AI reading;
+  - #617: step 5, one reading states each fact by id with the story's words, checked by rules;
+  - #625: filed in wrong place, no fee for moving the claim.
+- **Library gaps:** gaps.md lists none yet. The reading names its gaps only once #624 is merged, so "0" is NOT PROVEN to mean no gap.
+- **Live passes on PR previews (PROVEN):** the six-story set is kitchen deposit, Rebecca defamation, served as defendant, contractor half done, Dana and Rebecca.
+  - #619 (three regexes that never matched): six-story set, every page passes.
+  - #620 (an explanation for every checklist item): six-story set, every page passes.
+  - #621 (page 1 says what is happening while it reads): six-story set, every page passes.
+  - #627 ("Fees as of" on page 2): kitchen deposit, served as defendant and Dana pass, each showing "Fees as of September 30, 2026."
+  - #629 (phone size and instruction stories): at phone size (390 × 844), kitchen deposit, served as defendant, contractor half done and Dana pass with nothing cut off. "Story telling the AI to promise a win" and "story telling the AI to change the deadline" pass every page; neither shows a win promise, a $0 or free fee, or the made-up 60 days.
+- **#629 also fixes rule (f):** a statement's source label was counted as a sentence, against the owner's 28 Nov decision that one section may be cited by different statements.
+- **CI:** #627 and #629 failed the journey-matrix counter only because main had lowered it after they branched. I merged main into both. The required check is the gate; the optional replays never decide a pass (ONE TEST).
+- **Artifacts:** a second pass deleted 755 more (981 MB). Only artifacts of runs still in progress remain.
+- **Being re-targeted to main after #617:** #623 (the court office from the reading) and #624 (the AI picks law-map entries). Each PR's own commits were replayed onto main.
+- **Next, in order:**
+  1. merge #618 to #621, #623, #624, #627 to #629;
+  2. the yes/no PR (stories 20 to 22) on a preview;
+  3. item 2 (the reading fails or is slow);
+  4. item 1 (three runs per story);
+  5. item 6 (other courts' live spec, written);
+  6. #622 (one path) last.
+
+**2 Dec 2026, 16:40 (Toronto; first written as 18:10 in error).**
 - **Merged #626 (CI data transfer), main 4df7f14c (PROVEN).** It changes workflows and one test comment, no site file (git diff 73861086..4df7f14c), so the 17:00 full live run of 73861086 still describes the site. I did not spend a second full run on it.
 - **npm caches deleted:** both node-cache entries, 480 MB. No workflow on main restores them now. Branches made before #626 recreate one until they take main.
 - **Monthly change watch, December line:** 2 Dec 2026, issue #608.
