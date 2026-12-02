@@ -274,7 +274,7 @@ check("(b) old flow: a card offering a stated amount still fails", bRow({ ...v2(
   if (served) {
     const fails = (text: string) => answerKeyRows(served.id, text).filter((row) => row.problems.length).map((row) => row.rule);
     check("12 a served story's page 2 without Form 9A fails the key", fails("Your next step. File a defence with $77.").some((rule) => /defence form/.test(rule)));
-    check("12 with Form 9A, $77 and 20 days, those key rows pass", !fails("Serve a defence (Form 9A) within 20 days. The fee is $77. Form 10A $108. November 30, 2026").some((rule) => /defence form|fee to file a defence|20 days/.test(rule)));
+    check("12 with Form 9A, $77 and 20 days, those key rows pass", !fails("Serve a defence (Form 9A) within 20 days. The fee is $77. Form 10A $108, issued within 20 days after the day on which the defence is filed. November 30, 2026").some((rule) => /defence form|fee to file a defence|20 days/.test(rule)));
   } else check("12 a served story is in the journeys document", false);
   const plaintiff = journeys.find((journey) => keyFor(journey.id)?.never.some((item) => /serve or file a defence/.test(item.label)));
   if (plaintiff) check("12 the person suing told to file a defence fails the key; the defendant's Form 9A named as theirs does not", answerKeyRows(plaintiff.id, "You must file your defence.").some((row) => /never/.test(row.rule) && row.problems.length) && !answerKeyRows(plaintiff.id, "The defendant answers with a Defence (Form 9A).").some((row) => /never/.test(row.rule) && row.problems.length));

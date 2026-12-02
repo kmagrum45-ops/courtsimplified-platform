@@ -125,11 +125,16 @@ export const ASKS: Record<string, RegExp> = {
  */
 export const ANSWER_KEY = "docs/acceptance/answer-key.json";
 export type KeyItem = { label: string; pattern: string; source: string };
-type AnswerKey = { groups: Record<string, { show: KeyItem[]; never: KeyItem[] }>; stories: Record<string, { groups: string[]; show?: KeyItem[]; never?: KeyItem[] }> };
+type AnswerKey = { groups: Record<string, { show: KeyItem[]; never: KeyItem[] }>; stories: Record<string, { name?: string; groups: string[]; show?: KeyItem[]; never?: KeyItem[] }> };
 let keyCache: AnswerKey | null = null;
 export function answerKey(): AnswerKey {
   keyCache ??= JSON.parse(fs.readFileSync(path.join(process.cwd(), ANSWER_KEY), "utf8")) as AnswerKey;
   return keyCache;
+}
+/** The owner's name for a story (the answer keys), used in every report: "3 Rebecca defamation". */
+export function storyLabel(storyId: string, key: AnswerKey = answerKey()): string {
+  const name = key.stories[storyId]?.name;
+  return name ? `${storyId} ${name}` : storyId;
 }
 /** What the key expects of one story's page 2: every item to show and every item never to show. */
 export function keyFor(storyId: string, key: AnswerKey = answerKey()): { show: KeyItem[]; never: KeyItem[] } | null {

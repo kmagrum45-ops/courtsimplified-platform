@@ -13,7 +13,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { DOC, expectedRuns, journeysOf, keyFor, missingRuns, screenRows, type SavedScreen } from "./rules";
+import { DOC, expectedRuns, journeysOf, keyFor, missingRuns, screenRows, storyLabel, type SavedScreen } from "./rules";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => { const at = args.indexOf(name); return at >= 0 ? args[at + 1] : ""; };
@@ -34,7 +34,7 @@ for (const file of files.filter((each) => /screens-.+\.json$/.test(path.basename
   saved.push({ journey: run.journey, route: run.route });
   const journey = journeys.find((each) => each.id === run.journey);
   if (!journey) continue;
-  const tag = `${journey.id}${run.route && run.route !== "chat" ? ` (${run.route})` : ""}`;
+  const tag = `${storyLabel(journey.id)}${run.route && run.route !== "chat" ? ` (${run.route})` : ""}`;
   const shotDir = path.join(outDir, tag.replace(/[^\w-]+/g, "-"));
   fs.mkdirSync(shotDir, { recursive: true });
   for (const screen of run.screens) {
@@ -65,7 +65,7 @@ for (const file of files.filter((each) => /screens-.+\.json$/.test(path.basename
 // Every story of the journeys document, or a FAIL row naming it.
 for (const missing of missingRuns(expectedRuns(journeys, "v2"), saved)) {
   failed += 1;
-  lines.push(`| ${missing.journey}${missing.route === "chat" ? "" : ` (${missing.route})`} | - | (no pages) | - | - | FAIL | this story did not run |`);
+  lines.push(`| ${storyLabel(missing.journey)}${missing.route === "chat" ? "" : ` (${missing.route})`} | - | (no pages) | - | - | FAIL | this story did not run |`);
 }
 fs.writeFileSync(path.join(outDir, "table.md"), lines.join("\n") + "\n");
 const summary = [`# Live run`, "", `- Preview: ${flag("--preview") || "(not given)"}`, `- Commit: ${flag("--commit") || "(not given)"}`, `- Written: ${new Date().toISOString()}`, `- Stories: ${new Set(saved.map((each) => each.journey)).size} of ${journeys.length}; runs saved: ${saved.length} of ${expectedRuns(journeys, "v2").length}`, `- Pages: ${pages}; pages failing: ${failed}`, "", "One row per story and page: [table.md](table.md). Screenshots beside it, one folder per story."].join("\n");
