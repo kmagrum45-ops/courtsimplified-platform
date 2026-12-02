@@ -123,6 +123,10 @@ check("every own-step keep still lists its form (delete one that does not)", sta
   check("story 6: the defendant on the same step is still given Form 9A", Boolean(defendant?.forms.some((form) => form.number === "9A")));
   check("story 6: the person who filed in the wrong place is not given the fee for filing a defence", !otherSidesForms(step, "small-claims", "suing").includes("fee sc-defence"));
   check("story 6: the defendant on the same step is still given the fee for filing a defence", Boolean(defendant?.fees.some((fee) => DEFENCE_FEE.test(fee.cite.quote))));
+  // "Quote no fee for moving it" (owner's key, story 6, 2 Dec 2026): the person suing is given no motion fee on this step.
+  const suing = practicalFor(step, "small-claims", "", false, "", "", { sideKnown: true });
+  check("story 6: the person who filed in the wrong place is given no fee for moving the claim (no $127 motion fee)", Boolean(suing) && !suing!.fees.some((fee) => fee.id === "sc-motion" || fee.amount === 127), JSON.stringify(suing?.fees.map((fee) => fee.id)));
+  check("story 6: the defendant on the same step still has the motion fee", Boolean(defendant?.fees.some((fee) => fee.id === "sc-motion")));
   check("side not known: the whole list is shown (the person may be either)", Boolean(practicalFor(step, "small-claims", "", false, "", "", { sideKnown: false })?.forms.some((form) => form.number === "9A")));
 }
 
