@@ -52,7 +52,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Install dependencies
         run: npm ci
@@ -98,5 +97,5 @@ jobs:
           path: |
             story-pack-records/**
             test-results/**/error-context.md
-          retention-days: 14
+          retention-days: 3
           if-no-files-found: ignore

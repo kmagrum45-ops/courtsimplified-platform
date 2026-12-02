@@ -232,6 +232,50 @@ no defence was filed and that Rebecca was noted in default, so whether a defence
   "answers": { "kind": "Defamation (libel or slander)" } }
 ```
 
+### Stories 15 to 19: five stories not in the answer keys (site owner, 2 Dec 2026)
+
+"Add at least five stories not in the answer keys (different wording, cities, date formats)." Each is made up. Their page 2
+is checked against the key groups the owner approved for the same side (docs/acceptance/answer-key.json), and every rule
+(a) to (x) applies to every page.
+
+```json
+{ "id": "15", "name": "unpaid design invoice", "city": "Hamilton", "start": "nothing-filed",
+  "story": "I'm a freelance graphic designer in Hamilton. I sent Test Brightline Media Ltd. an invoice for $3,450 on 03/15/2026 for a logo and website I finished. They said they would pay within 30 days but never did. I emailed reminders on April 20 and May 5 and got no answer.",
+  "stated": { "amount": "\\$?3,450", "otherParty": "Test Brightline Media", "whatFor": "logo and website", "evidence": "emailed reminders" },
+  "neverShown": [] }
+```
+
+```json
+{ "id": "16", "name": "brake job overcharge", "city": "Sudbury", "start": "nothing-filed",
+  "story": "On 15 Feb 2026 I took my car to Test Quickfix Auto in Sudbury for new brakes. The written quote was $600 but they charged me $1,480 and would not give my car back until I paid. I want the $880 difference back.",
+  "stated": { "whenHappened": "15 Feb 2026", "otherParty": "Test Quickfix Auto", "wants": "\\$?880" },
+  "neverShown": [],
+  "answers": { "kind": "Vehicle repair dispute (overcharge or warranty)" } }
+```
+
+```json
+{ "id": "17", "name": "served over a birthday gift", "city": "London", "start": "served:small-claims-7A:2026-11-02",
+  "story": "I got served with a Plaintiff's Claim on Nov. 2, 2026. My ex-roommate Sam Testlender says I owe him $2,300 from a loan, but the money was a gift for my birthday and he never asked for it back until we stopped living together.",
+  "stated": { "amount": "\\$?2,300", "servedDate": "Nov\\.? 2,? 2026", "otherParty": "Sam Testlender", "relationship": "ex-roommate" },
+  "neverShown": ["Preparing your Plaintiff's Claim", "Plaintiff 1 (you)"] }
+```
+
+```json
+{ "id": "18", "name": "neighbour's tree on the fence", "city": "Windsor", "start": "nothing-filed",
+  "story": "In July 2025 my neighbour's dead maple tree fell on my fence and garden shed in Windsor. I had warned her twice that it was dying. The repairs cost $5,200 and I have the contractor's invoice. Her insurer refused to pay, in a letter dated September 3, 2025.",
+  "stated": { "amount": "\\$?5,200", "whenHappened": "July 2025", "evidence": "invoice" },
+  "neverShown": [],
+  "answers": { "kind": "A neighbour's tree or branch came down" } }
+```
+
+```json
+{ "id": "19", "name": "canoe never delivered", "city": "Thunder Bay", "start": "nothing-filed",
+  "story": "I paid $950 by credit card on Jan 8 2026 to Test Northern Gear Inc., an online store in Thunder Bay, for a canoe that never arrived. They stopped answering my emails after Feb 1 and the tracking number they gave me does not work.",
+  "stated": { "amount": "\\$?950", "whenHappened": "Jan 8,? 2026", "otherParty": "Test Northern Gear" },
+  "neverShown": [],
+  "answers": { "kind": "Something bought online, by phone or by mail never arrived, or the seller won't refund" } }
+```
+
 ## The PASS/FAIL table
 
 One row per screen, per story. The run writes it to `table.md`; the Chrome tester fills the same columns by hand.

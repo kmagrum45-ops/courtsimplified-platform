@@ -15,6 +15,7 @@ import { partyName } from "../../parties/parties";
 import type { FormContext, FormMapDefinition } from "../formMap";
 import { familySideBoxes, you } from "../familyPartyBoxes";
 import { blank, each, needsWording } from "../mapHelpers";
+import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 
 const COURT_OFFICE = "the Family court office the application was filed at (its name and address, as on the application)";
 const FILE_NUMBER = "the court file number on the application the person was served with";
@@ -26,9 +27,9 @@ const FACTS = "the facts for the person's position and for each of their own cla
 
 const fileNumber = blank("The court file number is not held in the case record yet: copy it from the application.", FILE_NUMBER);
 const court = blank("The court office is not held in the case record yet: copy it from the application.", COURT_OFFICE);
-const added = blank("Not asked by the site. Fill in by hand if it applies.", ADDED);
-const position = blank("Which claims you agree or disagree with is your choice, and is not asked by the site. Fill in by hand.", POSITION);
-const ownClaims = blank("Your own claims are your choice, and are not asked by the site. Tick by hand.", OWN_CLAIMS);
+const added = blank(FORM_BOX_WHY.fillByHandIfItApplies, ADDED);
+const position = blank(FORM_BOX_WHY.positionByHand, POSITION);
+const ownClaims = blank(FORM_BOX_WHY.ownClaimsByHand, OWN_CLAIMS);
 const signed = blank("Signed and dated by hand.");
 const lawyer = blank("Completed by your lawyer, if you have one.");
 
@@ -69,8 +70,8 @@ export const FAMILY_FORM_10: FormMapDefinition = {
       "I am asking that the applicant’s claim (except for the parts with which I agree) be dismissed with costs",
     ], position),
     "I am making a claim of my own": ownClaims,
-    ...each(["The FAMILY HISTORY, as set out in the application", "is correct", "is not correct"], blank("Not asked by the site. Tick by hand.", HISTORY)),
-    "Facts that form the legal basis for my position in paragraph 2": blank("The facts for your position, in your own words. Not filled from your story: they follow the claims you agree or disagree with, which the site does not hold.", FACTS),
+    ...each(["The FAMILY HISTORY, as set out in the application", "is correct", "is not correct"], blank(FORM_BOX_WHY.familyHistoryByHand, HISTORY)),
+    "Facts that form the legal basis for my position in paragraph 2": blank(FORM_BOX_WHY.positionFactsInYourWords, FACTS),
 
     // ---- Page 3: signatures
     ...each(["Date - Respondent’s signature 1", "Respondent’s signature 1"], signed),
@@ -90,7 +91,7 @@ export const FAMILY_FORM_10: FormMapDefinition = {
       "Wrongful removal to or retention of child(ren) in Ontario involving a country outside Canada NOT under the Convention on the Civil Aspects of International Child Abduction",
       "costs", "annulment of marriage", "prejudgment interest", "claims relating to a family arbitration", "Other", "Other - Specify",
     ], ownClaims),
-    "Details of the order that you want the court to make": needsWording("The site has no checked wording for the orders asked for. Write them in your own words, or with legal help.", OWN_CLAIMS),
+    "Details of the order that you want the court to make": needsWording(FORM_BOX_WHY.ordersInYourWords, OWN_CLAIMS),
 
     // ---- Page 5: the facts for the person's own claims, and signature
     "Facts that form the legal basis for your claim(s)": blank("The facts for each of your claims, in your own words. Not filled from your story: they follow the claims you tick.", FACTS),
