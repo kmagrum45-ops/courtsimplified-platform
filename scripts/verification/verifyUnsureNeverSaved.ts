@@ -21,7 +21,8 @@
  *   1a. the Small Claims chat's copy of the goal is empty for "I do not know yet";
  *   1b. the analysis input keeps no typed "I don't know" at either level, and keeps stored codes;
  *   1c. the record reader shows no typed "I don't know" as the goal;
- *   1d. the civil/Family chat, the builder, the overview, the case file page and the depth phase use the one reader;
+ *   1d. the civil/Family chat, the builder, the overview and the case file page use the one reader (the depth phase,
+ *       depth/selectDepthQuestions.ts, was deleted 2 Dec 2026 with the old Small Claims chat, and its check with it);
  *   1e. the case file holds the goal as not sure (never answered) after the Small Claims chat's words;
  *   2a-2c. "not sure" where the case is, at the start, stays not sure with a form stage of "starting-case",
  *          "already-started" or "not-sure" beside it, in each court;
@@ -34,12 +35,11 @@
  * again after "I'm not sure" because a form held a guessed or copied stage.
  */
 import { readFileSync } from "node:fs";
-import { mapGuidedIntakeToSmallClaimsInput } from "../../app/builder/_components/guidedIntakeToSmallClaimsInput";
+import { mapGuidedIntakeToSmallClaimsInput } from "./fixtures/guidedIntakeToSmallClaimsInput";
 import { answerWords, isTypedUnsure, withoutUnsureAnswers } from "../../src/lib/case-system/caseFile/unsureAnswer";
 import { storedIntakeValues } from "../../src/lib/case-system/caseRecord";
 import { caseFileOf, slotText } from "../../src/lib/case-system/caseFile/caseFile";
 import { earlierAnswerWords } from "../../src/lib/case-system/earlierAnswerWords";
-import { isUnknownAnswer } from "../../src/lib/case-system/intake/depth/selectDepthQuestions";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { SITUATION_SECTION } from "../../src/lib/case-system/situation/situation";
 
@@ -74,14 +74,13 @@ const source = (file: string) => readFileSync(file, "utf8");
     // The hand-off's answers, then the record's over them (item 5, 14 Nov 2026: chatTurnFacts.ts formAnalysisInput).
     ["app/builder/page.tsx", /const answered = withoutUnsureAnswers\(given\);[\s\S]{0,600}const payload: StoredCaseData = \{\s+\.\.\.answered,/],
     ["app/builder/_components/GuidedFormChat.tsx", /isTypedUnsure\(cleaned\)/],
-    ["app/builder/_components/guidedIntakeToSmallClaimsInput.ts", /return answerWords\(value\)/],
+    ["scripts/verification/fixtures/guidedIntakeToSmallClaimsInput.ts", /return answerWords\(value\)/],
     ["app/builder/_components/IntelligenceOverviewPanel.tsx", /answerWords\(intake\?\.goal\)/],
     ["app/cases/[id]/case-file/page.tsx", /answerWords\(intake\.goal\)/],
     ["src/lib/case-system/caseRecord.ts", /const text = \(value: unknown\): string => answerWords\(value\)/],
   ];
   const missing = uses.filter(([file, pattern]) => !pattern.test(source(file))).map(([file]) => file);
   check("1d. each place that copies or shows a typed answer reads it through the one reader", missing.length === 0, missing.join(", "));
-  check("1d. the depth phase reads the one reader first", isUnknownAnswer(PHRASE) && isUnknownAnswer("idk") && /isUnsureAnswer\(text\) \|\|/.test(source("src/lib/case-system/intake/depth/selectDepthQuestions.ts")));
 }
 
 type Sections = Record<string, Record<string, unknown>>;

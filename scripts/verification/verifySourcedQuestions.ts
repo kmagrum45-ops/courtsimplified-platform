@@ -281,7 +281,7 @@ function wiring() {
   );
   check(
     "the Small Claims analysis gets the story as sent, plus the answers",
-    /result\.storyText[\s\S]{0,80}result\.followUpText/.test(read("app/builder/_components/guidedIntakeToSmallClaimsInput.ts")),
+    /result\.storyText[\s\S]{0,80}result\.followUpText/.test(read("scripts/verification/fixtures/guidedIntakeToSmallClaimsInput.ts")),
   );
   // Kept answers (sourcedAnswers.ts; Step 2A, 2026-10-12).
   {

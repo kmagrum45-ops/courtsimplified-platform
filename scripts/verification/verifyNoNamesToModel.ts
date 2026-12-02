@@ -26,7 +26,7 @@
 import { analyzeSmallClaimsWithBrain, type SmallClaimsIntelligenceInput } from "../../src/lib/case-system/intelligence/smallClaimsIntelligenceEngine";
 import { runCivilIntakeCanonicalIntegration } from "../../src/lib/case-system/orchestration/civilIntakeCanonicalAdapter";
 import { runFamilyIntakeCanonicalIntegration } from "../../src/lib/case-system/orchestration/familyIntakeCanonicalAdapter";
-import { mapGuidedIntakeToSmallClaimsInput } from "../../app/builder/_components/guidedIntakeToSmallClaimsInput";
+import { mapGuidedIntakeToSmallClaimsInput } from "./fixtures/guidedIntakeToSmallClaimsInput";
 import { caseFactsText, readCaseRecord } from "../../src/lib/case-system/caseRecord";
 import { forceNoStore } from "../../src/lib/case-system/openaiClient";
 import { knownNameLabels } from "../../src/lib/case-system/privacy/nameLabels";

@@ -551,38 +551,6 @@
     "row": 83,
     "fact": "evidence",
     "pattern": "ev.evidenceStores",
-    "file": "app/api/intake/classify-claim-type/route.ts",
-    "reason": "Found by the guard's scan beside inventory row 83 (the same store or reader, in a file the inventory did not name): evidence :: checkpoint small-claims.input.evidence, civil.input.evidence, family.evidence/missingEvidence/uploadedEvidenceFiles (FamilyIntake.tsx:326-344), guided evidenceText, guided.evidenceGuidance",
-    "scanFound": true
-  },
-  {
-    "row": 1,
-    "fact": "claim type",
-    "pattern": "ct.matchedClaimType",
-    "file": "app/api/intake/depth-turn/route.ts",
-    "reason": "Beside row 1, kept: the depth phase runs on the guided route's kind (its element questions); it is sent by the guided screen from the checkpoint.",
-    "scanFound": true
-  },
-  {
-    "row": 135,
-    "fact": "AI",
-    "pattern": "ai.storyAnswerProposals",
-    "file": "app/api/intake/depth-turn/route.ts",
-    "reason": "Found by the guard's scan beside inventory row 135 (the same store or reader, in a file the inventory did not name): AI :: src/lib/case-system/intake/storyAnswerProposals.ts:230 (guided turn)",
-    "scanFound": true
-  },
-  {
-    "row": 147,
-    "fact": "AI",
-    "pattern": "ai.depthTurn",
-    "file": "app/api/intake/depth-turn/route.ts",
-    "reason": "Found by the guard's scan beside inventory row 147 (the same store or reader, in a file the inventory did not name): AI :: src/lib/case-system/intake/depth/orchestrateDepthTurn.ts (/api/intake/depth-turn:245)",
-    "scanFound": true
-  },
-  {
-    "row": 83,
-    "fact": "evidence",
-    "pattern": "ev.evidenceStores",
     "file": "app/api/intake/guided-turn/route.ts",
     "reason": "Found by the guard's scan beside inventory row 83 (the same store or reader, in a file the inventory did not name): evidence :: checkpoint small-claims.input.evidence, civil.input.evidence, family.evidence/missingEvidence/uploadedEvidenceFiles (FamilyIntake.tsx:326-344), guided evidenceText, guided.evidenceGuidance",
     "scanFound": true
@@ -1101,78 +1069,6 @@
     "pattern": "sy.formChat",
     "file": "app/builder/_components/GuidedFormChat.tsx",
     "reason": "Inventory row 117: story / answers :: checkpoint form-chat.heard (GuidedFormChat.tsx:177), form-chat.drafts (:206)"
-  },
-  {
-    "row": 25,
-    "fact": "stage",
-    "pattern": "st.inferStage",
-    "file": "app/builder/_components/guidedIntakeToSmallClaimsInput.ts",
-    "reason": "Found by the guard's scan beside inventory row 25 (the same store or reader, in a file the inventory did not name): stage/status :: app/builder/_components/SmallClaimsIntake.tsx:392,630 (inferStage)",
-    "scanFound": true
-  },
-  {
-    "row": 71,
-    "fact": "service manner",
-    "pattern": "sv.serviceDetails",
-    "file": "app/builder/_components/guidedIntakeToSmallClaimsInput.ts",
-    "reason": "Found by the guard's scan beside inventory row 71 (the same store or reader, in a file the inventory did not name): service manner :: checkpoint small-claims.input.serviceDetails (SmallClaimsIntake.tsx:165), civil.input.serviceDetails (CivilIntake.tsx:525); intakeData.extra.serviceDetails (caseRecord.ts storedIntak",
-    "scanFound": true
-  },
-  {
-    "row": 73,
-    "fact": "amount",
-    "pattern": "am.amountClaimed",
-    "file": "app/builder/_components/guidedIntakeToSmallClaimsInput.ts",
-    "reason": "Found by the guard's scan beside inventory row 73 (the same store or reader, in a file the inventory did not name): amount :: checkpoint small-claims.input.amountClaimed, civil.input.amountClaimed, guided.facts.amountClaimedText",
-    "scanFound": true
-  },
-  {
-    "row": 79,
-    "fact": "outcome / wants",
-    "pattern": "wo.legalRemedy",
-    "file": "app/builder/_components/guidedIntakeToSmallClaimsInput.ts",
-    "reason": "Found by the guard's scan beside inventory row 79 (the same store or reader, in a file the inventory did not name): outcome / wants :: checkpoint *.input.goal, civil.input.legalRemedy, family.goal (FamilyIntake.tsx:328), guided remedySoughtText, home.understoodAnswers",
-    "scanFound": true
-  },
-  {
-    "row": 83,
-    "fact": "evidence",
-    "pattern": "ev.evidenceStores",
-    "file": "app/builder/_components/guidedIntakeToSmallClaimsInput.ts",
-    "reason": "Found by the guard's scan beside inventory row 83 (the same store or reader, in a file the inventory did not name): evidence :: checkpoint small-claims.input.evidence, civil.input.evidence, family.evidence/missingEvidence/uploadedEvidenceFiles (FamilyIntake.tsx:326-344), guided evidenceText, guided.evidenceGuidance",
-    "scanFound": true
-  },
-  {
-    "row": 85,
-    "fact": "evidence",
-    "pattern": "ev.evidenceText",
-    "file": "app/builder/_components/guidedIntakeToSmallClaimsInput.ts",
-    "reason": "Found by the guard's scan beside inventory row 85 (the same store or reader, in a file the inventory did not name): evidence :: caseReview.ts:253 (evidenceText); storyFacts.ts:164 (evidenceIn)",
-    "scanFound": true
-  },
-  {
-    "row": 87,
-    "fact": "city",
-    "pattern": "ci.yourCity",
-    "file": "app/builder/_components/guidedIntakeToSmallClaimsInput.ts",
-    "reason": "Found by the guard's scan beside inventory row 87 (the same store or reader, in a file the inventory did not name): city :: master_result.intakeData.extra.yourCity/yourProvince, extra.city, civilInput.city — restored builder/page.tsx:779-788; read caseRecord.ts:162 → forms page (cases/[id]/forms/page.tsx:26), organ",
-    "scanFound": true
-  },
-  {
-    "row": 90,
-    "fact": "city / court location",
-    "pattern": "ci.courtLocation",
-    "file": "app/builder/_components/guidedIntakeToSmallClaimsInput.ts",
-    "reason": "Found by the guard's scan beside inventory row 90 (the same store or reader, in a file the inventory did not name): city / court location :: civil courtLocation field (intakeReview.ts FIELD_LABELS, CivilIntake.tsx:501), generate-form/route.ts:716 (courtLocation/court/city)",
-    "scanFound": true
-  },
-  {
-    "row": 91,
-    "fact": "side",
-    "pattern": "sd.yourRole",
-    "file": "app/builder/_components/guidedIntakeToSmallClaimsInput.ts",
-    "reason": "Found by the guard's scan beside inventory row 91 (the same store or reader, in a file the inventory did not name): side :: checkpoint small-claims.input.yourRole (overwritten with own label SmallClaimsIntake.tsx:652), civil.input.yourRole, family.yourRole (FamilyIntake.tsx:287), guided.facts.role",
-    "scanFound": true
   },
   {
     "row": 14,
@@ -3261,35 +3157,12 @@
     "scanFound": true
   },
   {
-    "row": 136,
-    "fact": "claim type",
-    "pattern": "ct.aiClassifier",
-    "file": "src/lib/case-system/intake/claimTypeSuggestionResolution.ts",
-    "reason": "Found by the guard's scan beside inventory row 136 (the same store or reader, in a file the inventory did not name): AI :: src/lib/case-system/intake/claimTypeAiClassifier.ts:122; app/api/intake/classify-claim-type/route.ts:149",
-    "scanFound": true
-  },
-  {
-    "row": 83,
-    "fact": "evidence",
-    "pattern": "ev.evidenceStores",
-    "file": "src/lib/case-system/intake/claimTypeSuggestionResolution.ts",
-    "reason": "Found by the guard's scan beside inventory row 83 (the same store or reader, in a file the inventory did not name): evidence :: checkpoint small-claims.input.evidence, civil.input.evidence, family.evidence/missingEvidence/uploadedEvidenceFiles (FamilyIntake.tsx:326-344), guided evidenceText, guided.evidenceGuidance",
-    "scanFound": true
-  },
-  {
     "row": 73,
     "fact": "amount",
     "pattern": "am.amountClaimed",
     "file": "src/lib/case-system/intake/depth/elementQuestionRegistry.ts",
     "reason": "Found by the guard's scan beside inventory row 73 (the same store or reader, in a file the inventory did not name): amount :: checkpoint small-claims.input.amountClaimed, civil.input.amountClaimed, guided.facts.amountClaimedText",
     "scanFound": true
-  },
-  {
-    "row": 147,
-    "fact": "AI",
-    "pattern": "ai.depthTurn",
-    "file": "src/lib/case-system/intake/depth/orchestrateDepthTurn.ts",
-    "reason": "Inventory row 147: AI :: src/lib/case-system/intake/depth/orchestrateDepthTurn.ts (/api/intake/depth-turn:245)"
   },
   {
     "row": 134,
@@ -3893,13 +3766,6 @@
     "scanFound": true
   },
   {
-    "row": 82,
-    "fact": "outcome / wants",
-    "pattern": "wo.confirmedRemedyId",
-    "file": "src/lib/case-system/readiness/readinessGate.ts",
-    "reason": "Inventory row 82: outcome / wants :: StatementOfClaimSurface.tsx / readiness/readinessGate.ts (confirmedRemedyId)"
-  },
-  {
     "row": 140,
     "fact": "AI",
     "pattern": "ai.sourcedQuestions",
@@ -4000,22 +3866,6 @@
     "pattern": "st.stepNamedInStory",
     "file": "src/lib/case-system/stage-map/suggestedStep.ts",
     "reason": "Inventory row 32: stage/status (noted in default) :: src/lib/case-system/stage-map/suggestedStep.ts:26 (stepNamedInStory); used builder/page.tsx:1678"
-  },
-  {
-    "row": 1,
-    "fact": "claim type",
-    "pattern": "ct.matchedClaimType",
-    "file": "src/lib/case-system/statementOfClaimDraftEngine.ts",
-    "reason": "Beside row 1, kept: the draft engine's comment and input type name the guided result's kind; the builder now passes it the case file's kind (claimKindOf).",
-    "scanFound": true
-  },
-  {
-    "row": 73,
-    "fact": "amount",
-    "pattern": "am.amountClaimed",
-    "file": "src/lib/case-system/statementOfClaimDraftEngine.ts",
-    "reason": "Found by the guard's scan beside inventory row 73 (the same store or reader, in a file the inventory did not name): amount :: checkpoint small-claims.input.amountClaimed, civil.input.amountClaimed, guided.facts.amountClaimedText",
-    "scanFound": true
   },
   {
     "row": 88,

@@ -27,7 +27,7 @@
 import { buildRawUserText } from "../../src/lib/case-system/intelligence/smallClaimsIntelligenceEngine";
 import { normalizeIntake } from "../../src/lib/case-system/intelligence/intakeNormalizationEngine";
 import { buildEvidenceIntelligenceAnalysis } from "../../src/lib/case-system/evidence/evidenceIntelligenceEngine";
-import { mapGuidedIntakeToSmallClaimsInput } from "../../app/builder/_components/guidedIntakeToSmallClaimsInput";
+import { mapGuidedIntakeToSmallClaimsInput } from "./fixtures/guidedIntakeToSmallClaimsInput";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = "") {

@@ -26,7 +26,7 @@ import { orchestrateIntakeTurn } from "../../src/lib/case-system/intake/orchestr
 import { QUESTION_BANK, type IntakeQuestion } from "../../src/lib/case-system/intake/questionBank";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import type { IntakeFacts } from "../../src/lib/case-system/intake/selectQuestions";
-import { mapGuidedIntakeToSmallClaimsInput } from "../../app/builder/_components/guidedIntakeToSmallClaimsInput";
+import { mapGuidedIntakeToSmallClaimsInput } from "../verification/fixtures/guidedIntakeToSmallClaimsInput";
 
 const REVIEWED_FOR_THIS_PROOF: IntakeQuestion[] = QUESTION_BANK.map((question) => ({
   ...question,

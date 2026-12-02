@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-346 documented, 26 without a header.
+344 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -88,7 +88,6 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:claim-amount` | **The amount offered as "the amount claimed" is the one owed, claimed or the**<br>damage -- never an amount already paid, a fee or a price -- and nothing is offered when the story leaves it unclear (claimAmount.ts). |
 | `npm run test:claim-kind-one-value` | **CLAIM TYPE: ONE FACT, ONE VALUE ON EVERY SCREEN (site owner, 29 Oct; the first fact moved into**<br>the case file). |
 | `npm run test:claim-library` | **Everything the public claims library shows is approved library content.**<br>COSTS NOTHING. Pure data; no model call. |
-| `npm run test:claim-surface` | **Verifies the Statement of Claim wiring: gate -> attestation -> draft.**<br>COSTS NOTHING. The gate is pure, the drafting engine is deterministic by hard constraint, and attestation is user input. No model is involved at any point in this surface, so all three constraints are checkable offline. |
 | `npm run test:claim-type-matcher` | **The claim-type matcher works on prose a person would actually write.**<br>COSTS NOTHING. Pure string matching, no AI, no network. |
 | `npm run test:claim-types` | **The claim-type catalogue is internally honest: ids are unique and stable,**<br>authored profiles carry their sources, declared profiles carry nothing, and the synthetic scenarios can never reach a user. |
 | `npm run test:classifier-gating` | **Proves the AI claim-type classifier runs ONLY on the opening story, and**<br>replays story 4's real turn sequence to show what the retained claim type is at each turn, before and after the fix. |
@@ -161,10 +160,10 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:home-answers-held` | **AN ANSWER GIVEN TO THE HOME PAGE'S QUESTIONS IS NEVER ASKED AGAIN (Chrome check of #550, 5b, 5c, 5d; site owner,**<br>14 Nov 2026: "a fact already given or marked 'I'm not sure' is never asked again, and every page reads the record"). |
 | `npm run test:home-asks-unstated` | **A FIXED HOME QUESTION IS ASKED ONLY WHEN NEITHER THE CASE RECORD NOR THE STORY GIVES ITS ANSWER (site owner, 19 Nov 2026,**<br>Chrome pass 3 re-recording on #550). |
 | `npm run test:in-flight-edit-kept` | **AN ANSWER CHANGED AGAIN WHILE ITS PREVIOUS SAVE IS STILL ON THE WAY IS KEPT, NOT TREATED AS ANOTHER TAB'S OLDER VIEW**<br>(read-only investigation, 9 Nov 2026: the carry test's occasional "typed 9350 in Change, pressed Confirm, every screen shows $9,100", 4 runs in 16 on a1ca8efe and on 7bce4102). |
-| `npm run test:intake-guidance-gate` | **Phase 4: the same confirmation/revision policy governs HTTP and presentation.**<br>Synthetic owned cases exercise collecting, review, legacy, forged proofs, cross-case/court/account refusal, late responses and stale generated guidance. Actual unauthenticated endpoints are called too: no network, AI or real data. |
+| `npm run test:intake-guidance-gate` | **Phase 4: the same confirmation/revision policy governs HTTP and presentation.**<br>Synthetic owned cases exercise collecting, review, legacy, forged proofs, cross-case/court/account refusal, late responses and stale generated guidance. Actual unauthenticated endpoints are called too: no network, AI or real data. /api/intake/classify-claim-ty |
 | `npm run test:intake-requests` | **Synthetic request failures only. No network, credentials, or case writes.**<br>Synthetic request failures only. No network, credentials, or case writes. |
 | `npm run test:intake-review` | **Explicit initial-intake review across all three courts. Exercises revision-bound**<br>confirmation, legacy compatibility, editable summaries and optional evidence. Prevents analysis or stale answers from silently completing a user's intake. Synthetic in-memory inputs only; no external AI or real cases. |
-| `npm run test:intake-sequencing` | **One question at a time, each with its reason (2026-10-13, V3).**<br>COSTS NOTHING. Pure function calls over heldQuestion.ts and the question bank. |
+| `npm run test:intake-sequencing` | **Every opening question says why it is asked (2026-10-13, V3).**<br>COSTS NOTHING. Pure checks over the question bank. |
 | `npm run test:intake-start-screens` | **Checks two front-door fixes from the owner's walkthrough of a real Small**<br>Claims default-judgment case (2026-10-14): |
 | `npm run test:inventory-coverage` | **Every body of live, user-facing legal content is in the review packet.**<br>COSTS NOTHING. Calls the inventory and reads source off disk. |
 | `npm run test:journey-battery` | **Journey regression battery runner — tranche 1.**<br>Categories A–D from docs/TEST_BATTERY_DESIGN.md §2: the four paths with ZERO prior coverage. |
@@ -176,7 +175,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:law-map` | **test:law-map -- the law map (docs/law-map/) stays well-formed and never**<br>judges a case (CLAUDE.md s. 2, "Draft from knowledge; publish only what is verified", 2026-10-13). |
 | `npm run test:legal-changes-20261121` | **THE APPROVED LEGAL WORDING CHANGES OF 2026-11-21 (THE LEGAL REVIEW, 125 CHANGES) ARE ON THE SITE, WORD FOR WORD, IN**<br>THE STAGES NAMED, EACH WITH ITS QUOTE FROM THE SAVED OFFICIAL TEXT. |
 | `npm run test:library-chat` | **The chat can only say what has already been verified.**<br>COSTS NOTHING. No model call. Every check drives `validateSelection` and `assembleChatAnswer` with payloads a model might return — including the ones it must never return — because those are the two functions every answer passes through, whatever the model sai |
-| `npm run test:live-stories` | **Eight live stories through the full Small Claims pipeline: general intake ->**<br>claim-type confirmation -> depth phase -> readiness gate. |
+| `npm run test:live-stories` | **Eight live stories through the Small Claims general intake: the questions**<br>asked, the claim type matched, and a scan of what was shown for assertions about what the user said. |
 | `npm run test:loan-stories-kind` | **A STORY WHERE THE PERSON LENT MONEY IS A LOAN, WHATEVER THE MONEY WAS FOR (Chrome check of #547 at 0e0f7e9, G1: "In**<br>March 2026 I lent my friend Alex Testwood $4,500 for a car repair" was suggested as "Work or a service you paid for (e.g. a contractor)"). |
 | `npm run test:lso-demo-cases` | **The demo test cases from docs/lso-ai-audit.md section 13, as a suite.**<br>WHY. That table was written as a list of things to try by hand, and five of its twenty rows were marked "expected to fail today" — cases 3, 4, 12, 13 and 19, the honest edges of the demo. Those five are the point of the LSO rewrite, so they cannot stay as a li |
 | `npm run test:married-only-topics` | **A PERSON WHO WAS NOT MARRIED TO THE OTHER PERSON IS NOT OFFERED MARRIED-ONLY FAMILY TOPICS (Chrome check of #545,**<br>9 Nov 2026, item 7: an unmarried couple's case-type boxes offered "Divorce", "Dividing property (equalization)" and "Who lives in the family home (matrimonial home...)"). |
@@ -243,7 +242,6 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:raw-keys` | **NO RAW FIELD NAME OR CODE ON A SCREEN: the copy guard's own checks (copy/rawKeys.ts).**<br>Checks, as properties: - every stored option value with a hyphen, every stage id and every field or slot name kept in code is found in screen text ("decision-making-responsibility", "upcomingCourtDate", "family:both:case-conference-scheduled"); - the same thin |
 | `npm run test:reachability` | **Every module is reachable from something a user can actually load, or it is**<br>listed here as dormant WITH A REASON. |
 | `npm run test:readability` | **Is the content readable by the people it is for?**<br>Content produced by the verified-content pipeline is HELD to Grade 8. That is the standard the pipeline drafts against, so failing it is a real defect in something we control end to end. |
-| `npm run test:readiness-gate` | **Verifies the Statement of Claim readiness gate, offline.**<br>COSTS NOTHING. The gate is a pure function over data the pipeline already holds, so every condition in design section 8 is checkable without an API call. That is a property of the gate, not a limitation of this harness. |
 | `npm run test:reasoning-text-gate` | **The unsourced reasoning prose does not leave the coordinator on any user-facing**<br>path, and the profiles it comes from are still unsourced. |
 | `npm run test:recorded-amount` | **A recorded amount is formatted when it is a plain number, and returned**<br>untouched when it is not. |
 | `npm run test:reference-not-shipped` | **Nothing under `app/` or `src/` reads the non-shipping reference folders, and no**<br>commercial publication is a corpus source. |

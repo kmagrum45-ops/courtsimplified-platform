@@ -14,7 +14,7 @@
  *   2. orchestrateIntakeTurn(story)     -- safety, claim type, story proposals
  *   3. applyConfirmedStoryAnswers       -- the user accepts every proposal
  *   4. orchestrateIntakeTurn per answer -- the remaining questions
- *   5. selectDepthQuestions + orchestrateDepthTurn on the claim type
+ *   5. (the depth phase; removed 2 Dec 2026 with the old Small Claims chat and /api/intake/depth-turn)
  *   6. runCaseReview on the confirmed case file
  *
  * and checks each story against expectations committed in stories.ts BEFORE
@@ -63,10 +63,6 @@ import {
   statedDollarAmounts,
 } from "../../../src/lib/case-system/intelligence/courtPathClassifier";
 import { selectCrossForumNotes } from "../../../src/lib/content-library/crossForumNotes";
-import { selectDepthQuestions } from "../../../src/lib/case-system/intake/depth/selectDepthQuestions";
-import { orchestrateDepthTurn } from "../../../src/lib/case-system/intake/depth/orchestrateDepthTurn";
-import { recordDepthAnswer, type ElementStateMap } from "../../../src/lib/case-system/intake/depth/elementStateMap";
-import { proposeDepthAnswersFromStory } from "../../../src/lib/case-system/intake/storyAnswerProposals";
 import { runCaseReview } from "../../../src/lib/case-system/caseReview/runCaseReview";
 import type { CaseReviewFinding, ConfirmedCaseFile } from "../../../src/lib/case-system/caseReview/caseReview";
 import { validateCaseStrengthLanguage } from "../../../src/lib/case-system/intelligence/caseStrengthLanguageValidator";
@@ -134,15 +130,6 @@ const OFFLINE_OVERRIDES: OrchestrateIntakeTurnOverrides = {
 function answersFor(story: ReviewStory): Record<string, string> {
   const base = story.side === "defendant" ? DEFENDANT_DEFAULTS : PLAINTIFF_DEFAULTS;
   return { ...base, ...(story.answers || {}) };
-}
-
-/** The fields buildUserTexts() in GuidedSmallClaimsIntake.tsx reads. */
-function userTextsFrom(story: string, typed: string[], facts: IntakeFacts): string[] {
-  const fields = ["storyText", "amountClaimedText", "timelineText", "evidenceText", "remedySoughtText", "serviceDetailsText"];
-  const fromFacts = fields
-    .map((field) => facts[field as keyof IntakeFacts])
-    .filter((value): value is string => typeof value === "string");
-  return [story, ...typed, ...fromFacts].filter((text) => text.trim().length > 0).slice(0, 12);
 }
 
 const str = (value: unknown) => (typeof value === "string" ? value : "");
@@ -361,54 +348,6 @@ async function runOne(story: ReviewStory, apiKey: string, offline: boolean): Pro
         ? `${run.claimTypeMatched ? "matched" : "suggested"} "${offered}", expected ${expectedTypes.join(" or ")}`
         : `no claim type matched or suggested, expected ${expectedTypes.join(" or ")}`,
     });
-  }
-
-  // 5. Depth phase, as the depth route selects it.
-  const claimType = CLAIM_TYPES.find((c) => c.id === run.claimTypeUsed);
-  if (claimType) {
-    const selection = selectDepthQuestions({
-      elements: claimType.plaintiffElements,
-      userTexts: userTextsFrom(story.story, typed, facts),
-      slotValues: {},
-    });
-    let stateMap: ElementStateMap = selection.stateMap;
-    // As the depth route now does (2026-10-04): questions the user's own
-    // words already answer are proposed with a quote, and this reviewer
-    // confirms them as a user would; only the rest are asked.
-    const confirmedIds = new Set<string>();
-    if (!offline && selection.asked.length > 0) {
-      const depthStory = userTextsFrom(story.story, typed, facts).join("\n\n");
-      const proposals = await proposeDepthAnswersFromStory(
-        depthStory,
-        selection.asked.map((item) => ({ id: item.question.id, text: item.renderedText, examples: item.question.examples })),
-        apiKey,
-      ).catch(() => []);
-      for (const proposal of proposals) {
-        const item = selection.asked.find((candidate) => candidate.question.id === proposal.questionId);
-        if (!item) continue;
-        run.shown.push({ stage: "proposal", id: proposal.questionId, text: `${proposal.questionText} -> ${proposal.answer} ("${proposal.storyQuote}")` });
-        stateMap = recordDepthAnswer(stateMap, { elementId: item.elementId, questionId: item.question.id, answerText: proposal.answer });
-        confirmedIds.add(proposal.questionId);
-      }
-    }
-    const stillAsked = selection.asked.filter((item) => !confirmedIds.has(item.question.id));
-    for (let i = 0; i < stillAsked.length; i += 1) {
-      const item = stillAsked[i];
-      run.depthAsked.push({ id: item.question.id, text: item.renderedText });
-      run.shown.push({ stage: "depth", id: item.question.id, text: item.renderedText });
-      if (offline) continue;
-      const answer = story.depthAnswers?.[item.question.id] ?? UNSCRIPTED;
-      const turn = await orchestrateDepthTurn({
-        answeredQuestion: item,
-        answerText: answer,
-        stateMap,
-        nextQuestion: stillAsked[i + 1],
-        apiKey,
-        facts: facts as Record<string, string | number | boolean>,
-      });
-      stateMap = turn.stateMap;
-      if (turn.halted) break;
-    }
   }
 
   run.finalFacts = facts;

@@ -14,9 +14,8 @@
  *      offers as a story proposal, a question whose fact the case file holds; the guided-turn route takes
  *      the case file and hands it to the turn; the chat page sends it rather than deciding itself.
  *   3. THE REVIEW: its questions come from the engine with the case file; each box decides through the asker.
- *   4. RISK (a), A BOX FORM 7A NEEDS: every field the Form 7A draft engine reports missing when empty
- *      (statementOfClaimDraftEngine.ts missingParticulars, derived by running it, not listed here) has a
- *      box on the Small Claims form, is askable while not held, and, held, reaches the form and the draft.
+ *   4. (removed 2 Dec 2026: RISK (a) derived Form 7A's fields from statementOfClaimDraftEngine.ts, deleted
+ *      with the old Small Claims screens.)
  *   5. RISK (b), A STORY GUESS: a value guessed from the story (a slot with confirmed false, a proposal, an
  *      unticked kind) never counts as held: it never hides the question, is never filled into a box as
  *      answered, and the chat's proposal card starts unticked.
@@ -40,7 +39,6 @@ import { heldFacts } from "../../tests/browser/harness/askOnce";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import { selectQuestions, type IntakeFacts } from "../../src/lib/case-system/intake/selectQuestions";
 import { orchestrateIntakeTurn, applyConfirmedStoryAnswers } from "../../src/lib/case-system/intake/orchestrateIntakeTurn";
-import { draftStatementOfClaimParticulars, type StatementOfClaimDraftInput } from "../../src/lib/case-system/statementOfClaimDraftEngine";
 import { reviewBoxState, type ReviewEntry } from "../../src/lib/case-system/intakeReview";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 
@@ -207,38 +205,6 @@ async function main() {
     check(`risk (b), review box ${field}: only guessed from the story -> "ask" (never shown as the person's answer)`, reviewBoxState(entry(field), fileWith(own, guessed)) === "ask");
   }
 
-  // 4. RISK (a): Form 7A's required fields, derived from the draft engine itself.
-  const FILLED: StatementOfClaimDraftInput = { yourName: "Synthetic Person", yourAddress: "1 Synthetic Street, Kingston", otherParty: "Synthetic Decks Ltd.", defendantAddress: "2 Synthetic Road, Kingston", amountClaimed: "$6,400", facts: STORY, timeline: "March 3, 2026", goal: "Synthetic: the money back" };
-  const EMPTY = Object.fromEntries(Object.keys(FILLED).map((key) => [key, ""])) as StatementOfClaimDraftInput;
-  const missingOf = (input: StatementOfClaimDraftInput) => draftStatementOfClaimParticulars(input, null).missingParticulars;
-  const labels = missingOf(EMPTY);
-  check("risk (a): the Form 7A draft engine names what it needs (the list is not empty)", labels.length >= 4, labels.join("; "));
-  // Each needed particular, and the fields that alone supply it.
-  const required = new Map<string, string[]>();
-  for (const label of labels) required.set(label, (Object.keys(FILLED) as (keyof StatementOfClaimDraftInput)[]).filter((key) => !missingOf({ ...EMPTY, [key]: FILLED[key] }).includes(label)));
-  for (const [label, fields] of required) {
-    check(`risk (a): "${label}" is supplied by a form field`, fields.length > 0);
-    for (const field of fields) {
-      if (!asker) continue;
-      const own = asker.askedFacts(field);
-      // Not held: askable, whatever else the file holds.
-      const others = (["side", "amount", "wants", "whenHappened", "otherParty", "claimKind", "filed", "story"] as SlotFact[]).filter((fact) => !own.includes(fact));
-      check(`risk (a): ${field} not held -> its box asks (with every other fact held)`, asker.mayAsk(fileWith(others, (fact) => slotIn("answered", fact)), field));
-      if (!own.length) continue;
-      // Held: reaches the form (filled once into an empty box) and the draft.
-      const held = fileWith(own, (fact) => fact === "story" ? { state: "answered", value: STORY, confirmed: true, source: { kind: "answer", question: "story" } } : slotIn("answered", fact));
-      held.storyText = STORY;
-      if (field === "facts") { check(`risk (a): ${field} held -> the draft has it`, !missingOf({ ...FILLED, facts: STORY, timeline: "" }).includes(label)); continue; }
-      const fill = asker.formFill(held, { [field]: "" }, []);
-      check(`risk (a): ${field} held answered -> filled into its empty box on the form`, typeof fill[field] === "string" && fill[field].trim().length > 0, JSON.stringify(fill));
-      check(`risk (a): ${field} held answered -> the draft built from the form has "${label}"`, !missingOf({ ...FILLED, [field]: fill[field] ?? "" }).includes(label));
-      check(`risk (a): ${field} the person typed -> never overwritten`, asker.formFill(held, { [field]: "Typed by the person" }, [])[field] === undefined);
-      check(`risk (a): ${field} filled once and later cleared by the person -> never filled again`, asker.formFill(held, { [field]: "" }, [field])[field] === undefined);
-      check(`risk (b): ${field} only guessed from the story -> never filled`, asker.formFill(fileWith(own, guessed), { [field]: "" }, [])[field] === undefined);
-      check(`risk (a): ${field} held not sure -> not filled (the quiet line with "Add it" instead)`, asker.formFill(fileWith(own, (fact) => slotIn("unsure", fact)), { [field]: "" }, [])[field] === undefined);
-      check(`risk (a): ${field} removed by the person -> not filled`, asker.formFill(fileWith(own, (fact) => slotIn("removed", fact)), { [field]: "" }, [])[field] === undefined);
-    }
-  }
   if (asker) {
     // A box is filled only when it asks for one fillable fact; a box that asks for none is never filled.
     for (const field of ["yourName", "yourAddress", "defendantAddress", "damagesBreakdown"]) check(`form: ${field} asks for no fillable fact -> never filled from the case file`, !asker.fillable(field));

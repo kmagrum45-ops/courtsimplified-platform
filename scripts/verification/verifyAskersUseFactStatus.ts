@@ -17,8 +17,8 @@
  *   d. a WRAPPER counts only when a static check proves the wrapper it calls calls the one function;
  *   e. a SCREEN OF AN ASKER counts only when its questions come from an asker on the one function and it renders no
  *      question text of its own (no words ending in "?");
- *   f. the DEPTH questions: every depth question is its element's answer (a fact), and asked once (an element answered
- *      or "cannot provide" is never asked again); "asked in full" means every question is available, each asked once.
+ *   f. (removed 2 Dec 2026: the depth question selector, depth/selectDepthQuestions.ts, was deleted with the old Small
+ *      Claims chat and its /api/intake/depth-turn route, and its rule with it.)
  * The list of askers not moved yet (scripts/verification/askersNotYetOnFactStatus.json) must be EMPTY.
  *
  * WHAT FAILURE THIS CATCHES: a screen that keeps its own list of what to ask, so a fact the person gave is asked again.
@@ -27,10 +27,6 @@
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
-import { selectDepthQuestions } from "../../src/lib/case-system/intake/depth/selectDepthQuestions";
-import { DEPTH_QUESTIONS as ELEMENT_QUESTIONS } from "../../src/lib/case-system/intake/depth/elementQuestionRegistry";
-import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
-import { SUPPORT_ELEMENTS } from "../../src/lib/case-system/family/childSupportFlaPath";
 
 const ONE_FUNCTION = "src/lib/case-system/caseFile/factStatus.ts";
 const LIST_PATH = "scripts/verification/askersNotYetOnFactStatus.json";
@@ -45,13 +41,11 @@ const MARKERS: RegExp[] = [
 ];
 /** Askers that decide without rendering (the 11 Nov inventory). */
 export const DECIDING = [
-  "src/lib/case-system/intake/depth/selectDepthQuestions.ts",
   "src/lib/case-system/intake/selectQuestions.ts",
   // The one asker's held check (23 Nov 2026: it moved here from intake/asker.ts askOf, which only fills form boxes now).
   "src/lib/case-system/caseFile/heldAnswer.ts",
   "src/lib/case-system/intakeReview.ts",
   "src/lib/case-system/intelligence/smallClaimsIntelligenceEngine.ts",
-  "src/lib/case-system/statementOfClaimDraftEngine.ts",
   "src/lib/case-system/claimDraftEngine.ts",
   "app/api/generate-form/route.ts",
   "src/lib/case-system/guided-assistant/guidedAssistantOrchestrator.ts",
@@ -103,8 +97,6 @@ export const PRODUCERS: Record<string, { why: string; importers: Record<string, 
     why: "the Small Claims analysis's \"What to confirm next\" lines (server)",
     importers: {
       "app/api/small-claims/analyze/route.ts": { role: "route" },
-      "app/builder/_components/guidedIntakeToSmallClaimsInput.ts": { role: "library" },
-      "src/lib/case-system/statementOfClaimDraftEngine.ts": { role: "asker" },
     },
   },
   "src/lib/case-system/retrieval/sourcedQuestions.ts": {
@@ -214,30 +206,6 @@ export function screenProblems(screen: string, files: Record<string, string>): s
   return problems;
 }
 
-// ---- Rule f: the depth questions -----------------------------------------------------------------------------------
-export const DEPTH = "src/lib/case-system/intake/depth/selectDepthQuestions.ts";
-export function depthProblems(select: typeof selectDepthQuestions = selectDepthQuestions): string[] {
-  const problems: string[] = [];
-  // The claim kinds' elements, and Family child support's (childSupportFlaPath.ts): each depth question is one of their answers.
-  const elements = new Set([...CLAIM_TYPES.flatMap((type) => type.plaintiffElements.map((element) => element.id)), ...SUPPORT_ELEMENTS.map((element) => element.id)]);
-  const orphan = ELEMENT_QUESTIONS.filter((question) => !elements.has(question.elementId));
-  if (orphan.length) problems.push(`depth questions with no element (no fact): ${orphan.map((question) => question.id).join(", ")}`);
-  // Asked once, run on a real claim kind: an element answered, or "cannot provide", is not asked again; one not yet is.
-  const type = CLAIM_TYPES.find((candidate) => candidate.plaintiffElements.some((element) => ELEMENT_QUESTIONS.some((question) => question.elementId === element.id && question.status === "reviewed")));
-  if (!type) return [...problems, "no claim kind with a reviewed depth question to run"];
-  const input = { elements: type.plaintiffElements, userTexts: [], slotValues: {} };
-  const first = select(input).asked;
-  if (!first.length) return [...problems, `${type.id}: no depth question asked at all`];
-  const target = first[0];
-  const answered = select({ ...input, held: { [target.elementId]: { elementId: target.elementId, elementName: "", state: "provided", providedVia: "depth-answer", userText: "Synthetic.", questionId: target.question.id } } }).asked;
-  if (answered.some((item) => item.elementId === target.elementId)) problems.push(`${type.id}: an answered element (${target.elementId}) is asked again`);
-  const cannot = select({ ...input, held: { [target.elementId]: { elementId: target.elementId, elementName: "", state: "cannot-provide", questionId: target.question.id } } }).asked;
-  if (cannot.some((item) => item.elementId === target.elementId)) problems.push(`${type.id}: a "cannot provide" element (${target.elementId}) is asked again`);
-  const notYet = select({ ...input, held: { [target.elementId]: { elementId: target.elementId, elementName: "", state: "not-yet" } } }).asked;
-  if (!notYet.some((item) => item.elementId === target.elementId)) problems.push(`${type.id}: an element not yet answered (${target.elementId}) is not asked`);
-  return problems;
-}
-
 // ---- The askers ----------------------------------------------------------------------------------------------------
 function walk(dir: string, out: string[] = []): string[] {
   if (!existsSync(dir)) return out;
@@ -261,7 +229,6 @@ export function askers(files: Record<string, string>): { file: string; uses: boo
       if (WORDING_FILES.includes(file)) { const ok = wordingOnly(text); return { file, uses: ok, by: "rule c (wording only)", problems: ok ? [] : [`${file} holds more than string constants`] }; }
       if (WRAPPERS[file]) { const problems = wrapperProblems(file, files); return { file, uses: !problems.length, by: "rule d (wrapper)", problems }; }
       if (SCREENS_OF_ASKERS[file]) { const problems = screenProblems(file, files); return { file, uses: !problems.length, by: "rule e (screen of an asker)", problems }; }
-      if (file === DEPTH) { const problems = depthProblems(); return { file, uses: !problems.length, by: "rule f (depth: each asked once)", problems }; }
       return { file, uses: false, by: "none", problems: [] };
     })
     .sort((a, b) => a.file.localeCompare(b.file));
@@ -284,7 +251,7 @@ check(`setup: the deciding askers exist (${DECIDING.length})`, DECIDING.every((f
 const off = found.filter((item) => !item.uses);
 check("every asker uses the one function, or meets a rule whose check passes (zero not moved)", off.length === 0, off.map((item) => `${item.file}: ${item.problems.join("; ") || "ask through factStatus"}`).join("\n      "));
 check("the list of askers not moved yet is empty", list.length === 0, list.map((entry) => entry.file).join(", "));
-const ruleFiles = [...Object.keys(PRODUCERS), ...WORDING_FILES, ...Object.keys(WRAPPERS), ...Object.keys(SCREENS_OF_ASKERS), DEPTH];
+const ruleFiles = [...Object.keys(PRODUCERS), ...WORDING_FILES, ...Object.keys(WRAPPERS), ...Object.keys(SCREENS_OF_ASKERS)];
 const notAskers = ruleFiles.filter((file) => !found.some((item) => item.file === file));
 check("every file a rule names is still an asker (a rule for a file that no longer asks is deleted)", notAskers.length === 0, notAskers.join(", "));
 
@@ -319,9 +286,6 @@ check("planted (d): a wrapper that does not call the one function fails", wrappe
 // e. A screen with question text of its own fails.
 const plantedScreen = { ...files, "app/builder/_components/FamilyStatusTriage.tsx": `${files["app/builder/_components/FamilyStatusTriage.tsx"] ?? ""}\nconst extra = "Are you married?";` };
 check("planted (e): a screen of an asker with a question of its own (\"Are you married?\") fails", screenProblems("app/builder/_components/FamilyStatusTriage.tsx", plantedScreen).some((problem) => problem.includes("Are you married?")));
-// f. Asked once is a property of the selector, run above; a selector that ignores what is held fails it.
-const ignoresHeld: typeof selectDepthQuestions = (input) => selectDepthQuestions({ ...input, held: undefined });
-check("planted (f): a depth selector that asks an answered element again fails", depthProblems(ignoresHeld).some((problem) => problem.includes("asked again")), JSON.stringify(depthProblems(ignoresHeld)));
 
 // Self-test: a new screen that asks on its own fails; one that uses the one function passes.
 const planted = askers({ "app/__planted__/Asks.tsx": '<p data-testid="not-answered-yet">Not answered yet</p>', "app/__planted__/Uses.tsx": 'import { stillNeeded } from "@/src/lib/case-system/caseFile/factStatus";\n<p>Not answered yet</p>' });

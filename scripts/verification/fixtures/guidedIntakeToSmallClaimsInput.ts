@@ -28,9 +28,9 @@ import type {
   SmallClaimsIssue,
   SmallClaimsFiledDocument,
 } from "../../../src/lib/case-system/intelligence/smallClaimsIntelligenceEngine";
-import type { UniversalStage } from "./builderTypes";
+import type { UniversalStage } from "../../../app/builder/_components/builderTypes";
 import { answerWords } from "../../../src/lib/case-system/caseFile/unsureAnswer";
-import type { SourcedAnswer } from "./SourcedQuestions";
+import type { SourcedAnswer } from "../../../app/builder/_components/SourcedQuestions";
 import type { ConfirmedStoryAnswer } from "@/src/lib/case-system/intake/storyAnswerProposals";
 
 /**

@@ -7,11 +7,17 @@
  * exercised by the paraphrase harness instead.
  *
  * Checks, in the order the design states them:
- *   1. No suppression: every authored, reviewed question is asked.
  *   2. Question text is authored, never model output; slots default safely.
  *   3. Depth answers and attestation are ONE state map.
- *   4. "I don't know" resolves to cannot-provide, not to a gap.
- * plus authoring rules (CLAUDE.md sections 2 and 3) over the registry.
+ *   4. A cannot-provide record resolves the element, not a gap.
+ * plus authoring rules (CLAUDE.md sections 2 and 3) over the registry, and no
+ * duplicate question ids.
+ *
+ * The depth phase's question picker (depth/selectDepthQuestions.ts) and turn
+ * (depth/orchestrateDepthTurn.ts) were deleted 2 Dec 2026 with the old Small
+ * Claims chat and its /api/intake/depth-turn route: property 1 (no
+ * suppression), the "I don't know" phrase table (isUnknownAnswer) and the
+ * selection checks (budget, order, unauthored elements) went with them.
  *
  * Run: node --import tsx scripts/verification/verifyDepthQuestions.ts
  */
@@ -29,11 +35,6 @@ import {
   fillSlots,
   SLOT_DEFAULTS,
 } from "../../src/lib/case-system/intake/depth/slots";
-import {
-  isUnknownAnswer,
-  selectDepthQuestions,
-  MAX_ASKED,
-} from "../../src/lib/case-system/intake/depth/selectDepthQuestions";
 import {
   createElementStateMap,
   elementsStillOutstanding,
@@ -124,13 +125,6 @@ function main(): void {
     check(`[noQuestionNeeded ${entry.elementId}] states a reason`, entry.reason.length > 20);
   }
 
-  // ---- PROPERTY 1 (session 48): NO suppression. Every question is asked. ----
-  //
-  // The alreadyCovered filter and coveredWhenMentioned are gone. The filter
-  // suppressed a question on a single keyword AND recorded the element as
-  // provided, so the gate treated it as resolved and the user never saw it.
-  // Five for five wrong in the live batch. See selectDepthQuestions.ts.
-
   // ---- PROPERTY 2: question text is authored, slots are safe ----
 
   const slotted = fillSlots("When {defendantLabel} put up {subjectLabel}, who else saw it?", {
@@ -201,75 +195,6 @@ function main(): void {
 
   // ---- PROPERTY 4: "I don't know" resolves ----
 
-  // WHAT THIS FUNCTION IS FOR, stated as a property rather than as the list it
-  // currently happens to contain.
-  //
-  // FOUND LIVE: docs/journeys/SMALL_CLAIMS_JOURNEYS.md recorded "I am not
-  // certain about that." being accepted as PROVIDED six times out of six,
-  // across three claim types. The readiness gate then reported 0 outstanding
-  // and opened the draft on elements nobody had answered. The cause was not
-  // subtle — "not certain" was simply absent from UNKNOWN_PATTERNS, and no
-  // check asked whether it should be there.
-  //
-  // THE LIST WILL ALWAYS BE INCOMPLETE. Someone will phrase uncertainty a way
-  // nobody anticipated, and no test can enumerate English. What this table can
-  // do is state the INTENT — a person saying they do not know must never be
-  // recorded as having answered — so that the next gap is a failing row rather
-  // than a silent acceptance discovered in a live journey. Adding a phrasing
-  // here is how this check grows.
-  const statesUncertainty = [
-    "I don't know",
-    "I do not know",
-    "not sure",
-    "no idea",
-    "I can't remember",
-    "I don't have that",
-    "nothing in writing",
-    // The six-for-six live failure and its immediate family.
-    "I am not certain about that.",
-    "I'm not certain",
-    "uncertain",
-    "I can't say",
-    "I couldn't say",
-    "no clue",
-  ];
-
-  for (const phrase of statesUncertainty) {
-    check(`property 4: "${phrase}" is recognised as unknown`, isUnknownAnswer(phrase));
-  }
-
-  // The consequence, not just the predicate. isUnknownAnswer returning true is
-  // only useful if the element stops counting as answered — that is the step
-  // between "the site understood" and "the gate behaved".
-  for (const phrase of statesUncertainty) {
-    let probe = createElementStateMap([{ id: "u1", name: "Element under test" }]);
-    probe = isUnknownAnswer(phrase)
-      ? recordCannotProvide(probe, { elementId: "u1", questionId: "q", answerText: phrase })
-      : recordDepthAnswer(probe, { elementId: "u1", questionId: "q", answerText: phrase });
-
-    check(
-      `property 4: "${phrase.slice(0, 32)}" is never recorded as provided`,
-      probe.u1.state !== "provided",
-      `state was ${probe.u1.state}`,
-    );
-  }
-
-  // The other direction, and it matters as much: an over-broad pattern would
-  // record a real answer as an absence, discarding what the user told us. The
-  // cost of the two mistakes is not symmetric, but both are wrong.
-  for (const phrase of [
-    "We agreed on $4,000 and he paid half.",
-    "I don't think they ever cashed the cheque, but I have the stub.",
-    "He said he was certain the work was finished.",
-    "I know exactly what happened — I was standing right there.",
-    "The invoice is dated the 3rd and I have a clear record of it.",
-  ]) {
-    check(
-      `property 4: a substantive answer is NOT misread as unknown: "${phrase.slice(0, 30)}..."`,
-      !isUnknownAnswer(phrase),
-    );
-  }
-
   map = recordCannotProvide(map, { elementId: "e2", questionId: "q2", answerText: "I don't know" });
   check("property 4: unknown resolves to cannot-provide", map.e2.state === "cannot-provide");
   check("property 4: cannot-provide clears providedVia", map.e2.providedVia === undefined);
@@ -278,99 +203,6 @@ function main(): void {
     elementsStillOutstanding(map).length === 0,
     JSON.stringify(elementsStillOutstanding(map)),
   );
-
-  // ---- Selection: budget, ordering, degradation ----
-
-  const debt = CLAIM_TYPES.find((ct) => ct.id === "sc-claim-unpaid-debt-services");
-  if (!debt) {
-    check("selection: debt claim type exists", false);
-  } else {
-    const terse = selectDepthQuestions({
-      elements: debt.plaintiffElements,
-      userTexts: ["They owe me money."],
-      slotValues: {},
-    });
-    check("selection: a terse story produces questions", terse.asked.length > 0);
-    check("selection: never exceeds the budget", terse.asked.length <= MAX_ASKED);
-    check(
-      "selection: asked order follows element order, not importance",
-      terse.asked.every((q, i, arr) =>
-        i === 0
-          ? true
-          : debt.plaintiffElements.findIndex((e) => e.id === arr[i - 1].elementId) <=
-            debt.plaintiffElements.findIndex((e) => e.id === q.elementId),
-      ),
-    );
-
-    // A story that describes everything must STILL be asked, and must still
-    // arrive with every element not-yet. This is the inverse of the check it
-    // replaces, which asserted such a story produced an empty question set.
-    const complete = selectDepthQuestions({
-      elements: debt.plaintiffElements,
-      userTexts: [
-        "We had a signed contract. I delivered the work and finished in March. " +
-          "I invoiced $4,000 and nothing has been paid.",
-      ],
-      slotValues: {},
-    });
-    check(
-      "selection: a story describing everything is still asked (no suppression)",
-      complete.asked.length === terse.asked.length && complete.asked.length > 0,
-      `complete ${complete.asked.length} vs terse ${terse.asked.length}`,
-    );
-    check(
-      "selection: NOTHING is pre-resolved from the user's text",
-      Object.values(complete.stateMap).every((record) => record.state === "not-yet"),
-      JSON.stringify(Object.values(complete.stateMap).map((r) => `${r.elementId}:${r.state}`)),
-    );
-    check(
-      "selection: no element is marked provided without the user answering",
-      Object.values(complete.stateMap).every((record) => record.providedVia === undefined),
-    );
-  }
-
-  const defamation = CLAIM_TYPES.find((ct) => ct.id === "sc-claim-defamation-libel-slander");
-  if (defamation) {
-    const result = selectDepthQuestions({
-      elements: defamation.plaintiffElements,
-      userTexts: ["She wrote something about me."],
-      slotValues: {},
-    });
-    check(
-      "selection: noQuestionNeeded elements are explicit, not gaps",
-      result.noQuestionNeeded.includes("amount-within-jurisdiction-defamation"),
-    );
-    // Was pinned to "limitation-if-newspaper-or-broadcast", a REAL element
-    // that happened to be unauthored. Authoring it emptied result.unauthored
-    // and the check failed — a check invalidated by doing the work it was
-    // meant to encourage, the same shape as the voiceLayer abort-signal check.
-    //
-    // Now asserted against a synthetic element id that will never be authored,
-    // so it tests the BEHAVIOUR — an element with no authored question lands in
-    // unauthored rather than vanishing — and stays true as coverage grows.
-    const syntheticResult = selectDepthQuestions({
-      elements: [
-        ...defamation.plaintiffElements,
-        {
-          ...defamation.plaintiffElements[0],
-          id: "synthetic-element-that-is-never-authored",
-        },
-      ],
-      userTexts: ["She wrote something about me."],
-      slotValues: {},
-    });
-    check(
-      "selection: unauthored elements degrade to attestation",
-      syntheticResult.unauthored.includes("synthetic-element-that-is-never-authored"),
-      JSON.stringify(syntheticResult.unauthored),
-    );
-    check(
-      "selection: every real defamation element is now authored or explicit",
-      result.unauthored.length === 0,
-      JSON.stringify(result.unauthored),
-    );
-  }
-
   /*
    * ---- no two questions share an id ---------------------------------------
    *

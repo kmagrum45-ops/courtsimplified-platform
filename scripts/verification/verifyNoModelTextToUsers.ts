@@ -42,7 +42,7 @@
  */
 
 import { analyzeSmallClaimsWithBrain } from "../../src/lib/case-system/intelligence/smallClaimsIntelligenceEngine";
-import { mapGuidedIntakeToSmallClaimsInput } from "../../app/builder/_components/guidedIntakeToSmallClaimsInput";
+import { mapGuidedIntakeToSmallClaimsInput } from "./fixtures/guidedIntakeToSmallClaimsInput";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { aiAnalysisTextToUsers } from "../../src/lib/content-library/phaseScope";
 import { isSmallClaimsInput } from "../../app/api/small-claims/analyze/route";

@@ -3,6 +3,8 @@
  * Synthetic owned cases exercise collecting, review, legacy, forged proofs,
  * cross-case/court/account refusal, late responses and stale generated guidance.
  * Actual unauthenticated endpoints are called too: no network, AI or real data.
+ * /api/intake/classify-claim-type and /api/intake/depth-turn left the route lists when they were
+ * deleted (2 Dec 2026, with the old Small Claims chat).
  */
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -80,7 +82,7 @@ async function main() {
     const response = await post(new Request(`http://localhost/api/${name}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ input: {}, caseId: id, intakeCompleted: true }) }) as never);
     assert.equal(response.status, 401, `${name} actual HTTP handler refuses forged/anonymous completion`);
   }
-  const protectedRoutes = ["small-claims/analyze", "family/analyze", "civil/analyze", "case/stage-answer", "case/resolve-stage", "case/review", "case/read", "case/strategy", "assistant/law", "guided-assistant", "generate-form", "rules/procedures", "intake/depth-turn", "intake/sourced-questions", "workspace/documents/analyse", "workspace/documents/decision-help", "workspace/export", "workspace/exhibit-book", "cases/form-applicability", "cases/events", "cases/chat", "workspace/organisation"];
+  const protectedRoutes = ["small-claims/analyze", "family/analyze", "civil/analyze", "case/stage-answer", "case/resolve-stage", "case/review", "case/read", "case/strategy", "assistant/law", "guided-assistant", "generate-form", "rules/procedures", "intake/sourced-questions", "workspace/documents/analyse", "workspace/documents/decision-help", "workspace/export", "workspace/exhibit-book", "cases/form-applicability", "cases/events", "cases/chat", "workspace/organisation"];
   for (const route of protectedRoutes) {
     assert.match(readFileSync(`app/api/${route}/route.ts`, "utf8"), /withConfirmedGuidance\(/, `${route} must retain HTTP enforcement`);
     const imported = await import(pathToFileURL(path.resolve(`app/api/${route}/route.ts`)).href);
@@ -98,7 +100,7 @@ async function main() {
     const response = await post(new Request(`http://localhost/api/${name}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ input: {} }) }) as never);
     assert.equal(response.status, 401, `${name}: an anonymous request with no case is refused too`);
   }
-  const independentRoutes = ["case/understand", "classify-court-path", "intake/guided-turn", "intake/classify-claim-type", "intake/safety-check", "intake/tidy-wording", "law/explain", "cases", "cases/position", "cases/facts", "cases/forms/filled", "cases/drafts", "cases/event-candidates", "workspace/documents", "workspace/documents/upload-url", "workspace/documents/extract", "workspace/documents/link", "workspace/documents/file/[id]/[name]", "canlii/case", "site-access"];
+  const independentRoutes = ["case/understand", "classify-court-path", "intake/guided-turn", "intake/safety-check", "intake/tidy-wording", "law/explain", "cases", "cases/position", "cases/facts", "cases/forms/filled", "cases/drafts", "cases/event-candidates", "workspace/documents", "workspace/documents/upload-url", "workspace/documents/extract", "workspace/documents/link", "workspace/documents/file/[id]/[name]", "canlii/case", "site-access"];
   // The fact record's writer (case core G0) records facts before any confirmation, like cases/position; it refuses anyone not signed in.
   const { POST: factsPost } = await import("../../app/api/cases/facts/route");
   const anonymousFacts = await factsPost(new Request("http://localhost/api/cases/facts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ caseId: id, facts: [{ fact: "otherParty", state: "removed" }] }) }));

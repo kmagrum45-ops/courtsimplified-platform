@@ -30,6 +30,9 @@
  *
  * No real model call, no database, no network: a request to any other host throws.
  *
+ * The /api/intake/classify-claim-type and /api/intake/depth-turn routes were deleted 2 Dec 2026 with the old Small
+ * Claims chat, and their request bodies with them.
+ *
  * Run: npm run test:story-names-never-sent
  */
 
@@ -275,8 +278,6 @@ function bodyFor(route: string, story: string, court: string): Record<string, un
     case "app/api/civil/analyze/route.ts": return { input: { ...blankCivil, caseId: CASE_ID, caseStage: "starting-case", yourRole: "plaintiff", issues: ["debt"], documents: ["nothing"], uploadedEvidenceFiles: [], facts: story, urgent: "" } };
     case "app/api/family/analyze/route.ts": return { input: { caseStage: "starting-case", facts: story } };
     case "app/api/small-claims/analyze/route.ts": return { input: { ...blankSmall, caseStage: "starting-case", issues: ["loan-or-debt"], filedDocuments: ["nothing"], uploadedEvidenceFiles: [], facts: story, urgent: "" }, caseId: CASE_ID };
-    case "app/api/intake/classify-claim-type/route.ts": return { storyText: story, facts: {}, action: "reject", claimTypeId: CLAIM_TYPE, courtArea: "small-claims" };
-    case "app/api/intake/depth-turn/route.ts": return { claimTypeId: CLAIM_TYPE, userTexts: [story], slotValues: {}, stateMap: {}, facts: {}, answerText: story };
     case "app/api/intake/guided-turn/route.ts": return { facts: {}, answeredIds: [], newStoryText: story, courtArea: "small-claims" };
     case "app/api/intake/safety-check/route.ts": return { storyText: story };
     case "app/api/intake/sourced-questions/route.ts": return { story, courtPath: court, side };

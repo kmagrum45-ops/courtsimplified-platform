@@ -10,12 +10,13 @@
  *
  * What it checks, for every kind of claim in all three courts (Small Claims, civil, Family), on each surface that shows a
  * kind's elements: the case overview (buildClaimTypeOverviewContent: the evidence list, the court points, the common
- * defences), the readiness list (evaluateReadinessGate's outstanding elements) and the claim library page
- * (/claims/[id], rendered):
- *   1. no link goes to a source written for another court (the readiness list carries the citation, and its screen
- *      links it only when `sourceShown`);
- *   2. no statement whose source is another court's is shown (the overview's court points, the readiness list, the page);
+ * defences) and the claim library page (/claims/[id], rendered):
+ *   1. no link goes to a source written for another court;
+ *   2. no statement whose source is another court's is shown (the overview's court points, the page);
  *   3. control: every element whose source fits its court is still shown with its link.
+ *
+ * The readiness list (readiness/readinessGate.ts) was deleted 2 Dec 2026 with the old Small Claims screens, its only
+ * screen; its checks went with it.
  *
  * WHAT FAILURE THIS CATCHES: a Small Claims, civil or Family case pointed to another court's guide or rules.
  *
@@ -27,7 +28,6 @@ import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { CIVIL_CLAIM_TYPES } from "../../src/lib/case-system/intake/civilClaimTypes";
 import { FAMILY_MATTER_TYPES } from "../../src/lib/case-system/intake/familyMatterTypes";
 import { buildClaimTypeOverviewContent } from "../../src/lib/case-system/intake/claimTypeOverviewContent";
-import { evaluateReadinessGate } from "../../src/lib/case-system/readiness/readinessGate";
 import { sourceCourtOf, sourceFitsCourt } from "../../src/lib/content-library/sourceCourt";
 import ClaimTypePage from "../../app/claims/[id]/page";
 
@@ -56,15 +56,6 @@ async function main() {
     }
     for (const element of unfit) if (overview?.courtPoints.some((point) => point.text === element.plainExplanation)) wrongStatements.push(`${court} ${type.id} overview court point ${element.id}`);
     if (overview) for (const element of fit) if (!overview.courtPoints.some((point) => point.text === element.plainExplanation && point.sourceUrl === element.sourceUrl)) lostFitting.push(`${type.id} overview ${element.id}`);
-
-    // The readiness list (every element not yet answered).
-    const gate = evaluateReadinessGate({ claimType: type, elementStateMap: {}, confirmedRemedyId: null, storyText: "x" });
-    for (const element of gate.outstanding) {
-      // The Statement of Claim screen links it only when `sourceShown` (absent before this fix: shown always).
-      if ((element as { sourceShown?: boolean }).sourceShown !== false && !sourceFitsCourt(element.sourceUrl, court)) wrongLinks.push(`${court} ${type.id} readiness ${element.elementId} -> ${sourceCourtOf(element.sourceUrl)}`);
-      const source = type.plaintiffElements.find((candidate) => candidate.id === element.elementId);
-      if (source && !sourceFitsCourt(source.sourceUrl, court) && element.plainExplanation === source.plainExplanation) wrongStatements.push(`${court} ${type.id} readiness ${element.elementId}`);
-    }
 
     // The claim library page.
     const page = decode(renderToStaticMarkup((await ClaimTypePage({ params: Promise.resolve({ id: type.id }) })) as ReactElement));

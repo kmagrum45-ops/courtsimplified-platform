@@ -177,9 +177,9 @@ export const FACT_PLACES: readonly Place[] = [
     ],
   },
   {
-    id: "sc-guided",
-    name: "Small Claims chat: questions one at a time",
-    at: "app/builder/_components/GuidedSmallClaimsIntake.tsx",
+    id: "sc-questions",
+    name: "Small Claims questions (page 1 of the two pages; was the Small Claims chat until 2 Dec 2026)",
+    at: "app/builder/_flow/CaseQuestions.tsx",
     probe: "sc-guided",
     facts: [
       { fact: "whenHappened", kind: "ask", courts: SC, gate: FILE, ids: ["sc-orient-when-happened", "sc-date-injury"] },

@@ -21,7 +21,7 @@
  */
 
 import assert from "node:assert/strict";
-import { mapGuidedIntakeToSmallClaimsInput } from "../../app/builder/_components/guidedIntakeToSmallClaimsInput";
+import { mapGuidedIntakeToSmallClaimsInput } from "./fixtures/guidedIntakeToSmallClaimsInput";
 
 /**
  * Who each Small Claims next-step block is written for. Read from the block
