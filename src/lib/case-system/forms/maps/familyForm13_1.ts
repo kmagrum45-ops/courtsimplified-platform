@@ -16,6 +16,7 @@ import { bringsTheCase } from "../../caseFile/caseFile";
 import type { FormContext, FormMapDefinition } from "../formMap";
 import { familySideBoxes, municipalityAndProvince, you } from "../familyPartyBoxes";
 import { blank, each } from "../mapHelpers";
+import { financesByHand } from "../../copy/formBoxCopy";
 
 const FILE_NUMBER = "the court file number of the case";
 const COURT_OFFICE = "the Family court office of the case (its name and address)";
@@ -23,7 +24,7 @@ const FINANCES = "the person's finances and property for a sworn financial state
 
 const fileNumber = blank("The court file number is not held in the case record yet. Fill in by hand.", FILE_NUMBER);
 const court = blank("The court office is not held in the case record yet. Fill in by hand.", COURT_OFFICE);
-const money = (page: number) => blank(`Your financial details on page ${page} are not asked by the site. Fill in by hand.`, FINANCES);
+const money = (page: number) => blank(financesByHand(page), FINANCES);
 const sworn = blank("Filled in when the statement is sworn or affirmed before a commissioner.");
 /** Which side the person is on, when the record says: true for the side they are on, false for the other; null if not held. */
 const filedBy = (side: "applicant" | "respondent") => (ctx: FormContext): boolean | null => {

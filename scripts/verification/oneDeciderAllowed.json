@@ -403,16 +403,6 @@
     "kind": "source-label",
     "file": "src/lib/case-system/forms/maps/familyForm10.ts",
     "name": "label",
-    "count": 2,
-    "status": "second",
-    "facts": "where a value came from",
-    "moveTo": "src/lib/case-system/caseFile/storyOffers.ts StoryOffer",
-    "why": "Each quotes a sentence a non-AI story reader found, a code-checked quote (storyAnswerProposals.ts) or the person's answer (sweep of 19 Nov 2026: none shows an AI-read value as \"From your story\"); moving them onto one label function changes the source-text checks of test:a2i-guard and test:fact-sources, so it is its own change."
-  },
-  {
-    "kind": "source-label",
-    "file": "src/lib/case-system/forms/maps/familyForm8.ts",
-    "name": "label",
     "count": 1,
     "status": "second",
     "facts": "where a value came from",
