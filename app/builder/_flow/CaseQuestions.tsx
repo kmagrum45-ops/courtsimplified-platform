@@ -74,10 +74,19 @@ export function CaseQuestions() {
     if (recovery && toSaveKey) writeAnswer(recovery, "flow", "elementStates", JSON.parse(toSaveKey));
   }, [recovery, toSaveKey]);
 
+  // What Confirm itself requires (intakeReview.ts remainingEssentialQuestions): every one of them is on this page too, or
+  // "Show me my case" would wait on a question the person cannot see (story 11 on the preview, 1 Dec 2026: the old Review's
+  // Confirm failed the same way, "Review was not saved. Please retry.", for the Rebecca story; finding 1).
+  const essentials = view && recovery ? remainingEssentialQuestions(view.checkpoint, recovery.getSavedMaster() ?? undefined) : [];
   // Every question still missing, and every question shown on this visit (it stays, with its answer, once answered).
   const missing = missingFacts(record, "questions");
   const ownClaim = ownClaimOf(record);
-  const missingIds = [...missing.map((item) => item.field), ...(ownClaim === "ask" ? [OWN_CLAIM_ANSWER] : [])];
+  const missingIds = [...new Set([...missing.map((item) => item.field), ...(ownClaim === "ask" ? [OWN_CLAIM_ANSWER] : []), ...essentials.map((item) => item.id).filter((id) => QUESTION_BANK.some((question) => question.id === id))])];
+  // A question keeps the words it was first shown with: once answered it leaves the missing list, and its bank wording (with
+  // parts the page had left out) must not appear in its place (story 11 on the preview, 1 Dec 2026).
+  const wordsRef = useRef<Record<string, string>>({});
+  for (const item of missing) if (item.words && !wordsRef.current[item.field]) wordsRef.current[item.field] = item.words;
+  for (const item of essentials) if (!wordsRef.current[item.id]) wordsRef.current[item.id] = item.label;
   const missingKey = missingIds.join("|");
   const [shown, setShown] = useState<string[]>([]);
   useEffect(() => {
@@ -122,7 +131,6 @@ export function CaseQuestions() {
   // What "Show me my case" waits for: only what Confirm itself requires, each answered by "I'm not sure" too.
   const situation = withKnownCourt(situationFromRaw(recovery?.read(SITUATION_SECTION, SITUATION_FIELD)), "small-claims");
   const situationOpen = nextSituationQuestion(situationWithHeld(situation, record), "small-claims") !== null;
-  const essentials = view && recovery ? remainingEssentialQuestions(view.checkpoint, recovery.getSavedMaster() ?? undefined) : [];
   const waits = [...(situationOpen ? [{ id: "situation", label: SITUATION_LABEL }] : []), ...essentials.filter((item) => !(item.id in drafts))];
 
   const showMyCase = async () => {
@@ -184,7 +192,7 @@ export function CaseQuestions() {
           return (
             <li key={field} id={questionAnchor(field)} data-testid="flow-question" data-question-id={field} data-facts={item?.facts.join(",") ?? ""} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
               <label className="block text-sm">
-                <span className="font-semibold text-[#16302b]">{item?.words ?? bank.text}</span>
+                <span className="font-semibold text-[#16302b]">{item?.words ?? wordsRef.current[field] ?? bank.text}</span>
                 {bank.whyAsked ? <span className="mt-1 block text-xs text-[#4d675f]">{bank.whyAsked}</span> : null}
                 {field === KIND_QUESTION ? choose(kinds.map((kind) => ({ value: kind.id, label: kind.name })))
                   : bank.answerType === "yes-no" ? choose(FLOW_YES_NO.map((choice) => ({ value: choice, label: choice })))

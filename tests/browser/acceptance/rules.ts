@@ -73,13 +73,16 @@ export const NOT_SURE = "I do not know yet";
 /** Words that make a question ask a fact (rule (b)): the fact's question, in the words screens use. */
 export const ASKS: Record<string, RegExp> = {
   // What the person accepts they owe is its own question, not the amount (site owner, 28 Nov 2026; story 5).
-  amount: /^(?![\s\S]*\baccept you owe\b)[\s\S]*?(?:\bhow much\b|\bamount\b|\$\s?\d)/i,
+  // A question about the person's OWN claim (the person being sued's defendant's claim) asks that claim's facts, never the
+  // claim against them (site owner, 1 Dec 2026: "its amount is its own, never the claim against them"): its amount, who it
+  // is against and when it arose are not the story's amount, other party or date (two pages, stories 5 and 10).
+  amount: /^(?![\s\S]*\baccept you owe\b)(?![\s\S]*\byour own claim\b)[\s\S]*?(?:\bhow much\b|\bamount\b|\$\s?\d)/i,
   // The date on the issued claim is not when it happened (site owner, 28 Nov 2026; stories 5 and 6).
   // Not the claim's issue date, and not a date agreed for the work to be finished (the completion date, its own fact;
   // 30 Nov 2026, sizing cause 8): neither is when the situation happened.
-  whenHappened: /^(?![\s\S]*\bclaim has been issued\b)(?![\s\S]*\bdate agreed for the work\b)[\s\S]*?(?:\bwhen\b|\bwhat date\b|\bdate\b)/i,
+  whenHappened: /^(?![\s\S]*\bclaim has been issued\b)(?![\s\S]*\bdate agreed for the work\b)(?![\s\S]*\byour own claim\b)[\s\S]*?(?:\bwhen\b|\bwhat date\b|\bdate\b)/i,
   // Asks WHO the other side is (a script defect in the baseline: T6-08 "Has the other party been formally served" is not that).
-  otherParty: /\bwho (?:is|are|was|were|did)\b|\bname of\b|\bother (?:party|side|person)(?:'s| is called)\b|\bwho (?:you are|are you) (?:suing|claiming against)\b/i,
+  otherParty: /^(?![\s\S]*\byour own claim\b)[\s\S]*?(?:\bwho (?:is|are|was|were|did)\b|\bname of\b|\bother (?:party|side|person)(?:'s| is called)\b|\bwho (?:you are|are you) (?:suing|claiming against)\b)/i,
   wants: /\basking the court\b|\bwant the court\b|\boutcome\b|\bwhat do you want\b/i,
   servedDate: /\bwhen (?:were|was) (?:you|it|the claim|the papers)\b[^?]*\bserved\b|\b(?:date|day) (?:you were|of) serv|\bserved on what\b/i,
   contractPrice: /\bcontract (?:price|amount)\b|\bagreed price\b|\bhow much was the (?:contract|job|work|renovation)\b|\bprice (?:of|for) the (?:contract|job|work)\b/i,

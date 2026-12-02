@@ -231,7 +231,12 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
           if (!run.given.some((g) => g.what === "Outcome")) run.given.push({ what: "Outcome", value: outcome, where: "typed", facts });
           answered.set(field, outcome);
         } else if (field !== "sc-orient-dispute-category" && control === "select") {
-          if (stated) { await page.getByTestId(`flow-answer-${field}`).selectOption("Yes").catch(() => {}); run.given.push({ what: first.slice(0, 80), value: "Yes", where: "choice", facts }); answered.set(field, "Yes"); }
+          // A Yes / No the story answers: Yes. A choice of other words (whom the own claim is against): its first choice, as a
+          // person picks it (a script defect on the preview, 1 Dec 2026: "Yes" is not one of them, so nothing was saved).
+          const box = page.getByTestId(`flow-answer-${field}`);
+          const choices = await box.locator("option").evaluateAll((options) => (options as HTMLOptionElement[]).map((option) => option.value).filter(Boolean)).catch(() => [] as string[]);
+          const pick = choices.includes("Yes") ? (stated ? "Yes" : null) : choices[0] ?? null;
+          if (pick) { await box.selectOption(pick).catch(() => {}); run.given.push({ what: first.slice(0, 80), value: pick, where: "choice", facts }); answered.set(field, pick); }
           else await unsureButton();
         } else if (field !== "sc-orient-dispute-category") {
           const words = (stated && sentenceOf(stated)) || NOT_SURE;
