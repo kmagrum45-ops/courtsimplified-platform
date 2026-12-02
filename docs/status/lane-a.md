@@ -8,10 +8,11 @@ fail, and the first 30 lines of the error of any failing check.
 
 ## Preview for the owner's Chrome tests
 
-- **Address:** https://courtsimplified-platform-dk7owr685-kmagrum45-2765s-projects.vercel.app
-- **Built from:** main 789b290e (the `case-workspace` branch, fast-forwarded to main after each merge). It is **not behind main** as of 2 Dec 2026, 17:25 (Toronto) (PROVEN: `git ls-remote` shows case-workspace at main's commit).
+- **Address:** https://courtsimplified-platform-git-ca-0b5c60-kmagrum45-2765s-projects.vercel.app (the case-workspace branch alias: it always opens the newest build of the branch). The build behind it now: https://courtsimplified-platform-g6b4ay8y5-kmagrum45-2765s-projects.vercel.app
+- **Built from:** main 0439fa6b (the `case-workspace` branch, fast-forwarded to main after each merge). It is **not behind main** as of 2 Dec 2026, 18:05 (Toronto) (PROVEN: `git ls-remote` shows case-workspace at main's commit).
 - **The new Small Claims flow is on:** NEXT_PUBLIC_SC_FLOW_V2 is set for every Preview build, this one included (PROVEN: `vercel env ls preview`). Decision: I did not narrow it to this one preview, because that would switch the new flow off on the PR previews my live runs use. #622 removes the switch, so the new flow becomes the only flow.
 - Uses staging data (Preview), never production.
+- **For the owner:** Vercel removes a preview build within about an hour (410 Gone, "removed according to its retention policy"). Each branch's newest build seems to survive; NOT PROVEN, because the main preview of 789b290e went without a newer case-workspace build. The per-build addresses written here earlier (oc7em9t24, eh5pbm145, ojfndqal9, dk7owr685) are gone. Use the alias above. If it shows 410, the setting to check is Vercel, Project, Settings, Deployment Retention.
 
 **2 Dec 2026, 17:25 (Toronto).**
 - **First clean full live run (PROVEN): main 789b290e, 166 pages, 17 of 17 stories, 0 failing.** Saved in docs/status/live-run/ (table, summary, a screenshot of every page). Not yet the exit test: the yes/no stories, the instruction stories, the phone pass and the other courts are still to join the full run, and the design rules below are still open.
