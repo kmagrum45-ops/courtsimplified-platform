@@ -14,7 +14,7 @@ fail, and the first 30 lines of the error of any failing check.
 
 Merged: #596, #595, #601, #597, #602, #599 (me); #592, #593, #594, #598, #603, #604, #600 (owner).
 
-**Next, after #605:** the test-only fix for test:forms-invariants. Its stand-in full record needs the own-claim answers, so that Form 10A's amount and reasons boxes are filled. Right now that report-only suite lists them as 2 missing boxes. It is test wrong, see the #600 section below.
+**Next, after #605:** the test-only fix for test:forms-invariants. Its stand-in full record needs the own-claim answers, so that Form 10A's amount and reasons boxes are filled. Right now that report-only suite lists them as 2 missing boxes. It is test wrong, see the #600 section below. Ready on branch fix/forms-invariants-own-claim (1240e326, pushed). On main 9331ffd8, red first: 2 failing boxes, both on Form 10A. After the fix: 0, and FORMS_INVARIANTS_STRICT=1 also exits 0. Nothing else in the report changed; tsc and site-map pass (PROVEN, local). PR opens after #605 merges. With 0 failing boxes, the suite could become a gate (strict) in CI; that is your call of 29 Nov, so I leave it report-only.
 
 **Ten-story replay on main 5be2f53a (PROVEN: CI run 46753580255, push to main after #602, all three shards recorded): 1,687 rows, 2 FAIL.**
 
