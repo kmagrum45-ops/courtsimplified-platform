@@ -6,6 +6,25 @@ fail, and the first 30 lines of the error of any failing check.
 
 **Updated:** 2 Dec 2026, afternoon (Toronto); the owner's complete prompt is in force (see the first section).
 
+**2 Dec 2026, 14:30 (Toronto).**
+- **#617 (step 5) full live run, first pass: 20 failing (PROVEN, 159 pages).** Every failure had one cause, a rule of mine: a fact the reading called unclear was held from every reader, so page 1 asked stated amounts and dates again.
+  - Cases: the canoe's $950, the neighbour's tree's $5,200, the contractor half done's date.
+  - Fixed: the missing/unclear list is kept by id but never removes a stated fact.
+  - **Re-run (new preview, no rate limit): 163 pages, 2 failing.** Story 6's $127 is fixed by #625. Dana's "check with the court" is fixed by #616. The unpaid design invoice now passes, because the AI reads its evidence.
+- **#625 opened: filed in wrong place, no fee for moving the claim (owner's key).** Live on its preview, filed in wrong place, kitchen deposit and served as defendant: no failing row (PROVEN). The $127 came from two places, both fixed:
+  - the card's fee list: `feesOnlyFor` keeps the motion fee for the person being sued;
+  - a sentence of the step's published answer: it is left out for the person suing, and the defendant still reads it.
+  - The card no longer says "This card doesn't list the fee" when a fee is withheld on purpose.
+- **CI faults that are not the code:**
+  - #614 failed test:canlii, because its own new self-test text contained a fetch call. Fixed.
+  - #615's "totals" job was cancelled because GitHub reported "Egress is over the account limit" (Actions cache/artifact transfer). All four carry runs passed, and the job is re-running. **For the owner:** the GitHub account's Actions egress is over its limit, which slows CI and can fail jobs that restore caches. It is a billing setting I cannot change.
+- **Merge watchers (each waits for typecheck-and-build):**
+  - #611, #613, #615, #616;
+  - #614, #617, #625.
+  - #623 and #624 follow #617.
+  - #622 goes last.
+- **AI_RATE_LIMITS=off on Preview** is in effect for previews built since 13:40. Live runs now run in parallel.
+
 **2 Dec 2026, 13:40: AI_RATE_LIMITS=off set on the Vercel Preview environment only, at the owner's request (PROVEN, vercel env ls: Preview has it; Production and Development do not).** The code ignores "off" on production (aiRateLimit.ts: VERCEL_ENV=production keeps the limits). It applies to preview builds made from now on; previews built earlier keep the 30-an-hour limit.
 
 **2 Dec 2026, 13:30 (Toronto).**
