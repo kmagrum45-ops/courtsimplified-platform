@@ -200,7 +200,11 @@ export const missingRuns = (expected: { journey: string; route: string }[], save
 export function duplicatesOn(text: string): string[] {
   const out: string[] = [];
   // A section, rule or paragraph number does not end a sentence ("under s. 18(15) a court may": site owner, 28 Nov 2026).
-  const sentences = text.split(/(?<!\b(?:s|ss|r|rr|para|paras|No|Reg|O|v|c|cl|sch)\.)(?<=[.!?])\s+|\n+/i).map((s) => s.replace(/\s+/g, " ").trim()).filter((s) => s.length >= 60);
+  // A statement's source label ("Rules of the Small Claims Court, O. Reg. 258/98, r. 8.02 (a) · checked 2026-09-27") is not
+  // a sentence: two statements citing one section each carry the same label, which the owner allows (below). Counting the
+  // label failed story 24 on 2 Dec 2026, where a service line and "When the papers were served" both cite r. 8.02 (a).
+  const SOURCE_LABEL = /·\s*checked \d{4}-\d{2}-\d{2}$/;
+  const sentences = text.split(/(?<!\b(?:s|ss|r|rr|para|paras|No|Reg|O|v|c|cl|sch)\.)(?<=[.!?])\s+|\n+/i).map((s) => s.replace(/\s+/g, " ").trim()).filter((s) => s.length >= 60 && !SOURCE_LABEL.test(s));
   const counts = new Map<string, number>();
   for (const sentence of sentences) counts.set(sentence, (counts.get(sentence) ?? 0) + 1);
   for (const [sentence, n] of counts) if (n > 1) out.push(`${n}x sentence: "${sentence.slice(0, 120)}"`);
