@@ -257,7 +257,7 @@ the claim against them (rule (x)).
   "stated": { "otherParty": "Testco" },
   "neverShown": ["Preparing your Plaintiff's Claim"],
   "claimedAgainst": "7,500",
-  "answers": { "kind": "Being sued by a contractor over work you dispute" } }
+  "answers": { "kind": "A homeowner will not pay the contractor" } }
 ```
 
 ### Story 14: sued after a parking-lot accident, with an insurance payment and an estimate beside it (site owner, 1 Dec 2026, finding 3)
