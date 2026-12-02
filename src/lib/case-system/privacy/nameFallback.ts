@@ -32,6 +32,8 @@ export const FALLBACK_ALLOWLIST: Readonly<Record<string, readonly string[]>> = {
     "divorce", "evidence", "interest", "children's", "child", "support", "guidelines", "settlement", "conference", "trial", "hearing",
     "judgment", "judgement", "default", "garnishment", "writ", "seizure", "sale", "lien", "liens", "parenting", "custody", "access",
     "equalization", "property", "spousal", "marriage", "contract", "agreement", "invoice", "receipt", "demand", "letter", "exhibit",
+    // Since single capitalised words are hidden too (1 Dec 2026): the court words a story writes on their own.
+    "answer", "answers", "application", "applications", "charter", "summons", "endorsement", "factum", "province", "provincial",
   ],
   "places": [
     "ontario", "canada", "canadian", "quebec", "québec", "manitoba", "saskatchewan", "alberta", "british", "columbia", "nova",
@@ -42,6 +44,14 @@ export const FALLBACK_ALLOWLIST: Readonly<Record<string, readonly string[]>> = {
     "thunder", "gatineau", "montreal", "montréal", "vancouver", "calgary", "edmonton", "winnipeg", "halifax", "gta", "region",
     "county", "city", "town", "township", "village", "street", "road", "avenue", "drive", "crescent", "boulevard", "lane", "way",
     "place", "square", "park", "highway", "parkway", "trail", "united", "states", "usa", "america", "americas",
+    // Ontario's other court towns (1 Dec 2026, single words hidden too): a courthouse's town is not a person.
+    "brockville", "belleville", "cornwall", "pembroke", "timmins", "oakville", "whitby", "ajax", "orillia", "owen", "sound", "woodstock",
+    "stratford", "chatham", "simcoe", "lindsay", "cobourg", "napanee", "perth", "kenora", "brantford", "welland", "milton", "newmarket",
+  ],
+  // How money and messages moved, in a story's own words (1 Dec 2026, single words hidden too): never a person.
+  "payments and platforms": [
+    "interac", "e-transfer", "visa", "mastercard", "paypal", "facebook", "marketplace", "kijiji", "whatsapp", "instagram", "google",
+    "amazon", "uber", "internet", "bank", "email", "text",
   ],
   // The month and weekday names are dates.ts's own (the one place a month list may live: test:shared-behaviour).
   "months and days": [
@@ -90,5 +100,33 @@ export function fallbackNames(text: string): string[] {
     }
     keep();
   }
+  for (const name of singleNames(text)) found.add(name);
   return [...found].sort((a, b) => b.length - a.length);
+}
+
+/** A capitalised word anywhere: an upper-case letter then lower-case letters (apostrophes and hyphens inside). */
+const ONE_WORD = new RegExp(`(?<![\\p{L}\\p{N}'’])${WORD}(?![\\p{L}\\p{N}])`, "gu");
+/** Where a sentence, a line, a quote or a bracket starts: a word there is capitalised for that reason alone. */
+const STARTS = /(?:^|[.!?;:]["”’)]?\s+|\n\s*|["“‘(]\s*)$/u;
+
+/**
+ * A FIRST NAME ON ITS OWN (site owner's acceptance story 11, 1 Dec 2026): "Rebecca sent my uncle Nick messages ... about my
+ * niece Mackenzie ... and Rebecca did not file a defence" sent "Rebecca" and "Mackenzie" to the model as typed: a run of two
+ * capitalised words was the fallback's only shape. Now a single capitalised word that is not on the allowlist, written inside
+ * a sentence (never only as its first word, where any word is capitalised), is hidden too, everywhere it appears. It errs
+ * towards hiding, as the run rule does: a brand or a town not on the allowlist is hidden as well, and put back in the answer.
+ */
+function singleNames(text: string): string[] {
+  // A word inside a run of capitalised words is the run rule's ("Canada Post", "Small Claims Court"): it decides there, with
+  // the allowlist, whether the run is a name.
+  const inRuns = [...text.matchAll(RUN)].map((run) => [run.index ?? 0, (run.index ?? 0) + run[0].length] as const);
+  const found = new Set<string>();
+  for (const match of text.matchAll(ONE_WORD)) {
+    const at = match.index ?? 0;
+    const word = match[0].replace(/[’']s$/, "");
+    if (allowedWord(word) || word.length < 2 || inRuns.some(([from, to]) => at >= from && at < to)) continue;
+    if (STARTS.test(text.slice(Math.max(0, at - 4), at))) continue;
+    found.add(word);
+  }
+  return [...found];
 }

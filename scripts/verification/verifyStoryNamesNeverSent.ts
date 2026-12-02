@@ -27,6 +27,9 @@
  *     length, each only in the story (WHOLE_WORDINGS). Before this change 9 of those 18 wordings went to OpenAI on 14
  *     to 17 routes each, signed in (706 leaks). The suite prints every AI route by name with its result: names
  *     labelled, the names it sent unlabelled, or no model call.
+ *  7. A first name on its own (site owner's acceptance story 11, 1 Dec 2026): "Rebecca", "my niece Mackenzie", "lent
+ *     $2,500 to Ottoline" (SINGLE_WORDINGS). Before this change 4 of those names went to OpenAI on 17 routes each, signed in
+ *     (234 leaks with the other wordings counted); the fallback hid only runs of two or more capitalised words.
  *
  * No real model call, no database, no network: a request to any other host throws.
  *
@@ -127,6 +130,23 @@ const WHOLE_WORDINGS: Wording[] = [
   { story: "My ex named Priyanthi took me to court.", names: ["Priyanthi"], other: "Priyanthi" },
   { story: "My landlord Maria del Carmen Lopez Garcilaso kept my deposit.", names: ["Maria del Carmen Lopez Garcilaso", "Garcilaso", "Carmen"] },
   { story: "My son Thandiwe Okonkwo-Adeyemi is seven and lives with me.", names: ["Thandiwe Okonkwo-Adeyemi", "Okonkwo-Adeyemi", "Okonkwo", "Adeyemi"] },
+];
+
+/**
+ * A FIRST NAME ON ITS OWN (site owner's acceptance story 11, 1 Dec 2026): "Rebecca sent my uncle Nick messages ... about my
+ * niece Mackenzie. ... and Rebecca did not file a defence". Only "Nick" was hidden; "Rebecca" and "Mackenzie" went to the
+ * model as typed: a lone first name after a relation the reader did not list ("my niece"), or with no relation at all.
+ * Each name here is in the story only, and appears at least once inside a sentence (never only as its first word).
+ */
+const SINGLE_WORDINGS: Wording[] = [
+  { story: "Rebecca sent my uncle Nick messages saying false and degrading things about my niece Mackenzie. Mackenzie was questioned by family, and her relationship was strained for months. Rebecca refuses to take it back. Mackenzie started a Small Claims case for $10,000 and Rebecca did not file a defence; she has been noted in default.", names: ["Rebecca", "Nick", "Mackenzie"] },
+  { story: "I hired Dana to rebuild my deck for $4,000 and paid half up front. Dana is now suing me in Small Claims for the other $2,000.", names: ["Dana"] },
+  { story: "My aunt Philippa told everyone at the reunion that I stole from her.", names: ["Philippa"] },
+  { story: "My cousin Torvald borrowed $3,000 and never paid it back.", names: ["Torvald"] },
+  { story: "My nephew Caspian broke my window and his parents will not pay.", names: ["Caspian"] },
+  { story: "I lent $2,500 to Ottoline in March and she has not paid it back.", names: ["Ottoline"] },
+  { story: "The tenant upstairs, Bartholomew, flooded my unit twice.", names: ["Bartholomew"] },
+  { story: "Last spring Esmeralda took my bike. I asked Esmeralda to return it and she refused.", names: ["Esmeralda"] },
 ];
 
 /** Wordings the reader already picked out before this change: still hidden after it. */
@@ -347,7 +367,7 @@ async function callRoute(route: string, handler: Handler, story: string, court: 
   const leakTable: { story: string; guest: Set<string>; signedIn: Set<string> }[] = [];
   /** Per route: the names it sent unlabelled (signed in; a guest reaches no AI). */
   const leakedBy = new Map<string, Set<string>>();
-  for (const wording of process.env.NAMES_DEBUG ? NEW_WORDINGS.slice(0, 1) : [...NEW_WORDINGS, ...WHOLE_WORDINGS, ...BEFORE_WORDINGS]) {
+  for (const wording of process.env.NAMES_DEBUG ? NEW_WORDINGS.slice(0, 1) : [...NEW_WORDINGS, ...WHOLE_WORDINGS, ...SINGLE_WORDINGS, ...BEFORE_WORDINGS]) {
     let reachedThis = 0;
     const row = { story: wording.story, guest: new Set<string>(), signedIn: new Set<string>() };
     leakTable.push(row);
