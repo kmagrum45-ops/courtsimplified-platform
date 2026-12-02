@@ -6,6 +6,31 @@ fail, and the first 30 lines of the error of any failing check.
 
 **Updated:** 2 Dec 2026, afternoon (Toronto); the owner's complete prompt is in force (see the first section).
 
+**2 Dec 2026, 13:30 (Toronto).**
+- **Merged:**
+  - #609 privacy (f06c7788). `case-workspace` = main f06c7788 (PROVEN, ls-remote).
+- **Live run on main f06c7788 (PROVEN, docs/status/live-run/, 155 pages, 17 stories): 4 failing.**
+  - Dana: "check with the court" missing. Fixed by #616, which passes live on its own preview.
+  - Unpaid design invoice: asked for evidence the story gives (twice). For step 5 (#617).
+  - Canoe never delivered: the page closed mid-step. It passes on its re-run (9 pages), so this was a flake under 8 workers.
+- **Live on each PR's own preview (PROVEN; the only failing rows are stories not in that run):**
+  - #613 Form 9A: served as defendant, served over a birthday gift.
+  - #614 safety pass: kitchen deposit, served as defendant.
+  - #615 demand letter: kitchen deposit, contractor half done.
+  - #616 fees: served as defendant, Dana.
+  - #622 one path: the new one-tab check (finding 2: Back, Forward and reload never show "Another tab changed this intake").
+- **Waiting to merge when green:** #611, #613, #615 and #616 (a watcher merges each); #614 (failed jobs re-running on the runner fault).
+- **Full live run of #617 (step 5):** at 14:00, when the hour's readings reset.
+- **New PRs:**
+  - #622 one path: the switch, every old Small Claims screen, route and test removed. It also carries finding 3 and finding 2's guard.
+  - #623 the court office from the step 5 reading (on #617). Where the claim is filed, or for story 6 where it belongs ("Your claim belongs in Kingston"); never the home city.
+  - #624 step 6 (on #617). The AI picks law-map entries; the rules check map, deadline, form and fee; the reading names its library gaps, and the live table writes gaps.md (#611).
+- **Story 6's key** now also says never the $127 motion fee ("quote no fee for moving it").
+- **Decisions (autopilot):**
+  - finding 3 lands with #622, which already carried it;
+  - the one-tab check goes in #622, because main's CI runs with the switch off;
+  - #623 and #624 are stacked on #617 and re-target main when it merges.
+
 **2 Dec 2026, afternoon (Toronto): the owner's complete prompt ("Lane A: complete prompt") is the one in force.**
 - **The live preview can be driven (PROVEN):** the saved password opens the gate; full runs today used a real browser and the real AI against Vercel previews.
 - **Merged:** #610 (stated facts never asked; 4cd0e1d1, its live run of kitchen deposit, contractor half done and Rebecca clean). `case-workspace` = main 4cd0e1d1 (PROVEN, ls-remote).
