@@ -79,6 +79,7 @@ export const NEXT_STEP_CARD_FIELDS: Record<keyof PracticalView, NextStepCardKind
   fees: ["fee"],
   feeNotes: ["fee-note"],
   feeNotesFirst: { noText: "Only the order of the fee notes and the fees." },
+  feesWithheldForSide: { noText: "Only that a fee of the step is the other side's (feesOnlyFor), so the card does not call the fee missing." },
   feeWaiver: ["fee-waiver"],
   feesIfClaimed: ["fee-if-claimed"],
   filing: ["filing"],

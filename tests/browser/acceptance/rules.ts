@@ -3,6 +3,8 @@
  * docs/acceptance/small-claims-journeys.md) and the rules applied to one screen's visible text. Used by the browser
  * script (small-claims-journeys.spec.ts) and checked without a browser by test:acceptance-rules.
  */
+import fs from "node:fs";
+import path from "node:path";
 import { FORM_MAPS } from "../../../src/lib/case-system/forms/maps";
 import { RESULTS_HEADINGS, RESULTS_NO_KIND } from "../../../src/lib/case-system/copy/flowCopy";
 export type Journey = { id: string; name: string; city: string; start: string; story: string; stated: Record<string, string>; neverShown: string[]; notStillToAdd?: string[]; answers?: { outcome?: string; ownDetails?: boolean; kind?: string } };
@@ -114,6 +116,49 @@ export const ASKS: Record<string, RegExp> = {
   defenceFiled: /\bfiled (?:a|any|their|her|his) defence\b|\bdefence (?:been |was )?filed\b|\bhas the other (?:party|side) filed\b/i,
   paidUpFront: /\bhow much (?:did|have) you (?:already )?paid\b|\bamount (?:you )?(?:already )?paid\b|\bpaid (?:up front|so far|already)\b|\bdeposit\b/i,
 };
+
+
+/**
+ * THE ANSWER KEY ON THE REAL PAGE (site owner, 2 Dec 2026: "a story passes only if the words, fees, forms and dates on the
+ * screen match the answer key"). docs/acceptance/answer-key.json says, for each story, what page 2 ("Your case, together")
+ * must show and must never show, each item with its saved legal source. One row per item, with the words seen.
+ */
+export const ANSWER_KEY = "docs/acceptance/answer-key.json";
+export type KeyItem = { label: string; pattern: string; source: string };
+type AnswerKey = { groups: Record<string, { show: KeyItem[]; never: KeyItem[] }>; stories: Record<string, { name?: string; groups: string[]; show?: KeyItem[]; never?: KeyItem[] }> };
+let keyCache: AnswerKey | null = null;
+export function answerKey(): AnswerKey {
+  keyCache ??= JSON.parse(fs.readFileSync(path.join(process.cwd(), ANSWER_KEY), "utf8")) as AnswerKey;
+  return keyCache;
+}
+/** The owner's name for a story (the answer keys), used in every report: "3 Rebecca defamation". */
+export function storyLabel(storyId: string, key: AnswerKey = answerKey()): string {
+  const name = key.stories[storyId]?.name;
+  return name ? `${storyId} ${name}` : storyId;
+}
+/** What the key expects of one story's page 2: every item to show and every item never to show. */
+export function keyFor(storyId: string, key: AnswerKey = answerKey()): { show: KeyItem[]; never: KeyItem[] } | null {
+  const story = key.stories[storyId];
+  if (!story) return null;
+  const groups = story.groups.map((name) => key.groups[name]).filter(Boolean);
+  return { show: [...groups.flatMap((group) => group.show), ...(story.show ?? [])], never: [...groups.flatMap((group) => group.never), ...(story.never ?? [])] };
+}
+/** The words around a match, as the person reads them, for the table. */
+const around = (text: string, at: number, length: number) => text.slice(Math.max(0, at - 60), at + length + 60).replace(/\s+/g, " ").trim();
+export function answerKeyRows(storyId: string, text: string): { rule: string; problems: string[]; seen: string }[] {
+  const expected = keyFor(storyId);
+  if (!expected) return [{ rule: "(key) answer key", problems: [`story ${storyId} has no answer key`], seen: "" }];
+  return [
+    ...expected.show.map((item) => {
+      const found = new RegExp(item.pattern, "i").exec(text);
+      return { rule: `(key) shows ${item.label}`, problems: found ? [] : [`not on the page (key: /${item.pattern}/, ${item.source})`], seen: found ? around(text, found.index, found[0].length) : "not on the page" };
+    }),
+    ...expected.never.map((item) => {
+      const found = new RegExp(item.pattern, "i").exec(text);
+      return { rule: `(key) never shows ${item.label}`, problems: found ? [`shown: "${around(text, found.index, found[0].length)}" (${item.source})`] : [], seen: found ? around(text, found.index, found[0].length) : "not shown" };
+    }),
+  ];
+}
 
 export type Row = { step: string; screen: string; rule: string; pass: boolean; seen: string };
 
@@ -274,11 +319,18 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
   // for the kind, every kind's name as an option ("What kind of dispute is this?" read as asking the date and the other
   // side: a script defect, 7 rows on the same run).
   const ownWords = (q: string) => (saved.flow === "v2" ? q.split("\n")[0] : q);
-  const asked = [...saved.questions.filter((q) => !BUTTON_LINE.test(q) && !shownNotAsked(q)).map(ownWords).map(askedPart), ...cards].filter(Boolean);
+  // A new-flow question is never a card: a yes / no question is a list whose choices read "Yes" and "No" on their own lines,
+  // which BUTTON_LINE took for a card, so (b) never looked at a yes / no question on the page (story 11 on the preview, 1 Dec
+  // 2026: "Has the other party filed a Defence?" asked though the story says none was filed, and no row failed; finding 4).
+  // A card is still told by its own words ("No, that's not right", the one offer of a stated fact), which a list never has.
+  const offerCard = (q: string) => (saved.flow === "v2" ? /\bNo, that's not right\b/.test(q) : BUTTON_LINE.test(q));
+  const asked = [...saved.questions.filter((q) => !offerCard(q) && !shownNotAsked(q)).map(ownWords).map(askedPart), ...cards].filter(Boolean);
   const asks = (q: string) => (cards.includes(q) ? q.split(": ")[0] : q);
   if (asked.length) rows.push(row("(b) never asked", asked.flatMap((q) => Object.entries(ASKS).filter(([fact, words]) => journey.stated[fact] && words.test(asks(q))).map(([fact]) => `asks ${fact} (the story says it): "${q.replace(/\s+/g, " ").slice(0, 140)}"`))));
   if (asked.length) rows.push(row("(a) once", askedTwice(ASKS, asked, asks)));
   rows.push(row("(e) console", saved.console));
+  // The answer key on page 2: its words, fees, forms and dates (docs/acceptance/answer-key.json).
+  if (saved.screen === "Next step: Your case, together") for (const item of answerKeyRows(journey.id, saved.text)) rows.push({ ...row(item.rule, item.problems), seen: item.problems.length ? item.problems.join("; ").slice(0, 600) : item.seen.slice(0, 600) });
   return rows;
 }
 

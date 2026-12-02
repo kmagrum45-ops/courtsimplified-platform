@@ -860,7 +860,7 @@ export function NextStepCard({
         // never claims something must be filed or served at this step.
         const missing = [
           !practical?.forms.length && officialFormsNamedIn(toDo ? [toDo] : [], court).length === 0 ? "the form" : "",
-          !practical?.fees.length && !practical?.feeNotes.length ? "the fee" : "",
+          !practical?.fees.length && !practical?.feeNotes.length && !practical?.feesWithheldForSide ? "the fee" : "",
           !practical?.filing.length ? "where and how to file" : "",
           !practical?.serving.length ? "how to serve" : "",
         ].filter(Boolean);

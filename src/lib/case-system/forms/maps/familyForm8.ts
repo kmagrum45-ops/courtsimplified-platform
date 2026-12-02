@@ -16,6 +16,7 @@
 import type { FormContext, FormMapDefinition } from "../formMap";
 import { familySideBoxes, municipalityAndProvince } from "../familyPartyBoxes";
 import { blank, each, needsWording } from "../mapHelpers";
+import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 
 const COURT_OFFICE = "the Family court office the application is filed at (its name and address)";
 const PERSONAL = "each party's age, birthdate, date they started living at their address, names before the marriage, gender and any previous divorce";
@@ -28,13 +29,13 @@ const FACTS = "the important facts for each claim, in the person's own words, on
 
 const fileNumber = blank("For the court office.");
 const court = blank("The court office is not held in the case record yet. Fill in the court the application is filed at.", COURT_OFFICE);
-const issued = blank("Not filled by the site: completed when the application is issued (the first court date, its place, and the case track).");
-const personal = blank("Not asked by the site. Fill in by hand.", PERSONAL);
-const dates = blank("Not asked by the site. Fill in by hand.", RELATIONSHIP_DATES);
-const children = blank("The site holds only that there are children, not their details. Fill in by hand.", CHILDREN);
-const earlier = blank("Not asked by the site. Fill in by hand.", EARLIER);
-const claims = blank("Which orders you ask for is your choice and is not asked by the site. Tick by hand.", CLAIMS);
-const grounds = blank("Not asked by the site. Fill in by hand if you claim a divorce.", DIVORCE_GROUNDS);
+const issued = blank(FORM_BOX_WHY.completedWhenIssued);
+const personal = blank(FORM_BOX_WHY.fillByHand, PERSONAL);
+const dates = blank(FORM_BOX_WHY.fillByHand, RELATIONSHIP_DATES);
+const children = blank(FORM_BOX_WHY.childrenByHand, CHILDREN);
+const earlier = blank(FORM_BOX_WHY.fillByHand, EARLIER);
+const claims = blank(FORM_BOX_WHY.ordersYouAskFor, CLAIMS);
+const grounds = blank(FORM_BOX_WHY.divorceGroundsByHand, DIVORCE_GROUNDS);
 const signed = blank("Signed and dated by hand.");
 const lawyer = blank("Completed by your lawyer, if you have one.");
 
@@ -106,11 +107,11 @@ export const FAMILY_FORM_8: FormMapDefinition = {
       "equalization of net family properties", "exclusive possession of matrimonial home", "exclusive possession of contents of matrimonial home", "freezing assets", "sale of family property",
       "Costs", "annulment of marriage", "prejudgment interest", "claims relating to a family arbitration", "Other (Specify)", "Other - Specify",
     ], claims),
-    "Details of the order that you want the court to make": needsWording("The site has no checked wording for the orders asked for. Write them in your own words, or with legal help.", CLAIMS),
+    "Details of the order that you want the court to make": needsWording(FORM_BOX_WHY.ordersInYourWords, CLAIMS),
 
     // ---- Page 5: divorce grounds and the facts
     ...each(["Separation", "Date - seperation", "have not lived together again since that date in an unsuccessful attempt to reconcile", "have lived together again during the following period(s) in an unsuccessful attempt to reconcile", "Dates - periods of living together", "Adultery", "Adultery - details", "Cruelty", "Cruelty - details"], grounds),
-    "Facts that form the legal basis for your other claim(s)": blank("The facts for each claim, in your own words. Not filled from your story: they follow the claims you tick, which the site does not hold.", FACTS),
+    "Facts that form the legal basis for your other claim(s)": blank(FORM_BOX_WHY.claimFactsInYourWords, FACTS),
 
     // ---- Page 6: signatures
     ...each(["Applicants signature", "Date of signature"], signed),

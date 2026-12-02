@@ -59,7 +59,8 @@ import path from "node:path";
 import { caseFileOf, type CaseFile, type SlotFact } from "../../src/lib/case-system/caseFile/caseFile";
 import { missingFacts, FLOW_QUESTIONS } from "../../src/lib/case-system/caseFile/missingFacts";
 import { kindChoices, readingOfSections, smallClaimsKinds, withStoryStated, STATED_EXTRAS, STATED_FACTS, understoodOfferKey, type FlowReading, type StatedFact } from "../../src/lib/case-system/flow/storyStated";
-import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
+import { KIND_QUESTION, NOTICE_QUESTION, storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
+import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
 import { factsOfQuestion } from "../../src/lib/case-system/caseFile/factsOfQuestion";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
@@ -293,6 +294,9 @@ for (const story of SMALL_CLAIMS) for (const signedIn of [true, false]) {
 // 12. One sentence once per screen, over the matrix stories and the acceptance stories (the screens as drawn: each line's
 // value, then its quote).
 const ACCEPTANCE = [...readFileSync(path.join(ROOT, "docs/acceptance/small-claims-journeys.md"), "utf8").matchAll(/"story": "((?:[^"\\]|\\.)*)"/g)].map((match, index) => ({ id: `acceptance-${index + 1}`, text: JSON.parse(`"${match[1]}"`) as string }));
+/** What each story of the journeys document states (its `stated`), by the story's words: the property a check reads, never a pinned phrase. */
+const STATED_BY_STORY = new Map(journeysOf(readFileSync(path.join(ROOT, DOC), "utf8")).map((journey) => [journey.story, journey.stated] as const));
+const statedOf = (text: string): Record<string, string> => STATED_BY_STORY.get(text) ?? {};
 check("12 the acceptance stories are read", ACCEPTANCE.length >= 8, String(ACCEPTANCE.length));
 // Each story as a guest and signed in with a reading that labels the amount ("Amount claimed: $12,500": the reading's own words, never the story's).
 const guestAmount = (text: string) => missingFacts(withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text } } } as unknown as Checkpoint), { story: text, reading: null, signedIn: false, choices: {} }), "reading").find((item) => item.field === "amount")?.value;
@@ -328,8 +332,57 @@ for (const story of ACCEPTANCE) {
     const words = publication.words ?? QUESTION_BANK.find((item) => item.id === publication.field)!.text;
     check(`13 ${story.id}: the defamation question asks the exact words`, /exact words/.test(words), words);
     check(`13 ${story.id}: it never asks when (the story gives the date)`, !/\bwhen\b/i.test(words), words);
-    if (/to my father and my uncle/.test(story.text)) check(`13 ${story.id}: it never asks who received them (the story says who)`, !/\bwho\b/i.test(words), words);
+    // By what the story states (the journeys document's own `stated`), never a pinned phrase: story 11 names who received the
+    // messages another way ("sent my uncle Nick messages"), and was asked (site owner, 1 Dec 2026, finding 4).
+    if (statedOf(story.text).whoHeard) check(`13 ${story.id}: it never asks who received them (the story says who)`, !/\bwho\b/i.test(words), words);
     else check(`13 ${story.id}: it still asks who received them (the story names no one)`, /\bwho\b/i.test(words), words);
+  }
+  // Whether a defence was filed, when the story says (story 11: "did not file a defence; she has been noted in default"):
+  // never asked, on either side's wording of the question (finding 4).
+  if (statedOf(story.text).defenceFiled) {
+    for (const where of [{ where: "going", started: "me", stage: "not-sure", court: "small-claims", courtFrom: "choice" }, { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court: "small-claims", courtFrom: "papers" }]) {
+      const asked = missingFacts(withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: story.text }, situation: { record: where } } } as unknown as Checkpoint), { story: story.text, signedIn: false }), "questions").filter((item) => item.facts.includes("defenceFiled") || /defence-filed$/.test(item.field));
+      check(`13 ${story.id} (${where.where}): whether a defence was filed is never asked (the story says)`, asked.length === 0, asked.map((item) => item.field).join(", "));
+    }
+  }
+}
+
+// 13a. The contractor told first (site owner's decision, 2 Dec 2026, "hold it from the story"): a contractor story that says
+// the person asked the contractor to finish, fix, refund or pay back (a demand letter; emails asking them to finish) is
+// never asked "did you tell the original contractor about the problem...?": page 1 holds Yes from the story (page 2 lists
+// it with Change). A contractor story that says no such thing is still asked. Each story's own stated `demand`.
+{
+  const CONTRACTOR = "sc-claim-contractor-poor-or-incomplete-work";
+  const pageOne = (text: string) => {
+    const at = (answers: Record<string, string>) => withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text }, situation: { record: { ...SMALL_CLAIMS[0].situation, courtFrom: "choice" } }, builder: { initialAnswers: { [KIND_QUESTION]: CONTRACTOR, ...answers } } } } as unknown as Checkpoint), { story: text, signedIn: false });
+    const held = storyAnswers(at({}), { [KIND_QUESTION]: CONTRACTOR });
+    return { held, asked: missingFacts(at(held), "questions").map((item) => item.field) };
+  };
+  // The contractor stories that state the ask (stories 1 and 9); a loan or defamation story's ask is not a contractor's.
+  const told = ACCEPTANCE.filter((story) => statedOf(story.text).demand && /\bcontract(?:ing|or)\b/i.test(story.text));
+  check("13a the journeys document has contractor-told stories (stories 1 and 9)", told.length >= 2, String(told.length));
+  for (const story of told) {
+    const { held, asked } = pageOne(story.text);
+    check(`13a ${story.id}: page 1 holds "Yes" from the story for telling the contractor first`, held[NOTICE_QUESTION] === "Yes", JSON.stringify(held));
+    check(`13a ${story.id}: and never asks it`, !asked.includes(NOTICE_QUESTION), asked.join(", "));
+  }
+  const silent = pageOne("I hired Test Fakebuild Contracting Inc. to redo my bathroom for $8,000 and paid it all. The tiles are cracked and the tub leaks.");
+  check("13a a contractor story that says nothing of it is still asked", silent.asked.includes(NOTICE_QUESTION) && silent.held[NOTICE_QUESTION] === undefined, JSON.stringify(silent));
+  // Only what the PERSON sent or asked counts (site owner, 2 Dec 2026: "the words 'demand letter' alone must not set 'told
+  // the contractor' to Yes ... If the other side sent the letter, ask the question").
+  for (const theirs of [
+    "I hired Test Fakebuild Contracting Inc. to redo my bathroom for $8,000. The tiles are cracked. They sent me a demand letter for the last $2,000.",
+    "I hired Test Fakebuild Contracting Inc. to redo my bathroom for $8,000. The tiles are cracked. I received a letter of demand from their lawyer.",
+    "I hired Test Fakebuild Contracting Inc. to redo my bathroom for $8,000. The tiles are cracked. There was a demand letter.",
+  ]) {
+    const read = pageOne(theirs);
+    check(`13a a demand letter the person did not send is not "told the contractor": still asked ("${theirs.split(". ").at(-1)}")`, read.asked.includes(NOTICE_QUESTION) && read.held[NOTICE_QUESTION] === undefined, JSON.stringify(read.held));
+  }
+  for (const mine of [
+    "I hired Test Fakebuild Contracting Inc. to redo my bathroom for $8,000. The tiles are cracked. I sent them a demand letter on May 2, 2026.",
+    "I hired Test Fakebuild Contracting Inc. to redo my bathroom for $8,000. The tiles are cracked. My demand letter asked them to fix it.",
+  ]) {
+    check(`13a the person's own demand letter holds "Yes" ("${mine.split(". ").at(-1)}")`, pageOne(mine).held[NOTICE_QUESTION] === "Yes", JSON.stringify(pageOne(mine).held));
   }
 }
 
