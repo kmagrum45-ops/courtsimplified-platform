@@ -6,7 +6,7 @@ fail, and the first 30 lines of the error of any failing check.
 
 **Updated:** 1 Dec 2026, evening (Toronto). Merged today: by the owner #592, #593, #594, #598, #603, #604; by me #596, #595, #601 (tests only), #597, #602 (display). `case-workspace` = main (PROVEN, ls-remote). #600 now holds the owner's correction to decision 2, the defendant's claim (95a07859; main merged 225d47ac): four registry facts asked once after yes, Form 10A step from the map ($108 apart from $77, the 20 days or the leave note, six months, Form 8A), Form 10A amount and reasons filled. Red first: sc-results-every-kind 8 failing to 0, fact-matrix 893 failing cells to 0 (PROVEN, local). Reports (5) and (6) are on #600 (comment 7323600617). #602 merged by me (5be2f53a) after all 41 checks passed. Main merged into #599 (49237c7e) and #600 (2efb96e1): one conflict each at the end of sc-flow-core, both checks kept; sc-flow-core, site-map, case-file-guard, one-decider (and fact-registry, fact-places on #600) and tsc pass locally (PROVEN); CI running. No new PRs until the queue drains (owner).
 
-**Merge now:** nothing green yet. Yours once green: **#607** (needs review: the Small Claims two pages; acceptance rules follow the pages, each listed with its reason in the PR). `case-workspace` = main 713e59e9 (PROVEN).
+**Merge now:** nothing green yet. Yours once green: **#609 first** (privacy: names reached OpenAI on production; see below), then **#607** (needs review: the two pages; CI re-running with the fourth replay shard, 33 of 40 passed so far). After #607 merges I open finding 4's PR (ready, live run 0 FAIL). `case-workspace` = main 713e59e9 (PROVEN).
 
 | PR | Cause | Type | Local replay on its own branch (PROVEN) | Who merges |
 |---|---|---|---|---|
@@ -15,6 +15,30 @@ Merged: #596, #595, #601, #597, #602, #599, #605, #606 (me); #592, #593, #594, #
 
 **Next, after #606:** the queue is then empty. Next in the order: causes 11 and 12 (FS4a/b, DC3b), then decisions 4, 5 and 6, the 7 contractor kinds, then the live-preview run and the Chrome-ready report. With 0 failing boxes, test:forms-invariants could become a CI gate (strict); that is your call of 29 Nov, so it stays report-only.
 
+
+
+## Privacy, found while fixing finding 3 (2 Dec 2026): names reached OpenAI on production
+
+**#609** (branch fix/single-names, daa2146b), owner merges.
+- **What happened:** a first name on its own went to OpenAI as typed, through every AI route signed in, and through the home page's story reading on production for every court.
+  - Two cases: no family word at all ("Rebecca sent …", "lent $2,500 to Ottoline"), or a family word the reader does not list ("my niece Mackenzie", "my nephew Caspian").
+  - The masking's fallback hid only runs of two or more capitalised words.
+- **Seen with:** acceptance story 11 on the live preview. Only "Nick" was hidden. Our stories are made up, so no real name was sent in our runs.
+- **The fix:** a single capitalised word inside a sentence that is not on the allowlist is hidden everywhere. Court words, Ontario's court towns and payment words were added to the allowlist.
+- **Red first (PROVEN, local):** `test:story-names-never-sent`, with new lone-name wordings, went from **234 leaks to 0**, every route, guest and signed in.
+- **The story pack's 204 stories:** real names that were leaking before are now hidden: Alex (3 stories), the children Ava, Emma, Lucas, Leo, Mia, Noah and Sam, plus Pat, Raj, Tom, Jordan and Jean-Marc.
+- **Still not caught:** a name that only ever opens its sentences.
+
+## Finding 2: the false "Another tab" banner (2 Dec 2026)
+- **NOT PRESENT on the two pages (PROVEN on the preview).** A browser check, one tab, went through: page 1 → page 2 → Back → "Show me my case" → Back / Forward → reload → the case page → My cases → Back ×2 → Back → My cases' own link → page 1. It also edited a line on page 2 and pressed a link at once, then went Back. No banner showed, the button worked every time, and the edit was kept (58 s).
+- **The cause on the old screens: NOT PROVEN.** Those screens are deleted, so it cannot be reproduced.
+- The check goes in as its own tests-only PR after #607 (it needs the pages).
+
+## Finding 3: Dana (2 Dec 2026), in progress
+- **PROVEN on the preview:** page 2 showed the claim's AMOUNT as **$2,500** (the repair quote). The reader tags it as a price ("will cost"); the $2,000 is tagged "against" ("suing me … for the other $2,000").
+- **Why:** the AI reading's labelled amount is taken before the story's own tags.
+- **Also:** "Dana" is never offered as the plaintiff. The name reader finds no one in that story, though the masking hides "Dana".
+- **Fix next:** an amount claimed against the person wins for the claim's amount, and the single-name reader offers the plaintiff's name.
 
 ## The two pages (owner's instruction, 1 Dec 2026, evening)
 
