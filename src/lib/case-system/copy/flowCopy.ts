@@ -75,6 +75,12 @@ export const REVIEW_CHANGE_SAVE = "Save";
 /** The Forms step. */
 /** The results step's card for the person being sued's own claim, after their yes (results/ownClaimStep.ts, 1 Dec 2026):
  *  its heading, and the line beside the deadline once the counted day has passed (the stage's own leave words follow). */
+/**
+ * The person being sued's own claim: the two points the owner's answer key marks UNVERIFIED (2 Dec 2026, Dana): whether
+ * the $50,000 limit applies to a defendant's claim, and what the plaintiff pays to answer it. The site says to check with
+ * the court on both rather than guess. States no law.
+ */
+export const OWN_CLAIM_CHECK_WITH_COURT = "Whether the $50,000 limit applies to your own claim, and what the plaintiff pays to answer it, are not confirmed here: check with the court.";
 export const OWN_CLAIM_CARD_HEADING = "Your own claim (a defendant's claim)";
 /** Beside a Questions page box the story answers (the own claim's amount and reasons): puts the story's words in the box. */
 export const USE_STORY_WORDS = "Use these words";

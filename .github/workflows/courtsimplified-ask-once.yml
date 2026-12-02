@@ -76,7 +76,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - run: npm ci
       - uses: supabase/setup-cli@v1
         with:
@@ -100,7 +99,7 @@ jobs:
             ask-once-records/**
             question-logs/**
             ask-once-out/*.log
-          retention-days: 14
+          retention-days: 3
           if-no-files-found: ignore
 
   # The one check named ask-once: it passes only when every shard passed (a cancelled or failed shard fails it).

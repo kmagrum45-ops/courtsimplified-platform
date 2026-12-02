@@ -17,9 +17,10 @@
  *     the viewport's width, the page does not scroll sideways, and the button can
  *     be scrolled into view;
  *   - a full-page screenshot of each box at each width is saved in the test's
- *     output folder (story-<box>-<width>.png). CI uploads them always, as the
- *     "story-box-screenshots" artifact, so the owner can look at every box
- *     without running anything.
+ *     output folder (story-<box>-<width>.png). CI uploads them when a shard fails, as the
+ *     "story-box-screenshots" artifact, so a failing box can be looked at
+ *     without running anything (2 Dec 2026: every-run uploads filled the free
+ *     plan's artifact storage).
  *
  * What failure it catches: a story box that lost the shared text or grew its own
  * (the terminal check, test:story-guidance, reads the source; this reads the

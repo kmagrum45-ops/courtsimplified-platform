@@ -89,7 +89,8 @@ class Run {
     await page.waitForTimeout(800);
     this.n += 1;
     const step = `T${journey.id}-${String(this.n).padStart(2, "0")}`;
-    await page.screenshot({ path: this.info.outputPath(`${step}.png`), fullPage: true }).catch(() => {});
+    // A JPEG of every page, kept with the run (docs/status/live-run/, site owner 2 Dec 2026): 58 MB a run as PNG.
+    await page.screenshot({ path: this.info.outputPath(`${step}.jpg`), fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
     const read = await page.evaluate(() => {
       const body = document.body.innerText;
       const footer = [...document.querySelectorAll("footer, [role=contentinfo]")].map((e) => (e as HTMLElement).innerText).join("\n");
@@ -434,6 +435,17 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   run.add(`T${id}-next`, "Next step", "reached", reached ? [] : ["the next-step overview never showed"]);
   run.add(`T${id}-next`, "Next step", "(m) quick", !clicked ? ["\"Show my next step\" was not shown"] : !reached ? ["never reached"] : run.seen.nextSeconds > QUICK_SECONDS ? [`${run.seen.nextSeconds} seconds (over ${QUICK_SECONDS})`] : []);
   if (!reached) return;
+  // A date the case holds (the day the claim was served) is counted when the person presses "Count my deadline", which
+  // confirms it as the day of service (by mail it would count from a later day, r. 8.07). The person presses it; so does
+  // the run, before page 2 is read against the answer key (2 Dec 2026: story 5's last day was never shown otherwise).
+  if (v2) {
+    const count = page.getByRole("button", { name: "Count my deadline" }).first();
+    if (await count.isVisible().catch(() => false)) {
+      await count.click().catch(() => {});
+      await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+      await page.waitForTimeout(1_500);
+    }
+  }
   const together = await run.screen(v2 ? PAGE_TWO : "Next step", v2 ? await page.getByTestId("flow-review-line").allInnerTexts().catch(() => []) : []);
   if (v2) {
     // (i) on page 2, where the old review's lines now are: every answer given, on the line of its fact (Chrome on #580 (A), (B)).

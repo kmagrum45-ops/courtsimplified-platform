@@ -46,6 +46,8 @@ import { CaseQuestions } from "../builder/_flow/CaseQuestions";
 import { situationWithHeld } from "../../src/lib/case-system/caseFile/situationHeld";
 import { nextSituationQuestion } from "../../src/lib/case-system/situation/situation";
 import { PAGE_HEADINGS, READING_PROGRESS } from "../../src/lib/case-system/copy/flowCopy";
+import { ensureSafetyChecked } from "../../src/lib/case-system/intake/clientSafetyCheck";
+import { IMMEDIATE_DANGER_MESSAGE } from "../../src/lib/content-library/crisisMessages";
 import { loadNoticeStatus, noticeOutstandingNow, useNoticeOutstanding } from "./noticeStatus";
 
 const pathLabels: Record<BuilderDraftCourtPath, string> = {
@@ -178,6 +180,9 @@ function HomeLocationGateContent() {
   // and none is pressed twice (fresh review, 28 Oct: they were not held at all).
   const [opening, setOpening] = useState<string | null>(null);
   const [requestError, setRequestError] = useState("");
+  // The safety pass's fixed words (safetyPass.ts), when the story names present danger (halt) or distress (acknowledge).
+  const [safetyHalt, setSafetyHalt] = useState("");
+  const [safetyNotice, setSafetyNotice] = useState("");
   const requestRef = useRef(new IntakeRequest());
   // A reading replaced by the person's own "Update with my answers" (its error is not shown).
   const supersededRef = useRef(false);
@@ -341,6 +346,20 @@ function HomeLocationGateContent() {
       return await requestRef.current.run(async (signal) => {
         await beforeIntakeAI(signal);
       const { data: { session } } = await supabase.auth.getSession();
+      // THE SAFETY PASS FIRST (2 Dec 2026: page 1 of the two pages sent the story to the reading with no safety pass; the
+      // old Small Claims form ran it, and #607 replaced the form without it). The same pass every intake runs
+      // (clientSafetyCheck.ts ensureSafetyChecked: tried twice); its words are fixed constants, never the model's.
+      // Present danger stops here with the 911 message; distress is acknowledged and the reading goes on; a check that could
+      // not run fails open, as on every other path (a technical fault never blocks someone from their own case).
+      const safety = await ensureSafetyChecked(facts.trim(), session?.access_token);
+      signal.throwIfAborted();
+      if (safety.classification === "immediate-danger") {
+        setSafetyHalt(safety.userMessage || IMMEDIATE_DANGER_MESSAGE);
+        setSafetyNotice("");
+        return true;
+      }
+      setSafetyHalt("");
+      setSafetyNotice(safety.classification === "distress" ? safety.userMessage || "" : "");
       const response = await fetch("/api/case/understand", {
         signal,
         method: "POST",
@@ -563,6 +582,8 @@ function HomeLocationGateContent() {
           </div>
           <label className="mt-5 block"><span className="font-semibold text-[#16302b]">{STORY_LABEL}</span><StoryGuidance id="home-story-guidance" length={facts.length} /><textarea aria-label={STORY_LABEL} aria-describedby="home-story-guidance" value={facts} onChange={(event) => { requestRef.current.cancel(); setChecking(false); setFacts(event.target.value); setSuggestion(null); }} className="mt-2 min-h-32 w-full rounded-2xl border border-[#d8e6df] px-4 py-3" /></label>
 
+          {safetyHalt ? <div data-testid="home-safety-halt" role="alert" className="mt-5 whitespace-pre-line rounded-2xl border-2 border-[#c2410c] bg-[#fff7ed] p-5 text-[15px] font-semibold leading-7 text-[#7c2d12]">{safetyHalt}</div> : null}
+          {safetyNotice && !safetyHalt ? <div data-testid="home-safety-notice" role="note" aria-live="polite" className="mt-5 whitespace-pre-line rounded-2xl border border-[#f0c88a] bg-[#fffaf2] p-4 text-[15px] leading-7 text-[#7a4b12]">{safetyNotice}</div> : null}
           {requestError && <p role="alert" className="mt-4 text-sm text-red-700">{requestError}</p>}
           {requestError && !understood && (
             <WorkingButton disabled={opening !== null} working={opening === "continue-description"} workingLabel="Opening your intake…" onClick={() => openIntake("continue-description", path, understoodAnswers)} className="mt-3 text-sm font-semibold text-[#2f7d67] underline">
