@@ -13,7 +13,9 @@
  *   6. the list the reading is given names every fact the checker reads, and no name fact;
  *   7. the page's record (withStoryStated over the saved reading, signed in): a checked fact of the reading wins over the
  *      rules reader (the Dana story's $2,000 claimed against them); a rejected entry is never kept; an invented amount
- *      never becomes the record's; page 1's reader (missingFacts.ts storyReadOf) reads the same.
+ *      never becomes the record's; page 1's reader (missingFacts.ts storyReadOf) reads the same;
+ *   8. "missing facts come back as fact ids": a fact the reading marks missing or unclear is held from no reader (so page
+ *      1 asks it), ids not on the list are dropped, and with none marked the rules reader still reads the story.
  *
  * WHAT FAILURE THIS CATCHES: a fact on page 1 taken on the model's word: an invented amount or date, a quote the person
  * never wrote, or a value that says more than the story.
@@ -86,6 +88,18 @@ check("7. an entry the checks reject is never kept (photos are not in its quote)
 check("7. page 1's reader reads the same value", JSON.stringify(storyReadOf(good).amount?.value) === JSON.stringify("$2,000"));
 const invented = recordWith([{ fact: "amount", value: "$9,999", quote: "Dana is now suing me in Small Claims for the other $2,000." }]);
 check("7. an invented amount is never the record's: the rules reader's stands", !invented.readStated?.amount && !/9,?999/.test(String(invented.amount?.value ?? "")), JSON.stringify(invented.amount));
+
+// 8: "missing facts come back as fact ids": a fact the reading marks missing or unclear is never held from the story, by
+// any reader, so page 1 asks it; an id not on the list is dropped.
+const recordMissing = (stated: unknown[], missing: unknown[]) => {
+  const sections = { story: { text: STORY }, home: { readFrom: STORY, understood: { understanding: { stated, missing, kinds: [] } } } };
+  const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000616", courtPath: "small-claims", revision: "r", sections } as unknown as Checkpoint);
+  return withStoryStated(base, { story: STORY, reading: readingOfSections(sections, STORY), signedIn: true });
+};
+const unclearAmount = recordMissing([], ["amount", "not-a-fact"]);
+check("8. an amount the reading marks unclear is held from no reader (the rules reader's $ amount is not kept)", !unclearAmount.amount?.value && !storyReadOf(unclearAmount).amount, JSON.stringify(unclearAmount.amount));
+check("8. the unclear list keeps only ids of the fact list", JSON.stringify(unclearAmount.readUnclear) === JSON.stringify(["amount"]), JSON.stringify(unclearAmount.readUnclear));
+check("8. with nothing marked unclear, the rules reader still reads it", Boolean(storyReadOf(recordMissing([], [])).amount));
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
 console.log("\nThe facts the AI read are checked: every check passed.");

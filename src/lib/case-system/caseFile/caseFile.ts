@@ -117,6 +117,8 @@ export type CaseFile = Record<SlotFact, Slot> & {
   kindsThatFit?: string[];
   /** The facts the AI reading stated, each kept only after caseFile/readingStated.ts checkedStated (design step 5). */
   readStated?: Partial<Record<string, { value: string; quote: string }>>;
+  /** The facts the AI reading said the story does not state, or states unclearly: never held from the story (design step 5). */
+  readUnclear?: string[];
   /** The story's words a ticked suggestion was shown with (kept with the tick). */
   claimKindQuote?: string;
   /**

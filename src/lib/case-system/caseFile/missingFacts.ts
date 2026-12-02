@@ -24,6 +24,7 @@ import { sentences } from "../sentences";
 import { slotStatus } from "./factStatus";
 import { contextOfFile, factApplies } from "./factRegistry";
 import { STATED_EXTRAS, STATED_FACTS } from "../flow/storyStated";
+import { withoutFacts } from "./readingStated";
 import type { CaseFact } from "./factsOfQuestion";
 import { PUBLICATION_PARTS } from "../copy/flowCopy";
 /** The story's own words offered beside an answer box: the value to put in it, and the sentence it came from. */
@@ -63,7 +64,7 @@ export function storyFormValues(record: CaseFile | null | undefined): { field: s
 export function storyReadOf(record: CaseFile | null | undefined): Record<string, { value: string | string[]; quote: string } | undefined> {
   const story = storyOf(record);
   if (!story) return {};
-  return { ...(quotesOf(statedInStory(story, [], "small-claims")) as Record<string, { value: string | string[]; quote: string } | undefined>), ...(record?.readStated ?? {}) };
+  return withoutFacts({ ...(quotesOf(statedInStory(story, [], "small-claims")) as Record<string, { value: string | string[]; quote: string } | undefined>), ...(record?.readStated ?? {}) }, record?.readUnclear ?? []);
 }
 
 const storyOf = (record: CaseFile | null | undefined) => (record?.storyText || record?.savedStory || "").trim();

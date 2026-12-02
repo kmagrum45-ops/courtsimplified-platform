@@ -41,6 +41,17 @@ export type StatedEntry = { fact: ReadFact; value: string; quote: string };
 export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "fact already read" };
 export type StatedCheck = { kept: StatedEntry[]; rejected: StatedRejection[] };
 
+/** The reading's "missing" ids that are facts of the list, once each (anything else is dropped). */
+export function readFactIds(ids: unknown): ReadFact[] {
+  return Array.isArray(ids) ? [...new Set(ids.filter((id): id is ReadFact => typeof id === "string" && id in READ_FACTS))] : [];
+}
+
+/** A reading of the story without the facts the AI said are missing or unclear (they are asked, never held). */
+export function withoutFacts<T extends Record<string, unknown>>(read: T, facts: readonly string[]): T {
+  if (!facts.length) return read;
+  return Object.fromEntries(Object.entries(read).filter(([fact]) => !facts.includes(fact))) as T;
+}
+
 /** The list the reading is given: one fact a line, its id and what it means. */
 export function readFactsCatalogue(): string {
   return Object.entries(READ_FACTS).map(([fact, { means }]) => `${fact}: ${means}`).join("\n");

@@ -100,6 +100,8 @@ export type CaseUnderstanding = {
    * only when checkedStated finds its quote in the story and its value in the quote.
    */
   stated?: { fact: string; value: string; quote: string }[];
+  /** The ids of the fact list the story does not state, or states unclearly: page 1 asks them (design step 5). */
+  missing?: string[];
   /**
    * A court fixed by law decided in code (intelligence/fixedRegimes.ts), with
    * the sourced reason. `ownProcedure`: the statute has its own procedure the
@@ -176,6 +178,7 @@ Return JSON:
  "step": string,
  "kinds": [string],
  "stated": [{"fact": string, "value": string, "quote": string}],
+ "missing": [string],
  "points": [{"text": string, "cites": [string]}]
 }
 
@@ -205,6 +208,8 @@ step: the id of the step in the site's step map, from the list in the message, t
 kinds: when the main matter is in the Small Claims Court, the ids of up to ${MAX_KINDS} kinds of claim from the list in the message that fit what happened, best fit first. Choose only from that list, and only kinds their facts actually describe. Use [] for any other court, or when none fits.
 
 stated: every fact from the site's fact list in the message that the story itself states: "fact" is its id from that list, "value" its value, and "quote" the exact words of the story it comes from, copied word for word (a whole sentence or clause). Only facts the story actually states, never a guess. For a yes/no fact, value is "Yes" or "No". For an amount, the amount as the story writes it. For a date, YYYY-MM-DD when the story gives the day, otherwise the month and year as the story writes them. For words, use the story's own words. Use [] when the story states none.
+
+missing: the ids from the site's fact list that matter to this person's matter and that the story does not state, or states unclearly (for example, two amounts and it is not clear which one is claimed, or a date that could be either of two events). A fact you put in "stated" is not also in "missing" unless what the story says about it is unclear. Only ids from that list.
 
 points: up to ${MAX_POINTS} statements of the law that applies to THIS person now, most important first. The site already shows the next step, its form and its deadline from its checked step map, so do NOT write those: no form numbers, no response deadlines in days or weeks, no "your next step is", no "file / serve / deliver" instructions. Write, as they apply:
 - which court, named exactly (for example "the Small Claims Court", "the Superior Court of Justice", "the Ontario Court of Justice"), and why; when an amount is over a court's limit, say the limit and that they may sue in the lower court only by giving up the amount over it;
@@ -326,6 +331,7 @@ export function parseUnderstanding(raw: string): ParsedUnderstanding | null {
   const step = validStep(str(record.step, 160), allMatters[0].court);
   const kinds = validKinds(record.kinds, allMatters[0].court);
   const stated = statedEntries(record.stated);
+  const missing = Array.isArray(record.missing) ? [...new Set(record.missing.filter((id): id is string => typeof id === "string"))].slice(0, 30) : [];
   return {
     understanding: {
       summary,
@@ -340,6 +346,7 @@ export function parseUnderstanding(raw: string): ParsedUnderstanding | null {
       step,
       kinds,
       stated,
+      missing,
       regime: null,
     },
     // A point stating a step, form or deadline is the map's (s. 2a); the
