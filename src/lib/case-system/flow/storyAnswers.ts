@@ -12,6 +12,7 @@
 import type { CaseFile } from "../caseFile/caseFile";
 import { FLOW_QUESTIONS, missingFacts } from "../caseFile/missingFacts";
 import { slotStatus } from "../caseFile/factStatus";
+import { quotesOf, statedInStory } from "../intakeReview";
 import { smallClaimsKinds, type StatedFact } from "./storyStated";
 
 /** The key each stated fact is kept under (the Questions list's own question; a fact no question asks, its own id). */
@@ -42,5 +43,13 @@ export function storyAnswers(record: CaseFile | null | undefined, held: Readonly
   const kind = onlyKindRead(record);
   const kindHeld = ["known", "settled"].includes(slotStatus(record.claimKind));
   if (kind && !kindHeld && held[KIND_QUESTION] === undefined) out[KIND_QUESTION] = kind;
+  // The contractor told first (site owner's decision, 2 Dec 2026, "hold it from the story"): when the story says the person
+  // asked the contractor to finish, fix, refund or pay back, and the question applies to this case (it is on page 1's list).
+  const story = (record.storyText || record.savedStory || "").trim();
+  const notice = story ? (quotesOf(statedInStory(story, [], "small-claims")) as Record<string, unknown>).noticeToContractor : undefined;
+  if (notice && held[NOTICE_QUESTION] === undefined && missingFacts(record, "questions").some((item) => item.field === NOTICE_QUESTION)) out[NOTICE_QUESTION] = "Yes";
   return out;
 }
+
+/** The question "did you tell the original contractor about the problem and give them a chance to respond?". */
+export const NOTICE_QUESTION = storyAnswerKey("noticeToContractor");

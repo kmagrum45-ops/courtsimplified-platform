@@ -57,7 +57,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - run: npm ci
       - uses: supabase/setup-cli@v1
         with:
@@ -92,5 +91,5 @@ jobs:
             question-logs/**
             question-out-*/*.log
             question-out-*/test-results/**/error-context.md
-          retention-days: 14
+          retention-days: 3
           if-no-files-found: ignore

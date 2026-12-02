@@ -35,7 +35,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { RESULTS_NO_KIND } from "../../src/lib/case-system/copy/flowCopy";
-import { askedPart, ASKS, cardsOn, checklistOrKindLine, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, ownDetailsAgain, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, answersShownProblems, ownAsksProblems, labelsStableProblems, type SavedScreen } from "../../tests/browser/acceptance/rules";
+import { answerKeyRows, askedPart, ASKS, keyFor, cardsOn, checklistOrKindLine, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, ownDetailsAgain, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, answersShownProblems, ownAsksProblems, labelsStableProblems, type SavedScreen } from "../../tests/browser/acceptance/rules";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -200,6 +200,13 @@ const v2 = (screen: string, text: string, questions: string[]): SavedScreen => (
 check("(b) new flow: the Understood step's lines are not questions", bRow(v2("New flow: Understood", understoodText, ["AMOUNT\n$12,500\nFrom your story: “x”\nYes\nNo, that's not right\nI'm not sure"]))?.pass !== false, JSON.stringify(bRow(v2("New flow: Understood", understoodText, []))));
 check("(b) new flow: a review line is not a question", bRow(v2("Review", "WHEN IT HAPPENED\nMarch 2026 (day not given yet)\nChange\n", ["WHEN IT HAPPENED\nMarch 2026 (day not given yet)\nChange", "AMOUNT\n$12,500.00\nChange"]))?.pass !== false);
 check("(b) new flow: a Questions-page question asking a stated date still fails", bRow(v2("New flow: Questions", "", ["Roughly when did the situation that led to this claim happen?\nI'm not sure"]))?.pass === false);
+// A yes / no question is a list whose choices read "Yes" and "No" on their own lines: it is still a question (story 11 on the
+// preview, 1 Dec 2026: rule (b) took it for a card and never looked at it; finding 4).
+const rebecca = journeys.find((j) => j.stated.defenceFiled);
+if (rebecca) {
+  const yesNo = ["Has the other party filed a Defence with the court?\nYes\nNo\nI'm not sure"];
+  check("(b) new flow: a yes / no question asking a stated fact still fails (its Yes / No choices are not a card)", screenRows(rebecca, v2("Page 1: questions", "", yesNo)).find((row) => row.rule === "(b) never asked")?.pass === false);
+} else check("(b) new flow: a story states whether a defence was filed (story 11), for the yes / no check", false);
 check("(b) new flow: the kind question is not read as asking the date through its options", bRow(v2("New flow: Questions", "", ["What kind of dispute is this?\nThe kind of dispute decides which follow-up questions we show you.\nA loan the other party did not pay back when promised\nI'm not sure"]))?.pass !== false);
 check("(b) new flow: the defamation question asking when it happened still fails", bRow(v2("New flow: Questions", "", ["What exact words were said or written, who received or saw them, and when did that happen?\nI'm not sure"]))?.pass === false);
 check("(b) old flow: a card offering a stated amount still fails", bRow({ ...v2("Chat: from your story", understoodText, []), flow: undefined })?.pass === false);
@@ -263,6 +270,21 @@ check("(b) old flow: a card offering a stated amount still fails", bRow({ ...v2(
   check("(u) I: story 6 asked \"Has the other party filed a Defence with the court?\" passes", role("6", q("T6-05", "New flow: Questions", ["Has the other party filed a Defence with the court?"])) === true);
   check("(u) I: story 6 asked \"Did you serve your Defence?\" still fails", role("6", q("T6-05", "New flow: Questions", ["Did you serve your Defence on the plaintiff?"])) === false);
   check("(u) I: story 6 asked to fill in a Form 9A still fails", role("6", q("T6-05", "New flow: Questions", ["When will you file your Form 9A?"])) === false);
+}
+
+// 12. The answer key on page 2 (site owner, 2 Dec 2026): every story has a key; a page 2 missing a key word fails, one with it
+// passes, and a word the key says never to show fails when it shows. Read from docs/acceptance/answer-key.json.
+{
+  const missingKey = journeys.filter((journey) => !keyFor(journey.id)).map((journey) => journey.id);
+  check("12 every story of the journeys document has an answer key", missingKey.length === 0, missingKey.join(", "));
+  const served = journeys.find((journey) => journey.start.startsWith("served"));
+  if (served) {
+    const fails = (text: string) => answerKeyRows(served.id, text).filter((row) => row.problems.length).map((row) => row.rule);
+    check("12 a served story's page 2 without Form 9A fails the key", fails("Your next step. File a defence with $77.").some((rule) => /defence form/.test(rule)));
+    check("12 with Form 9A, $77 and 20 days, those key rows pass", !fails("Serve a defence (Form 9A) within 20 days. The fee is $77. Form 10A $108, issued within 20 days after the day on which the defence is filed. November 30, 2026").some((rule) => /defence form|fee to file a defence|20 days/.test(rule)));
+  } else check("12 a served story is in the journeys document", false);
+  const plaintiff = journeys.find((journey) => keyFor(journey.id)?.never.some((item) => /serve or file a defence/.test(item.label)));
+  if (plaintiff) check("12 the person suing told to file a defence fails the key; the defendant's Form 9A named as theirs does not", answerKeyRows(plaintiff.id, "You must file your defence.").some((row) => /never/.test(row.rule) && row.problems.length) && !answerKeyRows(plaintiff.id, "The defendant answers with a Defence (Form 9A).").some((row) => /never/.test(row.rule) && row.problems.length));
 }
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }

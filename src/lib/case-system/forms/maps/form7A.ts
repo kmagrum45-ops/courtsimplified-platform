@@ -13,6 +13,8 @@ import { formatRecordedAmount } from "../../format/recordedAmount";
 import type { AttachedSection, FormMapDefinition, FormContext } from "../formMap";
 import { partyBoxes } from "../partyBoxes";
 import { splitToBoxes } from "../textFit";
+import { blank, needsWording } from "../mapHelpers";
+import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 
 const PDF_FILE = "docs/sources/forms/scr-7a-aug22-en-fil.pdf";
 
@@ -56,7 +58,7 @@ export const FORM_7A: FormMapDefinition = {
     "Small Claims Court Address": { kind: "blank", why: "Filled with the office once it is chosen.", needsWording: true },
     "Small Claims Court Phone number": { kind: "blank", why: "Filled with the office once it is chosen.", needsWording: true },
     "Additional plaintiff(s) listed on attached Form 1A": { kind: "fill", fact: "parties: more than one plaintiff", read: (ctx) => ctx.plaintiffs.length > 1, missing: { what: "", addAt: "parties" } },
-    "Plaintiff under 18 years of age": { kind: "blank", why: "The site does not ask a party's age. If this party is under 18, tick the box by hand." },
+    "Plaintiff under 18 years of age": blank(FORM_BOX_WHY.underEighteenByHand),
     ...partyBoxes({
       lastOrCompany: "Plaintiff's last name or the company's name", first: "First name of the Plaintiff", second: "Second name of the Plaintiff",
       street: "Plaintiff's address (street number, apartment, unit number)", city: "Plaintiff's City/Town", province: "Plaintiff's province", phone: "Plaintiff's phone number", postalCode: "Plaintiff's postal code", email: "Plaintiff's email address",
@@ -66,7 +68,7 @@ export const FORM_7A: FormMapDefinition = {
     // in both. Left blank: write other names by hand.
     "Any other names the plaintiff is known by": { kind: "blank", why: "The official form gives the plaintiff's and the defendant's \"Also known as\" boxes one name, so a value would print in both. Write other names by hand." },
     "Additional defendant(s) listed on attached Form 1A": { kind: "fill", fact: "parties: more than one defendant", read: (ctx) => ctx.defendants.length > 1, missing: { what: "", addAt: "parties" } },
-    "Defendant under 18 years of age": { kind: "blank", why: "The site does not ask a party's age. If this party is under 18, tick the box by hand." },
+    "Defendant under 18 years of age": blank(FORM_BOX_WHY.underEighteenByHand),
     ...partyBoxes({
       lastOrCompany: "Defendant's last name or company's name", first: "Defendant's first name", second: "Defendant's second name",
       street: "Defendant's address (street number, apartment, unit number)", city: "Defendant's City/Town", province: "Defendant's province", phone: "Defendant's phone number", postalCode: "Defendant's postal code", email: "Defendant's email address",
@@ -81,10 +83,10 @@ export const FORM_7A: FormMapDefinition = {
 
     // ---- Page 3: how much, interest, dates and signatures
     "Principal amount claimed": { kind: "fill", fact: "amount", read: (ctx) => (ctx.amount === null ? null : formatRecordedAmount(String(ctx.amount)).replace(/^\$/, "")), missing: { what: "the amount you are claiming", addAt: "amount" } },
-    "Start date for accruing prejudgement interest": { kind: "blank", why: "Whether to claim prejudgment interest, and from what date, is not asked: the site has no checked wording for it yet.", needsWording: true },
-    "the Courts of Justice Act": { kind: "blank", why: "Which interest the claim is under is not asked: the site has no checked wording for it yet.", needsWording: true },
-    "an agreement at the rate of": { kind: "blank", why: "Which interest the claim is under is not asked: the site has no checked wording for it yet.", needsWording: true },
-    "Percentage": { kind: "blank", why: "An agreed interest rate is not asked: the site has no checked wording for it yet.", needsWording: true },
+    "Start date for accruing prejudgement interest": needsWording(FORM_BOX_WHY.interestByHand),
+    "the Courts of Justice Act": needsWording(FORM_BOX_WHY.interestUnderByHand),
+    "an agreement at the rate of": needsWording(FORM_BOX_WHY.interestUnderByHand),
+    "Percentage": needsWording(FORM_BOX_WHY.interestRateByHand),
     "Day and month prepared": { kind: "blank", why: "Written by hand on the day you sign." },
     "Year prepared (yy)": { kind: "blank", why: "Written by hand on the day you sign." },
     "Signature of plaintiff or representative": { kind: "blank", why: "Signed by hand." },

@@ -12,7 +12,7 @@ import { writeAnswer } from "../../_components/caseWrite";
 import NextStepPractical from "../../_components/NextStepPractical";
 import { ownClaimStep } from "../../../src/lib/case-system/results/ownClaimStep";
 import { todayInOntario } from "../../../src/lib/case-system/dates";
-import { ADD_ON_PAGE_ONE, OWN_CLAIM_CARD_HEADING, OWN_CLAIM_DEADLINE_PASSED } from "../../../src/lib/case-system/copy/flowCopy";
+import { ADD_ON_PAGE_ONE, OWN_CLAIM_CARD_HEADING, OWN_CLAIM_CHECK_WITH_COURT, OWN_CLAIM_DEADLINE_PASSED } from "../../../src/lib/case-system/copy/flowCopy";
 import { pageOneHref } from "../../../src/lib/case-system/flow/pageAddress";
 import { KIND_QUESTION } from "../../../src/lib/case-system/flow/storyAnswers";
 import { recordCannotProvide, recordDepthAnswer, withElements, type ElementStateMap } from "../../../src/lib/case-system/intake/depth/elementStateMap";
@@ -51,6 +51,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
           <p data-testid="own-claim-deadline" data-date={ownClaim.deadline.date ?? ""} className="mt-2 text-sm text-[#16302b]">{ownClaim.deadline.words}</p>
           {ownClaim.deadline.leave ? <p data-testid="own-claim-leave" className="mt-1 text-sm text-[#8a4b12]">{OWN_CLAIM_DEADLINE_PASSED} {ownClaim.deadline.leave}</p> : null}
           {ownClaim.deadline.sourceUrl ? <a href={ownClaim.deadline.sourceUrl} target="_blank" rel="noreferrer" className="mt-1 block text-xs text-[#2f7d67] underline">{ownClaim.deadline.sourceUrl}</a> : null}
+          <p data-testid="own-claim-check-with-court" className="mt-1 text-sm text-[#16302b]">{OWN_CLAIM_CHECK_WITH_COURT}</p>
           {/* The form, its fee and how to serve it: the stage's own practical card (nextStepPractical.ts), the same as every step's. */}
           <NextStepPractical stepId={ownClaim.stepId} court="small-claims" city={city} responding sideKnown leaveOut={ownClaim.leaveOut} />
         </section>
