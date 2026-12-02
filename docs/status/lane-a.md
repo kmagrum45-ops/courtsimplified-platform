@@ -4,7 +4,7 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 2 Dec 2026, 19:15 (Toronto); the owner's complete prompt is in force (see the first section).
+**Updated:** 2 Dec 2026, 18:40 (Toronto); the owner's complete prompt is in force (see the first section).
 
 ## Preview for the owner's Chrome tests
 
@@ -14,7 +14,7 @@ fail, and the first 30 lines of the error of any failing check.
 - Uses staging data (Preview), never production.
 - **For the owner:** Vercel removes a preview build within about an hour (410 Gone, "removed according to its retention policy"). Each branch's newest build seems to survive; NOT PROVEN, because the main preview of 789b290e went without a newer case-workspace build. The per-build addresses written here earlier (oc7em9t24, eh5pbm145, ojfndqal9, dk7owr685) are gone. Use the alias above. If it shows 410, the setting to check is Vercel, Project, Settings, Deployment Retention.
 
-**2 Dec 2026, 19:15 (Toronto).**
+**2 Dec 2026, 18:40 (Toronto).**
 - **Merged since 17:25:** #628 (monthly fees-page check) and #629 (phone size, instruction stories, rule (f) fix). Both are tests and scripts only: no site file changed, so main 789b290e's clean full live run (0 failing) still describes the site at 0439fa6b and 95548f1e.
 - **Live passes on PR previews (PROVEN):**
   - **#630, yes/no facts:**
