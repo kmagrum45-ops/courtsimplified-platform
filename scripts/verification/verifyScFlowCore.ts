@@ -368,6 +368,22 @@ for (const story of ACCEPTANCE) {
   }
   const silent = pageOne("I hired Test Fakebuild Contracting Inc. to redo my bathroom for $8,000 and paid it all. The tiles are cracked and the tub leaks.");
   check("13a a contractor story that says nothing of it is still asked", silent.asked.includes(NOTICE_QUESTION) && silent.held[NOTICE_QUESTION] === undefined, JSON.stringify(silent));
+  // Only what the PERSON sent or asked counts (site owner, 2 Dec 2026: "the words 'demand letter' alone must not set 'told
+  // the contractor' to Yes ... If the other side sent the letter, ask the question").
+  for (const theirs of [
+    "I hired Test Fakebuild Contracting Inc. to redo my bathroom for $8,000. The tiles are cracked. They sent me a demand letter for the last $2,000.",
+    "I hired Test Fakebuild Contracting Inc. to redo my bathroom for $8,000. The tiles are cracked. I received a letter of demand from their lawyer.",
+    "I hired Test Fakebuild Contracting Inc. to redo my bathroom for $8,000. The tiles are cracked. There was a demand letter.",
+  ]) {
+    const read = pageOne(theirs);
+    check(`13a a demand letter the person did not send is not "told the contractor": still asked ("${theirs.split(". ").at(-1)}")`, read.asked.includes(NOTICE_QUESTION) && read.held[NOTICE_QUESTION] === undefined, JSON.stringify(read.held));
+  }
+  for (const mine of [
+    "I hired Test Fakebuild Contracting Inc. to redo my bathroom for $8,000. The tiles are cracked. I sent them a demand letter on May 2, 2026.",
+    "I hired Test Fakebuild Contracting Inc. to redo my bathroom for $8,000. The tiles are cracked. My demand letter asked them to fix it.",
+  ]) {
+    check(`13a the person's own demand letter holds "Yes" ("${mine.split(". ").at(-1)}")`, pageOne(mine).held[NOTICE_QUESTION] === "Yes", JSON.stringify(pageOne(mine).held));
+  }
 }
 
 // 13b. The date the work was to be finished by, when the story says it (story 9), is offered on Understood and, confirmed
