@@ -2,8 +2,8 @@
  * EVERY FORM, FILLED FROM A FULL CASE RECORD (site owner, 29 Nov 2026): a report over every form map in the repository
  * (forms/maps: Small Claims 1A, 7A, 8A, 9A, 10A and the Family forms; a Civil map is checked when one exists). Each is
  * filled (forms/formMap.ts fillForm, then pdfValues and printableValues: what is printed on the official PDF) from one full
- * synthetic case record per side: three parties on each side with every detail, the amount, the story, and for Family the
- * marriage. It asserts:
+ * synthetic case record per side: three parties on each side with every detail, the amount, the story, for the person
+ * being sued in Small Claims their own claim (Form 10A's amount and reasons), and for Family the marriage. It asserts:
  *   1. every "fill" box is filled from the record (a fill box left missing on a full record fails, with its fact); every
  *      "blank" box is blank by design, listed with its reason;
  *   2. no placeholder is printed: "Not given", "undefined", "null", "Missing", a raw id (a uuid, a party id, a question id);
@@ -43,6 +43,7 @@ function party(id: string, side: "yours" | "other", you: boolean, tag: string, u
   for (const key of Object.keys(details)) if (!details[key]) delete details[key];
   return { id, side, ...(you ? { you: true } : {}), kind: "person", details, unsure };
 }
+const OWN_CLAIM = { defendantsClaim: "Yes", "sc-own-claim-amount": "$1,200", "sc-own-claim-for": "I paid a $1,200 deposit on March 1, 2026 for work that was never done.", "sc-own-claim-against": "The person who sued me" };
 const STORY = "On March 3, 2026 I lent my neighbour $4,000. He promised to repay it by June 1, 2026. He has not paid anything back. I want my $4,000 back.";
 /** The full record: three parties a side; the person on side "yours"; `unsure` details marked not sure for the person. */
 function fullRecord(court: Court, startsTheCase: boolean, unsure: string[] = []) {
@@ -53,7 +54,9 @@ function fullRecord(court: Court, startsTheCase: boolean, unsure: string[] = [])
     story: { text: STORY },
     situation: { record: situation },
     caseFile: { parties: { version: 1, list: [party("pyou", "yours", true, "A", unsure), party("pyours2", "yours", false, "B"), party("pyours3", "yours", false, "C"), party("pother1", "other", false, "D"), party("pother2", "other", false, "E"), party("pother3", "other", false, "F")], declined: [] } },
-    builder: { initialAnswers: { "sc-amount-claimed": "$4,000", "sc-orient-when-happened": "2026-03-03", "sc-remedy-sought": "I want my $4,000 back." } },
+    // The person being sued in Small Claims also makes their own claim (Form 10A, #600): its amount and reasons are their
+    // own answers, never the plaintiff's claim, so a full record holds them (a different amount, so a mix-up shows).
+    builder: { initialAnswers: { "sc-amount-claimed": "$4,000", "sc-orient-when-happened": "2026-03-03", "sc-remedy-sought": "I want my $4,000 back.", ...(court === "small-claims" && !startsTheCase ? OWN_CLAIM : {}) } },
     ...(court === "family" ? { family: { input: { married: "yes" } } } : {}),
   };
   return caseFileOf(checkpoint(court, sections));
