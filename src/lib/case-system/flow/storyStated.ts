@@ -28,7 +28,9 @@ import { sentences } from "../sentences";
 import { checkedStated } from "../caseFile/readingStated";
 
 /** The facts the Understood step can hold from the story, in the order it shows them. */
-export const STATED_FACTS = ["claimKind", "amount", "whenHappened", "wants", "otherParty", "agreementTerms", "evidence"] as const satisfies readonly SlotFact[];
+// "defenceFiled" (site owner, 1 Dec 2026, finding 4): a story that says no defence was filed, or the other side was noted in
+// default, is never asked whether a defence was filed.
+export const STATED_FACTS = ["claimKind", "amount", "whenHappened", "wants", "otherParty", "agreementTerms", "evidence", "defenceFiled"] as const satisfies readonly SlotFact[];
 /** Facts with no slot of their own the Understood step also offers from the story (the kitchen story's deposit and demand
  * letter, 26 Nov 2026), held as the person's answer under the fact's own id (caseFile.ts file.answers). */
 export const STATED_EXTRAS = ["paymentHistory", "settlementEfforts", "completionDate"] as const;
@@ -102,7 +104,7 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   const checked = reading?.stated?.length ? checkedStated(reading.stated, story).kept : [];
   if (checked.length) next.readStated = Object.fromEntries(checked.map((entry) => [entry.fact, { value: entry.value, quote: entry.quote }]));
   const read = { ...quotesOf(statedInStory(story, reading?.facts ?? [], "small-claims")), ...(next.readStated ?? {}) } as Partial<Record<SlotFact, { value: string | string[]; quote: string }>>;
-  for (const fact of ["amount", "whenHappened", "wants", "otherParty", "agreementTerms", "evidence"] as const) {
+  for (const fact of ["amount", "whenHappened", "wants", "otherParty", "agreementTerms", "evidence", "defenceFiled"] as const) {
     const found = read[fact];
     if (!found || !words(found.value) || !open(record[fact]) || saidNo.has(fact)) continue;
     next[fact] = { state: "answered", value: words(found.value), source: { kind: "story", quote: storyWords(story, found.quote, words(found.value)) }, confirmed: false };
