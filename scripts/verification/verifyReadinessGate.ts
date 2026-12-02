@@ -11,6 +11,10 @@
  *   3. No score, no percentage, no ordinal readiness label.
  * plus the five gate conditions and the claim-type-agnostic property.
  *
+ * The old Form 7A draft panel (StatementOfClaimSurface.tsx) was removed 2 Dec
+ * 2026; the check that it read what the person wants through factStatus went
+ * with it.
+ *
  * Run: node --import tsx scripts/verification/verifyReadinessGate.ts
  */
 
@@ -356,11 +360,6 @@ function main(): void {
   check(
     "with no answer held and none chosen, the remedy is still asked (once)",
     evaluateReadinessGate({ ...baseInput({ confirmedRemedyId: null }), remedyHeld: false } as ReadinessGateInput).blockers.some((blocker) => blocker.kind === "no-remedy-confirmed"),
-  );
-  const surface = readFileSync("app/builder/_components/StatementOfClaimSurface.tsx", "utf8");
-  check(
-    "the draft panel reads what the person wants from the one function (factStatus), not a choice of its own",
-    /factStatus\(caseFile, "wants"\)/.test(surface) && /remedyHeld/.test(surface),
   );
 
   console.log(`\n${failures === 0 ? "All checks passed." : `${failures} check(s) FAILED.`}`);

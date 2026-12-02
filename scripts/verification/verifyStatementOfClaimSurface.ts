@@ -11,11 +11,13 @@
  * real gate into the real engine and checks every content word of the output
  * against the inputs, rather than trusting the engine's docstring.
  *
+ * The old Form 7A screen (StatementOfClaimSurface.tsx) was removed 2 Dec 2026;
+ * the checks that read its source (no score, percentage, ladder or progress
+ * bar on it) went with it. The gate, attestation and draft checks remain.
+ *
  * Run: node --import tsx scripts/verification/verifyStatementOfClaimSurface.ts
  */
 
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
@@ -336,35 +338,6 @@ function main(): void {
     validateCaseStrengthLanguage(draft.draftText).valid,
     JSON.stringify(validateCaseStrengthLanguage(draft.draftText)),
   );
-
-  // ---- CONSTRAINT: no score, percentage or ordinal label on the screen ----
-
-  const surface = readFileSync(
-    path.join(__dirname, "..", "..", "app", "builder", "_components", "StatementOfClaimSurface.tsx"),
-    "utf8",
-  );
-  // Strips line comments, block comments AND JSX comments. The first version
-  // missed `{/* ... */}`, so a comment saying "A COUNT, not a score" tripped
-  // the very check it was explaining. Worth stating because the fix is to the
-  // DETECTOR, not to the code under test — weakening the rule instead would
-  // have been the wrong repair.
-  const code = surface
-    .replace(/\{\/\*[\s\S]*?\*\/\}/g, "")
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .split("\n")
-    .filter((line) => !/^\s*\/\//.test(line))
-    .join("\n");
-
-  // Substring, case-insensitive, NO word boundaries — a \b-anchored check does
-  // not fire on `readinessScore`, which is how four score formulas survived
-  // earlier removal passes (docs/OUTSTANDING_ISSUES.md section 11).
-  check("surface has no score-shaped identifier", !/score|percent|ratio/i.test(code), (code.match(/\w*(?:score|percent|ratio)\w*/gi) || []).join(", "));
-  check("surface has no percentage arithmetic", !/\*\s*100|100\s*\*/.test(code));
-  check(
-    "surface renders no ordinal readiness ladder",
-    !/"(very-low|low|medium|high|very-high|weak|moderate|strong|ready|near-ready)"/.test(code),
-  );
-  check("surface renders no progress bar", !/progress|<meter|role="progressbar"/i.test(code));
 
   console.log(`\n${failures === 0 ? "All checks passed." : `${failures} check(s) FAILED.`}`);
   if (failures) process.exitCode = 1;

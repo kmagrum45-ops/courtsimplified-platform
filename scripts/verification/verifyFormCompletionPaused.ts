@@ -10,7 +10,8 @@
  *   1. /api/generate-form refuses BEFORE reading the request, so the pause
  *      cannot be bypassed by calling the route directly;
  *   2. the /forms page renders the paused notice instead of the form tool;
- *   3. the builder does not render the Statement of Claim surface;
+ *   3. (the builder's Statement of Claim surface was removed 2 Dec 2026 with the
+ *      old Small Claims screens, and its two checks with it);
  *   4. the builder's claim-draft buttons (Form 7A / 14A / 8) are hidden and
  *      the functions behind them refuse while paused.
  *
@@ -62,12 +63,7 @@ if (!FORM_COMPLETION_PAUSED) {
   );
   check("page: the notice links to the official Ontario Court Forms site", page.includes("href={OFFICIAL_COURT_FORMS_URL}"));
 
-  // 3. The builder: the only render of StatementOfClaimSurface is gated.
   const builder = read("app/builder/page.tsx");
-  const renders = builder.split("<StatementOfClaimSurface").length - 1;
-  const gated = /!FORM_COMPLETION_PAUSED \? \(\s*<StatementOfClaimSurface/.test(builder);
-  check("builder: Statement of Claim surface is rendered in exactly one place", renders === 1, `found ${renders}`);
-  check("builder: that render is gated on the pause", gated);
 
   // 4. The builder's claim-draft buttons (Form 7A / 14A / 8). Missed on the
   //    first pass on 2026-09-27 and caught by an independent review of the

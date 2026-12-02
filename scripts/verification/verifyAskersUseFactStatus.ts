@@ -104,10 +104,8 @@ export const PRODUCERS: Record<string, { why: string; importers: Record<string, 
     importers: {
       "app/api/small-claims/analyze/route.ts": { role: "route" },
       "app/builder/_components/guidedIntakeToSmallClaimsInput.ts": { role: "library" },
-      "app/builder/_components/SmallClaimsIntake.tsx": { role: "asker" },
       "src/lib/case-system/statementOfClaimDraftEngine.ts": { role: "asker" },
     },
-    routes: { "/api/small-claims/analyze": { "app/builder/_components/SmallClaimsIntake.tsx": { role: "asker" }, "app/builder/page.tsx": { role: "asker" } } },
   },
   "src/lib/case-system/retrieval/sourcedQuestions.ts": {
     why: "the law questions the AI writes (server)",

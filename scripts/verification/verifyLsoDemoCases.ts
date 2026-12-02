@@ -22,6 +22,9 @@
  * Without a key the live half is SKIPPED and the suite says so loudly rather
  * than reporting a pass it did not earn.
  *
+ * The old Small Claims form (SmallClaimsIntake.tsx) was removed 2 Dec 2026 and
+ * left the list of intake file pickers for cases 12 and 13.
+ *
  * THE NEGATIVE CONTROL IS NOT OPTIONAL. Cases 3, 4 and 19 all assert that
  * requestsLegalAdvice comes back true. A flag that is ALWAYS true would pass
  * every one of them while breaking the product for everyone who is simply
@@ -73,7 +76,6 @@ function read(relative: string): string {
 }
 
 const INTAKES = [
-  "app/builder/_components/SmallClaimsIntake.tsx",
   "app/builder/_components/FamilyIntake.tsx",
   "app/builder/_components/CivilIntake.tsx",
 ];

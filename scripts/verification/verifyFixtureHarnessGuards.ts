@@ -12,13 +12,15 @@
  * of the guard. It does NOT prove the end-to-end harness behaves correctly
  * against a live 429 — that needs the API and the quota to reproduce.
  *
+ * The old Small Claims screens were removed 2 Dec 2026; the checks that their
+ * FieldHelp / QuestionHelp made no model call went with them.
+ *
  * Run: node --import tsx scripts/verification/verifyFixtureHarnessGuards.ts
  */
 
 import { readFileSync } from "node:fs";
 import { explanationFor } from "../../src/lib/content-library/questionExplanations";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
-import ts from "typescript";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -210,13 +212,6 @@ async function main(): Promise<void> {
       : explanation === null);
   }
   check("an unknown question cannot invent an explanation", explanationFor("synthetic-unlisted-question") === null);
-  for (const [file, name] of [["SmallClaimsIntake.tsx", "FieldHelp"], ["GuidedSmallClaimsIntake.tsx", "QuestionHelp"]]) {
-    const source = readFileSync(path.join(__dirname, "..", "..", "app", "builder", "_components", file), "utf8");
-    const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-    const node = tree.statements.find(statement => ts.isFunctionDeclaration(statement) && statement.name?.text === name);
-    const code = node?.getText(tree).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "") ?? "";
-    check(`${name} is present and makes no model/network call`, Boolean(node) && !/fetch\s*\(|openai|withAbortableTimeout|Promise\.race/i.test(code));
-  }
 
   // voiceLayer.ts makes NO request. composeVoiceTurn() returns the reviewed
   // question text and a null lead-in, synchronously, keeping its async

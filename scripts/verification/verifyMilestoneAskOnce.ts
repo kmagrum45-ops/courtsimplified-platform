@@ -6,8 +6,7 @@
  *   (1)  the reading card's court: held from the start, so not offered again (factStatus court known);
  *   (2)(6)(7) the amount, the quote and Alex: test:offers-one-source;
  *   (3)  "If this involves an injury, what date did it happen?" after the date was confirmed: not shown;
- *   (4)  the Small Claims form's "Still useful to add": no name or address the Parties step holds, no evidence or breakdown
- *        the story gives;
+ *   (4)  removed 2 Dec 2026 with the old Small Claims form (SmallClaimsIntake.tsx) whose "Still useful to add" it checked;
  *   (5)  the review's empty party boxes: none, the Parties step holds them (oldParties.ts PARTY_FORM_FIELDS);
  *   (8)  "Have you filed a Defence (Form 9A)?" after "Nothing else yet. I was just served": not shown;
  *   (9)  "Were you married, is a divorce proceeding underway..." after No: not asked; the home page's "Are you and your
@@ -24,7 +23,6 @@ import { reviewEntries } from "../../src/lib/case-system/intakeReview";
 import { PARTY_FORM_FIELDS } from "../../src/lib/case-system/caseFile/oldParties";
 import { separatedFromStory } from "../../src/lib/case-system/family/statusTriage";
 import { answerOnOfferChoice, suggestApplicability } from "../../src/lib/case-system/forms/applicabilitySuggestions";
-import { buildMissingPrompt } from "../../app/builder/_components/SmallClaimsIntake";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import type { CaseRecord } from "../../src/lib/case-system/caseRecord";
 
@@ -48,17 +46,11 @@ const datedFile: CaseFile = { ...dated, whenHappened: { state: "answered", value
 check("(3) the injury-date question is not shown once when it happened is held", !mayShowQuestion(datedFile, "sc-date-injury"));
 check("(3) self-test: with no date held it is still asked", mayShowQuestion(caseFileOf(null), "sc-date-injury"));
 
-// (4)
-const parties = { version: 1, declined: [], list: [
+// The Parties step's record, read by (5).
+const parties ={ version: 1, declined: [], list: [
   { id: "you", you: true, side: "yours", kind: "person", details: { firstName: "Test", lastName: "Plaintiff", street: "12 Example Street", city: "Ottawa", province: "ON", postalCode: "K1A 0A1" }, unsure: [] },
   { id: "o1", side: "other", kind: "company", details: { companyName: "Circle K Convenience Stores Ltd.", street: "100 Sample Road", city: "Ottawa", province: "ON", postalCode: "K1B 0B1" }, unsure: [] },
 ] };
-const withParties = caseFileOf(checkpoint("small-claims", { story: { text: S1 }, caseFile: { parties } }));
-const banner = buildMissingPrompt({ yourName: "", otherParty: "", defendantAddress: "", facts: S1, timeline: "", evidence: "", amountClaimed: "$5,468.45", damagesBreakdown: "", yourRole: "Plaintiff / claimant" } as never, { ...withParties, amount: { state: "answered", value: "5468.45", source: { kind: "answer", question: "sc-amount-claimed" }, confirmed: true } });
-check("(4) the form's banner asks for no name or address the Parties step holds", !/legal name|address for service|other party.s name/.test(banner), banner);
-check("(4) nor the evidence or the breakdown the story gives", !/what evidence you have|how the amount was calculated/.test(banner), banner);
-const emptyBanner = buildMissingPrompt({ yourName: "", otherParty: "", defendantAddress: "", facts: "Synthetic: something happened.", timeline: "", evidence: "", amountClaimed: "", damagesBreakdown: "", yourRole: "Plaintiff / claimant" } as never, caseFileOf(null));
-check("(4) self-test: with nothing held it still lists them", /legal name/.test(emptyBanner) && /address for service/.test(emptyBanner), emptyBanner);
 
 // (5)
 const changed = reviewEntries(checkpoint("small-claims", { story: { text: S1 }, caseFile: { parties }, "small-claims": { input: { yourName: "", yourAddress: "", yourPostalCode: "", yourPhone: "", yourEmail: "", otherPartyPhone: "", otherPartyEmail: "", defendantAddress: "", amountClaimed: "5100" } } }));

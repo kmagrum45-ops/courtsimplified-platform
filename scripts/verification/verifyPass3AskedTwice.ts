@@ -10,6 +10,8 @@
  * before Continue hold no two questions of the same fact, and sc-date-injury is not among them while the event date
  * question is; and for every court, a list with two questions of one fact keeps only the first (planted control).
  *
+ * The old Small Claims chat (GuidedSmallClaimsIntake.tsx) was removed 2 Dec 2026; its 4d build check went with it.
+ *
  * WHAT FAILURE THIS CATCHES: one fact asked, or required, twice on the review.
  *
  * Run: npm run test:pass3-asked-twice
@@ -53,8 +55,6 @@ check("planted: two questions of one fact keep only the first", JSON.stringify(o
 const S6 = { version: 1, flowId: "pass3-s6", courtPath: "small-claims", revision: "r1", sections: { story: { text: "I was served with a Small Claims claim on Oct 20, 2026. A contractor says I owe $4,200 for a kitchen job." }, situation: { record: { where: "served", papers: "small-claims-7A", receivedOn: "2026-10-20", court: "small-claims", stage: "just-served" } }, guided: { started: true, facts: { role: "defendant" }, earlierAnswers: [] } } } as unknown as Checkpoint;
 const s6Now = caseFileOf(withThisAnswer(S6, "sc-defendant-outcome", "Yes, a claim of my own against them too."));
 check("4d. S6: after \"a claim of my own\", the counterclaim question is not offered or asked in the same turn", !mayShowQuestion(s6Now, "sc-defendant-counterclaim") && mayShowQuestion(caseFileOf(S6), "sc-defendant-counterclaim"));
-const chat = readFileSync("app/builder/_components/GuidedSmallClaimsIntake.tsx", "utf8");
-check("4d. build check: the chat filters this turn's offers with this turn's answer in the case file", chat.includes("const fileNow = caseFileOf(withThisAnswer(recovery?.getReview().checkpoint ?? null, answeredQuestionId, newStoryText)"));
 // 6a-6c, S2 (French names), with Chrome's inputs.
 const S2_STORY = "I hired Saint-Jérôme Rénovations Ltée. My contractor left the work unfinished and kept my $1,200 deposit.";
 const S2_ANSWERED = [{ question: "Where do you live?", answer: "Gatineau, Quebec. 8 rue de l'Église, Gatineau QC J8X 1A1" }, { question: "Where is the contractor based?", answer: "Saint-Jérôme Rénovations Ltée, 8 rue de l'Église, Gatineau QC J8X 1A1" }];

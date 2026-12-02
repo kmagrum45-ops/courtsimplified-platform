@@ -16,6 +16,10 @@
  * long story pasted back with its typos; the closing answer or the partial
  * story answer missing from the chat.
  *
+ * The old Small Claims chat (GuidedSmallClaimsIntake.tsx) was removed 2 Dec
+ * 2026; section 7's three checks that read its card code went with it (the
+ * card functions' own checks remain).
+ *
  * Run: npm run test:guided-form-chat
  */
 
@@ -188,10 +192,6 @@ console.log("\n7. Small Claims 'Here's what I understood' states answers once (2
   check("changing the shown date changes the one shown with it", edited[2].answer === "January 12, 2025");
   const untouched = confirmedDrafts(drafts, shown, originals);
   check("left alone, each question keeps its own answer", untouched[2].answer === "January 13, 2025" && untouched[2].keep);
-  const intake = read("app/builder/_components/GuidedSmallClaimsIntake.tsx");
-  check("the card shows statement labels, for the person's side", /cardLabel\(draft\.questionId, draft\.questionText, \{ responding: respondingFromAnswers\(/.test(intake) && /confirmedSummary\(shownRows\(drafts\), "my story", respondingFromAnswers\(/.test(intake));
-  check("the card hides a row shown with another, and says so", /sameDayAs\(proposalDrafts\)\[index\] >= 0 \? null/.test(intake) && /Also kept as/.test(intake));
-  check("both confirm buttons resolve shown-together rows first", (intake.match(/const drafts = resolvedDrafts\(proposalDrafts\)/g) ?? []).length === 2);
 }
 
 console.log("\n8. The family service date is asked with its year, and its why states no law (review 2026-10-13)");

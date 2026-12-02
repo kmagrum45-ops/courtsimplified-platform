@@ -16,7 +16,8 @@
  *      asked once the case file holds it, and are asked while it does not;
  *   5. the words-only "What to confirm next" never asks it once the story says what was agreed, and still asks it when
  *      the story says nothing of the kind (or denies any agreement);
- *   6. the Small Claims depth phase filters its questions and offers through the one function.
+ *   6. "What to confirm next" asks in words only, with the one story reader's reading; what was agreed is never offered.
+ * (The old Small Claims chat, GuidedSmallClaimsIntake.tsx, was removed 2 Dec 2026; its two depth-phase checks went with it.)
  *
  * WHAT FAILURE THIS CATCHES: the terms question lost again (dropped for naming no fact), or asked after the person
  * answered it, said they don't know, or wrote it in their story. On the code before this change, 2, 3, 4 and 5 fail.
@@ -84,10 +85,7 @@ for (const story of STATED) check(`5. the story says what was agreed: not asked 
 const NOT_STATED = ["My contractor left my roof half done in May 2026.", "I never agreed to pay extra, but he billed me $900 more.", "We have a court order about parenting time."];
 for (const story of NOT_STATED) check(`5. the story does not say what was agreed: still asked ("${story.slice(0, 40)}...")`, !agreementTermsIn(story) && mayAskWords(storyFile(story), TERMS_QUESTION, { wordsOnly: { storySays: says(story) } }));
 
-// 6. The depth phase and the overview read the one function.
-const chat = fs.readFileSync("app/builder/_components/GuidedSmallClaimsIntake.tsx", "utf8");
-check("6. the depth phase drops a question whose fact the case file holds", /result\.questions = result\.questions\.filter\(\(question\) => mayShowQuestion\(depthFile, question\.id\)\)/.test(chat));
-check("6. the depth phase drops a story offer whose fact the case file holds", /result\.proposals = \(result\.proposals \?\? \[\]\)\.filter\(\(proposal\) => mayShowQuestion\(depthFile, proposal\.questionId\)\)/.test(chat));
+// 6. The overview reads the one function.
 const overview = fs.readFileSync("app/builder/_components/IntelligenceOverviewPanel.tsx", "utf8");
 check("6. \"What to confirm next\" asks in words only, with the one story reader's reading (never what the story says)", /missingWords\(caseFile, candidateQuestions, \{[^}]*responding: respondingFromRecord\(caseFile \?\? undefined\), wordsOnly: \{ storySays: storyReading \} \}\)/.test(overview) && /const storyReading = quotesOf\(statedInStory\(/.test(overview));
 // What was agreed is read, never offered: it is not one of the facts the story offers (STORY_STATED_FACTS).

@@ -118,18 +118,16 @@ const checks: Check[] = [
   {
     name: "D3: every question offered with an explain button has its own explanation",
     run: () =>
-      // The four the Small Claims form shows FieldHelp for (SmallClaimsIntake.tsx ROLE/AMOUNT/EVIDENCE/REMEDY).
+      // The four the old Small Claims form showed FieldHelp for (ROLE/AMOUNT/EVIDENCE/REMEDY).
       ["sc-orient-role", "sc-amount-claimed", "sc-evidence-available", "sc-remedy-sought"].flatMap((id) =>
         (explanationFor(id)?.text ?? GENERIC_FALLBACK) === GENERIC_FALLBACK ? [`${id}: the generic sentence`] : [],
       ),
   },
   {
-    name: "H1: no Small Claims box suggests an outcome the court cannot order (apology)",
+    name: "H1: no Small Claims question suggests an outcome the court cannot order (apology)",
     run: () => {
-      const file = path.join(process.cwd(), "app/builder/_components/SmallClaimsIntake.tsx");
-      const placeholders = [...fs.readFileSync(file, "utf8").matchAll(/placeholder="([^"]*)"/g)].map((match) => match[1]);
       const bank = QUESTION_BANK.filter((q) => q.courtArea === "small-claims").flatMap((q) => [q.text, ...(q.examples ?? []), ...((q as { choices?: string[] }).choices ?? [])]);
-      return [...placeholders, ...bank].filter((text) => /\bapolog/i.test(text)).map((text) => `suggests: "${text}"`);
+      return bank.filter((text) => /\bapolog/i.test(text)).map((text) => `suggests: "${text}"`);
     },
   },
   {

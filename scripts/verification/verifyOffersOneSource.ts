@@ -15,6 +15,8 @@
  *   3. one source: the amount and other-party readers are called for an offer only from caseFile/storyOffers.ts (every
  *      other call is listed below with why), so a new offer cannot read its own copy.
  *
+ * The old Small Claims chat and form were removed 2 Dec 2026; their two C9 source checks went with them.
+ *
  * What failure it catches: an offer built from a different reader than the one the person was shown, so the review
  * asks for what the reading already gave.
  */
@@ -121,17 +123,15 @@ check("self-test: a new offer reading amountOfferFromStory directly is caught", 
   const left = offered(held);
   check("C9: \"Found in your description\" never offers a value the case file holds (amount, when, goal, other party, your name)", JSON.stringify(left) === JSON.stringify(["evidence"]), JSON.stringify(left));
   check("C9 self-test: with nothing held, everything the story gives is offered (the names by the Parties step, not here)", JSON.stringify(offered(emptyCaseFile())) === JSON.stringify(["amountClaimed", "timeline", "goal", "evidence"]), JSON.stringify(offered(emptyCaseFile())));
-  // The kind of claim is offered on the AI summary page and in the Small Claims chat only while the case file holds none
-  // (claimKindOf, the one kind reader): read, so the table's case-file gate for both stays true.
+  // The kind of claim is offered on the AI summary page only while the case file holds none
+  // (claimKindOf, the one kind reader): read, so the table's case-file gate stays true. (The old Small Claims chat and form,
+  // removed 2 Dec 2026, took their two checks with them.)
   const overview = readFileSync("app/builder/_components/IntelligenceOverviewPanel.tsx", "utf8");
-  const guidedChat = readFileSync("app/builder/_components/GuidedSmallClaimsIntake.tsx", "utf8");
   check("C9: the AI summary page offers a kind only when the case file holds none (claimKindOf; held hides the offer)", /claimKindLine\(claimKindOf\(caseFile/.test(overview) && /\{!kind\.held && kind\.claimTypeId \? <ClaimKindOffer/.test(overview));
-  check("C9: the Small Claims chat offers a kind only when the case file holds none (claimKindOf)", /const heldKind = claimKindOf\(fileNow\);/.test(guidedChat) && /!kindGiven && !turnedDownKinds\.includes/.test(guidedChat));
   // The forms page: an answer the case already holds (the side, a step the person chose, "not married") is kept, shown with
   // Change ("firm"), never offered again; only the site's own suggested step is offered (the person never chose it).
   const applicability = readFileSync("src/lib/case-system/forms/applicabilitySuggestions.ts", "utf8");
   check("C9: the forms page keeps what the case holds (side, chosen step, not married) as firm, shown with Change", /reason: "Your case says you are responding to the other side's case\.", firm: true/.test(applicability) && /reason: "You said you were not married to the other person\.", firm: true/.test(applicability) && /firm only for a step they chose/.test(applicability) && /data-testid="forms-kept-from-case"/.test(readFileSync("app/forms/FormsWorkspace.tsx", "utf8")));
-  check("C9: the form lists only the one asker's values (missingFacts \"sc-form\", read from the record's story)", /const listedOffers = foundToOffer\.filter\(/.test(readFileSync("app/builder/_components/SmallClaimsIntake.tsx", "utf8")) && /const offeredHere = new Map\(foundToOffer\.filter\(/.test(readFileSync("app/builder/_components/SmallClaimsIntake.tsx", "utf8")) && /const foundToOffer = missingFacts\(/.test(readFileSync("app/builder/_components/SmallClaimsIntake.tsx", "utf8")) && !/extractedFacts/.test(readFileSync("app/builder/_components/SmallClaimsIntake.tsx", "utf8")));
 }
 
 console.log(failed ? `\n${failed} check(s) FAILED.` : "\nAll one-source offer checks passed.");

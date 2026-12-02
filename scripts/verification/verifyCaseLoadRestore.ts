@@ -22,6 +22,9 @@
  * That is the shape this codebase keeps finding — a reader and a writer that
  * agree only by convention — so the check asserts they still agree.
  *
+ * The old Small Claims form (SmallClaimsIntake.tsx) was removed 2 Dec 2026; the
+ * check that it set yourProvince/yourCity went with it.
+ *
  * Run: node --import tsx scripts/verification/verifyCaseLoadRestore.ts
  */
 
@@ -37,13 +40,6 @@ const ENGINE = path.resolve(
   "case-system",
   "intelligence",
   "smallClaimsIntelligenceEngine.ts",
-);
-const INTAKE = path.resolve(
-  process.cwd(),
-  "app",
-  "builder",
-  "_components",
-  "SmallClaimsIntake.tsx",
 );
 
 let failures = 0;
@@ -68,17 +64,8 @@ function source(file: string): string {
 function main(): void {
   const builder = source(BUILDER);
   const engine = source(ENGINE);
-  const intake = source(INTAKE);
 
   // ---- THE WRITE SIDE still puts the location where the read expects it ----
-
-  check(
-    "the intake sets yourProvince/yourCity from the confirmed location",
-    /yourProvince:\s*location\.province/.test(intake) &&
-      /yourCity:\s*location\.city/.test(intake),
-    "SmallClaimsIntake is where the location enters the input. If these stop " +
-      "being set, nothing downstream has a location to store or restore",
-  );
 
   check(
     "the engine spreads the whole input into payload.extra",
@@ -167,8 +154,8 @@ function main(): void {
   // establishing nothing, which is the vacuous shape recorded in section 0.
   check(
     "self-test: the sources were actually read",
-    builder.length > 10_000 && engine.length > 5_000 && intake.length > 5_000,
-    `builder=${builder.length} engine=${engine.length} intake=${intake.length}`,
+    builder.length > 10_000 && engine.length > 5_000,
+    `builder=${builder.length} engine=${engine.length}`,
   );
 
   console.log(`\n${failures === 0 ? "All checks passed." : `${failures} check(s) FAILED.`}`);

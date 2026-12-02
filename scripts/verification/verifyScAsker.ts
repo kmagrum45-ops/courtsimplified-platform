@@ -25,6 +25,10 @@
  *      otherParty answered; once the removal is saved it holds nothing, so the held rule cannot fire. Logs the
  *      review-then-form case, where emptying the form box leaves the review answer held.
  *
+ * The old Small Claims chat and form (GuidedSmallClaimsIntake.tsx, SmallClaimsIntake.tsx) were removed 2 Dec 2026:
+ * the chat page's checks (2: the fields it sent, sending the case file, deciding nothing itself; 5: its proposal card
+ * unticked) and the form's "has a box for" check (4) went with them. The engine, route, review and asker checks remain.
+ *
  * WHAT FAILURE THIS CATCHES: a Small Claims question shown although its fact is held (asked twice); a
  * form box left empty while the case file holds the person's answer (asked twice on the form); a box
  * Form 7A needs hidden or never filled; a story guess hiding a question or filling a box as if answered.
@@ -185,24 +189,12 @@ async function main() {
   const readingResponse = await postReading(new Request("http://localhost/api/intake/guided-turn", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": `sc-asker-reading-${Date.now()}` }, body: JSON.stringify(readingBody) }) as never);
   check("chat route: a turn carrying the story reading is accepted", readingResponse.status === 200, `status ${readingResponse.status}`);
   check("chat route: the story reading reaches the turn", JSON.stringify(handedReading) === JSON.stringify(readingBody.reading), JSON.stringify(handedReading));
-  // Every field the chat page sends is one the route accepts (the route refuses a body with a key it does not know).
-  const routeSource = read("app/api/intake/guided-turn/route.ts");
-  const allowed = new Set([...(routeSource.match(/const allowedKeys = new Set\(\[([\s\S]*?)\]\)/)?.[1] ?? "").matchAll(/"([A-Za-z]+)"/g)].map((match) => match[1]));
-  const pageBody = read("app/builder/_components/GuidedSmallClaimsIntake.tsx").match(/fetch\("\/api\/intake\/guided-turn"[\s\S]*?body: JSON\.stringify\(\{([\s\S]*?)\n\s{8}\}\),/)?.[1] ?? "";
-  const sent = [...pageBody.matchAll(/^\s{10}([A-Za-z]+)(?:,|:)/gm)].map((match) => match[1]);
-  const unknown = sent.filter((key) => !allowed.has(key));
-  check("chat route: every field the chat page sends is one the route accepts", sent.length >= 8 && unknown.length === 0, `sent ${sent.join(", ")}; not accepted: ${unknown.join(", ")}`);
   const handedFile = handed as CaseFile | null;
   check("chat route: the case file reaches the engine (the turn's held option)", Boolean(handedFile && typeof handedFile === "object" && (handedFile as CaseFile).amount?.state === "answered" && (handedFile as CaseFile).wants?.state === "unsure"), JSON.stringify(handed).slice(0, 200));
   if (asker) {
     check("chat route: a malformed case file is refused as a case file (nothing held, never a crash)", asker.heldFromRequest({ amount: { state: "answered", confirmed: "yes" } })?.amount.state !== "answered" && asker.heldFromRequest("x") === null);
     check("risk (b), chat route: a story guess sent as a case file is still a guess (confirmed false is kept)", asker.heldFromRequest(asker.heldForEngine(fileWith(["amount"], guessed)))?.amount.confirmed === false);
   }
-  const chatPage = read("app/builder/_components/GuidedSmallClaimsIntake.tsx");
-  check("chat page: sends the case file to the turn (body caseFile), through the asker", /caseFile:\s*heldForEngine\(/.test(chatPage));
-  check("chat page: does not decide held questions itself (no alreadyAsked over the bank in the page)", !/QUESTION_BANK\.filter\(\(question\) => alreadyAsked/.test(chatPage));
-  // 5. RISK (b): the chat's proposal card starts unticked.
-  check("risk (b), chat page: the story's proposals start unticked (keep: false)", /setProposalDrafts\(result\.storyProposals\.map\(\(proposal\) => \(\{ \.\.\.proposal, keep: false/.test(chatPage));
 
   // 3. THE REVIEW.
   const reviewSource = read("src/lib/case-system/intakeReview.ts");
@@ -224,16 +216,9 @@ async function main() {
   // Each needed particular, and the fields that alone supply it.
   const required = new Map<string, string[]>();
   for (const label of labels) required.set(label, (Object.keys(FILLED) as (keyof StatementOfClaimDraftInput)[]).filter((key) => !missingOf({ ...EMPTY, [key]: FILLED[key] }).includes(label)));
-  const form = read("app/builder/_components/SmallClaimsIntake.tsx");
   for (const [label, fields] of required) {
     check(`risk (a): "${label}" is supplied by a form field`, fields.length > 0);
     for (const field of fields) {
-      // The parties' names and addresses are given in the Parties step (site owner, 14 Nov 2026, rule 1), which the form
-      // renders in place of its own name and address boxes; the draft reads them from the parties record
-      // (test:drafts-from-record). Only these fields; every other field still needs its own box. The other side's name too
-      // since 23 Nov 2026 (site owner: the form's own "Other party name" box is removed, the Parties step is the one place).
-      const PARTY_FIELDS = new Set(["yourName", "yourAddress", "defendantAddress", "otherParty"]);
-      check(`risk (a): "${label}" -- the Small Claims form has a box for ${field}`, form.includes(`sc-intake-${field}`) || (PARTY_FIELDS.has(field) && /<PartiesStep\b/.test(form)));
       if (!asker) continue;
       const own = asker.askedFacts(field);
       // Not held: askable, whatever else the file holds.

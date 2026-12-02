@@ -1,31 +1,22 @@
 /**
- * Asserts that during intake nothing renders between the question and the
- * answer box.
+ * One question at a time, each with its reason (2026-10-13, V3).
  *
- * COSTS NOTHING. A source-order check over GuidedSmallClaimsIntake.tsx — the
- * property is about JSX placement, so it is checkable statically.
+ * COSTS NOTHING. Pure function calls over heldQuestion.ts and the question bank.
  *
- * THE DEFECT THIS PINS. Both education panels used to render between the
- * message list (which carries the question) and the textarea, and they appeared
- * the moment a claim type was confirmed, then stayed for every remaining turn.
- * For defamation that is roughly 840 words of general information — the $50,000
- * limit, limitation periods, burden of proof, demand letters, Form 7A,
- * enforcement, remedies, evidence categories — between "here is the question"
- * and "type your answer".
+ * What it checks: unansweredQuestionStart holds back a waiting question (with
+ * the intro it came with) and never a question the person already answered;
+ * every opening question in the bank says why it is asked, a plain reason
+ * (`whyAsked`, which needs no source) states no law, and no question carries
+ * both a sourced and a plain reason.
  *
- * The rule now: message list, QuestionHelp, input. Education lives below the
- * input, collapsed during intake.
- *
- * AND ONE QUESTION AT A TIME (2026-10-13, V3): while the claim-type
- * suggestion waits, the question that arrived with it is held back, and every
- * opening question says why it is asked, in words that state no law unless
- * sourced.
+ * The old Small Claims chat (GuidedSmallClaimsIntake.tsx) was removed 2 Dec
+ * 2026; the source-order checks over its render (nothing between the question
+ * and the answer box, education collapsed below the input, the claim-type
+ * suggestion's held question, help and answer box) went with it.
  *
  * Run: node --import tsx scripts/verification/verifyIntakeSequencing.ts
  */
 
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { unansweredQuestionStart } from "../../app/builder/_components/heldQuestion";
@@ -42,28 +33,6 @@ function check(name: string, ok: boolean, detail?: string): void {
   }
 }
 
-const SOURCE = readFileSync(
-  path.join(
-    __dirname,
-    "..",
-    "..",
-    "app",
-    "builder",
-    "_components",
-    "GuidedSmallClaimsIntake.tsx",
-  ),
-  "utf8",
-);
-
-/** Source offset of the component's RENDER, so helper definitions above it
- * (GuidanceDisclosure's own JSX) are not mistaken for the main render tree. */
-const RENDER_START = SOURCE.indexOf("export default function GuidedSmallClaimsIntake");
-
-function offsetInRender(needle: string): number {
-  const at = SOURCE.indexOf(needle, RENDER_START);
-  return at === -1 ? -1 : at;
-}
-
 /**
  * ONE QUESTION AT A TIME, EACH WITH ITS REASON (walkthrough 2026-10-13, V3).
  *
@@ -72,11 +41,8 @@ function offsetInRender(needle: string): number {
  * led to this claim happen?", and both were on screen with one answer box;
  * the timing question said nothing about why it is asked. The properties:
  *
- *   - while the suggestion waits, the question it came with is held back
- *     (its message, its help and the answer box), and nothing the person
- *     already answered is ever hidden;
- *   - the suggestion says why it is asked, and can be passed without
- *     applying anything (suggest, never decide);
+ *   - while the suggestion waits, the question it came with is held back,
+ *     and nothing the person already answered is ever hidden;
  *   - every opening (orientation) question in the bank carries a reason, and
  *     a plain reason (`whyAsked`, which needs no source) states no law.
  */
@@ -101,50 +67,6 @@ function checkOneQuestionAtATime(): void {
   check("V3: with no question waiting, nothing is held back", unansweredQuestionStart([story], intro) === 1);
   check("V3: an empty transcript holds nothing back", unansweredQuestionStart([], intro) === 0);
 
-  const render = SOURCE.slice(RENDER_START);
-  const flag = /const (\w+) = [^;]*Boolean\(pendingSuggestion\)/.exec(render)?.[1] ?? "";
-  check("V3: the page knows when the claim-type suggestion is waiting", flag !== "");
-  if (flag) {
-    // Names are not pinned (CLAUDE.md s. 5): whatever the end of the shown
-    // transcript is called, it must come from unansweredQuestionStart while
-    // the suggestion waits, and be where the message list stops. What that
-    // function holds back is asserted by running it, above.
-    const word = (name: string) => new RegExp(`\\b${name}\\b`);
-    const cut = /const (\w+) = ([^;]*\bunansweredQuestionStart\(messages[^;]*);/.exec(render);
-    check(
-      "V3: the transcript stops before the held question while the suggestion waits",
-      cut !== null &&
-        word(flag).test(cut[2]) &&
-        new RegExp(`messages\\.slice\\(0, ${cut[1]}\\)\\.map\\(`).test(render),
-      cut ? `end of transcript: ${cut[1]} = ${cut[2]}` : "nothing computes where the shown transcript ends",
-    );
-    // The condition guarding each is the JSX expression just before it.
-    const guardOf = (tag: string) => {
-      const at = render.indexOf(tag);
-      const open = render.lastIndexOf("{", at);
-      return at < 0 || open < 0 ? "" : render.slice(open, at);
-    };
-    check("V3: the held question's help is not shown while the suggestion waits", word(flag).test(guardOf("<QuestionHelp")), guardOf("<QuestionHelp"));
-    const inputGuard = render.slice(render.lastIndexOf("{!halted", render.indexOf("<textarea")), render.indexOf("<textarea"));
-    check("V3: no answer box while the suggestion waits", word(flag).test(inputGuard), inputGuard);
-  }
-  const box = render.slice(render.indexOf("This sounds like it may be about"), render.indexOf("noClaimTypeMatch ? ("));
-  check("V3: the claim-type suggestion says why it is asked", /Why we ask/.test(box));
-  // Confirming sets the claim type the drafts and depth questions use; a
-  // reason that says it changes nothing else would be untrue (review 2026-10-13).
-  check(
-    "V3: the suggestion's reason does not claim the answer changes nothing",
-    !/changes? nothing|no effect|does(?:n't| not) change anything/i.test(box.replace(/\s+/g, " ")),
-  );
-  check(
-    "V3: the suggestion can be passed without applying anything",
-    /onClick=\{\(\) => \{\s*setPendingSuggestion\(null\);/.test(box) && /skip/i.test(box),
-  );
-  check(
-    "V3: a question with a plain reason shows it",
-    /question\?\.whyAsked/.test(SOURCE) && /Why we ask: /.test(SOURCE.slice(SOURCE.indexOf("function QuestionHelp"), RENDER_START)),
-  );
-
   const opening = QUESTION_BANK.filter((item) => item.phase === "orientation");
   const unexplained = opening.filter((item) => !item.why?.trim() && !item.whyAsked?.trim()).map((item) => item.id);
   check("V3: every opening question says why it is asked", opening.length > 0 && unexplained.length === 0, unexplained.join(", "));
@@ -160,75 +82,6 @@ function checkOneQuestionAtATime(): void {
 }
 
 function main(): void {
-  check("found the component render", RENDER_START > -1);
-
-  const messagesMatch = /messages(?:\.slice\([^)]*\))?\.map\(/.exec(SOURCE.slice(RENDER_START));
-  const messages = messagesMatch ? RENDER_START + messagesMatch.index : -1;
-  const questionHelp = offsetInRender("<QuestionHelp");
-  const textarea = offsetInRender("<textarea");
-  const disclosure = offsetInRender("<GuidanceDisclosure");
-
-  check("the message list renders", messages > -1);
-  check("QuestionHelp renders", questionHelp > -1);
-  check("the input renders", textarea > -1);
-  check("GuidanceDisclosure renders", disclosure > -1);
-
-  check(
-    "QuestionHelp sits between the question and the input (it stays put)",
-    messages < questionHelp && questionHelp < textarea,
-  );
-
-  // THE CORE RULE. Neither education panel may appear before the input.
-  const betweenQuestionAndInput = SOURCE.slice(questionHelp, textarea);
-
-  check(
-    "no claim-guidance panel between question and input",
-    !/claimGuidance[!.]?\.(educationTopics|remedies)/.test(betweenQuestionAndInput),
-    betweenQuestionAndInput.match(/claimGuidance[!.]?\.\w+/g)?.join(", ") || "",
-  );
-  check(
-    "no evidence-guidance panel between question and input",
-    !/evidenceGuidance[!.]?\.(addressedCategories|unaddressedCategories)/.test(betweenQuestionAndInput),
-    betweenQuestionAndInput.match(/evidenceGuidance[!.]?\.\w+/g)?.join(", ") || "",
-  );
-  check(
-    "no GuidanceEntry rendered between question and input",
-    !betweenQuestionAndInput.includes("<GuidanceEntry"),
-  );
-
-  check("education is disclosed BELOW the input", textarea < disclosure);
-
-  // Collapsed by default while questions are running.
-  const disclosureBody = SOURCE.slice(
-    SOURCE.indexOf("function GuidanceDisclosure"),
-    RENDER_START,
-  );
-  check(
-    "the disclosure starts collapsed",
-    /useState\(false\)/.test(disclosureBody),
-    "open must default to false",
-  );
-  check(
-    "it expands automatically only once intake is complete",
-    /intakeComplete \|\| open/.test(disclosureBody),
-  );
-  check(
-    "it stays collapsed while depth questions are still running",
-    /intakeComplete && !depthActive/.test(SOURCE),
-    "the depth phase is still question-answering, so education stays collapsed",
-  );
-
-  // No content may be lost by the move: both panels' headings and the
-  // citation-bearing entry renderer must still exist somewhere in the file.
-  for (const marker of [
-    "General information for situations like this",
-    "General evidence guidance for situations like this",
-    "What courts in this category of situation can generally order",
-    "<GuidanceEntry",
-  ]) {
-    check(`content preserved: ${marker.slice(0, 48)}`, SOURCE.includes(marker));
-  }
-
   checkOneQuestionAtATime();
 
   console.log(`\n${failures === 0 ? "All checks passed." : `${failures} check(s) FAILED.`}`);

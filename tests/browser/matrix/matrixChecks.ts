@@ -102,30 +102,19 @@ export const SURFACE_FILES: Record<string, string> = {
   // The recorder's own surface names (harness/askOnce.ts SURFACES).
   chat: "app/builder/_components/GuidedFormChat.tsx",
   "chat-story": "app/builder/_components/GuidedFormChat.tsx",
-  "sc-chat": "app/builder/_components/GuidedSmallClaimsIntake.tsx",
-  "sc-claim-kind": "app/builder/_components/GuidedSmallClaimsIntake.tsx",
-  "sc-form": "app/builder/_components/SmallClaimsIntake.tsx",
-  "sc-form-offer": "app/builder/_components/SmallClaimsIntake.tsx",
   date: "app/builder/_components/StageAnswerPanel.tsx",
   "event-candidate": "app/builder/_components/EventCandidateSurface.tsx",
   end: "app/cases/_components/CaseFilePanel.tsx",
-  story: "app/builder/_components/GuidedSmallClaimsIntake.tsx",
   "home-story": "app/_components/HomeLocationGate.tsx",
-  "sc-guided": "app/builder/_components/GuidedSmallClaimsIntake.tsx",
-  "sc-proposal": "app/builder/_components/GuidedSmallClaimsIntake.tsx",
   // The new Small Claims flow (SC_FLOW_V2): its questions are on page 1 of the two pages (1 Dec 2026). The Understood
   // step and its offers are gone (no surface names them now).
   "flow-question": "app/builder/_flow/CaseQuestions.tsx",
-  "story-proposal-row": "app/builder/_components/GuidedSmallClaimsIntake.tsx",
-  "story-box": "app/builder/_components/GuidedSmallClaimsIntake.tsx",
   review: "app/_components/IntakeReviewPanel.tsx",
   "review-entry": "app/_components/IntakeReviewPanel.tsx",
   triage: "app/builder/_components/FamilyStatusTriage.tsx",
   stage: "app/builder/_components/StageConfirmation.tsx",
-  "claim-kind": "app/builder/_components/GuidedSmallClaimsIntake.tsx",
   "stage-date": "app/builder/_components/StageAnswerPanel.tsx",
   "service-method": "app/builder/_components/StageAnswerPanel.tsx",
-  "form-field": "app/builder/_components/SmallClaimsIntake.tsx",
   "parties-offer": "app/_components/PartiesStep.tsx",
   parties: "app/_components/PartiesStep.tsx",
   "chat-reply": "app/builder/_components/CourtAssistantChat.tsx",
@@ -134,8 +123,8 @@ export const SURFACE_FILES: Record<string, string> = {
   "forms-offer": "app/forms/page.tsx",
 };
 /** The component a screen (its address) is drawn by, for a row that has no surface (check 10). */
-export function screenFile(screen: string, court: Court): string {
-  if (/step=guided/.test(screen)) return court === "small-claims" ? "app/builder/_components/GuidedSmallClaimsIntake.tsx" : "app/builder/_components/GuidedFormChat.tsx";
+export function screenFile(screen: string, _court: Court): string {
+  if (/step=guided/.test(screen)) return "app/builder/_components/GuidedFormChat.tsx";
   if (/step=review|change=/.test(screen)) return "app/_components/IntakeReviewPanel.tsx";
   if (screen.startsWith("/builder")) return "app/builder/page.tsx";
   if (screen.startsWith("/cases/")) return "app/cases/[id]/page.tsx";

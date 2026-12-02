@@ -4,9 +4,9 @@
  * What it checks: research's limit plus the main reasoning call's limit (plus a
  * margin for the rest) fit inside how long the page waits (ANALYSIS_TIMEOUT_MS),
  * and the page stops waiting before every area's analysis route reaches its
- * maxDuration; the reasoning call is actually sent with its limit; and when the
- * page stops waiting, Small Claims says it is taking longer, not that it could
- * not reach the server.
+ * maxDuration; and the reasoning call is actually sent with its limit.
+ * (The old Small Claims screens were removed 2 Dec 2026; their "taking longer"
+ * message check went with them.)
  *
  * Failure it exists to catch: the #468 re-test, where a new Small Claims case
  * failed three times running after about 2.5 minutes with "could not reach the
@@ -37,9 +37,6 @@ for (const court of ["small-claims", "civil", "family"]) {
 }
 const brain = readFileSync("src/lib/case-system/intelligence/courtSimplifiedBrain.ts", "utf8");
 check("the reasoning call is sent with its limit", brain.includes("}, { timeout: COGNITION_TIMEOUT_MS });"));
-const form = readFileSync("app/builder/_components/SmallClaimsIntake.tsx", "utf8");
-check("Small Claims: the page stopping its wait reads as taking longer, not as no connection",
-  /error\.name === "TimeoutError" \|\| signal\?\.aborted\)\s*\n\s*\? "This is taking longer than it should\./.test(form));
 
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }
 console.log("PASS analysis time budget: the next step finishes inside the page's wait and the server's limit");

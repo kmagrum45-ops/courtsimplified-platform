@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-347 documented, 26 without a header.
+346 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -30,7 +30,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:amount-notes` | **The amount the user recorded is set against the court's money limits at**<br>the step where they start their claim -- correctly on each side of each limit, conditionally, and with its provisions. |
 | `npm run test:analysis-input-from-record` | **EVERY ROUTE BUILDS ITS ANALYSIS INPUT FROM THE RECORD PLUS THE FORM'S STATE, THE RECORD WINS (site owner, 14 Nov 2026,**<br>item 5 of the decisions on the batch report; batch report item D: the Small Claims form, Family and Civil built the analysis input from their own copies, and the hand-off, page.tsx handleComplete, merged nothing from the record). |
 | `npm run test:analysis-safety` | **No analysis runs without a safety-check result for the story, on every**<br>analyze route, and a failed check is recorded as failed -- never clear. |
-| `npm run test:analysis-time-budget` | **The next-step analysis finishes inside the time the page and the server allow.**<br>What it checks: research's limit plus the main reasoning call's limit (plus a margin for the rest) fit inside how long the page waits (ANALYSIS_TIMEOUT_MS), and the page stops waiting before every area's analysis route reaches its maxDuration; the reasoning ca |
+| `npm run test:analysis-time-budget` | **The next-step analysis finishes inside the time the page and the server allow.**<br>What it checks: research's limit plus the main reasoning call's limit (plus a margin for the rest) fit inside how long the page waits (ANALYSIS_TIMEOUT_MS), and the page stops waiting before every area's analysis route reaches its maxDuration; and the reasonin |
 | `npm run test:anon-grants` | **No migration grants anon write access, and no policy applies to PUBLIC.**<br>COSTS NOTHING. Reads supabase/migrations/*.sql off disk. No database connection, no network. |
 | `npm run test:answer-coverage` | **EVERY "WHAT KIND OF CASE" ANSWER LEADS TO A KIND OF ITS OWN COURT, OR ITS GAP IS DECLARED WITH THE REASON (coverage audit,**<br>11 Nov 2026; Chrome's #547 report, G2: "A loan or debt" brought no checklist, and nothing said why). |
 | `npm run test:answer-key-reader` | **THE ANSWER KEY'S READER (tests/answer-key/readAnswerKey.ts): reads a (case, field, expected)**<br>table as CSV, tab-separated or Markdown, the same rows from each; refuses a row with an empty cell, a header without the three columns, and a case and field given twice. |
@@ -164,7 +164,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:intake-guidance-gate` | **Phase 4: the same confirmation/revision policy governs HTTP and presentation.**<br>Synthetic owned cases exercise collecting, review, legacy, forged proofs, cross-case/court/account refusal, late responses and stale generated guidance. Actual unauthenticated endpoints are called too: no network, AI or real data. |
 | `npm run test:intake-requests` | **Synthetic request failures only. No network, credentials, or case writes.**<br>Synthetic request failures only. No network, credentials, or case writes. |
 | `npm run test:intake-review` | **Explicit initial-intake review across all three courts. Exercises revision-bound**<br>confirmation, legacy compatibility, editable summaries and optional evidence. Prevents analysis or stale answers from silently completing a user's intake. Synthetic in-memory inputs only; no external AI or real cases. |
-| `npm run test:intake-sequencing` | **Asserts that during intake nothing renders between the question and the**<br>answer box. |
+| `npm run test:intake-sequencing` | **One question at a time, each with its reason (2026-10-13, V3).**<br>COSTS NOTHING. Pure function calls over heldQuestion.ts and the question bank. |
 | `npm run test:intake-start-screens` | **Checks two front-door fixes from the owner's walkthrough of a real Small**<br>Claims default-judgment case (2026-10-14): |
 | `npm run test:inventory-coverage` | **Every body of live, user-facing legal content is in the review packet.**<br>COSTS NOTHING. Calls the inventory and reads source off disk. |
 | `npm run test:journey-battery` | **Journey regression battery runner — tranche 1.**<br>Categories A–D from docs/TEST_BATTERY_DESIGN.md §2: the four paths with ZERO prior coverage. |
@@ -296,7 +296,6 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:stage-resolution` | **The runtime says "we don't know" when it doesn't, and shows only published text.**<br>Part 0 traced ten realistic stories through the old runtime. Eight got the same answer. The proximate cause was `text.includes("defendant")`; the more dangerous half was `\|\| "starting-case"` — a default, which is a confident answer given without evidence, an |
 | `npm run test:stage-sequence` | **test:stage-sequence -- every step leads to the next by a rule**<br>(stage-map/stageSequence.ts, site owner 2026-10-12: "every step and every procedure is governed by the last"). |
 | `npm run test:stale-copies` | **NO STALE OR MISSING COPY OF LOST PAY, AN AMOUNT IN WORDS, THE PARTIES OR THE CLAIM AGAINST THE PERSON (site owner,**<br>16 Nov 2026; Chrome milestone test of #550, rows 17, 21 and 22, and "anything else wrong": S6). |
-| `npm run test:statement-of-claim-text` | **The Form 7A step's claim sentence reads as a sentence.**<br>What it checks: StatementOfClaimSurface, rendered for a confirmed claim type, says 'Claims described as “<description>” generally involve …' — the description quoted, with a space on each side of it. |
 | `npm run test:status-triage` | **The family status triage records facts and concludes nothing.**<br>COSTS NOTHING. Pure function calls. |
 | `npm run test:step-forms-and-text` | **THE NEXT-STEP CARD SHOWS ONLY THE TEXT AND FORMS THAT FIT THE RECORDED ANSWERS: THE SMALL-CLAIMS-SIZED LEAVE RULE ONLY**<br>FOR $50,000 OR LESS, EVERY FORM THE STEP TEXT NAMES IN ITS FORMS LIST (OR LISTED FOR REVIEW), AND NO DIVORCE APPLICATION FOR SOMEONE NEVER MARRIED (Chrome check of production c38e69fd, 8 Nov 2026, B4). |
 | `npm run test:storage-keys` | **A browser-storage key may only be named in the registry.**<br>COSTS NOTHING. Pure source scanning. |

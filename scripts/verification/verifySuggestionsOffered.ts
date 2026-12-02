@@ -21,10 +21,12 @@
  *   4. Nothing is pre-ticked, pre-selected or pre-filled from a suggestion: no `checked` /
  *      `defaultChecked` / `defaultValue` / `value` bound to a suggestion, no state initialised from one
  *      (except DECLARED, each with its reason), and each place's own way of pre-ticking is gone (the
- *      story card's rows start `keep: false`; the chat's partial answer is not the box's value; the
- *      Timeline's kind of step starts empty; the stage list starts on "Choose one"; the forms page
- *      counts a suggestion as no answer; the Small Claims form writes no story fact into a field; the
+ *      chat's partial answer is not the box's value; the Timeline's kind of step starts empty; the
+ *      stage list starts on "Choose one"; the forms page counts a suggestion as no answer; the
  *      Family triage marks no choice as the story's).
+ *
+ * The old Small Claims screens were removed 2 Dec 2026: the chat ("Here's what I understood" and the
+ * kind-of-claim card) and the whole form left SUGGESTION_PLACES, and their own checks went with them.
  *
  * WHAT FAILURE THIS CATCHES: a new or changed screen that shows a story suggestion ticked, selected or
  * typed into a box before the person chose it, or offers it with a button worded its own way. On
@@ -90,7 +92,6 @@ check("no screen marks a Yes of its own: every offer's Yes is the component's", 
 // ---- 2. Every suggestion place uses the component -----------------------------------------------
 const SUGGESTION_PLACES: { file: string; place: string }[] = [
   { file: "app/_components/IntakeReviewPanel.tsx", place: "the review: choices, typed answers, the multi-choice boxes and the story's words" },
-  { file: "app/builder/_components/GuidedSmallClaimsIntake.tsx", place: "Small Claims questions: \"Here's what I understood\" and the kind-of-claim card" },
   { file: "app/builder/_components/GuidedFormChat.tsx", place: "civil/Family questions: the story's answer and the part of an answer the story gives" },
   { file: "app/builder/_components/StageConfirmation.tsx", place: "the stage suggested for the case" },
   { file: "app/builder/_components/StageAnswerPanel.tsx", place: "the step suggested and the dates from the story" },
@@ -100,7 +101,6 @@ const SUGGESTION_PLACES: { file: string; place: string }[] = [
   { file: "app/builder/_components/IntelligenceOverviewPanel.tsx", place: "the overview's kind of claim the story matches" },
   { file: "app/_components/CaseUnderstandingCard.tsx", place: "the court the story seems to belong in" },
   { file: "app/builder/_components/TidyWordingReview.tsx", place: "the spelling and wording fixes" },
-  { file: "app/builder/_components/SmallClaimsIntake.tsx", place: "the Small Claims form's facts found in the story" },
 ];
 for (const { file, place } of SUGGESTION_PLACES) {
   const source = code(read(file));
@@ -148,13 +148,6 @@ const prefilled = tsx.flatMap((file) =>
 check("no box, tick or selection is bound to a suggestion, and no state starts from one", prefilled.length === 0, prefilled.join("\n      "));
 for (const entry of DECLARED) check(`declared: ${entry.file} still has what it declares (delete the entry if not)`, entry.pattern.test(read(entry.file)), entry.why);
 
-const card = code(read("app/builder/_components/GuidedSmallClaimsIntake.tsx"));
-const keeps = [...card.matchAll(/keep: (true|false), original:/g)].map((match) => match[1]);
-check("\"Here's what I understood\": every row starts unticked (keep: false)", keeps.length > 0 && keeps.every((keep) => keep === "false"), `keep: ${keeps.join(", ")}`);
-// Site owner, 11 Nov 2026: an offer has three explicit choices (Yes / No, that's not right / I'm not sure) in place of the
-// one "Use the suggestion" control; the rule guarded stays: nothing is chosen or filled in for the person until Yes.
-check("\"Here's what I understood\": a row offers the three choices with the one control, none chosen, no box filled in until Yes", /<UseSuggestion\s+offer=\{[^\n]*?\}\s+testId="story-proposal-yes"\s+noTestId="story-proposal-no"\s+unsureTestId="story-proposal-unsure"\s+pressed=\{draft\.choice\}/.test(card) && /\{!draft\.keep \? null :/.test(card) && /keep: false, choice: null|choice: null, keep: false/.test(card));
-check("the kind-of-claim card (2.4): Yes, No, that's not right and I'm not sure from the one control, recorded by the card", /<UseSuggestion\s+offer=\{[^\n]*?\}\s+testId="claim-type-use-suggestion"\s+noTestId="claim-type-not-that-one"\s+unsureTestId="claim-type-not-sure"[\s\S]{0,400}onNo=\{\(\) => void resolveSuggestion\("reject"\)\}\s+onUnsure=/.test(card));
 const reviewPanel = code(read("app/_components/IntakeReviewPanel.tsx"));
 check("the review's offers (8.3): every one through the one control, its No and Not sure the review's own choices", !/<UseSuggestion testId=/.test(reviewPanel) && /noTestId="review-offer-no" unsureTestId="review-offer-unsure" onNo=\{\(\) => chooseOffer\(key, "no", questionId\)\} onUnsure=\{\(\) => chooseOffer\(key, "unsure", questionId\)\}/.test(reviewPanel) && (reviewPanel.match(/reviewOffer\(/g) ?? []).length >= 5);
 
@@ -222,15 +215,6 @@ check("a step the site suggested is named as a suggestion until the person uses 
 const forms = code(read("app/forms/FormsWorkspace.tsx"));
 const answerFor = /function answerFor\([^)]*\)[^{]*\{([\s\S]*?)\n  \}/.exec(forms)?.[1] ?? "";
 check("the forms page: a suggestion is no answer (nothing unchosen is selected or saved by \"Save confirmations\")", Boolean(answerFor) && !/suggestionFor/.test(answerFor));
-
-const scForm = code(read("app/builder/_components/SmallClaimsIntake.tsx"));
-// The form's story offers come from the one asker (caseFile/missingFacts.ts, pure: it returns offers and writes nothing),
-// read from the record's story on every render (23 Nov 2026; extractFromStory, the form's own reader, is deleted). A box is
-// written only when the person uses an offer (the offer's onUse), never by the reading itself.
-const offerList = /const foundToOffer = missingFacts\([^;]*;/.exec(scForm)?.[0] ?? "";
-// Each offer, in its box's place (offerFor) or in the list (listedOffers), writes its box only on the person's Yes (onUse).
-const offerUse = /const offerFor = \(fact[\s\S]*?onUse=\{\(\) => updateField\(fact\.field/.test(scForm) && /listedOffers\.map\(\(fact\) => \{[\s\S]*?onUse=\{\(\) => updateField\(fact\.field/.test(scForm);
-check("the Small Claims form: a fact found in the story is listed with the offer, never written into a field", Boolean(offerList) && !/setInput|updateField/.test(offerList) && offerUse && !/extractFromStory|setExtractedFacts/.test(scForm));
 
 const triage = code(read("app/builder/_components/FamilyStatusTriage.tsx"));
 check("the Family triage: no choice is shown as the story's before the person presses it", !/data-from-story/.test(triage) && !/fromStory === value/.test(triage));

@@ -338,9 +338,6 @@ jobs:
       - name: A guest intake carries into an account only when the guest asks
         run: npm run test:guest-carry
 
-      - name: The Form 7A claim sentence reads as a sentence
-        run: npm run test:statement-of-claim-text
-
       - name: One record of which story each answer was based on (all three areas)
         run: npm run test:story-basis
 
@@ -1059,7 +1056,6 @@ jobs:
               tests/browser/stage-rule.spec.ts
               tests/browser/open-writes-nothing.spec.ts
               tests/browser/form-box-two-tabs.spec.ts
-              tests/browser/restart-asked-once.spec.ts
               tests/browser/intake-review.spec.ts
               tests/browser/home-notice.spec.ts
           - shard: 2
@@ -1080,7 +1076,6 @@ jobs:
               tests/browser/intake-review-polish.spec.ts
               tests/browser/family-civil-intake-reliability.spec.ts
               tests/browser/chat-follow-up.spec.ts
-              tests/browser/filled-form-every-kind.spec.ts
               tests/browser/retest-29oct-flow.spec.ts
               tests/browser/no-finish-line-while-working.spec.ts
               tests/browser/story-change-every-flow.spec.ts
@@ -1124,7 +1119,6 @@ jobs:
               tests/browser/saved-step-shows-at-once.spec.ts
               tests/browser/sc-asker.spec.ts
               tests/browser/intake-guidance-gate.spec.ts
-              tests/browser/held-fill-continue.spec.ts
               tests/browser/notice-before-work.spec.ts
               tests/browser/deadlines-one-place.spec.ts
               tests/browser/understood-other-party.spec.ts

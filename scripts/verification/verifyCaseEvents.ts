@@ -4,6 +4,11 @@
  *
  * COSTS NOTHING. Pure function calls plus a migration-file read.
  *
+ * The old Small Claims screens were removed 2 Dec 2026: the check that the old
+ * form sent the selected case with its analysis request, and the check that the
+ * builder's guided-route facts (draftIntakeFacts) overrode document selections,
+ * went with them.
+ *
  * WHY. Two things this step depends on are the kind that erode quietly:
  *
  *   1. `other-user-described` is a DESIGN CONSTRAINT, not a convenience. A
@@ -742,11 +747,6 @@ function main(): void {
     !/claimFiled: false|claimServed: false|defenceFiled: false/.test(BUILDER_SRC),
     "not selecting a document is not the user saying the step did not happen",
   );
-  check(
-    "guided facts override facts read back from document selections",
-    /filingFacts[\s\S]{0,400}\.\.\.\(draftIntakeFacts \|\| \{\}\)/.test(BUILDER_SRC),
-    "a direct answer beats an inversion of a document list",
-  );
 
   // ---------------------------------------------------------------------
   // WHERE THE CANDIDATES ARE READ FROM.
@@ -878,16 +878,6 @@ function main(): void {
     "it filters retracted events before threading them",
     /liveCaseEvents\(/.test(ANALYZE_ROUTE_SRC),
     "routing off an event the user took back is worse than not routing at all",
-  );
-  check(
-    "the client sends the selected case with the analysis request",
-    /caseId: sendCaseId/.test(
-      readFileSync(
-        path.join(process.cwd(), "app/builder/_components/SmallClaimsIntake.tsx"),
-        "utf8",
-      ),
-    ),
-    "the route has no case to read events from unless the client names one",
   );
 
   // ---- the confirmed step's own event (walkthrough 2026-10-13, R6) --------

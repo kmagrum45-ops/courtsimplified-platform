@@ -17,6 +17,8 @@
  *      a one-line change with an obvious cause, so the work is never punished, and the number cannot creep back up);
  *   3. an entry names a file that no longer exists, or has no reason.
  * A self-test plants a raw read in a synthetic file, so the check cannot pass by finding nothing.
+ * The old Small Claims screens (the chat, the whole form, the Form 7A section) were removed 2 Dec 2026 and left the
+ * list, and the builder page's count went down with its guided route.
  *
  * WHAT FAILURE THIS CATCHES: a screen on the demo path that starts reading an answer from a copy instead of the record.
  *
@@ -44,8 +46,8 @@ export const RAW: [string, RegExp][] = [
 /** The Small Claims demo path's screens and the pieces they draw answers from. */
 export const DEMO_FILES = [
   "app/page.tsx", "app/_components/HomeLocationGate.tsx", "app/_components/CaseUnderstandingCard.tsx", "app/_components/SituationQuestions.tsx",
-  "app/builder/page.tsx", "app/builder/_components/GuidedSmallClaimsIntake.tsx", "app/builder/_components/SmallClaimsIntake.tsx",
-  "app/_components/IntakeReviewPanel.tsx", "app/builder/_components/IntelligenceOverviewPanel.tsx", "app/builder/_components/StatementOfClaimSurface.tsx",
+  "app/builder/page.tsx",
+  "app/_components/IntakeReviewPanel.tsx", "app/builder/_components/IntelligenceOverviewPanel.tsx",
   "app/builder/_components/StageAnswerPanel.tsx", "app/cases/[id]/layout.tsx", "app/cases/[id]/page.tsx", "app/cases/[id]/case-file/page.tsx",
   "app/cases/[id]/forms/page.tsx", "app/cases/_components/CaseHomeContext.tsx", "app/cases/_components/CaseFilePanel.tsx", "app/dashboard/page.tsx",
   "app/forms/FormsWorkspace.tsx", "src/lib/case-system/intakeReview.ts", "src/lib/case-system/caseRecord.ts", "src/lib/case-system/caseStep.ts",

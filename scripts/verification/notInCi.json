@@ -424,10 +424,6 @@
       "reason": "no reason recorded; passed locally on this branch (6 Nov 2026, 8 of 8): candidate to add to CI (owner to decide)"
     },
     {
-      "file": "tests/browser/small-claims-scenarios.spec.ts",
-      "reason": "no reason recorded; fails locally on main and this branch (6 Nov 2026): no control sc-intake-caseStage (4 of 4). Out of date with the site: fix or delete (owner to decide)"
-    },
-    {
       "file": "tests/browser/walkthrough.spec.ts",
       "reason": "run only by the manual workflow courtsimplified-walkthrough.yml (it calls the live model, billed; CLAUDE.md s. 7)"
     },
