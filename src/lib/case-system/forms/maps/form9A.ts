@@ -14,7 +14,10 @@
  */
 import { partyName } from "../../parties/parties";
 import { respondsToTheCase } from "../../caseFile/caseFile";
-import type { AttachedSection, FormMapDefinition, FormContext } from "../formMap";
+import type { AttachedSection, BoxEntry, FormMapDefinition, FormContext } from "../formMap";
+import { blank } from "../mapHelpers";
+import { isUnsureAnswer } from "../../caseFile/unsureAnswer";
+import { FORM_BOX_WHY, RESPONSE_MISSING, responseInYourWords } from "../../copy/formBoxCopy";
 import { partyBoxes } from "../partyBoxes";
 import { splitToBoxes } from "../textFit";
 
@@ -38,10 +41,42 @@ const claimNumberBox = { kind: "blank" as const, why: "The claim number is not h
 const COURT_OFFICE = "the Small Claims Court office the claim was issued at (its name, address and phone, as on the claim)";
 const courtBox = { kind: "blank" as const, why: "The court office is not held in the case record yet: copy it from the Plaintiff's Claim.", needsFact: COURT_OFFICE };
 const RESPONSE = "what the person says to the claim: dispute it, admit all of it, or admit part (and how much), each by the person's own choice";
-const responseBox = { kind: "blank" as const, why: "The site does not ask yet whether you dispute the claim, admit all of it or admit part. Tick by hand.", needsFact: RESPONSE };
 const TERMS = "the terms of payment the person proposes (amount, per week or month, first payment date), if they admit any of the claim";
-const termsBox = { kind: "blank" as const, why: "Terms of payment are not asked. Fill in by hand if you admit any of the claim.", needsFact: TERMS };
-const signedBox = { kind: "blank" as const, why: "Written by hand on the day you sign." };
+const termsBox = blank(FORM_BOX_WHY.termsByHand, TERMS);
+const signedBox = blank(FORM_BOX_WHY.writtenOnTheDay);
+
+/**
+ * WHAT THE PERSON SAYS TO THE CLAIM (site owner, 1 Dec 2026, finding 6: they said they dispute it, and the form printed
+ * "Left blank: The site does not ask yet..."). Read from their own answer to "Is there any part of this claim you accept
+ * you owe?" (questionBank.ts sc-defendant-admission-payment, fact "admission"). Only a plain "no" ticks a box: accepting
+ * none of the claim is disputing all of it. Any other words tick nothing and are quoted back, with the box to tick by hand,
+ * because which box they mean (admit all, admit part) is the person's choice to make on the form. "I'm not sure" ticks
+ * nothing and is never asked again; not answered, the dispute box is missing and its Add link goes to that question.
+ */
+export const ADMISSION_QUESTION = "sc-defendant-admission-payment";
+const RESPONSE_FACT = `answers["${ADMISSION_QUESTION}"]`;
+/** "No", "none", "nothing", "no part of it", "I don't owe any of it", "I owe nothing": and no "but", "except" or amount after. */
+const NONE_ACCEPTED = /^\s*(?:no|nope|none|nothing|no part|not any|zero|i (?:do not|don't|dont) (?:accept|owe)|i owe (?:\w+ )?nothing|i dispute (?:it|all|the whole|the claim))\b(?![\s\S]*(?:\bbut\b|\bexcept\b|\bapart from\b|\bother than\b|\bonly\b|\$\s?\d))/i;
+type Response = { said: "none" } | { said: "words"; words: string } | { said: "unsure" } | { said: "nothing" };
+function responseOf(ctx: FormContext): Response {
+  const words = (ctx.file.answers?.[ADMISSION_QUESTION] ?? "").trim();
+  if (ctx.file.unknownQuestions?.includes(ADMISSION_QUESTION) || (words && isUnsureAnswer(words))) return { said: "unsure" };
+  if (!words) return { said: "nothing" };
+  return NONE_ACCEPTED.test(words) ? { said: "none" } : { said: "words", words };
+}
+/** Why a response box is left blank, or null when it is filled (or, for the dispute box, missing). */
+const responseBlank = (forDispute: boolean) => (ctx: FormContext): string | null => {
+  const reason = notTheDefendant(ctx);
+  if (reason) return reason;
+  const response = responseOf(ctx);
+  if (response.said === "words") return responseInYourWords(response.words);
+  if (response.said === "unsure") return FORM_BOX_WHY.responseByHand;
+  if (response.said === "nothing" && !forDispute) return FORM_BOX_WHY.responseByHand;
+  return null;
+};
+const disputeBox: BoxEntry = { kind: "fill", fact: RESPONSE_FACT, read: (ctx) => (responseOf(ctx).said === "none" ? true : null), missing: { what: RESPONSE_MISSING, addAt: "story" }, blankWhen: responseBlank(true) };
+/** An admit box: unticked when the person accepts none of the claim (ticked by hand otherwise). */
+const admitBox: BoxEntry = { kind: "fill", fact: RESPONSE_FACT, read: (ctx) => (responseOf(ctx).said === "none" ? false : null), missing: { what: RESPONSE_MISSING, addAt: "story" }, blankWhen: responseBlank(false) };
 
 export const FORM_9A: FormMapDefinition = {
   id: "small-claims/9A",
@@ -61,14 +96,14 @@ export const FORM_9A: FormMapDefinition = {
     "Small Claims Court Address": courtBox,
     "Small Claims Court Phone number": courtBox,
     "Additional plaintiff(s) listed on attached Form 1A": { kind: "fill", fact: "parties: more than one plaintiff", read: (ctx) => ctx.plaintiffs.length > 1, missing: { what: "", addAt: "parties" } },
-    "Under 18 years of age - plaintiff": { kind: "blank", why: "The site does not ask a party's age. If this party is under 18, tick the box by hand." },
+    "Under 18 years of age - plaintiff": blank(FORM_BOX_WHY.underEighteenByHand),
     ...partyBoxes({
       lastOrCompany: "Last name or name of company for plaintiff", first: "First name of the plaintiff", second: "Second name of the plaintiff", alsoKnownAs: "Plaintiff also known as",
       street: "Plaintiff's Address (street number, apartment, unit)", city: "Plaintiff's city/town", province: "Plaintiff's province", phone: "Plaintiff's Phone number", postalCode: "Plaintiff's postal code", email: "Plaintiff's email address",
       repName: "Plaintiff's representative's name", repLso: "Plaintiff's representative's Law Society of Ontario number", repStreet: "Plaintiff's Representative's address (street number, apartment. unit)", repCity: "Plaintiff's representative's city/town", repProvince: "Plaintiff's representative's province", repPhone: "Plaintiff's representative's phone number", repPostalCode: "Plaintiff's representative's postal code", repEmail: "Plaintiff's representative's email address",
     }, plaintiff, "plaintiffs[0]", "the plaintiff", false),
     "Additional defendant(s) listed on attached Form 1A": { kind: "fill", fact: "parties: more than one defendant", read: (ctx) => ctx.defendants.length > 1, missing: { what: "", addAt: "parties" } },
-    "Under 18 years of age - defendant": { kind: "blank", why: "The site does not ask a party's age. If this party is under 18, tick the box by hand." },
+    "Under 18 years of age - defendant": blank(FORM_BOX_WHY.underEighteenByHand),
     ...partyBoxes({
       lastOrCompany: "Last name or name of company for defendant", first: "First name of defendant", second: "Second name of defendant", alsoKnownAs: "Defendant also known as",
       street: "Defendant's address (street number, apartment, unit)", city: "Defendant's city/town", province: "Defendant's province", phone: "Defendant's phone number", postalCode: "Defendant's postal code", email: "Defendant's email address",
@@ -82,14 +117,14 @@ export const FORM_9A: FormMapDefinition = {
       read: (ctx) => { const names = ctx.defendants.map(partyName); return names.length && names.every(Boolean) ? names.join("; ") : null; },
       missing: { what: "the name of each defendant on your side", addAt: "parties" },
     },
-    "Dispute the claim made against me/us": responseBox,
-    "Admit the full claim and propose the following terms of payment": responseBox,
+    "Dispute the claim made against me/us": disputeBox,
+    "Admit the full claim and propose the following terms of payment": admitBox,
     "Amount 1": termsBox,
     "week/month 1": termsBox,
     "Day and month of payment 1": termsBox,
     "Year of payment (yy) 1": termsBox,
-    "Admit part of the claim in the amount of": responseBox,
-    "Amount 2": { kind: "blank", why: "How much of the claim you admit is not asked. Fill in by hand if you admit part.", needsFact: RESPONSE },
+    "Admit part of the claim in the amount of": admitBox,
+    "Amount 2": blank(FORM_BOX_WHY.admittedAmountByHand, RESPONSE),
     "Amount 3": termsBox,
     "week/month 2": termsBox,
     "Day and month of payment 2": termsBox,
@@ -100,14 +135,14 @@ export const FORM_9A: FormMapDefinition = {
     "Claim Number, page 3": claimNumberBox,
     "Reasons for disputing the claim and details, continued": { kind: "fill", fact: "story, continued", read: (ctx) => reasons(ctx)[1], missing: { what: "", addAt: "story" }, optional: true, blankWhen: notTheDefendant },
     "Reasons for disagreeing with all or part of the claim": {
-      kind: "blank", why: "Why you disagree with the claim is not asked on its own yet. Write it in your own words.",
+      kind: "blank", why: FORM_BOX_WHY.disagreeInYourWords,
       needsFact: "why the person disagrees with all or part of the claim, in their own words (asked on its own, not taken from the story)",
     },
     // Ticked exactly when pages are attached: the same sections the download attaches (officialPdf.ts filledFormPdf).
     "Additional pages attached because more room was needed": { kind: "fill", fact: "story longer than both boxes (the attached pages)", read: (ctx) => reasonsAttached(ctx).some((section) => section.text.trim().length > 0), missing: { what: "", addAt: "story" }, blankWhen: notTheDefendant },
     "Day and month of signature": signedBox,
     "Year of signature (yy)": signedBox,
-    "Signature of defendant or representative": { kind: "blank", why: "Signed by hand." },
+    "Signature of defendant or representative": blank(FORM_BOX_WHY.signedByHand),
   },
   attachments: reasonsAttached,
 };
