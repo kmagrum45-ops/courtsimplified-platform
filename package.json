@@ -438,7 +438,8 @@
     "test:both-sides-every-kind": "node --import tsx scripts/verification/verifyBothSidesEveryKind.ts",
     "test:flow-failures": "node --import tsx scripts/verification/verifyFlowFailures.ts",
     "test:fact-matrix": "node --import tsx scripts/verification/verifyFactMatrix.ts",
-    "test:understood-stable": "node --import tsx scripts/verification/verifyUnderstoodStable.ts"
+    "test:understood-stable": "node --import tsx scripts/verification/verifyUnderstoodStable.ts",
+    "test:no-control-characters": "node --import tsx scripts/verification/verifyNoControlCharacters.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",
