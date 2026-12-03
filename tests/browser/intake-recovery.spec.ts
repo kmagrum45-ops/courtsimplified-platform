@@ -134,10 +134,15 @@ for (const court of ["family", "civil"] as const) {
     await expect(page.getByLabel("Stale question?", { exact: true })).toHaveCount(0);
     await expect(story).toHaveValue(STORY);
     expect(JSON.stringify([...account.rows.values()])).toContain(latestRevision);
+    // After a reload this tab holds nothing unsaved (its copy is what it last saved): the newer saved case is shown, and
+    // "Another tab changed this intake" is NOT said, as there is no unsaved text to rescue and no difference to resolve
+    // (Phase 1 (b), 3 Dec 2026: the owner's A1, a banner with nothing to resolve). A real conflict, unsaved edits on a version
+    // the case moved on from, still says it: test:tab-copy (tabCopyOnLoad).
     await page.reload();
     await expect(story).toHaveValue(STORY);
-    await expect(page.getByTestId("intake-save-status")).toContainText("Another tab changed");
-    await expect(page.getByRole("link", { name: "Open the saved intake separately" })).toHaveAttribute("rel", "noopener noreferrer");
+    await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
+    await expect(page.locator("body")).not.toContainText("Another tab changed");
+    await expect(page.getByRole("link", { name: "Open the saved intake separately" })).toHaveCount(0);
   });
 
   test(`${court}: guest recovery stays in the exact flow; a fresh start stays empty`, async ({ page }) => {

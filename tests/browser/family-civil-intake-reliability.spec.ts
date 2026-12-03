@@ -225,7 +225,7 @@ test("civil: emptying the story while editing keeps the editor open and the typi
   await expect(save, "an empty story cannot be saved over the real one").toBeDisabled();
   await page.keyboard.type("Synthetic retyped story", { delay: 20 });
   await expect(draft).toHaveValue("Synthetic retyped story");
-  const storyNow = () => page.evaluate(() => (JSON.parse(sessionStorage.getItem("courtSimplifiedGuestIntakeSession") ?? "{}").checkpoint?.sections?.story?.text ?? "") as string);
+  const storyNow = () => page.evaluate(() => (((copies) => (copies?.version === 3 ? copies.cases?.[copies.latest] ?? {} : copies))(JSON.parse(sessionStorage.getItem("courtSimplifiedGuestIntakeSession") ?? "{}")).checkpoint?.sections?.story?.text ?? "") as string);
   expect(await storyNow(), "not changed before Save").toBe(ORIGINAL);
   await save.click();
   await expect.poll(storyNow, { message: "changed on Save" }).toBe("Synthetic retyped story");
