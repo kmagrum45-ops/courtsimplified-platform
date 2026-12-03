@@ -16,6 +16,8 @@
  *      never becomes the record's; page 1's reader (missingFacts.ts storyReadOf) reads the same;
  *   8. "missing facts come back as fact ids": kept on the record (list ids only); a fact the story states is still held when
  *      the reading marks it unclear (never asked again), and with none marked the rules reader reads it as before;
+ *  12. a words fact is held in the story's own sentence where the quote begins: readings that word it differently hold the
+ *      same words (rule (r), item 1); an amount keeps its checked value;
  *   9. the Libel and Slander Act's notice and time limit (owner, 2 Dec 2026: only for a newspaper or a broadcast): a story
  *      the reading states as one shows them on page 2 (scResults reads the answer from the record); a private text never
  *      does; a "Yes" whose quote names no newspaper or broadcast is not kept. Red first: without the record's answers, the
@@ -33,7 +35,7 @@
  * Run: npm run test:reading-stated
  */
 import { readFileSync } from "node:fs";
-import { checkedStated, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue } from "../../src/lib/case-system/caseFile/readingStated";
+import { checkedStated, heldValueOf, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue } from "../../src/lib/case-system/caseFile/readingStated";
 import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
@@ -188,6 +190,19 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   const covered = yesNo.filter((fact) => ["Yes", "No"].every((value) => CASES.some((item) => item.fact === fact && item.value === value && item.kept && quoteShowsAnswer(fact, value, item.quote))));
   check(`10. every yes/no fact of the list (${yesNo.length}) has its own check, keeping a shown "Yes" and a shown "No"`, yesNo.length >= 3 && covered.length === yesNo.length, `no check: ${yesNo.filter((fact) => !covered.includes(fact)).join(", ")}`);
   check("10. a yes/no fact with no check of its own is never kept", !quoteShowsAnswer("syntheticYesNoNeverChecked", "Yes", "I filed it and told everyone"));
+}
+
+// 12. Same story, same words (owner, 2 Dec 2026, item 1, rule (r)): three live readings of one story worded a fact three ways
+// while quoting the same sentence. A words fact is held in the story's own sentence, so readings that differ only in their
+// wording hold the same words; amounts, dates and yes/no keep the checked value.
+{
+  const KITCHEN = "I hired Test Brightline Kitchens to renovate my kitchen in Ottawa. In March 2026 I paid them a $12,500 deposit by e-transfer. They never started the work.";
+  const held = (value: string, quote: string) => withStoryStated(caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000631", courtPath: "small-claims", revision: "r", sections: { story: { text: KITCHEN }, home: { readFrom: KITCHEN, understood: { understanding: { stated: [{ fact: "paymentHistory", value, quote }], kinds: [] } } } } } as unknown as Checkpoint), { story: KITCHEN, reading: readingOfSections({ story: { text: KITCHEN }, home: { readFrom: KITCHEN, understood: { understanding: { stated: [{ fact: "paymentHistory", value, quote }], kinds: [] } } } }, KITCHEN), signedIn: true }).readStated?.paymentHistory?.value;
+  const one = held("$12,500 deposit by e-transfer", "I paid them a $12,500 deposit by e-transfer");
+  const two = held("In March 2026 I paid them a $12,500 deposit by e-transfer.", "In March 2026 I paid them a $12,500 deposit by e-transfer.");
+  check("12. two readings that word a fact differently, quoting one sentence, hold the same words: the story's sentence", one === two && one === "In March 2026 I paid them a $12,500 deposit by e-transfer.", `${one} | ${two}`);
+  const amount = checkedStated([{ fact: "amount", value: "$12,500", quote: "I paid them a $12,500 deposit" }], KITCHEN).kept[0];
+  check("12. an amount keeps its checked value (only words facts take the sentence)", amount ? heldValueOf(amount, KITCHEN) === "$12,500" : false);
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
