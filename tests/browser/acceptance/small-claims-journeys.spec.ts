@@ -63,7 +63,7 @@ class Run {
   screens: SavedScreen[] = [];
   given: Given[] = [];
   /** What the stateful rules saw, kept with the screens (run-<story>.json) so they too are re-checked offline. */
-  seen: { nextSeconds?: number; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
+  seen: { readSeconds?: number; reading?: { stated: { fact: string; value: string; quote: string }[]; missing: string[] }; nextSeconds?: number; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
   n = 0;
   /** Every call that saves or reads the case (item D): what it was, its status or error, and how long it took. */
   saves: { at: number; method: string; url: string; status: number | string; ms: number }[] = [];
@@ -81,6 +81,16 @@ class Run {
     page.on("requestfailed", (request) => done(request, request.failure()?.errorText ?? "failed"));
     page.on("console", (m) => { if (m.type() === "error") this.console.push(m.text().replace(/\s+/g, " ").slice(0, 240)); });
     page.on("pageerror", (e) => this.console.push(`unhandled: ${e.message.slice(0, 240)}`));
+    // What the reading returned (owner, 2 Dec 2026: each yes/no fact "kept only when its quote itself shows the answer ...
+    // show it rejected"): its stated facts and missing ids, as the model gave them, before the checks.
+    page.on("response", async (response) => {
+      if (!/\/api\/case\/understand\b/.test(response.url())) return;
+      const understanding = ((await response.json().catch(() => null)) as { understanding?: { stated?: unknown; missing?: unknown } } | null)?.understanding;
+      if (!understanding) return;
+      const stated = Array.isArray(understanding.stated) ? (understanding.stated as { fact?: unknown; value?: unknown; quote?: unknown }[]).map((entry) => ({ fact: String(entry?.fact ?? ""), value: String(entry?.value ?? ""), quote: String(entry?.quote ?? "") })) : [];
+      const missing = Array.isArray(understanding.missing) ? (understanding.missing as unknown[]).map(String) : [];
+      this.seen.reading = { stated, missing };
+    });
   }
   add(step: string, screen: string, rule: string, problems: string[]) {
     this.rows.push({ step, screen, rule, pass: problems.length === 0, seen: problems.join("; ").slice(0, 600) || "ok" });
@@ -187,6 +197,10 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
     await homeNotice.getByTestId("acknowledgement-checkbox").check();
     await homeNotice.getByTestId("acknowledgement-continue").click();
   }
+  // While the story is read, the line naming what is happening (finding 8), and how long the reading took, from the
+  // press to the questions (the page's own time, not the model's alone).
+  const readStarted = Date.now();
+  if (await page.getByTestId("read-progress").waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false)) await run.screen("Page 1: reading your story");
   // A reading that points elsewhere shows its card: the story's person continues with Small Claims, the court they chose.
   const card = page.getByTestId("case-understanding");
   await expect(card.or(page.getByTestId("case-questions")).first()).toBeVisible({ timeout: 180_000 }).catch(() => {});
@@ -198,6 +212,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
     run.add(`T${journey.id}-p1`, "Page 1", "reached", ["page 1's questions never showed under the story"]);
     return Date.now();
   }
+  run.seen.readSeconds = Math.round((Date.now() - readStarted) / 1000);
   await run.screen("Page 1: questions", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
   if (journey.answers?.ownDetails) await fillOwnDetails(page, run);
   // A question is open while it has no "Saved" line; one answered stays shown with its answer (it never jumps away).

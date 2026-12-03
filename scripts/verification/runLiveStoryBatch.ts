@@ -53,10 +53,10 @@ const OUT_DIR = path.join(REPO_ROOT, "scripts", "verification", "fixtures", "liv
  */
 const ASSERTION_PATTERNS: { label: string; pattern: RegExp }[] = [
   { label: "already mentioned", pattern: /already (mentioned|provided|told us|shared|covered)/i },
-  { label: "you already have", pattern: /you (already have|'ve already|have already)/i },
+  { label: "you already have", pattern: /\byou (already have|'ve already|have already)\b/i },
   { label: "hasn't come up yet", pattern: /hasn'?t come up yet/i },
   { label: "based on what you said", pattern: /based on what you (said|told|shared)/i },
-  { label: "you said / you stated", pattern: /you (said|stated|indicated|confirmed)/i },
+  { label: "you said / you stated", pattern: /\byou (said|stated|indicated|confirmed)\b/i },
 ];
 
 /**

@@ -89,6 +89,9 @@ export function spoken(source: string, state: string): boolean {
   return (
     new RegExp(`<Working(?:Note|Button)[^>]*working=\\{[^}]*\\b${s}\\b`).test(source) ||
     new RegExp(`\\b${s}\\b[^?:;{}]{0,120}\\?\\s*["\`]${words}["\`]`).test(source) ||
+    // A nested choice of words while it works ("checking ? (twoPages ? READING_PROGRESS.button : 'Reading your story…')",
+    // #621): the words are in the shared copy for one branch and written out for the other.
+    new RegExp(`\\b${s}\\b\\s*\\?\\s*\\([^)]{0,200}["\`]${words}["\`]`).test(source) ||
     new RegExp(`\\{\\s*\\b${s}\\b[^&]{0,40}&&\\s*(?:\\(\\s*)?<(?:p|div|span)[^>]*>\\s*[A-Za-z][^<]{8,}`).test(source)
   );
 }

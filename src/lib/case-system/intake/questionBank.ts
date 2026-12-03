@@ -257,6 +257,20 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     status: "reviewed",
   },
   {
+    // Asked on page 1 of a defamation claim when the story's words do not show it (owner, 2 Dec 2026: a yes/no fact the
+    // reading's quote does not show is asked). A fact question: it states no law.
+    id: "sc-defamation-newspaper-or-broadcast",
+    courtArea: "small-claims",
+    appliesWhen: { field: "disputeCategory", op: "equals", value: "defamation" },
+    text: "Were the words printed in a newspaper, or broadcast on radio or television?",
+    answerType: "yes-no",
+    allowUnknown: true,
+    sensitive: false,
+    phase: "substance",
+    reviewedAt: null,
+    status: "draft",
+  },
+  {
     id: "sc-claim-filed",
     courtArea: "small-claims",
     appliesWhen: { field: "role", op: "equals", value: "plaintiff" },

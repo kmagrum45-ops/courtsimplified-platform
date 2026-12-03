@@ -43,7 +43,7 @@ export const FACT_IDS = [
   ...SLOT_FACTS,
   "situation", "story", "evidence", "serviceMethod", "courtFileNumber", "claimIssuedDate", "defenceFiledDate", "filedDocuments", "claimServed",
   // Every question asked by id has a fact (17 Nov 2026; factsOfQuestion.ts, test:every-question-has-fact).
-  "publication", "twentyDaysPassed", "notedInDefault", "responseFacts", "admission", "completionDate", "noticeToContractor",
+  "publication", "twentyDaysPassed", "notedInDefault", "responseFacts", "admission", "completionDate", "noticeToContractor", "publishedInNewspaperOrBroadcast",
   "timeline", "livingSituation", "livingHistory", "property", "adoption", "missingEvidence", "yourName",
   "divorceSought", "cohabitation", "municipality", "otherPartyMunicipality",
   // The Small Claims review's own boxes (one asker, 23 Nov 2026).
