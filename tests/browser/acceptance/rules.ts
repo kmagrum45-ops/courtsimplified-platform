@@ -395,7 +395,9 @@ export function answersShownProblems(given: Given[], lines: FactLine[], review =
 
 /** Rule (k), a second case in the same account (site owner, 29 Nov 2026, Chrome on #580 (D)): the person's own details
  *  come from the account and are asked zero times; a held detail offered with Yes / No counts as asked. */
-export const ownAsksProblems = (asks: string[]): string[] => asks.map((ask) => `asks the person's own details again: ${ask.slice(0, 100)}`);
+/** Rule (k): the person's own details are asked zero times in a second case. Not "a person or a company?": a new case
+ *  starts blank and asks it each time (site owner, 3 Dec 2026, replacing that part of rule (k); #640). */
+export const ownAsksProblems = (asks: string[]): string[] => asks.filter((ask) => !/^kind:/.test(ask)).map((ask) => `asks the person's own details again: ${ask.slice(0, 100)}`);
 
 /** Rule (r) (site owner, 29 Nov 2026, Chrome on #580 (E)): every run of the same story shows the same labels. */
 export function labelsStableProblems(runs: string[][]): string[] {

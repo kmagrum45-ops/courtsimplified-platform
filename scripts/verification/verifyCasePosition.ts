@@ -514,10 +514,12 @@ function personsDatesWin(source: string): boolean {
 // again once its own saves land. The waiting itself is asserted by behaviour
 // at the end of this file.
 {
+  // The case page reads through the one loader (loadCase.ts, 3 Dec 2026), which waits for the saves before it reads; or, if
+  // it ever reads by itself again, it waits first.
   const layout = read("app/cases/[id]/layout.tsx");
-  const settleAt = layout.indexOf("positionSavesSettled(");
-  const readAt = layout.indexOf('.from("cases")');
-  check("saves: the case layout waits for that case's position saves before it reads the case", settleAt > 0 && readAt > settleAt);
+  const loader = read("src/lib/case-system/loadCase.ts");
+  const waitsThenReads = (source: string) => { const settleAt = source.indexOf("positionSavesSettled("); const readAt = source.indexOf('.from("cases")'); return settleAt > 0 && readAt > settleAt; };
+  check("saves: the case layout waits for that case's position saves before it reads the case", /loadOwnedCase\b[^;()]*\(/.test(layout) ? waitsThenReads(loader) : waitsThenReads(layout));
   check("saves: the builder registers its runs of saves", (read("app/builder/page.tsx").match(/trackPositionWork\(/g) ?? []).length >= 2);
   check(
     "saves: the Overview reads the case again once its card's saves land",

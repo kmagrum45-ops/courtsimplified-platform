@@ -5,6 +5,7 @@ import { updateMasterResult } from "./updateCaseRecord";
 import { CASE_REQUEST_TIMEOUT_MS, runCaseWrite } from "../../../app/builder/_components/positionSave";
 import { GUEST_INTAKE_SESSION_KEY } from "./storage/intakeStorageKeys";
 import { withStoredFacts } from "./caseFile/serverFacts";
+import { loadOwnedCase } from "./loadCase";
 import { partiesTitle } from "./caseTitle";
 
 export type IntakeCourt = "small-claims" | "family" | "civil";
@@ -81,9 +82,9 @@ export function writeIntakeSession(storage: Pick<Storage, "setItem">, value: Int
   } catch { return false; }
 }
 
+/** Page 1, page 2 and the builder read the case through the one loader (loadCase.ts), as the case page does. */
 export async function loadCheckpointCase(db: Db, id: string, ownerId: string, court: IntakeCourt): Promise<CheckpointRow | null> {
-  const { data, error } = await db.from("cases").select("id,user_id,court_path,current_stage,master_result")
-    .eq("id", id).eq("user_id", ownerId).abortSignal(AbortSignal.timeout(CASE_REQUEST_TIMEOUT_MS)).maybeSingle();
+  const { data, error } = await loadOwnedCase<CheckpointRow>(db, id, ownerId, { columns: "id,user_id,court_path,current_stage,master_result", settleSaves: false });
   if (error) throw new Error("Your selected case could not be loaded. Please retry.");
   if (!data || data.user_id !== ownerId || data.court_path !== court) return null;
   return { ...data, master_result: record(data.master_result) } as CheckpointRow;
