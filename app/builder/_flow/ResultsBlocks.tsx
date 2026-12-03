@@ -6,13 +6,15 @@
  * own stored words. The next-step card above it (row A) is the stage map's (StageAnswerPanel), drawn by the builder page.
  */
 import { useFlowRecord } from "./useFlowRecord";
+import { courtCityOf } from "@/src/lib/case-system/caseFile/courtCity";
 import { scResults } from "../../../src/lib/case-system/results/scResults";
+import { checkedAdvice } from "../../../src/lib/case-system/results/lawAdvice";
 import { RESULTS_ACTIONS, RESULTS_ELEMENT_DONT, RESULTS_ELEMENT_HAVE, RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING, RESULTS_NO_KIND, RESULTS_VERIFIED } from "../../../src/lib/case-system/copy/flowCopy";
 import { writeAnswer } from "../../_components/caseWrite";
 import NextStepPractical from "../../_components/NextStepPractical";
 import { ownClaimStep } from "../../../src/lib/case-system/results/ownClaimStep";
 import { todayInOntario } from "../../../src/lib/case-system/dates";
-import { ADD_ON_PAGE_ONE, OWN_CLAIM_CARD_HEADING, OWN_CLAIM_DEADLINE_PASSED } from "../../../src/lib/case-system/copy/flowCopy";
+import { ADD_ON_PAGE_ONE, LAW_FOR_YOU, OWN_CLAIM_CARD_HEADING, OWN_CLAIM_CHECK_WITH_COURT, OWN_CLAIM_DEADLINE_PASSED } from "../../../src/lib/case-system/copy/flowCopy";
 import { pageOneHref } from "../../../src/lib/case-system/flow/pageAddress";
 import { KIND_QUESTION } from "../../../src/lib/case-system/flow/storyAnswers";
 import { recordCannotProvide, recordDepthAnswer, withElements, type ElementStateMap } from "../../../src/lib/case-system/intake/depth/elementStateMap";
@@ -27,6 +29,8 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
 }) {
   const { record, recovery } = useFlowRecord();
   const results = scResults(record);
+  // The law-list ids the reading picked, checked against the step the card above shows (site owner, 2 Dec 2026).
+  const advice = checkedAdvice(record?.adviceIds ?? [], { stepId: shownStepId ?? "", responding: results.responding });
   // The person being sued's own claim, after their yes on the Forms step (site owner, 1 Dec 2026): its step, from the map.
   const ownClaim = ownClaimStep(record, todayInOntario(), shownStepId, city);
   // "I have this" / "I don't have this" on each item (Chrome on #580 (K)): saved in the case file's element map by the one
@@ -51,8 +55,9 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
           <p data-testid="own-claim-deadline" data-date={ownClaim.deadline.date ?? ""} className="mt-2 text-sm text-[#16302b]">{ownClaim.deadline.words}</p>
           {ownClaim.deadline.leave ? <p data-testid="own-claim-leave" className="mt-1 text-sm text-[#8a4b12]">{OWN_CLAIM_DEADLINE_PASSED} {ownClaim.deadline.leave}</p> : null}
           {ownClaim.deadline.sourceUrl ? <a href={ownClaim.deadline.sourceUrl} target="_blank" rel="noreferrer" className="mt-1 block text-xs text-[#2f7d67] underline">{ownClaim.deadline.sourceUrl}</a> : null}
+          <p data-testid="own-claim-check-with-court" className="mt-1 text-sm text-[#16302b]">{OWN_CLAIM_CHECK_WITH_COURT}</p>
           {/* The form, its fee and how to serve it: the stage's own practical card (nextStepPractical.ts), the same as every step's. */}
-          <NextStepPractical stepId={ownClaim.stepId} court="small-claims" city={city} responding sideKnown leaveOut={ownClaim.leaveOut} />
+          <NextStepPractical stepId={ownClaim.stepId} court="small-claims" city={city} courtCity={courtCityOf(record)} responding sideKnown leaveOut={ownClaim.leaveOut} />
         </section>
       ) : null}
       {results.deadlines.length ? (
@@ -82,6 +87,29 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
               </li>
             ))}
           </ul>
+        </section>
+      ) : null}
+      {results.claimTypeId ? (
+        // The entries of the checked law list the reading picked, each after its checks (lawAdvice.ts): their own words only.
+        <section data-testid="results-advice" className={box}>
+          <h3 className="font-bold text-[#10231f]">{LAW_FOR_YOU.heading}</h3>
+          {advice.kept.length ? (
+            <ul className="mt-1 space-y-2">
+              {advice.kept.map((line) => (
+                <li key={line.id} data-testid="results-advice-line" data-id={line.id} className="text-sm">
+                  <span className="font-semibold text-[#16302b]">{line.title}</span>
+                  <span className="block text-[#24463d]">{line.says}</span>
+                  <span className="block text-xs text-[#4d675f]">
+                    {LAW_FOR_YOU.source}{" "}
+                    <a href={line.url} target="_blank" rel="noreferrer" className="underline">{line.sourceName}, {line.pinpoint}</a>
+                    {line.reviewedOn ? ` (${LAW_FOR_YOU.checked} ${line.reviewedOn})` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p data-testid="results-advice-none" className="mt-1 text-sm text-[#24463d]">{LAW_FOR_YOU.none}</p>
+          )}
         </section>
       ) : null}
       {results.considerations.length || results.notes.length ? (

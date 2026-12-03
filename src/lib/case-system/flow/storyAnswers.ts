@@ -10,9 +10,10 @@
  * is unsure of the kind, one question at the top"); several or none leave the kind question at the top of page 1.
  */
 import type { CaseFile } from "../caseFile/caseFile";
-import { FLOW_QUESTIONS, missingFacts } from "../caseFile/missingFacts";
+import { FLOW_QUESTIONS, missingFacts, storyReadOf } from "../caseFile/missingFacts";
+import { COURT_OFFICE_QUESTION, courtCityIn } from "../caseFile/courtCity";
+import { factsOfQuestion } from "../caseFile/factsOfQuestion";
 import { slotStatus } from "../caseFile/factStatus";
-import { quotesOf, statedInStory } from "../intakeReview";
 import { smallClaimsKinds, type StatedFact } from "./storyStated";
 
 /** The key each stated fact is kept under (the Questions list's own question; a fact no question asks, its own id). */
@@ -46,8 +47,21 @@ export function storyAnswers(record: CaseFile | null | undefined, held: Readonly
   // The contractor told first (site owner's decision, 2 Dec 2026, "hold it from the story"): when the story says the person
   // asked the contractor to finish, fix, refund or pay back, and the question applies to this case (it is on page 1's list).
   const story = (record.storyText || record.savedStory || "").trim();
-  const notice = story ? (quotesOf(statedInStory(story, [], "small-claims")) as Record<string, unknown>).noticeToContractor : undefined;
-  if (notice && held[NOTICE_QUESTION] === undefined && missingFacts(record, "questions").some((item) => item.field === NOTICE_QUESTION)) out[NOTICE_QUESTION] = "Yes";
+  // Each yes/no fact the story answers, as the story answers it (a "No" stays "No"; it was written as "Yes" whatever the
+  // story said until 2 Dec 2026), when its question is on page 1's list.
+  const read = story ? storyReadOf(record) : {};
+  const asking = missingFacts(record, "questions");
+  for (const [fact, question] of [["noticeToContractor", NOTICE_QUESTION], ["publishedInNewspaperOrBroadcast", storyAnswerKey("publishedInNewspaperOrBroadcast")]] as const) {
+    const found = (read as Partial<Record<string, { value: string | string[] }>>)[fact];
+    const value = Array.isArray(found?.value) ? found?.value[0] : found?.value;
+    const answer = /^no$/i.test(String(value ?? "").trim()) ? "No" : found ? "Yes" : null;
+    if (answer && held[question] === undefined && asking.some((item) => item.field === question)) out[question] = answer;
+  }
+  // Where the claim is filed (finding 5, 2 Dec 2026): the city the AI reading stated, kept by readingStated.ts only when it is
+  // a saved Small Claims court city written in its quote. Held as the court office question's answer, so it is never asked.
+  const office = story ? storyReadOf(record)[factsOfQuestion(COURT_OFFICE_QUESTION)[0] ?? ""] : undefined;
+  const city = office ? courtCityIn(Array.isArray(office.value) ? office.value.join(" ") : office.value) : null;
+  if (city && held[COURT_OFFICE_QUESTION] === undefined && missingFacts(record, "questions").some((item) => item.field === COURT_OFFICE_QUESTION)) out[COURT_OFFICE_QUESTION] = city;
   return out;
 }
 

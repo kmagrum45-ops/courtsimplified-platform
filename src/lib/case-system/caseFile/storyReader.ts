@@ -130,7 +130,10 @@ const A_DEFENCE = /\b(?:she|he|they|the defendant|[A-Z][a-z]+) (?:has |have |had
 /** That the person asked the contractor to finish, fix, refund or pay back, when the story says so (site owner's decision,
  * 2 Dec 2026: "hold it from the story": a demand letter, or emails asking them to finish, answers "did you tell the original
  * contractor about the problem and give them a chance to respond?" with Yes; page 2 lists it with Change). Read with no AI. */
-const ASKED_CONTRACTOR = /\b(?:demand letter|letter of demand|(?:asked|asking|told|telling) (?:them|him|her|it) to (?:finish|fix|complete|redo|repair|come back|return|refund|pay)|(?:asked|asking) (?:them |him |her |it )?for (?:the|my|a|our) (?:deposit|money|payment|refund)(?: back)?|to finish or refund)\b/i;
+// Only what the PERSON sent or asked (site owner, 2 Dec 2026): "the words 'demand letter' alone must not set 'told the
+// contractor' to Yes ... If the other side sent the letter, ask the question." A demand letter counts only as "my" or "our"
+// demand letter, or one "I" or "we" sent, wrote, emailed or mailed.
+const ASKED_CONTRACTOR = /\b(?:(?:my|our) (?:demand letter|letter of demand)|(?:I|we) (?:sent|wrote|emailed|mailed|delivered|gave)\b[^.]{0,40}?\b(?:demand letter|letter of demand)|(?:asked|asking|told|telling) (?:them|him|her|it) to (?:finish|fix|complete|redo|repair|come back|return|refund|pay)|(?:asked|asking) (?:them |him |her |it )?for (?:the|my|a|our) (?:deposit|money|payment|refund)(?: back)?|to finish or refund)\b/i;
 function noticeToContractorOf(story: string): StoryValue | null {
   const sentence = sentences(story).map((line) => line.trim()).find((line) => ASKED_CONTRACTOR.test(line));
   return sentence ? { value: "Yes", quote: sentence } : null;

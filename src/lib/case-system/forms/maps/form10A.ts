@@ -73,14 +73,14 @@ export const FORM_10A: FormMapDefinition = {
     "Address of Small Claims Court": courtBox,
     "Phone number of Small Claims Court": courtBox,
     "Additional plaintiff(s) listed on attached Form 1A": blank(FORM_BOX_WHY.othersOnYourSideNotHeld, OTHERS_ON_SIDE),
-    "Plaintiff under 18 years of age": blank(FORM_BOX_WHY.ageNotAsked),
+    "Plaintiff under 18 years of age": blank(FORM_BOX_WHY.underEighteenByHand),
     ...onlyForTheDefendant(partyBoxes({
       lastOrCompany: "Last name, or name of company - Plaintiff", first: "First name - Plaintiff", second: "Second name - Plaintiff", alsoKnownAs: "Also known as - Plaintiff",
       street: "Address (street number, apt., unit) - Plaintiff", city: "City/Town - Plaintiff", province: "Province - Paintiff", phone: "Phone number - Plaintiff", postalCode: "Postal code  - Plaintiff", email: "Email address  - Plaintiff",
       repName: "Plaintiff's Representative", repLso: "Plaintiff's Representative's Law Society Of Ontraio Number", repStreet: "Address (street number, apt., unit) - Plaintiff's Representative", repCity: "City/Town - Plaintiff's Representative", repProvince: "Province - Plaintiff's Representative", repPhone: "Phone number -  Plaintiff's Representative", repPostalCode: "Postal code  -  Plaintiff's Representative", repEmail: "Email address  - Plaintiff's Representative",
     }, person, "defendants[0]", "the defendant", true)),
     "Additional defendant(s) listed on attached Form 1A": againstWhomBox,
-    "Defendant under 18 years of age": blank(FORM_BOX_WHY.ageNotAsked),
+    "Defendant under 18 years of age": blank(FORM_BOX_WHY.underEighteenByHand),
     ...each([
       "Last name, or name of company - Defendant", "First name - Defendant", "Second name - Defendant", "Also known as - Defendant",
       "Address (street number, apt., unit) - Defendant", "City/Town - Defendant", "Province - Defendant", "Phone Number - Defendant", "Postal code - Defendant", "Email address - Defendant",
@@ -97,10 +97,10 @@ export const FORM_10A: FormMapDefinition = {
 
     // ---- Page 3: how much, interest, dates and signatures
     "Principal amount claimed (in dollars)": { kind: "fill", fact: `answers["sc-own-claim-amount"] (${OWN_AMOUNT})`, read: (ctx) => (ownAnswer(ctx, "sc-own-claim-amount") ? formatRecordedAmount(ownAnswer(ctx, "sc-own-claim-amount")).replace(/^\$/, "") : null), missing: { what: "the amount of your own claim", addAt: "amount" }, blankWhen: notTheDefendant },
-    "Date": needsWording(FORM_BOX_WHY.interestNoWording),
-    "the Courts of Justice Act": needsWording(FORM_BOX_WHY.interestUnderNoWording),
-    "an agreement at the rate of": needsWording(FORM_BOX_WHY.interestUnderNoWording),
-    "percent": needsWording(FORM_BOX_WHY.interestRateNoWording),
+    "Date": needsWording(FORM_BOX_WHY.interestByHand),
+    "the Courts of Justice Act": needsWording(FORM_BOX_WHY.interestUnderByHand),
+    "an agreement at the rate of": needsWording(FORM_BOX_WHY.interestUnderByHand),
+    "percent": needsWording(FORM_BOX_WHY.interestRateByHand),
     "Prepared on date (day and month)": signedOnTheDay,
     "year (yy)": signedOnTheDay,
     "Signature of plaintiff or representative": blank(FORM_BOX_WHY.signedByHand),

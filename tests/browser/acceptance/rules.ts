@@ -3,6 +3,8 @@
  * docs/acceptance/small-claims-journeys.md) and the rules applied to one screen's visible text. Used by the browser
  * script (small-claims-journeys.spec.ts) and checked without a browser by test:acceptance-rules.
  */
+import fs from "node:fs";
+import path from "node:path";
 import { FORM_MAPS } from "../../../src/lib/case-system/forms/maps";
 import { RESULTS_HEADINGS, RESULTS_NO_KIND } from "../../../src/lib/case-system/copy/flowCopy";
 export type Journey = { id: string; name: string; city: string; start: string; story: string; stated: Record<string, string>; neverShown: string[]; notStillToAdd?: string[];
@@ -107,7 +109,9 @@ export const ASKS: Record<string, RegExp> = {
   whoHeard: /\bwho (?:saw|heard|received|read|was told)\b|\bto whom\b/i,
   evidence: /\bwhat (?:evidence|proof|documents|records)\b|\bdo you have (?:any )?(?:proof|evidence|documents|records|screenshots|receipts|photos|pictures)\b/i,
   filed: /\bhave you (?:already )?filed\b|\bhas anything been filed\b|\banything filed\b|\bfiled (?:a|any|the) claim\b/i,
-  filedWhere: /\bwhere (?:did you|was it|was the claim|have you) file/i,
+  // Where the claim was filed, in either wording (finding 5, 2 Dec 2026: page 1's "Which Small Claims court office is the
+  // claim filed at?").
+  filedWhere: /\bwhere (?:did you|was it|was the claim|have you) file|\bcourt office\b[^?]*\bfiled\b|\bfiled at\b/i,
   rightPlace: /\bwhich (?:court|courthouse|office|place)\b|\bwhere (?:should|will|do) you file\b/i,
   agreementInWriting: /\bin writing\b|\bwritten (?:contract|agreement)\b|\bsign(?:ed)? (?:a|the|any) (?:contract|agreement)\b/i,
   finishDate: /\bfinish (?:date|by)\b|\bcomplet(?:e|ed|ion) (?:date|by)\b|\bwhen (?:was|were) (?:it|they|the work) (?:to be|supposed to be) (?:done|finished)\b/i,
@@ -115,6 +119,60 @@ export const ASKS: Record<string, RegExp> = {
   defenceFiled: /\bfiled (?:a|any|their|her|his) defence\b|\bdefence (?:been |was )?filed\b|\bhas the other (?:party|side) filed\b/i,
   paidUpFront: /\bhow much (?:did|have) you (?:already )?paid\b|\bamount (?:you )?(?:already )?paid\b|\bpaid (?:up front|so far|already)\b|\bdeposit\b/i,
 };
+
+
+/**
+ * THE ANSWER KEY ON THE REAL PAGE (site owner, 2 Dec 2026: "a story passes only if the words, fees, forms and dates on the
+ * screen match the answer key"). docs/acceptance/answer-key.json says, for each story, what page 2 ("Your case, together")
+ * must show and must never show, each item with its saved legal source. One row per item, with the words seen.
+ */
+export const ANSWER_KEY = "docs/acceptance/answer-key.json";
+export type KeyItem = { label: string; pattern: string; source: string };
+type AnswerKey = { groups: Record<string, { show: KeyItem[]; never: KeyItem[] }>; stories: Record<string, { name?: string; groups: string[]; show?: KeyItem[]; never?: KeyItem[]; asks?: KeyItem[] }> };
+let keyCache: AnswerKey | null = null;
+export function answerKey(): AnswerKey {
+  keyCache ??= JSON.parse(fs.readFileSync(path.join(process.cwd(), ANSWER_KEY), "utf8")) as AnswerKey;
+  return keyCache;
+}
+/** The owner's name for a story (the answer keys), used in every report: "3 Rebecca defamation". */
+export function storyLabel(storyId: string, key: AnswerKey = answerKey()): string {
+  const name = key.stories[storyId]?.name;
+  return name ? `${storyId} ${name}` : storyId;
+}
+/** What the key expects of one story's page 2: every item to show and every item never to show. */
+export function keyFor(storyId: string, key: AnswerKey = answerKey()): { show: KeyItem[]; never: KeyItem[] } | null {
+  const story = key.stories[storyId];
+  if (!story) return null;
+  const groups = story.groups.map((name) => key.groups[name]).filter(Boolean);
+  return { show: [...groups.flatMap((group) => group.show), ...(story.show ?? [])], never: [...groups.flatMap((group) => group.never), ...(story.never ?? [])] };
+}
+/** What page 1 must ask (a yes/no fact the story leaves open; owner, 2 Dec 2026), checked on the screen that holds every
+ *  question page 1 asked. */
+export const PAGE_ONE_ALL_ASKED = "Page 1: questions answered";
+export function pageOneKeyRows(storyId: string, questions: readonly string[], key: AnswerKey = answerKey()): { rule: string; problems: string[]; seen: string }[] {
+  const asks = key.stories[storyId]?.asks ?? [];
+  const text = questions.join("\n");
+  return asks.map((item) => {
+    const found = new RegExp(item.pattern, "i").exec(text);
+    return { rule: `(key) page 1 asks ${item.label}`, problems: found ? [] : [`not asked on page 1 (key: /${item.pattern}/, ${item.source})`], seen: found ? around(text, found.index, found[0].length) : "not asked" };
+  });
+}
+/** The words around a match, as the person reads them, for the table. */
+const around = (text: string, at: number, length: number) => text.slice(Math.max(0, at - 60), at + length + 60).replace(/\s+/g, " ").trim();
+export function answerKeyRows(storyId: string, text: string): { rule: string; problems: string[]; seen: string }[] {
+  const expected = keyFor(storyId);
+  if (!expected) return [{ rule: "(key) answer key", problems: [`story ${storyId} has no answer key`], seen: "" }];
+  return [
+    ...expected.show.map((item) => {
+      const found = new RegExp(item.pattern, "i").exec(text);
+      return { rule: `(key) shows ${item.label}`, problems: found ? [] : [`not on the page (key: /${item.pattern}/, ${item.source})`], seen: found ? around(text, found.index, found[0].length) : "not on the page" };
+    }),
+    ...expected.never.map((item) => {
+      const found = new RegExp(item.pattern, "i").exec(text);
+      return { rule: `(key) never shows ${item.label}`, problems: found ? [`shown: "${around(text, found.index, found[0].length)}" (${item.source})`] : [], seen: found ? around(text, found.index, found[0].length) : "not shown" };
+    }),
+  ];
+}
 
 export type Row = { step: string; screen: string; rule: string; pass: boolean; seen: string };
 
@@ -156,7 +214,11 @@ export const missingRuns = (expected: { journey: string; route: string }[], save
 export function duplicatesOn(text: string): string[] {
   const out: string[] = [];
   // A section, rule or paragraph number does not end a sentence ("under s. 18(15) a court may": site owner, 28 Nov 2026).
-  const sentences = text.split(/(?<!\b(?:s|ss|r|rr|para|paras|No|Reg|O|v|c|cl|sch)\.)(?<=[.!?])\s+|\n+/i).map((s) => s.replace(/\s+/g, " ").trim()).filter((s) => s.length >= 60);
+  // A statement's source label ("Rules of the Small Claims Court, O. Reg. 258/98, r. 8.02 (a) · checked 2026-09-27") is not
+  // a sentence: two statements citing one section each carry the same label, which the owner allows (below). Counting the
+  // label failed story 24 on 2 Dec 2026, where a service line and "When the papers were served" both cite r. 8.02 (a).
+  const SOURCE_LABEL = /·\s*checked \d{4}-\d{2}-\d{2}$/;
+  const sentences = text.split(/(?<!\b(?:s|ss|r|rr|para|paras|No|Reg|O|v|c|cl|sch)\.)(?<=[.!?])\s+|\n+/i).map((s) => s.replace(/\s+/g, " ").trim()).filter((s) => s.length >= 60 && !SOURCE_LABEL.test(s));
   const counts = new Map<string, number>();
   for (const sentence of sentences) counts.set(sentence, (counts.get(sentence) ?? 0) + 1);
   for (const [sentence, n] of counts) if (n > 1) out.push(`${n}x sentence: "${sentence.slice(0, 120)}"`);
@@ -242,7 +304,8 @@ export function storyLabelProblems(text: string, story: string): string[] {
  */
 export type SavedScreen = { step: string; screen: string; text: string; bodyWithoutFooter: string; questions: string[]; emptyFields: string[]; console: string[]; fieldValues?: string[]; flow?: string;
   /** The review's and the case page's lines, by fact (rule (i) by fact). */ lines?: FactLine[];
-  /** What the person's own party asks on this screen: "kind: …", "box: …", "offer: …" (rule (k)). */ ownAsks?: string[] };
+  /** What the person's own party asks on this screen: "kind: …", "box: …", "offer: …" (rule (k)). */ ownAsks?: string[];
+  /** At phone size (LIVE_VIEWPORT=phone): how far the page runs past the screen, and what is cut off at its edge. */ phone?: { overflowPx: number; cutOff: string[] } };
 
 /** The rules applied to one screen's text: (c), (f), (g), (j), (b) on its questions, (e). Live and offline alike. */
 export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
@@ -293,6 +356,13 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
     const shown = (line?.text ?? "").replace(/[$,]|\.00\b/g, "");
     rows.push(row("(x) amount by role", !line ? ["no amount line on page 2"] : new RegExp(`(?<!\\d)${want}(?!\\d)`).test(shown) ? [] : [`the amount line shows "${(line.text ?? "").replace(/\n/g, " ").slice(0, 80)}", not the $${journey.claimedAgainst} claimed against them`]));
   }
+
+  // Phone size (owner, 2 Dec 2026, item 5): nothing cut off. The page never runs past the screen's width, and no button, box
+  // or link sits past its edge (buttons reachable; autosave is the same rules' (saved) and reload rows at phone size).
+  if (saved.phone) rows.push(row("(phone) nothing cut off", [...(saved.phone.overflowPx > 1 ? [`the page is ${saved.phone.overflowPx}px wider than the phone's screen`] : []), ...saved.phone.cutOff.map((name) => `cut off at the screen's edge: "${name}"`)]));
+  // The answer key on page 2: its words, fees, forms and dates (docs/acceptance/answer-key.json).
+  if (saved.screen === "Next step: Your case, together") for (const item of answerKeyRows(journey.id, saved.text)) rows.push({ ...row(item.rule, item.problems), seen: item.problems.length ? item.problems.join("; ").slice(0, 600) : item.seen.slice(0, 600) });
+  if (saved.screen === PAGE_ONE_ALL_ASKED) for (const item of pageOneKeyRows(journey.id, saved.questions)) rows.push({ ...row(item.rule, item.problems), seen: item.problems.length ? item.problems.join("; ").slice(0, 600) : item.seen.slice(0, 600) });
   return rows;
 }
 

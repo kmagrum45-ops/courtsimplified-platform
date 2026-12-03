@@ -60,6 +60,8 @@ import { caseFileOf, type CaseFile, type SlotFact } from "../../src/lib/case-sys
 import { missingFacts, FLOW_QUESTIONS } from "../../src/lib/case-system/caseFile/missingFacts";
 import { kindChoices, readingOfSections, smallClaimsKinds, withStoryStated, STATED_EXTRAS, STATED_FACTS, understoodOfferKey, type FlowReading, type StatedFact } from "../../src/lib/case-system/flow/storyStated";
 import { KIND_QUESTION, NOTICE_QUESTION, storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
+import { COURT_OFFICE_QUESTION, courtCityIn, courtCityOf, rightCourtCityOf } from "../../src/lib/case-system/caseFile/courtCity";
+import { practicalFor } from "../../src/lib/content-library/nextStepPractical";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
 import { factsOfQuestion } from "../../src/lib/case-system/caseFile/factsOfQuestion";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
@@ -368,6 +370,68 @@ for (const story of ACCEPTANCE) {
   }
   const silent = pageOne("I hired Test Fakebuild Contracting Inc. to redo my bathroom for $8,000 and paid it all. The tiles are cracked and the tub leaks.");
   check("13a a contractor story that says nothing of it is still asked", silent.asked.includes(NOTICE_QUESTION) && silent.held[NOTICE_QUESTION] === undefined, JSON.stringify(silent));
+  // Only what the PERSON sent or asked counts (site owner, 2 Dec 2026: "the words 'demand letter' alone must not set 'told
+  // the contractor' to Yes ... If the other side sent the letter, ask the question").
+  for (const theirs of [
+    "I hired Test Fakebuild Contracting Inc. to redo my bathroom for $8,000. The tiles are cracked. They sent me a demand letter for the last $2,000.",
+    "I hired Test Fakebuild Contracting Inc. to redo my bathroom for $8,000. The tiles are cracked. I received a letter of demand from their lawyer.",
+    "I hired Test Fakebuild Contracting Inc. to redo my bathroom for $8,000. The tiles are cracked. There was a demand letter.",
+  ]) {
+    const read = pageOne(theirs);
+    check(`13a a demand letter the person did not send is not "told the contractor": still asked ("${theirs.split(". ").at(-1)}")`, read.asked.includes(NOTICE_QUESTION) && read.held[NOTICE_QUESTION] === undefined, JSON.stringify(read.held));
+  }
+  for (const mine of [
+    "I hired Test Fakebuild Contracting Inc. to redo my bathroom for $8,000. The tiles are cracked. I sent them a demand letter on May 2, 2026.",
+    "I hired Test Fakebuild Contracting Inc. to redo my bathroom for $8,000. The tiles are cracked. My demand letter asked them to fix it.",
+  ]) {
+    check(`13a the person's own demand letter holds "Yes" ("${mine.split(". ").at(-1)}")`, pageOne(mine).held[NOTICE_QUESTION] === "Yes", JSON.stringify(pageOne(mine).held));
+  }
+}
+
+// 13c. WHERE THE CLAIM IS: the court office comes from one source, never the city where the person lives (site owner, 1 Dec
+// 2026, finding 5: stories 5 and 6 typed Kingston as their city and were shown the Kingston office for a claim filed in
+// Ottawa). The story that says where the claim was filed is held as the answer and never asked; a story that does not say
+// is asked once papers exist; nothing is asked before a claim exists; page 2's office list is the court city's only.
+{
+  const SERVED = { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court: "small-claims", courtFrom: "papers" };
+  const FILED = { where: "going", started: "me", filed: "claim", court: "small-claims", courtFrom: "choice" };
+  const at = (text: string, situation: Record<string, unknown>, answers: Record<string, string> = {}, unknowns: string[] = [], stated: unknown[] = []) => withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text }, home: { readFrom: text, understood: { understanding: { stated, kinds: [] } } }, location: { city: "Kingston", province: "Ontario" }, situation: { record: situation }, builder: { initialAnswers: answers, ...(unknowns.length ? { initialUnknowns: unknowns } : {}) } } } as unknown as Checkpoint), { story: text, reading: readingOfSections({ story: { text }, home: { readFrom: text, understood: { understanding: { stated, kinds: [] } } } }, text), signedIn: true });
+  const pageOne = (text: string, situation: Record<string, unknown>, stated: unknown[] = []) => {
+    const held = storyAnswers(at(text, situation, {}, [], stated));
+    return { held, asked: missingFacts(at(text, situation, held, [], stated), "questions").map((item) => item.field) };
+  };
+  // Every journey story that states where its claim was filed (story 6's own `filedWhere`).
+  const filedStories = ACCEPTANCE.filter((story) => statedOf(story.text).filedWhere);
+  check("13c the journeys document has a story that says where the claim was filed (story 6)", filedStories.length >= 1, String(filedStories.length));
+  for (const story of filedStories) {
+    const said = courtCityIn(new RegExp(statedOf(story.text).filedWhere, "i").exec(story.text)?.[0] ?? "");
+    // What the reading states (design step 5): the court office, with the story's own sentence as its quote.
+    const sentence = story.text.split(/(?<=[.!?])\s+(?=[A-Z])/).find((line) => new RegExp(statedOf(story.text).filedWhere, "i").test(line)) ?? "";
+    const { held, asked } = pageOne(story.text, FILED, [{ fact: "courtLocation", value: said ?? "", quote: sentence }]);
+    check(`13c ${story.id}: page 1 holds the court office the story names (${said})`, Boolean(said) && held[COURT_OFFICE_QUESTION] === said, JSON.stringify(held));
+    check(`13c ${story.id}: and never asks it`, !asked.includes(COURT_OFFICE_QUESTION), asked.join(", "));
+  }
+  check("13c a story the reading gives no court office for is not held (no pattern reader reads one)", storyAnswers(at("I filed a claim in Ottawa and the clerk told me it should have been filed in Kingston.", FILED))[COURT_OFFICE_QUESTION] === undefined);
+  check("13c a court office whose quote does not write that city is never held", storyAnswers(at("I filed a claim against Test Car Ltd. last spring.", FILED, {}, [], [{ fact: "courtLocation", value: "Ottawa", quote: "I filed a claim against Test Car Ltd. last spring." }]))[COURT_OFFICE_QUESTION] === undefined);
+  // A claim filed in the wrong place (owner's key, story 6): where it belongs, from the reading, for that step's office list.
+  const WRONG = "I filed a claim against Testcar Sales Inc. for $4,000 in Ottawa, but the court office told me it should have been filed in Kingston, where the car was sold.";
+  const wrong = at(WRONG, FILED, {}, [], [{ fact: "courtLocation", value: "Ottawa", quote: WRONG }, { fact: "rightCourtLocation", value: "Kingston", quote: WRONG }]);
+  check("13c filed in the wrong place: where it belongs is the reading's (Kingston), where it was filed is Ottawa", rightCourtCityOf(wrong) === "Kingston" && storyAnswers(wrong)[COURT_OFFICE_QUESTION] === "Ottawa", JSON.stringify({ right: rightCourtCityOf(wrong), held: storyAnswers(wrong) }));
+  check("13c no right place read, none shown (never the city the person lives in)", rightCourtCityOf(at(WRONG, FILED)) === "");
+  const served = pageOne("On November 10, 2026 I was served with a Plaintiff's Claim. My former landlord says I owe $3,200 for damage to the apartment.", SERVED);
+  check("13c a served story that names no court office is asked it on page 1", served.asked.includes(COURT_OFFICE_QUESTION) && served.held[COURT_OFFICE_QUESTION] === undefined, JSON.stringify(served));
+  const before = pageOne("My neighbour borrowed $4,000 and has not paid it back.", { ...SMALL_CLAIMS[0].situation, courtFrom: "choice" });
+  check("13c before anything is filed, the court office is never asked", !before.asked.includes(COURT_OFFICE_QUESTION), before.asked.join(", "));
+  // The one source: the answer (a court city in it), never "not sure", never a word that is no court's city.
+  check("13c the court city is the answer's saved court city", courtCityOf(at("x", SERVED, { [COURT_OFFICE_QUESTION]: "the Ottawa courthouse on Elgin" })) === "Ottawa");
+  check("13c \"I'm not sure\" gives no court city", courtCityOf(at("x", SERVED, {}, [COURT_OFFICE_QUESTION])) === "" && courtCityOf(at("x", SERVED, { [COURT_OFFICE_QUESTION]: "I do not know yet" })) === "");
+  check("13c words that name no saved court city give none", courtCityOf(at("x", SERVED, { [COURT_OFFICE_QUESTION]: "the one downtown" })) === "");
+  // Page 2's office list (nextStepPractical.ts): only the court city's offices, whatever city the person lives in.
+  const step = "defendant:served-defence-period-running";
+  const known = practicalFor(step, "small-claims", "Kingston", true, "", "", { sideKnown: true, courtCity: "Ottawa" })?.courtOffices;
+  check("13c page 2: with the court city known, every office listed is in it (not the city the person lives in)", Boolean(known && known.offices.length > 0 && known.offices.every((office) => office.address.join(" ").includes("Ottawa")) && known.city === "Ottawa"), JSON.stringify(known?.offices.map((office) => office.name)));
+  const unknown = practicalFor(step, "small-claims", "Kingston", true, "", "", { sideKnown: true })?.courtOffices;
+  check("13c page 2: with the court city not known, no office is listed as the person's (never the city they live in)", Boolean(unknown && unknown.offices.length === 0), JSON.stringify(unknown?.offices.map((office) => office.name)));
 }
 
 // 13b. The date the work was to be finished by, when the story says it (story 9), is offered on Understood and, confirmed

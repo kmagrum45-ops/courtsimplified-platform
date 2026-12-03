@@ -11,7 +11,9 @@
  *   3. every kind is read for both sides and draws something, with at least one source (a kind that draws nothing would
  *      pass 1 and 2 by being empty);
  *   4. the known list (emptied 28 Nov 2026, when the owner changed the rules for its four rows) only shrinks: a row not on it fails, and a listed row that no longer fails must be deleted;
- *   5. self-tests: a planted repeated sentence, a planted source twice and a planted forbidden string each fail.
+ *   5. self-tests: a planted repeated sentence, a planted source twice and a planted forbidden string each fail;
+ *   6. every checklist, consideration and note item has explanation text of its own, every kind, both sides (site owner,
+ *      1 Dec 2026, finding 7), with a self-test.
  *
  * Failure it exists to catch: catalogue text that repeats, or shows a raw value, on a kind no acceptance story reaches.
  */
@@ -27,6 +29,7 @@ import { practicalFor, SOURCE_SAVED_ON, withoutLines, type PlainLine, type Pract
 import { findStage, stagesForPathway } from "../../src/lib/case-system/stage-map/stageMap";
 import { sourceName } from "../../src/lib/case-system/stage-map/citations";
 import { OWN_CLAIM_STEP, ownClaimStep } from "../../src/lib/case-system/results/ownClaimStep";
+import { OWN_CLAIM_CHECK_WITH_COURT } from "../../src/lib/case-system/copy/flowCopy";
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -49,6 +52,8 @@ function drawn(kind: string, situation: object): { results: string; forms: strin
   const forms = drawnDash(evidenceForRecord(record).flatMap((category) => [`${category.name}: ${category.why}`, category.examples.join(" · ")]).join("\n"));
   return { results, forms, sources: r.sources.length, lines: lines.length };
 }
+/** An item with its explanation: words of its own beyond its name. */
+const explained = (line: { name: string; text: string }) => Boolean(line.text?.trim()) && line.text.trim() !== line.name?.trim();
 const problemsOn = (text: string) => [...duplicatesOn(text), ...forbiddenOn(text, NEVER_SHOWN_ANYWHERE).map((words) => `shows "${words.trim()}"`)];
 
 /** Rows the rules flag that are ordinary words. Only the owner changes the rules; this list only shrinks. */
@@ -70,6 +75,13 @@ for (const [side, situation] of Object.entries(SIDES)) {
   console.log(`      ${side}: ${kinds.length} kinds, ${bad.length} with a new failing row, ${[...stillKnown].filter((key) => key.startsWith(`${side}|`)).length} on the known list`);
   check(`the person ${side}: rules (c) and (f) pass on every kind`, bad.length === 0, bad.join("\n      "));
   check(`the person ${side}: every kind draws something, with a source`, empty.length === 0, empty.join(", "));
+  // 6. Every checklist, consideration and note item has its explanation (site owner, 1 Dec 2026, finding 7: "How the amount
+  // claimed is worked out" showed with no explanation text to the person being sued).
+  const unexplained = kinds.flatMap((type) => {
+    const r = scResults(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: { ...situation, courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": type.id } } } } as unknown as Checkpoint));
+    return [...r.elements, ...r.considerations, ...r.notes].filter((line) => !explained(line)).map((line) => `${type.id}: "${line.name}"`);
+  });
+  check(`the person ${side}: every checklist, consideration and note item has explanation text`, unexplained.length === 0, unexplained.join("; "));
 }
 
 // THE PERSON BEING SUED'S OWN CLAIM, A DEFENDANT'S CLAIM (site owner, 1 Dec 2026, correction to decision 2). Once the
@@ -117,7 +129,13 @@ for (const [side, situation] of Object.entries(SIDES)) {
   // The person suing served with a defendant's claim keeps Form 9A, within 20 days after service (r. 10.03).
   const served = practicalFor("plaintiff:served-with-defendants-claim", "small-claims", "", false, "", "", { sideKnown: true });
   const servedDeadline = findStage("plaintiff:served-with-defendants-claim")?.deadlines.find((item) => item.id === "deadline:defence-to-defendants-claim-20-days");
-  check("served with a defendant's claim: the person suing keeps Form 9A and the $77 defence fee", Boolean(served?.forms.some((form) => form.number === "9A") && served.fees.some((fee) => fee.id === "sc-defence")), JSON.stringify({ forms: served?.forms.map((form) => form.number), fees: served?.fees.map((fee) => fee.id) }));
+  // The fee to answer it: no dollar amount, the fee list (site owner's answer key, 2 Dec 2026); it was the $77 defence fee.
+  check("served with a defendant's claim: the person suing keeps Form 9A, and its fee is on the court's fee list with no dollar amount", Boolean(served?.forms.some((form) => form.number === "9A") && served.fees.length === 0 && served.feeNotes.some((line) => /on the court's fee list/.test(line.say)) && !/\$\d/.test(JSON.stringify([...served.fees, ...served.feeNotes.map((line) => line.say)]))), JSON.stringify({ forms: served?.forms.map((form) => form.number), fees: served?.fees.map((fee) => fee.id), notes: served?.feeNotes.map((line) => line.say) }));
+  // The own claim (Dana's key, 2 Dec 2026): whether the $50,000 limit applies to it, and what the plaintiff pays to answer
+  // it, are UNVERIFIED: its card states neither, and page 2 says to check with the court (ResultsBlocks, flowCopy.ts).
+  const ownCard = practicalFor("defendant:considering-defendants-claim", "small-claims", "", true, "", "", { sideKnown: true });
+  check("own claim: its card states no limit for it (unverified: the page says to check with the court)", !JSON.stringify(ownCard?.also ?? []).includes("$50,000"), JSON.stringify(ownCard?.also ?? []).slice(0, 300));
+  check("own claim: page 2 says to check with the court on the limit and the plaintiff's answering fee", /check with the court/.test(OWN_CLAIM_CHECK_WITH_COURT) && readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8").includes("{OWN_CLAIM_CHECK_WITH_COURT}"));
   check("served with a defendant's claim: 20 days, counted from the day it was served", servedDeadline?.length.count === 20 && servedDeadline.length.unit === "days" && servedDeadline.countFromEvent === "defendants-claim-served", JSON.stringify(servedDeadline?.length));
 
   // One page shows the step card above (StageAnswerPanel) and the own claim's card below it: nothing is said twice (rule
@@ -167,6 +185,7 @@ check("every row on the known list still fails (delete one that no longer does)"
 const long = "Under the rule, the person who was served has a set number of days to answer the claim.";
 check("self-test: a sentence drawn twice fails", problemsOn(`${long}\nOther words.\n${long}`).length > 0);
 check("self-test: a source twice in the list fails", problemsOn("Sources\nhttps://www.ontario.ca/laws/x\nhttps://www.ontario.ca/laws/x (verified 2026-10-07)\nCourtSimplified").length > 0);
+check("self-test: an item with no explanation text is caught", !explained({ name: "How the amount claimed is worked out", text: "" }) && !explained({ name: "X", text: "X" }) && explained({ name: "X", text: "Why X." }));
 check("self-test: a raw value fails", problemsOn("The amount is undefined.").length > 0);
 check("self-test: one section cited by two statements passes", problemsOn("The duty is in s. 3(1).\nThe limits on s. 3(1) follow.").length === 0);
 

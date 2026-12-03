@@ -48,6 +48,8 @@ import { homeQuestionsFor } from "../caseFile/factQuestions";
 import { ALL_STAGES, findStage, isSpecialStage, pathwayOf, type StagePathway } from "../stage-map/stageMap";
 import { CLAIM_TYPES } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
+import { readFactsCatalogue } from "../caseFile/readingStated";
+import { adviceCatalogue, isAdviceId, MAX_ADVICE } from "../results/lawAdvice";
 
 // ------------------------------------------------------------------ types
 
@@ -93,6 +95,23 @@ export type CaseUnderstanding = {
    * hold, at most five, and none when the main matter is not in the Small Claims Court. The person picks (s. 4).
    */
   kinds?: string[];
+  /**
+   * Every fact of the site's fact list (caseFile/readingStated.ts READ_FACTS) the story states, with its value and the
+   * story's own words (site owner, 2 Dec 2026, design step 5). Nothing is taken on the model's word: page 1 keeps an entry
+   * only when checkedStated finds its quote in the story and its value in the quote.
+   */
+  stated?: { fact: string; value: string; quote: string }[];
+  /** The ids of the fact list the story does not state, or states unclearly: page 1 asks them (design step 5). */
+  missing?: string[];
+  /**
+   * The entries of the site's checked law list (docs/law-map/small-claims.json) that apply to this person now, best first
+   * (site owner, 2 Dec 2026: "The AI picks advice by id"). Ids only: page 2 shows each entry's own reviewed words, after
+   * results/lawAdvice.ts checkedAdvice checks them against the stage map, the deadline engine and the fee list. None when
+   * the main matter is not in the Small Claims Court.
+   */
+  advice?: string[];
+  /** The legal points this person needs that no entry of the checked law list covers: for the gap list, never shown (owner, 2 Dec 2026). */
+  gaps?: string[];
   /**
    * A court fixed by law decided in code (intelligence/fixedRegimes.ts), with
    * the sourced reason. `ownProcedure`: the statute has its own procedure the
@@ -168,6 +187,10 @@ Return JSON:
  "asksForPrediction": boolean,
  "step": string,
  "kinds": [string],
+ "stated": [{"fact": string, "value": string, "quote": string}],
+ "missing": [string],
+ "advice": [string],
+ "gaps": [string],
  "points": [{"text": string, "cites": [string]}]
 }
 
@@ -195,6 +218,14 @@ asksForPrediction: true if they ask whether they will win, how strong their case
 step: the id of the step in the site's step map, from the list in the message, that matches where their matter stands now in the court you chose for the main matter. Choose from that court's list only. Use "" when no step fits or the matter belongs to a tribunal or outside Ontario. The site shows their next step, its form, its deadline, where to file, the fee and what comes after from that step, checked against the official rules, so choosing the right step is the most important thing you do. Read carefully which side they are on and what has actually happened: a step that has not happened (they have not been sued, nothing has been served) is not their step.
 
 kinds: when the main matter is in the Small Claims Court, the ids of up to ${MAX_KINDS} kinds of claim from the list in the message that fit what happened, best fit first. Choose only from that list, and only kinds their facts actually describe. Use [] for any other court, or when none fits.
+
+stated: every fact from the site's fact list in the message that the story itself states: "fact" is its id from that list, "value" its value, and "quote" the exact words of the story it comes from, copied word for word (a whole sentence or clause). Only facts the story actually states, never a guess. For a yes/no fact, value is "Yes" or "No". For an amount, the amount as the story writes it. For a date, YYYY-MM-DD when the story gives the day, otherwise the month and year as the story writes them. For words, use the story's own words. Use [] when the story states none.
+
+missing: the ids from the site's fact list that matter to this person's matter and that the story does not state, or states unclearly (for example, two amounts and it is not clear which one is claimed, or a date that could be either of two events). A fact you put in "stated" is not also in "missing" unless what the story says about it is unclear. Only ids from that list.
+
+advice: when the main matter is in the Small Claims Court, the ids of up to ${MAX_ADVICE} entries from the site's checked law list in the message that apply to THIS person now (what they must show, the limits and time limits that apply to them, the options the law gives them, a step people miss), most important first. Choose only ids from that list, and only entries their facts actually raise. You write nothing for them: the site shows each entry's own checked words. Use [] for any other court, or when none applies.
+
+gaps: the legal points this person needs to know now that no entry in the site's checked law list covers, each a short plain description of the point (for example "how to move a claim filed in the wrong court office"), not the law itself. These are never shown to the person; the site's editors use them to add checked entries. Use [] when the list covers what they need.
 
 points: up to ${MAX_POINTS} statements of the law that applies to THIS person now, most important first. The site already shows the next step, its form and its deadline from its checked step map, so do NOT write those: no form numbers, no response deadlines in days or weeks, no "your next step is", no "file / serve / deliver" instructions. Write, as they apply:
 - which court, named exactly (for example "the Small Claims Court", "the Superior Court of Justice", "the Ontario Court of Justice"), and why; when an amount is over a court's limit, say the limit and that they may sue in the lower court only by giving up the amount over it;
@@ -315,6 +346,10 @@ export function parseUnderstanding(raw: string): ParsedUnderstanding | null {
   const allMatters = matters.length ? matters : [{ title: "Your matter", court: "unclear" as const }];
   const step = validStep(str(record.step, 160), allMatters[0].court);
   const kinds = validKinds(record.kinds, allMatters[0].court);
+  const stated = statedEntries(record.stated);
+  const missing = Array.isArray(record.missing) ? [...new Set(record.missing.filter((id): id is string => typeof id === "string"))].slice(0, 30) : [];
+  const advice = validAdvice(record.advice, allMatters[0].court);
+  const gaps = Array.isArray(record.gaps) ? record.gaps.filter((gap): gap is string => typeof gap === "string" && gap.trim().length > 0).map((gap) => gap.trim().slice(0, 200)).slice(0, 8) : [];
   return {
     understanding: {
       summary,
@@ -328,6 +363,10 @@ export function parseUnderstanding(raw: string): ParsedUnderstanding | null {
       asksForPrediction: record.asksForPrediction === true,
       step,
       kinds,
+      stated,
+      missing,
+      advice,
+      gaps,
       regime: null,
     },
     // A point stating a step, form or deadline is the map's (s. 2a); the
@@ -379,8 +418,25 @@ export function withFixedRegime(understanding: CaseUnderstanding, story: string)
         : understanding.step,
     // Kinds are Small Claims kinds: a court fixed by law here is the Superior Court, so none are kept.
     kinds: [],
+    advice: [],
     regime: { id: regime.id, reasoning: regime.reasoning, ownProcedure: regime.ownProcedure },
   };
+}
+
+/** The reading's stated facts as it wrote them: strings only, at most 30, each checked on page 1 (caseFile/readingStated.ts). Pure. */
+export function statedEntries(stated: unknown): { fact: string; value: string; quote: string }[] {
+  if (!Array.isArray(stated)) return [];
+  return stated.flatMap((entry) => {
+    const { fact, value, quote } = (entry ?? {}) as Record<string, unknown>;
+    return typeof fact === "string" && typeof value === "string" && typeof quote === "string" ? [{ fact: fact.slice(0, 60), value: value.slice(0, 400), quote: quote.slice(0, 600) }] : [];
+  }).slice(0, 30);
+}
+
+/** The reading's law-list ids kept: ids the Small Claims law map holds, once each, at most MAX_ADVICE; none for another
+ * court. Each is checked again on page 2 (results/lawAdvice.ts checkedAdvice) before anything is shown. Pure. */
+export function validAdvice(advice: unknown, court: UnderstoodCourt): string[] {
+  if (court !== "small-claims" || !Array.isArray(advice)) return [];
+  return [...new Set(advice.filter(isAdviceId))].slice(0, MAX_ADVICE);
 }
 
 /** The Small Claims kinds of claim a reading may name: the kinds a person may hold (claimKind.ts kindsOfClaim). Pure. */
@@ -638,6 +694,8 @@ function reasonUserPrompt(story: string, chosenCourt?: RetrievalCourt | null): s
     `TODAY: ${new Date().toISOString().slice(0, 10)}`,
     `THE SITE'S STEP MAP (choose "step" from the list for your main court):\n${stepCatalogue()}`,
     `THE SITE'S SMALL CLAIMS KINDS OF CLAIM (choose "kinds" from this list):\n${kindCatalogue()}`,
+    `THE SITE'S FACT LIST ("stated" facts, by id):\n${readFactsCatalogue()}`,
+    `THE SITE'S CHECKED LAW LIST FOR SMALL CLAIMS (choose "advice" from this list):\n${adviceCatalogue()}`,
     `THEIR WORDS:\n${story}`,
   ]
     .filter(Boolean)
@@ -649,7 +707,8 @@ function reasonUserPrompt(story: string, chosenCourt?: RetrievalCourt | null): s
  * Claims kinds of claim to choose "kinds" from (site owner, 30 Nov 2026, H). No step map: the intake returns no step.
  */
 function intakeUserPrompt(story: string, chosenCourt?: RetrievalCourt | null): string {
-  return `INITIAL INTAKE. THEIR WORDS:\n${story}\nTheir provisional court choice: ${chosenCourt ?? "unknown"}\n\nTHE SITE'S SMALL CLAIMS KINDS OF CLAIM (choose "kinds" from this list):\n${kindCatalogue()}`;
+  return `INITIAL INTAKE. THEIR WORDS:\n${story}\nTheir provisional court choice: ${chosenCourt ?? "unknown"}\n\nTHE SITE'S SMALL CLAIMS KINDS OF CLAIM (choose "kinds" from this list):\n${kindCatalogue()}\n\nTHE SITE'S FACT LIST ("stated" facts, by id):\n${readFactsCatalogue()}`;
+  return `INITIAL INTAKE. THEIR WORDS:\n${story}\nTheir provisional court choice: ${chosenCourt ?? "unknown"}\n\nTHE SITE'S SMALL CLAIMS KINDS OF CLAIM (choose "kinds" from this list):\n${kindCatalogue()}\n\nTHE SITE'S CHECKED LAW LIST FOR SMALL CLAIMS (choose "advice" from this list):\n${adviceCatalogue()}`;
 }
 
 /**

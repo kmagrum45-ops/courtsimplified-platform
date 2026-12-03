@@ -44,7 +44,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Install dependencies
         run: npm ci
@@ -243,6 +242,12 @@ jobs:
 
       - name: The law map is well-formed and judges no case
         run: npm run test:law-map
+
+      - name: Fees as of a date; the Small Claims fee list checked again after each fee change (O. Reg. 332/16 s. 4)
+        run: npm run test:fees-as-of
+
+      - name: The Small Claims fees page agrees with the one fee list
+        run: npm run test:fees-page
 
       - name: Source links name their law
         run: npm run test:source-link-labels
@@ -903,6 +908,14 @@ jobs:
       - name: Spelling check changes spelling only
         run: npm run test:tidy-wording
 
+      - name: No control character in any source file (a "\b" a shell turned into a backspace)
+        run: npm run test:no-control-characters
+
+      - name: The facts the AI read are checked by rules (quote in the story, value in the quote)
+        run: npm run test:reading-stated
+      - name: The law for this case is the AI's ids, checked by rules (map, deadline, form, fee)
+        run: npm run test:law-advice
+
       - name: Starting documents only for the starting side
         run: npm run test:responding-side
 
@@ -1122,7 +1135,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Install dependencies
         run: npm ci
@@ -1167,15 +1179,15 @@ jobs:
           done
 
       # The story-box spec saves a full-page screenshot of every story box at desktop and
-      # phone width (story-<box>-<width>.png). Kept on every run, pass or fail, so the
-      # owner can look at each box without running anything. Synthetic stories only.
+      # phone width (story-<box>-<width>.png). Kept only when a shard fails (2 Dec 2026: the
+      # free plan's 500 MB of artifact storage held 1.3 GB of these). Synthetic stories only.
       - name: Keep story box screenshots
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: story-box-screenshots-${{ matrix.shard }}
           path: test-results/**/story-*.png
-          retention-days: 14
+          retention-days: 3
           if-no-files-found: warn
 
       # A failure that does not reproduce locally needs the page as CI saw it.
@@ -1187,7 +1199,7 @@ jobs:
         with:
           name: browser-regression-failures-${{ matrix.shard }}
           path: test-results/**/error-context.md
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: ignore
 
   # The one check named browser-regression: it passes only when all four shards passed (a cancelled or failed shard fails it).

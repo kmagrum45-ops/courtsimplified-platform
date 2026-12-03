@@ -257,6 +257,20 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     status: "reviewed",
   },
   {
+    // Asked on page 1 of a defamation claim when the story's words do not show it (owner, 2 Dec 2026: a yes/no fact the
+    // reading's quote does not show is asked). A fact question: it states no law.
+    id: "sc-defamation-newspaper-or-broadcast",
+    courtArea: "small-claims",
+    appliesWhen: { field: "disputeCategory", op: "equals", value: "defamation" },
+    text: "Were the words printed in a newspaper, or broadcast on radio or television?",
+    answerType: "yes-no",
+    allowUnknown: true,
+    sensitive: false,
+    phase: "substance",
+    reviewedAt: null,
+    status: "draft",
+  },
+  {
     id: "sc-claim-filed",
     courtArea: "small-claims",
     appliesWhen: { field: "role", op: "equals", value: "plaintiff" },
@@ -874,6 +888,23 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     phase: "substance",
     reviewedAt: "2026-09-25",
     status: "reviewed",
+  },
+  {
+    // WHERE THE CLAIM IS (site owner, 1 Dec 2026, finding 5): the court office a case already started is at, which the
+    // office list on page 2 is read from (caseFile/courtCity.ts), never the city where the person lives. Asked only once
+    // papers exist (factRegistry.ts), and held from the story when it says where the claim was filed.
+    id: "sc-court-office",
+    courtArea: "small-claims",
+    appliesWhen: { field: "claimFiled", op: "equals", value: true },
+    text: "Which Small Claims court office is the claim filed at? It is named at the top of the claim.",
+    why: "Your next step is filed at that office, so we show you its address.",
+    examples: ["Ottawa", "Kingston Small Claims Court"],
+    answerType: "short-text",
+    allowUnknown: true,
+    sensitive: false,
+    phase: "substance",
+    reviewedAt: null,
+    status: "draft",
   },
   {
     id: "sc-date-defence-filed",

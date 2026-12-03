@@ -34,6 +34,8 @@ import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { findStage } from "../../src/lib/case-system/stage-map/stageMap";
 import { FEES, practicalFor, STEP_PRACTICAL, type PracticalCourt } from "../../src/lib/content-library/nextStepPractical";
 import { officialFormFor } from "../../src/lib/content-library/forms/officialFormLink";
+import stagePublished from "../../src/lib/content-library/published/stageAnswers.published.json";
+import { withoutOtherSidesStep } from "../../src/lib/content-library/sideOwnSentences";
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -55,8 +57,6 @@ const CLAIM_FEE = /^On the filing of a claim\b|^A statement of claim\b|^On the f
 const OWN_STEP_KEEPS: Record<string, string> = {
   "small-claims plaintiff:served-with-defendants-claim 9A":
     "the plaintiff's own step when the defendant has made a claim against them: the Defence here is the plaintiff's answer to that claim",
-  "small-claims plaintiff:served-with-defendants-claim fee sc-defence":
-    "the same step: the fee for filing that Defence is the plaintiff's own",
   "civil civil:plaintiff:served-with-counterclaim fee civ-defence":
     "the plaintiff's own step when served with a counterclaim: the fee item names \"a defence to counterclaim\" (Form 27C)",
 };
@@ -123,6 +123,18 @@ check("every own-step keep still lists its form (delete one that does not)", sta
   check("story 6: the defendant on the same step is still given Form 9A", Boolean(defendant?.forms.some((form) => form.number === "9A")));
   check("story 6: the person who filed in the wrong place is not given the fee for filing a defence", !otherSidesForms(step, "small-claims", "suing").includes("fee sc-defence"));
   check("story 6: the defendant on the same step is still given the fee for filing a defence", Boolean(defendant?.fees.some((fee) => DEFENCE_FEE.test(fee.cite.quote))));
+  // "Quote no fee for moving it" (owner's key, story 6, 2 Dec 2026): the person suing is given no motion fee on this step.
+  const suing = practicalFor(step, "small-claims", "", false, "", "", { sideKnown: true });
+  check("story 6: the person who filed in the wrong place is given no fee for moving the claim (no $127 motion fee)", Boolean(suing) && !suing!.fees.some((fee) => fee.id === "sc-motion" || fee.amount === 127), JSON.stringify(suing?.fees.map((fee) => fee.id)));
+  check("story 6: the defendant on the same step still has the motion fee", Boolean(defendant?.fees.some((fee) => fee.id === "sc-motion")));
+  // Nor quoted in the step's published answer (the live run of #625 showed "The fee to file a notice of motion served on
+  // another party is $127." in the answer's text): the person suing reads no $127; the defendant still does.
+  const published = (stagePublished as unknown as { blocks: { stageId: string; whatToDoNext: string }[] }).blocks.find((answer) => answer.stageId === step)!;
+  const asRead = (responding: boolean) => (withoutOtherSidesStep({ answer: { sections: [{ heading: "What to do next", text: published.whatToDoNext }] } }, step, { responding, sideKnown: true })?.answer.sections[0].text ?? "");
+  check("story 6: the step's published answer quotes no $127 to the person suing", /\$127/.test(published.whatToDoNext) && !/\$127/.test(asRead(false)), asRead(false));
+  check("story 6: the defendant still reads the motion fee in it", /\$127/.test(asRead(true)));
+  // The withheld fee is not a gap: the card must not say "This card doesn't list the fee" (rule (c); the live run of #625).
+  check("story 6: the person suing's card marks the fee as the other side's, so it never says the fee is not listed", suing?.feesWithheldForSide === true && !defendant?.feesWithheldForSide);
   check("side not known: the whole list is shown (the person may be either)", Boolean(practicalFor(step, "small-claims", "", false, "", "", { sideKnown: false })?.forms.some((form) => form.number === "9A")));
 }
 
@@ -132,8 +144,11 @@ check("every own-step keep still lists its form (delete one that does not)", sta
   const panel = read("app/builder/_components/StageAnswerPanel.tsx");
   const block = read("app/_components/NextStepPractical.tsx");
   const formsPage = read("app/cases/[id]/forms/page.tsx");
-  check("the next-step card passes the side to practicalFor and to its forms block", /practicalFor\([^\n]*sideKnown \}\)/.test(panel) && /<NextStepPractical [^\n]*sideKnown=\{sideKnown\}/.test(panel) && /sideKnown=\{sideFromRecord\}/.test(panel));
-  check("the forms block passes the side to practicalFor", /practicalFor\([^\n]*sideKnown \}\)/.test(block));
+  // `sideKnown` anywhere in the call's options, not as its last word (the court city joined it, 2 Dec 2026).
+  const passesSide = /practicalFor\([^\n]*\{[^\n]*\bsideKnown\b[^\n]*\}\)/;
+  check("the next-step card passes the side to practicalFor and to its forms block", passesSide.test(panel) && /<NextStepPractical [^\n]*sideKnown=\{sideKnown\}/.test(panel) && /sideKnown=\{sideFromRecord\}/.test(panel));
+  check("the forms block passes the side to practicalFor", passesSide.test(block));
+  check("self-test: a practicalFor call with no sideKnown is caught", !passesSide.test("practicalFor(stepId, court, city, responding, story, noticeStepId, { deadline, today })"));
   check("the Forms page passes the side, from the person's own answer", /practicalFor\([^\n]*\{ sideKnown \}\)/.test(formsPage) && /sideKnown=\{sideKnown\}/.test(formsPage) && /sideOf\(situationOfCase\(/.test(formsPage));
 }
 

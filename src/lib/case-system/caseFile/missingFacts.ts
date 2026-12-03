@@ -26,6 +26,7 @@ import { contextOfFile, factApplies } from "./factRegistry";
 import { STATED_EXTRAS, STATED_FACTS } from "../flow/storyStated";
 import type { CaseFact } from "./factsOfQuestion";
 import { PUBLICATION_PARTS } from "../copy/flowCopy";
+import { NEWSPAPER_QUESTION } from "./readingStated";
 /** The story's own words offered beside an answer box: the value to put in it, and the sentence it came from. */
 export type OwnClaimOffer = { value: string; quote: string };
 
@@ -44,7 +45,7 @@ export function storyFormValues(record: CaseFile | null | undefined): { field: s
   // The one story reader (intakeReview.ts statedInStory) for the facts it reads: the amount, when it happened (a month and
   // year as written), what they want and the other side (Chrome, test of #561, 1.4: "$5,468.45", "January 2026" and
   // "TEST Fakebuild Contracting Inc." were not read by the form's older reader).
-  const read = quotesOf(statedInStory(story, [], "small-claims"));
+  const read = storyReadOf(record);
   const text = (value: string | string[]) => (Array.isArray(value) ? value.join(", ") : value);
   const byReader: { field: string; value: string; quote: string }[] = (
     [["amountClaimed", read.amount], ["timeline", read.whenHappened && { ...read.whenHappened, value: isRealIsoDate(text(read.whenHappened.value)) ? formatForCourt(text(read.whenHappened.value)) : read.whenHappened.value }], ["goal", read.wants], ["otherParty", read.otherParty]] as const
@@ -54,6 +55,16 @@ export function storyFormValues(record: CaseFile | null | undefined): { field: s
     .filter((fact) => fact.state === "direct" && (STORY_FORM_FIELDS as readonly string[]).includes(fact.field) && !byReader.some((item) => item.field === fact.field))
     .map((fact) => ({ field: fact.field, value: text(fact.value), quote: fact.sourceText }));
   return [...byReader, ...rest];
+}
+
+/**
+ * What the story states, for the two pages: the facts the AI reading stated and the checks kept (record.readStated, design
+ * step 5) first, then the rules reader for every fact the reading did not give. The one place page 1 and page 2 read it.
+ */
+export function storyReadOf(record: CaseFile | null | undefined): Record<string, { value: string | string[]; quote: string } | undefined> {
+  const story = storyOf(record);
+  if (!story) return {};
+  return { ...(quotesOf(statedInStory(story, [], "small-claims")) as Record<string, { value: string | string[]; quote: string } | undefined>), ...(record?.readStated ?? {}) };
 }
 
 const storyOf = (record: CaseFile | null | undefined) => (record?.storyText || record?.savedStory || "").trim();
@@ -141,7 +152,7 @@ export function form7aFromRecord(record: CaseFile | null | undefined, elements: 
   const found: { elementId: string; name: string; quote: string }[] = [];
   if (!record) return { held, found };
   const story = storyOf(record);
-  const reading = story ? (quotesOf(statedInStory(story, [], "small-claims")) as Partial<Record<string, { quote: string }>>) : {};
+  const reading = story ? (storyReadOf(record) as Partial<Record<string, { quote: string }>>) : {};
   for (const element of elements) {
     const answered = states[element.id]?.state === "provided" || states[element.id]?.state === "cannot-provide";
     if (answered) continue;
@@ -198,10 +209,14 @@ export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string; bringi
   // "not sure" (intakeReview.ts remainingEssentialQuestions), so the Questions page asks them (26 Nov 2026).
   { fact: "claimServed", question: "sc-defendant-served" },
   { fact: "claimIssuedDate", question: "sc-date-claim-issued" },
+  // Where the claim is filed (finding 5): the one source of the court office on page 2 (courtCity.ts).
+  { fact: "courtLocation", question: "sc-court-office" },
   // In the words of the person's own side (Chrome on #580 (I)): the person bringing the case is asked whether the other
   // party has filed one, never "Have you filed a Defence" (situation.ts picks the same two by side).
   { fact: "defenceFiled", question: "sc-defendant-defence-filed", bringing: "sc-defence-filed" },
   { fact: "publication", question: "sc-defamation-publication-details" },
+  // Asked when the reading did not keep it (its quote did not show the answer): readingStated.ts YES_NO_SHOWN.
+  { fact: "publishedInNewspaperOrBroadcast", question: NEWSPAPER_QUESTION },
   { fact: "completionDate", question: "sc-contractor-completion-date" },
   { fact: "noticeToContractor", question: "sc-contractor-notice-before-replacement" },
   { fact: "responseFacts", question: "sc-defendant-response-facts" },
@@ -226,12 +241,12 @@ export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string; bringi
 /** The story's words offered beside the own claim's amount and reasons (the one story reader), when the story says them. */
 function ownClaimOfferFor(record: CaseFile, fact: CaseFact): { offer?: OwnClaimOffer } {
   if (fact !== "ownClaimAmount" && fact !== "ownClaimFor") return {};
-  const found = quotesOf(statedInStory(storyOf(record), [], "small-claims"))[fact];
+  const found = storyReadOf(record)[fact];
   return found ? { offer: { value: Array.isArray(found.value) ? found.value.join(", ") : found.value, quote: found.quote } } : {};
 }
 
 function publicationWords(record: CaseFile): string {
-  return quotesOf(statedInStory(storyOf(record), [], "small-claims")).publicationAudience ? PUBLICATION_PARTS.words : PUBLICATION_PARTS.wordsAndWho;
+  return storyReadOf(record).publicationAudience ? PUBLICATION_PARTS.words : PUBLICATION_PARTS.wordsAndWho;
 }
 
 /**

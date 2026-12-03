@@ -19,6 +19,7 @@ import type { CaseFile } from "../caseFile/caseFile";
 import { CLAIM_TYPES, type EvidenceCategory } from "../intake/claimTypes";
 import { confirmedKind, itemKey, type ApplicabilityAnswers, type ApplicabilityFact } from "../applicability/catalogueConditions";
 import { itemApplies } from "../applicability/itemApplies";
+import { readingAnswersOf } from "../caseFile/readingStated";
 import { DEADLINE_LINE_ITEMS } from "../applicability/catalogueConditions.generated";
 import { DEADLINE_DECISIONS } from "./deadlineLines";
 import { SNOW_ICE_OPENING } from "../copy/flowCopy";
@@ -122,7 +123,7 @@ export function evidenceForRecord(record: CaseFile | null | undefined, answers: 
   });
 }
 
-export function scResults(record: CaseFile | null | undefined, answers: ApplicabilityAnswers = {}, claimTypeId: string | null = confirmedKindOf(record)): ScResults {
+export function scResults(record: CaseFile | null | undefined, answers: ApplicabilityAnswers = readingAnswersOf(record) as ApplicabilityAnswers, claimTypeId: string | null = confirmedKindOf(record)): ScResults {
   const held = claimTypeId ? CLAIM_TYPES.find((each) => each.id === claimTypeId && each.courtArea === "small-claims") : null;
   if (!record || !held) return EMPTY;
   const { responding, shown: type, against } = viewForSide(record, held);

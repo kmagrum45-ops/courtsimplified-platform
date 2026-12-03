@@ -39,13 +39,18 @@ import { WorkingButton } from "./Working";
 import { writeAnswer } from "./caseWrite";
 import { offeredOtherParty } from "../../src/lib/case-system/caseFile/storyOffers";
 import StoryGuidance from "./StoryGuidance";
-import { STORY_LABEL } from "../../src/lib/case-system/copy/storyGuidance";
+import { CITY_HINT, STORY_LABEL } from "../../src/lib/case-system/copy/storyGuidance";
 import FirstUseAcknowledgement from "./FirstUseAcknowledgement";
 import { CaseQuestions } from "../builder/_flow/CaseQuestions";
 import { situationWithHeld } from "../../src/lib/case-system/caseFile/situationHeld";
 import { nextSituationQuestion } from "../../src/lib/case-system/situation/situation";
-import { PAGE_HEADINGS } from "../../src/lib/case-system/copy/flowCopy";
+import { PAGE_HEADINGS, READING_FALLBACK, READING_PROGRESS } from "../../src/lib/case-system/copy/flowCopy";
+import { ensureSafetyChecked } from "../../src/lib/case-system/intake/clientSafetyCheck";
+import { IMMEDIATE_DANGER_MESSAGE } from "../../src/lib/content-library/crisisMessages";
 import { loadNoticeStatus, noticeOutstandingNow, useNoticeOutstanding } from "./noticeStatus";
+
+/** The longest the person waits for the AI reading before the questions open from the story (item 2; usually 10 to 20 s). */
+const READING_LIMIT_MS = 90_000;
 
 const pathLabels: Record<BuilderDraftCourtPath, string> = {
   family: "Family",
@@ -171,13 +176,28 @@ function HomeLocationGateContent() {
   const [userId, setUserId] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [checking, setChecking] = useState(false);
+  // Which part of reading the story is running, for the progress line under the button (two pages; finding 8).
+  const [readingPhase, setReadingPhase] = useState<"reading" | "saving">("reading");
   // Which "go to the intake" button was pressed: it says so while the story is saved and the page moves on,
   // and none is pressed twice (fresh review, 28 Oct: they were not held at all).
   const [opening, setOpening] = useState<string | null>(null);
   const [requestError, setRequestError] = useState("");
+  // The safety pass's fixed words (safetyPass.ts), when the story names present danger (halt) or distress (acknowledge).
+  const [safetyHalt, setSafetyHalt] = useState("");
+  const [safetyNotice, setSafetyNotice] = useState("");
   const requestRef = useRef(new IntakeRequest());
   // A reading replaced by the person's own "Update with my answers" (its error is not shown).
   const supersededRef = useRef(false);
+  // THE READING FAILS OR IS SLOW (site owner, 2 Dec 2026, item 2): "the person never sees an error, a blank page or a lost
+  // story: the story is saved first, the rules reader asks the questions, and page 1 says plainly that the reading is taking
+  // longer". A reading that errors or runs past READING_LIMIT_MS sets this; the questions then open from the story.
+  const readingFailedRef = useRef(false);
+  // Read and written through the one writer (caseWrite.ts writeAnswer), as continuedWith is (test:one-writer).
+  const storedFallback = recovery?.read("home", "readingFallback");
+  const readingFallback: "" | "slow" | "failed" = storedFallback === "slow" || storedFallback === "failed" ? storedFallback : "";
+  // A failure to keep the line never stops the page (2 Dec 2026: an unmapped field threw here and left page 1 on "Reading your story...").
+  const setReadingFallback = (why: "" | "slow" | "failed") => { try { if (recovery) writeAnswer(recovery, "home", "readingFallback", why); } catch { /* the questions still open */ } };
+  const readingStartedRef = useRef(0);
   const [storedSuggestion, setSuggestion] = useIntakeState<CourtPathSuggestion | null>("home", "suggestion", null);
   const [storedUnderstood, setUnderstood] = useIntakeState<UnderstandResponse | null>("home", "understood", null);
   /*
@@ -334,10 +354,25 @@ function HomeLocationGateContent() {
     if (!CASE_UNDERSTANDING_ON || !path) return false;
     const inputError = understandingInputError(facts.trim(), city.trim(), answers);
     if (inputError) { setRequestError(inputError); return true; }
+    readingStartedRef.current = Date.now();
     try {
       return await requestRef.current.run(async (signal) => {
         await beforeIntakeAI(signal);
       const { data: { session } } = await supabase.auth.getSession();
+      // THE SAFETY PASS FIRST (2 Dec 2026: page 1 of the two pages sent the story to the reading with no safety pass; the
+      // old Small Claims form ran it, and #607 replaced the form without it). The same pass every intake runs
+      // (clientSafetyCheck.ts ensureSafetyChecked: tried twice); its words are fixed constants, never the model's.
+      // Present danger stops here with the 911 message; distress is acknowledged and the reading goes on; a check that could
+      // not run fails open, as on every other path (a technical fault never blocks someone from their own case).
+      const safety = await ensureSafetyChecked(facts.trim(), session?.access_token);
+      signal.throwIfAborted();
+      if (safety.classification === "immediate-danger") {
+        setSafetyHalt(safety.userMessage || IMMEDIATE_DANGER_MESSAGE);
+        setSafetyNotice("");
+        return true;
+      }
+      setSafetyHalt("");
+      setSafetyNotice(safety.classification === "distress" ? safety.userMessage || "" : "");
       const response = await fetch("/api/case/understand", {
         signal,
         method: "POST",
@@ -351,21 +386,26 @@ function HomeLocationGateContent() {
       // Any skip ("off", "authentication-required", "unavailable") is "no answer": the
       // court-path check below runs instead. Only "off" did, so a guest's first click
       // showed "Your update did not finish" on a 200 (PR #463 re-test, 2026-10-18).
+      // The reading could not run on the server ("unavailable": the model failed): two pages open the questions from the story (item 2).
+      if (response.ok && result.skipped === "unavailable" && twoPages) { readingFailedRef.current = true; setReadingFallback("failed"); return true; }
       if (response.ok && typeof result.skipped === "string") return false;
       // A limit reached is said as it is, with when to come back (limitWords.ts).
       const limited = limitMessageOf(response.status, result);
       if (limited) { setRequestError(`${limited} Your answers are still here.`); return true; }
       if (!response.ok || !result.understanding || !result.answer) throw new Error("Your update could not be processed. Your answers are still here; please try again.");
+      setReadingFallback("");
       setUnderstood({ understanding: result.understanding, answer: result.answer });
       lastReadingRef.current = { understanding: result.understanding, answer: result.answer };
       setReadFrom(facts.trim());
       setUnderstoodAnswers(answers);
       draftAnswersRef.current = [];
       return true;
-      }) ?? true;
+      }, READING_LIMIT_MS) ?? true;
     } catch {
       // The reading the person's own click replaced is not a failure to tell them about.
       if (supersededRef.current) { supersededRef.current = false; return true; }
+      // Two pages: never an error (item 2). The story is saved and the questions open from what the person wrote.
+      if (twoPages) { readingFailedRef.current = true; setReadingFallback(Date.now() - readingStartedRef.current >= READING_LIMIT_MS - 1_000 ? "slow" : "failed"); return true; }
       setRequestError("Your update did not finish. Your answers are still here; please try again.");
       return true;
     }
@@ -391,6 +431,7 @@ function HomeLocationGateContent() {
     if (await noticeFirst()) return;
 
     setChecking(true);
+    setReadingPhase("reading");
     setRequestError("");
     setSuggestion(null);
 
@@ -407,11 +448,13 @@ function HomeLocationGateContent() {
     const drafts = draftAnswersRef.current;
     const answers = [...understoodAnswers.filter((old) => !drafts.some((item) => item.question === old.question)), ...drafts];
     lastReadingRef.current = null;
+    readingFailedRef.current = false;
     if (await understandStory(answers)) {
+      if (twoPages && readingFailedRef.current) { setReadingPhase("saving"); await goToIntake(path, answers, true); setChecking(false); return; }
       // Page 1 (two pages): a reading that agrees with Small Claims, with no tribunal and no regime of its own, opens the
       // questions here at once; a reading that points elsewhere shows its card, and the person chooses (CLAUDE.md s. 4).
       const read = (lastReadingRef.current as UnderstandResponse | null)?.understanding;
-      if (twoPages && read && asCourtPath(read.mainCourt) === "small-claims" && !read.regime && !read.matters.some((matter) => matter.court === "tribunal")) await goToIntake(path, answers, true);
+      if (twoPages && read && asCourtPath(read.mainCourt) === "small-claims" && !read.regime && !read.matters.some((matter) => matter.court === "tribunal")) { setReadingPhase("saving"); await goToIntake(path, answers, true); }
       setChecking(false);
       return;
     }
@@ -555,10 +598,12 @@ function HomeLocationGateContent() {
               else to select anyway, so the no-op changes nothing in practice.
             */}
             <label className="block"><span className="font-semibold text-[#16302b]">Province or territory</span><select aria-label="Province or territory" value={province} onChange={() => {}} className="mt-2 w-full rounded-2xl border border-[#d8e6df] bg-[#f3f8f5] px-4 py-3 text-[#16302b]"><option value="Ontario">Ontario (beta — other provinces are added later)</option></select></label>
-            <label className="block"><span className="font-semibold text-[#16302b]">City or municipality</span><input ref={cityRef} aria-label="City or municipality" value={city} onChange={(event) => { requestRef.current.cancel(); setChecking(false); setCity(event.target.value); }} className="mt-2 w-full rounded-2xl border border-[#d8e6df] px-4 py-3" placeholder="City or municipality" /></label>
+            <label className="block"><span className="font-semibold text-[#16302b]">City or municipality</span><span id="home-city-hint" className="block text-xs text-[#4d675f]">{CITY_HINT}</span><input ref={cityRef} aria-label="City or municipality" aria-describedby="home-city-hint" value={city} onChange={(event) => { requestRef.current.cancel(); setChecking(false); setCity(event.target.value); }} className="mt-2 w-full rounded-2xl border border-[#d8e6df] px-4 py-3" placeholder="City or municipality" /></label>
           </div>
           <label className="mt-5 block"><span className="font-semibold text-[#16302b]">{STORY_LABEL}</span><StoryGuidance id="home-story-guidance" length={facts.length} /><textarea aria-label={STORY_LABEL} aria-describedby="home-story-guidance" value={facts} onChange={(event) => { requestRef.current.cancel(); setChecking(false); setFacts(event.target.value); setSuggestion(null); }} className="mt-2 min-h-32 w-full rounded-2xl border border-[#d8e6df] px-4 py-3" /></label>
 
+          {safetyHalt ? <div data-testid="home-safety-halt" role="alert" className="mt-5 whitespace-pre-line rounded-2xl border-2 border-[#c2410c] bg-[#fff7ed] p-5 text-[15px] font-semibold leading-7 text-[#7c2d12]">{safetyHalt}</div> : null}
+          {safetyNotice && !safetyHalt ? <div data-testid="home-safety-notice" role="note" aria-live="polite" className="mt-5 whitespace-pre-line rounded-2xl border border-[#f0c88a] bg-[#fffaf2] p-4 text-[15px] leading-7 text-[#7a4b12]">{safetyNotice}</div> : null}
           {requestError && <p role="alert" className="mt-4 text-sm text-red-700">{requestError}</p>}
           {requestError && !understood && (
             <WorkingButton disabled={opening !== null} working={opening === "continue-description"} workingLabel="Opening your intake…" onClick={() => openIntake("continue-description", path, understoodAnswers)} className="mt-3 text-sm font-semibold text-[#2f7d67] underline">
@@ -793,8 +838,10 @@ function HomeLocationGateContent() {
             </div>
           )}
 
-          {questionsOpen && continuedWith === facts.trim() ? null : <button type="button" data-testid="read-story" onClick={continueToIntake} disabled={!isOntarioReady || checking} className="mt-6 rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">{checking ? "Reading your story and checking the law (this can take a minute or two)…" : twoPages ? (questionsOpen ? "Read my story again" : "Continue") : understood ? "Check again" : `Continue to ${pathLabels[path]} intake`}</button>}
+          {questionsOpen && continuedWith === facts.trim() ? null : <button type="button" data-testid="read-story" onClick={continueToIntake} disabled={!isOntarioReady || checking} className="mt-6 rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">{checking ? (twoPages ? READING_PROGRESS.button : "Reading your story and checking the law (this can take a minute or two)…") : twoPages ? (questionsOpen ? "Read my story again" : "Continue") : understood ? "Check again" : `Continue to ${pathLabels[path]} intake`}</button>}
+          {checking && twoPages ? <p data-testid="read-progress" data-phase={readingPhase} role="status" aria-live="polite" className="mt-2 text-sm text-[#24463d]">{READING_PROGRESS[readingPhase]}</p> : null}
           {/* A button that cannot be pressed says why (item 12: a blank city gave no message). */}
+          {questionsOpen && readingFallback ? <p data-testid="reading-fallback" data-why={readingFallback} role="status" className="mt-4 rounded-xl border border-[#d9e6df] bg-[#f4f9f6] p-3 text-sm text-[#24463d]">{READING_FALLBACK[readingFallback]}</p> : null}
           {questionsOpen ? <CaseQuestions /> : null}
           {province === "Ontario" && !checking && !isOntarioReady ? <p data-testid="location-missing" role="status" className="mt-2 text-sm text-[#8a4b12]">{[situationOpen ? "Answer where you are with this" : "", !city.trim() ? "Add your city or municipality" : "", !facts.trim() ? "tell us what happened" : ""].filter(Boolean).join(" and ").replace(/^./, (c) => c.toUpperCase())} to continue.</p> : null}
         </div>}

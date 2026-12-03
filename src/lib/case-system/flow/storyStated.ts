@@ -25,6 +25,8 @@ import { quotesOf, statedInStory } from "../intakeReview";
 import { CLAIM_TYPES, type ClaimType } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
 import { sentences } from "../sentences";
+import { checkedStated, heldValueOf, readFactIds } from "../caseFile/readingStated";
+import { isAdviceId } from "../results/lawAdvice";
 
 /** The facts the Understood step can hold from the story, in the order it shows them. */
 // "defenceFiled" (site owner, 1 Dec 2026, finding 4): a story that says no defence was filed, or the other side was noted in
@@ -42,7 +44,7 @@ export type StatedFact = (typeof STATED_FACTS)[number] | (typeof STATED_EXTRAS)[
 export const understoodOfferKey = (fact: StatedFact) => `understood:${fact}`;
 
 /** What the home page's AI reading gave (signed in only): its facts and its matters' titles. */
-export type FlowReading = { facts: readonly ReadingFact[]; matterTitles: readonly string[]; /** The Small Claims kinds the reading named as fitting (H). */ kinds?: readonly string[] };
+export type FlowReading = { facts: readonly ReadingFact[]; matterTitles: readonly string[]; /** The Small Claims kinds the reading named as fitting (H). */ kinds?: readonly string[]; /** The facts it stated, as it wrote them (checked here before use). */ stated?: readonly unknown[]; /** The fact ids it said are missing or unclear. */ missing?: readonly unknown[]; /** The law-list ids it picked (lawAdvice.ts). */ advice?: readonly string[] };
 
 /** The Small Claims kinds of claim (the kinds a person may hold: claimKind.ts kindsOfClaim). */
 export function smallClaimsKinds(): ClaimType[] {
@@ -98,7 +100,16 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   // "No, that's not right" on the Understood step: the story's value is never offered again; the Questions page asks it.
   const saidNo = new Set(STATED_FACTS.filter((fact) => input.choices?.[understoodOfferKey(fact)] === "no"));
   for (const fact of saidNo) if (open(record[fact])) next[fact] = { ...(record[fact] ?? { state: "not-asked", confirmed: false }), declined: true };
-  const read = quotesOf(statedInStory(story, reading?.facts ?? [], "small-claims")) as Partial<Record<SlotFact, { value: string | string[]; quote: string }>>;
+  // The facts the AI reading stated, kept only when checkedStated finds the quote in the story and the value in the quote
+  // (design step 5): they win over the rules reader's; the rules reader reads the rest.
+  const checked = reading?.stated?.length ? checkedStated(reading.stated, story).kept : [];
+  // A words fact is held in the story's own sentence (heldValueOf: the same words every reading; rule (r)).
+  if (checked.length) next.readStated = Object.fromEntries(checked.map((entry) => [entry.fact, { value: heldValueOf(entry, story), quote: entry.quote }]));
+  // The facts it said are missing or unclear, kept by id. A fact the story states is never asked (owner): the list never
+  // removes a value a reader found in the story (a live run showed the reading calling a stated $950 unclear).
+  const unclear = readFactIds(reading?.missing);
+  if (unclear.length) next.readUnclear = unclear;
+  const read = { ...quotesOf(statedInStory(story, reading?.facts ?? [], "small-claims")), ...(next.readStated ?? {}) } as Partial<Record<SlotFact, { value: string | string[]; quote: string }>>;
   for (const fact of ["amount", "whenHappened", "wants", "otherParty", "agreementTerms", "evidence", "defenceFiled"] as const) {
     const found = read[fact];
     if (!found || !words(found.value) || !open(record[fact]) || saidNo.has(fact)) continue;
@@ -114,6 +125,8 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   if (Object.keys(extras).length) next.storyStated = extras;
   // The kinds the reading named as fitting the story (H): what the Questions page offers first. Never a kind answer.
   if (reading?.kinds?.length) next.kindsThatFit = [...reading.kinds];
+  // The law-list ids the reading picked (site owner, 2 Dec 2026): ids only, checked on page 2 before any is shown.
+  if (reading?.advice?.length) next.adviceIds = [...reading.advice];
   // The kind of claim is never offered from the story here (site owner, 29 Nov 2026, finding E): the Understood step's
   // "Kind of claim" line shows the kind the person picked or "not chosen yet" (flow/understoodLines.ts), and the person
   // picks it on the Questions page. It was offered when exactly one kind's first word was in the AI's matter title, so
@@ -136,5 +149,9 @@ export function readingOfSections(sections: Record<string, unknown> | undefined,
   const named = object(object(home.understood).understanding).kinds;
   const known = new Set(smallClaimsKinds().map((kind) => kind.id));
   const kinds = (Array.isArray(named) ? named : []).filter((id): id is string => typeof id === "string" && known.has(id));
-  return { facts, matterTitles, kinds };
+  const stated = object(object(home.understood).understanding).stated;
+  const missing = object(object(home.understood).understanding).missing;
+  const picked = object(object(home.understood).understanding).advice;
+  const advice = (Array.isArray(picked) ? picked : []).filter((id): id is string => isAdviceId(id));
+  return { facts, matterTitles, kinds, advice, stated: Array.isArray(stated) ? stated : [], missing: Array.isArray(missing) ? missing : [] };
 }

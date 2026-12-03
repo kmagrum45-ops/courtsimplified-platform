@@ -36,6 +36,7 @@ import { readFileSync } from "node:fs";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { buildClaimTypeOverviewContent, overviewContentOf } from "../../src/lib/case-system/intake/claimTypeOverviewContent";
 import { claimKindOf, emptyCaseFile } from "../../src/lib/case-system/caseFile/caseFile";
+import { sentences } from "../../src/lib/case-system/sentences";
 
 type Views = { genericServedView: string; mapped: Record<string, string>; hiddenForDefendant: string[]; hiddenPartsForDefendant: { startsWith: string; why: string }[] };
 type RoleView = { claimTypeForSide?: (claimType: (typeof CLAIM_TYPES)[number], responding: boolean) => (typeof CLAIM_TYPES)[number] };
@@ -69,7 +70,11 @@ async function main() {
 
   check("2. being sued (kitchen job, $4,200): the overview holds none of the contractor's proof list or court points", () => {
     const plaintiff = texts(overview(KITCHEN, "sc-claim-homeowner-wont-pay-contractor", false));
-    const defendantView = texts(overviewContentOf(byId.get(views.mapped["sc-claim-homeowner-wont-pay-contractor"])!)).filter((text) => !hiddenStarts.some((start) => text.startsWith(start)));
+    // The defendant-side kind's own content, less each sentence declared as speaking to the person suing (finding 7, 2 Dec
+    // 2026: the rest of that explanation, "This part of the checklist is about ...", stays, so no item is left with none).
+    const defendantView = texts(overviewContentOf(byId.get(views.mapped["sc-claim-homeowner-wont-pay-contractor"])!))
+      .map((text) => (hiddenStarts.some((start) => text.startsWith(start)) ? sentences(text).map((sentence) => sentence.trim()).filter((sentence) => !hiddenStarts.some((start) => sentence.startsWith(start))).join(" ") : text))
+      .filter(Boolean);
     const shown = texts(overview(KITCHEN, "sc-claim-homeowner-wont-pay-contractor", true));
     const plaintiffOnly = plaintiff.filter((text) => !defendantView.includes(text));
     const leaked = shown.filter((text) => plaintiffOnly.includes(text));

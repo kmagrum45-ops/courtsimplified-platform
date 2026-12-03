@@ -4,6 +4,7 @@ import { periodUnit } from "../../../src/lib/content-library/periodWords";
 import { limitationWhat } from "../../../src/lib/case-system/results/scResults";
 import { questionStatus } from "../../../src/lib/case-system/caseFile/factStatus";
 import { slotText, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
+import { courtCityOf, rightCourtCityOf, WRONG_PLACE_STEP } from "../../../src/lib/case-system/caseFile/courtCity";
 import { factsOfQuestion } from "../../../src/lib/case-system/caseFile/factsOfQuestion";
 import { parseRecordedAmount } from "../../../src/lib/case-system/format/recordedAmount";
 import { isRealIsoDate, yearChoicesAround } from "../../../src/lib/case-system/dates";
@@ -548,6 +549,8 @@ export function NextStepCard({
   noticeStepId = "",
   recordedAmount = "",
   notMarried = false,
+  courtCity = "",
+  courtCityBelongs = false,
   withoutSourcesLine = false,
   sideKnown = false,
 }: {
@@ -558,6 +561,10 @@ export function NextStepCard({
   withoutSourcesLine?: boolean;
   /** The person recorded that they were never married to the other person (the forms list leaves out Form 8A; B4). */
   notMarried?: boolean;
+  /** Small Claims: the city of the court office the claim is filed at (caseFile/courtCity.ts), "" when not known. */
+  courtCity?: string;
+  /** The court city is where the claim belongs (a claim filed in the wrong place), not where it was filed. */
+  courtCityBelongs?: boolean;
   /** The amount the record holds, so text about a claim of another size is left out (forThisPerson; B4). */
   recordedAmount?: string;
   /** Opens another step, as choosing it in "Where is your case?" does. */
@@ -586,7 +593,7 @@ export function NextStepCard({
   const today = todayIso();
   // The counted last day the filing and service lines are timed against (walkthrough run 38525903567, SD).
   const filingDeadline = cardFilingDeadline(summary, arrival, responding, userWords, city, stepId);
-  const practical = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, userWords, noticeStepId, { deadline: filingDeadline.filing, serveBy: filingDeadline.serving, today, divisionalOnly: filingDeadline.divisionalOnly, sideKnown }), notMarried);
+  const practical = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, userWords, noticeStepId, { deadline: filingDeadline.filing, serveBy: filingDeadline.serving, today, divisionalOnly: filingDeadline.divisionalOnly, sideKnown, courtCity }), notMarried);
   const toDo = answer.sections.find((section) => section.heading === "What to do next")?.text ?? "";
   // The answer's first paragraph speaks of every notice the step covers; once
   // the notice filter has narrowed them, the card leaves it to the full
@@ -852,7 +859,7 @@ export function NextStepCard({
       {shownLead ? <SentenceRulesBox entries={(answer.sentenceRules ?? []).filter((entry) => !isLeaveSentence(entry.sentence) && shownLead.includes(courtWords(entry.sentence, court)))} /> : null}
       {/* The form, fee, filing and service for this step (Phase 2); the forms
           the answer's text names are the fallback for a step with none recorded. */}
-      {practical ? <NextStepPractical stepId={stepId} court={court} city={city} responding={responding} story={userWords} noticeStepId={noticeStepId} deadline={filingDeadline.filing} serveBy={filingDeadline.serving} divisionalOnly={filingDeadline.divisionalOnly} today={today} timeRanOut={Boolean(ranOut)} notMarried={notMarried} sideKnown={sideKnown} /> : null}
+      {practical ? <NextStepPractical stepId={stepId} court={court} city={city} courtCity={courtCity} courtCityBelongs={courtCityBelongs} responding={responding} story={userWords} noticeStepId={noticeStepId} deadline={filingDeadline.filing} serveBy={filingDeadline.serving} divisionalOnly={filingDeadline.divisionalOnly} today={today} timeRanOut={Boolean(ranOut)} notMarried={notMarried} sideKnown={sideKnown} /> : null}
       {!practical?.forms.length && toDo ? <FormsNamedHere texts={[toDo]} court={court} userWords={userWords} heading="Forms for this step" notMarried={notMarried} /> : null}
       {(() => {
         // Say what the card doesn't list yet, instead of leaving a gap the
@@ -860,7 +867,7 @@ export function NextStepCard({
         // never claims something must be filed or served at this step.
         const missing = [
           !practical?.forms.length && officialFormsNamedIn(toDo ? [toDo] : [], court).length === 0 ? "the form" : "",
-          !practical?.fees.length && !practical?.feeNotes.length ? "the fee" : "",
+          !practical?.fees.length && !practical?.feeNotes.length && !practical?.feesWithheldForSide ? "the fee" : "",
           !practical?.filing.length ? "where and how to file" : "",
           !practical?.serving.length ? "how to serve" : "",
         ].filter(Boolean);
@@ -1992,6 +1999,8 @@ export default function StageAnswerPanel({
           noticeStepId={noticeStepId ?? ""}
           recordedAmount={recordedAmount}
           notMarried={notMarried}
+          courtCity={stageId === WRONG_PLACE_STEP ? rightCourtCityOf(file) : courtCityOf(file)}
+          courtCityBelongs={stageId === WRONG_PLACE_STEP}
           fromStory={(result.dateQuestions ?? [])
             .filter((question) => !dateAnswers[question.id] && storyDates[question.id] && !rejected[question.id])
             .map((question) => ({ label: "", date: formatIso(storyDates[question.id].value), basis: storyDates[question.id].basis }))}

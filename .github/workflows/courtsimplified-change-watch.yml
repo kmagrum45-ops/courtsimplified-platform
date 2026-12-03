@@ -6,6 +6,10 @@ name: CourtSimplified Change Watch
 #   1. rules:check  — re-fetches every vendored rule and statute and reports
 #      which RULES changed and which content blocks cite them
 #      (scripts/rules/checkCorpus.ts).
+#   3. fees check   — compares every Small Claims fee in the one fee list with
+#      the ontario.ca fees page (scripts/rules/compareFeesPage.ts): the fees
+#      move with the Consumer Price Index from January 1, 2027 (O. Reg. 332/16
+#      s. 4) without the regulation's text changing (site owner, 2 Dec 2026).
 #   2. forms check  — reads the official Ontario Court Forms index pages and
 #      compares every form number, date and link with the last recorded list
 #      and with the regulations' own tables of forms
@@ -39,7 +43,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - run: npm ci
 
@@ -60,6 +63,13 @@ jobs:
           set -o pipefail
           node --import tsx scripts/forms/fetchOfficialFormLinks.ts --write 2>&1 | tee forms-check.log
 
+      - name: Small Claims fees page against the fee list
+        id: fees
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          node --import tsx scripts/rules/compareFeesPage.ts --fetch 2>&1 | tee fees-compare.log
+
       - name: Publish the report and open an issue if anything changed
         if: always()
         env:
@@ -67,7 +77,8 @@ jobs:
         run: |
           set -euo pipefail
           out="$(mktemp -d)"
-          cp rules-check.log forms-check.log "$out/" || true
+          cp rules-check.log forms-check.log fees-compare.log "$out/" || true
+          cp fees-compare.md "$out/" || true
           cp rules-diff.md "$out/" || true
           cp forms-check-report.md "$out/" || true
           cp src/lib/content-library/forms/officialFormLinks.json "$out/" || true
@@ -82,10 +93,11 @@ jobs:
 
           changed=""
           if ! grep -q "No source changed" rules-check.log 2>/dev/null; then changed="rules"; fi
+          if grep -q "FEES CHANGED" fees-compare.log 2>/dev/null; then changed="$changed fees"; fi
           if [ -f forms-check-report.md ] && awk '/^## Changes since/{f=1;next} /^## /{f=0} f && /^- / && !/^- none/' forms-check-report.md | grep -q .; then changed="$changed forms"; fi
           {
             echo "## Change watch"
-            echo "rules step: ${{ steps.rules.outcome }} · forms step: ${{ steps.forms.outcome }} · changed: ${changed:-nothing}"
+            echo "rules step: ${{ steps.rules.outcome }} · forms step: ${{ steps.forms.outcome }} · fees step: ${{ steps.fees.outcome }} · changed: ${changed:-nothing}"
             echo
             cat forms-check-report.md 2>/dev/null || true
           } >> "$GITHUB_STEP_SUMMARY"
