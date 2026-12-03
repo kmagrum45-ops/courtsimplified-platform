@@ -86,9 +86,15 @@ test("one tab: Back, Forward and reload between the two pages never show 'Anothe
     await page.goto("/dashboard");
     await page.waitForLoadState("networkidle", { timeout: 60_000 }).catch(() => {});
     await noBanner(page, "My cases");
+    // Where each Back lands, and what the page shows if page 2 does not come: CI keeps no screenshot of this spec (it passed
+    // 3 of 3 on #622's preview and failed twice on CI's own server, 3 Dec 2026).
+    const backs: string[] = [];
     await page.goBack();
+    backs.push(page.url());
     await page.goBack();
-    await expect(page.getByTestId("together-heading"), "Back twice from My cases reaches page 2").toBeVisible({ timeout: 120_000 });
+    backs.push(page.url());
+    await expect(page.getByTestId("together-heading"), `Back twice from My cases reaches page 2 (Back went to ${backs.join(" then ")})`).toBeVisible({ timeout: 120_000 })
+      .catch(async (error: Error) => { throw new Error(`${error.message}\n      page now: ${page.url()}\n      shows: ${(await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 600)}`); });
     await noBanner(page, "page 2 after Back from My cases");
     await page.goBack();
     await expect(page.getByTestId("case-questions")).toBeVisible({ timeout: 120_000 });
