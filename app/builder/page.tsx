@@ -1990,6 +1990,8 @@ function BuilderPageContent() {
                     caseId={savedCaseId()}
                     initialStepId={savedPosition.stepId ?? (scV2FromStory.step || stepFromSituation(situation, courtPath))}
                     storyQuote={savedPosition.stepId ? undefined : scV2FromStory.quote || undefined}
+                    // Its dates too ("He was served on October 28, 2026"), offered with their words and counted (datesFromPicture).
+                    picture={scV2StoryAsked ? casePicture : null}
                     laterDates={unsureDateQuestions(builderCaseFile)}
                     file={builderCaseFile}
                     stepNotSure={factStatus(builderCaseFile, "stage") === "settled" && !scV2FromStory.step}
