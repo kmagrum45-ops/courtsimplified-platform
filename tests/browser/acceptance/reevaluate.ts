@@ -87,7 +87,7 @@ for (const one of all.sort((a, b) => a.key.localeCompare(b.key, "en", { numeric:
   const twins = all.filter((o) => o.journey === one.journey && (understoodShown(one) || o.route === one.route));
   if (twins.length > 1 && twins[0] === one) {
     // The two pages have no Understood screen: page 2's lines, by the facts they hold, are what every run must show alike.
-    const labels = (o: One) => { const understood = o.screens.find((s) => /^New flow: Understood$|^Here is what we understood/.test(s.screen)); if (understood) return understoodLabels(understood.text); return (o.screens.find((s) => s.screen === "Next step: Your case, together")?.lines ?? []).filter((line) => !/Not known yet/.test(line.text)).map((line) => line.fact); };
+    const labels = (o: One) => { const understood = o.screens.find((s) => /^New flow: Understood$|^Here is what we understood/.test(s.screen)); if (understood) return understoodLabels(understood.text); return (o.screens.find((s) => s.screen === "Next step: Your case, together")?.lines ?? []).filter((line) => !/\bNot known yet\b/.test(line.text)).map((line) => line.fact); };
     // Only lines holding a value: the routes answer different questions "I don't know yet", which page 2 lists as not known.
     row(`T${journey.id}-r`, "Here is what we understood, every run", "(r) labels stable", labelsStableProblems(twins.map(labels)));
   }

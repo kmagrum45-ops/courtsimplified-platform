@@ -283,7 +283,7 @@ const PROCEDURAL_GLOSSES = [
  *    whole source.
  */
 export function glossProblems(text: string, supportingQuotes: string[]): string[] {
-  const support = supportingQuotes.join("  ").toLowerCase();
+  const support = supportingQuotes.join(" \u0001 ").toLowerCase();
   const problems: string[] = [];
 
   for (const gloss of PROCEDURAL_GLOSSES) {
