@@ -98,8 +98,17 @@ export function CaseQuestions() {
   // A question the person answered on this visit stays where it was, with its answer (nothing jumps away while they type).
   // Only theirs: a question the story's facts answered as the page opened was never theirs to answer, so it is not listed.
   const [touched, setTouched] = useState<string[]>([]);
-  const touch = (field: string) => setTouched((old) => (old.includes(field) ? old : [...old, field]));
-  const fields = [...new Set([...touched, ...missingIds])].filter((id) => id === OWN_CLAIM_ANSWER ? ownClaim !== "not-theirs" : true).sort((a, b) => orderOf(a) - orderOf(b));
+  // And on every earlier visit: the list is kept with the case (flow.pageOneAnswered), so Back, Forward and a refresh show
+  // each answered question again with its answer (Round 3, A2, live on 1a3ba7ab, 3 Dec 2026: the list was this visit's
+  // memory only, so after a refresh an answered question was neither shown nor asked). Not an answer itself (touched:
+  // false): it is saved with the answer written just after it.
+  const answeredBefore = listOf(recovery?.read("flow", "pageOneAnswered"));
+  const touch = (field: string) => {
+    setTouched((old) => (old.includes(field) ? old : [...old, field]));
+    const kept = listOf(recovery?.read("flow", "pageOneAnswered"));
+    if (recovery && !kept.includes(field)) writeAnswer(recovery, "flow", "pageOneAnswered", [...kept, field], { touched: false });
+  };
+  const fields = [...new Set([...touched, ...answeredBefore, ...missingIds])].filter((id) => id === OWN_CLAIM_ANSWER ? ownClaim !== "not-theirs" : true).sort((a, b) => orderOf(a) - orderOf(b));
 
   const answers = objectOf(recovery?.read("builder", "initialAnswers"));
   const unknowns = listOf(recovery?.read("builder", "initialUnknowns"));

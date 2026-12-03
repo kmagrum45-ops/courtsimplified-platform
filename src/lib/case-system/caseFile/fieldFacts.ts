@@ -108,7 +108,8 @@ export const FIELD_ROWS: readonly FieldRow[] = [
   none("guided", "rejectedSuggestionIds", "kinds turned down: the case file's turnedDown, not a fact value"),
   none("guided", "declinedIds", "questions the person declined: kept by the gate, not a fact value"),
   none("guided", "depthStateMap", "each element's recorded state (the design's elementStates / evidence): no fact id yet"),
-  none("flow", "elementStates", "the new flow's element map for the confirmed kind (flow/elementMapForKind.ts): each claim element's recorded state, built not yet; elements, not case facts (the site owner's Session 48 decision, as guided.depthStateMap), and never asked as a question"),
+  none("flow", "pageOneAnswered", "which of page 1's questions the person answered in this case (CaseQuestions.tsx), so Back, Forward and a refresh show them again with their answers; the answers themselves are in builder.initialAnswers / initialUnknowns"),
+  none("flow", "elementStates","the new flow's element map for the confirmed kind (flow/elementMapForKind.ts): each claim element's recorded state, built not yet; elements, not case facts (the site owner's Session 48 decision, as guided.depthStateMap), and never asked as a question"),
   ...["asksForAdvice", "claimGuidance", "completionPayload", "currentQuestion", "depthActive", "depthIndex", "depthQuestions", "evidenceGuidance",
     "halted", "heldPayload", "inputText", "intakeComplete", "messages", "noClaimTypeMatch", "proposalDrafts", "proposalMode", "readFrom", "reproposed", "started"]
     .map((field) => none("guided", field, field === "messages" || field.endsWith("Guidance") || field.endsWith("Payload") ? AI_COPY : PAGE_STATE)),
