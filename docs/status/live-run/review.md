@@ -8,7 +8,7 @@
 - `phone/`
 - `other-courts/`
 
-Each folder has its table and screenshots. Each `sheets/` folder holds one contact sheet per story: every page of that story on one image.
+Each folder has its table and screenshots. The contact sheets (every page of a story on one image) were built from these screenshots and looked at locally. They are not saved here: they come to about 300 MB.
 
 ## The automatic checks (PROVEN)
 
