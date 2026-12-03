@@ -112,6 +112,17 @@ export const RESULTS_HEADINGS = {
   next: "What you can do next",
   sources: "Sources",
 } as const;
+/**
+ * THE LAW FOR YOUR SITUATION (site owner, 2 Dec 2026): the entries of the site's checked law list the reading picked for
+ * this person, each shown in its own reviewed words with its source (results/lawAdvice.ts). These are the block's own
+ * words around them; they state no law. When no picked entry passes the checks, the block says so plainly.
+ */
+export const LAW_FOR_YOU = {
+  heading: "The law for your situation",
+  none: "The site's checked law list has no entry for your situation yet.",
+  source: "Source:",
+  checked: "checked",
+} as const;
 /** The same blocks for the person being sued (their side's view, intake/roleView.ts). Headings only; they state no law. */
 /** The results checklist's two buttons on each item (Chrome on #580 (K); the Form 7A section's own words). */
 export const RESULTS_ELEMENT_HAVE = "I have this";
