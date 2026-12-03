@@ -2350,3 +2350,12 @@ each glyph's width), now `scripts/verification/pdfDrawnText.ts`, the judge in `v
   of drawing on 14A (26 Nov 2026).
 - **MuPDF** for `npm run forms:font-maps` is installed outside the project (AGPL, build time only): `npm install
   mupdf@1.28.6` in a scratch folder, then `MUPDF_MODULE=<that folder>/node_modules/mupdf/dist/mupdf.js`.
+
+## SCJ Small Claims "How to start a case" page (saved 2 Dec 2026)
+
+`docs/sources/corpus/scj-how-to-start-a-case.txt`, vendored by `npm run rules:fetch -- --only scj-how-to-start-a-case`
+from https://www.ontariocourts.ca/scj/areas-of-law/small-claims-court/how-to-start-a-case/ (entry in
+`scripts/rules/practicalSources.ts`). Its section headings are the pinpoints (law-map:check finds the phrase under them):
+"How to serve a claim" holds "If one person served multiple parties, a separate Affidavit of Service is required for each
+party" (line 100) and "If you wish to serve the claim in another way, you must bring a motion asking the Court's
+permission" (line 99). The same section notes a represented party may file Form 8B instead (line 101).

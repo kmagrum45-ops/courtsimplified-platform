@@ -532,12 +532,16 @@ console.log("\n8. Walkthrough fixes, 2026-10-13 (each a property, not today's li
   // a real Ottawa Small Claims case was given only the generic online-portal
   // lines, never the Ottawa courthouse itself, although that city's data was
   // already saved and already verified for the family lookup above).
-  const scOffices = practicalFor("plaintiff:claim-drafted-not-filed", "small-claims", "Ottawa")?.courtOffices;
+  // Since finding 5 (#623, 2 Dec 2026) a Small Claims office comes from the case's own court city (the claim's office, or
+  // where the reading says it belongs: caseFile/courtCity.ts), never from where the person lives (r. 6.01 (1)).
+  const scOffices = practicalFor("plaintiff:claim-drafted-not-filed", "small-claims", "Toronto", false, "", "", { courtCity: "Ottawa" })?.courtOffices;
   check(
-    "an Ottawa Small Claims plaintiff is shown the Ottawa courthouse, with its address",
+    "a Small Claims case whose court city is Ottawa is shown the Ottawa courthouse, with its address (whatever city the person lives in)",
     Boolean(scOffices?.offices.some((office) => /Ottawa/.test(office.name) && office.address.some((line) => /161 Elgin/.test(line)))),
     scOffices?.offices.map((office) => `${office.name}: ${office.address.join(", ")}`).join(" | "),
   );
+  const livesOnly = practicalFor("plaintiff:claim-drafted-not-filed", "small-claims", "Ottawa")?.courtOffices;
+  check("a Small Claims office is never named from where the person lives alone", !livesOnly?.offices.length, livesOnly?.offices.map((office) => office.name).join(" | "));
   const civOffices = practicalFor("civil:plaintiff:claim-drafted-not-issued", "civil", "Ottawa")?.courtOffices;
   check(
     "an Ottawa civil plaintiff is shown the Ottawa courthouse",

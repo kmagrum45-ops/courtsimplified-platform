@@ -213,6 +213,7 @@ export const FACT_PLACES: readonly Place[] = [
       { fact: "publishedInNewspaperOrBroadcast", kind: "ask", courts: SC, gate: copy("the chat's own answered list"), ids: ["sc-defamation-newspaper-or-broadcast"] },
       { fact: "claimIssuedDate", kind: "ask", courts: SC, gate: { by: "answers" }, ids: ["sc-date-claim-issued"] },
       { fact: "defenceFiledDate", kind: "ask", courts: SC, gate: { by: "answers" }, ids: ["sc-date-defence-filed"] },
+      { fact: "courtLocation", kind: "ask", courts: SC, gate: FILE, ids: ["sc-court-office"] },
     ],
   },
   {

@@ -80,6 +80,8 @@ const RULES: Partial<Record<CaseFact, { who: string; when: (context: FactContext
   courtDate: { who: "once something is filed, or the person is responding", when: papersExist, why: NO_PAPERS_YET },
   conferenceDate: { who: "once something is filed, or the person is responding", when: papersExist, why: NO_PAPERS_YET },
   defenceFiledDate: { who: "once something is filed, or the person is responding", when: papersExist, why: NO_PAPERS_YET },
+  // Where the claim is filed (finding 5, 2 Dec 2026): there is no court office before a claim exists.
+  courtLocation: { who: "once something is filed, or the person is responding", when: papersExist, why: NO_PAPERS_YET },
   // Whether a defence is filed: the new Small Claims flow asks it (the review's Confirm needs it once papers exist; 26 Nov 2026).
   defenceFiled: { who: "once something is filed, or the person is responding", when: papersExist, why: NO_PAPERS_YET },
   responseFacts: { who: "the person responding", when: respondingOnly, why: "a defence response is written by the person responding to someone else's claim" },

@@ -144,8 +144,11 @@ check("every own-step keep still lists its form (delete one that does not)", sta
   const panel = read("app/builder/_components/StageAnswerPanel.tsx");
   const block = read("app/_components/NextStepPractical.tsx");
   const formsPage = read("app/cases/[id]/forms/page.tsx");
-  check("the next-step card passes the side to practicalFor and to its forms block", /practicalFor\([^\n]*sideKnown \}\)/.test(panel) && /<NextStepPractical [^\n]*sideKnown=\{sideKnown\}/.test(panel) && /sideKnown=\{sideFromRecord\}/.test(panel));
-  check("the forms block passes the side to practicalFor", /practicalFor\([^\n]*sideKnown \}\)/.test(block));
+  // `sideKnown` anywhere in the call's options, not as its last word (the court city joined it, 2 Dec 2026).
+  const passesSide = /practicalFor\([^\n]*\{[^\n]*\bsideKnown\b[^\n]*\}\)/;
+  check("the next-step card passes the side to practicalFor and to its forms block", passesSide.test(panel) && /<NextStepPractical [^\n]*sideKnown=\{sideKnown\}/.test(panel) && /sideKnown=\{sideFromRecord\}/.test(panel));
+  check("the forms block passes the side to practicalFor", passesSide.test(block));
+  check("self-test: a practicalFor call with no sideKnown is caught", !passesSide.test("practicalFor(stepId, court, city, responding, story, noticeStepId, { deadline, today })"));
   check("the Forms page passes the side, from the person's own answer", /practicalFor\([^\n]*\{ sideKnown \}\)/.test(formsPage) && /sideKnown=\{sideKnown\}/.test(formsPage) && /sideOf\(situationOfCase\(/.test(formsPage));
 }
 

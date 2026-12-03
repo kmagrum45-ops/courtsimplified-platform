@@ -112,6 +112,7 @@ const FACTS: Record<string, readonly CaseFact[]> = {
   "case-date-served-with-motion-to-change": ["servedDate"],
   "sc-date-settlement-conference": ["conferenceDate"],
   "sc-date-claim-issued": ["claimIssuedDate"],
+  "sc-court-office": ["courtLocation"],
   // A defence FILED with the court; a defence served on the other side is another moment (its own step-page date only).
   "sc-date-defence-filed": ["defenceFiledDate"],
   "sc-own-claim-amount": ["ownClaimAmount"],

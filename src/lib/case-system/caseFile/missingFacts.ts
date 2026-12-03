@@ -209,6 +209,8 @@ export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string; bringi
   // "not sure" (intakeReview.ts remainingEssentialQuestions), so the Questions page asks them (26 Nov 2026).
   { fact: "claimServed", question: "sc-defendant-served" },
   { fact: "claimIssuedDate", question: "sc-date-claim-issued" },
+  // Where the claim is filed (finding 5): the one source of the court office on page 2 (courtCity.ts).
+  { fact: "courtLocation", question: "sc-court-office" },
   // In the words of the person's own side (Chrome on #580 (I)): the person bringing the case is asked whether the other
   // party has filed one, never "Have you filed a Defence" (situation.ts picks the same two by side).
   { fact: "defenceFiled", question: "sc-defendant-defence-filed", bringing: "sc-defence-filed" },
