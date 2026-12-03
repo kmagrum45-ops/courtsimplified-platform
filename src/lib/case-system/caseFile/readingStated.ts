@@ -16,6 +16,7 @@
  * shown to the person. Pure. States no law. No model call.
  */
 import { findDates, isRealIsoDate } from "../dates";
+import { courtCityIn, writesCity } from "./courtCity";
 import type { CaseFact } from "./factsOfQuestion";
 import { sentences } from "../sentences";
 
@@ -35,10 +36,13 @@ export const READ_FACTS = {
   publication: { type: "words", means: "for words said or written about someone: what was said and who heard or read it" },
   ownClaimAmount: { type: "amount", means: "for the person being sued: the amount of their own claim against the other side" },
   ownClaimFor: { type: "words", means: "for the person being sued: what their own claim is for" },
+  // The court office (finding 5, 2 Dec 2026): where the claim was filed, and where the court said it belongs.
+  courtLocation: { type: "words", means: "if a claim was filed or served: the city of the Small Claims court office it was filed at" },
+  rightCourtLocation: { type: "words", means: "if the story says the claim was filed in the wrong place: the city of the court office where it should be filed" },
   // The Libel and Slander Act's notice and time limit apply only to newspapers and broadcasts (s. 7; owner, 2 Dec 2026).
   publishedInNewspaperOrBroadcast: { type: "yes-no", means: "for words said or written about someone: Yes when they were printed in a newspaper or broadcast on radio or television, No when they were said, texted, emailed or posted some other way" },
   // (The facts are the registry's, plus one applicability fact the catalogue's conditions read: catalogueConditions.ts.)
-} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast", { type: "amount" | "date" | "words" | "yes-no"; means: string }>>;
+} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "rightCourtLocation", { type: "amount" | "date" | "words" | "yes-no"; means: string }>>;
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
@@ -122,6 +126,8 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     if (!words || said.split(/\s+/).length < 3) { rejected.push({ fact: id, why: "no words" }); continue; }
     if (!whole.includes(normal(said))) { rejected.push({ fact: id, why: "quote not in the story" }); continue; }
     if (!valueInQuote(READ_FACTS[id as ReadFact].type, words, said)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
+    // A court office only as a saved Small Claims court city the quote writes (courtCity.ts).
+    if ((id === "courtLocation" || id === "rightCourtLocation") && !writesCity(said, courtCityIn(words) ?? "")) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
     // A newspaper or broadcast only when the quote names one (a "Yes" the story's words do not show is never kept).
     if (id === "publishedInNewspaperOrBroadcast" && /^yes$/i.test(words) && !MEDIUM.test(said)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
     if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }

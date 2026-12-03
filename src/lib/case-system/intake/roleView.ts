@@ -13,6 +13,7 @@
  */
 import views from "./defendantViews.json";
 import { CLAIM_TYPES, type ClaimType } from "./claimTypes";
+import { sentences } from "../sentences";
 
 const MAPPED = views.mapped as Record<string, string>;
 const HIDDEN = new Set(views.hiddenForDefendant as string[]);
@@ -47,12 +48,25 @@ export function hiddenForDefendant(text: string): boolean {
 }
 
 /**
- * The claim type whose content is shown, for this side (kindForSide, as a claim type). For a person being sued, a
- * part declared as speaking to the person suing has its explanation left out; its evidence items stay.
+ * An explanation without its sentences declared as speaking to the person suing (site owner, 1 Dec 2026, finding 7: the
+ * whole explanation was left out, so "How the amount claimed is worked out" showed with no text to the person being sued).
+ * The rest is the catalogue's own words ("This part of the checklist is about the invoices, what you have already paid,
+ * and what is said to be left."); when nothing is left, the item's own evidence reasons ("Lets you check the balance
+ * claimed."), also the catalogue's. No new wording.
+ */
+function withoutHiddenSentences(element: ClaimType["plaintiffElements"][number]): string {
+  const kept = sentences(element.plainExplanation ?? "").map((sentence) => sentence.trim()).filter((sentence) => sentence && !hiddenForDefendant(sentence));
+  if (kept.length) return kept.join(" ");
+  return [...new Set((element.evidenceCategories ?? []).map((category) => category.why?.trim()).filter(Boolean))].join(" ");
+}
+
+/**
+ * The claim type whose content is shown, for this side (kindForSide, as a claim type). For a person being sued, the
+ * sentences of an explanation declared as speaking to the person suing are left out (the rest stays); its evidence items stay.
  */
 export function claimTypeForSide(claimType: ClaimType, responding: boolean): ClaimType {
   const { kindId } = kindForSide(claimType.id, responding);
   const shown = (kindId && kindId !== claimType.id ? CLAIM_TYPES.find((candidate) => candidate.id === kindId) : undefined) ?? claimType;
   if (!responding) return shown;
-  return { ...shown, plaintiffElements: shown.plaintiffElements.map((element) => (hiddenForDefendant(element.plainExplanation ?? "") ? { ...element, plainExplanation: "" } : element)) };
+  return { ...shown, plaintiffElements: shown.plaintiffElements.map((element) => (hiddenForDefendant(element.plainExplanation ?? "") ? { ...element, plainExplanation: withoutHiddenSentences(element) } : element)) };
 }

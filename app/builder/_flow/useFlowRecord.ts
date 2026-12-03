@@ -7,17 +7,13 @@
  * Understood step's offers. A step never keeps its own copy of what is answered.
  */
 import { useIntakeRecovery, useIntakeReviewView } from "../../_components/IntakeRecovery";
-import { caseFileOf, type CaseFile } from "../../../src/lib/case-system/caseFile/caseFile";
-import { offerChoicesOf } from "../../../src/lib/case-system/caseFile/offerChoice";
-import { readingOfSections, withStoryStated } from "../../../src/lib/case-system/flow/storyStated";
+import type { CaseFile } from "../../../src/lib/case-system/caseFile/caseFile";
+import { flowCaseFileOf } from "../../../src/lib/case-system/flow/flowCaseFile";
 
 export function useFlowRecord(): { record: CaseFile | null; recovery: ReturnType<typeof useIntakeRecovery> } {
   const recovery = useIntakeRecovery();
   const view = useIntakeReviewView();
   if (!recovery || !view) return { record: null, recovery };
-  const sections = view.checkpoint.sections as Record<string, unknown>;
-  const base = caseFileOf(view.checkpoint, recovery.getSavedMaster() ?? undefined);
-  const story = base.storyText ?? "";
-  const record = withStoryStated(base, { story, reading: readingOfSections(sections, story), signedIn: Boolean(recovery.ownerId), choices: offerChoicesOf(sections) });
+  const record = flowCaseFileOf(view.checkpoint, recovery.getSavedMaster() ?? undefined, Boolean(recovery.ownerId));
   return { record, recovery };
 }

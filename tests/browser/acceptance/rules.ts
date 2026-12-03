@@ -108,7 +108,9 @@ export const ASKS: Record<string, RegExp> = {
   whoHeard: /\bwho (?:saw|heard|received|read|was told)\b|\bto whom\b/i,
   evidence: /\bwhat (?:evidence|proof|documents|records)\b|\bdo you have (?:any )?(?:proof|evidence|documents|records|screenshots|receipts|photos|pictures)\b/i,
   filed: /\bhave you (?:already )?filed\b|\bhas anything been filed\b|\banything filed\b|\bfiled (?:a|any|the) claim\b/i,
-  filedWhere: /\bwhere (?:did you|was it|was the claim|have you) file/i,
+  // Where the claim was filed, in either wording (finding 5, 2 Dec 2026: page 1's "Which Small Claims court office is the
+  // claim filed at?").
+  filedWhere: /\bwhere (?:did you|was it|was the claim|have you) file|\bcourt office\b[^?]*\bfiled\b|\bfiled at\b/i,
   rightPlace: /\bwhich (?:court|courthouse|office|place)\b|\bwhere (?:should|will|do) you file\b/i,
   agreementInWriting: /\bin writing\b|\bwritten (?:contract|agreement)\b|\bsign(?:ed)? (?:a|the|any) (?:contract|agreement)\b/i,
   finishDate: /\bfinish (?:date|by)\b|\bcomplet(?:e|ed|ion) (?:date|by)\b|\bwhen (?:was|were) (?:it|they|the work) (?:to be|supposed to be) (?:done|finished)\b/i,

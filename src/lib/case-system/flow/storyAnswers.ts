@@ -11,6 +11,8 @@
  */
 import type { CaseFile } from "../caseFile/caseFile";
 import { FLOW_QUESTIONS, missingFacts, storyReadOf } from "../caseFile/missingFacts";
+import { COURT_OFFICE_QUESTION, courtCityIn } from "../caseFile/courtCity";
+import { factsOfQuestion } from "../caseFile/factsOfQuestion";
 import { slotStatus } from "../caseFile/factStatus";
 import { smallClaimsKinds, type StatedFact } from "./storyStated";
 
@@ -47,6 +49,11 @@ export function storyAnswers(record: CaseFile | null | undefined, held: Readonly
   const story = (record.storyText || record.savedStory || "").trim();
   const notice = story ? storyReadOf(record).noticeToContractor : undefined;
   if (notice && held[NOTICE_QUESTION] === undefined && missingFacts(record, "questions").some((item) => item.field === NOTICE_QUESTION)) out[NOTICE_QUESTION] = "Yes";
+  // Where the claim is filed (finding 5, 2 Dec 2026): the city the AI reading stated, kept by readingStated.ts only when it is
+  // a saved Small Claims court city written in its quote. Held as the court office question's answer, so it is never asked.
+  const office = story ? storyReadOf(record)[factsOfQuestion(COURT_OFFICE_QUESTION)[0] ?? ""] : undefined;
+  const city = office ? courtCityIn(Array.isArray(office.value) ? office.value.join(" ") : office.value) : null;
+  if (city && held[COURT_OFFICE_QUESTION] === undefined && missingFacts(record, "questions").some((item) => item.field === COURT_OFFICE_QUESTION)) out[COURT_OFFICE_QUESTION] = city;
   return out;
 }
 
