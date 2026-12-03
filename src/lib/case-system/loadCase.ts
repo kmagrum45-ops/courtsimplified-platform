@@ -18,15 +18,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CASE_REQUEST_TIMEOUT_MS, positionSavesSettled } from "../../../app/builder/_components/positionSave";
 
-/** The columns the case page reads. */
-export const CASE_PAGE_COLUMNS = "id,title,court_path,status,current_stage,created_at,updated_at,master_result";
-
 type Db = Pick<SupabaseClient, "from">;
 
-export async function loadOwnedCase<T>(db: Db, caseId: string, ownerId: string, options: { columns?: string; retries?: number } = {}): Promise<{ data: T | null; error: { message: string } | null }> {
+/** `columns`: what the caller reads, named by the caller (each page's own list; the loader holds none). */
+export async function loadOwnedCase<T>(db: Db, caseId: string, ownerId: string, options: { columns: string; retries?: number }): Promise<{ data: T | null; error: { message: string } | null }> {
   await positionSavesSettled(caseId);
   const read = async () => {
-    const { data, error } = await db.from("cases").select(options.columns ?? CASE_PAGE_COLUMNS).eq("id", caseId).eq("user_id", ownerId)
+    const { data, error } = await db.from("cases").select(options.columns).eq("id", caseId).eq("user_id", ownerId)
       .abortSignal(AbortSignal.timeout(CASE_REQUEST_TIMEOUT_MS)).maybeSingle();
     return { data: (data ?? null) as T | null, error: error ? { message: error.message } : null };
   };

@@ -222,11 +222,15 @@ export const STORIES: Story[] = [
   S("family-sell-house", "family", "bringing", "We separated in May 2026 after 12 years of marriage. I want to sell the house we own together.", {}),
   S("family-served-divorce", "family", "responding", "I got served on September 20, 2026 with my wife's application for divorce and spousal support.", {}, "September 20, 2026"),
   S("family-moved-away", "family", "bringing", "My former partner moved away with our son in August 2026 without telling me. I want a parenting schedule.", {}),
-  // From the live site (11 Nov): the story as typed, a quote stated, no date.
-  { name: "sc-tree-cut", court: "small-claims", side: "bringing", text: "my neighbor cut down a tree on my property withoiut my permission. i want the tree replaced and i got a quote for 1500 to do the work and supply the tree", stated: { amount: "1500", otherParty: "my neighbor" } },
-  // The slip-and-fall: $5,000, $450 and $18.45 saved; the draft said the amount "has not yet been clearly entered".
-  { ...S("sc-slip-and-fall-changed", "small-claims", "bringing", "On March 14, 2026 I slipped on an icy step outside Testmart Grocery and broke my wrist. I am claiming $5,000 for pain and suffering, $450 for physiotherapy and $18.45 for a wrist brace.", { amount: "5468.45", when: "March 14, 2026", otherParty: "Testmart Grocery" }), amountLater: true },
-  S("sc-slip-and-fall", "small-claims", "bringing", "On March 14, 2026 I slipped on an icy step outside Testmart Grocery and broke my wrist. I am claiming $5,000 for pain and suffering, $450 for physiotherapy and $18.45 for a wrist brace.", { amount: "5468.45", when: "March 14, 2026", otherParty: "Testmart Grocery" }),
+  // From the live site (11 Nov): the story as typed, a quote stated, no date. No name for the other side: "my neighbor" says
+  // who, not their name, so the Parties step asking the neighbour's name is right, not a stated fact asked cold (3 Dec 2026).
+  { name: "sc-tree-cut", court: "small-claims", side: "bringing", text: "my neighbor cut down a tree on my property withoiut my permission. i want the tree replaced and i got a quote for 1500 to do the work and supply the tree", stated: { amount: "1500" } },
+  // The slip-and-fall names a PLACE ("outside Testmart Grocery"), not who is responsible for the step: the real reading
+  // says "Property owner or person responsible for the step = Not given" (3 Dec 2026, one real call with the route's name
+  // labels), so who is sued is asked, never assumed. Not a stated other party.
+  // The slip-and-fall: $5,000, $450 and $18.45 saved; the draft said the amount "has notyet been clearly entered".
+  { ...S("sc-slip-and-fall-changed", "small-claims", "bringing", "On March 14, 2026 I slipped on an icy step outside Testmart Grocery and broke my wrist. I am claiming $5,000 for pain and suffering, $450 for physiotherapy and $18.45 for a wrist brace.", { amount: "5468.45", when: "March 14, 2026" }), amountLater: true },
+  S("sc-slip-and-fall", "small-claims", "bringing", "On March 14, 2026 I slipped on an icy step outside Testmart Grocery and broke my wrist. I am claiming $5,000 for pain and suffering, $450 for physiotherapy and $18.45 for a wrist brace.", { amount: "5468.45", when: "March 14, 2026" }),
   // Chrome check of #550 (13 Nov), with the home page's own questions as Chrome saw them asked.
   // 5b: being sued; the case status asked again after the start screen, and a claim of your own offered again.
   { ...S("sc-served-kitchen-home", "small-claims", "responding", "A contractor redid my kitchen in August 2026. The agreed price was $6,200 and I paid $2,000. They have sued me for the other $4,200. I dispute all of it: the cabinets are crooked and the countertop is cracked.", { amount: "4200" }, "October 20, 2026"),
@@ -519,7 +523,10 @@ async function pageOneStory(page: Page, story: Story) {
     const courtAgain = card.getByRole("button", { name: /^(No, that.s not right|I.m not sure)$/ });
     if (process.env.MATRIX === "1") { if (await courtAgain.count()) homeAnswers.push("court-asked-again: the reading asked where the case belongs after the court was chosen at the start"); }
     else await expect(courtAgain, "the court chosen at the start is not asked again").toHaveCount(0);
-    await page.getByTestId("case-understanding-continue-chosen").or(page.getByTestId("case-understanding-continue-suggested")).first().click();
+    // On the two pages the card can stay beside the questions with no continue button (the reading agrees with the court
+    // chosen): pressed when it is there, as the journeys spec does. The questions below must still show (3 Dec 2026: 13
+    // timeouts here on main 1a3ba7ab, run 47145540900).
+    if (!(await questions.isVisible().catch(() => false))) await page.getByTestId("case-understanding-continue-chosen").or(page.getByTestId("case-understanding-continue-suggested")).first().click({ timeout: 15_000 }).catch(() => {});
   }
   await expect(questions).toBeVisible({ timeout: 120_000 });
 }

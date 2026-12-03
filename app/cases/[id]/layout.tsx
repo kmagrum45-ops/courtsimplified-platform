@@ -32,7 +32,7 @@ import GetHelp from "../../_components/GetHelp";
 import NoticeGate from "../../_components/NoticeGate";
 import LegalInformationNotice from "../../_components/LegalInformationNotice";
 import { userIsResponding } from "../../builder/_components/respondingSide";
-import { CASE_PAGE_COLUMNS, loadOwnedCase } from "@/src/lib/case-system/loadCase";
+import { loadOwnedCase } from "@/src/lib/case-system/loadCase";
 import type { StoredCaseData } from "../../builder/_components/builderTypes";
 import { courtPathAsPathway, readCasePosition } from "@/src/lib/case-system/casePosition";
 import { caseStepFor } from "@/src/lib/case-system/caseStep";
@@ -102,7 +102,7 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
     }
     // The one loader (loadCase.ts): it waits for this case's saves still on their way, reads by id and owner, and tries a
     // failed read twice more before saying so; page 1, page 2 and the builder read the case the same way.
-    const { data, error } = await loadOwnedCase<CaseRecord>(supabase, caseId, user.id, { columns: CASE_PAGE_COLUMNS });
+    const { data, error } = await loadOwnedCase<CaseRecord>(supabase, caseId, user.id, { columns: "id,title,court_path,status,current_stage,created_at,updated_at,master_result" });
     if (version !== loadVersion.current) return;
     if (error) {
       setLoadError(error.message);
