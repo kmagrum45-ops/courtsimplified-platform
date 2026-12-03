@@ -12,16 +12,16 @@
  * Steps, in one tab and one account, for each chain "A:B:..." (STORY_CHAINS, default "3:4"; stories from
  * docs/acceptance/small-claims-journeys.md): story A to page 2; then story B from Home, by the links a person clicks (the
  * logo, Small Claims, start), to page 2. On B:
- *   - before touching anything, what "a person or a company?" shows is recorded (A3; see below why it is not a FAIL);
+ *   - before touching anything, the person's own "a person or a company?" is asked, not answered (A3);
  *   - Back: page 1 shows B's own other party and story, every answer B gave, and no banner (A1, A2);
  *   - Back again, Forward twice: at each, no banner and no other story's names; page 1 shows B's own answers (A1);
  *   - Back to page 1 and refresh: every question shown before the refresh is shown again with the same answer (A2);
  *   - the logo: the browser goes Home, with no "Leave site?" box (A1, story 8b).
  * Every page is screenshotted; <output>/back-forward-<A>-<B>.md has one row per step (the liveRun.sh LIVE_SPEC table).
  *
- * A3 is recorded, not failed: carrying the person's OWN "a person or a company?" from their other cases is the owner's
- * rule (k) of 30 Nov 2026 (parties.ts withOwnCarried, ownKindOfCases; PartiesStep.tsx). The row says what was shown so the
- * owner can decide; another party's kind carried over would be a FAIL.
+ * A3: "a person or a company?" is never carried from another case (site owner, 3 Dec 2026, replacing that part of rule
+ * (k) of 30 Nov 2026): every story after the first must show it asked for the person's own entry. The first story answers
+ * "A person", so a carry would show.
  *
  * WHAT FAILURE THIS CATCHES: one case's tab copy read for another case (Back, Forward or refresh showing the wrong story or
  * a lost answer), a stale copy taken for another tab, and a page that will not let the person leave.
@@ -205,9 +205,10 @@ for (const chain of CHAINS) {
         await startStory(page, story, at > 0);
         await page.waitForTimeout(2_000);
         if (at > 0) {
-          // A3, recorded and never failed here: the person's own kind carried from their other case is rule (k) (see the header).
+          // A3: the person's own "a person or a company?" is asked here, never answered from the case before (site owner, 3 Dec).
           const kind = (await page.locator("#q-parties").innerText().catch(() => "")).replace(/\s+/g, " ");
-          await row(`Story ${story.id}: page 1 before any answer (A3, recorded: the person's own kind is carried by rule (k))`, [], `parties: ${kind.slice(0, 300)}`);
+          const asked = await page.locator("[data-testid=parties-party][data-party=you] [data-testid=parties-kind]").first().isVisible().catch(() => false);
+          await row(`Story ${story.id}: page 1 before any answer (A3)`, asked ? [] : ["the person's own \"a person or a company?\" is not asked: answered from another case"], `parties: ${kind.slice(0, 300)}`);
         } else {
           // The person says they are a person (story 3 in the owner's Chrome run), so A3 has an answer to carry.
           await page.locator("[data-testid=parties-party][data-party=you] [data-testid=parties-kind-person]").first().click({ timeout: 15_000 }).catch(() => {});

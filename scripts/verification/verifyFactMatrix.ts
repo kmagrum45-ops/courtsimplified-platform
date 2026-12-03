@@ -29,7 +29,7 @@ import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
 import { fillForm } from "../../src/lib/case-system/forms/formMap";
 import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
 import { flowForm } from "../../src/lib/case-system/results/scResults";
-import { ownDetailsOfCases, ownKindOfCases } from "../../src/lib/case-system/parties/parties";
+import { ownDetailsOfCases, withOwnCarried } from "../../src/lib/case-system/parties/parties";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
 import { heldExtraLines, listedSlotFacts } from "../../src/lib/case-system/caseFile/storyLines";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
@@ -145,15 +145,20 @@ for (const journey of journeysOf(readFileSync(DOC, "utf8"))) {
 }
 
 // 8. A second case in the same account: every detail of the person's own that the first case held comes from the account
-// (parties.ts ownDetailsOfCases), the name and "a person or a company?" included (Chrome on #580 (D)).
+// (parties.ts ownDetailsOfCases), the name included (Chrome on #580 (D)); "a person or a company?" never (site owner,
+// 3 Dec 2026: a new case starts blank and asks it).
 {
-  const OWN = { kind: "person", firstName: "Testa", lastName: "Plaintiffson", street: "100 Test Street", city: "Ottawa", province: "ON", postalCode: "K2P 0Z9", phone: "613-555-0142", email: "testa@example.test" };
-  const first = { version: 1, list: [{ id: "p1", side: "yours", you: true, kind: OWN.kind, details: Object.fromEntries(Object.entries(OWN).filter(([k]) => k !== "kind")), unsure: [] }], declined: [] };
-  const carried = { ...ownDetailsOfCases([first]), kind: ownKindOfCases([first]) ?? undefined } as Record<string, string | undefined>;
+  const KIND = "person";
+  const OWN = { firstName: "Testa", lastName: "Plaintiffson", street: "100 Test Street", city: "Ottawa", province: "ON", postalCode: "K2P 0Z9", phone: "613-555-0142", email: "testa@example.test" };
+  const first = { version: 1, list: [{ id: "p1", side: "yours", you: true, kind: KIND, details: OWN, unsure: [] }], declined: [] };
+  const carried = ownDetailsOfCases([first]) as Record<string, string | undefined>;
   for (const [detail, value] of Object.entries(OWN)) {
     cells += 1;
     if (carried[detail] !== value) failing.push({ side: "second case", kind: "", field: `you:${detail}`, facts: [`you:${detail}`], state: "from another case", screen: "Second case in the account", problem: `not carried from the account (${carried[detail] === undefined ? "absent" : "differs"})` });
   }
+  cells += 1;
+  const second = withOwnCarried([{ id: "you", you: true, side: "yours", details: {}, unsure: [] } as never], { details: carried as never });
+  if (second[0].kind !== undefined) failing.push({ side: "second case", kind: "", field: "you:kind", facts: ["you:kind"], state: "from another case", screen: "Second case in the account", problem: `"a person or a company?" carried from another case (${second[0].kind}); a new case asks it` });
 }
 
 // 9. The person being sued's own claim (site owner, 1 Dec 2026, correction to decision 2): until they say yes, nothing

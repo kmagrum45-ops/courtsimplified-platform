@@ -25,7 +25,7 @@ import { UseSuggestion } from "./UseSuggestion";
 import { answeredInIntake, bringsTheCase, caseFileOf, heldOtherName, storyOfFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { locationOf } from "../../src/lib/case-system/intakeStory";
 import {
-  detailStatus, detailsToAsk, ownDetailsOfCases, ownKindOfCases, partyName, partyOfOffer, partySideWord, sideWordsOf, storyPartyOffers, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation, withOwnCarried,
+  detailStatus, detailsToAsk, ownDetailsOfCases, partyName, partyOfOffer, partySideWord, sideWordsOf, storyPartyOffers, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation, withOwnCarried,
   type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer,
   isCompanyName,
 } from "../../src/lib/case-system/parties/parties";
@@ -74,25 +74,25 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   // remade its entry each time (a box typed in lost its words) and a change to it could find no party.
   const placeholder = useRef(newId());
   const [error, setError] = useState("");
-  // The person's own details and "a person or a company?" saved in another case of theirs: carried into their own entry,
-  // held with Change and saved with this case, never offered or asked again (site owner, 30 Nov 2026, rule (k);
-  // parties.ts withOwnCarried). Only the parties records are read, under the person's own sign-in; a failed read leaves
+  // The person's own details saved in another case of theirs: carried into their own entry, held with Change and saved
+  // with this case, never offered or asked again (site owner, 30 Nov 2026, rule (k); parties.ts withOwnCarried). "A person
+  // or a company?" is never carried: each case asks it (site owner, 3 Dec 2026). Only the parties records are read, under the person's own sign-in; a failed read leaves
   // the boxes asked as before.
-  const [own, setOwn] = useState<{ details: Partial<Record<PartyDetail, string>>; kind: PartyKind | null }>({ details: {}, kind: null });
+  const [own, setOwn] = useState<{ details: Partial<Record<PartyDetail, string>> }>({ details: {} });
   const ownerId = recovery?.ownerId ?? null;
   const thisCase = recovery?.getCaseId() ?? null;
   useEffect(() => {
     if (!ownerId) return;
     let active = true;
     void Promise.resolve(supabase.from("cases").select("id,parties:master_result->intakeCheckpoint->sections->caseFile->parties").eq("user_id", ownerId).order("updated_at", { ascending: false }).limit(5))
-      .then(({ data }) => { if (!active) return; const records = ((data ?? []) as { id: string; parties: unknown }[]).filter((row) => row.id !== thisCase).map((row) => row.parties); setOwn({ details: ownDetailsOfCases(records), kind: ownKindOfCases(records) }); })
+      .then(({ data }) => { if (!active) return; const records = ((data ?? []) as { id: string; parties: unknown }[]).filter((row) => row.id !== thisCase).map((row) => row.parties); setOwn({ details: ownDetailsOfCases(records) }); })
       .catch(() => {});
     return () => { active = false; };
   }, [ownerId, thisCase]);
   // What was carried is saved with this case once it is read (so this case's forms have it): set below, once the save path
   // exists, and called when the other cases' details arrive.
   const saveCarried = useRef<(() => void) | null>(null);
-  useEffect(() => { if (Object.keys(own.details).length || own.kind) saveCarried.current?.(); }, [own]);
+  useEffect(() => { if (Object.keys(own.details).length) saveCarried.current?.(); }, [own]);
   const [showOptional, setShowOptional] = useState<Record<string, boolean>>({});
   // A box typed in stays a box while the focus is still in its party's entry, showing what was saved: it became one line
   // the moment it was left, so the boxes below moved up under the next click and typing landed in the wrong box (Chrome

@@ -485,27 +485,30 @@ check("14 the case page draws them", /heldExtraLines\(file\)/.test(readFileSync(
   check("15 never the other side's details", !JSON.stringify(own).includes("9 Other Road") && !JSON.stringify(own).includes("0199") && !JSON.stringify(own).includes("Jordan"));
   const here: PartiesRecord = { version: 1, declined: [], list: [{ id: "you", you: true, side: "yours", kind: "person", details: { email: "new@example.test" }, unsure: ["phone"] }] };
   const before = JSON.stringify(here);
-  // Carried, never offered (site owner, 30 Nov 2026, acceptance rule (k)): the person's own details and "a person or a
-  // company?" from their other cases are held in their own entry, with Change, and saved with this case; never offered
-  // with Yes / No, never another party's, never over a detail this case holds or the person said they are not sure of.
+  // Carried, never offered (site owner, 30 Nov 2026, acceptance rule (k)): the person's own details from their other cases
+  // are held in their own entry, with Change, and saved with this case; never offered with Yes / No, never another party's,
+  // never over a detail this case holds or the person said they are not sure of. "A person or a company?" is never carried
+  // (site owner, 3 Dec 2026).
   const carryFn = (partiesModule as { withOwnCarried?: typeof partiesModule.withOwnCarried }).withOwnCarried;
   check("15 the person's own details from another case are carried into their entry (withOwnCarried)", typeof carryFn === "function");
   if (carryFn) {
-    const carried = carryFn(here.list, { details: own, kind: "person" });
+    const carried = carryFn(here.list, { details: own });
     const you = carried.find((party) => party.you)!;
     check("15 the name, address and postal code are held in the person's own entry", you.details.firstName === "Sam" && you.details.lastName === "Testperson" && you.details.street === "100 Test Street" && you.details.postalCode === "K1A 0A1", JSON.stringify(you.details));
     check("15 not over a detail this case holds or the person is not sure about", you.details.email === "new@example.test" && !you.details.phone && you.unsure.includes("phone"), JSON.stringify(you));
-    const companyCase = carryFn([{ id: "you", you: true, side: "yours", details: {}, unsure: [] } as never], { details: {}, kind: "company" });
-    check("15 \"a person or a company?\" is carried too, and a kind this case holds is kept", companyCase[0].kind === "company" && carryFn(here.list, { details: {}, kind: "company" })[0].kind === "person");
-    const withOther = carryFn([...here.list, { id: "o1", side: "other", details: {}, unsure: [] } as never], { details: own, kind: "person" });
+    // "A person or a company?" is never carried (site owner, 3 Dec 2026): another case saying "company" (or "person") leaves
+    // a new case's own entry with no kind, so it is asked; a kind this case holds is kept.
+    const fromCompany = carryFn([{ id: "you", you: true, side: "yours", details: {}, unsure: [] } as never], { details: {}, kind: "company" } as never);
+    check("15 \"a person or a company?\" is never carried from another case, and a kind this case holds is kept", fromCompany[0].kind === undefined && carryFn(here.list, { details: {}, kind: "company" } as never)[0].kind === "person", JSON.stringify(fromCompany[0]));
+    const withOther = carryFn([...here.list, { id: "o1", side: "other", details: {}, unsure: [] } as never], { details: own });
     check("15 never into another party's entry", JSON.stringify(withOther.find((party) => !party.you)?.details) === "{}");
-    check("15 the city given at the start wins over another case's", carryFn([{ id: "you", you: true, side: "yours", details: {}, unsure: [] } as never], { details: { city: "Ottawa" }, kind: null }, { location: { city: "Kingston" } })[0].details.city !== "Ottawa");
+    check("15 the city given at the start wins over another case's", carryFn([{ id: "you", you: true, side: "yours", details: {}, unsure: [] } as never], { details: { city: "Ottawa" } }, { location: { city: "Kingston" } })[0].details.city !== "Ottawa");
     check("15 nothing is changed in place", JSON.stringify(here) === before);
   }
   const offers = storyPartyOffers("I lent my friend $3,000.", here, null, { ownDetails: own } as never);
   check("15 nothing from another case is offered with Yes / No", offers.every((offer) => (offer.from as string) !== "account" && !Object.values(own).includes(offer.value)), offers.filter((offer) => (offer.from as string) === "account").map((offer) => offer.detail).join(", "));
   const page = readFileSync(path.join(ROOT, "app/_components/PartiesStep.tsx"), "utf8");
-  check("15 the Parties step carries them and saves them with this case", /withOwnCarried\(/.test(page) && /ownKindOfCases\(/.test(page));
+  check("15 the Parties step carries them and saves them with this case, and never reads another case's kind", /withOwnCarried\(/.test(page) && !/\bownKind/.test(page) && !/\bkind:\s*own/.test(page));
 }
 
 // 16. The Forms step's evidence list by the catalogue's conditions.
