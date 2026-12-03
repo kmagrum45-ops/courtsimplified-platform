@@ -64,6 +64,9 @@
     },
     "owner-yes-no": {
       "ownerRule": "A yes/no fact from the reading is kept only when its quote itself shows the answer; a fact that fails the check is asked on page 1. (owner, 2 Dec 2026)"
+    },
+    "owner-fees-as-of": {
+      "ownerRule": "Court fees change on January 1, 2027: show \"fees as of [date]\" on page 2. (owner, 2 Dec 2026)"
     }
   },
   "groups": {
@@ -83,6 +86,11 @@
           "label": "serve the claim within 6 months of issue",
           "pattern": "(?:6|six) months",
           "source": "r8.01-2"
+        },
+        {
+          "label": "the date the fees are as of",
+          "pattern": "Fees as of (?:January|February|March|April|May|June|July|August|September|October|November|December) \\d{1,2}, \\d{4}",
+          "source": "owner-fees-as-of"
         }
       ],
       "never": [
@@ -139,6 +147,11 @@
           "label": "the 20 days to defend",
           "pattern": "20 days",
           "source": "r9.01"
+        },
+        {
+          "label": "the date the fees are as of",
+          "pattern": "Fees as of (?:January|February|March|April|May|June|July|August|September|October|November|December) \\d{1,2}, \\d{4}",
+          "source": "owner-fees-as-of"
         }
       ],
       "never": [
