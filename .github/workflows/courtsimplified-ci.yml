@@ -506,7 +506,7 @@ jobs:
       # (the checkout is shallow and has only this commit).
       - name: The case file guard -- no new copy of a case fact outside the case file, the allowed list only shrinks
         run: |
-          git fetch --no-tags --depth=1 origin main:refs/remotes/origin/main
+          git fetch --no-tags --depth=1 origin +main:refs/remotes/origin/main
           npm run test:case-file-guard
 
       # Same reason: the one-writer list may only shrink against origin/main's copy (fetched just above).
@@ -826,9 +826,11 @@ jobs:
       - name: The journey matrix has a story for every starting point, each honest about what it states, each in one shard
         run: npm run test:matrix-stories
 
+      # "+" lets the fetch move origin/main when main moved after the checkout: without it git refused the shallow update
+      # ("non-fast-forward") and failed #622 when #637 merged mid-run (3 Dec 2026).
       - name: The journey matrix's per-file counter may only go down
         run: |
-          git fetch --no-tags --depth=1 origin main:refs/remotes/origin/main
+          git fetch --no-tags --depth=1 origin +main:refs/remotes/origin/main
           npm run test:matrix-counters
 
       # This suite makes real, billed OpenAI calls, so it needs the
