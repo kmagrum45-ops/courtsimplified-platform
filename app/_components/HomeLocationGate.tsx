@@ -196,7 +196,8 @@ function HomeLocationGateContent() {
   // Read and written through the one writer (caseWrite.ts writeAnswer), as continuedWith is (test:one-writer).
   const storedFallback = recovery?.read("home", "readingFallback");
   const readingFallback: "" | "slow" | "failed" = storedFallback === "slow" || storedFallback === "failed" ? storedFallback : "";
-  const setReadingFallback = (why: "" | "slow" | "failed") => { if (recovery) writeAnswer(recovery, "home", "readingFallback", why); };
+  // A failure to keep the line never stops the page (2 Dec 2026: an unmapped field threw here and left page 1 on "Reading your story...").
+  const setReadingFallback = (why: "" | "slow" | "failed") => { try { if (recovery) writeAnswer(recovery, "home", "readingFallback", why); } catch { /* the questions still open */ } };
   const readingStartedRef = useRef(0);
   const [storedSuggestion, setSuggestion] = useIntakeState<CourtPathSuggestion | null>("home", "suggestion", null);
   const [storedUnderstood, setUnderstood] = useIntakeState<UnderstandResponse | null>("home", "understood", null);
