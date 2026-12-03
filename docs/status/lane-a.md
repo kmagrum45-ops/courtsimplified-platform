@@ -4,15 +4,27 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 2 Dec 2026, 22:30 (Toronto); the owner's complete prompt is in force (see the first section).
+**Updated:** 2 Dec 2026, 23:20 (Toronto); the owner's complete prompt is in force (see the first section).
 
 ## Preview for the owner's Chrome tests
 
 - **Address:** https://courtsimplified-platform-git-ca-0b5c60-kmagrum45-2765s-projects.vercel.app (the case-workspace branch alias: it always opens the newest build of the branch). The build behind it now: https://courtsimplified-platform-g6b4ay8y5-kmagrum45-2765s-projects.vercel.app
-- **Built from:** main 4572bee1 (the `case-workspace` branch, fast-forwarded to main after each merge). **It is BEHIND main** (main is 08b7ae77) as of 2 Dec 2026, 22:30 (Toronto): Vercel is rate-limiting new builds (see 22:30 below) (PROVEN: `git ls-remote` shows case-workspace at main's commit).
+- **Built from:** main 4572bee1 (the `case-workspace` branch, fast-forwarded to main after each merge). **It is BEHIND main** (main is c3715247) as of 2 Dec 2026, 22:30 (Toronto): Vercel is rate-limiting new builds (see 22:30 below) (PROVEN: `git ls-remote` shows case-workspace at main's commit).
 - **The new Small Claims flow is on:** NEXT_PUBLIC_SC_FLOW_V2 is set for every Preview build, this one included (PROVEN: `vercel env ls preview`). Decision: I did not narrow it to this one preview, because that would switch the new flow off on the PR previews my live runs use. #622 removes the switch, so the new flow becomes the only flow.
 - Uses staging data (Preview), never production.
 - **For the owner:** Vercel removes a preview build within about an hour (410 Gone, "removed according to its retention policy"). Each branch's newest build seems to survive; NOT PROVEN, because the main preview of 789b290e went without a newer case-workspace build. The per-build addresses written here earlier (oc7em9t24, eh5pbm145, ojfndqal9, dk7owr685) are gone. Use the alias above. If it shows 410, the setting to check is Vercel, Project, Settings, Deployment Retention.
+
+**2 Dec 2026, 23:20 (Toronto).**
+- **Merged:** #633 (the reading fails or is slow) and #632 (same story, same questions). Neither is built yet (the Vercel limit below).
+- **Decision: #622 (one path) merges before the exit test, not after.** It also carries finding 3, the amount by its role: stories 12 to 14 and rule (x). That fix is one of the owner's "fix everywhere" items and is not in main. I merged main into #622:
+  - stories 12 to 14 sit beside 15 to 24, with answer keys from the approved groups for the person being sued;
+  - rule (x) sits beside the phone and answer-key rules;
+  - the one-writer allowed list drops 32 entries for the files #622 deletes;
+  - tsc is clean and the touched suites pass, apart from test:vercel-ignore, which arrives with #635.
+
+  It merges after a live run on its own preview.
+- **#635 opened:** Vercel builds only what can change the site. Pushes of tests, workflows, scripts or status documents only are skipped (an ignoreCommand), and test:vercel-ignore proves no site file is in a skipped area.
+- **Waiting on Vercel's reset** (rate limit, up to 24 hours from about 22:00): the live runs of #622 and of main, then the exit test (full run, phone pass, other courts).
 
 **2 Dec 2026, 22:30 (Toronto).**
 - **BLOCKER (for the owner): Vercel stopped building deployments.** The status on main 8842445d reads "Deployment rate limited — retry in 24 hours" (PROVEN, GitHub commit status). The account used its daily deployment allowance; each PR push and merge made a preview build.
