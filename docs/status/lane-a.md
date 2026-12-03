@@ -4,20 +4,32 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 3 Dec 2026, afternoon (Toronto). Round 3 stage A, and the whole-site audit.
+**Updated:** 3 Dec 2026, evening (Toronto). Round 3 stage A done; Phase 1 under way.
 
-## Now (3 Dec 2026)
+## Now (3 Dec 2026, evening)
 
-- **The audit and the plan:** docs/status/one-record-audit.md, with the owner's decisions and plan changes at its end.
-- **A2, PR #638 (29826277), open; the owner merges.**
-  - **Failing on main 1a3ba7ab (PROVEN, live):** 27 rows in the chains 1→2→3→4 and 8→8b→9→10→11, e.g. `"sc-evidence-available" (saved: Test answer for sc-evidence-available) is gone` after Back, Forward and refresh.
-  - **Cause (PROVEN):** CaseQuestions.tsx kept the answered list in page memory (`touched`).
-  - **Files:** app/builder/_flow/CaseQuestions.tsx and src/lib/case-system/caseFile/fieldFacts.ts (about 15 lines), plus tests/browser/acceptance/back-forward-live.spec.ts.
-  - **Passing on the preview natk76sj2 (PROVEN, live):** pairs 3→4, 1→2, 8→8b and 10→11, 0 failing rows.
-  - **Not yet run on the fix:** the other Small Claims stories, Civil, Family and tenancy (Round 3 step 5). These go into Phase 1's check.
-- **A1 not reproduced (NOT PROVEN either way).** "Another tab changed this intake", another story's page and "Leave site?" did not happen in 13 stories run in one tab on main. The likely cause is the tab copy winning at load (IntakeRecovery.tsx:274) and one slot per tab (intakeCheckpoint.ts:65-80).
-- **A3 reproduced (PROVEN, live):** story 4's "a person or a company?" was filled from story 3 by rule (k) (parties.ts:326; PartiesStep.tsx:84-89). The owner decided: never carry it.
-- **Next:** after #638 merges, Phase 1 (a) one loader, then (b), (c) and (d), each with its own live check.
+- **Main is 97b0cc00.** It includes #638, A2: page 1 keeps every answered question. Production is built from it (PROVEN: Vercel status "Deployment has completed"). The Chrome alias is case-workspace 0848a71d, which has the same files as main.
+- **The audit and the plan:** docs/status/one-record-audit.md, with the owner's decisions at its end.
+- **Open PRs.** The owner merges each one.
+
+  | PR | What | Checks | Live proof |
+  |---|---|---|---|
+  | #639 | ask-once green on the two pages: the reading card click; the slip-and-fall and tree-cut stories corrected | **38 of 38 pass** | One real reading says the slip-and-fall story names a place, not a party: "Property owner or person responsible for the step = Not given" |
+  | #640 | A3: "a person or a company?" never carried from another case | ask-once red until #639 merges, then main is merged in | Main 97b0cc00: **FAIL**, "the person's own "a person or a company?" is not asked: answered from another case". Branch: **PASS** (3→4, 8→8b; 0 failing) |
+  | #641 | Phase 1 (a): one loader for every page | running | Chains 8→8b and 1→2→3→4 0 failing; full run 25 of 25 stories, 257 pages, 0 failing; other courts 0 failing |
+
+- **Phase 1 (b), branch feat/tab-keeps-unsent-edits (1188cdc8), stacked on #641.** The tab keeps one copy per case, and only what is not saved. An old copy never wins over the saved case, and is never taken for "another tab" (intakeCheckpoint.ts: readTabCopies, writeIntakeSession, tabCopyOnLoad). It has a new suite, test:tab-copy.
+  - **Preview 6s29lv6sa (PROVEN):** chains 0 failing; full run 25 of 25 stories, 264 pages, 0 failing; other courts 0 failing.
+  - The PR opens after #641 merges.
+- **A1 is still not reproduced on main (NOT PROVEN either way).** The check now includes the owner's 8b moves: the stop-and-review route, "Show me my case" again after Back and refresh, a typed address, and the logo.
+  - The likely cause is fixed by (b): an old tab copy left behind by a save that did not pass through the tab was raised as a conflict (IntakeRecovery.tsx:273 on main).
+  - test:tab-copy asserts that this case is no longer a conflict.
+- **Fails on main as well, not from these PRs (local runs):** verifyCaseEvents ("the analysis save site writes intakeFacts"), verifyFormsSelectedCaseIsolation, verifyNoStaleIntake ("starting a new case clears the story"). Whether this comes from the local setup or is real is NOT PROVEN; to be looked at.
+- **My mistake, corrected:** my first suite sweep for (a) stopped at 40 suites and missed verifyOpenCase, which (a) broke. It is fixed in #641 (95c50447). Sweeps now run every suite that reads a changed file.
+- **Next:**
+  - after #639 merges, merge main into #640 and #641;
+  - after #641 merges, open the (b) PR;
+  - then (c) one save route and (d) one reader.
 
 ## Ready for Chrome canary 2
 
