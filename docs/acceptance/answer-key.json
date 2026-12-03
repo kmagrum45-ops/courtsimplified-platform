@@ -67,6 +67,9 @@
     },
     "owner-fees-as-of": {
       "ownerRule": "Court fees change on January 1, 2027: show \"fees as of [date]\" on page 2. (owner, 2 Dec 2026)"
+    },
+    "owner-started-case-step": {
+      "ownerRule": "A case already started gets its step (site owner, 3 Dec 2026, cause A): when the person said \"not sure\" where the case is but the story states it, the events the story states (with the person's own words) are held, the step follows from them by the stage map, and page 2 shows it with Change; page 2 never leaves such a case with \"Where is your case: Not known yet\"."
     }
   },
   "groups": {
@@ -330,9 +333,21 @@
           "label": "the plaintiff's claim form (Form 7A): defamation for money is a Small Claims claim",
           "pattern": "Form 7A",
           "source": "owner-defamation"
+        },
+        {
+          "label": "page 2 names the person's step",
+          "pattern": "Your step:",
+          "source": "owner-started-case-step"
         }
       ],
-      "note": "Her claim is filed and the defendant noted in default (the story), so her next step is not filing a claim: the $108 filing fee and the 6 months to serve are not her step. The owner's key: the same defamation decision as stories 3 and 7 applies."
+      "note": "Her claim is filed and the defendant noted in default (the story), so her next step is not filing a claim: the $108 filing fee and the 6 months to serve are not her step. The owner's key: the same defamation decision as stories 3 and 7 applies.",
+      "never": [
+        {
+          "label": "a case already started left with no step",
+          "pattern": "Where is your case: Not known yet",
+          "source": "owner-started-case-step"
+        }
+      ]
     },
     "12": {
       "name": "roommate rent",
@@ -417,6 +432,11 @@
           "label": "the person suing told to serve or file a defence",
           "pattern": "\\b(?:serve|file) (?:a |your )defence\\b|\\byour defence\\b",
           "source": "r9.01"
+        },
+        {
+          "label": "a case already started left with no step",
+          "pattern": "Where is your case: Not known yet",
+          "source": "owner-started-case-step"
         }
       ],
       "asks": [
@@ -424,6 +444,13 @@
           "label": "whether the other party has filed a Defence (the story says only that he is writing one)",
           "pattern": "Has the other party filed a Defence",
           "source": "owner-yes-no"
+        }
+      ],
+      "show": [
+        {
+          "label": "page 2 names the person's step",
+          "pattern": "Your step:",
+          "source": "owner-started-case-step"
         }
       ]
     },

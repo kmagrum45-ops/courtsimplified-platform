@@ -2,6 +2,7 @@
 
 import { periodUnit } from "../../../src/lib/content-library/periodWords";
 import { limitationWhat } from "../../../src/lib/case-system/results/scResults";
+import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
 import { questionStatus } from "../../../src/lib/case-system/caseFile/factStatus";
 import { slotText, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
 import { courtCityOf, rightCourtCityOf, WRONG_PLACE_STEP } from "../../../src/lib/case-system/caseFile/courtCity";
@@ -1417,6 +1418,7 @@ export default function StageAnswerPanel({
   motionToChange = null,
   suggestedStepId = null,
   fromOwnAnswers = false,
+  storyQuote,
   laterDates = [],
   file = null,
   stepNotSure = false,
@@ -1479,6 +1481,9 @@ export default function StageAnswerPanel({
   /** The step comes from the person's own answers (the new Small Claims flow, by rules): shown as theirs ("Your step:"), never
    * as a suggestion with Yes / No (site owner, 27 Nov 2026, block table row 5b dropped). */
   fromOwnAnswers?: boolean;
+  /** The person's own words the step was read from, when the case reader placed a case they were not sure of (owner, 3 Dec
+   * 2026, cause A): shown under the step with "From your story:", the step still theirs to change. */
+  storyQuote?: string;
   /**
    * Date questions whose day the person said they do not know (caseFile.ts unsureDateQuestions):
    * never asked again (site owner, 31 Oct), shown folded as "Not answered yet: add it when you know"
@@ -1932,6 +1937,10 @@ export default function StageAnswerPanel({
             Not right? Choose another step
           </button>
         </p>
+      ) : null}
+      {/* The person's own words the case reader placed this step from (cause A): only with that step, and never once changed. */}
+      {storyQuote && stageId && stageId === initialStepId && !choosingStep ? (
+        <p className="mt-1 text-xs text-[#4d675f]" data-testid="stage-from-story">{FROM_YOUR_STORY} &ldquo;{storyQuote}&rdquo;</p>
       ) : null}
       <label className={stageId && !choosingStep ? "hidden" : "mt-4 block"}>
         <span className="text-sm font-semibold text-[#16302b]">Where is your case?</span>
