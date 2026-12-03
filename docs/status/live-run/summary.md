@@ -1,9 +1,9 @@
 # Live run
 
-- Preview: https://courtsimplified-platform-11ap7tckz-kmagrum45-2765s-projects.vercel.app
-- Commit: 2317f3dd
-- Written: 2026-12-03T01:35:58.090Z
-- Stories: 19 of 19; runs saved: 21 of 21
-- Pages: 197; pages failing: 0
+- Preview: https://courtsimplified-platform-ev9dkp3xm-kmagrum45-2765s-projects.vercel.app
+- Commit: 14cfb3fd
+- Written: 2026-12-03T02:06:34.477Z
+- Stories: 22 of 22; runs saved: 24 of 24
+- Pages: 226; pages failing: 0
 
 One row per story and page: [table.md](table.md). Screenshots beside it, one folder per story.
