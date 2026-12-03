@@ -174,7 +174,7 @@ function CourtFromCase() {
         if (!intakeId(id)) return null;
         // The court through the case file (caseFileOfMaster.ts courtOfSavedRow): the saved case's own court, the column only as its fallback.
         // Read through the one loader (loadCase.ts), as every page reads one case.
-        const { data: row } = await loadOwnedCase<Parameters<typeof courtOfSavedRow>[0]>(supabase, id, userId, { columns: SAVED_COURT_COLUMNS });
+        const { data: row } = await loadOwnedCase<Parameters<typeof courtOfSavedRow>[0]>(supabase, id, userId, { columns: SAVED_COURT_COLUMNS, settleSaves: false });
         return courtOfSavedRow(row);
       },
     }).then((to) => { if (active) window.location.replace(to); }).catch(() => {

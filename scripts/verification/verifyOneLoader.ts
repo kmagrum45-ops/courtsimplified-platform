@@ -76,6 +76,12 @@ for (const [file, what] of [["app/cases/[id]/layout.tsx", "the case page"], ["sr
   check(`3. ${what} reads the case through loadOwnedCase`, /\bloadOwnedCase\b[^;()]*\(/.test(fs.readFileSync(file, "utf8").replace(/^import .*$/gm, "")));
 }
 
+// 3b. The builder pages show this case's unsaved position parts themselves (positionSave.ts withReplayedPosition): their
+// read never sends them first, or a date answered just before a reload is gone after it (story-pack "28oct lost save").
+check("3b. page 1, page 2, the builder and the saved-court lookup read without settling saves first (settleSaves: false)",
+  /loadOwnedCase<CheckpointRow>\([^;]*settleSaves: false/.test(fs.readFileSync("src/lib/case-system/intakeCheckpoint.ts", "utf8"))
+    && /loadOwnedCase<[^;]*SAVED_COURT_COLUMNS, settleSaves: false/.test(fs.readFileSync("app/_components/IntakeRecovery.tsx", "utf8")));
+
 // 4. Self-test.
 const direct = `const { data } = await supabase\n  .from("cases")\n  .select("id,master_result")\n  .eq("id", caseId)\n  .maybeSingle();`;
 const viaLoader = `const { data } = await loadOwnedCase(supabase, caseId, userId);\nconst list = await supabase.from("cases").select("id").eq("user_id", userId);`;

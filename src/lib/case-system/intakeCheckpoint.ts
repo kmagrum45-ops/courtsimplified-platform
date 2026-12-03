@@ -84,7 +84,7 @@ export function writeIntakeSession(storage: Pick<Storage, "setItem">, value: Int
 
 /** Page 1, page 2 and the builder read the case through the one loader (loadCase.ts), as the case page does. */
 export async function loadCheckpointCase(db: Db, id: string, ownerId: string, court: IntakeCourt): Promise<CheckpointRow | null> {
-  const { data, error } = await loadOwnedCase<CheckpointRow>(db, id, ownerId, { columns: "id,user_id,court_path,current_stage,master_result" });
+  const { data, error } = await loadOwnedCase<CheckpointRow>(db, id, ownerId, { columns: "id,user_id,court_path,current_stage,master_result", settleSaves: false });
   if (error) throw new Error("Your selected case could not be loaded. Please retry.");
   if (!data || data.user_id !== ownerId || data.court_path !== court) return null;
   return { ...data, master_result: record(data.master_result) } as CheckpointRow;

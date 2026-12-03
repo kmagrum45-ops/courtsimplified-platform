@@ -21,8 +21,11 @@ import { CASE_REQUEST_TIMEOUT_MS, positionSavesSettled } from "../../../app/buil
 type Db = Pick<SupabaseClient, "from">;
 
 /** `columns`: what the caller reads, named by the caller (each page's own list; the loader holds none). */
-export async function loadOwnedCase<T>(db: Db, caseId: string, ownerId: string, options: { columns: string; retries?: number }): Promise<{ data: T | null; error: { message: string } | null }> {
-  await positionSavesSettled(caseId);
+/** `settleSaves: false`: for a caller that shows this case's unsaved position parts itself (the builder pages, through
+ *  positionSave.ts withReplayedPosition). Waiting here first sent them and took them before that caller could show them,
+ *  so a date answered just before a reload was gone after it (story-pack "28oct lost save", CI on #641, 3 Dec 2026). */
+export async function loadOwnedCase<T>(db: Db, caseId: string, ownerId: string, options: { columns: string; retries?: number; settleSaves?: boolean }): Promise<{ data: T | null; error: { message: string } | null }> {
+  if (options.settleSaves !== false) await positionSavesSettled(caseId);
   const read = async () => {
     const { data, error } = await db.from("cases").select(options.columns).eq("id", caseId).eq("user_id", ownerId)
       .abortSignal(AbortSignal.timeout(CASE_REQUEST_TIMEOUT_MS)).maybeSingle();
