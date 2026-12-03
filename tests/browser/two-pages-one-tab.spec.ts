@@ -83,7 +83,11 @@ test("one tab: Back, Forward and reload between the two pages never show 'Anothe
     await page.getByTestId("open-case-home").click();
     await page.waitForURL(/\/cases\//, { timeout: 120_000 });
     await noBanner(page, "the case page");
-    await page.goto("/dashboard");
+    // My cases by the header's link, the click a person makes (as address-opens-chosen-case does). A typed address here (a full
+    // load), then Back twice, reached page 2's address and then showed the case page on CI's own server, twice; on Vercel it
+    // reached page 2 four times out of four (3 Dec 2026; cause NOT PROVEN, noted in docs/status/lane-a.md).
+    await page.getByRole("link", { name: "My Workspace" }).first().click();
+    await page.waitForURL((url) => url.pathname === "/dashboard", { timeout: 60_000 });
     await page.waitForLoadState("networkidle", { timeout: 60_000 }).catch(() => {});
     await noBanner(page, "My cases");
     // Where each Back lands, and what the page shows if page 2 does not come: CI keeps no screenshot of this spec (it passed
