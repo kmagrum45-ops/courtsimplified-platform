@@ -4,15 +4,42 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 3 Dec 2026, 04:40 (Toronto); the owner's complete prompt is in force (see the first section).
+**Updated:** 3 Dec 2026, 07:45 (Toronto); the owner's complete prompt is in force (see the first section).
+
+## Ready for Chrome canary 2
+
+- **Address:** https://courtsimplified-platform-git-ca-0b5c60-kmagrum45-2765s-projects.vercel.app
+- **Commit:** main 1a3ba7ab (#622 and #637 included). The case-workspace branch is at c8d0fb71, which is main plus one empty `[vercel build]` commit with no file change.
+- **Exit test on that code (PROVEN, docs/status/live-run/):** preview https://courtsimplified-platform-9k4ef5yl7-kmagrum45-2765s-projects.vercel.app, real AI, real browser.
+
+  | Run | Stories | Pages | Failing |
+  |---|---|---|---|
+  | Full | 25 of 25 | 258 | 0 |
+  | Phone | 25 of 25 | 254 | 0 |
+  | Other courts (civil, family, tenancy) | all | — | 0 |
+
+  gaps.md names no gap.
 
 ## Preview for the owner's Chrome tests
 
-- **Address:** https://courtsimplified-platform-git-ca-0b5c60-kmagrum45-2765s-projects.vercel.app (the case-workspace branch alias: it always opens the newest build of the branch). The build behind it now: https://courtsimplified-platform-g6b4ay8y5-kmagrum45-2765s-projects.vercel.app
-- **Built from:** main 11f08be0 (the `case-workspace` branch, fast-forwarded to main after each merge; the branch itself is at 1a3ba7ab). **It is BEHIND main** (main is 1a3ba7ab: it lacks #636 and #622) as of 3 Dec 2026, 04:40 (Toronto): Vercel is rate-limiting new builds (see 04:40 below).
-- **The new Small Claims flow is on:** NEXT_PUBLIC_SC_FLOW_V2 is set for every Preview build, this one included (PROVEN: `vercel env ls preview`). Decision: I did not narrow it to this one preview, because that would switch the new flow off on the PR previews my live runs use. #622 removes the switch, so the new flow becomes the only flow.
+- **Address:** https://courtsimplified-platform-git-ca-0b5c60-kmagrum45-2765s-projects.vercel.app (the case-workspace branch alias: it always opens the newest build of the branch).
+- **Built from:** main 1a3ba7ab. **It is NOT behind main** as of 3 Dec 2026, 07:45 (Toronto). PROVEN: Vercel's status on c8d0fb71 for the case-workspace push was success at 05:30 (Toronto). case-workspace is one empty commit ahead of main, so the next sync resets it onto main instead of fast-forwarding.
+- **Production is NOT yet rebuilt with #622 (PROVEN: its build of 1a3ba7ab was refused by the rate limit).** It builds at the next merge to main, because production now always builds (#637).
+- **Small Claims has one flow:** the two pages. #622 removed the old flow and the SC_FLOW_V2 switch.
 - Uses staging data (Preview), never production.
 - **For the owner:** Vercel removes a preview build within about an hour (410 Gone, "removed according to its retention policy"). Each branch's newest build seems to survive; NOT PROVEN, because the main preview of 789b290e went without a newer case-workspace build. The per-build addresses written here earlier (oc7em9t24, eh5pbm145, ojfndqal9, dk7owr685) are gone. Use the alias above. If it shows 410, the setting to check is Vercel, Project, Settings, Deployment Retention.
+
+**3 Dec 2026, 07:45 (Toronto). Exit test passed; ready for Chrome canary 2.**
+- **Exit test passed (PROVEN):** see "Ready for Chrome canary 2" above.
+  - Vercel built `exit-test/main` at 05:17 (Toronto), after the rate limit lifted.
+  - The runs finished at 05:27 and the results replace docs/status/live-run/.
+  - The table has one row per story; the only "FAIL" in it is the column name.
+- **case-workspace fast-forwarded to c8d0fb71,** and its build succeeded (PROVEN: Vercel status).
+- **Still open:**
+  - Production has not been built with #622 (it builds at the next main merge).
+  - two-pages-one-tab: the cause on CI's own server is NOT PROVEN.
+  - Leak test: no test covers a Small Claims story leaking into the next intake on the two pages. Today's leak specs run Civil and Family. Untested, NOT PROVEN either way.
+  - The branch `exit-test/main` can be deleted.
 
 **3 Dec 2026, 04:40 (Toronto).**
 - **#622 merged as 1a3ba7ab (PROVEN).** Every CI job passed: typecheck-and-build and browser shards 1 to 4. The full live run on its preview da73c833: 25 of 25 stories, 262 pages, 0 failing.
