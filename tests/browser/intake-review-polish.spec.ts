@@ -60,9 +60,9 @@ test("starting a new case warns before discarding an unsaved one", async ({ page
   await page.goto("/builder?path=small-claims");
   await page.getByTestId("unsaved-case-discard").click();
   await expect(page.getByTestId("unsaved-case-warning")).toHaveCount(0);
-  await expect(page.getByTestId("intake-review")).toBeVisible({ timeout: 60_000 });
-  const fresh = await page.evaluate(() => sessionStorage.getItem("courtSimplifiedGuestIntakeSession") ?? "");
-  expect(fresh, "the discarded case is gone").not.toContain("parenting time");
+  // Small Claims opens the two pages since one path (3 Dec 2026), not the old review: what is checked is that the
+  // discarded case is gone.
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("courtSimplifiedGuestIntakeSession") ?? ""), { message: "the discarded case is gone", timeout: 60_000 }).not.toContain("parenting time");
 });
 
 // Step 2: the side is the situation answer, so the served sentence no longer answers it; what

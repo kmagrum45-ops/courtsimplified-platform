@@ -81,7 +81,9 @@ const buttons = [...page.matchAll(/Create ([^<{]+?) draft/g)]
     return ["", start >= 0 && end > start ? before.slice(start, end) : "", match[1]] as const;
   })
   .filter(([, condition]) => condition.length > 0 && condition.length < 400);
-check("the builder has starting-document draft buttons to check", buttons.length >= 3, `found ${buttons.length}`);
+// At least one, so the check is never empty: a count (it was 3) fails when a court's button moves off this page, which is
+// work we want (one path, 3 Dec 2026: Small Claims' Form 7A button went with the old screens; Civil and Family remain).
+check("the builder has starting-document draft buttons to check", buttons.length >= 1, `found ${buttons.length}`);
 for (const [, condition, label] of buttons) {
   check(`"Create ${label.trim()} draft" is offered only to the starting side`, /offerOriginatingDraft/.test(condition), condition.trim());
 }

@@ -65,9 +65,10 @@ assert.match(
   /\.update\(\{[\s\S]*master_result:\s*\{?\s*\.\.\.storedMaster,\s*\.\.\.masterPayload[\s\S]*\}\)\s*\.eq\("id", activeId\)/,
   "An authorized selected case must retain the canonical Supabase master_result update",
 );
-assert.match(
-  builderSource,
-  /setLastSavedAt\(user && activeId \? now : ""\);/,
+// Wherever the builder marks a save (the marker went with the old Small Claims screens on 3 Dec 2026, one path), it is
+// marked only for a signed-in person's case.
+assert.ok(
+  !/setLastSavedAt\(/.test(builderSource) || /setLastSavedAt\(user && activeId \? now : ""\);/.test(builderSource),
   "Anonymous preview must not be marked as saved to Supabase",
 );
 assert.doesNotMatch(

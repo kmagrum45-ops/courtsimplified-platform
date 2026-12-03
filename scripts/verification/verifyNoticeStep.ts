@@ -78,8 +78,15 @@ check("a full date is not marked as a guess", !dates["sc-date-injury"]?.yearAssu
 
 const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
 const page = read("app/builder/page.tsx");
-check("the builder passes the notice step and the confirmed dates", /noticeStepId=\{suggestedNoticeStep\(/.test(page) && /suggestedDates=\{guidedDates\}/.test(page));
-check("only full dates become the person's answers", /filter\(\(\[, suggestion\]\) => !suggestion\.yearAssumed\)/.test(page));
+// The old Small Claims guided intake, the builder's only source of guided dates, went with one path (3 Dec 2026): the
+// builder passes the notice step; guided dates are offered on the case page, and a guessed year is never recorded (caseRecord).
+check("the builder passes the notice step", /noticeStepId=\{suggestedNoticeStep\(/.test(page));
+check("the case page offers the dates from guided answers", /suggestedDatesFromAnswers\(guidedAnswers\)/.test(read("app/cases/[id]/page.tsx")));
+check(
+  "only full dates become the person's answers, wherever dates from answers are kept",
+  /if \(suggestion\.yearAssumed\) continue;/.test(read("src/lib/case-system/caseRecord.ts")) &&
+    (!/suggestedDatesFromAnswers\(/.test(page) || /filter\(\(\[, suggestion\]\) => !suggestion\.yearAssumed\)/.test(page)),
+);
 const panel = read("app/builder/_components/StageAnswerPanel.tsx");
 check("the panel suggests the notice step first when nothing is filed", /noticeFirst\s*\?\s*\(noticeStepId as string\)/.test(panel));
 

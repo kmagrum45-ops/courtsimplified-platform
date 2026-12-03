@@ -665,7 +665,10 @@ function personsDatesWin(source: string): boolean {
   const builder = read("app/builder/page.tsx");
   check(
     "answers: the results record a stage from answers only when the person has set none (\"not sure\" included), and show the answer beside it",
-    /personSetStage = storedOnCase \|\| /.test(builder) && /personSetStage \? null : stageRecordedFromAnswers\(/.test(builder) && /basis=\{/.test(builder) && /personAnswersFromGuided\(/.test(builder),
+    // personAnswersFromGuided was called only by the old Small Claims guided intake, which went with one path (3 Dec 2026);
+    // the stage from answers reads the situation and any answers already kept (personAnswersOf).
+    /personSetStage = storedOnCase \|\| /.test(builder) && /personSetStage \? null : stageRecordedFromAnswers\(/.test(builder) && /basis=\{/.test(builder) &&
+      (!/<GuidedSmallClaimsIntake\b/.test(builder) || /personAnswersFromGuided\(/.test(builder)),
   );
 
   // L48 (#466 re-test): someone served is offered "I was served and need to respond",
