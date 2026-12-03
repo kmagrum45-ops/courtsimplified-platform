@@ -94,6 +94,7 @@ const RULES: Partial<Record<CaseFact, { who: string; when: (context: FactContext
   publication: { who: "a defamation claim", when: kindIs(/defamation/), why: "who heard or read the words is about a defamation claim only" },
   completionDate: { who: "a claim about a contractor's work", when: kindIs(/contractor/), why: "when the work was finished is about a contractor's work only" },
   noticeToContractor: { who: "a claim about a contractor's work", when: kindIs(/contractor/), why: "telling the contractor before hiring someone else is about a contractor's work only" },
+  publishedInNewspaperOrBroadcast: { who: "a defamation claim", when: kindIs(/defamation/), why: "whether the words were in a newspaper or a broadcast is about a defamation claim only" },
   ownClaimAmount: { who: OWN_CLAIM_WHO, when: ownClaimMade, why: OWN_CLAIM_WHY },
   ownClaimFor: { who: OWN_CLAIM_WHO, when: ownClaimMade, why: OWN_CLAIM_WHY },
   ownClaimAgainst: { who: OWN_CLAIM_WHO, when: ownClaimMade, why: OWN_CLAIM_WHY },
@@ -106,7 +107,7 @@ const ALL_FACTS: readonly CaseFact[] = [
   "courtFileNumber", "courtDate", "conferenceDate", "claimIssuedDate", "defenceFiledDate", "marriedWhere", "outcome", "filedDocuments",
   "safety", "yourLastName", "otherPartyLastName", "courtLocation", "paymentHistory", "damagesBreakdown", "deadlineDetails",
   "settlementEfforts", "publication", "twentyDaysPassed", "notedInDefault", "responseFacts", "admission", "completionDate",
-  "noticeToContractor", "timeline", "livingSituation", "livingHistory", "property", "adoption", "missingEvidence", "yourName",
+  "noticeToContractor", "publishedInNewspaperOrBroadcast", "timeline", "livingSituation", "livingHistory", "property", "adoption", "missingEvidence", "yourName",
   "divorceSought", "cohabitation", "municipality", "otherPartyMunicipality",
   "ownClaimAmount", "ownClaimFor", "ownClaimAgainst", "ownClaimConnection",
 ];

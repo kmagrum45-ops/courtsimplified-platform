@@ -6,14 +6,16 @@
  * (rules.ts screenRows, with the answer key on page 2), and writes:
  *   <out>/table.md    one row per story and page: the page, the answer-key words, the words seen, PASS or FAIL, and why;
  *   <out>/<story>/    each page's screenshot, named by its step;
- *   <out>/summary.md  the run's address, commit, time, story count and failures.
+ *   <out>/summary.md  the run's address, commit, time, story count and failures;
+ *   <out>/yes-no.md   each yes/no fact each story's reading returned, its quote, and whether the checks kept it.
  * A story missing from the run is a FAIL row of its own. Nothing here calls the AI or the site.
  *
  * Run: npx tsx tests/browser/acceptance/liveTable.ts <run folder> <out folder> --preview <url> --commit <sha>
  */
 import fs from "node:fs";
 import path from "node:path";
-import { DOC, expectedRuns, journeysOf, keyFor, missingRuns, screenRows, storyLabel, type SavedScreen } from "./rules";
+import { answerKey, DOC, expectedRuns, journeysOf, keyFor, missingRuns, PAGE_ONE_ALL_ASKED, screenRows, storyLabel, type SavedScreen } from "./rules";
+import { checkedStated, READ_FACTS } from "../../../src/lib/case-system/caseFile/readingStated";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => { const at = args.indexOf(name); return at >= 0 ? args[at + 1] : ""; };
@@ -44,8 +46,9 @@ for (const file of files.filter((each) => /screens-.+\.json$/.test(path.basename
     if (fails.length) failed += 1;
     const isTogether = screen.screen === "Next step: Your case, together";
     const expected = isTogether ? keyFor(journey.id) : null;
-    const keyWords = expected ? [...expected.show.map((item) => `shows ${item.label}`), ...expected.never.map((item) => `never ${item.label}`)].join("; ") : "(rules (a) to (x) only)";
-    const seen = isTogether ? rows.filter((row) => row.rule.startsWith("(key)")).map((row) => `${row.rule.replace(/^\(key\) /, "")}: ${row.seen}`).join(" / ") : screen.text.replace(/^[\s\S]*?Log out\s*/, "").slice(0, 220);
+    const asks = screen.screen === PAGE_ONE_ALL_ASKED ? answerKey().stories[journey.id]?.asks ?? [] : [];
+    const keyWords = expected ? [...expected.show.map((item) => `shows ${item.label}`), ...expected.never.map((item) => `never ${item.label}`)].join("; ") : asks.length ? asks.map((item) => `page 1 asks ${item.label}`).join("; ") : "(rules (a) to (x) only)";
+    const seen = asks.length ? rows.filter((row) => row.rule.startsWith("(key) page 1 asks")).map((row) => `${row.rule.replace(/^\(key\) /, "")}: ${row.seen}`).join(" / ") : isTogether ? rows.filter((row) => row.rule.startsWith("(key)")).map((row) => `${row.rule.replace(/^\(key\) /, "")}: ${row.seen}`).join(" / ") : screen.text.replace(/^[\s\S]*?Log out\s*/, "").slice(0, 220);
     const shot = files.find((each) => path.basename(each) === `${screen.step}.jpg` && path.dirname(each) === path.dirname(file));
     if (shot) fs.copyFileSync(shot, path.join(shotDir, `${screen.step}.jpg`));
     lines.push(`| ${tag} | ${screen.step}${shot ? ` [image](${encodeURI(`${path.basename(shotDir)}/${screen.step}.jpg`)})` : ""} | ${cell(screen.screen)} | ${cell(keyWords)} | ${cell(seen).slice(0, 700)} | ${fails.length ? "FAIL" : "PASS"} | ${cell(fails.map((row) => `${row.rule}: ${row.seen}`).join("; ")).slice(0, 500)} |`);
@@ -122,6 +125,32 @@ if (byStory.size) {
     ...repeatLines,
   ].join("\n") + "\n");
 }
+
+// YES/NO FACTS FROM THE READING (owner, 2 Dec 2026: "kept only when its quote itself shows the answer ... show it
+// rejected"): every yes/no fact each story's reading returned, its value and quote, and whether the checks kept it
+// (readingStated.ts checkedStated, the page's own check, run again here on the same words).
+const yesNoFacts = Object.entries(READ_FACTS).filter(([, { type }]) => type === "yes-no").map(([fact]) => fact);
+const yesNoLines: string[] = [];
+for (const file of files.filter((each) => /run-.+\.json$/.test(path.basename(each))).sort()) {
+  const run = JSON.parse(fs.readFileSync(file, "utf8")) as { journey: string; route?: string; seen?: { reading?: { stated: { fact: string; value: string; quote: string }[]; missing: string[] } } };
+  const journey = journeys.find((each) => each.id === run.journey);
+  const reading = run.seen?.reading;
+  if (!journey || !reading) continue;
+  const tag = `${storyLabel(journey.id)}${run.route && run.route !== "chat" ? ` (${run.route})` : ""}`;
+  const verdicts = checkedStated(reading.stated, journey.story);
+  for (const entry of reading.stated.filter((each) => yesNoFacts.includes(each.fact))) {
+    const kept = verdicts.kept.some((each) => each.fact === entry.fact && each.value === entry.value && each.quote === entry.quote.trim());
+    const why = kept ? "" : verdicts.rejected.find((each) => each.fact === entry.fact)?.why ?? "rejected";
+    yesNoLines.push(`| ${cell(tag)} | ${entry.fact} | ${cell(entry.value)} | ${cell(entry.quote)} | ${kept ? "kept" : `REJECTED: ${why} (asked on page 1)`} |`);
+  }
+  for (const fact of reading.missing.filter((each) => yesNoFacts.includes(each))) yesNoLines.push(`| ${cell(tag)} | ${fact} | (missing) | - | not read: asked on page 1 when it applies |`);
+}
+fs.writeFileSync(path.join(outDir, "yes-no.md"), [
+  "# Yes/no facts from the reading", "",
+  "Each yes/no fact a story's AI reading returned, with its quote, and whether the checks kept it: kept only when the quote's own words show the answer (readingStated.ts YES_NO_SHOWN). A rejected one is asked on page 1.", "",
+  "| Story | Fact | Value | Quote | Kept? |", "|---|---|---|---|---|",
+  ...(yesNoLines.length ? yesNoLines : ["| - | - | - | - | (no reading returned a yes/no fact) |"]),
+].join("\n") + "\n");
 const summary = [`# Live run`, "", `- Preview: ${flag("--preview") || "(not given)"}`, `- Commit: ${flag("--commit") || "(not given)"}`, `- Written: ${new Date().toISOString()}`, `- Stories: ${new Set(saved.map((each) => each.journey)).size} of ${journeys.length}; runs saved: ${saved.length} of ${expectedRuns(journeys, "v2").length}`, `- Pages: ${pages}; pages failing: ${failed}`, "", "One row per story and page: [table.md](table.md). Screenshots beside it, one folder per story."].join("\n");
 fs.writeFileSync(path.join(outDir, "summary.md"), summary + "\n");
 console.log(`${pages} pages, ${failed} failing (stories ${new Set(saved.map((each) => each.journey)).size} of ${journeys.length})`);
