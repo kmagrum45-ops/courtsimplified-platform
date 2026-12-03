@@ -447,6 +447,10 @@
     {
       "file": "tests/browser/acceptance/story-change-live.spec.ts",
       "reason": "the story changes after the first reading, live (site owner, 2 Dec 2026, item 4): real AI on a Vercel preview with a real staging account, run by hand with the live run (LIVE_SPEC=story-change scripts/browser/liveRun.sh), never on every pull request"
+    },
+    {
+      "file": "tests/browser/acceptance/reading-fails-live.spec.ts",
+      "reason": "the reading fails or is slow, live (site owner, 2 Dec 2026, item 2): a real staging account on a Vercel preview with the AI call forced to fail in the browser, run by hand with the live run (LIVE_SPEC=reading-fails scripts/browser/liveRun.sh), never on every pull request"
     }
   ]
 }

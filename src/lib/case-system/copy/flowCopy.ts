@@ -174,6 +174,15 @@ export const OPENING_YOUR_CASE = "Opening your case…";
  * readings from 1 Dec 2026: 11 s at the median, 14 s at the 90th percentile), then saving the case and listing what is
  * still needed. The button's own label while it works. Display only.
  */
+/**
+ * Page 1 when the AI reading failed or ran past its time (owner, 2 Dec 2026, item 2): the questions come from the story.
+ * "slow" past page 1's own limit (READING_PROGRESS says the reading usually takes 10 to 20 seconds); "failed" on an error.
+ * Never "longer than usual": that phrase is the next-step wait's (usualWait.ts, test:usual-wait-agrees).
+ */
+export const READING_FALLBACK = {
+  slow: "Reading your story is taking longer than expected, so these questions come from what you wrote. Your story is saved.",
+  failed: "Your story could not be read just now, so these questions come from what you wrote. Your story is saved.",
+} as const;
 export const READING_PROGRESS = {
   button: "Reading your story…",
   reading: "Reading your story. This usually takes 10 to 20 seconds.",
