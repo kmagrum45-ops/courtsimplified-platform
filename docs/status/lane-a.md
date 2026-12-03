@@ -4,15 +4,33 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 2 Dec 2026, 20:35 (Toronto); the owner's complete prompt is in force (see the first section).
+**Updated:** 2 Dec 2026, 22:30 (Toronto); the owner's complete prompt is in force (see the first section).
 
 ## Preview for the owner's Chrome tests
 
 - **Address:** https://courtsimplified-platform-git-ca-0b5c60-kmagrum45-2765s-projects.vercel.app (the case-workspace branch alias: it always opens the newest build of the branch). The build behind it now: https://courtsimplified-platform-g6b4ay8y5-kmagrum45-2765s-projects.vercel.app
-- **Built from:** main 14cfb3fd (the `case-workspace` branch, fast-forwarded to main after each merge). It is **not behind main** as of 2 Dec 2026, 18:05 (Toronto) (PROVEN: `git ls-remote` shows case-workspace at main's commit).
+- **Built from:** main 4572bee1 (the `case-workspace` branch, fast-forwarded to main after each merge). **It is BEHIND main** (main is 08b7ae77) as of 2 Dec 2026, 22:30 (Toronto): Vercel is rate-limiting new builds (see 22:30 below) (PROVEN: `git ls-remote` shows case-workspace at main's commit).
 - **The new Small Claims flow is on:** NEXT_PUBLIC_SC_FLOW_V2 is set for every Preview build, this one included (PROVEN: `vercel env ls preview`). Decision: I did not narrow it to this one preview, because that would switch the new flow off on the PR previews my live runs use. #622 removes the switch, so the new flow becomes the only flow.
 - Uses staging data (Preview), never production.
 - **For the owner:** Vercel removes a preview build within about an hour (410 Gone, "removed according to its retention policy"). Each branch's newest build seems to survive; NOT PROVEN, because the main preview of 789b290e went without a newer case-workspace build. The per-build addresses written here earlier (oc7em9t24, eh5pbm145, ojfndqal9, dk7owr685) are gone. Use the alias above. If it shows 410, the setting to check is Vercel, Project, Settings, Deployment Retention.
+
+**2 Dec 2026, 22:30 (Toronto).**
+- **BLOCKER (for the owner): Vercel stopped building deployments.** The status on main 8842445d reads "Deployment rate limited — retry in 24 hours" (PROVEN, GitHub commit status). The account used its daily deployment allowance; each PR push and merge made a preview build.
+  - The preview and production both still serve main 4572bee1.
+  - Until the limit resets, no new build exists to live-test: #627, #633 and later merges are not on any preview.
+  - Each push during the limit makes a failed deployment, and Vercel emails about it, so I am keeping pushes to the minimum.
+  - Options: wait for the reset; raise the plan's limit; or let test-only commits skip the build (an `ignoreCommand` in vercel.json), which cuts future use without weakening a check. I will prepare that last one as a PR.
+- **Merged since 20:35:** #630 (yes/no facts), #624 (the AI picks law-map entries; rules check them), #627 ("Fees as of" on page 2; the 1 January 2027 fee check), #633 (the reading fails or is slow).
+- **Full live runs (PROVEN):**
+  - main 14cfb3fd (#630): 226 pages, 22 of 22 stories, 0 failing. yes-no.md shows the checks at work: the private-text "No" answers kept with their quotes; a "No" whose quote the AI wrote itself ("Nothing has been filed with a court yet.") rejected three times.
+  - main 4572bee1 (#624): 229 pages, 22 of 22 stories, 0 failing.
+  - main 8842445d (#627) and 08b7ae77 (#633): not built (the Vercel limit).
+- **Library gaps:** the readings named none in either run. That is NOT PROVEN to mean none exist: filed in wrong place's refile steps are still not reviewed library entries.
+- **Open:**
+  - #632 (same story, same questions; passes live);
+  - #631 (other courts; passes live on main 0439fa6b);
+  - #622 (one path) last.
+  - Then the exit test, on the first new build after the reset.
 
 **2 Dec 2026, 20:35 (Toronto).**
 - **Merged since 19:15:** #621 (page 1 progress), #623 (the court office from the reading; every screen reads the case with what the story states), #619 (three regexes that never matched), #634 (the story-change live check). **Main 2317f3dd, full live run (PROVEN): 197 pages, 19 of 19 stories, 0 failing.** Saved in docs/status/live-run/.
