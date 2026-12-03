@@ -86,6 +86,7 @@ export const FACT_TYPES: Record<CaseFact, FactType> = {
   ownClaimConnection: "words",
   completionDate: "date",
   noticeToContractor: "yes-no",
+  publishedInNewspaperOrBroadcast: "yes-no",
   timeline: "words",
   livingSituation: "words",
   livingHistory: "words",

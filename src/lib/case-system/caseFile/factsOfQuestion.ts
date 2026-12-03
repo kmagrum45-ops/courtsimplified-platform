@@ -22,7 +22,7 @@ export type CaseFact =
   // Each side's last name, a fact of its own (site owner, 23 Nov 2026): a one-word name gives the first name only.
   | "yourLastName" | "otherPartyLastName"
   | "courtLocation" | "paymentHistory" | "damagesBreakdown" | "deadlineDetails" | "settlementEfforts"
-  | "publication" | "twentyDaysPassed" | "notedInDefault" | "responseFacts" | "admission" | "completionDate" | "noticeToContractor"
+  | "publication" | "twentyDaysPassed" | "notedInDefault" | "responseFacts" | "admission" | "completionDate" | "noticeToContractor" | "publishedInNewspaperOrBroadcast"
   | "timeline" | "livingSituation" | "livingHistory" | "property" | "adoption" | "missingEvidence" | "yourName"
   | "divorceSought" | "cohabitation" | "municipality" | "otherPartyMunicipality"
   // The person being sued's own claim, a defendant's claim (site owner, 1 Dec 2026): asked once each, after they say yes.
@@ -167,6 +167,7 @@ const FACTS: Record<string, readonly CaseFact[]> = {
   "sc-defendant-admission-payment": ["admission"],
   "sc-contractor-completion-date": ["completionDate"],
   "sc-contractor-notice-before-replacement": ["noticeToContractor"],
+  "sc-defamation-newspaper-or-broadcast": ["publishedInNewspaperOrBroadcast"],
   "sc-safety-check": ["safety"],
   // The Family form's own boxes (the Small Claims form's "timeline" box asks when it happened: asker.ts FORM_FIELD_FACTS).
   timeline: ["timeline"],

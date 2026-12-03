@@ -20,6 +20,12 @@
  *      the reading states as one shows them on page 2 (scResults reads the answer from the record); a private text never
  *      does; a "Yes" whose quote names no newspaper or broadcast is not kept. Red first: without the record's answers, the
  *      newspaper story showed nothing.
+ *  10. each yes/no fact is kept only when its quote itself shows the answer, "Yes" and "No" alike (owner, 2 Dec 2026: "a
+ *      wrong 'No' hides rules"): real quotes that do not show the answer are rejected (a demand letter the contractor's
+ *      company sent; a defence being written; "he would write to the newspaper"). PROPERTY: every yes/no fact of the list
+ *      has its own check;
+ *  11. a yes/no fact not kept is asked on page 1 (the newspaper or broadcast question); a kept one is written as the
+ *      person's answer as read ("No" stays "No"); the person's own answer decides page 2 and wins over the reading's.
  *
  * WHAT FAILURE THIS CATCHES: a fact on page 1 taken on the model's word: an invented amount or date, a quote the person
  * never wrote, or a value that says more than the story.
@@ -27,7 +33,9 @@
  * Run: npm run test:reading-stated
  */
 import { readFileSync } from "node:fs";
-import { checkedStated, READ_FACTS, readFactsCatalogue } from "../../src/lib/case-system/caseFile/readingStated";
+import { checkedStated, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue } from "../../src/lib/case-system/caseFile/readingStated";
+import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
+import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
 import { sentences } from "../../src/lib/case-system/sentences";
 import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
@@ -126,6 +134,60 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   check("9. a private text message never shows them", libelItems(text).length === 0, JSON.stringify(libelItems(text).map((line) => line.name)));
   const claimed = resultsFor(TEXT, [{ fact: "publishedInNewspaperOrBroadcast", value: "Yes", quote: "my neighbour texted my sister that I stole from my employer" }]);
   check("9. a \"Yes\" whose quote names no newspaper or broadcast is not kept, and shows nothing", libelItems(claimed).length === 0, JSON.stringify(libelItems(claimed).map((line) => line.name)));
+
+  // 11. A yes/no fact the checks do not keep is asked on page 1 (owner, 2 Dec 2026), and the answer given there decides page 2.
+  const recordOf = (text: string, stated: unknown[], answers: Record<string, string> = {}) => {
+    const sections = { story: { text }, home: { readFrom: text, understood: { understanding: { stated, kinds: [] } } } };
+    const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000618", courtPath: "small-claims", revision: "r", sections: { ...sections, situation: { record: { where: "starting", court: "small-claims", courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": KIND, ...answers } } } } as unknown as Checkpoint);
+    return withStoryStated(base, { story: text, reading: readingOfSections(sections, text), signedIn: true });
+  };
+  const asksNewspaper = (record: ReturnType<typeof recordOf>) => missingFacts(record, "questions").some((item) => item.field === NEWSPAPER_QUESTION);
+  const rejectedYes = recordOf(TEXT, [{ fact: "publishedInNewspaperOrBroadcast", value: "Yes", quote: "my neighbour texted my sister that I stole from my employer" }]);
+  check("11. a newspaper \"Yes\" the quote does not show is asked on page 1", asksNewspaper(rejectedYes) && storyAnswers(rejectedYes)[NEWSPAPER_QUESTION] === undefined, JSON.stringify(storyAnswers(rejectedYes)));
+  const keptYes = recordOf(PAPER, [{ fact: "publishedInNewspaperOrBroadcast", value: "Yes", quote: "the Test Valley Gazette newspaper printed that I stole from my employer" }]);
+  check("11. a kept \"Yes\" is written as the person's answer, as read (never asked)", storyAnswers(keptYes)[NEWSPAPER_QUESTION] === "Yes", JSON.stringify(storyAnswers(keptYes)));
+  const keptNo = recordOf(TEXT, [{ fact: "publishedInNewspaperOrBroadcast", value: "No", quote: "my neighbour texted my sister that I stole from my employer" }]);
+  check("11. a kept \"No\" is written as \"No\" (until 2 Dec 2026 a read yes/no was always written as \"Yes\")", storyAnswers(keptNo)[NEWSPAPER_QUESTION] === "No", JSON.stringify(storyAnswers(keptNo)));
+  const answeredYes = recordOf(TEXT, [], { [NEWSPAPER_QUESTION]: "Yes" });
+  check("11. the person's own \"Yes\" on page 1 shows the newspaper and broadcast items on page 2", libelItems(scResults(answeredYes)).length > 0 && !asksNewspaper(answeredYes));
+  const answeredNo = recordOf(PAPER, [{ fact: "publishedInNewspaperOrBroadcast", value: "Yes", quote: "the Test Valley Gazette newspaper printed that I stole from my employer" }], { [NEWSPAPER_QUESTION]: "No" });
+  check("11. the person's own answer wins over the reading's (CLAUDE.md s. 4)", libelItems(scResults(answeredNo)).length === 0);
+}
+
+// 10. Each yes/no fact is kept only when its quote itself shows the answer (owner, 2 Dec 2026), "Yes" and "No" alike: real
+// quotes that are in the story but do not show the answer are rejected. PROPERTY: every yes/no fact of the list has its own
+// check, shown by a quote that keeps "Yes" and one that keeps "No" (a new yes/no fact with no check is never kept, and
+// fails here until it has one).
+{
+  const CASES: { fact: string; value: "Yes" | "No"; quote: string; kept: boolean }[] = [
+    { fact: "defenceFiled", value: "Yes", quote: "I filed my defence with the court on May 3, 2026.", kept: true },
+    { fact: "defenceFiled", value: "Yes", quote: "I have been writing a defence but I am not sure what to say.", kept: false },
+    { fact: "defenceFiled", value: "No", quote: "I have not filed a defence yet.", kept: true },
+    { fact: "defenceFiled", value: "No", quote: "I was served with a claim on May 3, 2026.", kept: false },
+    { fact: "defenceFiled", value: "No", quote: "I have been writing a defence but I am not sure what to say.", kept: false },
+    { fact: "defenceFiled", value: "Yes", quote: "I filed my defence, but he has not replied.", kept: true },
+    { fact: "noticeToContractor", value: "Yes", quote: "I emailed him and asked him to finish the work.", kept: true },
+    { fact: "noticeToContractor", value: "Yes", quote: "My demand letter asked for my deposit back.", kept: true },
+    { fact: "noticeToContractor", value: "Yes", quote: "Last week his company sent me a demand letter saying I owe them $2,000.", kept: false },
+    { fact: "noticeToContractor", value: "No", quote: "I never told him about the leak before I hired someone else.", kept: true },
+    { fact: "noticeToContractor", value: "No", quote: "He stopped coming in March 2026 with the work half done.", kept: false },
+    { fact: "publishedInNewspaperOrBroadcast", value: "Yes", quote: "the Test Valley Gazette newspaper printed that I stole from my employer", kept: true },
+    { fact: "publishedInNewspaperOrBroadcast", value: "Yes", quote: "He said he would write to the newspaper about it.", kept: false },
+    { fact: "publishedInNewspaperOrBroadcast", value: "No", quote: "my neighbour texted my sister that I stole from my employer", kept: true },
+    { fact: "publishedInNewspaperOrBroadcast", value: "No", quote: "He said terrible things about me on the radio.", kept: false },
+    { fact: "publishedInNewspaperOrBroadcast", value: "No", quote: "None of it is true.", kept: false },
+    { fact: "publishedInNewspaperOrBroadcast", value: "Yes", quote: "The Test Valley Gazette newspaper printed it, though none of it is true.", kept: true },
+    { fact: "publishedInNewspaperOrBroadcast", value: "No", quote: "It was never printed in the newspaper; he only told my neighbours.", kept: true },
+  ];
+  for (const item of CASES) {
+    const result = why(item.quote, { fact: item.fact, value: item.value, quote: item.quote });
+    const expected = item.kept ? "kept" : "the quote does not show the answer";
+    check(`10. ${item.fact} "${item.value}" ${item.kept ? "kept" : "rejected"}: "${item.quote}"`, result === expected, `got: ${result}`);
+  }
+  const yesNo = Object.entries(READ_FACTS).filter(([, { type }]) => type === "yes-no").map(([fact]) => fact);
+  const covered = yesNo.filter((fact) => ["Yes", "No"].every((value) => CASES.some((item) => item.fact === fact && item.value === value && item.kept && quoteShowsAnswer(fact, value, item.quote))));
+  check(`10. every yes/no fact of the list (${yesNo.length}) has its own check, keeping a shown "Yes" and a shown "No"`, yesNo.length >= 3 && covered.length === yesNo.length, `no check: ${yesNo.filter((fact) => !covered.includes(fact)).join(", ")}`);
+  check("10. a yes/no fact with no check of its own is never kept", !quoteShowsAnswer("syntheticYesNoNeverChecked", "Yes", "I filed it and told everyone"));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

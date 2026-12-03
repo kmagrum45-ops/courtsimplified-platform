@@ -32,6 +32,9 @@ export const FLOW_ANSWER_LABELS: Readonly<Record<string, string>> = {
   publication: "What was said, and who saw or heard it",
   completionDate: "When the work was to be finished",
   noticeToContractor: "Whether the contractor was told first",
+  // Neutral words (2 Dec 2026, live run of #630: the line showed its raw id): a private statement never shows "newspaper"
+  // or "broadcast" on page 2 (owner's key), and the person still sees and can change their answer (CLAUDE.md s. 4).
+  publishedInNewspaperOrBroadcast: "Whether the words were published in the media",
   // The court office the claim is filed at (finding 5; #623's live run showed the line under its raw id). By its question
   // id: the fact is read only through the case file (test:case-file-guard).
   "sc-court-office": "Court office where the claim is filed",
