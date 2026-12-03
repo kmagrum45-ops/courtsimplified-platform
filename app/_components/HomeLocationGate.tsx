@@ -45,10 +45,13 @@ import FirstUseAcknowledgement from "./FirstUseAcknowledgement";
 import { CaseQuestions } from "../builder/_flow/CaseQuestions";
 import { situationWithHeld } from "../../src/lib/case-system/caseFile/situationHeld";
 import { nextSituationQuestion } from "../../src/lib/case-system/situation/situation";
-import { PAGE_HEADINGS, READING_PROGRESS } from "../../src/lib/case-system/copy/flowCopy";
+import { PAGE_HEADINGS, READING_FALLBACK, READING_PROGRESS } from "../../src/lib/case-system/copy/flowCopy";
 import { ensureSafetyChecked } from "../../src/lib/case-system/intake/clientSafetyCheck";
 import { IMMEDIATE_DANGER_MESSAGE } from "../../src/lib/content-library/crisisMessages";
 import { loadNoticeStatus, noticeOutstandingNow, useNoticeOutstanding } from "./noticeStatus";
+
+/** The longest the person waits for the AI reading before the questions open from the story (item 2; usually 10 to 20 s). */
+const READING_LIMIT_MS = 90_000;
 
 const pathLabels: Record<BuilderDraftCourtPath, string> = {
   family: "Family",
@@ -186,6 +189,11 @@ function HomeLocationGateContent() {
   const requestRef = useRef(new IntakeRequest());
   // A reading replaced by the person's own "Update with my answers" (its error is not shown).
   const supersededRef = useRef(false);
+  // THE READING FAILS OR IS SLOW (site owner, 2 Dec 2026, item 2): "the person never sees an error, a blank page or a lost
+  // story: the story is saved first, the rules reader asks the questions, and page 1 says plainly that the reading is taking
+  // longer". A reading that errors or runs past READING_LIMIT_MS sets this; the questions then open from the story.
+  const readingFailedRef = useRef(false);
+  const [readingFallback, setReadingFallback] = useIntakeState("home", "readingFallback", false);
   const [storedSuggestion, setSuggestion] = useIntakeState<CourtPathSuggestion | null>("home", "suggestion", null);
   const [storedUnderstood, setUnderstood] = useIntakeState<UnderstandResponse | null>("home", "understood", null);
   /*
@@ -373,21 +381,26 @@ function HomeLocationGateContent() {
       // Any skip ("off", "authentication-required", "unavailable") is "no answer": the
       // court-path check below runs instead. Only "off" did, so a guest's first click
       // showed "Your update did not finish" on a 200 (PR #463 re-test, 2026-10-18).
+      // The reading could not run on the server ("unavailable": the model failed): two pages open the questions from the story (item 2).
+      if (response.ok && result.skipped === "unavailable" && twoPages) { readingFailedRef.current = true; setReadingFallback(true); return true; }
       if (response.ok && typeof result.skipped === "string") return false;
       // A limit reached is said as it is, with when to come back (limitWords.ts).
       const limited = limitMessageOf(response.status, result);
       if (limited) { setRequestError(`${limited} Your answers are still here.`); return true; }
       if (!response.ok || !result.understanding || !result.answer) throw new Error("Your update could not be processed. Your answers are still here; please try again.");
+      setReadingFallback(false);
       setUnderstood({ understanding: result.understanding, answer: result.answer });
       lastReadingRef.current = { understanding: result.understanding, answer: result.answer };
       setReadFrom(facts.trim());
       setUnderstoodAnswers(answers);
       draftAnswersRef.current = [];
       return true;
-      }) ?? true;
+      }, READING_LIMIT_MS) ?? true;
     } catch {
       // The reading the person's own click replaced is not a failure to tell them about.
       if (supersededRef.current) { supersededRef.current = false; return true; }
+      // Two pages: never an error (item 2). The story is saved and the questions open from what the person wrote.
+      if (twoPages) { readingFailedRef.current = true; setReadingFallback(true); return true; }
       setRequestError("Your update did not finish. Your answers are still here; please try again.");
       return true;
     }
@@ -430,7 +443,9 @@ function HomeLocationGateContent() {
     const drafts = draftAnswersRef.current;
     const answers = [...understoodAnswers.filter((old) => !drafts.some((item) => item.question === old.question)), ...drafts];
     lastReadingRef.current = null;
+    readingFailedRef.current = false;
     if (await understandStory(answers)) {
+      if (twoPages && readingFailedRef.current) { setReadingPhase("saving"); await goToIntake(path, answers, true); setChecking(false); return; }
       // Page 1 (two pages): a reading that agrees with Small Claims, with no tribunal and no regime of its own, opens the
       // questions here at once; a reading that points elsewhere shows its card, and the person chooses (CLAUDE.md s. 4).
       const read = (lastReadingRef.current as UnderstandResponse | null)?.understanding;
@@ -821,6 +836,7 @@ function HomeLocationGateContent() {
           {questionsOpen && continuedWith === facts.trim() ? null : <button type="button" data-testid="read-story" onClick={continueToIntake} disabled={!isOntarioReady || checking} className="mt-6 rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">{checking ? (twoPages ? READING_PROGRESS.button : "Reading your story and checking the law (this can take a minute or two)…") : twoPages ? (questionsOpen ? "Read my story again" : "Continue") : understood ? "Check again" : `Continue to ${pathLabels[path]} intake`}</button>}
           {checking && twoPages ? <p data-testid="read-progress" data-phase={readingPhase} role="status" aria-live="polite" className="mt-2 text-sm text-[#24463d]">{READING_PROGRESS[readingPhase]}</p> : null}
           {/* A button that cannot be pressed says why (item 12: a blank city gave no message). */}
+          {questionsOpen && readingFallback ? <p data-testid="reading-fallback" role="status" className="mt-4 rounded-xl border border-[#d9e6df] bg-[#f4f9f6] p-3 text-sm text-[#24463d]">{READING_FALLBACK}</p> : null}
           {questionsOpen ? <CaseQuestions /> : null}
           {province === "Ontario" && !checking && !isOntarioReady ? <p data-testid="location-missing" role="status" className="mt-2 text-sm text-[#8a4b12]">{[situationOpen ? "Answer where you are with this" : "", !city.trim() ? "Add your city or municipality" : "", !facts.trim() ? "tell us what happened" : ""].filter(Boolean).join(" and ").replace(/^./, (c) => c.toUpperCase())} to continue.</p> : null}
         </div>}
