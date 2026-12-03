@@ -3755,6 +3755,18 @@
       "characters": 6075,
       "lines": 115,
       "file": "statute-of-frauds.txt"
+    },
+    {
+      "id": "scj-how-to-start-a-case",
+      "title": "Small Claims Court — How to Start a Case",
+      "citation": "ontariocourts.ca — Superior Court of Justice",
+      "url": "https://www.ontariocourts.ca/scj/areas-of-law/small-claims-court/how-to-start-a-case/",
+      "retrievedAt": "2026-12-02T17:03:23.829Z",
+      "sha256": "1800b954608263dfb6dfffd4fd5ecce389eb2e83be56d66a30a118e37b39739a",
+      "consolidation": "(none stated)",
+      "characters": 6112,
+      "lines": 244,
+      "file": "scj-how-to-start-a-case.txt"
     }
   ],
   "failures": []
