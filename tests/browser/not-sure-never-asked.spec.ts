@@ -52,7 +52,7 @@ const STORY: Record<Court, string> = {
   family: "Synthetic: we separated in May 2026 and cannot agree on dividing the house. The plum-yellow house is in both names.",
 };
 /** The whole form's box for what they want, by court. */
-const FORM_BOX: Record<Court, string> = { "small-claims": "sc-intake-goal", civil: "What do you want ordered?", family: "What do you want the court to order?" };
+const FORM_BOX: Record<"civil" | "family", string> = { civil: "What do you want ordered?", family: "What do you want the court to order?" };
 const ADDED = "Synthetic: the cost of the table repaired";
 const SIDE: Record<Court, string> = { "small-claims": "plaintiff", civil: "plaintiff", family: "applicant" };
 const ISSUE: Record<Court, string> = { "small-claims": "", civil: "contract", family: "property-division" };
@@ -64,7 +64,7 @@ async function passNotice(page: Page) {
   const acknowledgement = page.getByTestId("acknowledgement-checkbox");
   const situation = page.getByTestId("situation-questions");
   const ready = page.getByTestId("intake-review").or(page.getByTestId("guided-form-question")).or(page.getByTestId("guided-form-show-form"))
-    .or(page.getByRole("button", { name: "Fill in the form yourself" })).or(page.getByTestId("sc-intake-otherParty")).or(page.getByTestId("completed-case-overview"));
+    .or(page.getByTestId("completed-case-overview"));
   for (let round = 0; round < 5; round++) {
     await expect(acknowledgement.or(situation).or(ready).first()).toBeVisible({ timeout: 60_000 });
     await page.waitForTimeout(1_500);
@@ -80,65 +80,13 @@ async function passNotice(page: Page) {
   }
 }
 
-async function giveStory(page: Page, court: Court) {
-  if (court === "small-claims") {
-    await page.goto("/?path=small-claims");
-    await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-    await page.getByLabel("City or municipality").fill("Kingston");
-    await page.getByLabel(STORY_LABEL, { exact: true }).fill(STORY[court]);
-    await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-    await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 });
-    await passNotice(page);
-  } else {
-    await openBuilder(page, court, { city: "Kingston", story: STORY[court], situation: STARTING_NOTHING_FILED });
-    await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 }).catch(() => {});
-  }
-}
-
-/** The Small Claims questions one at a time: "I don't know" for what they want, an answer for the rest. Returns the question it said it to. */
-async function smallClaimsChat(page: Page): Promise<string | null> {
-  await page.getByRole("button", { name: /Answer questions one at a time/ }).click();
-  const send = page.getByTestId("guided-send-saved-story");
-  if (await send.isVisible({ timeout: 5_000 }).catch(() => false)) await send.click();
-  let last = "";
-  let notSure: string | null = null;
-  for (let i = 0; i < 25; i++) {
-    const finished = page.getByText("That's everything needed for now");
-    const proposals = page.getByTestId("story-proposals");
-    const question = page.locator("[data-testid=guided-message][data-from=assistant]").last();
-    await expect(finished.or(proposals).or(question).first()).toBeVisible({ timeout: 60_000 });
-    await page.waitForTimeout(600);
-    if (await finished.isVisible().catch(() => false)) break;
-    if (await proposals.isVisible().catch(() => false)) {
-      await chooseOffers(proposals, "no"); await proposals.getByTestId("story-proposals-continue").click();
-      await expect(proposals.getByTestId("working-note")).toHaveCount(0, { timeout: 120_000 });
-      continue;
-    }
-    const text = (await question.innerText()).replace(/\s+/g, " ");
-    if (text === last) break;
-    last = text;
-    const id = await page.locator("[data-testid=guided-message][data-question-id]").last().getAttribute("data-question-id");
-    const wants = id ? slotsOfQuestion(id).includes(FACT) : /court to order|outcome|trying to get/i.test(text);
-    const answer = wants ? "I don't know"
-      : /add the year/i.test(text) ? "October 6, 2026"
-      : /how much|amount/i.test(text) ? "$2,400"
-      : /\bwho\b.*\b(other party|suing|sue|defendant)|name of the (other|person|business)/i.test(text) ? "Jordan Testwood"
-      : /when|date/i.test(text) ? "March 3, 2026"
-      : /bringing this claim|responding to a claim/i.test(text) ? "Bringing the claim (plaintiff)"
-      : /kind of dispute/i.test(text) ? "Property damage"
-      : /filed|served/i.test(text) ? "No"
-      : "Synthetic: photos of the table";
-    if (wants) notSure = id ?? "wants";
-    const before = await page.locator("[data-testid=guided-message]").count();
-    await page.locator("textarea").last().fill(answer);
-    await page.getByRole("button", { name: "Send", exact: true }).click();
-    await expect.poll(() => page.locator("[data-testid=guided-message]").count(), { timeout: 60_000 }).toBeGreaterThan(before + 1).catch(() => {});
-  }
-  return notSure;
+async function giveStory(page: Page, court: "civil" | "family") {
+  await openBuilder(page, court, { city: "Kingston", story: STORY[court], situation: STARTING_NOTHING_FILED });
+  await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 }).catch(() => {});
 }
 
 /** Civil and Family questions one at a time: a skip for what they want, an answer for the rest. Returns whether it was skipped. */
-async function oneAtATime(page: Page, court: Court): Promise<boolean> {
+async function oneAtATime(page: Page, court: "civil" | "family"): Promise<boolean> {
   let skippedIt = false;
   for (let i = 0; i < 30; i++) {
     const question = page.getByTestId("guided-form-question");
@@ -170,20 +118,13 @@ async function oneAtATime(page: Page, court: Court): Promise<boolean> {
 }
 
 /** The whole form: "I don't know" typed in the box for what they want. */
-async function wholeForm(page: Page, court: Court) {
-  if (court === "small-claims") {
-    await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-    const box = page.getByTestId(FORM_BOX[court]);
-    await box.fill("I don't know");
-    await box.blur();
-  } else {
-    const show = page.getByTestId("guided-form-show-form");
-    await expect(show).toBeVisible({ timeout: 60_000 });
-    await show.click();
-    const box = page.locator("label").filter({ has: page.locator("span.font-semibold", { hasText: new RegExp(`^${FORM_BOX[court].replace(/[?().]/g, "\\$&")}$`) }) }).locator("textarea").first();
-    await box.fill("I don't know");
-    await box.blur();
-  }
+async function wholeForm(page: Page, court: "civil" | "family") {
+  const show = page.getByTestId("guided-form-show-form");
+  await expect(show).toBeVisible({ timeout: 60_000 });
+  await show.click();
+  const box = page.locator("label").filter({ has: page.locator("span.font-semibold", { hasText: new RegExp(`^${FORM_BOX[court].replace(/[?().]/g, "\\$&")}$`) }) }).locator("textarea").first();
+  await box.fill("I don't know");
+  await box.blur();
 }
 
 /** The questions of the review that ask for the fact (not answered, not quiet), and its empty boxes. */
@@ -195,7 +136,7 @@ async function reviewAsks(page: Page): Promise<string[]> {
   return asked;
 }
 
-async function openReview(page: Page, court: Court, caseId: string, step: string) {
+async function openReview(page: Page, court: "civil" | "family", caseId: string, step: string) {
   await page.goto(`/builder?path=${court}&intake=${caseId}${step}`);
   await passNotice(page);
   const panel = panelOf(page);
@@ -228,7 +169,7 @@ async function checkCasePage(page: Page, caseId: string, where: string) {
 }
 
 type Entry = "chat" | "form";
-const RUNS: { court: Court; entry: Entry }[] = (["small-claims", "civil", "family"] as Court[]).flatMap((court) => (["chat", "form"] as Entry[]).map((entry) => ({ court, entry })));
+const RUNS: { court: "civil" | "family"; entry: Entry }[] = (["civil", "family"] as const).flatMap((court) => (["chat", "form"] as Entry[]).map((entry) => ({ court, entry })));
 
 for (const { court, entry } of RUNS) {
   test(`not sure is never asked again -- ${court} ${entry === "chat" ? "questions" : "whole form"}`, async ({ page }) => {
@@ -249,22 +190,21 @@ for (const { court, entry } of RUNS) {
 
       // 1. "Not sure", said the chosen way.
       if (entry === "chat") {
-        if (court === "small-claims") expect(await smallClaimsChat(page), "the chat asked what they want, and they said \"I don't know\"").not.toBeNull();
-        else expect(await oneAtATime(page, court), "the questions asked what they want, and they skipped it").toBe(true);
+        expect(await oneAtATime(page, court), "the questions asked what they want, and they skipped it").toBe(true);
       } else await wholeForm(page, court);
       // The saved case holds it as unsure (the real save path).
       await expect.poll(async () => { const master = await savedMaster(); return master ? heldFacts(master, court).get(FACT) ?? "none" : "none"; }, { timeout: 60_000, message: "the saved case holds what they want as unsure" }).toBe("unsure");
 
       // 2. The whole form after the chat: the quiet line, not an empty box.
       if (entry === "chat") {
-        await page.goto(`/builder?path=${court}&intake=${caseId}${court === "small-claims" ? "&step=form" : ""}`);
+        await page.goto(`/builder?path=${court}&intake=${caseId}${""}`);
         await passNotice(page);
-        if (court !== "small-claims") { const show = page.getByTestId("guided-form-show-form"); if (await show.isVisible({ timeout: 20_000 }).catch(() => false)) await show.click(); }
+        const show = page.getByTestId("guided-form-show-form"); if (await show.isVisible({ timeout: 20_000 }).catch(() => false)) await show.click();
         await expect.soft(page.locator(`[data-testid=not-answered-yet][data-fact="${FACT}"]`).first(), "the whole form shows the quiet line, not an empty box").toBeVisible({ timeout: 60_000 });
       }
 
       // 3. The review: the quiet line, nothing asking, not counted, Confirm not blocked.
-      const step = court === "small-claims" ? (entry === "chat" ? "&step=guided" : "&step=form") : "";
+      const step = "";
       await openReview(page, court, caseId, step);
       await checkReview(page, "first look");
       const panel = panelOf(page);

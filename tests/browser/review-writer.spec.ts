@@ -29,15 +29,13 @@ import { STORY_LABEL } from "../../src/lib/case-system/copy/storyGuidance";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 30_000 });
 
-type Court = "small-claims" | "civil" | "family";
+type Court = "civil" | "family";
 type Rows = Map<string, Record<string, unknown>>;
 const STORY: Record<Court, string> = {
-  "small-claims": "Synthetic: a contractor I paid in April 2026 never finished my deck. The plum-yellow receipt is all I have.",
   civil: "Synthetic: a supplier never delivered the machine I ordered in April 2026. The plum-yellow invoice is all I have.",
   family: "Synthetic: we separated in May 2026 and cannot agree on dividing the house. The plum-yellow house is in both names.",
 };
 const GOAL: Record<Court, { id: string; label: string }> = {
-  "small-claims": { id: "sc-remedy-sought", label: "What outcome are you asking the court to order?" },
   civil: { id: "legalRemedy", label: "What would you like the court to order?" },
   family: { id: "goal", label: "What would you like to happen in the end?" },
 };
@@ -57,24 +55,12 @@ async function openReview(page: Page) {
 }
 
 async function start(page: Page, court: Court) {
-  if (court === "small-claims") {
-    await page.goto("/?path=small-claims");
-    await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-    await page.getByLabel("City or municipality").fill("Kingston");
-    await page.getByLabel(STORY_LABEL, { exact: true }).fill(STORY[court]);
-    await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-    await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 });
-    const ack = page.getByTestId("acknowledgement-checkbox");
-    await expect(ack.or(page.getByRole("button", { name: "Fill in the form yourself" })).first()).toBeVisible({ timeout: 60_000 });
-    if (await ack.isVisible()) { await ack.check(); await page.getByTestId("acknowledgement-continue").click(); }
-  } else {
-    await openBuilder(page, court, { city: "Kingston", story: STORY[court], situation: STARTING_NOTHING_FILED });
-    await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 }).catch(() => {});
-  }
+  await openBuilder(page, court, { city: "Kingston", story: STORY[court], situation: STARTING_NOTHING_FILED });
+  await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 }).catch(() => {});
   await openReview(page);
 }
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`review writer (${court}): a goal given in the review reaches the fact record, numbered by the server; emptied, it is recorded removed`, async ({ page }) => {
     test.setTimeout(300_000);
     await grantSiteAccess(page);

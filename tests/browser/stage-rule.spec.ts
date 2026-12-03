@@ -31,18 +31,14 @@ const STORY: Record<Court, string> = {
   family: "Synthetic story: our family case started in May 2026. We have a case conference scheduled and I have filed my financial statement.",
 };
 
-async function toResults(page: Page, court: Court) {
-  if (court === "small-claims") {
-    await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-    await page.getByLabel("Case story", { exact: true }).fill(STORY[court]);
-    await saveCaseStory(page);
-  } else await page.getByTestId("guided-form-show-form").click();
+async function toResults(page: Page, court: "civil" | "family") {
+  await page.getByTestId("guided-form-show-form").click();
   await confirmInitialInformation(page);
   await page.getByRole("button", { name: /^(Continue to your next steps|Show my next step)$/ }).first().click();
   await expect(page.getByTestId("completed-case-overview")).toBeVisible({ timeout: 90_000 });
 }
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   for (const started of ["me", "them"] as const) {
     test(`${court}, a case already going that ${started === "me" ? "I started" : "I am responding to"}: the stage is asked once, kept, shown, and never contradicted`, async ({ page }) => {
       test.setTimeout(240_000);
@@ -118,22 +114,20 @@ for (const court of ["small-claims", "civil", "family"] as const) {
 }
 
 /** After the situation questions on the builder: the location and the story, as a person gives them. */
-async function openBuilderAfterSituation(page: Page, court: Court) {
+async function openBuilderAfterSituation(page: Page, court: "civil" | "family") {
   const province = page.getByLabel("Province or territory");
   // The location is asked when the case has none; otherwise the first screen after it shows. Waited
   // for, not glanced at: at real speed the location form appears seconds later, and a glance went on
   // without the city, to a question that is only asked once the city is given (#488, 28 Oct).
-  const after = court === "small-claims" ? page.getByRole("button", { name: "Fill in the form yourself" }) : page.getByTestId("guided-form-question");
+  const after = page.getByTestId("guided-form-question");
   await expect(province.or(after).first()).toBeVisible({ timeout: 60_000 });
   if (await province.isVisible().catch(() => false)) {
     await province.selectOption("Ontario");
     await page.getByLabel("City or municipality").fill("Sudbury");
-    await page.getByRole("button", { name: court === "small-claims" ? "Continue" : `Continue with ${court === "civil" ? "Civil" : "Family"} questions`, exact: true }).click();
+    await page.getByRole("button", { name: `Continue with ${court === "civil" ? "Civil" : "Family"} questions`, exact: true }).click();
   }
-  if (court !== "small-claims") {
-    const question = page.getByTestId("guided-form-question");
-    await expect(question).toBeVisible({ timeout: 60_000 });
-    await question.getByRole("textbox").fill(STORY[court]);
-    await question.getByTestId("guided-form-next").click();
-  }
+  const question = page.getByTestId("guided-form-question");
+  await expect(question).toBeVisible({ timeout: 60_000 });
+  await question.getByRole("textbox").fill(STORY[court]);
+  await question.getByTestId("guided-form-next").click();
 }

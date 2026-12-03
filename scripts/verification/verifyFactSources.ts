@@ -24,6 +24,8 @@
  * said "I've added the new information to the case record: How long do I have to
  * respond?", and Small Claims offered $8,000 when the story said $6,000 was owed.
  *
+ * The old Small Claims screens were removed 2 Dec 2026; their reviewed lines went with them.
+ *
  * Run: npm run test:fact-sources
  */
 import fs from "node:fs";
@@ -43,19 +45,16 @@ type Reviewed = { file: string; text: string; kind: "generic" | "own-answer" | "
 const REVIEWED: Reviewed[] = [
   { file: "app/cases/_components/CaseFilePanel.tsx", text: ") : <span className=\"text-[#4f685f]\">(from your story)</span>}{\" \"}", kind: "generic", why: "the source marker itself, for a story line whose value is its whole quote (otherwise the quote is one click away)" },
   { file: "app/_components/IntakeRecovery.tsx", text: "Your story says &ldquo;{reading.quote}&rdquo;, which sounds like you are", kind: "quoted-in-text", why: "the step 2 cross-check: the story's own sentence, quoted, beside the person's own situation answer, asked about and never applied" },
-  { file: "app/builder/page.tsx", text: "Start the questions again from your story first", kind: "generic", why: "an instruction, not a fact" },
   { file: "app/builder/page.tsx", text: "We are saving what you told us to your case", kind: "generic", why: "a status line" },
   { file: "app/builder/_components/ChildSupportIntake.tsx", text: "Filled in from what you told us earlier", kind: "own-answer", why: "the field shows the person's own earlier answer, which they can change" },
   { file: "app/builder/_components/ChildSupportIntake.tsx", text: "is recorded as you wrote it", kind: "own-answer", why: "the person's own amount, as typed" },
   { file: "app/builder/_components/CivilIntake.tsx", text: "Reading what you told us...", kind: "generic", why: "a progress label" },
   { file: "app/builder/_components/FamilyIntake.tsx", text: "Reading what you told us...", kind: "generic", why: "a progress label" },
-  { file: "app/builder/_components/SmallClaimsIntake.tsx", text: "Reading what you told us...", kind: "generic", why: "a progress label" },
   { file: "app/builder/_components/GuidedFormChat.tsx", text: "Reading what you told us...", kind: "generic", why: "a progress label" },
   { file: "app/builder/_components/EventCandidateSurface.tsx", text: "The events from your story could not be loaded", kind: "generic", why: "an error message" },
   { file: "app/builder/_components/EventCandidateSurface.tsx", text: "These are sentences from what you wrote", kind: "quoted-in-text", why: "each candidate is the person's sentence, shown verbatim" },
   { file: "app/builder/_components/GuidedFormChat.tsx", text: "from what you told us` : field.question", kind: "quoted-in-text", why: "a heading over the story's own words, quoted below it" },
   { file: "app/builder/_components/GuidedFormChat.tsx", text: "What we already have from what you told us", kind: "own-answer", why: "lists the person's own answers" },
-  { file: "app/builder/_components/GuidedSmallClaimsIntake.tsx", text: "what I understood from what you wrote", kind: "quoted-in-text", why: "each proposal card carries the person's words" },
   { file: "app/builder/_components/IntelligenceOverviewPanel.tsx", text: "What you told us</summary>", kind: "own-answer", why: "the person's own answers, as given" },
   { file: "app/builder/_components/IntelligenceOverviewPanel.tsx", text: "(typedEvidence", kind: "own-answer", why: "the person's own evidence answer" },
   { file: "app/builder/_components/MunicipalNoticeFirst.tsx", text: "You said it did not happen on a public sidewalk", kind: "own-answer", why: "the person's own button answer" },

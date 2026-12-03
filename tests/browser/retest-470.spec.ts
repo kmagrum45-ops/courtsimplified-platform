@@ -38,7 +38,7 @@ const FILED: Record<Court, string> = { civil: "documents", family: "filedDocumen
 type Rows = Map<string, Record<string, unknown>>;
 
 /** The analysis, the case reader and the position save, as the server does them, on the synthetic account. */
-async function serverRoutes(page: Page, court: Court, rows: Rows) {
+async function serverRoutes(page: Page, court: "civil" | "family", rows: Rows) {
   await page.route(`**/api/${court}/analyze`, async (route: Route) => {
     const { input } = route.request().postDataJSON();
     const result = court === "family" ? await runFamilyIntakeCanonicalIntegration(input, { allowExternalCognition: false }) : await runCivilIntakeCanonicalIntegration(input, { allowExternalCognition: false });
@@ -181,64 +181,9 @@ test("Family: the served date answered in the review accepts real dates, and ask
   await expectServedNotAskedOnNextStep(page);
 });
 
-/*
- * SMALL CLAIMS: THE AMOUNT OFFERED (claimAmount.ts). From the home page, as a person
- * starts: the review's suggestion for "the amount claimed", and every box in the
- * review, carry the amount owed or the damage -- never the amount already paid or a
- * fee -- and with an unclear story nothing is offered and the question is asked.
- */
-async function smallClaimsReview(page: Page, story: string) {
-  await page.route("**/api/case/understand", (route) => route.fulfill({ json: { ok: true, skipped: "off" } }));
-  await page.route("**/api/classify-court-path", (route) => route.fulfill({ json: { primaryPath: "small-claims", confidence: 0.95 } }));
-  await page.goto("/?path=small-claims");
-  await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-  await page.getByLabel("City or municipality").fill("Sudbury");
-  await page.getByLabel(STORY_LABEL, { exact: true }).fill(story);
-  await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-  await page.waitForURL(/\/builder\?/, { timeout: 60_000 });
-  const acknowledgement = page.getByTestId("acknowledgement-checkbox");
-  await expect(acknowledgement.or(page.getByRole("button", { name: "Fill in the form yourself" }))).toBeVisible({ timeout: 60_000 });
-  if (await acknowledgement.isVisible()) {
-    await acknowledgement.check();
-    await page.getByTestId("acknowledgement-continue").click();
-  }
-  await page.getByTestId("intake-start-review").click();
-  await expect(page.getByTestId("intake-review")).toHaveAttribute("data-phase", "reviewing");
-  // The side was given in the situation questions (step 2): the review does not ask it again.
-  await expect(page.locator('[data-question="sc-orient-role"]')).toHaveCount(0);
-  return page.locator('[data-question="sc-amount-claimed"]');
-}
-
 /** Every value a box in the review holds, except the story itself. */
 const reviewValues = (page: Page) => page.getByTestId("intake-review").locator("input, textarea").evaluateAll((boxes) =>
   boxes.filter((box) => !/story/i.test(box.getAttribute("aria-label") ?? "")).map((box) => (box as HTMLInputElement).value).join(" | "));
-
-for (const [name, story, offered, never] of [
-  ["paid $2,000, $6,000 still owed", "Synthetic story: I hired Test Renovations Ltd. in March 2026 to build a deck for $8,000. I paid $2,000 and $6,000 is still owed.", "$6,000", ["$2,000", "$8,000"]],
-  ["a $3,800 fee and $2,500 of damage", "Synthetic story: Test Garage Ltd. charged me a $3,800 fee and caused $2,500 of damage to my car.", "$2,500", ["$3,800"]],
-] as const) {
-  test(`Small Claims: ${name}: the review offers ${offered}, never ${never.join(" or ")}`, async ({ page }) => {
-    test.setTimeout(180_000);
-    await grantSiteAccess(page);
-    await fakeAccount(page);
-    const amount = await smallClaimsReview(page, story);
-    await expect(amount.getByRole("button", { name: `Yes: ${offered}` })).toBeVisible();
-    for (const wrong of never) {
-      await expect(amount.getByRole("button", { name: new RegExp(wrong.replace(/[$,]/g, "\$&")) })).toHaveCount(0);
-      expect(await reviewValues(page), `no box in the review holds ${wrong}`).not.toContain(wrong);
-    }
-  });
-}
-
-test("Small Claims: a price and a payment with nothing said to be owed: no amount is offered, and it is asked", async ({ page }) => {
-  test.setTimeout(180_000);
-  await grantSiteAccess(page);
-  await fakeAccount(page);
-  const amount = await smallClaimsReview(page, "Synthetic story: I hired Test Renovations Ltd. to build a deck for $8,000. I paid $2,000 and they never finished.");
-  await expect(amount, "the amount is asked").toBeVisible();
-  await expect(amount.getByRole("button", { name: /^Yes: / })).toHaveCount(0);
-  expect(await reviewValues(page)).not.toMatch(/\$\d/);
-});
 
 /*
  * THE STORY BOX IN THE REVIEW (all three areas): a draft saved with "Save story", as
@@ -246,18 +191,14 @@ test("Small Claims: a price and a payment with nothing said to be owed: no amoun
  * an earlier version of your story". Civil and Family also show "Edit case story" in
  * the questions view, where it was hidden.
  */
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`${court}: the review's story box changes the story only on Save story`, async ({ page }) => {
     test.setTimeout(180_000);
     await grantSiteAccess(page);
     await fakeAccount(page);
-    if (court === "small-claims") {
-      await smallClaimsReview(page, "Synthetic story: I paid Test Roofing Ltd. $9,000 to fix my roof and they never came back.");
-    } else {
-      await openBuilder(page, court, { story: STORY[court] });
-      await answerQuestions(page, { side: court === "civil" ? "plaintiff" : "applicant" });
-      await expect(page.getByRole("button", { name: "Edit case story", exact: true }), "the form's story box is shown in the questions view").toBeVisible();
-    }
+    await openBuilder(page, court, { story: STORY[court] });
+    await answerQuestions(page, { side: court === "civil" ? "plaintiff" : "applicant" });
+    await expect(page.getByRole("button", { name: "Edit case story", exact: true }), "the form's story box is shown in the questions view").toBeVisible();
     const panel = page.getByTestId("intake-review");
     const box = panel.getByRole("textbox", { name: "Review: Your story", exact: true });
     const before = await box.inputValue();

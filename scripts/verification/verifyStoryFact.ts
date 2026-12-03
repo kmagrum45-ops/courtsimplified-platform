@@ -14,16 +14,12 @@
  *   1. "story" is a case file fact (SLOT_FACTS), and the story's words are kept as `storyText`;
  *   2. the case file holds the story answered once the story is given (the checkpoint's or the saved case's),
  *      and not asked (not-asked) before;
- *   3. the one gate never asks a question for the story once it is held (nextQuestion / chatMayAsk);
- *   4. the Small Claims chat draws its story box only while the case file does not hold the story, and
- *      after a kind suggestion is used with nothing left on the card it moves on with "Got it: <kind>"
- *      (read from GuidedSmallClaimsIntake.tsx: the gate and the continuation are there).
+ *   3. the one gate never asks a question for the story once it is held (nextQuestion / chatMayAsk).
+ * (The old Small Claims chat, GuidedSmallClaimsIntake.tsx, was removed 2 Dec 2026; its two code checks went with it.)
  * The browser twin: the carry spec's story check (askOnce.ts "sc-story") and tests/browser/story-fact-chat.spec.ts.
  *
  * WHAT FAILURE THIS CATCHES: the story asked again after it was given, on any screen.
  */
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import * as caseFileModule from "../../src/lib/case-system/caseFile/caseFile";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 // The one asker (caseFile/heldAnswer.ts, 23 Nov 2026): caseFile.ts's alreadyAsked, nextQuestion, askable, notAsked and
@@ -60,12 +56,5 @@ for (const court of ["small-claims", "civil", "family"] as const) {
   const saved = caseFileOf(cp("small-claims", ""), { intakeData: { facts: STORY }, userStory: STORY }) as unknown as Record<string, { state?: string }>;
   check("the saved case's story alone: held answered", saved.story?.state === "answered", JSON.stringify(saved.story));
 }
-// The chat's own code: the story box drawn only while the story is not held; the continuation after the kind.
-{
-  const chat = readFileSync(path.join(process.cwd(), "app/builder/_components/GuidedSmallClaimsIntake.tsx"), "utf8");
-  check("the Small Claims chat draws its story box only while the case file does not hold the story", /storyHeld/.test(chat) && /\.story\.state === "answered"/.test(chat));
-  check("after a used kind suggestion empties the card, the chat moves on with \"Got it: <kind>\"", /Got it: \$\{/.test(chat) && /continueAfterKind/.test(chat));
-}
-
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }
 console.log("the story is a fact of the case file: every check passed.");

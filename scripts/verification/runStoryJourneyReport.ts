@@ -1,7 +1,8 @@
 /**
  * One story, end to end, written out as the user would experience it —
  * opening story, claim type, every question asked in order, every answer
- * given, the readiness gate, and the FULL Statement of Claim draft verbatim.
+ * given. (The readiness gate and the Statement of Claim draft engine it also
+ * reported were deleted 2 Dec 2026 with the old Small Claims screens.)
  *
  *   npm run report:journey -- --story=1
  *   npm run report:journey -- --all          (all five, sequentially)
@@ -36,15 +37,6 @@
  * offered because the request was for one readable document, but each story's
  * section is flushed to disk the moment it completes: a failure on story four
  * leaves one through three readable rather than losing the whole run.
- *
- * *** THE DRAFT IS CALLED THE WAY THE SCREEN CALLS IT ***
- *
- * Three arguments, including the cannot-provide elements. Those travel INTO
- * the document by design (STATEMENT_OF_CLAIM_READINESS_DESIGN.md section 4) —
- * a gap visible only on the screen where it was recorded is one the user will
- * not see again when they read the draft. runFixtureDrafts.ts passes only two
- * and so silently omits them; that is a real difference from the screen, not a
- * stylistic one.
  */
 
 import fs from "node:fs";
@@ -59,13 +51,6 @@ import {
   abortIfRateLimited,
   RateLimitAbort,
 } from "./pipelineGuards";
-import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
-import { resolveClaimTypeSuggestion } from "../../src/lib/case-system/intake/claimTypeSuggestionResolution";
-import { selectDepthQuestions } from "../../src/lib/case-system/intake/depth/selectDepthQuestions";
-import { orchestrateDepthTurn } from "../../src/lib/case-system/intake/depth/orchestrateDepthTurn";
-import { recordCannotProvide, type ElementStateMap } from "../../src/lib/case-system/intake/depth/elementStateMap";
-import { evaluateReadinessGate } from "../../src/lib/case-system/readiness/readinessGate";
-import { draftStatementOfClaimParticulars } from "../../src/lib/case-system/statementOfClaimDraftEngine";
 import { STORIES, type LiveStory } from "./liveStoryBatchStories";
 
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
@@ -174,7 +159,7 @@ async function renderStory(story: LiveStory, apiKey: string): Promise<string[]> 
 
   say(`### Which claim type matched`);
   say();
-  let claimTypeId = matchedId;
+  const claimTypeId = matchedId;
   let via = "exact match on the story text";
 
   if (matchedId) {
@@ -183,18 +168,9 @@ async function renderStory(story: LiveStory, apiKey: string): Promise<string[]> 
   } else if (suggested) {
     say(`No exact match. The AI classifier suggested \`${suggested.claimTypeId}\` (${suggested.claimTypeName}),`);
     say(`which the user is asked to confirm or reject — it is a suggestion, never applied on its own.`);
-    const resolution = await withTimeout(
-      resolveClaimTypeSuggestion("confirm", story.story, CLAIM_TYPES, run.finalFacts, apiKey, suggested.claimTypeId),
-      PIPELINE_JOURNEY_TIMEOUT_MS,
-    );
-    say();
-    say(`Simulating the user confirming it: **${resolution.outcome}**`);
-    if (resolution.outcome === "confirmed") {
-      claimTypeId = resolution.claimType.claimTypeId;
-      via = "user confirmed the AI suggestion";
-    } else {
-      via = `suggestion not confirmed (${resolution.outcome})`;
-    }
+    // The step that confirmed the suggestion (claimTypeSuggestionResolution.ts, the old Small Claims chat's
+    // /api/intake/classify-claim-type) was deleted 2 Dec 2026; the report no longer simulates it.
+    via = "suggestion offered, not confirmed in this report";
   } else {
     say(`No exact match and the classifier returned nothing — it declined rather than guessing.`);
     via = "none established";
@@ -229,189 +205,6 @@ async function renderStory(story: LiveStory, apiKey: string): Promise<string[]> 
     say(`**A${asked}.** ${turn.answerGiven}`);
     say();
   });
-
-  const claimType = CLAIM_TYPES.find((ct) => ct.id === claimTypeId) || null;
-  let stateMap: ElementStateMap = {};
-
-  if (!claimType) {
-    say(`#### Phase 2 — depth questions`);
-    say();
-    say(`Not reached: no claim type was established, so there are no elements to ask about.`);
-    say();
-    say(`### Statement of Claim draft`);
-    say();
-    say(`None. Without a claim type the readiness gate has nothing to evaluate and the draft is unreachable.`);
-    say();
-    return lines;
-  }
-
-  // ------------------------------------------------------- depth Q & A
-  const userTexts = [
-    story.story,
-    ...["amountClaimedText", "timelineText", "evidenceText", "remedySoughtText", "serviceDetailsText"]
-      .map((f) => run.finalFacts[f as keyof typeof run.finalFacts])
-      .filter((v): v is string => typeof v === "string"),
-  ];
-
-  const selection = selectDepthQuestions({
-    elements: claimType.plaintiffElements,
-    userTexts,
-    slotValues: story.slotValues,
-  });
-  stateMap = selection.stateMap;
-
-  say(`#### Phase 2 — depth questions (claim-type specific)`);
-  say();
-  say(`\`${claimType.name}\` has ${claimType.plaintiffElements.length} element(s). Of those:`);
-  say();
-  say(`- **${selection.asked.length}** have an authored question and were asked`);
-  say(`- **${selection.unauthored.length}** have no authored question, so the site cannot ask — it falls back to letting the user attest${selection.unauthored.length ? ` (${selection.unauthored.join(", ")})` : ""}`);
-  say(`- **${selection.noQuestionNeeded.length}** were already covered by what the user wrote${selection.noQuestionNeeded.length ? ` (${selection.noQuestionNeeded.join(", ")})` : ""}`);
-  say();
-
-  if (!selection.asked.length) {
-    say(`_No depth questions were asked._`);
-    say();
-  }
-
-  for (let i = 0; i < selection.asked.length; i += 1) {
-    const item = selection.asked[i];
-    const next = selection.asked[i + 1];
-    const answer = story.depthAnswers[item.question.id] || story.fallbackDepthAnswer;
-
-    const turn = await withTimeout(
-      orchestrateDepthTurn({
-        answeredQuestion: item,
-        answerText: answer,
-        stateMap,
-        nextQuestion: next,
-        apiKey,
-        facts: run.finalFacts as Record<string, string | number | boolean>,
-      }),
-      PIPELINE_JOURNEY_TIMEOUT_MS,
-    );
-    stateMap = turn.stateMap;
-
-    say(`**D${i + 1}.** \`${item.question.id}\` → element \`${item.elementId}\``);
-    say(`> ${item.renderedText}`);
-    if (item.defaultedSlots.length) {
-      say(`>`);
-      say(`> _(placeholder wording used for: ${item.defaultedSlots.join(", ")} — the user never gave a name for these)_`);
-    }
-    say();
-    say(`**A.** ${answer}`);
-    say();
-    say(`Recorded as: **${stateMap[item.elementId].state}**${turn.resolvedAsCannotProvide ? " — the site read this as \"I don't know\" and recorded it as unanswerable rather than pressing" : ""}`);
-    say();
-  }
-
-  // --------------------------------------------------------- readiness gate
-  const remedyId = claimType.remedies[0] || null;
-  let gate = evaluateReadinessGate({
-    claimType,
-    elementStateMap: stateMap,
-    confirmedRemedyId: remedyId,
-    storyText: story.story,
-  });
-
-  say(`### Where the user stands before drafting`);
-  say();
-  say(`- Remedy confirmed: \`${remedyId ?? "(none)"}\``);
-  say(`- Elements outstanding: **${gate.outstandingCount} of ${gate.totalElements}**`);
-  say(`- Elements marked unanswerable: **${gate.cannotProvide.length}**`);
-  say(`- **Draft available: ${gate.draftAvailable}**`);
-  if (gate.blockers.length) {
-    say();
-    say(`Held on:`);
-    for (const b of gate.blockers) {
-      say(`- ${b.kind}${"elementIds" in b ? `: ${b.elementIds.join(", ")}` : ""}`);
-    }
-  }
-  say();
-
-  // Attestation — what the "I don't have this" button does. Without it the
-  // report stops one screen short of the draft for every claim type with no
-  // authored depth questions, which is most of them.
-  if (!gate.draftAvailable && gate.outstanding.length > 0) {
-    say(`The user presses **"I don't have this"** on each outstanding element — the site does not`);
-    say(`require an answer, it requires the user to say the gap is deliberate:`);
-    say();
-    for (const element of gate.outstanding) {
-      stateMap = recordCannotProvide(stateMap, {
-        elementId: element.elementId,
-        questionId: `attestation:${element.elementId}`,
-      });
-      say(`- ${element.name} → recorded as unanswerable`);
-    }
-    gate = evaluateReadinessGate({
-      claimType,
-      elementStateMap: stateMap,
-      confirmedRemedyId: remedyId,
-      storyText: story.story,
-    });
-    say();
-    say(`**Draft available now: ${gate.draftAvailable}** (outstanding ${gate.outstandingCount}, unanswerable ${gate.cannotProvide.length})`);
-    say();
-  }
-
-  // ----------------------------------------------------------------- draft
-  say(`### The Statement of Claim draft`);
-  say();
-
-  if (!gate.draftAvailable || !run.mappedInput) {
-    say(`**No draft.** The gate is still held${gate.blockers.length ? ` on ${gate.blockers.map((b) => b.kind).join(", ")}` : ""}.`);
-    say();
-    return lines;
-  }
-
-  const party = story.party;
-  say(
-    party
-      ? `Party fields as the user filled them in.`
-      : `**The user left the party fields blank.** The engine does not infer a name from the story — it emits a bracketed placeholder, which is what appears below.`,
-  );
-  say();
-
-  const draft = draftStatementOfClaimParticulars(
-    {
-      ...run.mappedInput,
-      yourName: party?.yourName ?? "",
-      yourAddress: party?.yourAddress ?? "",
-      otherParty: party?.otherParty ?? "",
-      defendantAddress: party?.defendantAddress ?? "",
-    },
-    { claimTypeId: claimType.id, claimTypeName: claimType.name },
-    gate.cannotProvide.map((item) => ({ elementId: item.elementId, name: item.name })),
-  );
-
-  say("```");
-  say(draft.draftText);
-  say("```");
-  say();
-
-  say(`### Outstanding — what the draft itself says is missing`);
-  say();
-  if (!draft.missingParticulars.length) {
-    say(`_Nothing. Every particular the engine tracks was present._`);
-  } else {
-    for (const item of draft.missingParticulars) say(`- ${item}`);
-  }
-  say();
-
-  if (gate.cannotProvide.length) {
-    say(`Recorded as unanswerable, and named inside the document above rather than left off it:`);
-    say();
-    for (const item of gate.cannotProvide) say(`- ${item.name}`);
-    say();
-  }
-
-  say(`**Amount as it reaches the document:** \`${run.mappedInput.amountClaimed || "(empty)"}\``);
-  say();
-  say(
-    `The engine copies this string verbatim — it does not parse a number out of it, ` +
-      `so any hedge the user typed appears in the draft exactly as written.`,
-  );
-  say();
 
   return lines;
 }
@@ -463,8 +256,8 @@ function header(): string[] {
     `Re-run: \`npm run report:journey -- --all\``,
     ``,
     `Each story below is driven through the real engines with real OpenAI calls —`,
-    `the same functions the screens call — from the opening story to the finished`,
-    `Statement of Claim draft. **This is engine output: it does not prove the screen`,
+    `the same functions the screens call — from the opening story to the last`,
+    `question answered. **This is engine output: it does not prove the screen`,
     `renders any of it.** \`npm run test:browser-journeys\` covers that.`,
     ``,
     `Assembled ${new Date().toISOString()}. Each story is dated individually —`,

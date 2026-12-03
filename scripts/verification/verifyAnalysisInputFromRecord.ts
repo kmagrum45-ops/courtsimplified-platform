@@ -3,8 +3,8 @@
  * item 5 of the decisions on the batch report; batch report item D: the Small Claims form, Family and Civil built the
  * analysis input from their own copies, and the hand-off, page.tsx handleComplete, merged nothing from the record).
  *
- * What it asserts, with no browser, model or database, for each of the four routes (the Small Claims form, Family,
- * Civil, the hand-off):
+ * What it asserts, with no browser, model or database, for each of the three routes (Family, Civil, the hand-off;
+ * the old Small Claims form, SmallClaimsIntake.tsx, was removed 2 Dec 2026 and its route with it):
  *   1. the route builds its input through the one function, chatTurnFacts.ts formAnalysisInput (analysisFactsOf over
  *      the form's boxes), with the case's checkpoint and caseFileOf; no route builds it from its own copy alone;
  *   2. with that route's own input shape, a value held in the record but missing from the form's boxes (the amount, the
@@ -36,15 +36,6 @@ const HELD = { amount: rec("answered", 1, 4200), otherParty: rec("answered", 2, 
 
 type Route = { name: string; file: string; wired: RegExp; court: Checkpoint["courtPath"]; input: Record<string, unknown>; expect: Record<string, unknown>; keep: Record<string, unknown> };
 const ROUTES: Route[] = [
-  {
-    name: "the Small Claims form (SmallClaimsIntake.tsx)",
-    file: "app/builder/_components/SmallClaimsIntake.tsx",
-    wired: /const boxes = formAnalysisInput\(input, checkpointNow, caseFileOf\(checkpointNow, recovery\?\.getSavedMaster\(\) \?\? undefined\)\);\s+const preparedInput: SmallClaimsIntelligenceInput = \{\s+\.\.\.boxes,\s+amountClaimed: boxes\.amountClaimed/,
-    court: "small-claims",
-    input: { facts: "Synthetic: a contractor kept my money.", amountClaimed: "", otherParty: "", goal: "", timeline: "", caseStage: "responding", yourRole: "defendant", issues: ["contract"], filedDocuments: ["plaintiffs-claim"] },
-    expect: { amountClaimed: "4200", otherParty: "Jordan Testwood", goal: "Synthetic: the $4,200 back" },
-    keep: { facts: "Synthetic: a contractor kept my money.", caseStage: "responding", yourRole: "defendant", issues: ["contract"], filedDocuments: ["plaintiffs-claim"] },
-  },
   {
     name: "Family (FamilyIntake.tsx)",
     file: "app/builder/_components/FamilyIntake.tsx",

@@ -67,24 +67,6 @@ const WAYS_IN: [string, (page: Page) => Promise<void>][] = [
     await page.locator('[data-testid="header-sign-in"]:visible').first().click();
     await page.waitForURL(/\/login/, { timeout: 60_000 });
   }],
-  ["the guided route's Sign in required link (a guest's case)", async (page) => {
-    await autoAnswerSituation(page);
-    await page.goto("/?path=small-claims");
-    await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-    await page.getByLabel("City or municipality").fill("Sudbury");
-    await page.getByLabel(STORY_LABEL, { exact: true }).fill("Synthetic guest story: I paid Test Renovations Ltd. $4,000 in March for a deck and they never built it.");
-    await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-    await page.waitForURL(/\/builder\?/, { timeout: 60_000 });
-    const acknowledgement = page.getByTestId("acknowledgement-checkbox");
-    const guided = page.getByRole("button", { name: /Answer questions one at a time with AI help/i });
-    await expect(acknowledgement.or(guided).first()).toBeVisible({ timeout: 60_000 });
-    if (await acknowledgement.isVisible()) { await acknowledgement.check(); await page.getByTestId("acknowledgement-continue").click(); }
-    await guided.click();
-    await page.getByTestId("guided-send-saved-story").click();
-    await expect(page.getByTestId("guided-error")).toContainText("Sign in required");
-    await page.getByTestId("guided-sign-in").click();
-    await page.waitForURL(/\/login/, { timeout: 60_000 });
-  }],
 ];
 
 async function fill(page: Page, mode: "signup" | "login") {
@@ -146,7 +128,7 @@ test("the confirmation link's landing says the email is confirmed", async ({ pag
  * 21 Nov 2026). On every page that starts a case, in every area: the home page's story step and the builder, both in the
  * intake's own frame. Words only; a signed-in person is not shown it.
  */
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`${court}: a guest is told about the account and the confirmation email before the story box, on the home page and the builder`, async ({ page }) => {
     test.setTimeout(240_000);
     await grantSiteAccess(page);

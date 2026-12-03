@@ -52,25 +52,16 @@ async function deadlineDates(page: Page): Promise<string[]> {
   return texts.map((text) => (text.match(/(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}/) ?? [text])[0]).sort();
 }
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`the case page and the case file name the same stage and deadlines after a second next step in one visit -- ${court}`, async ({ page }) => {
     test.setTimeout(900_000);
     const userId = await authenticateRealTestUser(page, { realCases: true });
     try {
       await autoAnswerSituation(page, STARTING_NOTHING_FILED);
       await serveModelStandIns(page, court, userId);
-      const amountBox = court === "small-claims" ? "sc-intake-amountClaimed" : null;
-      if (court === "small-claims") {
-        await openBuilder(page, court, { city: "Ottawa" });
-        await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-        await page.getByLabel("Case story", { exact: true }).fill(STORY);
-        await saveCaseStory(page);
-        await page.getByTestId(amountBox!).fill("$5,000");
-        await page.getByTestId(amountBox!).blur();
-      } else {
-        await openBuilder(page, court, { city: "Ottawa", story: STORY });
-        await page.getByTestId("guided-form-show-form").click();
-      }
+      const amountBox = null;
+      await openBuilder(page, court, { city: "Ottawa", story: STORY });
+      await page.getByTestId("guided-form-show-form").click();
       await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
       const caseId = new URL(page.url()).searchParams.get("intake") ?? "";
       await readyToConfirm(page);
@@ -85,9 +76,9 @@ for (const court of ["small-claims", "civil", "family"] as const) {
       // The same visit: the review opened, an answer changed (Chrome step 10), confirmed, and the next step again.
       await page.getByTestId("intake-view-review").click();
       // The amount where it is a box (Small Claims; Chrome changed the amount), else the city box.
-      const field = court === "small-claims" ? "amountClaimed" : "city";
+      const field = "city";
       const box = review.locator(`[data-testid=intake-entry][data-field=${field}]`).locator("input, textarea").first();
-      await box.fill(court === "small-claims" ? "$5,500" : "Kanata");
+      await box.fill("Kanata");
       await box.blur();
       await expect(review).toHaveAttribute("data-phase", "reviewing", { timeout: 30_000 });
       await readyToConfirm(page);

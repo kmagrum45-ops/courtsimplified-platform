@@ -54,12 +54,6 @@ export const KNOWN_PROBLEMS_29OCT_FLOW: readonly KnownProblem[] = [
     test: "D3: every question offered with an explain button has its own explanation",
   },
   {
-    id: "H1-apology-placeholder",
-    reason:
-      "The Small Claims form's outcome box suggests \"apology\", which the Small Claims Court cannot order (SmallClaimsIntake.tsx placeholder).",
-    test: "H1: no Small Claims box suggests an outcome the court cannot order (apology)",
-  },
-  {
     id: "H2-dispute-one-choice",
     reason:
       "\"What kind of dispute is this?\" allows one choice only, so a case that is both unpaid money and a contract cannot say so (questionBank.ts sc-orient-dispute-category, answerType choice).",
@@ -84,12 +78,6 @@ export const KNOWN_PROBLEMS_29OCT_FLOW: readonly KnownProblem[] = [
     reason:
       "The follow-up chat has no close (app/builder/page.tsx:374 showFollowUp is only ever set true, line 2767), and after a reload nothing on the case page opens it; the only way back is \"Update your story\" and \"Show my next step\", which runs the analysis again (OWNER-5).",
     test: "OWNER-4: the follow-up chat can be closed, and the case page opens it again",
-  },
-  {
-    id: "OWNER-7-ask-button-wraps",
-    reason:
-      "At 375 px the chat's Ask button wraps one letter per line: body { overflow-wrap: anywhere } (app/globals.css:178-180) lets the word break anywhere, and the button may shrink in its flex row beside the long note (CourtAssistantChat.tsx:1530-1541, no shrink-0 or whitespace-nowrap).",
-    test: "OWNER-7: at 375 px the chat's Ask button keeps its word on one line -- small-claims",
   },
 ];
 

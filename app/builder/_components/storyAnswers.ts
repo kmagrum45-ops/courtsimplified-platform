@@ -563,6 +563,9 @@ export const STORY_NAME_PATTERNS: readonly { role: NameRole; pattern: RegExp }[]
   { role: "person", pattern: new RegExp(`${LEAD}(?:named|called)\\s+${PERSON}`, "u") },
   // A full name that opens a sentence with what the person says or does: "Jordan Testowner says I helped breach a contract".
   { role: "person", pattern: new RegExp(`(?:^|:\\s+)${FULL_NAME}\\s+(?:says|said|claims|claimed|alleges|alleged|wants|wanted|owes|owed|sued|is suing|told|refuses|refused|insists|insisted)\\b`, "u") },
+  // A first name on its own that is suing the person: "Dana is now suing me in Small Claims" (site owner's acceptance story
+  // 10, 1 Dec 2026, finding 3: the plaintiff's name was not filled in). Only with "me" after the verb: the other side.
+  { role: "other", pattern: new RegExp(`(?:^|:\\s+)(?!(?:Small|Superior|Family|Ontario|Canada|Court|They|She|He|It|We|This|That)\\b)(${NAME_WORD})\\s+(?:is (?:now |also )?suing|has (?:now )?sued|sued|is taking|took|has taken)\\s+me\\b`, "u") },
   // A full name in the possessive: "I finished work on Sam Testhome's basement".
   { role: "person", pattern: new RegExp(`${LEAD}${FULL_NAME}(?:'s|’s)(?=\\s)`, "u") },
   // A title, anywhere: "Dr. Kenwyn Opie", "Ms. Locryn Tregear", "Mrs Morvoren Hocking".

@@ -80,82 +80,6 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("warm Small Claims builder", async ({ page, request, baseURL }) => {
-  test.setTimeout(35_000);
-  const startedAt = Date.now();
-  await test.step("local development server is reachable", async () => {
-    try {
-      await request.get(baseURL || "http://127.0.0.1:3000", {
-        timeout: 5_000,
-      });
-    } catch {
-      throw new Error(
-        `Local development server unavailable at ${baseURL || "http://127.0.0.1:3000"}. Start npm run dev first.`,
-      );
-    }
-  });
-  await test.step(
-    "warm Builder route until the first focused intake question is available",
-    async () => {
-      await page.goto("/?path=small-claims", {
-        waitUntil: "domcontentloaded",
-        timeout: 8_000,
-      });
-      await waitForCourtPathLocationGate(page);
-      await page.getByLabel("Province or territory").selectOption("Ontario");
-      await page.getByLabel("City or municipality").fill("Toronto");
-      await page.getByLabel(STORY_LABEL, { exact: true }).fill("A payment was missed.");
-      await continueKeepingDeclaredPath(page, "Small Claims");
-      await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-      await expect(page.getByLabel("Amount claimed or disputed")).toBeVisible({
-        timeout: 35_000,
-      });
-    },
-  );
-  console.log(`Builder warm-up completed in ${Date.now() - startedAt}ms`);
-});
-
-test("Small Claims: one story reaches reviewable intake", async ({ page }) => {
-  test.setTimeout(15_000);
-  const narrative =
-    "A fictional claimant served a fictional respondent with a Plaintiff's Claim.";
-
-  await test.step("open Small Claims builder", async () => {
-    await page.goto("/?path=small-claims", {
-      waitUntil: "domcontentloaded",
-      timeout: 8_000,
-    });
-  });
-
-  await test.step("enter one synthetic narrative", async () => {
-    await waitForCourtPathLocationGate(page);
-    await page.getByLabel("Province or territory").selectOption("Ontario");
-    await page.getByLabel("City or municipality").fill("Toronto");
-    await page.getByLabel(STORY_LABEL, { exact: true }).fill(narrative);
-    await continueKeepingDeclaredPath(page, "Small Claims");
-    await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-  });
-
-  await test.step("confirm the visible Small Claims structured intake", async () => {
-    await page.getByLabel("Amount claimed or disputed").fill("2500", {
-      timeout: 8_000,
-    });
-  });
-
-  await test.step("verify the Small Claims structured intake", async () => {
-    await page
-      .getByText("Confirm the details needed for your Small Claims matter.")
-      .waitFor({ state: "visible", timeout: 8_000 });
-  });
-
-  await test.step("verify editable narrative and carried Home context", async () => {
-    await expect(page.getByText(narrative, { exact: true })).toBeVisible({
-      timeout: 8_000,
-    });
-    await expect(page.getByText("Location: Toronto, Ontario.")).toBeVisible();
-  });
-});
-
 test("Home court cards lead directly to their selected structured intake", async ({ page }) => {
   test.setTimeout(30_000);
   await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -168,24 +92,20 @@ test("Home court cards lead directly to their selected structured intake", async
   await expect(page.getByText("Adoption — review required")).toBeVisible();
   await expect(page.getByText(/requires review of the current Ontario forms and court requirements/)).toBeVisible();
 
-  for (const [index, journey] of [
-    { path: "family", title: "Family", heading: "Family Intake" },
-    { path: "small-claims", title: "Small Claims", heading: "Confirm the details needed for your Small Claims matter." },
-    { path: "civil", title: "Civil", heading: "Civil structured intake" },
-  ].entries()) {
+  // The home page's "Start case" links, by their place on the page (Family first, Small Claims second, Civil third);
+  // the Small Claims card's journey left this test on 2 Dec 2026 with the old Small Claims screens.
+  for (const journey of [
+    { path: "family", title: "Family", heading: "Family Intake", link: 0 },
+    { path: "civil", title: "Civil", heading: "Civil structured intake", link: 2 },
+  ]) {
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await page.getByRole("link", { name: "Start case", exact: true }).nth(index).click();
+    await page.getByRole("link", { name: "Start case", exact: true }).nth(journey.link).click();
     await expect(page).toHaveURL(new RegExp(`/builder\\?path=${journey.path}$`));
     await expect(page.getByTestId("court-path-location-gate")).toHaveCount(0);
     await page.getByLabel("Province or territory").selectOption("Ontario");
     await page.getByLabel("City or municipality").fill("Toronto");
-    // Session 14 removed the story field from this shared gate for Small
-    // Claims specifically -- whichever mode is chosen collects it instead.
-    if (journey.path !== "small-claims") {
-      await page.getByLabel(STORY_LABEL, { exact: true }).fill(`A ${journey.title} case needs review.`);
-    }
-    await page.getByRole("button", { name: journey.path === "small-claims" ? "Continue" : `Continue with ${journey.title} questions`, exact: journey.path === "small-claims" }).click();
-    if (journey.path === "small-claims") await page.getByRole("button", { name: "Fill in the form yourself" }).click();
+    await page.getByLabel(STORY_LABEL, { exact: true }).fill(`A ${journey.title} case needs review.`);
+    await page.getByRole("button", { name: `Continue with ${journey.title} questions` }).click();
     if (journey.path === "civil") await expect(page.getByLabel("Your role")).toBeVisible();
     else await expect(page.getByText(journey.heading, { exact: true })).toBeVisible();
     await expect(page.getByLabel(STORY_LABEL, { exact: true })).toHaveCount(0);
@@ -228,83 +148,6 @@ test("Small Claims and Family landing pages present the requested official infor
     await expect(resourceLink).toHaveAttribute("href", href);
     await expect(resourceLink).toHaveAttribute("target", "_blank");
   }
-});
-
-test("Case Partner carries confirmed Small Claims location and displays a date follow-up", async ({ page }) => {
-  test.setTimeout(20_000);
-  let partnerRequest: Record<string, unknown> | null = null;
-  let partnerRequestCount = 0;
-  const analysis = {
-    courtPath: "small-claims",
-    caseStage: "already-started",
-    completedForms: [], receivedForms: [], requiredNextForms: [], notNeededNow: [],
-    detectedIssues: ["Defamation / reputational harm"], inferredFacts: [], missingInformation: ["Has the defendant filed a Defence?"], risksAndGaps: [],
-    guidance: [], summary: "Synthetic Small Claims intake summary.",
-  };
-  const payload = {
-    courtPath: "small-claims", pathLabel: "Small Claims", caseStage: "already-started",
-    yourName: "Alex Example", otherParty: "Jordan Example", facts: "Synthetic alleged false text messages were communicated to two third parties.", timeline: "",
-    evidence: "", missingEvidence: "", goal: "Compensation", urgent: "", analysis,
-    extra: { yourProvince: "Ontario", yourCity: "Ottawa", yourRole: "Plaintiff / claimant", amountClaimed: "$10,000", filedDocuments: ["plaintiffs-claim", "affidavit-service"] },
-  };
-
-  await page.route("**/api/small-claims/analyze", (route) => route.fulfill({
-    status: 200,
-    json: { ok: true, reasoningMode: "deterministic-fallback", analysisAvailable: false, authenticated: true, result: { analysis, payload, masterResultPatch: {}, dashboardPatch: {} } },
-  }));
-  // The safety check has no deterministic fallback and always calls real AI
-  // (see app/api/intake/safety-check/route.ts); mocking it "clear" here
-  // keeps this test about Case Partner behavior, not about exercising that
-  // route for real -- verifySafetyPassRegression.ts owns proving the real
-  // classifier, separately.
-  await page.route("**/api/intake/safety-check", (route) => route.fulfill({
-    status: 200,
-    json: { ok: true, classification: "clear", userMessage: null },
-  }));
-  await page.route("**/api/ai-case-partner", async (route) => {
-    partnerRequestCount += 1;
-    partnerRequest = route.request().postDataJSON() as Record<string, unknown>;
-    await route.fulfill({
-      status: 200,
-      json: {
-        ok: true,
-        answer: "I recorded the date as information to review; it does not confirm a deadline.",
-        courtContext: { courtPath: "small-claims", jurisdiction: "Ontario", city: "Toronto" },
-        conversationIntelligence: { conversationFocus: { courtArea: "small-claims" } },
-        conversationMemory: { memory: { warnings: ["Confirm the date against the court record."] } },
-        caseInvestigation: { issues: [] },
-      },
-    });
-  });
-
-  await page.goto("/?path=small-claims", { waitUntil: "domcontentloaded" });
-  await waitForCourtPathLocationGate(page);
-  await page.getByLabel("Province or territory").selectOption("Ontario");
-  await page.getByLabel("City or municipality").fill("Ottawa");
-  await page.getByLabel(STORY_LABEL, { exact: true }).fill("Synthetic alleged false text messages were communicated to two third parties.");
-  await continueKeepingDeclaredPath(page, "Small Claims");
-  await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-  await page.getByLabel("Your role").selectOption("Plaintiff / claimant");
-  await page.getByRole("button", { name: "Plaintiff’s Claim filed", exact: true }).click();
-  await page.getByRole("button", { name: "Affidavit of Service filed with the court" }).click();
-  await page.getByRole("button", { name: "Continue to your next steps" }).click();
-  const overview = page.getByTestId("completed-case-overview");
-  await expect(overview).toBeVisible();
-  await expect(overview.getByText("Your case overview", { exact: true })).toBeVisible();
-  await expect(overview.getByText("Role: Plaintiff / claimant.", { exact: false })).toBeVisible();
-  await expect(overview.getByText("Possible defamation or reputational-harm issue to review", { exact: true })).toBeVisible();
-  await expect(overview.getByText("Claim already filed and served.", { exact: true })).toBeVisible();
-  await expect(overview.getByText("Affidavit of Service filed with the court", { exact: true })).toBeVisible();
-  await expect(overview.getByText("Has the defendant filed a Defence?", { exact: true })).toBeVisible();
-  await expect(overview.getByText("Complete unedited message threads or screenshots", { exact: true })).toBeVisible();
-  await expect(overview.getByText("Uncle and father: what each received and when", { exact: true })).toBeVisible();
-  await expect(overview.getByText("Evidence the statement was false, if available", { exact: true })).toBeVisible();
-  await expect(overview.getByText("Points the court may need clarified", { exact: true })).toBeVisible();
-  await expect(page.getByText("Case ID:", { exact: false })).toHaveCount(0);
-  await expect(page.getByText("Save: Waiting", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("Not recorded", { exact: false })).toHaveCount(0);
-  await expect(page.getByText("Case follow-up is temporarily unavailable", { exact: false })).toHaveCount(0);
-  await expect(page.getByText("AI Case Partner", { exact: true })).toHaveCount(0);
 });
 
 type FormsFixture = {

@@ -37,22 +37,6 @@ const CASES = {
   family: { story: "Synthetic: Jordan Testfield and I lived together from 2018 to August 2025 but never married. Our daughter is 6 and lives with me. I want a regular parenting-time schedule.", read: null, kept: null, deadline: null },
 } as const;
 
-/** Small Claims, questions one at a time: the story sent, then the review, where "When it happened" is answered. */
-async function smallClaimsCase(page: Page, story: string) {
-  await page.goto("/?path=small-claims");
-  await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-  await page.getByLabel("City or municipality").fill("Kingston");
-  await page.getByLabel(STORY_LABEL, { exact: true }).fill(story);
-  await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-  await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 });
-  const notice = page.getByTestId("acknowledgement-checkbox");
-  if (await notice.waitFor({ state: "visible", timeout: 20_000 }).then(() => true, () => false)) { await notice.check(); await page.getByTestId("acknowledgement-continue").click(); }
-  await page.getByRole("button", { name: /Answer questions one at a time/ }).click();
-  const send = page.getByTestId("guided-send-saved-story");
-  if (await send.isVisible({ timeout: 5_000 }).catch(() => false)) await send.click();
-  await expect(page.locator("[data-testid=guided-message][data-from=assistant]").last().or(page.getByTestId("story-proposals")).first()).toBeVisible({ timeout: 60_000 });
-}
-
 async function readyToConfirm(page: Page, court: string) {
   const panel = page.getByTestId("intake-review");
   if (await panel.getAttribute("data-phase") === "collecting") await page.getByTestId("intake-start-review").filter({ visible: true }).first().click();
@@ -73,7 +57,7 @@ async function readyToConfirm(page: Page, court: string) {
   await tickIfAsked(page);
 }
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`a date worked out from the story never replaces the person's answer or shows as changed -- ${court}`, async ({ page }) => {
     test.setTimeout(600_000);
     const { story, read, kept, deadline } = CASES[court];
@@ -81,11 +65,8 @@ for (const court of ["small-claims", "civil", "family"] as const) {
     try {
       await autoAnswerSituation(page, STARTING_NOTHING_FILED);
       await serveModelStandIns(page, court, userId);
-      if (court === "small-claims") await smallClaimsCase(page, story);
-      else {
-        await openBuilder(page, court, { city: "Ottawa", story });
-        await page.getByTestId("guided-form-show-form").click();
-      }
+      await openBuilder(page, court, { city: "Ottawa", story });
+      await page.getByTestId("guided-form-show-form").click();
       await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
       const id = new URL(page.url()).searchParams.get("intake") ?? "";
       await readyToConfirm(page, court);
@@ -113,11 +94,10 @@ for (const court of ["small-claims", "civil", "family"] as const) {
       if (deadline) await expect(page.getByTestId("case-file-deadline").first(), "3. the deadline no longer counts from the date kept from the story").toContainText(deadline, { timeout: 30_000 });
       // 1. "When it happened" is the person's answer, never the date kept from the story.
       const when = page.locator('[data-testid="case-file-line"][data-fact="whenHappened"]');
-      if (court === "small-claims") await expect(when, "1. \"When it happened\" is not the person's answer").toContainText("March 2026", { timeout: 30_000 });
       if (kept && await when.count()) await expect(when, "1. \"When it happened\" shows the date kept from the story").not.toContainText(kept);
 
       // 2. Nothing in the review says "(as you changed it)".
-      await page.goto(`/builder?path=${court}&intake=${id}&step=${court === "small-claims" ? "guided" : "form"}`);
+      await page.goto(`/builder?path=${court}&intake=${id}&step=${"form"}`);
       await page.getByTestId("intake-view-review").click({ timeout: 60_000 });
       await expect(page.getByTestId("intake-review"), "2. the review says an answer was changed").not.toContainText("as you changed it", { timeout: 15_000 });
     } finally {

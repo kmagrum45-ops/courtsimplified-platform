@@ -44,24 +44,15 @@ async function armInstantClick(page: Page) {
   });
 }
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`one click on "Show my next step" the instant it appears after Confirm shows the next step -- ${court}`, async ({ page }) => {
     test.setTimeout(480_000);
     const userId = await authenticateRealTestUser(page, { realCases: true });
     try {
       await autoAnswerSituation(page, STARTING_NOTHING_FILED);
       await serveModelStandIns(page, court, userId);
-      if (court === "small-claims") {
-        await openBuilder(page, court, { city: "Ottawa" });
-        await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-        await page.getByLabel("Case story", { exact: true }).fill(STORY);
-        await saveCaseStory(page);
-        await page.getByTestId("sc-intake-amountClaimed").fill("$5,000");
-        await page.getByTestId("sc-intake-amountClaimed").blur();
-      } else {
-        await openBuilder(page, court, { city: "Ottawa", story: STORY });
-        await page.getByTestId("guided-form-show-form").click();
-      }
+      await openBuilder(page, court, { city: "Ottawa", story: STORY });
+      await page.getByTestId("guided-form-show-form").click();
       const panel = page.getByTestId("intake-review");
       if (await panel.getAttribute("data-phase") === "collecting") await page.getByTestId("intake-start-review").filter({ visible: true }).first().click();
       await expect(panel).toHaveAttribute("data-phase", "reviewing");

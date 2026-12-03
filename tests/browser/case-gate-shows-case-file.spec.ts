@@ -47,24 +47,15 @@ async function gateShowsCaseFile(page: Page, caseId: string, screen: string, whe
   expect(await story.getAttribute("href")).toMatch(/^\/builder\?/);
 }
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`the case page's gate screens show "What we have so far" and "Update your story" -- ${court}`, async ({ page }) => {
     test.setTimeout(600_000);
     const userId = await authenticateRealTestUser(page, { realCases: true });
     try {
       await autoAnswerSituation(page, STARTING_NOTHING_FILED);
       await serveModelStandIns(page, court, userId);
-      if (court === "small-claims") {
-        await openBuilder(page, court, { city: "Ottawa" });
-        await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-        await page.getByLabel("Case story", { exact: true }).fill(STORY);
-        await saveCaseStory(page);
-        await page.getByTestId("sc-intake-amountClaimed").fill("$5,000");
-        await page.getByTestId("sc-intake-amountClaimed").blur();
-      } else {
-        await openBuilder(page, court, { city: "Ottawa", story: STORY });
-        await page.getByTestId("guided-form-show-form").click();
-      }
+      await openBuilder(page, court, { city: "Ottawa", story: STORY });
+      await page.getByTestId("guided-form-show-form").click();
       await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
       const caseId = new URL(page.url()).searchParams.get("intake") ?? "";
       const builder = page.url();

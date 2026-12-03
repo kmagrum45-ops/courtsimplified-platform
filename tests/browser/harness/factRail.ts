@@ -12,41 +12,25 @@ import { STARTING_NOTHING_FILED } from "./situation";
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
 import { giveOtherPartyName, removeOtherPartyName } from "./partiesDriver";
 
-export type Court = "family" | "civil" | "small-claims";
+export type Court = "family" | "civil";
 
 /** The intake opened, on the court's whole form (the unconverted screen that writes the old copy). */
 export async function openWholeForm(page: Page, court: Court, story: string): Promise<string> {
-  if (court === "small-claims") {
-    await page.goto("/?path=small-claims");
-    await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-    await page.getByLabel("City or municipality").fill("Kingston");
-    await page.getByLabel(STORY_LABEL, { exact: true }).fill(story);
-    await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-    await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 });
-    const ack = page.getByTestId("acknowledgement-checkbox");
-    await expect(ack.or(page.getByRole("button", { name: /Fill in the form yourself/ }))).toBeVisible({ timeout: 60_000 });
-    if (await ack.isVisible()) { await ack.check(); await page.getByTestId("acknowledgement-continue").click(); }
-    await page.getByRole("button", { name: /Fill in the form yourself/ }).click();
-    // The whole form is open (its amount box; the other party's name is on the Parties step since 23 Nov 2026).
-    await expect(page.getByTestId("sc-intake-amountClaimed")).toBeVisible({ timeout: 60_000 });
-  } else {
-    await openBuilder(page, court, { city: "Kingston", story, situation: STARTING_NOTHING_FILED });
-    await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 }).catch(() => {});
-    const showForm = page.getByTestId("guided-form-show-form");
-    if (await showForm.isVisible({ timeout: 30_000 }).catch(() => false)) await showForm.click();
-  }
+  await openBuilder(page, court, { city: "Kingston", story, situation: STARTING_NOTHING_FILED });
+  await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 }).catch(() => {});
+  const showForm = page.getByTestId("guided-form-show-form");
+  if (await showForm.isVisible({ timeout: 30_000 }).catch(() => false)) await showForm.click();
   const url = new URL(page.url());
   return url.searchParams.get("intake") ?? url.searchParams.get("caseId") ?? "";
 }
 
 /** The other party's box on the court's whole form. */
 export const otherPartyBox = (page: Page, court: Court) =>
-  court === "small-claims" ? page.getByTestId("sc-intake-otherParty") : page.locator("label").filter({ hasText: /^Other party/ }).locator("input").first();
+  page.locator("label").filter({ hasText: /^Other party/ }).locator("input").first();
 
 /** Typed into the whole form, as a person types it, and saved through the page's own save. */
 export async function typeOtherParty(page: Page, court: Court, name: string): Promise<void> {
   // Small Claims: on the Parties step, the one place for the other side's name (the form's own box is removed, 23 Nov 2026).
-  if (court === "small-claims") { if (name) await giveOtherPartyName(page, name); else await removeOtherPartyName(page); await savedNow(page); return; }
   const box = otherPartyBox(page, court);
   await expect(box).toBeVisible({ timeout: 60_000 });
   await box.fill("");

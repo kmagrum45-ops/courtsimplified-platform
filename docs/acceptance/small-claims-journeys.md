@@ -48,6 +48,7 @@ Each numbered step is one screen, read **as the person sees it** (the visible te
 | **(r) Labels stable** | Every run of the same story: the "Here is what we understood" labels differ between runs (I2d). In the two pages (site owner, 1 Dec 2026), which have no such screen, the facts on page 2's "What we have" differ between runs. |
 | **(s) Sign-up words true** | The page says an email link confirms the address, and one real sign-up through the form is signed in at once (I2h). Run once per run. |
 | **(t) Next step reachable** | In the new Small Claims flow, page 1 has no "Show me my case" button, or it cannot be pressed once every question is answered or "I'm not sure" (two pages, 1 Dec 2026; it was the Forms step's way on, 27 Nov 2026: "Forms leads nowhere" is a failing row). |
+| **(x) Amount by role** | For the person being sued (a story with `claimedAgainst`), the amount line on page 2's "What we have" does not show the amount claimed against them (a cost, a quote or a payment from the same story instead; site owner, 1 Dec 2026, finding 3). |
 | **(m) Quick** | More than 20 seconds from pressing "Show my next step" (in the two pages, "Show me my case") to the overview (page 2) showing. (About 1 to 1.5 minutes on 27 Nov 2026, so this fails today; it is tightened later.) |
 
 ## The click path (every story)
@@ -142,7 +143,8 @@ followed by pressing "Show me my case" with only what it waits for answered "I'm
   "story": "On November 10, 2026 I was served with a Plaintiff's Claim. My former landlord, Robin Testlandlord, says I owe $3,200 for damage to the apartment. I left it clean and have photos.",
   "stated": { "amount": "\\$?3,200", "servedDate": "November 10,? 2026", "otherParty": "Robin Testlandlord", "relationship": "former landlord", "whatFor": "damage to the apartment", "evidence": "have photos" },
   "neverShown": ["Preparing your Plaintiff's Claim", "Plaintiff 1 (you)"],
-  "answers": { "kind": "A landlord claiming against a former tenant" } }
+  "answers": { "kind": "A landlord claiming against a former tenant" },
+  "claimedAgainst": "3,200" }
 ```
 
 ### Story 6: filed in the wrong place
@@ -216,7 +218,8 @@ question is not read as asking the claim's amount.
   "story": "I hired Dana to rebuild my deck for $4,000 and paid half up front. She left it unfinished with uneven boards. A contractor says fixing it will cost $2,500. Dana is now suing me in Small Claims for the other $2,000. I think she owes me money back for the repair and the half I paid.",
   "stated": { "contractPrice": "\\$?4,000", "otherParty": "Dana", "whatFor": "rebuild my deck", "paidUpFront": "paid half up front", "workDone": "left it unfinished" },
   "neverShown": ["Preparing your Plaintiff's Claim"],
-  "answers": { "kind": "A contractor did poor or unfinished work" } }
+  "answers": { "kind": "A contractor did poor or unfinished work" },
+  "claimedAgainst": "2,000" }
 ```
 
 ### Story 11: Rebecca, written by a relative, noted in default (site owner, 1 Dec 2026)
@@ -230,6 +233,42 @@ no defence was filed and that Rebecca was noted in default, so whether a defence
   "stated": { "amount": "\\$?10,000", "otherParty": "Rebecca", "whatSaid": "false and degrading", "whoHeard": "my uncle Nick", "filed": "started a Small Claims case", "defenceFiled": "did not file a defence" },
   "neverShown": [],
   "answers": { "kind": "Defamation (libel or slander)" } }
+```
+
+### Story 12: a roommate says I owe rent, with a payment and a purchase beside it (site owner, 1 Dec 2026, finding 3)
+
+The person is being sued for $1,800. The $600 already paid and the $900 fridge are other amounts in the same story, never
+the claim against them (rule (x)).
+
+```json
+{ "id": "12", "name": "roommate rent", "city": "Ottawa", "start": "served:small-claims-7A",
+  "story": "My old roommate Priya says I owe her $1,800 for rent. I already paid her $600 in June, and the fridge I bought for us cost $900.",
+  "stated": { "otherParty": "Priya", "relationship": "old roommate" },
+  "neverShown": ["Preparing your Plaintiff's Claim"],
+  "claimedAgainst": "1,800",
+  "answers": { "kind": "A roommate or shared-house dispute" } }
+```
+
+### Story 13: a renovation company sues for the balance, with a payment and a quote beside it (site owner, 1 Dec 2026, finding 3)
+
+```json
+{ "id": "13", "name": "renovation balance", "city": "Ottawa", "start": "served:small-claims-7A",
+  "story": "I was served with a claim last week. Testco Renovations Inc. is suing me for $7,500. I paid them $5,000 already and another company quoted $3,200 to fix their work.",
+  "stated": { "otherParty": "Testco" },
+  "neverShown": ["Preparing your Plaintiff's Claim"],
+  "claimedAgainst": "7,500",
+  "answers": { "kind": "A homeowner will not pay the contractor" } }
+```
+
+### Story 14: sued after a parking-lot accident, with an insurance payment and an estimate beside it (site owner, 1 Dec 2026, finding 3)
+
+```json
+{ "id": "14", "name": "car accident claim", "city": "Ottawa", "start": "served:small-claims-7A",
+  "story": "Marco sued me for $4,200 after I backed into his car. My insurance paid $1,000 and the body shop estimate was $2,800.",
+  "stated": { "otherParty": "Marco" },
+  "neverShown": ["Preparing your Plaintiff's Claim"],
+  "claimedAgainst": "4,200",
+  "answers": { "kind": "Vehicle accident property damage -- direct claim against an uninsured at-fault driver" } }
 ```
 
 ### Stories 15 to 19: five stories not in the answer keys (site owner, 2 Dec 2026)

@@ -95,7 +95,8 @@ async function checkBox(page: Page, testInfo: TestInfo, name: string, open: (pag
 
 async function homeBox(page: Page): Promise<Box> {
   await grantSiteAccess(page);
-  await page.goto("/?path=small-claims");
+  // Civil: Small Claims opens on the two pages since one path (3 Dec 2026), with no home card, no situation questions on the builder and no "Before you start" there.
+  await page.goto("/?path=civil");
   await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
   return { box: page.getByLabel(STORY_LABEL, { exact: true }), button: page.getByRole("button", { name: /^Continue to .* intake$/ }), named: true, label: page.locator("label").getByText(STORY_LABEL, { exact: true }) };
 }
@@ -105,18 +106,6 @@ async function finderBox(page: Page): Promise<Box> {
   await page.goto("/");
   await page.getByRole("button", { name: /Not sure which one/ }).click();
   return { box: page.getByLabel("Guide what happened"), button: page.getByRole("button", { name: "Review possible court paths" }) };
-}
-
-async function smallClaimsFormBox(page: Page): Promise<Box> {
-  await openBuilder(page, "small-claims");
-  await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-  return { box: page.getByLabel("Case story", { exact: true }), button: page.getByTestId("sc-story-save") };
-}
-
-async function smallClaimsGuidedBox(page: Page): Promise<Box> {
-  await openBuilder(page, "small-claims");
-  await page.getByRole("button", { name: "Answer questions one at a time with AI help" }).click();
-  return { box: page.getByRole("textbox", { name: STORY_LABEL, exact: true }), button: page.getByRole("button", { name: "Send", exact: true }), named: true };
 }
 
 function guidedQuestionsBox(court: "family" | "civil") {
@@ -137,26 +126,13 @@ function wholeFormBox(court: "family" | "civil") {
   };
 }
 
-async function reviewPanelBox(page: Page): Promise<Box> {
-  const { box } = await smallClaimsFormBox(page);
-  await box.fill(STORY);
-  await saveCaseStory(page);
-  await page.getByTestId("intake-start-review").click();
-  const panel = page.getByTestId("intake-review");
-  await expect(panel).toHaveAttribute("data-phase", "reviewing");
-  return { box: panel.getByTestId("review-story-draft"), button: panel.getByTestId("review-story-save") };
-}
-
 const BOXES: [string, (page: Page) => Promise<Box>][] = [
   ["home", homeBox],
   ["not-sure-guide", finderBox],
-  ["small-claims-form", smallClaimsFormBox],
-  ["small-claims-one-at-a-time", smallClaimsGuidedBox],
   ["family-one-at-a-time", guidedQuestionsBox("family")],
   ["civil-one-at-a-time", guidedQuestionsBox("civil")],
   ["family-form", wholeFormBox("family")],
   ["civil-form", wholeFormBox("civil")],
-  ["review-panel", reviewPanelBox],
 ];
 
 for (const [name, open] of BOXES) {

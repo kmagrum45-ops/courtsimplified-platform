@@ -23,7 +23,7 @@
 
 import { claimedVersusRequestedMismatch } from "../../src/lib/case-system/intelligence/amountConsistency";
 import { analyzeSmallClaimsWithBrain } from "../../src/lib/case-system/intelligence/smallClaimsIntelligenceEngine";
-import { mapGuidedIntakeToSmallClaimsInput } from "../../app/builder/_components/guidedIntakeToSmallClaimsInput";
+import { mapGuidedIntakeToSmallClaimsInput } from "./fixtures/guidedIntakeToSmallClaimsInput";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = "") {

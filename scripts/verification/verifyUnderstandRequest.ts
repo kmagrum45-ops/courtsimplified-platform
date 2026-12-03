@@ -20,7 +20,8 @@
  *   4. the route calls the same two checks.
  *   5. the shared browser stand-ins (tests/browser/harness/thisCommitServer.ts) run each route's own check before they
  *      answer, so a request the site turns down is turned down in every test that uses them (until 21 Nov they answered
- *      /api/case/understand without it, which is how S6 passed every browser test).
+ *      /api/case/understand without it, which is how S6 passed every browser test). The /api/intake/classify-claim-type
+ *      and /api/intake/depth-turn routes were deleted 2 Dec 2026 with the old Small Claims chat and left the list.
  *
  * WHAT FAILURE THIS CATCHES: any answer shape, in any area, that the page sends and the server turns down; and a test
  * stand-in that accepts what the route refuses.
@@ -117,7 +118,7 @@ check("the route calls isUnderstandingBody and understandingInputError", /isUnde
 // site turns down is turned down in every test that uses them, too.
 const harness = readFileSync("tests/browser/harness/thisCommitServer.ts", "utf8");
 const names = [...harness.matchAll(/^\s+"([a-z/-]+)": \(body: unknown\) =>/gm)].map((match) => match[1]);
-check("the harness lists the routes whose checks its stand-ins run", ["case/understand", "small-claims/analyze", "civil/analyze", "family/analyze", "assistant/law", "intake/classify-claim-type", "intake/depth-turn"].every((name) => names.includes(name)), names.join(", "));
+check("the harness lists the routes whose checks its stand-ins run", ["case/understand", "small-claims/analyze", "civil/analyze", "family/analyze", "assistant/law"].every((name) => names.includes(name)), names.join(", "));
 const lines = harness.split(/\r?\n/);
 for (const [index, line] of lines.entries()) {
   const routed = /page\.route\(`?"?\*\*\/api\/([^"`*]+)/.exec(line)?.[1]?.replace("${court}", "small-claims");

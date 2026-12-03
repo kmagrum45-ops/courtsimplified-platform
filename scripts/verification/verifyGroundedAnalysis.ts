@@ -45,7 +45,7 @@ import { mayAskWords } from "../../src/lib/case-system/caseFile/factStatus";
 import { emptyCaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { renderableProfiles } from "../../src/lib/case-system/claim-types/catalogue";
 import { analyzeSmallClaimsWithBrain } from "../../src/lib/case-system/intelligence/smallClaimsIntelligenceEngine";
-import { mapGuidedIntakeToSmallClaimsInput } from "../../app/builder/_components/guidedIntakeToSmallClaimsInput";
+import { mapGuidedIntakeToSmallClaimsInput } from "./fixtures/guidedIntakeToSmallClaimsInput";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 

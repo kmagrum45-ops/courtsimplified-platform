@@ -51,24 +51,15 @@ function countStepRuns(page: Page) {
   return runs;
 }
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`a saved, current next step shows at once on the builder, with no new AI run -- ${court}`, async ({ page }) => {
     test.setTimeout(600_000);
     const userId = await authenticateRealTestUser(page, { realCases: true });
     try {
       await autoAnswerSituation(page, STARTING_NOTHING_FILED);
       await serveModelStandIns(page, court, userId);
-      if (court === "small-claims") {
-        await openBuilder(page, court, { city: "Ottawa" });
-        await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-        await page.getByLabel("Case story", { exact: true }).fill(STORY);
-        await saveCaseStory(page);
-        await page.getByTestId("sc-intake-amountClaimed").fill("$5,000");
-        await page.getByTestId("sc-intake-amountClaimed").blur();
-      } else {
-        await openBuilder(page, court, { city: "Ottawa", story: STORY });
-        await page.getByTestId("guided-form-show-form").click();
-      }
+      await openBuilder(page, court, { city: "Ottawa", story: STORY });
+      await page.getByTestId("guided-form-show-form").click();
       await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
       const caseId = new URL(page.url()).searchParams.get("intake") ?? "";
       await readyToConfirm(page);
@@ -88,7 +79,7 @@ for (const court of ["small-claims", "civil", "family"] as const) {
       expect(new URL(page.url()).pathname, "1. the overview's address left the builder").toBe("/builder");
 
       // 2. The builder on a route, then one press of "Show my next step".
-      const route = court === "small-claims" ? "&step=form" : "";
+      const route = "";
       await page.goto(`/builder?path=${court}&intake=${caseId}${route}`);
       const show = page.getByTestId("intake-continue-guidance");
       await expect(show).toHaveText("Show my next step", { timeout: 60_000 });

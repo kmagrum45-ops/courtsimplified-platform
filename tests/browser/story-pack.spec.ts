@@ -94,7 +94,8 @@ async function tickEachUnknown(unknowns: Locator, options: { timeout?: number } 
 }
 
 /** A story: civil documents / Family filed documents as option values; Small Claims' amount the story's own words claim (storyPackMore.ts). */
-type Story = PackStory;
+// Civil and Family: the old Small Claims screens these stories drove were removed 2 Dec 2026, and the Small Claims stories with them.
+type Story = PackStory & { court: "civil" | "family" };
 
 /** Whether the amount offered is one the story's own words claim (or nothing, where that is right too). */
 function amountFits(story: Story, offered: string | null, strict: boolean): boolean {
@@ -125,20 +126,6 @@ function situationForStory(story: Story): SituationAnswers {
 }
 
 const STORIES: Story[] = [
-  // Small Claims
-  { id: "sc-deck-owed", court: "small-claims", side: "plaintiff", filed: [], amount: "$6,000", story: "I hired Test Decks Ltd. in March 2026 to build a deck for $8,000. I paid $2,000 and $6,000 is still owed. I have the contract, text messages and a bank receipt." },
-  { id: "sc-movers-damage", court: "small-claims", side: "plaintiff", filed: [], amount: "$2,500", story: "Test Movers Inc. charged me a $3,800 moving fee on May 2, 2026. They broke my dining table and TV, worth $2,500 together. I have photos and the invoice." },
-  { id: "sc-roofer-single", court: "small-claims", side: "plaintiff", filed: [], amount: null, story: "I paid Test Roofing Ltd. $9,000 on May 12, 2026 to fix my roof and they never came back. I have emails and the receipt." },
-  { id: "sc-deposit-back", court: "small-claims", side: "plaintiff", filed: [], amount: "$1,800", story: "My landlord kept my $1,800 deposit when I moved out in June 2026. He says I owe $500 for cleaning but I want the $1,800 back. I have the lease and move-out photos." },
-  { id: "sc-loan-friend", court: "small-claims", side: "plaintiff", filed: [], amount: "$3,000", story: "I lent my former friend $3,000 in January 2026 and he never paid me back. I have the e-transfer record and his text messages." },
-  { id: "sc-car-estimate", court: "small-claims", side: "plaintiff", filed: [], amount: "$2,500", story: "A driver backed into my parked car on April 4, 2026. The repair estimate is $2,500 and I paid a $500 deductible. I have photos and the estimate." },
-  { id: "sc-invoice-unpaid", court: "small-claims", side: "plaintiff", filed: [], amount: "$5,400", story: "I did landscaping work for Test Homes Ltd. and sent an invoice for $5,400 on June 10, 2026. It is still unpaid. I have the invoice and emails." },
-  { id: "sc-unclear", court: "small-claims", side: "plaintiff", filed: [], amount: null, story: "I hired Test Renovations Ltd. to build a deck for $8,000. I paid $2,000 and they never finished." },
-  // A defendant is not asked the amount (the claim states it): nothing is offered.
-  { id: "sc-defendant-served", court: "small-claims", side: "defendant", filed: [], amount: null, story: "Test Supply Ltd. is suing me for $4,200 they say I owe for tools. I was served with a Plaintiff's Claim on October 6, 2026. I have my receipts." },
-  { id: "sc-defendant-unclear", court: "small-claims", side: "defendant", filed: [], amount: null, story: "My former roommate says I owe her money for utilities and served me with court papers last week. I have our text messages." },
-  // #471 re-test: a monthly rent is never offered as the amount (nothing is, here).
-  { id: "sc-rent-unclear", court: "small-claims", side: "plaintiff", filed: [], amount: null, story: "I rent my apartment for $1,800 a month. When I moved out in June 2026 the landlord kept my deposit and will not say how much he is keeping. I have the lease." },
   // Civil
   { id: "civil-deposit", court: "civil", side: "plaintiff", filed: ["nothing"], issues: ["contract"], story: "A supplier, Northwind Supplies Ltd., kept my $62,000 deposit and never delivered the equipment. I have the invoice and emails." },
   { id: "civil-defendant", court: "civil", side: "defendant", filed: ["statement-claim"], issues: ["contract"], story: "Test Equipment Ltd. is suing me for $80,000. I was served with a Statement of Claim on October 6, 2026. I have the purchase agreement." },
@@ -167,10 +154,7 @@ const STORIES: Story[] = [
   { id: "family-evidence-witness", court: "family", side: "applicant", filed: ["nothing"], issues: ["parenting-time"], story: "My spouse left in March 2026. Our daughter's school can confirm she lives with me. I kept a calendar of every visit." },
   { id: "family-safety", court: "family", side: "applicant", filed: ["nothing"], issues: ["safety-concerns", "parenting-time"], story: "I left my partner in September 2026 after he threatened me. I want a parenting order for our son, age 6. I have messages he sent." },
   // The messy case pack's 20 cases, and the seven walkthrough paths (storyPackMore.ts).
-  ...MESSY_STORIES,
-  ...WALKTHROUGH_STORIES,
-  ...CHARTER_STORIES,
-  ...FORMS_STORIES,
+  ...[...MESSY_STORIES, ...WALKTHROUGH_STORIES, ...CHARTER_STORIES, ...FORMS_STORIES].filter((story): story is Story => story.court !== "small-claims"),
 ];
 
 const INTERNAL = /Court path:|Stage: Stage unclear|Main story:|Case story:|Reasoning domain|privilege \/ recipient|procedural stage is uncertain|Important limitation|Knowledge retrieval warning|\bundefined\b|\[object Object\]|\bNaN\b/;
@@ -235,7 +219,7 @@ async function checkToggles(run: string, where: string, page: Page) {
 
 const STARTING = new Set(["plaintiff", "applicant"]);
 /** Whether the person's own answers settle the stage (stageFromAnswers.ts): starting with nothing filed, or served with only the starting document. */
-const settles = (story: Story) => story.court !== "small-claims" && (STARTING.has(story.side) ? story.filed.length === 1 && story.filed[0] === "nothing" : story.filed.length === 1 && ["statement-claim", "application"].includes(story.filed[0]));
+const settles = (story: Story) => (STARTING.has(story.side) ? story.filed.length === 1 && story.filed[0] === "nothing" : story.filed.length === 1 && ["statement-claim", "application"].includes(story.filed[0]));
 
 /** Civil and Family: the guided questions, answered as the person would, or left for the review. */
 async function guidedQuestions(page: Page, story: Story, viaReview: boolean) {
@@ -322,27 +306,6 @@ async function reviewDates(page: Page, run: string) {
   }
 }
 
-/** Small Claims, from the home page; answered in the review panel, or through the form's own boxes. Returns the amount offered. */
-async function smallClaims(page: Page, story: Story, viaReview: boolean): Promise<string | null> {
-  await page.goto("/?path=small-claims");
-  await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-  await page.getByLabel("City or municipality").fill("Sudbury");
-  await page.getByLabel(STORY_LABEL, { exact: true }).fill(story.story);
-  await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-  await page.waitForURL(/\/builder\?/, { timeout: 60_000 });
-  const acknowledgement = page.getByTestId("acknowledgement-checkbox");
-  await expect(acknowledgement.or(page.getByRole("button", { name: "Fill in the form yourself" }))).toBeVisible({ timeout: 60_000 });
-  if (await acknowledgement.isVisible()) { await acknowledgement.check(); await page.getByTestId("acknowledgement-continue").click(); }
-  if (!viaReview) {
-    // The questions one at a time (the guided route), answered as the person would.
-    await smallClaimsGuided(page, story);
-    // The review then offers nothing it has not been told, or the amount the story claims.
-    const use = page.locator('[data-question="sc-amount-claimed"]').getByRole("button", { name: /^Yes: .*$/ });
-    return (await use.count()) ? (/^Yes: (.*)$/.exec((await use.first().getAttribute("aria-label")) ?? "")?.[1] ?? null) : null;
-  }
-  return answerSmallClaimsReview(page, story);
-}
-
 /** Small Claims' review panel, answered as the person would: the kind of dispute, "No" to filed, the story's amount. Returns the amount offered. */
 async function answerSmallClaimsReview(page: Page, story: Story): Promise<string | null> {
   if ((await page.getByTestId("intake-review").getAttribute("data-phase")) !== "reviewing") await page.getByTestId("intake-start-review").click();
@@ -359,92 +322,6 @@ async function answerSmallClaimsReview(page: Page, story: Story): Promise<string
   if (offered) await use.first().click();
   await reviewDates(page, story.id);
   return offered;
-}
-
-/**
- * Small Claims' questions one at a time, answered as the person would: a date first
- * without its year (it must be asked for), the side in words, "No" to filed, nothing
- * known otherwise. "Here's what I understood" is confirmed as offered, except a claim
- * of their own, which is unticked: it must not be offered again (#471 re-test).
- * Returns how many times the counterclaim was offered.
- */
-async function smallClaimsGuided(page: Page, story: Story): Promise<number> {
-  await page.getByRole("button", { name: /Answer questions one at a time/ }).click();
-  const send = page.getByTestId("guided-send-saved-story");
-  if (await send.isVisible({ timeout: 5_000 }).catch(() => false)) await send.click();
-  let counterclaimOffers = 0;
-  let lastQuestion = "";
-  for (let i = 0; i < 25; i++) {
-    const finished = page.getByText("That's everything needed for now");
-    const proposals = page.getByTestId("story-proposals");
-    const question = page.locator("[data-testid=guided-message][data-from=assistant]").last();
-    await expect(finished.or(proposals).or(question).first()).toBeVisible({ timeout: 30_000 });
-    await page.waitForTimeout(600);
-    if (await finished.isVisible().catch(() => false)) break;
-    if (await proposals.isVisible().catch(() => false)) {
-      for (const row of await proposals.getByTestId("story-proposal-row").all()) {
-        if (/A claim of your own/.test(await row.innerText())) {
-          counterclaimOffers += 1;
-          const tick = row.locator("input[type=checkbox]").first();
-          if (await tick.count()) await tick.uncheck();
-        }
-      }
-      // Pressed once, then waited for: while the next turn runs the card says it is working and its
-      // button is held (owner, 28 Oct); pressing again then waited on a held button (#488 at real speed).
-      await chooseOffers(proposals, "no"); await proposals.getByTestId("story-proposals-continue").click();
-      await expect(proposals.getByTestId("working-note")).toHaveCount(0, { timeout: 120_000 });
-      continue;
-    }
-    const text = (await question.innerText()).replace(/\s+/g, " ");
-    if (text === lastQuestion && !/add the year/i.test(text)) break;
-    lastQuestion = text;
-    const answer = /add the year/i.test(text) ? "October 6, 2026"
-      : asksForDate(text) ? "October 6"
-      : /bringing this claim|responding to a claim/i.test(text) ? (story.side === "defendant" ? "Responding to a claim (defendant)" : "Bringing the claim (plaintiff)")
-      : /kind of dispute/i.test(text) ? (story.dispute ?? "A contract or agreement dispute")
-      : /filed|served/i.test(text) ? "No"
-      : "I don't know";
-    const before = await page.locator("[data-testid=guided-message]").count();
-    await page.locator("textarea").last().fill(answer);
-    await page.getByRole("button", { name: "Send", exact: true }).click();
-    // The reply (the next question, or the request for the year) before reading on.
-    await expect.poll(() => page.locator("[data-testid=guided-message]").count(), { timeout: 30_000 }).toBeGreaterThan(before + 1).catch(() => {});
-    if (answer === "October 6") {
-      const asked = page.locator("[data-testid=guided-message][data-from=assistant]").last();
-      note(story.id, "questions (Small Claims)", "a date without its year is asked for the year", await expect(asked).toContainText("add the year", { timeout: 15_000 }).then(() => true, () => false), text.slice(0, 120));
-    }
-  }
-  note(story.id, "questions (Small Claims)", "a claim of their own, unticked, is not offered again", counterclaimOffers <= 1, `offered ${counterclaimOffers} times`);
-  checkText(story.id, "questions", await page.locator("[data-testid=guided-message]").allInnerTexts().then((all) => all.join("\n")));
-  await checkUnsureShown(story.id, "questions", page);
-  if ((await page.getByTestId("intake-review").getAttribute("data-phase")) !== "reviewing") {
-    await page.getByTestId("intake-start-review").click().catch(() => {});
-  }
-  // 10 s, not the default 5 (site owner's rule, 7 Nov 2026): at this pack's simulated live speed (each database call
-  // 1.5 s slower) the press makes about three round trips before the review opens, measured at 4.9-5.0 s on both
-  // 89012784 (part 5 passed in CI) and a8c8cf57 (failed), 5 runs each, so the default 5 s fails by chance. No commit
-  // added a round trip; the save path is unchanged.
-  await expect(page.getByTestId("intake-review")).toHaveAttribute("data-phase", "reviewing", { timeout: 10_000 });
-  return counterclaimOffers;
-}
-
-/** Small Claims' own form ("Fill in the form yourself"): the story saved, then the review. Returns the amount offered there. */
-async function smallClaimsForm(page: Page, story: Story): Promise<string | null> {
-  await page.goto("/?path=small-claims");
-  await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-  await page.getByLabel("City or municipality").fill("Sudbury");
-  await page.getByLabel(STORY_LABEL, { exact: true }).fill(story.story);
-  await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-  await page.waitForURL(/\/builder\?/, { timeout: 60_000 });
-  const acknowledgement = page.getByTestId("acknowledgement-checkbox");
-  await expect(acknowledgement.or(page.getByRole("button", { name: "Fill in the form yourself" }))).toBeVisible({ timeout: 60_000 });
-  if (await acknowledgement.isVisible()) { await acknowledgement.check(); await page.getByTestId("acknowledgement-continue").click(); }
-  await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-  const box = page.getByLabel("Case story", { exact: true });
-  if ((await box.count()) && !(await box.inputValue()).trim()) await box.fill(story.story);
-  const save = page.locator('[data-testid$="story-save"]:visible').first();
-  if ((await save.count()) && (await save.isEnabled())) await save.click();
-  return answerSmallClaimsReview(page, story);
 }
 
 /** "Not sure which one?" on the home page: the guide's questions, then the path it offers that the story's court is. */
@@ -529,7 +406,7 @@ function checkClaimKind(run: string, where: string, text: string, story: Story) 
   const named = [...text.matchAll(KIND_LINE)].map((match) => match[1].trim()).filter(Boolean);
   for (const name of named) {
     const id = [...CLAIM_NAME.entries()].find(([, label]) => name.startsWith(label))?.[0] ?? null;
-    const fits = story.court === "small-claims" && id !== null && (CLAIM_KIND[story.id] ?? []).includes(id);
+    const fits = false;
     const notSure = /not sure/i.test(name);
     const quoted = [...text.matchAll(/“([^”]{8,})”/g)].some((match) => story.story.includes(match[1]));
     const finding = { run, where, shown: name, expected: CLAIM_KIND[story.id] ?? ["(none: this area names no kind of claim)"], fits, notSure, quoted };
@@ -551,16 +428,8 @@ async function checkOneClaimKind(run: string, where: string, page: Page, story: 
   const held = (await kind.count()) > 0;
   const words = held ? (await kind.innerText()).split("\n")[0].trim() : "";
   // The person's own answer to "What kind of dispute is this?" on the guided route is the kind shown.
-  if (story.court === "small-claims" && story.dispute && route === "questions" && where === "results") {
-    note(run, where, "the kind of dispute the person gave is the kind shown", held && words === story.dispute, words || "(no kind held)");
-  }
   if (!held) return;
   note(run, where, "a kind of claim held is not asked again on this page", (await page.getByTestId("claim-kind-chooser").count()) === 0);
-  const form7A = page.getByTestId("statement-of-claim-surface");
-  if (await form7A.count()) {
-    const shown = await form7A.innerText();
-    note(run, where, "the Form 7A section shows the same kind of claim", shown.includes(words) && !/has not been confirmed/i.test(shown), shown.slice(0, 240));
-  }
   const body = await page.locator("body").innerText();
   note(run, where, "\"Check my case file\" never says the kind of claim is not confirmed beside it", !/haven't confirmed what kind of claim/i.test(body));
   const line = page.locator('[data-testid="case-file-line"][data-fact="claimKind"]');
@@ -594,18 +463,9 @@ for (const story of STORIES) {
       if (route === "not-sure") {
         await notSurePath(page, story);
         await answerSmallClaimsReview(page, story);
-      } else if (story.court === "small-claims" && route === "form") {
-        const offered = await smallClaimsForm(page, story);
-        note(run, "form", `the amount offered is one the story claims`, amountFits(story, offered, false), `offered ${offered ?? "nothing"}`);
-      } else if (story.court === "small-claims") {
-        const offered = await smallClaims(page, story, route === "review");
-        // The review offers the story's amount; the questions' review may offer nothing, but never a wrong amount.
-        note(run, route === "review" ? "review" : "questions", `the amount offered is one the story claims`, amountFits(story, offered, route === "review"), `offered ${offered ?? "nothing"}`);
-      } else {
-        await openBuilder(page, story.court, { story: story.story });
-        await guidedQuestions(page, story, route === "review");
-        if (route === "review") await answerInReview(page, story);
-      }
+      } else await openBuilder(page, story.court, { story: story.story });
+      await guidedQuestions(page, story, route === "review");
+      if (route === "review") await answerInReview(page, story);
       checkText(run, "review", await page.getByTestId("intake-review").innerText()); await checkToggles(run, "review", page); await checkUnsureShown(run, "review", page);
 
       // 3. Confirm, and the next step.
@@ -660,14 +520,6 @@ for (const story of STORIES) {
       // page opens the saved case's questions again. Small Claims shows "Things that may have happened
       // in your case" there, each sentence of the story with its date boxes; the recorder (askOnce.ts,
       // event-candidate) counts a box left empty while its own sentence gives the date.
-      if (story.court === "small-claims" && row?.id) {
-        const update = page.getByRole("link", { name: "Update your story" });
-        if (await update.isVisible().catch(() => false)) {
-          await update.click();
-          await page.getByTestId("event-candidate-surface").waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
-          await page.waitForTimeout(1_500);
-        }
-      }
 
       // Gate A2 on the guided route's own card: "This sounds like it may be about: X -- is that right?"
       for (const item of asked.filter((entry) => entry.kind === "ask" && entry.surface === "sc-claim-kind")) {
@@ -683,10 +535,6 @@ ${item.text}`, story);
       // 26 Oct re-test, case 19: "No, nothing yet" was followed by "Has the other party filed a Defence?"
       // and "what date was it served?". Nothing filed means nothing served or defended, in any story.
       const start = situationForStory(story);
-      if (story.court === "small-claims" && start.where === "starting" && start.filed === "nothing") {
-        const served = asked.filter((item) => item.kind === "ask" && /^(sc-defence-filed|sc-date-claim-served|sc-date-claim-issued|sc-defence-time-elapsed|sc-defendant-noted-in-default)$/.test(item.id));
-        note(run, "ask-once", "'No, nothing yet': no Defence or served-date question", served.length === 0, served.map((item) => `${item.id}@${item.screen}`).join(", "));
-      }
       // Never ask twice (site owner, 28 Oct): a fact asked again after it was given (above), or asked while
       // the saved case held it as the person's own, fails -- unless it is on the named list of known
       // repeats (harness/knownRepeats.ts), which is recorded and does not fail.
@@ -701,7 +549,6 @@ ${item.text}`, story);
     });
   }
 }
-
 
 /*
  * SITUATIONS FROM THE #471 RE-TEST, EACH THROUGH BOTH ROUTES WHERE THE SCREEN EXISTS.
@@ -761,7 +608,7 @@ async function answerAgain(page: Page, story: Story) {
   }
 }
 
-for (const [id, court] of [["civil-deposit", "civil"], ["family-spousal", "family"], ["sc-loan-friend", "small-claims"]] as const) {
+for (const [id, court] of [["civil-deposit", "civil"], ["family-spousal", "family"], ] as const) {
   for (const route of ["questions", "review"] as const) {
     test(`situation: one sentence added keeps every answer; the story rewritten, every answer given again, confirm opens -- ${court} (${route})`, async ({ page }) => {
       test.setTimeout(240_000);
@@ -771,12 +618,9 @@ for (const [id, court] of [["civil-deposit", "civil"], ["family-spousal", "famil
       await autoAnswerSituation(page, situationForStory(story));
       const account = await fakeAccount(page);
       await serveFromThisCommit(page, court, account.rows as unknown as Map<string, Record<string, unknown>>);
-      if (court === "small-claims") await smallClaims(page, story, route === "review");
-      else {
-        await openBuilder(page, court, { story: story.story });
-        await guidedQuestions(page, story, route === "review");
-        if (route === "review") await answerInReview(page, story);
-      }
+      await openBuilder(page, court, { story: story.story });
+      await guidedQuestions(page, story, route === "review");
+      if (route === "review") await answerInReview(page, story);
       const panel = page.getByTestId("intake-review");
       const box = panel.getByRole("textbox", { name: "Review: Your story", exact: true });
       // One sentence added (#477 re-test: editing one sentence lost every follow-up answer):
@@ -829,29 +673,16 @@ for (const court of ["civil", "family"] as const) {
   });
 }
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`situation: review questions keep their places while answered -- ${court}`, async ({ page }) => {
     test.setTimeout(180_000);
-    const story = byId(court === "small-claims" ? "sc-unclear" : court === "civil" ? "civil-deposit" : "family-spousal");
+    const story = byId(court === "civil" ? "civil-deposit" : "family-spousal");
     await grantSiteAccess(page);
     await autoAnswerSituation(page, situationForStory(story));
     const account = await fakeAccount(page);
     await serveFromThisCommit(page, court, account.rows as unknown as Map<string, Record<string, unknown>>);
-    if (court === "small-claims") {
-      await page.goto("/?path=small-claims");
-      await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-      await page.getByLabel("City or municipality").fill("Sudbury");
-      await page.getByLabel(STORY_LABEL, { exact: true }).fill(story.story);
-      await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-      await page.waitForURL(/\/builder\?/, { timeout: 60_000 });
-      const acknowledgement = page.getByTestId("acknowledgement-checkbox");
-      await expect(acknowledgement.or(page.getByRole("button", { name: "Fill in the form yourself" }))).toBeVisible({ timeout: 60_000 });
-      if (await acknowledgement.isVisible()) { await acknowledgement.check(); await page.getByTestId("acknowledgement-continue").click(); }
-      await page.getByTestId("intake-start-review").click();
-    } else {
-      await openBuilder(page, court, { story: story.story });
-      await guidedQuestions(page, story, true);
-    }
+    await openBuilder(page, court, { story: story.story });
+    await guidedQuestions(page, story, true);
     const panel = page.getByTestId("intake-review");
     const order = () => panel.locator("[data-testid=intake-initial-question]").evaluateAll((elements) => elements.map((element) => element.getAttribute("data-question") ?? ""));
     const before = await order();
@@ -881,7 +712,7 @@ for (const court of ["small-claims", "civil", "family"] as const) {
 // so signing in brings it back, L35). "Show my next step" showed it below the button, out of
 // sight; ticking it and pressing Continue crashed the page, and the case then crashed every
 // time it was opened.
-for (const court of ["civil", "family", "small-claims"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`retest-477 case 11: the notice after confirming shows where the person is looking, Continue opens the next step, and the case opens -- ${court}`, async ({ page }) => {
     test.setTimeout(240_000);
     const story = byId(court === "civil" ? "civil-defendant-debt" : court === "family" ? "family-spousal" : "sc-defendant-served");
@@ -891,12 +722,9 @@ for (const court of ["civil", "family", "small-claims"] as const) {
     await autoAnswerSituation(page, situationForStory(story));
     const account = await fakeAccount(page);
     await serveFromThisCommit(page, court, account.rows as unknown as Map<string, Record<string, unknown>>);
-    if (court === "small-claims") await smallClaims(page, story, true);
-    else {
-      await openBuilder(page, court, { story: story.story });
-      await guidedQuestions(page, story, true);
-      await answerInReview(page, story);
-    }
+    await openBuilder(page, court, { story: story.story });
+    await guidedQuestions(page, story, true);
+    await answerInReview(page, story);
     const panel = page.getByTestId("intake-review");
     const unknowns = panel.locator('input[data-testid="intake-unknown"]:not(:checked)');
     await tickEachUnknown(unknowns);
@@ -933,7 +761,7 @@ for (const court of ["civil", "family", "small-claims"] as const) {
 // person had to press "Show my next step" again. One press of Continue, with the mouse where a
 // person's would be, must open the next step. The overview must not already be showing, so the
 // check cannot pass on a page that was there before Continue.
-for (const court of ["civil", "family", "small-claims"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`retest-26oct case 11: one real click on the notice's Continue opens the next step -- ${court}`, async ({ page }) => {
     test.setTimeout(240_000);
     const story = byId(court === "civil" ? "civil-defendant-debt" : court === "family" ? "family-spousal" : "sc-defendant-served");
@@ -941,12 +769,9 @@ for (const court of ["civil", "family", "small-claims"] as const) {
     await autoAnswerSituation(page, situationForStory(story));
     const account = await fakeAccount(page);
     await serveFromThisCommit(page, court, account.rows as unknown as Map<string, Record<string, unknown>>);
-    if (court === "small-claims") await smallClaims(page, story, true);
-    else {
-      await openBuilder(page, court, { story: story.story });
-      await guidedQuestions(page, story, true);
-      await answerInReview(page, story);
-    }
+    await openBuilder(page, court, { story: story.story });
+    await guidedQuestions(page, story, true);
+    await answerInReview(page, story);
     const panel = page.getByTestId("intake-review");
     const unknowns = panel.locator('input[data-testid="intake-unknown"]:not(:checked)');
     await tickEachUnknown(unknowns);
@@ -1054,68 +879,8 @@ function offerName(words: string | RegExp): RegExp {
   return words instanceof RegExp ? new RegExp(`^Yes: .*(?:${words.source})`, words.flags) : new RegExp(`^Yes: .*${words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
 }
 
-// Case 19: Marcus started as the one suing ($1,650), then changed his answer: Circuit Doctors'
-// owner served him with a claim on October 20. "Amount claimed: $1,650 (your answer already
-// given; it is not asked again)" stayed on the claim against him. The old side's facts are
-// set aside when the side changes, and asked again.
-test("retest-477 case 19: after changing side, the old side's amount is not carried -- small-claims", async ({ page }) => {
-  test.setTimeout(240_000);
-  const story = MESSY_STORIES.find((item) => item.id === "m19-laptop-repair")!;
-  await grantSiteAccess(page);
-  await autoAnswerSituation(page, STARTING_NOTHING_FILED);
-  const account = await fakeAccount(page);
-  await serveFromThisCommit(page, "small-claims", account.rows as unknown as Map<string, Record<string, unknown>>);
-  await smallClaims(page, story, true);
-  const amount = page.locator('[data-question="sc-amount-claimed"]');
-  if (!(await amount.getByRole("button", { name: /^Yes: / }).count())) {
-    // No amount offered: the person types the total they want back.
-    await amount.getByRole("textbox").fill("$1,650");
-    await amount.getByRole("textbox").press("Enter");
-  }
-  await expect(amount).toHaveAttribute("data-answered", "true");
-  // The side changes: served with a Plaintiff's Claim on October 20, 2026.
-  await autoAnswerSituation(page, { where: "served", papers: "small-claims-7A", receivedOn: "October 20, 2026" });
-  await page.getByTestId("situation-change").click();
-  await expect(page.getByTestId("situation-line")).toContainText(/Plaintiff.s Claim \(Form 7A\)/, { timeout: 30_000 });
-  await page.waitForTimeout(1_000);
-  const held = page.locator('[data-question="sc-amount-claimed"], [data-question="amountClaimed"]');
-  const oldAmount = async () => { for (const box of await held.getByRole("textbox").all()) if ((await box.inputValue()).includes("1,650")) return true; return (await held.count()) > 0 && (await held.first().getAttribute("data-answered")) === "true"; };
-  expect(await oldAmount(), "the review holds no amount from the old side").toBe(false);
-  await expect(page.getByTestId("intake-review")).not.toContainText("1,650");
-  // The form, too.
-  await page.reload();
-  await page.waitForLoadState("networkidle").catch(() => {});
-  const form = page.getByRole("button", { name: "Fill in the form yourself" });
-  if (await form.isVisible().catch(() => false)) await form.click();
-  await page.waitForTimeout(1_500);
-  await expect(page.locator("body"), "the form holds no amount from the old side").not.toContainText("$1,650 (your answer already given");
-  await expect(page.getByTestId("intake-review")).not.toContainText("1,650");
-  expect(await oldAmount(), "after a reload too").toBe(false);
-  for (const box of await page.getByRole("textbox").all()) expect(await box.inputValue(), "no box holds the old side's amount").not.toContain("1,650");
-});
-
 // The repeats Chrome still saw live (#477 re-test), each with the real story.
-const messy = (id: string) => MESSY_STORIES.find((item) => item.id === id)!;
-
-// Case 19: "Have you already started a court claim?" after "No, nothing yet". The story reading
-// is told what the situation answers settled, so it does not ask it (the filter: test:case-understanding).
-test("retest-477 repeat: the story reading is told that nothing is filed yet and the side -- small-claims", async ({ page }) => {
-  test.setTimeout(180_000);
-  const story = messy("m19-laptop-repair");
-  await grantSiteAccess(page);
-  await autoAnswerSituation(page, STARTING_NOTHING_FILED);
-  const sent: Record<string, unknown>[] = [];
-  await page.route("**/api/case/understand", async (route) => { sent.push(route.request().postDataJSON() as Record<string, unknown>); await route.fulfill({ json: { ok: true, skipped: "off" } }); });
-  await page.goto("/?path=small-claims");
-  await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-  await page.getByLabel("City or municipality").fill("Ottawa");
-  await page.getByLabel(STORY_LABEL, { exact: true }).fill(story.story);
-  await page.getByLabel(STORY_LABEL, { exact: true }).blur();
-  await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-  await page.waitForURL(/\/builder\?/, { timeout: 60_000 });
-  expect(sent.length, "the story was sent to be read").toBeGreaterThan(0);
-  expect(sent.at(-1)!.situation, "the reading knows nothing is filed yet, and the side").toEqual({ side: "starting", filed: false });
-});
+const messy = (id: string) => STORIES.find((item) => item.id === id)!;
 
 // Cases 14 and 16: the Family review asked "Tell us about the children..." and "Is there a court
 // date coming up?" with both in the story. Each is offered from the story for one click.
@@ -1150,7 +915,7 @@ for (const id of ["m14-served-divorce", "m16-conference-safety"]) {
 for (const id of ["m16-conference-safety", "w5-civil-going-defence"]) {
   test(`retest-26oct: a case already going keeps its start answer's words, and the papers are offered from the story -- ${id}`, async ({ page }) => {
     test.setTimeout(240_000);
-    const story = [...MESSY_STORIES, ...WALKTHROUGH_STORIES].find((item) => item.id === id)!;
+    const story = STORIES.find((item) => item.id === id)!;
     await grantSiteAccess(page);
     await autoAnswerSituation(page, situationForStory(story));
     const account = await fakeAccount(page);
@@ -1174,25 +939,6 @@ for (const id of ["m16-conference-safety", "w5-civil-going-defence"]) {
     // Not asked at all: the papers are already held (listed under "What we already have").
   });
 }
-
-// The amount: Small Claims and civil offer the story's amount for one click.
-test("retest-477 repeat: the amount the story wants is offered for one click -- small-claims (case 19)", async ({ page }) => {
-  test.setTimeout(240_000);
-  const story = messy("m19-laptop-repair");
-  await grantSiteAccess(page);
-  await autoAnswerSituation(page, STARTING_NOTHING_FILED);
-  const account = await fakeAccount(page);
-  await serveFromThisCommit(page, "small-claims", account.rows as unknown as Map<string, Record<string, unknown>>);
-  // The review helper reads the offer and uses it with one click (answerSmallClaimsReview). Once used it is the
-  // person's answer, and a used suggestion is not offered again (founder's Chrome check of #536, 1 Nov, item 8),
-  // so the offer is checked as read before the click, then the answer it gave.
-  const offered = await smallClaims(page, story, true);
-  expect(offered, "the story's amount was offered for one click").toBe("$1,650");
-  const amount = page.locator('[data-question="sc-amount-claimed"]');
-  await expect(amount, "one click answered it").toHaveAttribute("data-answered", "true");
-  await expect(amount.getByTestId("intake-question-answered"), "the answer is the amount offered").toContainText("$1,650");
-  await expect(amount.getByRole("button", { name: /^Yes: / }), "a used suggestion is not offered again").toHaveCount(0);
-});
 test("retest-477 repeat: the amount the story claims is offered for one click -- civil", async ({ page }) => {
   test.setTimeout(240_000);
   const story = byId("civil-negligence");
@@ -1270,7 +1016,7 @@ test("conference audit case 16 as a respondent: asked what happened since servic
 // Claims or civil case whose story names no danger; every page carries the footer line "If you
 // feel you are in immediate danger, call 911" with its link to the support lines. Family keeps
 // its own safety questions; its who-to-contact box is there, closed unless the story names present danger (owner, 30 Oct).
-for (const [court, id] of [["small-claims", "sc-loan-friend"], ["civil", "civil-deposit"], ["family", "family-spousal"]] as const) {
+for (const [court, id] of [["civil", "civil-deposit"], ["family", "family-spousal"]] as const) {
   test(`retest-477 item 7: no safety box on a case with no danger; the 911 footer line on every screen -- ${court}`, async ({ page }) => {
     test.setTimeout(240_000);
     const story = byId(id);
@@ -1278,8 +1024,7 @@ for (const [court, id] of [["small-claims", "sc-loan-friend"], ["civil", "civil-
     await autoAnswerSituation(page, situationForStory(story));
     const account = await fakeAccount(page);
     await serveFromThisCommit(page, court, account.rows as unknown as Map<string, Record<string, unknown>>);
-    if (court === "small-claims") await smallClaims(page, story, true);
-    else { await openBuilder(page, court, { story: story.story }); await guidedQuestions(page, story, true); await answerInReview(page, story); }
+    await openBuilder(page, court, { story: story.story }); await guidedQuestions(page, story, true); await answerInReview(page, story);
     await expect(page.getByTestId("safety-footer-line"), "the footer line while answering").toContainText("If you feel you are in immediate danger, call 911");
     await expect(page.getByTestId("safety-notice"), "no safety box while answering").toHaveCount(0);
     await confirmAndContinue(page);
@@ -1324,31 +1069,13 @@ for (const id of ["m14-served-divorce", "m16-conference-safety"]) {
     }
   });
 }
-test("retest-477 item 5: an amount typed in words is kept and shown as $2,500.00 -- small-claims (case 20)", async ({ page }) => {
-  test.setTimeout(240_000);
-  const story = byId("sc-unclear");
-  await grantSiteAccess(page);
-  await autoAnswerSituation(page, STARTING_NOTHING_FILED);
-  const account = await fakeAccount(page);
-  await serveFromThisCommit(page, "small-claims", account.rows as unknown as Map<string, Record<string, unknown>>);
-  await smallClaims(page, story, true);
-  const amount = page.locator('[data-question="sc-amount-claimed"]').getByRole("textbox");
-  await amount.fill("twenty five hundred");
-  await amount.press("Enter");
-  await confirmAndContinue(page);
-  const row = [...account.rows.values()][0] as Record<string, unknown>;
-  await page.goto(`/cases/${row.id}`);
-  const line = page.locator('[data-testid=case-file-line][data-fact="amount"]');
-  await expect(line).toContainText("$2,500.00", { timeout: 60_000 });
-  await expect(line).not.toContainText("twenty five hundred");
-});
 
 // Chrome's Charter claim against police (2026-10-26), through the review as Chrome took it: what the
 // review asks, the one-click answers from the story, the next step's deadline without a second
 // press, "What we have so far" and the chat (verifyCharterRetest.ts holds each shared piece's checks).
 test("retest Charter: the review fits the claim, the story answers in one click, the deadline counts once, What we have so far and the chat -- civil (c1)", async ({ page }) => {
   test.setTimeout(300_000);
-  const story = CHARTER_STORIES[0];
+  const story = STORIES.find((item) => item.id === CHARTER_STORIES[0].id)!;
   await grantSiteAccess(page);
   await autoAnswerSituation(page, situationForStory(story));
   const account = await fakeAccount(page);
@@ -1420,7 +1147,7 @@ test("retest Charter: the review fits the claim, the story answers in one click,
 // bounced with "Your initial facts changed", and only a second press confirmed. At the live site's
 // speed (account and database calls 1.5 s, the analysis 20 s), one real click must confirm, in
 // every area.
-for (const [court, id] of [["civil", "c1-charter-police"], ["small-claims", "sc-deck-owed"], ["civil", "civil-deposit"], ["family", "family-spousal"]] as const) {
+for (const [court, id] of [["civil", "c1-charter-police"], ["civil", "civil-deposit"], ["family", "family-spousal"]] as const) {
   test(`retest-27oct root cause 3: one real click confirms the initial information at real speed -- ${court} (${id})`, async ({ page }) => {
     test.setTimeout(480_000);
     const story = byId(id);
@@ -1428,12 +1155,9 @@ for (const [court, id] of [["civil", "c1-charter-police"], ["small-claims", "sc-
     await autoAnswerSituation(page, situationForStory(story));
     const account = await fakeAccount(page);
     await serveFromThisCommit(page, court, account.rows as unknown as Map<string, Record<string, unknown>>);
-    if (court === "small-claims") await smallClaims(page, story, true);
-    else {
-      await openBuilder(page, court, { story: story.story });
-      await guidedQuestions(page, story, true);
-      await answerInReview(page, story);
-    }
+    await openBuilder(page, court, { story: story.story });
+    await guidedQuestions(page, story, true);
+    await answerInReview(page, story);
     // From here at the live site's speed: the saves still running meet the Confirm press.
     for (const host of ["**/auth/v1/**", "**/rest/v1/**"]) await page.route(host, async (route) => { await new Promise((done) => setTimeout(done, 1_500)); await route.fallback(); });
     await page.route(`**/api/${court}/analyze`, async (route) => { await new Promise((done) => setTimeout(done, 20_000)); await route.fallback(); });
@@ -1456,7 +1180,7 @@ for (const [court, id] of [["civil", "c1-charter-police"], ["small-claims", "sc-
 // unticked. The questions route, at the live site's speed from the first screen: the review opened
 // with "Continue to your next steps", nothing changed, one tick, one press; the next step loads and
 // stays confirmed.
-for (const [court, id] of [["civil", "c1-charter-police"], ["small-claims", "sc-deck-owed"], ["civil", "civil-deposit"], ["family", "family-spousal"]] as const) {
+for (const [court, id] of [["civil", "c1-charter-police"], ["civil", "civil-deposit"], ["family", "family-spousal"]] as const) {
   test(`retest-28oct confirm once: nothing changed, one tick, one press, the next step loads and stays confirmed -- ${court} (${id})`, async ({ page }) => {
     test.setTimeout(600_000);
     const story = byId(id);
@@ -1468,13 +1192,10 @@ for (const [court, id] of [["civil", "c1-charter-police"], ["small-claims", "sc-
     for (const api of [`**/api/${court}/analyze`, "**/api/intake/sourced-questions", "**/api/case/understand", "**/api/intake/guided-turn"]) await page.route(api, async (route) => { await new Promise((done) => setTimeout(done, 20_000)); await route.fallback(); });
     const warnings: string[] = [];
     page.on("console", (message) => { if (/Confirm refused/.test(message.text())) warnings.push(message.text()); });
-    if (court === "small-claims") await smallClaims(page, story, false);
-    else {
-      await openBuilder(page, court, { story: story.story });
-      await guidedQuestions(page, story, false);
-      const next = page.getByRole("button", { name: "Continue to your next steps" }).first();
-      if (await next.isVisible().catch(() => false)) await next.click();
-    }
+    await openBuilder(page, court, { story: story.story });
+    await guidedQuestions(page, story, false);
+    const next = page.getByRole("button", { name: "Continue to your next steps" }).first();
+    if (await next.isVisible().catch(() => false)) await next.click();
     const panel = page.getByTestId("intake-review");
     await expect(panel).toBeVisible({ timeout: 120_000 });
     // Anything the review still needs is answered "I don't know yet" (Chrome had nothing left).
@@ -1501,7 +1222,7 @@ for (const [court, id] of [["civil", "c1-charter-police"], ["small-claims", "sc-
 // answers" (their answers are initial facts: home.understoodAnswers), then "Continue with …". The
 // reading's reply is canned here (the harness has no AI); everything after it is this commit's code.
 const PATH_WORDS: Record<string, string> = { civil: "Civil", family: "Family", "small-claims": "Small Claims" };
-for (const [court, id] of [["civil", "c1-charter-police"], ["family", "family-spousal"], ["small-claims", "sc-deck-owed"]] as const) {
+for (const [court, id] of [["civil", "c1-charter-police"], ["family", "family-spousal"], ] as const) {
   test(`retest-28oct confirm once, through the home reading's rounds: one press confirms and the next step stays confirmed -- ${court} (${id})`, async ({ page }) => {
     test.setTimeout(600_000);
     const story = byId(id);
@@ -1540,13 +1261,9 @@ for (const [court, id] of [["civil", "c1-charter-police"], ["family", "family-sp
     await page.getByTestId("case-understanding-continue-suggested").click();
     await page.waitForURL(/\/builder\?/, { timeout: 120_000 });
     const acknowledgement = page.getByTestId("acknowledgement-checkbox");
-    await expect(acknowledgement.or(page.getByRole("button", { name: "Fill in the form yourself" })).or(page.getByTestId("guided-form-chat"))).toBeVisible({ timeout: 120_000 });
+    await expect(acknowledgement.or(page.getByTestId("guided-form-chat"))).toBeVisible({ timeout: 120_000 });
     if (await acknowledgement.isVisible()) { await acknowledgement.check(); await page.getByTestId("acknowledgement-continue").click(); }
-    if (court === "small-claims") {
-      await smallClaimsGuided(page, story);
-    } else {
-      await guidedQuestions(page, story, false);
-    }
+    await guidedQuestions(page, story, false);
     const panel = page.getByTestId("intake-review");
     await expect(panel).toBeVisible({ timeout: 120_000 });
     const unknowns = panel.locator('input[data-testid="intake-unknown"]:not(:checked)');
@@ -1569,7 +1286,7 @@ for (const [court, id] of [["civil", "c1-charter-police"], ["family", "family-sp
 
 // Chrome, 28 Oct: a reopened chat showed each answer's words but not the law sections and citations
 // shown live. The law is kept with the question it answers, so a reload shows it again.
-for (const [court, id] of [["civil", "civil-deposit"], ["family", "family-spousal"], ["small-claims", "sc-deck-owed"]] as const) {
+for (const [court, id] of [["civil", "civil-deposit"], ["family", "family-spousal"], ] as const) {
   test(`retest-28oct a reopened chat shows the law and citations the live answer showed -- ${court} (${id})`, async ({ page }) => {
     test.setTimeout(480_000);
     const story = byId(id);
@@ -1578,12 +1295,9 @@ for (const [court, id] of [["civil", "civil-deposit"], ["family", "family-spousa
     const account = await fakeAccount(page);
     await serveFromThisCommit(page, court, account.rows as unknown as Map<string, Record<string, unknown>>);
     await page.route("**/api/assistant/law", (route) => route.fulfill({ json: { findings: [], answer: { status: "answered", declinedToJudge: false, notConfirmed: [], statements: [{ text: "A synthetic statement of the rule.", sources: [{ passageId: "p1", citation: "Synthetic Act, 2019, s. 4 (1)", sourceUrl: "https://www.ontario.ca/laws/statute/00x00", quote: "The synthetic words.", kind: "legislation" }] }] } } }));
-    if (court === "small-claims") await smallClaims(page, story, true);
-    else {
-      await openBuilder(page, court, { story: story.story });
-      await guidedQuestions(page, story, true);
-      await answerInReview(page, story);
-    }
+    await openBuilder(page, court, { story: story.story });
+    await guidedQuestions(page, story, true);
+    await answerInReview(page, story);
     await confirmAndContinue(page);
     const ask = page.getByRole("button", { name: "Ask follow-up questions" });
     await ask.waitFor({ state: "visible", timeout: 60_000 });
@@ -1608,7 +1322,7 @@ for (const [court, id] of [["civil", "civil-deposit"], ["family", "family-spousa
 // Root cause 3, as a person does it: the last thing typed in the review is still in its box (it
 // saves when the box is left), and the next press is Confirm. That press both saves the answer and
 // confirms: it must confirm what is now on screen, at once, in every area.
-for (const [court, id] of [["civil", "c1-charter-police"], ["small-claims", "sc-deck-owed"], ["civil", "civil-deposit"], ["family", "family-spousal"]] as const) {
+for (const [court, id] of [["civil", "c1-charter-police"], ["civil", "civil-deposit"], ["family", "family-spousal"]] as const) {
   test(`retest-27oct root cause 3: an answer typed in the review is saved before one Continue press confirms it -- ${court} (${id})`, async ({ page }) => {
     test.setTimeout(480_000);
     const story = byId(id);
@@ -1616,12 +1330,9 @@ for (const [court, id] of [["civil", "c1-charter-police"], ["small-claims", "sc-
     await autoAnswerSituation(page, situationForStory(story));
     const account = await fakeAccount(page);
     await serveFromThisCommit(page, court, account.rows as unknown as Map<string, Record<string, unknown>>);
-    if (court === "small-claims") await smallClaims(page, story, true);
-    else {
-      await openBuilder(page, court, { story: story.story });
-      await guidedQuestions(page, story, true);
-      await answerInReview(page, story);
-    }
+    await openBuilder(page, court, { story: story.story });
+    await guidedQuestions(page, story, true);
+    await answerInReview(page, story);
     const panel = page.getByTestId("intake-review");
     // The question this test types into is chosen BEFORE the rest are marked "I do not know yet": a question ticked
     // "I do not know yet" now shows the quiet line with no box (founder's rule of 31 Oct, "not sure is never asked
@@ -1669,7 +1380,7 @@ for (const [court, id] of [["civil", "c1-charter-police"], ["small-claims", "sc-
 // that's right" for the amount), then the tick, then Confirm, each at once, with the account and
 // database at the live site's speed. The first Confirm bounced with "Your initial facts changed"
 // and the tick had to be given again. One press must confirm, in every area.
-for (const [court, id] of [["civil", "c1-charter-police"], ["small-claims", "sc-deck-owed"], ["civil", "civil-deposit"], ["family", "family-spousal"]] as const) {
+for (const [court, id] of [["civil", "c1-charter-police"], ["civil", "civil-deposit"], ["family", "family-spousal"]] as const) {
   test(`retest-27oct root cause 3: a one-click answer, the tick and Confirm at once, one press confirms -- ${court} (${id})`, async ({ page }) => {
     test.setTimeout(480_000);
     const story = byId(id);
@@ -1681,8 +1392,7 @@ for (const [court, id] of [["civil", "c1-charter-police"], ["small-claims", "sc-
     // after the page shows): held here 8 s, the case reader with the answer it gave live for the Charter story.
     const picture = id === "c1-charter-police" ? { side: null, events: [], dates: [{ questionId: "case-date-act-or-omission", date: "2025-06-03", month: 6, day: 3, quote: "On June 3, 2025 in Ottawa I was stopped by two officers" }], amount: null, otherParty: null, married: null, childTogether: null } : null;
     await page.route("**/api/case/read", async (route) => { await new Promise((done) => setTimeout(done, 8_000)); await route.fulfill({ json: picture ? { ok: true, picture } : { ok: true, skipped: "off" } }); });
-    if (court === "small-claims") await smallClaims(page, story, true);
-    else { await openBuilder(page, court, { story: story.story }); await guidedQuestions(page, story, true); }
+    await openBuilder(page, court, { story: story.story }); await guidedQuestions(page, story, true);
     const panel = page.getByTestId("intake-review");
     await expect(panel).toHaveAttribute("data-phase", "reviewing", { timeout: 60_000 });
     // Everything else answered or left as not known, except one question the story answers in one click.
@@ -1741,7 +1451,7 @@ test("retest-27oct root cause 3 on staging: the Charter review, a one-click answ
 
 // Charter re-test 27 Oct: one press of "Count my deadline" was enough, but the button only greyed
 // out without saying it was working. While the case is being saved it says so, in every area.
-for (const [court, id] of [["small-claims", "sc-defendant-unclear"], ["civil", "civil-deposit"], ["family", "m16-conference-safety"]] as const) {
+for (const [court, id] of [["civil", "civil-deposit"], ["family", "m16-conference-safety"]] as const) {
   test(`retest-27oct: Count my deadline says it is working while it saves -- ${court} (${id})`, async ({ page }) => {
     test.setTimeout(300_000);
     const story = byId(id);
@@ -1749,8 +1459,7 @@ for (const [court, id] of [["small-claims", "sc-defendant-unclear"], ["civil", "
     await autoAnswerSituation(page, situationForStory(story));
     const account = await fakeAccount(page);
     await serveFromThisCommit(page, court, account.rows as unknown as Map<string, Record<string, unknown>>);
-    if (court === "small-claims") await smallClaims(page, story, true);
-    else { await openBuilder(page, court, { story: story.story }); await guidedQuestions(page, story, true); await answerInReview(page, story); }
+    await openBuilder(page, court, { story: story.story }); await guidedQuestions(page, story, true); await answerInReview(page, story);
     await confirmAndContinue(page);
     const box = page.locator('[data-testid="stage-answer-date-question"] input[type="date"]').first();
     await expect(page.getByTestId("stage-answer-dates-save"), "the step can count a deadline").toBeVisible({ timeout: 90_000 });
@@ -1808,12 +1517,11 @@ for (const [court, id] of [["civil", "c1-charter-police"], ["civil", "m11-old-cr
   });
 }
 
-
 // Site owner, 28 Oct: w5's optional third-party claim date showed on both the next-step page and the
 // case page. The pack never answered it, so whether an answer on one screen stops the other asking was
 // not known. Here a date each area shows on both screens is answered on one, then the other is opened:
 // it shows the answer and does not ask again. Both ways round, in every area.
-for (const [court, id, questionId] of [["civil", "w5-civil-going-defence", "case-date-third-party-claim-issued"], ["small-claims", "w4-sc-going-defence", "sc-date-defence-filed"], ["family", "m15-motion-to-change", "case-date-served-with-motion-to-change"]] as const) {
+for (const [court, id, questionId] of [["civil", "w5-civil-going-defence", "case-date-third-party-claim-issued"], ["family", "m15-motion-to-change", "case-date-served-with-motion-to-change"]] as const) {
   for (const first of ["next step", "case page"] as const) {
     test(`retest-28oct: a date answered on the ${first} is not asked again on the other screen -- ${court} (${id}, ${questionId})`, async ({ page }) => {
       test.setTimeout(480_000);
@@ -1822,8 +1530,7 @@ for (const [court, id, questionId] of [["civil", "w5-civil-going-defence", "case
       await autoAnswerSituation(page, situationForStory(story));
       const account = await fakeAccount(page);
       await serveFromThisCommit(page, court, account.rows as unknown as Map<string, Record<string, unknown>>);
-      if (court === "small-claims") await smallClaims(page, story, true);
-      else { await openBuilder(page, court, { story: story.story }); await guidedQuestions(page, story, true); await answerInReview(page, story); }
+      await openBuilder(page, court, { story: story.story }); await guidedQuestions(page, story, true); await answerInReview(page, story);
       await confirmAndContinue(page);
       const question = page.locator(`[data-testid="stage-answer-date-question"][data-question-id="${questionId}"]`);
       const known = page.getByTestId(`stage-answer-known-${questionId}`);
@@ -1864,7 +1571,7 @@ for (const [court, id, questionId] of [["civil", "w5-civil-going-defence", "case
 // Here the database write is held as a slow connection holds it, a date is answered on the next-step
 // page, and the page is left before the write lands: by opening the case page by its address, and by
 // reloading. The date must still be on the case: shown as known, not asked again. Every area.
-for (const [court, id, questionId] of [["civil", "w5-civil-going-defence", "case-date-third-party-claim-issued"], ["small-claims", "w4-sc-going-defence", "sc-date-defence-filed"], ["family", "m15-motion-to-change", "case-date-served-with-motion-to-change"]] as const) {
+for (const [court, id, questionId] of [["civil", "w5-civil-going-defence", "case-date-third-party-claim-issued"], ["family", "m15-motion-to-change", "case-date-served-with-motion-to-change"]] as const) {
   for (const leave of ["the case page by its address", "a reload"] as const) {
     test(`28oct lost save: a date answered just before ${leave} is kept -- ${court} (${id}, ${questionId})`, async ({ page }) => {
       test.setTimeout(480_000);
@@ -1873,8 +1580,7 @@ for (const [court, id, questionId] of [["civil", "w5-civil-going-defence", "case
       await autoAnswerSituation(page, situationForStory(story));
       const account = await fakeAccount(page);
       await serveFromThisCommit(page, court, account.rows as unknown as Map<string, Record<string, unknown>>);
-      if (court === "small-claims") await smallClaims(page, story, true);
-      else { await openBuilder(page, court, { story: story.story }); await guidedQuestions(page, story, true); await answerInReview(page, story); }
+      await openBuilder(page, court, { story: story.story }); await guidedQuestions(page, story, true); await answerInReview(page, story);
       await confirmAndContinue(page);
       const question = page.locator(`[data-testid="stage-answer-date-question"][data-question-id="${questionId}"]`);
       const known = page.getByTestId(`stage-answer-known-${questionId}`);
@@ -1924,7 +1630,6 @@ for (const [court, id, questionId] of [["civil", "w5-civil-going-defence", "case
 // A held save still waiting when its page goes never reaches the stub, as a request cut off with its
 // page never reaches the server.
 for (const [court, id, question, pick, value] of [
-  ["small-claims", "sc-deck-owed", "Have you confirmed this is an eligible Ontario Small Claims Court matter?", "Yes", true],
   ["civil", "civil-deposit", "Which civil response document are you preparing?", "Notice of Intent to Defend", "notice-of-intent-to-defend"],
   ["family", "family-spousal", "Is this a general Family Application?", "Yes", true],
 ] as const) {
@@ -1935,13 +1640,12 @@ for (const [court, id, question, pick, value] of [
     await autoAnswerSituation(page, situationForStory(story));
     const account = await fakeAccount(page);
     await serveFromThisCommit(page, court, account.rows as unknown as Map<string, Record<string, unknown>>);
-    if (court === "small-claims") await smallClaims(page, story, true);
-    else { await openBuilder(page, court, { story: story.story }); await guidedQuestions(page, story, true); await answerInReview(page, story); }
+    await openBuilder(page, court, { story: story.story }); await guidedQuestions(page, story, true); await answerInReview(page, story);
     await confirmAndContinue(page);
     const caseId = String(([...account.rows.values()][0] as Record<string, unknown>).id ?? "");
     expect(caseId, "the case is saved").not.toBe("");
-    const group = court === "small-claims" ? "smallClaims" : court;
-    const field = court === "small-claims" ? "eligibilityConfirmed" : court === "civil" ? "responseDocument" : "isGeneralApplication";
+    const group = court;
+    const field = court === "civil" ? "responseDocument" : "isGeneralApplication";
     const choices = typeof value === "boolean" ? [{ value: true, label: "Yes" }, { value: false, label: "No" }, { value: "not-sure", label: "Not sure" }] : [{ value: "statement-of-defence", label: "Statement of Defence" }, { value: "notice-of-intent-to-defend", label: "Notice of Intent to Defend" }, { value: "not-sure", label: "Not sure" }];
     const asked = { field_path: `formApplicability.${group}.${field}`, question, value_type: typeof value === "boolean" ? "boolean" : "string", choices };
     const stored: Record<string, Record<string, unknown>> = {};
@@ -1975,93 +1679,3 @@ for (const [court, id, question, pick, value] of [
     await expect(page.getByLabel(question), "and is shown as given").toHaveValue(new RegExp(String(value)), { timeout: 60_000 });
   });
 }
-
-// Owner, 28 Oct: a card that does slow work says so, and a second press does nothing. The story's
-// next turn is held 6 s, as at the live site's speed: after "Continue" the card says it
-// is working within a second, the button says so too, a second press sends no second request, and
-// the card moves on once the turn is back.
-test("28oct working states: the story-suggestions card says it is working, and a second press sends nothing -- small-claims (m02-landscaper)", async ({ page }) => {
-  test.setTimeout(300_000);
-  const story = byId("m02-landscaper");
-  await grantSiteAccess(page);
-  await autoAnswerSituation(page, situationForStory(story));
-  const account = await fakeAccount(page);
-  await serveFromThisCommit(page, "small-claims", account.rows as unknown as Map<string, Record<string, unknown>>);
-  await page.goto("/?path=small-claims");
-  await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-  await page.getByLabel("City or municipality").fill("Sudbury");
-  await page.getByLabel(STORY_LABEL, { exact: true }).fill(story.story);
-  await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-  await page.waitForURL(/\/builder\?/, { timeout: 60_000 });
-  const acknowledgement = page.getByTestId("acknowledgement-checkbox");
-  await expect(acknowledgement.or(page.getByRole("button", { name: /Answer questions one at a time/ }))).toBeVisible({ timeout: 60_000 });
-  if (await acknowledgement.isVisible()) { await acknowledgement.check(); await page.getByTestId("acknowledgement-continue").click(); }
-  await page.getByRole("button", { name: /Answer questions one at a time/ }).click();
-  const send = page.getByTestId("guided-send-saved-story");
-  if (await send.isVisible({ timeout: 5_000 }).catch(() => false)) await send.click();
-  const proposals = page.getByTestId("story-proposals");
-  await expect(proposals, "the story's suggestions are offered").toBeVisible({ timeout: 60_000 });
-  let turns = 0;
-  await page.route("**/api/intake/guided-turn", async (route) => {
-    turns += 1;
-    await new Promise((done) => setTimeout(done, 6_000));
-    await route.fallback();
-  });
-  // Found by its place (the card's last button), so on a build without the fix the test fails on what it checks.
-  const button = proposals.getByRole("button").last();
-  await chooseOffers(proposals, "no");
-  await button.click();
-  await expect(proposals.getByTestId("working-note"), "the card says it is working").toBeVisible({ timeout: 1_000 });
-  await expect(proposals.getByTestId("working-note")).toContainText(/[A-Za-z]{4,}.*…/);
-  await expect(button, "and so does its button").toHaveText("Working on it…");
-  await button.click({ force: true }).catch(() => {});
-  await expect(proposals, "the card moves on once the turn is back").toHaveCount(0, { timeout: 60_000 }).catch(async () => {
-    // Or it shows the next suggestions, no longer working.
-    await expect(proposals.getByTestId("working-note")).toHaveCount(0, { timeout: 60_000 });
-  });
-  expect(turns, "a second press sent no second request").toBe(1);
-});
-
-// Chrome's forms test on #550 (14 Nov 2026): the site never asked the person's name, address, phone or email or the
-// defendant's address, details typed in the story became numbered facts, and a second defendant was merged into the first
-// ("Circle K Convenience Stores Ltd. (Test Manager)"). The Parties step offers each detail the story gives, once, with the
-// three choices; answered, both defendants are their own entries; after a reload nothing is offered or asked again.
-test("forms test of #550: the Parties step offers each story detail once; the two defendants stay separate -- small-claims", async ({ page }) => {
-  test.setTimeout(300_000);
-  const story = FORMS_STORIES.find((item) => item.id === "f1-chrome-forms")!;
-  await grantSiteAccess(page);
-  await autoAnswerSituation(page, STARTING_NOTHING_FILED);
-  const account = await fakeAccount(page);
-  await serveFromThisCommit(page, "small-claims", account.rows as unknown as Map<string, Record<string, unknown>>);
-  await smallClaims(page, story, true);
-  const step = page.getByTestId("parties-step").first();
-  await expect(step, "the Parties step is in the review").toBeVisible({ timeout: 60_000 });
-  const offered: string[] = [];
-  for (let round = 0; round < 60; round += 1) {
-    for (const what of await step.locator("[data-testid=parties-offer-yes-what], [data-testid=parties-name-split-yes-what]").allInnerTexts()) if (!offered.includes(what)) offered.push(what);
-    const yes = step.locator("[data-testid=parties-offer-yes], [data-testid=parties-name-split-yes]").first();
-    const person = step.locator("[data-testid=parties-kind-person]").first();
-    if (await yes.isVisible().catch(() => false)) await yes.click();
-    else if (await person.isVisible().catch(() => false)) await person.click();
-    else break;
-    await page.waitForTimeout(300);
-  }
-  for (const detail of ["Name: Test Plaintiff", "Street address (number, street, apartment or unit): 12 Example Street", "Phone number: 613-555-0100", "Email address: test.plaintiff@example.com", "Company's full legal name: Circle K Convenience Stores Ltd."]) {
-    expect.soft(offered, `offered from the story: ${detail}`).toContain(detail);
-  }
-  const headings = await step.locator("[data-testid=parties-party] h3").allInnerTexts();
-  expect(headings.some((text) => /Circle K Convenience Stores Ltd\./.test(text) && !/Test Manager/.test(text)), `Circle K is its own party: ${headings.join(" | ")}`).toBe(true);
-  expect(headings.some((text) => /Test Manager/.test(text) && !/Circle K/.test(text)), `Test Manager is its own party: ${headings.join(" | ")}`).toBe(true);
-  await expect(step.locator("[data-testid=parties-detail-ask]"), "every detail the story gives is held: nothing left to ask").toHaveCount(0);
-  // After a reload: nothing offered again, nothing asked again, every detail still held.
-  await page.reload();
-  await page.waitForLoadState("networkidle").catch(() => {});
-  const panel = page.getByTestId("intake-review");
-  if ((await panel.getAttribute("data-phase").catch(() => null)) === "collecting") await page.getByTestId("intake-start-review").filter({ visible: true }).first().click().catch(() => {});
-  const again = page.getByTestId("parties-step").first();
-  await expect(again).toBeVisible({ timeout: 60_000 });
-  await expect(again.locator("[data-testid=parties-offer-yes]"), "no detail offered again after a reload").toHaveCount(0);
-  await expect(again.locator("[data-testid=parties-detail-ask], [data-testid=parties-kind]"), "no detail asked again after a reload").toHaveCount(0);
-  await expect(again).toContainText("100 Sample Road");
-  await expect(again).toContainText("613-555-0100");
-});

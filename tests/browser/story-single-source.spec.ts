@@ -45,7 +45,8 @@ async function originalAppearsNowhere(page: Page, rows?: Map<string, Record<stri
   if (rows) expect(JSON.stringify([...rows.values()]), "the saved case holds no copy of the original story").not.toContain(ORIGINAL);
 }
 
-for (const court of ["small-claims", "family"] as const) {
+// Family: Small Claims opens on the two pages since one path (3 Dec 2026), with no home card, no situation questions on the builder and no "Before you start" there.
+for (const court of ["family"] as const) {
   for (const signedIn of [false, true]) {
     test(`${court}, ${signedIn ? "signed in" : "guest"}: a story corrected in review is the only story anywhere`, async ({ page }) => {
       test.setTimeout(240_000);

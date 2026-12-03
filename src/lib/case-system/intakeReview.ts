@@ -1,5 +1,4 @@
 /** Review provenance on workflowStatus; intakeCompleted remains the completion flag. */
-import { SC_FLOW_V2 } from "./flow/scFlowSwitch";
 import { sentences as sharedSentences } from "./sentences";
 import { suggestionFits } from "./caseFile/factTypes";
 import { canonicalJson } from "./canonicalJson";
@@ -535,7 +534,7 @@ export function reviewQuestionList(checkpoint: Checkpoint, master?: unknown): { 
  * step page's dates). Site owner, 29 Oct: the review listed "What kind of dispute is this?" as still
  * needed while the overview showed the person's answer.
  */
-export function remainingEssentialQuestions(stored: Checkpoint, master?: unknown, flowV2: boolean = SC_FLOW_V2): { id: string; label: string }[] {
+export function remainingEssentialQuestions(stored: Checkpoint, master?: unknown, flowV2: boolean = true): { id: string; label: string }[] {
   // The case file is the one gate (caseFile.ts): a question whose fact is held anywhere, answered
   // or "not sure", is not asked again here, never counted as remaining, and never blocks Confirm
   // (site owner, 31 Oct: it replaced option 1's "one more offer" of a not-sure fact in this review).

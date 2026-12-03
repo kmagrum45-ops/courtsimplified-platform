@@ -16,6 +16,10 @@
  * only in a screen's source (a label, a button, where a panel is rendered);
  * those are source checks and each says why.
  *
+ * The old Small Claims chat (GuidedSmallClaimsIntake.tsx) was removed 2 Dec
+ * 2026: it left the (i) screen list, and (m)'s source check that it showed the
+ * proposal's story quote (A2I-m-quote-shown) went with it.
+ *
  * Every check runs TWICE: as the code stands, and with
  * OWNER_LIVE_TESTING.enabled set to false at runtime (restored afterwards),
  * so the table shows what switching the owner's live-testing mode off would
@@ -397,7 +401,6 @@ add("h", "output-guard-counted", () => {
 const AI_SCREENS = [
   "app/_components/CaseUnderstandingCard.tsx",
   "app/builder/_components/CaseReviewPanel.tsx",
-  "app/builder/_components/GuidedSmallClaimsIntake.tsx",
   "app/_components/ExplainProvision.tsx",
   "app/_components/StrategyPanel.tsx",
   "app/builder/_components/SourcedQuestions.tsx",
@@ -499,12 +502,6 @@ add("m", "invented-quote-dropped", () => {
   }, PROPOSAL_STORY, [QUESTION]);
   return { ok: kept.length === 1 && proposalsFromStory(kept, PROPOSAL_STORY), detail: `a proposal whose quote is not in the story is dropped; one whose quote is, is kept (kept ${kept.length})` };
 });
-// Source check: the quote's display is on a client screen.
-// The label is written in its one home (caseFile/storyOffers.ts FROM_YOUR_STORY, 23 Nov 2026): shown by the constant, whose
-// words must still be exactly "From your story:", or written out.
-const labelHome = () => /export const FROM_YOUR_STORY = "From your story:";/.test(read("src/lib/case-system/caseFile/storyOffers.ts"));
-const showsQuote = (source: string) => /From your story:[^\n]*\{\s*[\w.]+\.storyQuote\s*\}/.test(source) || (/\{FROM_YOUR_STORY\}[^\n]*\{\s*[\w.]+\.storyQuote\s*\}/.test(source) && labelHome());
-add("m", "quote-shown", () => ({ ok: showsQuote(read("app/builder/_components/GuidedSmallClaimsIntake.tsx")), detail: "the guided intake shows the proposal's story quote (\"From your story: '…'\")" }));
 
 // ---------------------------------------------------------------------------
 // Self-tests: each predicate behind a check that passes today rejects a
@@ -525,7 +522,6 @@ const SELF_TESTS: { name: string; rejects: () => boolean | Promise<boolean> }[] 
   { name: "l: fixed-list predicate rejects an invented court", rejects: () => !inFixedList("criminal-court") && !FIXED_COURTS.has("criminal-court") },
   { name: "l: regime predicate rejects the model's small-claims answer", rejects: () => !regimeWon({ primaryPath: "small-claims", regime: null }) },
   { name: "m: story predicate rejects an invented quote", rejects: () => !proposalsFromStory([{ storyQuote: "he swore on his mother" }], PROPOSAL_STORY) },
-  { name: "m: quote-shown predicate rejects a screen without the quote", rejects: () => !showsQuote("<p>From your story</p>") },
   { name: "h: the front-door check's kept test sees a conclusion in raw text", rejects: () => JSON.stringify({ summary: CONCLUSION }).includes("liable") },
   { name: "i: label / report predicates reject a bare screen", rejects: () => !hasAiLabel("<p>Here is what we think</p>") && !hasReportControl("<p>Here is what we think</p>") },
   { name: "j: marker predicate rejects a scan with no marker flag", rejects: () => !flagsMarkers(["social-insurance-number"]) },

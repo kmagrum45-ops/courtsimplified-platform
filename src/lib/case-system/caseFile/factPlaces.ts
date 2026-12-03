@@ -177,9 +177,9 @@ export const FACT_PLACES: readonly Place[] = [
     ],
   },
   {
-    id: "sc-guided",
-    name: "Small Claims chat: questions one at a time",
-    at: "app/builder/_components/GuidedSmallClaimsIntake.tsx",
+    id: "sc-questions",
+    name: "Small Claims questions (page 1 of the two pages; was the Small Claims chat until 2 Dec 2026)",
+    at: "app/builder/_flow/CaseQuestions.tsx",
     probe: "sc-guided",
     facts: [
       { fact: "whenHappened", kind: "ask", courts: SC, gate: FILE, ids: ["sc-orient-when-happened", "sc-date-injury"] },
@@ -214,53 +214,6 @@ export const FACT_PLACES: readonly Place[] = [
       { fact: "claimIssuedDate", kind: "ask", courts: SC, gate: { by: "answers" }, ids: ["sc-date-claim-issued"] },
       { fact: "defenceFiledDate", kind: "ask", courts: SC, gate: { by: "answers" }, ids: ["sc-date-defence-filed"] },
       { fact: "courtLocation", kind: "ask", courts: SC, gate: FILE, ids: ["sc-court-office"] },
-    ],
-  },
-  {
-    id: "sc-understood",
-    name: "Small Claims chat: \"Here's what I understood\" (values the AI read)",
-    at: "app/builder/_components/GuidedSmallClaimsIntake.tsx",
-    facts: [
-      { fact: "amount", kind: "offer", courts: SC, gate: FILE },
-      { fact: "whenHappened", kind: "offer", courts: SC, gate: FILE },
-      { fact: "wants", kind: "offer", courts: SC, gate: FILE },
-      { fact: "side", kind: "offer", courts: SC, gate: FILE },
-    ],
-  },
-  {
-    id: "sc-claim-type",
-    name: "Small Claims chat: the kind of claim it seems to be",
-    at: "app/builder/_components/GuidedSmallClaimsIntake.tsx",
-    facts: [{ fact: "claimKind", kind: "offer", courts: SC, gate: FILE }],
-  },
-  {
-    id: "sc-form",
-    name: "Small Claims whole form (all the questions on one page)",
-    at: "app/builder/_components/SmallClaimsIntake.tsx",
-    facts: [
-      { fact: "stage", kind: "confirm", courts: SC, gate: FILE },
-      { fact: "side", kind: "confirm", courts: SC, gate: FILE },
-      { fact: "otherParty", kind: "confirm", courts: SC, gate: FILE },
-      { fact: "whenHappened", kind: "confirm", courts: SC, gate: FILE },
-      { fact: "wants", kind: "confirm", courts: SC, gate: FILE },
-      { fact: "amount", kind: "confirm", courts: SC, gate: FILE },
-      { fact: "urgent", kind: "confirm", courts: SC, gate: FILE },
-      { fact: "evidence", kind: "ask", courts: SC, gate: FILE },
-      { fact: "missingEvidence", kind: "ask", courts: SC, gate: FIRST },
-      { fact: "serviceMethod", kind: "ask", courts: SC, gate: FILE },
-    ],
-  },
-  {
-    id: "sc-form-found",
-    name: "Small Claims whole form: \"Found in your description\"",
-    at: "app/builder/_components/SmallClaimsIntake.tsx",
-    facts: [
-      { fact: "amount", kind: "offer", courts: SC, gate: FILE },
-      { fact: "whenHappened", kind: "offer", courts: SC, gate: FILE },
-      { fact: "evidence", kind: "offer", courts: SC, gate: FILE },
-      { fact: "wants", kind: "offer", courts: SC, gate: FILE },
-      { fact: "otherParty", kind: "offer", courts: SC, gate: FILE },
-      { fact: "yourName", kind: "offer", courts: SC, gate: FILE },
     ],
   },
   {
@@ -337,16 +290,6 @@ export const FACT_PLACES: readonly Place[] = [
     ],
   },
   {
-    id: "sc-depth",
-    name: "Small Claims chat: the questions for this kind of claim (and the story's answers to them, offered)",
-    at: "app/builder/_components/GuidedSmallClaimsIntake.tsx",
-    probe: "sc-guided",
-    facts: [
-      { fact: "agreementTerms", kind: "ask", courts: SC, gate: FILE, ids: ["depth-contractor-agreement", "depth-services-agreement", "depth-goods-contract-agreement", "depth-goods-agreement", "depth-commercial-terms", "depth-debt-agreement", "depth-loan-agreement"] },
-      { fact: "agreementTerms", kind: "offer", courts: SC, gate: FILE, shows: "Your story already answers some of them: please check these" },
-    ],
-  },
-  {
     id: "stage-confirmation",
     name: "AI summary page and case page: where your case is (confirm the stage)",
     at: "app/builder/page.tsx",
@@ -381,12 +324,6 @@ export const FACT_PLACES: readonly Place[] = [
       { fact: "whenHappened", kind: "confirm", courts: ALL, gate: FILE },
       { fact: "marriedWhere", kind: "confirm", courts: FA, gate: FILE },
     ],
-  },
-  {
-    id: "statement-of-claim",
-    name: "Statement of claim card: what you are asking the court for",
-    at: "app/builder/_components/StatementOfClaimSurface.tsx",
-    facts: [{ fact: "wants", kind: "ask", courts: SC, gate: FILE }],
   },
   {
     id: "court-chat",

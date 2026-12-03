@@ -1,6 +1,12 @@
 /**
- * Eight live stories through the full Small Claims pipeline: general intake ->
- * claim-type confirmation -> depth phase -> readiness gate.
+ * Eight live stories through the Small Claims general intake: the questions
+ * asked, the claim type matched, and a scan of what was shown for assertions
+ * about what the user said.
+ *
+ * The claim-type confirmation, the depth phase and the readiness gate this
+ * batch also ran were deleted 2 Dec 2026 with the old Small Claims screens
+ * (their routes /api/intake/classify-claim-type and /api/intake/depth-turn, and
+ * the modules only those routes used).
  *
  * Runs ONE story per invocation (--story=N) so a systemic failure is caught at
  * ~35 requests rather than ~290.
@@ -33,12 +39,6 @@ import {
   abortIfRateLimited,
   RateLimitAbort,
 } from "./pipelineGuards";
-import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
-import { resolveClaimTypeSuggestion } from "../../src/lib/case-system/intake/claimTypeSuggestionResolution";
-import { selectDepthQuestions } from "../../src/lib/case-system/intake/depth/selectDepthQuestions";
-import { orchestrateDepthTurn } from "../../src/lib/case-system/intake/depth/orchestrateDepthTurn";
-import { recordCannotProvide, type ElementStateMap } from "../../src/lib/case-system/intake/depth/elementStateMap";
-import { evaluateReadinessGate } from "../../src/lib/case-system/readiness/readinessGate";
 import { STORIES } from "./liveStoryBatchStories";
 
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
@@ -130,24 +130,8 @@ async function main(): Promise<void> {
   say(`- exact matchClaimType: ${matchedId ?? "(none)"}`);
   say(`- AI suggestion: ${suggested ? `${suggested.claimTypeId} (${suggested.claimTypeName})` : "(none — classifier returned nothing)"}`);
 
-  let claimTypeId = matchedId;
-  let via = matchedId ? "exact-match" : "none";
-
-  if (!claimTypeId && suggested) {
-    const resolution = await withTimeout(
-      resolveClaimTypeSuggestion("confirm", story.story, CLAIM_TYPES, run.finalFacts, apiKey, suggested.claimTypeId),
-      PIPELINE_JOURNEY_TIMEOUT_MS,
-    );
-    say(`- confirmation outcome: **${resolution.outcome}**`);
-    if (resolution.outcome === "confirmed") {
-      claimTypeId = resolution.claimType.claimTypeId;
-      via = "confirmed-suggestion";
-    }
-  } else if (!claimTypeId) {
-    say(`- confirmation: not attempted (nothing to confirm)`);
-  } else {
-    say(`- confirmation: not needed (exact match)`);
-  }
+  const claimTypeId = matchedId;
+  const via = matchedId ? "exact-match" : "none";
 
   say(`- **established: ${claimTypeId ?? "(none)"} via ${via}**`);
   if (story.expectedClaimTypeId) {
@@ -172,127 +156,6 @@ async function main(): Promise<void> {
     say(`   - answered: "${turn.answerGiven}"`);
   });
 
-  const claimType = CLAIM_TYPES.find((ct) => ct.id === claimTypeId);
-  let stateMap: ElementStateMap = {};
-  let gateSummary = "not evaluated — no claim type established";
-
-  if (claimType) {
-    const userTexts = [
-      story.story,
-      ...["amountClaimedText", "timelineText", "evidenceText", "remedySoughtText", "serviceDetailsText"]
-        .map((f) => run.finalFacts[f as keyof typeof run.finalFacts])
-        .filter((v): v is string => typeof v === "string"),
-    ];
-
-    const selection = selectDepthQuestions({
-      elements: claimType.plaintiffElements,
-      userTexts,
-      slotValues: story.slotValues,
-    });
-    stateMap = selection.stateMap;
-
-    say(`\n## Depth phase\n`);
-    say(`- authored & asked: ${selection.asked.length}`);
-    say(`- unauthored (attestation only): ${selection.unauthored.length}${selection.unauthored.length ? ` — ${selection.unauthored.join(", ")}` : ""}`);
-    say(`- noQuestionNeeded: ${selection.noQuestionNeeded.length}${selection.noQuestionNeeded.length ? ` — ${selection.noQuestionNeeded.join(", ")}` : ""}`);
-
-    say(`\n### Depth questions asked\n`);
-    if (!selection.asked.length) say(`_None._`);
-
-    for (let i = 0; i < selection.asked.length; i += 1) {
-      const asked = selection.asked[i];
-      const next = selection.asked[i + 1];
-      const answer = story.depthAnswers[asked.question.id] || story.fallbackDepthAnswer;
-
-      const turn = await withTimeout(
-        orchestrateDepthTurn({
-          answeredQuestion: asked,
-          answerText: answer,
-          stateMap,
-          nextQuestion: next,
-          apiKey,
-          facts: run.finalFacts as Record<string, string | number | boolean>,
-        }),
-        PIPELINE_JOURNEY_TIMEOUT_MS,
-      );
-      stateMap = turn.stateMap;
-
-      say(`- **[depth]** \`${asked.question.id}\` -> \`${asked.elementId}\``);
-      say(`  - spec text: "${asked.question.text}"`);
-      say(`  - shown: "${asked.renderedText}"`);
-      say(`  - slots defaulted: ${asked.defaultedSlots.join(", ") || "(none)"}`);
-      say(`  - answered: "${answer}"`);
-      say(`  - -> state: **${stateMap[asked.elementId].state}**${turn.resolvedAsCannotProvide ? " (I-don't-know resolved)" : ""}`);
-      shown.push(asked.renderedText);
-      if (turn.leadIn) shown.push(turn.leadIn);
-    }
-
-    // ---- Element state map ----
-    say(`\n## Final element state map\n`);
-    for (const record of Object.values(stateMap)) {
-      say(`- \`${record.state}\` — ${record.elementId}${record.providedVia ? ` (via ${record.providedVia})` : ""}`);
-    }
-
-    // ---- Readiness gate ----
-    const remedyId = claimType.remedies[0] || null;
-    const gate = evaluateReadinessGate({
-      claimType,
-      elementStateMap: stateMap,
-      confirmedRemedyId: remedyId,
-      storyText: story.story,
-    });
-
-    say(`\n## Readiness gate\n`);
-    say(`- remedy confirmed (simulated): ${remedyId ?? "(none)"}`);
-    say(`- **draftAvailable: ${gate.draftAvailable}**`);
-    say(`- outstanding: ${gate.outstandingCount} of ${gate.totalElements}`);
-    say(`- cannot-provide: ${gate.cannotProvide.length}`);
-    if (gate.blockers.length) {
-      say(`- blockers:`);
-      for (const b of gate.blockers) say(`  - ${b.kind}${"elementIds" in b ? `: ${b.elementIds.join(", ")}` : ""}`);
-    }
-    gateSummary = gate.draftAvailable
-      ? "OPEN (before attestation)"
-      : `HELD on ${gate.blockers.map((b) => b.kind).join(", ")}`;
-
-    // ---- Attestation, simulated ----
-    //
-    // What the Statement of Claim surface's "I don't have this" button does:
-    // records cannot-provide for an outstanding element. Without this the
-    // harness stops one screen short of the answer, and for the 18 of 22 claim
-    // types with no authored depth questions EVERY element stays not-yet --
-    // which reports as "gate held" and proves nothing.
-    //
-    // This user said "I don't know" to everything, so attesting "I don't have
-    // this" on each outstanding element is what they would actually do.
-    if (!gate.draftAvailable && gate.outstanding.length > 0) {
-      say(`\n### Attestation, simulated ("I don't have this" on each outstanding element)\n`);
-      for (const element of gate.outstanding) {
-        stateMap = recordCannotProvide(stateMap, {
-          elementId: element.elementId,
-          questionId: `attestation:${element.elementId}`,
-        });
-        say(`- ${element.elementId} -> cannot-provide`);
-      }
-
-      const after = evaluateReadinessGate({
-        claimType,
-        elementStateMap: stateMap,
-        confirmedRemedyId: remedyId,
-        storyText: story.story,
-      });
-
-      say(`\n- **draftAvailable after attestation: ${after.draftAvailable}**`);
-      say(`- outstanding: ${after.outstandingCount} | cannot-provide: ${after.cannotProvide.length}`);
-      if (after.blockers.length) {
-        for (const b of after.blockers) say(`  - still blocked: ${b.kind}`);
-      }
-      gateSummary = after.draftAvailable
-        ? "OPEN after attestation"
-        : `STILL HELD after attestation on ${after.blockers.map((b) => b.kind).join(", ")}`;
-    }
-  }
-
   // ---- Assertion scan ----
   say(`\n## Assertions about what the user said\n`);
   const hits: string[] = [];
@@ -307,7 +170,7 @@ async function main(): Promise<void> {
 
   say(`\n## Summary\n`);
   say(`- claim type: ${claimTypeId ?? "(none)"} via ${via}`);
-  say(`- turns: ${run.turns.length} | gate: ${gateSummary} | assertion hits: ${hits.length}`);
+  say(`- turns: ${run.turns.length} | assertion hits: ${hits.length}`);
 
   writeOut(story.id, lines);
 }

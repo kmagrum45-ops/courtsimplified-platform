@@ -13,6 +13,9 @@
  *   3. Deleted stays deleted (site owner, b): the second copies of the asker are gone from app/ and src/, and each name
  *      still to delete is listed with its court; a listed one that is gone must come off the list (one-line deletion).
  *
+ * The old Small Claims screens were removed 2 Dec 2026: the Form 7A checklist's two source checks (4, on
+ * StatementOfClaimSurface.tsx) and the chat's start-by-itself check (5, on GuidedSmallClaimsIntake.tsx) went with them.
+ *
  * WHAT FAILURE THIS CATCHES: a story fact asked again because nothing read it into the record; a wrong value offered
  * again after "No"; an old asker brought back beside the one asker.
  *
@@ -86,9 +89,6 @@ check("2. a box the person filled is never offered over", !missingFacts(arrived,
   const answered = form7aFromRecord(amountHeld, kind.plaintiffElements, { "reasonably-acceptable-quality-cpw": { state: "provided" }, "amount-cpw": { state: "cannot-provide" } });
   check("4. an item the person already answered (or \"I don't have this\") is neither held nor offered", !answered.found.some((item) => item.elementId === "reasonably-acceptable-quality-cpw") && !answered.held.some((item) => item.elementId === "amount-cpw"));
   check("4. no story, nothing held: nothing found or held (the checklist asks as before)", form7aFromRecord(emptyCaseFile(), kind.plaintiffElements, {}).found.length === 0 && form7aFromRecord(emptyCaseFile(), kind.plaintiffElements, {}).held.length === 0);
-  const surface = fs.readFileSync("app/builder/_components/StatementOfClaimSurface.tsx", "utf8");
-  check("4. the checklist reads the one asker and shows ONE Yes for every found item, a \"Not right\" for each", /form7aFromRecord\(caseFile, /.test(surface) && (surface.match(/data-testid="form7a-found-yes"/g) ?? []).length === 1 && /fromRecord\.found\.map\([\s\S]{0,600}data-testid="form7a-found-not-right"/.test(surface));
-  check("4. a found item is not also listed as \"Still to add\"", /gate\.outstanding\.filter\(\(element\) => !foundIds\.has\(element\.elementId\)\)\.map\(/.test(surface));
 }
 
 // 4b. The page recorder's copy of the element rule (it also runs on code before the one asker) agrees with the site's.
@@ -96,12 +96,6 @@ check("2. a box the person filled is never offered over", !missingFacts(arrived,
   const all = CLAIM_TYPES.flatMap((type) => type.plaintiffElements);
   const differ = all.filter((element) => recorderElementFact(element) !== elementFact(element)).map((element) => element.id);
   check(`4b. the question logs' recorder reads every Form 7A element's fact as the site does (${all.length} elements)`, all.length > 600 && differ.length === 0, differ.slice(0, 10).join(", "));
-}
-
-// 5. The chat starts by itself from a story the home page already read (Chrome 1.9).
-{
-  const chat = fs.readFileSync("app/builder/_components/GuidedSmallClaimsIntake.tsx", "utf8");
-  check("5. a story the home page read starts the questions by itself, once (no \"Send my story\" box)", /const homeRead = caseFileOf\(recovery\?\.getReview\(\)\.checkpoint \?\? null\)\.storyReadOnHome \?\? "";\s*const readOnHome = Boolean\(homeRead\) && homeRead === story\.trim\(\);/.test(chat) && /if \(autoStarted\.current \|\| !readOnHome \|\| started/.test(chat) && /autoStarted\.current = true;\s*handleStorySubmit\(\);/.test(chat));
 }
 
 // 6. A fact the record holds is never an empty asking box (the carry and story-pack runs of #563).

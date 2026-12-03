@@ -34,7 +34,6 @@ import NotSavedYet from "./NotSavedYet";
 import { GUEST_ACCOUNT_NOTICE } from "../../src/lib/auth/signUpConfirmation";
 import { afterSend, pendingWrites, type SendResponse } from "../../src/lib/case-system/caseFile/pendingFacts";
 import { CASE_REQUEST_TIMEOUT_MS } from "../builder/_components/positionSave";
-import { SC_FLOW_V2 } from "../../src/lib/case-system/flow/scFlowSwitch";
 
 async function readAuthSession() {
   const request = new IntakeRequest();
@@ -320,7 +319,7 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
         // The new Small Claims flow's results step is built from the record, with no saved step (site owner, 27 Nov
         // 2026): its address is kept as it is, never sent to the case page or rewritten back into the flow (the
         // acceptance runs of #568 and of the results step: "See your next step" landed on "Here is what we understood").
-        if (address.pathname === "/builder" && address.searchParams.get("step") === "results" && !(SC_FLOW_V2 && court === "small-claims")) {
+        if (address.pathname === "/builder" && address.searchParams.get("step") === "results" && court !== "small-claims") {
           // Preserve the existing completed-case route; an interrupted unsaved analysis resumes intake.
           const pending = Boolean(session && session.checkpoint.revision !== serverRevision);
           // A saved, current next step is shown here at once, from the saved case (savedStep.ts; Chrome check of #544 on
@@ -700,7 +699,7 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
   </div>;
   return <Context.Provider value={recovery}>
     <div className="mx-auto max-w-6xl px-6 py-3 text-sm" role={failed ? "alert" : "status"} data-testid="intake-save-status">
-      {failed ? failureWords(notice, signedIn || Boolean(recovery?.ownerId)) : <SavedLine notice={notice} quietable={SC_FLOW_V2 && court === "small-claims"} />}{" "}
+      {failed ? failureWords(notice, signedIn || Boolean(recovery?.ownerId)) : <SavedLine notice={notice} quietable={court === "small-claims"} />}{" "}
       {failed && <WorkingButton className="underline" working={retrying} workingLabel="Saving intake…" onClick={async () => { if (!recovery) { setAttempt((value) => value + 1); return; } setRetrying(true); try { await recovery.retry(); } catch { /* the notice says what failed */ } finally { setRetrying(false); } }}>Retry saving intake</WorkingButton>}{" "}
       {(() => {
         const offer = (recovery || failed) && (!recovery?.ownerId || failed) ? signInOffer(notice, signedIn || Boolean(recovery?.ownerId), Boolean(recovery)) : null;
@@ -714,7 +713,7 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
         the builder, every court). Words only. */}
     {recovery && !recovery.ownerId && !signedIn ? <p className="mx-auto max-w-6xl px-6 pb-2 text-sm text-[#4d675f]" data-testid="guest-account-notice">{GUEST_ACCOUNT_NOTICE}</p> : null}
     {recovery ? <NotSavedYet /> : null}
-    {recovery ? <SituationGate court={court} ownerId={recovery.ownerId ?? null}>{/* The new Small Claims flow has its own one review (SC_FLOW_V2). */}{SC_FLOW_V2 && court === "small-claims" ? null : <IntakeReviewPanel />}{children}</SituationGate> : null}
+    {recovery ? <SituationGate court={court} ownerId={recovery.ownerId ?? null}>{/* The new Small Claims flow has its own one review (the two pages). */}{court === "small-claims" ? null : <IntakeReviewPanel />}{children}</SituationGate> : null}
   </Context.Provider>;
 }
 
@@ -783,7 +782,7 @@ function SituationGate({ court, ownerId, children }: { court: IntakeCourt; owner
   const { setSituation, changing, setChanging, notice, setNotice, known, file, held, incomplete, finderStoryWaiting, switchCourt } = useSituationBlock(court, ownerId);
   // The Small Claims two pages (site owner, 1 Dec 2026): the situation questions are on page 1 with the story and every other
   // question (SituationInline), never a screen of their own before it; page 2 shows the line, whose Change opens page 1.
-  if (SC_FLOW_V2 && court === "small-claims") {
+  if (court === "small-claims") {
     const onBuilder = typeof window !== "undefined" && window.location.pathname.startsWith("/builder");
     return <>
       {onBuilder && !incomplete ? <SituationLine situation={held} onChange={() => { const url = new URL(window.location.href); url.pathname = "/"; url.searchParams.delete("step"); url.searchParams.set("situation", "change"); window.location.assign(url.toString()); }} /> : null}

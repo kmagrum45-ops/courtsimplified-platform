@@ -28,8 +28,8 @@
  * the route module's client; it never connects).
  */
 import { analyzeSmallClaimsWithBrain } from "../../src/lib/case-system/intelligence/smallClaimsIntelligenceEngine";
-import { mapGuidedIntakeToSmallClaimsInput } from "../../app/builder/_components/guidedIntakeToSmallClaimsInput";
-import type { GuidedIntakeCompletionResult } from "../../app/builder/_components/GuidedSmallClaimsIntake";
+import { mapGuidedIntakeToSmallClaimsInput } from "./fixtures/guidedIntakeToSmallClaimsInput";
+import type { GuidedIntakeCompletionResult } from "./fixtures/guidedIntakeToSmallClaimsInput";
 import { familyGuidedFields, civilGuidedFields } from "../../app/builder/_components/guidedFields";
 import { familyIssuesFromStory } from "../../app/builder/_components/storyAnswers";
 import { startingDocumentDraft, type StartingDocumentIntake } from "../../src/lib/case-system/drafts/startingDocumentDraft";

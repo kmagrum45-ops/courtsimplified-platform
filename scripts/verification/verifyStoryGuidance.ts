@@ -34,9 +34,13 @@
  *      in your own words" sat right above helper text starting with the same
  *      words). "Repeats" is any run of three words from the guidance's first
  *      clause, read from the constant, so a reworded constant is followed.
- *   7. The boxes named for the story (home page, Small Claims chat, the
- *      civil/Family story question) take their name from the shared STORY_LABEL,
- *      not a literal of their own.
+ *   7. The boxes named for the story (home page, the civil/Family story
+ *      question) take their name from the shared STORY_LABEL, not a literal of
+ *      their own.
+ *
+ * The old Small Claims chat (GuidedSmallClaimsIntake.tsx) was removed 2 Dec
+ * 2026: it left the host list, and its STORY_LABEL check (7) and its
+ * story-length check before a turn (6e) went with it.
  *
  * The host list is a list that must be maintained: a story box moved to a new
  * file is added to it, a one-line change with an obvious cause. Each host must
@@ -58,7 +62,6 @@ const HOSTS = [
   "app/_components/HomeLocationGate.tsx",
   "app/_components/NotSureCourtGuide.tsx",
   "app/builder/_components/StoryEditor.tsx",
-  "app/builder/_components/GuidedSmallClaimsIntake.tsx",
   "app/builder/_components/GuidedFormChat.tsx",
 ];
 
@@ -264,9 +267,6 @@ check("7. the boxes named for the story take their name from the shared STORY_LA
   const homeBox = textareaTags(home).find(({ tag }) => /home-story-guidance/.test(tag));
   if (!homeBox || attribute(homeBox.tag, "aria-label") !== "{STORY_LABEL}") problems.push("HomeLocationGate.tsx: the story box's aria-label is not {STORY_LABEL}");
   if (!/>\{STORY_LABEL\}<\/span><StoryGuidance id="home-story-guidance"/.test(home)) problems.push("HomeLocationGate.tsx: the visible label above the guidance is not {STORY_LABEL}");
-  const chat = read("app/builder/_components/GuidedSmallClaimsIntake.tsx");
-  const chatBox = textareaTags(chat).find(({ tag }) => /guided-story-guidance/.test(tag));
-  if (!chatBox || !/:\s*STORY_LABEL\s*\}$/.test(attribute(chatBox.tag, "aria-label") ?? "")) problems.push("GuidedSmallClaimsIntake.tsx: the story box's aria-label is not STORY_LABEL");
   for (const { text, line } of factsEntries) {
     if (!/\blabel: STORY_LABEL\b/.test(text) || !/\bquestion: STORY_LABEL\b/.test(text)) problems.push(`${GUIDED_FIELDS}:${line}: the story question's label and question are not STORY_LABEL`);
   }
@@ -295,10 +295,6 @@ check("6d. the note says the length, the limit, and that the whole story stays i
   const source = constantSource;
   const fn = /export function storyLengthNote\(length: number\): string \{([\s\S]*?)\n\}/.exec(source)?.[1] ?? "";
   return fn && /STORY_READ_LIMIT/.test(fn) && /length/.test(fn) && /saved|kept/i.test(fn) ? [] : ["copy/storyGuidance.ts storyLengthNote(length) missing, or does not say the length, the limit and that it is kept"];
-})());
-check("6e. the Small Claims chat checks the story's length before a turn, and says so instead of a generic error", (() => {
-  const chat = read("app/builder/_components/GuidedSmallClaimsIntake.tsx");
-  return /storyTooLong\(/.test(chat) && /setError\(storyLengthNote\(/.test(chat) ? [] : ["GuidedSmallClaimsIntake.tsx sends a turn with a story the route refuses (no storyTooLong check, no storyLengthNote error)"];
 })());
 
 console.log(`\n${boxes.length} story boxes found: ${boxes.map((box) => `${box.file}:${box.line}`).join(", ")}`);

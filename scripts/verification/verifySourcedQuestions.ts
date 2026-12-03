@@ -23,6 +23,11 @@
  * COSTS NOTHING: the research, writer and checker are stubs; real passages are
  * read from the built index on disk.
  *
+ * The old Small Claims chat (GuidedSmallClaimsIntake.tsx) and the builder
+ * page's guided route were removed 2 Dec 2026: the chat's four screen checks,
+ * the builder's passing of earlier answers to it, and the builder saving its
+ * answers went with them. Civil and Family keep theirs.
+ *
  * Run: npm run test:sourced-questions
  */
 
@@ -256,7 +261,6 @@ function wiring() {
   const unshipped = readers.filter((route) => !config.includes(`"${route}": RETRIEVAL_FILES`));
   check("every route that reads the index ships it", readers.length > 0 && unshipped.length === 0, unshipped.join(", "));
   for (const [court, file] of [
-    ["Small Claims", "app/builder/_components/GuidedSmallClaimsIntake.tsx"],
     ["Civil", "app/builder/_components/CivilIntake.tsx"],
     ["Family", "app/builder/_components/FamilyIntake.tsx"],
   ] as const) {
@@ -277,7 +281,7 @@ function wiring() {
   );
   check(
     "the Small Claims analysis gets the story as sent, plus the answers",
-    /result\.storyText[\s\S]{0,80}result\.followUpText/.test(read("app/builder/_components/guidedIntakeToSmallClaimsInput.ts")),
+    /result\.storyText[\s\S]{0,80}result\.followUpText/.test(read("scripts/verification/fixtures/guidedIntakeToSmallClaimsInput.ts")),
   );
   // Kept answers (sourcedAnswers.ts; Step 2A, 2026-10-12).
   {
@@ -296,10 +300,9 @@ function wiring() {
     check("no answers leaves the story unchanged", withSourcedAnswerList("My story.", []) === "My story.");
     const builder = read("app/builder/page.tsx");
     check(
-      "the builder passes the case's earlier answers to all three intakes",
-      /earlierSourcedAnswers=\{earlierSourcedAnswers\}[\s\S]*earlierSourcedAnswers=\{earlierSourcedAnswers\}/.test(builder) && /sourcedAnswers: earlierSourcedAnswers/.test(builder),
+      "the builder passes the case's earlier answers to the Civil and Family intakes",
+      /earlierSourcedAnswers=\{earlierSourcedAnswers\}[\s\S]*earlierSourcedAnswers=\{earlierSourcedAnswers\}/.test(builder),
     );
-    check("the builder saves the guided chat's answers with the case", /sourcedAnswers: result\.sourcedAnswers/.test(builder));
   }
   console.log(`\n${failures === 0 ? "All checks passed." : `${failures} check(s) FAILED.`}`);
   if (failures) process.exitCode = 1;

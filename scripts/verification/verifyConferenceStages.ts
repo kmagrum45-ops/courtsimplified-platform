@@ -5,7 +5,8 @@
  * trial management conference; civil mediation, case management and pre-trial; Small Claims
  * settlement and trial management conference):
  *   - picked at the start, the step is carried by its own title everywhere that says where the case
- *     is: the intake forms' "Case stage" box, the case pages and dashboard (caseStageWords), the
+ *     is: the Civil and Family intake forms' "Case stage" box (the old Small Claims form,
+ *     SmallClaimsIntake.tsx, was removed 2 Dec 2026), the case pages and dashboard (caseStageWords), the
  *     case's step (caseStepFor) and the facts the chat reads (caseFactsText). Never a generic
  *     "conference", never "Starting a new case";
  *   - a respondent who was served is asked what has happened since, and their answer is the
@@ -105,7 +106,7 @@ const generic = CONFERENCES.filter(({ court, step }) => {
   return !words || /^(?:conference|Conference stage|Starting a new case)$/i.test(words);
 });
 check("no picked conference step reads as a generic \"conference\" or \"Starting a new case\"", generic.length === 0, generic.map((entry) => entry.step).join(", "));
-for (const name of ["FamilyIntake", "CivilIntake", "SmallClaimsIntake"]) {
+for (const name of ["FamilyIntake", "CivilIntake"]) {
   const text = fs.readFileSync(path.join(ROOT, "app/builder/_components", `${name}.tsx`), "utf8");
   // Read from the file: the box's wording comes from the one function, never its own list of stages.
   check(`${name}: the "Case stage" box uses the one stage wording`, /\bstageWords\(/.test(text) && !/"Starting a new case"/.test(text));

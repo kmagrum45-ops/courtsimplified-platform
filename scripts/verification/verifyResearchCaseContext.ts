@@ -25,6 +25,9 @@
  * research reading the story alone again); a removed kind fed back as known; a suggestion sent as if
  * the person had confirmed it; a second builder of case context beside aiCaseContext.ts.
  *
+ * The old Small Claims screens (the builder page's guided route and SmallClaimsIntake.tsx) were removed
+ * 2 Dec 2026 and left the list of screens in 3c; Civil and Family remain.
+ *
  * Deterministic: no model, no network, no database.
  */
 import { readFileSync } from "node:fs";
@@ -139,8 +142,6 @@ async function main() {
   ];
   for (const [name, file, pattern] of adapters) check(`${name}: the adapter passes the case context to the analysis`, pattern.test(strip(readFileSync(file, "utf8"))), file);
   const screens: [string, string][] = [
-    ["Small Claims guided route (builder page)", "app/builder/page.tsx"],
-    ["Small Claims form / review route", "app/builder/_components/SmallClaimsIntake.tsx"],
     ["civil", "app/builder/_components/CivilIntake.tsx"],
     ["Family", "app/builder/_components/FamilyIntake.tsx"],
   ];

@@ -42,7 +42,7 @@ async function confirmHere(page: Page) {
   await expect(panel).toHaveAttribute("data-phase", "user-confirmed", { timeout: 90_000 });
 }
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`the accepted reading's other party is on the record, never asked again, shown everywhere; a change wins -- ${court}`, async ({ page }) => {
     test.setTimeout(900_000);
     const { label, name, factLabel, story } = CASES[court];
@@ -70,21 +70,17 @@ for (const court of ["small-claims", "civil", "family"] as const) {
       const id = new URL(page.url()).searchParams.get("intake") ?? "";
 
       // The questions never ask for the other party (Civil and Family ask one at a time).
-      if (court !== "small-claims") {
-        const asked: string[] = [];
-        for (let i = 0; i < 12; i++) {
-          const question = page.getByTestId("guided-form-question");
-          if (!(await question.isVisible({ timeout: 5_000 }).catch(() => false))) break;
-          const key = (await question.getAttribute("data-key")) ?? "";
-          asked.push(key);
-          const skip = question.getByRole("button", { name: /Skip, I'm not sure/ });
-          if (await skip.count()) await skip.click(); else break;
-          await page.waitForTimeout(400);
-        }
-        expect(asked, "the questions asked for the other party again").not.toContain("otherParty");
-      } else {
-        await page.getByRole("button", { name: "Fill in the form yourself" }).click();
+      const asked: string[] = [];
+      for (let i = 0; i < 12; i++) {
+        const question = page.getByTestId("guided-form-question");
+        if (!(await question.isVisible({ timeout: 5_000 }).catch(() => false))) break;
+        const key = (await question.getAttribute("data-key")) ?? "";
+        asked.push(key);
+        const skip = question.getByRole("button", { name: /Skip, I'm not sure/ });
+        if (await skip.count()) await skip.click(); else break;
+        await page.waitForTimeout(400);
       }
+      expect(asked, "the questions asked for the other party again").not.toContain("otherParty");
 
       // The review shows the name, then Confirm.
       const panel = page.getByTestId("intake-review");
@@ -95,31 +91,6 @@ for (const court of ["small-claims", "civil", "family"] as const) {
       await confirmHere(page);
       await page.getByTestId("intake-continue-guidance").click();
       await expect(page.getByTestId("completed-case-overview")).toBeVisible({ timeout: 240_000 });
-      if (court === "small-claims") {
-        // Form 7A's name boxes show once a kind of claim with a checklist is recorded: picked on the overview, as a person would.
-        const choose = page.getByTestId("claim-kind-choose");
-        if (await choose.isVisible().catch(() => false)) await choose.click();
-        await page.getByTestId("claim-kind-select").selectOption("sc-claim-personal-loan-between-individuals");
-        await page.getByTestId("claim-kind-use").click();
-        // The overview's pick reaches the Form 7A section after a reload (an existing lag, reported separately; not B1).
-        await expect(page.getByText("Kind of claim you chose")).toBeVisible({ timeout: 30_000 });
-        await page.waitForTimeout(3_000);
-        await page.reload();
-        await expect(page.getByTestId("completed-case-overview")).toBeVisible({ timeout: 60_000 });
-        // Form 7A is the official boxes filled from the record, with its Parties step "Names and addresses" (site owner,
-        // 14 Nov, rule 1). The record holds the name whole, from the accepted reading: the Parties step names the defendant
-        // with it, and shows its first and last name already filled in, with Change (split on read, never offered: site
-        // owner, 23 Nov 2026, parties.ts withNameParts); the boxes then show each part.
-        const formParties = page.getByTestId("parties-step").filter({ hasText: "Names and addresses" });
-        const defendant = formParties.locator('[data-testid="parties-party"][data-party="other"]').first();
-        await expect(defendant.locator("h3"), "the Form 7A screen names the other party from the record").toContainText(name, { timeout: 30_000 });
-        const person = defendant.getByTestId("parties-kind-person");
-        if (await person.isVisible().catch(() => false)) await person.click();
-        await expect(defendant.getByTestId("parties-name-split-yes"), "the split is never offered: it is filled in").toHaveCount(0);
-        await expect(defendant.locator('[data-testid="parties-detail-held"][data-detail="lastName"]'), "the last name is filled in from the whole name").toContainText(name.split(" ").slice(-1)[0], { timeout: 30_000 });
-        const filled = page.getByTestId("filled-form-7a").locator('[data-testid="form-box"][data-state="filled"] [data-testid="form-box-value"]');
-        for (const part of name.split(" ")) await expect(filled.filter({ hasText: new RegExp(`^${part}$`) }), `the Form 7A boxes read the record: ${part}`).toHaveCount(1, { timeout: 30_000 });
-      }
       await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
       await page.goto(`/cases/${id}`);
       await expect(page.getByRole("heading", { level: 1 }).first(), "the case heading names the other party").toContainText(name, { timeout: 60_000 });
@@ -128,29 +99,14 @@ for (const court of ["small-claims", "civil", "family"] as const) {
       // The name changed in the review: the newest name shows everywhere.
       const newer = `${name.split(" ")[0]}a Testchanged`;
       await page.locator('[data-testid="case-file-line"][data-fact="otherParty"]').getByRole("link", { name: "Change" }).click();
-      if (court === "small-claims") {
-        // Small Claims: "Change" opens the Parties step, the one place party details are asked (site owner, 14 Nov,
-        // rule 1); the name is held as its first and last name (said Yes to above), each changed there.
-        const defendant = page.getByTestId("intake-review").locator('[data-testid="parties-party"][data-party="other"]').first();
-        await expect(defendant, "Change opens the Parties step with the other party").toBeVisible({ timeout: 60_000 });
-        const [first, last] = newer.split(" ");
-        for (const [detail, value] of [["firstName", first], ["lastName", last]] as const) {
-          await defendant.locator(`[data-testid="parties-detail-held"][data-detail="${detail}"]`).getByTestId("parties-detail-change").click();
-          const input = defendant.getByTestId(`parties-input-${detail}`);
-          await input.fill(value);
-          await input.blur();
-          await expect(defendant.locator(`[data-testid="parties-detail-held"][data-detail="${detail}"]`), `the new ${detail} is held`).toContainText(value, { timeout: 30_000 });
-        }
-      } else {
-        const opened = page.getByTestId("intake-review").locator('[data-testid="change-answer"][data-fact="otherParty"][data-open="true"]');
-        await expect(opened).toBeVisible({ timeout: 60_000 });
-        await opened.getByTestId("change-answer-text").fill(newer);
-        await opened.getByTestId("change-answer-save").click();
-      }
+      const opened = page.getByTestId("intake-review").locator('[data-testid="change-answer"][data-fact="otherParty"][data-open="true"]');
+      await expect(opened).toBeVisible({ timeout: 60_000 });
+      await opened.getByTestId("change-answer-text").fill(newer);
+      await opened.getByTestId("change-answer-save").click();
       await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
       await expect(page.getByTestId("intake-review"), "the review shows the newest name").toContainText(newer, { timeout: 30_000 });
       // The change reaches the server (its fact is numbered there) before the case page is opened.
-      await expect.poll(async () => { const row = await harnessAdmin().from("cases").select("master_result").eq("id", id).single(); const saved = JSON.stringify(row.data?.master_result ?? {}); return court === "small-claims" ? newer.split(" ").every((part) => saved.includes(`"${part}"`)) : saved.includes(newer); }, { timeout: 30_000, message: "the changed name was saved" }).toBe(true);
+      await expect.poll(async () => { const row = await harnessAdmin().from("cases").select("master_result").eq("id", id).single(); const saved = JSON.stringify(row.data?.master_result ?? {}); return saved.includes(newer); }, { timeout: 30_000, message: "the changed name was saved" }).toBe(true);
       await page.goto(`/cases/${id}`);
       await expect(page.locator('[data-testid="case-file-line"][data-fact="otherParty"]'), "\"What we have so far\" shows the newest name").toContainText(newer, { timeout: 60_000 });
     } finally {

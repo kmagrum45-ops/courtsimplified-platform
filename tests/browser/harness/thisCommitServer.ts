@@ -29,8 +29,6 @@ import { proposeAnswersFromStory } from "../../../src/lib/case-system/intake/sto
 import { realStep } from "./aiFixtures";
 import { bodyNameLabels, withRequestNames } from "../../../src/lib/security/requestNames";
 import { withNameLabelsFor } from "../../../src/lib/case-system/privacy/modelNameContext";
-import { createClassifyClaimTypePost } from "../../../app/api/intake/classify-claim-type/route";
-import { resolveClaimTypeSuggestion } from "../../../src/lib/case-system/intake/claimTypeSuggestionResolution";
 import { checkedAnswerView } from "../../../src/lib/case-system/retrieval/checkedAnswer";
 import { sideInAnswer } from "../../../app/builder/_components/stageFromAnswers";
 import { candidatesFromMasterResult, resolveCandidates } from "../../../src/lib/case-system/events/caseEventCandidates";
@@ -39,8 +37,6 @@ import { isSmallClaimsInput } from "../../../app/api/small-claims/analyze/route"
 import { isCivilInput } from "../../../app/api/civil/analyze/route";
 import { isFamilyInput } from "../../../app/api/family/analyze/route";
 import { isBody as isAssistantLawBody } from "../../../app/api/assistant/law/route";
-import { isClassifyClaimTypeRequestBody } from "../../../app/api/intake/classify-claim-type/route";
-import { isDepthTurnRequestBody } from "../../../app/api/intake/depth-turn/route";
 
 export type Court = "small-claims" | "civil" | "family";
 type Rows = Map<string, Record<string, unknown>>;
@@ -82,8 +78,6 @@ export const ROUTE_CHECKS = {
   "civil/analyze": (body: unknown) => isCivilInput((body as { input?: unknown } | null)?.input),
   "family/analyze": (body: unknown) => isFamilyInput((body as { input?: unknown } | null)?.input),
   "assistant/law": (body: unknown) => isAssistantLawBody(body),
-  "intake/classify-claim-type": (body: unknown) => isClassifyClaimTypeRequestBody(body),
-  "intake/depth-turn": (body: unknown) => isDepthTurnRequestBody(body),
 } as const;
 export function refusedByRoute(route: Route, name: keyof typeof ROUTE_CHECKS): Promise<void> | null {
   let body: unknown;
@@ -218,20 +212,4 @@ export async function serveModelStandIns(page: Page, court: Court, ownerId: stri
     });
     return viaHandler(route, post, page);
   });
-  await page.route("**/api/intake/classify-claim-type", (route) => refusedByRoute(route, "intake/classify-claim-type") ?? (real ? (() => {
-    // The route's own handler; only its classifier answers from the fixture (the route requires a key to be configured).
-    process.env.OPENAI_API_KEY ||= "no-model-in-tests";
-    const post = createClassifyClaimTypePost({
-      authenticate: (async () => ({ id: ownerId })) as never,
-      hasExternalAiKey: () => true,
-      resolve: ((...args: Parameters<typeof resolveClaimTypeSuggestion>) => {
-        const [action, said, , , , claimTypeId, prior] = args;
-        const sent = [...args] as unknown[];
-        sent[4] = key();
-        return realStep(real, "claim-kind-confirm", { action, said, claimTypeId: claimTypeId ?? null, prior: prior ?? [] }, () => (resolveClaimTypeSuggestion as (...all: unknown[]) => Promise<unknown>)(...sent));
-      }) as unknown as typeof resolveClaimTypeSuggestion,
-    });
-    return viaHandler(route, post, page);
-  })() : standIns.suggestKind ? route.fulfill({ json: { ok: true, result: { outcome: "no-match" } } }) : route.fulfill({ status: 503, json: { ok: false } })));
-  await page.route("**/api/intake/depth-turn", (route) => refusedByRoute(route, "intake/depth-turn") ?? route.fulfill({ status: 503, json: { ok: false } }));
 }

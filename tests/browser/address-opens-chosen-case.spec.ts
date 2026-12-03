@@ -171,7 +171,9 @@ async function newCaseFromMyCases(page: Page, court: Court): Promise<string> {
   return id;
 }
 
-for (const [first, second] of [["small-claims", "family"], ["family", "small-claims"], ["small-claims", "civil"]] as [Court, Court][]) {
+// Civil and Family: Small Claims opens on the two pages since one path (3 Dec 2026), with no home card, no situation
+// questions and no situation line; a saved Small Claims case opening by its address is two-pages-one-tab's.
+for (const [first, second] of [["civil", "family"], ["family", "civil"]] as [Court, Court][]) {
   test(`${first} then sign in from the builder, then a new ${second} case from My cases: "Continue with ${LABEL[second]}" opens the ${second} case`, async ({ page }) => {
     test.setTimeout(300_000);
     const account = await syntheticAccount(page);
@@ -197,12 +199,12 @@ test("Open on each of two saved cases from My cases opens that case", async ({ p
   test.setTimeout(300_000);
   const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
   const B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
-  await syntheticAccount(page, [savedCase(A, "small-claims", STORY["small-claims"]), savedCase(B, "family", STORY.family)]);
+  await syntheticAccount(page, [savedCase(A, "civil", STORY.civil), savedCase(B, "family", STORY.family)]);
   await grantSiteAccess(page);
   await page.goto("/login");
   await submitLogin(page);
   await page.waitForURL((url) => url.pathname === "/dashboard", { timeout: 60_000 });
-  for (const [id, court, other] of [[A, "small-claims", STORY.family], [B, "family", STORY["small-claims"]], [A, "small-claims", STORY.family]] as [string, Court, string][]) {
+  for (const [id, court, other] of [[A, "civil", STORY.family], [B, "family", STORY.civil], [A, "civil", STORY.family]] as [string, Court, string][]) {
     await expect(page.getByTestId("dashboard-case").first()).toBeVisible({ timeout: 60_000 });
     // My cases shows the latest case on top and folds the rest under "Other cases"; open the fold as a person would.
     const card = page.locator(`[data-testid="dashboard-case"][href*="${id}"]`).first();
@@ -227,16 +229,16 @@ test("Open on each of two saved cases from My cases opens that case", async ({ p
 test("no id in the address: signed in, the case chooser, never the last case opened", async ({ page }) => {
   test.setTimeout(300_000);
   const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-  await syntheticAccount(page, [savedCase(A, "small-claims", STORY["small-claims"])]);
+  await syntheticAccount(page, [savedCase(A, "civil", STORY.civil)]);
   await grantSiteAccess(page);
   await page.goto("/login");
   await submitLogin(page);
   await page.waitForURL((url) => url.pathname === "/dashboard", { timeout: 60_000 });
   await page.locator(`[data-testid="dashboard-case"][href*="${A}"]`).first().click();
-  await expectBuilderOn(page, "small-claims", A, STORY.family.slice(0, 40));
+  await expectBuilderOn(page, "civil", A, STORY.family.slice(0, 40));
   await settled(page);
-  await page.evaluate((id) => sessionStorage.setItem("courtSimplifiedBuilderLastCase", JSON.stringify({ caseId: id, courtPath: "small-claims" })), A);
-  for (const address of ["/builder?path=small-claims&step=results", "/builder?path=small-claims&step=guided", "/builder"]) {
+  await page.evaluate((id) => sessionStorage.setItem("courtSimplifiedBuilderLastCase", JSON.stringify({ caseId: id, courtPath: "civil" })), A);
+  for (const address of ["/builder?path=civil&step=results", "/builder?path=civil&step=guided", "/builder"]) {
     await page.goto(address);
     await page.waitForURL((url) => url.pathname === "/dashboard", { timeout: 60_000 });
     await expect(page.getByTestId("dashboard-start"), `${address}: the case chooser`).toBeVisible({ timeout: 60_000 });

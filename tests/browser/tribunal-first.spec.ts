@@ -37,7 +37,7 @@ test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTi
 const MOULD = "Synthetic: I rent an apartment in Ottawa. There has been black mould in the bathroom since March and my landlord will not fix it. My daughter has asthma.";
 const LABEL = { "small-claims": "Small Claims", civil: "Civil", family: "Family" } as const;
 type Court = keyof typeof LABEL;
-const COURTS: Court[] = ["small-claims", "civil", "family"];
+const COURTS = ["civil", "family"] as const;
 
 /** The AI reading as the model gave it to the reported person: Small Claims, and questions first. Counts requests. */
 async function readingStandIn(page: Page): Promise<{ calls: number }> {
@@ -93,25 +93,12 @@ for (const court of COURTS) {
     try {
       await autoAnswerSituation(page, STARTING_NOTHING_FILED);
       await serveModelStandIns(page, court, userId);
-      if (court === "small-claims") {
-        await openBuilder(page, court, { city: "Ottawa" });
-        await page.getByRole("button", { name: /Answer questions one at a time/ }).click();
-        const box = page.getByLabel(STORY_LABEL, { exact: true }).or(page.locator("textarea").last()).first();
-        await box.fill(MOULD);
-        await page.getByRole("button", { name: "Send", exact: true }).click();
-        await expectNotice(page);
-        await page.waitForTimeout(1_500);
-        await expect(page.locator("[data-testid=guided-message][data-from=assistant]"), "no question is asked before the notice").toHaveCount(0);
-        await page.getByTestId("court-path-out-of-scope-continue").click();
-        await expect(page.locator("[data-testid=guided-message][data-from=assistant]").first(), "after Continue anyway, the questions go on").toBeVisible({ timeout: 60_000 });
-      } else {
-        await openBuilder(page, court, { city: "Ottawa", story: MOULD });
-        await expectNotice(page);
-        await expect(page.getByTestId("guided-form-question"), "no follow-up question is shown before the notice").toHaveCount(0);
-        await page.getByTestId("court-path-out-of-scope-continue").click();
-        await expect(page.getByTestId("guided-form-question"), "after Continue anyway, the questions go on").toBeVisible({ timeout: 30_000 });
-        await expect(page.getByTestId("guided-form-question")).not.toHaveAttribute("data-key", "facts");
-      }
+      await openBuilder(page, court, { city: "Ottawa", story: MOULD });
+      await expectNotice(page);
+      await expect(page.getByTestId("guided-form-question"), "no follow-up question is shown before the notice").toHaveCount(0);
+      await page.getByTestId("court-path-out-of-scope-continue").click();
+      await expect(page.getByTestId("guided-form-question"), "after Continue anyway, the questions go on").toBeVisible({ timeout: 30_000 });
+      await expect(page.getByTestId("guided-form-question")).not.toHaveAttribute("data-key", "facts");
     } finally {
       await deleteHarnessUser(userId);
     }

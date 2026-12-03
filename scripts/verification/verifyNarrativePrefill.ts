@@ -10,6 +10,9 @@
  * after the story changed (Part 3, stale-story audit item 4), and before that a
  * chat story from an earlier test filling the form (2026-10-06).
  *
+ * The old Small Claims form (SmallClaimsIntake.tsx) was removed 2 Dec 2026 and
+ * left the list of forms checked for a chat hand-off.
+ *
  * Run: npm run test:narrative-prefill
  */
 import assert from "node:assert/strict";
@@ -76,7 +79,6 @@ const helper = readFileSync("src/lib/case-system/intelligence/narrativePrefill.t
 assert.doesNotMatch(chat, /narrativePrefill|NarrativePrefill/, "the follow-up chat hands nothing to the forms");
 assert.doesNotMatch(helper, /\b(?:localStorage|sessionStorage)\b/, "the extractor stores nothing in the browser");
 for (const file of [
-  "app/builder/_components/SmallClaimsIntake.tsx",
   "app/builder/_components/FamilyIntake.tsx",
   "app/builder/_components/CivilIntake.tsx",
 ]) {
@@ -84,7 +86,6 @@ for (const file of [
   assert.doesNotMatch(source, /consumeNarrativePrefill|initialPrefill/, `${file}: no form is filled from a chat hand-off`);
   assert.match(source, /Found in your description — review\/edit/);
 }
-assert.match(readFileSync("app/builder/_components/SmallClaimsIntake.tsx", "utf8"), /damagesBreakdown: String\(values\.damagesBreakdown/);
 assert.match(readFileSync("app/builder/_components/CivilIntake.tsx", "utf8"), /settlementEfforts: String\(values\.settlementEfforts/);
 
 console.log("Narrative prefill verification passed: one story, direct-fact extraction, actor direction, focused review questions, and no chat-to-form hand-off.");

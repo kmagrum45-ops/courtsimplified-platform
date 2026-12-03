@@ -34,27 +34,18 @@ import { chooseOffers } from "./harness/offers";
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000 });
 
 const STORY = "Synthetic: I paid a contractor $5,000 in March 2026 to repair my roof and the work was never done.";
-type Court = "small-claims" | "civil" | "family";
-const COURTS: Court[] = ["small-claims", "civil", "family"];
+type Court = "civil" | "family";
+const COURTS: Court[] = ["civil", "family"];
 
 /** The whole form open, a first answer typed, saved. Returns the case id. */
-async function startOnForm(page: Page, court: Court): Promise<string> {
-  if (court === "small-claims") {
-    await openBuilder(page, court, { city: "Ottawa" });
-    await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-    await page.getByLabel("Case story", { exact: true }).fill(STORY);
-    await saveCaseStory(page);
-    await page.getByTestId("sc-intake-amountClaimed").fill("$5,000");
-    await page.getByTestId("sc-intake-amountClaimed").blur();
-  } else {
-    await openBuilder(page, court, { city: "Ottawa", story: STORY });
-    await page.getByTestId("guided-form-show-form").click();
-    // An answer given before Confirm, so changing it later cancels the confirmation (a first answer to a "not sure"
-    // after Confirm keeps it, by design: D1 review).
-    const party = page.locator("label").filter({ has: page.locator("span.font-semibold", { hasText: /^Other party$/ }) }).locator("input, textarea").first();
-    await party.fill("Synthetic Testwood Ltd.");
-    await party.blur();
-  }
+async function startOnForm(page: Page, court: "civil" | "family"): Promise<string> {
+  await openBuilder(page, court, { city: "Ottawa", story: STORY });
+  await page.getByTestId("guided-form-show-form").click();
+  // An answer given before Confirm, so changing it later cancels the confirmation (a first answer to a "not sure"
+  // after Confirm keeps it, by design: D1 review).
+  const party = page.locator("label").filter({ has: page.locator("span.font-semibold", { hasText: /^Other party$/ }) }).locator("input, textarea").first();
+  await party.fill("Synthetic Testwood Ltd.");
+  await party.blur();
   await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
   return new URL(page.url()).searchParams.get("intake") ?? "";
 }
@@ -64,14 +55,13 @@ async function startOnForm(page: Page, court: Court): Promise<string> {
  * party in civil and Family): the confirmation is cancelled ("confirm again"). A box like "Your name" is not such an
  * answer and leaves the confirmation standing.
  */
-async function changeInForm(page: Page, court: Court) {
-  const field = court === "small-claims" ? page.getByTestId("sc-intake-amountClaimed")
-    : page.locator("label").filter({ has: page.locator("span.font-semibold", { hasText: /^Other party$/ }) }).locator("input, textarea").first();
+async function changeInForm(page: Page, court: "civil" | "family") {
+  const field = page.locator("label").filter({ has: page.locator("span.font-semibold", { hasText: /^Other party$/ }) }).locator("input, textarea").first();
   // Answered "I do not know yet" on the review, the box is folded ("Not answered yet... Add it"): opened, as a person does.
-  const folded = page.getByTestId("not-answered-yet").filter({ hasText: court === "small-claims" ? /amount/i : /other party/i }).getByTestId("not-answered-yet-add");
+  const folded = page.getByTestId("not-answered-yet").filter({ hasText: /other party/i }).getByTestId("not-answered-yet-add");
   if (!(await field.isVisible().catch(() => false)) && await folded.count()) await folded.first().click();
   await expect(field).toBeVisible({ timeout: 60_000 });
-  await field.fill(court === "small-claims" ? "$6,100" : "Synthetic Otherco Ltd.");
+  await field.fill("Synthetic Otherco Ltd.");
   await field.blur();
   await expect(page.getByTestId("intake-review")).not.toHaveAttribute("data-phase", "user-confirmed", { timeout: 30_000 });
   await page.waitForTimeout(3_000);
@@ -150,64 +140,18 @@ for (const court of COURTS) {
   });
 }
 
-for (const route of ["small-claims form", "small-claims questions", "civil", "family"] as const) {
+for (const route of ["civil", "family"] as const) {
   test(`"Continue to your next steps" before the review is confirmed says so beside the button -- ${route}`, async ({ page }) => {
     test.setTimeout(600_000);
-    const court: Court = route.startsWith("small-claims") ? "small-claims" : route as Court;
+    const court: Court = route;
     const userId = await authenticateRealTestUser(page, { realCases: true });
     try {
       await autoAnswerSituation(page, STARTING_NOTHING_FILED);
       await serveModelStandIns(page, court, userId);
-      if (route === "small-claims questions") {
-        await openBuilder(page, court, { city: "Ottawa" });
-        await page.getByRole("button", { name: /Answer questions one at a time/ }).click();
-        const send = page.getByTestId("guided-send-saved-story");
-        if (await send.isVisible({ timeout: 5_000 }).catch(() => false)) await send.click();
-        // No story saved yet: the chat starts with the story itself.
-        const storyBox = page.getByRole("textbox", { name: "Your story" });
-        if (await storyBox.isVisible({ timeout: 10_000 }).catch(() => false)) {
-          await storyBox.fill(STORY);
-          await page.getByRole("button", { name: "Send", exact: true }).click();
-        }
-        const cont = page.getByRole("button", { name: "Continue to your next steps", exact: true });
-        let last = "";
-        for (let i = 0; i < 30; i++) {
-          const question = page.locator("[data-testid=guided-message][data-from=assistant]").last();
-          const proposals = page.getByTestId("story-proposals");
-          await expect(cont.or(proposals).or(question).first()).toBeVisible({ timeout: 60_000 });
-          await page.waitForTimeout(800);
-          if (await cont.isVisible().catch(() => false)) break;
-          // The questions ended and the next step was asked for on their own: the review was sent back to its start.
-          if (await page.getByTestId("intake-review").getAttribute("data-phase") === "reviewing") break;
-          if (await proposals.isVisible().catch(() => false)) {
-            await chooseOffers(proposals, "no"); await proposals.getByTestId("story-proposals-continue").click();
-            await expect(proposals.getByTestId("working-note")).toHaveCount(0, { timeout: 120_000 });
-            continue;
-          }
-          const text = (await question.innerText()).replace(/\s+/g, " ");
-          if (text === last && !(await page.locator("textarea").last().isEnabled().catch(() => false))) { await page.waitForTimeout(1_500); continue; }
-          last = text;
-          const toldStory = await page.locator("[data-testid=guided-message][data-from=user]").count();
-          const answer = !toldStory ? STORY
-            : /how much|amount/i.test(text) ? "$5,000"
-            : /kind of dispute/i.test(text) ? "A contract or agreement dispute"
-            : /bringing this claim|responding to a claim/i.test(text) ? "Bringing the claim (plaintiff)"
-            : /filed|served/i.test(text) ? "No"
-            : "I don't know";
-          const before = await page.locator("[data-testid=guided-message]").count();
-          await page.locator("textarea").last().fill(answer);
-          await page.getByRole("button", { name: "Send", exact: true }).click();
-          await expect.poll(() => page.locator("[data-testid=guided-message]").count(), { timeout: 60_000 }).toBeGreaterThan(before + 1).catch(() => {});
-        }
-        await expect(page.getByTestId("intake-review")).not.toHaveAttribute("data-phase", "user-confirmed");
-        // Pressed (or, at the end of the questions, asked for on their own): the line beside the questions' Continue.
-        if (await cont.isVisible().catch(() => false)) await cont.click();
-      } else {
-        await startOnForm(page, court);
-        await expect(page.getByTestId("intake-review")).not.toHaveAttribute("data-phase", "user-confirmed");
-        const cont = court === "small-claims" ? page.getByTestId("sc-intake-analyze") : page.getByTestId(`${court}-intake-continue`);
-        await cont.click();
-      }
+      await startOnForm(page, court);
+      await expect(page.getByTestId("intake-review")).not.toHaveAttribute("data-phase", "user-confirmed");
+      const cont = page.getByTestId(`${court}-intake-continue`);
+      await cont.click();
       await expect(page.getByTestId("review-needed-beside-button").filter({ visible: true }), "the button says why no next step was shown").toBeVisible({ timeout: 30_000 });
       await expect(page.getByTestId("completed-case-overview")).toHaveCount(0);
     } finally {

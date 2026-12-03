@@ -12,7 +12,8 @@
  *      answers, each area's form, the guided answers, the review's answers, the home answers, the
  *      Family triage, the step page's dates, the saved copies intakeData and intakeAnswers), through
  *      caseFileOf and caseFileOfMaster, and on the screens that show the kind of claim (the overview,
- *      the Form 7A section, "What we have so far", "Check my case file", the AI's fact text);
+ *      "What we have so far", "Check my case file", the AI's fact text; the old Form 7A section,
+ *      StatementOfClaimSurface.tsx, was removed 2 Dec 2026 and its two checks with it);
  *   2. a removal ("removed") beats every older source: the fact is not held, no screen shows it, the
  *      review does not ask it again by itself, and no step-page date comes back from an older answer;
  *   3. latest wins: the newest change (seq) is the one kept, and the overview's own pick saved after a
@@ -48,7 +49,6 @@ import { applyFactRevisions, confirmedAnswerChanged, inputRevision, reconcileRev
 import { caseFileFromMasterResult, deterministicFindings } from "../../src/lib/case-system/caseReview/caseReview";
 import { caseFactsText, readCaseRecord } from "../../src/lib/case-system/caseRecord";
 import IntelligenceOverviewPanel from "../../app/builder/_components/IntelligenceOverviewPanel";
-import StatementOfClaimSurface from "../../app/builder/_components/StatementOfClaimSurface";
 import CaseFilePanel from "../../app/cases/_components/CaseFilePanel";
 import { inWords } from "../../src/lib/case-system/copy/rawKeys";
 import { withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
@@ -98,12 +98,11 @@ function screens(master: Record<string, unknown>, court: Area = "small-claims") 
   const file: CaseFile = caseFileOf(checkpoint, master);
   const held = claimKindOf(file, inWords);
   const overview = text(renderToStaticMarkup(createElement(IntelligenceOverviewPanel, { analysis: { ...(ANALYSIS as object), courtPath: court } as never, intake: (master.intakeData ?? null) as never, confirmedStage: "already-started" as never, caseId: null, claimKind: held, caseFile: file } as never)));
-  const form7A = court === "small-claims" ? text(renderToStaticMarkup(createElement(StatementOfClaimSurface, { caseFile: file }))) : "";
   const panel = text(renderToStaticMarkup(createElement(CaseFilePanel, { file, changeHref: "/b", situationHref: "/s", stepHref: "/t" })));
   const review = deterministicFindings(caseFileFromMasterResult(master, court));
   const stillNeeded = checkpoint ? remainingEssentialQuestions(checkpoint, master).map((question) => question.id) : [];
   const ai = caseFactsText(readCaseRecord(master, court));
-  return { file, held, overview, form7A, panel, review, stillNeeded, ai, fromMaster: caseFileOfMaster(master, court) };
+  return { file, held, overview, panel, review, stillNeeded, ai, fromMaster: caseFileOfMaster(master, court) };
 }
 
 const base = checkpointOf("small-claims", KIND_EVERYWHERE);
@@ -117,7 +116,6 @@ const base = checkpointOf("small-claims", KIND_EVERYWHERE);
   check("1. kind changed: the case file holds the change over every older source", s.held.state === "answered" && s.held.words === "A loan or debt", JSON.stringify(s.held));
   check("1. kind changed: caseFileOfMaster (\"Check my case file\", the AI) holds it too", claimKindOf(s.fromMaster).words === "A loan or debt", JSON.stringify(claimKindOf(s.fromMaster)));
   check("1. kind changed: the overview shows the new kind, never the old", s.overview.includes("A loan or debt") && !/defamation/i.test(s.overview.replace(STORY, "")), s.overview.slice(0, 400));
-  check("1. kind changed: the Form 7A section shows the new kind", s.form7A.includes("A loan or debt") && !s.form7A.includes(DEFAMATION), s.form7A.slice(0, 400));
   check("1. kind changed: \"What we have so far\" shows the new kind", s.panel.includes("Kind of claim A loan or debt"), s.panel.slice(0, 400));
   check("1. kind changed: the AI's fact text names the new kind", s.ai.includes("Kind of claim: A loan or debt") && !s.ai.includes(DEFAMATION), s.ai);
   check("1. kind changed: \"Check my case file\" does not say no kind is recorded", !s.review.some((finding) => finding.kind === "no-claim-type-confirmed"));
@@ -129,7 +127,6 @@ const base = checkpointOf("small-claims", KIND_EVERYWHERE);
   check("2. kind removed: the removed kind is not proposed in its place", s.held.proposal?.claimTypeId !== DEFAMATION_ID, JSON.stringify(s.held.proposal));
   check("2. kind removed: caseFileOfMaster holds none either", claimKindOf(s.fromMaster).state !== "answered" && claimKindOf(s.fromMaster).proposal?.claimTypeId !== DEFAMATION_ID, JSON.stringify(claimKindOf(s.fromMaster)));
   check("2. kind removed: the overview shows no kind", !s.overview.includes(DEFAMATION) && !/Kind of (?:dispute|claim) (?:\(your answer\)|you chose|you confirmed|this matches)/.test(s.overview), s.overview.slice(0, 400));
-  check("2. kind removed: the Form 7A section shows no kind", !s.form7A.includes(DEFAMATION) && !/Kind of claim (?:you|this matches)/.test(s.form7A), s.form7A.slice(0, 400));
   check("2. kind removed: \"What we have so far\" has no kind line", !s.panel.includes("Kind of claim"), s.panel.slice(0, 400));
   check("2. kind removed: the AI's fact text names no kind", !/Kind of claim:/.test(s.ai), s.ai);
   check("2. kind removed: not asked again by itself (the review, the guided questions)", alreadyAsked(s.file, "sc-orient-dispute-category") && !s.stillNeeded.includes("sc-orient-dispute-category"), s.stillNeeded.join(", "));

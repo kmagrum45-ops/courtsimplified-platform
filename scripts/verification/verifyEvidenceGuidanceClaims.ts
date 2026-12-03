@@ -17,6 +17,10 @@
  * rather than tuning the match, because no threshold lets word overlap
  * establish that a person mentioned a thing.
  *
+ * The old Small Claims chat (GuidedSmallClaimsIntake.tsx), which rendered the
+ * guidance, was removed 2 Dec 2026; its UI-wording checks went with it. What
+ * remains checks the guidance function and the detector.
+ *
  * Run: node --import tsx scripts/verification/verifyEvidenceGuidanceClaims.ts
  */
 
@@ -43,25 +47,6 @@ function check(name: string, ok: boolean, detail?: string): void {
 
 const DEFAMATION = CLAIM_TYPES.find((ct) => ct.id === "sc-claim-defamation-libel-slander")!;
 
-const INTAKE_SOURCE_RAW = readFileSync(
-  path.join(__dirname, "..", "..", "app", "builder", "_components", "GuidedSmallClaimsIntake.tsx"),
-  "utf8",
-);
-
-/**
- * Comments stripped — JSX `{/* *​/}`, block and line.
- *
- * The comments explaining this removal legitimately QUOTE the removed strings
- * ("Already mentioned in what you've shared"), so a raw-source check flags the
- * explanation as the defect. Strip first, then assert on live code only. Same
- * correction as verifyStatementOfClaimSurface.ts: fix the detector, never
- * weaken the rule or delete the explanation.
- */
-const INTAKE_SOURCE = INTAKE_SOURCE_RAW.replace(/\{\/\*[\s\S]*?\*\/\}/g, "")
-  .replace(/\/\*[\s\S]*?\*\//g, "")
-  .split("\n")
-  .filter((line) => !/^\s*\/\//.test(line))
-  .join("\n");
 const DETECTOR_SOURCE = readFileSync(
   path.join(__dirname, "..", "..", "src", "lib", "case-system", "intake", "evidenceGapDetector.ts"),
   "utf8",
@@ -105,23 +90,6 @@ function main(): void {
     "the live story cannot influence the output (it is not an input)",
     JSON.stringify(buildEvidenceCategoryGuidance(DEFAMATION)) ===
       JSON.stringify(guidance) && liveStory.length > 0,
-  );
-
-  // ---- The claim is gone from the UI ----
-
-  for (const phrase of [
-    "Already mentioned in what you",
-    "hasn&apos;t come up yet",
-    "hasn't come up yet",
-    "addressedCategories",
-    "unaddressedCategories",
-  ]) {
-    check(`UI no longer contains: "${phrase}"`, !INTAKE_SOURCE.includes(phrase));
-  }
-
-  check(
-    "the UI states what situations generally involve, claiming nothing about the user",
-    INTAKE_SOURCE.includes("Situations like this often involve:"),
   );
 
   // ---- The matching machinery is gone, not merely unused ----

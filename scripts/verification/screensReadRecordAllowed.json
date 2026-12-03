@@ -1,9 +1,7 @@
 {
   "about": "The raw copies of answers each Small Claims demo file still names (reads, and the builder's own writes of the analysis copy), counted on 6 Nov 2026 after the overview moved onto the record. Checked by test:screens-read-record: a count may only go down, and when it does the entry is lowered. Each reason names the sweep entries (A1-A41 of 6 Nov) that explain it; moving a screen onto the record is the work these numbers track.",
   "entries": [
-    { "file": "app/builder/page.tsx", "reads": 32, "reason": "sweep A3, A22, A25, A26, A28, A37: the builder writes the analysis copy (intakeData, intakeFacts, intakeAnswers, the title), seeds the chat and the whole form from saved copies, and shows the results from React state" },
-    { "file": "app/builder/_components/GuidedSmallClaimsIntake.tsx", "reads": 15, "reason": "sweep A22-A25, A27: the chat keeps its own answer list (earlierAnswers) and facts, sends them to the turn and the depth questions, and words its cards from them" },
-    { "file": "app/builder/_components/SmallClaimsIntake.tsx", "reads": 1, "reason": "sweep A30-A32: the whole form reads its own section copy for its start values and the story reader's offers" },
+    { "file": "app/builder/page.tsx", "reads": 23, "reason": "sweep A3, A22, A25, A26, A28, A37: the builder writes the analysis copy (intakeData, intakeFacts, intakeAnswers, the title), seeds the chat and the whole form from saved copies, and shows the results from React state" },
     { "file": "app/_components/IntakeReviewPanel.tsx", "reads": 7, "reason": "sweep A29: the review draws its boxes from each section's copy; F1 shows the record's answer over a box that differs (reviewBoxState)" },
     { "file": "app/builder/_components/IntelligenceOverviewPanel.tsx", "reads": 3, "reason": "sweep A18, A19: the overview's story and side come from the analysis copy; its amount, parties and outcome read the record since 6 Nov (A17)" },
     { "file": "app/cases/[id]/layout.tsx", "reads": 7, "reason": "sweep A11: the case layout reads the side from the analysis copy and facts for cases with no situation answer" },

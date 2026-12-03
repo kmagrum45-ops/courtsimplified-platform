@@ -167,13 +167,10 @@ const SCAN = `(() => {
     ["chat-story", "[data-testid=guided-form-from-story]", (el) => (el.getAttribute("data-group") || "").split(" ")],
     // Each ask carries the reply shown under it, if any (replyAfter): restoredAsk() tells the saved
     // conversation shown again after a reload from a question asked again.
-    ["sc-chat", "[data-testid=guided-message][data-question-id]", (el) => [el.getAttribute("data-question-id")]],
-    ["sc-proposal", "[data-testid=story-proposal-row]", (el) => [el.getAttribute("data-question-id")]],
     // Every review question is SEEN (the blind-spot check: an answered one is no blind box), and asked only while unanswered.
     ["review", "[data-testid=intake-initial-question]", (el) => el.getAttribute("data-answered") === "false" ? [el.getAttribute("data-question")] : []],
     ["triage", "[data-testid=triage-question]", (el) => [el.getAttribute("data-question")]],
     ["stage", "[data-testid=stage-confirmation]", () => ["stage-confirmation"]],
-    ["sc-claim-kind", "[data-testid=claim-type-suggestion]", () => ["claim-kind-suggestion"]],
     ["date", "[data-testid=stage-answer-date-question]", (el) => [el.getAttribute("data-question-id")]],
     // An empty, editable box in the review asks for its fact; so does the Small Claims form's documents list with nothing ticked.
     // Every review entry is SEEN, and asked only while empty (blind-spot check, 24 Nov 2026: the filled ones were "blind").
@@ -181,20 +178,12 @@ const SCAN = `(() => {
     // An answer-now offer of an unsure fact on "What we have so far" (none is drawn now: any is a repeat); the kind-of-claim chooser asks it.
     ["end", "[data-testid=case-file-line][data-state=unsure] [data-testid=case-file-answer-now]", (el) => [el.closest("[data-testid=case-file-line]").getAttribute("data-question")]],
     ["claim-kind", "[data-testid=claim-kind-chooser]", () => ["claim-kind-suggestion"]],
-    ["sc-form", "[data-testid=sc-intake-documents][data-empty=true]", () => ["filedDocuments"]],
     // The Parties step (site owner, 14 Nov 2026, rule 1): an empty box asks for that party's detail, the person-or-company
     // question for its kind; a story offer asks once (its own id, by what it offers). Each party by its id in the record.
     // Whose entry it is ("you", "yours", "other") as well as its id, so its fact is known (one asker, 23 Nov 2026: a box
     // named only by the party's id counted as a fact of its own, so a name or a city asked again counted as nothing).
     ["parties", "[data-testid=parties-detail-ask]", (el) => ["party:" + ((el.closest("[data-party]") || el).getAttribute("data-party") || "") + ":" + ((el.closest("[data-party-id]") || el).getAttribute("data-party-id") || "") + ":" + el.getAttribute("data-detail")]],
     ["parties", "[data-testid=parties-kind]", (el) => ["party:" + ((el.closest("[data-party]") || el).getAttribute("data-party") || "") + ":" + ((el.closest("[data-party-id]") || el).getAttribute("data-party-id") || "") + ":kind"]],
-    // The Form 7A checklist (one asker, 23 Nov 2026): an item "Still to add" asks for it; an item "From your story we found"
-    // offers it. Each by its element id.
-    // Before the one asker the item had no marker, only its heading ('Still to add: "<the element's name>"'): read by that,
-    // so the "before" question logs (#561) count it the same way.
-    ["form7a-still-to-add", () => [...document.querySelectorAll("[data-testid=form7a-still-to-add]"), ...[...document.querySelectorAll("p")].filter((p) => /^Still to add: “|^Still to add: "/.test(words(p)) && !p.closest("[data-testid=form7a-still-to-add]"))],
-      (el) => [el.getAttribute("data-element") || "name:" + words(el).replace(/^Still to add: ["“]/, "").replace(/["”]\s*$/, "")]],
-    ["form7a-found", "[data-testid=form7a-found] [data-element]", (el) => [el.getAttribute("data-element")]],
     // The Small Claims form's "Found in your description" offers, each by its box (one asker, 23 Nov 2026). Before the one
     // asker an item had no marker: read by its "<box>:" words, so the "before" logs count it the same way.
     ["sc-form-offer", () => [...document.querySelectorAll("p")].filter((p) => words(p).startsWith("Found in your description")).flatMap((p) => [...p.parentElement.querySelectorAll("li")]), (el) => [el.getAttribute("data-field") || words(el).split(":")[0].trim()]],
@@ -240,7 +229,6 @@ const SCAN = `(() => {
     // The same for a box shown with its own "Not sure yet (not asked again)" note (boxView, "not sure" and removed): the box
     // stays so the person can type, and the note in its own wrapper, for this same box, says it is not asked (carry run of
     // 24 Nov: the amount "not sure" on the review, then its box on the form counted as asked again).
-    ["form-field", "input[data-testid^=sc-intake-], textarea[data-testid^=sc-intake-], select[data-testid^=sc-intake-]", (el) => { const key = el.getAttribute("data-testid").slice("sc-intake-".length); const mine = el.closest("[data-asked-field]"); if (mine && mine.getAttribute("data-asked-field") === key && mine.querySelector('[data-testid=not-answered-yet][data-field="' + key + '"]')) return []; const own = el.closest('[data-offered="true"]'); if (own && own.getAttribute("data-asked-field") === key && own.querySelector('[data-testid=sc-form-box-offer][data-field="' + key + '"]')) return []; return steadyEmpty("sc:" + key, el.type !== "file" && el.value === "") ? ["sc:" + key] : []; }],
     ["sc-form-offer", "[data-testid=sc-form-box-offer]", (el) => [el.getAttribute("data-field")]],
     ["form-field", formLabels, (el) => { const label = words(el.querySelector(":scope > span.font-semibold")); return steadyEmpty("label:" + label, el.querySelector(":scope > textarea:not([data-testid])").value === "") ? ["label:" + label] : []; }],
   ];

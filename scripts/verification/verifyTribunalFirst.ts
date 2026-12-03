@@ -25,8 +25,9 @@
  *   6. the court-path classifier (the home page's check) agrees, offline, for the tenancy-word-alone stories and the
  *      tenancy disputes;
  *   5. every screen shows the one notice component (TribunalNotice) with the forum's own sourced redirectMessage, the
- *      reading card shows it above its questions, and each entry point (home, builder chat, Small Claims chat) runs
- *      the shared rule before its first follow-up question.
+ *      reading card shows it above its questions, and each entry point (home, builder chat) runs
+ *      the shared rule before its first follow-up question. (The old Small Claims chat, GuidedSmallClaimsIntake.tsx,
+ *      was removed 2 Dec 2026 and left the entry-point list.)
  *
  * WHAT FAILURE THIS CATCHES: a person whose matter belongs to a tribunal answering questions first, or a screen that
  * shows the tribunal notice differently, later, or not at all.
@@ -142,7 +143,6 @@ function screens() {
   for (const [file, what] of [
     ["app/_components/HomeLocationGate.tsx", "home page, before the AI reading"],
     ["app/builder/_components/GuidedFormChat.tsx", "builder chat (Family, Civil), before the first follow-up question"],
-    ["app/builder/_components/GuidedSmallClaimsIntake.tsx", "Small Claims chat, before the first follow-up question"],
   ] as const) {
     const source = read(file);
     check(`5. ${what}: runs the shared rule and shows the one notice`, /exclusiveTribunalFor|useTribunalFirst/.test(source) && /TribunalNotice/.test(source), file);

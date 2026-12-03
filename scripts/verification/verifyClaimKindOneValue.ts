@@ -13,7 +13,7 @@
  * Each case below is a saved case (master_result with its intake checkpoint) shaped as the real save
  * path writes it. For each, every screen and reader that shows or asks the kind of claim is run
  * through its own code -- the overview (IntelligenceOverviewPanel, rendered), "What we have so far"
- * (CaseFilePanel, rendered), the Form 7A section (StatementOfClaimSurface, rendered), "Check my case
+ * (CaseFilePanel, rendered), "Check my case
  * file" (caseFileFromMasterResult + deterministicFindings, as /api/case/review runs them), the
  * review's "Still needed" list (remainingEssentialQuestions, with the saved case as IntakeReviewPanel
  * and the Confirm route pass it), the guided route's ask-once gate (alreadyAsked), and the AI's fact
@@ -30,9 +30,11 @@
  *
  * Every Small Claims route (site owner, 30 Oct): the questions one at a time, the review alone
  * ("Show my next step" from the chooser) and the whole form ("Fill in the form yourself") each save
- * the case differently; each saved shape is run through every screen above, and the builder's own
- * source is checked so the Form 7A section is drawn on every Small Claims route from the case file
- * alone (its render depends on no route's own state, and it takes no fact but the case file).
+ * the case differently; each saved shape is run through every screen above.
+ *
+ * The old Small Claims screens (the Form 7A section StatementOfClaimSurface.tsx and the guided chat
+ * GuidedSmallClaimsIntake.tsx) were removed 2 Dec 2026; their render checks, the builder's Form 7A
+ * wiring checks and the guided chat's classify-call check went with them.
  *
  * Also: the Family forms' parenting question offered from the issues the case file holds (an older
  * case through the case file's fallback; an issue removed never offered back from the analysis copy),
@@ -40,10 +42,8 @@
  * story and side as held, the person's kind as known, a suggestion open only while none is held, the
  * kinds turned down sent only to be left out, never as known.
  *
- * Failure it exists to catch: any screen reading the kind of claim from its own copy again, or the
- * Form 7A section drawn on one route only (it was, from the questions one at a time's own copy).
+ * Failure it exists to catch: any screen reading the kind of claim from its own copy again.
  */
-import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { caseFileOf, claimKindOf, claimKindLine, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
@@ -64,7 +64,6 @@ import { remainingEssentialQuestions, suggestInitialAnswers, transitionReview } 
 import { caseFileFromMasterResult, deterministicFindings } from "../../src/lib/case-system/caseReview/caseReview";
 import { caseFactsText, readCaseRecord } from "../../src/lib/case-system/caseRecord";
 import IntelligenceOverviewPanel from "../../app/builder/_components/IntelligenceOverviewPanel";
-import StatementOfClaimSurface from "../../app/builder/_components/StatementOfClaimSurface";
 import CaseFilePanel from "../../app/cases/_components/CaseFilePanel";
 import { familyIssuesFromStory } from "../../app/builder/_components/storyAnswers";
 import { inWords } from "../../src/lib/case-system/copy/rawKeys";
@@ -97,8 +96,6 @@ const GOING_NOTED: Record<string, unknown> = { situation: { record: { where: "go
 const GUIDED_DEFAMATION = { guided: { answeredIds: ["sc-orient-dispute-category"], facts: { role: "plaintiff", disputeCategory: "defamation" }, earlierAnswers: [{ questionId: "sc-orient-dispute-category", answerText: DEFAMATION_WORDS }] }, builder: { step: "guided" } };
 
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/&ldquo;|&rdquo;/g, '"').replace(/\s+/g, " ").trim();
-/** Source without its comments, for the checks that read the code itself. */
-const strip = (source: string) => source.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 const ANALYSIS = { courtPath: "small-claims", caseStage: "already-started", completedForms: [], receivedForms: [], requiredNextForms: [], notNeededNow: [], detectedIssues: [], inferredFacts: [], missingInformation: [], risksAndGaps: [], guidance: [], summary: "", legalIssues: [], detectedClaimTypes: [], research: { findings: [] }, appliedLaw: [] } as never;
 
 /** What every screen shows or asks for the kind of claim, each through its own code. */
@@ -108,13 +105,11 @@ function screens(master: Record<string, unknown>, court: Area = "small-claims") 
   const file: CaseFile = caseFileOf(checkpoint, master);
   const held = claimKindOf(file, inWords);
   const overview = text(renderToStaticMarkup(createElement(IntelligenceOverviewPanel, { analysis: { ...(ANALYSIS as object), courtPath: court } as never, intake: (master.intakeData ?? null) as never, confirmedStage: "already-started" as never, caseId: null, claimKind: held })));
-  // The Form 7A section as the builder draws it on every Small Claims route: from the same case file.
-  const form7A = court === "small-claims" ? text(renderToStaticMarkup(createElement(StatementOfClaimSurface, { caseFile: file }))) : "";
   const caseFilePanel = text(renderToStaticMarkup(createElement(CaseFilePanel, { file, changeHref: "/b", situationHref: "/s", stepHref: "/t" })));
   const review = deterministicFindings(caseFileFromMasterResult(master, court));
   const stillNeeded = checkpoint ? remainingEssentialQuestions(checkpoint, master).map((question) => question.id) : [];
   const aiText = caseFactsText(readCaseRecord(master, court));
-  return { file, held, overview, form7A, caseFilePanel, review, stillNeeded, aiText, checkpoint };
+  return { file, held, overview, caseFilePanel, review, stillNeeded, aiText, checkpoint };
 }
 
 /** The property: held, every screen shows these words and none asks; not held, none claims a held kind. */
@@ -125,7 +120,6 @@ function agrees(name: string, master: Record<string, unknown>, expected: string 
     check(`${name}: the case file holds the kind ("${expected}")`, s.held.state === "answered" && line?.words === expected, JSON.stringify(s.held));
     if (court === "small-claims") {
       check(`${name}: the overview shows it, and does not ask`, s.overview.includes(expected) && !s.overview.includes("Which kind of claim is this?"), s.overview.slice(0, 400));
-      check(`${name}: the Form 7A section shows it, and never "has not been confirmed"`, s.form7A.includes(expected) && !/has not been confirmed/i.test(s.form7A), s.form7A.slice(0, 300));
       check(`${name}: "Check my case file" does not say the kind is not confirmed`, !s.review.some((finding) => finding.kind === "no-claim-type-confirmed"), s.review.map((finding) => finding.text).join(" | "));
       check(`${name}: the review does not list "What kind of dispute is this?"`, !s.stillNeeded.includes("sc-orient-dispute-category"), s.stillNeeded.join(", "));
       check(`${name}: the guided questions do not ask it again`, alreadyAsked(s.file, "sc-orient-dispute-category"));
@@ -137,7 +131,6 @@ function agrees(name: string, master: Record<string, unknown>, expected: string 
     check(`${name}: "Check my case file" says no kind is recorded (agrees)`, s.review.some((finding) => finding.kind === "no-claim-type-confirmed"));
     check(`${name}: the AI's fact text claims no kind`, !/Kind of claim:/.test(s.aiText), s.aiText);
     check(`${name}: the overview claims no kind as the person's`, !/Kind of (?:dispute \(your answer\)|claim you (?:chose|confirmed))/.test(s.overview), s.overview.slice(0, 300));
-    check(`${name}: the Form 7A section claims no kind as the person's`, !/Kind of (?:dispute \(your answer\)|claim you (?:chose|confirmed))/.test(s.form7A), s.form7A.slice(0, 300));
   }
   return s;
 }
@@ -203,8 +196,7 @@ const wholeFormPicked = savedCase(checkpointOf("small-claims", { ...GOING_NOTED,
 agrees("whole form route, kind picked on the overview", wholeFormPicked, "Defamation (libel or slander)");
 // A fresh case on the whole form: the section is drawn and claims no kind as the person's.
 const freshForm = savedCase(checkpointOf("small-claims", { situation: { record: { where: "starting", started: "me", filed: "nothing", court: "small-claims" } }, story: { text: "Test Decks Ltd. owes me money for a deck. I have the contract." }, builder: { step: "form" } }));
-const freshFormScreens = agrees("fresh case, whole form route", freshForm, null);
-check("fresh case, whole form route: the Form 7A section is drawn (says no kind is recorded yet)", /Form 7A/.test(freshFormScreens.form7A) && /No kind of claim is recorded/.test(freshFormScreens.form7A), freshFormScreens.form7A.slice(0, 200));
+agrees("fresh case, whole form route", freshForm, null);
 
 // 8b. The Family forms' "Does your case include a claim about decision-making, parenting time or contact?"
 // is offered from the issues the case file holds (route-implied), on a case with its checkpoint and on an
@@ -231,25 +223,6 @@ check("rule 8: the classify-claim-type body carries only story, side, the answer
 check("rule 8: a suggestion already turned down is never sent again", classifyClaimTypeBody(pendingContext, "confirm", "sc-claim-defamation-libel-slander") === null);
 const heldContext = claimKindAiContext(caseFileOfMaster(owner, "small-claims"));
 check("rule 8: the person's kind is the known one, and no suggestion is open over it", heldContext.confirmed?.words === DEFAMATION_WORDS && heldContext.confirmed?.source === "person-said" && heldContext.openSuggestion === null);
-const guidedChat = strip(readFileSync("app/builder/_components/GuidedSmallClaimsIntake.tsx", "utf8"));
-const classifyCall = guidedChat.slice(guidedChat.indexOf("/api/intake/classify-claim-type"), guidedChat.indexOf("/api/intake/classify-claim-type") + 400);
-check("rule 8: the guided chat sends the classify-claim-type body built from the case file", /classifyClaimTypeBody\(\s*claimKindAiContext\(caseFileOf\(/.test(guidedChat) && /body: JSON\.stringify\(requestBody\)/.test(classifyCall), classifyCall);
-
-// 9. The builder draws the Form 7A section on every Small Claims route, from the case file alone.
-const builder = strip(readFileSync("app/builder/page.tsx", "utf8"));
-const renderAt = builder.indexOf("<StatementOfClaimSurface");
-const opening = builder.lastIndexOf("{", renderAt);
-const condition = builder.slice(opening, renderAt);
-const element = builder.slice(renderAt, builder.indexOf("/>", renderAt));
-const ROUTE_STATE = ["draftInput", "smallClaimsMode", "visibleMode", "startedModes", "lastGuidedResult", "guidedAnalyzing", "handleGuidedComplete", "stepParam"];
-check("builder: the Form 7A section's render depends on no one route's own state", renderAt > 0 && !ROUTE_STATE.some((name) => condition.includes(name)), condition.trim());
-check("builder: the Form 7A section is drawn for Small Claims (the court, not the route, decides)", /courtPath === "small-claims"/.test(condition), condition.trim());
-check("builder: the Form 7A section is given the case file, and the same file the overview's kind comes from", /caseFile=\{builderCaseFile\}/.test(element) && /claimKindOf\(builderCaseFile\)/.test(builder), element);
-check("builder: the Form 7A section is given no fact of its own (no mappedInput, no claim kind copy)", !/mappedInput=|claimKind=|draftInput/.test(element), element);
-const surface = strip(readFileSync("app/builder/_components/StatementOfClaimSurface.tsx", "utf8"));
-const props = /export type StatementOfClaimSurfaceProps = \{([\s\S]*?)\r?\n\};/.exec(surface)?.[1] ?? "";
-const propNames = [...props.matchAll(/^\s*(\w+)\??:/gm)].map((match) => match[1]);
-check("the Form 7A section takes its facts from the case file only (its props: the case file, this visit's element record, a callback)", propNames.length > 0 && propNames.every((name) => ["caseFile", "elementStatesThisVisit", "onStateMapChange"].includes(name)), propNames.join(", "));
 
 // 10. Rule 4 for the kind, from the story's own words (carry, the second cases, 30 Oct): a story that
 // names the kind is offered it to tick, and never a kind it does not name.

@@ -10,18 +10,9 @@ import { recordInitialUnknowns, saveCaseStory, tickIfAsked } from "./intakeRevie
 export const CONFIRMED_CASE_STORY = "Synthetic: I paid a contractor $5,000 in March 2026 to repair my roof and the work was never done.";
 const STORY = CONFIRMED_CASE_STORY;
 
-export async function confirmedCase(page: Page, court: "small-claims" | "civil" | "family"): Promise<string> {
-  if (court === "small-claims") {
-    await openBuilder(page, court, { city: "Ottawa" });
-    await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-    await page.getByLabel("Case story", { exact: true }).fill(STORY);
-    await saveCaseStory(page);
-    await page.getByTestId("sc-intake-amountClaimed").fill("$5,000");
-    await page.getByTestId("sc-intake-amountClaimed").blur();
-  } else {
-    await openBuilder(page, court, { city: "Ottawa", story: STORY });
-    await page.getByTestId("guided-form-show-form").click();
-  }
+export async function confirmedCase(page: Page, court: "civil" | "family"): Promise<string> {
+  await openBuilder(page, court, { city: "Ottawa", story: STORY });
+  await page.getByTestId("guided-form-show-form").click();
   await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
   const caseId = new URL(page.url()).searchParams.get("intake") ?? "";
   const panel = page.getByTestId("intake-review");

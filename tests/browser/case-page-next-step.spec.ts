@@ -27,7 +27,7 @@ import { recordInitialUnknowns, saveCaseStory, tickIfAsked } from "./harness/int
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 60_000 });
 
-type Court = "small-claims" | "civil" | "family";
+type Court = "civil" | "family";
 type Rows = Map<string, Record<string, unknown>>;
 const STORY = "Synthetic: I hired Test Decks Ltd. in March 2026 to build a deck for $8,000. I paid $2,000 and $6,000 is still owed.";
 const CIVIL_STORY = "Synthetic: I hired Test Builder Ltd. in March 2026 to build an addition for $180,000. They took $90,000 and abandoned the job in June 2026.";
@@ -48,17 +48,8 @@ async function confirmHere(page: Page) {
 }
 
 async function confirmed(page: Page, court: Court) {
-  if (court === "small-claims") {
-    await openBuilder(page, "small-claims", { city: "Kingston" });
-    await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-    await page.getByLabel("Case story", { exact: true }).fill(STORY);
-    await saveCaseStory(page);
-    await page.getByTestId("sc-intake-amountClaimed").fill("$6,000");
-    await page.getByTestId("sc-intake-amountClaimed").blur();
-  } else {
-    await openBuilder(page, court, { city: "Kingston", story: court === "civil" ? CIVIL_STORY : FAMILY_STORY });
-    await expect(page.getByTestId("guided-form-question")).toBeVisible({ timeout: 60_000 });
-  }
+  await openBuilder(page, court, { city: "Kingston", story: court === "civil" ? CIVIL_STORY : FAMILY_STORY });
+  await expect(page.getByTestId("guided-form-question")).toBeVisible({ timeout: 60_000 });
   await confirmHere(page);
 }
 
@@ -71,7 +62,7 @@ async function start(page: Page, court: Court) {
 }
 const caseIdOf = (rows: Rows) => String([...rows.values()][0].id);
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`case page: "Show my next step" starts the next step in one click -- ${court}`, async ({ page }) => {
     test.setTimeout(480_000);
     const account = await start(page, court);
@@ -89,37 +80,3 @@ for (const court of ["small-claims", "civil", "family"] as const) {
     expect(new URL(page.url()).searchParams.get("next"), "the start request stayed in the address").toBeNull();
   });
 }
-
-test(`case page: "Update my next steps" makes them again in one click; the Forms tab leaves them current -- small-claims`, async ({ page }) => {
-  test.setTimeout(480_000);
-  const account = await start(page, "small-claims");
-  await confirmed(page, "small-claims");
-  await page.getByRole("button", { name: /^(Continue to your next steps|Show my next step)$/ }).first().click();
-  await expect(page.getByTestId("completed-case-overview")).toBeVisible({ timeout: 180_000 });
-  const rows = account.rows as unknown as Rows;
-  const caseId = caseIdOf(rows);
-  const row = [...rows.values()][0];
-
-  // The Forms tab, opened with nothing changed: the next steps stay current (other problem 1).
-  await page.goto(`/cases/${caseId}/forms`);
-  await page.waitForTimeout(8_000);
-  await page.goto(`/cases/${caseId}`);
-  await expect(page.getByTestId("case-guidance-outdated"), "opening the Forms tab marked the next steps out of date").toHaveCount(0, { timeout: 30_000 });
-
-  // One more answer on the form: the next steps are out of date.
-  await page.goto(`/builder?path=small-claims&caseId=${caseId}&step=form`);
-  await expect(page.getByTestId("intake-review")).toHaveAttribute("data-phase", "user-confirmed", { timeout: 60_000 });
-  const add = page.locator("[data-testid=not-answered-yet][data-field=timeline] [data-testid=not-answered-yet-add]");
-  await expect(add.or(page.getByTestId("sc-intake-timeline")).first()).toBeVisible({ timeout: 60_000 });
-  if (await add.isVisible().catch(() => false)) await add.click();
-  await page.getByTestId("sc-intake-timeline").fill("March 2026: hired them. May 2026: deck finished, $6,000 not paid.");
-  await page.getByTestId("sc-intake-timeline").blur();
-  await expect.poll(() => JSON.stringify((row.master_result as Record<string, unknown>).intakeCheckpoint), { timeout: 30_000 }).toContain("deck finished");
-
-  await page.goto(`/cases/${caseId}`);
-  await page.getByTestId("case-update-next-steps").click();
-  await page.waitForURL(/\/builder\?/, { timeout: 60_000 });
-  await expect(page.getByTestId("completed-case-overview"), "one click on \"Update my next steps\" did not make them again").toBeVisible({ timeout: 180_000 });
-  await page.goto(`/cases/${caseId}`);
-  await expect(page.getByTestId("case-guidance-outdated"), "the next steps made again are not current").toHaveCount(0, { timeout: 60_000 });
-});

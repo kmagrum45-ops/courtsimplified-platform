@@ -27,7 +27,7 @@ import assert from "node:assert/strict";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { caseFileOf, followAnswer, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { turnFactsToSave } from "../../src/lib/case-system/caseFile/chatTurnFacts";
-import { mapGuidedIntakeToSmallClaimsInput } from "../../app/builder/_components/guidedIntakeToSmallClaimsInput";
+import { mapGuidedIntakeToSmallClaimsInput } from "./fixtures/guidedIntakeToSmallClaimsInput";
 
 type Facts = Record<string, unknown>;
 const STORY = "I hired a deck builder in March 2026 to build a deck at my home. They never finished it and kept the money I paid.";

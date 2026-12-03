@@ -39,34 +39,20 @@ import { STORY_LABEL } from "../../src/lib/case-system/copy/storyGuidance";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 60_000 });
 
-type Court = "family" | "civil" | "small-claims";
+type Court = "family" | "civil";
 const STORY: Record<Court, string> = {
   family: "Synthetic: we separated in May 2026 and cannot agree on dividing the house. The plum-yellow house is in both names.",
   civil: "Synthetic: a supplier never delivered the machine I ordered in April 2026. The plum-yellow invoice is all I have.",
-  "small-claims": "Synthetic: a contractor I paid in April 2026 never finished my deck. The plum-yellow receipt is all I have.",
 };
 /** The goal question, by its own words, and the id the review lists it under. */
 const GOAL: Record<Court, { id: string; label: string }> = {
-  "small-claims": { id: "sc-remedy-sought", label: "What outcome are you asking the court to order?" },
   civil: { id: "legalRemedy", label: "What would you like the court to order?" },
   family: { id: "goal", label: "What would you like to happen in the end?" },
 };
 
 async function start(page: Page, court: Court): Promise<void> {
-  if (court === "small-claims") {
-    await page.goto("/?path=small-claims");
-    await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-    await page.getByLabel("City or municipality").fill("Kingston");
-    await page.getByLabel(STORY_LABEL, { exact: true }).fill(STORY[court]);
-    await page.getByRole("button", { name: "Continue to Small Claims intake" }).click();
-    await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 });
-    const ack = page.getByTestId("acknowledgement-checkbox");
-    await expect(ack.or(page.getByRole("button", { name: "Fill in the form yourself" }))).toBeVisible({ timeout: 60_000 });
-    if (await ack.isVisible()) { await ack.check(); await page.getByTestId("acknowledgement-continue").click(); }
-  } else {
-    await openBuilder(page, court, { city: "Kingston", story: STORY[court], situation: STARTING_NOTHING_FILED });
-    await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 }).catch(() => {});
-  }
+  await openBuilder(page, court, { city: "Kingston", story: STORY[court], situation: STARTING_NOTHING_FILED });
+  await page.waitForURL(/\/builder\?.*intake=/, { timeout: 60_000 }).catch(() => {});
   const panel = page.getByTestId("intake-review");
   await expect(panel).toBeVisible({ timeout: 60_000 });
   if ((await panel.getAttribute("data-phase")) === "collecting") await page.getByTestId("intake-start-review").click();
@@ -84,7 +70,7 @@ async function savedCheckpoint(userId: string): Promise<{ text: string; checkpoi
 function heldGoal(court: Court, checkpoint: Record<string, any> | null): { value: unknown; unknown: boolean } {
   const sections = checkpoint?.sections ?? {};
   const unknowns: string[] = Array.isArray(sections.builder?.initialUnknowns) ? sections.builder.initialUnknowns : [];
-  const value = court === "small-claims" ? sections.builder?.initialAnswers?.[GOAL[court].id] : court === "civil" ? sections.civil?.input?.legalRemedy : sections.family?.goal;
+  const value = court === "civil" ? sections.civil?.input?.legalRemedy : sections.family?.goal;
   return { value, unknown: unknowns.includes(GOAL[court].id) };
 }
 
@@ -132,7 +118,7 @@ async function typeSaveReload(page: Page, court: Court, userId: string, typed: s
   if (await shownQuestion.count()) await expect.soft(shownQuestion.getByTestId("intake-unknown"), "the review does not show the goal question ticked \"I do not know yet\"").not.toBeChecked();
 }
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`review typed goal (${court}): typed in the goal box, saved, reloaded, it is still there`, async ({ page }) => {
     test.setTimeout(300_000);
     await autoAnswerSituation(page, STARTING_NOTHING_FILED);

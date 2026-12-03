@@ -13,12 +13,12 @@ import { homeQuestionsFor } from "../../src/lib/case-system/caseFile/factQuestio
 
 test.use({ trace: "off", screenshot: "off", actionTimeout: 30_000, navigationTimeout: 120_000 });
 const STORY = "Synthetic facts: I need help organizing this matter, the parties and dates.";
-async function reply(route: Route, court: "small-claims" | "family" | "civil") {
+async function reply(route: Route, court: "civil" | "family") {
   const { input } = route.request().postDataJSON();
   const result = court === "family" ? await runFamilyIntakeCanonicalIntegration(input, { allowExternalCognition: false }) : court === "civil" ? await runCivilIntakeCanonicalIntegration(input, { allowExternalCognition: false }) : await analyzeSmallClaimsWithBrain(input, { allowExternalCognition: false });
   return { ok: true, result, authenticated: true, reasoningMode: "deterministic-fallback", analysisAvailable: false };
 }
-for (const court of ["small-claims", "family", "civil"] as const) {
+for (const court of ["family", "civil"] as const) {
   test(`${court}: confirmation gates generation and presentation; edits and recovery withhold old guidance`, async ({ page }) => {
     test.setTimeout(240_000);
     const account = await fakeAccount(page);
@@ -32,9 +32,8 @@ for (const court of ["small-claims", "family", "civil"] as const) {
       expect(route.request().headers()["x-courtsimplified-input-revision"]).toBe((master.intakeCheckpoint as Record<string, unknown>).inputRevision);
       await route.fulfill({ json: await reply(route, court) });
     });
-    await openBuilder(page, court, { story: court === "small-claims" ? undefined : STORY });
-    if (court === "small-claims") { await page.getByRole("button", { name: "Fill in the form yourself" }).click(); await page.getByLabel("Case story", { exact: true }).fill(STORY); await saveCaseStory(page); }
-    else await page.getByTestId("guided-form-show-form").click();
+    await openBuilder(page, court, { story: STORY });
+    await page.getByTestId("guided-form-show-form").click();
     const overview = page.getByTestId("completed-case-overview");
     await expect(overview).toHaveCount(0);
     const submit = page.getByRole("button", { name: "Continue to your next steps", exact: true });
@@ -57,7 +56,7 @@ for (const court of ["small-claims", "family", "civil"] as const) {
     master.documents = { reference: "retained-document" }; master.evidence = { reference: "retained-evidence" };
     await page.goto(`/builder?path=${court}&caseId=${row.id}&step=form`);
     await expect(page.getByTestId("intake-review")).toHaveAttribute("data-phase", "user-confirmed");
-    if (court !== "small-claims") await page.getByRole("button", { name: "Edit case story", exact: true }).click();
+    await page.getByRole("button", { name: "Edit case story", exact: true }).click();
     await page.getByLabel("Case story", { exact: true }).fill(`${STORY} A material correction.`);
     await saveCaseStory(page);
     await expect(page.getByTestId("intake-review")).toHaveAttribute("data-phase", "collecting");
@@ -79,36 +78,8 @@ for (const court of ["small-claims", "family", "civil"] as const) {
   });
 }
 
-test("Small Claims: an old full analysis cannot reintroduce guidance after a material correction", async ({ page }) => {
-  test.setTimeout(180_000);
-  await fakeAccount(page);
-  let release!: () => void;
-  let complete!: () => void;
-  const finished = new Promise<void>(resolve => { complete = resolve; });
-  await page.route("**/api/small-claims/analyze", async route => {
-    const result = await reply(route, "small-claims");
-    await new Promise<void>(resolve => { release = resolve; });
-    await route.fulfill({ json: result }).catch(() => {});
-    complete();
-  });
-  await openBuilder(page, "small-claims");
-  await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-  const story = page.getByLabel("Case story", { exact: true });
-  await story.fill(STORY);
-  await saveCaseStory(page);
-  await confirmInitialInformation(page);
-  await page.getByRole("button", { name: "Continue to your next steps", exact: true }).click();
-  await expect.poll(() => Boolean(release)).toBe(true);
-  await story.fill(`${STORY} Newer facts must win.`);
-  await saveCaseStory(page);
-  release(); await finished;
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-  await expect(page.getByTestId("intake-review")).toHaveAttribute("data-phase", "collecting");
-  await expect(page.getByTestId("completed-case-overview")).toHaveCount(0);
-  await expect(story).toHaveValue(`${STORY} Newer facts must win.`);
-});
-
-for (const [court, label] of [["small-claims", "Small Claims"], ["family", "Family"], ["civil", "Civil"]] as const) {
+// Family and Civil: Small Claims opens on the two pages since one path (3 Dec 2026), with no home card, no situation questions on the builder and no "Before you start" there.
+for (const [court, label] of [["family", "Family"], ["civil", "Civil"]] as const) {
   test(`${court}: finder validates accessibly, retains answers and hands off to the existing builder`, async ({ page }) => {
     await grantSiteAccess(page);
     await page.goto("/");
@@ -151,19 +122,4 @@ test("Home keeps factual clarification but never displays mocked procedural guid
   await expect(page.getByTestId("case-understanding-next-step")).toHaveCount(0);
   await expect(page.getByText("Synthetic prohibited premature procedure")).toHaveCount(0);
   await expect(page.getByTestId(`case-understanding-answer-${ESSENTIAL.id}`)).toBeVisible();
-});
-
-test("Urgent verified notice and public information remain available during collection", async ({ page }) => {
-  await openBuilder(page, "small-claims", { city: "Toronto" });
-  await page.getByRole("button", { name: "Fill in the form yourself" }).click();
-  await page.getByLabel("Case story", { exact: true }).fill("I slipped on ice on the sidewalk on Queen Street in Toronto on September 30, 2025. I want to sue the city.");
-  await saveCaseStory(page);
-  await expect(page.getByRole("complementary", { name: "Urgent procedural warning" })).toBeVisible();
-  await expect(page.getByTestId("completed-case-overview")).toHaveCount(0);
-  await page.goto("/guides");
-  await expect(page.locator("main")).toBeVisible();
-  await expect(page.getByTestId("case-intake-gate")).toHaveCount(0);
-  await page.goto("/forms");
-  await expect(page.getByRole("heading", { name: "Court forms", exact: true })).toBeVisible();
-  await expect(page.getByTestId("forms-intake-gate")).toHaveCount(0);
 });

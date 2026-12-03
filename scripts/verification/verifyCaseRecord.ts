@@ -29,7 +29,7 @@
  * Run: npm run test:case-record
  */
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { documentsOf, readCaseRecord, recordedDateAnswers, storedIntakeValues } from "../../src/lib/case-system/caseRecord";
@@ -347,7 +347,15 @@ check(
   /recordedDates=\{recordedDateAnswers\(record\)\}/.test(read("app/cases/[id]/timeline/page.tsx")) &&
     /EVENT_TO_DATE_QUESTION\[eventType\]/.test(read("app/builder/_components/EventCandidateSurface.tsx")),
 );
-check("both form intakes reopen with what the case holds", (builder.match(/storedValues=\{queryCaseId \? storedIntakeValues\(/g) ?? []).length === 2);
+// Every form intake on the builder page that takes stored values (its component declares storedValues) is given them, and
+// there is at least one. A count (it was 2) fails when a form intake is deleted, which is work we want (one path, 3 Dec
+// 2026: the old Small Claims form went, the Civil form is left).
+{
+  const components = readdirSync("app/builder/_components").filter((name) => name.endsWith(".tsx") && /\bstoredValues\??:/.test(read(`app/builder/_components/${name}`))).map((name) => name.replace(/\.tsx$/, ""));
+  const uses = components.flatMap((name) => [...builder.matchAll(new RegExp(`<${name}\\b[\\s\\S]*?/>`, "g"))].map((m) => ({ name, element: m[0] })));
+  const bare = uses.filter((use) => !/storedValues=\{queryCaseId \? storedIntakeValues\(/.test(use.element)).map((use) => use.name);
+  check(`every form intake reopens with what the case holds (${uses.length} found: ${components.join(", ")})`, uses.length > 0 && bare.length === 0, bare.join(", "));
+}
 // Key dates on the timeline for every court (Step 2A, 2026-10-12): civil and
 // family had none, because recording steps is Small Claims only.
 {

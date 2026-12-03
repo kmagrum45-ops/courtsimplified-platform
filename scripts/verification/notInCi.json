@@ -272,11 +272,6 @@
       "reason": "no reason recorded; fails locally (6 Nov 2026) with no model or database: 90 FAILURE(S):. Fix or delete (owner to decide)"
     },
     {
-      "file": "scripts/verification/verifyStatementOfClaimSurface.ts",
-      "script": "test:claim-surface",
-      "reason": "no reason recorded; passed locally (6 Nov 2026) with no model or database: candidate to add to CI (owner to decide)"
-    },
-    {
       "file": "scripts/verification/verifyStatusTriage.ts",
       "script": "test:status-triage",
       "reason": "no reason recorded; passed locally (6 Nov 2026) with no model or database: candidate to add to CI (owner to decide)"
@@ -376,10 +371,6 @@
       "reason": "no reason recorded; passed locally on this branch (6 Nov 2026, 6 of 6 (12 of 12 on a repeat run)): candidate to add to CI (owner to decide)"
     },
     {
-      "file": "tests/browser/cleared-unrecorded.spec.ts",
-      "reason": "failing-first test (its header: \"Expected to FAIL until G2(d)\"); not run in this audit"
-    },
-    {
       "file": "tests/browser/court-path-out-of-scope.spec.ts",
       "reason": "no reason recorded; fails locally on main and this branch (6 Nov 2026): the out-of-scope panel never appears (9 of 9). Out of date with the site: fix or delete (owner to decide)"
     },
@@ -390,10 +381,6 @@
     {
       "file": "tests/browser/fact-coexistence.spec.ts",
       "reason": "failing-first test for case core G0-G2 (its header: \"EXPECTED TO FAIL TODAY, in all three courts\"); needs a real test account; not run in this audit"
-    },
-    {
-      "file": "tests/browser/fact-two-tabs.spec.ts",
-      "reason": "failing-first test for case core G2(c) (its header: \"EXPECTED TO FAIL TODAY\"). Fails on main and this branch (6 Nov 2026): an answer typed in its own form box is never sent as a numbered fact (caseFile.ts followAnswer, samePlace), so a second tab's edit meets the whole-case \"Another tab changed this intake\" refusal, never the per-fact \"Not saved yet\"; also presses \"Save\" where the button is \"Save mine\". Waits on one fact per PR through the case file"
     },
     {
       "file": "tests/browser/family-adoption.spec.ts",
@@ -424,16 +411,8 @@
       "reason": "no reason recorded; passed locally on this branch (6 Nov 2026, 8 of 8): candidate to add to CI (owner to decide)"
     },
     {
-      "file": "tests/browser/small-claims-scenarios.spec.ts",
-      "reason": "no reason recorded; fails locally on main and this branch (6 Nov 2026): no control sc-intake-caseStage (4 of 4). Out of date with the site: fix or delete (owner to decide)"
-    },
-    {
       "file": "tests/browser/walkthrough.spec.ts",
       "reason": "run only by the manual workflow courtsimplified-walkthrough.yml (it calls the live model, billed; CLAUDE.md s. 7)"
-    },
-    {
-      "file": "tests/browser/chrome-544-6nov.spec.ts",
-      "reason": "Chrome check of #544 (6 Nov 2026): Chrome's screens replayed with a real local or staging account and the model stand-ins. It passed on the code before the F1-F5 fixes as well (the stand-ins store the chat's answers differently from the live model, so Chrome's exact screens did not appear locally); the failing-first tests are the terminal suite test:newest-every-screen. Not added to a browser job without the owner's yes (each adds staging time)"
     },
     {
       "file": "tests/browser/ai-spend-limit.spec.ts",

@@ -11,8 +11,7 @@
  *      ("Form 7A"), and never to the other side;
  *   3. one browser file asks for a filled form (FilledForm.tsx, POST /api/cases/forms/filled), so every place that
  *      offers one shares its download, its button words and its "missing" list;
- *   4. the Form 7A section draws the Parties step and the filled form in EVERY return (each section it can return holds
- *      {partiesAndForm}, and FilledForm7A appears only inside it), so no kind of claim can hide the download;
+ *   4. (removed 2 Dec 2026 with the old Form 7A section, StatementOfClaimSurface.tsx);
  *   5. the Forms tab offers the filled form on the form's card (filledFormFor, FilledForm / FilledForm7A);
  *   6. the button always says "filled" (filledButtonLabel), so it is never mistaken for the blank official form.
  *
@@ -59,17 +58,6 @@ function files(dir: string): string[] {
 }
 const askers = [...files("app"), ...files("src")].filter((file) => read(file).includes("/api/cases/forms/filled"));
 check("one browser file asks for a filled form: app/_components/FilledForm.tsx", JSON.stringify(askers) === JSON.stringify(["app/_components/FilledForm.tsx"]), askers.join(", "));
-
-// 4.
-const surface = read("app/builder/_components/StatementOfClaimSurface.tsx");
-const sections = (surface.match(/data-testid="statement-of-claim-surface"/g) ?? []).length;
-const drawn = (surface.match(/\{partiesAndForm\}/g) ?? []).length;
-const definition = surface.slice(surface.indexOf("const partiesAndForm = ("), surface.indexOf("\n  );", surface.indexOf("const partiesAndForm = (")));
-check(`the Form 7A section draws the Parties step and the filled form in every return (${sections} sections, ${drawn} drawn)`, sections > 0 && drawn === sections);
-check("FilledForm7A and PartiesStep appear in the Form 7A section only inside partiesAndForm", (surface.match(/<FilledForm7A\b/g) ?? []).length === 1 && definition.includes("<FilledForm7A") && (surface.match(/<PartiesStep\b/g) ?? []).length === 1 && definition.includes("<PartiesStep"));
-// Self-test: the old shape (the early return without it) is caught.
-const old = `return (<section data-testid="statement-of-claim-surface"></section>); return (<section data-testid="statement-of-claim-surface">{partiesAndForm}</section>)`;
-check("self-test: a section returned without {partiesAndForm} is caught", (old.match(/data-testid="statement-of-claim-surface"/g) ?? []).length !== (old.match(/\{partiesAndForm\}/g) ?? []).length);
 
 // 5.
 const forms = read("app/forms/FormsWorkspace.tsx");

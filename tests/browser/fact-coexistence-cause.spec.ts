@@ -41,7 +41,6 @@ test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTi
 
 const OLD = "Plum Yellow Movers Ltd.";
 const STORY: Record<Court, string> = {
-  "small-claims": "Synthetic: a moving company broke my dining table in May 2026. I have photos.",
   civil: "Synthetic: a supplier never delivered the machine I ordered in April 2026. I have the invoice.",
   family: "Synthetic: we separated in May 2026 and cannot agree on dividing the house.",
 };
@@ -60,7 +59,7 @@ async function readRow(caseId: string): Promise<RowRead> {
   return { revision: row.revision ?? null, updatedAt: row.updated_at ?? null, fact };
 }
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`cause (${court}): the tab's whole-checkpoint save keeps the fact record the server wrote`, async ({ page }) => {
     test.setTimeout(600_000);
     await autoAnswerSituation(page, STARTING_NOTHING_FILED);
