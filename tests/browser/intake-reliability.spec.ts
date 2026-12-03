@@ -23,7 +23,8 @@ function reading(court: string, round: number) {
   };
 }
 
-for (const [court, label] of [["small-claims", "Small Claims"], ["family", "Family"], ["civil", "Civil"]]) {
+// Civil and Family only: Small Claims has no home card since one path (3 Dec 2026); its story goes to the two pages.
+for (const [court, label] of [["family", "Family"], ["civil", "Civil"]]) {
   test(`${court}: rejected update retains input; each update carries every answer given so far`, async ({ page }) => {
     test.setTimeout(180_000);
     let fail = false;

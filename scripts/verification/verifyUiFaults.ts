@@ -98,7 +98,9 @@ for (const file of tsx) {
     if (/disabled=\{[^\n]*(?:continueHeld|useContinueNeeds|continueNeeds)/.test(button.attributes)) unheld.push(`${file}: greyed out by the review's needs`);
   }
 }
-check(`(a) every route's "Continue to your next steps" says the one rule beside itself when pressed (${continueButtons} found)`, continueButtons >= 6 && unheld.length === 0, unheld.join("\n      "));
+// At least one found, so the check is never empty: a count (it was 6) fails when a route is deleted, which is work we want
+// (one path, 3 Dec 2026: the old Small Claims screens went, 5 left).
+check(`(a) every route's "Continue to your next steps" says the one rule beside itself when pressed (${continueButtons} found)`, continueButtons > 0 && unheld.length === 0, unheld.join("\n      "));
 
 // (b)
 const blurs: string[] = [];
