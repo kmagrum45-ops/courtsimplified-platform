@@ -908,6 +908,9 @@ jobs:
       - name: Spelling check changes spelling only
         run: npm run test:tidy-wording
 
+      - name: No control character in any source file (a "\b" a shell turned into a backspace)
+        run: npm run test:no-control-characters
+
       - name: The facts the AI read are checked by rules (quote in the story, value in the quote)
         run: npm run test:reading-stated
 
