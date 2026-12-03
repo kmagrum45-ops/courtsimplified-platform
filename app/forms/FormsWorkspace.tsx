@@ -11,6 +11,7 @@
  */
 
 import Link from "next/link";
+import { loadOwnedCase } from "@/src/lib/case-system/loadCase";
 import { guidanceIsCurrent, guidanceNeedsUpdate } from "@/src/lib/case-system/intakeReview";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -467,11 +468,11 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
 
       setCaseLoading(true);
 
-      const { data, error } = await supabase
-        .from("cases")
-        .select("id, court_path, current_stage, master_result")
-        .eq("id", caseId)
-        .maybeSingle();
+      // The one loader (loadCase.ts), by id AND owner, as every page reads one case. Signed out: no case to read.
+      const ownerId = (await supabase.auth.getSession()).data.session?.user.id ?? null;
+      const { data, error } = ownerId
+        ? await loadOwnedCase<CaseRecord>(supabase, caseId, ownerId, { columns: "id, court_path, current_stage, master_result" })
+        : { data: null, error: null };
 
       if (error) {
         setMasterResult(null);

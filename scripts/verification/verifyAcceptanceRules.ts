@@ -237,7 +237,9 @@ check("(b) old flow: a card offering a stated amount still fails", bRow({ ...v2(
   check("(b) C: story 9 \"did you tell the original contractor about the problem and give them a chance to respond?\" fails", asksStated("9", "Before hiring anyone else to fix or finish the work, did you tell the original contractor about the problem and give them a chance to respond?"));
   check("(b) C: a question the story does not answer still passes", !asksStated("9", "What outcome are you asking the court to order?"));
   // (D) Rule (k): in a second case of the same account, the person's own details are asked zero times, offers included.
-  check("(k) D: \"a person or a company?\" and empty first and last name for the person, in the second case, fail", ownAsksProblems(["kind: Plaintiff 1: a person or a company?", "box: First name", "box: Last name"]).length === 3);
+  // "A person or a company?" is asked in each new case (site owner, 3 Dec 2026, #640): not a repeat of the person's details.
+  check("(k) D: empty first and last name for the person, in the second case, fail; \"a person or a company?\" is asked each case and does not",
+    ownAsksProblems(["kind: Plaintiff 1: a person or a company?", "box: First name", "box: Last name"]).length === 2 && ownAsksProblems(["kind: Plaintiff 1: a person or a company?"]).length === 0);
   check("(k) D: an own-details offer from another case (Yes / No) counts as asked", ownAsksProblems(["offer: Street address: 100 Test Street, Unit 4"]).length === 1);
   check("(k) D: nothing asked passes", ownAsksProblems([]).length === 0);
   // (E) Rule (r): the labels of "Here is what we understood" are the same on every run of the same story.

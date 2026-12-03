@@ -261,7 +261,9 @@ async function main() {
     }
   }
   const courtFromCase = recovery.match(/function CourtFromCase\(\) \{[\s\S]*?\n\}/)?.[0] ?? "";
-  check("CourtFromCase goes where courtFromCaseAddress says, reading only the owner's own row", /courtFromCaseAddress\(window\.location\.href,/.test(courtFromCase) && /window\.location\.replace\(to\)/.test(courtFromCase) && /\.eq\("user_id", userId\)/.test(courtFromCase));
+  // The owner's own row: by its own filter, or through the one loader (loadCase.ts reads by id AND owner; 3 Dec 2026).
+  const ownRow = /\.eq\("user_id", userId\)/.test(courtFromCase) || (/\bloadOwnedCase\b[^;()]*\(supabase, id, userId\b/.test(courtFromCase) && /\.eq\("id", caseId\)\.eq\("user_id", ownerId\)/.test(readFileSync(path.join(process.cwd(), "src/lib/case-system/loadCase.ts"), "utf8")));
+  check("CourtFromCase goes where courtFromCaseAddress says, reading only the owner's own row", /courtFromCaseAddress\(window\.location\.href,/.test(courtFromCase) && /window\.location\.replace\(to\)/.test(courtFromCase) && ownRow);
 
   console.log(failures ? `\n${failures} failure(s).` : "\nAll open-case checks passed.");
   if (failures) process.exitCode = 1;

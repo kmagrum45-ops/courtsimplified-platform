@@ -32,7 +32,7 @@ import GetHelp from "../../_components/GetHelp";
 import NoticeGate from "../../_components/NoticeGate";
 import LegalInformationNotice from "../../_components/LegalInformationNotice";
 import { userIsResponding } from "../../builder/_components/respondingSide";
-import { positionSavesSettled } from "../../builder/_components/positionSave";
+import { loadOwnedCase } from "@/src/lib/case-system/loadCase";
 import type { StoredCaseData } from "../../builder/_components/builderTypes";
 import { courtPathAsPathway, readCasePosition } from "@/src/lib/case-system/casePosition";
 import { caseStepFor } from "@/src/lib/case-system/caseStep";
@@ -100,25 +100,9 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
       router.replace(`/login?next=${encodeURIComponent(`/cases/${caseId}`)}`);
       return;
     }
-    // A stage, step, date or service method the person just gave (on the
-    // results page, or on this page's deadline box) may still be on its way.
-    // Reading before it lands asked for it again (walkthrough 2026-10-13, R4:
-    // "Which year was that?" after "Saved to your case").
-    await positionSavesSettled(caseId);
-    const read = () =>
-      supabase
-        .from("cases")
-        .select("id,title,court_path,status,current_stage,created_at,updated_at,master_result")
-        .eq("id", caseId)
-        .eq("user_id", user.id)
-        .maybeSingle();
-    let { data, error } = await read();
-    // A failed read is not a missing case (2026-10-08: a walkthrough reload was
-    // told its case "may have been deleted"). Try twice more before saying so.
-    for (let attempt = 1; error && attempt <= 2; attempt += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 1_500 * attempt));
-      ({ data, error } = await read());
-    }
+    // The one loader (loadCase.ts): it waits for this case's saves still on their way, reads by id and owner, and tries a
+    // failed read twice more before saying so; page 1, page 2 and the builder read the case the same way.
+    const { data, error } = await loadOwnedCase<CaseRecord>(supabase, caseId, user.id, { columns: "id,title,court_path,status,current_stage,created_at,updated_at,master_result" });
     if (version !== loadVersion.current) return;
     if (error) {
       setLoadError(error.message);
