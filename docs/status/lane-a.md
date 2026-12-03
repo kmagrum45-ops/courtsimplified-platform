@@ -4,7 +4,7 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 3 Dec 2026, 01:10 (Toronto); the owner's complete prompt is in force (see the first section).
+**Updated:** 3 Dec 2026, 03:35 (Toronto); the owner's complete prompt is in force (see the first section).
 
 ## Preview for the owner's Chrome tests
 
@@ -13,6 +13,20 @@ fail, and the first 30 lines of the error of any failing check.
 - **The new Small Claims flow is on:** NEXT_PUBLIC_SC_FLOW_V2 is set for every Preview build, this one included (PROVEN: `vercel env ls preview`). Decision: I did not narrow it to this one preview, because that would switch the new flow off on the PR previews my live runs use. #622 removes the switch, so the new flow becomes the only flow.
 - Uses staging data (Preview), never production.
 - **For the owner:** Vercel removes a preview build within about an hour (410 Gone, "removed according to its retention policy"). Each branch's newest build seems to survive; NOT PROVEN, because the main preview of 789b290e went without a newer case-workspace build. The per-build addresses written here earlier (oc7em9t24, eh5pbm145, ojfndqal9, dk7owr685) are gone. Use the alias above. If it shows 410, the setting to check is Vercel, Project, Settings, Deployment Retention.
+
+**3 Dec 2026, 03:35 (Toronto).** #622 (one path) CI.
+- **Why #622 was red on its last four pushes (PROVEN):** the required check failed on checks and browser tests that counted or drove the old Small Claims screens #622 deletes. CI stops at the first failure, so each push showed only one.
+  - **Fixed, six suites:** ui-faults, case-record, notice-step, builder-persistence, sc-one-asker, responding-side and case-position each pinned a count or a deleted line. Each now asserts the property instead.
+  - **Fixed, ten browser specs:** intake-reliability, intake-review-polish, address-opens-chosen-case, finder-story-leak, intake-guidance-gate, home-notice, story-single-source, story-box-guidance, items-8-12 test 10 and intake-review. Each keeps its property for Civil and Family; Small Claims now opens on the two pages.
+  - **How they were found:**
+    - I ran all 235 remaining required-job suites locally, billed suites skipped.
+    - I ran 52 changed and Small Claims specs against #622's preview of 9d0a64d7. 45 passed; the 7 failures are fixed and pass there.
+    - A local server was refused, so the preview was used instead.
+- **CI on d62a5099:** typecheck-and-build passes, and browser shards 1, 2 and 3 pass.
+  - Shard 4 failed once on two-pages-one-tab ("Back twice from My cases reaches page 2").
+  - The same spec passes on main's CI and 3 of 3 times on #622's preview. A rerun of the shard is going.
+- **Gap noted:** finder-story-leak's Small Claims finder journey was removed. Whether a story handed to the Small Claims two pages leaks into the next intake is untested (NOT PROVEN either way).
+- **Vercel:** test-only pushes are now skipped ("Ignored Build Step", #635 working). #622's site code is unchanged since bbb82c1a, which was rate-limited. After the rerun, an empty commit asks Vercel for #622's preview.
 
 **3 Dec 2026, 01:10 (Toronto).**
 - **Merged overnight:** #631 (other courts, live), #635 (Vercel skips test-only builds), #636 (the case page shows each story sentence once).
