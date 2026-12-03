@@ -1,4 +1,4 @@
-# other-courts, live: https://courtsimplified-platform-9k4ef5yl7-kmagrum45-2765s-projects.vercel.app (1a3ba7ab)
+# other-courts, live: https://courtsimplified-platform-q72x06syh-kmagrum45-2765s-projects.vercel.app (eddc32ae)
 
 | Case | Page | Words seen | PASS/FAIL | Why |
 |---|---|---|---|---|
