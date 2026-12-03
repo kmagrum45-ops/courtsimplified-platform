@@ -321,25 +321,17 @@ export function ownDetailsOfCases(records: readonly unknown[]): Partial<Record<P
   return own;
 }
 
-/** Whether the person is a person or a company, from their other cases (Chrome on #580 (D): "a person or a company?" was
- *  asked again in a second case). Newest first; null when none says. */
-export function ownKindOfCases(records: readonly unknown[]): PartyKind | null {
-  for (const raw of records) {
-    const kind = readParties(raw)?.list.find((party) => party.you)?.kind;
-    if (kind) return kind;
-  }
-  return null;
-}
-
 /**
  * THE PERSON'S OWN DETAILS, CARRIED FROM THEIR OTHER CASES (site owner, 30 Nov 2026; acceptance rule (k), story 8b: a
- * second case on the same account offered "a person or a company?", the first and last name and the address again).
- * Filled into the person's own entry as theirs, shown as held with Change and saved with this case (so its forms have
- * them), never offered with Yes / No. Not over a detail this case holds or the person said they are not sure of; never
- * another party's entry; the city and province given at the start of this case win (withStartLocation). A kind this case
- * holds is kept.
+ * second case on the same account offered the first and last name and the address again). Filled into the person's own
+ * entry as theirs, shown as held with Change and saved with this case (so its forms have them), never offered with Yes /
+ * No. Not over a detail this case holds or the person said they are not sure of; never another party's entry; the city
+ * and province given at the start of this case win (withStartLocation).
+ *
+ * "A person or a company?" is NEVER carried (site owner, 3 Dec 2026, replacing that part of rule (k)): a new case starts
+ * blank and asks it each time (Round 3, A3: story 4 answered it with story 3's "A person", shown nowhere).
  */
-export function withOwnCarried(list: readonly Party[], own: { details: Partial<Record<PartyDetail, string>>; kind: PartyKind | null }, given: Pick<GivenElsewhere, "location"> = {}): Party[] {
+export function withOwnCarried(list: readonly Party[], own: { details: Partial<Record<PartyDetail, string>> }, given: Pick<GivenElsewhere, "location"> = {}): Party[] {
   return list.map((party) => {
     if (!party.you) return party;
     const fill: Partial<Record<PartyDetail, string>> = {};
@@ -349,8 +341,7 @@ export function withOwnCarried(list: readonly Party[], own: { details: Partial<R
       if ((detail === "city" || detail === "province") && given.location?.city) continue;
       fill[detail] = value;
     }
-    const kind = !party.kind && own.kind ? { kind: own.kind } : {};
-    return Object.keys(fill).length || "kind" in kind ? { ...party, ...kind, details: { ...party.details, ...fill } } : party;
+    return Object.keys(fill).length ? { ...party, details: { ...party.details, ...fill } } : party;
   });
 }
 
