@@ -4,7 +4,7 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 3 Dec 2026, 03:15 (Toronto); the owner's complete prompt is in force (see the first section).
+**Updated:** 3 Dec 2026, 04:40 (Toronto); the owner's complete prompt is in force (see the first section).
 
 ## Preview for the owner's Chrome tests
 
@@ -13,6 +13,22 @@ fail, and the first 30 lines of the error of any failing check.
 - **The new Small Claims flow is on:** NEXT_PUBLIC_SC_FLOW_V2 is set for every Preview build, this one included (PROVEN: `vercel env ls preview`). Decision: I did not narrow it to this one preview, because that would switch the new flow off on the PR previews my live runs use. #622 removes the switch, so the new flow becomes the only flow.
 - Uses staging data (Preview), never production.
 - **For the owner:** Vercel removes a preview build within about an hour (410 Gone, "removed according to its retention policy"). Each branch's newest build seems to survive; NOT PROVEN, because the main preview of 789b290e went without a newer case-workspace build. The per-build addresses written here earlier (oc7em9t24, eh5pbm145, ojfndqal9, dk7owr685) are gone. Use the alias above. If it shows 410, the setting to check is Vercel, Project, Settings, Deployment Retention.
+
+**3 Dec 2026, 04:40 (Toronto).**
+- **#622 merged as 1a3ba7ab (PROVEN).** Every CI job passed: typecheck-and-build and browser shards 1 to 4. The full live run on its preview da73c833: 25 of 25 stories, 262 pages, 0 failing.
+  - The old Small Claims flow and SC_FLOW_V2 are gone from main. Small Claims runs only on the two pages.
+- **#637 merged as a6a28902 (PROVEN).** It fixes a bug in #635. Vercel compares with the last commit it was *given*, and a skipped build counts as deployed. So #622's site change, refused by the rate limit, was never built: every later test-only push was skipped, including an empty commit.
+  - Production now always builds.
+  - `[vercel build]` in a commit message always builds; it built #622's preview at once.
+- **CI fix (in #622):** the two shallow fetches of main use `+main:`. A merge to main during a run had failed #622 with "non-fast-forward".
+- **two-pages-one-tab, open question:**
+  - Typing the My cases address, then Back twice, reached page 2's address and then showed the case page. That happened on CI's own server (2 of 2) and never on Vercel (5 of 5).
+  - The spec now reaches My cases by the header link, as a person clicks it.
+  - The cause on CI's server is NOT PROVEN.
+- **BLOCKER: Vercel rate limit again.** It hit at 04:32 (Toronto), after one build since 03:35, on main's production build of 1a3ba7ab.
+  - **Production and the Chrome alias do not have #622 or #636 yet.** The alias is still main 11f08be0.
+  - That skipped builds count toward the daily limit is NOT PROVEN.
+  - **Waiting:** a branch `exit-test/main` (main's code plus an empty `[vercel build]` commit; no workflow runs on it) will be pushed every 40 minutes until Vercel builds it. The exit test then runs on its preview: full run, phone, other courts.
 
 **3 Dec 2026, 03:15 (Toronto).** #622 (one path) CI.
 - **Why #622 was red on its last four pushes (PROVEN):** the required check failed on checks and browser tests that counted or drove the old Small Claims screens #622 deletes. CI stops at the first failure, so each push showed only one.
