@@ -4,17 +4,17 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 2 Dec 2026, 19:30 (Toronto); the owner's complete prompt is in force (see the first section).
+**Updated:** 2 Dec 2026, 19:15 (Toronto); the owner's complete prompt is in force (see the first section).
 
 ## Preview for the owner's Chrome tests
 
 - **Address:** https://courtsimplified-platform-git-ca-0b5c60-kmagrum45-2765s-projects.vercel.app (the case-workspace branch alias: it always opens the newest build of the branch). The build behind it now: https://courtsimplified-platform-g6b4ay8y5-kmagrum45-2765s-projects.vercel.app
-- **Built from:** main 95548f1e (the `case-workspace` branch, fast-forwarded to main after each merge). It is **not behind main** as of 2 Dec 2026, 18:05 (Toronto) (PROVEN: `git ls-remote` shows case-workspace at main's commit).
+- **Built from:** main 9feb6d89 (the `case-workspace` branch, fast-forwarded to main after each merge). It is **not behind main** as of 2 Dec 2026, 18:05 (Toronto) (PROVEN: `git ls-remote` shows case-workspace at main's commit).
 - **The new Small Claims flow is on:** NEXT_PUBLIC_SC_FLOW_V2 is set for every Preview build, this one included (PROVEN: `vercel env ls preview`). Decision: I did not narrow it to this one preview, because that would switch the new flow off on the PR previews my live runs use. #622 removes the switch, so the new flow becomes the only flow.
 - Uses staging data (Preview), never production.
 - **For the owner:** Vercel removes a preview build within about an hour (410 Gone, "removed according to its retention policy"). Each branch's newest build seems to survive; NOT PROVEN, because the main preview of 789b290e went without a newer case-workspace build. The per-build addresses written here earlier (oc7em9t24, eh5pbm145, ojfndqal9, dk7owr685) are gone. Use the alias above. If it shows 410, the setting to check is Vercel, Project, Settings, Deployment Retention.
 
-**2 Dec 2026, 19:30 (Toronto).**
+**2 Dec 2026, 19:15 (Toronto).**
 - **Merged:** #620 (an explanation for every checklist item) and #618 (law-map batch 1). **Full live run on main 70b8a6b2 (PROVEN): 181 pages, 19 of 19 stories, 0 failing.** Saved in docs/status/live-run/. Main is now 9feb6d89; #618 changes no page.
 - **Item 2, the reading fails or is slow (#633, built on #621):**
   - Red first on main (PROVEN): with the AI call forced to fail, page 1 showed "Your update did not finish ... please try again" and no questions; a reading that never answered left page 1 blank.
