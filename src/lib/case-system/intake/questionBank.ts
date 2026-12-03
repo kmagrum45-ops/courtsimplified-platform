@@ -876,6 +876,23 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     status: "reviewed",
   },
   {
+    // WHERE THE CLAIM IS (site owner, 1 Dec 2026, finding 5): the court office a case already started is at, which the
+    // office list on page 2 is read from (caseFile/courtCity.ts), never the city where the person lives. Asked only once
+    // papers exist (factRegistry.ts), and held from the story when it says where the claim was filed.
+    id: "sc-court-office",
+    courtArea: "small-claims",
+    appliesWhen: { field: "claimFiled", op: "equals", value: true },
+    text: "Which Small Claims court office is the claim filed at? It is named at the top of the claim.",
+    why: "Your next step is filed at that office, so we show you its address.",
+    examples: ["Ottawa", "Kingston Small Claims Court"],
+    answerType: "short-text",
+    allowUnknown: true,
+    sensitive: false,
+    phase: "substance",
+    reviewedAt: null,
+    status: "draft",
+  },
+  {
     id: "sc-date-defence-filed",
     courtArea: "small-claims",
     appliesWhen: { field: "defenceFiled", op: "equals", value: true },

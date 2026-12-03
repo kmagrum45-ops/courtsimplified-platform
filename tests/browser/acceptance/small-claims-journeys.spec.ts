@@ -33,7 +33,10 @@ import { recordInitialUnknowns, tickIfAsked } from "../harness/intakeReview";
 import { chooseOffers } from "../harness/offers";
 import { answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, NOT_SURE, offeredValue, ownAsksProblems, ownDetailsAgain, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
 
+/** Phone size (owner, 2 Dec 2026, item 5: "Run every story at a phone screen size as well as desktop"): LIVE_VIEWPORT=phone. */
+const PHONE = process.env.LIVE_VIEWPORT === "phone";
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
+  ...(PHONE ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : {}),
   // A protected Vercel preview: the bypass the site owner sets as a secret (never kept in the repository).
   ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
 
@@ -60,7 +63,7 @@ class Run {
   screens: SavedScreen[] = [];
   given: Given[] = [];
   /** What the stateful rules saw, kept with the screens (run-<story>.json) so they too are re-checked offline. */
-  seen: { gaps?: { point: string; kinds: string[]; side: string }[]; nextSeconds?: number; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
+  seen: { readSeconds?: number; gaps?: { point: string; kinds: string[]; side: string }[]; nextSeconds?: number; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
   n = 0;
   /** Every call that saves or reads the case (item D): what it was, its status or error, and how long it took. */
   saves: { at: number; method: string; url: string; status: number | string; ms: number }[] = [];
@@ -125,9 +128,16 @@ class Run {
         ...[...own.querySelectorAll("[data-testid=parties-detail-ask]")].map((e) => `box: ${textOf(e).split("\n")[0]}`),
         ...[...own.querySelectorAll("[data-testid=parties-offer-yes]")].map((e) => `offer: ${textOf(e.parentElement?.parentElement ?? e).split("\n")[0]}`),
       ] : [];
-      return { body, footer, emptyFields, fieldValues, lines, ownAsks };
-    }).catch(() => ({ body: "", footer: "", emptyFields: [] as string[], fieldValues: [] as string[], lines: [] as { fact: string; text: string }[], ownAsks: [] as string[] }));
-    const saved: SavedScreen = { step, screen, text: read.body, bodyWithoutFooter: read.footer && read.body.includes(read.footer) ? read.body.replace(read.footer, "") : read.body, questions, emptyFields: read.emptyFields, console: this.console.splice(0), fieldValues: read.fieldValues, flow: FLOW, lines: read.lines, ownAsks: read.ownAsks };
+      // At phone size: how far the page runs past the screen's width, and each button, box or link cut off at its edge.
+      const width = document.documentElement.clientWidth;
+      const overflowPx = Math.max(0, document.documentElement.scrollWidth - width);
+      const cutOff = [...document.querySelectorAll("button, a[href], input, select, textarea")].filter((e) => {
+        const box = e.getBoundingClientRect();
+        return box.width > 0 && box.height > 0 && (box.right > width + 1 || box.left < -1);
+      }).map((e) => ((e as HTMLElement).innerText || e.getAttribute("aria-label") || (e as HTMLInputElement).placeholder || e.tagName).replace(/\s+/g, " ").trim().slice(0, 60));
+      return { body, footer, emptyFields, fieldValues, lines, ownAsks, overflowPx, cutOff };
+    }).catch(() => ({ body: "", footer: "", emptyFields: [] as string[], fieldValues: [] as string[], lines: [] as { fact: string; text: string }[], ownAsks: [] as string[], overflowPx: 0, cutOff: [] as string[] }));
+    const saved: SavedScreen = { step, screen, text: read.body, bodyWithoutFooter: read.footer && read.body.includes(read.footer) ? read.body.replace(read.footer, "") : read.body, questions, emptyFields: read.emptyFields, console: this.console.splice(0), fieldValues: read.fieldValues, flow: FLOW, lines: read.lines, ownAsks: read.ownAsks, ...(PHONE ? { phone: { overflowPx: read.overflowPx, cutOff: read.cutOff } } : {}) };
     this.screens.push(saved);
     this.rows.push(...screenRows(journey, saved));
     return { step, text: saved.text, lines: saved.lines ?? [] };
@@ -184,6 +194,10 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
     await homeNotice.getByTestId("acknowledgement-checkbox").check();
     await homeNotice.getByTestId("acknowledgement-continue").click();
   }
+  // While the story is read, the line naming what is happening (finding 8), and how long the reading took, from the
+  // press to the questions (the page's own time, not the model's alone).
+  const readStarted = Date.now();
+  if (await page.getByTestId("read-progress").waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false)) await run.screen("Page 1: reading your story");
   // A reading that points elsewhere shows its card: the story's person continues with Small Claims, the court they chose.
   const card = page.getByTestId("case-understanding");
   await expect(card.or(page.getByTestId("case-questions")).first()).toBeVisible({ timeout: 180_000 }).catch(() => {});
@@ -195,6 +209,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
     run.add(`T${journey.id}-p1`, "Page 1", "reached", ["page 1's questions never showed under the story"]);
     return Date.now();
   }
+  run.seen.readSeconds = Math.round((Date.now() - readStarted) / 1000);
   await run.screen("Page 1: questions", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
   if (journey.answers?.ownDetails) await fillOwnDetails(page, run);
   // A question is open while it has no "Saved" line; one answered stays shown with its answer (it never jumps away).

@@ -243,6 +243,9 @@ jobs:
       - name: The law map is well-formed and judges no case
         run: npm run test:law-map
 
+      - name: The Small Claims fees page agrees with the one fee list
+        run: npm run test:fees-page
+
       - name: Source links name their law
         run: npm run test:source-link-labels
 

@@ -32,6 +32,9 @@ export const FLOW_ANSWER_LABELS: Readonly<Record<string, string>> = {
   publication: "What was said, and who saw or heard it",
   completionDate: "When the work was to be finished",
   noticeToContractor: "Whether the contractor was told first",
+  // The court office the claim is filed at (finding 5; #623's live run showed the line under its raw id). By its question
+  // id: the fact is read only through the case file (test:case-file-guard).
+  "sc-court-office": "Court office where the claim is filed",
   responseFacts: "The facts you disagree with",
   admission: "What you accept you owe",
   // The person being sued's own claim (site owner, 1 Dec 2026).
@@ -162,5 +165,16 @@ export const TOGETHER_NOT_CONFIRMED = "Some questions on \u201cYour case\u201d a
 export const BACK_TO_PAGE_ONE = "Go back to your questions";
 /** While an old address of the flow moves to page 1 or page 2 of the same case. */
 export const OPENING_YOUR_CASE = "Opening your case…";
+/**
+ * WHAT IS HAPPENING WHILE PAGE 1 READS THE STORY (site owner, 1 Dec 2026, finding 8: "show a progress message saying what
+ * is happening now (display only)"). Two phases, each named as it runs: the one AI reading (measured on staging, 134
+ * readings from 1 Dec 2026: 11 s at the median, 14 s at the 90th percentile), then saving the case and listing what is
+ * still needed. The button's own label while it works. Display only.
+ */
+export const READING_PROGRESS = {
+  button: "Reading your story…",
+  reading: "Reading your story. This usually takes 10 to 20 seconds.",
+  saving: "Saving your case and listing what is still needed…",
+} as const;
 /** Page 2: a filled form, folded until the person opens it. */
 export const FORM_SUMMARY = (form: string) => `${form}, filled in from your case (open to see every box)`;

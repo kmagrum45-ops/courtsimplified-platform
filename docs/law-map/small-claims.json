@@ -1,7 +1,7 @@
 {
   "area": "small-claims",
   "title": "Small Claims Court",
-  "updated": "2026-10-13",
+  "updated": "2026-12-02",
   "items": [
     {
       "id": "sc.statute.rules",
@@ -4505,6 +4505,41 @@
       "review": {
         "verdict": "ok",
         "date": "2026-10-13"
+      }
+    },
+    {
+      "id": "sc.defam.libel-scope",
+      "kind": "statute",
+      "title": "Where the newspaper and broadcast libel rules apply",
+      "says": "The six-week notice (s. 5(1)) and the three-month time limit (s. 6) for libel in a newspaper or in a broadcast apply only to newspapers printed and published in Ontario and to broadcasts from a station in Ontario.",
+      "source": {
+        "corpusId": "libel-and-slander-act",
+        "pinpoint": "s. 7",
+        "expect": "newspapers printed and published in Ontario and to broadcasts from a station in Ontario"
+      },
+      "leadsTo": [],
+      "review": {
+        "verdict": "ok",
+        "date": "2026-12-02",
+        "note": "Second-agent review: ok; says tightened to the Act's own words (libel in a newspaper or in a broadcast), ss. 5(1), 6 and 7 read in docs/sources/corpus/libel-and-slander-act.txt lines 133-177."
+      }
+    },
+    {
+      "id": "sc.service.affidavit-each-party",
+      "kind": "form",
+      "title": "One Affidavit of Service for each party served",
+      "says": "If one person served multiple parties, a separate Affidavit of Service is required for each party.",
+      "form": "8A",
+      "source": {
+        "corpusId": "scj-how-to-start-a-case",
+        "pinpoint": "How to serve a claim",
+        "expect": "a separate Affidavit of Service is required for each party"
+      },
+      "leadsTo": [],
+      "review": {
+        "verdict": "ok",
+        "date": "2026-12-02",
+        "note": "Second-agent review: ok; the page's own sentence, line 100 of docs/sources/corpus/scj-how-to-start-a-case.txt, under How to serve a claim."
       }
     }
   ]

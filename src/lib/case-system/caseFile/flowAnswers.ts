@@ -42,6 +42,6 @@ export function flowAnswerLines(record: CaseFile | null | undefined): FlowAnswer
     if (answer === undefined && !unsure) return [];
     const words = typeof answer === "string" ? answer.trim() : "";
     const notKnown = unsure || !words || NOT_KNOWN_WORDS.test(words);
-    return [{ fact: question, label: FLOW_ANSWER_LABELS[fact] ?? fact, words: notKnown ? NOT_KNOWN_YET : words, notKnown }];
+    return [{ fact: question, label: FLOW_ANSWER_LABELS[fact] ?? FLOW_ANSWER_LABELS[question] ?? fact, words: notKnown ? NOT_KNOWN_YET : words, notKnown }];
   });
 }
