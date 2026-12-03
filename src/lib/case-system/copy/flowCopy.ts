@@ -32,6 +32,9 @@ export const FLOW_ANSWER_LABELS: Readonly<Record<string, string>> = {
   publication: "What was said, and who saw or heard it",
   completionDate: "When the work was to be finished",
   noticeToContractor: "Whether the contractor was told first",
+  // Neutral words (2 Dec 2026, live run of #630: the line showed its raw id): a private statement never shows "newspaper"
+  // or "broadcast" on page 2 (owner's key), and the person still sees and can change their answer (CLAUDE.md s. 4).
+  publishedInNewspaperOrBroadcast: "Whether the words were published in the media",
   // The court office the claim is filed at (finding 5; #623's live run showed the line under its raw id). By its question
   // id: the fact is read only through the case file (test:case-file-guard).
   "sc-court-office": "Court office where the claim is filed",
@@ -109,6 +112,17 @@ export const RESULTS_HEADINGS = {
   next: "What you can do next",
   sources: "Sources",
 } as const;
+/**
+ * THE LAW FOR YOUR SITUATION (site owner, 2 Dec 2026): the entries of the site's checked law list the reading picked for
+ * this person, each shown in its own reviewed words with its source (results/lawAdvice.ts). These are the block's own
+ * words around them; they state no law. When no picked entry passes the checks, the block says so plainly.
+ */
+export const LAW_FOR_YOU = {
+  heading: "The law for your situation",
+  none: "The site's checked law list has no entry for your situation yet.",
+  source: "Source:",
+  checked: "checked",
+} as const;
 /** The same blocks for the person being sued (their side's view, intake/roleView.ts). Headings only; they state no law. */
 /** The results checklist's two buttons on each item (Chrome on #580 (K); the Form 7A section's own words). */
 export const RESULTS_ELEMENT_HAVE = "I have this";
@@ -160,6 +174,15 @@ export const OPENING_YOUR_CASE = "Opening your case…";
  * readings from 1 Dec 2026: 11 s at the median, 14 s at the 90th percentile), then saving the case and listing what is
  * still needed. The button's own label while it works. Display only.
  */
+/**
+ * Page 1 when the AI reading failed or ran past its time (owner, 2 Dec 2026, item 2): the questions come from the story.
+ * "slow" past page 1's own limit (READING_PROGRESS says the reading usually takes 10 to 20 seconds); "failed" on an error.
+ * Never "longer than usual": that phrase is the next-step wait's (usualWait.ts, test:usual-wait-agrees).
+ */
+export const READING_FALLBACK = {
+  slow: "Reading your story is taking longer than expected, so these questions come from what you wrote. Your story is saved.",
+  failed: "Your story could not be read just now, so these questions come from what you wrote. Your story is saved.",
+} as const;
 export const READING_PROGRESS = {
   button: "Reading your story…",
   reading: "Reading your story. This usually takes 10 to 20 seconds.",

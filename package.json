@@ -226,6 +226,7 @@
     "test:stage-map": "tsx scripts/verification/verifyStageMap.ts",
     "test:stage-sequence": "node --import tsx scripts/verification/verifyStageSequence.ts",
     "test:law-map": "node --import tsx scripts/verification/verifyLawMap.ts",
+    "test:fees-as-of": "node --import tsx scripts/verification/verifyFeesAsOf.ts",
     "test:fees-page": "node --import tsx scripts/verification/verifyFeesPage.ts",
     "law-map:check": "node --import tsx scripts/law-map/checkLawMap.ts",
     "test:deadlines": "tsx scripts/verification/verifyDeadlineEngine.ts",
@@ -441,7 +442,9 @@
     "test:flow-failures": "node --import tsx scripts/verification/verifyFlowFailures.ts",
     "test:fact-matrix": "node --import tsx scripts/verification/verifyFactMatrix.ts",
     "test:understood-stable": "node --import tsx scripts/verification/verifyUnderstoodStable.ts",
-    "test:reading-stated": "node --import tsx scripts/verification/verifyReadingStated.ts"
+    "test:no-control-characters": "node --import tsx scripts/verification/verifyNoControlCharacters.ts",
+    "test:reading-stated": "node --import tsx scripts/verification/verifyReadingStated.ts",
+    "test:law-advice": "node --import tsx scripts/verification/verifyLawAdvice.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",

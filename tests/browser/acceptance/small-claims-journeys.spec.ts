@@ -63,7 +63,7 @@ class Run {
   screens: SavedScreen[] = [];
   given: Given[] = [];
   /** What the stateful rules saw, kept with the screens (run-<story>.json) so they too are re-checked offline. */
-  seen: { readSeconds?: number; nextSeconds?: number; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
+  seen: { readSeconds?: number; gaps?: { point: string; kinds: string[]; side: string }[]; reading?: { stated: { fact: string; value: string; quote: string }[]; missing: string[] }; nextSeconds?: number; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
   n = 0;
   /** Every call that saves or reads the case (item D): what it was, its status or error, and how long it took. */
   saves: { at: number; method: string; url: string; status: number | string; ms: number }[] = [];
@@ -81,6 +81,23 @@ class Run {
     page.on("requestfailed", (request) => done(request, request.failure()?.errorText ?? "failed"));
     page.on("console", (m) => { if (m.type() === "error") this.console.push(m.text().replace(/\s+/g, " ").slice(0, 240)); });
     page.on("pageerror", (e) => this.console.push(`unhandled: ${e.message.slice(0, 240)}`));
+    // The reading's library gaps (owner, 2 Dec 2026): the points it needed that no checked entry covers, with the kind and side.
+    page.on("response", async (response) => {
+      if (!/\/api\/case\/understand\b/.test(response.url())) return;
+      const understanding = ((await response.json().catch(() => null)) as { understanding?: { gaps?: unknown; kinds?: unknown; side?: unknown } } | null)?.understanding;
+      const gaps = Array.isArray(understanding?.gaps) ? (understanding!.gaps as unknown[]).filter((gap): gap is string => typeof gap === "string") : [];
+      if (gaps.length) this.seen.gaps = gaps.map((point) => ({ point, kinds: Array.isArray(understanding?.kinds) ? (understanding!.kinds as string[]) : [], side: String(understanding?.side ?? "") }));
+    });
+    // What the reading returned (owner, 2 Dec 2026: each yes/no fact "kept only when its quote itself shows the answer ...
+    // show it rejected"): its stated facts and missing ids, as the model gave them, before the checks.
+    page.on("response", async (response) => {
+      if (!/\/api\/case\/understand\b/.test(response.url())) return;
+      const understanding = ((await response.json().catch(() => null)) as { understanding?: { stated?: unknown; missing?: unknown } } | null)?.understanding;
+      if (!understanding) return;
+      const stated = Array.isArray(understanding.stated) ? (understanding.stated as { fact?: unknown; value?: unknown; quote?: unknown }[]).map((entry) => ({ fact: String(entry?.fact ?? ""), value: String(entry?.value ?? ""), quote: String(entry?.quote ?? "") })) : [];
+      const missing = Array.isArray(understanding.missing) ? (understanding.missing as unknown[]).map(String) : [];
+      this.seen.reading = { stated, missing };
+    });
   }
   add(step: string, screen: string, rule: string, problems: string[]) {
     this.rows.push({ step, screen, rule, pass: problems.length === 0, seen: problems.join("; ").slice(0, 600) || "ok" });

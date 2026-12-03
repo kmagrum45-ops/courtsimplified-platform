@@ -6,9 +6,9 @@
 # .tmp-src/aiSpend.mts is present (staging's ai_call_log, token counts only).
 #
 # Usage: bash scripts/browser/liveRun.sh <preview URL> <out dir> [stories, default all] [env file, default .env.local]
-#   LIVE_SPEC=other-courts runs one live story each for Civil, Family and a residential tenancy (other-courts-live.spec.ts).
 #   LIVE_VIEWPORT=phone runs every page at a phone's size (390 x 844) and adds rule (phone): nothing cut off.
 #   PREVIEW_COMMIT=<sha> names the preview's commit in summary.md.
+#   LIVE_SPEC=<name> runs tests/browser/acceptance/<name>-live.spec.ts instead (other-courts, reading-fails).
 # Secrets: the preview's gate password (PREVIEW_SITE_ACCESS_PASSWORD) and the staging keys are read from the env file
 # inside this script, never printed, never written anywhere. It refuses any database but staging.
 set -u
@@ -23,16 +23,16 @@ export PLAYWRIGHT_BASE_URL="$URL" NEXT_PUBLIC_SC_FLOW_V2=on
 RUN_DIR="$(mktemp -d)/run"
 SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 START=$(date +%s)
-if [ "${LIVE_SPEC:-}" = "other-courts" ]; then
-  # One live story each for Civil, Family and a residential tenancy (owner, 2 Dec 2026, item 6): its own table, no Small
-  # Claims answer key.
-  npx playwright test tests/browser/acceptance/other-courts-live.spec.ts --workers=3 --output "$RUN_DIR" > "$RUN_DIR.log" 2>&1
+if [ -n "${LIVE_SPEC:-}" ]; then
+  # Another live spec beside the Small Claims stories (owner, 2 Dec 2026): other-courts (item 6), reading-fails (item 2). Its
+  # own tables (one row per page, PASS or FAIL) and screenshots, no Small Claims answer key.
+  npx playwright test "tests/browser/acceptance/${LIVE_SPEC}-live.spec.ts" --workers=3 --output "$RUN_DIR" > "$RUN_DIR.log" 2>&1
   echo "playwright exit $? in $(( $(date +%s) - START ))s"
   unset SITE_ACCESS_PASSWORD SUPABASE_SERVICE_ROLE_KEY
   mkdir -p "$OUT_DIR"
   find "$RUN_DIR" -name "*.jpg" -exec cp {} "$OUT_DIR/" \;
-  { echo "# Other courts, live: $URL (${PREVIEW_COMMIT:-$(git rev-parse --short HEAD)})"; echo; echo "| Court | Page | Words seen | PASS/FAIL | Why |"; echo "|---|---|---|---|---|"; cat $(find "$RUN_DIR" -name "other-courts-*.md" | sort) 2>/dev/null; } > "$OUT_DIR/other-courts.md"
-  grep -cE "\| FAIL \|" "$OUT_DIR/other-courts.md" | sed 's/^/failing pages: /'
+  { echo "# ${LIVE_SPEC}, live: $URL (${PREVIEW_COMMIT:-$(git rev-parse --short HEAD)})"; echo; echo "| Case | Page | Words seen | PASS/FAIL | Why |"; echo "|---|---|---|---|---|"; cat $(find "$RUN_DIR" -name "*.md" ! -name "error-context.md" | sort) 2>/dev/null; } > "$OUT_DIR/${LIVE_SPEC}.md"
+  grep -cE "\| FAIL \|" "$OUT_DIR/${LIVE_SPEC}.md" | sed 's/^/failing pages: /'
   exit 0
 fi
 npx playwright test tests/browser/acceptance/small-claims-journeys.spec.ts --workers=8 --output "$RUN_DIR" > "$RUN_DIR.log" 2>&1

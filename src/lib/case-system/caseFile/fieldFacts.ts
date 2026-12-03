@@ -59,6 +59,8 @@ export const FIELD_ROWS: readonly FieldRow[] = [
   none("home", "readFrom", PAGE_STATE),
   // Page 1 of the Small Claims two pages: the story the person pressed Continue with, so the questions under it stay open.
   none("home", "continuedWith", PAGE_STATE),
+  // Page 1: the reading did not finish ("slow" or "failed"), so the questions came from the story (item 2, 2 Dec 2026).
+  none("home", "readingFallback", PAGE_STATE),
   none("home", "suggestion", AI_COPY),
   none("home", "understood", AI_COPY),
   none("home-card", "replies", "replies to the story card's numbered questions, keyed by number, not by a question id: no fact id yet"),

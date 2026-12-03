@@ -172,6 +172,30 @@ const FEE_LIST: Fee[] = [
 
 export const FEES: Record<string, Fee> = Object.fromEntries(FEE_LIST.map((fee) => [fee.id, fee]));
 
+/**
+ * FEES AS OF A DATE (site owner, 2 Dec 2026: "Court fees change on January 1, 2027 ... show 'fees as of [date]' on page
+ * 2"). The fee list is checked against its saved regulation (each fee's quote, test:next-step-practical; the saved date,
+ * SOURCE_SAVED_ON, is the manifest's), so the fees shown are as of the oldest saved date among their sources. Null when a
+ * source has no saved date.
+ */
+export function feesAsOf(fees: readonly Pick<Fee, "cite">[]): string | null {
+  const dates = fees.map((fee) => SOURCE_SAVED_ON[fee.cite.sourceId]);
+  if (!dates.length || dates.some((date) => !date)) return null;
+  return [...(dates as string[])].sort()[0];
+}
+
+/**
+ * The days the Small Claims fees are adjusted by the Consumer Price Index: January 1, 2027 and every third January 1 after,
+ * unless the Minister publishes a notice (O. Reg. 332/16 s. 4 (1); law map sc.fees.indexation). The latest one on or before
+ * a day (YYYY-MM-DD), or null before the first. test:fees-as-of fails while the fee regulation's saved date is older than it.
+ */
+export const SC_FEE_INDEXATION_SOURCE = "oreg-332-16-small-claims-fees" as const;
+export function latestScFeeIndexation(today: string): string | null {
+  const year = Number(today.slice(0, 4));
+  if (!Number.isFinite(year) || today < "2027-01-01") return null;
+  return `${2027 + Math.floor((year - 2027) / 3) * 3}-01-01`;
+}
+
 /*
  * The Family Court branch of the Superior Court charges under its own
  * regulation, O. Reg. 417/95 (saved 2026-10-14 through Vendor Sources; it was
@@ -259,6 +283,8 @@ export function familyFeeNotesFor(claims: FamilyClaims | null, exemptionLeads: b
  * "next-step-card"). Moved from the component unchanged, 2026-10-29.
  */
 export const CARD_TEXT = {
+  // The date the fee list was last checked against the saved fee regulation (feesAsOf below).
+  feesAsOf: "Fees as of {date}.",
   formsIfClaimed: "Only if the case has that kind of claim",
   formsSource: "From the official Ontario Court Forms site. Check the version date there before you file.",
   garnisheeChoice: "The rules give these ways forward; which to use is your choice.",
