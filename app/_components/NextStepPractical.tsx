@@ -55,7 +55,13 @@ export default function NextStepPractical({
   notMarried = false,
   sideKnown = false,
   leaveOut = [],
+  courtCity = "",
+  courtCityBelongs = false,
 }: {
+  /** The court city is where the claim belongs (filed in the wrong place), not where it was filed. */
+  courtCityBelongs?: boolean;
+  /** Small Claims: the city of the court office the claim is filed at (caseFile/courtCity.ts), "" when not known (finding 5). */
+  courtCity?: string;
   /** What another card on the same page already shows (practicalKeys): left out here, so nothing is said twice. */
   leaveOut?: readonly string[];
   /** The person's side is known from their own answer: an either-side step leaves out the other side's own form (onlyFor). */
@@ -82,7 +88,7 @@ export default function NextStepPractical({
 }) {
   if (court !== "small-claims" && court !== "civil" && court !== "family") return null;
   // The same not-married view the next-step panel shows (nextStepPractical.ts withoutDivorceApplication).
-  const read = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, story, noticeStepId, { deadline, serveBy, today, divisionalOnly, notMarried, sideKnown }), notMarried);
+  const read = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, story, noticeStepId, { deadline, serveBy, today, divisionalOnly, notMarried, sideKnown, courtCity }), notMarried);
   if (!read) return null;
   const found = withoutLines(read, leaveOut);
   // Form 18B, the notice of intent to defend, is delivered "within the time for delivering a
@@ -211,10 +217,14 @@ export default function NextStepPractical({
             // courthouse data was already there -- see nextStepPractical.ts,
             // civilCourtOfficesFor).
             <div data-testid="next-step-court-office" className="mt-2">
-              <p>
-                If your case is in {view.courtOffices.city}, the {court === "family" ? "family" : court === "small-claims" ? "Small Claims" : "civil"}{" "}
-                court office{view.courtOffices.offices.length > 1 ? "s" : ""} there {view.courtOffices.offices.length > 1 ? "are" : "is"}:
-              </p>
+              {court === "small-claims" ? (
+                <p>{(courtCityBelongs ? CARD_TEXT.officeBelongsIn : CARD_TEXT.officeFiledAt).replace("{city}", view.courtOffices.city)}</p>
+              ) : (
+                <p>
+                  If your case is in {view.courtOffices.city}, the {court === "family" ? "family" : "civil"}{" "}
+                  court office{view.courtOffices.offices.length > 1 ? "s" : ""} there {view.courtOffices.offices.length > 1 ? "are" : "is"}:
+                </p>
+              )}
               <ul className="mt-1 space-y-1">
                 {view.courtOffices.offices.map((office) => (
                   <li key={office.name}>
@@ -233,6 +243,14 @@ export default function NextStepPractical({
                 </a>
               </p>
             </div>
+          ) : court === "small-claims" && view.courtOffices ? (
+            // The claim's court office is not recorded: no city's offices are listed as the person's (finding 5).
+            <p data-testid="next-step-court-office-unknown" className="mt-2">
+              {CARD_TEXT.officeNotKnown}{" "}
+              <a href="/courthouses?court=small-claims" className="underline">
+                All courthouses
+              </a>
+            </p>
           ) : null}
         </div>
       ) : null}

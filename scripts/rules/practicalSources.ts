@@ -160,6 +160,16 @@ export const PRACTICAL_SOURCES: CorpusSource[] = [
       "an authoritative stage map and the check on the one built in Part 2.",
   },
   {
+    id: "scj-how-to-start-a-case",
+    title: "Small Claims Court — How to Start a Case",
+    citation: "ontariocourts.ca — Superior Court of Justice",
+    url: "https://www.ontariocourts.ca/scj/areas-of-law/small-claims-court/how-to-start-a-case/",
+    format: "html",
+    tier: "practical",
+    mustContain: ["Affidavit of Service", "a separate Affidavit of Service is required for each party"],
+    why: "The court's own words on serving the claim, including one Affidavit of Service for each party served (owner's library batch 1, 2 Dec 2026).",
+  },
+  {
     id: "scj-how-to-respond",
     title: "Small Claims Court — How to Respond to a Case",
     citation: "ontariocourts.ca — Superior Court of Justice",

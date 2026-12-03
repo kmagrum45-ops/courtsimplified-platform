@@ -89,6 +89,7 @@ check("\"annulled\" is not \"null\"", forbiddenOn("The order was annulled.", NEV
 // 6. Script defects the 27 Nov baseline showed (rows that failed on the script, not the site).
 check("(b) \"Has the other party been formally served…\" does not ask who the other party is (T6-08)", !ASKS.otherParty.test("Has the other party been formally served with the claim, and do you have a completed Affidavit of Service (Form 8A)?"));
 check("(b) \"Who is the other party?\" still does", ASKS.otherParty.test("Who is the other party?") && ASKS.otherParty.test("What is the other party's name?"));
+check("(b) the court office question asks where the claim was filed (finding 5: story 6 states it)", ASKS.filedWhere.test("Which Small Claims court office is the claim filed at? It is named at the top of the claim."));
 check("(b) a \"Why we ask\" explanation is not a question (T5-01)", askedPart("Are you also making a claim? Why we ask: A defendant can bring their own claim against the plaintiff") === "Are you also making a claim?");
 check("(b) \"When were you served?\" asks the served date", ASKS.servedDate.test("When were you served with the claim?"));
 const three = journeys.find((j) => j.id === "3")!;
