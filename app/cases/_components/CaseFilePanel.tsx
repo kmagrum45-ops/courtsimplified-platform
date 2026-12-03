@@ -19,6 +19,7 @@ import { caseFileKindWords, heldExtraLines, listedSlotFacts, storyLines } from "
 import { ADD_IT_LATER, AGREEMENT_TERMS_LABEL } from "@/src/lib/case-system/copy/askCopy";
 import { NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
 import { LABELS_TOGETHER } from "@/src/lib/case-system/copy/flowCopy";
+import { sameSentence, togetherBySentence } from "@/src/lib/case-system/flow/oncePerScreen";
 import type { CountedDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
 
 /** A rough time the person gave for a day ("July 2026"): kept and shown, the day still to add. */
@@ -97,12 +98,27 @@ export default function CaseFilePanel({ file, changeHref, situationHref, stepHre
   // What the case holds with no slot of its own (what was paid, what was tried, the person's own details).
   const extras = heldExtraLines(file);
   if (!lines.length && !extras.length && !fromStory.length && !deadlines.length) return null;
+  // Each story sentence once on the page (rule (f), as page 2's togetherBySentence does): facts holding the same sentence
+  // share one line with all their labels, and a story line whose sentence is already shown adds its label there (live run
+  // of 3 Dec 2026: "Evidence you have" and "What was agreed" both held one story sentence; so did "What was agreed" and
+  // "The claim against you").
+  const groups = togetherBySentence(lines, (fact) => (status(fact) === "settled" && file[fact].state === "unsure" ? "" : shownValue(fact, file)));
+  const groupOf = new Map<string, SlotFact[]>();
+  for (const group of groups) { const key = sameSentence(shownValue(group[0], file)); if (key && group.length) groupOf.set(key, group); }
+  const storyJoined = new Map<string, string[]>();
+  const storyShown = fromStory.filter((line) => {
+    const group = groupOf.get(sameSentence(line.value));
+    if (!group) return true;
+    storyJoined.set(group[0], [...(storyJoined.get(group[0]) ?? []), line.label]);
+    return false;
+  });
   return (
     <section aria-labelledby="case-file-heading" data-testid="case-file" className="rounded-3xl border border-[#d8e6df] bg-white p-5">
       <h2 id="case-file-heading" className="text-xl font-bold text-[#10231f]">What we have so far</h2>
       <p className="mt-1 text-sm text-[#4f685f]">Your answers, each asked once. Change any of them here.</p>
       <dl className="mt-3 grid grid-cols-[auto,1fr] gap-x-4 gap-y-2 text-sm">
-        {lines.map((fact) => {
+        {groups.map((group) => {
+          const fact = group[0];
           const slot = file[fact];
           const question = slot.source?.kind === "answer" ? slot.source.question : "";
           // "Change" opens that fact's own choices in the review (?change=<fact>, ChangeAnswer.tsx, the one
@@ -111,8 +127,8 @@ export default function CaseFilePanel({ file, changeHref, situationHref, stepHre
           const viaChange = !question.startsWith("situation:") && !/date|^step$/.test(question) && !["side", "court", "stage", "papers"].includes(fact);
           const href = question.startsWith("situation:") ? situationHref : /date|^step$/.test(question) ? stepHref : viaChange ? `${changeHref}${changeHref.includes("?") ? "&" : "?"}change=${fact}` : changeHref;
           return (
-            <div key={fact} className="contents" data-testid="case-file-line" data-fact={fact} data-state={slot.state} data-question={fact} data-source={question}>
-              <dt className="font-semibold text-[#10231f]">{[(fact === "conferenceDate" ? conferenceKind(slot) : null) ?? LABEL[fact], ...extras.filter((line) => line.joinedTo === fact).map((line) => line.label)].join(LABELS_TOGETHER)}</dt>
+            <div key={fact} className="contents" data-testid="case-file-line" data-fact={group.join(" ")} data-state={slot.state} data-question={fact} data-source={question}>
+              <dt className="font-semibold text-[#10231f]">{[...group.map((each) => (each === "conferenceDate" ? conferenceKind(file[each]) : null) ?? LABEL[each]), ...extras.filter((line) => line.joinedTo && group.includes(line.joinedTo)).map((line) => line.label), ...(storyJoined.get(fact) ?? [])].join(LABELS_TOGETHER)}</dt>
               <dd>
                 {status(fact) === "settled" && slot.state === "unsure" && !roughTime(slot.value) ? (
                   // Said "not sure": never asked again (site owner, 31 Oct). The quiet line, and "Add it": a day on
@@ -147,7 +163,7 @@ export default function CaseFilePanel({ file, changeHref, situationHref, stepHre
             <dd>{deadline.what}: {formatForCourt(deadline.date)}{" "}<Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">See your next step</Link></dd>
           </div>
         ))}
-        {fromStory.map((line) => (
+        {storyShown.map((line) => (
           <div key={line.fact} className="contents" data-testid="case-file-story-line" data-fact={line.fact}>
             <dt className="font-semibold text-[#10231f]">{line.label}</dt>
             <dd>
