@@ -4,7 +4,20 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 3 Dec 2026, 07:45 (Toronto); the owner's complete prompt is in force (see the first section).
+**Updated:** 3 Dec 2026, afternoon (Toronto). Round 3 stage A, and the whole-site audit.
+
+## Now (3 Dec 2026)
+
+- **The audit and the plan:** docs/status/one-record-audit.md, with the owner's decisions and plan changes at its end.
+- **A2, PR #638 (29826277), open; the owner merges.**
+  - **Failing on main 1a3ba7ab (PROVEN, live):** 27 rows in the chains 1→2→3→4 and 8→8b→9→10→11, e.g. `"sc-evidence-available" (saved: Test answer for sc-evidence-available) is gone` after Back, Forward and refresh.
+  - **Cause (PROVEN):** CaseQuestions.tsx kept the answered list in page memory (`touched`).
+  - **Files:** app/builder/_flow/CaseQuestions.tsx and src/lib/case-system/caseFile/fieldFacts.ts (about 15 lines), plus tests/browser/acceptance/back-forward-live.spec.ts.
+  - **Passing on the preview natk76sj2 (PROVEN, live):** pairs 3→4, 1→2, 8→8b and 10→11, 0 failing rows.
+  - **Not yet run on the fix:** the other Small Claims stories, Civil, Family and tenancy (Round 3 step 5). These go into Phase 1's check.
+- **A1 not reproduced (NOT PROVEN either way).** "Another tab changed this intake", another story's page and "Leave site?" did not happen in 13 stories run in one tab on main. The likely cause is the tab copy winning at load (IntakeRecovery.tsx:274) and one slot per tab (intakeCheckpoint.ts:65-80).
+- **A3 reproduced (PROVEN, live):** story 4's "a person or a company?" was filled from story 3 by rule (k) (parties.ts:326; PartiesStep.tsx:84-89). The owner decided: never carry it.
+- **Next:** after #638 merges, Phase 1 (a) one loader, then (b), (c) and (d), each with its own live check.
 
 ## Ready for Chrome canary 2
 

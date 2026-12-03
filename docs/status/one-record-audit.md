@@ -197,8 +197,26 @@ The same two pages, the same record, and the same checks as Small Claims (as pla
 - **Vercel:** plan and limits checked from Vercel's own pages, and the plan chosen (D2; owner's money decision).
 - **Load test:** a test before launch.
 
-## Decisions only the owner can make
+## The owner's decisions (3 Dec 2026)
 
-1. **A3, rule (k):** keep carrying your own "a person or a company?" from your other cases, shown with Change? Or never carry it?
-2. **Money:** database backups (D1), and the Vercel plan (D2).
-3. **Order:** merge the A2 fix now (it is proven on its preview) and then start Phase 1? Or hold it and land it with Phase 1?
+1. **A3:** never carry "a person or a company?" from another case. A new case starts blank, and the question is asked each time. This replaces that part of rule (k) of 30 Nov 2026. The person's other details carried by rule (k) are not changed by this decision.
+2. **Money:** backups (D1) and the Vercel plan (D2) wait until before launch. Nothing is spent on them now.
+3. **A2:** the owner merges the A2 fix (PR #638, 29826277) once its checks are green. Phase 1 starts after that merge.
+
+**Changes to the plan:**
+- **Phase 1's check.** Phase 1 has ONE live check showing the owner's Back, Forward and "Another tab changed this intake" problems fixed, in one tab with two cases (the 8b moves). If my runs cannot reproduce them on main, I say so, and prove the fix with that check on the preview.
+- **Phase 1 is four small PRs, in order:**
+  - (a) one loader;
+  - (b) the browser keeps only unsent edits, per case id;
+  - (c) one save route;
+  - (d) one reader.
+
+  Each PR is under about 400 lines outside tests, and each is merged only when its live check passes.
+- **Phase 1b comes right after Phase 1,** from the three Chrome reports:
+  - wrong, dropped or invented facts on page 2;
+  - the forms and their previews;
+  - dead links and buttons;
+  - the library gaps.
+
+  The list is the earlier Round 3 prompt's sections B to E. That prompt is not in this session and not in the repository, so the owner is asked to paste it (or the three Chrome reports) when Phase 1b starts.
+- **Phase 2 deletes a module only after proof,** by search and by a live run, that nothing reaches it, and in a PR of its own.
