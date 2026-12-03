@@ -173,7 +173,7 @@ export { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep
 import { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep";
 import { isLeaveSentence, withLeaveRulesQuoted } from "@/src/lib/content-library/leaveRuleWords";
 import { ADD_IT_LATER } from "@/src/lib/case-system/copy/askCopy";
-import { NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
+import { NOT_KNOWN_YET, READING_PROGRESS } from "@/src/lib/case-system/copy/flowCopy";
 import { withoutOtherSidesStep } from "@/src/lib/content-library/sideOwnSentences";
 
 export function orderGroupsForReader<T extends { side: string; label: string }>(
@@ -1419,6 +1419,7 @@ export default function StageAnswerPanel({
   suggestedStepId = null,
   fromOwnAnswers = false,
   storyQuote,
+  readingStory = false,
   laterDates = [],
   file = null,
   stepNotSure = false,
@@ -1484,6 +1485,8 @@ export default function StageAnswerPanel({
   /** The person's own words the step was read from, when the case reader placed a case they were not sure of (owner, 3 Dec
    * 2026, cause A): shown under the step with "From your story:", the step still theirs to change. */
   storyQuote?: string;
+  /** The case reader is reading the story to place a case the person was not sure of: said, instead of "Not known yet". */
+  readingStory?: boolean;
   /**
    * Date questions whose day the person said they do not know (caseFile.ts unsureDateQuestions):
    * never asked again (site owner, 31 Oct), shown folded as "Not answered yet: add it when you know"
@@ -1889,7 +1892,10 @@ export default function StageAnswerPanel({
       className="rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm"
     >
       <h3 className="text-lg font-bold text-[#10231f]">What happens next at your exact step</h3>
-      {(stepNotSure || stepUnsureHere) && !stageId && !choosingStep ? (
+      {readingStory && !stageId && !choosingStep ? (
+        // The story is being read to place the case (cause A): said, never "Not known yet" first.
+        <p className="mt-4 text-sm text-[#4d675f]" data-testid="stage-reading-story" role="status">{READING_PROGRESS.reading}</p>
+      ) : (stepNotSure || stepUnsureHere) && !stageId && !choosingStep ? (
         // Said "not sure" where the case is: the quiet line, never the question again (founder, 1 Nov).
         <p className="mt-4 text-sm text-[#4d675f]" data-testid="stage-not-answered-yet" data-fact="stage">
           <span className="font-semibold text-[#16302b]">Where is your case: </span>{NOT_KNOWN_YET}.{" "}

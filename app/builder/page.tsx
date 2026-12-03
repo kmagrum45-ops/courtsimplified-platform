@@ -1339,12 +1339,17 @@ function BuilderPageContent() {
   const scV2StoryAsked = scV2Results && situation?.where === "going" && situation?.stage === "not-sure";
   const scV2FromStory = scV2StoryAsked ? stepAndQuoteFromPicture("small-claims", casePicture, respondingSide, sideOf(situation) !== null) : { step: "", quote: "" };
   const storyReadFor = useRef<string | null>(null);
+  // While it reads (10 to 20 seconds), the panel says so, never "Not known yet" first and the step a moment later.
+  const [readingStory, setReadingStory] = useState(false);
   useEffect(() => {
     const caseId = savedCaseId();
     if (!scV2StoryAsked || casePicture || !caseId || storyReadFor.current === caseId) return;
     storyReadFor.current = caseId;
     const readerRevision = recovery?.getReview().checkpoint.inputRevision;
-    void readAndStoreCasePicture(caseId, readerRevision, () => recovery?.getReview().checkpoint.inputRevision === readerRevision).catch(() => { /* The page carries on as before. */ });
+    setReadingStory(true);
+    void readAndStoreCasePicture(caseId, readerRevision, () => recovery?.getReview().checkpoint.inputRevision === readerRevision)
+      .catch(() => { /* The page carries on as before. */ })
+      .finally(() => setReadingStory(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read once per case; savedCaseId reads the address
   }, [scV2StoryAsked, casePicture]);
   // With an order already in place, the support-table card moves below the
@@ -1992,6 +1997,7 @@ function BuilderPageContent() {
                     storyQuote={savedPosition.stepId ? undefined : scV2FromStory.quote || undefined}
                     // Its dates too ("He was served on October 28, 2026"), offered with their words and counted (datesFromPicture).
                     picture={scV2StoryAsked ? casePicture : null}
+                    readingStory={readingStory}
                     laterDates={unsureDateQuestions(builderCaseFile)}
                     file={builderCaseFile}
                     stepNotSure={factStatus(builderCaseFile, "stage") === "settled" && !scV2FromStory.step}
