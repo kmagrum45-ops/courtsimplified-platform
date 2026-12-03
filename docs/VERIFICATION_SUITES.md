@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-349 documented, 26 without a header.
+350 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -337,6 +337,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:upcoming-deadline` | **Checks the in-app deadline reminder on "My cases"**<br>(src/lib/case-workspace/upcomingDeadline.ts, master plan 6D). |
 | `npm run test:user-story` | **The user's own words are what pages show back to them, never the labelled**<br>record the analysis reads; and a date in their story without a year is still offered for counting their deadline. |
 | `npm run test:usual-wait-agrees` | **"THIS IS TAKING LONGER THAN USUAL" IS NEVER SAID BEFORE THE USUAL TIME THE SAME PAGE STATES (Chrome check of #547 at**<br>0e0f7e9, G4: the warning appeared at about 50 s while the line above said "This usually takes one to three minutes"). |
+| `npm run test:vercel-ignore` | **VERCEL SKIPS ONLY BUILDS THAT CANNOT CHANGE THE SITE (scripts/ci/vercelIgnoreBuild.mjs, vercel.json ignoreCommand).**<br>What it asserts, with no network: 1. vercel.json runs the script as its ignoreCommand; 2. a push of tests, workflows, scripts, status or acceptance documents only is skipped; 3. a push touching the site (app/, src/, public/, middleware, next config, package fi |
 | `npm run test:verdict-sources` | **Every provision a published answer was proved from is in its source list**<br>(2026-10-13). |
 | `npm run test:verifier` | **Does the verifier actually reject wrong content?**<br>The whole value of a drafter/verifier split rests on the verifier being willing to say no. A verifier that agrees with plausible text is not a check, it is a second opinion from the same kind of mind, and it would turn every block green while changing nothing. |
 | `npm run test:waiting-line-ends` | **"FINISH THE STEP SHOWN BELOW FIRST" ENDS WHEN A QUEUED START NEVER RUNS (Chrome check of #544 on a8c8cf57, 7 Nov 2026,**<br>the site owner's item 6). |
