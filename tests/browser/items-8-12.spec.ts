@@ -185,21 +185,22 @@ for (const entry of [
 // ---------------------------------------------------------------------------
 test("10. Change from starting a case to served: the papers question moves on after a picture is picked, without a refresh", async ({ page }) => {
   test.setTimeout(180_000);
-  await openBuilder(page, "small-claims");
+  // Civil: Small Claims opens on the two pages since one path (3 Dec 2026), with no situation questions on the builder.
+  await openBuilder(page, "civil");
   await autoAnswerSituation(page, false);
   await page.getByTestId("situation-change").click();
   const gate = page.getByTestId("situation-questions");
   await expect(gate).toHaveAttribute("data-question", "where");
   await gate.locator('[data-testid="situation-option"][data-value="served"]').click();
   await expect(gate).toHaveAttribute("data-question", "papers");
-  await gate.locator('[data-testid="situation-paper"][data-value="small-claims-7A"]').click();
+  await gate.locator('[data-testid="situation-paper"][data-value="civil-14A"]').click();
   await expect(gate, "the papers picture does not stay on screen").not.toHaveAttribute("data-question", "papers", { timeout: 10_000 });
   await expect(gate).toHaveAttribute("data-question", "received");
   await gate.getByTestId("situation-date-input").fill("October 20, 2026");
   await gate.getByTestId("situation-date-save").click();
   await expect(gate).toHaveAttribute("data-question", "stage");
   await gate.locator('[data-testid="situation-option"][data-value="just-served"]').click();
-  await expect(page.getByTestId("situation-line")).toContainText(/Plaintiff.s Claim \(Form 7A\)/);
+  await expect(page.getByTestId("situation-line")).toContainText(/\(Form 14A\)/);
   await expect(page.getByTestId("situation-paper")).toHaveCount(0);
 });
 

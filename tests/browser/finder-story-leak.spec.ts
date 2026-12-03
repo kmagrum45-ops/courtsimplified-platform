@@ -55,7 +55,8 @@ test.beforeEach(async ({ page }) => {
   await grantSiteAccess(page);
 });
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+// Civil and Family: Small Claims opens on the two pages since one path (3 Dec 2026), with no home card, no situation questions on the builder and no "Before you start" there.
+for (const court of ["civil", "family"] as const) {
   test(`a story handed to one intake is gone once a new intake opens -- ${court}`, async ({ page }) => {
     test.setTimeout(240_000);
     await handOff(page, court);
@@ -69,27 +70,7 @@ for (const court of ["small-claims", "civil", "family"] as const) {
   });
 }
 
-test("the reported journey through the real finder, without Home in between -- small-claims", async ({ page }) => {
-  test.setTimeout(240_000);
-  await page.goto("/", SLOW);
-  await page.getByRole("button", { name: /Not sure which one/i }).click();
-  await page.getByLabel("Guide province or territory").selectOption("Ontario");
-  await page.getByLabel("Guide city or municipality").fill("Toronto");
-  await page.getByLabel("Guide what happened").fill(STORY);
-  await page.getByLabel("Guide relationship").fill("landlord and tenant");
-  await page.getByLabel("Guide remedy").fill("money back");
-  await page.getByLabel("Guide amount").fill("1200");
-  await page.getByLabel("Guide case started").selectOption("no");
-  await page.getByRole("button", { name: "Review possible court paths" }).click();
-  await page.getByRole("button", { name: /^Choose Small Claims$/ }).click();
-  await expect(page.getByTestId("first-use-acknowledgement")).toBeVisible(SLOW);
-  await page.goto("/builder?path=small-claims", SLOW);
-  await expect(page.getByTestId("first-use-acknowledgement")).toBeVisible(SLOW);
-  const found = await findMarker(page, "LEAKMARKER");
-  expect(found.storage, `the previous story is still in browser storage at: ${found.storage.join(", ")}`).toEqual([]);
-});
-
-for (const court of ["small-claims", "civil", "family"] as const) {
+for (const court of ["civil", "family"] as const) {
   test(`refreshing the same intake at "Before you start" keeps the story for that person -- ${court}`, async ({ page }) => {
     test.setTimeout(240_000);
     await handOff(page, court);
@@ -104,8 +85,8 @@ for (const court of ["small-claims", "civil", "family"] as const) {
 
 test("opening a saved case's address drops a hand-off meant for another intake", async ({ page }) => {
   test.setTimeout(240_000);
-  await handOff(page, "small-claims");
-  await page.goto(`/builder?path=small-claims&intake=${"0".repeat(8)}-0000-4000-8000-${"0".repeat(12)}`, SLOW);
+  await handOff(page, "civil");
+  await page.goto(`/builder?path=civil&intake=${"0".repeat(8)}-0000-4000-8000-${"0".repeat(12)}`, SLOW);
   await page.waitForLoadState("networkidle").catch(() => {});
   await expect.poll(async () => (await findMarker(page, "LEAKMARKER")).storage, { timeout: 30_000, message: "the hand-off is dropped on another intake's address" }).toEqual([]);
 });

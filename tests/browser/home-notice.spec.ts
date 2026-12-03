@@ -51,7 +51,8 @@ async function typeAndContinue(page: Page, court: keyof typeof LABEL) {
   await page.getByRole("button", { name: `Continue to ${LABEL[court]} intake` }).click();
 }
 
-for (const court of ["small-claims", "civil", "family"] as const) {
+// Civil and Family: Small Claims opens on the two pages since one path (3 Dec 2026), with no home card, no situation questions on the builder and no "Before you start" there.
+for (const court of ["civil", "family"] as const) {
   test(`home page, signed in: nothing goes to the AI before the notice is accepted; then the flow carries on -- ${court}`, async ({ page }) => {
     test.setTimeout(600_000);
     const userId = await authenticateRealTestUser(page, { realCases: true });

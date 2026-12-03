@@ -95,7 +95,8 @@ async function checkBox(page: Page, testInfo: TestInfo, name: string, open: (pag
 
 async function homeBox(page: Page): Promise<Box> {
   await grantSiteAccess(page);
-  await page.goto("/?path=small-claims");
+  // Civil: Small Claims opens on the two pages since one path (3 Dec 2026), with no home card, no situation questions on the builder and no "Before you start" there.
+  await page.goto("/?path=civil");
   await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
   return { box: page.getByLabel(STORY_LABEL, { exact: true }), button: page.getByRole("button", { name: /^Continue to .* intake$/ }), named: true, label: page.locator("label").getByText(STORY_LABEL, { exact: true }) };
 }

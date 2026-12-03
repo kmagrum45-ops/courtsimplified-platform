@@ -78,7 +78,8 @@ for (const court of ["family", "civil"] as const) {
   });
 }
 
-for (const [court, label] of [["small-claims", "Small Claims"], ["family", "Family"], ["civil", "Civil"]] as const) {
+// Family and Civil: Small Claims opens on the two pages since one path (3 Dec 2026), with no home card, no situation questions on the builder and no "Before you start" there.
+for (const [court, label] of [["family", "Family"], ["civil", "Civil"]] as const) {
   test(`${court}: finder validates accessibly, retains answers and hands off to the existing builder`, async ({ page }) => {
     await grantSiteAccess(page);
     await page.goto("/");
