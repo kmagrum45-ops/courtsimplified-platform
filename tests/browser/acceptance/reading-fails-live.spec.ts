@@ -69,7 +69,7 @@ for (const mode of ["error", "slow"] as const) {
       const alerts = (await page.getByRole("alert").allInnerTexts().catch(() => [] as string[])).filter((text) => ERROR.test(text));
       const first = [
         ...(fallback ? [] : ["the \"taking longer\" line never showed"]),
-        ...(fallback && !(await page.getByTestId("reading-fallback").innerText()).includes(READING_FALLBACK.slice(0, 40)) ? ["the line is not the plain words"] : []),
+        ...(fallback && !(await page.getByTestId("reading-fallback").innerText()).includes(READING_FALLBACK[mode === "slow" ? "slow" : "failed"].slice(0, 40)) ? ["the line is not the plain words"] : []),
         ...(questions > 0 ? [] : ["no question showed (a blank page 1)"]),
         ...alerts.map((text) => `an error was shown: "${text.slice(0, 120)}"`),
       ];
