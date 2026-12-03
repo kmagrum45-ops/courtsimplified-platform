@@ -110,7 +110,10 @@ function sentenceHolding(quote: string, story: string): string | null {
 
 /** The value a kept entry is held as: a words fact in its story sentence (sentenceHolding), any other as checked. */
 export function heldValueOf(entry: StatedEntry, story: string): string {
-  return READ_FACTS[entry.fact].type === "words" ? sentenceHolding(entry.quote, story) ?? entry.value : entry.value;
+  // A court office keeps its checked city: the sentence that names it may name another city too ("filed in Ottawa, but it
+  // should have been filed in Kingston"; test:sc-flow-core 13c caught it).
+  const city = entry.fact === "courtLocation" || entry.fact === "rightCourtLocation";
+  return READ_FACTS[entry.fact].type === "words" && !city ? sentenceHolding(entry.quote, story) ?? entry.value : entry.value;
 }
 
 export function checkedStated(stated: unknown, story: string): StatedCheck {
