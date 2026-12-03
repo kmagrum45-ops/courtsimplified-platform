@@ -159,7 +159,11 @@ export function judgeOneWriter(found: SavePoint[], allowed: OneWriterEntry[], ba
   const baseBy = new Map(base.map((entry) => [keyOf(entry), entry]));
   const newWriters = [...counts.values()].filter((item) => item.count > (allowedBy.get(keyOf(item))?.count ?? 0)).map((item) => ({ ...item, allowed: allowedBy.get(keyOf(item))?.count ?? 0 }));
   const stale = allowed.filter((entry) => entry.count > (counts.get(keyOf(entry))?.count ?? 0)).map((entry) => ({ ...entry, found: counts.get(keyOf(entry))?.count ?? 0 }));
-  const grown = allowed.filter((entry) => entry.count > (baseBy.get(keyOf(entry))?.count ?? 0)).map((entry) => ({ ...entry, base: baseBy.get(keyOf(entry))?.count ?? 0 }));
+  // Grown: more writers of a kind and target than main allows, counted over every file. A writer MOVED to another file
+  // (the same kind and target, the same total; Phase 1 (c), 3 Dec 2026: the intake saves moved from the browser to one
+  // server route) is not a new writer; one ADDED anywhere is.
+  const total = (list: OneWriterEntry[], kind: string, target: string) => list.filter((entry) => entry.kind === kind && entry.target === target).reduce((sum, entry) => sum + entry.count, 0);
+  const grown = allowed.filter((entry) => entry.count > (baseBy.get(keyOf(entry))?.count ?? 0) && total(allowed, entry.kind, entry.target) > total(base, entry.kind, entry.target)).map((entry) => ({ ...entry, base: baseBy.get(keyOf(entry))?.count ?? 0 }));
   const duplicates = allowed.filter((entry, index) => allowed.findIndex((other) => keyOf(other) === keyOf(entry)) !== index);
   const malformed = allowed.filter((entry) => !GROUPS.has(entry.group) || !Number.isInteger(entry.count) || entry.count < 1);
   return { newWriters, stale, grown, duplicates, malformed };
@@ -200,6 +204,11 @@ function selfTest(allowed: OneWriterEntry[], found: SavePoint[]) {
   const added: OneWriterEntry = { kind: "intake-state", file: plantedFile, target: "\"civil\", \"otherPartyCopy\"", count: 1, group: "G4" };
   const withAdded = judgeOneWriter([...found, ...planted], [...allowed, added], allowed);
   check("self-test: an entry added to the list fails, even when it makes the writer allowed", withAdded.grown.length === 1 && !withAdded.newWriters.some((item) => item.file === plantedFile && item.kind === added.kind));
+  // A writer moved to another file (same kind and target, same total) is not growth; the same writer added again is.
+  const someEntry = allowed[0];
+  const moved = allowed.map((entry) => (entry === someEntry ? { ...entry, file: plantedFile } : entry));
+  check("self-test: a writer moved to another file is not growth; one more of it is", judgeOneWriter(found, moved, allowed).grown.length === 0
+    && judgeOneWriter(found, [...moved, { ...someEntry, file: `${plantedFile}.again.ts` }], allowed).grown.some((entry) => entry.file === `${plantedFile}.again.ts`));
   const raised = allowed[0] ? [{ ...allowed[0], count: allowed[0].count + 1 }, ...allowed.slice(1)] : [];
   check("self-test: a raised count fails as growth and as stale", raised.length > 0 && judgeOneWriter(found, raised, allowed).grown.some((entry) => keyOf(entry) === keyOf(raised[0])) && judgeOneWriter(found, raised, raised).stale.some((entry) => keyOf(entry) === keyOf(raised[0])));
   const ghost: OneWriterEntry = { kind: "update-master", file: "app/NoSuchFile.tsx", target: "updateMasterResult", count: 1, group: "G6" };

@@ -69,6 +69,10 @@ The sections below follow the same order.
    - On load the saved case wins unless this tab holds unsaved edits on its current version (`tabCopyOnLoad`).
    - "Another tab changed this intake" is said only when this tab's unsaved edits were made on a version the saved case has since moved on from. An old copy is never taken for another tab.
    - `test:tab-copy` holds all of this.
+   - **The intake is saved through one server route (Phase 1 (c)):** creating the case, saving the checkpoint and the review's actions go to `POST /api/cases/intake` (`app/api/cases/intake/route.ts`, browser side `src/lib/case-system/intakeSave.ts`).
+     - The route checks the sign-in and the case's owner, then runs the same saves on the server with the person's own sign-in.
+     - It keeps the version guard against a stale save.
+     - `test:one-save-route` fails on a page that writes the intake itself.
 7. **Cross-check, never apply.** `SideCrossCheck` (`IntakeRecovery.tsx:532`) reads the side from the story and, if it disagrees with the person's answer, asks which is right. It never changes the record.
 8. **Answers become the case file.** `caseFileOf` (`src/lib/case-system/caseFile/caseFile.ts:128`) reads every place an answer is kept and fills one slot per fact. Screens ask `nextQuestion` (`caseFile.ts:262`) which question to show, so nothing is asked twice.
 9. **The review.** `IntakeReviewPanel` (`app/_components/IntakeReviewPanel.tsx`) shows `reviewEntries` (`src/lib/case-system/intakeReview.ts:53`) and the remaining questions (`remainingEssentialQuestions`, `intakeReview.ts:193`), read through the same case file as the results page: with a saved case, its saved position too (`IntakeRecovery` `getSavedMaster`; the Confirm route passes the saved case to `transitionReview`), so a kind of claim picked on the overview is not asked again here (29 Oct). The person confirms; the confirmation is recorded by `saveReviewTransition` (`intakeCheckpoint.ts:130`).

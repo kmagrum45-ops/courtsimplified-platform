@@ -100,11 +100,17 @@ async function main() {
     const response = await post(new Request(`http://localhost/api/${name}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ input: {} }) }) as never);
     assert.equal(response.status, 401, `${name}: an anonymous request with no case is refused too`);
   }
-  const independentRoutes = ["case/understand", "classify-court-path", "intake/guided-turn", "intake/safety-check", "intake/tidy-wording", "law/explain", "cases", "cases/position", "cases/facts", "cases/forms/filled", "cases/drafts", "cases/event-candidates", "workspace/documents", "workspace/documents/upload-url", "workspace/documents/extract", "workspace/documents/link", "workspace/documents/file/[id]/[name]", "canlii/case", "site-access"];
+  const independentRoutes = ["case/understand", "classify-court-path", "intake/guided-turn", "intake/safety-check", "intake/tidy-wording", "law/explain", "cases", "cases/position", "cases/facts", "cases/intake", "cases/forms/filled", "cases/drafts", "cases/event-candidates", "workspace/documents", "workspace/documents/upload-url", "workspace/documents/extract", "workspace/documents/link", "workspace/documents/file/[id]/[name]", "canlii/case", "site-access"];
   // The fact record's writer (case core G0) records facts before any confirmation, like cases/position; it refuses anyone not signed in.
   const { POST: factsPost } = await import("../../app/api/cases/facts/route");
   const anonymousFacts = await factsPost(new Request("http://localhost/api/cases/facts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ caseId: id, facts: [{ fact: "otherParty", state: "removed" }] }) }));
   assert.equal(anonymousFacts.status, 401, "cases/facts: an anonymous fact write is refused");
+  // The one intake save route (Phase 1 (c), 3 Dec 2026) saves before any confirmation, like cases/facts; it refuses anyone
+  // not signed in before it writes anything.
+  const { POST: intakePost } = await import("../../app/api/cases/intake/route");
+  const intakeSnapshot = { version: 1, flowId: id, courtPath: "small-claims", revision: "77777777-7777-4777-8777-777777777777", sections: {} };
+  const anonymousIntake = await intakePost(new Request("http://localhost/api/cases/intake", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "checkpoint", caseId: id, snapshot: intakeSnapshot, expectedRevision: null }) }));
+  assert.equal(anonymousIntake.status, 401, "cases/intake: an anonymous intake save is refused");
   // The filled official form (site owner, 14 Nov 2026): the person's own case only, signed in; no model is called. It
   // refuses anyone not signed in (or answers that form completion is paused), never a PDF.
   const { POST: filledPost } = await import("../../app/api/cases/forms/filled/route");

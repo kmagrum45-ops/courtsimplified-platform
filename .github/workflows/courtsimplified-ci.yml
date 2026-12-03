@@ -649,6 +649,9 @@ jobs:
       - name: The tab keeps only what it has not saved, one copy per case (Phase 1 (b))
         run: npm run test:tab-copy
 
+      - name: The intake is saved through one server route (Phase 1 (c))
+        run: npm run test:one-save-route
+
       - name: What was agreed is one case-file fact, asked once (C9; the AI terms question carries it)
         run: npm run test:agreement-terms
 

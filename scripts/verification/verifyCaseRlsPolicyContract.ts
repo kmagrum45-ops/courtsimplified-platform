@@ -24,7 +24,14 @@ const baselineSchema = readdirSync(migrationsDir)
 const checkpoint = readFileSync("src/lib/case-system/intakeCheckpoint.ts", "utf8");
 const recovery = readFileSync("app/_components/IntakeRecovery.tsx", "utf8");
 assert.match(checkpoint, /createCheckpointCase\(db: Db, ownerId: string[\s\S]{0,200}\.insert\(\{[\s\S]{0,120}user_id:\s*ownerId/, "Case creation must use the authenticated user's ID (the store stamps the owner id).");
-assert.match(recovery, /auth\?\.user\.id !== ownerId\)[^\n]*throw[\s\S]{0,900}createCheckpointCase\(supabase, ownerId/, "Case creation must use the authenticated user's ID (the caller checks it is the signed-in user before creating).");
+// The caller of createCheckpointCase is the one intake save route since Phase 1 (c) (3 Dec 2026): it takes the owner id
+// from the verified sign-in. Before that it was the browser's store, which checked the signed-in user first.
+const intakeRoute = readFileSync("app/api/cases/intake/route.ts", "utf8");
+assert.ok(
+  /const user = await getAuthenticatedUser\(request\)[\s\S]{0,2000}createCheckpointCase\(supabase, user\.id/.test(intakeRoute)
+    || /auth\?\.user\.id !== ownerId\)[^\n]*throw[\s\S]{0,900}createCheckpointCase\(supabase, ownerId/.test(recovery),
+  "Case creation must use the authenticated user's ID (the caller checks it is the signed-in user before creating).",
+);
 assert.doesNotMatch(builder, /from\(\s*["']cases["']\s*\)\s*\.(?:insert|upsert)\(/, "The builder must not create a case row; only the intake store does.");
 // Asserts the property -- the update that writes the case's master_result is
 // scoped to the selected case id -- not today's spelling of the payload. It

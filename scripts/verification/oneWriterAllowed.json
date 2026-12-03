@@ -169,21 +169,21 @@
   },
   {
     "kind": "checkpoint-save",
-    "file": "app/_components/IntakeRecovery.tsx",
+    "file": "app/api/cases/intake/route.ts",
     "target": "createCheckpointCase",
     "count": 1,
     "group": "rails"
   },
   {
     "kind": "checkpoint-save",
-    "file": "app/_components/IntakeRecovery.tsx",
+    "file": "app/api/cases/intake/route.ts",
     "target": "saveCheckpoint",
     "count": 1,
     "group": "rails"
   },
   {
     "kind": "checkpoint-save",
-    "file": "app/_components/IntakeRecovery.tsx",
+    "file": "app/api/cases/intake/route.ts",
     "target": "saveReviewTransition",
     "count": 1,
     "group": "rails"

@@ -23,7 +23,7 @@ import SafetyNotice from "./SafetyNotice";
 import FirstUseAcknowledgement from "./FirstUseAcknowledgement";
 import { savedStepOf } from "../../src/lib/case-system/savedStep";
 import { loadOwnedCase } from "../../src/lib/case-system/loadCase";
-import { adoptStored, checkpointMatches, createCheckpointCase, intakeId, latestIntakeSessionValue, tabCopyOnLoad, loadCheckpointCase, readCheckpoint, readIntakeSession, record, landedReviewTransition, saveCheckpoint, saveReviewTransition, writeIntakeSession, type Checkpoint, type CheckpointRow, type IntakeCourt, type PendingTransition } from "../../src/lib/case-system/intakeCheckpoint";
+import { adoptStored, checkpointMatches, intakeId, latestIntakeSessionValue, tabCopyOnLoad, loadCheckpointCase, readCheckpoint, readIntakeSession, record, landedReviewTransition, saveCheckpoint, saveReviewTransition, writeIntakeSession, type Checkpoint, type CheckpointRow, type IntakeCourt, type PendingTransition } from "../../src/lib/case-system/intakeCheckpoint";
 import { canonicalJson } from "../../src/lib/case-system/canonicalJson";
 import { WorkingButton } from "./Working";
 import { saveThenLeave } from "./leaveAfterSave";
@@ -34,7 +34,8 @@ import { afterPartiesSent, PARTIES_PENDING, storedFacts, withStoredFacts } from 
 import NotSavedYet from "./NotSavedYet";
 import { GUEST_ACCOUNT_NOTICE } from "../../src/lib/auth/signUpConfirmation";
 import { afterSend, pendingWrites, type SendResponse } from "../../src/lib/case-system/caseFile/pendingFacts";
-import { CASE_REQUEST_TIMEOUT_MS } from "../builder/_components/positionSave";
+import { CASE_REQUEST_TIMEOUT_MS, runCaseWrite } from "../builder/_components/positionSave";
+import { postIntakeSave } from "../../src/lib/case-system/intakeSave";
 
 async function readAuthSession() {
   const request = new IntakeRequest();
@@ -399,7 +400,8 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
             if (caseId && sent.revision === serverRevision) { dirty = false; return; }
             setNotice("Saving intake…");
             if (!caseId) {
-              await createCheckpointCase(supabase, ownerId, sent);
+              // Through the one intake save route (intakeSave.ts; Phase 1 (c)): the server writes the case, never the browser.
+              await runCaseWrite(sent.flowId, () => postIntakeSave<null>(auth.access_token, { op: "create", snapshot: sent }));
               if (!current()) throw new Error("The account changed while saving.");
               caseId = sent.flowId;
               workflowStatus = { intakeCompleted: false, intakeReview: { version: 1 } };
@@ -407,7 +409,9 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
               await sendFacts(auth.access_token);
             } else {
               // The saved record follows this tab: an edit made while reviewing stays in review.
-              const outcome = await saveCheckpoint(supabase, ownerId, caseId, sent, serverRevision, current, inputRevision(sent) !== acknowledgedInput, reviewPhase(workflowStatus, sent) === "reviewing");
+              const savingCase = caseId;
+              const outcome = await runCaseWrite(savingCase, () => postIntakeSave<Awaited<ReturnType<typeof saveCheckpoint>>>(auth.access_token, { op: "checkpoint", caseId: savingCase, snapshot: sent, expectedRevision: serverRevision, materialEdited: inputRevision(sent) !== acknowledgedInput, fromReview: reviewPhase(workflowStatus, sent) === "reviewing" }));
+              if (!current()) throw new Error("The intake account or case changed. Please retry in the current case.");
               if (!outcome.ok && !(outcome.reason === "rejected" && outcome.error === "intake-unchanged")) {
                 if (!outcome.ok && outcome.error === "intake-conflict") { setConflict(true); throw new Error("Another tab changed this intake. Your pending text is retained here; open the saved case in a new tab before resolving the difference."); }
                 throw new Error("Your intake could not be saved. Your pending text remains in this tab. Please retry before continuing.");
@@ -554,7 +558,10 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
               throw new Error("Your initial facts changed. Review them again before confirming.");
             }
             if (ownerId && caseId) {
-              const result = await saveReviewTransition(supabase, ownerId, caseId, snapshot, action, expectedInput, current);
+              const { data: { session: auth } } = await readAuthSession();
+              if (!current() || auth?.user.id !== ownerId) throw new Error("Sign in again to the same account before saving. Your pending text remains in this tab.");
+              const reviewing = caseId;
+              const result = await runCaseWrite(reviewing, () => postIntakeSave<Awaited<ReturnType<typeof saveReviewTransition>>>(auth.access_token, { op: "transition", caseId: reviewing, snapshot, action, expectedInput }));
               if (!result.ok) { pendingTransition = { action, expectedInput }; failure("Your review could not be saved. Your answers remain here; retry before continuing."); throw new Error("Review was not saved. Please retry."); }
               if (!current()) return;
               pendingTransition = null;
