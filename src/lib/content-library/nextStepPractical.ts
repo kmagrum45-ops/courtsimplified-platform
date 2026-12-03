@@ -289,6 +289,11 @@ export const CARD_TEXT = {
   formsSource: "From the official Ontario Court Forms site. Check the version date there before you file.",
   garnisheeChoice: "The rules give these ways forward; which to use is your choice.",
   officesSource: "The court named on your papers is the one for your case.",
+  // Small Claims: the office the claim is filed at (finding 5, 2 Dec 2026), never the city where the person lives.
+  officeFiledAt: "Your claim is filed in {city}. The Small Claims court office there:",
+  // A claim filed in the wrong place (owner's key, story 6): where the story says it belongs.
+  officeBelongsIn: "Your claim belongs in {city}. The Small Claims court office there:",
+  officeNotKnown: "Your court office is the one named at the top of the claim. Which one it is is not recorded yet.",
 } as const;
 
 export const FEES_IF_CLAIMED_LABEL = "Only if the case also asks for a divorce, or claims property or the matrimonial home";
@@ -2824,7 +2829,12 @@ export function practicalFor(
    * replaces the online-portal lines, and a Small Claims step served the
    * ordinary way gets the mail timing lines.
    */
-  timing: { deadline?: string; serveBy?: string; today?: string; divisionalOnly?: boolean; notMarried?: boolean; sideKnown?: boolean } = {},
+  timing: {
+    deadline?: string; serveBy?: string; today?: string; divisionalOnly?: boolean; notMarried?: boolean; sideKnown?: boolean;
+    /** Small Claims: the city of the court office the claim is filed at (caseFile/courtCity.ts courtCityOf), never the city
+     *  where the person lives (finding 5); "" when it is not known yet. */
+    courtCity?: string;
+  } = {},
 ): PracticalView | null {
   const step = STEP_PRACTICAL[stepId];
   if (!step || (step.forms.length === 0 && step.fees.length === 0 && !step.files && !step.serve && !(step.also ?? []).length)) return null;
@@ -2899,7 +2909,7 @@ export function practicalFor(
       ? null
       : court === "family"
         ? familyCourtOfficesFor(stepId, city)
-        : civilCourtOfficesFor(stepId, court, city),
+        : civilCourtOfficesFor(stepId, court, court === "small-claims" ? timing.courtCity ?? "" : city),
     noticeHow: also.flatMap((rule) => (rule.pinpoint.startsWith("s. 42 (6)") || rule.pinpoint.startsWith("s. 44 (10)") || rule.pinpoint.startsWith("s. 6.1 (1)") ? NOTICE_HOW[rule.sourceId] ?? [] : [])),
     afterNotice: claimAfterNotice(stepId, court, story, city),
     leadForms: [

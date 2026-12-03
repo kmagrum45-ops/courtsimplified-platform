@@ -10,6 +10,7 @@ import { ResultsBlocks } from "./_flow/ResultsBlocks";
 import { TogetherForms, TogetherHeading, WhatWeHave } from "./_flow/CaseTogether";
 import { PAGE_HEADINGS, TOGETHER_HEADINGS } from "../../src/lib/case-system/copy/flowCopy";
 import { answerSituation, sideOf, situationAnswers, stepFromSituation, withSituationDates, type Situation } from "../../src/lib/case-system/situation/situation";
+import { flowCaseFileOf } from "../../src/lib/case-system/flow/flowCaseFile";
 import { caseFileOf, childSupportStartFrom, claimKindOf, heldServiceWords, kindForAnalysis, unsureDateQuestions, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
 import { stageHeldElsewhere } from "../../src/lib/case-system/caseFile/stageHeld";
 import { hidesMarriedOnly } from "../../src/lib/case-system/family/marriedOnly";
@@ -1582,7 +1583,8 @@ function BuilderPageContent() {
 
   // The kind of claim, from the case file: the one value the overview, the Form 7A section and the
   // notice step read (site owner, 29 Oct: they read three different copies and disagreed).
-  const builderCaseFile = caseFileOf(reviewView?.checkpoint ?? null, existingMasterResult);
+  // With what the story states (flowCaseFile.ts): the next-step card reads the reading's facts too (#623's live run).
+  const builderCaseFile = flowCaseFileOf(reviewView?.checkpoint ?? null, existingMasterResult, Boolean(recovery?.ownerId));
   const heldClaimKind = claimKindOf(builderCaseFile);
   const respondingSide = userIsResponding({
     confirmedStage,
@@ -2601,7 +2603,7 @@ function BuilderPageContent() {
                 // A day the person said they do not know is never asked again: folded here as "Not answered yet:
                 // add it when you know", with "Add it" (site owner, 31 Oct; caseFile.ts unsureDateQuestions).
                 laterDates={unsureDateQuestions(caseFileOf(reviewView?.checkpoint ?? null, existingMasterResult))}
-                file={caseFileOf(reviewView?.checkpoint ?? null, existingMasterResult)}
+                file={builderCaseFile}
                 // "Not sure" where the case is (the start's "I am not sure"): never asked again; the quiet line with "Add it" (founder, 1 Nov).
                 stepNotSure={factStatus(caseFileOf(reviewView?.checkpoint ?? null, existingMasterResult), "stage") === "settled"}
                 heldServiceWords={heldServiceWords(caseFileOf(reviewView?.checkpoint ?? null, existingMasterResult))}
