@@ -10,6 +10,13 @@
  *
  * Anything not on the list builds; so does a push Vercel gives no previous commit for, or one git cannot compare.
  *
+ * PRODUCTION ALWAYS BUILDS, AND "[vercel build]" IN THE COMMIT MESSAGE ALWAYS BUILDS (3 Dec 2026). Vercel's previous
+ * commit is the last one it was given, not the last one it built: a skipped build counts as deployed. So a site change
+ * whose build was refused (#622's bbb82c1a, "Deployment rate limited") was never built, because every later push changed
+ * only tests and was compared with the push before it; an empty commit was skipped too (its change list, since the skipped
+ * commit, was a test file). Production (VERCEL_ENV=production, main) therefore always builds, so the live site can never be
+ * left behind a merged change; a preview left behind is rebuilt by a commit whose message says [vercel build].
+ *
  * Run by Vercel: node scripts/ci/vercelIgnoreBuild.mjs   (test:vercel-ignore checks the decision)
  */
 import { execFileSync } from "node:child_process";
@@ -36,7 +43,19 @@ export function skipBuild(changed) {
   return changed.length > 0 && changed.every((file) => NOT_THE_SITE.some((pattern) => pattern.test(file)));
 }
 
+/** The marker in a commit message that always builds (a preview left behind by a refused build). */
+export const FORCE_BUILD = "[vercel build]";
+
+/** Whether this push must build whatever it changed: production, or a commit that asks for it. A reason, or "" when not. */
+export function mustBuild(env) {
+  if (env.VERCEL_ENV === "production") return "production always builds";
+  if ((env.VERCEL_GIT_COMMIT_MESSAGE ?? "").includes(FORCE_BUILD)) return `the commit message says ${FORCE_BUILD}`;
+  return "";
+}
+
 function main() {
+  const forced = mustBuild(process.env);
+  if (forced) { console.log(`build: ${forced}`); process.exit(1); }
   const previous = process.env.VERCEL_GIT_PREVIOUS_SHA;
   if (!previous) { console.log("build: no previous deployed commit to compare with"); process.exit(1); }
   let changed;

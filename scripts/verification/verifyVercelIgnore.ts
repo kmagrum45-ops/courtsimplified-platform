@@ -7,6 +7,9 @@
  *   3. a push touching the site (app/, src/, public/, middleware, next config, package files, the law map or saved
  *      sources under docs/, vercel.json) is built, alone or mixed with test files;
  *   4. an empty change list builds (nothing to compare is never a reason to skip);
+ *   4a. production always builds, and a commit message with "[vercel build]" always builds, whatever changed (Vercel compares
+ *       with the last commit it was given, skipped or refused ones included, so a site change whose build was refused
+ *       would otherwise never be built: #622, 3 Dec 2026); a preview push with neither is decided by its files;
  *   5. PROPERTY: no file the site's own code imports or reads by path is in a skipped area: every relative import under
  *      app/, src/ and the root configs resolves outside the skipped paths.
  *
@@ -17,7 +20,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { NOT_THE_SITE, skipBuild } from "../ci/vercelIgnoreBuild.mjs";
+import { FORCE_BUILD, mustBuild, NOT_THE_SITE, skipBuild } from "../ci/vercelIgnoreBuild.mjs";
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -35,6 +38,11 @@ for (const site of ["app/page.tsx", "src/lib/content-library/nextStepPractical.t
   check(`3. a change to ${site} is built, alone and with test files`, !skip([site]) && !skip(["tests/x.spec.ts", site]));
 }
 check("4. no changed file: built", !skip([]));
+const must = mustBuild as (env: Record<string, string | undefined>) => string;
+check("4a. production always builds", must({ VERCEL_ENV: "production", VERCEL_GIT_COMMIT_MESSAGE: "Tests only" }) !== "");
+check(`4a. a preview whose commit message says ${FORCE_BUILD} builds`, must({ VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_MESSAGE: `Rebuild the preview ${FORCE_BUILD}` }) !== "");
+check("4a. a preview with neither is decided by its files", must({ VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_MESSAGE: "Tests only" }) === "" && must({}) === "");
+check("4a. the script asks mustBuild before it compares any files", /const forced = mustBuild\(process\.env\);[\s\S]*VERCEL_GIT_PREVIOUS_SHA/.test(fs.readFileSync("scripts/ci/vercelIgnoreBuild.mjs", "utf8")));
 
 // 5. Every relative import the site makes resolves outside the skipped areas.
 const roots = ["app", "src"];
