@@ -87,6 +87,7 @@ class Run {
       const understanding = ((await response.json().catch(() => null)) as { understanding?: { gaps?: unknown; kinds?: unknown; side?: unknown } } | null)?.understanding;
       const gaps = Array.isArray(understanding?.gaps) ? (understanding!.gaps as unknown[]).filter((gap): gap is string => typeof gap === "string") : [];
       if (gaps.length) this.seen.gaps = gaps.map((point) => ({ point, kinds: Array.isArray(understanding?.kinds) ? (understanding!.kinds as string[]) : [], side: String(understanding?.side ?? "") }));
+    });
     // What the reading returned (owner, 2 Dec 2026: each yes/no fact "kept only when its quote itself shows the answer ...
     // show it rejected"): its stated facts and missing ids, as the model gave them, before the checks.
     page.on("response", async (response) => {
