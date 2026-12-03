@@ -25,7 +25,7 @@ import { quotesOf, statedInStory } from "../intakeReview";
 import { CLAIM_TYPES, type ClaimType } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
 import { sentences } from "../sentences";
-import { checkedStated, readFactIds } from "../caseFile/readingStated";
+import { checkedStated, heldValueOf, readFactIds } from "../caseFile/readingStated";
 import { isAdviceId } from "../results/lawAdvice";
 
 /** The facts the Understood step can hold from the story, in the order it shows them. */
@@ -103,7 +103,8 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   // The facts the AI reading stated, kept only when checkedStated finds the quote in the story and the value in the quote
   // (design step 5): they win over the rules reader's; the rules reader reads the rest.
   const checked = reading?.stated?.length ? checkedStated(reading.stated, story).kept : [];
-  if (checked.length) next.readStated = Object.fromEntries(checked.map((entry) => [entry.fact, { value: entry.value, quote: entry.quote }]));
+  // A words fact is held in the story's own sentence (heldValueOf: the same words every reading; rule (r)).
+  if (checked.length) next.readStated = Object.fromEntries(checked.map((entry) => [entry.fact, { value: heldValueOf(entry, story), quote: entry.quote }]));
   // The facts it said are missing or unclear, kept by id. A fact the story states is never asked (owner): the list never
   // removes a value a reader found in the story (a live run showed the reading calling a stated $950 unclear).
   const unclear = readFactIds(reading?.missing);

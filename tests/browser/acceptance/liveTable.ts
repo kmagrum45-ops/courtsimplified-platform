@@ -32,11 +32,11 @@ let pages = 0;
 let failed = 0;
 const saved: { journey: string; route?: string }[] = [];
 for (const file of files.filter((each) => /screens-.+\.json$/.test(path.basename(each))).sort((a, b) => path.basename(a).localeCompare(path.basename(b), "en", { numeric: true }))) {
-  const run = JSON.parse(fs.readFileSync(file, "utf8")) as { journey: string; route?: string; screens: SavedScreen[] };
+  const run = JSON.parse(fs.readFileSync(file, "utf8")) as { journey: string; route?: string; repeat?: number; screens: SavedScreen[] };
   saved.push({ journey: run.journey, route: run.route });
   const journey = journeys.find((each) => each.id === run.journey);
   if (!journey) continue;
-  const tag = `${storyLabel(journey.id)}${run.route && run.route !== "chat" ? ` (${run.route})` : ""}`;
+  const tag = `${storyLabel(journey.id)}${run.route && run.route !== "chat" ? ` (${run.route})` : ""}${run.repeat ? ` run ${run.repeat}` : ""}`;
   const shotDir = path.join(outDir, tag.replace(/[^\w-]+/g, "-"));
   fs.mkdirSync(shotDir, { recursive: true });
   for (const screen of run.screens) {
@@ -93,6 +93,39 @@ fs.writeFileSync(path.join(outDir, "gaps.md"), [
   ...ranked.map((row) => `| ${row.stories.size}: ${cell([...row.stories].join(", "))} | ${cell(row.point)} | ${cell([...row.kinds].join(", ") || "-")} | ${cell([...row.sides].join(", ") || "-")} |`),
   ...(ranked.length ? [] : ["| 0 | (no gap named by any reading) | - | - |"]),
 ].join("\n") + "\n");
+// SAME STORY, SAME QUESTIONS (owner, 2 Dec 2026, item 1; rule (r)): a story run more than once (LIVE_REPEAT) asks the same
+// questions on page 1 and holds the same facts on page 2's "What we have" every time. Each difference is a FAIL row.
+const byStory = new Map<string, { repeat: number; asked: string[]; held: string[] }[]>();
+for (const file of files.filter((each) => /screens-.+\.json$/.test(path.basename(each)))) {
+  const run = JSON.parse(fs.readFileSync(file, "utf8")) as { journey: string; route?: string; repeat?: number; screens: SavedScreen[] };
+  if (!run.repeat) continue;
+  const asked = [...new Set(run.screens.filter((screen) => screen.screen.startsWith("Page 1: questions")).flatMap((screen) => screen.questions.map((q) => q.split("\n")[0].trim())))].sort();
+  const together = run.screens.find((screen) => screen.screen === "Next step: Your case, together");
+  const held = (together?.lines ?? []).map((line) => `${line.fact}: ${line.text.replace(/\s+/g, " ").replace(/\s*Change$/, "").trim()}`).sort();
+  const key = `${run.journey}${run.route && run.route !== "chat" ? ` (${run.route})` : ""}`;
+  byStory.set(key, [...(byStory.get(key) ?? []), { repeat: run.repeat, asked, held }]);
+}
+const repeatLines: string[] = [];
+for (const [key, runs] of byStory) {
+  const [first, ...rest] = runs.sort((a, b) => a.repeat - b.repeat);
+  const differs = (a: string[], b: string[]) => [...a.filter((x) => !b.includes(x)).map((x) => `only in run ${first.repeat}: ${x}`), ...b.filter((x) => !a.includes(x)).map((x) => `only in the other run: ${x}`)];
+  const problems = rest.flatMap((other) => [...differs(first.asked, other.asked).map((p) => `page 1, run ${other.repeat}: ${p}`), ...differs(first.held, other.held).map((p) => `page 2, run ${other.repeat}: ${p}`)]);
+  repeatLines.push(`| ${cell(storyLabel(key.split(" ")[0]))}${key.includes("(") ? " " + key.slice(key.indexOf("(")) : ""} | ${runs.length} | ${first.asked.length} | ${first.held.length} | ${problems.length ? "FAIL" : "PASS"} | ${cell(problems.join("; ")).slice(0, 600)} |`);
+  if (problems.length) {
+    failed += 1;
+    lines.push(`| ${storyLabel(key.split(" ")[0])} | - | (rule (r): ${runs.length} runs of the same story) | the same questions and facts every run | - | FAIL | ${cell(problems.join("; ")).slice(0, 500)} |`);
+  }
+}
+if (byStory.size) {
+  fs.writeFileSync(path.join(outDir, "table.md"), lines.join("\n") + "\n");
+  fs.writeFileSync(path.join(outDir, "same-story.md"), [
+    "# Same story, same questions (rule (r))", "",
+    "Each story run more than once: page 1's questions and page 2's \"What we have\" lines, compared across the runs.", "",
+    "| Story | Runs | Questions | Facts held | Same every run | Differences |", "|---|---|---|---|---|---|",
+    ...repeatLines,
+  ].join("\n") + "\n");
+}
+
 // YES/NO FACTS FROM THE READING (owner, 2 Dec 2026: "kept only when its quote itself shows the answer ... show it
 // rejected"): every yes/no fact each story's reading returned, its value and quote, and whether the checks kept it
 // (readingStated.ts checkedStated, the page's own check, run again here on the same words).

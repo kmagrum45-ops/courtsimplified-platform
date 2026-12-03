@@ -152,12 +152,12 @@ class Run {
     this.rows.push(...screenRows(journey, saved));
     return { step, text: saved.text, lines: saved.lines ?? [] };
   }
-  write(prefix: string, route: Route = "chat") {
+  write(prefix: string, route: Route = "chat", repeat?: number) {
     const table = ["| Story | Step | Screen | Rule | PASS/FAIL | What was seen |", "|---|---|---|---|---|---|",
       ...this.rows.map((row) => `| ${this.journey.id} | ${row.step} | ${row.screen} | ${row.rule} | ${row.pass ? "PASS" : "FAIL"} | ${row.seen.replace(/\|/g, "\\|").replace(/\n/g, " ")} |`)].join("\n");
     this.seen.endedAt = Date.now();
     fs.writeFileSync(this.info.outputPath(`table-${prefix}.md`), table + "\n");
-    fs.writeFileSync(this.info.outputPath(`screens-${prefix}.json`), JSON.stringify({ journey: this.journey.id, route, screens: this.screens }, null, 1));
+    fs.writeFileSync(this.info.outputPath(`screens-${prefix}.json`), JSON.stringify({ journey: this.journey.id, route, ...(repeat ? { repeat } : {}), screens: this.screens }, null, 1));
     fs.writeFileSync(this.info.outputPath(`run-${prefix}.json`), JSON.stringify({ journey: this.journey.id, route, given: this.given, seen: this.seen, rows: this.rows.filter((row) => !/^\((?:b|c|e|f|g|j)\)/.test(row.rule)) }, null, 1));
     fs.writeFileSync(this.info.outputPath(`saves-${prefix}.json`), JSON.stringify(this.saves, null, 1));
     return table;
@@ -596,8 +596,10 @@ async function recordedReading(page: Page, key: string) {
   });
 }
 
-for (const { journeys: group, route } of groups) {
-  test(`acceptance: Small Claims ${group.map((j) => `story ${j.id} (${j.name})`).join(" then ")}${route === "chat" ? "" : ` by "${route}"`}`, async ({ page }, info) => {
+/** Same story, same questions (owner, 2 Dec 2026, item 1): LIVE_REPEAT=3 runs every story three times, each in its own account. */
+const REPEAT = Math.max(1, Number(process.env.LIVE_REPEAT || 1));
+for (let repeat = 1; repeat <= REPEAT; repeat += 1) for (const { journeys: group, route } of groups) {
+  test(`acceptance: Small Claims ${group.map((j) => `story ${j.id} (${j.name})`).join(" then ")}${route === "chat" ? "" : ` by "${route}"`}${REPEAT > 1 ? ` [run ${repeat}]` : ""}`, async ({ page }, info) => {
     test.setTimeout(1_200_000 * group.length);
     const userId = await authenticateRealTestUser(page, { realCases: true });
     const runs: Run[] = [];
@@ -619,7 +621,7 @@ for (const { journeys: group, route } of groups) {
     } finally {
       const failed: string[] = [];
       for (const run of runs) {
-        const table = run.write(route === "chat" ? run.journey.id : `${run.journey.id}-${route}`, route);
+        const table = run.write(`${route === "chat" ? run.journey.id : `${run.journey.id}-${route}`}${REPEAT > 1 ? `-r${repeat}` : ""}`, route, REPEAT > 1 ? repeat : undefined);
         await info.attach(`table-story-${run.journey.id}.md`, { body: table, contentType: "text/markdown" });
         failed.push(...run.rows.filter((row) => !row.pass).map((row) => `${row.step} ${row.screen} ${row.rule}: ${row.seen}`));
       }
