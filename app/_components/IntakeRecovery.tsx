@@ -12,7 +12,7 @@ import { resetIntakeInBrowser } from "../../src/lib/case-system/storage/resetInt
 import { usePathname, useSearchParams } from "next/navigation";
 import { addressWithoutACase, boundaryView, courtFromCaseAddress, openCaseFromAddress, withoutACase } from "../../src/lib/case-system/openCase";
 import { supabase } from "../../src/lib/supabase/client";
-import { COURT_PATH_FINDER_KEY, GUEST_INTAKE_SESSION_KEY } from "../../src/lib/case-system/storage/intakeStorageKeys";
+import { COURT_PATH_FINDER_KEY } from "../../src/lib/case-system/storage/intakeStorageKeys";
 import { keepFinderHandoff, takeFinderHandoff, withoutStarted } from "../../src/lib/case-system/storage/finderHandoff";
 import { onSideChange } from "../../src/lib/case-system/sideChange";
 import { BASIS_SECTION, discardedFields, discardStale, onStoryChange, reaffirmAnswers, storyAnswersOutdated, STORY_TEXT_FIELD, tagAnswers } from "../../src/lib/case-system/storyBasis";
@@ -23,7 +23,7 @@ import SafetyNotice from "./SafetyNotice";
 import FirstUseAcknowledgement from "./FirstUseAcknowledgement";
 import { savedStepOf } from "../../src/lib/case-system/savedStep";
 import { loadOwnedCase } from "../../src/lib/case-system/loadCase";
-import { adoptStored, checkpointMatches, createCheckpointCase, intakeId, loadCheckpointCase, readCheckpoint, readIntakeSession, record, landedReviewTransition, saveCheckpoint, saveReviewTransition, writeIntakeSession, type Checkpoint, type CheckpointRow, type IntakeCourt, type PendingTransition } from "../../src/lib/case-system/intakeCheckpoint";
+import { adoptStored, checkpointMatches, createCheckpointCase, intakeId, latestIntakeSessionValue, tabCopyOnLoad, loadCheckpointCase, readCheckpoint, readIntakeSession, record, landedReviewTransition, saveCheckpoint, saveReviewTransition, writeIntakeSession, type Checkpoint, type CheckpointRow, type IntakeCourt, type PendingTransition } from "../../src/lib/case-system/intakeCheckpoint";
 import { canonicalJson } from "../../src/lib/case-system/canonicalJson";
 import { WorkingButton } from "./Working";
 import { saveThenLeave } from "./leaveAfterSave";
@@ -272,8 +272,9 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
         const saved = readCheckpoint(row?.master_result.intakeCheckpoint, court, flowId);
         if (row?.master_result.intakeCheckpoint && !saved) throw new Error("This case has an incompatible intake checkpoint. No other case has been opened.");
         let serverRevision = saved?.revision ?? null;
-        const initialConflict = Boolean(session && row && session.serverRevision !== serverRevision && session.checkpoint.revision !== serverRevision);
-        let snapshot: Checkpoint = session?.checkpoint ?? saved ?? { version: 1, flowId, courtPath: court, revision: crypto.randomUUID(), sections: {} };
+        // Only what this tab has not saved wins over the saved case; a real conflict only (intakeCheckpoint.ts tabCopyOnLoad).
+        const { tabCopy, conflict: initialConflict } = tabCopyOnLoad(session, Boolean(row), serverRevision);
+        let snapshot: Checkpoint = tabCopy?.checkpoint ?? saved ?? { version: 1, flowId, courtPath: court, revision: crypto.randomUUID(), sections: {} };
         snapshot = JSON.parse(JSON.stringify(snapshot)) as Checkpoint;
         // The saved fact record is shown, never the tab's older copy of it (G2(c), serverFacts.ts).
         if (saved) snapshot = { ...snapshot, sections: withStoredFacts(snapshot.sections, saved.sections) };
@@ -310,7 +311,7 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
             // This new intake takes the finder's hand-off, if one is waiting (finderHandoff.ts).
             putFinderHandoff(takeFinderHandoff(sessionStorage.getItem(COURT_PATH_FINDER_KEY), flowId));
           }
-          if (!writeIntakeSession(sessionStorage, { version: 2, ownerId, caseId: null, serverRevision: null, checkpoint: snapshot })) throw new Error("This tab cannot retain intake text. Please enable session storage before continuing.");
+          if (!writeIntakeSession(sessionStorage, { version: 2, ownerId, caseId: null, serverRevision: null, checkpoint: snapshot }, { startsNew: true })) throw new Error("This tab cannot retain intake text. Please enable session storage before continuing.");
           const url = new URL(window.location.href);
           url.searchParams.set("intake", flowId);
           window.history.replaceState(null, "", `${url.pathname}?${url.searchParams}`);
@@ -323,7 +324,7 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
         // acceptance runs of #568 and of the results step: "See your next step" landed on "Here is what we understood").
         if (address.pathname === "/builder" && address.searchParams.get("step") === "results" && court !== "small-claims") {
           // Preserve the existing completed-case route; an interrupted unsaved analysis resumes intake.
-          const pending = Boolean(session && session.checkpoint.revision !== serverRevision);
+          const pending = Boolean(tabCopy && tabCopy.checkpoint.revision !== serverRevision);
           // A saved, current next step is shown here at once, from the saved case (savedStep.ts; Chrome check of #544 on
           // 99e2ec0, 7 Nov, F10: this address went to the case page, so the overview was reached only by working the step
           // out again). An older case with no saved step to show still goes to its case page.
@@ -345,7 +346,7 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
           window.history.replaceState(null, "", `${address.pathname}?${address.searchParams}`);
         }
         let caseId = row?.id ?? null;
-        let dirty = migrated || Boolean(session && session.checkpoint.revision !== serverRevision);
+        let dirty = migrated || Boolean(tabCopy && tabCopy.checkpoint.revision !== serverRevision);
         let timer: ReturnType<typeof setTimeout> | undefined;
         let flight: Promise<void> | null = null;
         // A review action whose save answered an error: the retry reads the case back for it, or sends it again (7 Nov, step 19).
@@ -993,7 +994,8 @@ function putFinderHandoff(next: string | null) {
 
 function readHeldIntake(ownerId: string | null): { court: IntakeCourt; flowId: string; signedIn: boolean } | null {
   try {
-    const value = record(JSON.parse(sessionStorage.getItem(GUEST_INTAKE_SESSION_KEY) || "null"));
+    // The tab's current intake: the case written last (intakeCheckpoint.ts, one copy per case).
+    const value = latestIntakeSessionValue(sessionStorage);
     const checkpoint = record(value.checkpoint);
     const court = checkpoint.courtPath;
     if (value.version !== 2 || value.ownerId !== ownerId || (court !== "small-claims" && court !== "family" && court !== "civil") || !intakeId(checkpoint.flowId)) return null;

@@ -143,7 +143,8 @@ export function consumeGuestIntakeSession(
   try {
     const value = storage.getItem(GUEST_INTAKE_SESSION_STORAGE_KEY);
     const envelope = value ? JSON.parse(value) as Record<string, unknown> : null;
-    if (envelope?.version === 2) return null; // Active flow recovery is not a read-once hand-off.
+    // Active flow recovery is not a read-once hand-off: one case's copy (version 2) or one per case (version 3, intakeCheckpoint.ts).
+    if (envelope?.version === 2 || envelope?.version === 3) return null;
     storage.removeItem(GUEST_INTAKE_SESSION_STORAGE_KEY);
     const parsed = value ? JSON.parse(value) as Record<string, unknown> : null;
     if (!parsed || typeof parsed !== "object") return null;

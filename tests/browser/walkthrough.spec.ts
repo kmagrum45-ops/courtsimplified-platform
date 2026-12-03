@@ -74,7 +74,7 @@ async function capture(page: Page, persona: Persona, steps: Step[], step: string
   const text = ((await main.count()) > 0 ? await main.first().innerText() : await page.locator("body").innerText()).trim();
   await page.screenshot({ path: path.join(dir, file), fullPage: true }).catch(() => undefined);
   const intake = await page.evaluate(key => {
-    const saved = JSON.parse(sessionStorage.getItem(key) ?? "null");
+    const saved = ((copies) => (copies?.version === 3 ? copies.cases?.[copies.latest] ?? null : copies))(JSON.parse(sessionStorage.getItem(key) ?? "null"));
     return saved ? { checkpoint: saved.checkpoint, phase: document.querySelector('[data-testid="intake-review"]')?.getAttribute("data-phase") } : null;
   }, GUEST_INTAKE_SESSION_KEY);
   steps.push({ n, step, url: page.url(), text, screenshot: `${persona.id}/${file}`, note, intake });
@@ -123,7 +123,7 @@ async function reviewAndConfirm(page: Page, persona: Persona, steps: Step[]) {
   await expect(review).toHaveAttribute("data-phase", "reviewing");
   await expect(page.getByTestId("completed-case-overview")).toHaveCount(0);
   const withheld = await page.evaluate(async ({ key, courtPath }) => {
-    const checkpoint = JSON.parse(sessionStorage.getItem(key) ?? "null");
+    const checkpoint = ((copies) => (copies?.version === 3 ? copies.cases?.[copies.latest] ?? null : copies))(JSON.parse(sessionStorage.getItem(key) ?? "null"));
     const authKey = Object.keys(localStorage).find(name => /^sb-.+-auth-token$/.test(name));
     const session = authKey ? JSON.parse(localStorage.getItem(authKey) ?? "null") : null;
     if (!checkpoint?.caseId || !session?.access_token) return 0;
