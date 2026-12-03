@@ -157,3 +157,20 @@ Each fix is made where the fact or step is decided, not on one screen. Each gets
 1. **The fee to answer a defendant's claim:** "on the court's fee list", or "check with the court"? The answer key holds both.
 2. **"What the other side may raise" on the page of the person suing:** remove it while STRATEGY is off, as CLAUDE.md s. 3 reads, or keep it?
 3. **Story 6:** is the motion to move the trial (Form 15A) the right step, under the decision "the claim belongs in Kingston, no moving fee, never Form 9A"?
+
+## The owner's decisions on the three questions (3 Dec 2026)
+
+1. **The plaintiff's fee to answer a defendant's claim.** That answer is a defence: **$77**, O. Reg. 332/16 s. 1 (2) item 5. The item says "a defence", with no limit to the plaintiff's claim. Show "$77" with that citation, and remove "check with the court" for the fee. Keep "check with the court" only for whether the $50,000 limit applies to a defendant's claim. **Supersedes** the two answer-key rules that disagreed.
+2. **"What the other side may raise"** is removed from the page of the person suing while STRATEGY is off (CLAUDE.md s. 3).
+3. **Story 6.**
+   - The claim belongs in Kingston (r. 6.01 (1)).
+   - Show r. 6.01 (2) and (3): the court may order the trial held at another place.
+   - The person should ask the court office how to have the claim moved.
+   - Do not say "no moving fee", and do not present the Form 15A motion as the only step: a notice of motion costs $127 (item 4), and no rule found says a motion is how a claim is moved.
+   - Never Form 9A.
+   - Show only reviewed library entries. An entry the step needs that does not exist is listed as a gap for the owner to approve.
+
+**Order of work:**
+- Cause A first: a case already started gets a step.
+- Each fix is a small PR, with its live check shown failing first.
+- Every legal sentence is matched word for word against the official text before it ships.
