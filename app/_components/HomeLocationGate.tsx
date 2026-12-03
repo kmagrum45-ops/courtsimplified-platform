@@ -193,7 +193,10 @@ function HomeLocationGateContent() {
   // story: the story is saved first, the rules reader asks the questions, and page 1 says plainly that the reading is taking
   // longer". A reading that errors or runs past READING_LIMIT_MS sets this; the questions then open from the story.
   const readingFailedRef = useRef(false);
-  const [readingFallback, setReadingFallback] = useIntakeState<"" | "slow" | "failed">("home", "readingFallback", "");
+  // Read and written through the one writer (caseWrite.ts writeAnswer), as continuedWith is (test:one-writer).
+  const storedFallback = recovery?.read("home", "readingFallback");
+  const readingFallback: "" | "slow" | "failed" = storedFallback === "slow" || storedFallback === "failed" ? storedFallback : "";
+  const setReadingFallback = (why: "" | "slow" | "failed") => { if (recovery) writeAnswer(recovery, "home", "readingFallback", why); };
   const readingStartedRef = useRef(0);
   const [storedSuggestion, setSuggestion] = useIntakeState<CourtPathSuggestion | null>("home", "suggestion", null);
   const [storedUnderstood, setUnderstood] = useIntakeState<UnderstandResponse | null>("home", "understood", null);
