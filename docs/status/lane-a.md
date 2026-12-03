@@ -4,15 +4,27 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 2 Dec 2026, 19:15 (Toronto); the owner's complete prompt is in force (see the first section).
+**Updated:** 2 Dec 2026, 20:35 (Toronto); the owner's complete prompt is in force (see the first section).
 
 ## Preview for the owner's Chrome tests
 
 - **Address:** https://courtsimplified-platform-git-ca-0b5c60-kmagrum45-2765s-projects.vercel.app (the case-workspace branch alias: it always opens the newest build of the branch). The build behind it now: https://courtsimplified-platform-g6b4ay8y5-kmagrum45-2765s-projects.vercel.app
-- **Built from:** main 3f5c9f18 (the `case-workspace` branch, fast-forwarded to main after each merge). It is **not behind main** as of 2 Dec 2026, 18:05 (Toronto) (PROVEN: `git ls-remote` shows case-workspace at main's commit).
+- **Built from:** main 2317f3dd (the `case-workspace` branch, fast-forwarded to main after each merge). It is **not behind main** as of 2 Dec 2026, 18:05 (Toronto) (PROVEN: `git ls-remote` shows case-workspace at main's commit).
 - **The new Small Claims flow is on:** NEXT_PUBLIC_SC_FLOW_V2 is set for every Preview build, this one included (PROVEN: `vercel env ls preview`). Decision: I did not narrow it to this one preview, because that would switch the new flow off on the PR previews my live runs use. #622 removes the switch, so the new flow becomes the only flow.
 - Uses staging data (Preview), never production.
 - **For the owner:** Vercel removes a preview build within about an hour (410 Gone, "removed according to its retention policy"). Each branch's newest build seems to survive; NOT PROVEN, because the main preview of 789b290e went without a newer case-workspace build. The per-build addresses written here earlier (oc7em9t24, eh5pbm145, ojfndqal9, dk7owr685) are gone. Use the alias above. If it shows 410, the setting to check is Vercel, Project, Settings, Deployment Retention.
+
+**2 Dec 2026, 20:35 (Toronto).**
+- **Merged since 19:15:** #621 (page 1 progress), #623 (the court office from the reading; every screen reads the case with what the story states), #619 (three regexes that never matched), #634 (the story-change live check). **Main 2317f3dd, full live run (PROVEN): 197 pages, 19 of 19 stories, 0 failing.** Saved in docs/status/live-run/.
+- **Phone size, main 3f5c9f18 (PROVEN):** 201 pages, nothing cut off on any page. Two failures, the unpaid design invoice's case page repeating one sentence; #632 fixes them. Saved in docs/status/live-run/phone/.
+- **Item 4, changing the story or an answer (#634, merged):** passes live on main (PROVEN). A typed answer stays word for word after the story changes and is read again, and after a reload; nothing is asked twice; page 2 shows the typed words. No site change was needed.
+- **Item 2 (#633):** the line on page 1 now has two forms:
+  - past page 1's own limit: "taking longer than expected";
+  - on an error: "could not be read just now".
+
+  test:usual-wait-agrees keeps "longer than usual" for the next-step wait of up to three minutes. Live (PROVEN): questions in 10 s (error) and 91 s (never answered); a reload keeps everything.
+- **#632 (same story, same questions):** CI caught that holding a words fact as its story sentence also changed the court-office facts: filed in wrong place's right court became Ottawa. Court offices now keep their checked city. Live (PROVEN): filed in wrong place (Kingston), kitchen deposit, contractor half done and unpaid design invoice pass.
+- **Still open (each has passed its live run):** #624, #627, #630, #631, #632, #633; #622 last. #631 takes main once #633 merges (both change the live-run script).
 
 **2 Dec 2026, 19:15 (Toronto).**
 - **Merged:** #620 (an explanation for every checklist item) and #618 (law-map batch 1). **Full live run on main 70b8a6b2 (PROVEN): 181 pages, 19 of 19 stories, 0 failing.** Saved in docs/status/live-run/. Main is now 9feb6d89; #618 changes no page.
