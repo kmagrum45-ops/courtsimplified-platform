@@ -4,7 +4,7 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 2 Dec 2026, 18:40 (Toronto); the owner's complete prompt is in force (see the first section).
+**Updated:** 2 Dec 2026, 19:30 (Toronto); the owner's complete prompt is in force (see the first section).
 
 ## Preview for the owner's Chrome tests
 
@@ -13,6 +13,24 @@ fail, and the first 30 lines of the error of any failing check.
 - **The new Small Claims flow is on:** NEXT_PUBLIC_SC_FLOW_V2 is set for every Preview build, this one included (PROVEN: `vercel env ls preview`). Decision: I did not narrow it to this one preview, because that would switch the new flow off on the PR previews my live runs use. #622 removes the switch, so the new flow becomes the only flow.
 - Uses staging data (Preview), never production.
 - **For the owner:** Vercel removes a preview build within about an hour (410 Gone, "removed according to its retention policy"). Each branch's newest build seems to survive; NOT PROVEN, because the main preview of 789b290e went without a newer case-workspace build. The per-build addresses written here earlier (oc7em9t24, eh5pbm145, ojfndqal9, dk7owr685) are gone. Use the alias above. If it shows 410, the setting to check is Vercel, Project, Settings, Deployment Retention.
+
+**2 Dec 2026, 19:30 (Toronto).**
+- **Merged:** #620 (an explanation for every checklist item) and #618 (law-map batch 1). **Full live run on main 70b8a6b2 (PROVEN): 181 pages, 19 of 19 stories, 0 failing.** Saved in docs/status/live-run/. Main is now 9feb6d89; #618 changes no page.
+- **Item 2, the reading fails or is slow (#633, built on #621):**
+  - Red first on main (PROVEN): with the AI call forced to fail, page 1 showed "Your update did not finish ... please try again" and no questions; a reading that never answered left page 1 blank.
+  - On the PR's preview (PROVEN): questions in 11 s (error) and 91 s (never answered), each with the plain line "Reading your story is taking longer than usual, so these questions come from what you wrote. Your story is saved." No error; a reload keeps the story, the questions and the line.
+  - Seconds per page and AI cost per story (PROVEN, main 70b8a6b2's full run, from each run's own times and staging's AI call log):
+    - 10.2 s per page on average, including the script's typing and waits; a whole story takes 50 to 191 s;
+    - page 2 opens 5 to 6 s after "Show me my case";
+    - the reading takes 15.8 s on average;
+    - AI cost per story run is about $0.024 (reading $0.022, safety check $0.0025).
+- **Item 1, same story, same questions (#632):**
+  - On the PR's preview (PROVEN): kitchen deposit, served as defendant and contractor half done give the same questions and facts in all three runs, every page passes.
+  - One earlier round had the reading state contractor half done's evidence in one run of three: the model choosing what to read. NOT PROVEN gone.
+- **Item 6, other courts (#631):** passes on main 0439fa6b.
+- **Open, waiting on CI (each has passed its live run):**
+  - #619, #621, #623, #627, #630, #631, #632, #633;
+  - #622 (one path) last.
 
 **2 Dec 2026, 18:40 (Toronto).**
 - **Merged since 17:25:** #628 (monthly fees-page check) and #629 (phone size, instruction stories, rule (f) fix). Both are tests and scripts only: no site file changed, so main 789b290e's clean full live run (0 failing) still describes the site at 0439fa6b and 95548f1e.
