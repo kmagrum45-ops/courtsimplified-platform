@@ -4,7 +4,7 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 3 Dec 2026, 03:35 (Toronto); the owner's complete prompt is in force (see the first section).
+**Updated:** 3 Dec 2026, 03:15 (Toronto); the owner's complete prompt is in force (see the first section).
 
 ## Preview for the owner's Chrome tests
 
@@ -14,7 +14,7 @@ fail, and the first 30 lines of the error of any failing check.
 - Uses staging data (Preview), never production.
 - **For the owner:** Vercel removes a preview build within about an hour (410 Gone, "removed according to its retention policy"). Each branch's newest build seems to survive; NOT PROVEN, because the main preview of 789b290e went without a newer case-workspace build. The per-build addresses written here earlier (oc7em9t24, eh5pbm145, ojfndqal9, dk7owr685) are gone. Use the alias above. If it shows 410, the setting to check is Vercel, Project, Settings, Deployment Retention.
 
-**3 Dec 2026, 03:35 (Toronto).** #622 (one path) CI.
+**3 Dec 2026, 03:15 (Toronto).** #622 (one path) CI.
 - **Why #622 was red on its last four pushes (PROVEN):** the required check failed on checks and browser tests that counted or drove the old Small Claims screens #622 deletes. CI stops at the first failure, so each push showed only one.
   - **Fixed, six suites:** ui-faults, case-record, notice-step, builder-persistence, sc-one-asker, responding-side and case-position each pinned a count or a deleted line. Each now asserts the property instead.
   - **Fixed, ten browser specs:** intake-reliability, intake-review-polish, address-opens-chosen-case, finder-story-leak, intake-guidance-gate, home-notice, story-single-source, story-box-guidance, items-8-12 test 10 and intake-review. Each keeps its property for Civil and Family; Small Claims now opens on the two pages.
