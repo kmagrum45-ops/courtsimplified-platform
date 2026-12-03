@@ -4,7 +4,7 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 2 Dec 2026, 22:40 (Toronto); the owner's complete prompt is in force (see the first section).
+**Updated:** 3 Dec 2026, 01:10 (Toronto); the owner's complete prompt is in force (see the first section).
 
 ## Preview for the owner's Chrome tests
 
@@ -13,6 +13,19 @@ fail, and the first 30 lines of the error of any failing check.
 - **The new Small Claims flow is on:** NEXT_PUBLIC_SC_FLOW_V2 is set for every Preview build, this one included (PROVEN: `vercel env ls preview`). Decision: I did not narrow it to this one preview, because that would switch the new flow off on the PR previews my live runs use. #622 removes the switch, so the new flow becomes the only flow.
 - Uses staging data (Preview), never production.
 - **For the owner:** Vercel removes a preview build within about an hour (410 Gone, "removed according to its retention policy"). Each branch's newest build seems to survive; NOT PROVEN, because the main preview of 789b290e went without a newer case-workspace build. The per-build addresses written here earlier (oc7em9t24, eh5pbm145, ojfndqal9, dk7owr685) are gone. Use the alias above. If it shows 410, the setting to check is Vercel, Project, Settings, Deployment Retention.
+
+**3 Dec 2026, 01:10 (Toronto).**
+- **Merged overnight:** #631 (other courts, live), #635 (Vercel skips test-only builds), #636 (the case page shows each story sentence once).
+- **#636, found by #622's live run:** brake job overcharge, served over a birthday gift and renovation balance showed one story sentence twice on the case page. #632 caused it: two facts now hold the same story sentence. Fixed by giving the case page page 2's grouping. Live on its preview (PROVEN): brake job overcharge, served over a birthday gift, contractor half done, Dana and kitchen deposit pass every page.
+- **#622's run before the fix (PROVEN):** 264 pages, 25 of 25 stories, 6 failing, all the duplicate sentence that #636 fixes.
+- **BLOCKER again: Vercel rate-limits deployments.** #622's commit bbb82c1a (main merged in, with #636) got "Deployment rate limited — retry in 24 hours" at 01:09 (Toronto). The limit came back after a few builds this morning, so it appears to count a rolling 24 hours (NOT PROVEN).
+  - The Chrome alias serves main 11f08be0. That build has everything except #636 and #622, so some case pages show a sentence twice.
+- **Left:**
+  1. #622's full live run, then merge;
+  2. the exit test: full run, phone, other courts;
+  3. "Ready for Chrome canary 2".
+
+  All three need a new Vercel build.
 
 **2 Dec 2026, 22:40 (Toronto).**
 - **Merged:** #633 (the reading fails or is slow) and #632 (same story, same questions). Neither is built yet (the Vercel limit below).
