@@ -22,6 +22,7 @@ import SituationQuestions, { SITUATION_CHANGE_EVENT, SituationLine } from "./Sit
 import SafetyNotice from "./SafetyNotice";
 import FirstUseAcknowledgement from "./FirstUseAcknowledgement";
 import { savedStepOf } from "../../src/lib/case-system/savedStep";
+import { loadOwnedCase } from "../../src/lib/case-system/loadCase";
 import { adoptStored, checkpointMatches, createCheckpointCase, intakeId, loadCheckpointCase, readCheckpoint, readIntakeSession, record, landedReviewTransition, saveCheckpoint, saveReviewTransition, writeIntakeSession, type Checkpoint, type CheckpointRow, type IntakeCourt, type PendingTransition } from "../../src/lib/case-system/intakeCheckpoint";
 import { canonicalJson } from "../../src/lib/case-system/canonicalJson";
 import { WorkingButton } from "./Working";
@@ -172,7 +173,8 @@ function CourtFromCase() {
       savedCourtOf: async (id, userId) => {
         if (!intakeId(id)) return null;
         // The court through the case file (caseFileOfMaster.ts courtOfSavedRow): the saved case's own court, the column only as its fallback.
-        const { data: row } = await supabase.from("cases").select(SAVED_COURT_COLUMNS).eq("id", id).eq("user_id", userId).maybeSingle();
+        // Read through the one loader (loadCase.ts), as every page reads one case.
+        const { data: row } = await loadOwnedCase<Parameters<typeof courtOfSavedRow>[0]>(supabase, id, userId, { columns: SAVED_COURT_COLUMNS });
         return courtOfSavedRow(row);
       },
     }).then((to) => { if (active) window.location.replace(to); }).catch(() => {

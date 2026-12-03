@@ -643,6 +643,9 @@ jobs:
       - name: No fact is asked or offered in two places (C9; the known list only shrinks)
         run: npm run test:fact-places
 
+      - name: Every page reads a case through the one loader (Phase 1 (a))
+        run: npm run test:one-loader
+
       - name: What was agreed is one case-file fact, asked once (C9; the AI terms question carries it)
         run: npm run test:agreement-terms
 

@@ -35,7 +35,7 @@ import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser } from "../harness/realTestSession";
 import { autoAnswerSituation, STARTING_NOTHING_FILED, type SituationAnswers } from "../harness/situation";
-import { DOC, journeysOf, type Journey } from "./rules";
+import { DOC, journeysOf, STOP_AND_REVIEW, type Journey } from "./rules";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
   ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
@@ -144,6 +144,19 @@ async function answerAll(page: Page) {
   await settle();
 }
 
+/** The "stop and review" route: "I'm not sure" on each open question only until "Show me my case" can be pressed. */
+async function answerOnlyNeeded(page: Page) {
+  await page.getByTestId("flow-question").first().waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
+  for (let round = 0; round < 30; round += 1) {
+    if (!(await page.getByTestId("show-my-case-confirm").isDisabled().catch(() => false))) break;
+    const id = await page.locator("[data-testid=flow-question]:not(:has([data-testid^=answer-saved-])):not(:has([data-testid^=answer-unsure-]))").first().getAttribute("data-question-id").catch(() => null);
+    if (!id) break;
+    await page.getByTestId(id === "defendantsClaim" ? "own-claim-unsure" : `flow-unsure-${id}`).click().catch(() => {});
+    await page.waitForTimeout(400);
+  }
+  await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+}
+
 async function toPageTwo(page: Page) {
   const show = page.getByTestId("show-my-case-confirm");
   if (!(await expect(show).toBeEnabled({ timeout: 60_000 }).then(() => true, () => false))) throw new Error(`"Show me my case" cannot be pressed: ${(await page.getByTestId("show-my-case-waits").innerText().catch(() => "no reason shown")).slice(0, 200)}`);
@@ -212,7 +225,9 @@ for (const chain of CHAINS) {
           // The person says they are a person (story 3 in the owner's Chrome run), so A3 has an answer to carry.
           await page.locator("[data-testid=parties-party][data-party=you] [data-testid=parties-kind-person]").first().click({ timeout: 15_000 }).catch(() => {});
         }
-        await answerAll(page);
+        // Story 8b is the owner's "stop and review" route (rules.ts STOP_AND_REVIEW): only what "Show me my case" waits for,
+        // each "I'm not sure"; every other story answers every question.
+        if (STOP_AND_REVIEW.includes(story.id)) await answerOnlyNeeded(page); else await answerAll(page);
         const answered = await readPageOne(page);
         await row(`Story ${story.id}: page 1 answered (${answered.answers.filter((a) => a.status !== "open").length} answers)`, [...(await neverProblems()), ...(await ownPageOne())]);
         await toPageTwo(page);
@@ -247,6 +262,15 @@ for (const chain of CHAINS) {
         await page.waitForTimeout(3_000);
         const after = await readPageOne(page);
         await row(`Story ${story.id}: page 1 refreshed (${before.answers.filter((a) => a.status !== "open").length} answers before)`, [...(await neverProblems()), ...(await ownPageOne(answered.answers)), ...answersKept(before.answers, after.answers), ...(await onPageOne())]);
+
+        // The owner's 8b moves after the Back: "Show me my case" again must open page 2 (it did nothing, even after
+        // "Retry saving intake"), and a typed address must be reached with no "Leave site?" (they all failed).
+        const pressed = await toPageTwo(page).then(() => "", (error: Error) => error.message.split("\n")[0].slice(0, 160));
+        await row(`Story ${story.id}: "Show me my case" after Back and refresh`, [...(await neverProblems()), ...(pressed ? [`page 2 did not open: ${pressed}`] : [])]);
+        const typedBefore = dialogs.length;
+        await page.goto("/dashboard").catch(() => {});
+        const typed = await page.waitForURL((url) => url.pathname === "/dashboard", { timeout: 30_000 }).then(() => true, () => false);
+        await row(`Story ${story.id}: a typed address (My cases)`, [...(typed ? [] : [`the typed address was not reached (still at ${page.url()})`]), ...dialogs.slice(typedBefore).map((box) => `"Leave site?" box: ${box}`)]);
 
         // The logo: Home, with no "Leave site?".
         const boxesBefore = dialogs.length;
