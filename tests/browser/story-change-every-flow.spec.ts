@@ -359,7 +359,7 @@ for (const court of COURTS) {
     await expect(page.locator('[data-testid$="story-save"]:visible'), "an empty story cannot be saved").toBeDisabled();
     await page.keyboard.type(" We separated in March 2026.", { delay: 20 });
     await expect(box, "every keystroke kept").toHaveValue(" We separated in March 2026.");
-    const storyNow = () => page.evaluate(() => (JSON.parse(sessionStorage.getItem("courtSimplifiedGuestIntakeSession") ?? "{}").checkpoint?.sections?.story?.text ?? "") as string);
+    const storyNow = () => page.evaluate(() => (((copies) => (copies?.version === 3 ? copies.cases?.[copies.latest] ?? {} : copies))(JSON.parse(sessionStorage.getItem("courtSimplifiedGuestIntakeSession") ?? "{}")).checkpoint?.sections?.story?.text ?? "") as string);
     expect(await storyNow(), "the story is unchanged until Save").toBe(ANALYSIS_STORY);
     await expect(page.getByRole("button", { name: "Close without saving" }), "unsaved edits are named as such").toBeVisible();
     await saveCaseStory(page);

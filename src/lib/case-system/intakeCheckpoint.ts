@@ -63,9 +63,45 @@ export function readCheckpoint(value: unknown, court: IntakeCourt, flowId?: stri
   } catch { return null; }
 }
 
+/**
+ * ONE COPY PER CASE IN A TAB, AND ONLY WHAT IS NOT SAVED (site owner, 3 Dec 2026: Phase 1 (b) of
+ * docs/status/one-record-audit.md). The tab's one key holds `{ version: 3, latest, cases: { <flow id>: copy } }`, and a
+ * case reads only its own copy. Until now the key held ONE copy, of whichever case wrote last, so a second case in the
+ * same tab overwrote the first case's unsaved text.
+ *
+ * Each write keeps another case's copy only while it holds edits not yet saved to the account (a copy that matches the
+ * saved case is worth nothing: the saved case wins at load, tabCopyOnLoad). A guest keeps one intake per tab, as before.
+ * `latest` is the case written last: the tab's current intake, for the "unsaved case in this tab" warning and a guest's
+ * sign-in (guestCarry.ts). A copy in the older form (one case, version 2) is read as that case's copy.
+ */
+type TabCopies = { version: 3; latest: string | null; cases: Record<string, unknown> };
+
+/** Every case's copy in this tab. */
+export function readTabCopies(storage: Pick<Storage, "getItem">): TabCopies {
+  try {
+    const raw = record(JSON.parse(storage.getItem(GUEST_INTAKE_SESSION_KEY) || "null"));
+    if (raw.version === 3) return { version: 3, latest: intakeId(raw.latest) ? raw.latest : null, cases: record(raw.cases) };
+    const flow = record(raw.checkpoint).flowId;
+    if (raw.version === 2 && intakeId(flow)) return { version: 3, latest: flow, cases: { [flow]: raw } };
+  } catch { /* unreadable: no copies */ }
+  return { version: 3, latest: null, cases: {} };
+}
+
+/** The raw copy of the case written last in this tab ({} when none). */
+export function latestIntakeSessionValue(storage: Pick<Storage, "getItem">): Record<string, unknown> {
+  const copies = readTabCopies(storage);
+  return copies.latest ? record(copies.cases[copies.latest]) : {};
+}
+
+/** A signed-in copy holding edits not yet saved (its revision is not the one it last saved or read). */
+const holdsUnsaved = (copy: unknown): boolean => {
+  const value = record(copy);
+  return value.ownerId !== null && record(value.checkpoint).revision !== value.serverRevision;
+};
+
 export function readIntakeSession(storage: Pick<Storage, "getItem">, flowId: string, ownerId: string | null, court: IntakeCourt): IntakeSession | null {
   try {
-    const value = record(JSON.parse(storage.getItem(GUEST_INTAKE_SESSION_KEY) || "null"));
+    const value = record(readTabCopies(storage).cases[flowId]);
     const checkpoint = readCheckpoint(value.checkpoint, court, flowId);
     if (value.version !== 2 || value.ownerId !== ownerId || !checkpoint ||
         (value.caseId !== null && value.caseId !== flowId) || (value.serverRevision !== null && !intakeId(value.serverRevision))) return null;
@@ -74,10 +110,34 @@ export function readIntakeSession(storage: Pick<Storage, "getItem">, flowId: str
   } catch { return null; }
 }
 
-export function writeIntakeSession(storage: Pick<Storage, "setItem">, value: IntakeSession): boolean {
+/**
+ * ONLY WHAT THIS TAB HAS NOT SAVED WINS OVER THE SAVED CASE (site owner, 3 Dec 2026: Phase 1 (b)). At load, the tab's copy
+ * of this case is used when the case is not saved yet, or when it holds edits it has not saved (its revision is not the
+ * one it last saved or read). A copy with nothing unsaved is only an old copy: the saved case wins, and no conflict.
+ * `conflict`: this tab's unsaved edits were made on a version the saved case has since moved on from (another tab or
+ * device wrote meanwhile), the one time "Another tab changed this intake" is true.
+ *
+ * Until now any old copy won over the saved case (a save that did not pass through the tab left it behind), and with ONE
+ * tab open the page said "Another tab changed this intake", refused every save, and "Leave site?" never cleared (Round 3,
+ * A1, the owner's story 8b).
+ */
+export function tabCopyOnLoad(session: IntakeSession | null, saved: boolean, serverRevision: string | null): { tabCopy: IntakeSession | null; conflict: boolean } {
+  if (!session) return { tabCopy: null, conflict: false };
+  const unsent = session.checkpoint.revision !== session.serverRevision;
+  const tabCopy = !saved || unsent ? session : null;
+  return { tabCopy, conflict: Boolean(tabCopy && saved && tabCopy.serverRevision !== serverRevision && tabCopy.checkpoint.revision !== serverRevision) };
+}
+
+/** `startsNew`: a new intake begun in this tab once the person was warned of any unsaved one and chose to discard it
+ *  (IntakeRecovery's "Discard it and start a new case"): it replaces the tab's copies, as the one slot always did. */
+export function writeIntakeSession(storage: Pick<Storage, "getItem" | "setItem">, value: IntakeSession, options: { startsNew?: boolean } = {}): boolean {
   try {
     if (!readCheckpoint(value.checkpoint, value.checkpoint.courtPath, value.checkpoint.flowId)) return false;
-    storage.setItem(GUEST_INTAKE_SESSION_KEY, JSON.stringify(value));
+    const flow = value.checkpoint.flowId;
+    // Another case's copy stays only while it holds edits not yet saved (signed in); a guest keeps one intake per tab.
+    const kept = options.startsNew ? {} : Object.fromEntries(Object.entries(readTabCopies(storage).cases).filter(([id, copy]) => id !== flow && value.ownerId !== null && holdsUnsaved(copy)));
+    const copies: TabCopies = { version: 3, latest: flow, cases: { ...kept, [flow]: value } };
+    storage.setItem(GUEST_INTAKE_SESSION_KEY, JSON.stringify(copies));
     return true;
   } catch { return false; }
 }

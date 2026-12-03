@@ -19,9 +19,9 @@
  * is the id its case is created under) and no case id, so its first save creates
  * a new case. IntakeRecovery refuses to open a carried intake over an existing row.
  */
-import { readCheckpoint, record, type IntakeSession } from "./intakeCheckpoint";
+import { latestIntakeSessionValue, readCheckpoint, readTabCopies, record, type IntakeSession } from "./intakeCheckpoint";
 import { migrateStory, storyOf } from "./intakeStory";
-import { GUEST_CARRY_KEY, GUEST_INTAKE_SESSION_KEY } from "./storage/intakeStorageKeys";
+import { GUEST_CARRY_KEY } from "./storage/intakeStorageKeys";
 import { openCaseFromAddress } from "./openCase";
 
 export const GUEST_CARRY_MAX_AGE_MS = 30 * 60 * 1000;
@@ -35,7 +35,8 @@ export function markGuestCarry(storage: Store, flowId: string, now = Date.now())
 /** The guest intake open in this tab, if any. */
 function openGuestIntake(storage: Pick<Storage, "getItem">): { flowId: string; court: Court; entered: boolean } | null {
   try {
-    const value = record(JSON.parse(storage.getItem(GUEST_INTAKE_SESSION_KEY) || "null"));
+    // The tab's current intake: the case written last (intakeCheckpoint.ts, one copy per case).
+    const value = latestIntakeSessionValue(storage);
     const raw = record(value.checkpoint);
     const court = raw.courtPath;
     if (value.version !== 2 || value.ownerId !== null || (court !== "small-claims" && court !== "family" && court !== "civil") || typeof raw.flowId !== "string") return null;
@@ -78,7 +79,8 @@ export function carryGuestIntake(storage: Store, destination: string, userId: st
     const params = address.searchParams;
     const flow = openCaseFromAddress(params).intake;
     if (!flow || mark.flowId !== flow || typeof mark.at !== "number" || now < mark.at || now - mark.at > GUEST_CARRY_MAX_AGE_MS) return null;
-    const value = record(JSON.parse(storage.getItem(GUEST_INTAKE_SESSION_KEY) || "null"));
+    // The marked intake's own copy (one copy per case: intakeCheckpoint.ts readTabCopies).
+    const value = record(readTabCopies(storage).cases[flow]);
     const court = record(value.checkpoint).courtPath;
     if (value.version !== 2 || value.ownerId !== null || (court !== "small-claims" && court !== "family" && court !== "civil") || openCaseFromAddress(params).court !== court) return null;
     const checkpoint = readCheckpoint(value.checkpoint, court, flow);
