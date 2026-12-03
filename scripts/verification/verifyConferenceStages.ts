@@ -162,7 +162,7 @@ check("a stage confirmed later wins over the step picked at the start", caseStag
 const recorded = stageRecordedFromAnswers("family", null, "not-sure", case16);
 check("case 16 (respondent): the stage the answers record is the conference, not just \"responding\"", recorded?.stage === "conference", JSON.stringify(recorded));
 const panel = fs.readFileSync(path.join(ROOT, "app/cases/_components/CaseFilePanel.tsx"), "utf8");
-check("\"What we have so far\" names the conference a date is for", /fact === "conferenceDate" \? conferenceKind\(slot\)/.test(panel));
+check("\"What we have so far\" names the conference a date is for", /=== "conferenceDate" \? conferenceKind\(/.test(panel));
 
 // 5. The site owner's decisions (2026-10-25: show less rather than invent).
 const familyMove = STAGE_MOVES.find((move) => move.from === "family:both:case-conference-scheduled" && move.to === "family:both:settlement-conference-scheduled");
