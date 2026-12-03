@@ -443,7 +443,8 @@
     "test:no-control-characters": "node --import tsx scripts/verification/verifyNoControlCharacters.ts",
     "test:reading-stated": "node --import tsx scripts/verification/verifyReadingStated.ts",
     "test:law-advice": "node --import tsx scripts/verification/verifyLawAdvice.ts",
-    "test:one-loader": "node --import tsx scripts/verification/verifyOneLoader.ts"
+    "test:one-loader": "node --import tsx scripts/verification/verifyOneLoader.ts",
+    "test:tab-copy": "node --import tsx scripts/verification/verifyTabCopy.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",

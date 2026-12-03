@@ -646,6 +646,9 @@ jobs:
       - name: Every page reads a case through the one loader (Phase 1 (a))
         run: npm run test:one-loader
 
+      - name: The tab keeps only what it has not saved, one copy per case (Phase 1 (b))
+        run: npm run test:tab-copy
+
       - name: What was agreed is one case-file fact, asked once (C9; the AI terms question carries it)
         run: npm run test:agreement-terms
 
