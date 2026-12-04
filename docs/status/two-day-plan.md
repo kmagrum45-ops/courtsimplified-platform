@@ -204,3 +204,11 @@ Merge order: #643, #644, #645, #646 (each rebased on the last).
 - Still open: the stray "Intake saved to your account." line above page 2; story 8's "What was agreed" starts
   mid-sentence; "Where the case is: Not known yet" on story 11's summary (stream 1e); four local suites failing on main
   and not in CI (case-events, case-load-restore, mount-conditions, no-stale-intake).
+
+## 4 Dec: merging #644, #645, #646 (owner said "go")
+
+- #644 squash-merged into main (4424f3ad) after 38/38 CI and a live run of 0 FAIL on desktop (264 pages) and phone (258 pages).
+- case-workspace synced to main (319be096; tree identical to main).
+- #645: main merged in (508efa03), no conflicts; test:site-map, test:no-conflict-markers and tsc pass locally; CI running. The owner's "go" covers the plan that merges #645, including the r. 15.01 (1) line behind Form 15A on story 6.
+- Next: merge #645 on green, bring main into #646, merge #646 on green, then a combined phone and desktop live run on main.
+- Still open: the orphan $127 fee sentence in the published answer (follow-up PR).
