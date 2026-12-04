@@ -305,6 +305,7 @@ export function storyLabelProblems(text: string, story: string): string[] {
 export type SavedScreen = { step: string; screen: string; text: string; bodyWithoutFooter: string; questions: string[]; emptyFields: string[]; console: string[]; fieldValues?: string[]; flow?: string;
   /** The review's and the case page's lines, by fact (rule (i) by fact). */ lines?: FactLine[];
   /** What the person's own party asks on this screen: "kind: …", "box: …", "offer: …" (rule (k)). */ ownAsks?: string[];
+  /** The person confirmed or typed the other side's name on page 1 (rule (y) applies only then). */ otherPartyGiven?: boolean;
   /** At phone size (LIVE_VIEWPORT=phone): how far the page runs past the screen, and what is cut off at its edge. */ phone?: { overflowPx: number; cutOff: string[] } };
 
 /** The rules applied to one screen's text: (c), (f), (g), (j), (b) on its questions, (e). Live and offline alike. */
@@ -360,7 +361,8 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
   // (y) The other party by name (3 Dec 2026, review cause B; the run of #644 passed while story 17's page 2 said "The other
   // party: Not known yet" for Sam Testlender). On page 2 and the case page, a story that names the other side shows that
   // name on the line that holds the other party, never a relationship word.
-  if (journey.stated.otherParty && (saved.screen === "Next step: Your case, together" || saved.screen === "Case page")) {
+  // Only once the person confirmed or typed it: the stop-and-review route presses "Show me my case" without confirming.
+  if (journey.stated.otherParty && saved.otherPartyGiven && (saved.screen === "Next step: Your case, together" || saved.screen === "Case page")) {
     const line = (saved.lines ?? []).find((each) => each.fact.split(/\s+/).includes("otherParty"));
     const named = new RegExp(journey.stated.otherParty, "i");
     rows.push(row("(y) other party named", !line ? ["no line names the other party"] : named.test(line.text) ? [] : [`the other party line shows "${line.text.replace(/\s+/g, " ").slice(0, 80)}", not ${journey.stated.otherParty}`]));
