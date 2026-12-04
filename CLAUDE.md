@@ -2,6 +2,24 @@
 
 These rules are absolute. They apply to every task, every session, without being restated.
 
+## 0. Before any change: `docs/BEFORE_ANY_CHANGE.md` (site owner, 4 Dec 2026)
+
+Follow that checklist before changing anything. The steps are:
+1. read the owner's decisions;
+2. name the fact;
+3. write the branch's places list (`docs/status/places/<branch>.md`): every place the fact is stored, worked out and
+   shown, by file:line, with how you searched and the one owner;
+4. fix by giving the fact one owner and deleting the copies;
+5. then check, and run the live test once.
+
+Two things enforce step 3:
+- **A hook** (`.claude/hooks/require-places-list.mjs`) refuses an edit to `app/` or `src/` until the branch's places list
+  is complete and names the file being edited.
+- **CI** (`test:places-list`) fails any PR that changes site code without it.
+
+Why: on 4 Dec the step's words were fixed on one card while six other places worded the same step. The owner's rule to
+fix everywhere (16 Nov) had been written down and still broken.
+
 ## 1. Secrets — never expose
 
 Never display, echo, print, log, or include any secret value in your output. This covers:

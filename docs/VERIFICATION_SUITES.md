@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-353 documented, 26 without a header.
+354 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -239,6 +239,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:pass3-asked-twice` | **CHROME PASS 3 ON #550 (19 Nov 2026): THE "ASKED TWICE" FINDINGS, WITH CHROME'S OWN INPUTS.**<br>4a  S1: the review would not continue until "If this involves an injury, what date did it happen?" was answered, though the story says "On Oct 4, 2026" and "Roughly when did the situation ... happen?" was offered with it on the same page. Both are the one fact |
 | `npm run test:pending-position-saves` | **A SAVE OF THE STEP OR DATES STILL ON ITS WAY SURVIVES A FULL PAGE LOAD (28 Oct, #488 at real speed).**<br>Checks, as properties (pendingPositionSaves.ts, positionSave.ts): - a save is written down before it is sent, and crossed off once the case holds it; - one that finished, even as failed or refused, is crossed off; only one cut off by the page going stays; - re |
 | `npm run test:phase-scope` | **No user reaches an empty screen: a pathway is open only when it has real**<br>content, and a closed one says so at every door. |
+| `npm run test:places-list` | **No change to site code without its places list (site owner, 4 Dec 2026; docs/BEFORE_ANY_CHANGE.md step 3).**<br>What it checks: when this branch changes any file under app/ or src/ (compared with origin/main), the branch has docs/status/places/<branch, "/" as "-">.md, and that list has "## Every place" with file:line entries, "## How searched", "## Owner", and names eve |
 | `npm run test:plain-explanations` | **Plain-language explanations of provisions are shown only when an**<br>independent second model call and code have both found nothing wrong with them (src/lib/case-system/retrieval/explainProvision.ts). |
 | `npm run test:presentation-help` | **Presentation help stays at Level 1: organise, never rewrite, never advise.**<br>COSTS NOTHING. No model call. Reads the vendored corpus off disk and calls pure functions. |
 | `npm run test:presumed-limitation` | **The general two-year limit is counted from an injury date under the**<br>Limitations Act's presumption -- and says that it is a presumption -- on the injury notice steps and the before-filing limitation steps. |
