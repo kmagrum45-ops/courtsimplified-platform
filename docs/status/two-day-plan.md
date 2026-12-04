@@ -217,3 +217,10 @@ Merge order: #643, #644, #645, #646 (each rebased on the last).
 - Live run on #646's preview (tree identical to main after the merge): desktop 25/25 stories, 260 pages, 0 FAIL; phone 25/25, 263 pages, 0 FAIL. Story 6 desktop page 2 and story 17 phone page 2 read by eye.
 - case-workspace synced (0fcb74fa, tree identical to main).
 - Seen by eye, still open: "Intake saved to your account." line above page 2; facts lines begin lowercase (story 8 agreed, story 17 disagree); story 17 "Defence period missed" under "I have been sued"; orphan "$127 notice of motion fee" sentence at the top of story 6's step card; person being sued told "where your claim arose" (step content).
+
+## 4 Dec, evening: owner's items 1-5 (screen words)
+
+- Owner decisions (4 Dec): item 3 wording ("Where you are: the 20 days ... have passed (counted from <date>, the day you were served)"; no date known: "more than 20 days have passed since you were served"; nothing about what to do in that line; same shape for every went-wrong stage). Items 1, 2, 4, 5 in one PR; sweep for "your claim" wording; live results and screenshots before merging.
+- #647 (items 1, 2, 4, 5), ba1be3eb: live desktop 258 pages 0 FAIL, phone 268 pages 0 FAIL; every page ran the new rules (saved notice, band, capital, fee, sued), 0 FAIL; on main's screens they failed 25/76/2/14. Sweep: 1 wrong sentence on screen, 6 code places fixed, list of those left and why in the PR. Read by eye: story 6 desktop page 2, story 17 phone page 2. CI running. Not merged: owner reads first.
+- #648 (item 3), f26e5db6: stage-map/timeRanOut.ts; four went-wrong links (SC r. 9.01, civil r. 18.01, lien O. Reg. 302/18 s. 2 (5), family FLR r. 10 (1)); "serve and file a defence" (r. 9.01's words) instead of the owner's "file a defence", flagged in the PR. Live run in progress.
+- Needs review in both PRs: the legal wording listed in each PR body.
