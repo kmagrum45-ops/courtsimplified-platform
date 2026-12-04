@@ -134,7 +134,7 @@ check("every own-step keep still lists its form (delete one that does not)", sta
   check("story 6: both sides' cards quote r. 6.01 (2) and (3)", [suing, defendant].every((card) => ["r. 6.01 (2)", "r. 6.01 (3)"].every((pin) => card?.also.some((rule) => rule.pinpoint === pin))));
   // The published answer: the person suing reads neither the defendant's own step nor what the defence can raise.
   const published = (stagePublished as unknown as { blocks: { stageId: string; whatToDoNext: string }[] }).blocks.find((answer) => answer.stageId === step)!;
-  const asRead = (responding: boolean) => (withoutOtherSidesStep({ answer: { sections: [{ heading: "What to do next", text: published.whatToDoNext }] } }, step, { responding, sideKnown: true })?.answer.sections[0].text ?? "");
+  const asRead = (responding: boolean) => (withoutOtherSidesStep({ answer: { sections: [{ heading: "What to do next", text: published.whatToDoNext }] } }, step, { responding, sideKnown: true })?.answer.sections[0]?.text ?? ""); // no section at all when nothing is left (item 4, 4 Dec 2026)
   check("story 6: the person suing reads no defendant's step and nothing about what the defence can raise", /\bA defendant who\b/.test(published.whatToDoNext) && !/\bA defendant who\b|\bThe defence can\b/.test(asRead(false)), asRead(false));
   check("story 6: the defendant still reads the whole answer", asRead(true) === published.whatToDoNext.trim() || /\bA defendant who\b/.test(asRead(true)));
   check("side not known: the whole list is shown (the person may be either)", Boolean(practicalFor(step, "small-claims", "", false, "", "", { sideKnown: false })?.forms.some((form) => form.number === "9A")));

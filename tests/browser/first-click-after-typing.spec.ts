@@ -38,7 +38,7 @@ const inView = (button: Locator) => button.evaluate((element) => element.scrollI
 async function toReview(page: Page, court: "civil" | "family") {
   await openBuilder(page, court, { city: "Ottawa", story: CONFIRMED_CASE_STORY });
   await page.getByTestId("guided-form-show-form").click();
-  await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
+  await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 });
   const panel = page.getByTestId("intake-review");
   if (await panel.getAttribute("data-phase") === "collecting") await page.getByTestId("intake-start-review").filter({ visible: true }).first().click();
   await expect(panel).toHaveAttribute("data-phase", "reviewing");

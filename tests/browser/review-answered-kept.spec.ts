@@ -135,7 +135,7 @@ for (const court of ["civil", "family"] as const) {
       await goalBox.fill(goal);
       await goalBox.blur();
       await expect(panel.locator(`[data-testid=intake-initial-question][data-question="${GOAL[court].id}"]`), "the goal is marked answered in its place").toHaveAttribute("data-answered", "true", { timeout: 30_000 });
-      await expect(page.getByTestId("intake-save-status"), "the page says it saved").toHaveText(/Intake saved to your account\./, { timeout: 60_000 });
+      await expect(page.getByTestId("intake-save-status"), "the page says it saved").toHaveAttribute("data-notice", /Intake saved to your account\./, { timeout: 60_000 });
       await expect.poll(async () => { const held = savedAnswers(court, await savedSections(userId)); return JSON.stringify(held.kind ?? "").includes(KIND[court].value) && held.goal === goal; }, { timeout: 60_000, message: "both answers reached the saved case" }).toBe(true);
 
       const answered = await shownList(page);

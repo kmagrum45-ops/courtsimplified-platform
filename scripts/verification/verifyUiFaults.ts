@@ -38,6 +38,7 @@ import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import * as flowCopy from "../../src/lib/case-system/copy/flowCopy";
 import { ANSWER_UNSURE_SAVED_CHOICE, SHOW_MY_CASE_WAITS } from "../../src/lib/case-system/copy/flowCopy";
 import { CARD_TEXT } from "../../src/lib/content-library/nextStepPractical";
+import { asLine } from "../../src/lib/case-system/caseFile/asLine";
 import { formatAmount, formatAmountForForm, formatRecordedAmount } from "../../src/lib/case-system/format/recordedAmount";
 import { slotText } from "../../src/lib/case-system/caseFile/caseFile";
 import { formatLongDate } from "../../src/lib/case-system/deadlines/holidays";
@@ -289,6 +290,21 @@ check("(g) no screen writes a date with the runtime's own weekday format", runti
 const dated = { answers: { "sc-date-claim-issued": "2026-04-15", "sc-contractor-completion-date": "2026-04-15" } } as unknown as Parameters<typeof flowAnswerLines>[0];
 const caseDates = [...flowAnswerLines(dated).map((line) => line.words), extraHeld(dated!, "completionDate")?.words];
 check("(g) a date answered on page 1 shows in the one date format on page 2, never \"2026-04-15\"", caseDates.filter((words) => words === "April 15, 2026").length === 2, JSON.stringify(caseDates));
+// (g) Site owner, 4 Dec 2026, item 2: a fact shown on a line of its own begins with a capital ("borrowed $4,000 …",
+// "the money was a gift …"), through the one helper, on page 2 and the case page; the held words are never changed.
+const asLineCases: [string, string][] = [["borrowed $4,000 from me", "Borrowed $4,000 from me"], ["the money was a gift", "The money was a gift"], ["iPhone screen", "iPhone screen"], ["k@example.ca", "k@example.ca"], ["$2,300", "$2,300"], ["Not known yet", "Not known yet"], ["", ""]];
+const asLineWrong = asLineCases.filter(([given, want]) => asLine(given) !== want).map(([given, want]) => `"${given}" -> "${asLine(given)}", want "${want}"`);
+check("(g) a fact on a line of its own begins with a capital; \"iPhone\", an email, an amount are left as they are", asLineWrong.length === 0, asLineWrong.join("; "));
+const lineScreens = { "src/lib/case-system/flow/reviewLines.ts": /asLine\(slotText\(/, "src/lib/case-system/caseFile/flowAnswers.ts": /: asLine\(words\)/, "app/cases/_components/CaseFilePanel.tsx": /\{asLine\(shownValue\(fact, file\)\)\}/ };
+const notThroughAsLine = Object.entries(lineScreens).filter(([file, use]) => !use.test(read(file))).map(([file]) => file);
+check("(g) page 2's lines, the Questions page answers and the case page's lines go through asLine", notThroughAsLine.length === 0, notThroughAsLine.join(", "));
+// (g) Item 1: the plain saved notice is never drawn, and the band takes no room when it shows nothing. Browser tests wait
+// for a save on the band's data-notice attribute, never on words the person cannot see.
+const recoveryBand = read("app/_components/IntakeRecovery.tsx");
+check("(g) the save band never draws \"Intake saved to your account.\" and takes no room when empty",
+  /const words = failed \? failureWords\(.*\) : shownNotice\(notice\);/.test(recoveryBand) && /className=\{showsSomething \? "[^"]*" : "hidden"\}[^>]*data-testid="intake-save-status" data-notice=\{notice\}/.test(recoveryBand) && !/<SavedLine\b/.test(recoveryBand));
+const savedTextWaits = readdirSync(path.join(ROOT, "tests/browser"), { recursive: true }).map(String).filter((file) => file.endsWith(".ts")).filter((file) => /intake-save-status"\)(?:, "[^"]*")?\)\.(?:toContainText|toHaveText)\((?:\/[^/]*saved to your account|\/saved\/i|"saved to your account)/.test(read(path.join("tests/browser", file))));
+check("(g) no browser test waits for the saved words on the page (they are not drawn)", savedTextWaits.length === 0, savedTextWaits.join(", "));
 const builderPage = read("app/builder/page.tsx");
 check("(g) page 2 draws no empty notice box above \"Your case, together\"", /\{courtPath === "small-claims" \? null : \(\s*<div className="mb-8 space-y-4">/.test(builderPage) && !/<div className="mb-8 space-y-4">\s*\{[^\n]*courtPath === "small-claims" \? null/.test(builderPage));
 const caseLayouts = tsx.filter((file) => file.startsWith("app/cases/") && /General official forms catalogue/.test(read(file)));

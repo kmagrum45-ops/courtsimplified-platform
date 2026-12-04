@@ -41,7 +41,7 @@ async function confirmedCase(page: Page, court: keyof typeof STORIES): Promise<s
   const { story } = STORIES[court];
   await openBuilder(page, court, { city: "Ottawa", story });
   await page.getByTestId("guided-form-show-form").click();
-  await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
+  await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 });
   const id = new URL(page.url()).searchParams.get("intake") ?? "";
   const panel = page.getByTestId("intake-review");
   if (await panel.getAttribute("data-phase") === "collecting") await page.getByTestId("intake-start-review").filter({ visible: true }).first().click();
@@ -52,7 +52,7 @@ async function confirmedCase(page: Page, court: keyof typeof STORIES): Promise<s
   await expect(panel).toHaveAttribute("data-phase", "user-confirmed", { timeout: 90_000 });
   await page.getByTestId("intake-continue-guidance").click();
   await expect(page.getByTestId("completed-case-overview")).toBeVisible({ timeout: 240_000 });
-  await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
+  await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 });
   return id;
 }
 
@@ -102,7 +102,7 @@ async function confirmAgain(page: Page, id: string, court: string) {
   // The next step is shown again: until it is, the case's tabs and case file are hidden (B9, reported).
   await page.getByTestId("intake-continue-guidance").click();
   await expect(page.getByTestId("completed-case-overview")).toBeVisible({ timeout: 240_000 });
-  await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
+  await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 });
 }
 
 /** "Change" (or "Add it") on a line of the case page's "What we have so far", typed and saved in the review it opens. */
@@ -268,7 +268,7 @@ test("Family, never married: the municipality Home gave is not asked again; Form
     expect(asked, "B2: \"Which municipality do you live in?\" asked although Home gave Ottawa").not.toContain("municipalities");
     expect(asked, "B2: the other person's municipality is asked on its own").toContain("other-party-municipality");
     await expect(triage.getByTestId("triage-recorded").filter({ hasText: "Ottawa" }), "B2: Ottawa is what is recorded").toHaveCount(1);
-    await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
+    await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 });
     await page.waitForTimeout(3_000);
     // B1: the Forms tab, for a couple who recorded they were never married.
     await page.goto(`/cases/${id}/forms`);

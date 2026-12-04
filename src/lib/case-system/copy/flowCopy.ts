@@ -88,7 +88,7 @@ export const REVIEW_CHANGE_SAVE = "Save";
  */
 export const OWN_CLAIM_CHECK_WITH_COURT = "Whether the $50,000 limit applies to your own claim is not confirmed here: check with the court.";
 /** Beside the $77 defence fee and its two rules, r. 10.03 and O. Reg. 332/16 s. 1 (2) para. 5 (site owner, 3 Dec 2026). */
-export const OWN_CLAIM_ANSWER_FEE = "If the plaintiff disputes your claim, they answer it with a defence (Form 9A). The fee to file a defence";
+export const OWN_CLAIM_ANSWER_FEE = "If the plaintiff disputes your own claim, they answer it with a defence (Form 9A). The fee to file a defence";
 export const OWN_CLAIM_CARD_HEADING = "Your own claim (a defendant's claim)";
 /** Beside a Questions page box the story answers (the own claim's amount and reasons): puts the story's words in the box. */
 export const USE_STORY_WORDS = "Use these words";
@@ -210,3 +210,11 @@ export const READING_PROGRESS = {
 } as const;
 /** Page 2: a filled form, folded until the person opens it. */
 export const FORM_SUMMARY = (form: string) => `${form}, filled in from your case (open to see every box)`;
+/**
+ * The next-step card's "Where you are" line once a step's own time has run out (site owner, 4 Dec 2026, item 3): the plain
+ * fact and the date it was counted from, nothing more (what to do next is the card's, from reviewed entries). The count,
+ * its unit and what the time was for are the stage map's (whenTimeRunsOut.toDo); the date is the deadline engine's. With
+ * the day served not known, nothing is counted and no date is given. stage-map/timeRanOut.ts builds both.
+ */
+export const TIME_RAN_OUT_COUNTED = (count: number, unit: string, toDo: string, from: string) => `the ${count} ${unit} to ${toDo} have passed (counted from ${from}, the day you were served)`;
+export const TIME_RAN_OUT_NO_DATE = (count: number, unit: string) => `more than ${count} ${unit} have passed since you were served`;
