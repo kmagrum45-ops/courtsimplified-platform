@@ -28,7 +28,7 @@
 import { sentences as sharedSentences } from "../case-system/sentences";
 import { MONTH_NAMES_PATTERN, WEEKDAY_NAMES_PATTERN, isRealIsoDate, todayInOntario } from "../case-system/dates";
 import type { RuleCitation } from "../case-system/stage-map/citations";
-import { R_15_01_MOTION_FORM, R_6_01_PLACE, S_CLPA_18_1_NOTICE } from "../case-system/stage-map/citations";
+import { R_15_01_MOTION_FORM, R_6_01_JUDGE_MAY_MOVE, R_6_01_PLACE, R_6_01_TRIED_ELSEWHERE, S_CLPA_18_1_NOTICE } from "../case-system/stage-map/citations";
 import { COURT_LOCATIONS, COURT_LOCATIONS_RETRIEVED_AT, OCJ_COURTHOUSES, OCJ_SOURCE } from "./courts/courtLocations";
 import { addDays, dayOfWeek, formatLongDate, holidayFor } from "../case-system/deadlines/holidays";
 import { COURT_SERVICE_NOTICES } from "../case-system/deadlines/courtServiceNotices";
@@ -68,11 +68,6 @@ export type StepPractical = {
    * drafts L1 and L2, approved by the site owner 3 Dec 2026; docs/status/library-drafts-L1-L2.md on status/lane-a).
    */
   notServed?: { heading: NotServedHeading; lines: PlainLine[] };
-  /**
-   * Small Claims: the fee is on the court's fee list, and no dollar amount is shown (site owner's answer key, 2 Dec 2026:
-   * the plaintiff's fee to answer a defendant's claim).
-   */
-  feeOnList?: true;
   /**
    * An either-side step's forms that only one side files (site owner, 30 Nov 2026; acceptance story 6): left out for a
    * person whose own answer puts them on the other side. With the side not known, every form is listed.
@@ -129,8 +124,6 @@ export const SOURCE_SAVED_ON: Partial<Record<RuleCitation["sourceId"], string>> 
 // ---------------------------------------------------------------- fees
 
 const sc = (pinpoint: string, quote: string) => cite("oreg-332-16-small-claims-fees", pinpoint, quote);
-/** The fee is on the court's fee list, with no dollar amount (site owner's answer key, 2 Dec 2026). */
-const SC_FEE_ON_LIST: PlainLine = { say: "The fee to file your defence to a defendant's claim is on the court's fee list.", cite: sc("s. 1 (2)", "The following fees are payable to clerks of the Small Claims Court in respect of proceedings in that Court") };
 const sup = (pinpoint: string, quote: string) => cite("oreg-293-92-superior-court-fees", pinpoint, quote);
 
 const FEE_LIST: Fee[] = [
@@ -298,7 +291,11 @@ export const CARD_TEXT = {
   // Small Claims: the office the claim is filed at (finding 5, 2 Dec 2026), never the city where the person lives.
   officeFiledAt: "Your claim is filed in {city}. The Small Claims court office there:",
   // A claim filed in the wrong place (owner's key, story 6): where the story says it belongs.
-  officeBelongsIn: "Your claim belongs in {city}. The Small Claims court office there:",
+  // "The claim", never "Your claim": the person being sued sees it too (second-agent check of #645, 3 Dec 2026).
+  officeBelongsIn: "The claim belongs in {city}. The Small Claims court office there:",
+  // After officeBelongsIn (site owner, 3 Dec 2026, story 6): practical, states no law; no rule read says how a claim is moved.
+  officeAskHowToMove: "Ask the court office how to have your claim moved.",
+  // Only once a claim exists: never before anything is filed (review of 3 Dec 2026, stories 9, 19, 20; claimExists below).
   officeNotKnown: "Your court office is the one named at the top of the claim. Which one it is is not recorded yet.",
   // The heading over the service lines when the person serves something at this step.
   servingHeading: "Serving it on the other side",
@@ -1269,6 +1266,7 @@ const SC_HEARING_DATE = scr(
   "r. 15.01 (2)",
   "The moving party shall obtain a hearing date from the clerk before serving the notice of motion and supporting affidavit under subrule (3).",
 );
+const SC_DEFENDANTS_CLAIM_SERVED = scr("r. 10.02", "A defendant's claim shall be served by the defendant on every person against whom it is made, in accordance with subrules 8.01 (1) and (2).");
 
 /**
  * L1 (site owner approved 3 Dec 2026, from the saved r. 8.09.1 and r. 11.01; second-agent reviewed): the claim is
@@ -1505,8 +1503,9 @@ export const STEP_PRACTICAL: Record<string, StepPractical> = {
   "plaintiff:assessment-of-damages-needed": { forms: ["15A", "9B"], fees: ["sc-motion", "sc-trial"], files: true, serve: null },
   "plaintiff:default-judgment-signed": { forms: ["20P", "20E", "20H", "20C", "20D", "20A", "20I", "20F"], fees: ["sc-garnishment", "sc-writ-exam"], files: true, serve: "garnishment" },
   "plaintiff:defence-filed": { forms: ["13A", "20L", "20M"], fees: [], files: true, serve: "ordinary" },
-  // The plaintiff's fee to answer a defendant's claim: no dollar amount, the fee list (site owner's answer key, 2 Dec 2026).
-  "plaintiff:served-with-defendants-claim": { forms: ["9A"], fees: [], feeOnList: true, files: true, serve: "ordinary", also: [SC_ATTACH_DEFENCE] },
+  // The plaintiff's answer to a defendant's claim is a defence (r. 10.03): the $77 defence fee, para. 5 (site owner,
+  // 3 Dec 2026, superseding "on the court's fee list" and "check with the court" for this fee).
+  "plaintiff:served-with-defendants-claim": { forms: ["9A"], fees: ["sc-defence"], files: true, serve: "ordinary", also: [SC_ATTACH_DEFENCE] },
   "plaintiff:awaiting-settlement-conference": { forms: ["13A", "1B"], fees: [], files: true, serve: "ordinary", noFee: true },
   "plaintiff:settlement-conference-held": { forms: ["9B", "14D"], fees: ["sc-trial"], files: true, serve: null },
   "plaintiff:trial-date-set": { forms: ["18A"], fees: ["sc-summons"], files: true, serve: "summons", also: [SC_COSTS_CAP] },
@@ -1520,14 +1519,21 @@ export const STEP_PRACTICAL: Record<string, StepPractical> = {
   "defendant:defence-filed": { forms: ["13A"], fees: [], files: true, serve: "ordinary", noFee: true },
   // The $50,000 limit, including on a defendant's claim (site owner's answer key, 2 Dec 2026): the limit, and the rule that
   // applies the rules to a defendant's claim as if it were a plaintiff's claim.
-  "defendant:considering-defendants-claim": { forms: ["10A"], fees: ["sc-defendants-claim"], files: true, serve: "originating" },
+  // Served within six months: r. 10.02 applies r. 8.01 (1) and (2) to a defendant's claim (review of 3 Dec 2026, T12-08-3,
+  // asked whether the six months was the plaintiff's rule only; the rule's own words say it is not).
+  "defendant:considering-defendants-claim": { forms: ["10A"], fees: ["sc-defendants-claim"], files: true, serve: "originating", also: [SC_DEFENDANTS_CLAIM_SERVED] },
   "defendant:awaiting-settlement-conference": { forms: ["13A"], fees: [], files: true, serve: "ordinary", noFee: true },
   "defendant:trial-date-set": { forms: ["18A"], fees: ["sc-summons"], files: true, serve: "summons", also: [SC_COSTS_CAP] },
   "defendant:judgment-against-me": { forms: ["15A", "11.2A", "20I"], fees: ["sc-motion", "sc-appeal"], files: true, serve: "ordinary", also: [APPEAL_START] },
   // ---- Small Claims: either side
   "both:missed-settlement-conference": { forms: ["13A"], fees: [], files: true, serve: "ordinary", noFee: true },
   "both:missed-trial": { forms: ["15A", "15B"], fees: ["sc-motion"], files: true, serve: "ordinary", also: [SC_HEARING_DATE] },
-  "both:filed-in-wrong-place": { forms: ["9A", "15A"], fees: ["sc-defence", "sc-motion"], files: true, serve: "ordinary", also: [SC_HEARING_DATE], onlyFor: { responding: ["9A"] }, feesOnlyFor: { responding: ["sc-motion"] } },
+  // Story 6 (site owner, 3 Dec 2026): r. 6.01 (2) and (3) in their own words; the $127 notice of motion fee (para. 4) is
+  // shown to both sides, since a motion is one way, not the only one (no rule read says how a claim is moved); never Form
+  // 9A for the person who filed. The card also tells that person to ask the court office (CARD_TEXT.officeAskHowToMove).
+  // r. 15.01 (1) names Form 15A (owner, 3 Dec 2026: the published answer's motion sentence is hidden; its source did not tie a
+  // motion to moving a claim). It says only how a motion is made; listed for the owner's approval.
+  "both:filed-in-wrong-place": { forms: ["9A", "15A"], fees: ["sc-defence", "sc-motion"], files: true, serve: "ordinary", also: [R_6_01_TRIED_ELSEWHERE, R_6_01_JUDGE_MAY_MOVE, R_15_01_MOTION_FORM, SC_HEARING_DATE], onlyFor: { responding: ["9A"] } },
   // ---- Small Claims: steps added from the law map (2026-10-13)
   "both:bringing-a-motion": { forms: ["15A"], fees: ["sc-motion"], files: true, serve: "ordinary", also: [SC_HEARING_DATE] },
   "both:responding-to-a-motion": { forms: ["15B"], fees: [], files: true, serve: "ordinary" },
@@ -1995,7 +2001,7 @@ export const FAMILY_CHANGE_PLACE: PlainLine[] = [
 
 /** `from`: the saved entry it was built from (a location slug, or an OCJ list city), so a check can find it. */
 export type CourtOffice = { court: "Superior Court of Justice" | "Ontario Court of Justice"; name: string; address: string[]; emails: string[]; url: string; from: string };
-export type CourtOffices = { place: PlainLine[]; city: string; offices: CourtOffice[]; source: { url: string; readOn: string } };
+export type CourtOffices = { place: PlainLine[]; city: string; offices: CourtOffice[]; source: { url: string; readOn: string }; claimExists?: boolean };
 
 /** The city in an address line such as "Barrie, Ontario L4M 3P2". */
 const cityOfAddress = (lines: string[]) => lines.map((line) => /^([^,]+),\s*Ontario\b/i.exec(line)?.[1]?.trim() ?? "").find(Boolean) ?? "";
@@ -2156,6 +2162,8 @@ export function civilCourtOfficesIn(court: "small-claims" | "civil", city: strin
  * keys are all prefixed "civil:". So the two courts are checked differently
  * here, each against its own actual id shape.
  */
+/** The steps at which nothing is filed yet, in any court (a before-filing step, or a claim drafted and not filed). */
+export const NO_CLAIM_YET = /^(?:(?:civil|family):)?before-filing:|:claim-drafted-not-filed$/;
 export function civilCourtOfficesFor(stepId: string, court: "small-claims" | "civil", city: string): CourtOffices | null {
   const beforeFiling = court === "small-claims" ? stepId.startsWith("before-filing:") : stepId.startsWith("civil:before-filing:");
   if (beforeFiling) return null;
@@ -2166,6 +2174,8 @@ export function civilCourtOfficesFor(stepId: string, court: "small-claims" | "ci
     // one didn't. Carried on every small-claims office list regardless of
     // step or route; civil's not yet (see SMALL_CLAIMS_PLACE's own comment).
     place: court === "small-claims" ? [SMALL_CLAIMS_PLACE] : [],
+    // A claim drafted but not filed has no court office at its top yet (review of 3 Dec 2026, stories 9, 19, 20).
+    claimExists: !NO_CLAIM_YET.test(stepId),
     city: city.trim(),
     offices: civilCourtOfficesIn(court, city),
     source: { url: "https://www.ontariocourts.ca/scj/court-locations/all-court-locations/", readOn: COURT_LOCATIONS_RETRIEVED_AT },
@@ -3007,11 +3017,9 @@ export function practicalFor(
     feeNotes: foldFees
       ? familyNotes.filter((line) => line !== FAMILY_COURT_BRANCH_FEE && line !== FAMILY_DIVORCE_FEE_NOTE)
       : court !== "family"
-        ? step.feeOnList
-          ? [SC_FEE_ON_LIST]
-          : step.noFee && fees.length === 0
-            ? SC_NO_STEP_FEE
-            : []
+        ? step.noFee && fees.length === 0
+          ? SC_NO_STEP_FEE
+          : []
         : fees.some((fee) => FIRST_INSTANCE_FAMILY_FEES.has(fee.id))
           ? familyFeeNotesFor(claims, exemptionLeads)
           : fees.some((fee) => fee.id.startsWith("fam-appeal"))

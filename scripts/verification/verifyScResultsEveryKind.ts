@@ -13,10 +13,15 @@
  *   4. the known list (emptied 28 Nov 2026, when the owner changed the rules for its four rows) only shrinks: a row not on it fails, and a listed row that no longer fails must be deleted;
  *   5. self-tests: a planted repeated sentence, a planted source twice and a planted forbidden string each fail;
  *   6. every checklist, consideration and note item has explanation text of its own, every kind, both sides (site owner,
- *      1 Dec 2026, finding 7), with a self-test.
+ *      1 Dec 2026, finding 7), with a self-test;
+ *   7. every source is a public link or a decision's citation with its checked date, never a repository file path, and
+ *      every decision a shown line cites is listed (review of 3 Dec 2026, G1-G3);
+ *   8. "What the other side may raise" never shows to the person suing while the strategy switch is off (CLAUDE.md s. 3;
+ *      site owner, 3 Dec 2026), and does with it on, so the check can see it.
  *
  * Failure it exists to catch: catalogue text that repeats, or shows a raw value, on a kind no acceptance story reaches.
  */
+import { decisionSavedOn } from "../../src/lib/content-library/decisionSaves";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
@@ -48,7 +53,7 @@ function drawn(kind: string, situation: object): { results: string; forms: strin
   const record = caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: { ...situation, courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": kind } } } } as unknown as Checkpoint);
   const r = scResults(record);
   const lines = [...r.deadlines.map((line) => line.name || line.text), ...[...r.elements, ...r.considerations, ...r.notes].flatMap((line) => [line.name, line.text])].filter(Boolean);
-  const results = drawnDash([...lines, "Sources", ...r.sources.map((source) => `${source.url}${source.verifiedAt ? ` (verified ${source.verifiedAt})` : ""}`), "CourtSimplified"].join("\n"));
+  const results = drawnDash([...lines, "Sources", ...r.sources.map((source) => `${source.url ?? source.citation}${source.verifiedAt ? ` (verified ${source.verifiedAt})` : ""}`), "CourtSimplified"].join("\n"));
   const forms = drawnDash(evidenceForRecord(record).flatMap((category) => [`${category.name}: ${category.why}`, category.examples.join(" · ")]).join("\n"));
   return { results, forms, sources: r.sources.length, lines: lines.length };
 }
@@ -82,6 +87,35 @@ for (const [side, situation] of Object.entries(SIDES)) {
     return [...r.elements, ...r.considerations, ...r.notes].filter((line) => !explained(line)).map((line) => `${type.id}: "${line.name}"`);
   });
   check(`the person ${side}: every checklist, consideration and note item has explanation text`, unexplained.length === 0, unexplained.join("; "));
+  // 7. Sources (review of 3 Dec 2026, G1-G3): each is a public https link or a decision's citation, never a file path of
+  // this repository, and each carries its checked date; every decision a shown line cites is in the list (Ryan v.
+  // Victoria (City) was quoted and not listed).
+  const citedDecision = /\b\d{4} (?:SCC|ONCA|ONSC) \d+\b|\[\d{4}\] \d+ S\.C\.R\. \d+/g;
+  const badSources = kinds.flatMap((type) => {
+    const r = scResults(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: { ...situation, courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": type.id } } } } as unknown as Checkpoint));
+    const listed = new Set(r.sources.map((source) => source.citation));
+    const shown = [...r.deadlines, ...r.elements, ...r.considerations, ...r.notes].map((line) => `${line.name} ${line.text}`).join(" ");
+    return [
+      // A link carries its checked date; a decision carries the day its text was saved from the court's own site, or no
+      // date when that is not recorded, and never any other date (site owner, 3 Dec 2026, #645 item 3).
+      ...r.sources.filter((source) => !(source.url ? /^https:\/\//.test(source.url) : source.citation) || /(?:^|\s)docs\/|docs\/sources|\.pdf\b|\.txt\b/.test(`${source.url ?? ""} ${source.citation ?? ""}`) || (source.url ? !source.verifiedAt : source.verifiedAt !== null || (source.savedOn ?? null) !== decisionSavedOn(source.citation ?? ""))).map((source) => `${type.id}: ${JSON.stringify(source)}`),
+      ...(shown.match(citedDecision) ?? []).filter((found) => !listed.has(found)).map((found) => `${type.id}: ${found} cited, not listed`),
+    ];
+  });
+  check(`the person ${side}: every source is a public link or a decision's citation, with its checked date (a decision: its court-site save date or none), and every decision cited is listed`, badSources.length === 0, badSources.slice(0, 5).join("\n      "));
+}
+
+// 8. "What the other side may raise" (CLAUDE.md s. 3; site owner, 3 Dec 2026): never on the page of the person suing while
+// the strategy switch is off; the person being sued keeps "What you may be able to raise".
+{
+  const read = (kind: string, situation: object) => scResults(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: { ...situation, courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": kind } } } } as unknown as Checkpoint));
+  const before = process.env.NEXT_PUBLIC_STRATEGY;
+  const suingWith = (value: string | undefined) => { if (value === undefined) delete process.env.NEXT_PUBLIC_STRATEGY; else process.env.NEXT_PUBLIC_STRATEGY = value; return kinds.filter((type) => read(type.id, SIDES.suing).considerations.length > 0).length; };
+  const off = [undefined, "off"].map(suingWith), on = suingWith("on");
+  if (before === undefined) delete process.env.NEXT_PUBLIC_STRATEGY; else process.env.NEXT_PUBLIC_STRATEGY = before;
+  check("the person suing: no kind shows what the other side may raise while the strategy switch is not on", off.every((count) => count === 0), JSON.stringify(off));
+  check("the person suing: with the switch on, the kinds show it again (the check can see it)", on > 0, String(on));
+  check("the person being sued: some kinds still show what they may be able to raise", kinds.some((type) => read(type.id, SIDES["being sued"]).considerations.length > 0));
 }
 
 // THE PERSON BEING SUED'S OWN CLAIM, A DEFENDANT'S CLAIM (site owner, 1 Dec 2026, correction to decision 2). Once the
@@ -129,13 +163,22 @@ for (const [side, situation] of Object.entries(SIDES)) {
   // The person suing served with a defendant's claim keeps Form 9A, within 20 days after service (r. 10.03).
   const served = practicalFor("plaintiff:served-with-defendants-claim", "small-claims", "", false, "", "", { sideKnown: true });
   const servedDeadline = findStage("plaintiff:served-with-defendants-claim")?.deadlines.find((item) => item.id === "deadline:defence-to-defendants-claim-20-days");
-  // The fee to answer it: no dollar amount, the fee list (site owner's answer key, 2 Dec 2026); it was the $77 defence fee.
-  check("served with a defendant's claim: the person suing keeps Form 9A, and its fee is on the court's fee list with no dollar amount", Boolean(served?.forms.some((form) => form.number === "9A") && served.fees.length === 0 && served.feeNotes.some((line) => /on the court's fee list/.test(line.say)) && !/\$\d/.test(JSON.stringify([...served.fees, ...served.feeNotes.map((line) => line.say)]))), JSON.stringify({ forms: served?.forms.map((form) => form.number), fees: served?.fees.map((fee) => fee.id), notes: served?.feeNotes.map((line) => line.say) }));
-  // The own claim (Dana's key, 2 Dec 2026): whether the $50,000 limit applies to it, and what the plaintiff pays to answer
-  // it, are UNVERIFIED: its card states neither, and page 2 says to check with the court (ResultsBlocks, flowCopy.ts).
+  // The plaintiff's answer to a defendant's claim is a defence: the fee is the defence fee, cited to the fee item that
+  // says "a defence" (site owner, 3 Dec 2026, superseding "on the court's fee list"). Asserted by the fee's own quote, not
+  // by an amount, so a change to the fee list moves both together.
+  const isDefenceFee = (fee: { cite: { sourceId: string; quote: string } }) => fee.cite.sourceId === "oreg-332-16-small-claims-fees" && /^On the filing of a defence, \$\d+\.$/.test(fee.cite.quote);
+  check("served with a defendant's claim: the person suing keeps Form 9A, and its fee is the fee list's defence fee", Boolean(served?.forms.some((form) => form.number === "9A") && served.fees.length > 0 && served.fees.every(isDefenceFee) && !served.feeNotes.some((line) => /check with the court|fee list/i.test(line.say))), JSON.stringify({ forms: served?.forms.map((form) => form.number), fees: served?.fees.map((fee) => fee.id), notes: served?.feeNotes.map((line) => line.say) }));
+  // The own claim (Dana's key, 2 Dec 2026, narrowed 3 Dec 2026): whether the $50,000 limit applies to it is UNVERIFIED: its
+  // card states no limit, and page 2 says to check with the court on that point, and on no fee.
   const ownCard = practicalFor("defendant:considering-defendants-claim", "small-claims", "", true, "", "", { sideKnown: true });
   check("own claim: its card states no limit for it (unverified: the page says to check with the court)", !JSON.stringify(ownCard?.also ?? []).includes("$50,000"), JSON.stringify(ownCard?.also ?? []).slice(0, 300));
-  check("own claim: page 2 says to check with the court on the limit and the plaintiff's answering fee", /check with the court/.test(OWN_CLAIM_CHECK_WITH_COURT) && readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8").includes("{OWN_CLAIM_CHECK_WITH_COURT}"));
+  check("own claim: page 2 says to check with the court on the limit only, never on a fee", /\$50,000[^.]*check with the court/.test(OWN_CLAIM_CHECK_WITH_COURT) && !/\bpays?\b|\bfee\b/i.test(OWN_CLAIM_CHECK_WITH_COURT) && readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8").includes("{OWN_CLAIM_CHECK_WITH_COURT}"));
+  const answering = ownClaimStep(recordOf(kinds[0].id, SIDES["being sued"], { defendantsClaim: "Yes" }), TODAY);
+  check("own claim: what the plaintiff pays to answer it is the defence fee, beside r. 10.03 (a defence answers a defendant's claim)", Boolean(answering?.answerFee && isDefenceFee(answering.answerFee.fee) && answering.answerFee.rule.pinpoint === "r. 10.03"), JSON.stringify(answering?.answerFee));
+  // The deadline is the rule's own words, the court's leave included (review of 3 Dec 2026: "can be issued without the
+  // court's leave. 20 days after the day the defence is filed." was a broken sentence under a bare link).
+  check("own claim: its deadline quotes its rule word for word, and the rule says when leave is needed", Boolean(answering && answering.deadline.words.includes(`“${answering.deadline.rule.quote}”`) && /with leave of the court/.test(answering.deadline.rule.quote)), answering?.deadline.words);
+  check("own claim: its card cites r. 10.02 for serving it within six months (the rule applies r. 8.01 (2) to it)", Boolean(ownCard?.also.some((rule) => rule.pinpoint === "r. 10.02" && /8\.01 \(1\) and \(2\)/.test(rule.quote))));
   check("served with a defendant's claim: 20 days, counted from the day it was served", servedDeadline?.length.count === 20 && servedDeadline.length.unit === "days" && servedDeadline.countFromEvent === "defendants-claim-served", JSON.stringify(servedDeadline?.length));
 
   // One page shows the step card above (StageAnswerPanel) and the own claim's card below it: nothing is said twice (rule

@@ -444,7 +444,9 @@
     "test:reading-stated": "node --import tsx scripts/verification/verifyReadingStated.ts",
     "test:law-advice": "node --import tsx scripts/verification/verifyLawAdvice.ts",
     "test:one-loader": "node --import tsx scripts/verification/verifyOneLoader.ts",
-    "test:tab-copy": "node --import tsx scripts/verification/verifyTabCopy.ts"
+    "test:tab-copy": "node --import tsx scripts/verification/verifyTabCopy.ts",
+    "test:decision-saves": "node --import tsx scripts/verification/verifyDecisionSaves.ts",
+    "docs:decision-saves": "node --import tsx scripts/content/writeDecisionSaves.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",

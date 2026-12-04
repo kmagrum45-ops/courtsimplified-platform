@@ -15,6 +15,7 @@
  * An item whose condition waits on a fact the record does not hold is hidden (`asks` lists the facts, for the one asker:
  * site owner's choice, "Hide; ask once"). Nothing shows until the kind of claim is confirmed.
  */
+import { decisionSavedOn } from "../../content-library/decisionSaves";
 import type { CaseFile } from "../caseFile/caseFile";
 import { CLAIM_TYPES, type EvidenceCategory } from "../intake/claimTypes";
 import { confirmedKind, itemKey, type ApplicabilityAnswers, type ApplicabilityFact } from "../applicability/catalogueConditions";
@@ -33,8 +34,50 @@ import { fullDayIn } from "../casePosition";
 import { sentences } from "../sentences";
 import { claimTypeForSide } from "../intake/roleView";
 import { respondsToTheCase } from "../caseFile/caseFile";
+import { sourceDisplayFor } from "../../content-library/sourceDisplay";
 
-export type SourcedLine = { key: string; name: string; text: string; sourceUrl: string | null; verifiedAt: string | null };
+export type SourcedLine = { key: string; name: string; text: string; sourceUrl: string | null; verifiedAt: string | null; alsoCites?: string[] };
+/**
+ * One line of the Sources block (review of 3 Dec 2026, G1-G3): a public link, or a court decision by its citation, never
+ * a file path of this repository ("docs/sources/grant-v-torstar-2009-SCC-61.pdf" was shown as a link), each with the day
+ * it was checked. Every decision a shown line quotes is listed (Ryan v. Victoria (City) was quoted and not listed).
+ */
+export type ResultSource = { url: string | null; citation: string | null; verifiedAt: string | null; /** A decision: the day its text was saved from the court's own site, or null. */ savedOn?: string | null };
+/** A decision's citation as the catalogue writes it: neutral ("2008 SCC 27") or reported ("[1999] 1 S.C.R. 201"). */
+const DECISION_CITATION = /\b\d{4} (?:SCC|ONCA|ONSC|ONSCDC|ONCJ) \d+\b|\[\d{4}\] \d+ S\.C\.R\. \d+/g;
+/** The citation of a decision saved under docs/sources, read from its file name (docs/sources/README.md lists each). */
+export function decisionCitationOfFile(path: string): string | null {
+  const neutral = /-(\d{4})-(SCC|ONCA|ONSC)-(\d+)\.[a-z.]+$/.exec(path);
+  if (neutral) return `${neutral[1]} ${neutral[2]} ${neutral[3]}`;
+  const reported = /-(\d{4})-(\d+)-SCR-(\d+)\.[a-z.]+$/.exec(path);
+  return reported ? `[${reported[1]}] ${reported[2]} S.C.R. ${reported[3]}` : null;
+}
+const isPublicLink = (url: string) => /^https:\/\//.test(url);
+/**
+ * A decision in Sources: its citation and the day its text was saved from the court's own site (decisionSaves.ts), or no
+ * date when that is not recorded. Never the quoting line's own checked date (site owner, 3 Dec 2026, #645 item 3).
+ */
+const decisionSource = (citation: string): ResultSource => ({ url: null, citation, verifiedAt: null, savedOn: decisionSavedOn(citation) });
+/** The Sources block for some shown lines: each source once, links first as they come, then decisions. */
+export function sourcesOf(lines: readonly SourcedLine[]): ResultSource[] {
+  const seen = new Map<string, ResultSource>();
+  const add = (key: string, source: ResultSource) => { if (!seen.has(key)) seen.set(key, source); };
+  for (const line of lines) {
+    for (const url of [line.sourceUrl, ...(line.alsoCites ?? [])]) {
+      if (!url) continue;
+      if (isPublicLink(url)) add(url, { url, citation: null, verifiedAt: line.verifiedAt });
+      else { const citation = decisionCitationOfFile(url); if (citation) add(citation, decisionSource(citation)); }
+    }
+    for (const found of `${line.name} ${line.text}`.match(DECISION_CITATION) ?? []) add(found, decisionSource(found));
+  }
+  return [...seen.values()];
+}
+/**
+ * "What the other side may raise" is opposing argument: on the page of the person suing only inside the strategy
+ * feature's switch (CLAUDE.md s. 3; site owner, 3 Dec 2026). Off unless NEXT_PUBLIC_STRATEGY is "on", as s. 3 reads the
+ * switch ("only while its switch is on"). The person being sued keeps "What you may be able to raise".
+ */
+export const otherSideShownToPersonSuing = (): boolean => process.env.NEXT_PUBLIC_STRATEGY === "on";
 /** A checklist line: its element, and what the person recorded with the checklist's buttons, read from the saved case. */
 export type ElementLine = SourcedLine & { elementId: string; recorded: "have" | "dont" | null };
 export type ScResults = {
@@ -44,7 +87,7 @@ export type ScResults = {
   elements: ElementLine[];
   considerations: SourcedLine[];
   notes: SourcedLine[];
-  sources: { url: string; verifiedAt: string | null }[];
+  sources: ResultSource[];
   asks: ApplicabilityFact[];
   /** The person is the one being sued: the blocks are the view for their side, under their side's headings. */
   responding: boolean;
@@ -84,7 +127,8 @@ export function limitationLine(record: CaseFile): (SourcedLine & { days: number 
   if (!deadline) return null;
   const counted = computedDeadlinesFor([deadline], caseDatesFrom(withCaseFileDates({}, record, fullDayIn)), "scResults")[0];
   const words = counted ? `${deadline.what}. ${counted.statement}` : periodLine({ what: deadline.what, count: deadline.length.count, unit: deadline.length.unit, countFrom: deadline.countFrom });
-  return { key: LIMITATION_KEY, name: words, text: words, sourceUrl: officialUrl(deadline.rule), verifiedAt: null, days: 730 };
+  // Its checked date from the one source table (review of 3 Dec 2026, G3: the first source had none).
+  return { key: LIMITATION_KEY, name: words, text: words, sourceUrl: officialUrl(deadline.rule), verifiedAt: sourceDisplayFor(deadline.rule.sourceId)?.checkedOn ?? null, days: 730 };
 }
 
 /** The form the Forms step fills, by the person's side: never the Plaintiff's Claim for the person being sued (story 5 with
@@ -135,7 +179,7 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
   };
   const deadlineKeys = new Set<string>(DEADLINE_LINE_ITEMS);
   const deadlines: ScResults["deadlines"] = [];
-  const lineOf = (key: string, name: string, text: string, sourceUrl?: string, verifiedAt?: string): SourcedLine => ({ key, name, text, sourceUrl: sourceUrl ?? null, verifiedAt: verifiedAt ?? null });
+  const lineOf = (key: string, name: string, text: string, sourceUrl?: string, verifiedAt?: string, alsoCites?: { sourceUrl: string }[]): SourcedLine => ({ key, name, text, sourceUrl: sourceUrl ?? null, verifiedAt: verifiedAt ?? null, alsoCites: (alsoCites ?? []).map((ref) => ref.sourceUrl) });
   const route = (key: string, line: SourcedLine): "deadline" | "cut" | "other" => {
     if (!deadlineKeys.has(key)) return "other";
     const decision = DEADLINE_DECISIONS[key];
@@ -145,20 +189,24 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
   const elements = type.plaintiffElements.flatMap((element) => {
     const key = itemKey(type.id, "element", element.id);
     if (!shows("element", element.id)) return [];
-    const line = lineOf(key, element.name, element.plainExplanation, element.sourceUrl, element.verifiedAt);
+    const line = lineOf(key, element.name, element.plainExplanation, element.sourceUrl, element.verifiedAt, element.alsoCites);
     // A cut deadline element is still something to show the court: it stays in the checklist (the cut is from D only).
     return route(key, line) === "deadline" ? [] : [{ ...line, elementId: element.id, recorded: recordedFor(record, element.id) }];
   });
+  // Opposing argument is not drawn (nor asked about) for the person suing while the strategy switch is off; a kept notice
+  // or time limit filed under it is still drawn, in the deadlines block (the 10-day municipal notice, deadlineLines.ts).
+  const otherSideShown = responding || otherSideShownToPersonSuing();
   const considerations = type.defendantConsiderations.flatMap((item) => {
     const key = itemKey(type.id, "consideration", item.id);
+    if (!otherSideShown && !deadlineKeys.has(key)) return [];
     if (!shows("consideration", item.id)) return [];
-    const line = lineOf(key, item.name, `${item.plainExplanation} ${item.whenThisComesUp}`.trim(), item.sourceUrl, item.verifiedAt);
+    const line = lineOf(key, item.name, `${item.plainExplanation} ${item.whenThisComesUp}`.trim(), item.sourceUrl, item.verifiedAt, item.alsoCites);
     return route(key, line) === "other" ? [line] : [];
   });
   const notes = type.proceduralNotes.flatMap((note, index) => {
     const key = itemKey(type.id, "note", index);
     if (!shows("note", index)) return [];
-    const line = lineOf(key, "", note.note, note.sourceUrl, note.verifiedAt);
+    const line = lineOf(key, "", note.note, note.sourceUrl, note.verifiedAt, note.alsoCites);
     return route(key, line) === "other" ? [line] : [];
   });
   // A snow-and-ice notice opens with the owner's words (27 Nov 2026), then the item's own.
@@ -179,7 +227,5 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
     const kept = sentences(line.text).filter((sentence) => { const key = sentence.replace(/\s+/g, " ").trim().toLowerCase(); if (shownSentences.has(key)) return false; shownSentences.add(key); return true; });
     line.text = kept.join(" ");
   }
-  const seen = new Map<string, string | null>();
-  for (const line of [...drawn, ...elements, ...considerations, ...notes]) if (line.sourceUrl && !seen.has(line.sourceUrl)) seen.set(line.sourceUrl, line.verifiedAt);
-  return { claimTypeId: type.id, deadlines: drawn, elements, considerations, notes, sources: [...seen].map(([url, verifiedAt]) => ({ url, verifiedAt })), asks: [...asks], responding };
+  return { claimTypeId: type.id, deadlines: drawn, elements, considerations, notes, sources: sourcesOf([...drawn, ...elements, ...considerations, ...notes]), asks: [...asks], responding };
 }

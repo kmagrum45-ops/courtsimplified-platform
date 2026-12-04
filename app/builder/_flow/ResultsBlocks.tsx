@@ -9,12 +9,12 @@ import { useFlowRecord } from "./useFlowRecord";
 import { courtCityOf } from "@/src/lib/case-system/caseFile/courtCity";
 import { scResults } from "../../../src/lib/case-system/results/scResults";
 import { checkedAdvice } from "../../../src/lib/case-system/results/lawAdvice";
-import { RESULTS_ACTIONS, RESULTS_ELEMENT_DONT, RESULTS_ELEMENT_HAVE, RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING, RESULTS_NO_KIND, RESULTS_VERIFIED } from "../../../src/lib/case-system/copy/flowCopy";
+import { RESULTS_ACTIONS, RESULTS_DECISION_SAVED, RESULTS_DECISION_SOURCE, RESULTS_ELEMENT_DONT, RESULTS_ELEMENT_HAVE, RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING, RESULTS_NO_KIND, RESULTS_VERIFIED } from "../../../src/lib/case-system/copy/flowCopy";
 import { writeAnswer } from "../../_components/caseWrite";
-import NextStepPractical from "../../_components/NextStepPractical";
+import NextStepPractical, { Source } from "../../_components/NextStepPractical";
 import { ownClaimStep } from "../../../src/lib/case-system/results/ownClaimStep";
 import { todayInOntario } from "../../../src/lib/case-system/dates";
-import { ADD_ON_PAGE_ONE, LAW_FOR_YOU, OWN_CLAIM_CARD_HEADING, OWN_CLAIM_CHECK_WITH_COURT, OWN_CLAIM_DEADLINE_PASSED } from "../../../src/lib/case-system/copy/flowCopy";
+import { ADD_ON_PAGE_ONE, LAW_FOR_YOU, OWN_CLAIM_ANSWER_FEE, OWN_CLAIM_CARD_HEADING, OWN_CLAIM_CHECK_WITH_COURT, OWN_CLAIM_DEADLINE_PASSED } from "../../../src/lib/case-system/copy/flowCopy";
 import { pageOneHref } from "../../../src/lib/case-system/flow/pageAddress";
 import { KIND_QUESTION } from "../../../src/lib/case-system/flow/storyAnswers";
 import { recordCannotProvide, recordDepthAnswer, withElements, type ElementStateMap } from "../../../src/lib/case-system/intake/depth/elementStateMap";
@@ -54,7 +54,14 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
           <h3 className="font-bold text-[#10231f]">{OWN_CLAIM_CARD_HEADING}</h3>
           <p data-testid="own-claim-deadline" data-date={ownClaim.deadline.date ?? ""} className="mt-2 text-sm text-[#16302b]">{ownClaim.deadline.words}</p>
           {ownClaim.deadline.leave ? <p data-testid="own-claim-leave" className="mt-1 text-sm text-[#8a4b12]">{OWN_CLAIM_DEADLINE_PASSED} {ownClaim.deadline.leave}</p> : null}
-          {ownClaim.deadline.sourceUrl ? <a href={ownClaim.deadline.sourceUrl} target="_blank" rel="noreferrer" className="mt-1 block text-xs text-[#2f7d67] underline">{ownClaim.deadline.sourceUrl}</a> : null}
+          <Source cite={ownClaim.deadline.rule} />
+          {ownClaim.answerFee ? (
+            <div data-testid="own-claim-answer-fee" className="mt-2 text-sm text-[#16302b]">
+              {OWN_CLAIM_ANSWER_FEE}: ${ownClaim.answerFee.fee.amount}
+              <Source cite={ownClaim.answerFee.rule} />
+              <Source cite={ownClaim.answerFee.fee.cite} />
+            </div>
+          ) : null}
           <p data-testid="own-claim-check-with-court" className="mt-1 text-sm text-[#16302b]">{OWN_CLAIM_CHECK_WITH_COURT}</p>
           {/* The form, its fee and how to serve it: the stage's own practical card (nextStepPractical.ts), the same as every step's. */}
           <NextStepPractical stepId={ownClaim.stepId} court="small-claims" city={city} courtCity={courtCityOf(record)} responding sideKnown leaveOut={ownClaim.leaveOut} />
@@ -151,10 +158,13 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
         <section data-testid="results-sources" className={box}>
           <h3 className="font-bold text-[#10231f]">{headings.sources}</h3>
           <ul className="mt-2 space-y-1">
+            {/* A public link, or a decision by its citation: never a file path (scResults.ts sourcesOf). */}
             {results.sources.map((source) => (
-              <li key={source.url} className="text-xs text-[#4d675f]">
-                <a href={source.url} target="_blank" rel="noreferrer" className="underline">{source.url}</a>
-                {source.verifiedAt ? ` (${RESULTS_VERIFIED(source.verifiedAt)})` : ""}
+              <li key={source.url ?? source.citation} data-testid="results-source" className="text-xs text-[#4d675f]">
+                {source.url ? <a href={source.url} target="_blank" rel="noreferrer" className="underline">{source.url}</a> : RESULTS_DECISION_SOURCE(source.citation ?? "")}
+                {/* A link: the day it was checked. A decision: the day its text was saved from the court's own site, or no
+                    date when that is not recorded (never the quoting line's date; owner, 3 Dec 2026). */}
+                {source.url ? (source.verifiedAt ? ` (${RESULTS_VERIFIED(source.verifiedAt)})` : "") : source.savedOn ? ` (${RESULTS_DECISION_SAVED(source.savedOn)})` : ""}
               </li>
             ))}
           </ul>
