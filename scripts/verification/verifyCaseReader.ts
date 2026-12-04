@@ -31,7 +31,7 @@ import path from "node:path";
 import { createCaseReadPost } from "../../app/api/case/read/route";
 import { validMessages } from "../../app/api/cases/chat/route";
 import { caseStepFor } from "../../src/lib/case-system/caseStep";
-import { CASE_EVENTS, datesFromPicture, readStoredPicture, stepFromPicture, stepsNamedByEvents, validateCasePicture } from "../../src/lib/case-system/intake/caseReader";
+import { CASE_EVENTS, datesFromPicture, readStoredPicture, stepAndQuoteFromPicture, stepFromPicture, stepsNamedByEvents, validateCasePicture } from "../../src/lib/case-system/intake/caseReader";
 import { caseWordsFrom } from "../../src/lib/case-system/intake/caseReaderModel";
 import { findStage } from "../../src/lib/case-system/stage-map/stageMap";
 import { caseReaderEnabled } from "../../src/lib/content-library/phaseScope";
@@ -102,6 +102,13 @@ async function main() {
   );
   check("the side picks the side's step", stepFromPicture("small-claims", plaintiffConference, false) === "plaintiff:awaiting-settlement-conference");
   check("no events, no step (the confirmed stage decides)", stepFromPicture("civil", validateCasePicture({}, WORDS), false) === "");
+  // Cause A (owner, 3 Dec 2026): a claim the person served, read from their own words, places them at "served, waiting for
+  // the defence", with those words; and is never the step of a person being sued.
+  const servedWords = "In October 2026 I started a case against Test Dale Morrow. He was served on October 28, 2026.";
+  const servedClaim = validateCasePicture({ side: { value: "bringing", quote: "I started a case" }, events: [{ value: "claim-served-on-other-side", quote: "He was served on October 28, 2026" }] }, servedWords);
+  const placed = stepAndQuoteFromPicture("small-claims", servedClaim, false, true);
+  check("a claim the person served: served, waiting for the defence, with their own words", placed.step === "plaintiff:served-awaiting-defence" && placed.quote === "He was served on October 28, 2026", JSON.stringify(placed));
+  check("never the step of a person being sued", stepFromPicture("small-claims", servedClaim, true, true) === "");
   check("every event is described for the reader", Object.values(CASE_EVENTS).every((meaning) => meaning.length > 10));
 
   console.log("\n4. Dates are offered, a missing year asked");
