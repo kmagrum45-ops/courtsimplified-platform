@@ -58,7 +58,7 @@ import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { caseFileOf, type CaseFile, type SlotFact } from "../../src/lib/case-system/caseFile/caseFile";
 import { missingFacts, FLOW_QUESTIONS } from "../../src/lib/case-system/caseFile/missingFacts";
-import { kindChoices, readingOfSections, smallClaimsKinds, withStoryStated, STATED_EXTRAS, STATED_FACTS, understoodOfferKey, type FlowReading, type StatedFact } from "../../src/lib/case-system/flow/storyStated";
+import { kindChoices, readingOfSections, smallClaimsKinds, withStoryStated, READING_ONLY_FACTS, STATED_EXTRAS, STATED_FACTS, understoodOfferKey, type FlowReading, type StatedFact } from "../../src/lib/case-system/flow/storyStated";
 import { KIND_QUESTION, NOTICE_QUESTION, storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { COURT_OFFICE_QUESTION, courtCityIn, courtCityOf, rightCourtCityOf } from "../../src/lib/case-system/caseFile/courtCity";
 import { practicalFor } from "../../src/lib/content-library/nextStepPractical";
@@ -224,13 +224,18 @@ for (const story of SMALL_CLAIMS) {
 check("two people named: no other side is offered", smallClaimsOtherSide("Synthetic: my friend Sam Testone and my neighbour Pat Testtwo both owe me $500.") === null);
 check("the person's own name is never the other side", smallClaimsOtherSide("Synthetic: My name is Lee Testself. I am owed $800 for work I did.") === null);
 
-// 9. Every fact the story gives, that the Understood step holds, is offered there.
+// 9. Every fact the story gives, that the Understood step holds, is offered there, by the reader trusted with it (3 Dec 2026):
+// the pattern reader for the facts it reads right (all but READING_ONLY_FACTS); the others from the checked AI reading only. These
+// recorded readings carry no checked "stated" list, so a fact only the reading may fill is left to be asked, never filled
+// by the pattern reader (it filed a loan as what was paid and the other side's letter as the person's own effort).
 for (const story of SMALL_CLAIMS) {
   const given = Object.keys((story as { facts?: Record<string, string> }).facts ?? {}).filter((fact) => fact !== "otherParty" && ([...STATED_FACTS, ...STATED_EXTRAS] as readonly string[]).includes(fact));
   for (const signedIn of [true, false]) {
     const shown = offered(withStoryStated(recordOf(story), { story: story.text, reading: readingOf(story.id), signedIn }));
-    const missed = given.filter((fact) => !shown.includes(fact));
+    const missed = given.filter((fact) => !READING_ONLY_FACTS.has(fact) && !shown.includes(fact));
     check(`${story.id} ${signedIn ? "signed in" : "guest"}: every fact the story gives is offered on the Understood step`, missed.length === 0, missed.join(", "));
+    const byPattern = shown.filter((fact) => READING_ONLY_FACTS.has(fact));
+    check(`${story.id} ${signedIn ? "signed in" : "guest"}: no fact only the checked reading may fill is filled without it`, byPattern.length === 0, byPattern.join(", "));
   }
 }
 
@@ -317,6 +322,18 @@ for (const story of [...SMALL_CLAIMS.map((item) => ({ id: item.id, text: item.te
   const groups = togetherBySentence(lines, (line) => line.words);
   const review = repeats(groups.map((group) => group[0].words));
   check(`12 ${story.id}: no sentence twice on the Review, every line kept`, review.length === 0 && groups.flat().length === lines.length, review.join(" | "));
+}
+// A line whose sentences are within another's is the same words (live run of #644, story 9): one line, the longer shown.
+{
+  const agreed = { label: "What was agreed", words: "I hired Test Co. to renovate my kitchen for $12,000. We signed a contract on February 10, 2026 saying they would finish by April 15, 2026." };
+  const evidence = { label: "Evidence you have", words: "We signed a contract on February 10, 2026 saying they would finish by April 15, 2026" };
+  const other = { label: "What was paid", words: "I paid $6,000 up front to start the work" };
+  for (const order of [[evidence, agreed, other], [agreed, evidence, other]]) {
+    const groups = togetherBySentence(order, (line) => line.words);
+    check(`12 a sentence within a longer line joins it, the longer shown (${order[0].label} first)`, groups.length === 2 && groups[0][0] === agreed && groups[0].includes(evidence) && groups[1][0] === other, JSON.stringify(groups.map((group) => group.map((line) => line.label))));
+  }
+  const dates = togetherBySentence([{ words: "April 15, 2026" }, { words: "April 15, 2026" }], (line) => line.words);
+  check("12 a date or amount shown twice stays two facts", dates.length === 2);
 }
 // The two pages (1 Dec 2026): page 2's "What we have" draws the review's lines; the Understood step is gone.
 for (const [file, fn] of [["app/builder/_flow/CaseTogether.tsx", "togetherBySentence("]] as const) check(`12 ${file} draws its lines through ${fn})`, readFileSync(path.join(ROOT, file), "utf8").includes(fn));

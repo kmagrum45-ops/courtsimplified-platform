@@ -10,26 +10,34 @@
  * Used by the Understood step, the Review step and the case page's list. Pure: no React, no network. States no law.
  */
 
+import { sentences } from "../sentences";
+
 /** A sentence compared without its quote marks, its final full stop or its spacing. */
 export const sameSentence = (words: string | null | undefined) => (words ?? "").replace(/[“”"]/g, "").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "").toLowerCase();
 
 /** Words long enough to be a sentence the person wrote (a date or an amount shown twice is two facts, not a repeat). */
 const isSentence = (words: string) => sameSentence(words).split(" ").length >= 4;
 
-/** Lines that say the same sentence, together, in the order first seen. */
+/** The sentences a line's words are made of, each compared as sameSentence (none for a date, an amount or a few words). */
+const sentenceKeys = (words: string): string[] => (isSentence(words) ? sentences(words).map(sameSentence).filter((key) => key.split(" ").length >= 4) : []);
+
+/**
+ * Lines that say the same sentences, together, in the order first seen. A line whose sentences are all within another
+ * line's is the same words too: it joins that line, and the longer line is the one shown (live run of #644, story 9:
+ * "Evidence you have" held "We signed a contract on February 10, 2026 ..." and "What was agreed" held that sentence after
+ * "I hired ...", so the sentence showed twice on page 2 and the case page).
+ */
 export function togetherBySentence<T>(lines: readonly T[], wordsOf: (line: T) => string): T[][] {
-  const groups: T[][] = [];
-  const bySentence = new Map<string, T[]>();
+  const groups: { lines: T[]; keys: string[] }[] = [];
+  const within = (inner: string[], outer: string[]) => inner.length > 0 && inner.every((key) => outer.includes(key));
   for (const line of lines) {
-    const words = wordsOf(line);
-    const key = isSentence(words) ? sameSentence(words) : "";
-    const held = key ? bySentence.get(key) : undefined;
-    if (held) { held.push(line); continue; }
-    const group = [line];
-    groups.push(group);
-    if (key) bySentence.set(key, group);
+    const keys = sentenceKeys(wordsOf(line));
+    const held = keys.length ? groups.find((group) => within(keys, group.keys) || within(group.keys, keys)) : undefined;
+    if (!held) { groups.push({ lines: [line], keys }); continue; }
+    if (within(keys, held.keys)) held.lines.push(line);
+    else { held.lines.unshift(line); held.keys = keys; }
   }
-  return groups;
+  return groups.map((group) => group.lines);
 }
 
 /** The screen's lines, each with the quote to draw under it, or null when the screen already shows that sentence. */

@@ -49,13 +49,24 @@ function checkable(target: unknown): boolean {
  * Chrome delivered no click for a Continue pressed straight from a box while the page waited unredrawn through the press
  * (full local run of 4d1ae680, story pack root cause 3). A tick box or radio button waits for its click (onClick).
  */
-function release(event: { target: unknown }) {
+function release(event: { target: unknown; type?: string; pointerType?: string }) {
   if (!pressed) return;
   pressed = false;
   if (!waiting.length) return;
+  // A finger on a touch screen: the browser sends its click AFTER the release, at the spot first touched, so a redraw at
+  // the release moved the button out from under the tap and the tap was lost (phone live run of #644, story 8: Yes on the
+  // other party's name, right after typing one's own details, did nothing; the same press with a mouse worked). The saves
+  // wait for that click (onClick runs them before the button's own handler); with no click (the touch was a scroll), they
+  // run shortly after.
+  if (event.type === "pointerup" && event.pointerType === "touch") {
+    setTimeout(runWaiting, TOUCH_CLICK_WAIT_MS);
+    return;
+  }
   if (checkable(event.target)) setTimeout(runWaiting, 0);
   else runWaiting();
 }
+/** How long a touch's saves wait for its click before running anyway (a touch that was not a tap sends no click). */
+const TOUCH_CLICK_WAIT_MS = 400;
 
 if (typeof window !== "undefined") {
   window.addEventListener("pointerdown", () => { pressed = true; }, true);
