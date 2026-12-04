@@ -12,7 +12,6 @@
  * Pure.
  */
 import {
-  RCP_76_02_1_MANDATORY,
   S_CLPA_18_1_NOTICE,
   S_CLPA_18_HEADING,
   S_CLPA_1_CROWN,
@@ -68,31 +67,25 @@ export function actWords(citation: RuleCitation): string {
   return `“${words}” (${sourceName(citation)}, ${citation.pinpoint})`;
 }
 
-/** The simplified procedure, in the amount card's words (amountNotes.ts) and with its rule. */
-export function simplifiedProcedureStatement(): Statement {
-  return { text: "If your claim is only for money or property, $200,000 or less means it must go under the simplified procedure (Rule 76).", sources: [source(RCP_76_02_1_MANDATORY)] };
-}
-
 /**
  * The statements with every library-owned topic said in the library's words: a model sentence on
- * the Crown's notice is replaced by who the notice is for (once), and one saying the simplified
- * procedure must be used is replaced by the amount card's conditional sentence (once).
+ * the Crown's notice is replaced by who the notice is for (once). One saying the simplified
+ * procedure must be used is left out, with nothing in its place: the sentence that stood there
+ * ("If your claim is only for money or property, $200,000 or less means it must go under the
+ * simplified procedure (Rule 76).") is our own paraphrase of r. 76.02 (1), not a reviewed library
+ * entry, so it is held until the site owner approves it (site owner, 4 Dec 2026, decision 3;
+ * docs/status/needs-review-wording.md).
  */
 export function withLibraryOwned<T extends Statement>(statements: readonly T[]): Statement[] {
   const out: Statement[] = [];
   let crown = false;
-  let simplified = false;
   for (const statement of statements) {
     if (CROWN_NOTICE.test(statement.text) || statement.sources.some((item) => /crown liability and proceedings act/i.test(item.citation) && /\b18\b/.test(item.citation + item.quote))) {
       if (!crown) out.push(...crownNoticeStatements());
       crown = true;
       continue;
     }
-    if (SIMPLIFIED_MUST.test(statement.text)) {
-      if (!simplified) out.push(simplifiedProcedureStatement());
-      simplified = true;
-      continue;
-    }
+    if (SIMPLIFIED_MUST.test(statement.text)) continue;
     out.push(statement);
   }
   return out;

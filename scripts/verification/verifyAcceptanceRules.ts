@@ -35,7 +35,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { RESULTS_NO_KIND } from "../../src/lib/case-system/copy/flowCopy";
-import { stageLineProblems, feeAlone, lowercaseLines, suedSpokenToAsSuing, answerKeyRows, askedPart, ASKS, keyFor, cardsOn, checklistOrKindLine, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, ownDetailsAgain, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, answersShownProblems, ownAsksProblems, labelsStableProblems, type SavedScreen } from "../../tests/browser/acceptance/rules";
+import { stageLineProblems, loadingAboveContent, feeAlone, lowercaseLines, suedSpokenToAsSuing, answerKeyRows, askedPart, ASKS, keyFor, cardsOn, checklistOrKindLine, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, ownDetailsAgain, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, answersShownProblems, ownAsksProblems, labelsStableProblems, type SavedScreen } from "../../tests/browser/acceptance/rules";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -128,6 +128,24 @@ check("(stage line) \"Defence period missed\" fails; the counted line with its d
   stageLineProblems("Where you are: Defence period missed, not yet noted in default Open this step").length === 1
   && stageLineProblems("Where you are: the 20 days to serve and file a defence have passed").length === 1
   && stageLineProblems("Where you are: the 20 days to serve and file a defence have passed (counted from November 2, 2026, the day you were served)\nWhere you are: more than 20 days have passed since you were served\nWhere you are: Served, time to defend still running").length === 0);
+// Decision 2 (4 Dec 2026): the stage line never disagrees with the dates on the same page, and is never left out.
+const servedCard = (where: string, deadline: string) => `YOUR NEXT STEP\n${where}\nServe a defence on every other party and file it. ${deadline}`;
+check("(stage line) the two dates pass beside a last day still to come; fail beside the same day marked passed",
+  stageLineProblems(servedCard("Where you are: you were served on November 2, 2026. The 20 days end on November 23, 2026.", "Based on the date you gave us, the last day for this is Monday, November 23, 2026.")).length === 0
+  && stageLineProblems(servedCard("Where you are: you were served on November 2, 2026. The 20 days end on November 23, 2026.", "Based on the date you gave us, the last day for this is Monday, November 23, 2026. That date has already passed.")).length === 1);
+check("(stage line) \"time to defend still running\" beside a passed date fails (the line was left out: the #465 fault); beside a date to come it passes",
+  stageLineProblems(servedCard("Where you are: Served with a claim, time to defend still running", "the last day for this is Monday, November 23, 2026. That date has already passed.")).length === 1
+  && stageLineProblems(servedCard("Where you are: Served with a claim, time to defend still running", "the last day for this is Monday, November 23, 2026.")).length === 0);
+check("(stage line) \"have passed\" and \"end on\" on one page fail; a card with no \"Where you are\" line fails; the section heading \"Your next step\" is not a card",
+  stageLineProblems("Where you are: the 20 days to serve and file a defence have passed (counted from November 2, 2026, the day you were served)\nWhere you are: you were served on November 2, 2026. The 20 days end on November 23, 2026.").length === 1
+  && stageLineProblems("YOUR NEXT STEP\nServe a defence on every other party.").length === 1
+  && stageLineProblems("Your next step\nWhat happens next at your exact step\nYOUR NEXT STEP\nWhere you are: Served with a claim, time to defend still running").length === 0);
+// Decision 4 (4 Dec 2026): the #648 phone capture of story 17 fails; a page that is only loading, or has none, passes.
+check("(loading) \"Loading…\" above a drawn card fails; a page only loading, or with no loading line, passes",
+  loadingAboveContent("Your step: I have been sued — what do I have to do, and by when?\nLoading…\nYOUR NEXT STEP\nWhere you are: the 20 days").length === 1
+  && loadingAboveContent("Your step: I have been sued\nLoading…").length === 0
+  && loadingAboveContent("YOUR NEXT STEP\nWhere you are: the 20 days").length === 0
+  && screenRows(eight, { step: "T8-07", screen: "s", text: "Loading…\nYOUR NEXT STEP", bodyWithoutFooter: "Loading…\nYOUR NEXT STEP", questions: [], emptyFields: [], console: [] }).some((r) => r.rule.startsWith("(loading)") && !r.pass));
 // Site owner, 4 Dec 2026, items 1, 2, 4, 5: each new screen rule fails on the fault it was written for and passes the
 // words that are right.
 check("(c) \"Intake saved to your account\" fails on any page, not only the first (item 1)", screenRows(eight, { step: "T8-07", screen: "Next step: Your case, together", text: "Intake saved to your account.", bodyWithoutFooter: "", questions: [], emptyFields: [], console: [] }).some((r) => r.rule === "(c) never shown" && !r.pass));

@@ -66,11 +66,12 @@ export function amountNoteFor({
     }
     if (amount <= SIMPLIFIED_LIMIT) {
       return {
-        text:
-          `${lead} That is more than the Small Claims Court's $50,000 limit, so the claim is started in the Superior Court. ` +
-          "If your claim is only for money or property, $200,000 or less means it must go under the simplified procedure (Rule 76). " +
-          "Your statement of claim must then say the action is brought under Rule 76.",
-        sources: [S_MONETARY_LIMIT, RCP_76_02_1_MANDATORY, RCP_76_02_4_SAY_SO],
+        // "If your claim is only for money or property, $200,000 or less means it must go under the simplified procedure
+        // (Rule 76). Your statement of claim must then say the action is brought under Rule 76." is held: our own
+        // paraphrase of r. 76.02 (1) and (4), not a reviewed library entry (site owner, 4 Dec 2026, decision 3;
+        // docs/status/needs-review-wording.md). The second sentence goes with it: it depends on the first.
+        text: `${lead} That is more than the Small Claims Court's $50,000 limit, so the claim is started in the Superior Court.`,
+        sources: [S_MONETARY_LIMIT],
       };
     }
     return {

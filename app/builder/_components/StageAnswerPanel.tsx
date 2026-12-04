@@ -2001,6 +2001,10 @@ export default function StageAnswerPanel({
         </p>
       )}
 
+      {/* While the step reloads (the story's dates arrive after the card is drawn, or a date is counted), the card drawn
+          before is hidden, not removed: "Loading…" never sits above a card it is about to replace (site owner, 4 Dec 2026,
+          item 4: story 17's phone capture on #648). Kept mounted, so nothing the person opened in it resets. */}
+      <div data-testid="stage-answer-body" className={loading ? "hidden" : undefined}>
       {result?.outcome === "rendered" && result.nextStep ? (
         <NextStepCard
           onChooseStep={chooseStep}
@@ -2388,6 +2392,7 @@ export default function StageAnswerPanel({
           {result.message}
         </p>
       )}
+      </div>
     </section>
   );
 }

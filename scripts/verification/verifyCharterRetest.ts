@@ -129,7 +129,9 @@ async function main() {
   check("and who answers for the OPP and for a municipal police service (CSPA ss. 63 (1), 47 (1))", /Ontario Provincial Police/.test(ownedText) && /A police service board is liable/.test(ownedText));
   check("and says plainly what the library cannot answer about notice to a police board", /does not hold a rule that says whether notice is needed before suing a municipal police service board/.test(ownedText));
   check("every legal sentence it adds carries its source", owned.filter((statement) => /says:|means/.test(statement.text)).every((statement) => statement.sources.length > 0));
-  check("simplified procedure is said as the amount card says it", /If your claim is only for money or property, \$200,000 or less means it must go under the simplified procedure \(Rule 76\)/.test(ownedText) && !/must follow simplified procedure/.test(ownedText));
+  // Site owner, 4 Dec 2026, decision 3: the library's sentence was our own paraphrase of r. 76.02 (1), not a reviewed
+  // entry, so it is held; the model's "must follow" sentence is still never shown, and nothing stands in its place.
+  check("simplified procedure: never the model's \"must\" sentence, and never the held paraphrase", !/simplified procedure/i.test(ownedText) && !owned.some((statement) => statement.text === modelSaid[1].text));
   check("anything else the model said is kept", owned.some((statement) => statement.text === modelSaid[2].text));
 
   // ---- 4b. The leave rule: the Act's own words with s. 23 (1.1), never a paraphrase (site owner, 2026-10-26) ----

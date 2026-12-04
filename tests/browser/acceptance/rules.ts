@@ -327,7 +327,9 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
     row("(g) from your story", storyLabelProblems(saved.text, journey.story)),
     row("(j) one notice", noticeProblems(saved.bodyWithoutFooter)),
     row("(u) role", roleProblems(journey, saved)),
-    row("(stage line) time run out: the fact and its date", stageLineProblems(saved.text)),
+    row("(stage line) the fact and its dates, never disagreeing, never left out", stageLineProblems(saved.text)),
+    // Decision 4 (4 Dec 2026): read without the footer, so only the page's own content counts as drawn below it.
+    row("(loading) no loading line above content already drawn", loadingAboveContent(saved.bodyWithoutFooter || saved.text)),
     // Site owner, 4 Dec 2026, items 2, 4 and 5 (each on every screen, read as the screen shows it).
     row("(capital) a line begins with a capital", lowercaseLines(saved.lines ?? [])),
     row("(fee) never a fee sentence alone", feeAlone(saved.text)),
@@ -529,8 +531,45 @@ export function suedSpokenToAsSuing(journey: Journey, text: string): string[] {
 export function stageLineProblems(text: string): string[] {
   const COUNTED = /^Where you are: the \d+ \w+ to [a-z ]+ have passed \(counted from [A-Z][a-z]+ \d{1,2}, \d{4}, the day you were served\)$/;
   const NO_DATE = /^Where you are: more than \d+ \w+ have passed since you were served$/;
-  return text.split(/\n+/).map((line) => line.trim()).filter((line) => /^Where you are:/.test(line) && /\b(?:passed|missed|expired|ran out|run out)\b/i.test(line))
-    .filter((line) => !COUNTED.test(line) && !NO_DATE.test(line)).map((line) => `a time-ran-out line not in its two shapes: "${line.slice(0, 140)}"`);
+  const DATES = /^Where you are: you were served on ([A-Z][a-z]+ \d{1,2}, \d{4})\. The \d+ \w+ end on ([A-Z][a-z]+ \d{1,2}, \d{4})\.$/;
+  // A step title that says the time is still running (stageMap.ts: "time to defend still running", "time to answer
+  // still running", "time to defend running").
+  const RUNNING_TITLE = /^Where you are: .*\btime to (?:defend|answer)(?: still)? running\b/i;
+  const lines = text.split(/\n+/).map((line) => line.trim());
+  const problems = lines.filter((line) => /^Where you are:/.test(line) && /\b(?:passed|missed|expired|ran out|run out)\b/i.test(line))
+    .filter((line) => !COUNTED.test(line) && !NO_DATE.test(line)).map((line) => `a time-ran-out line not in its shapes: "${line.slice(0, 140)}"`);
+  // Never disagrees with the dates on the same page (decision 2, 4 Dec 2026).
+  const passedOnPage = /That date has already passed\.|The last day counted for this was /.test(text);
+  for (const line of lines) {
+    // "Still running" beside a counted day the card says has passed: the line was left out (the #465 fault).
+    if (RUNNING_TITLE.test(line) && passedOnPage) problems.push(`says the time is still running beside a date that has passed: "${line.slice(0, 140)}"`);
+    const dates = DATES.exec(line);
+    if (!dates) continue;
+    // The end date the line gives is never one the page calls passed.
+    const end = dates[2];
+    const endMarkedPassed = lines.some((other) => other !== line && other.includes(end) && /That date has already passed\.|The last day counted for this was /.test(other));
+    if (endMarkedPassed) problems.push(`says the days end on ${end}, but the page says that date has passed: "${line.slice(0, 140)}"`);
+    if (lines.some((other) => COUNTED.test(other))) problems.push(`gives both "have passed" and "end on ${end}" on one page`);
+  }
+  // Never silently left out: every next-step card has its "Where you are" line.
+  const cards = lines.filter((line) => /^YOUR NEXT STEP$/.test(line)).length; // the card's own label (shown in capitals); the section heading above it reads "Your next step"
+  const where = lines.filter((line) => /^Where you are: \S/.test(line)).length;
+  if (cards > where) problems.push(`${cards - where} next-step card(s) with no "Where you are" line`);
+  return problems;
+}
+
+/**
+ * (loading) No page shows a loading line above content already drawn (site owner, 4 Dec 2026, decision 4: story 17's
+ * phone capture on #648 read "Your step: …", then "Loading…", then the step card it was about to replace). A page that
+ * is only loading is caught by the harness waiting for its content; a "Loading…" line with drawn content below it fails.
+ */
+export function loadingAboveContent(text: string): string[] {
+  const lines = text.split(/\n+/).map((line) => line.trim()).filter(Boolean);
+  return lines.flatMap((line, index) => {
+    if (!/^Loading(?:…|\.\.\.)?$/i.test(line)) return [];
+    const below = lines.slice(index + 1).filter((other) => !/^Loading(?:…|\.\.\.)?$/i.test(other));
+    return below.length > 0 ? [`"${line}" above content already drawn (next line: "${below[0].slice(0, 80)}")`] : [];
+  });
 }
 
 /** Rule (c), the new Small Claims flow (I2k): the story is sent once, by itself. */
