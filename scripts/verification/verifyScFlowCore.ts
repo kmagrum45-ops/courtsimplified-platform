@@ -58,7 +58,7 @@ import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { caseFileOf, type CaseFile, type SlotFact } from "../../src/lib/case-system/caseFile/caseFile";
 import { missingFacts, FLOW_QUESTIONS } from "../../src/lib/case-system/caseFile/missingFacts";
-import { kindChoices, readingOfSections, smallClaimsKinds, withStoryStated, PATTERN_READ_FACTS, STATED_EXTRAS, STATED_FACTS, understoodOfferKey, type FlowReading, type StatedFact } from "../../src/lib/case-system/flow/storyStated";
+import { kindChoices, readingOfSections, smallClaimsKinds, withStoryStated, READING_ONLY_FACTS, STATED_EXTRAS, STATED_FACTS, understoodOfferKey, type FlowReading, type StatedFact } from "../../src/lib/case-system/flow/storyStated";
 import { KIND_QUESTION, NOTICE_QUESTION, storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { COURT_OFFICE_QUESTION, courtCityIn, courtCityOf, rightCourtCityOf } from "../../src/lib/case-system/caseFile/courtCity";
 import { practicalFor } from "../../src/lib/content-library/nextStepPractical";
@@ -225,16 +225,16 @@ check("two people named: no other side is offered", smallClaimsOtherSide("Synthe
 check("the person's own name is never the other side", smallClaimsOtherSide("Synthetic: My name is Lee Testself. I am owed $800 for work I did.") === null);
 
 // 9. Every fact the story gives, that the Understood step holds, is offered there, by the reader trusted with it (3 Dec 2026):
-// the pattern reader for the facts it reads right (PATTERN_READ_FACTS); the others from the checked AI reading only. These
+// the pattern reader for the facts it reads right (all but READING_ONLY_FACTS); the others from the checked AI reading only. These
 // recorded readings carry no checked "stated" list, so a fact only the reading may fill is left to be asked, never filled
 // by the pattern reader (it filed a loan as what was paid and the other side's letter as the person's own effort).
 for (const story of SMALL_CLAIMS) {
   const given = Object.keys((story as { facts?: Record<string, string> }).facts ?? {}).filter((fact) => fact !== "otherParty" && ([...STATED_FACTS, ...STATED_EXTRAS] as readonly string[]).includes(fact));
   for (const signedIn of [true, false]) {
     const shown = offered(withStoryStated(recordOf(story), { story: story.text, reading: readingOf(story.id), signedIn }));
-    const missed = given.filter((fact) => PATTERN_READ_FACTS.has(fact) && !shown.includes(fact));
+    const missed = given.filter((fact) => !READING_ONLY_FACTS.has(fact) && !shown.includes(fact));
     check(`${story.id} ${signedIn ? "signed in" : "guest"}: every fact the story gives is offered on the Understood step`, missed.length === 0, missed.join(", "));
-    const byPattern = shown.filter((fact) => !PATTERN_READ_FACTS.has(fact) && fact !== "claimKind" && fact !== "otherParty");
+    const byPattern = shown.filter((fact) => READING_ONLY_FACTS.has(fact));
     check(`${story.id} ${signedIn ? "signed in" : "guest"}: no fact only the checked reading may fill is filled without it`, byPattern.length === 0, byPattern.join(", "));
   }
 }

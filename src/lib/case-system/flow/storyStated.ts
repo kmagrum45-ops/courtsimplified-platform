@@ -27,6 +27,7 @@ import { kindsOfClaim } from "../intake/claimKind";
 import { sentences } from "../sentences";
 import { checkedStated, heldValueOf, readFactIds } from "../caseFile/readingStated";
 import { isAdviceId } from "../results/lawAdvice";
+import { contextOfFile, factApplies } from "../caseFile/factRegistry";
 
 /** The facts the Understood step can hold from the story, in the order it shows them. */
 // "defenceFiled" (site owner, 1 Dec 2026, finding 4): a story that says no defence was filed, or the other side was noted in
@@ -34,12 +35,32 @@ import { isAdviceId } from "../results/lawAdvice";
 export const STATED_FACTS = ["claimKind", "amount", "whenHappened", "wants", "otherParty", "agreementTerms", "evidence", "defenceFiled"] as const satisfies readonly SlotFact[];
 /** Facts with no slot of their own the Understood step also offers from the story (the kitchen story's deposit and demand
  * letter, 26 Nov 2026), held as the person's answer under the fact's own id (caseFile.ts file.answers). */
-export const STATED_EXTRAS = ["paymentHistory", "settlementEfforts", "completionDate"] as const;
+// "responseFacts" (3 Dec 2026, story 17): the person being sued's own side ("the money was a gift for my birthday") was
+// filed under "What was agreed" and the question asked cold; offered from the story for the person being sued only.
+export const STATED_EXTRAS = ["paymentHistory", "settlementEfforts", "completionDate", "responseFacts"] as const;
 /** The id an extra's answer is kept under: its question's when a question asks it, else the fact's own. */
-export const extraAnswerId = (fact: (typeof STATED_EXTRAS)[number]) => (fact === "completionDate" ? "sc-contractor-completion-date" : fact);
+export const extraAnswerId = (fact: (typeof STATED_EXTRAS)[number]) => (fact === "completionDate" ? "sc-contractor-completion-date" : fact === "responseFacts" ? "sc-defendant-response-facts" : fact);
 export const extraAnswerOf = (record: Pick<CaseFile, "answers">, fact: (typeof STATED_EXTRAS)[number]) => record.answers?.[extraAnswerId(fact)]?.trim() ?? "";
-/** The facts the pattern reader may fill (measured on all 25 acceptance stories, 3 Dec 2026: see withStoryStated). */
-export const PATTERN_READ_FACTS: ReadonlySet<string> = new Set(["amount", "whenHappened", "completionDate", "wants", "evidence", "defenceFiled"]);
+/**
+ * The facts only the checked reading may fill, never the pattern reader (measured on all 25 acceptance stories, 3 Dec
+ * 2026): it filed a loan as what was paid (stories 2, 8b, 23) and an invoice as what was paid (15), wrong in 4 of the 11
+ * stories it read it in; the other side's demand letter as the person's own effort to settle (20, 1 of 2); named the other
+ * side "Your friend" or "Your ex". Its own-claim values are offered only to a person being sued who said Yes. It read the amount, the
+ * dates, what the person wants, their evidence, a defence not filed, telling a contractor first (asked only for a
+ * contractor's case) and what was agreed (6 of 7) right, so those stay with it where the checked reading gives nothing.
+ */
+export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "paymentHistory", "settlementEfforts", "responseFacts"]);
+
+/**
+ * WHAT THE STORY STATES, THE ONE READING FOR EVERY PAGE (3 Dec 2026): the checked AI reading's facts (record.readStated,
+ * each kept by readingStated.ts checkedStated), then the pattern reader for the facts it reads right. Page 1 (missingFacts.ts
+ * storyReadOf), page 2 and the case page (withStoryStated) all read through this, so a fact never comes from one reader on
+ * one page and another on the next.
+ */
+export function storyReading(story: string, readStated: CaseFile["readStated"]): Record<string, { value: string | string[]; quote: string } | undefined> {
+  const patterns = story.trim() ? Object.fromEntries(Object.entries(quotesOf(statedInStory(story, [], "small-claims"))).filter(([fact]) => !READING_ONLY_FACTS.has(fact))) : {};
+  return { ...patterns, ...(readStated ?? {}) } as Record<string, { value: string | string[]; quote: string } | undefined>;
+}
 export type StatedFact = (typeof STATED_FACTS)[number] | (typeof STATED_EXTRAS)[number];
 
 /** The key the Understood step keeps a person's "No, that's not right" or "I'm not sure" under (caseFile/offerChoice.ts). */
@@ -111,15 +132,10 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   // removes a value a reader found in the story (a live run showed the reading calling a stated $950 unclear).
   const unclear = readFactIds(reading?.missing);
   if (unclear.length) next.readUnclear = unclear;
-  // THE CHECKED READING FIRST, THE PATTERN READER ONLY WHERE IT IS RIGHT (3 Dec 2026, review causes B2, D1 to D3). Measured
-  // on all 25 acceptance stories: the pattern reader read the amount, the date, what the person wants ("I want my $2,000
-  // back"), their evidence and a defence not filed correctly every time; it filed a loan as what was paid (stories 2, 8b, 23),
-  // an invoice as what was paid (15), a payment as what was agreed (13), the other side's demand letter as the person's own
-  // effort to settle (20), and named the other side "Your friend" or "Your ex". Those come from the checked reading only
-  // (each value in the story's words, its quote checked by code); the other side is the parties record's, by name (the
-  // Parties step offers it). The reading's own loose label lines (reading.facts) are never read here.
-  const patterns = Object.fromEntries(Object.entries(quotesOf(statedInStory(story, [], "small-claims"))).filter(([fact]) => PATTERN_READ_FACTS.has(fact)));
-  const read = { ...patterns, ...(next.readStated ?? {}) } as Partial<Record<SlotFact, { value: string | string[]; quote: string }>>;
+  // The one reading for every page (storyReading): the checked reading first, the pattern reader only where it is right
+  // (READING_ONLY_FACTS; review causes B2, D1 to D3). The other side is the parties record's, by name (the Parties step
+  // offers it). The reading's own loose label lines (reading.facts) are never read here.
+  const read = storyReading(story, next.readStated) as Partial<Record<SlotFact, { value: string | string[]; quote: string }>>;
   for (const fact of ["amount", "whenHappened", "wants", "agreementTerms", "evidence", "defenceFiled"] as const) {
     const found = read[fact];
     if (!found || !words(found.value) || !open(record[fact]) || saidNo.has(fact)) continue;
@@ -130,6 +146,8 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   for (const fact of STATED_EXTRAS) {
     const found = (read as Partial<Record<string, { value: string | string[]; quote: string }>>)[fact];
     if (!found || !words(found.value) || extraAnswerOf(record, fact) || record.unknownQuestions?.includes(extraAnswerId(fact)) || input.choices?.[understoodOfferKey(fact)]) continue;
+    // A fact only one side gives (the facts the person being sued disagrees with) is never offered to the other side.
+    if (!factApplies(fact, contextOfFile(record))) continue;
     extras[fact] = { value: words(found.value), quote: storyWords(story, found.quote, words(found.value)) };
   }
   if (Object.keys(extras).length) next.storyStated = extras;

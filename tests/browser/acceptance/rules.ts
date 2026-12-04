@@ -357,6 +357,14 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
     rows.push(row("(x) amount by role", !line ? ["no amount line on page 2"] : new RegExp(`(?<!\\d)${want}(?!\\d)`).test(shown) ? [] : [`the amount line shows "${(line.text ?? "").replace(/\n/g, " ").slice(0, 80)}", not the $${journey.claimedAgainst} claimed against them`]));
   }
 
+  // (y) The other party by name (3 Dec 2026, review cause B; the run of #644 passed while story 17's page 2 said "The other
+  // party: Not known yet" for Sam Testlender). On page 2 and the case page, a story that names the other side shows that
+  // name on the line that holds the other party, never a relationship word.
+  if (journey.stated.otherParty && (saved.screen === "Next step: Your case, together" || saved.screen === "Case page")) {
+    const line = (saved.lines ?? []).find((each) => each.fact.split(/\s+/).includes("otherParty"));
+    const named = new RegExp(journey.stated.otherParty, "i");
+    rows.push(row("(y) other party named", !line ? ["no line names the other party"] : named.test(line.text) ? [] : [`the other party line shows "${line.text.replace(/\s+/g, " ").slice(0, 80)}", not ${journey.stated.otherParty}`]));
+  }
   // Phone size (owner, 2 Dec 2026, item 5): nothing cut off. The page never runs past the screen's width, and no button, box
   // or link sits past its edge (buttons reachable; autosave is the same rules' (saved) and reload rows at phone size).
   if (saved.phone) rows.push(row("(phone) nothing cut off", [...(saved.phone.overflowPx > 1 ? [`the page is ${saved.phone.overflowPx}px wider than the phone's screen`] : []), ...saved.phone.cutOff.map((name) => `cut off at the screen's edge: "${name}"`)]));

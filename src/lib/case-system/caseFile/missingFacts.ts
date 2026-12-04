@@ -18,12 +18,11 @@
 import { heldYourName, SLOT_FACTS, type CaseFile, type SlotFact } from "./caseFile";
 import { askedFacts, heldAnswer } from "./heldAnswer";
 import { extractNarrativePrefill } from "../intelligence/narrativePrefill";
-import { quotesOf, statedInStory } from "../intakeReview";
 import { formatForCourt, isRealIsoDate } from "../dates";
 import { sentences } from "../sentences";
 import { slotStatus } from "./factStatus";
 import { contextOfFile, factApplies } from "./factRegistry";
-import { STATED_EXTRAS, STATED_FACTS } from "../flow/storyStated";
+import { STATED_EXTRAS, STATED_FACTS, storyReading } from "../flow/storyStated";
 import type { CaseFact } from "./factsOfQuestion";
 import { PUBLICATION_PARTS } from "../copy/flowCopy";
 import { NEWSPAPER_QUESTION } from "./readingStated";
@@ -64,7 +63,7 @@ export function storyFormValues(record: CaseFile | null | undefined): { field: s
 export function storyReadOf(record: CaseFile | null | undefined): Record<string, { value: string | string[]; quote: string } | undefined> {
   const story = storyOf(record);
   if (!story) return {};
-  return { ...(quotesOf(statedInStory(story, [], "small-claims")) as Record<string, { value: string | string[]; quote: string } | undefined>), ...(record?.readStated ?? {}) };
+  return storyReading(story, record?.readStated);
 }
 
 const storyOf = (record: CaseFile | null | undefined) => (record?.storyText || record?.savedStory || "").trim();
@@ -265,7 +264,7 @@ function flowQuestions(record: CaseFile | null | undefined): MissingFact[] {
     // "not sure", in the record's answers (caseFile.ts file.answers, by question id).
     // Held once answered, said "not sure" to, or emptied (an emptied answer is kept as "", the slot facts' removal: never
     // asked again; site owner, 29 Nov 2026, the fact matrix).
-    if (!(SLOT_FACTS as readonly string[]).includes(fact)) return record.answers?.[question] !== undefined || record.unknownQuestions?.includes(question) || (fact === "completionDate" && record.storyStated?.completionDate) ? [] : [{ field: question, facts: [], status: "ask" as const, ...(fact === "publication" ? { words: publicationWords(record) } : {}), ...ownClaimOfferFor(record, fact) }];
+    if (!(SLOT_FACTS as readonly string[]).includes(fact)) return record.answers?.[question] !== undefined || record.unknownQuestions?.includes(question) || (record.storyStated as Partial<Record<string, unknown>> | undefined)?.[fact] ? [] : [{ field: question, facts: [], status: "ask" as const, ...(fact === "publication" ? { words: publicationWords(record) } : {}), ...ownClaimOfferFor(record, fact) }];
     const slotFact = fact as SlotFact;
     const slot = record[slotFact];
     const status = slotStatus(slot);

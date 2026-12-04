@@ -40,6 +40,8 @@ export const READ_FACTS = {
   publication: { type: "words", means: "for words said or written about someone: what was said and who heard or read it" },
   ownClaimAmount: { type: "amount", means: "for the person being sued: the amount of their own claim against the other side" },
   ownClaimFor: { type: "words", means: "for the person being sued: what their own claim is for" },
+  // Story 17 (3 Dec 2026): "the money was a gift for my birthday" was filed under what was agreed, and this was asked cold.
+  responseFacts: { type: "words", means: "for the person being sued: what they say is wrong in the claim against them, or their own side of what happened (never what was agreed between the parties)" },
   // The court office (finding 5, 2 Dec 2026): where the claim was filed, and where the court said it belongs.
   courtLocation: { type: "words", means: "if a claim was filed or served: the city of the Small Claims court office it was filed at" },
   rightCourtLocation: { type: "words", means: "if the story says the claim was filed in the wrong place: the city of the court office where it should be filed" },
