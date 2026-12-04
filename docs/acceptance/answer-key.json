@@ -48,13 +48,28 @@
       "ownerRule": "The Libel and Slander Act's 6-week notice and 3-month rule apply only to Ontario newspapers and broadcasts (s. 7). Show them only when the story involves one. A private text message, post to named people, or similar must never show them. Story 7 must never mention newspapers or broadcasts, section 111, set-off, or landlord and tenant matters. (site owner, 2 Dec 2026)"
     },
     "owner-plaintiff-answer-fee": {
-      "ownerRule": "The plaintiff's fee to answer a defendant's claim: show no dollar amount. Say it is on the court's fee list. (site owner, 2 Dec 2026)"
+      "ownerRule": "The plaintiff's fee to answer a defendant's claim: that answer is a defence, $77, O. Reg. 332/16 s. 1 (2) item 5 ('On the filing of a defence, $77.'). Show '$77' with that citation; never 'check with the court' for this fee. (site owner, 3 Dec 2026; supersedes the 2 Dec 'on the court's fee list' and the Dana fee rule)"
     },
     "owner-wrong-place": {
-      "ownerRule": "Wrong place (story 6): the site says the claim belongs in Kingston and gives the refile steps for the person suing. Quote no fee for moving it. Never show Form 9A to the plaintiff. (site owner, 2 Dec 2026)"
+      "ownerRule": "Wrong place (story 6): the claim belongs in Kingston (r. 6.01 (1)). Show r. 6.01 (2) and (3) in their own words. Tell the person to ask the court office how to have the claim moved. Never say 'no moving fee'; a notice of motion costs $127 (item 4), and the motion is not the only step. Never show Form 9A to the plaintiff. Show only reviewed entries; list gaps. (site owner, 3 Dec 2026; supersedes 2 Dec)"
     },
     "owner-dana-unverified": {
-      "ownerRule": "Dana: whether the $50,000 limit applies to a defendant's claim, and what the plaintiff pays to answer it, are UNVERIFIED; the site says 'check with the court' on those two points rather than guess. (answer keys, 2 Dec 2026)"
+      "ownerRule": "Dana: whether the $50,000 limit applies to a defendant's claim is UNVERIFIED; the site says 'check with the court' on that point only rather than guess. (answer keys, 2 Dec 2026; narrowed by the site owner, 3 Dec 2026: the fee is $77)"
+    },
+    "r6.01-2": {
+      "id": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 6.01 (2)",
+      "words": "An action shall be tried in the place where it is commenced, but if the court is satisfied that the balance of convenience substantially favours holding the trial at another place than those described in subrule (1), the court may order that the action be tried at that other place."
+    },
+    "r6.01-3": {
+      "id": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 6.01 (3)",
+      "words": "If, when an action is called for trial, settlement conference or trial management conference, the judge finds that the place where the action was commenced is not the proper place of trial, the court may order that the action be tried in any other place where it could have been commenced under this rule."
+    },
+    "fee-motion": {
+      "id": "oreg-332-16",
+      "pinpoint": "s. 1 (2), item 4",
+      "words": "On the filing of a notice of motion served on another party, a notice of motion without notice or a notice of motion for a consent order (except a notice of motion under the Wages Act), $127."
     },
     "owner-evidence": {
       "ownerRule": "Story 7 lists the screenshots as the evidence to attach; story 8b lists the e-transfer receipt (r. 7.01 (2): a claim based on a document attaches a copy); story 9 attaches the contract and the emails. (answer keys, 2 Dec 2026)"
@@ -178,9 +193,20 @@
           "label": "issued within 20 days after the defence is filed",
           "pattern": "20 days after[^.]{0,60}defence",
           "source": "r10.01-2"
+        },
+        {
+          "label": "later only with the court's leave, in the rule's own words",
+          "pattern": "before trial or default judgment, with leave of the court",
+          "source": "r10.01-2"
         }
       ],
-      "never": []
+      "never": [
+        {
+          "label": "'check with the court' for what the plaintiff pays to answer it (it is a defence, $77)",
+          "pattern": "pays to answer it[^.]{0,60}check with the court",
+          "source": "owner-plaintiff-answer-fee"
+        }
+      ]
     }
   },
   "stories": {
@@ -238,6 +264,26 @@
           "label": "the claim belongs in Kingston",
           "pattern": "Kingston",
           "source": "owner-wrong-place"
+        },
+        {
+          "label": "r. 6.01 (2) in its own words",
+          "pattern": "balance of convenience substantially favours holding the trial at another place",
+          "source": "r6.01-2"
+        },
+        {
+          "label": "r. 6.01 (3) in its own words",
+          "pattern": "the judge finds that the place where the action was commenced is not the proper place of trial",
+          "source": "r6.01-3"
+        },
+        {
+          "label": "ask the court office how to have the claim moved",
+          "pattern": "Ask the court office how to have your claim moved",
+          "source": "owner-wrong-place"
+        },
+        {
+          "label": "the $127 notice of motion fee",
+          "pattern": "\\$127\\b",
+          "source": "fee-motion"
         }
       ],
       "never": [
@@ -252,8 +298,8 @@
           "source": "r9.01"
         },
         {
-          "label": "a fee for moving the claim (the $127 motion fee)",
-          "pattern": "\\$127\\b",
+          "label": "'no moving fee'",
+          "pattern": "no (?:moving|motion) fee|no fee (?:for|to) mov",
           "source": "owner-wrong-place"
         }
       ]
@@ -314,8 +360,8 @@
           "source": "r9.01"
         },
         {
-          "label": "'check with the court' on the two unverified points",
-          "pattern": "check with the court",
+          "label": "'check with the court' on whether the $50,000 limit applies to her claim",
+          "pattern": "\\$50,000[^.]{0,80}check with the court",
           "source": "owner-dana-unverified"
         }
       ]

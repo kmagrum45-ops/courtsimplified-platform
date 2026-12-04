@@ -61,6 +61,15 @@ const ELEMENT_FACTS: Record<string, { fact: ApplicabilityFact; quote: string }> 
   "sc-claim-website-app-or-software-build|element|work-never-started-web": { fact: "consumerAgreement", quote: "For a consumer: the work did not start, the agreement was cancelled, and no refund came" },
 };
 
+/**
+ * HELD FOR THE OWNER: items shown for their whole kind whose law fits only some cases of it, hidden (their claim type and
+ * `any: []`, never met, asking nothing) until the owner approves the fact that decides them. Review of 3 Dec 2026: off-topic law on page 2.
+ */
+const HELD_FOR_OWNER: Record<string, string> = {
+  "sc-defence-sued-by-a-contractor|note|1": "Construction Act lien text (s. 14 (1), s. 50 (1): a lien claim is enforced in the Superior Court) shown to a homeowner sued in Small Claims with no lien in the story (story 13). Needs a fact: a lien was registered.",
+  "sc-claim-vehicle-repair-dispute|note|0": "A parts-and-labour warranty shown on an overcharge case (story 16); the kind covers overcharges and warranties. Needs a fact: the dispute is about a warranty.",
+};
+
 type Item = { list: "element" | "consideration" | "note"; key: string; text: string };
 const itemsOf = (type: (typeof SMALL_CLAIMS)[number]): Item[] => [
   ...type.plaintiffElements.map((element) => ({ list: "element" as const, key: element.id, text: [element.name, element.plainExplanation].join(" ") })),
@@ -75,6 +84,7 @@ for (const type of SMALL_CLAIMS) {
   const typeWords = `${type.id} ${type.name}`;
   for (const item of itemsOf(type)) {
     const key = itemKey(type.id, item.list, item.key);
+    if (HELD_FOR_OWNER[key]) { entries.push([key, { all: [{ kind: "claim-type", id: type.id }, { any: [] }] }]); continue; }
     const parts: ItemCondition[] = [{ kind: "claim-type", id: type.id }];
     // A plaintiff element waits on a fact ONLY if it is on the hand-written list (site owner's review, 27 Nov 2026):
     // matching words in an element's text gated four elements on the wrong fact. Notes and considerations still match.
@@ -104,6 +114,9 @@ export const NEEDS_OWN_RULE: { key: string; why: string }[] = ${JSON.stringify(n
 
 /** The plaintiff elements that may wait on a fact (hand-written in the generator, each with its own words). */
 export const ELEMENT_FACTS: Record<string, { fact: string; quote: string }> = ${JSON.stringify(ELEMENT_FACTS, null, 1)};
+
+/** Hidden until the owner approves the fact that decides them (hand-written in the generator, each with why). */
+export const HELD_FOR_OWNER: Record<string, string> = ${JSON.stringify(HELD_FOR_OWNER, null, 1)};
 
 /** Notices and time limits: shown whenever the kind is confirmed, as one plain deadline line (site owner, 27 Nov 2026). */
 export const DEADLINE_LINE_ITEMS: string[] = ${JSON.stringify(deadlineLines, null, 1)};

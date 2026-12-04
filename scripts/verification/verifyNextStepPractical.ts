@@ -585,6 +585,18 @@ console.log("\n8. Walkthrough fixes, 2026-10-13 (each a property, not today's li
     "a before-filing step gets no office list, and so no venue caution either",
     !civilCourtOfficesFor("before-filing:deciding-whether-to-sue", "small-claims", "Ottawa"),
   );
+  // Review of 3 Dec 2026 (stories 9, 19, 20): "the one named at the top of the claim" was said before any claim existed.
+  // A step the map reaches only before a claim is filed says no claim exists; every step after filing says one does.
+  const noClaimSteps = everyNonBeforeFilingScStage.filter((stage) => civilCourtOfficesFor(stage.id, "small-claims", "")?.claimExists === false).map((stage) => stage.id);
+  check(
+    "a claim drafted but not filed has no court office at its top yet; every later Small Claims step has a claim",
+    noClaimSteps.length > 0 && noClaimSteps.every((id) => /claim-drafted-not-filed$/.test(id)) && noClaimSteps.includes("plaintiff:claim-drafted-not-filed"),
+    noClaimSteps.join(", "),
+  );
+  check(
+    "the card says the claim's office is 'named at the top of the claim' only when a claim exists",
+    /view\.courtOffices\?\.claimExists \?/.test(readFileSync(path.join(process.cwd(), "app/_components/NextStepPractical.tsx"), "utf8")),
+  );
 
   // F4: an enforcement step that serves a notice of garnishment says how to
   // serve the garnishee, and the debtor within five days of it.

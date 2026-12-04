@@ -2350,6 +2350,20 @@ each glyph's width), now `scripts/verification/pdfDrawnText.ts`, the judge in `v
   of drawing on 14A (26 Nov 2026).
 - **MuPDF** for `npm run forms:font-maps` is installed outside the project (AGPL, build time only): `npm install
   mupdf@1.28.6` in a scratch folder, then `MUPDF_MODULE=<that folder>/node_modules/mupdf/dist/mupdf.js`.
+- **The six months to serve DOES apply to a defendant's claim (3 Dec 2026).** The full review asked whether "Serve the
+  claim within six months" under a defendant's claim was the plaintiff's rule only. It is not: r. 10.02 reads "A
+  defendant's claim shall be served by the defendant on every person against whom it is made, in accordance with
+  subrules 8.01 (1) and (2)", and r. 8.01 (2) is the six months. The own-claim card now cites r. 10.02 beside it.
+- **The plaintiff's answer to a defendant's claim is a defence, so its fee is para. 5 (3 Dec 2026).** r. 10.03: a party
+  who disputes a defendant's claim serves and files "a defence (Form 9A)"; O. Reg. 332/16 s. 1 (2) para. 5 is "On the
+  filing of a defence, $77." with no limit to the plaintiff's claim (site owner's ruling). Para. 3 ("defendant's claim")
+  is the claimant's fee, $108, not the answer's.
+- **Nothing in O. Reg. 258/98 says how a person asks to move a claim filed in the wrong place.** Searched the saved
+  text for "transfer", "place of trial" and "territorial division" (3 Dec 2026). The rules give only orders: r. 6.01 (2)
+  (the court, on the balance of convenience), r. 6.01 (3) (the judge, when the action is called for trial or a
+  conference), r. 13.05 (2) (a) (vii) (a settlement conference judge, "changing the place of trial under rule 6.01") and
+  r. 17.01 (3) (the trial judge, when the defence raises it). No rule names a request or motion for it; r. 15 motions are
+  general. The site tells the person to ask the court office (owner, 3 Dec 2026).
 
 ## SCJ Small Claims "How to start a case" page (saved 2 Dec 2026)
 

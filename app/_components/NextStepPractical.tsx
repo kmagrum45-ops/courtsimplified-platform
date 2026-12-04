@@ -12,7 +12,8 @@ import { formatForCourt } from "@/src/lib/case-system/dates";
  * src/lib/content-library/nextStepPractical.ts, npm run test:next-step-practical.
  */
 
-function Source({ cite }: { cite: RuleCitation }) {
+/** One quoted rule's source line: its name and pinpoint as a link, the day it was checked, its words underneath. */
+export function Source({ cite }: { cite: RuleCitation }) {
   const saved = SOURCE_SAVED_ON[cite.sourceId];
   return (
     <details className="mt-1 text-xs leading-5 text-[#4d675f]">
@@ -248,8 +249,9 @@ export default function NextStepPractical({
                   All courthouses
                 </a>
               </p>
+              {court === "small-claims" && courtCityBelongs ? <p data-testid="next-step-office-ask-to-move" className="mt-1">{CARD_TEXT.officeAskHowToMove}</p> : null}
             </div>
-          ) : court === "small-claims" && view.courtOffices ? (
+          ) : court === "small-claims" && view.courtOffices?.claimExists ? (
             // The claim's court office is not recorded: no city's offices are listed as the person's (finding 5).
             <p data-testid="next-step-court-office-unknown" className="mt-2">
               {CARD_TEXT.officeNotKnown}{" "}

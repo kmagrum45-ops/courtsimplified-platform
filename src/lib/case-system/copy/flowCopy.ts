@@ -82,11 +82,13 @@ export const REVIEW_CHANGE_SAVE = "Save";
 /** The results step's card for the person being sued's own claim, after their yes (results/ownClaimStep.ts, 1 Dec 2026):
  *  its heading, and the line beside the deadline once the counted day has passed (the stage's own leave words follow). */
 /**
- * The person being sued's own claim: the two points the owner's answer key marks UNVERIFIED (2 Dec 2026, Dana): whether
- * the $50,000 limit applies to a defendant's claim, and what the plaintiff pays to answer it. The site says to check with
- * the court on both rather than guess. States no law.
+ * The person being sued's own claim: the one point left UNVERIFIED (Dana's key, 2 Dec 2026; site owner, 3 Dec 2026):
+ * whether the $50,000 limit applies to a defendant's claim. The site says to check with the court rather than guess.
+ * States no law. What the plaintiff pays to answer it is no longer here: it is a defence, $77 (OWN_CLAIM_ANSWER_FEE).
  */
-export const OWN_CLAIM_CHECK_WITH_COURT = "Whether the $50,000 limit applies to your own claim, and what the plaintiff pays to answer it, are not confirmed here: check with the court.";
+export const OWN_CLAIM_CHECK_WITH_COURT = "Whether the $50,000 limit applies to your own claim is not confirmed here: check with the court.";
+/** Beside the $77 defence fee and its two rules, r. 10.03 and O. Reg. 332/16 s. 1 (2) para. 5 (site owner, 3 Dec 2026). */
+export const OWN_CLAIM_ANSWER_FEE = "If the plaintiff disputes your claim, they answer it with a defence (Form 9A). The fee to file a defence";
 export const OWN_CLAIM_CARD_HEADING = "Your own claim (a defendant's claim)";
 /** Beside a Questions page box the story answers (the own claim's amount and reasons): puts the story's words in the box. */
 export const USE_STORY_WORDS = "Use these words";
@@ -132,6 +134,8 @@ export const KINDS_SHOW_ALL = "Show all kinds of claim";
 export const RESULTS_HEADINGS_RESPONDING = { checklist: "About the claim against you", considerations: "What you may be able to raise" } as const;
 /** A source's verified date, as the site writes it elsewhere ("verified 2026-10-06"). */
 export const RESULTS_VERIFIED = (date: string) => `verified ${date}`;
+/** A decision in the Sources list, by its citation (a decision saved as a file has no public link here; CLAUDE.md s. 2). */
+export const RESULTS_DECISION_SOURCE = (citation: string) => `Court decision, ${citation}`;
 /** "What you can do next": the old results page's own button words (builder page, old block 12), plus the way back to page 1. */
 export const RESULTS_ACTIONS = { casePage: "Open your case page", documents: "Add documents and evidence", forms: "Check official forms", change: "Change your answers" } as const;
 /** Before the kind of claim is confirmed nothing from the catalogue shows (hidden by default). */
