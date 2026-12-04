@@ -224,3 +224,13 @@ Merge order: #643, #644, #645, #646 (each rebased on the last).
 - #647 (items 1, 2, 4, 5), ba1be3eb: live desktop 258 pages 0 FAIL, phone 268 pages 0 FAIL; every page ran the new rules (saved notice, band, capital, fee, sued), 0 FAIL; on main's screens they failed 25/76/2/14. Sweep: 1 wrong sentence on screen, 6 code places fixed, list of those left and why in the PR. Read by eye: story 6 desktop page 2, story 17 phone page 2. CI running. Not merged: owner reads first.
 - #648 (item 3), f26e5db6: stage-map/timeRanOut.ts; four went-wrong links (SC r. 9.01, civil r. 18.01, lien O. Reg. 302/18 s. 2 (5), family FLR r. 10 (1)); "serve and file a defence" (r. 9.01's words) instead of the owner's "file a defence", flagged in the PR. Live run in progress.
 - Needs review in both PRs: the legal wording listed in each PR body.
+
+## 4 Dec, night: owner said go (merge #647, #648) and gave decisions 1-4
+
+- #647 squash-merged (4d425fa1) after 38/38 CI.
+- #648: main merged in (5ec542ce); rules.ts and verifyAcceptanceRules.ts conflicts, both sides kept; tsc, test:time-ran-out, test:acceptance-rules, test:site-map pass; CI running. Merge on green, then sync case-workspace, then one combined live run.
+- Decision 1: "serve and file a defence" kept (owner checked r. 9.01).
+- Decisions 2-4 on a follow-up branch, fix/stage-line-dates (opened as a PR once #648 is merged):
+  - 2: when the counted day has not passed, "Where you are: you were served on <date>. The 20 days end on <date>." (running and went-wrong steps). test:time-ran-out: never disagrees with the engine's count, never left out (62 checks). Live rule "(stage line)": never "still running" beside a passed date, never an end date the page marks passed, every card has its line.
+  - 3: docs/status/needs-review-wording.md (25 rows). The civil "If your claim is only for money or property..." sentence is our paraphrase, not a reviewed entry: hidden in the chat (libraryOwned.ts) and the civil amount note (amountNotes.ts) until approved; two sibling r. 76.02 paraphrases listed for the owner's decision.
+  - 4: cause found: the story's dates arrive after the card is drawn and the step reloads; "Loading..." sat above the old card. The old card is now hidden (not removed) while it reloads. Live rule "(loading)": fails on the #648 phone capture of story 17, passes on all other pages of the four saved runs.
