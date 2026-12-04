@@ -33,6 +33,8 @@ import { OFFER_CHOICES } from "../../src/lib/case-system/copy/suggestionCopy";
 import { factStatus } from "../../src/lib/case-system/caseFile/factStatus";
 import { boxView } from "../../src/lib/case-system/caseFile/boxView";
 import { offeredOtherParty, readingFactsOf } from "../../src/lib/case-system/caseFile/storyOffers";
+import { checkedStated } from "../../src/lib/case-system/caseFile/readingStated";
+import { readingOfSections } from "../../src/lib/case-system/flow/storyStated";
 
 const LABELS: Record<PartyDetail, string> = {
   companyName: "Company's full legal name", firstName: "First name", secondName: "Second name", lastName: "Last name", fullName: "Name",
@@ -154,7 +156,11 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   // The other party's name: the answer the case holds (not from this step), else the story reading's (storyOffers.ts).
   const heldOther = heldOtherName(file);
   // Small Claims: when the reading names no one (names are hidden from the AI), the story's own words, read with no AI.
-  const named = heldOther ? { value: heldOther, quote: heldOther } : offeredOtherParty(storyOfFile(file), readingFactsOf(view?.checkpoint.sections as Record<string, unknown> | undefined, storyOfFile(file)), { court });
+  // The checked reading's other side (signed in only, as every AI reading): checkedStated keeps it only when the story
+  // writes the name (3 Dec 2026: the name reader alone missed or mistook it in 5 of 24 stories).
+  const readingSections = view?.checkpoint.sections as Record<string, unknown> | undefined;
+  const statedOther = recovery?.ownerId ? checkedStated(readingOfSections(readingSections, storyOfFile(file))?.stated ?? [], storyOfFile(file)).kept.find((entry) => entry.fact === "otherParty") ?? null : null;
+  const named = heldOther ? { value: heldOther, quote: heldOther } : offeredOtherParty(storyOfFile(file), readingFactsOf(readingSections, storyOfFile(file)), { court, stated: statedOther });
   // What the person gave outside the story too: the city at the start, and an address typed as an answer (findings 2, 3).
   const sections = view?.checkpoint.sections as Record<string, unknown> | undefined;
   const offers = storyPartyOffers(storyOfFile(file), record, named, { location: locationOf((sections ?? {}) as never), answered: answeredInIntake(sections) });

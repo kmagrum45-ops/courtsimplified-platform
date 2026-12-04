@@ -22,6 +22,7 @@ import { findDates, isRealIsoDate } from "../dates";
 import { courtCityIn, writesCity } from "./courtCity";
 import type { CaseFact } from "./factsOfQuestion";
 import { sentences } from "../sentences";
+import { fitsFactType } from "./factTypes";
 
 /** The facts the reading reads, by registry id, each with its value type (factTypes.ts) and what it means for the model. */
 export const READ_FACTS = {
@@ -44,8 +45,12 @@ export const READ_FACTS = {
   rightCourtLocation: { type: "words", means: "if the story says the claim was filed in the wrong place: the city of the court office where it should be filed" },
   // The Libel and Slander Act's notice and time limit apply only to newspapers and broadcasts (s. 7; owner, 2 Dec 2026).
   publishedInNewspaperOrBroadcast: { type: "yes-no", means: "for words said or written about someone: Yes when they were printed in a newspaper or broadcast on radio or television, No when they were said, texted, emailed or posted some other way" },
+  // The other side (3 Dec 2026): the local name reader missed or mistook it in 5 of 24 acceptance stories (16, 17, 20, 24;
+  // "Nick", a witness, for Rebecca in 11). Names reach the model only as labels ("[name 1]") and are put back in what it
+  // returns, so the model chooses WHO, by label, and code keeps the name only when the story writes it word for word.
+  otherParty: { type: "name", means: "who the person's case is against, or who is suing them: their name or the company's name exactly as written in the message (a label in square brackets such as [name 1] is a name: copy it exactly); never a relationship word like 'my ex' or 'my landlord', never a witness, never the person themselves" },
   // (The facts are the registry's, plus one applicability fact the catalogue's conditions read: catalogueConditions.ts.)
-} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "rightCourtLocation", { type: "amount" | "date" | "words" | "yes-no"; means: string }>>;
+} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "rightCourtLocation", { type: "amount" | "date" | "words" | "yes-no" | "name"; means: string }>>;
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
@@ -144,6 +149,12 @@ const contentWords = (text: string) => normal(text).replace(/[^a-z0-9$.,' -]/g, 
 /** Whether the quote holds the value, by the fact's type. */
 function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string, quote: string): boolean {
   if (type === "yes-no") return /^(?:yes|no)$/i.test(value.trim());
+  // A name: written in the quote word for word, a name by its type (never a place, a relation word or a bracketed label
+  // left unrestored), and never the person's own words about themselves.
+  if (type === "name") {
+    const name = value.trim();
+    return name.length >= 2 && !/[[\]]/.test(name) && !/^(?:my|our|the|his|her|their)\b/i.test(name) && normal(quote).includes(normal(name)) && fitsFactType("otherParty", name).ok;
+  }
   if (type === "amount") {
     const wanted = cents(value);
     return Number.isFinite(wanted) && wanted > 0 && [...quote.matchAll(AMOUNT)].some((found) => cents(found[1] ?? found[2]) === wanted);
@@ -180,7 +191,7 @@ export function heldValueOf(entry: StatedEntry, story: string): string {
   // A court office keeps its checked city: the sentence that names it may name another city too ("filed in Ottawa, but it
   // should have been filed in Kingston"; test:sc-flow-core 13c caught it).
   const city = entry.fact === "courtLocation" || entry.fact === "rightCourtLocation";
-  if (READ_FACTS[entry.fact].type !== "words" || city) return entry.value;
+  if (READ_FACTS[entry.fact].type !== "words" || city) return entry.value.trim();
   // A long sentence is never held whole: it carries other facts beside this one (live run of 3 Dec 2026, story 17: "My
   // ex-roommate Sam Testlender says I owe him $2,300 from a loan, but the money was a gift ..." under "What was agreed";
   // story 21's whole first sentence under "What you want"), and a sentence shows the other facts in it under this fact's

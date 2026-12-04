@@ -55,7 +55,9 @@ const why = (story: string, entry: Record<string, unknown>): string => checkedSt
 
 const STORY = "On March 3, 2026 my neighbour borrowed $4,000 from me and promised to pay it back by June 1, 2026. He has not paid anything. I texted him twice and I have the messages. I want my $4,000 back.";
 
-check("1. a name is not a fact the reading reads", why(STORY, { fact: "otherParty", value: "my neighbour", quote: "my neighbour borrowed $4,000" }) === "not a fact the reading reads");
+// The other side is read by label since 3 Dec 2026 (the model never sees a name: privacy/nameLabels.ts); a relationship
+// word in its place is never a name, so it is never kept.
+check("1. a relationship word is never kept as the other side", why(STORY, { fact: "otherParty", value: "my neighbour", quote: "my neighbour borrowed $4,000" }) !== "kept");
 check("1. an unknown id is rejected", why(STORY, { fact: "favouriteColour", value: "blue", quote: "my neighbour borrowed $4,000" }) === "not a fact the reading reads");
 check("2. a quote the story does not hold is rejected", why(STORY, { fact: "amount", value: "$4,000", quote: "he borrowed $4,000 last spring" }) === "quote not in the story");
 check("2. spacing, quote marks and case are not differences", why(STORY, { fact: "amount", value: "$4,000", quote: "MY  neighbour borrowed $4,000" }) === "kept");
@@ -87,7 +89,8 @@ check(`5. every journey story with an amount (${withAmount.length}): its own amo
 
 // 6: the list the reading is given.
 const listed = readFactsCatalogue().split("\n").map((line) => line.split(":")[0]);
-check("6. the reading's list names every fact the checker reads, and no name", JSON.stringify(listed) === JSON.stringify(Object.keys(READ_FACTS)) && !listed.some((fact) => /name|otherParty/i.test(fact)));
+// The person's own name or a child's is never a fact the reading reads; the other side only by label (11b).
+check("6. the reading's list names every fact the checker reads, and no name but the other side's, by label", JSON.stringify(listed) === JSON.stringify(Object.keys(READ_FACTS)) && !listed.some((fact) => /name/i.test(fact)) && /square brackets/.test(READ_FACTS.otherParty.means));
 
 // 7: the page's record (useFlowRecord: withStoryStated over the saved reading), signed in: a checked fact of the reading
 // wins over the rules reader, an unchecked one is never used, and page 1's reader (storyReadOf) reads the same.
@@ -190,6 +193,17 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   const covered = yesNo.filter((fact) => ["Yes", "No"].every((value) => CASES.some((item) => item.fact === fact && item.value === value && item.kept && quoteShowsAnswer(fact, value, item.quote))));
   check(`10. every yes/no fact of the list (${yesNo.length}) has its own check, keeping a shown "Yes" and a shown "No"`, yesNo.length >= 3 && covered.length === yesNo.length, `no check: ${yesNo.filter((fact) => !covered.includes(fact)).join(", ")}`);
   check("10. a yes/no fact with no check of its own is never kept", !quoteShowsAnswer("syntheticYesNoNeverChecked", "Yes", "I filed it and told everyone"));
+}
+
+// 11b. The other side by name (3 Dec 2026: the local name reader missed or mistook it in 5 of 24 stories). The model picks
+// who by label and the name is put back; code keeps it only as a name the story writes in the quote.
+{
+  const SEVENTEEN = "I got served with a Plaintiff's Claim on Nov. 2, 2026. My ex-roommate Sam Testlender says I owe him $2,300 from a loan, but the money was a gift for my birthday.";
+  const keep = (value: string, quote: string) => checkedStated([{ fact: "otherParty", value, quote }], SEVENTEEN).kept.length === 1;
+  check("11b. the other side's name written in the story and its quote is kept", keep("Sam Testlender", "My ex-roommate Sam Testlender says I owe him $2,300 from a loan"));
+  check("11b. a relationship word is never kept as the other side", !keep("my ex-roommate", "My ex-roommate Sam Testlender says I owe him $2,300 from a loan"));
+  check("11b. a label left unrestored is never kept", !keep("[name 1]", "My ex-roommate [name 1] says I owe him $2,300 from a loan"));
+  check("11b. a name the story does not write is never kept", !keep("Sam Lender", "My ex-roommate Sam Testlender says I owe him $2,300 from a loan"));
 }
 
 // 12. The story's own words (owner, 2 Dec 2026, item 1, rule (r): never the model's wording). Changed 3 Dec 2026: holding
