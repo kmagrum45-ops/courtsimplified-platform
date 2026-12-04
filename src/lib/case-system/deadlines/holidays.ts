@@ -373,14 +373,17 @@ export function unsourcedHolidayNames(regime: HolidayRegime): string[] {
  * and on Vercel, and a verification suite could pass on one and fail on the
  * other. These names are fixed here so the rendered date is a function of the
  * date alone.
+ *
+ * *** ONE DATE FORMAT ON EVERY SCREEN (full review of 3 Dec 2026, I) ***
+ *
+ * The facts said "November 20, 2026" (dates.ts formatForCourt) and the deadlines "Thursday 10 December 2026", on the
+ * same page. A deadline is now the same date words with its weekday in front: "Thursday, December 10, 2026".
+ * test:ui-faults checks the two agree.
  */
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTH_NAMES = MONTH_WORDS_EN;
 
 export function formatLongDate(date: IsoDate): string {
   const when = new Date(parseIso(date));
-  return (
-    `${WEEKDAYS[when.getUTCDay()]} ${when.getUTCDate()} ` +
-    `${MONTH_NAMES[when.getUTCMonth()]} ${when.getUTCFullYear()}`
-  );
+  return `${WEEKDAYS[when.getUTCDay()]}, ${MONTH_NAMES[when.getUTCMonth()]} ${when.getUTCDate()}, ${when.getUTCFullYear()}`;
 }

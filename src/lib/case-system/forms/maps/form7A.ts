@@ -9,7 +9,7 @@
  *
  * Pure. States no law: a box the site has no wording for is left blank and listed (needsWording).
  */
-import { formatRecordedAmount } from "../../format/recordedAmount";
+import { formatAmountForForm } from "../../format/recordedAmount";
 import type { AttachedSection, FormMapDefinition, FormContext } from "../formMap";
 import { partyBoxes } from "../partyBoxes";
 import { splitToBoxes } from "../textFit";
@@ -82,7 +82,7 @@ export const FORM_7A: FormMapDefinition = {
     "Additional pages attached because more room was needed": { kind: "fill", fact: "story longer than both boxes (the attached pages)", read: (ctx) => reasonsAttached(ctx).some((section) => section.text.trim().length > 0), missing: { what: "", addAt: "story" } },
 
     // ---- Page 3: how much, interest, dates and signatures
-    "Principal amount claimed": { kind: "fill", fact: "amount", read: (ctx) => (ctx.amount === null ? null : formatRecordedAmount(String(ctx.amount)).replace(/^\$/, "")), missing: { what: "the amount you are claiming", addAt: "amount" } },
+    "Principal amount claimed": { kind: "fill", fact: "amount", read: (ctx) => (ctx.amount === null ? null : formatAmountForForm(String(ctx.amount)).replace(/^\$/, "")), missing: { what: "the amount you are claiming", addAt: "amount" } },
     "Start date for accruing prejudgement interest": needsWording(FORM_BOX_WHY.interestByHand),
     "the Courts of Justice Act": needsWording(FORM_BOX_WHY.interestUnderByHand),
     "an agreement at the rate of": needsWording(FORM_BOX_WHY.interestUnderByHand),

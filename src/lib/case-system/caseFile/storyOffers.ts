@@ -20,6 +20,7 @@ import { sentences } from "../sentences";
 import { otherPartyFromUnderstanding } from "./understoodOtherParty";
 import { fitsFactType } from "./factTypes";
 import { moneyMentions } from "../claimAmount";
+import { formatAmount } from "../format/recordedAmount";
 
 export type ReadingFact = { label: string; value: string };
 export type StoryOffer = { value: string; quote: string; from: "reading" | "story" };
@@ -79,7 +80,7 @@ const AMOUNT_LABELS = [
   /\b(?:loan|debt|owed|deposit|unpaid|invoice)\b/i,
 ];
 
-const shown = (amount: number) => `$${(amount / 100).toLocaleString("en-CA", { minimumFractionDigits: amount % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+const shown = (amount: number) => formatAmount(amount / 100);
 
 /** The amount to offer: the story reading's, when the story writes it (or its parts), else the story's own reader's. */
 export function offeredAmount(story: string, reading: readonly ReadingFact[], options: { oneClick?: boolean } = {}): StoryOffer | null {

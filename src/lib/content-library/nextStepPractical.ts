@@ -296,7 +296,9 @@ export const CARD_TEXT = {
   // After officeBelongsIn (site owner, 3 Dec 2026, story 6): practical, states no law; no rule read says how a claim is moved.
   officeAskHowToMove: "Ask the court office how to have your claim moved.",
   // Only once a claim exists: never before anything is filed (review of 3 Dec 2026, stories 9, 19, 20; claimExists below).
-  officeNotKnown: "Your court office is the one named at the top of the claim. Which one it is is not recorded yet.",
+  // The second sentence is the site's own words, not the rule's ("Which one it is is not recorded yet" doubled "is"; full
+  // review of 3 Dec 2026, I). The first sentence is unchanged.
+  officeNotKnown: "Your court office is the one named at the top of the claim. It is not recorded here yet.",
   // The heading over the service lines when the person serves something at this step.
   servingHeading: "Serving it on the other side",
   // L1 (approved 3 Dec 2026): nothing new is served once the claim is; the rules say how service is proved, and what

@@ -13,6 +13,15 @@ import { SLOT_FACTS, type CaseFile } from "./caseFile";
 import { FLOW_QUESTIONS } from "./missingFacts";
 import { FLOW_ANSWER_LABELS, NOT_KNOWN_YET } from "../copy/flowCopy";
 import { STATED_EXTRAS, extraAnswerId } from "../flow/storyStated";
+import { formatForCourt, isRealIsoDate } from "../dates";
+import { formatRecordedAmount } from "../format/recordedAmount";
+
+/** An answer as every screen writes it: a full date in the one date format ("April 15, 2026", never "2026-04-15"), and a
+ *  plain amount in the one amount format (full review of 3 Dec 2026, I). Anything else is the person's own words. */
+function shownWords(words: string, question: string): string {
+  if (isRealIsoDate(words)) return formatForCourt(words);
+  return question === "sc-own-claim-amount" ? formatRecordedAmount(words) || words : words;
+}
 
 export type FlowAnswerLine = { fact: string; label: string; words: string; notKnown: boolean };
 
@@ -28,7 +37,7 @@ export function extraHeld(record: CaseFile, fact: (typeof STATED_EXTRAS)[number]
   if (answer === undefined && !unsure) return null;
   const words = typeof answer === "string" ? answer.trim() : "";
   const notKnown = unsure || !words || NOT_KNOWN_WORDS.test(words);
-  return { words: notKnown ? NOT_KNOWN_YET : words, notKnown };
+  return { words: notKnown ? NOT_KNOWN_YET : shownWords(words, id), notKnown };
 }
 
 /** The Questions page's no-slot answers the record holds, in the page's order. */
@@ -42,6 +51,6 @@ export function flowAnswerLines(record: CaseFile | null | undefined): FlowAnswer
     if (answer === undefined && !unsure) return [];
     const words = typeof answer === "string" ? answer.trim() : "";
     const notKnown = unsure || !words || NOT_KNOWN_WORDS.test(words);
-    return [{ fact: question, label: FLOW_ANSWER_LABELS[fact] ?? FLOW_ANSWER_LABELS[question] ?? fact, words: notKnown ? NOT_KNOWN_YET : words, notKnown }];
+    return [{ fact: question, label: FLOW_ANSWER_LABELS[fact] ?? FLOW_ANSWER_LABELS[question] ?? fact, words: notKnown ? NOT_KNOWN_YET : shownWords(words, question), notKnown }];
   });
 }

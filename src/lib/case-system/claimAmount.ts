@@ -1,4 +1,5 @@
 import { sentences as splitSentences } from "./sentences";
+import { formatAmount } from "./format/recordedAmount";
 /**
  * THE AMOUNT OFFERED AS "THE AMOUNT CLAIMED", READ FROM THE STORY (#470 re-test).
  *
@@ -97,7 +98,7 @@ export function moneyMentions(story: string): Mention[] {
       // What something lost or broken was worth is the damage ("They broke my table and TV,
       // worth $2,500 together", #470 re-test), never a price or a payment.
       const kind: Kind = (read === "plain" || read === "price") && WORTH.test(clause) && HARMED.test(sentence) ? "damage" : read;
-      found.push({ value: `$${number.toLocaleString("en-CA")}`, quote: sentence, number, kind });
+      found.push({ value: formatAmount(number), quote: sentence, number, kind });
     }
   }
   return found;
@@ -112,7 +113,7 @@ export function claimAmountFromStory(story: string): ClaimAmount | null {
     const sum = /\b(?:want(?:s|ed)?|claim(?:s|ing)?|asking for|seek(?:s|ing)?|sue (?:\w+ )?for)\b[^.]*?\$\s?(\d[\d,]*(?:\.\d{2})?)\s+plus\s+(?:the\s+|another\s+)?\$\s?(\d[\d,]*(?:\.\d{2})?)/i.exec(sentence);
     if (!sum) continue;
     const total = Number(sum[1].replace(/,/g, "")) + Number(sum[2].replace(/,/g, ""));
-    if (Number.isFinite(total) && total > 0) return { value: `$${total.toLocaleString("en-CA")}`, quote: sentence };
+    if (Number.isFinite(total) && total > 0) return { value: formatAmount(total), quote: sentence };
   }
   // What they claim as a list, each amount with what it is for ("I want to claim $5,000 for pain and suffering, $450 in
   // lost wages and $18.45 for medicine"): the total, offered with their words (Chrome's forms test on #550, 14 Nov 2026;
@@ -127,8 +128,7 @@ export function claimAmountFromStory(story: string): ClaimAmount | null {
     if (items.length < 2 || items.length !== all.length) continue;
     const numbers = items.map((item) => item[1].replace(/,/g, ""));
     const total = numbers.reduce((sum, value) => sum + Number(value), 0);
-    const cents = numbers.some((value) => /\./.test(value));
-    if (Number.isFinite(total) && total > 0) return { value: `$${total.toLocaleString("en-CA", { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: 2 })}`, quote: sentence };
+    if (Number.isFinite(total) && total > 0) return { value: formatAmount(total), quote: sentence };
   }
   const mentions = moneyMentions(story);
   const distinct = (list: Mention[]) => [...new Set(list.map((mention) => mention.number))];

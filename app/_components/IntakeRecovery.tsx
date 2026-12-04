@@ -826,7 +826,7 @@ function SituationGate({ court, ownerId, children }: { court: IntakeCourt; owner
  * same answers and the same rules as the gate above (useSituationBlock), drawn in place among page 1's questions: the next
  * one still unanswered, then the line with Change once all are answered. ?situation=change opens them again.
  */
-export function SituationInline({ court }: { court: IntakeCourt }) {
+export function SituationInline({ court, courtElsewhere = false }: { court: IntakeCourt; courtElsewhere?: boolean }) {
   const recovery = useIntakeRecovery();
   const { setSituation, changing, setChanging, known, file, held, incomplete, switchCourt } = useSituationBlock(court, recovery?.ownerId ?? null);
   if (incomplete || changing) {
@@ -835,8 +835,9 @@ export function SituationInline({ court }: { court: IntakeCourt }) {
       {changing && !incomplete && <button type="button" data-testid="situation-change-done" onClick={() => setChanging(false)} className="mt-3 text-sm font-semibold text-[#2f7d67] underline">Keep my answers as they are</button>}
     </div>;
   }
+  // Not while the page says the matter belongs to a tribunal: the line names this court ("You're suing in Small Claims Court").
   return <div id="q-situation">
-    <SituationLine situation={held} onChange={() => setChanging(true)} />
+    {courtElsewhere ? null : <SituationLine situation={held} onChange={() => setChanging(true)} />}
     <SideCrossCheck court={court} situation={known} onChange={() => setChanging(true)} />
   </div>;
 }
