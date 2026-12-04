@@ -212,3 +212,8 @@ Merge order: #643, #644, #645, #646 (each rebased on the last).
 - #645: main merged in (508efa03), no conflicts; test:site-map, test:no-conflict-markers and tsc pass locally; CI running. The owner's "go" covers the plan that merges #645, including the r. 15.01 (1) line behind Form 15A on story 6.
 - Next: merge #645 on green, bring main into #646, merge #646 on green, then a combined phone and desktop live run on main.
 - Still open: the orphan $127 fee sentence in the published answer (follow-up PR).
+- 4 Dec, later: #645 merged (07cd72dd) after a rerun of ask-once shard 2 (first run: the runner's port 56022 was already in use, no test ran); 38/38.
+- #646: main merged in with three conflicts, both sides kept (ResultsBlocks imports; officeBelongsIn/officeAskHowToMove from main with #646's officeNotKnown wording; SITE_MAP written part three-way merged, generated part regenerated). 12 related suites, tsc, site-map pass locally. CI 38/38. Merged (413e2dea).
+- Live run on #646's preview (tree identical to main after the merge): desktop 25/25 stories, 260 pages, 0 FAIL; phone 25/25, 263 pages, 0 FAIL. Story 6 desktop page 2 and story 17 phone page 2 read by eye.
+- case-workspace synced (0fcb74fa, tree identical to main).
+- Seen by eye, still open: "Intake saved to your account." line above page 2; facts lines begin lowercase (story 8 agreed, story 17 disagree); story 17 "Defence period missed" under "I have been sued"; orphan "$127 notice of motion fee" sentence at the top of story 6's step card; person being sued told "where your claim arose" (step content).
