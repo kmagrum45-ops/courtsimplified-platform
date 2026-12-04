@@ -584,7 +584,9 @@ function HomeLocationGateContent() {
         <h1 className="mt-3 text-3xl font-bold tracking-tight text-[#10231f]">{twoPages ? PAGE_HEADINGS.case : "Your location and your story"}</h1>
         {!hydrated ? <p className="mt-6 text-sm font-semibold text-[#4d675f]" aria-live="polite">Preparing a private case start…</p> : <div data-testid="court-path-location-gate-ready">
           {/* The guest account message is shown once, by the frame (IntakeRecovery.tsx GUEST_ACCOUNT_NOTICE; Chrome, test of #561, 1.1). */}
-          {twoPages ? <SituationInline court="small-claims" /> : null}
+          {/* While the notice that the matter goes to a tribunal is shown (the Landlord and Tenant Board), the line above never
+              says the person is suing in Small Claims Court (full review of 3 Dec 2026, other courts, T1). */}
+          {twoPages ? <SituationInline court="small-claims" courtElsewhere={suggestion?.kind === "out-of-scope"} /> : null}
           <div className="mt-6 grid gap-5 md:grid-cols-2">
             {/*
               Ontario only, for now: a single fixed option, not a real choice
