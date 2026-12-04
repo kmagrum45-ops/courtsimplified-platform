@@ -28,6 +28,9 @@
  *      has its own check;
  *  11. a yes/no fact not kept is asked on page 1 (the newspaper or broadcast question); a kept one is written as the
  *      person's answer as read ("No" stays "No"); the person's own answer decides page 2 and wins over the reading's.
+ *  13. a total the reading adds up ("Total sought: $5,468.45") from amounts the story writes in parts ("$5,000 ...,
+ *      $450 ... and $18.45") is held in the record, quoted in the story's own sentence, and page 1 reads the same; a total
+ *      the story's amounts do not add up to is never held; a guest's reading gives nothing (ask-once sc-chrome3-s1-fall).
  *
  * WHAT FAILURE THIS CATCHES: a fact on page 1 taken on the model's word: an invented amount or date, a quote the person
  * never wrote, or a value that says more than the story.
@@ -230,6 +233,17 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   check("12. two readings that word a fact differently both hold the story's own words with the value", own(one) && own(two), `${one} | ${two}`);
   const amount = checkedStated([{ fact: "amount", value: "$12,500", quote: "I paid them a $12,500 deposit" }], KITCHEN).kept[0];
   check("12. an amount keeps its checked value (only words facts take the sentence)", amount ? heldValueOf(amount, KITCHEN) === "$12,500" : false);
+}
+{
+  const FALL = "I slipped on a wet floor at a store. I missed 3 days of work at $150 a day. I want to claim $5,000 for pain and suffering, $450 lost wages and $18.45 for medicine.";
+  const totalOf = (line: string, signedIn = true) => withStoryStated({ ...caseFileOf(null), storyText: FALL }, { story: FALL, reading: { facts: [{ label: "Total sought", value: line }] } as never, signedIn });
+  const added = totalOf("$5,468.45, including $5,000 for pain and suffering");
+  const sentence = "I want to claim $5,000 for pain and suffering, $450 lost wages and $18.45 for medicine.";
+  check("13. a total the story's own amounts add up to is held, in the story's own sentence", added.amount?.value === "$5,468.45" && added.amount?.source?.kind === "story" && (added.amount?.source as { quote?: string } | undefined)?.quote === sentence, JSON.stringify(added.amount));
+  check("13. page 1 reads the same total from the record", storyReadOf(added).amount?.value === "$5,468.45", JSON.stringify(storyReadOf(added).amount));
+  const madeUp = totalOf("$7,777.77");
+  check("13. a total the story's amounts do not add up to is never held", !madeUp.amount?.value && !madeUp.readStated?.amount && !storyReadOf(madeUp).amount, JSON.stringify(madeUp.amount));
+  check("13. a guest's reading gives no total", !totalOf("$5,468.45", false).amount?.value);
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

@@ -52,14 +52,17 @@ export const extraAnswerOf = (record: Pick<CaseFile, "answers">, fact: (typeof S
 export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "paymentHistory", "settlementEfforts", "responseFacts"]);
 
 /**
- * WHAT THE STORY STATES, THE ONE READING FOR EVERY PAGE (3 Dec 2026): the checked AI reading's facts (record.readStated,
- * each kept by readingStated.ts checkedStated), then the pattern reader for the facts it reads right. Page 1 (missingFacts.ts
- * storyReadOf), page 2 and the case page (withStoryStated) all read through this, so a fact never comes from one reader on
- * one page and another on the next.
+ * WHAT THE STORY STATES, THE ONE READING FOR EVERY PAGE (3 Dec 2026), read from the case record: the checked AI reading's
+ * facts (record.readStated, each kept by readingStated.ts checkedStated), then the one story reader (intakeReview.ts
+ * statedInStory) for the facts it reads right. Page 1 (missingFacts.ts), page 2 and the case page (withStoryStated) all
+ * read through this, so a fact never comes from one reader on one page and another on the next. It takes the record, not
+ * loose words: it is the merge of the record's two readings, not a second story reader (test:one-decider).
  */
-export function storyReading(story: string, readStated: CaseFile["readStated"]): Record<string, { value: string | string[]; quote: string } | undefined> {
-  const patterns = story.trim() ? Object.fromEntries(Object.entries(quotesOf(statedInStory(story, [], "small-claims"))).filter(([fact]) => !READING_ONLY_FACTS.has(fact))) : {};
-  return { ...patterns, ...(readStated ?? {}) } as Record<string, { value: string | string[]; quote: string } | undefined>;
+export function storyReadOf(record: CaseFile | null | undefined): Record<string, { value: string | string[]; quote: string } | undefined> {
+  const story = (record?.storyText || record?.savedStory || "").trim();
+  if (!story) return {};
+  const patterns = Object.fromEntries(Object.entries(quotesOf(statedInStory(story, [], "small-claims"))).filter(([fact]) => !READING_ONLY_FACTS.has(fact)));
+  return { ...patterns, ...(record?.readStated ?? {}) } as Record<string, { value: string | string[]; quote: string } | undefined>;
 }
 export type StatedFact = (typeof STATED_FACTS)[number] | (typeof STATED_EXTRAS)[number];
 
@@ -92,6 +95,11 @@ function open(slot: Slot | undefined): boolean {
 }
 
 const words = (value: string | string[]) => (Array.isArray(value) ? value.join(", ") : value).trim();
+/** The story's sentence holding the most dollar amounts: where a total made of parts is written ("$5,000 ..., $450 ... and $18.45"). */
+function sentenceOfAmounts(story: string): string {
+  const count = (sentence: string) => (sentence.match(/\$\s?\d/g) ?? []).length;
+  return sentences(story).map((item) => item.trim()).filter((item) => count(item) > 0).sort((a, b) => count(b) - count(a))[0] ?? "";
+}
 
 
 /**
@@ -132,10 +140,19 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   // removes a value a reader found in the story (a live run showed the reading calling a stated $950 unclear).
   const unclear = readFactIds(reading?.missing);
   if (unclear.length) next.readUnclear = unclear;
-  // The one reading for every page (storyReading): the checked reading first, the pattern reader only where it is right
+  // The total the reading adds up (its "Total sought" line), kept only where the story writes it or the story's own amounts
+  // add up to it (storyOffers.ts offeredAmount, inTheStory): "I want to claim $5,000 ..., $450 ... and $18.45" states
+  // $5,468.45. It is kept in the record (readStated), quoted in the story's own sentence, so every page reads the same
+  // amount (ask-once sc-chrome3-s1-fall, #644: asked on page 1 and "Not known yet" on the case page when it was dropped).
+  if (reading?.facts?.length && !storyReadOf({ ...next, storyText: story }).amount) {
+    const total = quotesOf(statedInStory(story, reading.facts, "small-claims")).amount;
+    const value = total ? words(total.value) : "";
+    if (total && value) next.readStated = { ...(next.readStated ?? {}), amount: { value, quote: storyWords(story, total.quote, value) || sentenceOfAmounts(story) } };
+  }
+  // The one reading for every page (storyReadOf): the checked reading first, the pattern reader only where it is right
   // (READING_ONLY_FACTS; review causes B2, D1 to D3). The other side is the parties record's, by name (the Parties step
-  // offers it). The reading's own loose label lines (reading.facts) are never read here.
-  const read = storyReading(story, next.readStated) as Partial<Record<SlotFact, { value: string | string[]; quote: string }>>;
+  // offers it). The reading's label lines give only the checked total above, nothing else.
+  const read = storyReadOf({ ...next, storyText: story }) as Partial<Record<SlotFact, { value: string | string[]; quote: string }>>;
   for (const fact of ["amount", "whenHappened", "wants", "agreementTerms", "evidence", "defenceFiled"] as const) {
     const found = read[fact];
     if (!found || !words(found.value) || !open(record[fact]) || saidNo.has(fact)) continue;

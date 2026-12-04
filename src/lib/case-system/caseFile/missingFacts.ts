@@ -22,7 +22,7 @@ import { formatForCourt, isRealIsoDate } from "../dates";
 import { sentences } from "../sentences";
 import { slotStatus } from "./factStatus";
 import { contextOfFile, factApplies } from "./factRegistry";
-import { STATED_EXTRAS, STATED_FACTS, storyReading } from "../flow/storyStated";
+import { STATED_EXTRAS, STATED_FACTS, storyReadOf } from "../flow/storyStated";
 import type { CaseFact } from "./factsOfQuestion";
 import { PUBLICATION_PARTS } from "../copy/flowCopy";
 import { NEWSPAPER_QUESTION } from "./readingStated";
@@ -56,15 +56,8 @@ export function storyFormValues(record: CaseFile | null | undefined): { field: s
   return [...byReader, ...rest];
 }
 
-/**
- * What the story states, for the two pages: the facts the AI reading stated and the checks kept (record.readStated, design
- * step 5) first, then the rules reader for every fact the reading did not give. The one place page 1 and page 2 read it.
- */
-export function storyReadOf(record: CaseFile | null | undefined): Record<string, { value: string | string[]; quote: string } | undefined> {
-  const story = storyOf(record);
-  if (!story) return {};
-  return storyReading(story, record?.readStated);
-}
+// What the story states, for every page: the one reading, kept with the reader (flow/storyStated.ts storyReadOf).
+export { storyReadOf };
 
 const storyOf = (record: CaseFile | null | undefined) => (record?.storyText || record?.savedStory || "").trim();
 const empty = (value: unknown) => !(typeof value === "string" ? value.trim() : Array.isArray(value) ? value.length : value);
