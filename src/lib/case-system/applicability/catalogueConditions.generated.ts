@@ -29,6 +29,17 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    }
   ]
  },
+ "sc-claim-vehicle-repair-dispute|note|0": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-vehicle-repair-dispute"
+   },
+   {
+    "any": []
+   }
+  ]
+ },
  "sc-claim-defamation-libel-slander|element|notice-if-newspaper-or-broadcast": {
   "all": [
    {
@@ -1598,6 +1609,17 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    }
   ]
  },
+ "sc-defence-sued-by-a-contractor|note|1": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-defence-sued-by-a-contractor"
+   },
+   {
+    "any": []
+   }
+  ]
+ },
  "sc-defence-money-you-say-was-a-gift|note|2": {
   "all": [
    {
@@ -1810,6 +1832,12 @@ export const ELEMENT_FACTS: Record<string, { fact: string; quote: string }> = {
   "fact": "consumerAgreement",
   "quote": "For a consumer: the work did not start, the agreement was cancelled, and no refund came"
  }
+};
+
+/** Hidden until the owner approves the fact that decides them (hand-written in the generator, each with why). */
+export const HELD_FOR_OWNER: Record<string, string> = {
+ "sc-defence-sued-by-a-contractor|note|1": "Construction Act lien text (s. 14 (1), s. 50 (1): a lien claim is enforced in the Superior Court) shown to a homeowner sued in Small Claims with no lien in the story (story 13). Needs a fact: a lien was registered.",
+ "sc-claim-vehicle-repair-dispute|note|0": "A parts-and-labour warranty shown on an overcharge case (story 16); the kind covers overcharges and warranties. Needs a fact: the dispute is about a warranty."
 };
 
 /** Notices and time limits: shown whenever the kind is confirmed, as one plain deadline line (site owner, 27 Nov 2026). */

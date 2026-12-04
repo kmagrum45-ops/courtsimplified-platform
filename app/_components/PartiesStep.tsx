@@ -33,6 +33,8 @@ import { OFFER_CHOICES } from "../../src/lib/case-system/copy/suggestionCopy";
 import { factStatus } from "../../src/lib/case-system/caseFile/factStatus";
 import { boxView } from "../../src/lib/case-system/caseFile/boxView";
 import { offeredOtherParty, readingFactsOf } from "../../src/lib/case-system/caseFile/storyOffers";
+import { checkedStated } from "../../src/lib/case-system/caseFile/readingStated";
+import { readingOfSections } from "../../src/lib/case-system/flow/storyStated";
 
 const LABELS: Record<PartyDetail, string> = {
   companyName: "Company's full legal name", firstName: "First name", secondName: "Second name", lastName: "Last name", fullName: "Name",
@@ -154,7 +156,11 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   // The other party's name: the answer the case holds (not from this step), else the story reading's (storyOffers.ts).
   const heldOther = heldOtherName(file);
   // Small Claims: when the reading names no one (names are hidden from the AI), the story's own words, read with no AI.
-  const named = heldOther ? { value: heldOther, quote: heldOther } : offeredOtherParty(storyOfFile(file), readingFactsOf(view?.checkpoint.sections as Record<string, unknown> | undefined, storyOfFile(file)), { court });
+  // The checked reading's other side (signed in only, as every AI reading): checkedStated keeps it only when the story
+  // writes the name (3 Dec 2026: the name reader alone missed or mistook it in 5 of 24 stories).
+  const readingSections = view?.checkpoint.sections as Record<string, unknown> | undefined;
+  const statedOther = recovery?.ownerId ? checkedStated(readingOfSections(readingSections, storyOfFile(file))?.stated ?? [], storyOfFile(file)).kept.find((entry) => entry.fact === "otherParty") ?? null : null;
+  const named = heldOther ? { value: heldOther, quote: heldOther } : offeredOtherParty(storyOfFile(file), readingFactsOf(readingSections, storyOfFile(file)), { court, stated: statedOther });
   // What the person gave outside the story too: the city at the start, and an address typed as an answer (findings 2, 3).
   const sections = view?.checkpoint.sections as Record<string, unknown> | undefined;
   const offers = storyPartyOffers(storyOfFile(file), record, named, { location: locationOf((sections ?? {}) as never), answered: answeredInIntake(sections) });
@@ -254,7 +260,11 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
         const optionalOpen = OPTIONAL.filter((detail) => !(party.you && (detail === "phone" || detail === "email"))).some((detail) => detailStatus(party, detail) === "known") || showOptional[party.id];
         return (
           <article key={party.id} data-testid="parties-party" data-party={party.you ? "you" : party.side} data-party-id={party.id} className="space-y-2 rounded-lg border border-[#e3ece7] p-3"
-            onFocus={() => setInEntry(party.id)}
+            // Entering another entry folds the one left: that redraw waits for the press too (afterPointer). Pressing Yes on the
+            // other side's name moved the focus here at the press, the person's own entry folded at once, and the button
+            // moved 244 px up under the pointer before its release, so the click never reached it (phone live run of #644,
+            // story 8, traced: pointerdown on Yes at 721 px, pointerup on the City box, Yes at 477 px).
+            onFocus={() => afterPointer(() => setInEntry(party.id))}
             onBlur={() => afterPointer(() => window.setTimeout(() => leftEntry(party.id), 0))}>
             <h3 className="font-semibold">{sideWord(party)} {number}{party.you ? " (you)" : ""}{partyName(party) ? `: ${partyName(party)}` : ""}</h3>
             {own.map((offer) => (

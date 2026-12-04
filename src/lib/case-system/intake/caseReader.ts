@@ -291,6 +291,18 @@ export function datesFromPicture(
 }
 
 /**
+ * The reading stored on the case, only when it was read from the intake the case holds now (the inputRevision kept with
+ * it): a reload uses it instead of reading the story again. Live run of #644, story 11: page 2's address carries the
+ * intake, not the case, so a reload read the story a second time, that reading found no step, and the card lost its
+ * forms, fees, filing and service. A reading of an earlier story, or one stored without its revision, is not used.
+ */
+export function storedPictureFor(master: unknown, inputRevision: string | null | undefined): CasePicture | null {
+  const stored = master && typeof master === "object" ? (master as Record<string, unknown>).casePicture : null;
+  if (!inputRevision || !stored || typeof stored !== "object" || (stored as Record<string, unknown>).inputRevision !== inputRevision) return null;
+  return readStoredPicture(stored);
+}
+
+/**
  * A picture stored on the case (master_result.casePicture), re-checked for
  * shape before any page uses it: a missing or malformed one is null, and the
  * page behaves as if the reader were off.

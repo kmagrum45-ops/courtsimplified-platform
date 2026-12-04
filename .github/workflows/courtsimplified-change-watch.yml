@@ -70,6 +70,16 @@ jobs:
           set -o pipefail
           node --import tsx scripts/rules/compareFeesPage.ts --fetch 2>&1 | tee fees-compare.log
 
+      # A decision cited with no date saved from the court's own site (site owner, 3 Dec 2026, #645 item 3): listed each
+      # month, so its text is fetched from the court's site (Fetch Decisions workflow) and its README entry records the day.
+      # Until then its Sources line shows no date.
+      - name: Decisions cited without a date saved from the court's own site
+        id: decisions
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          node --import tsx scripts/content/writeDecisionSaves.ts --report 2>&1 | tee decision-saves.log
+
       - name: Publish the report and open an issue if anything changed
         if: always()
         env:
@@ -77,7 +87,7 @@ jobs:
         run: |
           set -euo pipefail
           out="$(mktemp -d)"
-          cp rules-check.log forms-check.log fees-compare.log "$out/" || true
+          cp rules-check.log forms-check.log fees-compare.log decision-saves.log decision-saves.md "$out/" || true
           cp fees-compare.md "$out/" || true
           cp rules-diff.md "$out/" || true
           cp forms-check-report.md "$out/" || true
@@ -94,12 +104,14 @@ jobs:
           changed=""
           if ! grep -q "No source changed" rules-check.log 2>/dev/null; then changed="rules"; fi
           if grep -q "FEES CHANGED" fees-compare.log 2>/dev/null; then changed="$changed fees"; fi
+          if grep -q "DECISIONS WITHOUT A COURT-SITE DATE" decision-saves.log 2>/dev/null; then changed="$changed decisions-to-record"; fi
           if [ -f forms-check-report.md ] && awk '/^## Changes since/{f=1;next} /^## /{f=0} f && /^- / && !/^- none/' forms-check-report.md | grep -q .; then changed="$changed forms"; fi
           {
             echo "## Change watch"
             echo "rules step: ${{ steps.rules.outcome }} · forms step: ${{ steps.forms.outcome }} · fees step: ${{ steps.fees.outcome }} · changed: ${changed:-nothing}"
             echo
             cat forms-check-report.md 2>/dev/null || true
+            cat decision-saves.md 2>/dev/null || true
           } >> "$GITHUB_STEP_SUMMARY"
 
           if [ -n "$changed" ]; then

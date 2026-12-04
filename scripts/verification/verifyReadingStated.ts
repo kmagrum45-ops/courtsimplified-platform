@@ -28,6 +28,9 @@
  *      has its own check;
  *  11. a yes/no fact not kept is asked on page 1 (the newspaper or broadcast question); a kept one is written as the
  *      person's answer as read ("No" stays "No"); the person's own answer decides page 2 and wins over the reading's.
+ *  13. a total the reading adds up ("Total sought: $5,468.45") from amounts the story writes in parts ("$5,000 ...,
+ *      $450 ... and $18.45") is held in the record, quoted in the story's own sentence, and page 1 reads the same; a total
+ *      the story's amounts do not add up to is never held; a guest's reading gives nothing (ask-once sc-chrome3-s1-fall).
  *
  * WHAT FAILURE THIS CATCHES: a fact on page 1 taken on the model's word: an invented amount or date, a quote the person
  * never wrote, or a value that says more than the story.
@@ -35,7 +38,7 @@
  * Run: npm run test:reading-stated
  */
 import { readFileSync } from "node:fs";
-import { checkedStated, heldValueOf, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue } from "../../src/lib/case-system/caseFile/readingStated";
+import { checkedStated, HELD_SENTENCE_WORDS, heldValueOf, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue } from "../../src/lib/case-system/caseFile/readingStated";
 import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
@@ -55,7 +58,9 @@ const why = (story: string, entry: Record<string, unknown>): string => checkedSt
 
 const STORY = "On March 3, 2026 my neighbour borrowed $4,000 from me and promised to pay it back by June 1, 2026. He has not paid anything. I texted him twice and I have the messages. I want my $4,000 back.";
 
-check("1. a name is not a fact the reading reads", why(STORY, { fact: "otherParty", value: "my neighbour", quote: "my neighbour borrowed $4,000" }) === "not a fact the reading reads");
+// The other side is read by label since 3 Dec 2026 (the model never sees a name: privacy/nameLabels.ts); a relationship
+// word in its place is never a name, so it is never kept.
+check("1. a relationship word is never kept as the other side", why(STORY, { fact: "otherParty", value: "my neighbour", quote: "my neighbour borrowed $4,000" }) !== "kept");
 check("1. an unknown id is rejected", why(STORY, { fact: "favouriteColour", value: "blue", quote: "my neighbour borrowed $4,000" }) === "not a fact the reading reads");
 check("2. a quote the story does not hold is rejected", why(STORY, { fact: "amount", value: "$4,000", quote: "he borrowed $4,000 last spring" }) === "quote not in the story");
 check("2. spacing, quote marks and case are not differences", why(STORY, { fact: "amount", value: "$4,000", quote: "MY  neighbour borrowed $4,000" }) === "kept");
@@ -87,7 +92,8 @@ check(`5. every journey story with an amount (${withAmount.length}): its own amo
 
 // 6: the list the reading is given.
 const listed = readFactsCatalogue().split("\n").map((line) => line.split(":")[0]);
-check("6. the reading's list names every fact the checker reads, and no name", JSON.stringify(listed) === JSON.stringify(Object.keys(READ_FACTS)) && !listed.some((fact) => /name|otherParty/i.test(fact)));
+// The person's own name or a child's is never a fact the reading reads; the other side only by label (11b).
+check("6. the reading's list names every fact the checker reads, and no name but the other side's, by label", JSON.stringify(listed) === JSON.stringify(Object.keys(READ_FACTS)) && !listed.some((fact) => /name/i.test(fact)) && /square brackets/.test(READ_FACTS.otherParty.means));
 
 // 7: the page's record (useFlowRecord: withStoryStated over the saved reading), signed in: a checked fact of the reading
 // wins over the rules reader, an unchecked one is never used, and page 1's reader (storyReadOf) reads the same.
@@ -192,17 +198,52 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   check("10. a yes/no fact with no check of its own is never kept", !quoteShowsAnswer("syntheticYesNoNeverChecked", "Yes", "I filed it and told everyone"));
 }
 
-// 12. Same story, same words (owner, 2 Dec 2026, item 1, rule (r)): three live readings of one story worded a fact three ways
-// while quoting the same sentence. A words fact is held in the story's own sentence, so readings that differ only in their
-// wording hold the same words; amounts, dates and yes/no keep the checked value.
+// 11b. The other side by name (3 Dec 2026: the local name reader missed or mistook it in 5 of 24 stories). The model picks
+// who by label and the name is put back; code keeps it only as a name the story writes in the quote.
+{
+  const SEVENTEEN = "I got served with a Plaintiff's Claim on Nov. 2, 2026. My ex-roommate Sam Testlender says I owe him $2,300 from a loan, but the money was a gift for my birthday.";
+  const keep = (value: string, quote: string) => checkedStated([{ fact: "otherParty", value, quote }], SEVENTEEN).kept.length === 1;
+  check("11b. the other side's name written in the story and its quote is kept", keep("Sam Testlender", "My ex-roommate Sam Testlender says I owe him $2,300 from a loan"));
+  check("11b. a relationship word is never kept as the other side", !keep("my ex-roommate", "My ex-roommate Sam Testlender says I owe him $2,300 from a loan"));
+  check("11b. a label left unrestored is never kept", !keep("[name 1]", "My ex-roommate [name 1] says I owe him $2,300 from a loan"));
+  check("11b. a name the story does not write is never kept", !keep("Sam Lender", "My ex-roommate Sam Testlender says I owe him $2,300 from a loan"));
+}
+
+// 12. The story's own words (owner, 2 Dec 2026, item 1, rule (r): never the model's wording). Changed 3 Dec 2026: holding
+// every words fact as its whole sentence showed the sentence's other facts under the fact's label (recorded reading of story
+// 9: "What you want" read "finish or refund me", and the page showed "I emailed them three times asking them to finish or
+// refund me."; the review of 3 Dec, D2). Now: a value the story writes word for word is held as written; else a short
+// sentence; else the checked quote. Whatever a reading worded, the held words are the story's own and hold the value.
+{
+  const NINE = "I hired Test Fakebuild Contracting Inc. to renovate my kitchen for $12,000. I emailed them three times asking them to finish or refund me.";
+  const wants = checkedStated([{ fact: "wants", value: "finish or refund me", quote: "I emailed them three times asking them to finish or refund me." }], NINE).kept[0];
+  check("12. a short value in a sentence about something else is held as the story writes it, not the sentence", wants ? heldValueOf(wants, NINE) === "finish or refund me" : false, wants ? heldValueOf(wants, NINE) : "not kept");
+  const LONG = "In October 2026 I started a Small Claims case in Peterborough against my former roommate, Test Dale Morrow, for $1,800 for a TV he broke and for the cost of cleaning the carpet afterwards.";
+  const QUOTE = "for $1,800 for a TV he broke and for the cost of cleaning the carpet afterwards";
+  const long = checkedStated([{ fact: "wants", value: "TV he broke, $1,800", quote: QUOTE }], LONG).kept[0];
+  check("12. a long sentence is never held whole: a value not written word for word holds its checked quote", Boolean(long) && LONG.split(/\s+/).length > HELD_SENTENCE_WORDS && heldValueOf(long!, LONG) === QUOTE, long ? heldValueOf(long, LONG) : "not kept");
+}
 {
   const KITCHEN = "I hired Test Brightline Kitchens to renovate my kitchen in Ottawa. In March 2026 I paid them a $12,500 deposit by e-transfer. They never started the work.";
   const held = (value: string, quote: string) => withStoryStated(caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000631", courtPath: "small-claims", revision: "r", sections: { story: { text: KITCHEN }, home: { readFrom: KITCHEN, understood: { understanding: { stated: [{ fact: "paymentHistory", value, quote }], kinds: [] } } } } } as unknown as Checkpoint), { story: KITCHEN, reading: readingOfSections({ story: { text: KITCHEN }, home: { readFrom: KITCHEN, understood: { understanding: { stated: [{ fact: "paymentHistory", value, quote }], kinds: [] } } } }, KITCHEN), signedIn: true }).readStated?.paymentHistory?.value;
   const one = held("$12,500 deposit by e-transfer", "I paid them a $12,500 deposit by e-transfer");
   const two = held("In March 2026 I paid them a $12,500 deposit by e-transfer.", "In March 2026 I paid them a $12,500 deposit by e-transfer.");
-  check("12. two readings that word a fact differently, quoting one sentence, hold the same words: the story's sentence", one === two && one === "In March 2026 I paid them a $12,500 deposit by e-transfer.", `${one} | ${two}`);
+  // Each reading's held words are the story's own, word for word, and hold the checked value (never the model's wording).
+  const own = (words: string | undefined) => Boolean(words) && KITCHEN.includes(words!.replace(/[.]$/, "")) && words!.includes("$12,500 deposit by e-transfer");
+  check("12. two readings that word a fact differently both hold the story's own words with the value", own(one) && own(two), `${one} | ${two}`);
   const amount = checkedStated([{ fact: "amount", value: "$12,500", quote: "I paid them a $12,500 deposit" }], KITCHEN).kept[0];
   check("12. an amount keeps its checked value (only words facts take the sentence)", amount ? heldValueOf(amount, KITCHEN) === "$12,500" : false);
+}
+{
+  const FALL = "I slipped on a wet floor at a store. I missed 3 days of work at $150 a day. I want to claim $5,000 for pain and suffering, $450 lost wages and $18.45 for medicine.";
+  const totalOf = (line: string, signedIn = true) => withStoryStated({ ...caseFileOf(null), storyText: FALL }, { story: FALL, reading: { facts: [{ label: "Total sought", value: line }] } as never, signedIn });
+  const added = totalOf("$5,468.45, including $5,000 for pain and suffering");
+  const sentence = "I want to claim $5,000 for pain and suffering, $450 lost wages and $18.45 for medicine.";
+  check("13. a total the story's own amounts add up to is held, in the story's own sentence", added.amount?.value === "$5,468.45" && added.amount?.source?.kind === "story" && (added.amount?.source as { quote?: string } | undefined)?.quote === sentence, JSON.stringify(added.amount));
+  check("13. page 1 reads the same total from the record", storyReadOf(added).amount?.value === "$5,468.45", JSON.stringify(storyReadOf(added).amount));
+  const madeUp = totalOf("$7,777.77");
+  check("13. a total the story's amounts do not add up to is never held", !madeUp.amount?.value && !madeUp.readStated?.amount && !storyReadOf(madeUp).amount, JSON.stringify(madeUp.amount));
+  check("13. a guest's reading gives no total", !totalOf("$5,468.45", false).amount?.value);
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

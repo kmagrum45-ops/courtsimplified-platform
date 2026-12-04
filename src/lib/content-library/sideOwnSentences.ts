@@ -18,8 +18,10 @@ import { findStage } from "../case-system/stage-map/stageMap";
 import { sentences } from "../case-system/sentences";
 import { feesWithheldFor } from "./nextStepPractical";
 
-/** The defendant's own step, as an either-side answer writes it. */
-const DEFENDANTS_OWN_STEP = /^A defendant who\b/;
+/** The defendant's own step, as an either-side answer writes it: "A defendant who ...", and what their defence can raise
+ *  ("The defence can raise the place of trial.", story 6, review of 3 Dec 2026: the defendant's procedure on the page of
+ *  the person suing). */
+const DEFENDANTS_OWN_STEP = /^(?:A defendant who|The defence can)\b/;
 
 /** A sentence quoting one of these dollar amounts. */
 const quotesAmount = (sentence: string, amounts: readonly number[]) => amounts.some((amount) => new RegExp(`\\$\\s?${amount}(?![\\d,])`).test(sentence));

@@ -57,6 +57,8 @@ const CLAIM_FEE = /^On the filing of a claim\b|^A statement of claim\b|^On the f
 const OWN_STEP_KEEPS: Record<string, string> = {
   "small-claims plaintiff:served-with-defendants-claim 9A":
     "the plaintiff's own step when the defendant has made a claim against them: the Defence here is the plaintiff's answer to that claim",
+  "small-claims plaintiff:served-with-defendants-claim fee sc-defence":
+    "the same step's fee: the plaintiff's answer is a defence (r. 10.03), and the fee item says \"a defence\" with no limit to the plaintiff's claim (site owner, 3 Dec 2026)",
   "civil civil:plaintiff:served-with-counterclaim fee civ-defence":
     "the plaintiff's own step when served with a counterclaim: the fee item names \"a defence to counterclaim\" (Form 27C)",
 };
@@ -123,18 +125,18 @@ check("every own-step keep still lists its form (delete one that does not)", sta
   check("story 6: the defendant on the same step is still given Form 9A", Boolean(defendant?.forms.some((form) => form.number === "9A")));
   check("story 6: the person who filed in the wrong place is not given the fee for filing a defence", !otherSidesForms(step, "small-claims", "suing").includes("fee sc-defence"));
   check("story 6: the defendant on the same step is still given the fee for filing a defence", Boolean(defendant?.fees.some((fee) => DEFENCE_FEE.test(fee.cite.quote))));
-  // "Quote no fee for moving it" (owner's key, story 6, 2 Dec 2026): the person suing is given no motion fee on this step.
+  // Site owner, 3 Dec 2026 (superseding "quote no fee for moving it"): a notice of motion's fee is shown to the person who
+  // filed too, cited to the fee item for a notice of motion, and the card quotes r. 6.01 (2) and (3) word for word.
   const suing = practicalFor(step, "small-claims", "", false, "", "", { sideKnown: true });
-  check("story 6: the person who filed in the wrong place is given no fee for moving the claim (no $127 motion fee)", Boolean(suing) && !suing!.fees.some((fee) => fee.id === "sc-motion" || fee.amount === 127), JSON.stringify(suing?.fees.map((fee) => fee.id)));
-  check("story 6: the defendant on the same step still has the motion fee", Boolean(defendant?.fees.some((fee) => fee.id === "sc-motion")));
-  // Nor quoted in the step's published answer (the live run of #625 showed "The fee to file a notice of motion served on
-  // another party is $127." in the answer's text): the person suing reads no $127; the defendant still does.
+  const isMotionFee = (fee: { cite: { quote: string } }) => /^On the filing of a notice of motion served on another party\b/.test(fee.cite.quote);
+  check("story 6: the person who filed in the wrong place is shown the notice of motion fee, with its fee item", Boolean(suing?.fees.some(isMotionFee)), JSON.stringify(suing?.fees.map((fee) => fee.id)));
+  check("story 6: the defendant on the same step still has the motion fee", Boolean(defendant?.fees.some(isMotionFee)));
+  check("story 6: both sides' cards quote r. 6.01 (2) and (3)", [suing, defendant].every((card) => ["r. 6.01 (2)", "r. 6.01 (3)"].every((pin) => card?.also.some((rule) => rule.pinpoint === pin))));
+  // The published answer: the person suing reads neither the defendant's own step nor what the defence can raise.
   const published = (stagePublished as unknown as { blocks: { stageId: string; whatToDoNext: string }[] }).blocks.find((answer) => answer.stageId === step)!;
   const asRead = (responding: boolean) => (withoutOtherSidesStep({ answer: { sections: [{ heading: "What to do next", text: published.whatToDoNext }] } }, step, { responding, sideKnown: true })?.answer.sections[0].text ?? "");
-  check("story 6: the step's published answer quotes no $127 to the person suing", /\$127/.test(published.whatToDoNext) && !/\$127/.test(asRead(false)), asRead(false));
-  check("story 6: the defendant still reads the motion fee in it", /\$127/.test(asRead(true)));
-  // The withheld fee is not a gap: the card must not say "This card doesn't list the fee" (rule (c); the live run of #625).
-  check("story 6: the person suing's card marks the fee as the other side's, so it never says the fee is not listed", suing?.feesWithheldForSide === true && !defendant?.feesWithheldForSide);
+  check("story 6: the person suing reads no defendant's step and nothing about what the defence can raise", /\bA defendant who\b/.test(published.whatToDoNext) && !/\bA defendant who\b|\bThe defence can\b/.test(asRead(false)), asRead(false));
+  check("story 6: the defendant still reads the whole answer", asRead(true) === published.whatToDoNext.trim() || /\bA defendant who\b/.test(asRead(true)));
   check("side not known: the whole list is shown (the person may be either)", Boolean(practicalFor(step, "small-claims", "", false, "", "", { sideKnown: false })?.forms.some((form) => form.number === "9A")));
 }
 

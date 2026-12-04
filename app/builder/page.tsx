@@ -26,8 +26,8 @@ import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { documentsOf, storedIntakeValues } from "@/src/lib/case-system/caseRecord";
 import { startSignIn } from "../_components/startSignIn";
 import GetHelp from "../_components/GetHelp";
-import { readStoredPicture, stepAndQuoteFromPicture, stepFromPicture, type CasePicture } from "../../src/lib/case-system/intake/caseReader";
-import { stepNamedInStory } from "../../src/lib/case-system/stage-map/suggestedStep";
+import { readStoredPicture, storedPictureFor, stepAndQuoteFromPicture, stepFromPicture, type CasePicture } from "../../src/lib/case-system/intake/caseReader";
+import { stepAndQuoteNamedInStory, stepNamedInStory } from "../../src/lib/case-system/stage-map/suggestedStep";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import FamilyIntake, { type FamilyScope } from "./_components/FamilyIntake";
@@ -1338,7 +1338,10 @@ function BuilderPageContent() {
   // Page 2 left stories 11 and 21 with "Where is your case: Not known yet" though their stories say it. Read once per case,
   // stored with the case through the queue (readAndStoreCasePicture); with no reading, the panel shows what it showed before.
   const scV2StoryAsked = scV2Results && situation?.where === "going" && situation?.stage === "not-sure";
-  const scV2FromStory = scV2StoryAsked ? stepAndQuoteFromPicture("small-claims", casePicture, respondingSide, sideOf(situation) !== null) : { step: "", quote: "" };
+  // The AI reading first; where it names no step, the step the story names in words (suggestedStep.ts
+  // stepAndQuoteNamedInStory): the reading of story 11 named "noted in default" 5 in 5, then 0 in 4, then 2 in 4.
+  const scV2Read = scV2StoryAsked ? stepAndQuoteFromPicture("small-claims", casePicture, respondingSide, sideOf(situation) !== null) : { step: "", quote: "" };
+  const scV2FromStory = scV2StoryAsked && !scV2Read.step ? stepAndQuoteNamedInStory("small-claims", respondingSide, builderCaseFile.storyText || builderCaseFile.savedStory || "") : scV2Read;
   const storyReadFor = useRef<string | null>(null);
   // While it reads (10 to 20 seconds), the panel says so, never "Not known yet" first and the step a moment later.
   const [readingStory, setReadingStory] = useState(false);
@@ -1347,6 +1350,10 @@ function BuilderPageContent() {
     if (!scV2StoryAsked || casePicture || !caseId || storyReadFor.current === caseId) return;
     storyReadFor.current = caseId;
     const readerRevision = recovery?.getReview().checkpoint.inputRevision;
+    // Read once per case: a reload uses the reading stored for this same intake, never the AI again (caseReader.ts
+    // storedPictureFor; live run of #644, story 11).
+    const kept = storedPictureFor(recovery?.getSavedMaster(), readerRevision);
+    if (kept) { setCasePicture(kept); return; }
     setReadingStory(true);
     void readAndStoreCasePicture(caseId, readerRevision, () => recovery?.getReview().checkpoint.inputRevision === readerRevision)
       .catch(() => { /* The page carries on as before. */ })
@@ -1445,7 +1452,7 @@ function BuilderPageContent() {
     const stored = result.storedPicture;
     if (picture && stored && typeof stored === "object" && !Array.isArray(stored)) {
       await runCaseWrite(caseId, () =>
-        updateMasterResult(supabase, { caseId }, (current) => asRecord(current.intakeCheckpoint).inputRevision !== readerRevision ? { reject: "stale-intake" } : ({ ...current, casePicture: stored }), 4, {
+        updateMasterResult(supabase, { caseId }, (current) => asRecord(current.intakeCheckpoint).inputRevision !== readerRevision ? { reject: "stale-intake" } : ({ ...current, casePicture: { ...stored, inputRevision: readerRevision } }), 4, {
           requestTimeoutMs: CASE_REQUEST_TIMEOUT_MS,
         }),
       ).catch(() => undefined);

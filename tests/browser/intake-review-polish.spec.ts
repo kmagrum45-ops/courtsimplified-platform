@@ -61,8 +61,10 @@ test("starting a new case warns before discarding an unsaved one", async ({ page
   await page.getByTestId("unsaved-case-discard").click();
   await expect(page.getByTestId("unsaved-case-warning")).toHaveCount(0);
   // Small Claims opens the two pages since one path (3 Dec 2026), not the old review: what is checked is that the
-  // discarded case is gone.
-  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("courtSimplifiedGuestIntakeSession") ?? ""), { message: "the discarded case is gone", timeout: 60_000 }).not.toContain("parenting time");
+  // discarded case is gone. Discard navigates to the new case: a read made while the page is still navigating proves nothing
+  // and is read again (CI, #644: "Execution context was destroyed" failed the run on the read, not on the case).
+  const discardedGone = () => page.evaluate(() => !(sessionStorage.getItem("courtSimplifiedGuestIntakeSession") ?? "").includes("parenting time")).catch(() => false);
+  await expect.poll(discardedGone, { message: "the discarded case is gone", timeout: 60_000 }).toBe(true);
 });
 
 // Step 2: the side is the situation answer, so the served sentence no longer answers it; what

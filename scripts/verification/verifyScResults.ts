@@ -77,7 +77,7 @@ for (const type of SC) {
     if (decision?.keep && decision.snowIce && !line.name.startsWith(SNOW_ICE_OPENING)) snowUnopened.push(line.key);
     if (decision?.keep && !decision.snowIce && line.name.startsWith(SNOW_ICE_OPENING)) snowUnopened.push(`${line.key} (not snow and ice)`);
   }
-  if (results.sources.length !== new Set(results.sources.map((s) => s.url)).size) sourceTwice.push(type.id);
+  if (results.sources.length !== new Set(results.sources.map((s) => s.url ?? s.citation)).size) sourceTwice.push(type.id);
   if ([...results.considerations, ...results.notes].some((line) => line.key.includes("|element|"))) elementInLaw.push(type.id);
   if (results.deadlines.length) withDeadlines += 1;
 }

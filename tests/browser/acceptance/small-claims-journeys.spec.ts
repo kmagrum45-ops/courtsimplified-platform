@@ -24,7 +24,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test, type Page, type Request, type TestInfo } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Request, type TestInfo } from "@playwright/test";
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser } from "../harness/realTestSession";
@@ -63,7 +63,7 @@ class Run {
   screens: SavedScreen[] = [];
   given: Given[] = [];
   /** What the stateful rules saw, kept with the screens (run-<story>.json) so they too are re-checked offline. */
-  seen: { readSeconds?: number; gaps?: { point: string; kinds: string[]; side: string }[]; reading?: { stated: { fact: string; value: string; quote: string }[]; missing: string[] }; nextSeconds?: number; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
+  seen: { readSeconds?: number; caseReads?: { atSeconds: number; status: number; skipped: string | null; events: string[] | null; side: string | null }[]; gaps?: { point: string; kinds: string[]; side: string }[]; reading?: { stated: { fact: string; value: string; quote: string }[]; missing: string[] }; nextSeconds?: number; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
   n = 0;
   /** Every call that saves or reads the case (item D): what it was, its status or error, and how long it took. */
   saves: { at: number; method: string; url: string; status: number | string; ms: number }[] = [];
@@ -87,6 +87,20 @@ class Run {
       const understanding = ((await response.json().catch(() => null)) as { understanding?: { gaps?: unknown; kinds?: unknown; side?: unknown } } | null)?.understanding;
       const gaps = Array.isArray(understanding?.gaps) ? (understanding!.gaps as unknown[]).filter((gap): gap is string => typeof gap === "string") : [];
       if (gaps.length) this.seen.gaps = gaps.map((point) => ({ point, kinds: Array.isArray(understanding?.kinds) ? (understanding!.kinds as string[]) : [], side: String(understanding?.side ?? "") }));
+    });
+    // What the case reader answered (owner, 3 Dec 2026: "make sure all your checks can see what a user can see with the
+    // responses"): each /api/case/read answer's events, side, or why it skipped, kept with the run. Story 11's page 2
+    // showed no step after a read that answered 200, and the run could not say whether the reader found nothing.
+    page.on("response", async (response) => {
+      if (!/\/api\/case\/read\b/.test(response.url())) return;
+      const body = (await response.json().catch(() => null)) as { picture?: { events?: { value?: unknown }[]; side?: { value?: unknown } | null } | null; skipped?: unknown } | null;
+      (this.seen.caseReads ??= []).push({
+        atSeconds: Math.round((Date.now() - this.seen.startedAt) / 100) / 10,
+        status: response.status(),
+        skipped: typeof body?.skipped === "string" ? body.skipped : null,
+        events: Array.isArray(body?.picture?.events) ? body!.picture!.events!.map((event) => String(event?.value ?? "")) : null,
+        side: body?.picture?.side?.value ? String(body.picture.side.value) : null,
+      });
     });
     // What the reading returned (owner, 2 Dec 2026: each yes/no fact "kept only when its quote itself shows the answer ...
     // show it rejected"): its stated facts and missing ids, as the model gave them, before the checks.
@@ -147,7 +161,7 @@ class Run {
       }).map((e) => ((e as HTMLElement).innerText || e.getAttribute("aria-label") || (e as HTMLInputElement).placeholder || e.tagName).replace(/\s+/g, " ").trim().slice(0, 60));
       return { body, footer, emptyFields, fieldValues, lines, ownAsks, overflowPx, cutOff };
     }).catch(() => ({ body: "", footer: "", emptyFields: [] as string[], fieldValues: [] as string[], lines: [] as { fact: string; text: string }[], ownAsks: [] as string[], overflowPx: 0, cutOff: [] as string[] }));
-    const saved: SavedScreen = { step, screen, text: read.body, bodyWithoutFooter: read.footer && read.body.includes(read.footer) ? read.body.replace(read.footer, "") : read.body, questions, emptyFields: read.emptyFields, console: this.console.splice(0), fieldValues: read.fieldValues, flow: FLOW, lines: read.lines, ownAsks: read.ownAsks, ...(PHONE ? { phone: { overflowPx: read.overflowPx, cutOff: read.cutOff } } : {}) };
+    const saved: SavedScreen = { step, screen, text: read.body, bodyWithoutFooter: read.footer && read.body.includes(read.footer) ? read.body.replace(read.footer, "") : read.body, questions, emptyFields: read.emptyFields, console: this.console.splice(0), fieldValues: read.fieldValues, flow: FLOW, lines: read.lines, ownAsks: read.ownAsks, otherPartyGiven: this.given.some((g) => g.what === "The other party"), ...(PHONE ? { phone: { overflowPx: read.overflowPx, cutOff: read.cutOff } } : {}) };
     this.screens.push(saved);
     this.rows.push(...screenRows(journey, saved));
     return { step, text: saved.text, lines: saved.lines ?? [] };
@@ -182,6 +196,75 @@ async function fillOwnDetails(page: Page, run: Run) {
 }
 
 /**
+ * The other side's name, as a person does it (3 Dec 2026, rule (y)): the Parties step offers the name the story gives, and
+ * the person presses Yes. Until now the run never did, so no story's other side reached the parties record and page 2
+ * could never name them (104 rows of (y) on the run of #644 at 28636cf7). The offer itself is a rule: page 1 must offer the
+ * story's other side from the story, never leave it to be typed ("(y1) other party offered"). When it is not offered,
+ * the run types the story's words for it, as a person would, so the later pages are still checked.
+ */
+/**
+ * A press as a person makes it. A control that is not on the page is not pressed (an optional control, as before); a
+ * control that is on the page and does not press is reported as a failing row, never passed over (owner, 3 Dec 2026:
+ * "make sure all your checks can see what a user can see"; sixteen presses here swallowed every failure).
+ */
+async function press(run: Run, target: Locator): Promise<boolean> {
+  if (!(await target.isVisible().catch(() => false))) return false;
+  const failed = await target.click({ timeout: 15_000 }).then(() => "", (error: Error) => error.message.split("\n")[0].slice(0, 200));
+  if (failed) run.add(`T${run.journey.id}-press`, "A press on the page", "(press) every press goes through", [`${String(target).slice(0, 160)}: ${failed}`]);
+  return !failed;
+}
+
+async function acceptOtherParty(page: Page, run: Run) {
+  const pattern = run.journey.stated.otherParty;
+  if (!pattern) return;
+  const named = new RegExp(pattern, "i");
+  // Each offer is one box (UseSuggestion.tsx data-offer-choices) holding its words ("First name: Rebecca") and its Yes.
+  const offers = page.locator("[data-offer-choices]:has([data-testid=parties-offer-yes])");
+  let offered = false;
+  for (let i = 0; i < (await offers.count().catch(() => 0)); i += 1) {
+    const box = offers.nth(i);
+    if (await box.locator("xpath=ancestor::*[@data-party='you']").count().catch(() => 0)) continue;
+    const words = (await box.locator("[data-testid=parties-offer-yes-what]").innerText().catch(() => "")) || "";
+    if (!named.test(words)) continue;
+    offered = true;
+    // Pressed as a person presses it; a press that does not go through is reported, never passed over (phone run of #644,
+    // story 8: a swallowed failure recorded the name as accepted while the offer stayed on the page).
+    const pressed = await box.locator("[data-testid=parties-offer-yes]").click({ timeout: 15_000 }).then(() => "", (error: Error) => error.message.split("\n")[0].slice(0, 200));
+    await page.waitForTimeout(800);
+    // What the person then sees: the offer gone and the name held on its line.
+    const stillOffered = await offers.filter({ hasText: named }).count().catch(() => 0);
+    // The other side's own box holds every word of the name (a person's name is held as two lines, first and last name).
+    const nameWords = (named.exec(words)?.[0] ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+    const boxes = (await page.locator("[data-testid=parties-party]:not([data-party=you]) [data-testid=parties-detail-held]").allInnerTexts().catch(() => [] as string[])).join(" ").toLowerCase();
+    const held = nameWords.length > 0 && nameWords.every((word) => boxes.includes(word)) ? 1 : 0;
+    const problem = pressed ? `Yes on "${words.trim()}" did not go through: ${pressed}` : stillOffered || !held ? `Yes was pressed on "${words.trim()}" but ${stillOffered ? "the offer is still on the page" : "no line holds the name"}` : "";
+    // Not taken: what the page showed at that moment, kept with the run (the other side's box, and a screenshot).
+    if (problem) {
+      const shown = (await page.locator("[data-testid=parties-party]:not([data-party=you])").first().innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
+      await page.screenshot({ path: run.info.outputPath(`T${run.journey.id}-yes-not-taken.jpg`), fullPage: true, type: "jpeg", quality: 70 }).catch(() => {});
+      run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(y1) other party accepted", [`${problem}; the other side's box then read: "${shown}"`]);
+    } else run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(y1) other party accepted", []);
+    if (!pressed) run.given.push({ what: "The other party", value: named.exec(words)?.[0] ?? pattern, where: "chat-yes", facts: ["otherParty"] });
+    break;
+  }
+  run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(y1) other party offered", offered ? [] : [`the story names ${pattern}; page 1 did not offer it from the story`]);
+  if (offered) return;
+  // Not offered: typed as the story writes it, so page 2 and the case page are still checked (rule (y)).
+  const written = named.exec(run.journey.story)?.[0];
+  const other = page.locator("[data-testid=parties-party]:not([data-party=you])").first();
+  if (!written || !(await other.isVisible().catch(() => false))) return;
+  const company = /\b(?:inc|ltd|corp|limited|contracting|renovations|repair|media|gear|sales|auto)\b/i.test(written) || /^[A-Z]+\b/.test(written);
+  const kind = other.locator(`[data-testid=parties-kind-${company ? "company" : "person"}]`).first();
+  if (await kind.isVisible().catch(() => false)) { await kind.click(); await page.waitForTimeout(600); }
+  const box = other.locator(`input[data-testid="parties-input-${company ? "companyName" : "fullName"}"], input[data-testid="parties-input-firstName"]`).first();
+  if (!(await box.isVisible().catch(() => false))) return;
+  await box.fill(written);
+  await box.press("Tab");
+  await page.waitForTimeout(800);
+  run.given.push({ what: "The other party", value: written, where: "typed", facts: ["otherParty"] });
+}
+
+/**
  * Page 1 of the two pages (site owner, 1 Dec 2026), "Your case": where the person is (the situation questions, answered by
  * the harness's handler as they show), the city and the story, Continue; then every question on the same page, each
  * answered as a person answers it (saved as typed: no Save button), and "Show me my case". Returns when it was pressed.
@@ -213,7 +296,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   await expect(card.or(page.getByTestId("case-questions")).first()).toBeVisible({ timeout: 180_000 }).catch(() => {});
   if (await card.isVisible().catch(() => false)) {
     await run.screen("Page 1: Here is what we understood");
-    await page.getByTestId("case-understanding-continue-chosen").or(page.getByTestId("case-understanding-continue-suggested")).first().click().catch(() => {});
+    await press(run, page.getByTestId("case-understanding-continue-chosen").or(page.getByTestId("case-understanding-continue-suggested")).first());
   }
   if (!(await visible(page, "case-questions", 120_000))) {
     run.add(`T${journey.id}-p1`, "Page 1", "reached", ["page 1's questions never showed under the story"]);
@@ -222,6 +305,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   run.seen.readSeconds = Math.round((Date.now() - readStarted) / 1000);
   await run.screen("Page 1: questions", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
   if (journey.answers?.ownDetails) await fillOwnDetails(page, run);
+  if (route !== "stop-and-review") await acceptOtherParty(page, run);
   // A question is open while it has no "Saved" line; one answered stays shown with its answer (it never jumps away).
   const open = () => page.getByTestId("flow-question").evaluateAll((rows) => rows.filter((row) => !row.querySelector("[data-testid^=answer-saved-], [data-testid^=answer-unsure-]")).map((row) => ({ field: row.getAttribute("data-question-id") ?? "", text: (row as HTMLElement).innerText, facts: (row.getAttribute("data-facts") ?? "").split(",").filter(Boolean), control: row.querySelector("select") ? "select" : row.querySelector("[data-testid^=own-claim-]") ? "own-claim" : row.querySelector("input[type=text]") ? "date" : "text" }))).catch(() => [] as { field: string; text: string; facts: string[]; control: string }[]);
   const settle = async () => { await page.waitForTimeout(1_500); await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {}); };
@@ -230,7 +314,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
     // Only what the button waits for, "I'm not sure" on each (Chrome's second route, I1c: stop and go on).
     for (const { field, text, facts } of await open()) {
       if (!(await page.getByTestId("show-my-case-confirm").isDisabled().catch(() => false))) break;
-      await page.getByTestId(unsureId(field)).click().catch(() => {});
+      await press(run, page.getByTestId(unsureId(field)));
       run.given.push({ what: text.split("\n")[0].slice(0, 80), value: NOT_SURE, where: "unsure", facts });
       await page.waitForTimeout(300);
     }
@@ -250,14 +334,14 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
       for (const { field, text, facts, control } of fields) {
         const first = text.split("\n")[0];
         const unsureButton = async () => {
-          await page.getByTestId(unsureId(field)).click().catch(() => {});
+          await press(run, page.getByTestId(unsureId(field)));
           run.given.push({ what: first.slice(0, 80), value: NOT_SURE, where: "unsure", facts });
         };
         if (answered.has(field)) { await unsureButton(); await page.waitForTimeout(400); continue; }
         const stated = Object.keys(journey.stated).find((fact) => ASKS[fact]?.test(first));
         if (control === "own-claim") {
           // The person being sued is asked once whether they have their own claim (28 Nov 2026): yes, unless OWN_CLAIM=no.
-          await page.getByTestId(process.env.OWN_CLAIM === "no" ? "own-claim-no" : "own-claim-yes").click().catch(() => {});
+          await press(run, page.getByTestId(process.env.OWN_CLAIM === "no" ? "own-claim-no" : "own-claim-yes"));
           answered.set(field, process.env.OWN_CLAIM === "no" ? "No" : "Yes");
         } else if (outcome && outcomeAsked(text)) {
           await page.getByTestId(`flow-answer-${field}`).fill(outcome).catch(() => {});
@@ -275,7 +359,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
           const words = (stated && sentenceOf(stated)) || NOT_SURE;
           const box = page.getByTestId(`flow-answer-${field}`);
           // Typed as a person types, then the box is left (it saves as typed, and at once when left).
-          await box.click().catch(() => {});
+          await press(run, box);
           await page.keyboard.type(words).catch(() => {});
           await box.press("Tab").catch(() => {});
           run.given.push({ what: first.slice(0, 80), value: words, where: words === NOT_SURE ? "unsure" : "typed", facts });
@@ -308,7 +392,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
       if (round === 0 && (await open()).length) await run.screen("Page 1: questions for the answers given", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
     }
     // Still open after the last round: "I'm not sure" on each, so the run reaches page 2 (its rows already failed).
-    for (const { field } of await open()) { await page.getByTestId(unsureId(field)).click().catch(() => {}); await page.waitForTimeout(300); }
+    for (const { field } of await open()) { await press(run, page.getByTestId(unsureId(field))); await page.waitForTimeout(300); }
   }
   await settle();
   const done = await run.screen("Page 1: questions answered", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
@@ -318,7 +402,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   const enabled = shown && !(await show.isDisabled().catch(() => true));
   run.add(done.step, "Page 1: questions answered", "(t) next step reachable", !shown ? ["page 1 has no \"Show me my case\" button"] : !enabled ? [`"Show me my case" cannot be pressed: ${(await page.getByTestId("show-my-case-waits").innerText().catch(() => "no reason shown")).slice(0, 200)}`] : []);
   const pressedAt = Date.now();
-  if (enabled) await show.click().catch(() => {});
+  if (enabled) await press(run, show);
   // A save that fails says what failed and does not loop (site owner, 1 Dec 2026, finding 1).
   const failed = await page.getByTestId("show-my-case-error").waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false);
   if (failed) run.add(done.step, "Page 1: questions answered", "saved", [`"Show me my case" did not save: ${(await page.getByTestId("show-my-case-error").innerText().catch(() => "")).slice(0, 200)}`]);
@@ -361,12 +445,12 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     if (outcome && (await outcomeBox.isVisible().catch(() => false))) {
       await outcomeBox.fill(outcome);
       run.given.push({ what: "Outcome", value: outcome, where: "typed" });
-      await page.getByTestId("case-understanding-update").click().catch(() => {});
+      await press(run, page.getByTestId("case-understanding-update"));
       await page.waitForTimeout(3_000);
       await page.waitForLoadState("networkidle", { timeout: 60_000 }).catch(() => {});
       await run.screen("Home: after my answers", await card.locator("[data-testid=case-understanding-questions] li label > span").allInnerTexts().catch(() => []));
     }
-    await page.getByTestId("case-understanding-continue-suggested").or(page.getByTestId("case-understanding-continue-chosen")).first().click().catch(() => {});
+    await press(run, page.getByTestId("case-understanding-continue-suggested").or(page.getByTestId("case-understanding-continue-chosen")).first());
   }
   await page.waitForURL(/\/builder\?.*intake=/, { timeout: 120_000 });
   // 2. Start: the first-use notice.
@@ -378,7 +462,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     // start"; the script read the screen only after the notice was gone).
     if (round === 0) await run.screen("Builder: first-use notice");
     await notice.check().catch(() => {});
-    await page.getByTestId("acknowledgement-continue").click().catch(() => {});
+    await press(run, page.getByTestId("acknowledgement-continue"));
   }
   await run.screen("Builder: start");
   // Chrome's second route (I1c): straight to "Stop initial questions and review".
@@ -405,13 +489,13 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
       // (i): each value said Yes to is an answer the person gave.
       for (const row of rows) { const offered = offeredValue(row); if (offered.value) run.given.push({ what: offered.what, value: offered.value, where: "chat-yes" }); }
       await chooseOffers(proposals, "yes");
-      await proposals.getByTestId("story-proposals-continue").click().catch(() => {});
+      await press(run, proposals.getByTestId("story-proposals-continue"));
       await page.waitForTimeout(2_000);
       continue;
     }
     if (await suggestion.isVisible().catch(() => false)) {
       await run.screen("Chat: kind of claim suggested");
-      await suggestion.getByRole("button").first().click().catch(() => {});
+      await press(run, suggestion.getByRole("button").first());
       continue;
     }
     const text = (await question.innerText().catch(() => "")).replace(/\s+/g, " ");
@@ -425,13 +509,13 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     const typeOutcome = Boolean(outcome && outcomeAsked(text.split(/Why we ask/i)[0]));
     await box.fill(typeOutcome ? outcome! : NOT_SURE);
     if (typeOutcome && !run.given.some((g) => g.where === "typed")) run.given.push({ what: "Outcome", value: outcome!, where: "typed" });
-    await box.locator("xpath=..").getByRole("button", { name: "Send", exact: true }).click().catch(() => {});
+    await press(run, box.locator("xpath=..").getByRole("button", { name: "Send", exact: true }));
     await expect.poll(() => page.locator("[data-testid=guided-message]").count(), { timeout: 120_000 }).toBeGreaterThan(before + 1).catch(() => {});
   }
   // 4. The review: (i) every value said Yes to is in its summary.
   const panel = page.getByTestId("intake-review");
   if (await visible(page, "intake-review", 60_000)) {
-    if ((await panel.getAttribute("data-phase")) === "collecting") await page.getByTestId("intake-start-review").filter({ visible: true }).first().click().catch(() => {});
+    if ((await panel.getAttribute("data-phase")) === "collecting") await press(run, page.getByTestId("intake-start-review").filter({ visible: true }).first());
     await expect(panel).toHaveAttribute("data-phase", /reviewing|user-confirmed/, { timeout: 60_000 }).catch(() => {});
     const asks = await panel.locator("[data-testid=intake-initial-question]").allInnerTexts().catch(() => []);
     const review = await run.screen("Review", asks);
@@ -451,7 +535,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     }
     await recordInitialUnknowns(page).catch(() => {});
     await tickIfAsked(page).catch(() => {});
-    await page.getByTestId("intake-confirm").click().catch(() => {});
+    await press(run, page.getByTestId("intake-confirm"));
     await expect(panel).toHaveAttribute("data-phase", "user-confirmed", { timeout: 90_000 }).catch(() => {});
     await run.screen("Confirmed");
   }
@@ -475,7 +559,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     await page.getByTestId("stage-reading-story").waitFor({ state: "hidden", timeout: 90_000 }).catch(() => {});
     const count = page.getByRole("button", { name: "Count my deadline" }).first();
     if (await count.isVisible().catch(() => false)) {
-      await count.click().catch(() => {});
+      await press(run, count);
       await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
       await page.waitForTimeout(1_500);
     }
