@@ -91,7 +91,7 @@ async function tickThenAnswer(page: Page, court: Court, userId: string, typed: s
 
   await page.reload();
   await expect(panel).toHaveAttribute("data-phase", "reviewing", { timeout: 60_000 });
-  await expect(page.getByTestId("intake-save-status")).toHaveText(/Intake saved to your account\./, { timeout: 60_000 });
+  await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /Intake saved to your account\./, { timeout: 60_000 });
   const { text, checkpoint } = await savedCheckpoint(userId);
   const held = heldGoal(court, checkpoint);
   console.log(`[${court}] after reload: saved ${JSON.stringify(held)}; question ${JSON.stringify(await question().count() ? await question().evaluate((node) => ({ answered: node.getAttribute("data-answered"), unknown: node.getAttribute("data-unknown"), text: (node as HTMLElement).innerText })) : null)}`);

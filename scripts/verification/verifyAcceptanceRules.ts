@@ -35,7 +35,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { RESULTS_NO_KIND } from "../../src/lib/case-system/copy/flowCopy";
-import { stageLineProblems, answerKeyRows, askedPart, ASKS, keyFor, cardsOn, checklistOrKindLine, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, ownDetailsAgain, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, answersShownProblems, ownAsksProblems, labelsStableProblems, type SavedScreen } from "../../tests/browser/acceptance/rules";
+import { stageLineProblems, feeAlone, lowercaseLines, suedSpokenToAsSuing, answerKeyRows, askedPart, ASKS, keyFor, cardsOn, checklistOrKindLine, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, ownDetailsAgain, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, answersShownProblems, ownAsksProblems, labelsStableProblems, type SavedScreen } from "../../tests/browser/acceptance/rules";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -128,6 +128,17 @@ check("(stage line) \"Defence period missed\" fails; the counted line with its d
   stageLineProblems("Where you are: Defence period missed, not yet noted in default Open this step").length === 1
   && stageLineProblems("Where you are: the 20 days to serve and file a defence have passed").length === 1
   && stageLineProblems("Where you are: the 20 days to serve and file a defence have passed (counted from November 2, 2026, the day you were served)\nWhere you are: more than 20 days have passed since you were served\nWhere you are: Served, time to defend still running").length === 0);
+// Site owner, 4 Dec 2026, items 1, 2, 4, 5: each new screen rule fails on the fault it was written for and passes the
+// words that are right.
+check("(c) \"Intake saved to your account\" fails on any page, not only the first (item 1)", screenRows(eight, { step: "T8-07", screen: "Next step: Your case, together", text: "Intake saved to your account.", bodyWithoutFooter: "", questions: [], emptyFields: [], console: [] }).some((r) => r.rule === "(c) never shown" && !r.pass));
+check("(band) a save band with no words that still takes room fails; none, or one with words, passes (item 1)", screenRows(eight, { step: "T8-07", screen: "s", text: "", bodyWithoutFooter: "", questions: [], emptyFields: [], console: [], emptyBandPx: 44 }).some((r) => r.rule === "(band) no empty strip" && !r.pass) && screenRows(eight, { step: "T8-07", screen: "s", text: "", bodyWithoutFooter: "", questions: [], emptyFields: [], console: [], emptyBandPx: 0 }).every((r) => r.rule !== "(band) no empty strip" || r.pass));
+check("(capital) \"borrowed $4,000 …\" on a line fails; a capital, an amount, \"iPhone\" or an email pass (item 2)", lowercaseLines([{ fact: "agreementTerms", text: "WHAT WAS AGREED\nborrowed $4,000 from me\nChange" }]).length === 1 && lowercaseLines([{ fact: "x", text: "WHAT WAS AGREED\nBorrowed $4,000\n$2,300\niPhone 12 screen\nk@example.ca\nChange" }]).length === 0);
+check("(fee) a fee sentence alone on a line fails; one inside its step's sentence passes (item 4)", feeAlone("Where you are: Filed in the wrong court\nThe fee to file a notice of motion served on another party is $127.\nThe form").length === 1 && feeAlone("You can bring a motion. The fee to file a notice of motion is $127.").length === 0);
+const servedStory = journeys.find((j) => j.start.startsWith("served"))!;
+check("(sued) \"where your claim arose\" fails for a person being sued; \"your own claim\" and \"your claim or defence\" pass; a person suing is never checked (item 5)",
+  suedSpokenToAsSuing(servedStory, "The right Small Claims court location is the one where your claim arose.").length === 1
+  && suedSpokenToAsSuing(servedStory, "Do you have your own claim against the person who sued you? Documents not attached to your claim or defence.").length === 0
+  && suedSpokenToAsSuing(eight, "The right Small Claims court location is the one where your claim arose.").length === 0);
 check("(c) \"Send my story\" fails in the new flow only (I2k)", screenRows(eight, { step: "T8-03", screen: "s", text: "Send my story", bodyWithoutFooter: "", questions: [], emptyFields: [], console: [], flow: "v2" }).some((r) => r.rule === "(c) never shown" && !r.pass) && screenRows(eight, { step: "T8-03", screen: "s", text: "Send my story", bodyWithoutFooter: "", questions: [], emptyFields: [], console: [], flow: "old" }).every((r) => r.rule !== "(c) never shown" || r.pass));
 check("(k) a \"(you): Phone number\" box is one of the person's own details", OWN_DETAILS.test("Plaintiff (you): Phone number"));
 check("story 8 types an outcome in its own words and fills its own details", eight.answers?.outcome === "I want my $4,000 back" && eight.answers?.ownDetails === true);

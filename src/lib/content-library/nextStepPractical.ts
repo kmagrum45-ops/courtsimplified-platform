@@ -289,7 +289,8 @@ export const CARD_TEXT = {
   garnisheeChoice: "The rules give these ways forward; which to use is your choice.",
   officesSource: "The court named on your papers is the one for your case.",
   // Small Claims: the office the claim is filed at (finding 5, 2 Dec 2026), never the city where the person lives.
-  officeFiledAt: "Your claim is filed in {city}. The Small Claims court office there:",
+  // "The claim", never "Your claim": the person being sued reads it too (item 5, 4 Dec 2026; as officeBelongsIn below).
+  officeFiledAt: "The claim is filed in {city}. The Small Claims court office there:",
   // A claim filed in the wrong place (owner's key, story 6): where the story says it belongs.
   // "The claim", never "Your claim": the person being sued sees it too (second-agent check of #645, 3 Dec 2026).
   officeBelongsIn: "The claim belongs in {city}. The Small Claims court office there:",
@@ -2115,7 +2116,16 @@ export function familyCourtOfficesFor(stepId: string, city: string): CourtOffice
  * shape as FAMILY_SAME_PLACE above.
  */
 export const SMALL_CLAIMS_PLACE: PlainLine = {
-  say: "The right Small Claims court location is the one where your claim arose, or where the defendant lives or carries on business -- not simply where you live. Living in a city does not, by itself, make that city the proper court location.",
+  say: "The right Small Claims court location is the one where the claim arose, or where the defendant lives or carries on business -- not simply where you live. Living in a city does not, by itself, make that city the proper court location.",
+  cite: R_6_01_PLACE,
+};
+/**
+ * The same line for the person being sued (site owner, 4 Dec 2026, item 5): it read "where your claim arose" and "not
+ * simply where you live" to someone who brought no claim, and whose own city, as the defendant's, IS one of the places
+ * r. 6.01 (1) names. The rule's two places only, the same rule and quote.
+ */
+export const SMALL_CLAIMS_PLACE_SUED: PlainLine = {
+  say: "The right Small Claims court location is the one where the claim arose, or where the defendant lives or carries on business.",
   cite: R_6_01_PLACE,
 };
 
@@ -2166,7 +2176,7 @@ export function civilCourtOfficesIn(court: "small-claims" | "civil", city: strin
  */
 /** The steps at which nothing is filed yet, in any court (a before-filing step, or a claim drafted and not filed). */
 export const NO_CLAIM_YET = /^(?:(?:civil|family):)?before-filing:|:claim-drafted-not-filed$/;
-export function civilCourtOfficesFor(stepId: string, court: "small-claims" | "civil", city: string): CourtOffices | null {
+export function civilCourtOfficesFor(stepId: string, court: "small-claims" | "civil", city: string, responding = false): CourtOffices | null {
   const beforeFiling = court === "small-claims" ? stepId.startsWith("before-filing:") : stepId.startsWith("civil:before-filing:");
   if (beforeFiling) return null;
   return {
@@ -2175,7 +2185,8 @@ export function civilCourtOfficesFor(stepId: string, court: "small-claims" | "ci
     // run first -- that is how one case got it and an otherwise-identical
     // one didn't. Carried on every small-claims office list regardless of
     // step or route; civil's not yet (see SMALL_CLAIMS_PLACE's own comment).
-    place: court === "small-claims" ? [SMALL_CLAIMS_PLACE] : [],
+    // The person being sued reads the rule's two places only (SMALL_CLAIMS_PLACE_SUED, item 5 of 4 Dec 2026).
+    place: court === "small-claims" ? [responding ? SMALL_CLAIMS_PLACE_SUED : SMALL_CLAIMS_PLACE] : [],
     // A claim drafted but not filed has no court office at its top yet (review of 3 Dec 2026, stories 9, 19, 20).
     claimExists: !NO_CLAIM_YET.test(stepId),
     city: city.trim(),
@@ -2400,6 +2411,7 @@ export const MORE_CARD_LINES: PlainLine[] = [
   FAMILY_SAME_PLACE,
   ...FAMILY_CHANGE_PLACE,
   SMALL_CLAIMS_PLACE,
+  SMALL_CLAIMS_PLACE_SUED,
   PASSED_CHECK_CLOSED,
   CLAIM_AFTER_NOTICE.civil.start,
   CLAIM_AFTER_NOTICE["small-claims"].start,
@@ -2985,7 +2997,7 @@ export function practicalFor(
       ? null
       : court === "family"
         ? familyCourtOfficesFor(stepId, city)
-        : civilCourtOfficesFor(stepId, court, court === "small-claims" ? timing.courtCity ?? "" : city),
+        : civilCourtOfficesFor(stepId, court, court === "small-claims" ? timing.courtCity ?? "" : city, respondingStep(stepId, responding) || /^defendant:/.test(stepId)),
     noticeHow: also.flatMap((rule) => (rule.pinpoint.startsWith("s. 42 (6)") || rule.pinpoint.startsWith("s. 44 (10)") || rule.pinpoint.startsWith("s. 6.1 (1)") ? NOTICE_HOW[rule.sourceId] ?? [] : [])),
     afterNotice: claimAfterNotice(stepId, court, story, city),
     leadForms: [

@@ -236,7 +236,7 @@ async function signInFromBuilder(run: Run, account: { email: string; password: s
   run.caseA = idOf(page);
   // The account meets the first-use notice again (it is kept per account): pass it, as the person does.
   await passNotice(page);
-  await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
+  await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 });
 }
 
 /**

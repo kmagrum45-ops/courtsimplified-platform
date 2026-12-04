@@ -52,9 +52,9 @@ for (const court of ["family", "civil"] as const) {
     // A queued recovery save may succeed as soon as the connection returns.
     const retry = page.getByRole("button", { name: "Retry saving intake", exact: true });
     await retry.click({ timeout: 2_000 }).catch(async () => {
-      await expect(page.getByTestId("intake-save-status")).toContainText("saved to your account");
+      await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved to your account/);
     });
-    await expect(page.getByTestId("intake-save-status")).toContainText("saved to your account");
+    await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved to your account/);
     expect(account.rows.size).toBe(1);
     const savedId = [...account.rows.keys()][0];
     const saved = [...account.rows.values()][0];
@@ -64,7 +64,7 @@ for (const court of ["family", "civil"] as const) {
     await confirmInitialInformation(page);
     await submit.click();
     await expect.poll(() => account.calls()).toBeGreaterThan(callsBefore);
-    await expect(page.getByTestId("intake-save-status")).toContainText("saved to your account");
+    await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved to your account/);
     await page.evaluate(() => sessionStorage.clear());
     await page.goto(`/builder?path=${court}&caseId=${savedId}`);
     await nameShown();

@@ -88,7 +88,7 @@ async function confirmAndShowNextStep(page: Page) {
   await expect(page.getByTestId("completed-case-overview")).toBeVisible({ timeout: 180_000 });
 }
 
-const savedNow = async (page: Page) => { await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 }).catch(() => {}); await page.waitForTimeout(1_500); };
+const savedNow = async (page: Page) => { await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 }).catch(() => {}); await page.waitForTimeout(1_500); };
 const reviewKindLine = (page: Page): Locator => panelOf(page).locator('[data-testid="intake-entry-held"][data-fact="claimKind"]');
 
 /** "Check my case file", run as a person runs it (the real route), and its words. */

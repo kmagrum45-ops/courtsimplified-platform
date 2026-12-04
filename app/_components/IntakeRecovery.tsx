@@ -203,27 +203,17 @@ export function signInOffer(notice: string, signedIn: boolean, hasStore: boolean
   return hasStore ? "Sign in or create a free account (what you entered comes with you)" : "Sign in for account recovery";
 }
 
-/** The plain "saved" line, left out while `quiet` (nothing done on this page yet); every other notice as it is. */
-export const quietSaved = (notice: string, quiet: boolean): string => (quiet && notice === "Intake saved to your account." ? "" : notice);
-
 /**
- * The plain "saved" line, quiet in the new Small Claims flow until the person has done something on this builder page
- * (pressed or typed): on the first screens nothing of theirs was saved here yet (acceptance rule (c), 28 Nov 2026). Its own
- * component, and set only after the press has finished: set during the press, in the capture phase, it re-rendered the
- * frame before the first-use notice's checkbox had changed, and the box stayed unticked (story-pack on #575, 28 Nov 2026:
- * "Clicking the checkbox did not change its state").
+ * THE PLAIN "SAVED" NOTICE IS NEVER ON THE PAGE (site owner, 4 Dec 2026, item 1: "Intake saved to your account." stood
+ * above page 2 of every story, with an empty strip where the band kept its padding). Saving is quiet; only what needs the
+ * person (a failed save, another tab, signing in again, a save still waiting) is shown. Every court, the same band.
+ *
+ * The notice itself is kept on the band as `data-notice`, so a browser test can still wait for a save to land without the
+ * person seeing the words: the tests read the attribute, the page shows nothing (screen check: tests/browser/acceptance/
+ * rules.ts, "Intake saved to your account" in NEVER_SHOWN_ANYWHERE, and "(band) no empty strip").
  */
-function SavedLine({ notice, quietable }: { notice: string; quietable: boolean }) {
-  const [actedHere, setActedHere] = useState(false);
-  useEffect(() => {
-    if (!quietable || actedHere || !window.location.pathname.startsWith("/builder")) return;
-    const acted = (event: Event) => { if ((event.target as Element | null)?.closest?.("button, input, select, textarea")) window.setTimeout(() => setActedHere(true), 0); };
-    document.addEventListener("click", acted);
-    document.addEventListener("input", acted);
-    return () => { document.removeEventListener("click", acted); document.removeEventListener("input", acted); };
-  }, [quietable, actedHere]);
-  return <>{quietSaved(notice, quietable && !actedHere)}</>;
-}
+export const SAVED_NOTICE = "Intake saved to your account.";
+export const shownNotice = (notice: string): string => (notice === SAVED_NOTICE ? "" : notice);
 
 function RecoveryProvider({ court, selectedId, requestedFlow, children }: { court: IntakeCourt; selectedId: string | null; requestedFlow: string | null; children: ReactNode }) {
   const [recovery, setRecovery] = useState<Recovery | null>(null);
@@ -430,7 +420,7 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
             dirty = snapshot.revision !== sent.revision;
             cache();
             setFailed(false);
-            setNotice(dirty ? "Newer answers are waiting to save…" : "Intake saved to your account.");
+            setNotice(dirty ? "Newer answers are waiting to save…" : SAVED_NOTICE);
           };
           flight = work().catch((error: unknown) => { failure(error instanceof Error && !["TypeError", "SyntaxError"].includes(error.name) ? error.message : "Your intake could not be saved. Please retry."); throw error; }).finally(() => { flight = null; });
           await flight;
@@ -527,7 +517,7 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
               }
             }
             setFailed(false);
-            setNotice("Intake saved to your account.");
+            setNotice(SAVED_NOTICE);
           },
           begin: async signal => { await flush(signal); signal?.throwIfAborted(); if (signal) leases.set(signal, factsRevision(snapshot)); },
           subscribeField: (section, field, listener) => {
@@ -669,7 +659,7 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
           window.removeEventListener("online", interruption);
         };
         if (!cache()) failure("This tab cannot retain your pending intake text. Copy it before leaving.");
-        else setNotice(ownerId ? (dirty ? "Pending answers recovered in this tab. Saving…" : caseId ? "Intake saved to your account." : "Answers will be saved to your account as you type.") : ""); // A guest gets ONE account message per screen, the shared GUEST_ACCOUNT_NOTICE below (Chrome, test of #561, 1.1: three).
+        else setNotice(ownerId ? (dirty ? "Pending answers recovered in this tab. Saving…" : caseId ? SAVED_NOTICE : "Answers will be saved to your account as you type.") : ""); // A guest gets ONE account message per screen, the shared GUEST_ACCOUNT_NOTICE below (Chrome, test of #561, 1.1: three).
         setRecovery(store);
         if (initialConflict) { setConflict(true); failure("Another tab changed this intake. Your pending text is shown here for you to copy. Open the saved case separately before resolving the difference."); }
         else if (dirty && ownerId) void flush().catch(() => {});
@@ -700,14 +690,15 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
       <button data-testid="unsaved-case-discard" type="button" className="rounded border px-4 py-2" onClick={() => { discardAllowed.current = true; setUnsaved(null); setAttempt((value) => value + 1); }}>Discard it and start a new case</button>
     </div>
   </div>;
+  const words = failed ? failureWords(notice, signedIn || Boolean(recovery?.ownerId)) : shownNotice(notice);
+  const offer = (recovery || failed) && (!recovery?.ownerId || failed) ? signInOffer(notice, signedIn || Boolean(recovery?.ownerId), Boolean(recovery)) : null;
+  // The band takes room only when it shows something (item 1, 4 Dec 2026: an empty strip above page 2).
+  const showsSomething = Boolean(words || failed || offer || (conflict && recovery?.getCaseId()) || (!recovery && failed));
   return <Context.Provider value={recovery}>
-    <div className="mx-auto max-w-6xl px-6 py-3 text-sm" role={failed ? "alert" : "status"} data-testid="intake-save-status">
-      {failed ? failureWords(notice, signedIn || Boolean(recovery?.ownerId)) : <SavedLine notice={notice} quietable={court === "small-claims"} />}{" "}
+    <div className={showsSomething ? "mx-auto max-w-6xl px-6 py-3 text-sm" : "hidden"} role={failed ? "alert" : "status"} data-testid="intake-save-status" data-notice={notice}>
+      {words}{" "}
       {failed && <WorkingButton className="underline" working={retrying} workingLabel="Saving intake…" onClick={async () => { if (!recovery) { setAttempt((value) => value + 1); return; } setRetrying(true); try { await recovery.retry(); } catch { /* the notice says what failed */ } finally { setRetrying(false); } }}>Retry saving intake</WorkingButton>}{" "}
-      {(() => {
-        const offer = (recovery || failed) && (!recovery?.ownerId || failed) ? signInOffer(notice, signedIn || Boolean(recovery?.ownerId), Boolean(recovery)) : null;
-        return offer ? <a className="underline" href={`/login?next=${encodeURIComponent(here)}`} onClick={(event) => { event.preventDefault(); startSignIn(); }}>{offer}</a> : null;
-      })()}
+      {offer ? <a className="underline" href={`/login?next=${encodeURIComponent(here)}`} onClick={(event) => { event.preventDefault(); startSignIn(); }}>{offer}</a> : null}
       {conflict && recovery?.getCaseId() && <a className="underline" href={`/builder?path=${court}&caseId=${recovery.getCaseId()}`} target="_blank" rel="noopener noreferrer">Open the saved intake separately</a>}
       {!recovery && failed && <> · <a className="underline" href={`/builder?path=${court}`}>Start a new intake</a></>}
     </div>
