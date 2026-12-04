@@ -186,3 +186,21 @@ Merge order: #643, #644, #645, #646 (each rebased on the last).
 - Found, not fixed (stream 1e, one stage for every page): story 11's summary shows "Where the case is: Not known yet"
   though page 2 read "noted in default" from the story: the case reader's step is not held as the record's stage.
 - Live runs running one at a time: #644 (37cac83e), #645, #646 desktop and phone; then #644 again on 622775f0.
+
+## Progress, 4 Dec 2026 early morning (#644: every live page clean, desktop and phone)
+
+- #644 at d9184efc: full live run, desktop 264 pages 0 FAIL, phone 258 pages 0 FAIL (25 of 25 stories each).
+- Causes found and fixed on the way, each with a check that fails on the old code:
+  - story 11: the AI case reader named "noted in default" 5 in 5, then 0 in 4, then 2 in 4 on the same input; page 2 now
+    falls back to the step the story names in words (stepAndQuoteNamedInStory). The run records each case-reader answer.
+  - story 11 after a reload: page 2 read the story again with the AI; the stored reading is reused (storedPictureFor).
+  - story 9: a sentence inside a longer line showed twice; the lines join (togetherBySentence).
+  - story 15: "I emailed reminders" asked as evidence though the story says it; sent messages are read as evidence
+    (reversible choice: stories 1, 8, 9 also get it, joined with what they tried to settle it).
+  - story 8, phone: Yes on the other side's name was lost. Traced: the focus moving into that entry folded the person's
+    own entry at the press and the button moved 244 px before the release. onFocus now waits for the press
+    (afterPointer); test:ui-faults checks every onFocus. (The touch-timing change of 2666596b was not this cause.)
+  - the live run swallowed 17 failed presses; each now reports, and Yes is checked by what the page shows.
+- Still open: the stray "Intake saved to your account." line above page 2; story 8's "What was agreed" starts
+  mid-sentence; "Where the case is: Not known yet" on story 11's summary (stream 1e); four local suites failing on main
+  and not in CI (case-events, case-load-restore, mount-conditions, no-stale-intake).
