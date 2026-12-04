@@ -137,10 +137,11 @@ check("stageLineWords: on November 10, the two dates", /^You were served on Nove
 check("stageLineWords: no day served at a running step: null (the page shows the step's title)", stageLineWords(sc, {}, "2026-12-04") === null);
 check("passedOn: the last day itself is not passed; the day after it is", passedOn("2026-11-23")("2026-11-23") === false && passedOn("2026-11-24")("2026-11-23") === true);
 const wired: Array<[string, RegExp]> = [
-  ["app/cases/_components/CaseFilePanel.tsx", /stageLineWords\(slot\.value, caseDatesFrom\(dateAnswers\)/],
+  ["app/cases/_components/CaseFilePanel.tsx", /if \(fact === "stage"\) return stageLine\?\.\(slot\.value\) \?\? findStage/],
   ["src/lib/case-system/caseStep.ts", /caseStageLine\(masterResult, courtPath, step, today\) \?\? title/],
   ["app/cases/[id]/timeline/page.tsx", /caseStageLine\(caseRecord\.master_result, courtPath, stepId\) \?\? findStage\(stepId\)\?\.title/],
-  ["app/cases/[id]/page.tsx", /dateAnswers=\{caseDateAnswers\(master, courtPath\)\}/],
+  ["app/cases/[id]/page.tsx", /stageLine=\{\(stepId\) => caseStageLine\(master, courtPath, stepId\)\}/],
+  ["app/cases/[id]/layout.tsx", /stageLine=\{\(stepId\) => caseStageLine\(caseRecord\.master_result, caseRecord\.court_path, stepId\)\}/],
   ["app/builder/_components/StageAnswerPanel.tsx", /timeRanOutLine\(summary\.timeRanOut \?\? null, passedOn\(today\)\)/],
 ];
 for (const [file, wiring] of wired) check(`${file} says where the case is through the one line`, wiring.test(readFileSync(file, "utf8")));
@@ -150,7 +151,7 @@ const appFiles: string[] = [];
 const walk = (dir: string) => { for (const entry of readdirSync(dir, { withFileTypes: true })) { const full = `${dir}/${entry.name}`; if (entry.isDirectory()) walk(full); else if (/\.tsx?$/.test(entry.name)) appFiles.push(full); } };
 walk("app");
 const bareTitles = appFiles.flatMap((file) => readFileSync(file, "utf8").split("\n").map((line, index) => ({ file, line, at: index + 1 })))
-  .filter(({ line }) => /findStage\([^)]*\)[?!]?\.title/.test(line) && !/stageLineWords\(|caseStageLine\(|title: findStage\([^)]*\)!\.title, chosen/.test(line))
+  .filter(({ line }) => /findStage\([^)]*\)[?!]?\.title/.test(line) && !/stageLineWords\(|caseStageLine\(|stageLine\?\.\(|title: findStage\([^)]*\)!\.title, chosen/.test(line))
   .map(({ file, at }) => `${file}:${at}`);
 check("no page shows a step's title as where the case is without the time-ran-out line", bareTitles.length === 0, bareTitles.join(", "));
 check("the route gives the card the facts", readFileSync("app/api/case/stage-answer/route.ts", "utf8").includes("timeRanOut: timeRanOutFacts(stageId, dates),"));
