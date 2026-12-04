@@ -295,7 +295,7 @@ check("(g) a date answered on page 1 shows in the one date format on page 2, nev
 const asLineCases: [string, string][] = [["borrowed $4,000 from me", "Borrowed $4,000 from me"], ["the money was a gift", "The money was a gift"], ["iPhone screen", "iPhone screen"], ["k@example.ca", "k@example.ca"], ["$2,300", "$2,300"], ["Not known yet", "Not known yet"], ["", ""]];
 const asLineWrong = asLineCases.filter(([given, want]) => asLine(given) !== want).map(([given, want]) => `"${given}" -> "${asLine(given)}", want "${want}"`);
 check("(g) a fact on a line of its own begins with a capital; \"iPhone\", an email, an amount are left as they are", asLineWrong.length === 0, asLineWrong.join("; "));
-const lineScreens = { "src/lib/case-system/flow/reviewLines.ts": /asLine\(slotText\(/, "src/lib/case-system/caseFile/flowAnswers.ts": /: asLine\(words\)/, "app/cases/_components/CaseFilePanel.tsx": /\{asLine\(shownValue\(fact, file\)\)\}/ };
+const lineScreens = { "src/lib/case-system/flow/reviewLines.ts": /asLine\(slotText\(/, "src/lib/case-system/caseFile/flowAnswers.ts": /: asLine\(words\)/, "app/cases/_components/CaseFilePanel.tsx": /\{asLine\(shownValue\(fact, file(?:, [A-Za-z]+)*\)\)\}/ };
 const notThroughAsLine = Object.entries(lineScreens).filter(([file, use]) => !use.test(read(file))).map(([file]) => file);
 check("(g) page 2's lines, the Questions page answers and the case page's lines go through asLine", notThroughAsLine.length === 0, notThroughAsLine.join(", "));
 // (g) Item 1: the plain saved notice is never drawn, and the band takes no room when it shows nothing. Browser tests wait

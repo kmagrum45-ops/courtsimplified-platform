@@ -310,7 +310,8 @@ export type SavedScreen = { step: string; screen: string; text: string; bodyWith
   /** What the person's own party asks on this screen: "kind: …", "box: …", "offer: …" (rule (k)). */ ownAsks?: string[];
   /** The person confirmed or typed the other side's name on page 1 (rule (y) applies only then). */ otherPartyGiven?: boolean;
   /** At phone size (LIVE_VIEWPORT=phone): how far the page runs past the screen, and what is cut off at its edge. */ phone?: { overflowPx: number; cutOff: string[] };
-  /** The save band's height when it shows no words (item 1, 4 Dec 2026); 0 when it shows words or takes no room. */ emptyBandPx?: number };
+  /** The save band's height when it shows no words (item 1, 4 Dec 2026); 0 when it shows words or takes no room. */ emptyBandPx?: number;
+  /** The day the page was captured, in Ontario (decision 2, 4 Dec 2026): a stage line is checked against the dates on the page as of that day. */ capturedOn?: string };
 
 /** The rules applied to one screen's text: (c), (f), (g), (j), (b) on its questions, (e). Live and offline alike. */
 export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
@@ -327,7 +328,7 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
     row("(g) from your story", storyLabelProblems(saved.text, journey.story)),
     row("(j) one notice", noticeProblems(saved.bodyWithoutFooter)),
     row("(u) role", roleProblems(journey, saved)),
-    row("(stage line) the fact and its dates, never disagreeing, never left out", stageLineProblems(saved.text)),
+    row("(stage line) the fact and its dates, never disagreeing, never left out", stageLineProblems(saved.text, saved.capturedOn)),
     // Decision 4 (4 Dec 2026): read without the footer, so only the page's own content counts as drawn below it.
     row("(loading) no loading line above content already drawn", loadingAboveContent(saved.bodyWithoutFooter || saved.text)),
     // Site owner, 4 Dec 2026, items 2, 4 and 5 (each on every screen, read as the screen shows it).
@@ -528,7 +529,48 @@ export function suedSpokenToAsSuing(journey: Journey, text: string): string[] {
  * ... have passed (counted from <Month d, yyyy>, the day you were served)", or, with the day served not known, "more than
  * N days have passed since you were served". Never a date-less "passed", never a step title saying it was missed.
  */
-export function stageLineProblems(text: string): string[] {
+export function stageLineProblems(text: string, capturedOn?: string): string[] {
+  const problems = cardStageLineProblems(text);
+  if (!capturedOn) return problems;
+  // Every place the page says where the case is ("Where the case is", "Your step", "Court stage", the card), against the
+  // day served the page shows and the day it was captured (decision 2, 4 Dec 2026: story 17's case page said "time to
+  // defend still running" beside "served November 2, 2026" on December 4). A few days' slack, so a last day the engine
+  // moved past a weekend or holiday is never called wrong.
+  const SLACK = 4;
+  const lines = text.split(/\n+/).map((line) => line.trim());
+  const served = /· served ([A-Z][a-z]+ \d{1,2}, \d{4})/.exec(text)?.[1] ?? null;
+  const servedIso = served ? isoOfWords(served) : null;
+  for (const line of lines) {
+    const running = /\btime to (defend|answer)(?: still)? running\b/i.exec(line);
+    if (running && servedIso) {
+      const days = running[1].toLowerCase() === "answer" ? 30 : 20;
+      if (addDaysIso(servedIso, days + SLACK) < capturedOn) problems.push(`says the time is still running, but the page says served ${served} and it is ${capturedOn}: "${line.slice(0, 120)}"`);
+    }
+    const counted = /\bthe (\d+) days to [a-z ]+ have passed \(counted from ([A-Z][a-z]+ \d{1,2}, \d{4})/i.exec(line);
+    if (counted) {
+      const from = isoOfWords(counted[2]);
+      if (from && addDaysIso(from, Number(counted[1]) - SLACK) >= capturedOn) problems.push(`says the ${counted[1]} days have passed, but counted from ${counted[2]} they have not on ${capturedOn}: "${line.slice(0, 120)}"`);
+    }
+    const ends = /\bThe \d+ days end on ([A-Z][a-z]+ \d{1,2}, \d{4})\./.exec(line);
+    if (ends) {
+      const end = isoOfWords(ends[1]);
+      if (end && end < capturedOn) problems.push(`says the days end on ${ends[1]}, which had passed on ${capturedOn}: "${line.slice(0, 120)}"`);
+    }
+  }
+  return problems;
+}
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** "November 2, 2026" as "2026-11-02"; null when it is not a date in those words. */
+export function isoOfWords(words: string): string | null {
+  const match = /^([A-Z][a-z]+) (\d{1,2}), (\d{4})$/.exec(words.trim());
+  const month = match ? MONTHS.indexOf(match[1]) : -1;
+  return match && month >= 0 ? `${match[3]}-${String(month + 1).padStart(2, "0")}-${match[2].padStart(2, "0")}` : null;
+}
+const addDaysIso = (iso: string, days: number): string => new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
+/** The card's own "Where you are" line against the card's own dates (no capture day needed). */
+function cardStageLineProblems(text: string): string[] {
   const COUNTED = /^Where you are: the \d+ \w+ to [a-z ]+ have passed \(counted from [A-Z][a-z]+ \d{1,2}, \d{4}, the day you were served\)$/;
   const NO_DATE = /^Where you are: more than \d+ \w+ have passed since you were served$/;
   const DATES = /^Where you are: you were served on ([A-Z][a-z]+ \d{1,2}, \d{4})\. The \d+ \w+ end on ([A-Z][a-z]+ \d{1,2}, \d{4})\.$/;

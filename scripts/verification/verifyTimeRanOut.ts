@@ -22,10 +22,10 @@
  *
  * Run: npm run test:time-ran-out
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { ALL_STAGES, findStage } from "../../src/lib/case-system/stage-map/stageMap";
 import { NOT_COVERED, stageAfterTimeRanOut } from "../../app/builder/_components/StageAnswerPanel";
-import { timeRanOutFacts, timeRanOutLine } from "../../src/lib/case-system/stage-map/timeRanOut";
+import { passedOn, stageLineWords, timeRanOutFacts, timeRanOutLine } from "../../src/lib/case-system/stage-map/timeRanOut";
 import type { CaseDates } from "../../src/lib/case-system/deadlines/deadlineEvents";
 import { formatForCourt } from "../../src/lib/case-system/dates";
 
@@ -127,6 +127,32 @@ check("no line is silently left out where there is a date to give, or at a went-
 const oldRule = linesAt((facts, passed) => (facts?.from && facts.date && !passed(facts.date) ? null : timeRanOutLine(facts, passed)));
 const alwaysPassed = linesAt((facts) => timeRanOutLine(facts, passedAlways));
 check("the checks catch the old rule (left out) and a line that always says passed (disagrees)", oldRule.dropped.length > 0 && alwaysPassed.disagree.length > 0);
+// EVERY PAGE (decision 2, 4 Dec 2026): the case page, the printable case file, the dashboard, the overview and the timeline
+// say where the case is through stageLineWords, counted from the same days as the page's deadlines (stepDeadlines.ts
+// caseDateAnswers). Story 17's case page said "time to defend still running" beside "served November 2, 2026".
+const sc = "defendant:served-defence-period-running";
+const servedNov2 = { "served-with-claim": "2026-11-02" } as CaseDates;
+check("stageLineWords: on December 4, served November 2, the counted line, starting with a capital", /^The 20 days to serve and file a defence have passed \(counted from November 2, 2026, the day you were served\)$/.test(stageLineWords(sc, servedNov2, "2026-12-04") ?? ""), stageLineWords(sc, servedNov2, "2026-12-04") ?? "null");
+check("stageLineWords: on November 10, the two dates", /^You were served on November 2, 2026\. The 20 days end on [A-Z][a-z]+ \d{1,2}, 2026\.$/.test(stageLineWords(sc, servedNov2, "2026-11-10") ?? ""), stageLineWords(sc, servedNov2, "2026-11-10") ?? "null");
+check("stageLineWords: no day served at a running step: null (the page shows the step's title)", stageLineWords(sc, {}, "2026-12-04") === null);
+check("passedOn: the last day itself is not passed; the day after it is", passedOn("2026-11-23")("2026-11-23") === false && passedOn("2026-11-24")("2026-11-23") === true);
+const wired: Array<[string, RegExp]> = [
+  ["app/cases/_components/CaseFilePanel.tsx", /stageLineWords\(slot\.value, caseDatesFrom\(dateAnswers\)/],
+  ["src/lib/case-system/caseStep.ts", /caseStageLine\(masterResult, courtPath, step, today\) \?\? title/],
+  ["app/cases/[id]/timeline/page.tsx", /caseStageLine\(caseRecord\.master_result, courtPath, stepId\) \?\? findStage\(stepId\)\?\.title/],
+  ["app/cases/[id]/page.tsx", /dateAnswers=\{caseDateAnswers\(master, courtPath\)\}/],
+  ["app/builder/_components/StageAnswerPanel.tsx", /timeRanOutLine\(summary\.timeRanOut \?\? null, passedOn\(today\)\)/],
+];
+for (const [file, wiring] of wired) check(`${file} says where the case is through the one line`, wiring.test(readFileSync(file, "utf8")));
+// A step's title shown on a page goes through the line first. The only bare titles left are the confirmedStep objects,
+// which match a sentence to a step and are not shown as where the case is.
+const appFiles: string[] = [];
+const walk = (dir: string) => { for (const entry of readdirSync(dir, { withFileTypes: true })) { const full = `${dir}/${entry.name}`; if (entry.isDirectory()) walk(full); else if (/\.tsx?$/.test(entry.name)) appFiles.push(full); } };
+walk("app");
+const bareTitles = appFiles.flatMap((file) => readFileSync(file, "utf8").split("\n").map((line, index) => ({ file, line, at: index + 1 })))
+  .filter(({ line }) => /findStage\([^)]*\)[?!]?\.title/.test(line) && !/stageLineWords\(|caseStageLine\(|title: findStage\([^)]*\)!\.title, chosen/.test(line))
+  .map(({ file, at }) => `${file}:${at}`);
+check("no page shows a step's title as where the case is without the time-ran-out line", bareTitles.length === 0, bareTitles.join(", "));
 check("the route gives the card the facts", readFileSync("app/api/case/stage-answer/route.ts", "utf8").includes("timeRanOut: timeRanOutFacts(stageId, dates),"));
 
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }

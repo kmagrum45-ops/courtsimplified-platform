@@ -42,6 +42,7 @@ import { confirmedIntakeRevision, guidanceIsCurrent, guidanceNeedsUpdate, savedC
 import { flowCaseFileOf } from "@/src/lib/case-system/flow/flowCaseFile";
 import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
 import CaseFilePanel from "../_components/CaseFilePanel";
+import { caseDateAnswers } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { stepFromRecordOnly } from "@/src/lib/case-system/flow/stepFromRecord";
 import { CASE_NEXT_STEP_READY } from "@/src/lib/case-system/copy/flowCopy";
 import {
@@ -267,6 +268,7 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
           changeHref={builderHref(caseRecord)}
           situationHref={`${builderHref(caseRecord)}${builderHref(caseRecord).includes("?") ? "&" : "?"}situation=change`}
           stepHref={builderHref(caseRecord)}
+          dateAnswers={caseDateAnswers(caseRecord.master_result, caseRecord.court_path)}
         />
       </div>
     {/* No bare line of two links to the guides and the forms catalogue here (full review of 3 Dec 2026, I: a

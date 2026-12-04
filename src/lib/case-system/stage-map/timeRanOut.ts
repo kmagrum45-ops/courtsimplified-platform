@@ -84,3 +84,23 @@ export function timeRanOutLine(facts: TimeRanOutFacts | null, passed: (date: str
   }
   return facts.kind === "reached" ? TIME_RAN_OUT_NO_DATE(facts.count, facts.unit) : null;
 }
+
+/**
+ * Has a counted last day passed, as every page says it: a rules-regime date is already moved past weekends and holidays
+ * by the engine, so it has passed from the day after it (nextStepPractical.ts limitPassedState, for a limit that is not
+ * statutory; every whenTimeRunsOut deadline is a court rule's).
+ */
+export const passedOn = (today: string) => (date: string): boolean => date < today;
+
+/**
+ * WHERE THE CASE IS, IN WORDS, ON EVERY PAGE (decision 2, 4 Dec 2026: "no page ever shows a stage line that disagrees
+ * with the dates on the same page"). The next-step card's "Where you are", the case page's "Where the case is", the
+ * printable case file, the dashboard and the overview all say a step through here: the time-ran-out line when the step's
+ * time is counted (or, at a time-missed step, is known to be past), else null and the page shows the step's own title.
+ * The line starts with a capital where it stands alone ("The 20 days to ..."); after "Where you are: " the card keeps it as
+ * the owner wrote it.
+ */
+export function stageLineWords(stageId: string, dates: CaseDates, today: string): string | null {
+  const line = timeRanOutLine(timeRanOutFacts(stageId, dates), passedOn(today));
+  return line ? line[0].toUpperCase() + line.slice(1) : null;
+}
