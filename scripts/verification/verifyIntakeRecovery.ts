@@ -26,7 +26,7 @@ for (const court of ["small-claims", "family", "civil"] as const) {
   assert.equal(consumeGuestIntakeSession(storage), null);
   assert(raw.length > 0, "legacy consumer must not delete the active recovery envelope");
   assert.equal(readCheckpoint({ ...snapshot, sections: { form: { draft: "x".repeat(500_001) } } }, court), null);
-  assert.equal(writeIntakeSession({ setItem() { throw Error("quota"); } }, { version: 2, ownerId: owner, caseId: id, serverRevision: null, checkpoint: snapshot }), false);
+  assert.equal(writeIntakeSession({ getItem: () => null, setItem() { throw Error("quota"); } }, { version: 2, ownerId: owner, caseId: id, serverRevision: null, checkpoint: snapshot }), false);
 
   let row: Record<string, unknown> | null = { id, user_id: owner, court_path: court, updated_at: "first", master_result: { masterCase: { id }, caseSystemAssembly: { court }, position: { confirmed: true } } };
   let writes = 0;
