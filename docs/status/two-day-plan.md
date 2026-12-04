@@ -1,0 +1,151 @@
+# Small Claims working start to finish: the two-day plan (3 to 5 Dec 2026)
+
+**Goal.** A person tells their story once. The site:
+- reads it once;
+- keeps every fact in one record;
+- asks only what is missing, once;
+- shows every fact they gave, in the right place, on every page;
+- gives the right step, form, fee and deadline from the verified map;
+- never mixes cases or people.
+
+This holds on desktop and phone, through Back, Forward and refresh, and for every one of the 25 stories. Small Claims first, so the same method fixes Civil and Family next.
+
+## The finish line (the only definition of "done")
+
+1. **Every automatic check passes:**
+   - the live run of all 25 stories, desktop and phone, with real AI, 0 failing;
+   - the back-and-forward chains (the owner's 8b moves), 0 failing;
+   - the other courts, still passing;
+   - CI green.
+2. **The same story gives the same result.** Three live runs of each story give the same facts in the same places.
+3. **Every page has been looked at by eye**, sliced to screen size, desktop and phone, with no problem of the kinds in the 3 Dec review (A to I).
+4. **Every legal sentence is right:**
+   - from the saved official text, word for word;
+   - second-agent checked;
+   - the owner has seen anything new before it goes live.
+
+Nothing is called done or ready before all four, with the evidence saved in `docs/status/live-run/`.
+
+## The rules for this work (each one from a mistake made before)
+
+1. **Start from a failing live check.** Every change begins with a check that fails on main, in a real browser with real AI, and ends with it passing on the preview. A check that only reads code does not count.
+2. **Test as a person uses the site.**
+   - Click links rather than type addresses.
+   - Run several cases in one tab: Back, Forward, refresh.
+   - Use the phone size.
+   - Answer with the story's own words.
+   - Screenshot every screen, the start questions included.
+3. **Look at every changed page by eye** before saying anything works. The words on a page passing a rule is not enough.
+4. **Fix the cause in the shared piece, never one screen.** One record, one reader, one save route, one loader:
+   - no new copy of a fact;
+   - no new reader;
+   - the guards (`test:one-loader`, `test:one-save-route`, `test:tab-copy`, `test:one-writer`, `test:case-file-guard`) fail CI on any new one.
+5. **Legal text from the saved official text only:**
+   - word for word;
+   - second-agent checked;
+   - shown to the owner before it goes live;
+   - a gap is listed, never filled from memory.
+6. **Before every push:**
+   - run every suite that reads a changed file, with no limit;
+   - run tsc;
+   - write regex code with the Edit tool only (the shell turns `\b` into a backspace).
+7. **Small pull requests:**
+   - each under about 400 lines outside tests;
+   - main always deployable;
+   - the owner merges.
+8. **No new features, no side work.** Anything found that is not on this plan goes on a list.
+9. **Report plainly.** Label every claim PROVEN, with the run and screenshot, or NOT PROVEN. Never "green and ready" on a partial run.
+10. **Every half day,** a short report to the owner: done, proven, next, blocked.
+
+## The work, by stream
+
+Three streams run at once, each in its own worktree and branch, so they do not collide. I run the core stream, check the others' work by eye, and merge it in order.
+
+### Stream 1: the core, one reading into one record (me)
+
+| # | Piece | Proven by |
+|---|---|---|
+| 1a | #643, cause A: a started case gets its step (with L1 and L2, if the owner does not stop them) | stories 11 and 21 green; all 25 green; pages by eye |
+| 1b | **The reader:** the AI reads the story into the fact record (`factRecord.ts`). Each fact carries the person's own words, checked word for word by code (`caseReader.ts` `isQuote`). Saved through `POST /api/cases/facts` with source "story" and the quote. Names stay hidden from the AI as labels and are restored after. | three runs of each story give the same facts; no fact without a real quote |
+| 1c | **Page 1 asks only the empty facts** of this kind of case. A story fact shows as "From your story" with Change. Answers go into the record. | no stated fact asked cold, in any story, in any run |
+| 1d | **Page 2 and the case page read only the record**, with one fixed label per fact. The other party comes from the parties record, by name, never a relation word or a scrap. | a new live rule: every story names its other party on both pages; every value sits under its own label |
+| 1e | **One stage for every page** (cause A2). The case page's stage comes from the same facts and is worked out again as the days pass. | stories 5 and 17: the case page and the next step agree |
+| 1f | **The switch on, then delete** the old readers, the scattered copies and the copy-ranking merge | all checks green after the deletion |
+
+### Stream 2: the law shown to the person (an agent, under rule 5; checked by me and a second agent)
+
+1. **The defendant's claim (Form 10A).** The broken sentence is rebuilt from r. 10.01's own words, with "later only with the court's permission".
+2. **The plaintiff's answer to a defendant's claim** is a defence: **$77**, O. Reg. 332/16 s. 1 (2) item 5 (owner's decision 1). "Check with the court" stays only for whether the $50,000 limit applies.
+3. **"What the other side may raise"** is removed from the page of the person suing while STRATEGY is off (decision 2).
+4. **Story 6** follows decision 3: r. 6.01 (1) to (3); ask the court office; no "no moving fee"; Form 15A not the only step; never Form 9A.
+5. **Sources:**
+   - only public links, each with its checked date;
+   - every decision quoted is listed;
+   - no internal file paths.
+6. **Guidance by side and stage:**
+   - no defendant's procedure on the page of the person suing;
+   - no "court office named at the top of the claim" before a claim exists;
+   - no off-topic law (Construction Act liens, Consumer Protection Act warranty);
+   - "Serve within six months" is not under a defendant's claim unless the rule's text says so.
+7. **Deadline start dates** (review H): each checked against the rule's own text. A wrong one is fixed. One the rule does not settle is listed for the owner.
+
+### Stream 3: the screen (an agent; checked by me by eye)
+
+All from the 3 Dec review, section I:
+- **Page 1:**
+  - one Continue button on the first-use notice;
+  - "Still needed" punctuation ("?." and "?;");
+  - links run together;
+  - "I'm not sure" leaves a blank drop-down;
+  - "Show me my case" can be pressed while own-claim questions are empty;
+  - the phone's cut-off province box and drop-downs.
+- **Page 2 and the case page:**
+  - "Which one it is is not recorded yet";
+  - one amount format, with cents only when there are cents;
+  - one date format;
+  - the empty band above "Your case, together";
+  - the stray "General legal information · General official forms catalogue" line;
+  - "no entry for your situation" above a law section that is filled in;
+  - page 2's length on a phone.
+- **The tenancy strip:** "suing in Small Claims" shown above the Landlord and Tenant Board notice.
+
+### Stream 4: the tests that catch all of this (me, alongside stream 1)
+
+- **Screenshots:** the start questions are screenshotted.
+- **Answers:** the run answers every stated fact with the story's own words.
+- **New live rules:**
+  - the other party is named on page 2 and the case page;
+  - no relation word or scrap is shown as a value;
+  - the stage agrees across pages and with today's date;
+  - one label per fact across runs;
+  - a started case always gets a step;
+  - sources are public links with dates;
+  - no stated fact is asked cold.
+- **The three-run consistency check.**
+- **The review by eye** of every page (the 3 Dec method: slice, read every piece, check the findings), run at the end of each day.
+
+## The two days
+
+**Day 1:**
+- #643 finished and merged.
+- Streams 2 and 3 open their PRs.
+- 1b, the reader, live with the three-run check.
+- 1c, page 1.
+- Stream 4's new rules in the live run.
+- Evening: a full live run and a review by eye.
+- A report to the owner.
+
+**Day 2:**
+- 1d, page 2 and the case page, from the record only.
+- 1e, one stage.
+- 1f, the switch on and the deletion.
+- Streams 2 and 3 merged.
+- Then repeat until the finish line holds: full live run times three, phone, chains, other courts, the review by eye of every page, fix what it finds.
+- A final report with the evidence.
+
+**What can block it:**
+- **A library gap** the owner must approve. Listed at once; the step shows the honest gap line until then.
+- **An owner decision.** Asked once, with the choices.
+- **Vercel's daily build limit.** The `[vercel build]` commit and spacing out pushes.
+
+Each is reported the moment it happens, not at the end.
