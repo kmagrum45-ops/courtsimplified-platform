@@ -1995,7 +1995,7 @@ function BuilderPageContent() {
                     caseId={savedCaseId()}
                     initialStepId={savedPosition.stepId ?? (scV2FromStory.step || stepFromSituation(situation, courtPath))}
                     storyQuote={savedPosition.stepId ? undefined : scV2FromStory.quote || undefined}
-                    // Its dates too ("He was served on October 28, 2026"), offered with their words and counted (datesFromPicture).
+                    // Its dates too ("He was served on October 28, 2026"), offered with their words and counted by the panel.
                     picture={scV2StoryAsked ? casePicture : null}
                     readingStory={readingStory}
                     laterDates={unsureDateQuestions(builderCaseFile)}
