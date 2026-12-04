@@ -156,8 +156,12 @@ export const ANSWER_UNSURE_SAVED_CHOICE = "Saved as \u201cI'm not sure\u201d. Yo
 /** Page 1's button to page 2, and what it says while it saves and opens. */
 export const SHOW_MY_CASE = "Show me my case";
 export const SHOW_MY_CASE_WORKING = "Saving and opening your case\u2026";
-/** Under the disabled button: each question it waits for, by its words (a disabled button always says why). */
-export const SHOW_MY_CASE_WAITS = (items: string[]) => `Still needed: ${asSentences(items)} ${items.length === 1 ? "Answer it" : "Answer each"}, or choose \u201cI'm not sure\u201d.`;
+/**
+ * Under the disabled button: what it waits for, each by its short label ("When it happened"), never its question again (the
+ * questions are right above; repeating them made each read twice: live run of #646, 3 Dec 2026, rule (o)). A disabled
+ * button always says why.
+ */
+export const SHOW_MY_CASE_WAITS = (items: string[]) => `Still needed: ${items.map((item) => item.trim().replace(/[.?!]+$/, "")).filter(Boolean).map((item, index) => (index === 0 ? item : item.charAt(0).toLowerCase() + item.slice(1))).join("; ")}. ${items.length === 1 ? "Answer it above" : "Answer each above"}, or choose \u201cI'm not sure\u201d.`;
 /**
  * A list of questions or labels, each its own sentence: a question keeps its own "?" and a label with no end mark gets a
  * full stop (full review of 3 Dec 2026, I: "...dispute is this?; What outcome ...?. Answer it" joined questions with ";"

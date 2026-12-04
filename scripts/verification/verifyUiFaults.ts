@@ -228,9 +228,12 @@ const bankTexts = QUESTION_BANK.filter((question) => question.courtArea === "sma
 const waitLines = [...bankTexts.map((text) => [text]), ...bankTexts.slice(0, 40).flatMap((a, i) => bankTexts.slice(i + 1, i + 6).map((b) => [a, b])), ["Where you are with this"]].map((items) => SHOW_MY_CASE_WAITS(items));
 const badWait = waitLines.filter((line) => /[?!][;.,]|[A-Za-z0-9)]\.\.(?!\.)|; [A-Z]/.test(line.replace(/“I'm not sure”\.$/, "")));
 check(`(f) "Still needed" on page 1 never reads "?;" or "?." (${waitLines.length} lines tried)`, badWait.length === 0 && /Answer each/.test(SHOW_MY_CASE_WAITS(["A?", "B?"])) && /Answer it/.test(SHOW_MY_CASE_WAITS(["A?"])), badWait.slice(0, 3).join(" | "));
+// Page 1 names what it waits for by its short label, never its whole question again (live run of #646, 3 Dec 2026: every
+// open question read twice, rule (o)): the page passes each wait's label (CaseQuestions.tsx shortLabel).
+const questionsPage = read("app/builder/_flow/CaseQuestions.tsx");
+check("(f) page 1 names each wait by its short label, not its question", /SHOW_MY_CASE_WAITS\(waits\.map\(\(item\) => item\.label\)\)/.test(questionsPage) && /label: shortLabel\(item\)/.test(questionsPage));
 check("(f) the review's \"Still needed\" never ends \"?.\"", !/\?\.$/.test(continueNeedsLine(["an answer for: What is it?"])) && continueNeedsLine(["a", "b."]).endsWith("b."));
 check("(f) the party card's links sit apart, in one wrapping row (never \"(if you have them)Remove this defendant\")", /data-testid="parties-links" className="flex flex-wrap gap-x-\d+/.test(partiesStep) && /data-testid="parties-links"[\s\S]{0,600}data-testid="parties-optional-open"[\s\S]{0,800}data-testid="parties-remove"[\s\S]{0,400}<\/div>/.test(partiesStep));
-const questionsPage = read("app/builder/_flow/CaseQuestions.tsx");
 check("(f) a drop-down answered \"I'm not sure\" says so in its box, and its saved line never says to type", /<option value="">\{unsure \? OFFER_CHOICES\.unsure : ""\}<\/option>/.test(questionsPage) && /choiceQuestion\(field\) \? ANSWER_UNSURE_SAVED_CHOICE : ANSWER_UNSURE_SAVED/.test(questionsPage) && !/type/i.test(ANSWER_UNSURE_SAVED_CHOICE));
 const OWN_CLAIM_FIELDS = FLOW_QUESTIONS.filter((item) => item.fact.startsWith("ownClaim"));
 check("(f) \"Show me my case\" waits on the own-claim questions a yes opens, as on every other question there", OWN_CLAIM_FIELDS.length >= 3 && /const OWN_CLAIM_QUESTIONS = new Set\(FLOW_QUESTIONS\.filter\(\(item\) => item\.fact\.startsWith\("ownClaim"\)\)/.test(questionsPage) && /const waits = \[[^\n]*\.\.\.essentials, \.\.\.ownClaimOpen\]/.test(questionsPage) && /disabled=\{waits\.length > 0/.test(questionsPage));

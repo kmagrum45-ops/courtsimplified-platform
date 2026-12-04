@@ -39,8 +39,10 @@ import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffe
 import { OFFER_CHOICES } from "../../../src/lib/case-system/copy/suggestionCopy";
 import {
   ANSWER_SAVED, ANSWER_UNSURE_SAVED, ANSWER_UNSURE_SAVED_CHOICE, CASE_QUESTIONS_HEADING, CASE_QUESTIONS_INTRO, DATE_BOX_EXAMPLE, FLOW_YES_NO, KINDS_SHOW_ALL,
-  OWN_CLAIM_QUESTION, SAVE_FAILED, SHOW_MY_CASE, SHOW_MY_CASE_WAITS, SHOW_MY_CASE_WORKING, USE_STORY_WORDS,
+  FLOW_ANSWER_LABELS, OWN_CLAIM_QUESTION, SAVE_FAILED, SHOW_MY_CASE, SHOW_MY_CASE_WAITS, SHOW_MY_CASE_WORKING, USE_STORY_WORDS,
 } from "../../../src/lib/case-system/copy/flowCopy";
+import { FACT_LABEL } from "../../_components/ChangeAnswer";
+import { factsOfQuestion } from "../../../src/lib/case-system/caseFile/factsOfQuestion";
 
 const objectOf = (value: unknown): Record<string, string> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, string>) : {});
 const listOf = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
@@ -162,7 +164,14 @@ export function CaseQuestions() {
   // when it was asked after Confirm); the questions its yes opens are the case file's own (missingFacts, the registry's
   // ownClaim* rules), each answered by "I'm not sure" too, like every other wait here.
   const ownClaimOpen = missing.filter((item) => OWN_CLAIM_QUESTIONS.has(item.field)).map((item) => ({ id: item.field, label: item.words ?? QUESTION_BANK.find((question) => question.id === item.field)?.text ?? item.field }));
-  const waits = [...(situationOpen ? [{ id: "situation", label: SITUATION_LABEL }] : []), ...essentials, ...ownClaimOpen].filter((item) => !(item.id in drafts));
+  // Each named by its short label, the one page 2 shows for its fact ("When it happened"), never its whole question again:
+  // the note sits under the questions, and repeating them made each read twice (live run of #646, 3 Dec 2026, rule (o)).
+  const shortLabel = (item: { id: string; label: string }) => {
+    if (item.id === "situation") return SITUATION_LABEL;
+    const fact = factsOfQuestion(item.id)[0];
+    return (fact && ((FACT_LABEL as Record<string, string>)[fact] ?? FLOW_ANSWER_LABELS[fact])) ?? FLOW_ANSWER_LABELS[item.id] ?? item.label;
+  };
+  const waits = [...(situationOpen ? [{ id: "situation", label: SITUATION_LABEL }] : []), ...essentials, ...ownClaimOpen].filter((item) => !(item.id in drafts)).map((item) => ({ ...item, label: shortLabel(item) }));
 
   const showMyCase = async () => {
     if (!recovery || !view) return;
