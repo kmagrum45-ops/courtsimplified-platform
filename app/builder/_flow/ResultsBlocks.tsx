@@ -12,6 +12,7 @@ import { checkedAdvice } from "../../../src/lib/case-system/results/lawAdvice";
 import { RESULTS_ACTIONS, RESULTS_ELEMENT_DONT, RESULTS_ELEMENT_HAVE, RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING, RESULTS_NO_KIND, RESULTS_VERIFIED } from "../../../src/lib/case-system/copy/flowCopy";
 import { writeAnswer } from "../../_components/caseWrite";
 import NextStepPractical from "../../_components/NextStepPractical";
+import NarrowFold from "../../_components/NarrowFold";
 import { ownClaimStep } from "../../../src/lib/case-system/results/ownClaimStep";
 import { todayInOntario } from "../../../src/lib/case-system/dates";
 import { ADD_ON_PAGE_ONE, LAW_FOR_YOU, OWN_CLAIM_CARD_HEADING, OWN_CLAIM_CHECK_WITH_COURT, OWN_CLAIM_DEADLINE_PASSED } from "../../../src/lib/case-system/copy/flowCopy";
@@ -46,6 +47,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
   const at = { caseId: recovery?.getCaseId() ?? null, flowId: recovery?.flowId ?? null };
   const headings = results.responding ? { ...RESULTS_HEADINGS, ...RESULTS_HEADINGS_RESPONDING } : RESULTS_HEADINGS;
   const box = "rounded-2xl border border-[#d8e6df] bg-white p-4";
+  const lawBelow = results.considerations.length > 0 || results.notes.length > 0;
   return (
     <div data-testid="sc-results-blocks" className="space-y-4">
       {!results.claimTypeId ? <p data-testid="results-no-kind" className="text-sm text-[#24463d]">{RESULTS_NO_KIND} <a data-testid="results-no-kind-add" href={pageOneHref(at, KIND_QUESTION)} className="font-semibold underline">{ADD_ON_PAGE_ONE}</a></p> : null}
@@ -89,8 +91,10 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
           </ul>
         </section>
       ) : null}
-      {results.claimTypeId ? (
+      {results.claimTypeId && (advice.kept.length || !lawBelow) ? (
         // The entries of the checked law list the reading picked, each after its checks (lawAdvice.ts): their own words only.
+        // "No entry for your situation yet" only when no law is shown below either (full review of 3 Dec 2026, I: it sat
+        // right above a filled "The law for this kind of claim").
         <section data-testid="results-advice" className={box}>
           <h3 className="font-bold text-[#10231f]">{LAW_FOR_YOU.heading}</h3>
           {advice.kept.length ? (
@@ -112,9 +116,9 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
           )}
         </section>
       ) : null}
-      {results.considerations.length || results.notes.length ? (
-        <section data-testid="results-law" className={box}>
-          <h3 className="font-bold text-[#10231f]">{headings.law}</h3>
+      {lawBelow ? (
+        // Folded on a phone (NarrowFold): long, and read rather than acted on.
+        <NarrowFold testId="results-law" className={box} summary={<h3 className="inline">{headings.law}</h3>}>
           {results.considerations.length ? (
             <>
               <h4 className="mt-2 text-sm font-semibold text-[#16302b]">{headings.considerations}</h4>
@@ -136,7 +140,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
               </ul>
             </>
           ) : null}
-        </section>
+        </NarrowFold>
       ) : null}
       <section data-testid="results-actions" className={box}>
         <h3 className="font-bold text-[#10231f]">{headings.next}</h3>
@@ -148,8 +152,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
         </div>
       </section>
       {results.sources.length ? (
-        <section data-testid="results-sources" className={box}>
-          <h3 className="font-bold text-[#10231f]">{headings.sources}</h3>
+        <NarrowFold testId="results-sources" className={box} summary={<h3 className="inline">{headings.sources}</h3>}>
           <ul className="mt-2 space-y-1">
             {results.sources.map((source) => (
               <li key={source.url} className="text-xs text-[#4d675f]">
@@ -158,7 +161,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
               </li>
             ))}
           </ul>
-        </section>
+        </NarrowFold>
       ) : null}
     </div>
   );

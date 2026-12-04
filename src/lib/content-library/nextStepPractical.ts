@@ -293,7 +293,9 @@ export const CARD_TEXT = {
   officeFiledAt: "Your claim is filed in {city}. The Small Claims court office there:",
   // A claim filed in the wrong place (owner's key, story 6): where the story says it belongs.
   officeBelongsIn: "Your claim belongs in {city}. The Small Claims court office there:",
-  officeNotKnown: "Your court office is the one named at the top of the claim. Which one it is is not recorded yet.",
+  // The second sentence is the site's own words, not the rule's ("Which one it is is not recorded yet" doubled "is"; full
+  // review of 3 Dec 2026, I). The first sentence is unchanged.
+  officeNotKnown: "Your court office is the one named at the top of the claim. It is not recorded here yet.",
 } as const;
 
 export const FEES_IF_CLAIMED_LABEL = "Only if the case also asks for a divorce, or claims property or the matrimonial home";

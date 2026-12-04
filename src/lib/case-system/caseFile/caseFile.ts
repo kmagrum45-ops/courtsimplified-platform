@@ -41,7 +41,7 @@ import { isKindOfClaim, kindFromStory, storyQuoteFor, wordsInStory } from "../in
 import { CLAIM_TYPES } from "../intake/claimTypes";
 import { kindForSide } from "../intake/roleView";
 import { chatQuestionOf, chatSentencesFor, factOfAskedText, factsOfQuestion } from "./factsOfQuestion";
-import { parseRecordedAmount } from "../format/recordedAmount";
+import { formatAmount, parseRecordedAmount } from "../format/recordedAmount";
 import { firstWordedDate, isRealIsoDate } from "../dates";
 import { QUESTION_BANK } from "../intake/questionBank";
 import { chatMayAsk, slotStatus } from "./factStatus";
@@ -1426,8 +1426,9 @@ export function slotText(slot: Slot, formatDay: (iso: string) => string): string
   if (slot.state === "unsure" || isTypedUnsure(slot.value)) return typeof slot.value === "string" && slot.value.trim() && !isUnsureAnswer(slot.value) ? `${slot.value.trim()} (day not given yet)` : "Not sure yet";
   const value = slot.value;
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  // An amount as a court form writes it: "$2,500.00" (#477 re-test: "twenty five hundred").
-  if (typeof value === "number") return `$${value.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${slot.note ? ` ${slot.note}` : ""}`;
+  // An amount as every screen writes it, cents only when there are cents: "$2,500" (#477 re-test: "twenty five hundred";
+  // full review of 3 Dec 2026, I: "$12,500.00" beside "$3,200").
+  if (typeof value === "number") return `${formatAmount(value)}${slot.note ? ` ${slot.note}` : ""}`;
   if (Array.isArray(value)) return value.join(", ");
   if (typeof value === "string" && isRealIsoDate(value)) return formatDay(value);
   return typeof value === "string" ? value : "";

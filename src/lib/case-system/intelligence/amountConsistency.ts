@@ -30,6 +30,8 @@
  * (CLAUDE.md sections 3 and 4). Pure and deterministic: no model call.
  */
 
+import { formatAmount } from "../format/recordedAmount";
+
 /**
  * Dollar figures written with a "$". Deliberately stricter than
  * utils.extractDollarAmounts, which also reads bare numbers -- a requested
@@ -63,7 +65,7 @@ export function claimedVersusRequestedMismatch(
 
 function money(values: number[]): string {
   return values
-    .map((v) => `$${v.toLocaleString("en-CA", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`)
+    .map((v) => formatAmount(v))
     .join(", ");
 }
 

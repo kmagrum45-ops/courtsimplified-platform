@@ -20,6 +20,7 @@ import { askedFacts, heldAnswer } from "./heldAnswer";
 import { extractNarrativePrefill } from "../intelligence/narrativePrefill";
 import { quotesOf, statedInStory } from "../intakeReview";
 import { formatForCourt, isRealIsoDate } from "../dates";
+import { formatAmount } from "../format/recordedAmount";
 import { sentences } from "../sentences";
 import { slotStatus } from "./factStatus";
 import { contextOfFile, factApplies } from "./factRegistry";
@@ -116,7 +117,7 @@ export function elementFact(element: ClaimElement): SlotFact | null {
 function heldWordsOf(record: CaseFile, fact: SlotFact): string {
   const slot = record[fact];
   if (!slot || slot.state !== "answered" || slot.value === undefined) return "";
-  return typeof slot.value === "number" ? `$${slot.value.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : String(slot.value);
+  return typeof slot.value === "number" ? formatAmount(slot.value) : String(slot.value);
 }
 
 // The words that carry an element's meaning (its name without the filler), for finding the story sentence that says it.

@@ -1740,14 +1740,17 @@ function BuilderPageContent() {
           called it a gate; independent review found it was a notice. While the
           acknowledgement is outstanding, nothing below this block renders.
         */}
-        <div className="mb-8 space-y-4">
-          {/* One notice in the new Small Claims flow and its results step (site owner, 27 Nov 2026, block table row Z): the
-              AI notice as stored, with the disclaimer's "Read more" link; both said "not a law firm" (acceptance rule (j)). */}
-          {courtPath === "small-claims" ? null : <LegalInformationNotice />}
-          {/* The two pages (site owner, 1 Dec 2026): "How AI is used here" shows once, on page 1, the first screen the person
-              sees; page 2 does not repeat it. */}
-          {courtPath === "small-claims" ? null : <AiUseNotice activity="read what you write, pull out dates and names, and suggest which court path and stage fit" />}
-        </div>
+        {/* One notice in the new Small Claims flow and its results step (site owner, 27 Nov 2026, block table row Z): the
+            AI notice as stored, with the disclaimer's "Read more" link; both said "not a law firm" (acceptance rule (j)).
+            The two pages (site owner, 1 Dec 2026): "How AI is used here" shows once, on page 1, the first screen the person
+            sees; page 2 does not repeat it. With neither notice, no box is drawn (full review of 3 Dec 2026, I: its empty
+            margin was the band above "Your case, together"). */}
+        {courtPath === "small-claims" ? null : (
+          <div className="mb-8 space-y-4">
+            <LegalInformationNotice />
+            <AiUseNotice activity="read what you write, pull out dates and names, and suggest which court path and stage fit" />
+          </div>
+        )}
 
         
 

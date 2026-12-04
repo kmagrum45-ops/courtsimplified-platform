@@ -1387,13 +1387,8 @@ export function shortLabel(question: string): string {
 function formatIso(iso: string): string {
   const [year, month, day] = iso.split("-").map(Number);
   if (!year || !month || !day) return iso;
-  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-CA", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  });
+  // The one date format with its weekday (holidays.ts formatLongDate), never the runtime's own (full review of 3 Dec 2026, I).
+  return formatLongDate(iso);
 }
 
 export default function StageAnswerPanel({
