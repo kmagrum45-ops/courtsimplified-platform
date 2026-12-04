@@ -12,9 +12,17 @@
  *       lost to the redraw (a new onBlur that does not, fails); the browser side is first-click-after-typing.spec.ts;
  *   (c) the "Before you start" notice says where the agreement is kept, for a guest and for a signed-in person;
  *   (d) a company's own period stays ("Testgoods Ltd."), through every reader that names the other party;
- *   (e) the placeholder a case row is created with ("Unfinished intake") is never shown as its title.
+ *   (e) the placeholder a case row is created with ("Unfinished intake") is never shown as its title;
+ *   (f) page 1 of Small Claims (the full review by eye of 3 Dec 2026, section I): one Continue beside "Before you start";
+ *       "Still needed" never reads "?;" or "?."; the party card's links apart; a drop-down answered "I'm not sure" says so;
+ *       "Show me my case" waits on the own-claim questions a yes opens; no fixed drop-down choice too long for a phone;
+ *   (g) page 2 and the case page: no doubled word in the card's or the flow's sentences; one amount format (cents only
+ *       when there are cents; a court form keeps two decimals); one date format (a deadline is the facts' date with its
+ *       weekday); no empty notice box above "Your case, together"; no stray links line on the case page; "no entry for
+ *       your situation" only when no law is shown below; the long reading sections fold on a phone, never the step's;
+ *   (h) the tenancy strip never says "suing in Small Claims Court" above the notice that the matter goes to a tribunal.
  *
- * What failure it catches: any of the five coming back, or a new screen that does not follow them.
+ * What failure it catches: any of these coming back, or a new screen that does not follow them.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -27,6 +35,15 @@ import { storyNames } from "../../src/lib/security/requestNames";
 import { storyPartyOffers } from "../../src/lib/case-system/parties/parties";
 import { isGeneratedTitle, caseTitleFromIntake } from "../../src/lib/case-system/caseTitle";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
+import * as flowCopy from "../../src/lib/case-system/copy/flowCopy";
+import { ANSWER_UNSURE_SAVED_CHOICE, SHOW_MY_CASE_WAITS } from "../../src/lib/case-system/copy/flowCopy";
+import { CARD_TEXT } from "../../src/lib/content-library/nextStepPractical";
+import { formatAmount, formatAmountForForm, formatRecordedAmount } from "../../src/lib/case-system/format/recordedAmount";
+import { slotText } from "../../src/lib/case-system/caseFile/caseFile";
+import { formatLongDate } from "../../src/lib/case-system/deadlines/holidays";
+import { formatForCourt } from "../../src/lib/case-system/dates";
+import { extraHeld, flowAnswerLines } from "../../src/lib/case-system/caseFile/flowAnswers";
+import { FLOW_QUESTIONS } from "../../src/lib/case-system/caseFile/missingFacts";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
@@ -43,6 +60,14 @@ function files(dir: string): string[] {
   });
 }
 const tsx = files("app");
+/** Every .ts and .tsx file under a folder. */
+function tsFiles(dir: string): string[] {
+  return readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
+    const rel = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) return ["node_modules", ".next"].includes(entry.name) ? [] : tsFiles(rel);
+    return /\.tsx?$/.test(entry.name) ? [rel] : [];
+  });
+}
 
 // (a)
 const checkpoint = (sections: Record<string, unknown>): Checkpoint => ({ version: 1, flowId: "00000000-0000-4000-8000-000000000001", courtPath: "small-claims", revision: "00000000-0000-4000-8000-000000000002", sections } as unknown as Checkpoint);
@@ -194,6 +219,57 @@ check("(d) no period is added where none was written", otherPartyFromUnderstandi
 
 // (e)
 check("(e) \"Unfinished intake\" is a placeholder, never the title shown", isGeneratedTitle("Unfinished intake") && caseTitleFromIntake("Testgoods Ltd.", "civil") === "Your case with Testgoods Ltd.");
+
+// (f) The full review of 3 Dec 2026, section I (the Small Claims pages read by eye on desktop and phone).
+const home = read("app/_components/HomeLocationGate.tsx");
+check("(f) one Continue: the home page's own Continue is not drawn while \"Before you start\" (with its Continue) is", /const noticeShown = noticeAsked && noticeWaits !== false;/.test(home) && /\{noticeShown \? <div className="mt-5" data-testid="home-notice">/.test(home) && /\{noticeShown \|\| \([^\n]*\) \? null : <button type="button" data-testid="read-story"/.test(home));
+// Every pair of fixed questions, and each alone: the line never reads "?;", "?." or "..", and asks for one answer or each.
+const bankTexts = QUESTION_BANK.filter((question) => question.courtArea === "small-claims").map((question) => question.text);
+const waitLines = [...bankTexts.map((text) => [text]), ...bankTexts.slice(0, 40).flatMap((a, i) => bankTexts.slice(i + 1, i + 6).map((b) => [a, b])), ["Where you are with this"]].map((items) => SHOW_MY_CASE_WAITS(items));
+const badWait = waitLines.filter((line) => /[?!][;.,]|[A-Za-z0-9)]\.\.(?!\.)|; [A-Z]/.test(line.replace(/“I'm not sure”\.$/, "")));
+check(`(f) "Still needed" on page 1 never reads "?;" or "?." (${waitLines.length} lines tried)`, badWait.length === 0 && /Answer each/.test(SHOW_MY_CASE_WAITS(["A?", "B?"])) && /Answer it/.test(SHOW_MY_CASE_WAITS(["A?"])), badWait.slice(0, 3).join(" | "));
+check("(f) the review's \"Still needed\" never ends \"?.\"", !/\?\.$/.test(continueNeedsLine(["an answer for: What is it?"])) && continueNeedsLine(["a", "b."]).endsWith("b."));
+check("(f) the party card's links sit apart, in one wrapping row (never \"(if you have them)Remove this defendant\")", /data-testid="parties-links" className="flex flex-wrap gap-x-\d+/.test(partiesStep) && /data-testid="parties-links"[\s\S]{0,600}data-testid="parties-optional-open"[\s\S]{0,800}data-testid="parties-remove"[\s\S]{0,400}<\/div>/.test(partiesStep));
+const questionsPage = read("app/builder/_flow/CaseQuestions.tsx");
+check("(f) a drop-down answered \"I'm not sure\" says so in its box, and its saved line never says to type", /<option value="">\{unsure \? OFFER_CHOICES\.unsure : ""\}<\/option>/.test(questionsPage) && /choiceQuestion\(field\) \? ANSWER_UNSURE_SAVED_CHOICE : ANSWER_UNSURE_SAVED/.test(questionsPage) && !/type/i.test(ANSWER_UNSURE_SAVED_CHOICE));
+const OWN_CLAIM_FIELDS = FLOW_QUESTIONS.filter((item) => item.fact.startsWith("ownClaim"));
+check("(f) \"Show me my case\" waits on the own-claim questions a yes opens, as on every other question there", OWN_CLAIM_FIELDS.length >= 3 && /const OWN_CLAIM_QUESTIONS = new Set\(FLOW_QUESTIONS\.filter\(\(item\) => item\.fact\.startsWith\("ownClaim"\)\)/.test(questionsPage) && /const waits = \[[^\n]*\.\.\.essentials, \.\.\.ownClaimOpen\]/.test(questionsPage) && /disabled=\{waits\.length > 0/.test(questionsPage));
+// A choice's fixed words fit a phone's box: a native drop-down cannot wrap (the province box read "...are added late").
+// The Small Claims pages' files (the older Civil and Family screens move onto these pages in Phase 4).
+const smallClaimsScreens = ["app/_components/HomeLocationGate.tsx", "app/builder/page.tsx", "app/_components/PartiesStep.tsx", "app/_components/SituationQuestions.tsx", ...tsx.filter((file) => file.startsWith("app/builder/_flow/"))];
+const longOptions = smallClaimsScreens.flatMap((file) => [...read(file).matchAll(/<option value="[^"]*">\s*([^<{]+?)\s*<\/option>/g)].filter((match) => match[1].length > 30).map((match) => `${file}: ${match[1]}`));
+check("(f) no fixed drop-down choice on the Small Claims pages is longer than a phone's box shows (30 characters)", longOptions.length === 0, longOptions.join("\n      "));
+check("(f) a chosen drop-down answer is written out in full under it on a phone", /data-testid=\{`flow-answer-chosen-\$\{field\}`\}[^\n]*sm:hidden/.test(questionsPage));
+
+// (g) Page 2 and the case page.
+const doubledWord = (text: string) => /\b(\w+) \1\b/i.exec(text)?.[0] ?? null;
+const siteSentences: string[] = [...Object.values(CARD_TEXT as Record<string, string>), ...Object.values(flowCopy as Record<string, unknown>).filter((value): value is string => typeof value === "string")];
+const doubled2 = siteSentences.map(doubledWord).filter(Boolean);
+check(`(g) no sentence of the next-step card or the flow doubles a word ("is is"; ${siteSentences.length} read)`, doubled2.length === 0, doubled2.join(", "));
+check("(g) one amount format: cents only when there are cents", formatAmount(12500) === "$12,500" && formatAmount(1850.5) === "$1,850.50" && formatAmount(0.05) === "$0.05" && formatRecordedAmount("12500.00") === "$12,500" && formatRecordedAmount("about $10,000") === "about $10,000", `${formatAmount(12500)} ${formatAmount(1850.5)} ${formatRecordedAmount("12500.00")}`);
+check("(g) a held amount on every screen reads through it (caseFile.ts slotText)", slotText({ state: "answered", value: 4000 } as Parameters<typeof slotText>[0], (iso) => iso) === "$4,000");
+check("(g) and a court form's box keeps its two decimals", formatAmountForForm("12500") === "$12,500.00");
+const moneyFormatters = [...tsx, ...tsFiles("src/lib"), ...tsFiles("app")].filter((file) => !/format\/recordedAmount\.ts$/.test(file)).flatMap((file) => [...read(file).matchAll(/`\$\$\{[^`]*toLocaleString\("en-CA", \{ minimumFractionDigits/g)].map(() => file));
+check("(g) no screen writes an amount with a formatter of its own", moneyFormatters.length === 0, moneyFormatters.join("\n      "));
+const someDays = ["2026-01-01", "2026-02-28", "2026-10-10", "2026-12-10", "2028-03-03"];
+check("(g) one date format: a deadline's date is the facts' date with its weekday in front", someDays.every((day) => formatLongDate(day) === `${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date(`${day}T12:00:00Z`).getUTCDay()]}, ${formatForCourt(day)}`), someDays.map(formatLongDate).join(" | "));
+const runtimeDates = tsx.filter((file) => /weekday: "long"/.test(read(file)));
+check("(g) no screen writes a date with the runtime's own weekday format", runtimeDates.length === 0, runtimeDates.join(", "));
+const dated = { answers: { "sc-date-claim-issued": "2026-04-15", "sc-contractor-completion-date": "2026-04-15" } } as unknown as Parameters<typeof flowAnswerLines>[0];
+const caseDates = [...flowAnswerLines(dated).map((line) => line.words), extraHeld(dated!, "completionDate")?.words];
+check("(g) a date answered on page 1 shows in the one date format on page 2, never \"2026-04-15\"", caseDates.filter((words) => words === "April 15, 2026").length === 2, JSON.stringify(caseDates));
+const builderPage = read("app/builder/page.tsx");
+check("(g) page 2 draws no empty notice box above \"Your case, together\"", /\{courtPath === "small-claims" \? null : \(\s*<div className="mb-8 space-y-4">/.test(builderPage) && !/<div className="mb-8 space-y-4">\s*\{[^\n]*courtPath === "small-claims" \? null/.test(builderPage));
+const caseLayouts = tsx.filter((file) => file.startsWith("app/cases/") && /General official forms catalogue/.test(read(file)));
+check("(g) the case page has no stray \"General legal information · General official forms catalogue\" line", caseLayouts.length === 0, caseLayouts.join(", "));
+const results = read("app/builder/_flow/ResultsBlocks.tsx");
+check("(g) \"no entry for your situation\" only when no law is shown below it", /const lawBelow = results\.considerations\.length > 0 \|\| results\.notes\.length > 0;/.test(results) && /\{results\.claimTypeId && \(advice\.kept\.length \|\| !lawBelow\) \?/.test(results));
+// Folded on a phone: what is read, never what holds the step's form, fee or deadline, or a button the page needs pressed.
+const folded = [...results.matchAll(/<NarrowFold testId="([^"]+)"/g)].map((match) => match[1]);
+check(`(g) page 2's long reading sections fold on a phone (${folded.join(", ")})`, folded.includes("results-law") && folded.includes("results-sources") && !/<NarrowFold[^>]*>[\s\S]{0,200}(?:NextStepPractical|results-element-have|results-checklist)/.test(results) && /open=\{!narrow\}/.test(read("app/_components/NarrowFold.tsx")));
+
+// (h) The tenancy strip: never "suing in Small Claims Court" above the notice that the matter goes to a tribunal.
+check("(h) the situation line is not drawn while the tribunal notice is", /<SituationInline court="small-claims" courtElsewhere=\{suggestion\?\.kind === "out-of-scope"\} \/>/.test(home) && /\{courtElsewhere \? null : <SituationLine /.test(read("app/_components/IntakeRecovery.tsx")));
 
 void standInChecks.then(() => {
   console.log(failed ? `\n${failed} check(s) FAILED.` : "\nAll screen-fault checks passed.");
