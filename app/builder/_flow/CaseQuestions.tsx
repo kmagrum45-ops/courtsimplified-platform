@@ -38,7 +38,7 @@ import { situationWithHeld } from "../../../src/lib/case-system/caseFile/situati
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
 import { OFFER_CHOICES } from "../../../src/lib/case-system/copy/suggestionCopy";
 import {
-  ANSWER_SAVED, ANSWER_UNSURE_SAVED, ANSWER_UNSURE_SAVED_CHOICE, CASE_QUESTIONS_HEADING, CASE_QUESTIONS_INTRO, DATE_BOX_EXAMPLE, FLOW_YES_NO, KINDS_SHOW_ALL,
+  ANSWER_SAVED, REVIEW_CHANGE, ANSWER_UNSURE_SAVED, ANSWER_UNSURE_SAVED_CHOICE, CASE_QUESTIONS_HEADING, CASE_QUESTIONS_INTRO, DATE_BOX_EXAMPLE, FLOW_YES_NO, KINDS_SHOW_ALL,
   FLOW_ANSWER_LABELS, OWN_CLAIM_QUESTION, SAVE_FAILED, SHOW_MY_CASE, SHOW_MY_CASE_WAITS, SHOW_MY_CASE_WORKING, USE_STORY_WORDS,
 } from "../../../src/lib/case-system/copy/flowCopy";
 import { FACT_LABEL } from "../../_components/ChangeAnswer";
@@ -65,6 +65,8 @@ export function CaseQuestions() {
   const { record, recovery } = useFlowRecord();
   const view = useIntakeReviewView();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  // The drop-downs reopened with Change (a chosen answer shows once, in full, until then).
+  const [changing, setChanging] = useState<Set<string>>(new Set());
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const [showAllKinds, setShowAllKinds] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -224,17 +226,26 @@ export function CaseQuestions() {
           }
           const bank = QUESTION_BANK.find((question) => question.id === field);
           if (!bank) return null;
-          // A drop-down answered "I'm not sure" says so in its own box, never a blank one (full review of 3 Dec 2026, I). On a
-          // phone a long choice is cut off inside the box, so the chosen one is written out in full under it.
-          const choose = (choices: readonly { value: string; label: string }[]) => (
-            <>
-              <select data-testid={`flow-answer-${field}`} value={value} onChange={(event) => type(field, event.target.value, true)} className={box}>
+          // A drop-down answered "I'm not sure" says so in its own box, never a blank one (full review of 3 Dec 2026, I). Once
+          // a choice is made it is shown once, in full, with Change (page 2's way): a long choice was cut off inside the box
+          // on a phone, and writing it out under the box showed it twice (live run of #646 on a phone, rule (f)).
+          const choose = (choices: readonly { value: string; label: string }[]) => {
+            const chosen = value ? choices.find((choice) => choice.value === value)?.label ?? value : "";
+            if (chosen && !changing.has(field)) {
+              return (
+                <span className="block">
+                  <span data-testid={`flow-answer-chosen-${field}`} className="block text-[#16302b]">{chosen}</span>
+                  <button type="button" data-testid={`flow-answer-change-${field}`} onClick={() => setChanging((old) => new Set([...old, field]))} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</button>
+                </span>
+              );
+            }
+            return (
+              <select data-testid={`flow-answer-${field}`} value={value} onChange={(event) => { type(field, event.target.value, true); setChanging((old) => { const next = new Set(old); next.delete(field); return next; }); }} className={box}>
                 <option value="">{unsure ? OFFER_CHOICES.unsure : ""}</option>
                 {choices.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
               </select>
-              {value ? <span data-testid={`flow-answer-chosen-${field}`} aria-hidden="true" className="mt-1 block text-xs text-[#24463d] sm:hidden">{choices.find((choice) => choice.value === value)?.label ?? value}</span> : null}
-            </>
-          );
+            );
+          };
           return (
             <li key={field} id={questionAnchor(field)} data-testid="flow-question" data-question-id={field} data-facts={item?.facts.join(",") ?? ""} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
               <label className="block text-sm">

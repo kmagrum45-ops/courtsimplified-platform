@@ -242,7 +242,9 @@ check("(f) \"Show me my case\" waits on the own-claim questions a yes opens, as 
 const smallClaimsScreens = ["app/_components/HomeLocationGate.tsx", "app/builder/page.tsx", "app/_components/PartiesStep.tsx", "app/_components/SituationQuestions.tsx", ...tsx.filter((file) => file.startsWith("app/builder/_flow/"))];
 const longOptions = smallClaimsScreens.flatMap((file) => [...read(file).matchAll(/<option value="[^"]*">\s*([^<{]+?)\s*<\/option>/g)].filter((match) => match[1].length > 30).map((match) => `${file}: ${match[1]}`));
 check("(f) no fixed drop-down choice on the Small Claims pages is longer than a phone's box shows (30 characters)", longOptions.length === 0, longOptions.join("\n      "));
-check("(f) a chosen drop-down answer is written out in full under it on a phone", /data-testid=\{`flow-answer-chosen-\$\{field\}`\}[^\n]*sm:hidden/.test(questionsPage));
+// A chosen drop-down answer shows once, in full, with Change, never a cut-off box beside a copy of it (live run of #646 on a
+// phone, rule (f): "Vehicle accident property damage -- direct claim ..." twice). The box comes back only on Change.
+check("(f) a chosen drop-down answer shows once, in full, with Change (no box beside a copy of it)", /if \(chosen && !changing\.has\(field\)\)/.test(questionsPage) && /data-testid=\{`flow-answer-chosen-\$\{field\}`\}/.test(questionsPage) && /data-testid=\{`flow-answer-change-\$\{field\}`\}/.test(questionsPage) && !/flow-answer-chosen-\$\{field\}`\}[^\n]*sm:hidden/.test(questionsPage));
 
 // (g) Page 2 and the case page.
 const doubledWord = (text: string) => /\b(\w+) \1\b/i.exec(text)?.[0] ?? null;

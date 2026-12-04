@@ -64,7 +64,8 @@ async function readPageOne(page: Page): Promise<PageOne> {
     const parties = (document.querySelector("#q-parties") as HTMLElement | null)?.innerText ?? "";
     const answers = Array.from(document.querySelectorAll("[data-testid=flow-question]")).map((row) => {
       const control = row.querySelector("[data-testid^=flow-answer-]") as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null;
-      const value = control instanceof HTMLSelectElement ? (control.selectedOptions[0]?.textContent ?? "").trim() : (control?.value ?? "").trim();
+      // A chosen drop-down answer is shown as its words with Change (CaseQuestions.tsx flow-answer-chosen-*): read as shown.
+      const value = control instanceof HTMLSelectElement ? (control.selectedOptions[0]?.textContent ?? "").trim() : control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement ? control.value.trim() : (control?.textContent ?? "").trim();
       const status = row.querySelector("[data-testid^=answer-saved-]") ? "saved" : row.querySelector("[data-testid^=answer-unsure-]") ? "not sure" : row.querySelector("[aria-pressed=true]") ? "chosen" : "open";
       return { id: row.getAttribute("data-question-id") ?? "", value, status };
     });
