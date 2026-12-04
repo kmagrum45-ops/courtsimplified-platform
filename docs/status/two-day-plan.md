@@ -238,3 +238,4 @@ Merge order: #643, #644, #645, #646 (each rebased on the last).
 - Combined live run on main's code (#648 preview 5ec542ce, tree identical to main): desktop 263 pages, phone 269, 0 FAIL; #649's new rules on those pages: 0 FAIL.
 - #649 opened (decisions 2-4). Its first live run found story 17's case page still saying "time to defend still running" beside "served November 2, 2026": fixed at the source (timeRanOut.ts stageLineWords + stepDeadlines.ts caseStageLine, used by the case page, printable case file, dashboard, overview, timeline and the AI's case facts). Live rule now reads every such line against the capture day.
 - #649 at 2c154df4: live desktop 261, phone 262, 0 FAIL. Waiting for CI and the owner's read before merging.
+- #649 at 2ce001e6 (case page panel takes the stage line from the page; the case file guard had flagged a dateAnswers prop): CI 38/38; live desktop 257, phone 259, 0 FAIL. Not merged: waiting for the owner's read.
