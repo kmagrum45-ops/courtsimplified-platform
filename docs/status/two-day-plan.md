@@ -160,3 +160,11 @@ Each is reported the moment it happens, not at the end.
 | Stream 3: the screen | #646 | 14 items; 12 fully, 2 partly. Suites pass. Live run and review by eye to come. |
 
 Merge order: #643, #644, #645, #646 (each rebased on the last).
+
+## Progress (4 Dec 2026, early)
+
+- **#643 MERGED** (owner's instruction): CI 38/38; live 24/25 then 2/2 after the key fix; L1 and L2 cards checked by eye. The merge note names the quote check (caseReader.ts :109-113, :119-120, :136-138; caseReaderModel.ts :80-97).
+- **#644** (one reading for every page; other side by label; the defendant's own side): live on 28636cf7, 24/25 with rule (y) added; the run itself was fixed to press Yes on the offered name as a person does (104 rows of (y) were the run's fault, not the site's). Stories 8 and 8b pass with (y) limited to a confirmed name. Story 17 checked by eye: Sam Testlender and "The facts you disagree with" on page 2 and the case page. Open: story 15's "I emailed reminders" read as evidence in one run and not another (three-run check).
+- **#645**: owner's three decisions done (motion sentence hidden; "also" sentence gone, r. 6.01 (2), (3) on the card; decision dates are court-site save dates or none, test:decision-saves, monthly report). New line for the owner's approval: r. 15.01 (1) behind Form 15A on story 6.
+- **#646**: the "Still needed" note repeated every question (rule (o)); now short labels. Desktop 25/25, 0 failing. Phone: a chosen drop-down showed twice; now shown once in full with Change.
+- All three merged with main after #643; live runs on the new previews running.
