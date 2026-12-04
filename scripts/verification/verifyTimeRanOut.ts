@@ -149,11 +149,27 @@ for (const [file, wiring] of wired) check(`${file} says where the case is throug
 // which match a sentence to a step and are not shown as where the case is.
 const appFiles: string[] = [];
 const walk = (dir: string) => { for (const entry of readdirSync(dir, { withFileTypes: true })) { const full = `${dir}/${entry.name}`; if (entry.isDirectory()) walk(full); else if (/\.tsx?$/.test(entry.name)) appFiles.push(full); } };
+// app/ AND src/: the first version read app/ only and missed situation.ts, whose step title reaches the Civil and Family
+// intake "Case stage" box and the review list (places list of #649, rows 18 to 20).
 walk("app");
-const bareTitles = appFiles.flatMap((file) => readFileSync(file, "utf8").split("\n").map((line, index) => ({ file, line, at: index + 1 })))
-  .filter(({ line }) => /findStage\([^)]*\)[?!]?\.title/.test(line) && !/stageLineWords\(|caseStageLine\(|stageLine\?\.\(|title: findStage\([^)]*\)!\.title, chosen/.test(line))
-  .map(({ file, at }) => `${file}:${at}`);
-check("no page shows a step's title as where the case is without the time-ran-out line", bareTitles.length === 0, bareTitles.join(", "));
+walk("src");
+/**
+ * Found and NOT fixed, each with why (shrink-only: an entry that no longer matches fails as stale, so fixing one means
+ * deleting its line). situation.ts reads the start answers, which hold the day the papers arrived, not the case's counted
+ * days; the owner decides how it is fixed (docs/status/places/fix-stage-line-dates.md, rows 18 to 20).
+ */
+const KNOWN_NOT_FIXED: Record<string, string> = {
+  "src/lib/case-system/situation/situation.ts": "start answers hold the day the papers arrived, not the counted days; owner to choose (a) the person's question or (b) the counted day",
+};
+// A title read on one line and passed through the line on the next (caseStep.ts caseStageWords) goes through it too.
+const bareTitles = appFiles.flatMap((file) => { const lines = readFileSync(file, "utf8").split("\n"); return lines.map((line, index) => ({ file, line: `${line}\n${lines[index + 1] ?? ""}`, at: index + 1 })); })
+  .filter(({ line }) => /findStage\([^)]*\)[?!]?\.title/.test(line.split("\n")[0]) && !/stageLineWords\(|caseStageLine\(|stageLine\?\.\(|title: findStage\([^)]*\)!\.title, chosen/.test(line))
+  .filter(({ line }) => !/^\s*(?:\/\/|\*)/.test(line));
+const declared = new Set(Object.keys(KNOWN_NOT_FIXED));
+const newBare = bareTitles.filter(({ file }) => !declared.has(file)).map(({ file, at }) => `${file}:${at}`);
+check("no page shows a step's title as where the case is without the time-ran-out line (or is declared not fixed, with why)", newBare.length === 0, newBare.join(", "));
+const stale = [...declared].filter((file) => !bareTitles.some((bare) => bare.file === file));
+check("every declared not-fixed place still has a bare title (fixed ones are deleted from the list)", stale.length === 0, stale.join(", "));
 check("the route gives the card the facts", readFileSync("app/api/case/stage-answer/route.ts", "utf8").includes("timeRanOut: timeRanOutFacts(stageId, dates),"));
 
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }
