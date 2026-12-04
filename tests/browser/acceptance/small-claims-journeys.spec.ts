@@ -182,6 +182,48 @@ async function fillOwnDetails(page: Page, run: Run) {
 }
 
 /**
+ * The other side's name, as a person does it (3 Dec 2026, rule (y)): the Parties step offers the name the story gives, and
+ * the person presses Yes. Until now the run never did, so no story's other side reached the parties record and page 2
+ * could never name them (104 rows of (y) on the run of #644 at 28636cf7). The offer itself is a rule: page 1 must offer the
+ * story's other side from the story, never leave it to be typed ("(y1) other party offered"). When it is not offered,
+ * the run types the story's words for it, as a person would, so the later pages are still checked.
+ */
+async function acceptOtherParty(page: Page, run: Run) {
+  const pattern = run.journey.stated.otherParty;
+  if (!pattern) return;
+  const named = new RegExp(pattern, "i");
+  // Each offer is one box (UseSuggestion.tsx data-offer-choices) holding its words ("First name: Rebecca") and its Yes.
+  const offers = page.locator("[data-offer-choices]:has([data-testid=parties-offer-yes])");
+  let offered = false;
+  for (let i = 0; i < (await offers.count().catch(() => 0)); i += 1) {
+    const box = offers.nth(i);
+    if (await box.locator("xpath=ancestor::*[@data-party='you']").count().catch(() => 0)) continue;
+    const words = (await box.locator("[data-testid=parties-offer-yes-what]").innerText().catch(() => "")) || "";
+    if (!named.test(words)) continue;
+    offered = true;
+    await box.locator("[data-testid=parties-offer-yes]").click().catch(() => {});
+    await page.waitForTimeout(800);
+    run.given.push({ what: "The other party", value: named.exec(words)?.[0] ?? pattern, where: "chat-yes", facts: ["otherParty"] });
+    break;
+  }
+  run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(y1) other party offered", offered ? [] : [`the story names ${pattern}; page 1 did not offer it from the story`]);
+  if (offered) return;
+  // Not offered: typed as the story writes it, so page 2 and the case page are still checked (rule (y)).
+  const written = named.exec(run.journey.story)?.[0];
+  const other = page.locator("[data-testid=parties-party]:not([data-party=you])").first();
+  if (!written || !(await other.isVisible().catch(() => false))) return;
+  const company = /\b(?:inc|ltd|corp|limited|contracting|renovations|repair|media|gear|sales|auto)\b/i.test(written) || /^[A-Z]+\b/.test(written);
+  const kind = other.locator(`[data-testid=parties-kind-${company ? "company" : "person"}]`).first();
+  if (await kind.isVisible().catch(() => false)) { await kind.click(); await page.waitForTimeout(600); }
+  const box = other.locator(`input[data-testid="parties-input-${company ? "companyName" : "fullName"}"], input[data-testid="parties-input-firstName"]`).first();
+  if (!(await box.isVisible().catch(() => false))) return;
+  await box.fill(written);
+  await box.press("Tab");
+  await page.waitForTimeout(800);
+  run.given.push({ what: "The other party", value: written, where: "typed", facts: ["otherParty"] });
+}
+
+/**
  * Page 1 of the two pages (site owner, 1 Dec 2026), "Your case": where the person is (the situation questions, answered by
  * the harness's handler as they show), the city and the story, Continue; then every question on the same page, each
  * answered as a person answers it (saved as typed: no Save button), and "Show me my case". Returns when it was pressed.
@@ -222,6 +264,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   run.seen.readSeconds = Math.round((Date.now() - readStarted) / 1000);
   await run.screen("Page 1: questions", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
   if (journey.answers?.ownDetails) await fillOwnDetails(page, run);
+  if (route !== "stop-and-review") await acceptOtherParty(page, run);
   // A question is open while it has no "Saved" line; one answered stays shown with its answer (it never jumps away).
   const open = () => page.getByTestId("flow-question").evaluateAll((rows) => rows.filter((row) => !row.querySelector("[data-testid^=answer-saved-], [data-testid^=answer-unsure-]")).map((row) => ({ field: row.getAttribute("data-question-id") ?? "", text: (row as HTMLElement).innerText, facts: (row.getAttribute("data-facts") ?? "").split(",").filter(Boolean), control: row.querySelector("select") ? "select" : row.querySelector("[data-testid^=own-claim-]") ? "own-claim" : row.querySelector("input[type=text]") ? "date" : "text" }))).catch(() => [] as { field: string; text: string; facts: string[]; control: string }[]);
   const settle = async () => { await page.waitForTimeout(1_500); await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {}); };
