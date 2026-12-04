@@ -5,6 +5,8 @@ import { updateMasterResult } from "@/src/lib/case-system/updateCaseRecord";
 import { NextResponse } from "next/server";
 
 import { userStory } from "@/src/lib/case-system/userStory";
+import { storyOfMaster } from "@/src/lib/case-system/intakeStory";
+import { stepFromRecordOnly } from "@/src/lib/case-system/flow/stepFromRecord";
 import { UUID_PATTERN } from "@/src/lib/case-system/events/caseEventRequest";
 import { caseWordsFrom, readCase } from "@/src/lib/case-system/intake/caseReaderModel";
 import type { CasePicture } from "@/src/lib/case-system/intake/caseReader";
@@ -98,7 +100,9 @@ export function createCaseReadPost(overrides: Partial<Dependencies> = {}) {
     if (!owned) return NextResponse.json({ ok: false, error: "The case could not be found." }, { status: 404 });
 
     const master = (owned.master_result && typeof owned.master_result === "object" ? owned.master_result : {}) as Record<string, unknown>;
-    const story = userStory(master.intakeData as never);
+    // The story the case record holds (intakeStory.ts storyOfMaster: the intake's own copy, else the last analysis's). The
+    // analysis copy alone missed every Small Claims two-page case, which has no analysis (owner, 3 Dec 2026, cause A).
+    const story = storyOfMaster(master) ?? userStory(master.intakeData as never);
     const { personsWords, transcript } = caseWordsFrom(master, story);
     if (personsWords.trim().length < 20) return NextResponse.json({ ok: true, picture: null, skipped: "nothing-to-read" });
 
@@ -116,4 +120,5 @@ export function createCaseReadPost(overrides: Partial<Dependencies> = {}) {
   };
 }
 
-export const POST = withConfirmedGuidance(createCaseReadPost(), {"currentAnalysis":true});
+// Small Claims builds its step from the record with no analysis (stepFromRecord.ts), as the stage-answer route does.
+export const POST = withConfirmedGuidance(createCaseReadPost(), { currentAnalysis: true, noAnalysisFor: stepFromRecordOnly });

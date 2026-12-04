@@ -78,6 +78,7 @@ import { ALL_STAGES, isSpecialStage, pathwayOf } from "../../src/lib/case-system
 import type { RuleCitation } from "../../src/lib/case-system/stage-map/citations";
 import { formGuideEntry } from "../../src/lib/content-library/forms/formGuide";
 import {
+  CARD_TEXT,
   FAMILY_APPEAL_FEE_NOTE,
   FAMILY_FEE_NOTES,
   FEE_WAIVER,
@@ -168,6 +169,8 @@ const citations: RuleCitation[] = [
   ...lines.map((line) => line.cite),
   ...Object.values(FEES).map((fee) => fee.cite),
   ...Object.values(STEP_PRACTICAL).flatMap((step) => step.also ?? []),
+  // The lines a step shows in place of how to serve (L1, L2).
+  ...Object.values(STEP_PRACTICAL).flatMap((step) => (step.notServed?.lines ?? []).map((line) => line.cite)),
   // The responding wording's own rules (reviewer 2026-10-14).
   ...Object.values(RESPONDING_VIEW).flatMap((view) => [view.note.cite, ...view.alsoRules]),
 ];
@@ -1136,6 +1139,32 @@ console.log("\n11. An employer named only vaguely: the garnishee and the examina
   check("only a garnishment step shows them", notGarnishing.length === 0, notGarnishing.join(", "));
   const nextStepPracticalUi = readFileSync(path.join(ROOT, "app", "_components", "NextStepPractical.tsx"), "utf8");
   check("the card renders them with the person's own words", /data-testid="next-step-garnishee"/.test(nextStepPracticalUi) && /You wrote: “\{view\.garnishee\.quote\}”/.test(nextStepPracticalUi));
+}
+
+{
+  // L1 and L2 (approved 3 Dec 2026; live run of story 11 and 21, rule (c)): a step where the person serves nothing new
+  // shows the rules' own lines under their own heading, never "Serving it on the other side", and never the card's
+  // "doesn't list how to serve" gap. A step that does serve keeps the serving heading.
+  console.log("\nA step that serves nothing new: its own heading and lines");
+  const notServedSteps = Object.entries(STEP_PRACTICAL).filter(([, step]) => step.notServed);
+  check("at least one step has lines in place of serving", notServedSteps.length > 0);
+  const wrong = notServedSteps
+    .filter(([id, step]) => {
+      const view = practicalFor(id, "small-claims");
+      return !view || step.serve !== null || view.serving.length === 0 || view.servingHeading === CARD_TEXT.servingHeading;
+    })
+    .map(([id]) => id);
+  check("each shows its lines under its own heading (and serves nothing itself)", wrong.length === 0, wrong.join(", "));
+  const courtOfId = (id: string): PracticalCourt => (id.startsWith("civil:") ? "civil" : id.startsWith("family:") ? "family" : "small-claims");
+  const serves = Object.entries(STEP_PRACTICAL).filter(([id, step]) => step.serve && practicalFor(id, courtOfId(id))?.serving.length);
+  const badHeading = serves.filter(([id]) => practicalFor(id, courtOfId(id))?.servingHeading !== CARD_TEXT.servingHeading).map(([id]) => id);
+  check("a step that serves keeps the serving heading", serves.length > 0 && badHeading.length === 0, badHeading.join(", "));
+  const noFeeGap = notServedSteps.filter(([id]) => {
+    const view = practicalFor(id, "small-claims");
+    return !view || (view.fees.length === 0 && view.feeNotes.length === 0);
+  }).map(([id]) => id);
+  check("none leaves the fee blank", noFeeGap.length === 0, noFeeGap.join(", "));
+  check("the card renders the view's heading", /\{view\.servingHeading\}/.test(readFileSync(path.join(ROOT, "app", "_components", "NextStepPractical.tsx"), "utf8")));
 }
 
 console.log(failures ? `\n${failures} check(s) FAILED.` : "\nAll checks passed.");

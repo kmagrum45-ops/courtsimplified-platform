@@ -513,6 +513,9 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // confirms it as the day of service (by mail it would count from a later day, r. 8.07). The person presses it; so does
   // the run, before page 2 is read against the answer key (2 Dec 2026: story 5's last day was never shown otherwise).
   if (v2) {
+    // A case going whose person was not sure where it is: page 2 reads the story to place it, and says so; the person waits
+    // for the step, and so does the run (cause A, 3 Dec 2026).
+    await page.getByTestId("stage-reading-story").waitFor({ state: "hidden", timeout: 90_000 }).catch(() => {});
     const count = page.getByRole("button", { name: "Count my deadline" }).first();
     if (await count.isVisible().catch(() => false)) {
       await count.click().catch(() => {});
