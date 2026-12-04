@@ -117,6 +117,7 @@ import { COURT_PATH_FINDER_KEY, SHARED_STORAGE_KEYS } from "../../src/lib/case-s
 import { openCaseFromAddress } from "../../src/lib/case-system/openCase";
 import { userStory } from "@/src/lib/case-system/userStory";
 import { canonicalJson } from "@/src/lib/case-system/canonicalJson";
+import { PROVINCE_HINT, PROVINCE_LABEL, PROVINCE_ONLY } from "../../src/lib/case-system/copy/storyGuidance";
 /** The UniversalStage codes, for validating a resolved stage before use. */
 const STAGE_CODES = [
   "starting-case",
@@ -1781,7 +1782,7 @@ function BuilderPageContent() {
                     HTML spec). With one option there is nothing else to
                     select anyway.
                   */}
-                  <label><span className="font-semibold">Province or territory</span><select aria-label="Province or territory" value={intakeProvince} onChange={() => {}} className="mt-2 w-full rounded-2xl border border-[#d8e6df] bg-[#f3f8f5] px-4 py-3"><option value="Ontario">Ontario (beta — other provinces are added later)</option></select></label>
+                  <label><span className="font-semibold">{PROVINCE_LABEL}</span><span id="builder-province-hint" className="block text-xs text-[#4d675f]">{PROVINCE_HINT}</span><select aria-label={PROVINCE_LABEL} aria-describedby="builder-province-hint" value={intakeProvince} onChange={() => {}} className="mt-2 w-full rounded-2xl border border-[#d8e6df] bg-[#f3f8f5] px-4 py-3"><option value="Ontario">{PROVINCE_ONLY}</option></select></label>
                   <label><span className="font-semibold">City or municipality</span><input aria-label="City or municipality" value={intakeCity} onChange={(event) => setIntakeCity(event.target.value)} className="mt-2 w-full rounded-2xl border border-[#d8e6df] px-4 py-3" /></label>
                 </div>
                 {/*

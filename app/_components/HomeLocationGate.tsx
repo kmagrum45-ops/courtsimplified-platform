@@ -39,7 +39,7 @@ import { WorkingButton } from "./Working";
 import { writeAnswer } from "./caseWrite";
 import { offeredOtherParty } from "../../src/lib/case-system/caseFile/storyOffers";
 import StoryGuidance from "./StoryGuidance";
-import { CITY_HINT, STORY_LABEL } from "../../src/lib/case-system/copy/storyGuidance";
+import { CITY_HINT, PROVINCE_HINT, PROVINCE_LABEL, PROVINCE_ONLY, STORY_LABEL } from "../../src/lib/case-system/copy/storyGuidance";
 import FirstUseAcknowledgement from "./FirstUseAcknowledgement";
 import { CaseQuestions } from "../builder/_flow/CaseQuestions";
 import { situationWithHeld } from "../../src/lib/case-system/caseFile/situationHeld";
@@ -135,6 +135,7 @@ function HomeLocationGateContent() {
   // yet accepted, shows the same notice here and sends nothing; once it is accepted, Continue carries on by itself.
   const noticeWaits = useNoticeOutstanding();
   const [noticeAsked, setNoticeAsked] = useState(false);
+  const noticeShown = noticeAsked && noticeWaits !== false;
   const noticeFirst = async (): Promise<boolean> => {
     const outstanding = noticeOutstandingNow() ?? (await loadNoticeStatus()).outstanding;
     if (outstanding) setNoticeAsked(true);
@@ -597,7 +598,7 @@ function HomeLocationGateContent() {
               incomplete @types/react stub. With one option there is nothing
               else to select anyway, so the no-op changes nothing in practice.
             */}
-            <label className="block"><span className="font-semibold text-[#16302b]">Province or territory</span><select aria-label="Province or territory" value={province} onChange={() => {}} className="mt-2 w-full rounded-2xl border border-[#d8e6df] bg-[#f3f8f5] px-4 py-3 text-[#16302b]"><option value="Ontario">Ontario (beta — other provinces are added later)</option></select></label>
+            <label className="block"><span className="font-semibold text-[#16302b]">{PROVINCE_LABEL}</span><span id="home-province-hint" className="block text-xs text-[#4d675f]">{PROVINCE_HINT}</span><select aria-label={PROVINCE_LABEL} aria-describedby="home-province-hint" value={province} onChange={() => {}} className="mt-2 w-full rounded-2xl border border-[#d8e6df] bg-[#f3f8f5] px-4 py-3 text-[#16302b]"><option value="Ontario">{PROVINCE_ONLY}</option></select></label>
             <label className="block"><span className="font-semibold text-[#16302b]">City or municipality</span><span id="home-city-hint" className="block text-xs text-[#4d675f]">{CITY_HINT}</span><input ref={cityRef} aria-label="City or municipality" aria-describedby="home-city-hint" value={city} onChange={(event) => { requestRef.current.cancel(); setChecking(false); setCity(event.target.value); }} className="mt-2 w-full rounded-2xl border border-[#d8e6df] px-4 py-3" placeholder="City or municipality" /></label>
           </div>
           <label className="mt-5 block"><span className="font-semibold text-[#16302b]">{STORY_LABEL}</span><StoryGuidance id="home-story-guidance" length={facts.length} /><textarea aria-label={STORY_LABEL} aria-describedby="home-story-guidance" value={facts} onChange={(event) => { requestRef.current.cancel(); setChecking(false); setFacts(event.target.value); setSuggestion(null); }} className="mt-2 min-h-32 w-full rounded-2xl border border-[#d8e6df] px-4 py-3" /></label>
@@ -832,13 +833,15 @@ function HomeLocationGateContent() {
             One notice on the screen (Chrome on #580 (G), acceptance rule (j)): while "Before you start" is shown, it is the
             notice. It says how AI is used and that this is not a law firm, so the AI box would say both a second time.
           */}
-          {noticeAsked && noticeWaits !== false ? <div className="mt-5" data-testid="home-notice"><FirstUseAcknowledgement /></div> : (
+          {noticeShown ? <div className="mt-5" data-testid="home-notice"><FirstUseAcknowledgement /></div> : (
             <div className="mt-5">
               <AiUseNotice activity="read what you write, work out your situation and next step, and check the law it states against the official text" />
             </div>
           )}
 
-          {questionsOpen && continuedWith === facts.trim() ? null : <button type="button" data-testid="read-story" onClick={continueToIntake} disabled={!isOntarioReady || checking} className="mt-6 rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">{checking ? (twoPages ? READING_PROGRESS.button : "Reading your story and checking the law (this can take a minute or two)…") : twoPages ? (questionsOpen ? "Read my story again" : "Continue") : understood ? "Check again" : `Continue to ${pathLabels[path]} intake`}</button>}
+          {/* One Continue on the screen (full review of 3 Dec 2026, I): while "Before you start" is shown, its own Continue is
+              the way on (the notice, once accepted, carries on by itself), so this one is not drawn beside it. */}
+          {noticeShown || (questionsOpen && continuedWith === facts.trim()) ? null : <button type="button" data-testid="read-story" onClick={continueToIntake} disabled={!isOntarioReady || checking} className="mt-6 rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">{checking ? (twoPages ? READING_PROGRESS.button : "Reading your story and checking the law (this can take a minute or two)…") : twoPages ? (questionsOpen ? "Read my story again" : "Continue") : understood ? "Check again" : `Continue to ${pathLabels[path]} intake`}</button>}
           {checking && twoPages ? <p data-testid="read-progress" data-phase={readingPhase} role="status" aria-live="polite" className="mt-2 text-sm text-[#24463d]">{READING_PROGRESS[readingPhase]}</p> : null}
           {/* A button that cannot be pressed says why (item 12: a blank city gave no message). */}
           {questionsOpen && readingFallback ? <p data-testid="reading-fallback" data-why={readingFallback} role="status" className="mt-4 rounded-xl border border-[#d9e6df] bg-[#f4f9f6] p-3 text-sm text-[#24463d]">{READING_FALLBACK[readingFallback]}</p> : null}
