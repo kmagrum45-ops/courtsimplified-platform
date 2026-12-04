@@ -270,8 +270,17 @@ export function evidenceIn(story: string): StoryFact | null {
     if (!items.length) continue;
     return { value: items.map((item) => firstUpper(yours(item.replace(/^(?:the|a|an) /i, (word) => word)))).join("; "), quote: sentence.trim() };
   }
+  // Messages the person sent in writing are records they hold: "I emailed reminders on April 20 and May 5" (the owner's
+  // answer key, story 15: evidence "emailed reminders"). The AI reading counted them as evidence in some runs and not in
+  // others, so the question was asked of a story that answers it (live run of #644). Held as their own sentence (rule (r)),
+  // so where what they tried to settle it is the same sentence, the two show once (oncePerScreen.ts).
+  for (const sentence of sentences(story)) {
+    if (SENT_IN_WRITING.test(sentence)) return { value: sentence.trim(), quote: sentence.trim() };
+  }
   return null;
 }
+/** A message the person sent in writing: emailed, texted or messaged, or sent a letter, an email, a text or a message. */
+const SENT_IN_WRITING = /\bI (?:e-?mailed|texted|messaged|sent (?:[^.]{0,40}? )?(?:a |an |the )?(?:demand letter|letter|e-?mail|text|message|reminder)s?)\b.*$/i;
 
 // ---- a debt's last payment -------------------------------------------------------------------
 
