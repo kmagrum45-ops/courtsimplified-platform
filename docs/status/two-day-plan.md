@@ -149,3 +149,14 @@ All from the 3 Dec review, section I:
 - **Vercel's daily build limit.** The `[vercel build]` commit and spacing out pushes.
 
 Each is reported the moment it happens, not at the end.
+
+## Progress (3 Dec 2026, evening)
+
+| Piece | PR | State |
+|---|---|---|
+| 1a: a started case gets its step, with L1 and L2 | #643 | PROVEN on preview 7665b73f: 24 of 25 stories; the one fail was story 21's key reading the new r. 11.01 (1) line as an instruction. Key narrowed and tested both ways; stories 11 and 21 rerun 2 of 2. L1 (story 21) and L2 (story 11) cards checked by eye. CI running. |
+| 1b/1d: only checked facts, each under its own label; case page lists the record; page 2 names the other party | #644 | Causes traced by running the readers on all 25 stories. Suites pass. Live run on its preview running. Changes the owner's rule (r): see the PR. |
+| Stream 2: the law shown to the person | #645 | Suites pass. Second-agent quote check running. Needs the owner's review before it goes live. |
+| Stream 3: the screen | #646 | 14 items; 12 fully, 2 partly. Suites pass. Live run and review by eye to come. |
+
+Merge order: #643, #644, #645, #646 (each rebased on the last).
