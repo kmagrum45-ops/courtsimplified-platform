@@ -947,7 +947,7 @@ The situation record: side, where the case is, papers, day served, stage picked.
 The one copy of the story and the location.
 
 - Reads (1): src/lib/case-system/intakeCheckpoint.ts
-- Read by (10): app/_components/HomeLocationGate.tsx, app/_components/IntakeRecovery.tsx, app/_components/IntakeReviewPanel.tsx, app/_components/PartiesStep.tsx, app/api/cases/events/route.ts, app/builder/page.tsx, **src/lib/case-system/caseFile/caseFile.ts**, src/lib/case-system/guestCarry.ts, **src/lib/case-system/intakeReview.ts**, **src/lib/case-system/storyBasis.ts**
+- Read by (11): app/_components/HomeLocationGate.tsx, app/_components/IntakeRecovery.tsx, app/_components/IntakeReviewPanel.tsx, app/_components/PartiesStep.tsx, app/api/case/read/route.ts, app/api/cases/events/route.ts, app/builder/page.tsx, **src/lib/case-system/caseFile/caseFile.ts**, src/lib/case-system/guestCarry.ts, **src/lib/case-system/intakeReview.ts**, **src/lib/case-system/storyBasis.ts**
 - Checked by (3): scripts/verification/verifyIntakeReview.ts, scripts/verification/verifyWholeFormRecord.ts, tests/browser/matrix/matrixJourney.ts
 
 ### src/lib/case-system/storyBasis.ts
@@ -1019,7 +1019,7 @@ What the story says that no answer holds yet, for "What we have so far".
 The one offer reader: the amount and the other party the story reading showed, when the story writes them, else the story's own.
 
 - Reads (7): **app/builder/_components/storyAnswers.ts**, src/lib/case-system/caseFile/factTypes.ts, **src/lib/case-system/caseFile/storyFacts.ts**, src/lib/case-system/caseFile/understoodOtherParty.ts, **src/lib/case-system/claimAmount.ts**, **src/lib/case-system/format/recordedAmount.ts**, **src/lib/case-system/sentences.ts**
-- Read by (10): app/_components/HomeLocationGate.tsx, app/_components/IntakeReviewPanel.tsx, app/_components/PartiesStep.tsx, app/builder/_flow/CaseQuestions.tsx, src/lib/case-system/caseFile/factQuestions.ts, src/lib/case-system/caseFile/storyReader.ts, src/lib/case-system/flow/storyStated.ts, src/lib/case-system/intake/orchestrateIntakeTurn.ts, src/lib/case-system/intake/statedProposals.ts, **src/lib/case-system/intakeReview.ts**
+- Read by (11): app/_components/HomeLocationGate.tsx, app/_components/IntakeReviewPanel.tsx, app/_components/PartiesStep.tsx, app/builder/_components/StageAnswerPanel.tsx, app/builder/_flow/CaseQuestions.tsx, src/lib/case-system/caseFile/factQuestions.ts, src/lib/case-system/caseFile/storyReader.ts, src/lib/case-system/flow/storyStated.ts, src/lib/case-system/intake/orchestrateIntakeTurn.ts, src/lib/case-system/intake/statedProposals.ts, **src/lib/case-system/intakeReview.ts**
 - Checked by (5): scripts/verification/verifyCaseUnderstanding.ts, scripts/verification/verifyFactTypes.ts, scripts/verification/verifyOffersOneSource.ts, scripts/verification/verifyPass3AskedTwice.ts, scripts/verification/verifyScFlowCore.ts
 
 ### src/lib/case-system/parties/parties.ts

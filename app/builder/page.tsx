@@ -26,7 +26,7 @@ import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { documentsOf, storedIntakeValues } from "@/src/lib/case-system/caseRecord";
 import { startSignIn } from "../_components/startSignIn";
 import GetHelp from "../_components/GetHelp";
-import { readStoredPicture, stepFromPicture, type CasePicture } from "../../src/lib/case-system/intake/caseReader";
+import { readStoredPicture, stepAndQuoteFromPicture, stepFromPicture, type CasePicture } from "../../src/lib/case-system/intake/caseReader";
 import { stepNamedInStory } from "../../src/lib/case-system/stage-map/suggestedStep";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -1128,28 +1128,9 @@ function BuilderPageContent() {
          */
         await (async () => {
           try {
-            const {
-              data: { session },
-            } = await supabase.auth.getSession();
-            if (!session?.access_token) return;
             const readerRevision = analysisInputRevision.current;
-            const response = await fetch("/api/case/read", {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-              body: JSON.stringify({ caseId: activeId, saveOnServer: false }),
-            });
-            const result = (await response.json()) as { picture?: unknown; storedPicture?: unknown };
-            if (analysisInputRevision.current !== readerRevision || recovery?.getReview().checkpoint.inputRevision !== readerRevision || (recovery && analysisFactsRevision.current !== factsRevision(recovery.getReview().checkpoint))) return;
-            const picture = readStoredPicture(result.picture);
-            if (picture) setCasePicture(picture);
-            const stored = result.storedPicture;
-            if (picture && stored && typeof stored === "object" && !Array.isArray(stored)) {
-              await runCaseWrite(activeId, () =>
-                updateMasterResult(supabase, { caseId: activeId }, (current) => asRecord(current.intakeCheckpoint).inputRevision !== readerRevision ? { reject: "stale-intake" } : ({ ...current, casePicture: stored }), 4, {
-                  requestTimeoutMs: CASE_REQUEST_TIMEOUT_MS,
-                }),
-              ).catch(() => undefined);
-            }
+            await readAndStoreCasePicture(activeId, readerRevision, () =>
+              analysisInputRevision.current === readerRevision && recovery?.getReview().checkpoint.inputRevision === readerRevision && !(recovery && analysisFactsRevision.current !== factsRevision(recovery.getReview().checkpoint)));
           } catch {
             // The page carries on as before.
           }
@@ -1351,6 +1332,27 @@ function BuilderPageContent() {
     intakeFacts: null,
     situation,
   });
+  // A CASE ALREADY STARTED GETS ITS STEP (site owner, 3 Dec 2026, cause A). A case already going whose person said "not
+  // sure" where it is: the case reader's checked reading of what they wrote (caseReader.ts: each event with their own
+  // words, found word for word) names the step by its fixed table, held as theirs with "Not right? Choose another step".
+  // Page 2 left stories 11 and 21 with "Where is your case: Not known yet" though their stories say it. Read once per case,
+  // stored with the case through the queue (readAndStoreCasePicture); with no reading, the panel shows what it showed before.
+  const scV2StoryAsked = scV2Results && situation?.where === "going" && situation?.stage === "not-sure";
+  const scV2FromStory = scV2StoryAsked ? stepAndQuoteFromPicture("small-claims", casePicture, respondingSide, sideOf(situation) !== null) : { step: "", quote: "" };
+  const storyReadFor = useRef<string | null>(null);
+  // While it reads (10 to 20 seconds), the panel says so, never "Not known yet" first and the step a moment later.
+  const [readingStory, setReadingStory] = useState(false);
+  useEffect(() => {
+    const caseId = savedCaseId();
+    if (!scV2StoryAsked || casePicture || !caseId || storyReadFor.current === caseId) return;
+    storyReadFor.current = caseId;
+    const readerRevision = recovery?.getReview().checkpoint.inputRevision;
+    setReadingStory(true);
+    void readAndStoreCasePicture(caseId, readerRevision, () => recovery?.getReview().checkpoint.inputRevision === readerRevision)
+      .catch(() => { /* The page carries on as before. */ })
+      .finally(() => setReadingStory(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read once per case; savedCaseId reads the address
+  }, [scV2StoryAsked, casePicture]);
   // With an order already in place, the support-table card moves below the
   // step panel, folded -- but only once that panel is on screen, so the card
   // is never hidden in one place before it shows in the other (review 2026-10-13).
@@ -1422,6 +1424,34 @@ function BuilderPageContent() {
    * (page walkthrough, 2026-10-04: "Open your case page" led to "This case
    * could not be opened").
    */
+  /**
+   * The case reader's checked reading of what the person wrote (/api/case/read, saveOnServer: false, so the AI wait never
+   * holds the case's queue), shown at once and stored with the case inside the queue, only while the intake it read is
+   * still the current one (`stillCurrent`, checked after the reading). One place, for the older flow after its analysis
+   * and for the Small Claims page 2 of a case already going (cause A, 3 Dec 2026).
+   */
+  async function readAndStoreCasePicture(caseId: string, readerRevision: string | null | undefined, stillCurrent: () => boolean): Promise<void> {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) return;
+    const response = await fetch("/api/case/read", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({ caseId, saveOnServer: false }),
+    });
+    const result = (await response.json().catch(() => ({}))) as { picture?: unknown; storedPicture?: unknown };
+    if (!stillCurrent()) return;
+    const picture = readStoredPicture(result.picture);
+    if (picture) setCasePicture(picture);
+    const stored = result.storedPicture;
+    if (picture && stored && typeof stored === "object" && !Array.isArray(stored)) {
+      await runCaseWrite(caseId, () =>
+        updateMasterResult(supabase, { caseId }, (current) => asRecord(current.intakeCheckpoint).inputRevision !== readerRevision ? { reject: "stale-intake" } : ({ ...current, casePicture: stored }), 4, {
+          requestTimeoutMs: CASE_REQUEST_TIMEOUT_MS,
+        }),
+      ).catch(() => undefined);
+    }
+  }
+
   function savedCaseId(): string | null {
     // A guest has no saved case, whatever id an analysis result carries
     // (re-test 2026-10-18: a guest's step panel sent one and was refused).
@@ -1967,10 +1997,14 @@ function BuilderPageContent() {
                     responding={respondingSide}
                     sideFromRecord={sideOf(situation) !== null}
                     caseId={savedCaseId()}
-                    initialStepId={savedPosition.stepId ?? stepFromSituation(situation, courtPath)}
+                    initialStepId={savedPosition.stepId ?? (scV2FromStory.step || stepFromSituation(situation, courtPath))}
+                    storyQuote={savedPosition.stepId ? undefined : scV2FromStory.quote || undefined}
+                    // Its dates too ("He was served on October 28, 2026"), offered with their words and counted by the panel.
+                    picture={scV2StoryAsked ? casePicture : null}
+                    readingStory={readingStory}
                     laterDates={unsureDateQuestions(builderCaseFile)}
                     file={builderCaseFile}
-                    stepNotSure={factStatus(builderCaseFile, "stage") === "settled"}
+                    stepNotSure={factStatus(builderCaseFile, "stage") === "settled" && !scV2FromStory.step}
                     heldServiceWords={heldServiceWords(builderCaseFile)}
                     initialDateAnswers={savedPosition.dateAnswers}
                     initialService={savedPosition.service}

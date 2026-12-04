@@ -43,6 +43,7 @@ import { findStage, type StagePathway } from "../stage-map/stageMap";
 export const CASE_EVENTS = {
   "thinking-of-suing": "They want to take someone to court and nothing has been filed yet.",
   "claim-filed-not-served": "They filed (started) a claim but it has not been served on the other side yet.",
+  "claim-served-on-other-side": "They brought the claim and it has been served on (delivered to) the other side.",
   "served-with-claim": "They were served with (handed, mailed, given) a claim or lawsuit against them.",
   "served-with-application": "Family: they were served with an application started by the other person.",
   "noted-in-default": "They were noted in default (the court recorded that they did not defend in time).",
@@ -207,6 +208,8 @@ const STEP_BY_EVENT: Record<StagePathway, { event: CaseEvent; side?: "bringing" 
     { event: "served-with-claim", step: "defendant:served-defence-period-running" },
     { event: "defence-filed", side: "responding", step: "defendant:defence-filed" },
     { event: "defence-filed", step: "plaintiff:defence-filed" },
+    // Their claim served on the other side, no defence described (owner, 3 Dec 2026, cause A: story 21).
+    { event: "claim-served-on-other-side", side: "bringing", step: "plaintiff:served-awaiting-defence" },
     { event: "claim-filed-not-served", step: "plaintiff:claim-issued-not-served" },
   ],
   civil: [
@@ -221,6 +224,7 @@ const STEP_BY_EVENT: Record<StagePathway, { event: CaseEvent; side?: "bringing" 
     { event: "served-with-counterclaim", step: "civil:plaintiff:served-with-counterclaim" },
     { event: "served-with-claim", step: "civil:defendant:served-defence-period-running" },
     { event: "defence-filed", side: "bringing", step: "civil:plaintiff:defence-received" },
+    { event: "claim-served-on-other-side", side: "bringing", step: "civil:plaintiff:served-awaiting-defence" },
     { event: "claim-filed-not-served", step: "civil:plaintiff:claim-issued-not-served" },
   ],
   family: [
@@ -241,15 +245,20 @@ const STEP_BY_EVENT: Record<StagePathway, { event: CaseEvent; side?: "bringing" 
  * which then wins over the story's reading of the side (step 2: the story is a cross-check).
  */
 export function stepFromPicture(court: StagePathway, picture: CasePicture | null | undefined, responding: boolean, sideFromRecord = false): string {
-  if (!picture || picture.events.length === 0) return "";
+  return stepAndQuoteFromPicture(court, picture, responding, sideFromRecord).step;
+}
+
+/** The same step, with the person's own words that described its event (shown with the step: "From your story"). */
+export function stepAndQuoteFromPicture(court: StagePathway, picture: CasePicture | null | undefined, responding: boolean, sideFromRecord = false): { step: string; quote: string } {
+  if (!picture || picture.events.length === 0) return { step: "", quote: "" };
   const side = sideFromRecord ? (responding ? "responding" : "bringing") : picture.side?.value ?? (responding ? "responding" : "bringing");
-  const described = new Set(picture.events.map((event) => event.value));
   for (const row of STEP_BY_EVENT[court]) {
-    if (!described.has(row.event)) continue;
+    const event = picture.events.find((item) => item.value === row.event);
+    if (!event) continue;
     if (row.side && row.side !== side) continue;
-    return findStage(row.step) ? row.step : "";
+    return findStage(row.step) ? { step: row.step, quote: event.quote } : { step: "", quote: "" };
   }
-  return "";
+  return { step: "", quote: "" };
 }
 
 /** Every step the table can name, for the suite. */

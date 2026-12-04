@@ -63,6 +63,12 @@ export type StepPractical = {
    */
   noFee?: true;
   /**
+   * A step where the person serves nothing new (`serve: null`), but the rules say how service is proved or who serves
+   * the next paper: these lines take the place of "Serving it on the other side", under their own heading (library
+   * drafts L1 and L2, approved by the site owner 3 Dec 2026; docs/status/library-drafts-L1-L2.md on status/lane-a).
+   */
+  notServed?: { heading: NotServedHeading; lines: PlainLine[] };
+  /**
    * Small Claims: the fee is on the court's fee list, and no dollar amount is shown (site owner's answer key, 2 Dec 2026:
    * the plaintiff's fee to answer a defendant's claim).
    */
@@ -296,7 +302,16 @@ export const CARD_TEXT = {
   // The second sentence is the site's own words, not the rule's ("Which one it is is not recorded yet" doubled "is"; full
   // review of 3 Dec 2026, I). The first sentence is unchanged.
   officeNotKnown: "Your court office is the one named at the top of the claim. It is not recorded here yet.",
+  // The heading over the service lines when the person serves something at this step.
+  servingHeading: "Serving it on the other side",
+  // L1 (approved 3 Dec 2026): nothing new is served once the claim is; the rules say how service is proved, and what
+  // follows if no defence is filed. Never "Serving it on the other side" here: r. 11.01 (1) speaks of filing.
+  provingServiceHeading: "Proving service, and if no defence comes",
+  // L2 (3 Dec 2026): the clerk serves a default judgment and an assessment order (r. 8.01 (4), (5)), not the person.
+  clerkServesHeading: "Who serves the judgment or order",
 } as const;
+
+export type NotServedHeading = "provingServiceHeading" | "clerkServesHeading";
 
 export const FEES_IF_CLAIMED_LABEL = "Only if the case also asks for a divorce, or claims property or the matrimonial home";
 
@@ -332,7 +347,7 @@ export const FAMILY_NO_STEP_FEE: PlainLine[] = [
  */
 export const SC_NO_STEP_FEE: PlainLine[] = [
   {
-    say: "The Small Claims fee list charges for things like filing a claim, a defence or a motion, setting a trial date, and enforcing a judgment. It lists no fee for the papers at this step.",
+    say: "The Small Claims fee list charges for things like filing a claim, a defence or a motion, setting a trial date, and enforcing a judgment. It lists no fee for filing the papers at this step.",
     cite: cite(
       "oreg-332-16-small-claims-fees",
       "s. 1 (2)",
@@ -1257,6 +1272,53 @@ const SC_HEARING_DATE = scr(
   "The moving party shall obtain a hearing date from the clerk before serving the notice of motion and supporting affidavit under subrule (3).",
 );
 
+/**
+ * L1 (site owner approved 3 Dec 2026, from the saved r. 8.09.1 and r. 11.01; second-agent reviewed): the claim is
+ * served and the defence not yet due. Nothing new is served; the rules say how service is proved and what the clerk
+ * may do if no defence is filed. Needs review.
+ */
+const SC_PROVING_SERVICE: NonNullable<StepPractical["notServed"]> = {
+  heading: "provingServiceHeading",
+  lines: [
+    {
+      say: "Service of the claim can be proved by an affidavit of service (Form 8A) of the person who served it.",
+      cite: scr("r. 8.09.1 (2)", "Service of a document may be proved by an affidavit of service (Form 8A) of the person who served it."),
+    },
+    {
+      say: "If a defendant does not file a defence to all or part of the claim within the time allowed, the clerk may note the defendant in default when you file a request to note the defendant in default (it may be made in Form 9B) and proof that the claim was served within the court's territorial division.",
+      cite: scr(
+        "r. 11.01 (1)",
+        "If a defendant to a plaintiff's claim or a defendant's claim fails to file a defence to all or part of the claim with the clerk within the prescribed time, the clerk may note the defendant in default on the filing of, (a) a request to note the defendant in default, which may be made in Form 9B; and (b) proof that the claim was served within the court's territorial division, subject to subrule (3).",
+      ),
+    },
+    {
+      say: "If all the defendants were served outside the court's territorial division, the clerk will not note any defendant in default until it is proved that the action was properly brought there, by an affidavit for jurisdiction (Form 11A) filed with the clerk or by evidence before a judge.",
+      cite: scr(
+        "r. 11.01 (3)",
+        "If all the defendants have been served outside the court's territorial division, the clerk shall not note any defendant in default until it is proved by an affidavit for jurisdiction (Form 11A) filed with the clerk, or by evidence presented before a judge, that the action was properly brought in that territorial division.",
+      ),
+    },
+  ],
+};
+
+/** L2 (approved 3 Dec 2026, from the saved r. 8.01 (4), (5), (5.1)): the clerk serves these, not the person. Needs review. */
+const SC_CLERK_SERVES: NonNullable<StepPractical["notServed"]> = {
+  heading: "clerkServesHeading",
+  lines: [
+    {
+      say: "The clerk serves a default judgment (Form 11B) on all parties named in the claim, by mail or by email.",
+      cite: scr("r. 8.01 (4)", "A default judgment (Form 11B) shall be served by the clerk on all parties named in the claim by mail or by email."),
+    },
+    {
+      say: "An order made on a motion in writing for an assessment of damages is served on you by the clerk, by mail or email; for mail, include a stamped, self-addressed envelope with your notice of motion and supporting affidavit.",
+      cite: scr(
+        "r. 8.01 (5), (5.1)",
+        "An order made on a motion in writing for an assessment of damages under subrule 11.03 (2) shall be served by the clerk on the plaintiff by mail or by email. ... A plaintiff who wishes for service under subrule (5) by mail shall provide a stamped, self-addressed envelope with the notice of motion and supporting affidavit.",
+      ),
+    },
+  ],
+};
+
 const SC_START = scr("r. 7.01 (1)", "An action shall be commenced by filing a plaintiff's claim (Form 7A) with the clerk, together with a copy of the claim for each defendant.");
 const CIV_START = rcp(
   "r. 14.03 (1), (2)",
@@ -1439,9 +1501,9 @@ export const STEP_PRACTICAL: Record<string, StepPractical> = {
   "plaintiff:claim-issued-not-served": { forms: ["8A"], fees: [], files: false, serve: "originating" },
   "plaintiff:service-attempted-failed": { forms: ["15A", "8A"], fees: ["sc-motion"], files: true, serve: "originating", also: [SC_HEARING_DATE] },
   "plaintiff:six-month-service-window-expired": { forms: ["15A"], fees: ["sc-motion"], files: true, serve: null, also: [SC_HEARING_DATE] },
-  "plaintiff:served-awaiting-defence": { forms: ["8A", "9B"], fees: [], files: true, serve: null },
+  "plaintiff:served-awaiting-defence": { forms: ["8A", "9B"], fees: [], files: true, serve: null, noFee: true, notServed: SC_PROVING_SERVICE },
   "plaintiff:defence-period-expired-no-defence": { forms: ["9B", "11B", "11A"], fees: ["sc-default"], files: true, serve: null },
-  "plaintiff:defendant-noted-in-default": { forms: ["11B", "15A", "9B"], fees: ["sc-default", "sc-motion", "sc-trial"], files: true, serve: null },
+  "plaintiff:defendant-noted-in-default": { forms: ["11B", "15A", "9B"], fees: ["sc-default", "sc-motion", "sc-trial"], files: true, serve: null, notServed: SC_CLERK_SERVES },
   "plaintiff:assessment-of-damages-needed": { forms: ["15A", "9B"], fees: ["sc-motion", "sc-trial"], files: true, serve: null },
   "plaintiff:default-judgment-signed": { forms: ["20P", "20E", "20H", "20C", "20D", "20A", "20I", "20F"], fees: ["sc-garnishment", "sc-writ-exam"], files: true, serve: "garnishment" },
   "plaintiff:defence-filed": { forms: ["13A", "20L", "20M"], fees: [], files: true, serve: "ordinary" },
@@ -2363,6 +2425,8 @@ export type PracticalView = {
   /** Family: where the case is, and the family court offices in the person's city. */
   courtOffices: CourtOffices | null;
   serving: PlainLine[];
+  /** The heading over `serving`: how to serve, or (a step that serves nothing new) the step's own notServed heading. */
+  servingHeading: string;
   also: RuleCitation[];
   /** How to give each notice the step's rules require, for the notices that fit the person's words. */
   noticeHow: PlainLine[];
@@ -2960,7 +3024,8 @@ export function practicalFor(
     feeWaiver: fees.length > 0 && !foldFees ? FEE_WAIVER : null,
     // A Divisional-Court-only line keeps the portal lines: the appeal may be in the Court of Appeal.
     filing: step.files ? (tooClose ? (timing.divisionalOnly && court === "civil" ? [...portalLines, tooClose] : [tooClose]) : portalLines) : [],
-    serving: serviceLines.length > 0 ? [...serviceLines, ...mailTiming, SERVICE[court].proof] : [],
+    serving: serviceLines.length > 0 ? [...serviceLines, ...mailTiming, SERVICE[court].proof] : step.notServed?.lines ?? [],
+    servingHeading: CARD_TEXT[serviceLines.length > 0 ? "servingHeading" : step.notServed?.heading ?? "servingHeading"],
     also,
     garnishee: court === "small-claims" ? garnisheeNotesFor(stepId, story) : null,
   };
