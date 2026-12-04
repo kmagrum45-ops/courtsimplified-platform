@@ -124,7 +124,10 @@ function smallClaimsOtherSideIn(words: string): StoryOffer | null {
   return { value: name, quote: sentences(words).find((line) => line.includes(name)) ?? name, from: "story" };
 }
 
-export function offeredOtherParty(story: string, reading: readonly ReadingFact[], options: { court?: string | null } = {}): StoryOffer | null {
+export function offeredOtherParty(story: string, reading: readonly ReadingFact[], options: { court?: string | null; stated?: { value: string; quote: string } | null } = {}): StoryOffer | null {
+  // The checked reading's other side first (3 Dec 2026): the model chose who by label, the name is put back, and
+  // checkedStated kept it only when the story writes that name in the quote (readingStated.ts READ_FACTS.otherParty).
+  if (options.stated?.value && fitsFactType("otherParty", options.stated.value).ok) return { value: options.stated.value, quote: options.stated.quote, from: "reading" };
   const name = otherPartyFromUnderstanding(reading, story);
   // Only a name: never a place (factTypes.ts; decision 1, 18 Nov 2026).
   if (name && fitsFactType("otherParty", name).ok) return { value: name, quote: reading.find((fact) => fact.value.includes(name))?.value ?? name, from: "reading" };

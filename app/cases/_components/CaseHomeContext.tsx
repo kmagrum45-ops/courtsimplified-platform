@@ -80,6 +80,8 @@ export function caseTitle(record: CaseRecord): string {
   if (held) return caseTitleFromIntake(held, record.court_path);
   // None held: the other party the story names, the same line "What we have so far" shows (storyLines.ts; Chrome
   // milestone test of #550, S6: "Small Claims case" when the story said who was suing). Never a witness.
+  // Small Claims names only a party the record holds, by name (3 Dec 2026, review cause B2: "Your ex" for Sam Testlender).
+  if (record.court_path === "small-claims") return caseTitleFromIntake("", record.court_path);
   const file = caseFileOfMaster(record.master_result, record.court_path);
   const told = storyLines(file.storyText ?? "", file, respondingFromRecord(file)).find((line) => line.fact === "otherParty")?.value ?? "";
   return caseTitleFromIntake(told.replace(/^The /, "the "), record.court_path);
