@@ -1,4 +1,5 @@
 import type { StagePathway } from "./stageMap";
+import { sentences } from "../sentences";
 
 /**
  * The step this user most likely means, from the stage they confirmed and the
@@ -75,6 +76,19 @@ export function stepNamedInStory(courtPath: StagePathway, responding: boolean, s
   if (/\bsettlement conference\b/.test(text)) return "family:both:settlement-conference-scheduled";
   if (/\bcase conference\b/.test(text)) return "family:both:case-conference-scheduled";
   return "";
+}
+
+/**
+ * The step the person's own words name (stepNamedInStory), with the sentence of theirs that names it ("" when the words
+ * that decide it span sentences). Small Claims page 2 falls back to it when the case reader's AI reading names no step:
+ * the same story, read the same way by the AI, named "noted in default" 5 times in 5, then 0 in 4, then 2 in 4 (story 11,
+ * 3 and 4 Dec 2026), so a step the story names in words never rests on the model alone.
+ */
+export function stepAndQuoteNamedInStory(courtPath: StagePathway, responding: boolean, story: string): { step: string; quote: string } {
+  const step = stepNamedInStory(courtPath, responding, story);
+  if (!step) return { step: "", quote: "" };
+  const quote = sentences(story).map((sentence) => sentence.trim()).find((sentence) => stepNamedInStory(courtPath, responding, sentence) === step) ?? "";
+  return { step, quote };
 }
 
 export function suggestedStageFor(

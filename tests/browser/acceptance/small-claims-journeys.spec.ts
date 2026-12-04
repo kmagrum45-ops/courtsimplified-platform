@@ -63,7 +63,7 @@ class Run {
   screens: SavedScreen[] = [];
   given: Given[] = [];
   /** What the stateful rules saw, kept with the screens (run-<story>.json) so they too are re-checked offline. */
-  seen: { readSeconds?: number; gaps?: { point: string; kinds: string[]; side: string }[]; reading?: { stated: { fact: string; value: string; quote: string }[]; missing: string[] }; nextSeconds?: number; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
+  seen: { readSeconds?: number; caseReads?: { atSeconds: number; status: number; skipped: string | null; events: string[] | null; side: string | null }[]; gaps?: { point: string; kinds: string[]; side: string }[]; reading?: { stated: { fact: string; value: string; quote: string }[]; missing: string[] }; nextSeconds?: number; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
   n = 0;
   /** Every call that saves or reads the case (item D): what it was, its status or error, and how long it took. */
   saves: { at: number; method: string; url: string; status: number | string; ms: number }[] = [];
@@ -87,6 +87,20 @@ class Run {
       const understanding = ((await response.json().catch(() => null)) as { understanding?: { gaps?: unknown; kinds?: unknown; side?: unknown } } | null)?.understanding;
       const gaps = Array.isArray(understanding?.gaps) ? (understanding!.gaps as unknown[]).filter((gap): gap is string => typeof gap === "string") : [];
       if (gaps.length) this.seen.gaps = gaps.map((point) => ({ point, kinds: Array.isArray(understanding?.kinds) ? (understanding!.kinds as string[]) : [], side: String(understanding?.side ?? "") }));
+    });
+    // What the case reader answered (owner, 3 Dec 2026: "make sure all your checks can see what a user can see with the
+    // responses"): each /api/case/read answer's events, side, or why it skipped, kept with the run. Story 11's page 2
+    // showed no step after a read that answered 200, and the run could not say whether the reader found nothing.
+    page.on("response", async (response) => {
+      if (!/\/api\/case\/read\b/.test(response.url())) return;
+      const body = (await response.json().catch(() => null)) as { picture?: { events?: { value?: unknown }[]; side?: { value?: unknown } | null } | null; skipped?: unknown } | null;
+      (this.seen.caseReads ??= []).push({
+        atSeconds: Math.round((Date.now() - this.seen.startedAt) / 100) / 10,
+        status: response.status(),
+        skipped: typeof body?.skipped === "string" ? body.skipped : null,
+        events: Array.isArray(body?.picture?.events) ? body!.picture!.events!.map((event) => String(event?.value ?? "")) : null,
+        side: body?.picture?.side?.value ? String(body.picture.side.value) : null,
+      });
     });
     // What the reading returned (owner, 2 Dec 2026: each yes/no fact "kept only when its quote itself shows the answer ...
     // show it rejected"): its stated facts and missing ids, as the model gave them, before the checks.
