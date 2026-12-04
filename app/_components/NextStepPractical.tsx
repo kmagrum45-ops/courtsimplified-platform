@@ -280,7 +280,7 @@ export default function NextStepPractical({
 
       {view.serving.length > 0 ? (
         <div data-testid="next-step-service">
-          <p className="font-semibold">Serving it on the other side</p>
+          <p className="font-semibold">{view.servingHeading}</p>
           <ul className="mt-1 space-y-1">
             {view.serving.map((line) => (
               <Line key={line.say} line={line} />

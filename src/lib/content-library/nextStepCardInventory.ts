@@ -85,6 +85,7 @@ export const NEXT_STEP_CARD_FIELDS: Record<keyof PracticalView, NextStepCardKind
   filing: ["filing"],
   courtOffices: ["filing-place"],
   serving: ["service"],
+  servingHeading: { noText: "One of CARD_TEXT's headings (servingHeading, provingServiceHeading, clerkServesHeading), indexed as \"text\" with the card's fixed sentences." },
   also: ["rule"],
   noticeHow: ["notice-how"],
   afterNotice: ["after-notice"],
