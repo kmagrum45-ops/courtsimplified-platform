@@ -38,6 +38,8 @@ export const STATED_EXTRAS = ["paymentHistory", "settlementEfforts", "completion
 /** The id an extra's answer is kept under: its question's when a question asks it, else the fact's own. */
 export const extraAnswerId = (fact: (typeof STATED_EXTRAS)[number]) => (fact === "completionDate" ? "sc-contractor-completion-date" : fact);
 export const extraAnswerOf = (record: Pick<CaseFile, "answers">, fact: (typeof STATED_EXTRAS)[number]) => record.answers?.[extraAnswerId(fact)]?.trim() ?? "";
+/** The facts the pattern reader may fill (measured on all 25 acceptance stories, 3 Dec 2026: see withStoryStated). */
+export const PATTERN_READ_FACTS: ReadonlySet<string> = new Set(["amount", "whenHappened", "completionDate", "wants", "evidence", "defenceFiled"]);
 export type StatedFact = (typeof STATED_FACTS)[number] | (typeof STATED_EXTRAS)[number];
 
 /** The key the Understood step keeps a person's "No, that's not right" or "I'm not sure" under (caseFile/offerChoice.ts). */
@@ -109,8 +111,16 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   // removes a value a reader found in the story (a live run showed the reading calling a stated $950 unclear).
   const unclear = readFactIds(reading?.missing);
   if (unclear.length) next.readUnclear = unclear;
-  const read = { ...quotesOf(statedInStory(story, reading?.facts ?? [], "small-claims")), ...(next.readStated ?? {}) } as Partial<Record<SlotFact, { value: string | string[]; quote: string }>>;
-  for (const fact of ["amount", "whenHappened", "wants", "otherParty", "agreementTerms", "evidence", "defenceFiled"] as const) {
+  // THE CHECKED READING FIRST, THE PATTERN READER ONLY WHERE IT IS RIGHT (3 Dec 2026, review causes B2, D1 to D3). Measured
+  // on all 25 acceptance stories: the pattern reader read the amount, the date, what the person wants ("I want my $2,000
+  // back"), their evidence and a defence not filed correctly every time; it filed a loan as what was paid (stories 2, 8b, 23),
+  // an invoice as what was paid (15), a payment as what was agreed (13), the other side's demand letter as the person's own
+  // effort to settle (20), and named the other side "Your friend" or "Your ex". Those come from the checked reading only
+  // (each value in the story's words, its quote checked by code); the other side is the parties record's, by name (the
+  // Parties step offers it). The reading's own loose label lines (reading.facts) are never read here.
+  const patterns = Object.fromEntries(Object.entries(quotesOf(statedInStory(story, [], "small-claims"))).filter(([fact]) => PATTERN_READ_FACTS.has(fact)));
+  const read = { ...patterns, ...(next.readStated ?? {}) } as Partial<Record<SlotFact, { value: string | string[]; quote: string }>>;
+  for (const fact of ["amount", "whenHappened", "wants", "agreementTerms", "evidence", "defenceFiled"] as const) {
     const found = read[fact];
     if (!found || !words(found.value) || !open(record[fact]) || saidNo.has(fact)) continue;
     next[fact] = { state: "answered", value: words(found.value), source: { kind: "story", quote: storyWords(story, found.quote, words(found.value)) }, confirmed: false };

@@ -35,7 +35,7 @@
  * Run: npm run test:reading-stated
  */
 import { readFileSync } from "node:fs";
-import { checkedStated, heldValueOf, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue } from "../../src/lib/case-system/caseFile/readingStated";
+import { checkedStated, HELD_SENTENCE_WORDS, heldValueOf, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue } from "../../src/lib/case-system/caseFile/readingStated";
 import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
@@ -192,15 +192,28 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   check("10. a yes/no fact with no check of its own is never kept", !quoteShowsAnswer("syntheticYesNoNeverChecked", "Yes", "I filed it and told everyone"));
 }
 
-// 12. Same story, same words (owner, 2 Dec 2026, item 1, rule (r)): three live readings of one story worded a fact three ways
-// while quoting the same sentence. A words fact is held in the story's own sentence, so readings that differ only in their
-// wording hold the same words; amounts, dates and yes/no keep the checked value.
+// 12. The story's own words (owner, 2 Dec 2026, item 1, rule (r): never the model's wording). Changed 3 Dec 2026: holding
+// every words fact as its whole sentence showed the sentence's other facts under the fact's label (recorded reading of story
+// 9: "What you want" read "finish or refund me", and the page showed "I emailed them three times asking them to finish or
+// refund me."; the review of 3 Dec, D2). Now: a value the story writes word for word is held as written; else a short
+// sentence; else the checked quote. Whatever a reading worded, the held words are the story's own and hold the value.
+{
+  const NINE = "I hired Test Fakebuild Contracting Inc. to renovate my kitchen for $12,000. I emailed them three times asking them to finish or refund me.";
+  const wants = checkedStated([{ fact: "wants", value: "finish or refund me", quote: "I emailed them three times asking them to finish or refund me." }], NINE).kept[0];
+  check("12. a short value in a sentence about something else is held as the story writes it, not the sentence", wants ? heldValueOf(wants, NINE) === "finish or refund me" : false, wants ? heldValueOf(wants, NINE) : "not kept");
+  const LONG = "In October 2026 I started a Small Claims case in Peterborough against my former roommate, Test Dale Morrow, for $1,800 for a TV he broke and for the cost of cleaning the carpet afterwards.";
+  const QUOTE = "for $1,800 for a TV he broke and for the cost of cleaning the carpet afterwards";
+  const long = checkedStated([{ fact: "wants", value: "TV he broke, $1,800", quote: QUOTE }], LONG).kept[0];
+  check("12. a long sentence is never held whole: a value not written word for word holds its checked quote", Boolean(long) && LONG.split(/\s+/).length > HELD_SENTENCE_WORDS && heldValueOf(long!, LONG) === QUOTE, long ? heldValueOf(long, LONG) : "not kept");
+}
 {
   const KITCHEN = "I hired Test Brightline Kitchens to renovate my kitchen in Ottawa. In March 2026 I paid them a $12,500 deposit by e-transfer. They never started the work.";
   const held = (value: string, quote: string) => withStoryStated(caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000631", courtPath: "small-claims", revision: "r", sections: { story: { text: KITCHEN }, home: { readFrom: KITCHEN, understood: { understanding: { stated: [{ fact: "paymentHistory", value, quote }], kinds: [] } } } } } as unknown as Checkpoint), { story: KITCHEN, reading: readingOfSections({ story: { text: KITCHEN }, home: { readFrom: KITCHEN, understood: { understanding: { stated: [{ fact: "paymentHistory", value, quote }], kinds: [] } } } }, KITCHEN), signedIn: true }).readStated?.paymentHistory?.value;
   const one = held("$12,500 deposit by e-transfer", "I paid them a $12,500 deposit by e-transfer");
   const two = held("In March 2026 I paid them a $12,500 deposit by e-transfer.", "In March 2026 I paid them a $12,500 deposit by e-transfer.");
-  check("12. two readings that word a fact differently, quoting one sentence, hold the same words: the story's sentence", one === two && one === "In March 2026 I paid them a $12,500 deposit by e-transfer.", `${one} | ${two}`);
+  // Each reading's held words are the story's own, word for word, and hold the checked value (never the model's wording).
+  const own = (words: string | undefined) => Boolean(words) && KITCHEN.includes(words!.replace(/[.]$/, "")) && words!.includes("$12,500 deposit by e-transfer");
+  check("12. two readings that word a fact differently both hold the story's own words with the value", own(one) && own(two), `${one} | ${two}`);
   const amount = checkedStated([{ fact: "amount", value: "$12,500", quote: "I paid them a $12,500 deposit" }], KITCHEN).kept[0];
   check("12. an amount keeps its checked value (only words facts take the sentence)", amount ? heldValueOf(amount, KITCHEN) === "$12,500" : false);
 }

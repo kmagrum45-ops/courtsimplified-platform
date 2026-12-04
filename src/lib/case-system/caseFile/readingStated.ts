@@ -80,6 +80,8 @@ export function readFactsCatalogue(): string {
 }
 
 const normal = (text: string) => text.replace(/[‘’‛]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim().toLowerCase();
+/** The person speaking of themselves: "I", "we", "my", "our" (and "me", "us"). */
+const FIRST_PERSON = /\b(?:i|we|my|our|me|us)\b/i;
 /** Words naming a newspaper or a broadcast (radio, television, a station). */
 const MEDIUM = /\b(?:newspapers?|broadcast\w*|radio|television|tv|station)\b/i;
 /** A denial word ("not", "never", "yet to", "haven't"), followed within three words by what it denies. */
@@ -150,7 +152,9 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
     const dates = findDates(quote);
     const given = value.trim();
     if (isRealIsoDate(given)) return dates.some((date) => date.iso === given || date.ambiguous?.monthFirst === given || date.ambiguous?.dayFirst === given);
-    // A month and year as written ("January 2026"): the quote writes the same month and year.
+    // A month and year as written ("January 2026"): the quote writes the same month and year. Never words that are not a
+    // date at all (recorded reading of story 9: "after two weeks" held as when it happened).
+    if (!findDates(given).length) return false;
     return dates.some((date) => date.precision === "month" && normal(date.source) === normal(given)) || normal(quote).includes(normal(given));
   }
   const words = contentWords(value);
@@ -176,8 +180,33 @@ export function heldValueOf(entry: StatedEntry, story: string): string {
   // A court office keeps its checked city: the sentence that names it may name another city too ("filed in Ottawa, but it
   // should have been filed in Kingston"; test:sc-flow-core 13c caught it).
   const city = entry.fact === "courtLocation" || entry.fact === "rightCourtLocation";
-  return READ_FACTS[entry.fact].type === "words" && !city ? sentenceHolding(entry.quote, story) ?? entry.value : entry.value;
+  if (READ_FACTS[entry.fact].type !== "words" || city) return entry.value;
+  // A long sentence is never held whole: it carries other facts beside this one (live run of 3 Dec 2026, story 17: "My
+  // ex-roommate Sam Testlender says I owe him $2,300 from a loan, but the money was a gift ..." under "What was agreed";
+  // story 21's whole first sentence under "What you want"), and a sentence shows the other facts in it under this fact's
+  // label (recorded reading of story 9: "What you want" read "finish or refund me", and the sentence shown was "I emailed
+  // them three times asking them to finish or refund me."). So the reading's value is held when the story writes it word for
+  // word ("$1,800 for a TV he broke", "$6,000 up front"); else the sentence when short; else the quote, checked against the
+  // story (checkedStated). The person's own words every time, never the model's.
+  if (normal(story).includes(normal(entry.value)) && entry.value.trim().split(/\s+/).length >= 2) return exactSpan(story, entry.value);
+  const sentence = sentenceHolding(entry.quote, story);
+  return sentence && sentence.split(/\s+/).length <= HELD_SENTENCE_WORDS ? sentence : entry.quote;
 }
+
+/** The story's own spelling of words it holds (spacing, quote marks and case aside): the person's text, not the model's copy. */
+function exactSpan(story: string, words: string): string {
+  const wanted = normal(words);
+  const tokens = story.split(/\s+/).filter(Boolean);
+  const count = words.trim().split(/\s+/).length;
+  for (let start = 0; start + count <= tokens.length; start += 1) {
+    const span = tokens.slice(start, start + count).join(" ");
+    if (normal(span).replace(/[.,;:!?]+$/, "") === wanted.replace(/[.,;:!?]+$/, "")) return span.replace(/[.,;:]+$/, "");
+  }
+  return words.trim();
+}
+
+/** The longest story sentence a words fact is held as; a longer one holds the reading's checked quote instead. */
+export const HELD_SENTENCE_WORDS = 25;
 
 export function checkedStated(stated: unknown, story: string): StatedCheck {
   const kept: StatedEntry[] = [];
@@ -196,6 +225,9 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     if ((id === "courtLocation" || id === "rightCourtLocation") && !writesCity(said, courtCityIn(words) ?? "")) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
     // A yes/no answer only when the quote's own words show it (a "Yes" or a "No" the words do not show is never kept).
     if (READ_FACTS[id as ReadFact].type === "yes-no" && !quoteShowsAnswer(id, words, said)) { rejected.push({ fact: id, why: "the quote does not show the answer" }); continue; }
+    // What the person did to settle it is the person's own act (recorded reading of story 11: "Rebecca refuses to take it
+    // back" held as their effort). The quote says "I" or "we" did it, or "my" or "our" letter.
+    if (id === "settlementEfforts" && !FIRST_PERSON.test(said)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
     if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     kept.push({ fact: id as ReadFact, value: words, quote: said });
   }

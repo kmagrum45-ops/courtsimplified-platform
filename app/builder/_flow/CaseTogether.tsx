@@ -22,6 +22,7 @@ import { holdOpenEdit, saveOpenEditsBeforeConfirm } from "../../_components/open
 import { failureWords, useIntakeReviewView } from "../../_components/IntakeRecovery";
 import { writeAnswer } from "../../_components/caseWrite";
 import { askedQuestionsOf } from "../../../src/lib/case-system/caseFile/caseFile";
+import { partyNames } from "../../../src/lib/case-system/parties/parties";
 import { formContextOfFile } from "../../../src/lib/case-system/forms/formContext";
 import { FORM_9A } from "../../../src/lib/case-system/forms/maps/form9A";
 import { FORM_10A } from "../../../src/lib/case-system/forms/maps/form10A";
@@ -118,6 +119,18 @@ export function WhatWeHave() {
         </p>
       ) : null}
       <dl className="mt-3 space-y-3" data-testid="flow-review">
+        {/* The other party, from the parties record by name (3 Dec 2026, review cause B1: page 2 never named them). Changed
+            where it is asked, the Parties step on page 1. */}
+        {record ? (() => {
+          const others = partyNames(record.parties.list).others;
+          return (
+            <div data-testid="flow-review-line" data-fact="otherParty" className="rounded-xl border border-[#e3ede8] p-3">
+              <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{FACT_LABEL.otherParty}</dt>
+              <dd className="text-[#16302b]">{others.length ? others.join("; ") : NOT_KNOWN_YET}</dd>
+              <a data-testid="flow-review-change-otherParty" href={pageOneHref(at, questionOfFormFact("parties", "otherParty"))} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</a>
+            </div>
+          );
+        })() : null}
         {togetherBySentence(reviewLines(record), (line) => ("notKnown" in line && line.notKnown ? `not-known:${line.fact}` : line.words)).map((group) => { const line = group[0]; return (
           <div key={line.fact} data-testid="flow-review-line" data-fact={group.map((each) => each.fact).join(" ")} className="rounded-xl border border-[#e3ede8] p-3">
             <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{group.map((each) => (each.kind === "slot" ? FACT_LABEL[each.fact] : each.kind === "answer" ? each.label : UNDERSTOOD_EXTRA_LABELS[each.fact])).join(LABELS_TOGETHER)}</dt>

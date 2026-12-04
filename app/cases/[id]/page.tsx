@@ -212,6 +212,7 @@ export default function CaseOverviewPage() {
       {/* The case file (caseFile.ts): everything the person has told us, each asked once. */}
       <CaseFilePanel
         file={flowCaseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master, true)}
+        court={courtPath}
         changeHref={builderHref(caseRecord)}
         situationHref={`${builderHref(caseRecord)}${builderHref(caseRecord).includes("?") ? "&" : "?"}situation=change`}
         stepHref="#next-heading"
