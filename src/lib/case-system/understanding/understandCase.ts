@@ -194,7 +194,7 @@ Return JSON:
  "points": [{"text": string, "cites": [string]}]
 }
 
-summary: two to four plain sentences restating what the person told you, in the second person ("You are suing..."). Only their facts. No law, no rules, no advice, no opinion on their case.
+summary: two to four plain sentences restating what the person told you, in the second person ("You lent...", "You were served..."). Only their facts. No law, no rules, no advice, no opinion on their case.
 
 facts: up to ${MAX_FACTS} short label/value pairs of facts they gave or that follow plainly from what they said (who the other party is, by role; their side; dates; amounts; what has been filed or served; where they are). Write "Not given" for an important fact they did not give. No law.
 

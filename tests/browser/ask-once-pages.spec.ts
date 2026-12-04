@@ -844,7 +844,7 @@ for (const story of MATRIX ? [] : STORIES) for (const reading of story.realAi ? 
           if (!(await change.getByTestId("change-answer-text").isVisible().catch(() => false))) await change.getByTestId("change-answer-open").click().catch(() => {});
           await change.getByTestId("change-answer-text").fill(story.stated.amount);
           await change.getByTestId("change-answer-save").click();
-          await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 }).catch(() => {});
+          await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 }).catch(() => {});
           typed.set("amount", story.stated.amount);
           seen.push("amount given through Change");
         } else seen.push("no Change for the amount found");

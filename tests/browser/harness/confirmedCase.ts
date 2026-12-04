@@ -13,7 +13,7 @@ const STORY = CONFIRMED_CASE_STORY;
 export async function confirmedCase(page: Page, court: "civil" | "family"): Promise<string> {
   await openBuilder(page, court, { city: "Ottawa", story: STORY });
   await page.getByTestId("guided-form-show-form").click();
-  await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
+  await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 });
   const caseId = new URL(page.url()).searchParams.get("intake") ?? "";
   const panel = page.getByTestId("intake-review");
   if (await panel.getAttribute("data-phase") === "collecting") await page.getByTestId("intake-start-review").filter({ visible: true }).first().click();
@@ -26,6 +26,6 @@ export async function confirmedCase(page: Page, court: "civil" | "family"): Prom
   await tickIfAsked(page);
   await page.getByTestId("intake-confirm").click();
   await expect(panel).toHaveAttribute("data-phase", "user-confirmed", { timeout: 90_000 });
-  await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
+  await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 });
   return caseId;
 }

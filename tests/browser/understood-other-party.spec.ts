@@ -91,7 +91,7 @@ for (const court of ["civil", "family"] as const) {
       await confirmHere(page);
       await page.getByTestId("intake-continue-guidance").click();
       await expect(page.getByTestId("completed-case-overview")).toBeVisible({ timeout: 240_000 });
-      await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
+      await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 });
       await page.goto(`/cases/${id}`);
       await expect(page.getByRole("heading", { level: 1 }).first(), "the case heading names the other party").toContainText(name, { timeout: 60_000 });
       await expect(page.locator('[data-testid="case-file-line"][data-fact="otherParty"]'), "\"What we have so far\" shows the other party").toContainText(name);
@@ -103,7 +103,7 @@ for (const court of ["civil", "family"] as const) {
       await expect(opened).toBeVisible({ timeout: 60_000 });
       await opened.getByTestId("change-answer-text").fill(newer);
       await opened.getByTestId("change-answer-save").click();
-      await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
+      await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 });
       await expect(page.getByTestId("intake-review"), "the review shows the newest name").toContainText(newer, { timeout: 30_000 });
       // The change reaches the server (its fact is numbered there) before the case page is opened.
       await expect.poll(async () => { const row = await harnessAdmin().from("cases").select("master_result").eq("id", id).single(); const saved = JSON.stringify(row.data?.master_result ?? {}); return saved.includes(newer); }, { timeout: 30_000, message: "the changed name was saved" }).toBe(true);

@@ -36,7 +36,7 @@ export async function giveOtherPartyName(page: Page, name: string): Promise<void
     await type("firstName", words.slice(0, -1).join(" ") || words[0]);
     if (words.length > 1) await type("lastName", words[words.length - 1]);
   }
-  await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 }).catch(() => {});
+  await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 }).catch(() => {});
 }
 
 /**
@@ -57,7 +57,7 @@ export async function removeOtherPartyName(page: Page, changeAddress?: string): 
       await page.waitForTimeout(800);
     }
   }
-  await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 }).catch(() => {});
+  await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 }).catch(() => {});
   if (changeAddress) {
     const back = page.url();
     await page.goto(changeAddress);
@@ -65,7 +65,7 @@ export async function removeOtherPartyName(page: Page, changeAddress?: string): 
     if (await opened.isVisible({ timeout: 30_000 }).catch(() => false)) {
       if (!(await opened.getByTestId("change-answer-remove").isVisible().catch(() => false))) await opened.getByTestId("change-answer-open").click().catch(() => {});
       await opened.getByTestId("change-answer-remove").click().catch(() => {});
-      await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 }).catch(() => {});
+      await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 }).catch(() => {});
     }
     await page.goto(back);
   }

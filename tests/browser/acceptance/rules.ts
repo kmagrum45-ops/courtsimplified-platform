@@ -20,7 +20,10 @@ export function journeysOf(markdown: string): Journey[] {
  *  (site owner, 27 Nov 2026, item D): a timeout's own message must never reach the person. */
 export const NEVER_SHOWN_ANYWHERE = ["Not given", " -- ", "signal timed out", "AbortError", "Error:", "undefined", "[object", "null", "elementStateMap",
   // Site owner, 27 Nov 2026 (after the baseline).
-  "This card doesn't list", "Your next steps come after the summary", "Initial questions establish your situation"];
+  "This card doesn't list", "Your next steps come after the summary", "Initial questions establish your situation",
+  // Site owner, 4 Dec 2026, item 1: the plain saved notice stood above page 2 of every story. On no page, ever (it was on
+  // the first screen only: NEVER_SHOWN_FIRST_SCREEN, now folded in here).
+  "Intake saved to your account"];
 /** Strings no screen may show when nothing has been filed (the doc's rule (c); site owner, 27 Nov 2026). */
 export const NEVER_SHOWN_NOTHING_FILED = ["Claim served", "Claim filed", "Suggested step"];
 /** Rule (c)'s whole list for one story. */
@@ -306,7 +309,8 @@ export type SavedScreen = { step: string; screen: string; text: string; bodyWith
   /** The review's and the case page's lines, by fact (rule (i) by fact). */ lines?: FactLine[];
   /** What the person's own party asks on this screen: "kind: …", "box: …", "offer: …" (rule (k)). */ ownAsks?: string[];
   /** The person confirmed or typed the other side's name on page 1 (rule (y) applies only then). */ otherPartyGiven?: boolean;
-  /** At phone size (LIVE_VIEWPORT=phone): how far the page runs past the screen, and what is cut off at its edge. */ phone?: { overflowPx: number; cutOff: string[] } };
+  /** At phone size (LIVE_VIEWPORT=phone): how far the page runs past the screen, and what is cut off at its edge. */ phone?: { overflowPx: number; cutOff: string[] };
+  /** The save band's height when it shows no words (item 1, 4 Dec 2026); 0 when it shows words or takes no room. */ emptyBandPx?: number };
 
 /** The rules applied to one screen's text: (c), (f), (g), (j), (b) on its questions, (e). Live and offline alike. */
 export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
@@ -323,7 +327,13 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
     row("(g) from your story", storyLabelProblems(saved.text, journey.story)),
     row("(j) one notice", noticeProblems(saved.bodyWithoutFooter)),
     row("(u) role", roleProblems(journey, saved)),
+    // Site owner, 4 Dec 2026, items 2, 4 and 5 (each on every screen, read as the screen shows it).
+    row("(capital) a line begins with a capital", lowercaseLines(saved.lines ?? [])),
+    row("(fee) never a fee sentence alone", feeAlone(saved.text)),
+    row("(sued) never spoken to as the one suing", suedSpokenToAsSuing(journey, saved.text)),
   ];
+  // Item 1 (4 Dec 2026): the save band takes no room when it shows nothing (an empty strip stood above page 2).
+  if (saved.emptyBandPx !== undefined) rows.push(row("(band) no empty strip", saved.emptyBandPx > 1 ? [`the save band shows nothing but is ${saved.emptyBandPx}px tall`] : []));
   // A Yes / No / I'm not sure card is a question too, wherever it shows (cardsOn: a script defect in the baseline read
   // the chat's cards as an empty list, so I1a and I1b were never checked).
   // A card is judged by its label (what it asks), not the value it offers ("Return of my $12,500 deposit" asks the outcome).
@@ -471,8 +481,43 @@ export function cardsOn(text: string): string[] {
   return out;
 }
 
-/** Rule (c), first screen of each story (I2i): nothing has been entered, so nothing can have been saved yet. */
-export const NEVER_SHOWN_FIRST_SCREEN = ["Intake saved to your account"];
+/** Rule (c), first screen of each story (I2i). Its one string, the saved notice, is now never shown on any page
+ *  (NEVER_SHOWN_ANYWHERE, item 1 of 4 Dec 2026); kept so a first-screen-only string has its place. */
+export const NEVER_SHOWN_FIRST_SCREEN: string[] = [];
+
+/**
+ * (capital) A line of the record begins with a capital (site owner, 4 Dec 2026, item 2: "What was agreed: borrowed $4,000
+ * …", "The facts you disagree with: the money was a gift …"). Every part of a page 2 or case page line (its label, its
+ * value) read as the screen shows it; a word that carries a capital inside it ("iPhone"), an address or a number is left
+ * as it is (caseFile/asLine.ts).
+ */
+export function lowercaseLines(lines: FactLine[]): string[] {
+  return lines.flatMap((line) => line.text.split(/\n+/).map((part) => part.trim()).filter((part) => {
+    const first = part.split(/\s/)[0] ?? "";
+    return /^[a-z]/.test(first) && !/[A-Z]/.test(first) && !/[@/:\d]/.test(first);
+  }).map((part) => `a line begins in lowercase: "${part.slice(0, 80)}"`));
+}
+
+/**
+ * (fee) Never a fee sentence alone (site owner, 4 Dec 2026, item 4: story 6's step card read "Where you are: Filed in the
+ * wrong court…" and then only "The fee to file a notice of motion served on another party is $127."). A fee is stated with
+ * the step it is for, or under "What it costs"; a line of the page that is one fee sentence and nothing else is an orphan.
+ */
+export function feeAlone(text: string): string[] {
+  return text.split(/\n+/).map((line) => line.trim()).filter((line) => /^The fee to [^.]* is \$[\d,]+(?:\.\d\d)?\.$/.test(line)).map((line) => `a fee sentence on its own: "${line}"`);
+}
+
+/**
+ * (sued) The person being sued is never spoken to as the one who brought the case (site owner, 4 Dec 2026, item 5: "the
+ * one where your claim arose" on the card of a person who brought no claim). Their OWN claim (a Defendant's Claim) is
+ * "your own claim"; "your claim or defence" names either. Applies to every story that starts served.
+ */
+export const BROUGHT_THE_CASE = /\byour claim\b(?! or defence)|\byour case against\b|\bwhen you filed (?:the|your) claim\b|\byou filed (?:the|your) claim\b|\byou sued\b|\byou are suing\b|\bthe person you (?:sued|are suing)\b/i;
+export function suedSpokenToAsSuing(journey: Journey, text: string): string[] {
+  if (!journey.start.startsWith("served")) return [];
+  return text.split(/\n+/).flatMap((line) => line.split(/(?<=[.!?])\s+/)).filter((sentence) => BROUGHT_THE_CASE.test(sentence)).map((sentence) => `speaks to the person being sued as the one suing: "${sentence.trim().slice(0, 140)}"`);
+}
+
 /** Rule (c), the new Small Claims flow (I2k): the story is sent once, by itself. */
 export const NEVER_SHOWN_NEW_FLOW = ["Send my story"];
 

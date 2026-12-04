@@ -473,7 +473,7 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
         <Card title="What rule 11 provides after a defendant is noted in default">
           <p className="mb-4 text-sm leading-6 text-[#4d675f]">
             You recorded a default step, so here is what the rule itself says. Which of these
-            describes your claim is for you to decide — the rule draws the distinction and
+            describes the claim is for you to decide — the rule draws the distinction and
             CourtSimplified does not apply it to your facts.
           </p>
           <ul className="space-y-6">
@@ -525,7 +525,7 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
         <Card title="A rule that can affect where this kind of claim goes">
           <p className="mb-3 text-sm leading-6 text-[#4d675f]">
             Shown because of the kind of claim {kind?.held ? (kind.label === "Kind of claim you chose" ? "you chose" : kind.label === "Kind of claim you confirmed" ? "you confirmed" : "you gave") : "this matches"} or the
-            amount you recorded. It is general information about the rule, not a decision about your claim.
+            amount you recorded. It is general information about the rule, not a decision about your case.
           </p>
           <ul className="space-y-5">
             {jurisdictionRoutes.map((route) => (

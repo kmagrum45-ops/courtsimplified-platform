@@ -15,6 +15,7 @@
  *   decision 2, confirmed 1 Dec 2026).
  */
 import { slotText, SLOT_FACTS, type CaseFile, type SlotFact } from "../caseFile/caseFile";
+import { asLine } from "../caseFile/asLine";
 import { slotStatus } from "../caseFile/factStatus";
 import { FLOW_QUESTIONS } from "../caseFile/missingFacts";
 import { CLAIM_TYPES } from "../intake/claimTypes";
@@ -42,7 +43,8 @@ export function reviewLines(record: CaseFile | null | undefined): ReviewLine[] {
     const status = slotStatus(slot);
     const shownAsRead = status === "offer" && !slot?.declined && slot?.source?.kind === "story" && !factApplies(fact, context);
     if (status !== "known" && status !== "settled" && !shownAsRead) return [];
-    const words = fact === "claimKind" ? CLAIM_TYPES.find((type) => type.id === slot.value)?.name ?? String(slot.value ?? "") : slotText(slot, (iso) => formatForCourt(iso));
+    // A line of its own begins with a capital (asLine.ts, item 2 of 4 Dec 2026); the held value is never changed.
+    const words = fact === "claimKind" ? CLAIM_TYPES.find((type) => type.id === slot.value)?.name ?? String(slot.value ?? "") : asLine(slotText(slot, (iso) => formatForCourt(iso)));
     // "Settled" is also a partial answer ("March 2026 (day not given yet)"): only the "not sure" one reads as not known. A
     // kind of claim said not sure has no name to show: it reads as not known too, never blank (30 Nov 2026, rule (i)).
     if (status === "settled" && (words === "Not sure yet" || !words.trim())) return [{ kind: "slot", fact, words: NOT_KNOWN_YET, notAnswered: false, value: slot?.value, notKnown: true }];

@@ -20,6 +20,7 @@ import { ADD_IT_LATER, AGREEMENT_TERMS_LABEL } from "@/src/lib/case-system/copy/
 import { NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
 import { LABELS_TOGETHER } from "@/src/lib/case-system/copy/flowCopy";
 import { sameSentence, togetherBySentence } from "@/src/lib/case-system/flow/oncePerScreen";
+import { asLine } from "@/src/lib/case-system/caseFile/asLine";
 import type { CountedDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
 
 /** A rough time the person gave for a day ("July 2026"): kept and shown, the day still to add. */
@@ -142,7 +143,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
                     <Link data-testid="case-file-change" href={STEP_PAGE_DATES.has(fact) ? stepHref : ["side", "court", "stage", "papers"].includes(fact) ? situationHref : `${changeHref}${changeHref.includes("?") ? "&" : "?"}change=${fact}`} className="font-semibold text-[#2f7d67] underline">{ADD_IT_LATER}</Link>
                   </>
                 ) : <>
-                {shownValue(fact, file)}{" "}
+                {asLine(shownValue(fact, file))}{" "}
                 {slot.state === "unsure" && STEP_PAGE_DATES.has(fact) ? (
                   // A rough time given ("July 2026"), the day not known: added on the step page below, where it is folded.
                   <Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">Add it with your next step</Link>
@@ -172,7 +173,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
             <dt className="font-semibold text-[#10231f]">{line.label}</dt>
             <dd>
               {/* Each fact in plain words; the sentence it came from is one click away (Charter re-test 27 Oct). */}
-              {line.value}{" "}
+              {asLine(line.value)}{" "}
               {line.quote.trim() !== line.value.trim() ? (
                 <details className="inline text-[#4f685f]" data-testid="case-file-story-quote">
                   <summary className="inline cursor-pointer">(from your story)</summary>

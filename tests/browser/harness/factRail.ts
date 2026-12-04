@@ -40,7 +40,7 @@ export async function typeOtherParty(page: Page, court: Court, name: string): Pr
 }
 
 export const savedNow = async (page: Page) => {
-  await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 }).catch(() => {});
+  await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 }).catch(() => {});
   await page.waitForTimeout(1_500);
 };
 
