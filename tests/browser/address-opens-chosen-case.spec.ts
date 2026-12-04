@@ -115,7 +115,7 @@ async function submitLogin(page: Page) {
 
 /** Waits until nothing typed is waiting to save, so a link click is a client-side visit (not the save-then-leave full load). */
 async function settled(page: Page) {
-  await expect(page.getByTestId("intake-save-status")).toContainText(/saved to your account/i, { timeout: 60_000 });
+  await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved to your account/i, { timeout: 60_000 });
 }
 
 /** The same click a person makes: the header's My Workspace link (a client-side visit). */

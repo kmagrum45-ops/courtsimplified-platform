@@ -46,7 +46,7 @@ async function startOnForm(page: Page, court: "civil" | "family"): Promise<strin
   const party = page.locator("label").filter({ has: page.locator("span.font-semibold", { hasText: /^Other party$/ }) }).locator("input, textarea").first();
   await party.fill("Synthetic Testwood Ltd.");
   await party.blur();
-  await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
+  await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 });
   return new URL(page.url()).searchParams.get("intake") ?? "";
 }
 

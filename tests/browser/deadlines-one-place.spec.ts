@@ -62,7 +62,7 @@ for (const court of ["civil", "family"] as const) {
       const amountBox = null;
       await openBuilder(page, court, { city: "Ottawa", story: STORY });
       await page.getByTestId("guided-form-show-form").click();
-      await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
+      await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 });
       const caseId = new URL(page.url()).searchParams.get("intake") ?? "";
       await readyToConfirm(page);
       await page.getByTestId("intake-confirm").click();
@@ -70,7 +70,7 @@ for (const court of ["civil", "family"] as const) {
       await expect(review).toHaveAttribute("data-phase", "user-confirmed", { timeout: 90_000 });
       await page.getByTestId("intake-continue-guidance").click();
       await expect(page.getByTestId("completed-case-overview")).toBeVisible({ timeout: 240_000 });
-      await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
+      await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 });
       await page.waitForTimeout(3_000);
 
       // The same visit: the review opened, an answer changed (Chrome step 10), confirmed, and the next step again.
@@ -88,7 +88,7 @@ for (const court of ["civil", "family"] as const) {
       await expect(show).toHaveText("Show my next step", { timeout: 60_000 });
       await show.click();
       await expect(page.getByTestId("completed-case-overview")).toBeVisible({ timeout: 240_000 });
-      await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
+      await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 });
       await page.waitForTimeout(5_000);
 
       // 0. The stage worked out again from the answers is saved on the case again (the builder cleared it on purpose).

@@ -950,6 +950,40 @@ async function main() {
     check("a one-side step is never changed", text(withoutOtherSidesStep(result, "defendant:served-defence-period-running", { responding: false, sideKnown: true })).includes(DEFENDANT));
     const panelSource = readFileSync(path.join(process.cwd(), "app/builder/_components/StageAnswerPanel.tsx"), "utf8");
     check("the panel's card and full answer read the answer for the person's side", /withoutOtherSidesStep\(withoutMarriedOnlyAnswer\(serverResult, notMarried\), stageId, \{ responding, sideKnown: sideFromRecord \}\)/.test(panelSource));
+
+    // A fee sentence is never left on its own (site owner, 4 Dec 2026, item 4: story 6's card showed only "The fee to file a
+    // notice of motion served on another party is $127." under "Where you are"). Read on the PUBLISHED answer for every
+    // either-side step, as the card gets it, so a new answer that would leave one is caught too.
+    const published = JSON.parse(readFileSync(path.join(process.cwd(), "src/lib/content-library/published/stageAnswers.published.json"), "utf8"));
+    const answers: { stageId: string; whatsHappening: string; whatToDoNext: string; yourDeadline: string | null; whatHappensAfter: string }[] = Array.isArray(published) ? published : (published.answers ?? published.entries ?? Object.values(published).find(Array.isArray));
+    const FEE_ONLY = /^The fee to [^.]* is \$[\d,]+(?:\.\d\d)?\.$/;
+    const asCard = (answer: (typeof answers)[number]) => ({ answer: { sections: [answer.whatsHappening, answer.whatToDoNext, answer.yourDeadline ?? "", answer.whatHappensAfter].filter(Boolean).map((text, index) => ({ heading: `s${index}`, text })) } });
+    const alone = answers.filter((answer) => answer.stageId.startsWith("both:")).flatMap((answer) =>
+      (withoutOtherSidesStep(asCard(answer), answer.stageId, { responding: false, sideKnown: true })?.answer.sections ?? [])
+        .flatMap((section) => section.text.split(/\n\s*\n/))
+        .filter((paragraph) => paragraph.trim() && paragraph.split(/(?<=[.!?])\s+/).every((sentence) => FEE_ONLY.test(sentence.trim())))
+        .map((paragraph) => `${answer.stageId}: "${paragraph}"`));
+    check("no either-side step leaves the person suing a fee sentence on its own", alone.length === 0, alone.join("\n      "));
+    const wrongPlace = answers.find((answer) => answer.stageId === WRONG_PLACE)!;
+    check("the person being sued still reads the wrong-place fee, with the step it is for", text(withoutOtherSidesStep(asCard(wrongPlace), WRONG_PLACE, { responding: true, sideKnown: true })).includes("is $127."));
+    const kept = withoutOtherSidesStep({ answer: { sections: [{ heading: "h", text: `${DEFENDANT} You can bring a motion to move it. The fee to file a notice of motion is $127.` }] } }, WRONG_PLACE, { responding: false, sideKnown: true });
+    check("a fee sentence beside a sentence of its own paragraph stays", text(kept).includes("is $127."), text(kept));
+  }
+
+  // The court-location line, for the person being sued (site owner, 4 Dec 2026, item 5: "where your claim arose ... not
+  // simply where you live" to someone who brought no claim). Every Small Claims step a defendant can be at.
+  {
+    const { practicalFor, CARD_TEXT } = await import("../../src/lib/content-library/nextStepPractical");
+    const { CASE_STAGES } = await import("../../src/lib/case-system/stage-map/stageMap");
+    const BROUGHT = /\byour claim\b(?! or defence)|\bnot simply where you live\b/i;
+    const sued = CASE_STAGES.filter((stage) => stage.side === "defendant" || stage.side === "both").flatMap((stage) => {
+      const view = practicalFor(stage.id, "small-claims", "Ottawa", true);
+      return (view?.courtOffices?.place ?? []).filter((line) => BROUGHT.test(line.say)).map((line) => `${stage.id}: ${line.say}`);
+    });
+    check("the person being sued is never told where \"your claim\" arose", sued.length === 0, sued.slice(0, 5).join("\n      "));
+    const suing = practicalFor("plaintiff:served-awaiting-defence", "small-claims", "Ottawa", false);
+    check("the person suing still reads that their own city does not settle the place", (suing?.courtOffices?.place ?? []).some((line) => /not simply where you live/.test(line.say)));
+    check("the court office line names \"the claim\", never \"your claim\" (both sides read it)", !/\byour claim\b/i.test(CARD_TEXT.officeFiledAt) && !/\byour claim\b/i.test(CARD_TEXT.officeBelongsIn));
   }
 
   if (failures > 0) {

@@ -45,7 +45,7 @@ const CONFIRM_AGAIN = "You changed an answer, so please review and confirm again
 const CHANGED_NOTE = "You changed an answer. Here is what we have now.";
 const panelOf = (page: Page) => page.getByTestId("intake-review");
 const reviewKindLine = (page: Page) => panelOf(page).locator('[data-testid="intake-entry-held"][data-fact="claimKind"]');
-const savedNow = async (page: Page) => { await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 }).catch(() => {}); await page.waitForTimeout(1_500); };
+const savedNow = async (page: Page) => { await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 }).catch(() => {}); await page.waitForTimeout(1_500); };
 const caseIdOf = (page: Page) => new URL(page.url()).searchParams.get("intake") ?? new URL(page.url()).searchParams.get("caseId") ?? "";
 
 async function openReview(page: Page) {

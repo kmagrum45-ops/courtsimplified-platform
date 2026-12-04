@@ -26,12 +26,26 @@ const DEFENDANTS_OWN_STEP = /^(?:A defendant who|The defence can)\b/;
 /** A sentence quoting one of these dollar amounts. */
 const quotesAmount = (sentence: string, amounts: readonly number[]) => amounts.some((amount) => new RegExp(`\\$\\s?${amount}(?![\\d,])`).test(sentence));
 
+/** A sentence that only states a fee ("The fee to file a notice of motion served on another party is $127."). */
+const FEE_ONLY = /^The fee to [^.]* is \$[\d,]+(?:\.\d\d)?\.$/;
+
 /** The text without the defendant's own step sentences, and without a sentence quoting a fee the step keeps for the other
- *  side (feesOnlyFor: owner's key, story 6, "quote no fee for moving it"), paragraph by paragraph. */
+ *  side (feesOnlyFor: owner's key, story 6, "quote no fee for moving it"), paragraph by paragraph.
+ *
+ *  A fee sentence left with nothing of its own paragraph around it goes too (site owner, 4 Dec 2026, item 4: story 6's
+ *  card read "Where you are: Filed in the wrong court…" and then only "The fee to file a notice of motion served on another
+ *  party is $127.", the step it is the fee for having been left out above). The fee is still on the card, under "What it
+ *  costs", from the step's own fee list (nextStepPractical.ts STEP_PRACTICAL fees). Screen check: tests/browser/acceptance/
+ *  rules.ts "(fee) never a fee sentence alone". */
 function withoutDefendantsStep(text: string, withheld: readonly number[] = []): string {
   return text
     .split(/\n\s*\n/)
-    .map((paragraph) => sentences(paragraph).filter((sentence) => !DEFENDANTS_OWN_STEP.test(sentence.trim()) && !quotesAmount(sentence, withheld)).map((sentence) => sentence.trim()).join(" "))
+    .map((paragraph) => {
+      const all = sentences(paragraph).map((sentence) => sentence.trim()).filter(Boolean);
+      const kept = all.filter((sentence) => !DEFENDANTS_OWN_STEP.test(sentence) && !quotesAmount(sentence, withheld));
+      const onlyFees = kept.length < all.length && kept.every((sentence) => FEE_ONLY.test(sentence));
+      return (onlyFees ? [] : kept).join(" ");
+    })
     .filter((paragraph) => paragraph.trim())
     .join("\n\n");
 }
@@ -41,5 +55,7 @@ export function withoutOtherSidesStep<T extends object>(result: T | null, stageI
   const answer = result && "answer" in result ? (result as { answer?: { sections?: { heading: string; text: string }[] } | null }).answer : null;
   if (!answer?.sections || responding || !sideKnown || findStage(stageId)?.side !== "both") return result;
   const withheld = feesWithheldFor(stageId, responding, sideKnown);
-  return { ...result, answer: { ...answer, sections: answer.sections.map((section) => ({ ...section, text: withoutDefendantsStep(section.text, withheld) })) } } as T;
+  // A section left with no words is not shown at all (never a heading over nothing).
+  const sections = answer.sections.map((section) => ({ ...section, text: withoutDefendantsStep(section.text, withheld) })).filter((section) => section.text.trim());
+  return { ...result, answer: { ...answer, sections } } as T;
 }

@@ -95,13 +95,13 @@ async function typeSaveReload(page: Page, court: Court, userId: string, typed: s
   await box.blur();
   const response = await saved;
   expect(response.ok(), "the save request succeeded").toBe(true);
-  await expect(page.getByTestId("intake-save-status"), "the page says it saved").toHaveText(/Intake saved to your account\./, { timeout: 60_000 });
+  await expect(page.getByTestId("intake-save-status"), "the page says it saved").toHaveAttribute("data-notice", /Intake saved to your account\./, { timeout: 60_000 });
   await expect.poll(async () => (await savedCheckpoint(userId)).text.includes(typed), { timeout: 30_000, message: "the typed value reached the saved case before the reload" }).toBe(true);
   console.log(`[${court}] saved before reload: ${JSON.stringify(heldGoal(court, (await savedCheckpoint(userId)).checkpoint))}`);
 
   await page.reload();
   await expect(panel).toHaveAttribute("data-phase", "reviewing", { timeout: 60_000 });
-  await expect(page.getByTestId("intake-save-status")).toHaveText(/Intake saved to your account\./, { timeout: 60_000 });
+  await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /Intake saved to your account\./, { timeout: 60_000 });
   const afterBox = panel.getByLabel(label, { exact: true });
   const shownQuestion = panel.locator(`[data-testid=intake-initial-question][data-question="${GOAL[court].id}"]`);
   console.log(`[${court}] after reload: goal box count ${await afterBox.count()}, value ${JSON.stringify(await afterBox.count() ? await afterBox.inputValue() : null)}; question ${JSON.stringify(await shownQuestion.count() ? await shownQuestion.evaluate((node) => ({ answered: node.getAttribute("data-answered"), unknown: node.getAttribute("data-unknown"), text: (node as HTMLElement).innerText })) : null)}`);

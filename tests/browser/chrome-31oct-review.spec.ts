@@ -104,7 +104,7 @@ for (const court of ["family", "civil"] as const) {
       await tickIfAsked(page);
       await page.getByTestId("intake-confirm").click();
       await expect(panel).toHaveAttribute("data-phase", "user-confirmed", { timeout: 90_000 });
-      await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
+      await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 });
       await page.goto(`/builder?path=${court}&intake=${id}`);
       const chat = page.getByRole("button", { name: "Answer one question at a time instead" });
       if (await chat.isVisible({ timeout: 20_000 }).catch(() => false)) await chat.click();

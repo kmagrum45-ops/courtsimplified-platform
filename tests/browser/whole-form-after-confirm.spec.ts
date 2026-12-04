@@ -50,12 +50,12 @@ for (const court of ["civil", "family"] as const) {
       await serveModelStandIns(page, court, userId);
       await openBuilder(page, court, { city: "Ottawa", story: STORY });
       await page.getByTestId("guided-form-show-form").click();
-      await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
+      await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 });
       const caseId = new URL(page.url()).searchParams.get("intake") ?? "";
       await readyToConfirm(page);
       await page.getByTestId("intake-confirm").click();
       await expect(page.getByTestId("intake-review")).toHaveAttribute("data-phase", "user-confirmed", { timeout: 90_000 });
-      await expect(page.getByTestId("intake-save-status")).toContainText(/saved/i, { timeout: 60_000 });
+      await expect(page.getByTestId("intake-save-status")).toHaveAttribute("data-notice", /saved/i, { timeout: 60_000 });
 
       await page.goto(`/cases/${caseId}`);
       await page.getByTestId("case-show-next-step").click();
