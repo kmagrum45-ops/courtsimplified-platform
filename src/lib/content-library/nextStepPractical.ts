@@ -1469,7 +1469,9 @@ export const STEP_PRACTICAL: Record<string, StepPractical> = {
   // Story 6 (site owner, 3 Dec 2026): r. 6.01 (2) and (3) in their own words; the $127 notice of motion fee (para. 4) is
   // shown to both sides, since a motion is one way, not the only one (no rule read says how a claim is moved); never Form
   // 9A for the person who filed. The card also tells that person to ask the court office (CARD_TEXT.officeAskHowToMove).
-  "both:filed-in-wrong-place": { forms: ["9A", "15A"], fees: ["sc-defence", "sc-motion"], files: true, serve: "ordinary", also: [R_6_01_TRIED_ELSEWHERE, R_6_01_JUDGE_MAY_MOVE, SC_HEARING_DATE], onlyFor: { responding: ["9A"] } },
+  // r. 15.01 (1) names Form 15A (owner, 3 Dec 2026: the published answer's motion sentence is hidden; its source did not tie a
+  // motion to moving a claim). It says only how a motion is made; listed for the owner's approval.
+  "both:filed-in-wrong-place": { forms: ["9A", "15A"], fees: ["sc-defence", "sc-motion"], files: true, serve: "ordinary", also: [R_6_01_TRIED_ELSEWHERE, R_6_01_JUDGE_MAY_MOVE, R_15_01_MOTION_FORM, SC_HEARING_DATE], onlyFor: { responding: ["9A"] } },
   // ---- Small Claims: steps added from the law map (2026-10-13)
   "both:bringing-a-motion": { forms: ["15A"], fees: ["sc-motion"], files: true, serve: "ordinary", also: [SC_HEARING_DATE] },
   "both:responding-to-a-motion": { forms: ["15B"], fees: [], files: true, serve: "ordinary" },

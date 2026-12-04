@@ -15,6 +15,7 @@
  * An item whose condition waits on a fact the record does not hold is hidden (`asks` lists the facts, for the one asker:
  * site owner's choice, "Hide; ask once"). Nothing shows until the kind of claim is confirmed.
  */
+import { decisionSavedOn } from "../../content-library/decisionSaves";
 import type { CaseFile } from "../caseFile/caseFile";
 import { CLAIM_TYPES, type EvidenceCategory } from "../intake/claimTypes";
 import { confirmedKind, itemKey, type ApplicabilityAnswers, type ApplicabilityFact } from "../applicability/catalogueConditions";
@@ -41,7 +42,7 @@ export type SourcedLine = { key: string; name: string; text: string; sourceUrl: 
  * a file path of this repository ("docs/sources/grant-v-torstar-2009-SCC-61.pdf" was shown as a link), each with the day
  * it was checked. Every decision a shown line quotes is listed (Ryan v. Victoria (City) was quoted and not listed).
  */
-export type ResultSource = { url: string | null; citation: string | null; verifiedAt: string | null };
+export type ResultSource = { url: string | null; citation: string | null; verifiedAt: string | null; /** A decision: the day its text was saved from the court's own site, or null. */ savedOn?: string | null };
 /** A decision's citation as the catalogue writes it: neutral ("2008 SCC 27") or reported ("[1999] 1 S.C.R. 201"). */
 const DECISION_CITATION = /\b\d{4} (?:SCC|ONCA|ONSC|ONSCDC|ONCJ) \d+\b|\[\d{4}\] \d+ S\.C\.R\. \d+/g;
 /** The citation of a decision saved under docs/sources, read from its file name (docs/sources/README.md lists each). */
@@ -52,6 +53,11 @@ export function decisionCitationOfFile(path: string): string | null {
   return reported ? `[${reported[1]}] ${reported[2]} S.C.R. ${reported[3]}` : null;
 }
 const isPublicLink = (url: string) => /^https:\/\//.test(url);
+/**
+ * A decision in Sources: its citation and the day its text was saved from the court's own site (decisionSaves.ts), or no
+ * date when that is not recorded. Never the quoting line's own checked date (site owner, 3 Dec 2026, #645 item 3).
+ */
+const decisionSource = (citation: string): ResultSource => ({ url: null, citation, verifiedAt: null, savedOn: decisionSavedOn(citation) });
 /** The Sources block for some shown lines: each source once, links first as they come, then decisions. */
 export function sourcesOf(lines: readonly SourcedLine[]): ResultSource[] {
   const seen = new Map<string, ResultSource>();
@@ -60,9 +66,9 @@ export function sourcesOf(lines: readonly SourcedLine[]): ResultSource[] {
     for (const url of [line.sourceUrl, ...(line.alsoCites ?? [])]) {
       if (!url) continue;
       if (isPublicLink(url)) add(url, { url, citation: null, verifiedAt: line.verifiedAt });
-      else { const citation = decisionCitationOfFile(url); if (citation) add(citation, { url: null, citation, verifiedAt: line.verifiedAt }); }
+      else { const citation = decisionCitationOfFile(url); if (citation) add(citation, decisionSource(citation)); }
     }
-    for (const found of `${line.name} ${line.text}`.match(DECISION_CITATION) ?? []) add(found, { url: null, citation: found, verifiedAt: line.verifiedAt });
+    for (const found of `${line.name} ${line.text}`.match(DECISION_CITATION) ?? []) add(found, decisionSource(found));
   }
   return [...seen.values()];
 }

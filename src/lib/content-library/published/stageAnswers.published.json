@@ -5200,7 +5200,7 @@
       "stageId": "both:filed-in-wrong-place",
       "userQuestion": "I think the case is in the wrong court or the wrong city — does that matter?",
       "whatsHappening": "A case must be started where the problem arose or where a defendant lives or does business, or at the court nearest that home or business. The court hears only claims for money, not counting interest and costs, or to get back personal property, up to a set amount. The limit is $50,000, and a larger claim goes to the Superior Court of Justice, unless the claimant gives up the amount over $50,000. A claim may not be split into two or more actions to bring it within the court's limit. A claim within that limit cannot be started in the Superior Court of Justice without that court's leave.",
-      "whatToDoNext": "A defendant who disputes the claim must still serve and file a Defence (Form 9A) within 20 days of being served. The defence can raise the place of trial. The court may also move a trial to another place, but only if the balance of convenience substantially favours it. A party can ask for this by motion, using a Notice of Motion and Supporting Affidavit (Form 15A). The fee to file a notice of motion served on another party is $127.",
+      "whatToDoNext": "A defendant who disputes the claim must still serve and file a Defence (Form 9A) within 20 days of being served. The defence can raise the place of trial. The fee to file a notice of motion served on another party is $127.",
       "yourDeadline": null,
       "whatHappensAfter": "At a settlement conference, trial management conference or trial, a judge may find the case was started in the wrong place. If so, the court may order it tried in any other place where it could have been started. A judge at a settlement conference may also make an order changing the place of trial. Under the Courts of Justice Act, a case brought before the wrong court may be moved to the proper court and go on there.",
       "slots": [],
@@ -5290,20 +5290,6 @@
             "supported": true,
             "quote": "if an issue as to the proper place of trial under subrule 6.01 (1) is raised in the defence, the trial judge shall consider it and make a finding.",
             "sourceId": "oreg-258-98-small-claims-rules",
-            "quoteFound": true
-          },
-          {
-            "sentence": "The court may also move a trial to another place, but only if the balance of convenience substantially favours it.",
-            "supported": true,
-            "quote": "An action shall be tried in the place where it is commenced, but if the court is satisfied that the balance of convenience substantially favours holding the trial at another place than those described in subrule (1), the court may order that the action be tried at that other place.",
-            "sourceId": "oreg-258-98-small-claims-rules",
-            "quoteFound": true
-          },
-          {
-            "sentence": "A party can ask for this by motion, using a Notice of Motion and Supporting Affidavit (Form 15A).",
-            "supported": true,
-            "quote": "A motion is a process that is used to make a request to a judge for an order. | To make a motion you must file a Notice of Motion and Supporting Affidavit [Form 15A] .",
-            "sourceId": "guide-motions-and-clerks-orders",
             "quoteFound": true
           },
           {

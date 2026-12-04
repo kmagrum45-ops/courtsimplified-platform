@@ -9,7 +9,7 @@ import { useFlowRecord } from "./useFlowRecord";
 import { courtCityOf } from "@/src/lib/case-system/caseFile/courtCity";
 import { scResults } from "../../../src/lib/case-system/results/scResults";
 import { checkedAdvice } from "../../../src/lib/case-system/results/lawAdvice";
-import { RESULTS_ACTIONS, RESULTS_DECISION_SOURCE, RESULTS_ELEMENT_DONT, RESULTS_ELEMENT_HAVE, RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING, RESULTS_NO_KIND, RESULTS_VERIFIED } from "../../../src/lib/case-system/copy/flowCopy";
+import { RESULTS_ACTIONS, RESULTS_DECISION_SAVED, RESULTS_DECISION_SOURCE, RESULTS_ELEMENT_DONT, RESULTS_ELEMENT_HAVE, RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING, RESULTS_NO_KIND, RESULTS_VERIFIED } from "../../../src/lib/case-system/copy/flowCopy";
 import { writeAnswer } from "../../_components/caseWrite";
 import NextStepPractical, { Source } from "../../_components/NextStepPractical";
 import { ownClaimStep } from "../../../src/lib/case-system/results/ownClaimStep";
@@ -162,7 +162,9 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
             {results.sources.map((source) => (
               <li key={source.url ?? source.citation} data-testid="results-source" className="text-xs text-[#4d675f]">
                 {source.url ? <a href={source.url} target="_blank" rel="noreferrer" className="underline">{source.url}</a> : RESULTS_DECISION_SOURCE(source.citation ?? "")}
-                {source.verifiedAt ? ` (${RESULTS_VERIFIED(source.verifiedAt)})` : ""}
+                {/* A link: the day it was checked. A decision: the day its text was saved from the court's own site, or no
+                    date when that is not recorded (never the quoting line's date; owner, 3 Dec 2026). */}
+                {source.url ? (source.verifiedAt ? ` (${RESULTS_VERIFIED(source.verifiedAt)})` : "") : source.savedOn ? ` (${RESULTS_DECISION_SAVED(source.savedOn)})` : ""}
               </li>
             ))}
           </ul>

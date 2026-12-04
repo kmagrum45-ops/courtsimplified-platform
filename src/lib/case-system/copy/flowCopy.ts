@@ -134,6 +134,8 @@ export const KINDS_SHOW_ALL = "Show all kinds of claim";
 export const RESULTS_HEADINGS_RESPONDING = { checklist: "About the claim against you", considerations: "What you may be able to raise" } as const;
 /** A source's verified date, as the site writes it elsewhere ("verified 2026-10-06"). */
 export const RESULTS_VERIFIED = (date: string) => `verified ${date}`;
+/** A decision in Sources: the day its text was saved from the court's own site (decisionSaves.ts; site owner, 3 Dec 2026, #645 item 3). */
+export const RESULTS_DECISION_SAVED = (date: string) => `saved from the court's own site ${date}`;
 /** A decision in the Sources list, by its citation (a decision saved as a file has no public link here; CLAUDE.md s. 2). */
 export const RESULTS_DECISION_SOURCE = (citation: string) => `Court decision, ${citation}`;
 /** "What you can do next": the old results page's own button words (builder page, old block 12), plus the way back to page 1. */

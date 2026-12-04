@@ -21,6 +21,7 @@
  *
  * Failure it exists to catch: catalogue text that repeats, or shows a raw value, on a kind no acceptance story reaches.
  */
+import { decisionSavedOn } from "../../src/lib/content-library/decisionSaves";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
@@ -95,11 +96,13 @@ for (const [side, situation] of Object.entries(SIDES)) {
     const listed = new Set(r.sources.map((source) => source.citation));
     const shown = [...r.deadlines, ...r.elements, ...r.considerations, ...r.notes].map((line) => `${line.name} ${line.text}`).join(" ");
     return [
-      ...r.sources.filter((source) => !(source.url ? /^https:\/\//.test(source.url) : source.citation) || /(?:^|\s)docs\/|docs\/sources|\.pdf\b|\.txt\b/.test(`${source.url ?? ""} ${source.citation ?? ""}`) || !source.verifiedAt).map((source) => `${type.id}: ${JSON.stringify(source)}`),
+      // A link carries its checked date; a decision carries the day its text was saved from the court's own site, or no
+      // date when that is not recorded, and never any other date (site owner, 3 Dec 2026, #645 item 3).
+      ...r.sources.filter((source) => !(source.url ? /^https:\/\//.test(source.url) : source.citation) || /(?:^|\s)docs\/|docs\/sources|\.pdf\b|\.txt\b/.test(`${source.url ?? ""} ${source.citation ?? ""}`) || (source.url ? !source.verifiedAt : source.verifiedAt !== null || (source.savedOn ?? null) !== decisionSavedOn(source.citation ?? ""))).map((source) => `${type.id}: ${JSON.stringify(source)}`),
       ...(shown.match(citedDecision) ?? []).filter((found) => !listed.has(found)).map((found) => `${type.id}: ${found} cited, not listed`),
     ];
   });
-  check(`the person ${side}: every source is a public link or a decision's citation, with its checked date, and every decision cited is listed`, badSources.length === 0, badSources.slice(0, 5).join("\n      "));
+  check(`the person ${side}: every source is a public link or a decision's citation, with its checked date (a decision: its court-site save date or none), and every decision cited is listed`, badSources.length === 0, badSources.slice(0, 5).join("\n      "));
 }
 
 // 8. "What the other side may raise" (CLAUDE.md s. 3; site owner, 3 Dec 2026): never on the page of the person suing while
