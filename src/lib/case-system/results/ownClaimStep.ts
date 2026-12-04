@@ -7,10 +7,14 @@
  *   - the form: Form 10A (the card's forms);
  *   - its fee: the $108 defendant's claim fee (the card's fees), a line of its own, apart from the $77 defence fee on the
  *     defence step's card;
- *   - the stage's own deadline, counted by the deadline engine from the day the defence is filed when the record holds
- *     that day (sc-date-defence-filed), else said as its period; once that day has passed, the stage's own qualifier, the
- *     court's-leave note;
- *   - how to serve it: the card's service lines (within six months, r. 8.01 (2)) and its proof (Form 8A, r. 8.09.1 (2)).
+ *   - the stage's own deadline in its rule's own words, quoted (r. 10.01 (2), the court's leave after the 20 days
+ *     included; review of 3 Dec 2026, T12-08-3: "can be issued without the court's leave. 20 days after the day the
+ *     defence is filed." was a broken sentence under a bare link), then the deadline engine's counted day when the record
+ *     holds the day the defence was filed (sc-date-defence-filed); once that day has passed, the stage's own qualifier;
+ *   - what the plaintiff pays to answer it: their answer is a defence (r. 10.03), and the defence fee is $77 (O. Reg.
+ *     332/16 s. 1 (2) para. 5; site owner, 3 Dec 2026, replacing "check with the court" for this fee);
+ *   - how to serve it: the card's service lines (within six months, r. 8.01 (2), which r. 10.02 applies to a defendant's
+ *     claim) and its proof (Form 8A, r. 8.09.1 (2)).
  * Never for the person suing, nor before a yes. Pure. States no law of its own: every word is the map's.
  *
  * The page shows the step the person is on above it (StageAnswerPanel, `shownStepId`), so nothing is said twice (rule (f);
@@ -21,10 +25,9 @@
 import { withCaseFileDates, type CaseFile } from "../caseFile/caseFile";
 import { ownClaimOf } from "./scResults";
 import { findStage, type StageDeadline } from "../stage-map/stageMap";
-import { officialUrl } from "../stage-map/citations";
-import { practicalFor, practicalKeys, type Fee } from "../../content-library/nextStepPractical";
+import { R_10_03_DEFENCE_TO_DEFENDANTS_CLAIM, type RuleCitation } from "../stage-map/citations";
+import { FEES, practicalFor, practicalKeys, type Fee } from "../../content-library/nextStepPractical";
 import { computedDeadlinesFor } from "../../content-library/computedDeadline";
-import { periodLine } from "../../content-library/periodWords";
 import { caseDatesFrom } from "../deadlines/deadlineEvents";
 import { fullDayIn } from "../casePosition";
 
@@ -45,10 +48,13 @@ export type OwnClaimView = {
     passed: boolean;
     /** The stage's own qualifier (the court's leave), shown once the counted day has passed. */
     leave: string | null;
-    /** What the screen shows: the counted statement, or the period in words. */
+    /** What the screen shows: the rule's own words, quoted, then the counted statement when the day is counted. */
     words: string;
-    sourceUrl: string | null;
+    /** The rule the words quote: shown with its source name, pinpoint and checked date, never as a bare link. */
+    rule: RuleCitation;
   };
+  /** What the plaintiff pays to answer it: the defence fee, beside the rule that their answer is a defence (r. 10.03). */
+  answerFee: { fee: Fee; rule: RuleCitation } | null;
   /** The card's service lines, then its proof of service line. */
   serving: string[];
   /** What the step card above it on the page already shows (practicalKeys): the own claim's card leaves it out. */
@@ -74,9 +80,10 @@ export function ownClaimStep(record: CaseFile | null | undefined, today: string,
       date,
       passed,
       leave: passed ? deadline.qualifier ?? null : null,
-      words: counted ? `${deadline.what}. ${counted.statement}` : periodLine({ what: deadline.what, count: deadline.length.count, unit: deadline.length.unit, countFrom: deadline.countFrom }),
-      sourceUrl: officialUrl(deadline.rule),
+      words: [`“${deadline.rule.quote}”`, counted?.statement ?? ""].filter(Boolean).join(" "),
+      rule: deadline.rule,
     },
+    answerFee: FEES["sc-defence"] ? { fee: FEES["sc-defence"], rule: R_10_03_DEFENCE_TO_DEFENDANTS_CLAIM } : null,
     serving: card.serving.map((line) => line.say),
     leaveOut: shownStepId ? [...practicalKeys(practicalFor(shownStepId, "small-claims", city, true, "", "", { sideKnown: true }))] : [],
   };
