@@ -31,6 +31,7 @@ import { renderStageAnswerOrRefuse, renderStageRulesOnly } from "../../../../src
 import { findStage, isSpecialStage } from "../../../../src/lib/case-system/stage-map/stageMap";
 import { caseDatesFrom, markStoryDates } from "../../../../src/lib/case-system/deadlines/deadlineEvents";
 import { computedDeadlinesFor } from "../../../../src/lib/content-library/computedDeadline";
+import { timeRanOutFacts } from "../../../../src/lib/case-system/stage-map/timeRanOut";
 import { dateQuestionsForStep, isDateQuestionId } from "../../../../src/lib/case-system/casePosition";
 import { notABarExceptions, servedWhenLines } from "../../../../src/lib/content-library/nextStepPractical";
 import {
@@ -176,6 +177,8 @@ function nextStepSummary(stageId: string, dates: ReturnType<typeof caseDatesFrom
   });
   return {
     title: stage.title,
+    // Where the person is once the step's own time has run out: the map's count and words, the engine's dates (item 3, 4 Dec 2026).
+    timeRanOut: timeRanOutFacts(stageId, dates),
     deadlines: counted.flatMap((deadline) => {
       const source = stage.deadlines.find((item) => item.id === deadline.deadlineId);
       return source ? [{ what: source.what, date: deadline.date, statement: deadline.statement, ...about(source) }] : [];

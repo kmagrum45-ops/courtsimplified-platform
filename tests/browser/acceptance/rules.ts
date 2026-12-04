@@ -323,6 +323,7 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
     row("(g) from your story", storyLabelProblems(saved.text, journey.story)),
     row("(j) one notice", noticeProblems(saved.bodyWithoutFooter)),
     row("(u) role", roleProblems(journey, saved)),
+    row("(stage line) time run out: the fact and its date", stageLineProblems(saved.text)),
   ];
   // A Yes / No / I'm not sure card is a question too, wherever it shows (cardsOn: a script defect in the baseline read
   // the chat's cards as an empty list, so I1a and I1b were never checked).
@@ -473,6 +474,20 @@ export function cardsOn(text: string): string[] {
 
 /** Rule (c), first screen of each story (I2i): nothing has been entered, so nothing can have been saved yet. */
 export const NEVER_SHOWN_FIRST_SCREEN = ["Intake saved to your account"];
+/**
+ * (stage line) Once a step's time has run out, "Where you are" is the plain fact and the date it was counted from, nothing
+ * more (site owner, 4 Dec 2026, item 3: story 17 read "Where you are: Defence period missed, not yet noted in default").
+ * A "Where you are" line that says time passed, was missed, expired or ran out is one of the two shapes: "the N days to
+ * ... have passed (counted from <Month d, yyyy>, the day you were served)", or, with the day served not known, "more than
+ * N days have passed since you were served". Never a date-less "passed", never a step title saying it was missed.
+ */
+export function stageLineProblems(text: string): string[] {
+  const COUNTED = /^Where you are: the \d+ \w+ to [a-z ]+ have passed \(counted from [A-Z][a-z]+ \d{1,2}, \d{4}, the day you were served\)$/;
+  const NO_DATE = /^Where you are: more than \d+ \w+ have passed since you were served$/;
+  return text.split(/\n+/).map((line) => line.trim()).filter((line) => /^Where you are:/.test(line) && /\b(?:passed|missed|expired|ran out|run out)\b/i.test(line))
+    .filter((line) => !COUNTED.test(line) && !NO_DATE.test(line)).map((line) => `a time-ran-out line not in its two shapes: "${line.slice(0, 140)}"`);
+}
+
 /** Rule (c), the new Small Claims flow (I2k): the story is sent once, by itself. */
 export const NEVER_SHOWN_NEW_FLOW = ["Send my story"];
 

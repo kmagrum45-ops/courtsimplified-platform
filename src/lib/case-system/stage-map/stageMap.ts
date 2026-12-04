@@ -234,8 +234,14 @@ export type CaseStage = {
    * test:time-ran-out checks each link against the map's own distinguishedFrom.
    * `stage: null`: the map has no stage for after the time ran out yet; the card
    * says that step is not covered yet (CLAUDE.md s. 2a: gaps are said, not filled).
+   *
+   * `toDo`: what the time was for, in the deadline rule's own words ("serve and file a defence", r. 9.01), for the card's
+   * plain line once it has passed (site owner, 4 Dec 2026, item 3): "Where you are: the 20 days to serve and file a
+   * defence have passed (counted from November 2, 2026, the day you were served)". The count and its unit are the
+   * deadline's own; the date is the one the deadline engine counted from. test:time-ran-out checks every word of `toDo`
+   * is in the rule's quote.
    */
-  whenTimeRunsOut?: { deadline: string; stage: string | null };
+  whenTimeRunsOut?: { deadline: string; stage: string | null; toDo: string };
   rules: RuleCitation[];
   /**
    * Show the rules by name and link only, without their words: a step with no block drafted and
@@ -1694,7 +1700,7 @@ const DEFENDANT: CaseStage[] = [
     wentWrong: false,
     userQuestion: "I have been sued — what do I have to do, and by when?",
     title: "Served with a claim, time to defend still running",
-    whenTimeRunsOut: { deadline: "deadline:defence-20-days", stage: "defendant:defence-period-expired-not-yet-noted" },
+    whenTimeRunsOut: { deadline: "deadline:defence-20-days", stage: "defendant:defence-period-expired-not-yet-noted", toDo: "serve and file a defence" },
     description:
       "The defendant has been served with a claim and the 20 days to deliver a defence have not run out.",
     cues: [

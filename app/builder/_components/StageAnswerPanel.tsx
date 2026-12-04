@@ -123,6 +123,8 @@ type LimitSource = {
 
 type NextStepSummary = {
   title: string;
+  /** The step's time running out, for "Where you are" (stage-map/timeRanOut.ts). */
+  timeRanOut?: TimeRanOutFacts | null;
   deadlines: ({ what: string; date: string; statement: string } & LimitSource)[];
   periods: ({ what: string; count: number; unit: string; countFrom: string } & LimitSource)[];
 };
@@ -171,6 +173,7 @@ function groupOf(stage: { id: string; side: string }): string {
 // (Phase 1: the Deadlines view counted nothing until a step was picked).
 export { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep";
 import { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep";
+import { timeRanOutLine, type TimeRanOutFacts } from "@/src/lib/case-system/stage-map/timeRanOut";
 import { isLeaveSentence, withLeaveRulesQuoted } from "@/src/lib/content-library/leaveRuleWords";
 import { ADD_IT_LATER } from "@/src/lib/case-system/copy/askCopy";
 import { NOT_KNOWN_YET, READING_PROGRESS } from "@/src/lib/case-system/copy/flowCopy";
@@ -463,6 +466,8 @@ export function latestFromArrival(
  */
 /** The map has no stage for after this time ran out (whenTimeRunsOut.stage null). */
 export const NOT_COVERED = { id: "", title: "the step after this time has run out is not covered yet" } as const;
+/** The same, as a sentence of its own under "Where you are" (item 3, 4 Dec 2026). */
+export const NOT_COVERED_LINE = "The step after this time has run out is not covered yet.";
 
 export function stageAfterTimeRanOut(stepId: string, deadlines: { id?: string; date: string; statement: string; statutory?: boolean }[], today: string = todayIso()) {
   const link = findStage(stepId)?.whenTimeRunsOut;
@@ -616,6 +621,8 @@ export function NextStepCard({
   };
   const passed = passedBars({ deadlines: kept }, today);
   const ranOut = stageAfterTimeRanOut(stepId, main.deadlines, today);
+  // "Where you are" once the step's own time has run out, in the map's words with the engine's date (item 3, 4 Dec 2026).
+  const timeRanOutWords = timeRanOutLine(summary.timeRanOut ?? null, (date) => deadlineLineFor({ date, statement: "" }, today).passed);
   // Once the time to defend has passed, the step's sentence about a notice of intent to defend
   // (Form 18B, delivered within that time) is not shown on this card (Jason, 2026-10-24). On
   // this screen only: the published library and the full answer keep their text.
@@ -653,13 +660,16 @@ export function NextStepCard({
     <div data-testid="next-step-card" className="mt-4 rounded-2xl border-2 border-[#2f7d67] bg-[#f2fbf7] p-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-[#2f7d67]">Your next step</p>
       {ranOut ? (
-        // The counted deadline has passed: the title agrees with it (whenTimeRunsOut).
-        <p data-testid="next-step-time-ran-out" className="mt-1 text-sm text-[#4d675f]">
-          Where you are: {ranOut.title}{" "}
-          {onChooseStep && ranOut.id ? <button type="button" onClick={() => onChooseStep(ranOut.id)} className="font-semibold text-[#2f7d67] underline">Open this step</button> : null}
-        </p>
+        // The counted deadline has passed: the plain fact and the date it was counted from (timeRanOut.ts; item 3, 4 Dec
+        // 2026). The step after it opens from its own line: nothing about what to do next is in this one.
+        <>
+          <p data-testid="next-step-time-ran-out" className="mt-1 text-sm text-[#4d675f]">Where you are: {timeRanOutWords ?? ranOut.title}</p>
+          {onChooseStep && ranOut.id ? <button type="button" onClick={() => onChooseStep(ranOut.id)} className="mt-1 text-sm font-semibold text-[#2f7d67] underline">Open this step</button> : null}
+          {/* The map has no step for after this yet: said, not filled (CLAUDE.md s. 2a), on its own line. */}
+          {!ranOut.id && timeRanOutWords ? <p data-testid="next-step-not-covered" className="mt-1 text-sm text-[#4d675f]">{NOT_COVERED_LINE}</p> : null}
+        </>
       ) : (
-        <p className="mt-1 text-sm text-[#4d675f]">Where you are: {summary.title}</p>
+        <p data-testid="next-step-where" className="mt-1 text-sm text-[#4d675f]">Where you are: {timeRanOutWords ?? summary.title}</p>
       )}
       {fromStory.length > 0 ? (
         <p data-testid="next-step-from-story" className="mt-2 text-sm leading-6 text-[#16302b]">
