@@ -259,7 +259,11 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
         const number = record.list.filter((other) => other.side === party.side).indexOf(party) + 1;
         return (
           <article key={party.id} data-testid="parties-party" data-party={party.you ? "you" : party.side} data-party-id={party.id} className="space-y-2 rounded-lg border border-[#e3ece7] p-3"
-            onFocus={() => setInEntry(party.id)}
+            // Entering another entry folds the one left: that redraw waits for the press too (afterPointer). Pressing Yes on the
+            // other side's name moved the focus here at the press, the person's own entry folded at once, and the button
+            // moved 244 px up under the pointer before its release, so the click never reached it (phone live run of #644,
+            // story 8, traced: pointerdown on Yes at 721 px, pointerup on the City box, Yes at 477 px).
+            onFocus={() => afterPointer(() => setInEntry(party.id))}
             onBlur={() => afterPointer(() => window.setTimeout(() => leftEntry(party.id), 0))}>
             <h3 className="font-semibold">{sideWord(party)} {number}{party.you ? " (you)" : ""}{partyName(party) ? `: ${partyName(party)}` : ""}</h3>
             {own.map((offer) => (

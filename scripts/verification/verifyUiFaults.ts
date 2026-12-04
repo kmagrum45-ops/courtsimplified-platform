@@ -112,6 +112,11 @@ for (const file of tsx) {
   }
 }
 check(`(b) every save on blur waits for the click that took the focus (afterPointer; ${blurCount} found)`, blurCount > 0 && blurs.length === 0, blurs.join("\n      "));
+// The focus arriving redraws too: pressing a button moves the focus to it at the press, and a redraw then (the entry just
+// left folding) moved the button from under the pointer before its release (phone live run of #644, story 8: Yes on the
+// other side's name lost, traced from 721 px to 477 px). Every onFocus that changes what is shown waits for the press.
+const focuses = tsx.flatMap((file) => [...read(file).matchAll(/onFocus=\{([^\n]{0,40})/g)].filter((match) => !/^\(\) => afterPointer\(/.test(match[1])).map((match) => `${file}: onFocus={${match[1]}`));
+check("(b) every redraw on focus waits for the press that moved the focus (afterPointer)", focuses.length === 0, focuses.join("\n      "));
 const helper = read("app/_components/afterPointer.ts");
 check("(b) the helper runs the waiting saves at the click itself, before the clicked button's handler (capture)", /addEventListener\("click", onClick, true\)/.test(helper) && /addEventListener\("pointerdown", \(\) => \{ pressed = true; \}, true\)/.test(helper));
 // The helper run for real, on a stand-in window. A tick box or radio button has already changed when its click is
