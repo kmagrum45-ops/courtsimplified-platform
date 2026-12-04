@@ -22,6 +22,7 @@ import { findDates, isRealIsoDate } from "../dates";
 import { courtCityIn, writesCity } from "./courtCity";
 import type { CaseFact } from "./factsOfQuestion";
 import { sentences } from "../sentences";
+import { fitsFactType } from "./factTypes";
 
 /** The facts the reading reads, by registry id, each with its value type (factTypes.ts) and what it means for the model. */
 export const READ_FACTS = {
@@ -39,13 +40,19 @@ export const READ_FACTS = {
   publication: { type: "words", means: "for words said or written about someone: what was said and who heard or read it" },
   ownClaimAmount: { type: "amount", means: "for the person being sued: the amount of their own claim against the other side" },
   ownClaimFor: { type: "words", means: "for the person being sued: what their own claim is for" },
+  // Story 17 (3 Dec 2026): "the money was a gift for my birthday" was filed under what was agreed, and this was asked cold.
+  responseFacts: { type: "words", means: "for the person being sued: what they say is wrong in the claim against them, or their own side of what happened (never what was agreed between the parties)" },
   // The court office (finding 5, 2 Dec 2026): where the claim was filed, and where the court said it belongs.
   courtLocation: { type: "words", means: "if a claim was filed or served: the city of the Small Claims court office it was filed at" },
   rightCourtLocation: { type: "words", means: "if the story says the claim was filed in the wrong place: the city of the court office where it should be filed" },
   // The Libel and Slander Act's notice and time limit apply only to newspapers and broadcasts (s. 7; owner, 2 Dec 2026).
   publishedInNewspaperOrBroadcast: { type: "yes-no", means: "for words said or written about someone: Yes when they were printed in a newspaper or broadcast on radio or television, No when they were said, texted, emailed or posted some other way" },
+  // The other side (3 Dec 2026): the local name reader missed or mistook it in 5 of 24 acceptance stories (16, 17, 20, 24;
+  // "Nick", a witness, for Rebecca in 11). Names reach the model only as labels ("[name 1]") and are put back in what it
+  // returns, so the model chooses WHO, by label, and code keeps the name only when the story writes it word for word.
+  otherParty: { type: "name", means: "who the person's case is against, or who is suing them: their name or the company's name exactly as written in the message (a label in square brackets such as [name 1] is a name: copy it exactly); never a relationship word like 'my ex' or 'my landlord', never a witness, never the person themselves" },
   // (The facts are the registry's, plus one applicability fact the catalogue's conditions read: catalogueConditions.ts.)
-} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "rightCourtLocation", { type: "amount" | "date" | "words" | "yes-no"; means: string }>>;
+} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "rightCourtLocation", { type: "amount" | "date" | "words" | "yes-no" | "name"; means: string }>>;
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
@@ -80,6 +87,8 @@ export function readFactsCatalogue(): string {
 }
 
 const normal = (text: string) => text.replace(/[‘’‛]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim().toLowerCase();
+/** The person speaking of themselves: "I", "we", "my", "our" (and "me", "us"). */
+const FIRST_PERSON = /\b(?:i|we|my|our|me|us)\b/i;
 /** Words naming a newspaper or a broadcast (radio, television, a station). */
 const MEDIUM = /\b(?:newspapers?|broadcast\w*|radio|television|tv|station)\b/i;
 /** A denial word ("not", "never", "yet to", "haven't"), followed within three words by what it denies. */
@@ -142,6 +151,12 @@ const contentWords = (text: string) => normal(text).replace(/[^a-z0-9$.,' -]/g, 
 /** Whether the quote holds the value, by the fact's type. */
 function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string, quote: string): boolean {
   if (type === "yes-no") return /^(?:yes|no)$/i.test(value.trim());
+  // A name: written in the quote word for word, a name by its type (never a place, a relation word or a bracketed label
+  // left unrestored), and never the person's own words about themselves.
+  if (type === "name") {
+    const name = value.trim();
+    return name.length >= 2 && !/[[\]]/.test(name) && !/^(?:my|our|the|his|her|their)\b/i.test(name) && normal(quote).includes(normal(name)) && fitsFactType("otherParty", name).ok;
+  }
   if (type === "amount") {
     const wanted = cents(value);
     return Number.isFinite(wanted) && wanted > 0 && [...quote.matchAll(AMOUNT)].some((found) => cents(found[1] ?? found[2]) === wanted);
@@ -150,7 +165,9 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
     const dates = findDates(quote);
     const given = value.trim();
     if (isRealIsoDate(given)) return dates.some((date) => date.iso === given || date.ambiguous?.monthFirst === given || date.ambiguous?.dayFirst === given);
-    // A month and year as written ("January 2026"): the quote writes the same month and year.
+    // A month and year as written ("January 2026"): the quote writes the same month and year. Never words that are not a
+    // date at all (recorded reading of story 9: "after two weeks" held as when it happened).
+    if (!findDates(given).length) return false;
     return dates.some((date) => date.precision === "month" && normal(date.source) === normal(given)) || normal(quote).includes(normal(given));
   }
   const words = contentWords(value);
@@ -176,8 +193,33 @@ export function heldValueOf(entry: StatedEntry, story: string): string {
   // A court office keeps its checked city: the sentence that names it may name another city too ("filed in Ottawa, but it
   // should have been filed in Kingston"; test:sc-flow-core 13c caught it).
   const city = entry.fact === "courtLocation" || entry.fact === "rightCourtLocation";
-  return READ_FACTS[entry.fact].type === "words" && !city ? sentenceHolding(entry.quote, story) ?? entry.value : entry.value;
+  if (READ_FACTS[entry.fact].type !== "words" || city) return entry.value.trim();
+  // A long sentence is never held whole: it carries other facts beside this one (live run of 3 Dec 2026, story 17: "My
+  // ex-roommate Sam Testlender says I owe him $2,300 from a loan, but the money was a gift ..." under "What was agreed";
+  // story 21's whole first sentence under "What you want"), and a sentence shows the other facts in it under this fact's
+  // label (recorded reading of story 9: "What you want" read "finish or refund me", and the sentence shown was "I emailed
+  // them three times asking them to finish or refund me."). So the reading's value is held when the story writes it word for
+  // word ("$1,800 for a TV he broke", "$6,000 up front"); else the sentence when short; else the quote, checked against the
+  // story (checkedStated). The person's own words every time, never the model's.
+  if (normal(story).includes(normal(entry.value)) && entry.value.trim().split(/\s+/).length >= 2) return exactSpan(story, entry.value);
+  const sentence = sentenceHolding(entry.quote, story);
+  return sentence && sentence.split(/\s+/).length <= HELD_SENTENCE_WORDS ? sentence : entry.quote;
 }
+
+/** The story's own spelling of words it holds (spacing, quote marks and case aside): the person's text, not the model's copy. */
+function exactSpan(story: string, words: string): string {
+  const wanted = normal(words);
+  const tokens = story.split(/\s+/).filter(Boolean);
+  const count = words.trim().split(/\s+/).length;
+  for (let start = 0; start + count <= tokens.length; start += 1) {
+    const span = tokens.slice(start, start + count).join(" ");
+    if (normal(span).replace(/[.,;:!?]+$/, "") === wanted.replace(/[.,;:!?]+$/, "")) return span.replace(/[.,;:]+$/, "");
+  }
+  return words.trim();
+}
+
+/** The longest story sentence a words fact is held as; a longer one holds the reading's checked quote instead. */
+export const HELD_SENTENCE_WORDS = 25;
 
 export function checkedStated(stated: unknown, story: string): StatedCheck {
   const kept: StatedEntry[] = [];
@@ -196,6 +238,9 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     if ((id === "courtLocation" || id === "rightCourtLocation") && !writesCity(said, courtCityIn(words) ?? "")) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
     // A yes/no answer only when the quote's own words show it (a "Yes" or a "No" the words do not show is never kept).
     if (READ_FACTS[id as ReadFact].type === "yes-no" && !quoteShowsAnswer(id, words, said)) { rejected.push({ fact: id, why: "the quote does not show the answer" }); continue; }
+    // What the person did to settle it is the person's own act (recorded reading of story 11: "Rebecca refuses to take it
+    // back" held as their effort). The quote says "I" or "we" did it, or "my" or "our" letter.
+    if (id === "settlementEfforts" && !FIRST_PERSON.test(said)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
     if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     kept.push({ fact: id as ReadFact, value: words, quote: said });
   }

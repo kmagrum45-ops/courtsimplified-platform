@@ -89,8 +89,8 @@ const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const object = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 
 /** A Small Claims checkpoint after the start and the story, with nothing answered yet. */
-function startCheckpoint(): Checkpoint {
-  return { version: 1, flowId: ID, courtPath: COURT, revision: randomUUID(), sections: { story: { text: STORY.text, location: { province: "Ontario", city: STORY.city } }, situation: { record: { ...STORY.situation, courtFrom: "choice" } } } } as unknown as Checkpoint;
+function startCheckpoint(story: typeof STORY = STORY): Checkpoint {
+  return { version: 1, flowId: ID, courtPath: COURT, revision: randomUUID(), sections: { story: { text: story.text, location: { province: "Ontario", city: story.city } }, situation: { record: { ...story.situation, courtFrom: "choice" } } } } as unknown as Checkpoint;
 }
 
 /** The record each flow step reads, built exactly as useFlowRecord.ts builds it. */
@@ -368,11 +368,15 @@ async function main() {
   // ===== TWO TABS ======================================================================================================
   {
     const store = fakeDb();
-    const start = startCheckpoint();
+    // Two tabs each answer a different question: a Small Claims story that leaves at least two open (the kitchen story's
+    // demand letter is now read as its evidence, leaving one; live run of #644, story 15). A story's count is not pinned.
+    const twoOpen = MATRIX_STORIES.filter((story) => story.court === "small-claims").find((story) => questionsOf(tabOf(startCheckpoint(story)).record()).length >= 2) ?? STORY;
+    const start = startCheckpoint(twoOpen);
     await createCheckpointCase(store.db, OWNER, start);
     const tabA = tabOf(start);
     const tabB = tabOf(start);
     const list = questionsOf(tabA.record());
+    check("two tabs: a Small Claims test story leaves two questions open to answer", list.length >= 2, twoOpen.id);
     const [qa, qb] = list;
     const answerA = { [qa.field]: answerFor(qa, tabA.record()) };
     const answerB = { [qb.field]: answerFor(qb, tabB.record()) };

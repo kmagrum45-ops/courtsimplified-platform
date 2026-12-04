@@ -169,10 +169,10 @@ for (const [court, papers] of [["small-claims", "small-claims-7A"], ["civil", "c
   check("case 19 responding: the claim against him is never the old claim's amount", !against || /3,200/.test(against.value), JSON.stringify(against));
   check("case 19 responding: no line carries $1,650", !lines.some((line) => /1,650/.test(line.value)), JSON.stringify(lines.map((line) => `${line.label}: ${line.value}`)));
 }
-for (const story of ["We have two kids, Maya who is 7 and Leo who is 4.", "We have joint custody right now but he stopped paying child support.", "I have custody of our daughter, age 6, and he wants more parenting time."]) {
+for (const story of ["We have two kids, Maya who is 7 and Leo who is 4.", "We have joint custody right now but he stopped paying child support.", "I have custody of our daughter, age 6, and he wants more parenting time.", "They sent me a demand letter by email.", "She texted my brother saying I stole from her."]) {
   check(`not evidence: "${story}"`, evidenceIn(story) === null, JSON.stringify(evidenceIn(story)));
 }
-for (const [story, want] of [["I have the clinic note and photos of my wrist.", /clinic note/i], ["I kept the receipts and the texts.", /receipts/i], ["I have the application papers and our marriage certificate.", /certificate/i]] as const) {
+for (const [story, want] of [["I have the clinic note and photos of my wrist.", /clinic note/i] , ["I emailed reminders on April 20 and May 5 and got no answer.", /emailed reminders/i], ["I texted him twice asking for the money and he stopped answering.", /texted him twice/i], ["I kept the receipts and the texts.", /receipts/i], ["I have the application papers and our marriage certificate.", /certificate/i]] as const) {
   check(`evidence: "${story}"`, want.test(evidenceIn(story)?.value ?? ""), JSON.stringify(evidenceIn(story)));
 }
 for (const [story, want] of [

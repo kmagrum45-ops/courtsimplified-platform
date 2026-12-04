@@ -84,8 +84,12 @@ function shownValue(fact: SlotFact, file: CaseFile): string {
   return slotText(slot, formatForCourt);
 }
 
-export default function CaseFilePanel({ file, changeHref, situationHref, stepHref, deadlines = [] }: { file: CaseFile; changeHref: string; situationHref: string; stepHref: string; deadlines?: CountedDeadline[] }) {
-  const fromStory = storyLines(file.storyText ?? "", file, file.side.state === "answered" && file.side.value === "responding");
+export default function CaseFilePanel({ file, court, changeHref, situationHref, stepHref, deadlines = [] }: { file: CaseFile; court?: string | null; changeHref: string; situationHref: string; stepHref: string; deadlines?: CountedDeadline[] }) {
+  // Small Claims lists the record only (3 Dec 2026, review causes B2, D1, D4): its story facts are already in the record
+  // from the checked reading (flowCaseFile.ts), and the pattern readers here named the other side "Your ex" and showed
+  // scraps ("it on sept 14 2025") and a second "Evidence you have". Civil and Family keep them until they move to the
+  // same record (two-day plan, after Small Claims).
+  const fromStory = court === "small-claims" ? [] : storyLines(file.storyText ?? "", file, file.side.state === "answered" && file.side.value === "responding");
   // A fact answered "not sure" that the story gives is listed once, in the story's words (from your story).
   const toldInStory = new Set<string>(fromStory.map((line) => (line.fact === "amountAgainst" ? "amount" : line.fact)));
   // The story is shown as the story, not as a line of its own (it is a fact so nothing asks it again).
