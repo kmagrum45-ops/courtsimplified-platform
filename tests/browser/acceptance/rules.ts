@@ -327,6 +327,7 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
     row("(g) from your story", storyLabelProblems(saved.text, journey.story)),
     row("(j) one notice", noticeProblems(saved.bodyWithoutFooter)),
     row("(u) role", roleProblems(journey, saved)),
+    row("(stage line) time run out: the fact and its date", stageLineProblems(saved.text)),
     // Site owner, 4 Dec 2026, items 2, 4 and 5 (each on every screen, read as the screen shows it).
     row("(capital) a line begins with a capital", lowercaseLines(saved.lines ?? [])),
     row("(fee) never a fee sentence alone", feeAlone(saved.text)),
@@ -516,6 +517,20 @@ export const BROUGHT_THE_CASE = /\byour claim\b(?! or defence)|\byour case again
 export function suedSpokenToAsSuing(journey: Journey, text: string): string[] {
   if (!journey.start.startsWith("served")) return [];
   return text.split(/\n+/).flatMap((line) => line.split(/(?<=[.!?])\s+/)).filter((sentence) => BROUGHT_THE_CASE.test(sentence)).map((sentence) => `speaks to the person being sued as the one suing: "${sentence.trim().slice(0, 140)}"`);
+}
+
+/**
+ * (stage line) Once a step's time has run out, "Where you are" is the plain fact and the date it was counted from, nothing
+ * more (site owner, 4 Dec 2026, item 3: story 17 read "Where you are: Defence period missed, not yet noted in default").
+ * A "Where you are" line that says time passed, was missed, expired or ran out is one of the two shapes: "the N days to
+ * ... have passed (counted from <Month d, yyyy>, the day you were served)", or, with the day served not known, "more than
+ * N days have passed since you were served". Never a date-less "passed", never a step title saying it was missed.
+ */
+export function stageLineProblems(text: string): string[] {
+  const COUNTED = /^Where you are: the \d+ \w+ to [a-z ]+ have passed \(counted from [A-Z][a-z]+ \d{1,2}, \d{4}, the day you were served\)$/;
+  const NO_DATE = /^Where you are: more than \d+ \w+ have passed since you were served$/;
+  return text.split(/\n+/).map((line) => line.trim()).filter((line) => /^Where you are:/.test(line) && /\b(?:passed|missed|expired|ran out|run out)\b/i.test(line))
+    .filter((line) => !COUNTED.test(line) && !NO_DATE.test(line)).map((line) => `a time-ran-out line not in its two shapes: "${line.slice(0, 140)}"`);
 }
 
 /** Rule (c), the new Small Claims flow (I2k): the story is sent once, by itself. */

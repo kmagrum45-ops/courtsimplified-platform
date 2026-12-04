@@ -35,7 +35,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { RESULTS_NO_KIND } from "../../src/lib/case-system/copy/flowCopy";
-import { feeAlone, lowercaseLines, suedSpokenToAsSuing, answerKeyRows, askedPart, ASKS, keyFor, cardsOn, checklistOrKindLine, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, ownDetailsAgain, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, answersShownProblems, ownAsksProblems, labelsStableProblems, type SavedScreen } from "../../tests/browser/acceptance/rules";
+import { stageLineProblems, feeAlone, lowercaseLines, suedSpokenToAsSuing, answerKeyRows, askedPart, ASKS, keyFor, cardsOn, checklistOrKindLine, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, ownDetailsAgain, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, answersShownProblems, ownAsksProblems, labelsStableProblems, type SavedScreen } from "../../tests/browser/acceptance/rules";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -123,6 +123,11 @@ check("(p) the story's first sentence in the text and again in a box fails (I1f)
 check("(q) \"Not right\" and \"Yes, that's right\" on one card fails (I1j)", doubleControls("From your story we found:\nWhat the contractor agreed to do\nNot right\nIs this right?\nYes, that's right").length === 1 && doubleControls("From your story we found:\nWhat the contractor agreed to do\nIs this right?\nYes, that's right").length === 0);
 check("(r) the Understood labels are read in order", JSON.stringify(understoodLabels("Here is what we understood\n\nsummary\n\nLOAN AMOUNT\n$3,000\nRECORD OF PAYMENT\nNone\nThis is our reading")) === JSON.stringify(["LOAN AMOUNT", "RECORD OF PAYMENT"]));
 check("(c) \"Intake saved to your account\" on a first screen fails (I2i)", screenRows(eight, { step: "T8-01", screen: "Home", text: "Intake saved to your account.", bodyWithoutFooter: "", questions: [], emptyFields: [], console: [] }).some((r) => r.rule === "(c) never shown" && !r.pass));
+// Item 3 (site owner, 4 Dec 2026): the time-ran-out line is the fact and its date, or "more than N days" with no date.
+check("(stage line) \"Defence period missed\" fails; the counted line with its date and the no-date line pass; a running step's title passes",
+  stageLineProblems("Where you are: Defence period missed, not yet noted in default Open this step").length === 1
+  && stageLineProblems("Where you are: the 20 days to serve and file a defence have passed").length === 1
+  && stageLineProblems("Where you are: the 20 days to serve and file a defence have passed (counted from November 2, 2026, the day you were served)\nWhere you are: more than 20 days have passed since you were served\nWhere you are: Served, time to defend still running").length === 0);
 // Site owner, 4 Dec 2026, items 1, 2, 4, 5: each new screen rule fails on the fault it was written for and passes the
 // words that are right.
 check("(c) \"Intake saved to your account\" fails on any page, not only the first (item 1)", screenRows(eight, { step: "T8-07", screen: "Next step: Your case, together", text: "Intake saved to your account.", bodyWithoutFooter: "", questions: [], emptyFields: [], console: [] }).some((r) => r.rule === "(c) never shown" && !r.pass));
