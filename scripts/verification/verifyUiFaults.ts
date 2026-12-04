@@ -153,6 +153,27 @@ const standInChecks = (async () => {
     check("(b) a button pressed right after typing: the waiting save has run by the release, before any click", ran.join() === "save", ran.join() || "not yet");
     fire("click", button);
   }
+  // A finger: the click comes after the release, at the spot first touched, so a redraw at the release moved the button
+  // from under the tap (phone live run of #644, story 8: Yes on the other party's name did nothing). With a touch, the
+  // save waits for the tap's click and runs before the button's own handler; a touch with no click (a scroll) still saves.
+  {
+    const touch = (type: string, target: unknown) => { for (const listener of listeners[type] ?? []) (listener as (event: unknown) => void)({ target, type, pointerType: "touch" }); };
+    const button = { tagName: "BUTTON", type: "button" };
+    const ran: string[] = [];
+    touch("pointerdown", button);
+    afterPointer(() => ran.push("save"));
+    touch("pointerup", button);
+    const atRelease = ran.join();
+    fire("click", button);
+    ran.push("clicked element's handler");
+    check("(b) a tap right after typing: nothing is redrawn at the release; the save runs at the tap's click, before the button's handler", atRelease === "" && ran.join(" -> ") === "save -> clicked element's handler", `${atRelease || "nothing"} at the release; ${ran.join(" -> ")}`);
+    const scrolled: string[] = [];
+    touch("pointerdown", button);
+    afterPointer(() => scrolled.push("save"));
+    touch("pointerup", button);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    check("(b) a touch that sends no click (a scroll) still saves", scrolled.join() === "save", scrolled.join() || "never saved");
+  }
   delete (globalThis as { window?: unknown }).window;
 })();
 // A save that waits for the click and the clicked button's own change both write the parties record: each is made to the

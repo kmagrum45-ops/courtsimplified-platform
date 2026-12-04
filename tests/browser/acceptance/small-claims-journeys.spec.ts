@@ -233,8 +233,17 @@ async function acceptOtherParty(page: Page, run: Run) {
     await page.waitForTimeout(800);
     // What the person then sees: the offer gone and the name held on its line.
     const stillOffered = await offers.filter({ hasText: named }).count().catch(() => 0);
-    const held = await page.locator("[data-testid=parties-detail-held]").filter({ hasText: named }).count().catch(() => 0);
-    run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(y1) other party accepted", pressed ? [`Yes on "${words.trim()}" did not go through: ${pressed}`] : stillOffered || !held ? [`Yes was pressed on "${words.trim()}" but ${stillOffered ? "the offer is still on the page" : "no line holds the name"}`] : []);
+    // The other side's own box holds every word of the name (a person's name is held as two lines, first and last name).
+    const nameWords = (named.exec(words)?.[0] ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+    const boxes = (await page.locator("[data-testid=parties-party]:not([data-party=you]) [data-testid=parties-detail-held]").allInnerTexts().catch(() => [] as string[])).join(" ").toLowerCase();
+    const held = nameWords.length > 0 && nameWords.every((word) => boxes.includes(word)) ? 1 : 0;
+    const problem = pressed ? `Yes on "${words.trim()}" did not go through: ${pressed}` : stillOffered || !held ? `Yes was pressed on "${words.trim()}" but ${stillOffered ? "the offer is still on the page" : "no line holds the name"}` : "";
+    // Not taken: what the page showed at that moment, kept with the run (the other side's box, and a screenshot).
+    if (problem) {
+      const shown = (await page.locator("[data-testid=parties-party]:not([data-party=you])").first().innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
+      await page.screenshot({ path: run.info.outputPath(`T${run.journey.id}-yes-not-taken.jpg`), fullPage: true, type: "jpeg", quality: 70 }).catch(() => {});
+      run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(y1) other party accepted", [`${problem}; the other side's box then read: "${shown}"`]);
+    } else run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(y1) other party accepted", []);
     if (!pressed) run.given.push({ what: "The other party", value: named.exec(words)?.[0] ?? pattern, where: "chat-yes", facts: ["otherParty"] });
     break;
   }
