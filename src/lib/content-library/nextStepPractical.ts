@@ -285,7 +285,8 @@ export const CARD_TEXT = {
   // Small Claims: the office the claim is filed at (finding 5, 2 Dec 2026), never the city where the person lives.
   officeFiledAt: "Your claim is filed in {city}. The Small Claims court office there:",
   // A claim filed in the wrong place (owner's key, story 6): where the story says it belongs.
-  officeBelongsIn: "Your claim belongs in {city}. The Small Claims court office there:",
+  // "The claim", never "Your claim": the person being sued sees it too (second-agent check of #645, 3 Dec 2026).
+  officeBelongsIn: "The claim belongs in {city}. The Small Claims court office there:",
   // After officeBelongsIn (site owner, 3 Dec 2026, story 6): practical, states no law; no rule read says how a claim is moved.
   officeAskHowToMove: "Ask the court office how to have your claim moved.",
   // Only once a claim exists: never before anything is filed (review of 3 Dec 2026, stories 9, 19, 20; claimExists below).

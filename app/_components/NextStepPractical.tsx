@@ -249,7 +249,7 @@ export default function NextStepPractical({
                   All courthouses
                 </a>
               </p>
-              {court === "small-claims" && courtCityBelongs ? <p data-testid="next-step-office-ask-to-move" className="mt-1">{CARD_TEXT.officeAskHowToMove}</p> : null}
+              {court === "small-claims" && courtCityBelongs && !responding ? <p data-testid="next-step-office-ask-to-move" className="mt-1">{CARD_TEXT.officeAskHowToMove}</p> : null}
             </div>
           ) : court === "small-claims" && view.courtOffices?.claimExists ? (
             // The claim's court office is not recorded: no city's offices are listed as the person's (finding 5).
