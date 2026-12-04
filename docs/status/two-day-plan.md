@@ -168,3 +168,21 @@ Merge order: #643, #644, #645, #646 (each rebased on the last).
 - **#645**: owner's three decisions done (motion sentence hidden; "also" sentence gone, r. 6.01 (2), (3) on the card; decision dates are court-site save dates or none, test:decision-saves, monthly report). New line for the owner's approval: r. 15.01 (1) behind Form 15A on story 6.
 - **#646**: the "Still needed" note repeated every question (rule (o)); now short labels. Desktop 25/25, 0 failing. Phone: a chosen drop-down showed twice; now shown once in full with Change.
 - All three merged with main after #643; live runs on the new previews running.
+
+## Progress, 3 Dec 2026 late evening (CI and the first live run of the merged branches)
+
+- #644 live run on c72229bc (with #643): 257 pages, 1 FAIL (story 11, next step after a reload). Cause found and fixed
+  (622775f0): page 2's address carries the intake, not the case, so a reload read the story again with the AI; that
+  reading found no step and the card lost its details. The reading is now stored with its intake revision and reused.
+  test:case-reader guards it (fails on the old page).
+- #644 CI: test:one-decider (the story-first storyReading export; now storyReadOf(record), the one reading); ask-once
+  sc-chrome3-s1-fall ($5,000 + $450 + $18.45 asked again: the reading's checked total was no longer read; now held in
+  readStated, quoted in the story's sentence; test:reading-stated 13, fails with the fix off); intake-review-polish (a
+  read during navigation, test only). Fixed in 37cac83e.
+- #645 CI: test:published-library (the release hash after the owner's two removed sentences). Hash and note recorded
+  (8be4374a), -- needs review.
+- #646 CI: test:presumed-limitation pinned the old date words; now built with formatLongDate (e730493e).
+- Vercel refused previews for a while (free plan build limit); building again now.
+- Found, not fixed (stream 1e, one stage for every page): story 11's summary shows "Where the case is: Not known yet"
+  though page 2 read "noted in default" from the story: the case reader's step is not held as the record's stage.
+- Live runs running one at a time: #644 (37cac83e), #645, #646 desktop and phone; then #644 again on 622775f0.
