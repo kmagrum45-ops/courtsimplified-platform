@@ -185,7 +185,7 @@ async function main() {
     "sc-date-claim-served": "2026-09-20",
   });
   const counted = served.nextStep?.deadlines ?? [];
-  check("a served defendant's card carries the counted date", counted.some((item) => /13 October 2026/.test(item.statement)), JSON.stringify(counted));
+  check("a served defendant's card carries the counted date", counted.some((item) => /October 13, 2026/.test(item.statement)), JSON.stringify(counted));
 
   // No date yet: the period is shown instead.
   const noDate = await ask("defendant:served-defence-period-running", "small-claims");
@@ -336,7 +336,7 @@ async function main() {
     const line = closedDayLine("2026-10-10", "2026-10-13");
     check(
       "that line says the counted day and the next open day, quoting s. 89 (2)",
-      /Saturday 10 October 2026/.test(line.say) && /Tuesday 13 October 2026/.test(line.say) && line.cite.pinpoint === "s. 89 (2)" && /next day the place is open/.test(line.cite.quote),
+      /Saturday, October 10, 2026/.test(line.say) && /Tuesday, October 13, 2026/.test(line.say) && line.cite.pinpoint === "s. 89 (2)" && /next day the place is open/.test(line.cite.quote),
     );
     // Property, over the calendar: for any statutory counted day, "passed" is
     // exactly "the next weekday that is not a holiday is before today".
@@ -459,7 +459,7 @@ async function main() {
     }
     check("over 400 counted days, a closed-day statutory limit is never called the last day, and 'passed' is limitPassedState's", lineMisses === 0, `misses ${lineMisses}`);
     const sw14 = deadlineLineFor({ date: "2026-10-10", statutory: true, statement: "s" }, "2026-10-14");
-    check("SW on 14 October: passed, naming Saturday 10 and Tuesday 13 October", sw14.passed && /Saturday 10 October 2026/.test(sw14.closedDay?.say ?? "") && /Tuesday 13 October 2026/.test(sw14.closedDay?.say ?? ""));
+    check("SW on 14 October: passed, naming Saturday 10 and Tuesday 13 October", sw14.passed && /Saturday, October 10, 2026/.test(sw14.closedDay?.say ?? "") && /Tuesday, October 13, 2026/.test(sw14.closedDay?.say ?? ""));
     const sw13 = deadlineLineFor({ date: "2026-10-10", statutory: true, statement: "s" }, "2026-10-13");
     check("SW on 13 October: not passed, and says to act today", !sw13.passed && /Act today/.test(sw13.closedDay?.say ?? ""));
     check("the card's deadline line takes its words from deadlineLineFor", calls(panel, "deadlineLineFor", ["deadline", "today"]) && !/\{deadline\.statement\}/.test(panel));
@@ -645,7 +645,7 @@ async function main() {
       const asked = await ask(stageId, "small-claims");
       if (!(asked.nextStep?.periods ?? []).some((period) => period.count === 6 && /order was made/.test(period.countFrom))) unpaidMisses += 1;
       const counted = await ask(stageId, "small-claims", { "case-date-order-made": "2026-05-12" });
-      if (!(counted.nextStep?.deadlines ?? []).some((deadline) => /12 May 2032/.test(deadline.statement))) unpaidMisses += 1;
+      if (!(counted.nextStep?.deadlines ?? []).some((deadline) => /May 12, 2032/.test(deadline.statement))) unpaidMisses += 1;
     }
     check("both unpaid-judgment steps carry the six-year leave limit, ask the order date, and count it", unpaidMisses === 0, `misses ${unpaidMisses}`);
     // Review 2026-10-13 (1): "more than six years have passed" is a threshold,
@@ -653,7 +653,7 @@ async function main() {
     // weekend or holiday. Over many order dates, the counted day is the
     // anniversary itself.
     const saturday = await ask("plaintiff:judgment-in-my-favour-unpaid", "small-claims", { "case-date-order-made": "2020-10-17" });
-    check("an order of 17 October 2020: six years is Saturday 17 October 2026, not the Monday", (saturday.nextStep?.deadlines ?? []).some((d) => /Saturday 17 October 2026/.test(d.statement)), JSON.stringify(saturday.nextStep?.deadlines?.map((d) => d.statement)));
+    check("an order of 17 October 2020: six years is Saturday 17 October 2026, not the Monday", (saturday.nextStep?.deadlines ?? []).some((d) => /Saturday, October 17, 2026/.test(d.statement)), JSON.stringify(saturday.nextStep?.deadlines?.map((d) => d.statement)));
     const { computeDeadline } = await import("../../src/lib/case-system/deadlines/deadlineEngine");
     let moved = 0;
     for (let offset = 0; offset < 400; offset += 1) {

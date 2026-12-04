@@ -257,6 +257,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
         const asked = detailsToAsk(party);
         const own = offersFor(party);
         const number = record.list.filter((other) => other.side === party.side).indexOf(party) + 1;
+        const optionalOpen = OPTIONAL.filter((detail) => !(party.you && (detail === "phone" || detail === "email"))).some((detail) => detailStatus(party, detail) === "known") || showOptional[party.id];
         return (
           <article key={party.id} data-testid="parties-party" data-party={party.you ? "you" : party.side} data-party-id={party.id} className="space-y-2 rounded-lg border border-[#e3ece7] p-3"
             // Entering another entry folds the one left: that redraw waits for the press too (afterPointer). Pressing Yes on the
@@ -281,10 +282,17 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
             {(party.kind === "company" ? (["companyName"] as PartyDetail[]) : party.kind === "person" ? (["firstName", "lastName"] as PartyDetail[]) : []).map((detail) => (asked.includes(detail) || detailStatus(party, detail) !== "ask" ? box(party, detail) : null))}
             {(["street", "city", "province", "postalCode"] as PartyDetail[]).map((detail) => box(party, detail))}
             {party.you ? (["phone", "email"] as PartyDetail[]).map((detail) => box(party, detail)) : null}
-            {OPTIONAL.filter((detail) => !(party.you && (detail === "phone" || detail === "email"))).some((detail) => detailStatus(party, detail) === "known") || showOptional[party.id]
+            {optionalOpen
               ? OPTIONAL.filter((detail) => !(party.you && (detail === "phone" || detail === "email")) && !(party.kind === "company" && detail === "secondName")).map((detail) => box(party, detail, true))
-              : <button type="button" data-testid="parties-optional-open" className="text-sm text-[#2f7d67] underline" onClick={() => setShowOptional((current) => ({ ...current, [party.id]: true }))}>Add {party.you ? "a second name or a representative" : "a phone number, email or representative"} (if you have them)</button>}
-            {!party.you ? <button type="button" data-testid="parties-remove" className="text-sm text-[#8a4b12] underline" onClick={() => save((current) => ({ ...current, list: current.list.filter((other) => other.id !== party.id) }))}>Remove this {sideWord(party).toLowerCase()}</button> : null}
+              : null}
+            {/* The card's links, apart from each other (full review of 3 Dec 2026, I: "(if you have them)Remove this
+                defendant" ran together, two inline buttons with nothing between them). */}
+            <div data-testid="parties-links" className="flex flex-wrap gap-x-6 gap-y-2">
+              {optionalOpen
+                ? null
+                : <button type="button" data-testid="parties-optional-open" className="text-left text-sm text-[#2f7d67] underline" onClick={() => setShowOptional((current) => ({ ...current, [party.id]: true }))}>Add {party.you ? "a second name or a representative" : "a phone number, email or representative"} (if you have them)</button>}
+              {!party.you ? <button type="button" data-testid="parties-remove" className="text-left text-sm text-[#8a4b12] underline" onClick={() => save((current) => ({ ...current, list: current.list.filter((other) => other.id !== party.id) }))}>Remove this {sideWord(party).toLowerCase()}</button> : null}
+            </div>
           </article>
         );
       })}

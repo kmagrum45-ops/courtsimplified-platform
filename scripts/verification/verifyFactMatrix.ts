@@ -37,6 +37,7 @@ import { NOT_KNOWN_YET } from "../../src/lib/case-system/copy/flowCopy";
 import { extraAnswerId, smallClaimsKinds, STATED_EXTRAS, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
+import { formatForCourt, isRealIsoDate } from "../../src/lib/case-system/dates";
 
 type Sections = Record<string, Record<string, unknown>>;
 const ID = "00000000-0000-4000-8000-000000000000";
@@ -108,7 +109,8 @@ for (const side of Object.keys(SIDES) as (keyof typeof SIDES)[]) {
         const lines = reviewLines(record).filter((line) => question.facts.includes(line.fact as never) || (line.kind === "answer" && line.fact === question.field) || (line.kind === "extra" && extraAnswerId(line.fact) === question.field));
         const unsure = state !== "answered";
         if (!lines.length) cell("Review", "no line on the review");
-        else if (!unsure) cell("Review", lines.some((line) => digits(line.words).includes(digits(typed)) || (line.kind === "slot" && digits(String(line.value ?? "")).includes(digits(typed)))) ? null : `shows "${lines.map((line) => line.words).join(" / ").slice(0, 60)}", not what was typed`);
+        // What was typed, as every screen writes it: a full date in the one date format (full review of 3 Dec 2026, I).
+        else if (!unsure) cell("Review", lines.some((line) => digits(line.words).includes(digits(typed)) || (isRealIsoDate(typed) && line.words.includes(formatForCourt(typed))) || (line.kind === "slot" && digits(String(line.value ?? "")).includes(digits(typed)))) ? null : `shows "${lines.map((line) => line.words).join(" / ").slice(0, 60)}", not what was typed`);
         else cell("Review", lines.some((line) => line.kind === "slot" && line.notAnswered) ? "shows \"Not answered yet\"" : lines.some((line) => line.words.includes(NOT_SURE_TYPED)) ? "shows the typed words as an answer" : lines.every((line) => line.words === NOT_KNOWN_YET) ? null : `shows "${lines.map((line) => line.words).join(" / ").slice(0, 60)}", not "${NOT_KNOWN_YET}"`);
         // 6. The Forms step: a held answer is not a missing box (asked again there).
         const map = FORM_MAPS.find((item) => item.id === flowForm(record));

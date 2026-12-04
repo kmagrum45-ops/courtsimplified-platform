@@ -997,4 +997,8 @@ export function reviewNeededWords(checkpoint: Checkpoint, master?: unknown): str
 
 /** The "Still needed" line every continue button shows beside itself (the review's own included). */
 // A need may end with its question's own full stop ("...in your own words."): the line ends with one, never "words..".
-export const continueNeedsLine = (needs: readonly string[]): string => `Still needed before you can continue: ${needs.join("; ").replace(/[.\s]+$/, "")}.`;
+// A need that ends with its question's "?" ends the line with it, never "?." (full review of 3 Dec 2026, I).
+export const continueNeedsLine = (needs: readonly string[]): string => {
+  const line = needs.join("; ").replace(/[.\s]+$/, "");
+  return `Still needed before you can continue: ${line}${/[?!]$/.test(line) ? "" : "."}`;
+};

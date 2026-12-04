@@ -85,7 +85,7 @@ const changed = caseFileOf(checkpoint("small-claims", {
   caseFile: { changes: { amount: { state: "answered", value: 5100, at: "2026-11-16T12:00:00.000Z", seq: 1 } } },
 }));
 const wants = typeof changed.wants.value === "string" ? changed.wants.value : "";
-check("(b) after the amount is changed to $5,100, the record's \"what you want\" names $5,100.00 and none of the old amounts", wants.includes("$5,100.00") && !/\$5,000|\$450|\$18\.45/.test(wants), wants);
+check("(b) after the amount is changed to $5,100, the record's \"what you want\" names $5,100 and none of the old amounts", wants.includes("$5,100") && !/\$5,000|\$450|\$18\.45/.test(wants), wants);
 const panel = read("app/_components/IntakeReviewPanel.tsx");
 check("(b) the review's \"Answered:\" line reads the record (recordWords), the question's own answer included", /const words = recordWords\(question\.id, given\) \?\?/.test(panel) && /const recordWords = \(id: string, given\?: unknown\)/.test(panel));
 // What the person wants follows the amount always; any other answer reads the record when the record holds something
@@ -141,7 +141,7 @@ check("(d) S6: the case title falls back to the story's other party (CaseHomeCon
   check("(e) unchanged, the draft is not out of date", draftChanges(made, before).length === 0, JSON.stringify(draftChanges(made, before)));
   const after = { ...before, amount: answered(5100), outcome: answered("Payment of $5,100.00."), stage: answered("defence-filed") } as typeof before;
   const changes = draftChanges(made, after);
-  check("(e) after the amount is changed, the draft is out of date, with both amounts and both outcomes", changes.some((c) => c.fact === "amount" && c.then === "$5,468.45" && c.now === "$5,100.00") && changes.some((c) => c.fact === "outcome" && c.now === "Payment of $5,100.00."), JSON.stringify(changes));
+  check("(e) after the amount is changed, the draft is out of date, with both amounts and both outcomes", changes.some((c) => c.fact === "amount" && c.then === "$5,468.45" && c.now === "$5,100") && changes.some((c) => c.fact === "outcome" && c.now === "Payment of $5,100.00."), JSON.stringify(changes));
   check("(e) where the case is (its stage) never makes a draft out of date", !changes.some((c) => c.fact === "stage"), JSON.stringify(changes));
   const removed = { ...before, amount: { ...(answered(5468.45) as object), removed: true } } as typeof before;
   check("(e) an amount removed since reads as now removed", draftChanges(made, removed).some((c) => c.fact === "amount" && c.now === ""), JSON.stringify(draftChanges(made, removed)));

@@ -32,6 +32,11 @@ export const STORY_LABEL = "Your story";
 /** Under the home page's city box (finding 5, 2 Dec 2026): the box is where the person lives; the court office of a claim
  *  already filed is asked on its own (caseFile/courtCity.ts), never taken from this box. */
 export const CITY_HINT = "Where you live.";
+/** The province box's one choice, and the line under its label (full review of 3 Dec 2026, I: on a phone the choice's
+ *  own words, "Ontario (beta — other provinces are added later)", were cut off inside the box). */
+export const PROVINCE_LABEL = "Province or territory";
+export const PROVINCE_ONLY = "Ontario";
+export const PROVINCE_HINT = "Ontario only for now (beta). Other provinces are added later.";
 
 /**
  * THE LENGTH THE SITE READS (site owner, 17 Nov). Every story box keeps the whole story in the case, however long; some

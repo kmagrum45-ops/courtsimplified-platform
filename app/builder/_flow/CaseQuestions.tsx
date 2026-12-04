@@ -13,7 +13,8 @@
  * What the story states is held as the person's answers as soon as it is read (flow/storyAnswers.ts), so it is never asked
  * here; page 2 lists each one with Change. "Show me my case" confirms the case (the recovery's review then confirm
  * transitions) and opens page 2; it waits only for what Confirm itself requires (intakeReview.ts
- * remainingEssentialQuestions, each of which "I'm not sure" answers), and says which. A failed save says what failed.
+ * remainingEssentialQuestions, each of which "I'm not sure" answers) and, after a yes to the person's own claim, the
+ * questions that yes opens here, and says which. A failed save says what failed.
  * Each question has its own anchor (#q-<question id>), the address every "Add it" link on page 2 opens.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -37,9 +38,11 @@ import { situationWithHeld } from "../../../src/lib/case-system/caseFile/situati
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
 import { OFFER_CHOICES } from "../../../src/lib/case-system/copy/suggestionCopy";
 import {
-  ANSWER_SAVED, ANSWER_UNSURE_SAVED, CASE_QUESTIONS_HEADING, CASE_QUESTIONS_INTRO, DATE_BOX_EXAMPLE, FLOW_YES_NO, KINDS_SHOW_ALL,
-  OWN_CLAIM_QUESTION, SAVE_FAILED, SHOW_MY_CASE, SHOW_MY_CASE_WAITS, SHOW_MY_CASE_WORKING, USE_STORY_WORDS,
+  ANSWER_SAVED, REVIEW_CHANGE, ANSWER_UNSURE_SAVED, ANSWER_UNSURE_SAVED_CHOICE, CASE_QUESTIONS_HEADING, CASE_QUESTIONS_INTRO, DATE_BOX_EXAMPLE, FLOW_YES_NO, KINDS_SHOW_ALL,
+  FLOW_ANSWER_LABELS, OWN_CLAIM_QUESTION, SAVE_FAILED, SHOW_MY_CASE, SHOW_MY_CASE_WAITS, SHOW_MY_CASE_WORKING, USE_STORY_WORDS,
 } from "../../../src/lib/case-system/copy/flowCopy";
+import { FACT_LABEL } from "../../_components/ChangeAnswer";
+import { factsOfQuestion } from "../../../src/lib/case-system/caseFile/factsOfQuestion";
 
 const objectOf = (value: unknown): Record<string, string> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, string>) : {});
 const listOf = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
@@ -50,11 +53,20 @@ const ORDER = [...FLOW_QUESTIONS.flatMap((item) => (item.fact === "ownClaimAmoun
 const orderOf = (field: string) => { const at = ORDER.indexOf(field); return at < 0 ? ORDER.length : at; };
 /** The situation, as a question label, for the button's "Still needed". */
 const SITUATION_LABEL = "Where you are with this";
+/** The questions a yes to "your own claim" opens (FLOW_QUESTIONS' ownClaim* facts). */
+const OWN_CLAIM_QUESTIONS = new Set(FLOW_QUESTIONS.filter((item) => item.fact.startsWith("ownClaim")).map((item) => item.question));
+/** A question answered from a drop-down (the kind, a yes or no, a list of choices), as the page draws it below. */
+function choiceQuestion(field: string): boolean {
+  const bank = QUESTION_BANK.find((question) => question.id === field);
+  return field === KIND_QUESTION || bank?.answerType === "yes-no" || (bank?.answerType === "choice" && Boolean(bank.choices?.length));
+}
 
 export function CaseQuestions() {
   const { record, recovery } = useFlowRecord();
   const view = useIntakeReviewView();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  // The drop-downs reopened with Change (a chosen answer shows once, in full, until then).
+  const [changing, setChanging] = useState<Set<string>>(new Set());
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const [showAllKinds, setShowAllKinds] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -149,7 +161,19 @@ export function CaseQuestions() {
   // What "Show me my case" waits for: only what Confirm itself requires, each answered by "I'm not sure" too.
   const situation = withKnownCourt(situationFromRaw(recovery?.read(SITUATION_SECTION, SITUATION_FIELD)), "small-claims");
   const situationOpen = nextSituationQuestion(situationWithHeld(situation, record), "small-claims") !== null;
-  const waits = [...(situationOpen ? [{ id: "situation", label: SITUATION_LABEL }] : []), ...essentials.filter((item) => !(item.id in drafts))];
+  // And the person being sued's own claim, once their yes opens its questions on this page (full review of 3 Dec 2026, I,
+  // story 24: the button could be pressed with all three empty). Confirm leaves the own claim out (intakeReview.ts, written
+  // when it was asked after Confirm); the questions its yes opens are the case file's own (missingFacts, the registry's
+  // ownClaim* rules), each answered by "I'm not sure" too, like every other wait here.
+  const ownClaimOpen = missing.filter((item) => OWN_CLAIM_QUESTIONS.has(item.field)).map((item) => ({ id: item.field, label: item.words ?? QUESTION_BANK.find((question) => question.id === item.field)?.text ?? item.field }));
+  // Each named by its short label, the one page 2 shows for its fact ("When it happened"), never its whole question again:
+  // the note sits under the questions, and repeating them made each read twice (live run of #646, 3 Dec 2026, rule (o)).
+  const shortLabel = (item: { id: string; label: string }) => {
+    if (item.id === "situation") return SITUATION_LABEL;
+    const fact = factsOfQuestion(item.id)[0];
+    return (fact && ((FACT_LABEL as Record<string, string>)[fact] ?? FLOW_ANSWER_LABELS[fact])) ?? FLOW_ANSWER_LABELS[item.id] ?? item.label;
+  };
+  const waits = [...(situationOpen ? [{ id: "situation", label: SITUATION_LABEL }] : []), ...essentials, ...ownClaimOpen].filter((item) => !(item.id in drafts)).map((item) => ({ ...item, label: shortLabel(item) }));
 
   const showMyCase = async () => {
     if (!recovery || !view) return;
@@ -185,7 +209,7 @@ export function CaseQuestions() {
           const held = answers[field];
           const unsure = unknowns.includes(field) && held === undefined;
           const value = drafts[field] ?? held ?? "";
-          const status = drafts[field] !== undefined ? null : held !== undefined ? <span data-testid={`answer-saved-${field}`} className="text-xs text-[#2f7d67]">{ANSWER_SAVED}</span> : unsure ? <span data-testid={`answer-unsure-${field}`} className="text-xs text-[#4d675f]">{ANSWER_UNSURE_SAVED}</span> : null;
+          const status = drafts[field] !== undefined ? null : held !== undefined ? <span data-testid={`answer-saved-${field}`} className="text-xs text-[#2f7d67]">{ANSWER_SAVED}</span> : unsure ? <span data-testid={`answer-unsure-${field}`} className="text-xs text-[#4d675f]">{choiceQuestion(field) ? ANSWER_UNSURE_SAVED_CHOICE : ANSWER_UNSURE_SAVED}</span> : null;
           const unsureButton = <button type="button" data-testid={`flow-unsure-${field}`} onClick={() => notSure(field)} className="mt-2 text-sm font-semibold text-[#2f7d67] underline">{OFFER_CHOICES.unsure}</button>;
           if (field === OWN_CLAIM_ANSWER) {
             const chosen = held ?? (unsure ? "unsure" : "");
@@ -202,12 +226,26 @@ export function CaseQuestions() {
           }
           const bank = QUESTION_BANK.find((question) => question.id === field);
           if (!bank) return null;
-          const choose = (choices: readonly { value: string; label: string }[]) => (
-            <select data-testid={`flow-answer-${field}`} value={value} onChange={(event) => type(field, event.target.value, true)} className={box}>
-              <option value="" />
-              {choices.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
-            </select>
-          );
+          // A drop-down answered "I'm not sure" says so in its own box, never a blank one (full review of 3 Dec 2026, I). Once
+          // a choice is made it is shown once, in full, with Change (page 2's way): a long choice was cut off inside the box
+          // on a phone, and writing it out under the box showed it twice (live run of #646 on a phone, rule (f)).
+          const choose = (choices: readonly { value: string; label: string }[]) => {
+            const chosen = value ? choices.find((choice) => choice.value === value)?.label ?? value : "";
+            if (chosen && !changing.has(field)) {
+              return (
+                <span className="block">
+                  <span data-testid={`flow-answer-chosen-${field}`} className="block text-[#16302b]">{chosen}</span>
+                  <button type="button" data-testid={`flow-answer-change-${field}`} onClick={() => setChanging((old) => new Set([...old, field]))} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</button>
+                </span>
+              );
+            }
+            return (
+              <select data-testid={`flow-answer-${field}`} value={value} onChange={(event) => { type(field, event.target.value, true); setChanging((old) => { const next = new Set(old); next.delete(field); return next; }); }} className={box}>
+                <option value="">{unsure ? OFFER_CHOICES.unsure : ""}</option>
+                {choices.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
+              </select>
+            );
+          };
           return (
             <li key={field} id={questionAnchor(field)} data-testid="flow-question" data-question-id={field} data-facts={item?.facts.join(",") ?? ""} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
               <label className="block text-sm">

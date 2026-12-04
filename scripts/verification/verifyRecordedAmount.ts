@@ -5,8 +5,8 @@
  * COSTS NOTHING. Pure function calls.
  *
  * WHY THE SECOND HALF MATTERS MORE THAN THE FIRST. Formatting "10000.00" as
- * "$10,000.00" is cosmetic. Formatting "about $10,000 plus costs" as
- * "$10,000.00" would delete "about" and "plus costs" — a change to what the
+ * "$10,000" is cosmetic (cents only when there are cents: full review of 3 Dec 2026, I). Formatting "about $10,000 plus costs" as
+ * "$10,000" would delete "about" and "plus costs" — a change to what the
  * user said about their own claim, made by display code, with no way for them
  * to see it happened. The strict-parse behaviour is the thing being defended
  * here; the pretty output is incidental.
@@ -50,21 +50,21 @@ function main(): void {
 
   check(
     "every spelling of ten thousand renders identically",
-    new Set(rendered).size === 1 && rendered[0] === "$10,000.00",
+    new Set(rendered).size === 1 && rendered[0] === "$10,000",
     `got ${JSON.stringify(rendered)}`,
   );
 
-  expectFormat("10000.00", "$10,000.00");
+  expectFormat("10000.00", "$10,000");
   expectFormat("$10000.5", "$10,000.50");
   expectFormat("  $1 234.56  ", "$1,234.56");
   expectFormat("0.75", "$0.75");
-  expectFormat("1000000", "$1,000,000.00");
+  expectFormat("1000000", "$1,000,000");
 
   // ---- An amount written wholly in words is a number too (#477 re-test) ----
-  expectFormat("twenty five hundred", "$2,500.00");
-  expectFormat("Twenty-five hundred dollars", "$2,500.00");
-  expectFormat("one thousand two hundred and fifty", "$1,250.00");
-  expectFormat("2500 dollars", "$2,500.00");
+  expectFormat("twenty five hundred", "$2,500");
+  expectFormat("Twenty-five hundred dollars", "$2,500");
+  expectFormat("one thousand two hundred and fifty", "$1,250");
+  expectFormat("2500 dollars", "$2,500");
   // A qualifier in words is kept, as with digits.
   expectFormat("about three thousand", "about three thousand");
   expectFormat("ten grand", "ten grand");
@@ -94,7 +94,7 @@ function main(): void {
     );
   }
 
-  expectFormat("$2,800.", "$2,800.00");
+  expectFormat("$2,800.", "$2,800");
 
   // Only ONE period, and only at the end. These must still fail.
   for (const value of ["1.5.0", "...", "$.", "10..", "2,800.."]) {

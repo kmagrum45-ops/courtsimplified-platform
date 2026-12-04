@@ -11,11 +11,11 @@
  * longer adds up gives way to the held amount. Nothing saved is changed.
  *
  * What it asserts, with no browser, model or database:
- *   1. after the amount is changed, every reader of "what you want" shows $5,100.00 and none of the old amounts: the
+ *   1. after the amount is changed, every reader of "what you want" shows $5,100 and none of the old amounts: the
  *      review's and the case page's line (slotText), the draft panel (heldWordsOf), the Form 7A draft (form7ADraftFields)
  *      and the case file panel as rendered;
  *   2. with the amount unchanged (the breakdown still adds up to it), the words are shown as given;
- *   3. one amount in the person's words is replaced where it stands ("I want my $2,500.00 back");
+ *   3. one amount in the person's words is replaced where it stands ("I want my $2,500 back");
  *   4. with no amount held, or no amount in the words, the words are shown as given;
  *   5. nothing saved is changed (the checkpoint is the same after reading).
  *
@@ -51,10 +51,10 @@ check("setup: the amount and what you want are held from the review's answers", 
   assert.equal(file.wants.state, "answered");
 });
 
-check("1. amount changed to $5,100: every reader of what you want shows $5,100.00 and none of the old amounts", () => {
+check("1. amount changed to $5,100: every reader of what you want shows $5,100 and none of the old amounts", () => {
   const stored = checkpoint({ "sc-amount-claimed": "$5,468.45", "sc-remedy-sought": BREAKDOWN }, { amount: answered(5100) });
   const file = caseFileOf(stored);
-  assert.equal(slotText(file.amount, (iso) => iso), "$5,100.00", "the amount itself is not the changed one");
+  assert.equal(slotText(file.amount, (iso) => iso), "$5,100", "the amount itself is not the changed one");
   const places: [string, string][] = [
     ["review and case page line (slotText)", slotText(file.wants, (iso) => iso)],
     ["draft panel (heldWordsOf)", heldWordsOf(file, "wants").held ? (heldWordsOf(file, "wants") as { words: string }).words : ""],
@@ -67,7 +67,7 @@ check("1. amount changed to $5,100: every reader of what you want shows $5,100.0
   assert.equal(reviewBoxState(box, file), "held", "the review shows its own older copy of what you want");
   for (const [where, words] of places) {
     assert.ok(!OLD.test(words), `${where} still shows an old amount: ${words.match(/.{0,40}\$5,000.{0,60}|.{0,40}\$450.{0,40}/)?.[0] ?? words.slice(0, 120)}`);
-    assert.ok(words.includes("$5,100.00"), `${where} does not show the held amount: ${words.slice(0, 160)}`);
+    assert.ok(words.includes("$5,100"), `${where} does not show the held amount: ${words.slice(0, 160)}`);
   }
 });
 
@@ -78,7 +78,7 @@ check("2. amount unchanged (the breakdown adds up to it): the words are shown as
 
 check("3. one amount in the person's words is replaced where it stands", () => {
   const file = caseFileOf(checkpoint({ "sc-amount-claimed": "$2,000", "sc-remedy-sought": "I want my $2,000 back and an apology" }, { amount: answered(2500) }));
-  assert.equal(slotText(file.wants, (iso) => iso), "I want my $2,500.00 back and an apology");
+  assert.equal(slotText(file.wants, (iso) => iso), "I want my $2,500 back and an apology");
 });
 
 check("4. no amount held, or no amount in the words: the words are shown as given", () => {

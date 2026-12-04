@@ -7,11 +7,11 @@
  *
  * A user types "10000.00", "$10,000", "10,000.00" or "about ten grand plus
  * costs". The first three are the same number written three ways and should
- * all render as `$10,000.00`. The fourth is not a number and must be shown
+ * all render as `$10,000` (on a court form, `10,000.00`). The fourth is not a number and must be shown
  * back exactly as typed.
  *
  * The temptation is to pull the digits out of anything and format those. That
- * would turn "about $10,000 plus costs" into "$10,000.00" — dropping "about"
+ * would turn "about $10,000 plus costs" into "$10,000" — dropping "about"
  * and "plus costs", which changes what the user said about their own claim.
  * Display formatting must never remove a qualifier. So the parse is
  * deliberately strict: the WHOLE string, once currency symbols, separators and
@@ -22,7 +22,7 @@
  * is within any monetary limit. It is digits and separators.
  */
 
-/** Canadian dollars, two decimals, grouped — the format a court form uses. */
+/** Canadian dollars, two decimals, grouped — the format a court form uses (formatAmountForForm). */
 const FORMATTER = new Intl.NumberFormat("en-CA", {
   style: "currency",
   currency: "CAD",
@@ -30,6 +30,29 @@ const FORMATTER = new Intl.NumberFormat("en-CA", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
+const WHOLE_DOLLARS = new Intl.NumberFormat("en-CA", {
+  style: "currency",
+  currency: "CAD",
+  currencyDisplay: "symbol",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
+
+/**
+ * THE ONE WAY A SCREEN WRITES AN AMOUNT (full review of 3 Dec 2026, I: "$3,200" beside "$12,500.00" on the same page):
+ * grouped, with cents only when there are cents. "$12,500", "$1,850.50". Every screen's amount goes through this; a court
+ * form's box keeps its two decimals (formatAmountForForm). test:ui-faults fails on a screen formatter of its own.
+ */
+export function formatAmount(value: number): string {
+  const cents = Math.round(value * 100);
+  return cents % 100 === 0 ? WHOLE_DOLLARS.format(cents / 100) : FORMATTER.format(cents / 100);
+}
+
+/** A court form's amount box: always two decimals ("12,500.00" in the box, without the "$" the form prints itself). */
+export function formatAmountForForm(raw: unknown): string {
+  const value = parseRecordedAmount(raw);
+  return value === null ? (typeof raw === "string" ? raw.trim() : "") : FORMATTER.format(value);
+}
 
 /**
  * The strict shape: optional leading `$`, digits with optional thousands
@@ -111,7 +134,7 @@ export function parseRecordedAmount(raw: unknown): number | null {
 /**
  * The display string for a recorded amount.
  *
- * Returns `$10,000.00` for "10000.00", "$10,000" and "10,000.00" alike, and
+ * Returns `$10,000` for "10000.00", "$10,000" and "10,000.00" alike (formatAmount: cents only when there are cents), and
  * returns the user's own text unchanged for anything it cannot parse as a
  * plain number. Never returns an empty string for a non-empty input.
  */
@@ -122,7 +145,7 @@ export function formatRecordedAmount(raw: unknown): string {
   if (!trimmed) return "";
 
   const value = parseRecordedAmount(trimmed);
-  return value === null ? trimmed : FORMATTER.format(value);
+  return value === null ? trimmed : formatAmount(value);
 }
 
 /**

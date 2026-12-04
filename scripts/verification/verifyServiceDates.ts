@@ -489,7 +489,7 @@ console.log("\nThe company route only for a company; the year said plainly (walk
   );
   check(
     "a date with no year says plainly which day was counted, with its year",
-    Boolean(sd) && sd!.yearAssumed && yearAssumedWords(sd!.arrivedOn).includes("Monday 28 September 2026") && !/most recent year/.test(yearAssumedWords(sd!.arrivedOn)),
+    Boolean(sd) && sd!.yearAssumed && yearAssumedWords(sd!.arrivedOn).includes("Monday, September 28, 2026") && !/most recent year/.test(yearAssumedWords(sd!.arrivedOn)),
     sd ? yearAssumedWords(sd.arrivedOn) : "",
   );
   const panel = readFileSync(path.join(ROOT, "app", "builder", "_components", "StageAnswerPanel.tsx"), "utf8");

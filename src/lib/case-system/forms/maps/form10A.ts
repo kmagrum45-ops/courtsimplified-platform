@@ -27,7 +27,7 @@ import type { BoxEntry, FormMapDefinition, FormContext } from "../formMap";
 import { blank, each, needsWording } from "../mapHelpers";
 import { partyBoxes } from "../partyBoxes";
 import { splitToBoxes } from "../textFit";
-import { formatRecordedAmount } from "../../format/recordedAmount";
+import { formatAmountForForm } from "../../format/recordedAmount";
 
 const PDF_FILE = "docs/sources/forms/scr-10a-aug22-fil-en.pdf";
 
@@ -96,7 +96,7 @@ export const FORM_10A: FormMapDefinition = {
     "Additonal pages are attached because more room was needed": blank(FORM_BOX_WHY.pagesAttachedByHand),
 
     // ---- Page 3: how much, interest, dates and signatures
-    "Principal amount claimed (in dollars)": { kind: "fill", fact: `answers["sc-own-claim-amount"] (${OWN_AMOUNT})`, read: (ctx) => (ownAnswer(ctx, "sc-own-claim-amount") ? formatRecordedAmount(ownAnswer(ctx, "sc-own-claim-amount")).replace(/^\$/, "") : null), missing: { what: "the amount of your own claim", addAt: "amount" }, blankWhen: notTheDefendant },
+    "Principal amount claimed (in dollars)": { kind: "fill", fact: `answers["sc-own-claim-amount"] (${OWN_AMOUNT})`, read: (ctx) => (ownAnswer(ctx, "sc-own-claim-amount") ? formatAmountForForm(ownAnswer(ctx, "sc-own-claim-amount")).replace(/^\$/, "") : null), missing: { what: "the amount of your own claim", addAt: "amount" }, blankWhen: notTheDefendant },
     "Date": needsWording(FORM_BOX_WHY.interestByHand),
     "the Courts of Justice Act": needsWording(FORM_BOX_WHY.interestUnderByHand),
     "an agreement at the rate of": needsWording(FORM_BOX_WHY.interestUnderByHand),

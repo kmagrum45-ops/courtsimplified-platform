@@ -182,7 +182,7 @@ const checkpoint = (courtPath: Checkpoint["courtPath"], sections: Record<string,
 // shown as given, the papers filed by name, and what the story says that no answer holds yet --
 // shown, never filling a slot (so never stopping a question).
 {
-  check("an amount is shown as $2,500.00", slotText({ state: "answered", value: 2500, confirmed: true }, (iso) => iso) === "$2,500.00");
+  check("an amount is shown as $2,500", slotText({ state: "answered", value: 2500, confirmed: true }, (iso) => iso) === "$2,500");
   const words = caseFileOf(checkpoint("small-claims", { builder: { initialAnswers: { "sc-amount-claimed": "twenty five hundred" } } }));
   check("an amount typed in words is kept as a number", words.amount.value === 2500, JSON.stringify(words.amount));
   check("a rough time is shown as given, the day not yet", slotText({ state: "unsure", value: "July 2026", confirmed: true }, (iso) => iso) === "July 2026 (day not given yet)");

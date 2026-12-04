@@ -31,6 +31,9 @@ import { createStageAnswerPost } from "../../app/api/case/stage-answer/route";
 const POST = createStageAnswerPost();
 import { S_LIMITATIONS_5_2_PRESUMPTION } from "../../src/lib/case-system/stage-map/citations";
 import { dateQuestionsForStep } from "../../src/lib/case-system/casePosition";
+// The date as every screen shows it (holidays.ts formatLongDate): the check reads the counted day, not a format (3 Dec 2026).
+import { formatLongDate } from "../../src/lib/case-system/deadlines/holidays";
+const shown = (iso: string) => formatLongDate(iso as never);
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -66,17 +69,17 @@ async function main() {
     JSON.stringify(general.map((question) => question.id)),
   );
   const debt = await deadlineText("before-filing:deciding-whether-to-sue", { "case-date-act-or-omission": "2025-07-15" });
-  check("a debt claim's two-year date is counted from that day", /15 July 2027/.test(debt), debt.slice(-400));
+  check("a debt claim's two-year date is counted from that day", debt.includes(shown("2027-07-15")), debt.slice(-400));
   const injuryOnly = await deadlineText("before-filing:deciding-whether-to-sue", { "sc-date-injury": "2025-01-13" });
-  check("an injury date still counts the two years where it was given", /13 January 2027/.test(injuryOnly));
+  check("an injury date still counts the two years where it was given", injuryOnly.includes(shown("2027-01-13")));
 
   const ice = await deadlineText("before-filing:notice-snow-ice-private", { "sc-date-injury": "2025-01-13" });
-  check("the ice-slip notice date is counted and said to have passed", /14 March 2025/.test(ice) && /already passed/.test(ice), ice.slice(-600));
-  check("the two-year date is counted from the injury", /13 January 2027/.test(ice));
+  check("the ice-slip notice date is counted and said to have passed", ice.includes(shown("2025-03-14")) && /already passed/.test(ice), ice.slice(-600));
+  check("the two-year date is counted from the injury", ice.includes(shown("2027-01-13")));
   const presumptionAt = ice.indexOf("presumes");
   check(
     "the two-year date is introduced as a presumption that can be displaced",
-    presumptionAt >= 0 && presumptionAt < ice.indexOf("13 January 2027") && /unless you can prove/.test(ice),
+    presumptionAt >= 0 && presumptionAt < ice.indexOf(shown("2027-01-13")) && /unless you can prove/.test(ice),
   );
 
   const corpus = readFileSync(path.resolve(__dirname, "../../docs/sources/corpus/limitations-act-2002.txt"), "utf8").replace(/\s+/g, " ");

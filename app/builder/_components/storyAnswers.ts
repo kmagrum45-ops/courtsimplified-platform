@@ -17,6 +17,7 @@
 import { MONTH_FULL_NAMES_PATTERN, WEEKDAY_NAMES_PATTERN } from "../../../src/lib/case-system/dates";
 import { dateMentionsIn, MONTH_NAMES_PATTERN, MONTH_WORDS_EN } from "../../../src/lib/case-system/dates";
 import { claimAmountFromStory } from "../../../src/lib/case-system/claimAmount";
+import { formatAmount } from "../../../src/lib/case-system/format/recordedAmount";
 import { NO_CHILDREN } from "../../../src/lib/case-system/copy/askCopy";
 
 export type StoryAnswer = { value: string; quote: string };
@@ -204,7 +205,7 @@ export function amountOfferFromStory(story: string, options: { oneClick?: boolea
   const digits = options.oneClick ? (quoted && oneClickQuote(story, Number(quoted)) ? quoted : undefined) : quoted ?? onlyDollarAmount(story);
   if (!digits) return null;
   const value = Number(digits);
-  const shown = `$${value.toLocaleString("en-CA", { minimumFractionDigits: /\./.test(digits) ? 2 : 0, maximumFractionDigits: 2 })}`;
+  const shown = formatAmount(value);
   const quote = sentences(story).find((sentence) => sentence.replace(/[$,\s]/g, "").includes(digits.replace(/\.00$/, ""))) ?? story;
   return { value: shown, quote: quote.trim() };
 }

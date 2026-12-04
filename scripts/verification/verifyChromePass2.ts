@@ -195,7 +195,7 @@ section("Finding 10", () => {
   check("F10 self-test: \"10000 CAD plus interest\" stays as typed", amountWithCostsNote("10000 CAD plus interest") === null);
   const fence = caseFileOf({ version: 1, flowId: "f10", courtPath: "small-claims", revision: "f10", sections: { builder: { initialAnswers: { "sc-amount-claimed": "$2,400 plus my costs" } } } } as never);
   check("F10 the case file holds the amount 2,400, its note beside it", fence.amount.value === 2400 && fence.amount.note === "plus my costs", JSON.stringify(fence.amount));
-  check("F10 every screen shows both: \"$2,400.00 plus my costs\"", slotText(fence.amount, (iso) => iso) === "$2,400.00 plus my costs", slotText(fence.amount, (iso) => iso));
+  check("F10 every screen shows both: \"$2,400 plus my costs\"", slotText(fence.amount, (iso) => iso) === "$2,400 plus my costs", slotText(fence.amount, (iso) => iso));
   const fenceForm = pdfValues(fillForm(FORM_7A, formContextOf({ version: 1, flowId: "f10", courtPath: "small-claims", revision: "f10", sections: { builder: { initialAnswers: { "sc-amount-claimed": "$2,400 plus my costs" } } } } as never)));
   check("F10 Form 7A's principal amount is 2,400.00, never \"Missing\"", Object.values(fenceForm).includes("2,400.00"), JSON.stringify(Object.entries(fenceForm).filter(([key]) => /amount|principal/i.test(key))));
 });

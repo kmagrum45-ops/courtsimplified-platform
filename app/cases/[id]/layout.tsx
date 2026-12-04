@@ -269,7 +269,9 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
           stepHref={builderHref(caseRecord)}
         />
       </div>
-    <p className="my-4"><Link href="/guides">General legal information</Link>{" · "}<Link href="/forms">General official forms catalogue</Link></p><GetHelp /><LegalInformationNotice /></main>;
+    {/* No bare line of two links to the guides and the forms catalogue here (full review of 3 Dec 2026, I: a
+        stray unstyled line under the case file); the site's header links to Guides and Forms on every page. */}
+    <div className="mt-6"><GetHelp /></div><LegalInformationNotice /></main>;
   // Both sides are named, from the same rule (caseRecord.ts sideFromParts): only the responding
   // side had a line, so applicant and plaintiff pages said nothing about the side (#470 re-test).
   const starting = !home.responding && sideFromParts({ confirmedStage: home.position.confirmedStage, intakeData: asRecord(record.master_result).intakeData, intakeFacts: asRecord(record.master_result).intakeFacts, situation: situationOfCase(record.master_result) })?.value === "starting";
