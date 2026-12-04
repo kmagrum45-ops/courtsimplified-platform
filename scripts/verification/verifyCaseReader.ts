@@ -16,6 +16,8 @@
  *     model fails, or overwriting the case instead of adding the picture;
  *   - the panel or the case pages not putting the reader first, or the
  *     builder's re-save erasing the picture;
+ *   - a reload of page 2 reading the story again instead of using the reading stored for the same intake (the second
+ *     reading can differ: live run of #644, story 11 lost its step), or using one stored for an earlier story;
  *   - the conversation saved with the case accepting anything but short
  *     user/assistant messages, using the service role (which would bypass the
  *     owner-only rules), or the chat not loading, saving and clearing it.
@@ -31,7 +33,7 @@ import path from "node:path";
 import { createCaseReadPost } from "../../app/api/case/read/route";
 import { validMessages } from "../../app/api/cases/chat/route";
 import { caseStepFor } from "../../src/lib/case-system/caseStep";
-import { CASE_EVENTS, datesFromPicture, readStoredPicture, stepAndQuoteFromPicture, stepFromPicture, stepsNamedByEvents, validateCasePicture } from "../../src/lib/case-system/intake/caseReader";
+import { CASE_EVENTS, datesFromPicture, readStoredPicture, storedPictureFor, stepAndQuoteFromPicture, stepFromPicture, stepsNamedByEvents, validateCasePicture } from "../../src/lib/case-system/intake/caseReader";
 import { caseWordsFrom } from "../../src/lib/case-system/intake/caseReaderModel";
 import { findStage } from "../../src/lib/case-system/stage-map/stageMap";
 import { caseReaderEnabled } from "../../src/lib/content-library/phaseScope";
@@ -176,7 +178,16 @@ async function main() {
       /last\.analysis === analysis && last\.caseData === caseData/.test(builder) &&
       /queryCaseId \|\| masterCaseIdRef\.current/.test(builder),
   );
-  check("app/cases/[id]/page.tsx uses the stored picture", /readStoredPicture\(master\.casePicture\)/.test(readFileSync(path.join(ROOT, "app/cases/[id]/page.tsx"), "utf8")));
+  // Read once per case (live run of #644, story 11): a reload uses the reading stored for the same intake.
+  {
+    const kept = { events: [{ value: Object.keys(CASE_EVENTS)[0], quote: "q" }], dates: [], side: null, inputRevision: "rev-1" };
+    check("a reading stored for the same intake is used on a reload", storedPictureFor({ casePicture: kept }, "rev-1") !== null);
+    check("a reading stored for an earlier story, or without its revision, is never used", storedPictureFor({ casePicture: kept }, "rev-2") === null && storedPictureFor({ casePicture: { ...kept, inputRevision: undefined } }, "rev-1") === null && storedPictureFor({ casePicture: kept }, null) === null);
+    const effect = builder.slice(builder.indexOf("const storyReadFor = useRef"), builder.indexOf("async function readAndStoreCasePicture"));
+    check("page 2 uses the stored reading before it reads the story again", effect.indexOf("storedPictureFor(") >= 0 && effect.indexOf("storedPictureFor(") < effect.indexOf("readAndStoreCasePicture("));
+    check("the reading is stored with the intake it was read from", /casePicture: \{ \.\.\.stored, inputRevision: readerRevision \}/.test(builder));
+  }
+  check("app/cases/[id]/page.tsx uses the stored picture",/readStoredPicture\(master\.casePicture\)/.test(readFileSync(path.join(ROOT, "app/cases/[id]/page.tsx"), "utf8")));
   // The layout's step comes from caseStepFor (2026-10-13, R5). The property:
   // a stored picture's events decide the case's step there too.
   check(
