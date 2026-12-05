@@ -64,7 +64,7 @@ class Run {
   screens: SavedScreen[] = [];
   given: Given[] = [];
   /** What the stateful rules saw, kept with the screens (run-<story>.json) so they too are re-checked offline. */
-  seen: { readSeconds?: number; caseReads?: { atSeconds: number; status: number; skipped: string | null; events: string[] | null; side: string | null }[]; gaps?: { point: string; kinds: string[]; side: string }[]; reading?: { stated: { fact: string; value: string; quote: string }[]; missing: string[] }; nextSeconds?: number; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
+  seen: { readSeconds?: number; caseReads?: { atSeconds: number; status: number; skipped: string | null; events: string[] | null; side: string | null }[]; gaps?: { point: string; kinds: string[]; side: string }[]; reading?: { stated: { fact: string; value: string; quote: string }[]; missing: string[] }; nextSeconds?: number; pressSeconds?: number[]; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
   n = 0;
   /** Every call that saves or reads the case (item D): what it was, its status or error, and how long it took. */
   saves: { at: number; method: string; url: string; status: number | string; ms: number }[] = [];
@@ -211,9 +211,16 @@ async function fillOwnDetails(page: Page, run: Run) {
  * control that is on the page and does not press is reported as a failing row, never passed over (owner, 3 Dec 2026:
  * "make sure all your checks can see what a user can see"; sixteen presses here swallowed every failure).
  */
+const PRESS_WAIT_MS = 45_000;
 async function press(run: Run, target: Locator): Promise<boolean> {
   if (!(await target.isVisible().catch(() => false))) return false;
-  const failed = await target.click({ timeout: 15_000 }).then(() => "", (error: Error) => error.message.split("\n")[0].slice(0, 200));
+  // Waits up to PRESS_WAIT_MS (45 s; owner round 4, 6 Dec 2026) so a slow reading under load is not scored as a failed press, and records
+  // how long each press waited (run.seen.pressSeconds). A press over 15 s is logged as SLOW-PRESS: a page defect to measure, not a failure.
+  const pressStarted = Date.now();
+  const failed = await target.click({ timeout: PRESS_WAIT_MS }).then(() => "", (error: Error) => error.message.split("\n")[0].slice(0, 200));
+  const waited = Math.round((Date.now() - pressStarted) / 100) / 10;
+  (run.seen.pressSeconds ??= []).push(waited);
+  if (waited > 15) console.log(`SLOW-PRESS story=${run.journey.id} seconds=${waited}`);
   if (failed) run.add(`T${run.journey.id}-press`, "A press on the page", "(press) every press goes through", [`${String(target).slice(0, 160)}: ${failed}`]);
   return !failed;
 }

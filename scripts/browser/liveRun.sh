@@ -53,6 +53,11 @@ if [ -n "${LIVE_SPEC:-}" ]; then
   find "$RUN_DIR" -name "*.jpg" -exec cp {} "$OUT_DIR/" \;
   { echo "# ${LIVE_SPEC}, live: $URL (${PREVIEW_COMMIT:-$(git rev-parse --short HEAD)})"; echo; echo "| Case | Page | Words seen | PASS/FAIL | Why |"; echo "|---|---|---|---|---|"; cat $(find "$RUN_DIR" -name "*.md" ! -name "error-context.md" | sort) 2>/dev/null; } > "$OUT_DIR/${LIVE_SPEC}.md"
   grep -cE "\| FAIL \|" "$OUT_DIR/${LIVE_SPEC}.md" | sed 's/^/failing pages: /'
+  # Every link a page showed: each host but CanLII must answer 200; a CanLII address is never fetched (round 4, 6 Dec 2026).
+  if [ -n "$(find "$RUN_DIR" -name links-pages.json)" ]; then
+    find "$RUN_DIR" -name links-pages.json -exec cp {} "$OUT_DIR/" \;
+    node --import tsx scripts/verification/checkSourceLinks.ts --from-run "$RUN_DIR" > "$OUT_DIR/links.md" 2>&1; tail -1 "$OUT_DIR/links.md"
+  fi
   exit 0
 fi
 # WORKERS (owner, 6 Dec 2026: "measure the highest worker count that gives no false timeouts, make it the default"). Measured, each a
@@ -63,7 +68,10 @@ npx playwright test tests/browser/acceptance/small-claims-journeys.spec.ts --wor
 echo "playwright exit $? in $(( $(date +%s) - START ))s"
 unset SITE_ACCESS_PASSWORD SUPABASE_SERVICE_ROLE_KEY
 grep -E "passed|failed|flaky" "$RUN_DIR.log" | tail -3
+node scripts/browser/readingTimes.mjs "$RUN_DIR" 2>/dev/null || true
+grep -h SLOW-PRESS "$RUN_DIR.log" 2>/dev/null | sort | uniq -c | head -8
 # The preview's own commit when given (PREVIEW_COMMIT); else this checkout's (the script's, which may differ).
 COMMIT="${PREVIEW_COMMIT:-$(git rev-parse --short HEAD)}"
+node --import tsx scripts/verification/checkSourceLinks.ts --from-run "$RUN_DIR" > "$OUT_DIR/links.md" 2>&1; tail -1 "$OUT_DIR/links.md"
 npx tsx tests/browser/acceptance/liveTable.ts "$RUN_DIR" "$OUT_DIR" --preview "$URL" --commit "$COMMIT"
 [ -f .tmp-src/aiSpend.mts ] && npx tsx .tmp-src/aiSpend.mts "$SINCE" 2>&1 | tail -1

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SourceLink } from "@/app/_components/SourceLink";
 import { notFound } from "next/navigation";
 
 import {
@@ -149,9 +150,9 @@ export default async function ClaimTypePage({ params }: { params: Promise<{ id: 
         <ul className="mt-3 space-y-2 text-sm text-[#4d675f]">
           {entry.citations.filter((citation) => sourceFitsCourt(citation.officialUrl, entry.courtArea)).map((citation) => (
             <li key={`${citation.sourceName}-${citation.pinpoint ?? ""}`}>
-              <a href={citation.officialUrl} target="_blank" rel="noreferrer" className="font-semibold underline">
+              <SourceLink url={citation.officialUrl} className="font-semibold underline">
                 {citation.sourceName}
-              </a>
+              </SourceLink>
               {citation.pinpoint ? `, ${citation.pinpoint}` : ""} (checked {citation.verifiedAt})
             </li>
           ))}

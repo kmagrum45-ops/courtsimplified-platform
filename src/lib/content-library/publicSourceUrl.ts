@@ -24,6 +24,8 @@
  * where each PDF's origin was recorded when it was downloaded.
  */
 
+import verifiedCanlii from "./canliiVerifiedUrls.json";
+
 const SCC = (id: number) => `https://decisions.scc-csc.ca/scc-csc/scc-csc/en/item/${id}/index.do`;
 
 /** docs/sources/<file> -> the official page it was downloaded from. */
@@ -53,10 +55,11 @@ const DECISION_PAGES: Record<string, string> = {
   // Kerr's English text was re-fetched from the SCC site (item 7922), which is
   // the address crossForumNotes.ts already cites.
   "kerr-v-baranow-2011-SCC-10.pdf": SCC(7922),
-  // Downloaded from CanLII; these are the CanLII pages the content already
-  // links elsewhere. Linking is not scraping.
-  "garland-v-consumers-gas-2004-SCC-25.pdf": "https://www.canlii.org/en/ca/scc/doc/2004/2004scc25/2004scc25.html",
-  "mustapha-v-culligan-2008-SCC-27.pdf": "https://www.canlii.org/en/ca/scc/doc/2008/2008scc27/2008scc27.html",
+  // Downloaded from CanLII, but linked to the court's own page (owner, 6 Dec 2026: a CanLII link nobody can check is not shown).
+  // Each id was fetched (HTTP 200); the page title is the case, and the PDF at /en/<id>/1/document.do opens with its neutral
+  // citation ("Neutral citation: 2004 SCC 25." and "2008 SCC 27.").
+  "garland-v-consumers-gas-2004-SCC-25.pdf": SCC(2138),
+  "mustapha-v-culligan-2008-SCC-27.pdf": SCC(4637),
   // moore-v-sweet-2018-SCC-52.pdf: no verified public address on record, so no link.
   // Saved as text or HTML only; addresses from docs/sources/README.md ("Retrieved from").
   "nelson-city-v-marchi-2021-SCC-41.pdf": SCC(19036),
@@ -110,6 +113,52 @@ function decisionPage(file: string): string | undefined {
   return DECISION_PAGES[`${base}.pdf`];
 }
 
+/**
+ * Decisions we do not hold a saved copy of, linked to the court's own page. Each was fetched on 6 Dec 2026 (HTTP 200), its title is the
+ * case, and its neutral citation was read in the decision's own header (an independent reader, three re-fetched by hand). Not here, and
+ * so shown with no link until the owner clicks the CanLII address: 2018 SCC 5, 2010 ONCA 230 and the pre-neutral-citation ones
+ * (1975 CanLII 15, 1994 CanLII 28 and 117, 1999 CanLII 2052, 2004 CanLII 14579): no official page could be tied to them.
+ * Carey v. Laiken, 2015 SCC 17 (item 15289) is the page README.md records; its title was read but its header was not.
+ */
+const SCC_PAGES_BY_CITATION: Record<string, string> = {
+  "2011 SCC 42": SCC(7957), // R. v. Imperial Tobacco Canada Ltd.
+  "2011 SCC 64": SCC(7982), // L.M.P. v. L.S.
+  "2015 SCC 17": SCC(15289), // Carey v. Laiken
+};
+const ONCA = (year: number, number: string) => `https://www.ontariocourts.ca/decisions/${year}/${year}ONCA${number}.htm`;
+const ONCA_PAGES_BY_CITATION: Record<string, string> = {
+  "2013 ONCA 131": ONCA(2013, "0131"), // Enbridge Gas Distribution Inc. v. Froese
+  "2014 ONCA 194": ONCA(2014, "0194"), // Mountain View Farms Ltd. v. McQueen
+  "2015 ONCA 173": ONCA(2015, "0173"), // H.B. Fuller Company v. Rogers (Rogers Law Office)
+  "2015 ONCA 450": ONCA(2015, "0450"), // Roberts v. Roberts
+  "2018 ONCA 840": ONCA(2018, "0840"), // Beaver v. Hill
+  "2018 ONCA 867": ONCA(2018, "0867"), // Mattina v. Mattina
+  "2019 ONCA 316": ONCA(2019, "0316"), // Kawartha-Haliburton Children's Aid Society v. M.W.
+};
+
+/** "2008 SCC 27" -> the court's own page, from the lists above (a file name ending -2008-SCC-27.pdf, or a fetched page). */
+const PAGE_BY_CITATION: Record<string, string> = { ...SCC_PAGES_BY_CITATION, ...ONCA_PAGES_BY_CITATION };
+for (const [file, page] of Object.entries(DECISION_PAGES)) {
+  const m = /-(\d{4})-(SCC|ONCA)-(\d+)\.pdf$/.exec(file);
+  if (m) PAGE_BY_CITATION[`${m[1]} ${m[2]} ${m[3]}`] = page;
+}
+
+// A CanLII address: decision text lives there and nobody here may fetch it to check it (CanLII Terms of Use s. 5.1).
+const CANLII = /^https?:\/\/(?:[a-z0-9-]+\.)*canlii\.(?:org|ca)\//i;
+const CANLII_NEUTRAL = /\/doc\/\d{4}\/(\d{4})(scc|onca)(\d+)\/\1\2\3\.html?$/i;
+
+/**
+ * The one place a CanLII address becomes a link a person sees (owner, 6 Dec 2026): the court's own page for the same decision where
+ * this file knows one (fetched, 200, title matching), else the address only if the owner has clicked it and listed it in
+ * canliiVerifiedUrls.json, else nothing: the citation text still names the decision.
+ */
+function canliiLink(url: string): string | undefined {
+  const m = CANLII_NEUTRAL.exec(url);
+  const court = m ? PAGE_BY_CITATION[`${m[1]} ${m[2].toUpperCase()} ${m[3]}`] : undefined;
+  if (court) return court;
+  return (verifiedCanlii.verified as { url: string }[]).some((entry) => entry.url === url) ? url : undefined;
+}
+
 const ELAWS_DOC = /^https:\/\/www\.ontario\.ca\/laws\/docs\/(?:elaws_(?:statutes|regs)_)?([a-z0-9]+)_e\.doc$/;
 
 export function publicSourceUrl(url: string | undefined | null): string | undefined {
@@ -125,5 +174,6 @@ export function publicSourceUrl(url: string | undefined | null): string | undefi
   }
   const local = /^(?:\.\/)?docs\/sources\/(?:decisions\/)?([^/]+)$/.exec(url);
   if (local) return decisionPage(local[1]);
+  if (CANLII.test(url)) return canliiLink(url);
   return /^https?:\/\//.test(url) ? url : undefined;
 }
