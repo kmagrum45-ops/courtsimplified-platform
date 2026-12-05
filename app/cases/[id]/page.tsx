@@ -38,9 +38,9 @@ import { readCaseDrafts } from "@/src/lib/case-system/drafts/caseDrafts";
 import { positionSavesSettled, savePositionQueued } from "../../builder/_components/positionSave";
 import { userWordsOf } from "@/src/lib/content-library/forms/formsInText";
 import { authHeaders, builderHref, formatDate, useCaseHome } from "../_components/CaseHomeContext";
-import { caseStageWords, noticeStepForCase, stepStoryText } from "@/src/lib/case-system/caseStep";
+import { caseStageWords, chosenStepIn, noticeStepForCase, stepStoryText } from "@/src/lib/case-system/caseStep";
 import { stageRecordedFromAnswers, suggestionForSide } from "@/app/builder/_components/stageFromAnswers";
-import { sideOf, situationAnswers, situationOfCase, stepFromSituation } from "@/src/lib/case-system/situation/situation";
+import { sideOf, situationAnswers, situationOfCase } from "@/src/lib/case-system/situation/situation";
 import { flowCaseFileOf } from "@/src/lib/case-system/flow/flowCaseFile";
 import { caseFileOf, claimKindOf, heldServiceWords, unsureDateQuestions, withCaseFileDates } from "@/src/lib/case-system/caseFile/caseFile";
 import { stageHeldElsewhere } from "@/src/lib/case-system/caseFile/stageHeld";
@@ -132,7 +132,7 @@ export default function CaseOverviewPage() {
   const situation = situationOfCase(master);
   const fromSituation = courtPath ? stageRecordedFromAnswers(courtPath, null, "not-sure", situation) : null;
   const confirmed = (unsettledFromAnswers ? null : position.confirmedStage) ?? fromSituation?.stage ?? null;
-  const situationStep = stepFromSituation(situation, courtPath);
+  const chosenStep = courtPath ? chosenStepIn(position, situation, courtPath) : null;
 
   /*
    * A stage confirmed on the results page a moment ago may still be on its
@@ -233,7 +233,7 @@ export default function CaseOverviewPage() {
             pathway={courtPath}
             confirmedStage={confirmed}
             // A case already going: the step the next step follows, the latest chosen.
-            stepWords={situation.where === "going" || situation.where === "served" ? findStage(position.stepId ?? situationStep ?? "")?.userQuestion ?? null : null}
+            stepWords={situation.where === "going" || situation.where === "served" ? findStage(chosenStep ?? "")?.userQuestion ?? null : null}
             held={stageHeldElsewhere(caseFileOf(readCheckpoint(master.intakeCheckpoint, courtPath), master))}
             onConfirm={(stage) => void confirmStage(stage)}
           />
@@ -288,7 +288,7 @@ export default function CaseOverviewPage() {
               responding={responding}
               sideFromRecord={sideOf(situationOfCase(master)) !== null}
               caseId={caseId}
-              initialStepId={position.stepId ?? situationStep}
+              initialStepId={chosenStep}
               // A day not known is never asked again: folded here as "Not answered yet" (site owner, 31 Oct; caseFile.ts).
               laterDates={unsureDateQuestions(caseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master))}
               file={flowCaseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master, true)}

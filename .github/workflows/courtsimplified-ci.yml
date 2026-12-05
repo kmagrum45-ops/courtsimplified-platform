@@ -352,6 +352,9 @@ jobs:
       - name: Every place that stores data is listed with where it stands when the story changes
         run: npm run test:story-data-registry
 
+      - name: The step the person picked is one rule (chosenStepIn), not written by hand on a page
+        run: npm run test:step-one-owner
+
       - name: A running-time step is never shown beside a counted date that has passed
         run: npm run test:time-ran-out
 
