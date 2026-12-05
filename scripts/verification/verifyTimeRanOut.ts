@@ -156,7 +156,7 @@ walk("src");
 /**
  * Found and NOT fixed, each with why (shrink-only: an entry that no longer matches fails as stale, so fixing one means
  * deleting its line). situation.ts reads the start answers, which hold the day the papers arrived, not the case's counted
- * days; the owner decides how it is fixed (docs/status/places/fix-stage-line-dates.md, rows 18 to 20).
+ * days; the owner decides how it is fixed (PR 649 places list, rows 18 to 20, in git history).
  */
 const KNOWN_NOT_FIXED: Record<string, string> = {
   "src/lib/case-system/situation/situation.ts": "start answers hold the day the papers arrived, not the counted days; owner to choose (a) the person's question or (b) the counted day",

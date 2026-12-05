@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-354 documented, 26 without a header.
+355 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -111,6 +111,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:defendant-view` | **A PERSON BEING SUED IS NEVER SHOWN WHAT IS WRITTEN FOR THE PERSON SUING (Chrome check of #550, S5; site owner's**<br>decision on 6c, 13 Nov 2026). |
 | `npm run test:depth-questions` | **Verifies the intake depth layer, offline.**<br>COSTS NOTHING. Every decision the depth layer makes about WHICH questions are asked is pure, so all four load-bearing properties are checkable without a single API call. The only model involvement is the voice lead-in, which is exercised by the paraphrase harn |
 | `npm run test:described-evidence` | **"No evidence identified" must only be said when it is true.**<br>evidenceIntelligenceEngine raises a high-severity "No evidence identified" gap when the normalized intake holds no evidence items. The keyword extractor that fills that list knows seven categories, so a user who listed invoices, contracts, photos, a bill of sa |
+| `npm run test:docs-allow-list` | **Only the listed documents may exist, and CLAUDE.md stays short (site owner, 5 Dec 2026, Part D item 10: "new .md files**<br>outside the allow-list fail CI; CLAUDE.md under 150 lines"). |
 | `npm run test:document-link` | **OPEN, SAVE AND DELETE AN UPLOADED FILE (Charter re-test 2026-10-26).**<br>Checks, as properties, through the route itself (app/api/workspace/documents/link) with the database and storage stood in: - a link is made only for the signed-in owner's own file that is not being deleted: no sign-in, a bad id, someone else's file and a file  |
 | `npm run test:drafts-from-record` | **THE FOUR DRAFTS READ THE PARTIES AND FACTS FROM THE CASE RECORD (site owner, 14 Nov 2026, rules 7 and 8; Chrome forms**<br>test on #550, rows 5 and 11 to 13: the Plaintiff's Claim draft said "Plaintiff name not entered" and "Defendant name not entered" and listed the site's questions as numbered facts; "Your story" held the site's questions; the affidavit outline and the chronolog |
 | `npm run test:elided-quote` | **Does a quote that skips material with "..." get found wherever it really is,**<br>and only there? |
