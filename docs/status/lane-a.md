@@ -10,6 +10,20 @@
 - **#651** `fix/start-stage-question`: 38 of 38 checks pass on `499ef2d6` (my SITE_MAP fix). Not merged: needs G2 on its final commit, G2b, its review-list box proven live or left out, and G2c.
 - **#653, #654, #655:** untouched this session except reading. #653 first (it alone touches `caseFile.ts`); after #659 merges none of them needs a SITE_MAP regeneration.
 
+**F (the one unwrapped AI route), read, no code change yet:** `app/api/law/explain/route.ts` takes a passage id only (regex `^corpus:[A-Za-z0-9._-]{1,120}:\d{1,6}# Lane A status
+
+
+## DAY REPORT (6 Dec 2026, about 17:40 UTC; the memory-job session)
+
+**Merged (gates shown in each PR):** #656 as `5fff53ac` (38 of 38 checks, docs-only: G1 and G6). #657 as `19ec279d` (38 of 38, G1 and G6; re-based on main first, tree identical to the green tip). #658 as `f35c390e` (38 of 38 on `8266a2f4`, G1 read the same turn, G6 name-status in the description, G7 none): the merge authority, gates G1 to G8, ENVIRONMENT.md and the memory map.
+
+**Open:**
+- **#659** (`ci/site-map-not-committed`, head pushed once): the generated site map is no longer committed (order D, proven: two branches reading `dates.ts` conflict on the old base and merge clean on the new); a docs-only PR skips the heavy browser jobs (`test:docs-only-skip`); memory-map corrections. CI running. **NOT merged: G2c is not shown**, so no code PR merges (S1/S2 below).
+- **#651** `fix/start-stage-question`: 38 of 38 checks pass on `499ef2d6` (my SITE_MAP fix). Not merged: needs G2 on its final commit, G2b, its review-list box proven live or left out, and G2c.
+- **#653, #654, #655:** untouched this session except reading. #653 first (it alone touches `caseFile.ts`); after #659 merges none of them needs a SITE_MAP regeneration.
+
+), re-reads the official text from the vendored corpus and explains the provision "for anyone" (its own header); no name or case text can reach the model through it (PROVEN by reading the route, lines 21 to 56). It is still counted by the names counter, so it is wrapped in `withRequestNames` (a no-op for behaviour) in the same PR as the names-counter guard (M1.3), with the guard that every route reaching an AI module is wrapped.
+
 **Counters now (memory-map.md, main `f35c390e`):** AI call sites not on the builder 20 of 21 (16 after the four proposed exemptions; `libraryChat` is dead code for the duplicates job, 8.5); not inside `withNameLabelsFor` 1 shipped (`law/explain`) plus 1 dormant; places reading a fact their own way 136 (from the places lists, NOT PROVEN on screen). Correction to my first report: 10 of the 17 AI routes load the owned case on the server (memory-map section 8); 1 builds the case file (`case/review`).
 
 **Live runs (one at a time):** (1) dry run, story 1, desktop, #655 preview `fe8aa217`: 10 pages, 0 failing. (2) Full desktop run on a preview of main's tree (branch `preview/live-main`, commit `8ea0cd40`): 25 stories, 263 pages, 2 failing rows (story 9 `T9-next`). **My mistake: it overlapped a second run** (a backgrounded copy I thought had died), so that count is NOT evidence. Story 9 alone: 9 pages, 0 failing. (3) Phone, stories 2, 4, 6, 13 on #655's preview at 4 workers: 4 passed, 38 pages, 0 failing of their own, so the earlier four phone failures were load (8.1, PROVEN for these four, one run); nothing logged to `not-fixed.md` because no page took more than 15 s here.
