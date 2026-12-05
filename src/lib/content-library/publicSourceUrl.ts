@@ -27,6 +27,25 @@
 import verifiedCanlii from "./canliiVerifiedUrls.json";
 
 const SCC = (id: number) => `https://decisions.scc-csc.ca/scc-csc/scc-csc/en/item/${id}/index.do`;
+const ONCA = (year: number, number: string) => `https://www.ontariocourts.ca/decisions/${year}/${year}ONCA${number}.htm`;
+
+/**
+ * Court of Appeal for Ontario decisions that were stored with a coadecisions.ontariocourts.ca address (item or document id). On 6 Dec 2026 that
+ * host answered 403 Forbidden to every one of them in a real browser (Playwright, a person's own user-agent), so none opens as that case; the
+ * court's own ontariocourts.ca page for the same decision is used where it opens (title and neutral citation read), else nothing.
+ * Not opening today, no page: Kaiman v. Graham, 2009 ONCA 77 (item 8644) and Jaffer v. York University, 2010 ONCA 654 (item 9970): ontariocourts.ca
+ * has no page for decisions before 2011. Restore them if the court's host opens again.
+ */
+const COA_ITEM_PAGE: Record<number, string | undefined> = {
+  10962: ONCA(2012, "0032"), // Jones v. Tsige
+  19170: ONCA(2020, "0714"), // Jesan Real Estate Ltd. v. Doyle
+  15837: ONCA(2017, "0442"), // Letestu Estate v. Ritlyn Investments Limited
+  15800: ONCA(2017, "0402"), // Brake v. PJ-M2R Restaurant Inc.
+  18855: ONCA(2020, "0391"), // Waksdale v. Swegon North America Inc.
+  8644: undefined,
+  9970: undefined,
+};
+const COA_ADDRESS = /^https:\/\/coadecisions\.ontariocourts\.ca\/coa\/coa\/en\/(?:item\/(\d+)\/index\.do|(\d+)\/1\/document\.do)$/;
 
 /** docs/sources/<file> -> the official page it was downloaded from. */
 const DECISION_PAGES: Record<string, string> = {
@@ -64,8 +83,8 @@ const DECISION_PAGES: Record<string, string> = {
   // Saved as text or HTML only; addresses from docs/sources/README.md ("Retrieved from").
   "nelson-city-v-marchi-2021-SCC-41.pdf": SCC(19036),
   "snell-v-farrell-1990-2-SCR-311.pdf": SCC(634),
-  "jones-v-tsige-2012-ONCA-32.pdf": "https://coadecisions.ontariocourts.ca/coa/coa/en/10962/1/document.do",
-  "jesan-real-estate-v-doyle-2020-ONCA-714.pdf": "https://coadecisions.ontariocourts.ca/coa/coa/en/19170/1/document.do",
+  "jones-v-tsige-2012-ONCA-32.pdf": COA_ITEM_PAGE[10962]!,
+  "jesan-real-estate-v-doyle-2020-ONCA-714.pdf": COA_ITEM_PAGE[19170]!,
   "antrim-truck-centre-v-ontario-2013-SCC-13.pdf": SCC(12887),
   "non-marine-underwriters-v-scalera-2000-SCC-24.pdf": SCC(1786),
   "merrifield-v-canada-2019-ONCA-205.pdf": "https://www.ontariocourts.ca/decisions/2019/2019ONCA0205.htm",
@@ -75,15 +94,13 @@ const DECISION_PAGES: Record<string, string> = {
   "barendregt-v-grebliunas-2022-SCC-22.pdf": SCC(19396),
   "bce-v-1976-debentureholders-2008-SCC-69.pdf": SCC(6238),
   "bracklow-v-bracklow-1999-1-SCR-420.pdf": SCC(1688),
-  "brake-v-pj-m2r-restaurant-2017-ONCA-402.pdf": "https://coadecisions.ontariocourts.ca/coa/coa/en/15800/1/document.do",
+  "brake-v-pj-m2r-restaurant-2017-ONCA-402.pdf": COA_ITEM_PAGE[15800]!,
   "colucci-v-colucci-2021-SCC-24.pdf": SCC(18909),
   "danyluk-v-ainsworth-2001-SCC-44.pdf": "https://decisions.scc-csc.ca/scc-csc/scc-csc/en/1882/1/document.do",
   "dbs-v-srg-2006-SCC-37.pdf": SCC(2311),
   "henry-v-british-columbia-2015-SCC-24.pdf": SCC(15329),
   "hryniak-v-mauldin-2014-SCC-7.pdf": SCC(13427),
-  "jaffer-v-york-university-2010-ONCA-654.pdf": "https://coadecisions.ontariocourts.ca/coa/coa/en/9970/1/document.do",
-  "kaiman-v-graham-2009-ONCA-77.pdf": "https://coadecisions.ontariocourts.ca/coa/coa/en/8644/1/document.do",
-  "letestu-estate-v-ritlyn-2017-ONCA-442.pdf": "https://coadecisions.ontariocourts.ca/coa/coa/en/15837/1/document.do",
+  "letestu-estate-v-ritlyn-2017-ONCA-442.pdf": COA_ITEM_PAGE[15837]!,
   "matthews-v-ocean-nutrition-2020-SCC-26.pdf": SCC(18496),
   "miazga-v-kvello-estate-2009-SCC-51.pdf": SCC(7827),
   "michel-v-graydon-2020-SCC-24.pdf": SCC(18460),
@@ -99,7 +116,7 @@ const DECISION_PAGES: Record<string, string> = {
   "saadati-v-moorhead-2017-SCC-28.pdf": SCC(16664),
   "vancouver-city-v-ward-2010-SCC-27.pdf": SCC(7868),
   "vout-v-hay-1995-2-SCR-876.pdf": SCC(1273),
-  "waksdale-v-swegon-2020-ONCA-391.pdf": "https://coadecisions.ontariocourts.ca/coa/coa/en/18855/1/document.do",
+  "waksdale-v-swegon-2020-ONCA-391.pdf": COA_ITEM_PAGE[18855]!,
   "wic-radio-v-simpson-2008-SCC-40.pdf": SCC(5670),
 };
 
@@ -125,7 +142,6 @@ const SCC_PAGES_BY_CITATION: Record<string, string> = {
   "2011 SCC 64": SCC(7982), // L.M.P. v. L.S.
   "2015 SCC 17": SCC(15289), // Carey v. Laiken
 };
-const ONCA = (year: number, number: string) => `https://www.ontariocourts.ca/decisions/${year}/${year}ONCA${number}.htm`;
 const ONCA_PAGES_BY_CITATION: Record<string, string> = {
   "2013 ONCA 131": ONCA(2013, "0131"), // Enbridge Gas Distribution Inc. v. Froese
   "2014 ONCA 194": ONCA(2014, "0194"), // Mountain View Farms Ltd. v. McQueen
@@ -175,5 +191,7 @@ export function publicSourceUrl(url: string | undefined | null): string | undefi
   const local = /^(?:\.\/)?docs\/sources\/(?:decisions\/)?([^/]+)$/.exec(url);
   if (local) return decisionPage(local[1]);
   if (CANLII.test(url)) return canliiLink(url);
+  const coa = COA_ADDRESS.exec(url);
+  if (coa) return COA_ITEM_PAGE[Number(coa[1] ?? coa[2])];
   return /^https?:\/\//.test(url) ? url : undefined;
 }

@@ -55,3 +55,14 @@ IntelligenceOverviewPanel (other list), NextStepsCard, SourcedQuestions, claims/
 
 Also changed: `src/lib/content-library/canliiVerifiedUrls.json` (the verified list, empty until the owner clicks and lists a link) and
 `src/lib/content-library/forms/officialFormLinks.json` (Form 37E's PDF, which the official site answers 404 for, set to null: `scripts/forms/fetchOfficialFormLinks.ts` now drops such a file).
+
+## Round 6 addition (6 Dec 2026): every other place that renders a link
+
+Each place that renders a source link without `SourceLink`, and where its address comes from:
+- `app/builder/_components/StageAnswerPanel.tsx:902` and `:1035` (`source.url`): from `sourceDisplayFor(...).url` (`src/lib/content-library/stageAnswerView.ts:376`), the generated display, built through `publicSourceUrl`; `test:source-links` fails if a CanLII address is in it. Cannot be a CanLII address.
+- `app/_components/CheckedAnswerPanel.tsx:90` and `:114`, `ResearchPanel.tsx:88`, `AppliedLawPanel.tsx:56`, `SourcedQuestions.tsx:254`: each calls `publicSourceUrl(...)` on the line above the link. Already through the one place.
+- `app/_components/CanliiCaseInfo.tsx:74` and `:97` (`found.url`, `example.url`): the live CanLII API's own address, a CanLII address when the key is set (Production only). Now through `SourceLink`, so it shows as text unless the address is a court page or listed as verified. This feature is removed in job 4f.
+- `caseLawDisplay` (`caseLawBatch1.ts:121`) returns a CanLII `link` but has no caller in `app/` or `src/`: no page shows it.
+- Court of Appeal addresses on `coadecisions.ontariocourts.ca` (item and document ids): that host answered 403 to every one in a real browser on 6 Dec 2026; `publicSourceUrl.ts` `COA_ITEM_PAGE` now gives ontariocourts.ca's page for five of them and none for two (2009 ONCA 77, 2010 ONCA 654).
+
+Files changed in this round: `app/_components/CanliiCaseInfo.tsx`, `src/lib/content-library/publicSourceUrl.ts`, `src/lib/content-library/published/sourceDisplay.generated.json`.
