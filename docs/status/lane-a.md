@@ -4,7 +4,32 @@ Updated after every step (site owner's working agreement, 27 Nov 2026). Every cl
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
 
-**Updated:** 3 Dec 2026, evening (Toronto). Round 3 stage A done; Phase 1 under way.
+**Updated:** 5 Dec 2026 (Toronto). The nine places lists are in; side is being fixed first (branch `fix/side-one-owner`).
+
+## Decision needed (owner, 5 Dec 2026 working rule: write the question here, keep working on a different fact, never guess)
+
+Each is a question not settled in CLAUDE.md or an earlier decision. Newest first. Answer by replying; the work goes on meanwhile.
+
+1. **Side unknown: who is the person on the Parties step, the forms, the drafts and the strategy step?** (side list,
+   disagreement 15.) Today each of these assumes the person is the plaintiff when no side is held; the exhibit book names
+   neither; the overview asks the defence question unless the role says defendant. Options:
+   - (a) **Recommended.** Until the side is known, the Parties step, forms and drafts ask "Did you start the case, or are
+     you responding to it?" first. Nothing is guessed (CLAUDE.md s. 4).
+   - (b) Keep assuming the plaintiff.
+   The side fix does not change this default; it stays as it is until you decide.
+2. **Form 10A among the papers of "I was served with court papers".** (side list, disagreement 1.) A person who picks it
+   there is still recorded as the person being sued. The new start choice ("I started the case and the other side has
+   made a claim against me") is the correct path and is built, but the old path still exists. Options:
+   - (a) **Recommended.** Take Form 10A out of that list (a third party served with a defendant's claim chooses "other").
+   - (b) Keep it, and ask "Did you start this case?" when it is picked.
+   - (c) Leave it as it is.
+   Left as it is until you decide.
+3. **Eight story readers of side remain** (the `DECLARED` list in `test:side-one-owner`). Each offers or cross-checks a side
+   from story words; none sets the side the case holds. Merging them into one reader means choosing one set of words for
+   Small Claims, Civil and Family. Kept as they are until you decide whether that is wanted.
+4. **The Civil form's role box offers Family words** ("applicant", "respondent", "moving party") and the Family box has none
+   for Civil. The values are saved by the person's own choice, and the case file now reads every one of them as a side.
+   Left as it is.
 
 ## Now (3 Dec 2026, evening)
 
