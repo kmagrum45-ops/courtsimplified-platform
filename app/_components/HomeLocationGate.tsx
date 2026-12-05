@@ -1,6 +1,7 @@
 "use client";
 
 import { STORY_SECTION } from "../../src/lib/case-system/intakeStory";
+import { SourceLink } from "./SourceLink";
 import { frontDoorStory } from "../../src/lib/case-system/personWords";
 import { courtOfPapers, situationFromRaw, situationSection, SITUATION_FIELD, SITUATION_SECTION, withKnownCourt } from "../../src/lib/case-system/situation/situation";
 import { writeIntakeSession } from "../../src/lib/case-system/intakeCheckpoint";
@@ -767,9 +768,9 @@ function HomeLocationGateContent() {
                     {note.sources.map((source) => (
                       <li key={source.officialUrl}>
                         Source:{" "}
-                        <a href={source.officialUrl} target="_blank" rel="noreferrer" className="underline">
+                        <SourceLink url={source.officialUrl} className="underline">
                           {source.sourceName}
-                        </a>
+                        </SourceLink>
                         , {source.pinpoint} (checked {source.verifiedAt})
                       </li>
                     ))}

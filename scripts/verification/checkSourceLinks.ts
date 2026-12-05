@@ -8,8 +8,8 @@
  *   - canlii.org or canlii.ca: not fetched. The stored URL must equal the `url` the CanLII metadata API returns for that case (metadata only,
  *     through createCanliiClient: one request at a time, at least 500 ms apart, the daily cap, nothing but the API host). With no
  *     CANLII_API_KEY, or when the API cannot confirm, the link is UNVERIFIED, and an UNVERIFIED CanLII link must not be on any page until the
- *     owner has clicked it and added it to scripts/verification/canliiVerifiedUrls.json (scripts/content/buildSourceDisplay.ts drops every
- *     other CanLII URL).
+ *     owner has clicked it and added it to src/lib/content-library/canliiVerifiedUrls.json (src/lib/content-library/publicSourceUrl.ts, the one place a
+ *     source address becomes a link, shows the court's own page where it knows one and no other CanLII URL).
  *
  * Where the URLs come from:
  *   (default)          src/lib/content-library/published/sourceDisplay.generated.json and src/lib/content-library/forms/officialFormLinks.json
@@ -25,10 +25,11 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { publicSourceUrl } from "../../src/lib/content-library/publicSourceUrl";
 import { createCanliiClient, createLimiter, isCanliiContentUrl, refuseCanliiContent, caseRefFromCitation } from "../../src/lib/canlii/canliiCore";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
-const VERIFIED_PATH = "scripts/verification/canliiVerifiedUrls.json";
+const VERIFIED_PATH = "src/lib/content-library/canliiVerifiedUrls.json";
 
 export type Verified = { url: string; citation: string; apiUrl: string; verifiedOn: string };
 export type Found = { url: string; where: string };
@@ -54,6 +55,19 @@ export function loadVerified(root = ROOT): Verified[] {
 export function unverifiedCanliiUrls(found: Found[], verified: Verified[]): Found[] {
   const ok = new Set(verified.map((entry) => entry.url));
   return found.filter((item) => isCanliiContentUrl(item.url) && !ok.has(item.url));
+}
+
+/** Every CanLII address written in app/ or src/ (what a page could be handed). */
+export function canliiUrlsInSite(root = ROOT): Found[] {
+  const out: Found[] = [];
+  for (const dir of ["app", "src"]) {
+    for (const file of walk(path.join(root, dir), /\.(?:tsx?|json)$/)) {
+      const text = readFileSync(file, "utf8");
+      if (!/canlii\.(?:org|ca)/i.test(text)) continue;
+      for (const url of urlsIn(text)) if (isCanliiContentUrl(url) && /\/doc\//.test(url)) out.push({ url, where: path.relative(root, file).split(path.sep).join("/") });
+    }
+  }
+  return out;
 }
 
 function walk(dir: string, match: RegExp, out: string[] = []): string[] {
@@ -90,7 +104,7 @@ async function fetchOnce(url: string, method: "HEAD" | "GET"): Promise<{ status:
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20_000);
   try {
-    const response = await fetch(url, { method, redirect: "follow", signal: controller.signal, headers: { "user-agent": "courtsimplified-link-check", accept: "text/html,application/pdf,*/*" } });
+    const response = await fetch(url, { method, redirect: "follow", signal: controller.signal, headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36", accept: "text/html,application/pdf,*/*" } });
     await response.body?.cancel().catch(() => undefined);
     return { status: response.status, final: response.url };
   } finally {
@@ -153,8 +167,11 @@ async function main() {
   let urls = [...byUrl.keys()].sort();
 
   if (args.includes("--offline")) {
-    const bad = unverifiedCanliiUrls(found, verified);
-    console.log(`${bad.length === 0 ? "PASS" : "FAIL"}  no unverified CanLII URL is shown (${found.length} links, ${urls.filter(isCanliiContentUrl).length} CanLII, ${verified.length} verified)`);
+    // What a person can be shown: the generated display as stored, and every CanLII address in the site's files after publicSourceUrl.
+    const shownAfter = canliiUrlsInSite().map((item) => ({ url: publicSourceUrl(item.url) ?? "", where: item.where, from: item.url }));
+    const bad = [...unverifiedCanliiUrls(found, verified), ...unverifiedCanliiUrls(shownAfter, verified)];
+    const sourceCount = shownAfter.length;
+    console.log(`${bad.length === 0 ? "PASS" : "FAIL"}  no unverified CanLII URL is shown (${found.length} display links, ${sourceCount} CanLII addresses in site files put through publicSourceUrl, ${verified.length} verified)`);
     for (const item of bad) console.log(`      ${item.url}  (${item.where})`);
     process.exit(bad.length ? 1 : 0);
   }

@@ -119,10 +119,10 @@ Measured alone: preview of main (tree 8ea0cd40), real AI, one worker, nothing el
 | S1 | The reading of the story (home page, "read my story" to the first questions) | Over 20 s every time: 30 of 30 readings alone | median 24 s; story 1: median 25 s, range 23 to 69 s; story 9: median 25 s, 22 to 27 s; story 21: median 22 s, 21 to 68 s | Not fixed. Cause NOT PROVEN (not split into the AI call and the rest). Two of ten rounds per slow story took about 68 s |
 | S2 | A "continue" press on the questions pages | Three presses in 30 stories-rounds did not answer within 45 s (the harness's limit) with nothing else running | 45 s or more: story 21, story 1, story 21; all other presses about 0.1 s | Not fixed. Cause NOT PROVEN |
 
-## 6. Source links that do not answer 200 (found 5 Dec 2026 by `scripts/verification/checkSourceLinks.ts`, 1072 non-CanLII links fetched)
+## 6. Source links that do not answer 200 (found 5 Dec 2026 by `scripts/verification/checkSourceLinks.ts`, 1072 non-CanLII links fetched; worked 6 Dec 2026)
 
-| # | Link | Answer | Where it is stored | State |
-|---|---|---|---|---|
-| L1 | `ontariocourtforms.on.ca/static/media/uploads/courtforms/civil/74_50/rcp-e-74-50-0124.docx` | fetch failed (twice: HEAD and GET) | `officialFormLinks.json` | Not fixed; may be a server that refuses automated fetches: NOT PROVEN dead |
-| L2 | `ontariocourtforms.on.ca/static/media/uploads/courtforms/family/37e/flr-37e-e.pdf` | 404 | `officialFormLinks.json` | Not fixed |
-| L3-L5 | three `stepstojustice.ca/questions/tribunals-and-courts/...small-claims-online-service/` pages (change, start, stop a claim) | 404 | `sourceDisplay.generated.json` (`cleo-tribunals-and-courts-*`) | Not fixed; the pages may have moved |
+| # | Link | Finding | State |
+|---|---|---|---|
+| L1 | Form 74.50 (Civil), `.../civil/74_50/rcp-e-74-50-0124.docx` | NOT dead. The earlier "fetch failed" came from the checker's own user-agent; with a browser's, 200. A real Chrome download from the official page (Playwright, link clicked on ontariocourtforms.on.ca) saved `rcp-e-74-50-0124.docx`, 18,933 bytes, no failure; its text reads "Form 74.50 ... judgment on UNOPPOSED passing of accounts" | Fixed in the checker (browser agent). No link change |
+| L2 | Form 37E (Family), PDF `.../family/37e/flr-37e-e.pdf` | The official page ontariocourtforms.on.ca/en/family-law-rules-forms/ itself lists this PDF and the site answers 404 for it (curl, browser agent). The form's Word file `flr_37e_sept105_en_fil.docx` on the same row answers 200. Same form, same date (Sept. 1, 2005): nothing withdrawn or renumbered | The stored PDF is set to null (as for Forms 37C and 37D); the generator now drops a listed file the official site answers 404/410 for |
+| L3-L5 | Steps to Justice questions: how to change / start / stop a claim filed with the Small Claims online service | 404 at the stored addresses; the site's own search no longer returns these questions and has an alert titled "Justice Services Online portal closes on October 3, 2025". A fourth stored address of the same set (what happens next) redirects to an unrelated question. The sources describe a service that has closed or moved: a legal content change | **Held for the owner (G7).** Evidence above. Not changed: removing the link would hide the source row, and the saved text says what the old service did |
