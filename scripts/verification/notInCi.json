@@ -438,6 +438,10 @@
     {
       "file": "tests/browser/acceptance/back-forward-live.spec.ts",
       "reason": "the live Back, Forward and refresh check (site owner, Round 3 stage A, 3 Dec 2026): real AI on a Vercel preview with a real staging account, stories run one after another in one tab; run by hand on each PR's preview with LIVE_SPEC=back-forward scripts/browser/liveRun.sh, never on every pull request"
+    },
+    {
+      "file": "tests/browser/acceptance/law-explain-live.spec.ts",
+      "reason": "the live smoke of /api/law/explain after it was wrapped in withRequestNames (owner, 6 Dec 2026): a real staging account on a Vercel preview, run by hand on the PR that wraps it (LIVE_SPEC=law-explain scripts/browser/liveRun.sh); it asks the route four ways and fails on any answer but 401, 400, 200 or 503. A smoke of one route, not a pass of the site."
     }
   ]
 }
