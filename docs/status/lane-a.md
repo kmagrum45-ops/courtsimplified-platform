@@ -19,14 +19,11 @@ See `docs/PLAN.md`, "Decisions in force", for the list and dates (side unknown i
 Claim; the AI does more while code and the library control the facts; conflicting old code is deleted and only information is
 never deleted). Open questions go here, one per item, while work continues on something else.
 
-## Decisions needed
+## Decided by the owner (5 Dec 2026), to carry out
 
-1. **`docs/reference/civil-annual-practice/control_state/` holds two old control files that say "STATUS: ACTIVE".** The folder
-   is deliberately preserved and guarded (`test:reference-not-shipped`), so it was left alone. Recommended: delete the
-   `control_state/` folder, since it describes an older plan. Your call.
-2. **Six large documents are kept for now and merged later:** `docs/OUTSTANDING_ISSUES.md` (3,554 lines), `docs/MASTER_PLAN.md`
-   (decision log), `docs/ARCHITECTURE.md`, `docs/ACCURACY_ENGINE.md`, `docs/CLAIM_TYPE_INTAKE_DEPTH_DESIGN.md`,
-   `docs/TEST_BATTERY_DESIGN.md`. Each is merged into `docs/PLAN.md` or `docs/DESIGN.md` or deleted in the PR that makes its
-   replacement; none can be judged without reading the code it describes.
-3. **`docs/status/live-run/` is not on `main`.** Run screenshots are committed on `status/lane-a`; the owner's Part D item 13
-   says none are to be committed. Recommended: leave them on that branch and store future runs as CI artifacts.
+- The `control_state/` folder of `civil-annual-practice` is deleted (done in the clean-up PR).
+- Six documents (`OUTSTANDING_ISSUES.md`, `MASTER_PLAN.md`, `ARCHITECTURE.md`, `ACCURACY_ENGINE.md`,
+  `CLAIM_TYPE_INTAKE_DEPTH_DESIGN.md`, `TEST_BATTERY_DESIGN.md`) each get a named deletion trigger in the code inventory pass.
+  `OUTSTANDING_ISSUES.md` is read in full and every open item moved before it is deleted.
+- Live-run screenshots stay on `status/lane-a`; results are kept as CI artifacts with short retention plus a short text
+  summary in this file (to be written into `PLAN.md`).
