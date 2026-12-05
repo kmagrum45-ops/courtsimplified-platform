@@ -122,8 +122,8 @@ never decide for the user.
   reviewed.
 - Every new verification suite gets a header comment saying what it checks and what failure it exists to catch; run
   `npm run docs:suites` (it generates `docs/VERIFICATION_SUITES.md`, never edited by hand; the count of suites without a
-  header only goes down). Any PR that changes a shared piece updates `SITE_MAP.md`: the written part by hand, the generated part
-  by `npm run docs:site-map`; a fixed bypass is deleted from its list and a new screen gets a row.
+  header only goes down). Any PR that changes a shared piece updates the written part of `SITE_MAP.md` (its generated part is
+  not committed); a fixed bypass is deleted from its list and a new screen gets a row.
 - Read `docs/ACCURACY_ENGINE.md` before touching `stage-map/`, `deadlines/` or `scripts/content/` (until `docs/DESIGN.md`
   replaces it). When something takes real effort to establish (a source that does not exist, a technique that works, a rule
   that is not what it looks like), write it down in `docs/SOURCING_NOTES.md` or that file in the same session.
