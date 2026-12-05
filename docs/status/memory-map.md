@@ -25,8 +25,9 @@ of an AI function, and a call needs the server-side key. `crisisMessages.ts` mak
 
 ### The sites, and where each gets its case facts
 
-"Builder" means `caseFile/aiCaseContext.ts`. Where a route passes facts, it passes what the browser posted in the request body:
-none of the 17 AI routes calls `caseFileOf` (checked by grep over each route file).
+"Builder" means `caseFile/aiCaseContext.ts`. None of the 17 AI routes calls `caseFileOf` (checked by grep over each route file);
+where each one gets its facts, route by route, is in section 8 (this was first written as "from the request body" for all 17, which
+section 8 corrects: 10 of the 17 already load the owned case).
 
 | # | Call site | What it asks the model | Where its case facts come from | Proposed class |
 |---|---|---|---|---|
@@ -172,4 +173,106 @@ has no wrapper, harmless while no shipped code calls it.
 So for any fact, Civil, Family and tenancy each have one story; where a fact needs a second (for example the person sued in
 Civil), a story must be added before the fact is called done for that court.
 
-## 7. The requirement table is in the report that goes with this file.
+## 8. Correction to section 1 and M1.0 (6 Dec 2026; supersedes the sentence "none of the 17 AI routes ... facts from the request body")
+
+That sentence was too strong. Read route by route (`getAuthenticatedOwnedCase` / `readCaseRecord` / the export wrapper in each `route.ts`):
+
+| Group | Routes | Where the case id and the facts come from |
+|---|---|---|
+| Builds the case file on the server | `case/review` | `caseFileFromMasterResult(owned.master_result, ...)`: the only route that does |
+| Behind `withConfirmedGuidance` (a case id, an owned case, a confirmed revision are required) and then reads the saved case through `caseRecord` or `storyOfMaster`, not the case file | `assistant/law`, `case/strategy`, `case/read` | `readCaseRecord(...)`, `userStory(...)`, `storyOfMaster(...)` |
+| Behind `withConfirmedGuidance`, but the facts the model gets are a client-built `body.input` | `small-claims/analyze`, `civil/analyze`, `family/analyze` | the browser's intake object; the saved case is used for the revision gate and events |
+| Behind `withConfirmedGuidance`, body only | `case/resolve-stage`, `case/stage-answer`, `intake/sourced-questions` | story and side sent in the body |
+| `withRequestNames`, **no case id at all** (first reading and page 1) | `case/understand`, `classify-court-path`, `intake/guided-turn`, `intake/safety-check`, `intake/tidy-wording` | the story and fields typed in that request |
+| `withRequestNames`, finds its case from a document | `workspace/documents/decision-help` | `doc.case_id`, then `readCaseRecord(...).story` |
+| Unwrapped, needs no case | `law/explain` | a passage id |
+
+So 10 of 17 routes already require a case id and load the owned case; 6 run with none; 1 needs none. What is still true: of the 17,
+only `case/review` builds its context from the case file, none uses `aiCaseContext`'s builder on the server, and the three analyze
+routes and 5 first-reading routes take the facts the browser sends.
+
+### M1.0 How every call gets a case id (design 8.4)
+
+Today:
+- Every AI route requires a signed-in user (`getAuthenticatedUser`, or `withConfirmedGuidance` which calls it). There are no guest cases.
+- The home page reads the story (`app/_components/HomeLocationGate.tsx:377`, `POST /api/case/understand`) while its saved state still says
+  `caseId: null` (`HomeLocationGate.tsx:334`). Page 1's calls (`classify-court-path`, `guided-turn`, `safety-check`, `tidy-wording`) run in
+  the same state. The case row is first created later, by the builder's save (`POST /api/cases`, `app/api/cases/route.ts:285`, which
+  takes `body.id` or makes one at `:147`).
+- `withConfirmedGuidance` already refuses a request with no case id, so the calls after confirmation have one.
+
+Smallest change so that no route reads facts the browser sends: create the (empty) case row for the signed-in person when they submit the
+story on the home page, before the first reading, through the one existing save path; send its id with every later call (the gate already
+reads `x-courtsimplified-case-id`); make the five first-reading routes load the owned case with `loadOwnedCase` and build their context
+with the builder, taking from the request only the new text typed in that request; and write the first reading's checked results into the
+case file before any later call. The first reading itself receives only the story and city typed in that request.
+
+Not decided here, to be settled in M1 with a places list: what the draft row holds if the person abandons the page (a row with a story
+and no analysis), and the name of the one save function. NOT BUILT.
+
+## 9. M0.4 Page by page (6 Dec 2026)
+
+Every `.tsx` file under `app/` outside `app/api` (125 files) was scanned by a script (a heuristic, NOT PROVEN to catch every way a page reads a fact):
+for each file that mentions two or more case-fact words (37 files), the first `file:line` where it (a) reads through the case file or its owner functions, (b) reads the case record or the situation, (c) keeps its own React state, (d) reads browser storage, (e) fetches `/api/...`, (f) reads the saved case. A dash means none found. 20 of the 37 read through the case file; 17 do not. A file with both a case-file hit and its own state (most big forms) still keeps copies: the places lists name which.
+
+Search: `node pagesources.mjs .` (patterns: `caseFileOf(`, imports of `caseFile/*`, the `held*` readers, `caseRecordOf`, `sideFromParts`, `situationOf`, `useState`, `sessionStorage|localStorage|useIntakeState`, `fetch("/api/`, `loadCase|master_result`).
+
+| file | lines | client | facts shown (heuristic) | case file | record | situation | own state | browser storage | fetch /api | saved case |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `app/builder/page.tsx` | 2517 | yes | side, otherParty, step, dates, form | 3 | 26 | 11 | 260 | 116 | 1443 | 674 |
+| `app/builder/_components/ChildSupportIntake.tsx` | 701 | yes | amount, otherParty | - | - | - | 133 | - | - | - |
+| `app/builder/_components/ChildSupportTableCard.tsx` | 239 | no | amount | - | - | - | - | - | - | - |
+| `app/builder/_components/CivilIntake.tsx` | 1383 | yes | side, otherParty, dates | 6 | - | 5 | 555 | - | 760 | - |
+| `app/builder/_components/CourtAssistantChat.tsx` | 1597 | yes | side, amount | 5 | - | 6 | 800 | 168 | 986 | 763 |
+| `app/builder/_components/FamilyIntake.tsx` | 1406 | yes | side, otherParty, dates | 8 | - | 7 | 286 | 322 | 741 | - |
+| `app/builder/_components/IntelligenceOverviewPanel.tsx` | 649 | no | side, amount, otherParty, kind | 37 | - | - | 589 | - | - | - |
+| `app/builder/_components/SourcedQuestions.tsx` | 297 | yes | side, amount | 5 | - | - | - | 78 | 118 | - |
+| `app/builder/_components/StageAnswerPanel.tsx` | 2399 | yes | side, amount, otherParty, court, step, dates, fee | 6 | - | - | 1561 | - | 1760 | - |
+| `app/builder/_flow/CaseTogether.tsx` | 196 | yes | otherParty | 24 | - | - | 109 | - | - | - |
+| `app/builder/_flow/ResultsBlocks.tsx` | 179 | yes | side, court, step, dates, fee | - | - | - | - | - | - | - |
+| `app/cases/[id]/case-file/page.tsx` | 327 | yes | side, amount, otherParty, step, dates | 26 | 20 | - | - | - | 115 | 83 |
+| `app/cases/[id]/drafts/page.tsx` | 630 | yes | side, amount, step | 183 | 69 | - | 77 | 91 | 105 | 71 |
+| `app/cases/[id]/forms/page.tsx` | 120 | yes | side, step | 39 | 24 | 3 | - | - | 62 | 26 |
+| `app/cases/[id]/layout.tsx` | 359 | yes | side, step | - | 39 | 40 | 88 | - | - | 106 |
+| `app/cases/[id]/page.tsx` | 415 | yes | side, step | 16 | 81 | 43 | 88 | 320 | 94 | 84 |
+| `app/cases/[id]/timeline/page.tsx` | 117 | yes | step | - | 9 | 15 | 80 | - | - | 77 |
+| `app/cases/_components/CaseFilePanel.tsx` | 194 | yes | side, amount, otherParty, kind, step, dates | 13 | - | - | - | - | - | - |
+| `app/cases/_components/CaseWorkspace.tsx` | 1168 | yes | amount | - | - | - | 181 | - | 256 | - |
+| `app/claims/page.tsx` | 48 | no | side | - | - | - | - | - | - | - |
+| `app/claims/[id]/page.tsx` | 163 | no | side, otherParty | - | - | - | - | - | - | - |
+| `app/courthouses/page.tsx` | 94 | no | court, fee | - | - | - | - | - | - | - |
+| `app/forms/FormsWorkspace.tsx` | 1534 | yes | side, amount, step | 55 | - | 42 | 209 | - | 824 | 96 |
+| `app/guides/[id]/page.tsx` | 87 | no | amount | - | - | - | - | - | - | - |
+| `app/legal-principles/page.tsx` | 260 | yes | dates | - | - | - | - | - | - | - |
+| `app/small-claims/page.tsx` | 219 | no | amount | - | - | - | - | - | - | - |
+| `app/_components/ChangeAnswer.tsx` | 175 | yes | side, kind, dates | 27 | - | - | 101 | - | - | - |
+| `app/_components/FilledForm.tsx` | 125 | yes | amount | - | - | - | 45 | - | 57 | 57 |
+| `app/_components/HomeLocationGate.tsx` | 857 | yes | otherParty | 8 | - | 5 | 137 | 209 | 377 | - |
+| `app/_components/IntakeRecovery.tsx` | 1012 | yes | side | 31 | - | 20 | 220 | 15 | 356 | 262 |
+| `app/_components/IntakeReviewPanel.tsx` | 632 | yes | side, otherParty, kind, dates | 3 | - | 22 | 89 | - | - | - |
+| `app/_components/NextStepPractical.tsx` | 343 | no | side, amount, court, step, dates, fee | - | - | - | - | - | - | - |
+| `app/_components/NotSureCourtGuide.tsx` | 213 | yes | amount | - | - | - | 14 | 7 | - | - |
+| `app/_components/PartiesStep.tsx` | 315 | yes | side, otherParty | 25 | - | - | 78 | - | - | 89 |
+| `app/_components/SituationQuestions.tsx` | 257 | yes | side | 16 | - | 33 | 62 | - | - | - |
+| `app/_components/StrategyPanel.tsx` | 68 | yes | side | - | - | - | - | - | 34 | - |
+| `app/_components/WhatComesNext.tsx` | 155 | no | side, step | - | - | - | - | - | - | - |
+
+
+## 10. M0.3 result of the live reading (6 Dec 2026): three repeated questions were NOT reproduced
+
+- **What was run:** one full desktop live run, 25 stories, on the preview of main's tree (branch `preview/live-main`, commit `8ea0cd40`
+  on `origin/main` `5fff53ac`). **That run overlapped a second one by my mistake** (a backgrounded copy I believed had died), so its
+  pass and fail count (263 pages, 2 failing, both story 9's `T9-next`) is NOT evidence. Story 9 alone, run clean: 9 pages, 0 failing.
+  The page texts it saved are real pages of the site and were used below.
+- **Search:** for every story, the question lines of Page 1, Page 2 ("Next step") and the Case page, and every line ending in "?" in
+  each page's text, matched across the three page families (reload copies ignored). Result: **0 questions shown in two page families.**
+  Those pages show the held answer with a Change button, not a second question.
+- **The independent reader** (given only story 9's pages, with five defects planted, and no answer key because my input builder failed
+  to find it) caught all five planted ones, including a question repeated on the case page and one whose answer is in the story
+  (`docs/status/live-run/reader-calibration.md` on branch `status/lane-a`). On the real, unplanted text it also listed 70-odd items.
+  Candidates it raised that bear on "asked twice" and are NOT PROVEN, to be checked by eye with the screenshots: page 2 shows
+  "On what day did the thing your claim is about happen" with the date already held and "Saved to your case" (T9-06, T9-09);
+  page 1 says "Still needed: Kind of claim; amount." while the kind is shown (T9-04); "Amount: Not known yet" on pages 2 and 3 while
+  the price and the amount paid are shown.
+- **So:** the three live reproductions the brief asked for are NOT DONE. The static candidates in section 3 stay candidates. M4
+  replaces `test:fact-places` (hand-written data that reads 0) with a check computed from real page text.

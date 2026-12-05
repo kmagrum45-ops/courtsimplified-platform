@@ -362,6 +362,7 @@
     "test:case-file-guard": "node --import tsx scripts/verification/verifyCaseFileGuard.ts",
     "test:places-list": "node --import tsx scripts/verification/verifyPlacesList.ts",
     "test:docs-allow-list": "node --import tsx scripts/verification/verifyDocsAllowList.ts",
+    "test:docs-only-skip": "node --import tsx scripts/verification/verifyDocsOnlySkip.ts",
     "test:one-writer": "node --import tsx scripts/verification/verifyOneWriter.ts",
     "test:fact-rails": "node --import tsx scripts/verification/verifyFactRails.ts",
     "test:server-parties": "node --import tsx scripts/verification/verifyServerParties.ts",
