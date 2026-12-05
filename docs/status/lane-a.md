@@ -1,5 +1,55 @@
 # Lane A status
 
+## NOW (written 5 Dec 2026 for a new chat; every PR figure read with `gh pr checks` on that day)
+
+**Current job: the SIDE fact, to zero** (`docs/PLAN.md`, order: side, dates, step, other party, court office, amount, kind of
+claim, form, fee). A fact is done only when its counter reads 0, proven on a known-bad build and checked by a separate
+reviewer agent, a live page shows it, and CI is green and the owner has merged. **Side is NOT done.**
+
+**Exactly where side stands**
+- Built and in #653: one owner `src/lib/case-system/caseFile/side.ts` (`sideWordOf`, `sideOfParts`); the new start choice
+  "I started the case and the other side has made a claim against me" (story 26). `test:side-one-owner` (37 checks).
+- Owner decisions now in force: **side unknown -> never assume a side, never default to plaintiff; page 1 asks, page 2 shows only
+  side-neutral material.** **Form 10A is the Defendant's Claim: among the papers of "I was served" only when a defendant's claim
+  was served; a defendant served with a plaintiff's claim got Form 7A and files Form 9A, with 10A only as the optional "make
+  your own claim" step.** (Recorded below under "Answered by the owner".)
+- **Not built yet:** the counter for side (one command, places not reading the owner). Open places, from
+  `docs/status/places/fix-side-one-owner.md` (15 disagreements, 7 fixed): unknown-side default (Parties step `PartiesStep.tsx:139`,
+  `formContext.ts:40`, `FormsWorkspace.tsx:1419`, `StrategyPanel.tsx:26`: all `bringsTheCase(file) || !file.side.value` or
+  `?? "plaintiff"`); Form 10A in the served papers (`firstPageTops.json:15`, `situation.ts:482`); the forms page decides starting or
+  responding with the confirmed stage first (`form-applicability/route.ts:151-152`, `FormsWorkspace.tsx:1524`); the generated PDF ignores
+  side (`generate-form/route.ts:577`, `:604`); the lien step from the AI's side (`understandCase.ts:415` before `:641`); the home card's AI
+  side fact (`understandCase.ts:199`, `CaseUnderstandingCard.tsx:124-126`); two "answers papers" rules (`StageAnswerPanel.tsx:366`,
+  `nextStepPractical.ts:1849`); eight story readers (DECLARED list in `test:side-one-owner`); the Civil box offering Family words (decision 4
+  below, still open).
+- I was reading those four unknown-side places to write the counter's patterns when this note was asked for. Nothing for it is
+  written or committed yet.
+
+**Open PRs (CI read 5 Dec 2026; "live proof" = the 26-story desktop+phone run with real AI, or the named spec)**
+
+| PR | Branch | Head | CI now | Live proof | Preview (commit) |
+|---|---|---|---|---|---|
+| #653 side | fix/side-one-owner | a03cd4ec | 28 pass, 8 pending, 0 fail (read just now). Earlier it failed `typecheck-and-build` on a suite pinned to the old home of `sideWordsOf`; fixed in a03cd4ec, not yet confirmed green | DONE on the fix commit cbcc4a41: 26 stories, desktop 269 pages 0 failing, phone 271 pages 0 failing. Not re-run on a03cd4ec (suite file only) | cbcc4a41 (preview address not saved in this note; find it with `gh api repos/kmagrum45-ops/courtsimplified-platform/deployments?sha=<full sha>`) |
+| #654 dates | fix/dates-one-owner | 64ae0314 | 38 pass, 0 pending, 0 fail (read just now) | DONE on 8c8cd80e: full runs 9 failing rows desktop (255 pages) and 9 phone (258), none about dates (timeouts, slow pages); the nine affected stories re-run alone: 0 failing desktop (105 pages), 0 phone (104). Deadline-row change and the after-8-pm case NOT PROVEN live | https://courtsimplified-platform-bejsp8bo9-kmagrum45-2765s-projects.vercel.app (8c8cd80e) |
+| #655 step (slice 1 of 16) | fix/step-one-owner | fe8aa217 | 33 pass, 3 pending, 0 fail (read just now) | DONE as a regression check on fe8aa217: desktop 25 stories 265 pages 0 failing; phone 272 pages, 4 failing (stories 2, 4, 6, 13: the same 15-second "continue" button timeout; not re-run). The real bug (conference then trial) NOT PROVEN live | https://courtsimplified-platform-leamh57na-kmagrum45-2765s-projects.vercel.app (fe8aa217) |
+| #651 intake boxes | fix/start-stage-question | 2e0c526d | **1 fail (`typecheck-and-build`, cause NOT read: its log was unavailable while the run was in progress), 18 pass, 15 pending** | DONE for 2 of 3 boxes on bdf001ea (the intake's Case stage box, Civil and Family: FAIL on main, PASS on #651); the review list's box NOT PROVEN live | https://courtsimplified-platform-3wqidxaun-kmagrum45-2765s-projects.vercel.app (bdf001ea, the code commit; later commits are tests and docs, Vercel skipped them) |
+| #656 plan reset | chore/plan-reset | 01a67346 | 2 pass, 8 pending, 0 fail (read just now) | none needed (docs, `CLAUDE.md`, hook); hook pipe-tested: injects plan and checklist | https://courtsimplified-platform-8r3b9bptq-kmagrum45-2765s-projects.vercel.app (01a67346) |
+
+Nothing is merged. The owner merges (`CLAUDE.md` 5a). #653 and #655 may conflict (both touch `caseFile.ts`).
+
+**Next step (in this order)**
+1. Read #651's failed `typecheck-and-build` once its run ends; fix on its branch.
+2. Re-read #653's, #656's, #651's checks; report only what is read.
+3. Write the side counter: patterns for each open place above, a ceiling file that may only shrink, run on the known-bad build to show
+   it reads more than 0, then ask a separate reviewer agent (given only the places list, the counter and the code) to check its
+   patterns miss nothing.
+4. Fix the open side places one at a time, deleting copies; apply the two decisions (unknown side asks on page 1; Form 10A only
+   with a defendant's claim). Then one live run (nothing else running), read the counter at 0, owner merges.
+5. Only then dates, then step, in the order of `docs/PLAN.md`.
+
+Local note: 52 suites fail on this Windows checkout and on `main` alike (environment); CI is the truth.
+
+
 Updated after every step (site owner's working agreement, 27 Nov 2026). Every claim is labelled PROVEN (shown by a run,
 a check or a command) or NOT PROVEN. Since 28 Nov 2026 it also lists every open PR with each CI check's name, pass or
 fail, and the first 30 lines of the error of any failing check.
