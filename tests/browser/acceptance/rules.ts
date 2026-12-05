@@ -532,6 +532,17 @@ export function suedSpokenToAsSuing(journey: Journey, text: string): string[] {
 export function stageLineProblems(text: string, capturedOn?: string): string[] {
   const problems = cardStageLineProblems(text);
   if (!capturedOn) return problems;
+  // A "Deadline" row on the case page (a counted day) dated before the capture day says it has passed (5 Dec 2026, dates:
+  // one "has it passed?"). No story reaches such a row on a live page yet (checked 5 Dec: 0 of 34 saved pages); the rule
+  // is ready for the first that does.
+  const rowLines = text.split(/\n+/).map((line) => line.trim());
+  rowLines.forEach((line, index) => {
+    if (line !== "Deadline") return;
+    const row = rowLines[index + 1] ?? "";
+    const day = /\b([A-Z][a-z]+ \d{1,2}, \d{4})\b/.exec(row)?.[1];
+    const iso = day ? isoOfWords(day) : null;
+    if (iso && iso < capturedOn && !/already passed/i.test(row)) problems.push(`a Deadline row for ${day} does not say it has passed on ${capturedOn}: "${row.slice(0, 120)}"`);
+  });
   // Every place the page says where the case is ("Where the case is", "Your step", "Court stage", the card), against the
   // day served the page shows and the day it was captured (decision 2, 4 Dec 2026: story 17's case page said "time to
   // defend still running" beside "served November 2, 2026" on December 4). A few days' slack, so a last day the engine
