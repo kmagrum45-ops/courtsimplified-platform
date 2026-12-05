@@ -8,7 +8,8 @@ import { SmallClaimsFlow } from "./_flow/SmallClaimsFlow";
 import { ResultsBlocks } from "./_flow/ResultsBlocks";
 import { TogetherForms, TogetherHeading, WhatWeHave } from "./_flow/CaseTogether";
 import { PAGE_HEADINGS, TOGETHER_HEADINGS } from "../../src/lib/case-system/copy/flowCopy";
-import { answerSituation, sideOf, situationAnswers, stepFromSituation, withSituationDates, type Situation } from "../../src/lib/case-system/situation/situation";
+import { answerSituation, sideOf, situationAnswers, withSituationDates, type Situation } from "../../src/lib/case-system/situation/situation";
+import { chosenStepIn } from "../../src/lib/case-system/caseStep";
 import { flowCaseFileOf } from "../../src/lib/case-system/flow/flowCaseFile";
 import { caseFileOf, childSupportStartFrom, claimKindOf, heldServiceWords, kindForAnalysis, unsureDateQuestions, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
 import { stageHeldElsewhere } from "../../src/lib/case-system/caseFile/stageHeld";
@@ -2004,7 +2005,7 @@ function BuilderPageContent() {
                     responding={respondingSide}
                     sideFromRecord={sideOf(situation) !== null}
                     caseId={savedCaseId()}
-                    initialStepId={savedPosition.stepId ?? (scV2FromStory.step || stepFromSituation(situation, courtPath))}
+                    initialStepId={savedPosition.stepId ?? (scV2FromStory.step || chosenStepIn(savedPosition, situation, courtPath))}
                     storyQuote={savedPosition.stepId ? undefined : scV2FromStory.quote || undefined}
                     // Its dates too ("He was served on October 28, 2026"), offered with their words and counted by the panel.
                     picture={scV2StoryAsked ? casePicture : null}
@@ -2235,7 +2236,7 @@ function BuilderPageContent() {
               confirmedStage={confirmedStage}
               held={stageHeldElsewhere(caseFileOf(reviewView?.checkpoint ?? null, existingMasterResult))}
               // A case already going: the step the next step follows, the latest chosen (the step page's, else the start's).
-              stepWords={situation.where === "going" || situation.where === "served" ? findStage(savedPosition.stepId ?? stepFromSituation(situation, courtPath) ?? "")?.userQuestion ?? null : null}
+              stepWords={situation.where === "going" || situation.where === "served" ? findStage(savedPosition.stepId ?? chosenStepIn(savedPosition, situation, courtPath) ?? "")?.userQuestion ?? null : null}
               basis={
                 stageBasis && stageBasis.stage === confirmedStage
                   ? stageBasis.because
@@ -2266,7 +2267,7 @@ function BuilderPageContent() {
                 responding={respondingSide}
                 sideFromRecord={sideOf(situation) !== null}
                 caseId={savedCaseId()}
-                initialStepId={savedPosition.stepId ?? stepFromSituation(situation, courtPath)}
+                initialStepId={savedPosition.stepId ?? chosenStepIn(savedPosition, situation, courtPath)}
                 // A day the person said they do not know is never asked again: folded here as "Not answered yet:
                 // add it when you know", with "Add it" (site owner, 31 Oct; caseFile.ts unsureDateQuestions).
                 laterDates={unsureDateQuestions(caseFileOf(reviewView?.checkpoint ?? null, existingMasterResult))}
@@ -2318,7 +2319,7 @@ function BuilderPageContent() {
               </details>
             ) : null}
             {confirmedStage && (
-              <IntelligenceOverviewPanel analysis={analysis} intake={caseData} confirmedStage={confirmedStage} roleWords={courtPath ? situationAnswers(courtPath, situation).roleWords ?? null : null} stageWords={findStage(savedPosition.stepId ?? stepFromSituation(situation, courtPath) ?? "")?.title ?? null} caseId={savedCaseId()} claimKind={heldClaimKind} caseFile={builderCaseFile} recordedMunicipality={courtPath === "family" ? confirmedLocation?.city || null : null} />
+              <IntelligenceOverviewPanel analysis={analysis} intake={caseData} confirmedStage={confirmedStage} roleWords={courtPath ? situationAnswers(courtPath, situation).roleWords ?? null : null} stageWords={findStage(chosenStepIn(savedPosition, situation, courtPath) ?? "")?.title ?? null} caseId={savedCaseId()} claimKind={heldClaimKind} caseFile={builderCaseFile} recordedMunicipality={courtPath === "family" ? confirmedLocation?.city || null : null} />
             )}
             {confirmedStage ? <EvidenceUploadCard caseId={savedCaseId()} /> : null}
             {confirmedStage ? <CaseReviewPanel caseId={savedCaseId()} /> : null}

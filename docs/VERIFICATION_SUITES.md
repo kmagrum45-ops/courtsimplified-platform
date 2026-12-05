@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-354 documented, 26 without a header.
+355 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -304,6 +304,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:stale-copies` | **NO STALE OR MISSING COPY OF LOST PAY, AN AMOUNT IN WORDS, THE PARTIES OR THE CLAIM AGAINST THE PERSON (site owner,**<br>16 Nov 2026; Chrome milestone test of #550, rows 17, 21 and 22, and "anything else wrong": S6). |
 | `npm run test:status-triage` | **The family status triage records facts and concludes nothing.**<br>COSTS NOTHING. Pure function calls. |
 | `npm run test:step-forms-and-text` | **THE NEXT-STEP CARD SHOWS ONLY THE TEXT AND FORMS THAT FIT THE RECORDED ANSWERS: THE SMALL-CLAIMS-SIZED LEAVE RULE ONLY**<br>FOR $50,000 OR LESS, EVERY FORM THE STEP TEXT NAMES IN ITS FORMS LIST (OR LISTED FOR REVIEW), AND NO DIVORCE APPLICATION FOR SOMEONE NEVER MARRIED (Chrome check of production c38e69fd, 8 Nov 2026, B4). |
+| `npm run test:step-one-owner` | **THE STEP THE PERSON PICKED: ONE RULE (site owner's step fact, 5 Dec 2026; places list docs/status/places/fix-step-one-owner.md).**<br>Properties: 1. The rule is caseStep.ts chosenStepIn: the step page's step; else the start answers' step while it agrees with a stage confirmed since; else none. A start step that a later confirmed stage contradicts is dropped (a conference picked at the start, |
 | `npm run test:storage-keys` | **A browser-storage key may only be named in the registry.**<br>COSTS NOTHING. Pure source scanning. |
 | `npm run test:story-answer-proposals` | **Verifies story answer proposals: the model may PROPOSE answers the opening**<br>story already gives, and nothing is applied until the user confirms. |
 | `npm run test:story-answers` | **What the person's story already answers is offered, not asked again**<br>(storyAnswers.ts, guidedFields.ts; walkthrough R2 and V2, 2026-10-13). |
