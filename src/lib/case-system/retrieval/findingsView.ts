@@ -9,7 +9,7 @@
 import type { ResearchFindingView } from "../intelligence/intelligenceTypes";
 import type { ResearchResult } from "./researchStory";
 import { passageItem } from "./storyRetrieval";
-import { sourceDisplayFor } from "../../content-library/sourceDisplay";
+import { sourceCheckedOn } from "../../content-library/sourceDisplay";
 
 export function findingsView(research: ResearchResult, explainable: boolean): ResearchFindingView[] {
   return research.findings.map((finding) => ({
@@ -22,7 +22,7 @@ export function findingsView(research: ResearchResult, explainable: boolean): Re
         if (!passage) return null;
         const { id, label, citation, text, sourceUrl, kind } = passageItem(passage);
         // The date the source was saved and checked (walkthrough run 38525903567).
-        const checkedOn = sourceDisplayFor(passage.sourceId)?.checkedOn;
+        const checkedOn = sourceCheckedOn(passage.sourceId) ?? undefined;
         return {
           id,
           label,

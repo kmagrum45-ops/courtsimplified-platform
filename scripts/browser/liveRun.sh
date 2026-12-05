@@ -72,6 +72,7 @@ node scripts/browser/readingTimes.mjs "$RUN_DIR" 2>/dev/null || true
 grep -h SLOW-PRESS "$RUN_DIR.log" 2>/dev/null | sort | uniq -c | head -8
 # The preview's own commit when given (PREVIEW_COMMIT); else this checkout's (the script's, which may differ).
 COMMIT="${PREVIEW_COMMIT:-$(git rev-parse --short HEAD)}"
-node --import tsx scripts/verification/checkSourceLinks.ts --from-run "$RUN_DIR" > "$OUT_DIR/links.md" 2>&1; tail -1 "$OUT_DIR/links.md"
+# The link check is NOT part of this run (owner, 6 Dec 2026): it runs only with LIVE_SPEC=source-links, on a PR that changes how a
+# source address becomes a link, or when asked.
 npx tsx tests/browser/acceptance/liveTable.ts "$RUN_DIR" "$OUT_DIR" --preview "$URL" --commit "$COMMIT"
 [ -f .tmp-src/aiSpend.mts ] && npx tsx .tmp-src/aiSpend.mts "$SINCE" 2>&1 | tail -1

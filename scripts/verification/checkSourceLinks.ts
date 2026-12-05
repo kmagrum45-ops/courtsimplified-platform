@@ -195,7 +195,7 @@ async function main() {
       const host = new URL(url).host;
       hostBusy.add(host);
       const answer = await checkOther(url);
-      await new Promise((resolve) => setTimeout(resolve, 250));
+      await new Promise((resolve) => setTimeout(resolve, 1000)); // at most one request a second to a host: a bulk run got this laptop's address blocked (6 Dec 2026)
       hostBusy.delete(host);
       results.push({ url, ...answer, where: [...(byUrl.get(url) ?? [])] });
     }

@@ -142,3 +142,14 @@ No key is runnable (Vercel holds `CANLII_API_KEY` for Production only, type Secr
 | 7 | Fong v. Chan (1999), 46 O.R. (3d) 330 (C.A.) | case-law map | https://www.canlii.org/en/on/onca/doc/1999/1999canlii2052/1999canlii2052.html |
 
 To show one: click it; if it opens that case, add `{ "url": ..., "citation": ..., "apiUrl": "", "verifiedOn": "<date>" }` to `src/lib/content-library/canliiVerifiedUrls.json`.
+
+## 8. Retry from a different network (6 Dec 2026)
+
+`coadecisions.ontariocourts.ca` answered 403 Forbidden to every address tried (14, in a real browser), and `decisions.scc-csc.ca` answered 403 for decision PDFs, after this laptop made many requests in a short time (an agent's 70-id scan of SCC PDFs, then repeated link checks). The cause is NOT PROVEN: it may be this laptop's address blocked, not the courts' sites closed. Until retried from a different network:
+
+| # | What | State |
+|---|---|---|
+| R1 | Kaiman v. Graham, 2009 ONCA 77 (item 8644) and Jaffer v. York University, 2010 ONCA 654 (item 9970): no link shown (ontariocourts.ca has no page before 2011) | Retry their coadecisions pages from another network; if they open as the case, restore them in `COA_ITEM_PAGE` in `src/lib/content-library/publicSourceUrl.ts`. Not permanently dead |
+| R2 | The other five stored Court of Appeal decisions (Jones v. Tsige, Jesan, Letestu, Brake, Waksdale) now use ontariocourts.ca's pages, which open | Optional: the coadecisions pages may be better; not needed |
+| R3 | SCC decision PDFs (`/en/<id>/1/document.do`) for items 2138, 4637, 15289 and 16981 (the last two: header not yet read, so Carey v. Laiken 2015 SCC 17 is title-only and R. v. Canadian Broadcasting Corp., 2018 SCC 5 has no link) | Read their headers from another network |
+| R4 | The link check (`scripts/verification/checkSourceLinks.ts`) now makes at most one request a second to a host, and the default live run no longer runs it | Done in #663 |

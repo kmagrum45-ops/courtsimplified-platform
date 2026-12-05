@@ -66,3 +66,5 @@ Each place that renders a source link without `SourceLink`, and where its addres
 - Court of Appeal addresses on `coadecisions.ontariocourts.ca` (item and document ids): that host answered 403 to every one in a real browser on 6 Dec 2026; `publicSourceUrl.ts` `COA_ITEM_PAGE` now gives ontariocourts.ca's page for five of them and none for two (2009 ONCA 77, 2010 ONCA 654).
 
 Files changed in this round: `app/_components/CanliiCaseInfo.tsx`, `src/lib/content-library/publicSourceUrl.ts`, `src/lib/content-library/published/sourceDisplay.generated.json`.
+
+Also changed (a CI failure of the round-6 change, `test:research-step` 6: two decisions with no court page lost their checked date because `sourceDisplayFor` needs a page): `src/lib/content-library/sourceDisplay.ts` (new `sourceCheckedOn`: the date, with or without a page; `sourceDisplayFor` stays strict for published sentences) and `src/lib/case-system/retrieval/findingsView.ts:25` (the passage's checked date now from `sourceCheckedOn`).

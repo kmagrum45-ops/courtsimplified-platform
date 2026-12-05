@@ -34,7 +34,8 @@ const ONCA = (year: number, number: string) => `https://www.ontariocourts.ca/dec
  * host answered 403 Forbidden to every one of them in a real browser (Playwright, a person's own user-agent), so none opens as that case; the
  * court's own ontariocourts.ca page for the same decision is used where it opens (title and neutral citation read), else nothing.
  * Not opening today, no page: Kaiman v. Graham, 2009 ONCA 77 (item 8644) and Jaffer v. York University, 2010 ONCA 654 (item 9970): ontariocourts.ca
- * has no page for decisions before 2011. Restore them if the court's host opens again.
+ * has no page for decisions before 2011. NOT permanently dead: the 403s may be this laptop's address blocked after bulk fetching, not the court's host closed;
+ * retry both from a different network (docs/status/places/not-fixed.md section 8) and restore them if their coadecisions pages open.
  */
 const COA_ITEM_PAGE: Record<number, string | undefined> = {
   10962: ONCA(2012, "0032"), // Jones v. Tsige
