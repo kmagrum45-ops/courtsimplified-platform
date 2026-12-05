@@ -61,7 +61,7 @@ const COURT: Record<string, string> = { "small-claims": "Small Claims Court", ci
 const SIDE: Record<string, string> = { bringing: "Bringing the case", responding: "Responding to the case" };
 const BROAD: Record<string, string> = { "starting-case": "Starting a case", responding: "Served and responding", "already-started": "The case has started" };
 
-function shownValue(fact: SlotFact, file: CaseFile): string {
+function shownValue(fact: SlotFact, file: CaseFile, stageLine?: (stepId: string) => string | null): string {
   const slot = file[fact];
   // The other side, from the parties record: each party its own name, never two merged into one (rule 2).
   if (fact === "otherParty" && file.parties.recorded) {
@@ -74,7 +74,10 @@ function shownValue(fact: SlotFact, file: CaseFile): string {
     if (fact === "court") return COURT[slot.value] ?? slot.value;
     if (fact === "side") return file.sideWords ?? SIDE[slot.value] ?? slot.value.replace(/-/g, " ");
     // The step picked, by its own title ("Case conference scheduled"), never its code.
-    if (fact === "stage") return findStage(slot.value)?.title ?? BROAD[slot.value] ?? optionWords(slot.value) ?? slot.value.replace(/-/g, " ");
+    // A step whose time to defend or answer is counted is said in its dates, from the same days the page's deadlines are
+    // counted from (stepDeadlines.ts caseStageLine, given by the page; decision 2, 4 Dec 2026: story 17's case page said
+    // "time to defend still running" beside "served November 2, 2026").
+    if (fact === "stage") return stageLine?.(slot.value) ?? findStage(slot.value)?.title ?? BROAD[slot.value] ?? optionWords(slot.value) ?? slot.value.replace(/-/g, " ");
     if (optionWords(slot.value) && fact !== "claimKind") return optionWords(slot.value)!;
   }
   // The kind of claim in the words every screen shows for it (caseFile.ts claimKindOf, site owner 29 Oct).
@@ -85,7 +88,7 @@ function shownValue(fact: SlotFact, file: CaseFile): string {
   return slotText(slot, formatForCourt);
 }
 
-export default function CaseFilePanel({ file, court, changeHref, situationHref, stepHref, deadlines = [] }: { file: CaseFile; court?: string | null; changeHref: string; situationHref: string; stepHref: string; deadlines?: CountedDeadline[] }) {
+export default function CaseFilePanel({ file, court, changeHref, situationHref, stepHref, deadlines = [], stageLine }: { file: CaseFile; court?: string | null; changeHref: string; situationHref: string; stepHref: string; deadlines?: CountedDeadline[]; stageLine?: (stepId: string) => string | null }) {
   // Small Claims lists the record only (3 Dec 2026, review causes B2, D1, D4): its story facts are already in the record
   // from the checked reading (flowCaseFile.ts), and the pattern readers here named the other side "Your ex" and showed
   // scraps ("it on sept 14 2025") and a second "Evidence you have". Civil and Family keep them until they move to the
@@ -99,7 +102,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
   // listed (an unconfirmed "not sure" was shown as settled: Chrome milestone pass 2, S1 case page).
   const status = (fact: SlotFact) => factStatus(file, fact);
   // The conference is the next court date: one day is listed once (26 Oct re-test, case 16 showed it twice).
-  const lines = listedSlotFacts(file, toldInStory, (fact) => Boolean(shownValue(fact, file)), courtDateIsConference(file));
+  const lines = listedSlotFacts(file, toldInStory, (fact) => Boolean(shownValue(fact, file, stageLine)), courtDateIsConference(file));
   // What the case holds with no slot of its own (what was paid, what was tried, the person's own details).
   const extras = heldExtraLines(file);
   if (!lines.length && !extras.length && !fromStory.length && !deadlines.length) return null;
@@ -107,9 +110,9 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
   // share one line with all their labels, and a story line whose sentence is already shown adds its label there (live run
   // of 3 Dec 2026: "Evidence you have" and "What was agreed" both held one story sentence; so did "What was agreed" and
   // "The claim against you").
-  const groups = togetherBySentence(lines, (fact) => (status(fact) === "settled" && file[fact].state === "unsure" ? "" : shownValue(fact, file)));
+  const groups = togetherBySentence(lines, (fact) => (status(fact) === "settled" && file[fact].state === "unsure" ? "" : shownValue(fact, file, stageLine)));
   const groupOf = new Map<string, SlotFact[]>();
-  for (const group of groups) { const key = sameSentence(shownValue(group[0], file)); if (key && group.length) groupOf.set(key, group); }
+  for (const group of groups) { const key = sameSentence(shownValue(group[0], file, stageLine)); if (key && group.length) groupOf.set(key, group); }
   const storyJoined = new Map<string, string[]>();
   const storyShown = fromStory.filter((line) => {
     const group = groupOf.get(sameSentence(line.value));
@@ -143,7 +146,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
                     <Link data-testid="case-file-change" href={STEP_PAGE_DATES.has(fact) ? stepHref : ["side", "court", "stage", "papers"].includes(fact) ? situationHref : `${changeHref}${changeHref.includes("?") ? "&" : "?"}change=${fact}`} className="font-semibold text-[#2f7d67] underline">{ADD_IT_LATER}</Link>
                   </>
                 ) : <>
-                {asLine(shownValue(fact, file))}{" "}
+                {asLine(shownValue(fact, file, stageLine))}{" "}
                 {slot.state === "unsure" && STEP_PAGE_DATES.has(fact) ? (
                   // A rough time given ("July 2026"), the day not known: added on the step page below, where it is folded.
                   <Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">Add it with your next step</Link>

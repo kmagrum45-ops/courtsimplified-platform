@@ -47,10 +47,15 @@ if (!isInScope("caseSpecificDeadlines")) {
   check("switched off: no note", amountNoteFor({ courtPath: "civil", stepId: START, recordedAmount: "$60,000" }) === null);
 } else {
   check("$50,000 itself is within the Small Claims limit", pins("$50,000").includes("s. 23 (1.1)"), JSON.stringify(pins("$50,000")));
-  check("$50,000.01 is over it", !pins("50000.01").includes("s. 23 (1.1)") && pins("50000.01").includes("r. 76.02 (1)"));
-  check("$200,000 itself is under Rule 76", text("$200,000").includes("must go under") && !pins("$200,000").includes("r. 76.02 (3)"));
+  check("$50,000.01 is over it", !pins("50000.01").includes("s. 23 (1.1)") && pins("50000.01").includes("s. 1 (1)"));
+  // Site owner, 4 Dec 2026, decision 3: "If your claim is only for money or property, $200,000 or less means it must go
+  // under the simplified procedure (Rule 76)." is our own paraphrase, held until approved: never in any note.
+  const HELD = /only for money or property, \$200,000 or less means it must go under/;
+  const held = ["$30,000", "$50,000", "$50,000.01", "$60,000", "$200,000", "$200,001", "$250,000"].filter((amount) => HELD.test(text(amount)));
+  check("the held paraphrase of r. 76.02 (1) is in no note", held.length === 0, held.join(", "));
+  check("$50,000.01 to $200,000: the note still says the claim is over the Small Claims limit", ["50000.01", "$200,000"].every((amount) => text(amount).includes("more than the Small Claims Court's $50,000 limit")) && !pins("$200,000").includes("r. 76.02 (3)"));
   check("over $200,000 Rule 76 is optional", pins("$200,001").includes("r. 76.02 (3)") && text("$200,001").includes("not required"));
-  for (const amount of ["$30,000", "$60,000", "$250,000"]) {
+  for (const amount of ["$30,000", "$250,000"]) {
     const note = text(amount);
     check(`${amount}: the amount is quoted back`, note.includes(amount.replace("$", "$")), note);
     check(`${amount}: Rule 76 only on the money-or-property condition, or as an option`, /only for money or property|not required/.test(note), note);

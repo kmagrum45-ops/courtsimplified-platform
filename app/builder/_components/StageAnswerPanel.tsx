@@ -173,7 +173,7 @@ function groupOf(stage: { id: string; side: string }): string {
 // (Phase 1: the Deadlines view counted nothing until a step was picked).
 export { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep";
 import { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep";
-import { timeRanOutLine, type TimeRanOutFacts } from "@/src/lib/case-system/stage-map/timeRanOut";
+import { passedOn, timeRanOutLine, type TimeRanOutFacts } from "@/src/lib/case-system/stage-map/timeRanOut";
 import { isLeaveSentence, withLeaveRulesQuoted } from "@/src/lib/content-library/leaveRuleWords";
 import { ADD_IT_LATER } from "@/src/lib/case-system/copy/askCopy";
 import { NOT_KNOWN_YET, READING_PROGRESS } from "@/src/lib/case-system/copy/flowCopy";
@@ -622,7 +622,7 @@ export function NextStepCard({
   const passed = passedBars({ deadlines: kept }, today);
   const ranOut = stageAfterTimeRanOut(stepId, main.deadlines, today);
   // "Where you are" once the step's own time has run out, in the map's words with the engine's date (item 3, 4 Dec 2026).
-  const timeRanOutWords = timeRanOutLine(summary.timeRanOut ?? null, (date) => deadlineLineFor({ date, statement: "" }, today).passed);
+  const timeRanOutWords = timeRanOutLine(summary.timeRanOut ?? null, passedOn(today));
   // Once the time to defend has passed, the step's sentence about a notice of intent to defend
   // (Form 18B, delivered within that time) is not shown on this card (Jason, 2026-10-24). On
   // this screen only: the published library and the full answer keep their text.
@@ -2001,6 +2001,10 @@ export default function StageAnswerPanel({
         </p>
       )}
 
+      {/* While the step reloads (the story's dates arrive after the card is drawn, or a date is counted), the card drawn
+          before is hidden, not removed: "Loading…" never sits above a card it is about to replace (site owner, 4 Dec 2026,
+          item 4: story 17's phone capture on #648). Kept mounted, so nothing the person opened in it resets. */}
+      <div data-testid="stage-answer-body" className={loading ? "hidden" : undefined}>
       {result?.outcome === "rendered" && result.nextStep ? (
         <NextStepCard
           onChooseStep={chooseStep}
@@ -2388,6 +2392,7 @@ export default function StageAnswerPanel({
           {result.message}
         </p>
       )}
+      </div>
     </section>
   );
 }

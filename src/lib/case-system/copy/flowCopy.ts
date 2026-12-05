@@ -218,3 +218,6 @@ export const FORM_SUMMARY = (form: string) => `${form}, filled in from your case
  */
 export const TIME_RAN_OUT_COUNTED = (count: number, unit: string, toDo: string, from: string) => `the ${count} ${unit} to ${toDo} have passed (counted from ${from}, the day you were served)`;
 export const TIME_RAN_OUT_NO_DATE = (count: number, unit: string) => `more than ${count} ${unit} have passed since you were served`;
+/** The counted last day has not passed: the person's chosen step stays theirs, and the line gives the two dates (site
+ *  owner, 4 Dec 2026, decision 2): "you were served on November 2, 2026. The 20 days end on November 23, 2026." */
+export const TIME_RAN_OUT_DATES = (count: number, unit: string, from: string, end: string) => `you were served on ${from}. The ${count} ${unit} end on ${end}.`;

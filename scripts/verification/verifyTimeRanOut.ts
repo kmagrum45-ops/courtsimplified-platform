@@ -11,17 +11,23 @@
  * where the map has no stage for after the time ran out (stage: null), the card
  * says that step is not covered yet instead of claiming time is running.
  *
+ * The line itself (site owner, 4 Dec 2026, item 3 and decision 2): once passed, the fact and the day counted from; not
+ * passed, the two dates ("you were served on ... The N days end on ..."); at a went-wrong step with no day served, "more
+ * than N days". Never a line that disagrees with the engine's own count, and never silently left out where there is a
+ * date to give.
+ *
  * Failure it exists to catch: the #465 re-test, where Small Claims, civil and
  * family next-step pages said "time to defend/answer still running" right
  * beside "That date has already passed".
  *
  * Run: npm run test:time-ran-out
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { ALL_STAGES, findStage } from "../../src/lib/case-system/stage-map/stageMap";
 import { NOT_COVERED, stageAfterTimeRanOut } from "../../app/builder/_components/StageAnswerPanel";
-import { timeRanOutFacts, timeRanOutLine } from "../../src/lib/case-system/stage-map/timeRanOut";
+import { passedOn, stageLineWords, timeRanOutFacts, timeRanOutLine } from "../../src/lib/case-system/stage-map/timeRanOut";
 import type { CaseDates } from "../../src/lib/case-system/deadlines/deadlineEvents";
+import { formatForCourt } from "../../src/lib/case-system/dates";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -62,6 +68,7 @@ check("the next-step card's \"Where you are\" line is the time-ran-out line when
 // link in the map, every went-wrong step it leads to. Procedure from the map, the date from the engine.
 const COUNTED = /^the \d+ \w+ to [a-z ]+ have passed \(counted from [A-Z][a-z]+ \d{1,2}, \d{4}, the day you were served\)$/;
 const NO_DATE = /^more than \d+ \w+ have passed since you were served$/;
+const DATES = /^you were served on [A-Z][a-z]+ \d{1,2}, \d{4}\. The \d+ \w+ end on [A-Z][a-z]+ \d{1,2}, \d{4}\.$/;
 const passedAlways = () => true;
 const passedNever = () => false;
 const STOP = new Set(["a", "an", "the", "to", "of"]);
@@ -77,7 +84,8 @@ for (const stage of linked) {
   check(`${stage.id}: the facts are the map's count and the engine's date`, running?.kind === "running" && running.count === deadline.length.count && running.unit === deadline.length.unit && running.from === "2026-11-02" && Boolean(running.date), JSON.stringify(running));
   const line = timeRanOutLine(running, passedAlways) ?? "";
   check(`${stage.id}: once passed, the line is the fact and the day counted from: "${line}"`, COUNTED.test(line) && line.includes(`the ${deadline.length.count} ${deadline.length.unit} to ${link.toDo} have passed`) && line.includes("November 2, 2026"), line);
-  check(`${stage.id}: while the time runs, no line (the step's title stays)`, timeRanOutLine(running, passedNever) === null);
+  const runningDates = timeRanOutLine(running, passedNever) ?? "";
+  check(`${stage.id}: while the time runs, the two dates, the engine's own: "${runningDates}"`, DATES.test(runningDates) && runningDates.includes(`served on ${formatForCourt(running!.from!)}.`) && runningDates.endsWith(`end on ${formatForCourt(running!.date!)}.`) && runningDates.includes(`The ${deadline.length.count} ${deadline.length.unit} end`), runningDates);
   check(`${stage.id}: with the day served not known, a running step has no line (nothing is counted)`, timeRanOutLine(timeRanOutFacts(stage.id, {}), passedAlways) === null);
   if (!link.stage) continue;
   const reached = timeRanOutFacts(link.stage, {});
@@ -85,12 +93,83 @@ for (const stage of linked) {
   check(`${link.stage}: at the went-wrong step with no day served, "${noDate}" (no date, nothing counted)`, reached?.kind === "reached" && NO_DATE.test(noDate) && noDate.includes(`more than ${deadline.length.count} ${deadline.length.unit}`), noDate);
   const reachedDated = timeRanOutLine(timeRanOutFacts(link.stage, served), passedAlways) ?? "";
   check(`${link.stage}: at the went-wrong step with the day served, the counted line with its date`, COUNTED.test(reachedDated), reachedDated);
-  check(`${link.stage}: at the went-wrong step, when the engine's own count has not passed, no line (the title stays)`, timeRanOutLine(timeRanOutFacts(link.stage, served), passedNever) === null);
+  const reachedNotPassed = timeRanOutLine(timeRanOutFacts(link.stage, served), passedNever) ?? "";
+  check(`${link.stage}: at the went-wrong step, when the engine's own count has not passed, the two dates (decision 2), never "have passed": "${reachedNotPassed}"`, DATES.test(reachedNotPassed) && !/passed/.test(reachedNotPassed), reachedNotPassed);
 }
 check("a step with no time running out has no line", timeRanOutFacts("defendant:defence-filed", { "served-with-claim": "2026-11-02" } as CaseDates) === null);
 // Never a counted line without its date: the only two shapes the line can take.
 const everyLine = linked.flatMap((stage) => [stage.id, stage.whenTimeRunsOut!.stage].filter((id): id is string => Boolean(id))).flatMap((id) => [{}, { "served-with-claim": "2026-11-02", "served-with-statement-of-claim": "2026-11-02", "served-with-application": "2026-11-02" }].map((dates) => timeRanOutLine(timeRanOutFacts(id, dates as CaseDates), passedAlways))).filter((line): line is string => line !== null);
-check("every line is one of the two shapes: counted with its date, or \"more than … since you were served\"", everyLine.length > 0 && everyLine.every((line) => COUNTED.test(line) || NO_DATE.test(line)), everyLine.filter((line) => !COUNTED.test(line) && !NO_DATE.test(line)).join(" | "));
+check("every line is one of the three shapes: counted with its date, the two dates, or \"more than … since you were served\"", everyLine.length > 0 && everyLine.every((line) => COUNTED.test(line) || DATES.test(line) || NO_DATE.test(line)), everyLine.filter((line) => !COUNTED.test(line) && !DATES.test(line) && !NO_DATE.test(line)).join(" | "));
+// Never disagrees with the dates, never silently dropped (decision 2): at every linked step and every step it leads to,
+// with the day served known, whatever the engine says about the last day: a line, and it says "have passed" exactly
+// when the engine's count has passed. With the day served not known, a went-wrong step still has its line.
+const allDates = { "served-with-claim": "2026-11-02", "served-with-statement-of-claim": "2026-11-02", "served-with-application": "2026-11-02" } as CaseDates;
+type Passed = (date: string) => boolean;
+const linesAt = (line: (facts: ReturnType<typeof timeRanOutFacts>, passed: Passed) => string | null) => {
+  const disagree: string[] = [];
+  const dropped: string[] = [];
+  for (const id of linked.flatMap((stage) => [stage.id, stage.whenTimeRunsOut!.stage].filter((each): each is string => Boolean(each)))) {
+    const facts = timeRanOutFacts(id, allDates);
+    for (const passed of [passedAlways, passedNever] as Passed[]) {
+      const said = line(facts, passed);
+      if (said === null) dropped.push(`${id} (${passed === passedAlways ? "passed" : "not passed"})`);
+      else if (/have passed/.test(said) !== passed(facts?.date ?? "")) disagree.push(`${id}: "${said}"`);
+    }
+    const unknown = timeRanOutFacts(id, {});
+    if (unknown?.kind === "reached" && line(unknown, passedAlways) === null) dropped.push(`${id} (no day served)`);
+  }
+  return { disagree, dropped };
+};
+const now = linesAt(timeRanOutLine);
+check("no line disagrees with the engine's count (\"have passed\" exactly when it has)", now.disagree.length === 0, now.disagree.join(" | "));
+check("no line is silently left out where there is a date to give, or at a went-wrong step", now.dropped.length === 0, now.dropped.join(" | "));
+// The two checks can fail: the old rule (no line when the count has not passed) and a line that always says "passed" are caught.
+const oldRule = linesAt((facts, passed) => (facts?.from && facts.date && !passed(facts.date) ? null : timeRanOutLine(facts, passed)));
+const alwaysPassed = linesAt((facts) => timeRanOutLine(facts, passedAlways));
+check("the checks catch the old rule (left out) and a line that always says passed (disagrees)", oldRule.dropped.length > 0 && alwaysPassed.disagree.length > 0);
+// EVERY PAGE (decision 2, 4 Dec 2026): the case page, the printable case file, the dashboard, the overview and the timeline
+// say where the case is through stageLineWords, counted from the same days as the page's deadlines (stepDeadlines.ts
+// caseDateAnswers). Story 17's case page said "time to defend still running" beside "served November 2, 2026".
+const sc = "defendant:served-defence-period-running";
+const servedNov2 = { "served-with-claim": "2026-11-02" } as CaseDates;
+check("stageLineWords: on December 4, served November 2, the counted line, starting with a capital", /^The 20 days to serve and file a defence have passed \(counted from November 2, 2026, the day you were served\)$/.test(stageLineWords(sc, servedNov2, "2026-12-04") ?? ""), stageLineWords(sc, servedNov2, "2026-12-04") ?? "null");
+check("stageLineWords: on November 10, the two dates", /^You were served on November 2, 2026\. The 20 days end on [A-Z][a-z]+ \d{1,2}, 2026\.$/.test(stageLineWords(sc, servedNov2, "2026-11-10") ?? ""), stageLineWords(sc, servedNov2, "2026-11-10") ?? "null");
+check("stageLineWords: no day served at a running step: null (the page shows the step's title)", stageLineWords(sc, {}, "2026-12-04") === null);
+check("passedOn: the last day itself is not passed; the day after it is", passedOn("2026-11-23")("2026-11-23") === false && passedOn("2026-11-24")("2026-11-23") === true);
+const wired: Array<[string, RegExp]> = [
+  ["app/cases/_components/CaseFilePanel.tsx", /if \(fact === "stage"\) return stageLine\?\.\(slot\.value\) \?\? findStage/],
+  ["src/lib/case-system/caseStep.ts", /caseStageLine\(masterResult, courtPath, step, today\) \?\? title/],
+  ["app/cases/[id]/timeline/page.tsx", /caseStageLine\(caseRecord\.master_result, courtPath, stepId\) \?\? findStage\(stepId\)\?\.title/],
+  ["app/cases/[id]/page.tsx", /stageLine=\{\(stepId\) => caseStageLine\(master, courtPath, stepId\)\}/],
+  ["app/cases/[id]/layout.tsx", /stageLine=\{\(stepId\) => caseStageLine\(caseRecord\.master_result, caseRecord\.court_path, stepId\)\}/],
+  ["app/builder/_components/StageAnswerPanel.tsx", /timeRanOutLine\(summary\.timeRanOut \?\? null, passedOn\(today\)\)/],
+];
+for (const [file, wiring] of wired) check(`${file} says where the case is through the one line`, wiring.test(readFileSync(file, "utf8")));
+// A step's title shown on a page goes through the line first. The only bare titles left are the confirmedStep objects,
+// which match a sentence to a step and are not shown as where the case is.
+const appFiles: string[] = [];
+const walk = (dir: string) => { for (const entry of readdirSync(dir, { withFileTypes: true })) { const full = `${dir}/${entry.name}`; if (entry.isDirectory()) walk(full); else if (/\.tsx?$/.test(entry.name)) appFiles.push(full); } };
+// app/ AND src/: the first version read app/ only and missed situation.ts, whose step title reaches the Civil and Family
+// intake "Case stage" box and the review list (places list of #649, rows 18 to 20).
+walk("app");
+walk("src");
+/**
+ * Found and NOT fixed, each with why (shrink-only: an entry that no longer matches fails as stale, so fixing one means
+ * deleting its line). situation.ts reads the start answers, which hold the day the papers arrived, not the case's counted
+ * days; the owner decides how it is fixed (docs/status/places/fix-stage-line-dates.md, rows 18 to 20).
+ */
+const KNOWN_NOT_FIXED: Record<string, string> = {
+  "src/lib/case-system/situation/situation.ts": "start answers hold the day the papers arrived, not the counted days; owner to choose (a) the person's question or (b) the counted day",
+};
+// A title read on one line and passed through the line on the next (caseStep.ts caseStageWords) goes through it too.
+const bareTitles = appFiles.flatMap((file) => { const lines = readFileSync(file, "utf8").split("\n"); return lines.map((line, index) => ({ file, line: `${line}\n${lines[index + 1] ?? ""}`, at: index + 1 })); })
+  .filter(({ line }) => /findStage\([^)]*\)[?!]?\.title/.test(line.split("\n")[0]) && !/stageLineWords\(|caseStageLine\(|stageLine\?\.\(|title: findStage\([^)]*\)!\.title, chosen/.test(line))
+  .filter(({ line }) => !/^\s*(?:\/\/|\*)/.test(line));
+const declared = new Set(Object.keys(KNOWN_NOT_FIXED));
+const newBare = bareTitles.filter(({ file }) => !declared.has(file)).map(({ file, at }) => `${file}:${at}`);
+check("no page shows a step's title as where the case is without the time-ran-out line (or is declared not fixed, with why)", newBare.length === 0, newBare.join(", "));
+const stale = [...declared].filter((file) => !bareTitles.some((bare) => bare.file === file));
+check("every declared not-fixed place still has a bare title (fixed ones are deleted from the list)", stale.length === 0, stale.join(", "));
 check("the route gives the card the facts", readFileSync("app/api/case/stage-answer/route.ts", "utf8").includes("timeRanOut: timeRanOutFacts(stageId, dates),"));
 
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }
