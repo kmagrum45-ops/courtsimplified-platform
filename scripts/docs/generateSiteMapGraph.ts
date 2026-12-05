@@ -1,22 +1,29 @@
 /**
- * THE SITE MAP'S "WHO READS WHAT" PART, GENERATED FROM THE CODE (SITE_MAP.md).
+ * THE SITE MAP'S "WHO READS WHAT" PART, GENERATED FROM THE CODE, AND NEVER COMMITTED (6 Dec 2026).
  *
  * For each shared piece listed below, it reads every import in app/, src/ and scripts/ and
- * writes, between the markers in SITE_MAP.md: what the piece reads (its imports inside the
- * repo) and what reads it (the screens, routes and modules that import it, and the suites
- * that check it). Written by this script only, so it cannot drift from the code.
+ * writes what the piece reads (its imports inside the repo) and what reads it (the screens,
+ * routes and modules that import it, and the suites that check it) to docs/generated/who-reads-what.md,
+ * a file git ignores. CI uploads it as an artifact.
  *
- *   npm run docs:site-map     rewrite the generated part
- *   npm run test:site-map     fail (CI) when the generated part is out of date
+ * WHY IT IS NOT COMMITTED: the committed copy changed with every import anywhere, so two pull requests that touched
+ * different files still conflicted on its "Read by (N)" lines, and the check failed a PR until its author
+ * regenerated it (found 5 Dec 2026: #653 with #655, #654 with #655, #651 with #653). CLAUDE.md s. 6: a check must not
+ * punish maintenance. A copy that is not committed cannot be stale and cannot conflict.
  *
- * Adding a shared piece: add it to SHARED with one line saying what it owns, run
- * docs:site-map, and describe it in the written part of SITE_MAP.md.
+ *   npm run docs:site-map     write docs/generated/who-reads-what.md
+ *   npm run test:site-map     fail (CI) when: the generator cannot run; a shared piece listed below no longer exists
+ *                             (renamed or deleted without updating SHARED); or SITE_MAP.md holds a generated block again
+ *
+ * Adding a shared piece: add it to SHARED with one line saying what it owns and describe it in the written part of
+ * SITE_MAP.md.
  */
 import fs from "node:fs";
 import path from "node:path";
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const MAP = path.join(ROOT, "SITE_MAP.md");
+const OUT = path.join(ROOT, "docs", "generated", "who-reads-what.md");
 const START = "<!-- generated:who-reads-what:start (npm run docs:site-map; do not edit by hand) -->";
 const END = "<!-- generated:who-reads-what:end -->";
 
@@ -55,7 +62,7 @@ const SHARED: [string, string][] = [
   ["src/lib/case-system/copy/rawKeys.ts", "Words for stored codes, and the copy guard."],
   ["src/lib/case-system/stage-map/stageMap.ts", "The stage map: every step of each court's process."],
   ["src/lib/case-system/stage-map/stageSequence.ts", "What comes after each step."],
-  ["src/lib/case-system/content-library/nextStepPractical.ts", "The next step's forms, filing and service details."],
+  ["src/lib/content-library/nextStepPractical.ts", "The next step's forms, filing and service details."],
   ["src/lib/case-system/casePosition.ts", "The saved position: the step chosen and the step page's date questions."],
   ["src/lib/case-system/caseStep.ts", "Which step a saved case is at."],
   ["src/lib/case-system/retrieval/corpusIndex.ts", "The law library: the saved official texts, searched by passage."],
@@ -144,27 +151,23 @@ export function generate(): string {
   return lines.join("\n");
 }
 
-function currentPart(text: string): string | null {
-  const start = text.indexOf(START);
-  const end = text.indexOf(END);
-  return start >= 0 && end > start ? text.slice(start, end + END.length) : null;
-}
-
 function main() {
   const text = fs.readFileSync(MAP, "utf8").replace(/\r\n/g, "\n");
-  const part = currentPart(text);
-  if (!part) throw new Error(`SITE_MAP.md has no generated part: add the two markers.\n${START}\n${END}`);
   const fresh = generate();
   if (process.argv.includes("--check")) {
-    if (part !== fresh) {
-      console.error("FAIL  SITE_MAP.md's \"who reads what\" part is out of date with the code. Run: npm run docs:site-map, and check the written part still matches.");
-      process.exit(1);
-    }
-    console.log("PASS  SITE_MAP.md's \"who reads what\" part matches the code");
+    let failed = false;
+    const fail = (message: string) => { console.error(`FAIL  ${message}`); failed = true; };
+    if (text.includes(START) || text.includes(END)) fail("SITE_MAP.md holds a generated \"who reads what\" block again: it is never committed (it conflicted in every pair of PRs). Delete the block between the markers; npm run docs:site-map writes it to docs/generated/.");
+    const missing = SHARED.map(([file]) => file).filter((file) => !fs.existsSync(path.join(ROOT, file)));
+    if (missing.length) fail(`shared pieces in SHARED that no longer exist (update SHARED and the written part of SITE_MAP.md): ${missing.join(", ")}`);
+    if (!fresh.includes(`### ${SHARED[0][0]}`)) fail("the generator produced no entry for the first shared piece");
+    if (failed) process.exit(1);
+    console.log(`PASS  SITE_MAP.md holds no committed generated block; all ${SHARED.length} shared pieces exist; the generator runs`);
     return;
   }
-  fs.writeFileSync(MAP, text.replace(part, fresh));
-  console.log(`SITE_MAP.md: "who reads what" rewritten for ${SHARED.length} shared pieces`);
+  fs.mkdirSync(path.dirname(OUT), { recursive: true });
+  fs.writeFileSync(OUT, `${fresh}\n`);
+  console.log(`docs/generated/who-reads-what.md written for ${SHARED.length} shared pieces (not committed)`);
 }
 
 main();

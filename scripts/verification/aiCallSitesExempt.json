@@ -1,0 +1,8 @@
+{
+  "note": "AI call sites exempt from the BUILDER counter only (verifyAiCallSites.ts): each needs no case fact beyond the text it is handed. They stay in the names counter. Proposed 5 Dec 2026 (docs/status/memory-map.md), to be checked by the reviewer agent (M1.4). A site that is merely dead (libraryChat) is not exempt: it is deleted by the duplicates job.",
+  "exempt": [
+    { "file": "src/lib/case-system/intake/safetyPass.ts", "kind": "chat.completions.create", "reason": "The safety screen sees only the story text it is handed and returns a verdict; it needs no other case fact." },
+    { "file": "src/lib/case-system/intake/tidyWording.ts", "kind": "chat.completions.create", "reason": "It tidies the wording of the fields the person just typed; it needs no case fact beyond those fields." },
+    { "file": "src/lib/case-system/retrieval/storyRetrieval.ts", "kind": "embeddings.create", "reason": "It embeds the AI-written legal search phrases, never the story or any case fact (openaiClient.ts says so at the embeddings wrapper)." }
+  ]
+}

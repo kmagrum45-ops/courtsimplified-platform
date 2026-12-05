@@ -30,6 +30,16 @@ export function sourceDisplayFor(sourceId: string): SourceDisplay | null {
   return row && row.name && row.url && isRealIsoDate(row.checkedOn) ? row : null;
 }
 
+/**
+ * The date a source was checked, whether or not it has a page to link to. A decision whose court page does not open (publicSourceUrl.ts) has
+ * no linkable row in sourceDisplayFor, but a passage quoted from it still carries the date its saved text was checked.
+ */
+export function sourceCheckedOn(sourceId: string): string | null {
+  if (NOT_A_SOURCE.has(sourceId)) return null;
+  const row = SOURCES[sourceId];
+  return row && row.name && isRealIsoDate(row.checkedOn) ? row.checkedOn : null;
+}
+
 /** An Act's own title, year included (from its saved text's heading), or null when it has none recorded. */
 export function ownTitleFor(sourceId: string): string | null {
   return (SOURCES[sourceId] as SourceDisplay & { title?: string } | undefined)?.title ?? null;

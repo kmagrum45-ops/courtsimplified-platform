@@ -23,6 +23,7 @@ import { formatForCourt, isRealIsoDate } from "../dates";
 import { factApplies } from "../caseFile/factRegistry";
 import TOPS from "./firstPageTops.json";
 import { findStage, pathwayOf, stagesForPathway, type CaseStage } from "../stage-map/stageMap";
+import { stepWordsWithoutDates } from "../stage-map/timeRanOut";
 import { movesFrom, STARTING_POINTS } from "../stage-map/stageSequence";
 import type { SituationCourt } from "./firstPageForms";
 
@@ -370,7 +371,9 @@ export function situationAnswers(court: SituationCourt, situation: Situation): S
           : undefined;
   // A case already going: the step as picked, and the side as who started it (#477 re-test, case 16:
   // "Case stage: conference" and "Your side: I'm starting it (or I want to)").
-  if (step) out.stepTitle = findStage(step)?.title;
+  // A step whose title states a time is said by the person's own question here: these answers have no counted days
+  // (timeRanOut.ts stepWordsWithoutDates; site owner's option (a), 5 Dec 2026).
+  if (step) out.stepTitle = stepWordsWithoutDates(step);
   if (situation.where === "going" && situation.started) out.roleWords = situation.started === "me" ? `I started this case (${out.role})` : `The other side started this case (${out.role})`;
   const document = situation.papers ? DOCUMENT_OF_PAPERS[situation.papers] : undefined;
   if (document && courtOfPapers(situation) === court) out.documents = [document];

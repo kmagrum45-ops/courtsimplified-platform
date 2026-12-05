@@ -83,7 +83,8 @@ const SYNTHETIC_STAGING_REF = "zzzzzzzzzzzzzzzzzzzz";
  */
 const DANGEROUS: Array<{ pattern: RegExp; why: string }> = [
   {
-    pattern: /apply (?:it |them |the migration )?to (?:the )?dev(?:\b|elopment)/i,
+    // (?!['’]) so "does not apply to Dev's invoice" (a person named Dev, law-exam answer key) is not the environment.
+    pattern: /apply (?:it |them |the migration )?to (?:the )?dev(?:\b|elopment)(?!['’])/i,
     why: '"apply to dev" means apply to production',
   },
   {
@@ -169,17 +170,42 @@ const QUOTED_MARKER = "[dev-wording-quoted]";
   }
 }
 
+// Negative control (owner, 5 Dec 2026): the pattern was loosened to ignore a person named Dev, so prove it still catches the
+// real hazard. Each bad line must match some DANGEROUS pattern; each good line must match none. A pattern that stopped
+// catching the bad wording, or started catching a name, fails here.
+{
+  const matchesAny = (line: string) => DANGEROUS.some(({ pattern }) => new RegExp(pattern.source, pattern.flags.replace("g", "")).test(line));
+  const bad = [
+    "apply to dev",
+    "Apply it to dev first, then to prod.",
+    "apply the migration to the dev database",
+    "apply them to development before production",
+    "apply to the dev project",
+  ];
+  const good = [
+    "does not apply to Dev’s cedar invoice",
+    "does not apply to Dev's cedar invoice",
+    "the rule does not apply to developers of the product",
+  ];
+  const missed = bad.filter((line) => !matchesAny(line));
+  if (missed.length === 0) pass(`negative control: all ${bad.length} real bad wordings about the database are still caught`);
+  else fail("negative control: the guard no longer catches real bad wording", missed.join("\n"));
+  const caught = good.filter(matchesAny);
+  if (caught.length === 0) pass(`negative control: the ${good.length} harmless sentences (a person named Dev; "developers") pass`);
+  else fail("negative control: the guard flags harmless wording", caught.join("\n"));
+}
+
 // ---------------------------------------------------------------------------
-// 2. CLAUDE.md states which is which, by ref
+// 2. docs/ENVIRONMENT.md states which is which, by ref (CLAUDE.md section 7 points to it)
 // ---------------------------------------------------------------------------
 
 {
-  const claude = readFileSync(path.join(ROOT, "CLAUDE.md"), "utf8");
+  const claude = readFileSync(path.join(ROOT, "docs", "ENVIRONMENT.md"), "utf8");
   const problems: string[] = [];
 
   if (!claude.includes(PRODUCTION_REF)) problems.push("does not name the production ref");
 
-  // The property is that CLAUDE.md and environments.json agree about staging --
+  // The property is that docs/ENVIRONMENT.md and environments.json agree about staging --
   // not that staging is any particular project. Reading the ref from the config
   // rather than from a constant is what lets staging be replaced without this
   // check going red.
@@ -224,9 +250,9 @@ const QUOTED_MARKER = "[dev-wording-quoted]";
   }
 
   if (problems.length === 0) {
-    pass("CLAUDE.md identifies both projects by ref and warns about the old names");
+    pass("docs/ENVIRONMENT.md identifies both projects by ref and warns about the old names");
   } else {
-    fail(`CLAUDE.md ${problems.join("; ")}`);
+    fail(`docs/ENVIRONMENT.md ${problems.join("; ")}`);
   }
 }
 
