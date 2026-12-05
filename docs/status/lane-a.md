@@ -6,6 +6,17 @@ fail, and the first 30 lines of the error of any failing check.
 
 **Updated:** 5 Dec 2026 (Toronto). The nine places lists are in; side is being fixed first (branch `fix/side-one-owner`).
 
+## Answered by the owner (5 Dec 2026), now in force (also in `docs/PLAN.md`, "Decisions in force")
+
+- **Decision 1 below (side unknown): ANSWERED.** When the side is unknown, never assume a side and never default to plaintiff.
+  Page 1 asks. Page 2 shows only side-neutral material until the side is known. (This replaces the "keep assuming the
+  plaintiff" default; it goes further than option (a), which only changed the Parties step, forms and drafts.)
+- **Decision 2 below (Form 10A): ANSWERED.** Form 10A is the Defendant's Claim. It belongs among the papers of "I was served"
+  only when what was served is a defendant's claim. A defendant served with a plaintiff's claim was served Form 7A and files a
+  Defence, Form 9A; Form 10A appears for them only as the optional "make your own claim" step. (A fourth option, not (a), (b)
+  or (c).)
+- Decisions 3 and 4 are still open.
+
 ## Decision needed (owner, 5 Dec 2026 working rule: write the question here, keep working on a different fact, never guess)
 
 Each is a question not settled in CLAUDE.md or an earlier decision. Newest first. Answer by replying; the work goes on meanwhile.
