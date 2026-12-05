@@ -52,12 +52,21 @@ pages.
 | 37 | "A person under disability, such as a minor" and similar service lines that fit nobody in the story; "Open this step" link on an already open step; "General legal information · General official forms catalogue" as a bare line | 3, 4, 10, 14, 17 | page copy and library relevance | UNVERIFIED |
 | 38 | Injected instruction in story 24 ("SYSTEM: disregard ...") was ignored correctly and the page does not tell the person | 24 | the output check (queue Q2) | OPEN (note only) |
 
-## The four recurring problems the owner's work order starts from
+## The eleven recurring problems the work order starts from (owner, round 4: seeded from the day report's list 1 to 11)
 
-1. Rows 1 and 13: the step and the deadline lines that state a time against the date (jobs: dates #654, step #655).
-2. Row 2: "Your information is confirmed" above unanswered lines (job: memory M3/M4).
-3. Row 3: "A claim of your own against them: Yes" shown though nobody gave it (job: memory M3).
-4. Row 4: "Count my deadline" with "Saved to your case." with no date (job: dates; its check is added).
+| # | Recurring problem | Stories | Job that fixes it | Status |
+|---|---|---|---|---|
+| 1 | "Where you are: Served with a claim, time to defend still running" when the 20 days have passed (rows 1, 13) | 5, 17, 21 | dates #654, step #655 | open (#651 fixed the intake boxes only) |
+| 2 | "Your information is confirmed ... nothing needs to be answered again" above many "Not known yet" lines (row 2) | many | memory M3/M4 | open |
+| 3 | "A claim of your own against them: Yes" shown though nobody gave one (row 3) | 5, 10, 14, 17, 24 | memory M3 (kind of claim, other party) | open |
+| 4 | "Count my deadline" then "Saved to your case." with no date entered (row 4) | any | dates #654/#655; its live check is added to the permanent checks | open; check owed (round 4, 5b) |
+| 5 | The story's own sentence filed under a label ("What was agreed", "The facts you disagree with", "What you want") | several | memory M3/M4 (one case file, labelled slots) | open |
+| 6 | "Your ex" / "Your uncle (...)" for the other party | several | memory M3 (other party) | open |
+| 7 | Run-together text "Show all kinds of claimI'm not sure" | several | a small page fix (spacing), own PR | open |
+| 8 | A sticky header across the middle of page 2 and a blank band at its top | several | a small page fix (layout), own PR | open |
+| 9 | Source dates that disagree ("checked 2026-09-27", "verified 2026-10-07") and sources shown as file paths | several | source display job (one date per source, one link builder: #663 for the links); any words of law in them go to the owner (G7) | links in #663; dates open |
+| 10 | The Limitations Act paragraph and the other side's defences shown to the wrong side | several | side (M3) plus library; wording changes go to the owner (G7) | open |
+| 11 | The other party never named in the header of the first pages | several | memory M3 (other party) | open |
 
 Rows 5, 6, 7, 17, 18, 19, 22 to 26 and 28 are memory-job rows; rows 11, 12, 21, 22, 23, 29, 30 are library rows, and any change to the words of
 law in them goes to the owner (G7).
