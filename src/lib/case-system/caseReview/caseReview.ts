@@ -28,6 +28,7 @@
  *     checked by code to be the user's own text.
  */
 
+import { sideWordOf } from "../caseFile/side";
 import { userStory } from "../userStory";
 import { partiesHeldOfMaster, type PartiesHeld } from "../parties/partiesHeld";
 import { caseFileOfMaster, claimKindOfMaster } from "../caseFile/caseFileOfMaster";
@@ -98,7 +99,7 @@ export type CaseReviewFinding = {
   aiLocated: boolean;
 };
 
-const isPlaintiff = (file: ConfirmedCaseFile) => /plaintiff|claimant/i.test(file.role);
+const isPlaintiff = (file: ConfirmedCaseFile) => sideWordOf(file.role) === "bringing";
 const notYetFiled = (file: ConfirmedCaseFile) => !file.filedDocuments.includes("plaintiffs-claim");
 
 /**

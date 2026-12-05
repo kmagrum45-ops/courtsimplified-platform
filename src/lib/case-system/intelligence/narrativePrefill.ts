@@ -1,3 +1,4 @@
+import { sideWordsOf } from "../caseFile/sideWords";
 import { dateMentionsIn } from "../dates";
 import { sentences } from "../sentences";
 import { claimAmountFromStory } from "../claimAmount";
@@ -167,14 +168,14 @@ export function extractNarrativePrefill(args: {
     // The question is asked without telling them what they said.
     questions.push("Are you the one who started this case, or the one responding to it?");
   } else if (wasServed) {
-    addDirect(facts, "yourRole", args.courtPath === "small-claims" ? "Defendant / responding party" : "respondent", "I was served/received");
+    addDirect(facts, "yourRole", args.courtPath === "small-claims" ? "Defendant / responding party" : sideWordsOf(args.courtPath).responds.toLowerCase(), "I was served/received");
     addDirect(facts, "caseStage", "already-started", "I was served/received");
   } else if (served) {
-    // Family's starting party is the applicant, not a "plaintiff" (FLR r. 2 (1)).
+    // Family's starting party is the applicant, not a "plaintiff" (FLR r. 2 (1)): the court's own words (parties.ts sideWordsOf).
     addDirect(
       facts,
       "yourRole",
-      args.courtPath === "small-claims" ? "Plaintiff / claimant" : args.courtPath === "family" ? "applicant" : "plaintiff",
+      args.courtPath === "small-claims" ? "Plaintiff / claimant" : sideWordsOf(args.courtPath).starts.toLowerCase(),
       "I served/filed",
     );
     addDirect(facts, "caseStage", "already-started", "I served/filed");

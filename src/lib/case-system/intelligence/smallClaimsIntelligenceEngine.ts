@@ -1,3 +1,4 @@
+import { sideWordOf } from "../caseFile/side";
 import {
   AnalysisResult,
   StoredCaseData,
@@ -267,9 +268,7 @@ function userIsResponding(input: SmallClaimsIntelligenceInput): boolean {
   if (input.filedDocuments.includes("defence")) return false;
 
   return (
-    role.includes("defendant") ||
-    role.includes("respondent") ||
-    role.includes("responding") ||
+    sideWordOf(role) === "responding" ||
     role.includes("defending") ||
     facts.includes("i was served") ||
     facts.includes("served with a claim") ||
@@ -647,7 +646,7 @@ export async function analyzeSmallClaimsWithBrain(
   const smallClaimsFilingFacts = filingFactsFromDocuments(input.filedDocuments);
   // The plaintiff's own default step only: for someone being sued, "the defendant" is themselves (role audit, 11 Nov).
   const defaultStageReview =
-    !/defendant|responding/i.test(String(input.yourRole ?? "")) &&
+    sideWordOf(input.yourRole) !== "responding" &&
     input.filedDocuments.includes("plaintiffs-claim") &&
     input.filedDocuments.includes("affidavit-service") &&
     missingWords(null, ["Has the defendant filed a Defence?"], { filing: smallClaimsFilingFacts }).length > 0;

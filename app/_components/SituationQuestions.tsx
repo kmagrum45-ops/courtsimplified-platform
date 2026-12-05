@@ -25,6 +25,8 @@ import {
   situationLine,
   stageChoices,
   JUST_SERVED,
+  COUNTERCLAIMED,
+  counterclaimOffered,
   withKnownCourt,
   type FirstPage,
   type Situation,
@@ -92,10 +94,11 @@ export default function SituationQuestions({ situation, onChange, chosenCourt, h
       {question === "where" && <>
         <h2 className="text-lg font-bold text-[#10231f]">Where are you with this?</h2>
         <p className="mt-1 text-sm text-[#4d675f]">We ask this first, so later questions fit where you are.</p>
-        <div className="mt-4 grid gap-3 md:grid-cols-3">
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
           {choice("I want to start a case", "where", "starting", known.where === "starting")}
           {choice("I was served with court papers", "where", "served", known.where === "served")}
-          {choice("A case is already going", "where", "going", known.where === "going")}
+          {choice("A case is already going", "where", "going", known.where === "going" && known.stage !== COUNTERCLAIMED)}
+          {counterclaimOffered(chosenCourt) ? choice("I started the case and the other side has made a claim against me", "where", "countered", known.stage === COUNTERCLAIMED) : null}
         </div>
       </>}
 

@@ -514,6 +514,11 @@ jobs:
       - name: Places list -- no change to site code without the list of every place its fact is stored, worked out and shown
         run: npm run test:places-list
 
+      # Site owner, 5 Dec 2026: the person's side has one owner (caseFile/side.ts). The case file's side slot holds only "bringing" or
+      # "responding"; the plaintiff served with a defendant's claim starts right; no file reads a side from role words of its own.
+      - name: Side has one owner -- normalised, read once, started right, and a new reader of side from role words fails
+        run: npm run test:side-one-owner
+
       # Same reason: the one-writer list may only shrink against origin/main's copy (fetched just above).
       - name: One writer -- every save point of case data is on a list that only shrinks; a new writer bypassing give fails
         run: npm run test:one-writer

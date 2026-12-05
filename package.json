@@ -360,6 +360,7 @@
     "test:chat-asks-by-fact": "node --import tsx scripts/verification/verifyChatAsksByFact.ts",
     "test:case-file-guard": "node --import tsx scripts/verification/verifyCaseFileGuard.ts",
     "test:places-list": "node --import tsx scripts/verification/verifyPlacesList.ts",
+    "test:side-one-owner": "node --import tsx scripts/verification/verifySideOneOwner.ts",
     "test:one-writer": "node --import tsx scripts/verification/verifyOneWriter.ts",
     "test:fact-rails": "node --import tsx scripts/verification/verifyFactRails.ts",
     "test:server-parties": "node --import tsx scripts/verification/verifyServerParties.ts",
