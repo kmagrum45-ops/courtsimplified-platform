@@ -45,7 +45,7 @@
 
 **Workers:** phone, 25 stories, one clean solo run each on one preview: 8 workers 286 s, 268 pages, 1 failing (a 15 s "continue" press); 6 workers 309 s, 2 failing (same press); 4 workers 394 s, 266 pages, 0 failing. The failing story moves between runs, so the press may be a real slow reading (the page itself says 10 to 20 seconds); default set to 4 in the lock PR. **Lock:** `liveRun.sh` refuses a second live run (exit 3), clears a stale lock, releases on exit (`test:live-run-lock`, 6 checks incl. a negative control), on branch `ci/live-run-lock`, pushed after #660 merges.
 
-**Decision needed (owner): paste the three Chrome reports (or a list of what they found) on `1a3ba7ab`.** They are not in the repository (`one-record-audit.md` says so). Without them G2c cannot be shown, so by your rule no code PR merges. Options: (a) you paste them and I finish the table and merge in the order #659, #651, #653, #654, #655; (b) you accept the planted-defect calibration (5 of 5) as G2c for now. Recommendation: (b) for #659 only (it changes no page), (a) for the four site PRs.
+**ANSWERED by the owner in round 3 (6 Dec 2026): the three Chrome reports are not needed for now.** G2c is calibrated on the CONFIRMED findings of `full-review.md` plus A1 to A4 in words (`docs/status/live-run/reader-calibration.md`). If he pastes the original reports they become new checks, not a blocker. The options (a) and (b) that were listed here are closed.
 
 **Waiting for the owner:** the Chrome reports (above). No legal wording or library entry is waiting.
 
