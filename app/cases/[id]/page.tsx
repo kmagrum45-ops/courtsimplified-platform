@@ -50,7 +50,7 @@ import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
 import CaseFilePanel from "../_components/CaseFilePanel";
 import SafetyNotice from "@/app/_components/SafetyNotice";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
-import { caseDeadlines } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import { caseDeadlines, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
 
 type EventsResponse = {
   events: Array<{
@@ -218,6 +218,8 @@ export default function CaseOverviewPage() {
         stepHref="#next-heading"
         // The one source both pages show (stepDeadlines.ts caseDeadlines; F4): the next-step card's own count over the case's dates.
         deadlines={caseDeadlines(master, courtPath, homeStepId || null)}
+        // Counted from the same days, so "Where the case is" and the deadlines agree (decision 2, 4 Dec 2026).
+        stageLine={(stepId) => caseStageLine(master, courtPath, stepId)}
       />
 
       <section aria-labelledby="where-heading" className="space-y-3">

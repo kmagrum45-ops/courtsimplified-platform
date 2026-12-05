@@ -1,3 +1,4 @@
+import { caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -123,7 +124,7 @@ export function createAssistantLawPost(overrides: Partial<Dependencies> = {}) {
       return {
         story: userStory(master.intakeData as never),
         facts: caseFactsText(record, {
-          stepTitle: (id) => findStage(id)?.title,
+          stepTitle: (id) => caseStageLine(master, owned.court_path ?? null, id) ?? findStage(id)?.title,
           dateQuestion: (id) => allDateQuestions().find((question) => question.id === id)?.question,
         }),
       };

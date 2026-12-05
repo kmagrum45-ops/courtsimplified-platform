@@ -11,6 +11,7 @@ import { formatLongDate } from "@/src/lib/case-system/deadlines/holidays";
 import { serviceRulesFor } from "@/src/lib/case-system/deadlines/serviceEffectiveDate";
 import { shortLabel } from "../../../builder/_components/StageAnswerPanel";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
+import { caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { situationOfCase, stepFromSituation } from "@/src/lib/case-system/situation/situation";
 import { recordedDateAnswers } from "@/src/lib/case-system/caseRecord";
 import { builderHref, useCaseHome } from "../../_components/CaseHomeContext";
@@ -101,7 +102,7 @@ export default function CaseTimelineSection() {
           updateHref={builderHref(caseRecord)}
           canRecord={canRecord}
           confirmedStage={readCasePosition(caseRecord.master_result, courtPath).confirmedStage}
-          stepTitle={(stepId && findStage(stepId)?.title) || ""}
+          stepTitle={(stepId && (caseStageLine(caseRecord.master_result, courtPath, stepId) ?? findStage(stepId)?.title)) || ""}
         />
       </section>
       <section aria-labelledby="chronology-heading">

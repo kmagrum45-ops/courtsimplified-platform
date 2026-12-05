@@ -26,6 +26,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Locator, type Page, type Request, type TestInfo } from "@playwright/test";
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
+import { todayInOntario } from "../../../src/lib/case-system/dates";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser } from "../harness/realTestSession";
 import { autoAnswerSituation, HOME_NOTICE_BY_SPEC, STARTING_NOTHING_FILED, type SituationAnswers } from "../harness/situation";
@@ -164,7 +165,7 @@ class Run {
       const emptyBandPx = band && !band.innerText.trim() ? Math.round(band.getBoundingClientRect().height) : 0;
       return { body, footer, emptyFields, fieldValues, lines, ownAsks, overflowPx, cutOff, emptyBandPx };
     }).catch(() => ({ body: "", footer: "", emptyFields: [] as string[], fieldValues: [] as string[], lines: [] as { fact: string; text: string }[], ownAsks: [] as string[], overflowPx: 0, cutOff: [] as string[], emptyBandPx: 0 }));
-    const saved: SavedScreen = { step, screen, text: read.body, bodyWithoutFooter: read.footer && read.body.includes(read.footer) ? read.body.replace(read.footer, "") : read.body, questions, emptyFields: read.emptyFields, console: this.console.splice(0), fieldValues: read.fieldValues, flow: FLOW, lines: read.lines, ownAsks: read.ownAsks, otherPartyGiven: this.given.some((g) => g.what === "The other party"), emptyBandPx: read.emptyBandPx, ...(PHONE ? { phone: { overflowPx: read.overflowPx, cutOff: read.cutOff } } : {}) };
+    const saved: SavedScreen = { step, screen, text: read.body, bodyWithoutFooter: read.footer && read.body.includes(read.footer) ? read.body.replace(read.footer, "") : read.body, questions, emptyFields: read.emptyFields, console: this.console.splice(0), fieldValues: read.fieldValues, flow: FLOW, lines: read.lines, ownAsks: read.ownAsks, otherPartyGiven: this.given.some((g) => g.what === "The other party"), emptyBandPx: read.emptyBandPx, capturedOn: todayInOntario(), ...(PHONE ? { phone: { overflowPx: read.overflowPx, cutOff: read.cutOff } } : {}) };
     this.screens.push(saved);
     this.rows.push(...screenRows(journey, saved));
     return { step, text: saved.text, lines: saved.lines ?? [] };

@@ -27,6 +27,7 @@
 import { readCasePosition, settledStage } from "./casePosition";
 import { readCaseRecord } from "./caseRecord";
 import { kindForAnalysis } from "./caseFile/caseFile";
+import { caseStageLine } from "./caseFile/stepDeadlines";
 import { suggestedNoticeStep } from "./claim-types/noticeStep";
 import { readStoredPicture, stepFromPicture } from "./intake/caseReader";
 import { findStage, stagesForPathway, type StagePathway } from "./stage-map/stageMap";
@@ -142,11 +143,16 @@ export function caseStageOf(masterResult: unknown, courtPath: StagePathway | str
   return stageFromSituation(situation)?.stage ?? null;
 }
 
-/** Where the case is, in words, for every page that says it: the picked step's own title, else the case's stage. */
-export function caseStageWords(masterResult: unknown, courtPath: StagePathway | null): string | null {
+/**
+ * Where the case is, in words, for every page that says it: the picked step's own title, else the case's stage. A step
+ * whose time to defend or answer is counted is said in its dates instead, from the same days the page's deadlines are
+ * counted from (stepDeadlines.ts caseStageLine; decision 2 of 4 Dec 2026: story 17's case page said "time to defend still
+ * running" beside "served November 2, 2026", when the 20 days had ended November 23).
+ */
+export function caseStageWords(masterResult: unknown, courtPath: StagePathway | null, today?: string): string | null {
   const step = chosenStepFor(masterResult, courtPath);
   const title = step ? findStage(step)?.title : undefined;
-  if (title) return title;
+  if (title) return caseStageLine(masterResult, courtPath, step, today) ?? title;
   const stage = caseStageOf(masterResult, courtPath);
   return stage ? getStageLabel(stage) : null;
 }

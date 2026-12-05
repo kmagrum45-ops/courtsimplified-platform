@@ -14,6 +14,8 @@ import { computedDeadlinesFor } from "../../content-library/computedDeadline";
 import { caseFileOf, withCaseFileDates } from "./caseFile";
 import { readCheckpoint } from "../intakeCheckpoint";
 import { fullDayIn, readCasePosition } from "../casePosition";
+import { stageLineWords } from "../stage-map/timeRanOut";
+import { todayInOntario } from "../dates";
 
 export type CountedDeadline = { id: string; what: string; date: string };
 
@@ -34,9 +36,24 @@ export function countedStepDeadlines(stepId: string | null | undefined, dateAnsw
  * file's dates added (withCaseFileDates, as the card's initialDateAnswers). How a deadline is counted is not changed.
  */
 export function caseDeadlines(master: unknown, courtPath: string | null, stepId: string | null | undefined): CountedDeadline[] {
+  return countedStepDeadlines(stepId, caseDateAnswers(master, courtPath));
+}
+
+/**
+ * The case's dates, as every page counts from them: the step page's dates, with the case file's dates added (the
+ * next-step card's initialDateAnswers). caseDeadlines counts the step's deadlines from these; caseStageWords and the
+ * case page's "Where the case is" say the step from these (timeRanOut.ts stageLineWords, decision 2 of 4 Dec 2026), so
+ * the stage line and the deadlines on one page are counted from the same days.
+ */
+export function caseDateAnswers(master: unknown, courtPath: string | null): Record<string, string> {
   const record = (master && typeof master === "object" ? master : {}) as Record<string, unknown>;
   const court = courtPath === "small-claims" || courtPath === "civil" || courtPath === "family" ? courtPath : null;
   const position = readCasePosition(record, court);
   const file = caseFileOf(court ? readCheckpoint(record.intakeCheckpoint, court) : null, record);
-  return countedStepDeadlines(stepId, withCaseFileDates(position.dateAnswers, file, fullDayIn));
+  return withCaseFileDates(position.dateAnswers, file, fullDayIn);
+}
+
+/** Where the case is, for a step, counted from the case's own dates (null: say the step's title). */
+export function caseStageLine(master: unknown, courtPath: string | null, stepId: string | null | undefined, today: string = todayInOntario()): string | null {
+  return stepId ? stageLineWords(stepId, caseDatesFrom(caseDateAnswers(master, courtPath)), today) : null;
 }
