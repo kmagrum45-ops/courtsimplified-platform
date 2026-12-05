@@ -95,6 +95,8 @@ export function urlsOfRun(dir: string): Found[] {
     const json = JSON.parse(readFileSync(file, "utf8")) as { journey: string; screens: { step: string; text?: string; bodyWithoutFooter?: string }[] };
     for (const screen of json.screens) for (const url of urlsIn(screen.bodyWithoutFooter ?? screen.text ?? "")) found.push({ url, where: `${screen.step}` });
   }
+  // Addresses read from the links on public pages (tests/browser/acceptance/source-links-live.spec.ts).
+  for (const file of walk(dir, /^links-pages.json$/)) for (const item of (JSON.parse(readFileSync(file, "utf8")) as { urls: Found[] }).urls) found.push(item);
   return found;
 }
 
