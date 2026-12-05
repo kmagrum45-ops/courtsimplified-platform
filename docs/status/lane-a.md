@@ -1,5 +1,14 @@
 # Lane A status
 
+## HEARTBEAT (UTC) and DAY REPORT (written by the memory-job session; the older NOW section below is history)
+
+- **5 Dec 2026, about 15:45 UTC. Job: Q1 memory job; step 1.1 and 1.2.** Instructions saved in `docs/status/current-job.md` (this branch): after a restart, re-read it first.
+- **Merged:** #656 as `5fff53ac` (38 of 38 checks pass, docs-only; G1 and G6 shown: only docs, `.claude/hooks`, `CLAUDE.md`; no secret, migration or production path).
+- **Open:** #657 (clean-up), re-based on main by merge commit `8b1c8893` (tree identical to green tip `f481a590`), pushed once, checks pending, merge when all green. #651, #653, #654, #655 untouched by this session except: #651's `typecheck-and-build` failure (stale `SITE_MAP.md`) fixed locally as `499ef2d6` in worktree `C:\Users\kmagr\cs-651`, not yet pushed.
+- **Counters (memory-map.md, branch `docs/memory-map`, commit `61a0dd4f`, not yet in a PR):** AI call sites not on the builder 20 of 21; not inside `withNameLabelsFor` 1 (+1 dormant); places reading a fact their own way 136 (not proven on screen).
+- **Blockers / Decision needed:** none yet. M0.3 live reproductions of repeated questions are NOT DONE (need a preview address).
+- **Next:** wait for #657 checks and merge; then the docs PR that writes the merge authority and gates G1 to G8 into `CLAUDE.md` s. 6 and `docs/PLAN.md`; then 1.3 permission dry run with the owner present.
+
 ## NOW (written 5 Dec 2026 for a new chat; every PR figure read with `gh pr checks` on that day)
 
 **Current job: the SIDE fact, to zero** (`docs/PLAN.md`, order: side, dates, step, other party, court office, amount, kind of
