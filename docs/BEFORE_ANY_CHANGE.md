@@ -8,7 +8,7 @@ until that branch's places list exists. CI enforces it too (`test:places-list`).
 
 ## 1. Read before deciding anything
 
-- [ ] The owner's latest decisions: `docs/status/two-day-plan.md` (lane-a-status branch) and the decision log in
+- [ ] `docs/PLAN.md` (the one current plan and the order of facts), the owner's decisions in `docs/status/lane-a.md` (status/lane-a branch) and the decision log in
       `docs/MASTER_PLAN.md`. Is this change on the plan? If not, it goes on the list, not into code.
 - [ ] `CLAUDE.md`, `SITE_MAP.md` (how the site works, who reads what) and, for law, `docs/SOURCING_NOTES.md`.
 - [ ] The open PRs and what they change, so nothing is done twice or conflicts.
