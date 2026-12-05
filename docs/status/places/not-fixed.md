@@ -109,3 +109,12 @@ What it did not fix, and why:
 | — | Own side words that are labels, not decisions: the Civil and Family form boxes, `guidedFields.ts`, `intakeReview.ts:48`, `CaseFilePanel.tsx:61`, `IntakeRecovery.tsx:850`, `situation.ts:250-254`, `caseRecord.ts:249`, `proposalCard.ts:26`, `checkedAnswer.ts:669`, `storyRetrieval.ts:187`. | various | #653 moved five places to `sideWordsOf` (layout, `caseWords`, the step list's groups, `narrativePrefill`, strategy). These ten read as generic labels ("Bringing the case") or form-control values and were left. |
 | — | The person's amount on page 2 for a plaintiff served with a defendant's claim: "Amount" shows the other side's $1,800 and the person's own $3,000 appears as "What was paid". | page 2 "What we have", story 26 | This belongs to the amount fact (next after dates and step). |
 | — | The hook that blocks edits to `app/` and `src/` until the places list exists covers the Edit and Write tools only; an edit made by a shell command is not blocked. | `.claude/settings.json` (matcher `Edit\|Write\|MultiEdit`) | The CI check `test:places-list` still catches it at the PR. Worth widening the hook to Bash. |
+
+## 5. Slow pages (round 4, 5 Dec 2026): the reading and the continue press
+
+Measured alone: preview of main (tree 8ea0cd40), real AI, one worker, nothing else running, `scripts/browser/liveRun.sh` stories 1, 9 and 21, ten rounds each (`LIVE_WORKERS=1`). "Reading" is the time from pressing "read my story" to the questions. A page that takes this long for one person is a defect; many people at once is a requirement, so the times only get worse under load.
+
+| # | Where it shows | What is wrong | Measured | State |
+|---|---|---|---|---|
+| S1 | The reading of the story (home page, "read my story" to the first questions) | Over 20 s every time: 30 of 30 readings alone | median 24 s; story 1: median 25 s, range 23 to 69 s; story 9: median 25 s, 22 to 27 s; story 21: median 22 s, 21 to 68 s | Not fixed. Cause NOT PROVEN (not split into the AI call and the rest). Two of ten rounds per slow story took about 68 s |
+| S2 | A "continue" press on the questions pages | Three presses in 30 stories-rounds did not answer within 45 s (the harness's limit) with nothing else running | 45 s or more: story 21, story 1, story 21; all other presses about 0.1 s | Not fixed. Cause NOT PROVEN |
