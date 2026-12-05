@@ -1,7 +1,7 @@
 # Document clean-up (5 Dec 2026): where every old rule and file went
 
 Written for the owner to check that no still-true rule was lost. Base: #656's branch (161 markdown files tracked). After this
-PR: 123 tracked (this file included). Every file with a reader was checked by searching code, tests, workflows, scripts,
+PR: 121 tracked (this file included). Every file with a reader was checked by searching code, tests, workflows, scripts,
 hooks and package.json for its path and its name, then reading the match to see whether it loads the file or only mentions it
 in a comment. The old text is in git history; nothing was rewritten there.
 
@@ -33,7 +33,7 @@ list fails, and `CLAUDE.md` over 150 lines fails. It never requires a listed fil
 | 3 Never assess case strength (and the strategy exception) | s. 4 | all kept |
 | 4 Suggest, never decide | s. 5 | kept |
 | 5 Working style | s. 6, s. 7, `ENVIRONMENT.md` | (a) one change at a time: s. 6. (b) report findings before changing: s. 6. (c) prove claims by running: s. 6. (d) say plainly when wrong: s. 6. (e) no `git push`, no dev servers: s. 6. (f) no `npm run build` while a dev server runs: s. 6 and `ENVIRONMENT.md` "Vercel". (g) a check asserts a property, not a value: s. 6 (the three-failure table is dropped as a dated incident story) |
-| 5a One line of work | s. 6, s. 7, `ENVIRONMENT.md` "GitHub and CI" | owner merges, never push to `main`, start from `origin/main`, `case-workspace` follows `main`: kept. Suspended auto-merge bullets and "finish with work in `main`": dropped, because owner-merges replaced them. Branch-not-the-site Vercel rule: kept. "Say plainly what is not live": now the open-PR list in `lane-a.md` |
+| 5a One line of work | s. 6, s. 7, `ENVIRONMENT.md` "GitHub and CI" | owner merges, never push to `main`, start from `origin/main`, `case-workspace` follows `main`: kept. Suspended auto-merge bullets and "finish with work in `main`": dropped, because owner-merges replaced them. Branch-not-the-site Vercel rule: kept. "Say plainly what is not live": now the open-PR list in `lane-a.md` (branch `status/lane-a`) |
 | 6 Environment facts | `ENVIRONMENT.md`; s. 7 for the binding rules | every still-true rule kept; the rename and deleted-project narrative dropped |
 | 7 Intake changes, fixture harness, OpenAI spending | s. 6 (fixtures); `ENVIRONMENT.md` "GitHub and CI" (spending) | (a) run `npm run test:fixtures` before an intake or content change ships: s. 6. (b) explain every behaviour change in the `*.expected.md`, never let `.actual.md` drift: s. 6 ("never absorbed silently"). (c) no cache writes, spend guard, skip-if-passed, billed workflows manual-only, law exam manual-only: `ENVIRONMENT.md`. (d) `test:openai-cost` checks (c) in CI: named in `ENVIRONMENT.md`; the `test:law-exam` sentence is dropped (the suite's header says it) |
 | 7a The master plan | deleted | `docs/PLAN.md` is the plan; the decision log is carried into `PLAN.md` s. 9 before `MASTER_PLAN.md` is deleted |
@@ -64,7 +64,7 @@ Detail, row by row:
 | s. 5a "Start every session from the latest `main`" | | New s. 6 |
 | s. 5a "Finish every session with the work in `main`" and the auto-merge bullets | merge through auto-merge on `typecheck-and-build`; "do not tell the user it is fixed until merged and deployed" | Dropped: suspended while owner-merges stands. The never-called-fixed-until-merged-and-live rule lives in `BEFORE_ANY_CHANGE.md` step 7. The empty-bypass ruleset fact is in `ENVIRONMENT.md` |
 | s. 5a "a branch that is not the site must never be built by Vercel" | `vercel.json` with `deploymentEnabled: false` | New s. 7 and `ENVIRONMENT.md` |
-| s. 5a "If a PR cannot be merged yet, say so and list it" | | Now the open-PR list in `docs/status/lane-a.md` |
+| s. 5a "If a PR cannot be merged yet, say so and list it" | | Now the open-PR list in `lane-a.md` on branch `status/lane-a` |
 | s. 6 Supabase table, rules, history (rename, deleted project, estimated row counts, baseline schema file name, seed, auth hardening, no backups, residency, password gate, gitignore) | environment facts | `docs/ENVIRONMENT.md` in full, keeping every still-true rule and fact. Dropped as dated narrative: the story of how the names were backwards, the account counts of the deleted project, the paragraph quoting the old wrong entry |
 | s. 6 "never modify production; never apply a migration; backup before changes" | | New s. 7 and `ENVIRONMENT.md` |
 | s. 7 Intake changes: run the fixture harness; explain behaviour changes | | New s. 6 |
@@ -99,14 +99,14 @@ Detail, row by row:
 | `docs/ACCURACY_ENGINE.md` | stage map, deadline engine, content pipeline and their traps | KEPT until `DESIGN.md` carries the traps (the new `CLAUDE.md` s. 6 still says to read it) |
 | `docs/CLAIM_TYPE_INTAKE_DEPTH_DESIGN.md`, `docs/TEST_BATTERY_DESIGN.md` | design of the depth questions; design of the journey battery | KEPT for now: the inventory (code) and the CI audit decide whether the code they describe stays |
 | `docs/OUTSTANDING_ISSUES.md` (3554 lines) | issues register; some test messages cite its "section 0" | KEPT for now: could not be read in full this session, so deleting it would risk losing still-true open items. NOT PROVEN that it is stale. Open items go to `not-fixed.md` or `library-gaps.md` when read |
-| `docs/review-packet.md` (98k lines) and `.csv` | generated review packet; `content:import` reads the csv | KEPT: generated and regenerable, the owner's review artifact. Recommend: stop committing the markdown (Part D item 13) |
+| `docs/review-packet.md` (98k lines) | the readable copy of the generated review packet | DELETED and added to `.gitignore` (the exporter `scripts/content/exportReviewPacket.ts` still writes it locally, so a reviewer who runs `npm run content:export` still gets it; it is no longer committed). Searched for readers: the only mentions are the exporter writing it and a message naming the csv, so nothing reads the md. `docs/review-packet.csv` is KEPT: `npm run content:import` reads it |
 | `docs/REGULATORY_POSITION.md`, `SOURCED_FACT_CONVENTIONS.md`, `SOURCING_NOTES.md`, `SMALL_CLAIMS_RULES_MAP.md`, `SMALL_CLAIMS_TAXONOMY_ROADMAP.md`, `PROCEDURAL_RULES_INVENTORY.md`, `STRATEGY_PLAN.md`, `PRACTICAL_GUIDANCE_DESIGN.md`, `SCENARIOS.md`, `spot-check-guide.md` | legal position, source conventions, sourcing technique, rule maps, strategy and practical-guidance designs, scenarios | KEPT: information or the design of a feature that exists and is named in `CLAUDE.md` |
 | `docs/data-map.md`, `docs/ONTARIO_COMPLETE_FORM_ROUTING_REPORT.md`, `docs/security/*` (3), `docs/statement-checks/README.md`, `docs/infra/human-list.md`, `docs/reference/doctrine-needs-source.md`, `scripts/*` briefs and READMEs (4), `.github/pull_request_template.md` | read by a suite, written by a script, or information | KEPT |
 | `docs/law-map/`, `docs/sources/`, `docs/forms/`, `docs/acceptance/`, `docs/law-exam/`, `scripts/verification/fixtures/`, the rest of `docs/reference/civil-annual-practice/` | information, answer keys, fixtures, a guarded reference folder | UNTOUCHED |
 | `docs/reference/civil-annual-practice/control_state/` (4 files: two control-update files, a previous control state, a README) | old control files marked as the active source of truth for the old pipeline; no law | DELETED on the owner's order of 5 Dec. The folder's own README and manifest no longer name them. The guard `test:reference-not-shipped` checks the whole folder by path, so only a file count in a comment changed. A search for the deleted names over the whole tree outside `docs/status/` returns 0 hits |
 | `SITE_MAP.md`, `docs/VERIFICATION_SUITES.md` | generated parts checked by CI | KEPT |
 | `README.md` | Windows setup and verification commands | KEPT: a person needs the setup steps. NOT PROVEN that every command in it still works |
-| New: `docs/ENVIRONMENT.md`, `docs/status/lane-a.md`, `docs/status/library-gaps.md` (copied from `status/lane-a`), this file | | `docs/status/live-run/` is not on `main` (screenshots; see `lane-a.md`). `code-inventory.md` and `ci-audit.md` are on the allow-list and come in their own PRs |
+| New: `docs/ENVIRONMENT.md`, `docs/status/library-gaps.md`, this file | | `library-gaps.md` is information and lives on `main` only: the status branch's copy is to be removed by the other chat. The status file `docs/status/lane-a.md` is NOT on `main`: it lives only on branch `status/lane-a` (one status file), and `PLAN.md`, `BEFORE_ANY_CHANGE.md` and the hook text point there. `docs/status/live-run/` is not on `main` either (screenshots stay on that branch). `code-inventory.md` and `ci-audit.md` are on the allow-list and come in their own PRs |
 
 ## D. What is not done in this PR
 

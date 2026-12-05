@@ -106,6 +106,14 @@ never decide for the user.
   suites; CI on Linux is the truth for suites that fail on a Windows checkout.
 - **A check must assert a property, not a current value.** Ask what would make it fail; if the answer is "someone doing the
   work we want done", the check is wrong. A list that must be maintained is fine; a check that punishes the maintenance is not.
+- **Only a live run counts as a pass:** real AI, real browser, the preview, every page read as a person sees it. Offline green
+  is never a pass, and CI checks that do not see what a person sees are removed.
+- **Finish a job completely before the next.** Every change to a job is made for all of it, for Small Claims, Civil, Family and
+  tenancy: find every user by search; move each to the owner or delete it; delete the old versions (the search comes back
+  empty); add a check that blocks a copy; pass the full live run.
+- **Where several files do the same job, keep the best, delete the rest,** and add a check that blocks a second one.
+- **Decide by how the site should work, in the court's own terms.** Ask the owner only for a legal-risk choice or a library
+  approval.
 - Never delete information: `docs/law-map/`, `docs/sources/`, `docs/forms/`, fees and form data, `docs/acceptance/`,
   `scripts/verification/fixtures/`, supabase migrations and data. Everything else may go when it conflicts with the design.
 - New or changed user-visible legal wording goes to `docs/status/needs-review-wording.md`; only the owner's review marks it
