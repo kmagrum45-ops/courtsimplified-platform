@@ -514,6 +514,10 @@ jobs:
       - name: Places list -- no change to site code without the list of every place its fact is stored, worked out and shown
         run: npm run test:places-list
 
+      # Only the listed documents may exist and CLAUDE.md stays under 150 lines (owner, 5 Dec 2026). Reads git ls-files; free.
+      - name: Documents -- only the allow-listed markdown files exist; CLAUDE.md under 150 lines
+        run: npm run test:docs-allow-list
+
       # Same reason: the one-writer list may only shrink against origin/main's copy (fetched just above).
       - name: One writer -- every save point of case data is on a list that only shrinks; a new writer bypassing give fails
         run: npm run test:one-writer

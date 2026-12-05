@@ -83,7 +83,8 @@ const SYNTHETIC_STAGING_REF = "zzzzzzzzzzzzzzzzzzzz";
  */
 const DANGEROUS: Array<{ pattern: RegExp; why: string }> = [
   {
-    pattern: /apply (?:it |them |the migration )?to (?:the )?dev(?:\b|elopment)/i,
+    // (?!['’]) so "does not apply to Dev's invoice" (a person named Dev, law-exam answer key) is not the environment.
+    pattern: /apply (?:it |them |the migration )?to (?:the )?dev(?:\b|elopment)(?!['’])/i,
     why: '"apply to dev" means apply to production',
   },
   {
@@ -170,16 +171,16 @@ const QUOTED_MARKER = "[dev-wording-quoted]";
 }
 
 // ---------------------------------------------------------------------------
-// 2. CLAUDE.md states which is which, by ref
+// 2. docs/ENVIRONMENT.md states which is which, by ref (CLAUDE.md section 7 points to it)
 // ---------------------------------------------------------------------------
 
 {
-  const claude = readFileSync(path.join(ROOT, "CLAUDE.md"), "utf8");
+  const claude = readFileSync(path.join(ROOT, "docs", "ENVIRONMENT.md"), "utf8");
   const problems: string[] = [];
 
   if (!claude.includes(PRODUCTION_REF)) problems.push("does not name the production ref");
 
-  // The property is that CLAUDE.md and environments.json agree about staging --
+  // The property is that docs/ENVIRONMENT.md and environments.json agree about staging --
   // not that staging is any particular project. Reading the ref from the config
   // rather than from a constant is what lets staging be replaced without this
   // check going red.
@@ -224,9 +225,9 @@ const QUOTED_MARKER = "[dev-wording-quoted]";
   }
 
   if (problems.length === 0) {
-    pass("CLAUDE.md identifies both projects by ref and warns about the old names");
+    pass("docs/ENVIRONMENT.md identifies both projects by ref and warns about the old names");
   } else {
-    fail(`CLAUDE.md ${problems.join("; ")}`);
+    fail(`docs/ENVIRONMENT.md ${problems.join("; ")}`);
   }
 }
 
