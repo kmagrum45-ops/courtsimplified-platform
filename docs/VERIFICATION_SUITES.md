@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-354 documented, 26 without a header.
+355 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -103,6 +103,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:crisis-numbers` | **Every phone number in a crisis message is on the official page it came from.**<br>COSTS NOTHING. Reads crisisMessages.ts and the vendored ontario.ca pages. |
 | `npm run test:cross-forum-notes` | **Connection notes quote their sources exactly, are selected by topic alone,**<br>and a story's issues can only carry the user's own words. |
 | `npm run test:date-entry-points` | **Every entry point reads a date the same way (step 1, gate A: the same-behaviour check).**<br>What it checks: at least 40 real-world phrasings ("Oct 6", "6 Oct 2026", "2026-10-06", "last Tuesday", "10/06/2026", "Feb 30, 2026", "6 octobre 2026" ...) are fed, unchanged, through every place that reads a date the person typed or wrote: - the date boxes: th |
+| `npm run test:dates-one-owner` | **DATES: ONE "TODAY" AND ONE "HAS IT PASSED?" (site owner's order, 5 Dec 2026; places list docs/status/places/fix-dates-one-owner.md).**<br>What it checks, as properties: 1. Nothing in app/ or src/ takes "today" as the UTC day (`new Date().toISOString().slice(0, 10)`): after 8 pm in Toronto the UTC day is already tomorrow, so a page would show a day that is not Ontario's. The one owner is todayInO |
 | `npm run test:db-environments` | **Nothing in this repository says "dev" when it means production, and no**<br>migration can reach production without passing staging. |
 | `npm run test:deadline-date-keeps-when` | **A DATE THE PERSON GIVES ON THE STEP PAGE TO WORK OUT A DEADLINE NEVER REPLACES THEIR "WHEN IT HAPPENED" ANSWER**<br>(Chrome re-check of #545 at dc909096, 10 Nov 2026: "The date I gave for working out the deadline replaced the 'When it happened' answer: it changed from March 2026 to May 15, 2026"). |
 | `npm run test:deadlines` | **Does the deadline engine count correctly?**<br>Every case here is one somebody could actually be in, and every one of them is a date a person would get wrong by reasoning casually. A deadline that is right in the ordinary case and wrong across a long weekend is not 95% correct; it is a trap that springs ex |
