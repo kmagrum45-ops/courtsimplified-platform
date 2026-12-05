@@ -52,7 +52,20 @@ one but the counted day has not passed, the start answers echo "I missed…" whi
 | `family:both:motion-to-change-response-time-missed` (Family) | "Time to respond to a motion to change has run out" |
 | `before-filing:limitation-period-may-have-passed` | "The limitation period may have expired" |
 
-**What is wrong:** this is the same fault as story 17, in five more steps. The title says the time has run out, and
+Five more were found by the dates and deadlines places list (5 Dec 2026). The check missed them until its words included
+a plain "running" and "passed":
+
+| Step | Title |
+|---|---|
+| `plaintiff:served-awaiting-defence` (Small Claims, the side that served) | "Served, defence period running" |
+| `civil:plaintiff:served-awaiting-defence` (Civil, the side that served) | "Claim served, time for defence running" |
+| `family:applicant:served-waiting-for-answer` (Family, the side that served) | "Application served, answer period running" |
+| `family:both:responding-to-a-motion` (Family) | "Served with a motion, response time running" |
+| `civil:before-filing:limitation-period-may-have-passed` (Civil) | "The limitation period may have passed" |
+
+Example: a Small Claims plaintiff 32 days after serving still reads "Served, defence period running".
+
+**What is wrong:** this is the same fault as story 17, in ten more steps. The title says the time has run out, and
 nothing compares it with the case's dates. #649 linked only the four running steps.
 
 **Why not fixed yet:** they are part of the dates and deadlines places list, which comes first in the owner's harm order.
@@ -64,3 +77,16 @@ They get fixed through that list, not one by one.
 
 **State:** checked, and listed so the list is complete. Nothing is counted for these, so there is no date for them to
 disagree with. They name an event the person reports.
+
+## 3. Places the #649 search missed (found by the step places list, 5 Dec 2026)
+
+#649 said every page that names the step goes through the dated line. These two do not, and the check had a hole.
+
+| Where | What is wrong |
+|---|---|
+| The builder overview's "Current stage", `app/builder/page.tsx:2321` | It shows the bare step title, `findStage(...)?.title`, with no dates, so it can say "still running" after the days have passed. |
+| The dashboard's "Court stage", `app/dashboard/page.tsx:173` and `:183-186` | It loads each case without the start answers, where the day served is kept. So the dated line has no day served, and the old title still shows after the days have passed. |
+| The check itself, `test:time-ran-out` | Its search for a bare `findStage(...).title` stops at the first closing bracket. It cannot see a title read from an expression with brackets inside it, which is why it missed `page.tsx:2321`. |
+
+**Why not fixed yet:** found while writing the places lists. Per the owner's order of 5 Dec, no more fixes land before
+the owner has read the lists. These go through the step and dates lists.

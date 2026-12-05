@@ -162,7 +162,9 @@ walk("src");
 const KNOWN_NOT_FIXED: Record<string, string> = {};
 // The start answers' words (Civil and Family intake "Case stage" box, the review list) for EVERY step on the map: never a
 // title that states a time, since those answers have no counted days. A time-stating step reads as the person's question.
-const timeWords = /\b(?:still running|time to (?:defend|answer)(?: still)? running|missed|expired|ran out|run out)\b/i;
+// Plain "running", "over" and "passed" too: the dates places list (5 Dec 2026) found titles such as "Served, defence
+// period running" that the first pattern missed.
+const timeWords = /\b(?:running|missed|expired|ran out|run out|has passed|have passed|may have passed|time is up|days are up)\b/i;
 /**
  * Steps whose words state a time and are NOT yet tied to the case's dates, each with why (shrink-only: a fixed one is
  * deleted; a stale one fails). Found 5 Dec 2026 by this check; listed in docs/status/places/not-fixed.md for the owner.
@@ -183,6 +185,12 @@ const TIME_WORDS_NOT_FIXED: Record<string, string> = {
   "both:missed-settlement-conference": "an event the person reports; nothing is counted",
   "both:missed-trial": "an event the person reports; nothing is counted",
   "family:both:missed-or-unconfirmed-conference": "an event the person reports; nothing is counted",
+  // Found by the dates places list (5 Dec 2026): "running" or "passed" in the title, nothing tied to the dates.
+  "plaintiff:served-awaiting-defence": "\"defence period running\" in the title, no link to the dates (the side that served)",
+  "civil:plaintiff:served-awaiting-defence": "\"time for defence running\" in the title, no link to the dates (the side that served)",
+  "family:applicant:served-waiting-for-answer": "\"answer period running\" in the title, no link to the dates (the side that served)",
+  "family:both:responding-to-a-motion": "\"response time running\" in the title, no link to the dates",
+  "civil:before-filing:limitation-period-may-have-passed": "a limitation period in the title (\"may have passed\"), no link to the dates",
 };
 const startWordsClaimingTime = ALL_STAGES.filter((stage) => timeWords.test(stepWordsWithoutDates(stage.id) ?? "")).map((stage) => stage.id);
 const undeclared = startWordsClaimingTime.filter((id) => !(id in TIME_WORDS_NOT_FIXED));
