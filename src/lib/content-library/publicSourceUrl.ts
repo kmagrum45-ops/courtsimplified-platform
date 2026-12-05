@@ -113,8 +113,31 @@ function decisionPage(file: string): string | undefined {
   return DECISION_PAGES[`${base}.pdf`];
 }
 
-/** "2008 SCC 27" -> the court's own page, from the one list above (a file name ending -2008-SCC-27.pdf). */
-const PAGE_BY_CITATION: Record<string, string> = {};
+/**
+ * Decisions we do not hold a saved copy of, linked to the court's own page. Each was fetched on 6 Dec 2026 (HTTP 200), its title is the
+ * case, and its neutral citation was read in the decision's own header (an independent reader, three re-fetched by hand). Not here, and
+ * so shown with no link until the owner clicks the CanLII address: 2018 SCC 5, 2010 ONCA 230 and the pre-neutral-citation ones
+ * (1975 CanLII 15, 1994 CanLII 28 and 117, 1999 CanLII 2052, 2004 CanLII 14579): no official page could be tied to them.
+ * Carey v. Laiken, 2015 SCC 17 (item 15289) is the page README.md records; its title was read but its header was not.
+ */
+const SCC_PAGES_BY_CITATION: Record<string, string> = {
+  "2011 SCC 42": SCC(7957), // R. v. Imperial Tobacco Canada Ltd.
+  "2011 SCC 64": SCC(7982), // L.M.P. v. L.S.
+  "2015 SCC 17": SCC(15289), // Carey v. Laiken
+};
+const ONCA = (year: number, number: string) => `https://www.ontariocourts.ca/decisions/${year}/${year}ONCA${number}.htm`;
+const ONCA_PAGES_BY_CITATION: Record<string, string> = {
+  "2013 ONCA 131": ONCA(2013, "0131"), // Enbridge Gas Distribution Inc. v. Froese
+  "2014 ONCA 194": ONCA(2014, "0194"), // Mountain View Farms Ltd. v. McQueen
+  "2015 ONCA 173": ONCA(2015, "0173"), // H.B. Fuller Company v. Rogers (Rogers Law Office)
+  "2015 ONCA 450": ONCA(2015, "0450"), // Roberts v. Roberts
+  "2018 ONCA 840": ONCA(2018, "0840"), // Beaver v. Hill
+  "2018 ONCA 867": ONCA(2018, "0867"), // Mattina v. Mattina
+  "2019 ONCA 316": ONCA(2019, "0316"), // Kawartha-Haliburton Children's Aid Society v. M.W.
+};
+
+/** "2008 SCC 27" -> the court's own page, from the lists above (a file name ending -2008-SCC-27.pdf, or a fetched page). */
+const PAGE_BY_CITATION: Record<string, string> = { ...SCC_PAGES_BY_CITATION, ...ONCA_PAGES_BY_CITATION };
 for (const [file, page] of Object.entries(DECISION_PAGES)) {
   const m = /-(\d{4})-(SCC|ONCA)-(\d+)\.pdf$/.exec(file);
   if (m) PAGE_BY_CITATION[`${m[1]} ${m[2]} ${m[3]}`] = page;
