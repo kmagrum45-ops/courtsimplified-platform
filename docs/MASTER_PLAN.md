@@ -1,3 +1,5 @@
+> **History (5 Dec 2026): superseded for current work by `docs/PLAN.md`.** Kept for its decision log only; do not plan from this file.
+
 # CourtSimplified Master Plan
 
 Adopted 2026-10-06 by the site owner, who handed the build to Claude. The living copy is the

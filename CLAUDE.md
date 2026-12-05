@@ -169,29 +169,13 @@ live site ran none of it.
   it on, and do not merge. Never push to `main` directly. The owner merges after
   every CI check is green and the changed pages have been checked. Fast-forward
   `case-workspace` after the owner's merge. While this stands, it replaces
-  "merge" in the next bullet and the auto-merge bullet below.
+  "merge" in the next bullet. (The old auto-merge rule of 2026-10-08 was removed on 2026-12-05 because it contradicted this one.)
 - **Start every session from the latest `main`** (`git fetch origin main` and
   branch from `origin/main`), never from an old branch or another chat's branch.
 - **Finish every session with the work in `main`:** open a PR into `main`, let
   CI run (it runs on PRs into `main`, with the real OpenAI key), fix what fails,
   merge. Do not end a session with work only on a side branch, and do not tell
   the user something is fixed until it is merged and Vercel has deployed it.
-- **Suspended while the TEMPORARY rule above stands.** **Everything goes into `main` through auto-merge (site owner, 2026-10-08;
-  replaces "merge immediately, don't wait for CI" of 2026-09-29).** Open the PR
-  and switch on auto-merge straight away, method SQUASH (in a Claude session
-  the GitHub proxy has no GraphQL: use `gh api -X PUT
-  repos/{owner}/{repo}/pulls/<n>/ccr/auto_merge`; elsewhere GraphQL
-  `enablePullRequestAutoMerge`). GitHub merges it by itself the moment
-  `typecheck-and-build` passes — the ruleset "main must pass checks" requires
-  that check on `main` with an EMPTY bypass list. Keep it empty: Claude
-  sessions act on GitHub as the owner's own account, so bypassing "Repository
-  admin" let a direct merge straight through (found 2026-10-08). The owner can
-  still edit or switch off the ruleset in an emergency. So nothing waits on a person,
-  and nothing broken reaches `main`. Why it changed: merging before CI finished
-  put two type errors on `main` on 2026-10-08, failed both Vercel builds
-  each time, and emailed the site owner. If the check fails, fix it on the
-  same branch; the PR merges itself once it passes. Wait for the merge before
-  telling the user something is live, and before syncing `case-workspace`.
 - **Never push directly to `main`.** Merge through a PR so the history shows it.
 - **A branch that is not the site must never be built by Vercel.** Anything that
   publishes reports or data to its own branch puts a `vercel.json` with
@@ -349,12 +333,12 @@ The law exam (`courtsimplified-law-exam.yml`, `npm run eval:law-exam`) is
 manual-only for the same reason and runs nothing without `--confirm`; its
 answer keys are checked for free in CI by `test:law-exam`.
 
-## 7a. The master plan
+## 7a. The plan
 
-`docs/MASTER_PLAN.md` is the plan and the fixed beta finish line (adopted
-2026-10-06). Work from it. It changes only through its decision log; a new
-finding goes into the phase that owns it or onto the after-beta list, never
-moves the finish line on its own.
+`docs/PLAN.md` is the one current plan (site owner's reset, 2026-12-05): one fact at a time, finished completely, in the order
+side, dates, step, other party, court office, amount, kind of claim, form, fee. `docs/MASTER_PLAN.md` is history, kept for its
+decision log. A finding outside the current job goes into that fact's places list or `docs/status/places/not-fixed.md`.
+Nothing is called good, green or fixed without being checked that turn.
 
 ## 8. Know what exists before adding to it
 
