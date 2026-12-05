@@ -100,6 +100,19 @@ export const passedOn = (today: string) => (date: string): boolean => date < tod
  * The line starts with a capital where it stands alone ("The 20 days to ..."); after "Where you are: " the card keeps it as
  * the owner wrote it.
  */
+/**
+ * A step's words where the case's counted days are not to hand (the start answers: the Civil and Family intake "Case
+ * stage" box and the review list). A step whose title states a time ("time to defend still running", "Defence period
+ * missed") is said by the person's own question for it, which states no time and so cannot disagree with the card's
+ * dates. That is the site owner's option (a) of 5 Dec 2026, for rows 18 to 20 of #649's places list. Any other step keeps
+ * its title.
+ */
+export function stepWordsWithoutDates(stageId: string): string | undefined {
+  const stage = findStage(stageId);
+  if (!stage) return undefined;
+  return timeRanOutFacts(stageId, {}) ? stage.userQuestion : stage.title;
+}
+
 export function stageLineWords(stageId: string, dates: CaseDates, today: string): string | null {
   const line = timeRanOutLine(timeRanOutFacts(stageId, dates), passedOn(today));
   return line ? line[0].toUpperCase() + line.slice(1) : null;
