@@ -13,8 +13,9 @@
  * On the builder, the intake's box [data-testid=stage-from-start] must read the step's own question and must not say the time is
  * running. Each page is screenshotted. <output>/start-boxes.md has one row per court: what was seen, PASS or FAIL.
  *
- * The third box (the review list's "Case stage" answer) is not reached here: it shows only once the intake is complete. It is
- * checked by the terminal suite test:time-ran-out (every step on the map) and test:case-words. NOT PROVEN on a live screen.
+ * The third box (the review list's "Case stage" answer) is reached by pressing "Stop initial questions and review" (the review
+ * opens once the story and the city are recorded) and read from [data-testid=intake-entry][data-field=caseStage]; it is also
+ * checked by the terminal suite test:time-ran-out (every step on the map) and test:case-words.
  *
  * Run: PLAYWRIGHT_BASE_URL=<preview> npx playwright test tests/browser/acceptance/start-boxes-live.spec.ts
  * (scripts/browser/liveRun.sh LIVE_SPEC=start-boxes sets the gate password and the staging keys.)
@@ -82,6 +83,26 @@ for (const one of CASES) {
       ];
       rows.push(`| ${one.court} | the intake's "Case stage" box [image](${one.court}-builder.jpg) | ${words.replace(/\|/g, "/").slice(0, 200)} | ${problems.length ? "FAIL" : "PASS"} | ${problems.join("; ").replace(/\|/g, "/")} |`);
       failed.push(...problems);
+
+      // The third box: the review list's "Case stage" answer. "Stop initial questions and review" opens the review once the story and
+      // the city are recorded (canReview); its entry for the stage is [data-testid=intake-entry][data-field=caseStage].
+      const review = page.getByTestId("intake-start-review");
+      let reviewWords = "";
+      let reviewShown = false;
+      if (await review.isVisible().catch(() => false)) {
+        await review.click({ timeout: 30_000 }).catch(() => failed.push("the review button did not press"));
+        const entry = page.locator('[data-testid="intake-entry"][data-field="caseStage"]').first();
+        reviewShown = await entry.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false);
+        reviewWords = reviewShown ? (await entry.innerText()).replace(/\s+/g, " ").trim() : "";
+        await page.screenshot({ path: `${outDir}/${one.court}-review.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+      }
+      const reviewProblems = [
+        ...(reviewShown ? [] : ["the review list's \"Case stage\" entry never showed"]),
+        ...(reviewShown && !reviewWords.includes(want) ? [`the review list does not read the person's own question: "${reviewWords.slice(0, 160)}"`] : []),
+        ...(reviewShown && SAYS_TIME.test(reviewWords.replace(want, "")) ? [`the review list states a time: "${reviewWords.slice(0, 160)}"`] : []),
+      ];
+      rows.push(`| ${one.court} | the review list's "Case stage" answer [image](${one.court}-review.jpg) | ${reviewWords.replace(/\|/g, "/").slice(0, 200)} | ${reviewProblems.length ? "FAIL" : "PASS"} | ${reviewProblems.join("; ")} |`);
+      failed.push(...reviewProblems);
     } finally {
       fs.writeFileSync(`${outDir}/start-boxes-${one.court}.md`, rows.join("\n") + "\n");
       await deleteHarnessUser(userId).catch(() => {});
