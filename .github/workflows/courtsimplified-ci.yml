@@ -606,8 +606,16 @@ jobs:
       - name: The answer key's reader reads a (case, field, expected) table with no holes
         run: npm run test:answer-key-reader
 
-      - name: SITE_MAP.md's "who reads what" part matches the code
+      - name: SITE_MAP.md holds no committed generated block and every shared piece exists
         run: npm run test:site-map
+      - name: Write who-reads-what from the imports (not committed)
+        run: npm run docs:site-map
+      - name: Keep who-reads-what as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: who-reads-what
+          path: docs/generated/who-reads-what.md
+          retention-days: 7
       - name: The Charter claim against police, re-tested (every fix in its shared piece)
         run: npm run test:charter-retest
 
