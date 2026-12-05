@@ -51,7 +51,31 @@ typed amount), kind of claim, form, fee. **Current job: side, to zero.**
 | Intake boxes | #651 | start answers name a step by the person's own question (live proof on file) | n/a | the review list's box not proven live |
 | Other party, court office, amount, kind of claim, form, fee | none | places lists exist in `docs/status/places/fact-*.md` | not built | everything |
 
-Re-read each PR's checks before saying anything about it. The owner merges (`CLAUDE.md` 5a); nobody merges on their own.
+Re-read each PR's checks before saying anything about it. Merging is governed by the gates in the next section.
+
+## The merge gates (owner, 5 Dec 2026: all must be shown in the PR description before Claude merges)
+
+- **G1** Every CI check on the PR's newest commit is green, read with `gh pr checks` in the same turn. No "known errors".
+- **G2** The live run (real AI, real browser, the preview): the preview is Ready and its commit equals the PR's newest commit,
+  stated first. Per PR: the stories and pages the change can reach pass and the page texts are read. A finished fact or call-site
+  group: the full run (all stories, desktop and phone; `LIVE_SPEC=other-courts` for Civil, Family, tenancy). One run at a time.
+- **G2b** A separate sub-agent reads the pages with free judgement (full visible text from the saved `screens-<story>.json`,
+  plus the screenshots), told nothing about the change; its whole list is pasted; any item is a failure unless shown false.
+- **G2c** The reader was calibrated first on the saved pages of a run of `1a3ba7ab` (the build Chrome tested): a table of what
+  the three Chrome chats found and whether it caught each. No code PR merges before this.
+- **G3** The live check failed on the commit before the fix, with the failing words pasted.
+- **G4** The counter did not rise. For a finished fact or group: it reads 0, was proven on the known-bad build, and the separate
+  reviewer agent's report is pasted.
+- **G5** The branch has its places list; the diff touches only files named in it; under about 400 lines outside tests, or a pure
+  deletion shown by an empty search. (The four PRs #651, #653, #654, #655 as already built are exempt from the size limit only.)
+- **G6** No secret, migration, production change, deleted protected path or switch turned on: show
+  `git diff --name-status origin/main...HEAD` and the checks run.
+- **G7** No new or changed user-visible legal wording and no library entry. Such a PR is never merged by Claude: it is opened,
+  listed in `docs/status/needs-review-wording.md` and the day report, and left for the owner.
+- **G8** Every claim in the PR description is PROVEN (command and real output) or NOT PROVEN; a NOT PROVEN claim the change
+  depends on means no merge.
+- After every merge: run the affected live check on main's deployment; if it fails, revert first (a revert PR, same G1 and G2).
+- Stop conditions (S1 to S6) and the queue are in `docs/status/current-job.md` on branch `status/lane-a`.
 
 ## Decisions in force (owner)
 
@@ -60,6 +84,9 @@ Re-read each PR's checks before saying anything about it. The owner merges (`CLA
 - **Form 10A is the Defendant's Claim (5 Dec 2026).** It belongs among the papers of "I was served" only when what was served is
   a defendant's claim. A defendant served with a plaintiff's claim was served Form 7A and files a Defence, Form 9A; Form 10A
   appears for them only as the optional "make your own claim" step.
+- **Merge authority (5 Dec 2026):** Claude may push branches, open PRs and merge a PR itself when gates G1 to G8 (above) are all
+  shown; never to `main` directly, never force-push, never `--admin`, never a migration, production change, secret or LSO
+  switch. The owner's review is for legal wording and library entries.
 - Earlier decisions: `docs/status/lane-a.md` ("Decision needed" and answers). **That file lives only on branch `status/lane-a`**
   (`git show origin/status/lane-a:docs/status/lane-a.md`); there is no copy on `main`, so there is one status file. It holds the
   job in progress, where it stands, the last PR and preview, and the next step; every session reads it first and updates it last.
@@ -75,7 +102,7 @@ Re-read each PR's checks before saying anything about it. The owner merges (`CLA
 
 ## What binds, and where it is written
 
-- `CLAUDE.md`: secrets, sourced law, never grade a case, suggest never decide, environments, owner-merges.
+- `CLAUDE.md`: secrets, sourced law, never grade a case, suggest never decide, environments, the merge gates.
 - `docs/BEFORE_ANY_CHANGE.md`: the checklist.
 - Indexes: `SITE_MAP.md` (who reads what), `docs/ACCURACY_ENGINE.md` (stage map, deadlines, content),
   `docs/VERIFICATION_SUITES.md`, `docs/SOURCING_NOTES.md`.

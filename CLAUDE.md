@@ -100,8 +100,10 @@ never decide for the user.
   PROVEN. When you are wrong, say so plainly and correct it.
 - **Before any change, follow `docs/BEFORE_ANY_CHANGE.md`:** the places list first (a hook blocks edits to `app/` and `src/`
   until it exists; CI enforces it). One owner per fact; the fix removes copies, it does not add checks.
-- **The owner merges.** Open the PR into `main` with auto-merge off; never push to `main`; do not merge. Do not run `git push`
-  or start long-running dev servers (the user runs them). Start every session from `git fetch origin main`.
+- **Merging (owner's authority, 5 Dec 2026).** Open the PR into `main` with auto-merge off. You may push branches and merge a PR
+  yourself only when gates G1 to G8 in `docs/PLAN.md` are all shown in the PR; the owner's review is for legal wording and
+  library entries, which you never merge (G7). Never push to `main`, never force-push, never `--admin`, never skip a hook or
+  check. Do not start long-running dev servers. Start every session from `git fetch origin main`.
 - Do not run `npm run build` while a dev server is running (it breaks the server's `.next`). Verify with `tsc --noEmit` and the
   suites; CI on Linux is the truth for suites that fail on a Windows checkout.
 - **A check must assert a property, not a current value.** Ask what would make it fail; if the answer is "someone doing the

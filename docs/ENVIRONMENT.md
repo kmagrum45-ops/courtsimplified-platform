@@ -76,10 +76,14 @@ A ref found anywhere else as staging is stale.
 
 ## GitHub and CI
 
-- **The owner merges** (until the owner says otherwise): open the PR into `main` with auto-merge OFF; never push to `main`;
-  the owner merges after every CI check is green. Fast-forward `case-workspace` after the owner's merge. Start every session
-  from `git fetch origin main` and branch from `origin/main`.
-- Claude does not run `git push` or start long dev servers; the user runs them.
+- **Merging (owner's authority, 5 Dec 2026):** open the PR into `main` with auto-merge OFF; never push to `main`, never
+  force-push, never `--admin`. Claude may push branches and merge a PR itself only when gates G1 to G8 in `docs/PLAN.md` are
+  shown in the PR; legal wording and library entries are never merged by Claude. Merge with
+  `gh pr merge <n> --squash --delete-branch`. Start every session from `git fetch origin main` and branch from `origin/main`.
+- A live run needs a Preview (staging data), never the production URL. `case-workspace` holds a merge commit, so it cannot be
+  fast-forwarded without a force-push; for a preview of main's tree push a new branch whose only commit is an empty
+  `[vercel build]` commit on `origin/main`, for example `preview/live-main`.
+- Claude does not start long dev servers.
 - The ruleset "main must pass checks" requires `typecheck-and-build` on `main` with an EMPTY bypass list. Keep it empty:
   Claude sessions act on GitHub as the owner's own account, so a bypass for "Repository admin" lets a direct merge through.
 - CI runs on pull requests into `main` with the real OpenAI key. Its billed suite runs only when the code it runs (its import
