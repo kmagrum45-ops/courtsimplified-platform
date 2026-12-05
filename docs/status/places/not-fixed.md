@@ -90,3 +90,22 @@ disagree with. They name an event the person reports.
 
 **Why not fixed yet:** found while writing the places lists. Per the owner's order of 5 Dec, no more fixes land before
 the owner has read the lists. These go through the step and dates lists.
+
+## 4. Side: found by the side places list (5 Dec 2026), not fixed by `fix/side-one-owner` (#653)
+
+#653 gives the person's side one owner (`caseFile/side.ts`) and fixes disagreements 1 to 4, 10, 11 and 14 of the side list.
+What it did not fix, and why:
+
+| Side list | What | Where | Why not fixed |
+|---|---|---|---|
+| D5 | The forms page decides "starting or responding" with the confirmed stage first; every other rule puts the start answer first. | `app/api/cases/form-applicability/route.ts:146-155`, `app/forms/FormsWorkspace.tsx:1522-1533` (two copies of one function) | Not reached yet. Next in the side fix. |
+| D6 | The generated PDF always puts the person in the plaintiff or applicant boxes and the other party in the defendant boxes, whatever their side. | `app/api/generate-form/route.ts:577-611` | Not reached yet. The filled-form path (form maps) is right; this older route is not. |
+| D7 | The lien step is chosen from the AI's side before the person's own side is applied. | `src/lib/case-system/understanding/understandCase.ts:415` against `:641` | Not reached yet. |
+| D8 | The home card can show the AI's "their side" fact against the person's answer. | `understandCase.ts:199`, `:602`; `app/_components/CaseUnderstandingCard.tsx:124-126` | Not reached yet. |
+| D9 | Two rules for "a step where the person answers papers". | `app/builder/_components/StageAnswerPanel.tsx:365`, `src/lib/content-library/nextStepPractical.ts:1850` | Both read a step's id, not a side; needs the step fix (next). |
+| D12, D13 | Eight story readers of side, each with its own words. | declared in `scripts/verification/verifySideOneOwner.ts` (`DECLARED`) | Decision needed (docs/status/lane-a.md, item 3). |
+| D15 | When no side is held, the Parties step, forms, drafts and strategy assume the plaintiff. | `PartiesStep.tsx:139`, `formContext.ts:40`, `FormsWorkspace.tsx:1419`, `StrategyPanel.tsx` | Decision needed (lane-a.md, item 1). |
+| — | Form 10A is still offered among the papers of "I was served with court papers", and records the person as responding. | `src/lib/case-system/situation/firstPageTops.json:15`, `situation.ts:96` | Decision needed (lane-a.md, item 2). |
+| — | Own side words that are labels, not decisions: the Civil and Family form boxes, `guidedFields.ts`, `intakeReview.ts:48`, `CaseFilePanel.tsx:61`, `IntakeRecovery.tsx:850`, `situation.ts:250-254`, `caseRecord.ts:249`, `proposalCard.ts:26`, `checkedAnswer.ts:669`, `storyRetrieval.ts:187`. | various | #653 moved five places to `sideWordsOf` (layout, `caseWords`, the step list's groups, `narrativePrefill`, strategy). These ten read as generic labels ("Bringing the case") or form-control values and were left. |
+| — | The person's amount on page 2 for a plaintiff served with a defendant's claim: "Amount" shows the other side's $1,800 and the person's own $3,000 appears as "What was paid". | page 2 "What we have", story 26 | This belongs to the amount fact (next after dates and step). |
+| — | The hook that blocks edits to `app/` and `src/` until the places list exists covers the Edit and Write tools only; an edit made by a shell command is not blocked. | `.claude/settings.json` (matcher `Edit\|Write\|MultiEdit`) | The CI check `test:places-list` still catches it at the PR. Worth widening the hook to Bash. |
