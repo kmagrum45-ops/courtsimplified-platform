@@ -7,6 +7,7 @@
 
 **Open:**
 - **#659** (`ci/site-map-not-committed`, head pushed once): the generated site map is no longer committed (order D, proven: two branches reading `dates.ts` conflict on the old base and merge clean on the new); a docs-only PR skips the heavy browser jobs (`test:docs-only-skip`); memory-map corrections. CI running. **NOT merged: G2c is not shown**, so no code PR merges (S1/S2 below).
+- **#660** (`guard/ai-call-sites`, pushed once, CI running): M1.3, the AI counters guard `test:ai-call-sites`, ceilings that only shrink. Reads on main: 21 call sites in 19 files, **17 not on the builder** (21 minus 2 in the one file that imports the builder, minus 2 exempt), 1 not name-labelled (`law/explain`), 1 unreachable (`libraryChat`, dead code), 0 bypass. Proven on the real tree by planting a site (it fails) and removing it (it passes). No app/src change. NOT merged: G2c. The reviewer agent (M1.4) has not yet checked its patterns.
 - **#651** `fix/start-stage-question`: 38 of 38 checks pass on `499ef2d6` (my SITE_MAP fix). Not merged: needs G2 on its final commit, G2b, its review-list box proven live or left out, and G2c.
 - **#653, #654, #655:** untouched this session except reading. #653 first (it alone touches `caseFile.ts`); after #659 merges none of them needs a SITE_MAP regeneration.
 
