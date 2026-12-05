@@ -55,7 +55,7 @@ the same step. Story 17's case page kept saying "time to defend still running" 3
 
 - [ ] `tsc --noEmit`.
 - [ ] Every suite that reads a changed file (billed suites excluded).
-- [ ] `test:site-map` after `docs:site-map`.
+- [ ] `test:site-map` (the generated "who reads what" is not committed; nothing to regenerate).
 - [ ] `test:no-control-characters`.
 - [ ] `test:case-file-guard`.
 - [ ] Regex code is written with the Edit or Write tool only: the shell turns `\b` into a backspace.

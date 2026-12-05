@@ -20,6 +20,10 @@ on:
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - "*.md"
+      - "docs/*.md"
+      - "docs/status/**"
   push:
     branches:
       - main
