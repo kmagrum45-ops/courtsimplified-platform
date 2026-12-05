@@ -509,6 +509,10 @@ jobs:
           git fetch --no-tags --depth=1 origin +main:refs/remotes/origin/main
           npm run test:case-file-guard
 
+      # The AI counters (owner's memory job, 5 Dec 2026): call sites not on the one builder and not inside withNameLabelsFor may only shrink.
+      - name: AI call sites -- not on the builder, not name-labelled (ceilings that only shrink)
+        run: npm run test:ai-call-sites
+
       # Site owner, 4 Dec 2026: no change to app/ or src/ without its places list (docs/BEFORE_ANY_CHANGE.md step 3).
       # Compares with origin/main, fetched just above.
       - name: Places list -- no change to site code without the list of every place its fact is stored, worked out and shown
