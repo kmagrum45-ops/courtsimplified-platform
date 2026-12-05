@@ -53,6 +53,11 @@ if [ -n "${LIVE_SPEC:-}" ]; then
   find "$RUN_DIR" -name "*.jpg" -exec cp {} "$OUT_DIR/" \;
   { echo "# ${LIVE_SPEC}, live: $URL (${PREVIEW_COMMIT:-$(git rev-parse --short HEAD)})"; echo; echo "| Case | Page | Words seen | PASS/FAIL | Why |"; echo "|---|---|---|---|---|"; cat $(find "$RUN_DIR" -name "*.md" ! -name "error-context.md" | sort) 2>/dev/null; } > "$OUT_DIR/${LIVE_SPEC}.md"
   grep -cE "\| FAIL \|" "$OUT_DIR/${LIVE_SPEC}.md" | sed 's/^/failing pages: /'
+  # Every link a page showed: each host but CanLII must answer 200; a CanLII address is never fetched (round 4, 6 Dec 2026).
+  if [ -n "$(find "$RUN_DIR" -name links-pages.json)" ]; then
+    find "$RUN_DIR" -name links-pages.json -exec cp {} "$OUT_DIR/" \;
+    node --import tsx scripts/verification/checkSourceLinks.ts --from-run "$RUN_DIR" > "$OUT_DIR/links.md" 2>&1; tail -1 "$OUT_DIR/links.md"
+  fi
   exit 0
 fi
 # WORKERS (owner, 6 Dec 2026: "measure the highest worker count that gives no false timeouts, make it the default"). Measured, each a
