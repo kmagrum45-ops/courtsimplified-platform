@@ -25,7 +25,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { ALL_STAGES, findStage } from "../../src/lib/case-system/stage-map/stageMap";
 import { NOT_COVERED, stageAfterTimeRanOut } from "../../app/builder/_components/StageAnswerPanel";
-import { passedOn, stageLineWords, timeRanOutFacts, timeRanOutLine } from "../../src/lib/case-system/stage-map/timeRanOut";
+import { passedOn, stageLineWords, stepWordsWithoutDates, timeRanOutFacts, timeRanOutLine } from "../../src/lib/case-system/stage-map/timeRanOut";
 import type { CaseDates } from "../../src/lib/case-system/deadlines/deadlineEvents";
 import { formatForCourt } from "../../src/lib/case-system/dates";
 
@@ -158,9 +158,50 @@ walk("src");
  * deleting its line). situation.ts reads the start answers, which hold the day the papers arrived, not the case's counted
  * days; the owner decides how it is fixed (PR 649 places list, rows 18 to 20, in git history).
  */
-const KNOWN_NOT_FIXED: Record<string, string> = {
-  "src/lib/case-system/situation/situation.ts": "start answers hold the day the papers arrived, not the counted days; owner to choose (a) the person's question or (b) the counted day",
+// situation.ts was here until 5 Dec 2026: fixed by option (a), stepWordsWithoutDates (fix/start-stage-question).
+const KNOWN_NOT_FIXED: Record<string, string> = {};
+// The start answers' words (Civil and Family intake "Case stage" box, the review list) for EVERY step on the map: never a
+// title that states a time, since those answers have no counted days. A time-stating step reads as the person's question.
+// Plain "running", "over" and "passed" too: the dates places list (5 Dec 2026) found titles such as "Served, defence
+// period running" that the first pattern missed.
+const timeWords = /\b(?:running|missed|expired|ran out|run out|has passed|have passed|may have passed|time is up|days are up)\b/i;
+/**
+ * Steps whose words state a time and are NOT yet tied to the case's dates, each with why (shrink-only: a fixed one is
+ * deleted; a stale one fails). Found 5 Dec 2026 by this check; listed in docs/status/places/not-fixed.md for the owner.
+ * - The three time-missed steps the map links (reached): the person's own question says it ("I missed the 20 days").
+ * - Five steps whose title states a counted time with no time-ran-out link: nothing checks them against dates anywhere.
+ * - Three steps the person reports as having happened (a missed trial or conference): nothing is counted, no date to
+ *   disagree with.
+ */
+const TIME_WORDS_NOT_FIXED: Record<string, string> = {
+  "defendant:defence-period-expired-not-yet-noted": "reached step: the person's question says \"I missed the 20 days\"",
+  "civil:defendant:defence-period-expired-not-noted": "reached step: the person's question says \"I missed the time\"",
+  "family:respondent:answer-time-missed": "reached step: the person's question says \"I missed the deadline\"",
+  "plaintiff:defence-period-expired-no-defence": "counted time in the title, no link to the dates",
+  "family:applicant:no-answer-filed": "counted time in the title, no link to the dates",
+  "plaintiff:six-month-service-window-expired": "counted time in the title, no link to the dates",
+  "family:both:motion-to-change-response-time-missed": "counted time in the title, no link to the dates",
+  "before-filing:limitation-period-may-have-passed": "a limitation period in the title (\"may have expired\"), no link to the dates",
+  "both:missed-settlement-conference": "an event the person reports; nothing is counted",
+  "both:missed-trial": "an event the person reports; nothing is counted",
+  "family:both:missed-or-unconfirmed-conference": "an event the person reports; nothing is counted",
+  // Found by the dates places list (5 Dec 2026): "running" or "passed" in the title, nothing tied to the dates.
+  "plaintiff:served-awaiting-defence": "\"defence period running\" in the title, no link to the dates (the side that served)",
+  "civil:plaintiff:served-awaiting-defence": "\"time for defence running\" in the title, no link to the dates (the side that served)",
+  "family:applicant:served-waiting-for-answer": "\"answer period running\" in the title, no link to the dates (the side that served)",
+  "family:both:responding-to-a-motion": "\"response time running\" in the title, no link to the dates",
+  "civil:before-filing:limitation-period-may-have-passed": "a limitation period in the title (\"may have passed\"), no link to the dates",
 };
+const startWordsClaimingTime = ALL_STAGES.filter((stage) => timeWords.test(stepWordsWithoutDates(stage.id) ?? "")).map((stage) => stage.id);
+const undeclared = startWordsClaimingTime.filter((id) => !(id in TIME_WORDS_NOT_FIXED));
+check("the start answers' words for a step never state a time, unless the step is declared not fixed with why (every step on the map)", undeclared.length === 0, undeclared.join(", "));
+const staleTimeWords = Object.keys(TIME_WORDS_NOT_FIXED).filter((id) => !startWordsClaimingTime.includes(id));
+check("every declared time-words step still states a time (a fixed one is deleted from the list)", staleTimeWords.length === 0, staleTimeWords.join(", "));
+check("no linked running step is said by its title in the start answers", linked.every((stage) => stepWordsWithoutDates(stage.id) === stage.userQuestion && !timeWords.test(stage.userQuestion)));
+const linkedStage = linked[0];
+check(`a time-stating step reads as the person's own question: "${stepWordsWithoutDates(linkedStage.id)}"`, stepWordsWithoutDates(linkedStage.id) === linkedStage.userQuestion && stepWordsWithoutDates(linkedStage.whenTimeRunsOut!.stage!) === findStage(linkedStage.whenTimeRunsOut!.stage!)!.userQuestion);
+check("a step whose title states no time keeps its title", ALL_STAGES.filter((stage) => !timeRanOutFacts(stage.id, {})).every((stage) => stepWordsWithoutDates(stage.id) === stage.title));
+check("the start answers name the step through stepWordsWithoutDates", /out\.stepTitle = stepWordsWithoutDates\(step\)/.test(readFileSync("src/lib/case-system/situation/situation.ts", "utf8")));
 // A title read on one line and passed through the line on the next (caseStep.ts caseStageWords) goes through it too.
 const bareTitles = appFiles.flatMap((file) => { const lines = readFileSync(file, "utf8").split("\n"); return lines.map((line, index) => ({ file, line: `${line}\n${lines[index + 1] ?? ""}`, at: index + 1 })); })
   .filter(({ line }) => /findStage\([^)]*\)[?!]?\.title/.test(line.split("\n")[0]) && !/stageLineWords\(|caseStageLine\(|stageLine\?\.\(|title: findStage\([^)]*\)!\.title, chosen/.test(line))
