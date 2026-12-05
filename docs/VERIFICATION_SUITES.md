@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-356 documented, 26 without a header.
+357 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
