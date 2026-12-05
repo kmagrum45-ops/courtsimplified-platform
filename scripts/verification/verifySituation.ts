@@ -40,7 +40,7 @@ import {
   type Situation, type SituationCourt,
 } from "../../src/lib/case-system/situation/situation";
 import { findStage, pathwayOf } from "../../src/lib/case-system/stage-map/stageMap";
-import { sideFromParts } from "../../src/lib/case-system/caseRecord";
+import { sideOfParts } from "../../src/lib/case-system/caseFile/side";
 import { readCasePosition } from "../../src/lib/case-system/casePosition";
 import { remainingEssentialQuestions, reviewEntries } from "../../src/lib/case-system/intakeReview";
 import { situationFacts } from "../../app/api/intake/guided-turn/route";
@@ -84,8 +84,8 @@ for (const court of COURTS) {
 
     // The one side rule: the situation answer wins over the stored intake, the guided facts and a confirmed stage.
     const opposite = row.side === "bringing" ? { role: "defendant" } : { role: "plaintiff" };
-    const rule = sideFromParts({ confirmedStage: row.side === "bringing" ? "responding" : "starting-case", intakeData: { extra: { yourRole: opposite.role } }, intakeFacts: opposite, situation });
-    check(`${at}: the side rule reads the situation first`, rule?.value === (row.side === "bringing" ? "starting" : "responding") && rule?.source === "situation", JSON.stringify(rule));
+    const rule = sideOfParts({ confirmedStage: row.side === "bringing" ? "responding" : "starting-case", formWords: [opposite.role], chatRole: opposite.role, situation });
+    check(`${at}: the side rule reads the situation first`, rule?.value === row.side && rule?.source === "situation", JSON.stringify(rule));
 
     // Each area's answers, and the Small Claims server's facts.
     const answers = situationAnswers(court, situation);

@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-354 documented, 26 without a header.
+355 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -285,6 +285,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:service-notices` | **Court-closure notices are real, traceable to the corpus, and warn at the right**<br>times. |
 | `npm run test:shared-behaviour` | **No shared behaviour is implemented a second time (the guard for the eight steps).**<br>What it checks: for each behaviour in sharedBehaviourRegistry.ts, every .ts/.tsx file in app/ and src/ other than the behaviour's one module is scanned, with comments removed, for the patterns that mean "this re-implements it". Any hit not on the behaviour's w |
 | `npm run test:side-change` | **WHEN THE SIDE CHANGES, THE OLD SIDE'S FACTS ARE SET ASIDE (sideChange.ts, #477 re-test case 19).**<br>Checks, as properties: - changing the side in the situation answers empties every answer about one side (the amount, filed, defence filed, what they want, the kind of claim) in every place an answer is kept, in all three areas, so the case file no longer holds |
+| `npm run test:side-one-owner` | **THE PERSON'S SIDE HAS ONE OWNER, AND NO NEW COPY OF IT (site owner, 5 Dec 2026; places list docs/status/places/fix-side-one-owner.md).**<br>What it checks: 1. The owner (caseFile/side.ts): every word a form, the chat or the AI uses for a side becomes "bringing" or "responding", or nothing; both sides in one word is nothing; the order is the start answer, a confirmed "responding", the chat's role,  |
 | `npm run test:side-wording` | **A PERSON BEING SUED IS NEVER SHOWN WORDING WRITTEN FOR THE PERSON SUING (role audit, 11 Nov 2026; Chrome's #547 report:**<br>the dispute list started "Unpaid money owed to you" for a defendant, and the served date was offered as when it happened). |
 | `npm run test:signup-confirmation` | **SIGN-UP AND SIGN-IN SAY WHAT HAPPENS NEXT, FROM WHAT SUPABASE AUTH RETURNED (site owner, 21 Nov 2026).**<br>Production requires email confirmation, but the login page assumed it did not: after a sign-up with no session it said "Account created. You can sign in with those details now.", and the sign-in that followed failed. A guest was also never told, before their s |
 | `npm run test:site-map` | **THE SITE MAP'S "WHO READS WHAT" PART, GENERATED FROM THE CODE (SITE_MAP.md).**<br>For each shared piece listed below, it reads every import in app/, src/ and scripts/ and writes, between the markers in SITE_MAP.md: what the piece reads (its imports inside the repo) and what reads it (the screens, routes and modules that import it, and the s |

@@ -1,3 +1,4 @@
+import { retrievalSideOf, sideWordOf } from "@/src/lib/case-system/caseFile/side";
 import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -37,14 +38,6 @@ export const maxDuration = 60;
 
 const MAX_STORY_LENGTH = 8_000;
 const COURTS = new Set(["small-claims", "civil", "family"]);
-const SIDES: Record<string, "plaintiff" | "defendant"> = {
-  plaintiff: "plaintiff",
-  applicant: "plaintiff",
-  "moving-party": "plaintiff",
-  defendant: "defendant",
-  respondent: "defendant",
-  "responding-party": "defendant",
-};
 
 type Body = {
   story: string;
@@ -115,7 +108,7 @@ export function createSourcedQuestionsPost(overrides: Partial<Dependencies> = {}
     const input = {
       story: body.story,
       courtPath: body.courtPath,
-      ...(body.side && SIDES[body.side] ? { side: SIDES[body.side] } : {}),
+      ...(retrievalSideOf(sideWordOf(body.side)) ? { side: retrievalSideOf(sideWordOf(body.side))! } : {}),
     };
 
     if (!body.passageIds) {

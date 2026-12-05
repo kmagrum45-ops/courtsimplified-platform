@@ -1,4 +1,5 @@
 /** Review provenance on workflowStatus; intakeCompleted remains the completion flag. */
+import { sideWordOf } from "./caseFile/side";
 import { sentences as sharedSentences } from "./sentences";
 import { suggestionFits } from "./caseFile/factTypes";
 import { canonicalJson } from "./canonicalJson";
@@ -133,7 +134,7 @@ export function reviewEntries(checkpoint: Checkpoint): ReviewEntry[] {
   if (fromStart.caseStage) { source.caseStage = fromStart.caseStage; startKeys.add("caseStage"); }
   else if (Array.isArray(source[courtPath === "civil" ? "documents" : "filedDocuments"]) && fromStart.excludeDocuments) source[courtPath === "civil" ? "documents" : "filedDocuments"] = (source[courtPath === "civil" ? "documents" : "filedDocuments"] as string[]).filter(item => !fromStart.excludeDocuments!.includes(item));
   const entries: ReviewEntry[] = [];
-  const responding = sideOf(situationOf(sections)) === "responding" || /defendant|responding/i.test(String(source.yourRole ?? ""));
+  const responding = sideOf(situationOf(sections)) === "responding" || sideWordOf(source.yourRole) === "responding";
   const add = (area: string, key: string, value: unknown, nested?: string) => {
     // Civil keeps the location as city and province in its form input too: a second copy of the one location, not a second answer.
     // The Small Claims form's party boxes are the Parties step's, asked there once (oldParties.ts PARTY_FORM_FIELDS).
@@ -717,7 +718,7 @@ function remainingBeforeCaseFile(stored: Checkpoint, includeUnknown: boolean, he
 
 /** What an answer given in the review panel says as a fact, for the questions that depend on it. */
 const PANEL_FACT: Record<string, (answer: string) => IntakeFacts> = {
-  "sc-orient-role": answer => ({ role: /defendant|responding/i.test(answer) ? "defendant" : "plaintiff" }),
+  "sc-orient-role": answer => ({ role: sideWordOf(answer) === "responding" ? "defendant" : "plaintiff" }),
   "sc-orient-dispute-category": answer => (/injury/i.test(answer) ? { disputeCategory: "personal-injury" } : {}),
   "sc-claim-filed": answer => ({ claimFiled: /^yes/i.test(answer) }),
   "sc-defendant-served": answer => ({ claimServed: /^yes/i.test(answer) }),

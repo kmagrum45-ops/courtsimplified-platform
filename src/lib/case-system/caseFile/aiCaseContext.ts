@@ -18,7 +18,8 @@
  * the input, never the story (audit/aiCallLog.ts). The AI only proposes: its answer is a suggestion
  * the person confirms (CLAUDE.md s. 4).
  */
-import { claimKindOf, storyOfFile, type CaseFile, type ClaimKindSource } from "./caseFile";
+import { retrievalSideOf } from "./side";
+import { bringsTheCase, claimKindOf, respondsToTheCase, storyOfFile, type CaseFile, type ClaimKindSource } from "./caseFile";
 import { CLAIM_TYPES } from "../intake/claimTypes";
 import { inWords } from "../copy/rawKeys";
 
@@ -36,10 +37,7 @@ export type ClaimKindAiContext = {
 const nameOf = (id: string) => CLAIM_TYPES.find((claimType) => claimType.id === id)?.name ?? null;
 
 function sideOfFile(file: CaseFile): ClaimKindAiContext["side"] {
-  if (file.side.state !== "answered" || typeof file.side.value !== "string") return null;
-  if (/respond|defend/i.test(file.side.value)) return "defendant";
-  if (/bring|plaintiff/i.test(file.side.value)) return "plaintiff";
-  return null;
+  return retrievalSideOf(respondsToTheCase(file) ? "responding" : bringsTheCase(file) ? "bringing" : null);
 }
 
 /** The kind-of-claim context of a case, from its case file only. */

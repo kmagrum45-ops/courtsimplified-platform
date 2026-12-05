@@ -73,7 +73,7 @@ export function situationOf(sections: Record<string, unknown> | null | undefined
   if (raw.filed === "nothing" || raw.filed === "something") out.filed = raw.filed;
   if (isCourt(raw.court)) out.court = raw.court;
   if (raw.courtFrom === "papers" || raw.courtFrom === "choice" || raw.courtFrom === "asked") out.courtFrom = raw.courtFrom;
-  if (typeof raw.stage === "string" && (raw.stage === "not-sure" || (raw.stage === JUST_SERVED && raw.where === "served") || findStage(raw.stage))) out.stage = raw.stage;
+  if (typeof raw.stage === "string" && (raw.stage === "not-sure" || (raw.stage === JUST_SERVED && raw.where === "served") || (raw.stage === COUNTERCLAIMED && raw.where === "going" && raw.started === "me") || findStage(raw.stage))) out.stage = raw.stage;
   return out;
 }
 
@@ -178,16 +178,29 @@ function stageFitsSituation(situation: Situation): boolean {
   if (!situation.stage) return false;
   if (situation.stage === "not-sure") return true;
   if (situation.stage === JUST_SERVED) return situation.where === "served";
+  if (situation.stage === COUNTERCLAIMED) return situation.where === "going" && situation.started === "me" && counterclaimOffered(situation.court);
   return stageChoices(situation).some((step) => step.id === situation.stage);
 }
 
 /** Served, and nothing else has happened yet: the step is the one service starts (no step of its own). */
 export const JUST_SERVED = "just-served";
 
+/**
+ * "I started the case and the other side has made a claim against me" (site owner, 5 Dec 2026; places list: side,
+ * disagreement 1). The person is the plaintiff: side = bringing, a case already going that they started, and the step is the
+ * plaintiff's own step for it ("They are suing me back"), never the defendant's. The stage is this token until the court is
+ * known; stepFromSituation then names the court's step. Family has no such step.
+ */
+export const COUNTERCLAIMED = "defendants-claim-served";
+const COUNTERCLAIM_STEP: Partial<Record<SituationCourt, string>> = { "small-claims": "plaintiff:served-with-defendants-claim", civil: "civil:plaintiff:served-with-counterclaim" };
+/** Whether the choice exists in this court (every court when none is chosen yet). */
+export const counterclaimOffered = (court: SituationCourt | null | undefined): boolean => !court || Boolean(COUNTERCLAIM_STEP[court]);
+
 /** The stage map step the person said their case is at (a case already going, or one they were served in), for this court, or null. */
 export function stepFromSituation(situation: Situation, court: string | null | undefined): string | null {
   if ((situation.where !== "going" && situation.where !== "served") || !situation.stage || situation.stage === "not-sure" || situation.stage === JUST_SERVED) return null;
-  const step = findStage(situation.stage);
+  const stepId = situation.stage === COUNTERCLAIMED ? COUNTERCLAIM_STEP[court as SituationCourt] : situation.stage;
+  const step = stepId ? findStage(stepId) : null;
   return step && pathwayOf(step) === court && stageFitsSituation(situation) ? step.id : null;
 }
 
@@ -218,6 +231,14 @@ export function withKnownCourt(situation: Situation, chosenCourt: SituationCourt
 /** The record after one answer: later answers that no longer apply are cleared. */
 export function answerSituation(situation: Situation, question: SituationQuestion, value: string): Situation {
   const next: Situation = { ...situation };
+  if (question === "where" && value === "countered") {
+    // "I started the case and the other side has made a claim against me": a case already going, that they started, at the
+    // plaintiff's step for it (COUNTERCLAIMED). Nothing is filed or received here to ask about.
+    next.where = "going"; next.started = "me"; next.stage = COUNTERCLAIMED;
+    delete next.papers; delete next.receivedOn; delete next.filed;
+    if (next.court && !stageFitsSituation(next)) delete next.stage;
+    return next;
+  }
   if (question === "where") {
     next.where = value as Where;
     if (value !== "going") { delete next.started; delete next.stage; }

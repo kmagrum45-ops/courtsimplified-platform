@@ -46,8 +46,9 @@ check("every document a person can record reads as its form's name", codedDocs.l
 check("'application' and 'answer' by name", !/^application$|^answer$/.test(documentInWords("application")) && !/^answer$/.test(documentInWords("answer")), `${documentInWords("application")} | ${documentInWords("answer")}`);
 
 const going = situationAnswers("family", situationFromRaw({ where: "going", started: "me", court: "family", stage: "not-sure" }));
-check("a family case already going shows the person's own start answer", roleInWords("applicant", going.roleWords) === "I started this case (applicant)" && !/plan to start/.test(roleInWords("applicant", going.roleWords)), roleInWords("applicant", going.roleWords));
-check("without a start answer, the side in words", /^Applicant/.test(roleInWords("applicant")) && roleInWords("not-sure") === "");
+check("a family case already going shows the person's own start answer", roleInWords("bringing", "family", going.roleWords) === "I started this case (applicant)" && !/plan to start/.test(roleInWords("bringing", "family", going.roleWords)), roleInWords("bringing", "family", going.roleWords));
+check("without a start answer, the side in words, with the court's own names (Family: applicant and respondent)", /^Applicant/.test(roleInWords("bringing", "family")) && /^Respondent/.test(roleInWords("responding", "family")) && roleInWords(null, "family") === "");
+check("a Civil or Small Claims person is a plaintiff or a defendant, never the Family words (disagreement 14 of the side list)", /^Plaintiff/.test(roleInWords("bringing", "civil")) && /^Defendant/.test(roleInWords("responding", "civil")) && /^Defendant/.test(roleInWords("responding", "small-claims")));
 
 const checkpoint = (court: "family" | "civil" | "small-claims", sections: Record<string, unknown>): Checkpoint => ({ version: 1, flowId: ID, courtPath: court, revision: ID, sections: { story: { text: "Synthetic story." }, ...sections } }) as Checkpoint;
 const served = reviewEntries(checkpoint("family", { situation: { record: { where: "served", papers: "family-8", receivedOn: "unknown", court: "family", stage: "just-served" } } }));
