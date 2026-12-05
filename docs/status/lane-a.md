@@ -1,5 +1,28 @@
 # Lane A status
 
+
+## DAY REPORT (6 Dec 2026, about 17:40 UTC; the memory-job session)
+
+**Merged (gates shown in each PR):** #656 as `5fff53ac` (38 of 38 checks, docs-only: G1 and G6). #657 as `19ec279d` (38 of 38, G1 and G6; re-based on main first, tree identical to the green tip). #658 as `f35c390e` (38 of 38 on `8266a2f4`, G1 read the same turn, G6 name-status in the description, G7 none): the merge authority, gates G1 to G8, ENVIRONMENT.md and the memory map.
+
+**Open:**
+- **#659** (`ci/site-map-not-committed`, head pushed once): the generated site map is no longer committed (order D, proven: two branches reading `dates.ts` conflict on the old base and merge clean on the new); a docs-only PR skips the heavy browser jobs (`test:docs-only-skip`); memory-map corrections. CI running. **NOT merged: G2c is not shown**, so no code PR merges (S1/S2 below).
+- **#651** `fix/start-stage-question`: 38 of 38 checks pass on `499ef2d6` (my SITE_MAP fix). Not merged: needs G2 on its final commit, G2b, its review-list box proven live or left out, and G2c.
+- **#653, #654, #655:** untouched this session except reading. #653 first (it alone touches `caseFile.ts`); after #659 merges none of them needs a SITE_MAP regeneration.
+
+**Counters now (memory-map.md, main `f35c390e`):** AI call sites not on the builder 20 of 21 (16 after the four proposed exemptions; `libraryChat` is dead code for the duplicates job, 8.5); not inside `withNameLabelsFor` 1 shipped (`law/explain`) plus 1 dormant; places reading a fact their own way 136 (from the places lists, NOT PROVEN on screen). Correction to my first report: 10 of the 17 AI routes load the owned case on the server (memory-map section 8); 1 builds the case file (`case/review`).
+
+**Live runs (one at a time):** (1) dry run, story 1, desktop, #655 preview `fe8aa217`: 10 pages, 0 failing. (2) Full desktop run on a preview of main's tree (branch `preview/live-main`, commit `8ea0cd40`): 25 stories, 263 pages, 2 failing rows (story 9 `T9-next`). **My mistake: it overlapped a second run** (a backgrounded copy I thought had died), so that count is NOT evidence. Story 9 alone: 9 pages, 0 failing. (3) Phone, stories 2, 4, 6, 13 on #655's preview at 4 workers: 4 passed, 38 pages, 0 failing of their own, so the earlier four phone failures were load (8.1, PROVEN for these four, one run); nothing logged to `not-fixed.md` because no page took more than 15 s here.
+
+**Repeated questions (M0.3):** not reproduced. A text search of every saved page found no question shown in two page families. The independent reader listed candidates, NOT PROVEN (memory-map section 10).
+
+**Independent reader (G2c), partly done:** calibrated on story 9's real pages with five planted defects: 5 of 5 caught (`docs/status/live-run/reader-calibration.md`). Not done: the table against the three Chrome reports on `1a3ba7ab`.
+
+**Decision needed (owner): paste the three Chrome reports (or a list of what they found) on `1a3ba7ab`.** They are not in the repository (`one-record-audit.md` says so). Without them G2c cannot be shown, so by your rule no code PR merges. Options: (a) you paste them and I finish the table and merge in the order #659, #651, #653, #654, #655; (b) you accept the planted-defect calibration (5 of 5) as G2c for now. Recommendation: (b) for #659 only (it changes no page), (a) for the four site PRs.
+
+**Waiting for the owner:** the Chrome reports (above). No legal wording or library entry is waiting.
+
+**Next, once unblocked:** E in the order given; then M1.0 build (create the case row at the home page before the first reading: memory-map section 8), the privacy gap `law/explain` (F), M1.1 to M1.4. Ledger keepers and every user to move are in `docs/status/m1-ledgers.md` (this branch).
 ## HEARTBEAT (UTC) and DAY REPORT (written by the memory-job session; the older NOW section below is history)
 
 - **5 Dec 2026, about 15:45 UTC. Job: Q1 memory job; step 1.1 and 1.2.** Instructions saved in `docs/status/current-job.md` (this branch): after a restart, re-read it first.
