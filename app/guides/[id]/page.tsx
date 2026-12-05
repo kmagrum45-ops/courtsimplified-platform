@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SourceLink } from "@/app/_components/SourceLink";
 import { notFound } from "next/navigation";
 
 import {
@@ -69,9 +70,9 @@ export default async function GuidePage({ params }: { params: Promise<{ id: stri
           {guide.sources.map((source) => (
             <li key={source.localText}>
               {source.officialUrl ? (
-                <a href={source.officialUrl} target="_blank" rel="noreferrer" className="font-semibold underline">
+                <SourceLink url={source.officialUrl} className="font-semibold underline">
                   {source.sourceName}
-                </a>
+                </SourceLink>
               ) : (
                 <span className="font-semibold">{source.sourceName}</span>
               )}

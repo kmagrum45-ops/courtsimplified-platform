@@ -1,4 +1,5 @@
 import { lawBehindThis } from "@/src/lib/case-system/retrieval/lawBehind";
+import { SourceLink } from "@/app/_components/SourceLink";
 import { useState } from "react";
 import AppliedLawPanel from "../../_components/AppliedLawPanel";
 import CheckedAnswerPanel from "../../_components/CheckedAnswerPanel";
@@ -539,9 +540,9 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
                   {route.citations.map((citation) => (
                     <li key={citation.officialUrl}>
-                      <a className="text-[#2f7d67] underline" href={citation.officialUrl} target="_blank" rel="noreferrer">
+                      <SourceLink url={citation.officialUrl} className="text-[#2f7d67] underline">
                         {citation.sourceName}
-                      </a>
+                      </SourceLink>
                       {citation.pinpoint ? ` — ${citation.pinpoint}` : null}
                     </li>
                   ))}
@@ -561,9 +562,9 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
           <ul className="mt-3 list-disc space-y-1 pl-5">
             {topic.citations.map((citation) => (
               <li key={citation.officialUrl}>
-                <a className="text-[#2f7d67] underline" href={citation.officialUrl} target="_blank" rel="noreferrer">
+                <SourceLink url={citation.officialUrl} className="text-[#2f7d67] underline">
                   {citation.sourceName}
-                </a>
+                </SourceLink>
               </li>
             ))}
           </ul>
