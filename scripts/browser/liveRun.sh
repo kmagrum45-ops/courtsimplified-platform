@@ -63,6 +63,8 @@ npx playwright test tests/browser/acceptance/small-claims-journeys.spec.ts --wor
 echo "playwright exit $? in $(( $(date +%s) - START ))s"
 unset SITE_ACCESS_PASSWORD SUPABASE_SERVICE_ROLE_KEY
 grep -E "passed|failed|flaky" "$RUN_DIR.log" | tail -3
+node scripts/browser/readingTimes.mjs "$RUN_DIR" 2>/dev/null || true
+grep -h SLOW-PRESS "$RUN_DIR.log" 2>/dev/null | sort | uniq -c | head -8
 # The preview's own commit when given (PREVIEW_COMMIT); else this checkout's (the script's, which may differ).
 COMMIT="${PREVIEW_COMMIT:-$(git rev-parse --short HEAD)}"
 npx tsx tests/browser/acceptance/liveTable.ts "$RUN_DIR" "$OUT_DIR" --preview "$URL" --commit "$COMMIT"
