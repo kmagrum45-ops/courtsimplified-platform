@@ -59,10 +59,18 @@ Re-read each PR's checks before saying anything about it. Merging is governed by
 - **G2** The live run (real AI, real browser, the preview): the preview is Ready and its commit equals the PR's newest commit,
   stated first. Per PR: the stories and pages the change can reach pass and the page texts are read. A finished fact or call-site
   group: the full run (all stories, desktop and phone; `LIVE_SPEC=other-courts` for Civil, Family, tenancy). One run at a time.
-- **G2b** A separate sub-agent reads the pages with free judgement (full visible text from the saved `screens-<story>.json`,
-  plus the screenshots), told nothing about the change; its whole list is pasted; any item is a failure unless shown false.
-- **G2c** The reader was calibrated first on the saved pages of a run of `1a3ba7ab` (the build Chrome tested): a table of what
-  the three Chrome chats found and whether it caught each. No code PR merges before this.
+- **G2b (amended 6 Dec 2026, owner round 4)** A separate sub-agent reads the pages with free judgement (full visible text from the saved
+  `screens-<story>.json` where it exists, plus the screenshots cut into screen-sized slices), given today's date and the three checks (who the
+  case is against; each deadline against today; empty bands), told nothing about the change; its whole list is pasted. The site already has many
+  listed problems (`docs/status/reader-findings.md`, 169 items in 38 causes), so G2b is a regression test, not a demand to clear the list:
+  (a) the list is deduplicated by cause in `docs/status/reader-findings.md`, one row per cause with the job that fixes it;
+  (b) a **narrow** PR (changed words) shows its changed words appear on none of the listed pages; a **broad** PR (the facts #653, #654, #655,
+  M1 and M2 and later) runs the readers on main's preview and on the PR's preview for the stories it can reach, pastes both lists and the
+  difference, and shows it adds no new item;
+  (c) a PR meant to fix a listed problem shows that item gone.
+- **G2c** The reader was calibrated on the CONFIRMED findings of `full-review.md` plus the four Chrome findings A1 to A4
+  (`docs/status/live-run/reader-calibration.md` on branch `status/lane-a`); done 6 Dec 2026 with exceptions, listed there and being closed
+  (the link check for A4, the A1 sequence check, the save-message contradiction).
 - **G3** The live check failed on the commit before the fix, with the failing words pasted.
 - **G4** The counter did not rise. For a finished fact or group: it reads 0, was proven on the known-bad build, and the separate
   reviewer agent's report is pasted.

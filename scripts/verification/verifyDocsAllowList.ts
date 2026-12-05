@@ -57,6 +57,7 @@ const ALLOWED_FILES = new Set<string>([
   "docs/status/code-inventory.md",
   "docs/status/ci-audit.md",
   "docs/status/memory-map.md",
+  "docs/status/reader-findings.md",
   "docs/status/needs-review-wording.md",
   "scripts/audit/README.md",
   "scripts/content/MORE_CASE_TYPES_BRIEF.md",
