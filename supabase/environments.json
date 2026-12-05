@@ -45,7 +45,7 @@
         "and mailer_autoconfirm is false. The browser harness creates real accounts,",
         "so raising the minimum length or requiring confirmation would break it.",
         "It holds NO user data and must never hold any. It replaced a project that",
-        "was wrongly believed to hold none -- see docs/infra/projects.md."
+        "was wrongly believed to hold none -- see docs/ENVIRONMENT.md."
       ]
     },
     "production": {

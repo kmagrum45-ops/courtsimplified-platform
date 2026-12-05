@@ -13,6 +13,10 @@ on:
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - "*.md"
+      - "docs/*.md"
+      - "docs/status/**"
   workflow_dispatch:
 
 # A new commit on a pull request cancels the older run of this workflow (site owner, 28 Nov 2026). A push to main is its

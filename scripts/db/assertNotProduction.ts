@@ -144,6 +144,6 @@ export function assertNotProduction(what: string): void {
       `Point .env.local at staging, or, if you genuinely mean to use production,\n` +
       `state why:\n\n` +
       `  ALLOW_PROD_DB="one line saying why" npm run <the command>\n\n` +
-      `See docs/infra/projects.md for which ref is which.`,
+      `See docs/ENVIRONMENT.md for which ref is which.`,
   );
 }

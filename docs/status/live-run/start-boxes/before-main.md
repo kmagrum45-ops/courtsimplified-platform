@@ -1,6 +1,0 @@
-# start-boxes, live: https://courtsimplified-platform-k1bcdtoqj-kmagrum45-2765s-projects.vercel.app (main, c22499ac)
-
-| Case | Page | Words seen | PASS/FAIL | Why |
-|---|---|---|---|---|
-| civil | the intake's "Case stage" box [image](civil-builder.jpg) | Served with a statement of claim, time to defend running (from your answers at the start; change them at the top of the page) | FAIL | the box does not read the person's own question: "Served with a statement of claim, time to defend running (from your answers at the start; change them at the top of the page)"; the box states a time: "Served with a statement of claim, time to defend running (from your answers at the start; change them at the top of the page)" |
-| family | the intake's "Case stage" box [image](family-builder.jpg) | Served with an application, time to answer still running (from your answers at the start; change them at the top of the page) | FAIL | the box does not read the person's own question: "Served with an application, time to answer still running (from your answers at the start; change them at the top of the page)"; the box states a time: "Served with an application, time to answer still running (from your answers at the start; change them at the top of the page)" |

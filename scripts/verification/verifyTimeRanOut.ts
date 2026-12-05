@@ -156,7 +156,7 @@ walk("src");
 /**
  * Found and NOT fixed, each with why (shrink-only: an entry that no longer matches fails as stale, so fixing one means
  * deleting its line). situation.ts reads the start answers, which hold the day the papers arrived, not the case's counted
- * days; the owner decides how it is fixed (docs/status/places/fix-stage-line-dates.md, rows 18 to 20).
+ * days; the owner decides how it is fixed (PR 649 places list, rows 18 to 20, in git history).
  */
 // situation.ts was here until 5 Dec 2026: fixed by option (a), stepWordsWithoutDates (fix/start-stage-question).
 const KNOWN_NOT_FIXED: Record<string, string> = {};

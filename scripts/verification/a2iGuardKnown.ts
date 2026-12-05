@@ -39,7 +39,7 @@ export const A2I_GUARD_KNOWN: A2iGuardKnown[] = [
 
   // (d) Production stores no user data.
   { check: "A2I-d-no-production-writes", reason: "Cases, chat messages, events, documents and audit rows are written with no production refusal.", cause: "app/api/cases/route.ts:348; app/api/cases/chat/route.ts:124; src/lib/case-system/intakeCheckpoint.ts:110 (and the other writers the check names)" },
-  { check: "A2I-d-production-contents", reason: "Not checkable from code: what the production database holds needs a count(*) on the live project.", cause: "docs/infra/projects.md (last recorded 26 Sep: 2 accounts, 4 cases)" },
+  { check: "A2I-d-production-contents", reason: "Not checkable from code: what the production database holds needs a count(*) on the live project.", cause: "docs/ENVIRONMENT.md (last recorded 26 Sep: 2 accounts, 4 cases)" },
 
   // (e) Remaining questions come only from a fixed, reviewed set.
   { check: "A2I-e-sourced-questions-off", reason: "Sourced questions are written by the model from the law it read, up to five a run.", cause: "src/lib/content-library/phaseScope.ts:257" },

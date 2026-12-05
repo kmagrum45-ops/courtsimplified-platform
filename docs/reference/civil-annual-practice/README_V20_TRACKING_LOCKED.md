@@ -28,9 +28,7 @@ The uploaded authority registry contained 28 files. They are preserved under:
 
 `authority_registry/`
 
-The control-state update is preserved under:
-
-`control_state/`
+The older control-state files were deleted on 5 Dec 2026: they named the old pipeline as the source of truth.
 
 ## Current Live-Code Milestone
 
