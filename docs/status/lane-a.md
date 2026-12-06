@@ -1,3 +1,13 @@
+# ROUND 16 PROGRESS (6 Dec 2026)
+
+SCOREBOARD: own-way side places 15 of 133 (guard's count on main after #670; not re-run since); other eight facts not counted; AI sites not on the builder 17 of 21; not name-protected 0; questions asked twice: not measured yet (Job 4c); facts finished 0 of 9.
+
+- JOB 0 DONE: #670 merged as 05c0dcb9; 39 of 39 checks green on 05467a3c read the same turn.
+- JOB 1 IN REVIEW: PR #674 (fix/signin-gate). Gate: src/lib/auth/publicRoutes.ts, SignInGate.tsx, serverAuth refuses anonymous, auth first on 12 routes, test:signin-gate. Live (signin-gate-live.spec.ts): main 25 FAIL, PR preview 0 FAIL (33 pages, 78 route checks). Desktop 25 stories 267 pages 5 failing (story 1 only; alone passes), phone 271 pages 0 failing. Not done: app/api/cases/route.ts (a verification script still calls it), carry/matrix workflows (cover signed-in too), key rename, shared-code guest branches.
+- JOBS 2-5 not started.
+
+---
+
 # FACT-FINDING, ROUND 15, SECOND REVISION (6 Dec 2026): the answers
 
 Read-only. No code was changed, no PR was opened or merged for this. Repository state read: `origin/main` = **f866bbe3** (Side: one count the guard prints; #667). Every claim is PROVEN (pasted output or file:line) or marked UNKNOWN with what would settle it. Where a claim comes from a detailed read, it points to the appendix (A: guest path / story description / sign-in / live stories; B: cases table, AI call sites, facts and owners; C: coverage and asked-twice). The three appendices follow this page in full, with every file:line.
