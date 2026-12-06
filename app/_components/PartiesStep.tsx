@@ -22,10 +22,12 @@ import { afterPointer } from "./afterPointer";
 import { useIntakeRecovery } from "./IntakeRecovery";
 import { writeParties } from "./caseWrite";
 import { UseSuggestion } from "./UseSuggestion";
-import { answeredInIntake, bringsTheCase, caseFileOf, heldOtherName, storyOfFile } from "../../src/lib/case-system/caseFile/caseFile";
+import { answeredInIntake, caseFileOf, heldOtherName, knownSideOf, storyOfFile } from "../../src/lib/case-system/caseFile/caseFile";
+import { partyLabelsOf } from "../../src/lib/case-system/parties/partyLabels";
+import SideNeeded, { startQuestionHref } from "./SideNeeded";
 import { locationOf } from "../../src/lib/case-system/intakeStory";
 import {
-  detailStatus, detailsToAsk, ownDetailsOfCases, partyName, partyOfOffer, partySideWord, sideWordsOf, storyPartyOffers, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation, withOwnCarried,
+  detailStatus, detailsToAsk, ownDetailsOfCases, partyName, partyOfOffer, storyPartyOffers, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation, withOwnCarried,
   type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer,
   isCompanyName,
 } from "../../src/lib/case-system/parties/parties";
@@ -136,11 +138,12 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
     const now = caseFileOf(checkpoint, recovery.getSavedMaster() ?? undefined);
     return withHeld(recordOf(now.parties.list, Array.isArray(saved?.declined) ? saved!.declined : [], placeholderId), checkpoint.sections as Record<string, unknown> | undefined, heldOtherName(now));
   };
-  const personSues = bringsTheCase(file) || !file.side.value;
-  // The court's own words for each side (parties.ts sideWordsOf): Family's applicant and respondent (row 42).
+  // The court's own words for each side (Family's applicant and respondent; row 42) only once the side is KNOWN. While it is
+  // not, "Party" and "Other party", with the prompt to answer the start question (round 11, row 109): never "Plaintiff 1 (you)".
   const court = view?.checkpoint.courtPath ?? file.area;
-  const sideWord = (party: Party) => partySideWord(court, party, personSues);
-  const words = sideWordsOf(court);
+  const sideNow = knownSideOf(file);
+  const labels = partyLabelsOf(court, sideNow);
+  const sideWord = (party: Party) => (party.side === "other" ? labels.other : labels.yours);
   const save = (change: (current: PartiesRecord) => PartiesRecord) => { try { writeParties(recovery, change(latest())); setError(""); } catch (problem) { setError((problem as Error).message); } };
   const update = (id: string, change: (party: Party) => Party) => save((current) => ({ ...current, list: current.list.map((party) => (party.id === id ? change(party) : party)) }));
   // A detail typed here is the person's own: saved, no longer read from the start (heldElsewhere).
@@ -253,6 +256,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
     <section ref={step} data-testid="parties-step" id="parties" className="space-y-4 rounded-xl border border-[#d8e6df] bg-white p-4">
       <h2 className="text-lg font-semibold text-[#16302b]">{heading}</h2>
       <p className="text-sm text-[#4d675f]">Each person or company is its own entry. Your details are kept in your case and written into the forms when you download them.</p>
+      {sideNow ? null : <SideNeeded href={startQuestionHref(thisCase, court)} />}
       {record.list.map((party) => {
         const asked = detailsToAsk(party);
         const own = offersFor(party);
@@ -300,13 +304,13 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
         <div data-testid="parties-story-others" className="space-y-2">
           <p className="text-sm font-semibold">Your story also names:</p>
           {unheldOffers.filter((offer) => offer.detail === "companyName" || offer.detail === "fullName").map((offer) => (
-            <UseSuggestion key={offer.key} offer={{ key: offer.key, fact: null, recordedBy: "screen" }} testId="parties-offer-yes" noTestId="parties-offer-no" unsureTestId="parties-offer-unsure" what={`Another ${(personSues ? words.responds : words.starts).toLowerCase()}: ${offer.value}`} note={offer.from && offer.from !== "story" ? offer.quote : storyInView ? FROM_YOUR_STORY : `${FROM_YOUR_STORY} "${offer.quote}"`} onUse={() => acceptOffer(offer)} onNo={() => declineOffer(offer)} onUnsure={() => declineOffer(offer)} />
+            <UseSuggestion key={offer.key} offer={{ key: offer.key, fact: null, recordedBy: "screen" }} testId="parties-offer-yes" noTestId="parties-offer-no" unsureTestId="parties-offer-unsure" what={`${labels.anotherOther}: ${offer.value}`} note={offer.from && offer.from !== "story" ? offer.quote : storyInView ? FROM_YOUR_STORY : `${FROM_YOUR_STORY} "${offer.quote}"`} onUse={() => acceptOffer(offer)} onNo={() => declineOffer(offer)} onUnsure={() => declineOffer(offer)} />
           ))}
         </div>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <button type="button" data-testid="parties-add-other" className="rounded-xl border border-[#2f7d67] px-4 py-2 text-sm font-semibold text-[#2f7d67]" onClick={() => save((current) => ({ ...current, list: [...current.list, { id: newId(), side: "other", details: {}, unsure: [] }] }))}>Add another {(personSues ? words.responds : words.starts).toLowerCase()}</button>
-        <button type="button" data-testid="parties-add-yours" className="rounded-xl border border-[#d8e6df] px-4 py-2 text-sm font-semibold text-[#16302b]" onClick={() => save((current) => ({ ...current, list: [...current.list, { id: newId(), side: "yours", details: {}, unsure: [] }] }))}>Add another {(personSues ? words.starts : words.responds).toLowerCase()} on your side</button>
+        <button type="button" data-testid="parties-add-other" className="rounded-xl border border-[#2f7d67] px-4 py-2 text-sm font-semibold text-[#2f7d67]" onClick={() => save((current) => ({ ...current, list: [...current.list, { id: newId(), side: "other", details: {}, unsure: [] }] }))}>{labels.addOther}</button>
+        <button type="button" data-testid="parties-add-yours" className="rounded-xl border border-[#d8e6df] px-4 py-2 text-sm font-semibold text-[#16302b]" onClick={() => save((current) => ({ ...current, list: [...current.list, { id: newId(), side: "yours", details: {}, unsure: [] }] }))}>{labels.addYours}</button>
       </div>
       {error ? <p role="alert" className="text-sm text-[#8a4b12]">{error}</p> : null}
     </section>

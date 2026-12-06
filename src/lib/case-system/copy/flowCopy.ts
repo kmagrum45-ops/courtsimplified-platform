@@ -221,3 +221,19 @@ export const TIME_RAN_OUT_NO_DATE = (count: number, unit: string) => `more than 
 /** The counted last day has not passed: the person's chosen step stays theirs, and the line gives the two dates (site
  *  owner, 4 Dec 2026, decision 2): "you were served on November 2, 2026. The 20 days end on November 23, 2026." */
 export const TIME_RAN_OUT_DATES = (count: number, unit: string, from: string, end: string) => `you were served on ${from}. The ${count} ${unit} end on ${end}.`;
+
+/**
+ * THE SIDE MUST BE ANSWERED FIRST (site owner, 6 Dec 2026, round 11; places list docs/status/places/fix-side-forms.md).
+ * While the case file does not hold which side the person is on, no form is filled and no party is called a plaintiff or an
+ * applicant: the person is asked the start question first. UI words only; they state no law.
+ */
+export const SIDE_NEEDED_FIRST = "Before we can fill in a form for you, we need to know which side you are on: whether you are starting this case or answering one someone else started. The form puts your details in the right box only once you have told us.";
+export const SIDE_NEEDED_LINK = "Answer that question";
+/** The Parties step before the side is known: no court word for a side (plaintiff, defendant, applicant, respondent). */
+export const PARTY_NEUTRAL = {
+  yours: "Party",
+  other: "Other party",
+  addOther: "Add another party on the other side",
+  addYours: "Add another party on your side",
+  anotherOther: "Another party on the other side",
+} as const;

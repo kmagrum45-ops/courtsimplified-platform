@@ -120,7 +120,10 @@ async function main() {
   for (const court of ["small-claims", "civil", "family"] as const) {
     const caseId = "11111111-1111-4111-8111-11111111161" + ["0", "1", "2"][["small-claims", "civil", "family"].indexOf(court)];
     const revision = "22222222-2222-4222-8222-222222222615";
+    // The person's side is known (no form is filled while it is not: round 11): starting a case, unless a form of the responding side.
+    const startingOf = (checkpoint: Checkpoint) => ({ ...checkpoint, sections: { ...checkpoint.sections, situation: { record: { where: "starting", court, filed: "nothing" } } } }) as Checkpoint;
     const cp: Checkpoint = { version: 1, flowId: caseId, courtPath: court, revision, inputRevision: revision, sections: { story: { text: "Synthetic story with no names.", location: { city: "Ottawa", province: "Ontario" } }, builder: {}, caseFile: { parties: PARTIES } } as never };
+    const startingCp = startingOf(cp);
     (cp.sections.builder as Record<string, unknown>).initialUnknowns = remainingEssentialQuestions(cp).map((question) => question.id);
     const master: Record<string, unknown> = { intakeCheckpoint: cp, workflowStatus: transitionReview(transitionReview({}, cp, "review", revision, "now"), cp, "confirm", revision, "now"), guidanceInputRevision: revision, intakeData: {} };
     const sent: string[] = [];
@@ -153,14 +156,14 @@ async function main() {
     check(`2. ${court}: each detail is sent as its label`, /\[you\]/.test(all) && /\[the other party\]/.test(all) && /\[street address 1\]/.test(all) && /\[phone number 1\]/.test(all) && /\[email address 1\]/.test(all) && /\[representative 1\]/.test(all), all.slice(0, 300));
     check(`2. ${court}: the person reads their own details back`, reply.includes(FAKE.name) && reply.includes(FAKE.street) && reply.includes(FAKE.company), reply);
     if (court === "small-claims") {
-      const values = pdfValues(fillForm(FORM_7A, formContextOf(cp, master)));
+      const values = pdfValues(fillForm(FORM_7A, formContextOf(startingCp, master)));
       check("3. negative control: the filled form holds the details (the server puts them in, from the record)", Object.values(values).some((value) => value === FAKE.street) && Object.values(values).some((value) => value === FAKE.company), JSON.stringify(values).slice(0, 200));
     }
     // Every other form of this court (Form 1A is filled per copy, from the parties after the first: checked in test:form-maps).
     // A form the responding side files is filled from the same record with that side stated (26 Nov 2026: Form 10A fills
     // the person's own details only when the record says the person is the defendant, so a record with no side holds none).
     for (const map of FORM_MAPS.filter((item) => item.court === court && item.id !== "small-claims/1A" && item.id !== "small-claims/7A")) {
-      const record = FILED_BY[map.id] === "responds" ? ({ ...cp, sections: { ...cp.sections, situation: { record: { where: "served", court } } } } as Checkpoint) : cp;
+      const record = FILED_BY[map.id] === "responds" ? ({ ...cp, sections: { ...cp.sections, situation: { record: { where: "served", court } } } } as Checkpoint) : startingCp;
       const text = JSON.stringify(Object.values(pdfValues(fillForm(map, formContextOf(record, master)))));
       check(`3. negative control, ${map.id}: the filled form holds the fake party's details (put in on the server, from the record)`, SECRETS.some((secret) => text.includes(secret)), text.slice(0, 200));
     }

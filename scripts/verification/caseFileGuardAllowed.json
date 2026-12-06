@@ -324,13 +324,6 @@
     "scanFound": true
   },
   {
-    "row": 37,
-    "fact": "stage",
-    "pattern": "st.confirmedStage",
-    "file": "app/api/cases/form-applicability/route.ts",
-    "reason": "Inventory row 37: stage/status :: app/api/guided-assistant/route.ts:135"
-  },
-  {
     "row": 60,
     "fact": "dates",
     "pattern": "dt.masterCaseTimeline",
@@ -2080,28 +2073,6 @@
     "pattern": "st.current_stage",
     "file": "app/forms/FormsWorkspace.tsx",
     "reason": "Found by the guard's scan beside inventory row 16 (the same store or reader, in a file the inventory did not name): stage/status :: cases.current_stage column — written app/builder/page.tsx:867,1124, intakeCheckpoint.ts:122 (\"not-sure\"), app/api/cases/route.ts:172 (no caller found, unsure)",
-    "scanFound": true
-  },
-  {
-    "row": 34,
-    "fact": "stage",
-    "pattern": "st.confirmedStage",
-    "file": "app/forms/FormsWorkspace.tsx",
-    "reason": "Inventory row 34: stage/status :: app/forms/FormsWorkspace.tsx:1466 (applicableStage)"
-  },
-  {
-    "row": 34,
-    "fact": "stage",
-    "pattern": "st.applicableStage",
-    "file": "app/forms/FormsWorkspace.tsx",
-    "reason": "Inventory row 34: stage/status :: app/forms/FormsWorkspace.tsx:1466 (applicableStage)"
-  },
-  {
-    "row": 35,
-    "fact": "stage",
-    "pattern": "st.masterStageKeys",
-    "file": "app/forms/FormsWorkspace.tsx",
-    "reason": "Found by the guard's scan beside inventory row 35 (the same store or reader, in a file the inventory did not name): stage/status :: app/api/cases/form-applicability/route.ts:159",
     "scanFound": true
   },
   {

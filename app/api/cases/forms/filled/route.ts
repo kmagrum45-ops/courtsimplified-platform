@@ -18,6 +18,7 @@ import { getAuthenticatedOwnedCase, getAuthenticatedUser } from "../../../../../
 import { intakeCourtOfRow } from "../../../../../src/lib/case-system/caseFile/factSave";
 import { readCheckpoint } from "../../../../../src/lib/case-system/intakeCheckpoint";
 import { formContextOf } from "../../../../../src/lib/case-system/forms/formContext";
+import { SIDE_NEEDED_FIRST } from "../../../../../src/lib/case-system/copy/flowCopy";
 import { FORM_MAPS } from "../../../../../src/lib/case-system/forms/maps";
 import { additionalParties, form1ACopies } from "../../../../../src/lib/case-system/forms/maps/form1A";
 import { fillStageOf, filledFormPdf } from "../../../../../src/lib/case-system/forms/officialPdf";
@@ -44,6 +45,8 @@ export async function POST(request: Request) {
   if (court !== map.court) return NextResponse.json({ error: "This form is not for this case's court." }, { status: 400 });
   const master = (owned.master_result ?? {}) as Record<string, unknown>;
   const ctx = formContextOf(readCheckpoint(master.intakeCheckpoint, court, caseId), master);
+  // The side is not known: the form is not filled with the person as the plaintiff; the start question comes first (round 11).
+  if (!ctx.sideKnown) return NextResponse.json({ error: SIDE_NEEDED_FIRST, sideNeeded: true }, { status: 409 });
 
   let filledCtx = ctx;
   if (map.id === "small-claims/1A") {

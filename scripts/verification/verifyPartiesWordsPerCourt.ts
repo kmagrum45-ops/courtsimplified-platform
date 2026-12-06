@@ -8,7 +8,8 @@
  *
  * What it checks:
  *   1. parties.ts sideWordsOf: Family's applicant and respondent; Small Claims and Civil the plaintiff and the defendant;
- *      partySideWord gives each party its side's word, the person's own side included, starting or responding;
+ *      partyLabelsOf (parties/partyLabels.ts) gives each party its side's word, the person's own side included, starting
+ *      or responding, only once the side is known (side unknown: "Party" / "Other party"; test:side-forms);
  *   2. every place that names a side reads it: the Parties step (its heading and both "Add another" buttons), the drafts,
  *      the responding draft and the exhibit book cover; and no file in app/ or src/ writes the words as a side's name of
  *      its own (a new copy fails: the declared list below is the code's list);
@@ -19,7 +20,8 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { partySideWord, sideWordsOf } from "../../src/lib/case-system/parties/parties";
+import { sideWordsOf } from "../../src/lib/case-system/parties/parties";
+import { partyLabelsOf } from "../../src/lib/case-system/parties/partyLabels";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
@@ -32,16 +34,15 @@ function check(name: string, ok: boolean, detail = "") {
 // 1.
 check("Family: applicant and respondent", JSON.stringify(sideWordsOf("family")) === JSON.stringify({ starts: "Applicant", responds: "Respondent" }));
 check("Small Claims and Civil: plaintiff and defendant", ["small-claims", "civil"].every((court) => JSON.stringify(sideWordsOf(court)) === JSON.stringify({ starts: "Plaintiff", responds: "Defendant" })));
-const you = { side: "yours" as const };
-const other = { side: "other" as const };
-check("partySideWord: Family, starting: you are the applicant, the other parent the respondent", partySideWord("family", you, true) === "Applicant" && partySideWord("family", other, true) === "Respondent");
-check("partySideWord: Family, responding: you are the respondent, the other parent the applicant", partySideWord("family", you, false) === "Respondent" && partySideWord("family", other, false) === "Applicant");
-check("partySideWord: Small Claims, suing: you are the plaintiff, the other party the defendant", partySideWord("small-claims", you, true) === "Plaintiff" && partySideWord("small-claims", other, true) === "Defendant");
+const labels = (court: string, side: "bringing" | "responding") => partyLabelsOf(court, side);
+check("partyLabelsOf: Family, starting: you are the applicant, the other parent the respondent", labels("family", "bringing").yours === "Applicant" && labels("family", "bringing").other === "Respondent");
+check("partyLabelsOf: Family, responding: you are the respondent, the other parent the applicant", labels("family", "responding").yours === "Respondent" && labels("family", "responding").other === "Applicant");
+check("partyLabelsOf: Small Claims, suing: you are the plaintiff, the other party the defendant", labels("small-claims", "bringing").yours === "Plaintiff" && labels("small-claims", "bringing").other === "Defendant");
 
 // 2.
 const step = read("app/_components/PartiesStep.tsx");
-check("the Parties step names each side through partySideWord", /const sideWord = \(party: Party\) => partySideWord\(court, party, personSues\);/.test(step));
-check("the Parties step's \"Add another\" buttons and story offers use the court's words (sideWordsOf), never fixed ones", /const words = sideWordsOf\(court\);/.test(step) && !/"defendant"|"plaintiff"|"Defendant"|"Plaintiff"/.test(step), (step.match(/"[Dd]efendant"|"[Pp]laintiff"/g) ?? []).join(", "));
+check("the Parties step names each side through partyLabelsOf", /const labels = partyLabelsOf\(court, sideNow\);/.test(step) && /const sideWord = \(party: Party\) => \(party\.side === "other" \? labels\.other : labels\.yours\);/.test(step));
+check("the Parties step's \"Add another\" buttons and story offers use the labels (partyLabelsOf: the court's words once the side is known), never fixed ones", /labels\.addOther/.test(step) && /labels\.addYours/.test(step) && !/"defendant"|"plaintiff"|"Defendant"|"Plaintiff"/.test(step), (step.match(/"[Dd]efendant"|"[Pp]laintiff"/g) ?? []).join(", "));
 check("the drafts read sideWordsOf", /sideWordsOf\(ctx\.file\.area\)/.test(read("src/lib/case-system/drafts/recordDrafts.ts")));
 check("the responding draft reads sideWordsOf", /const words = sideWordsOf\(courtPath\);/.test(read("src/lib/case-system/drafts/respondingDocumentDraft.ts")));
 check("the exhibit book cover gets the court's words", /sideWords: sideWordsOf\(ownedCase\.court_path\)/.test(read("app/api/workspace/exhibit-book/route.ts")) && /caseDetails\.sideWords\?\.starts/.test(read("src/lib/case-workspace/exhibitBook.ts")));
