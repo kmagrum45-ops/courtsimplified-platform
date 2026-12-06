@@ -39,7 +39,8 @@ import { OFFICIAL_FORMS_FETCHED_AT, officialFormFor } from "../../src/lib/conten
 import { assertApprovedUserContent } from "../../src/lib/content-library/outputGuard";
 import { formKey, formsStageNote, leadFormsFirst } from "../../src/lib/content-library/forms/caseFormOrder";
 import { MARRIED_ONLY_FAMILY_FORMS } from "../../src/lib/content-library/nextStepPractical";
-import { situationLine, situationOfCase, stageFromSituation } from "@/src/lib/case-system/situation/situation";
+import { situationLine, situationOfCase } from "@/src/lib/case-system/situation/situation";
+import { formsStageOf } from "@/src/lib/case-system/forms/formsStage";
 import { FILE_OPEN_FAILED, openAfterCheck, saveFile } from "@/src/lib/case-workspace/fileFetch";
 import { WorkingButton } from "../_components/Working";
 import { UseSuggestion } from "../_components/UseSuggestion";
@@ -51,6 +52,7 @@ import FilledForm from "../_components/FilledForm";
 import FilledForm7A from "../_components/FilledForm7A";
 import { filledFormFor } from "@/src/lib/case-system/forms/maps";
 import { formContextOf } from "@/src/lib/case-system/forms/formContext";
+import SideNeeded, { startQuestionHref } from "../_components/SideNeeded";
 import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
 import { bringsTheCase } from "@/src/lib/case-system/caseFile/caseFile";
 import { stepOfCase } from "@/src/lib/case-system/caseStep";
@@ -445,6 +447,9 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
     const master = masterResult as unknown as Record<string, unknown>;
     return formContextOf(readCheckpoint(master.intakeCheckpoint, path, caseId), master);
   }, [caseId, masterResult, path]);
+  // The person's side is not known (the case file, side.ts): no form is filled, and the person is asked the start question.
+  const [serverSideNeeded, setServerSideNeeded] = useState(false);
+  const sideMissing = Boolean(caseId) && (serverSideNeeded || (filledCtx !== null && !filledCtx.sideKnown));
   const filledHref = (place: "parties" | "amount" | "story") => {
     const review = builderHref({ id: caseId, court_path: path }, { openReview: true });
     return place === "parties" ? `${review}#parties` : place === "amount" ? `${review}&change=amount` : `${review}#story`;
@@ -692,7 +697,8 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
     [unifiedSignals],
   );
 
-  const mappingStage = applicableStage(masterResult);
+  // The stage from the person's side, in the one owner's order (forms/formsStage.ts, the same as the form-applicability route).
+  const mappingStage = formsStageOf(masterResult, path);
 
   function savedAnswerFor(question: ApplicabilityQuestion): unknown {
     // The choices are held as { group: { field } }, without the path's leading "formApplicability", as the
@@ -846,6 +852,8 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
         try {
           const error = await response.json();
           message = error.error || message;
+          // The route refuses when the person's side is not known (it never fills as the plaintiff): the prompt shows.
+          if (error.sideNeeded === true) { setServerSideNeeded(true); setGeneratingKey(null); return; }
         } catch {
           // keep default
         }
@@ -1417,7 +1425,7 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
 
                   {(() => {
                     // The official form with its boxes filled from this case, for the side that files it (FilledForm.tsx).
-                    const map = filledCtx ? filledFormFor(form.court_type, cleanSpaces(form.form_number), bringsTheCase(filledCtx.file) || !filledCtx.file.side.value) : null;
+                    const map = filledCtx ? filledFormFor(form.court_type, cleanSpaces(form.form_number), filledCtx.sideKnown ? bringsTheCase(filledCtx.file) : null) : null;
                     if (!map || !filledCtx) return null;
                     return (
                       <details className="mt-5" data-testid="forms-tab-filled" data-form={map.id} open>
@@ -1445,11 +1453,13 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
                         disabled={
                           isGenerating ||
                           !catalogLookup ||
+                          sideMissing ||
                           (Boolean(caseId) && (caseLoading || caseUnavailable))
                         }
                         className={`rounded-full border border-[#2f7d67] bg-white px-5 py-3 text-sm font-bold text-[#2f7d67] ${
                           isGenerating ||
                           !catalogLookup ||
+                          sideMissing ||
                           (caseId && (caseLoading || caseUnavailable))
                             ? "cursor-not-allowed opacity-70"
                             : ""
@@ -1470,6 +1480,8 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
                     {/* No per-card "write a draft" link: it appeared on clerk-issued forms and on the
                         other side's starting document (walkthrough, 2026-10-04). Drafts is a tab away. */}
                   </div>
+                  {/* The side is not known: the auto-filled version is not made (the route refuses too); the person is asked the start question. */}
+                  {form.pdf_path && overlayReady && sideMissing ? <div className="mt-3"><SideNeeded href={startQuestionHref(caseId, path)} /></div> : null}
                 </article>
               );
             })}
@@ -1518,17 +1530,4 @@ export default function FormsWorkspace(props: FormsWorkspaceProps = {}) {
       <FormsPageContent {...props} />
     </Suspense>
   );
-}
-
-function applicableStage(masterResult: MasterResult | null): string {
-  // The user's confirmed stage first, as the form-applicability route does.
-  const confirmed = asRecord(asRecord(masterResult)?.position)?.confirmedStage;
-  if (confirmed === "starting-case" || confirmed === "responding") return confirmed;
-  // Then the stage the person's situation answers settle (situation.ts), before any analysis guess.
-  const fromStart = stageFromSituation(situationOfCase(masterResult));
-  if (fromStart) return fromStart.stage;
-  for (const value of [masterResult?.stage, masterResult?.proceduralStage, masterResult?.currentStage]) {
-    if (value === "starting-case" || value === "responding") return value;
-  }
-  return "";
 }

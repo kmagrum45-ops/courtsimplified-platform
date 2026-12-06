@@ -580,11 +580,3 @@ export function partyNames(list: readonly Party[], fallback: { you?: string; oth
 
 // The court's words for each side live in caseFile/sideWords.ts (no party data), re-exported here for every existing import.
 export { sideWordsOf } from "../caseFile/sideWords";
-import { sideWordsOf } from "../caseFile/sideWords";
-
-/** The word for a party's side: the person's own side is the side that starts the case when the person starts it. */
-export function partySideWord(court: string | null | undefined, party: Pick<Party, "side">, personStarts: boolean): string {
-  const words = sideWordsOf(court);
-  const theirsStarts = party.side === "other" ? !personStarts : personStarts;
-  return theirsStarts ? words.starts : words.responds;
-}

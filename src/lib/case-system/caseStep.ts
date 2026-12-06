@@ -26,7 +26,7 @@
 
 import { readCasePosition, settledStage, type CasePosition } from "./casePosition";
 import { readCaseRecord } from "./caseRecord";
-import { kindForAnalysis, respondsToTheCase } from "./caseFile/caseFile";
+import { kindForAnalysis, knownSideOf, respondsToTheCase } from "./caseFile/caseFile";
 import { caseFileOfMaster } from "./caseFile/caseFileOfMaster";
 import { caseStageLine } from "./caseFile/stepDeadlines";
 import { suggestedNoticeStep } from "./claim-types/noticeStep";
@@ -72,7 +72,7 @@ export function suggestedStepForCase(masterResult: unknown, courtPath: StagePath
     stagesForPathway(courtPath).some((stage) => stage.id === notice);
   if (noticeFirst) return notice as string;
   return (
-    stepFromPicture(courtPath, readStoredPicture(master.casePicture), responding, sideOf(situationOfCase(master)) !== null) ||
+    stepFromPicture(courtPath, readStoredPicture(master.casePicture), responding, knownSideOf(caseFileOfMaster(master, courtPath)) !== null) ||
     suggestedStageFor(courtPath, confirmedStage, responding, stepStoryText(master, courtPath))
   );
 }

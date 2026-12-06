@@ -1,6 +1,6 @@
 "use client";
 
-import { sideOf, situationOfCase } from "@/src/lib/case-system/situation/situation";
+import { knownSideOf } from "@/src/lib/case-system/caseFile/caseFile";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -36,10 +36,11 @@ export default function CaseFormsSection() {
   // fee notes and service lines for every kind of case on the step).
   const noticeStepId = noticeStepForCase(caseRecord.master_result, courtPath ?? null) ?? "";
   // Never married, as the person recorded it (the Family card): no Form 8A (B4; the same rule as the Overview card).
-  const notMarried = hidesMarriedOnly(caseFileOfMaster(caseRecord.master_result, courtPath));
-  // The person's side, from their own answer (the case page's sideFromRecord): an either-side step leaves out the other
-  // side's own form (onlyFor; site owner, 30 Nov 2026).
-  const sideKnown = sideOf(situationOfCase(caseRecord.master_result)) !== null;
+  const caseFile = caseFileOfMaster(caseRecord.master_result, courtPath);
+  const notMarried = hidesMarriedOnly(caseFile);
+  // The person's side, as the case file holds it (side.ts, the one owner's order): an either-side step leaves out the other
+  // side's own form (onlyFor; site owner, 30 Nov 2026). Not the start answer alone (6 Dec 2026, row 90).
+  const sideKnown = knownSideOf(caseFile) !== null;
   const practical =
     withoutDivorceApplication(courtPath && stepId ? practicalFor(stepId, courtPath as PracticalCourt, city, responding, userWords, noticeStepId, { sideKnown }) : null, notMarried);
 

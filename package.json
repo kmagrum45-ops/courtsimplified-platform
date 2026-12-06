@@ -366,6 +366,7 @@
     "test:source-links": "node --import tsx scripts/verification/checkSourceLinks.ts --offline",
     "test:places-list": "node --import tsx scripts/verification/verifyPlacesList.ts",
     "test:side-one-owner": "node --import tsx scripts/verification/verifySideOneOwner.ts",
+    "test:side-forms": "node --import tsx scripts/verification/verifySideForms.ts",
     "test:docs-allow-list": "node --import tsx scripts/verification/verifyDocsAllowList.ts",
     "test:docs-only-skip": "node --import tsx scripts/verification/verifyDocsOnlySkip.ts",
     "test:one-writer": "node --import tsx scripts/verification/verifyOneWriter.ts",

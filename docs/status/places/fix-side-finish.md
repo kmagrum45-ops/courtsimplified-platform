@@ -110,7 +110,7 @@ Of the 133: 91 are through the owner (82 already so on main, 9 moved in this bra
 | 66 | STILL OWN-WAY | [FA] src/lib/case-system/familyAiIntakeNormalizer.ts:253 normalizeRole -- Family normalizer phrase lists; familyAiIntakeNormalizer.ts declared |
 | 67 | STILL OWN-WAY | [all] src/lib/case-system/intelligence/narrativePrefill.ts:160-180: yo -- narrativePrefill story phrases; declared |
 | 68 | through the owner | [all] src/lib/case-system/forms/applicabilitySuggestions.ts:120-127 (f |
-| 69 | STILL OWN-WAY | [all] app/api/cases/form-applicability/route.ts:146-155 procedureStage -- confirmed stage before start answer; form-applicability/route.ts and FormsWorkspace.tsx declared; OPEN, owner decision |
+| 69 | MOVED (side part 2) | [all] app/api/cases/form-applicability/route.ts:146-155 procedureStage -- confirmed stage before start answer; form-applicability/route.ts and FormsWorkspace.tsx declared; OPEN, owner decision |
 | 70 | through the owner | [SC] src/lib/case-system/caseReview/caseReview.ts:101 isPlaintiff, fro |
 | 71 | STILL OWN-WAY | [FA] app/builder/_components/FamilyStatusTriage.tsx:178-179: start ans -- falls back to the Family story reader; not seen itself (the reader is declared) |
 | 72 | STILL OWN-WAY | [all] app/builder/page.tsx:1329-1334 (the builder's respondingSide, wi -- builder/page.tsx falls back to the Family story reader; not seen itself |
@@ -127,11 +127,11 @@ Of the 133: 91 are through the owner (82 already so on main, 9 moved in this bra
 | 83 | through the owner | [all] app/_components/StrategyPanel.tsx:26: "defend/respond" or else p |
 | 84 | through the owner | [all] app/builder/_components/CourtAssistantChat.tsx:858, :979: start  |
 | 85 | through the owner | [all] app/api/workspace/exhibit-book/route.ts:153, :168-169 and app/ap |
-| 86 | STILL OWN-WAY | [all] app/api/generate-form/route.ts:577-592 and :604-611: the person' -- generate-form: person always the plaintiff; declared, OPEN, owner decision |
+| 86 | MOVED (side part 2) | [all] app/api/generate-form/route.ts:577-592 and :604-611: the person' -- generate-form: person always the plaintiff; declared, OPEN, owner decision |
 | 87 | through the owner | [SC] src/lib/case-system/results/lawAdvice.ts:72-77 and src/lib/case-s |
-| 88 | STILL OWN-WAY | [all] FormsWorkspace.tsx:1419: which filled form, bringsTheCase // no  -- default to plaintiff when side unknown (FormsWorkspace filled forms); no role word, not seen by the guard; OPEN, owner decision |
-| 89 | STILL OWN-WAY | [all] app/_components/PartiesStep.tsx:139: personSues = bringsTheCase  -- default to plaintiff when side unknown (PartiesStep); not seen by the guard; OPEN, owner decision |
-| 90 | STILL OWN-WAY | [all] app/cases/[id]/forms/page.tsx:42-44: "side known" only from the  -- 'side known' from the start answer alone (forms/page.tsx, cases/[id]/page.tsx, builder/page.tsx); declared (shape L) |
+| 88 | MOVED (side part 2) | [all] FormsWorkspace.tsx:1419: which filled form, bringsTheCase // no  -- default to plaintiff when side unknown (FormsWorkspace filled forms); no role word, not seen by the guard; OPEN, owner decision |
+| 89 | MOVED (side part 2) | [all] app/_components/PartiesStep.tsx:139: personSues = bringsTheCase  -- default to plaintiff when side unknown (PartiesStep); not seen by the guard; OPEN, owner decision |
+| 90 | MOVED (side part 2) | [all] app/cases/[id]/forms/page.tsx:42-44: "side known" only from the  -- 'side known' from the start answer alone (forms/page.tsx, cases/[id]/page.tsx, builder/page.tsx); declared (shape L) |
 | 91 | through the owner | [CV, FA] app/builder/_components/SourcedQuestions.tsx:147: respondsToT |
 | 92 | through the owner | [all] app/builder/_components/IntelligenceOverviewPanel.tsx:142 (its o |
 | 93 | through the owner | [all] The start questions: app/_components/SituationQuestions.tsx:96-9 |
@@ -145,17 +145,17 @@ Of the 133: 91 are through the owner (82 already so on main, 9 moved in this bra
 | 101 | through the owner | [all] The overview's "Your role": IntelligenceOverviewPanel.tsx:384, w |
 | 102 | through the owner | [all] The step list's groups ("I am being sued (defendant)", "Other si |
 | 103 | through the owner | [all] The next-step card's limits, forms, fees, office and "What can h |
-| 104 | STILL OWN-WAY | [all] The case Forms page's card: app/cases/[id]/forms/page.tsx:44, :8 -- Forms page card; shares row 90 |
+| 104 | MOVED (side part 2) | [all] The case Forms page's card: app/cases/[id]/forms/page.tsx:44, :8 -- Forms page card; shares row 90 |
 | 105 | through the owner | [SC] Page 2's results headings ("About the claim against you"): app/bu |
 | 106 | through the owner | [SC] Page 2's form (Form 9A or 7A) and Form 10A: app/builder/_flow/Cas |
 | 107 | through the owner | [SC] "Do you have your own claim against the person who sued you?": ap |
 | 108 | through the owner | [SC] The overview's claim content for the person sued: src/lib/case-sy |
-| 109 | STILL OWN-WAY | [all] Parties step labels ("Plaintiff 1 (you)", "Applicant 1 (you)"):  -- Parties labels; shares row 89 |
+| 109 | MOVED (side part 2) | [all] Parties step labels ("Plaintiff 1 (you)", "Applicant 1 (you)"):  -- Parties labels; shares row 89 |
 | 110 | through the owner | [all] Drafts: src/lib/case-system/drafts/recordDrafts.ts:32-35, :40, : |
-| 111 | STILL OWN-WAY | [SC, FA] Filled official forms: FormsWorkspace.tsx:1419 with the form  -- filled forms; shares row 88 |
+| 111 | MOVED (side part 2) | [SC, FA] Filled official forms: FormsWorkspace.tsx:1419 with the form  -- filled forms; shares row 88 |
 | 112 | through the owner | [all] Forms page answers with a reason ("Your case says you are respon |
 | 113 | through the owner | [all] Exhibit book cover ("Plaintiff" / "Defendant" names): src/lib/ca |
-| 114 | STILL OWN-WAY | [all] The generated PDF from "/api/generate-form": called FormsWorkspa -- generated PDF; generate-form declared, OPEN |
+| 114 | MOVED (side part 2) | [all] The generated PDF from "/api/generate-form": called FormsWorkspa -- generated PDF; generate-form declared, OPEN |
 | 115 | STILL OWN-WAY | [CV, FA] The home page's reading card fact rows (the AI may write "You -- home card shows the AI's fact rows ('Your side'); not seen by the guard; OPEN |
 | 116 | through the owner | [FA] The child support application, hidden from the respondent: app/bu |
 | 117 | STILL OWN-WAY | [FA] The Family form's served-date box, by side or story: FamilyIntake -- Family served-date box falls back to the story reader; FamilyIntake declared |
