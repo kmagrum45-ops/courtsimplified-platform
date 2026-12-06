@@ -46,6 +46,7 @@ import {
 } from "../../../../src/lib/case-system/stage-map/stageMessages";
 import { renderStageAnswerOrRefuse } from "../../../../src/lib/content-library/stageAnswerView";
 import { DEFLECTION_MESSAGE } from "../../../../src/lib/content-library/referralResources";
+import { retrievalSideOf, sideWordOf } from "../../../../src/lib/case-system/caseFile/side";
 import {
   caseDatesFrom,
   type CaseDates,
@@ -83,7 +84,7 @@ type Body = {
 
 /** The side recorded at intake, if the caller sends one. Anything else is ignored. */
 function roleFrom(value: unknown): "plaintiff" | "defendant" | null {
-  return value === "plaintiff" || value === "defendant" ? value : null;
+  return retrievalSideOf(sideWordOf(value));
 }
 
 function text(value: unknown): string {

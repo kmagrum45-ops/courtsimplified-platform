@@ -21,6 +21,7 @@
  */
 import { formatForCourt, isRealIsoDate } from "../dates";
 import { factApplies } from "../caseFile/factRegistry";
+import { sideWordsOf } from "../caseFile/sideWords";
 import TOPS from "./firstPageTops.json";
 import { findStage, pathwayOf, stagesForPathway, type CaseStage } from "../stage-map/stageMap";
 import { stepWordsWithoutDates } from "../stage-map/timeRanOut";
@@ -361,7 +362,8 @@ export function situationAnswers(court: SituationCourt, situation: Situation): S
   const side = sideOf(situation);
   const out: SituationAnswers = { questionIds: [] };
   if (!side) return out;
-  out.role = court === "family" ? (side === "bringing" ? "applicant" : "respondent") : side === "bringing" ? "plaintiff" : "defendant";
+  // The court's own word for the side (sideWords.ts), in the lower case the forms' side boxes keep.
+  out.role = (side === "bringing" ? sideWordsOf(court).starts : sideWordsOf(court).responds).toLowerCase();
   if (court === "small-claims") out.questionIds.push("sc-orient-role");
   if (nothingFiled(situation)) out.documents = ["nothing"];
   // Papers exist when something was filed, or they were served: "Nothing filed yet" is not an answer then.

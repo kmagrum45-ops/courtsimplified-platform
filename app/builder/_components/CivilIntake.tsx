@@ -4,6 +4,8 @@ import { useOpenWholeForm } from "./openWholeForm";
 import { usePrepareCaseGuidance, intakeGuidanceHeaders, useIntakeRecovery, useIntakeState, useInputWithStory, useContinueHandler, useBeforeIntakeAI, useValidateIntakeResponse, useSituation } from "../../_components/IntakeRecovery";
 import { situationAnswers, stageWords } from "../../../src/lib/case-system/situation/situation";
 import { caseFileOf } from "../../../src/lib/case-system/caseFile/caseFile";
+import { sideWordOf } from "../../../src/lib/case-system/caseFile/side";
+import { sideWordsOf } from "../../../src/lib/case-system/caseFile/sideWords";
 import { formAnalysisInput } from "../../../src/lib/case-system/caseFile/chatTurnFacts";
 import { NotAnsweredYetField } from "../../_components/NotAnsweredYet";
 import { useBoxesFollow } from "../../_components/AskedField";
@@ -1081,7 +1083,7 @@ export default function CivilIntake({ onComplete, caseId, location, initialStory
         <label className="block">
           <span className="font-semibold text-[#16302b]">Your role</span>
           {fromStart.role ? (
-            <p data-testid="role-from-start" className="mt-2 rounded-2xl border border-[#d8e6df] bg-[#f3f8f5] px-4 py-3">{fromStart.roleWords ?? (fromStart.role === "defendant" ? "Defendant" : "Plaintiff")} <span className="text-sm text-[#4d675f]">(from your answers at the start; change them at the top of the page)</span></p>
+            <p data-testid="role-from-start" className="mt-2 rounded-2xl border border-[#d8e6df] bg-[#f3f8f5] px-4 py-3">{fromStart.roleWords ?? (sideWordOf(fromStart.role) === "responding" ? sideWordsOf("civil").responds : sideWordsOf("civil").starts)} <span className="text-sm text-[#4d675f]">(from your answers at the start; change them at the top of the page)</span></p>
           ) : (
           <select
             value={input.yourRole}

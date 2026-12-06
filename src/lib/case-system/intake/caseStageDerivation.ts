@@ -27,6 +27,7 @@
  */
 
 import type { IntakeFacts } from "./selectQuestions";
+import { sideWordOf } from "../caseFile/side";
 
 /**
  * A subset of UniversalStage (app/builder/_components/builderTypes.ts).
@@ -87,7 +88,7 @@ export function deriveCaseStage(facts: IntakeFacts): CaseStageDerivation {
     return { stage: "conference", basis };
   }
 
-  if (role === "defendant") {
+  if (sideWordOf(role) === "responding") {
     if (isTrue(claimServed)) {
       basis.push("you were served with a claim", "no defence has been filed yet");
       return { stage: "responding", basis };

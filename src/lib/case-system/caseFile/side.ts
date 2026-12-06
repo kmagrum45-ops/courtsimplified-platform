@@ -30,9 +30,9 @@ import { sideOf as sideOfStartAnswer, type Situation } from "../situation/situat
 export type Side = "bringing" | "responding";
 
 /** Words that say the person starts the case: the plaintiff, the applicant, the moving party, "I'm starting it". */
-const BRINGING_WORDS = /\b(?:bring(?:ing)?|plaintiff|applicant|claimant|moving|starting|suing)\b/i;
+const BRINGING_WORDS = /\b(?:bring(?:ing)?|plaintiff|applicant|claimant|moving|starting|suing(?! me))\b/i;
 /** Words that say the person answers a case: the defendant, the respondent, "responding", "being sued". */
-const RESPONDING_WORDS = /\b(?:respond(?:ing|ent)?|defend(?:ant|ing)?|being sued)\b/i;
+const RESPONDING_WORDS = /\b(?:respond(?:ing|ent)?|defend(?:ant|ing)?|being sued|(?:sued|suing) me)\b/i;
 
 /**
  * One side from any word a form, the chat or the AI uses for it ("plaintiff", "Responding to a claim (defendant)",

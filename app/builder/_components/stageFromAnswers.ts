@@ -32,6 +32,7 @@
 
 import type { UniversalStage } from "./builderTypes";
 import { broadStageOfStep, stageFromSituation, stepFromSituation, type Situation } from "@/src/lib/case-system/situation/situation";
+import { retrievalSideOf, sideWordOf } from "@/src/lib/case-system/caseFile/side";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 
 /**
@@ -77,18 +78,18 @@ const SERVED_EXTRAS: Record<"civil" | "family", string[]> = {
   civil: ["affidavit-service"],
   family: ["financial-statement"],
 };
-const STARTING_SIDES: Record<"civil" | "family", string[]> = { civil: ["plaintiff"], family: ["applicant"] };
-const RESPONDING_SIDES: Record<"civil" | "family", string[]> = { civil: ["defendant"], family: ["respondent"] };
 
 /** The stage the person's own answers settle, or null when they do not settle one beyond doubt. */
 export function stageFromPersonAnswers(courtPath: string, answers: PersonAnswers | null | undefined): StageFromAnswers | null {
-  if (!answers || !answers.side) return null;
+  // The side the stored word names ("plaintiff", "applicant", ...), read by the one owner (caseFile/side.ts).
+  const side = answers ? sideWordOf(answers.side) : null;
+  if (!answers || !side) return null;
 
   if (courtPath === "small-claims") {
-    if (answers.side === "plaintiff" && answers.claimFiled === false) {
+    if (side === "bringing" && answers.claimFiled === false) {
       return { stage: "starting-case", because: answers.filingAnswerText ? short(answers.filingAnswerText) : "No claim filed yet" };
     }
-    if (answers.side === "defendant" && answers.defenceFiled === false) {
+    if (side === "responding" && answers.defenceFiled === false) {
       return { stage: "responding", because: answers.filingAnswerText ? short(answers.filingAnswerText) : "No defence filed yet" };
     }
     return null;
@@ -99,11 +100,11 @@ export function stageFromPersonAnswers(courtPath: string, answers: PersonAnswers
   if (filed.length === 0 || filed.includes("not-sure")) return null;
   const label = (answers.filedLabels ?? []).filter(Boolean).join("; ");
 
-  if (STARTING_SIDES[courtPath].includes(answers.side) && filed.length === 1 && filed[0] === "nothing") {
+  if (side === "bringing" && filed.length === 1 && filed[0] === "nothing") {
     return { stage: "starting-case", because: label || "Nothing filed yet" };
   }
   if (
-    RESPONDING_SIDES[courtPath].includes(answers.side) &&
+    side === "responding" &&
     filed.some((item) => ORIGINATING[courtPath].includes(item)) &&
     !filed.some((item) => OWN_RESPONSE[courtPath].includes(item)) &&
     filed.every((item) => ORIGINATING[courtPath].includes(item) || SERVED_EXTRAS[courtPath].includes(item))
@@ -170,16 +171,16 @@ export function personAnswersFromGuided(
   const side = role ? sideInAnswer(role.answerText) : null;
   // The facts are the model's reading of the whole conversation; the answer's
   // own words decide, and a fact that disagrees with them settles nothing.
-  if (side && (facts.role === undefined || facts.role === side)) out.side = side;
+  if (side && (facts.role === undefined || sideWordOf(facts.role) === sideWordOf(side))) out.side = side;
   const claimAnswer = answered("sc-claim-filed");
   const claimFiled = claimAnswer ? yesOrNo(claimAnswer.answerText) : null;
-  if (out.side === "plaintiff" && claimAnswer && claimFiled !== null && (facts.claimFiled === undefined || facts.claimFiled === claimFiled)) {
+  if (sideWordOf(out.side) === "bringing" && claimAnswer && claimFiled !== null && (facts.claimFiled === undefined || facts.claimFiled === claimFiled)) {
     out.claimFiled = claimFiled;
     out.filingAnswerText = claimAnswer.answerText;
   }
   const defenceAnswer = answered("sc-defendant-defence-filed");
   const defenceFiled = defenceAnswer ? yesOrNo(defenceAnswer.answerText) : null;
-  if (out.side === "defendant" && defenceAnswer && defenceFiled !== null && (facts.defenceFiled === undefined || facts.defenceFiled === defenceFiled)) {
+  if (sideWordOf(out.side) === "responding" && defenceAnswer && defenceFiled !== null && (facts.defenceFiled === undefined || facts.defenceFiled === defenceFiled)) {
     out.defenceFiled = defenceFiled;
     out.filingAnswerText = defenceAnswer.answerText;
   }
@@ -188,9 +189,7 @@ export function personAnswersFromGuided(
 
 /** The side a role answer names ("Responding to a claim (defendant)"), or null when it names neither or both. */
 export function sideInAnswer(text: string): "plaintiff" | "defendant" | null {
-  const defendant = /\b(?:defendant|responding|being sued|sued me|suing me)\b/i.test(text);
-  const plaintiff = /\b(?:plaintiff|bringing the claim|i(?:'m| am) (?:suing|bringing))\b/i.test(text);
-  return defendant === plaintiff ? null : defendant ? "defendant" : "plaintiff";
+  return retrievalSideOf(sideWordOf(text));
 }
 
 /**

@@ -1,6 +1,7 @@
 "use client";
 
 import { factStatus } from "../../src/lib/case-system/caseFile/factStatus";
+import { retrievalSideOf, sideWordOf } from "../../src/lib/case-system/caseFile/side";
 import { FROM_YOUR_START_ANSWERS, SUGGESTED_FROM_YOUR_STORY } from "../../src/lib/case-system/caseFile/storyOffers";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { afterPointer } from "./afterPointer";
@@ -476,8 +477,11 @@ export default function IntakeReviewPanel() {
     writeAnswer(recovery, "builder", "initialAnswers", { ...initialAnswersOf({ ...now, sections: freshSections(now) }), [questionId]: value }, { fromReview: true, reaffirm: questionId });
     clearUnknown(questionId);
     const input = recovery.read("small-claims", "input") as Record<string, unknown> | undefined;
-    if (questionId === "sc-orient-role" && input && !["plaintiff", "defendant"].includes(String(input.yourRole))) {
-      writeAnswer(recovery, "small-claims", "input", { ...input, yourRole: value.includes("defendant") ? "defendant" : "plaintiff" }, { external: true, fromReview: true });
+    // The form's box has two words ("plaintiff" / "defendant"), taken from the one owner's reading of the answer. An answer
+    // that names neither side writes nothing: it is never guessed as the plaintiff.
+    const boxWord = retrievalSideOf(sideWordOf(value));
+    if (questionId === "sc-orient-role" && input && boxWord && retrievalSideOf(sideWordOf(input.yourRole)) === null) {
+      writeAnswer(recovery, "small-claims", "input", { ...input, yourRole: boxWord }, { external: true, fromReview: true });
     }
   }
   // THE REVIEW IS A SUMMARY (site owner, 11 and 12 Nov 2026): a value the person typed or confirmed is known and never asks

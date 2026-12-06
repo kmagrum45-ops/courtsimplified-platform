@@ -6,6 +6,7 @@ import { notMarriedOf, withoutMarriedOnly } from "../../../src/lib/case-system/f
 import { MARRIED_UNSURE_NOTE } from "../../../src/lib/case-system/copy/askCopy";
 import { situationAnswers, stageWords } from "../../../src/lib/case-system/situation/situation";
 import { caseFileOf, heldYourName } from "../../../src/lib/case-system/caseFile/caseFile";
+import { sideWordOf } from "../../../src/lib/case-system/caseFile/side";
 import { formAnalysisInput } from "../../../src/lib/case-system/caseFile/chatTurnFacts";
 import { NotAnsweredYetField } from "../../_components/NotAnsweredYet";
 import { useBoxesFollow } from "../../_components/AskedField";
@@ -299,9 +300,8 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
   // from the story ("I was served") only pre-selects the answer the user sees.
   const [storedYourRole, setYourRole] = useIntakeState<FamilyRole>("family", "yourRole", () => {
     const prefilled = String(saved?.yourRole || initialValues.yourRole || "").toLowerCase();
-    if (prefilled.includes("respondent")) return "respondent";
-    if (prefilled.includes("applicant")) return "applicant";
-    return "not-sure";
+    const prefilledSide = sideWordOf(prefilled);
+    return prefilledSide === "responding" ? "respondent" : prefilledSide === "bringing" ? "applicant" : "not-sure";
   });
   const [storedFiledDocuments, setFiledDocuments] = useIntakeState<FiledDocument[]>("family", "filedDocuments",
     () => (saved?.filedDocuments.length ? saved.filedDocuments : Array.isArray(initialValues.documentStatus) ? ["application"] : []),
@@ -874,7 +874,7 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
     const one = Array.isArray(value) ? value.join(", ") : value;
     switch (key) {
       case "facts": setFacts(one); void sourced.start(one, yourRole !== "not-sure" ? yourRole : undefined); break;
-      case "yourRole": personSet.current.add("yourRole"); setYourRole(one === "applicant" || one === "respondent" ? one : "not-sure"); break;
+      case "yourRole": personSet.current.add("yourRole"); setYourRole(sideWordOf(one) === "bringing" ? "applicant" : sideWordOf(one) === "responding" ? "respondent" : "not-sure"); break;
       case "issues": setIssues(list.filter((item): item is FamilyIssue => issueOptions.some((option) => option.value === item))); break;
       case "filedDocuments": personDocuments.current = new Set(list); setFiledDocuments(list.filter((item): item is FiledDocument => filedOptions.some((option) => option.value === item))); break;
       case "married": setMarried(one === "yes" || one === "no" || one === "unsure" ? one : ""); break;
@@ -992,7 +992,7 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
             closing={chatClosingFor(
               [facts, goal].filter(Boolean).join("\n"),
               existingFamilyOrder(facts) || filedDocuments.includes("order-agreement"),
-              fromStart.role ? fromStart.role === "respondent" : respondingInFamilyStory(facts),
+              fromStart.role ? sideWordOf(fromStart.role) === "responding" : respondingInFamilyStory(facts),
             )}
           />
           {/* The one-at-a-time route too: its Continue says what is missing beside it (#468 re-test). */}
@@ -1010,7 +1010,7 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
         <label className="block">
           <span className="font-semibold text-[#16302b]">Who started the court case?</span>
           {fromStart.role ? (
-            <p data-testid="role-from-start" className="mt-2 rounded-2xl border border-[#d8e6df] bg-[#f3f8f5] px-4 py-3">{fromStart.roleWords ?? (fromStart.role === "respondent" ? "The other person started it and I was served (respondent)" : "I started it, or I plan to start it (applicant)")} <span className="text-sm text-[#4d675f]">(from your answers at the start; change them at the top of the page)</span></p>
+            <p data-testid="role-from-start" className="mt-2 rounded-2xl border border-[#d8e6df] bg-[#f3f8f5] px-4 py-3">{fromStart.roleWords ?? (sideWordOf(fromStart.role) === "responding" ?"The other person started it and I was served (respondent)" : "I started it, or I plan to start it (applicant)")} <span className="text-sm text-[#4d675f]">(from your answers at the start; change them at the top of the page)</span></p>
           ) : (
           <select
             aria-label="Who started the court case?"
