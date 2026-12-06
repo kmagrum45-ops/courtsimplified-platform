@@ -33,7 +33,7 @@ import path from "node:path";
 
 import { createCaseReadPost } from "../../app/api/case/read/route";
 import { validMessages } from "../../app/api/cases/chat/route";
-import { caseStepFor } from "../../src/lib/case-system/caseStep";
+import { caseStepFor, stepOfCase } from "../../src/lib/case-system/caseStep";
 import { CASE_EVENTS, datesFromPicture, readStoredPicture, storedPictureFor, stepAndQuoteFromPicture, stepFromPicture, stepsNamedByEvents, validateCasePicture } from "../../src/lib/case-system/intake/caseReader";
 import { caseWordsFrom } from "../../src/lib/case-system/intake/caseReaderModel";
 import { findStage } from "../../src/lib/case-system/stage-map/stageMap";
@@ -199,13 +199,14 @@ async function main() {
     check("the reading is stored with the intake it was read from", /casePicture: \{ \.\.\.stored, inputRevision: readerRevision \}/.test(builder));
   }
   check("app/cases/[id]/page.tsx uses the stored picture",/readStoredPicture\(master\.casePicture\)/.test(readFileSync(path.join(ROOT, "app/cases/[id]/page.tsx"), "utf8")));
-  // The layout's step comes from caseStepFor (2026-10-13, R5). The property:
-  // a stored picture's events decide the case's step there too.
+  // The layout's step comes from stepOfCase (caseStep.ts: caseStepFor with the side from the case file; owner, round 10, 6 Dec 2026:
+  // the page's top line takes the same call). The property: a stored picture's events decide the case's step there too.
   check(
     "the case layout's step reads the stored picture",
-    /stepId: caseStepFor\(/.test(readFileSync(path.join(ROOT, "app/cases/[id]/layout.tsx"), "utf8")) &&
+    /stepId: stepOfCase\(/.test(readFileSync(path.join(ROOT, "app/cases/[id]/layout.tsx"), "utf8")) &&
       caseStepFor({ casePicture: picture, position: { confirmedStage: "responding" } }, "small-claims", true, { requireConfirmedStage: true }) ===
-        "defendant:noted-in-default",
+        "defendant:noted-in-default" &&
+      stepOfCase({ courtPath: "small-claims", casePicture: picture, position: { confirmedStage: "responding" } }, "small-claims") === "defendant:noted-in-default",
   );
 
   console.log("\n7. The conversation is saved with the case");
