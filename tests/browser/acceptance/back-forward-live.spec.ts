@@ -9,7 +9,12 @@
  * The live run never saw them because it starts every story with a typed address (a full page load) and never presses
  * Back, Forward or refresh.
  *
- * Steps, in one tab and one account, for each chain "A:B:..." (STORY_CHAINS, default "3:4"; stories from
+ * THE PERMANENT CHECK (owner, round 4, 6 Dec 2026, A1): the default chains are the owner's own Chrome sequence, in one tab, never
+ * signing out: Home, story 1 to page 2, Home, story 2 to page 1 and page 2, Back, Forward, refresh ("1:2"); then stories 8b, 10
+ * and 11 in the same way ("8b:10:11"). It must pass on main; run it by hand on a preview of main and of any PR that touches the
+ * intake, the tab copy or the start/home links (it makes real AI calls, so it is in notInCi.json, not in every pull request).
+ *
+ * Steps, in one tab and one account, for each chain "A:B:..." (STORY_CHAINS, default "1:2,8b:10:11"; stories from
  * docs/acceptance/small-claims-journeys.md): story A to page 2; then story B from Home, by the links a person clicks (the
  * logo, Small Claims, start), to page 2. On B:
  *   - before touching anything, the person's own "a person or a company?" is asked, not answered (A3);
@@ -42,7 +47,7 @@ test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTi
 
 const ALL = journeysOf(fs.readFileSync(path.join(process.cwd(), DOC), "utf8"));
 /** Stories run one after another in ONE tab and account (STORY_CHAINS, e.g. "1:2:3:4,8:8b:9:10:11"; the owner ran 1 to 11 so). */
-const CHAINS = (process.env.STORY_CHAINS || "3:4").split(",").map((chain) => chain.trim().split(":").filter(Boolean)).filter((chain) => chain.length >= 1);
+const CHAINS = (process.env.STORY_CHAINS || "1:2,8b:10:11").split(",").map((chain) => chain.trim().split(":").filter(Boolean)).filter((chain) => chain.length >= 1);
 const BANNER = /Another tab changed this intake/i;
 
 
