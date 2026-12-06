@@ -3,7 +3,7 @@
 SCOREBOARD: own-way side places 15 of 133 (guard's count on main after #670; not re-run since); other eight facts not counted; AI sites not on the builder 17 of 21; not name-protected 0; questions asked twice: not measured yet (Job 4c); facts finished 0 of 9.
 
 - JOB 0 DONE: #670 merged as 05c0dcb9; 39 of 39 checks green on 05467a3c read the same turn.
-- JOB 1 IN REVIEW: PR #674 (fix/signin-gate). Gate: src/lib/auth/publicRoutes.ts, SignInGate.tsx, serverAuth refuses anonymous, auth first on 12 routes, test:signin-gate. Live (signin-gate-live.spec.ts): main 25 FAIL, PR preview 0 FAIL (33 pages, 78 route checks). Desktop 25 stories 267 pages 5 failing (story 1 only; alone passes), phone 271 pages 0 failing. Not done: app/api/cases/route.ts (a verification script still calls it), carry/matrix workflows (cover signed-in too), key rename, shared-code guest branches.
+- JOB 1 IN REVIEW: PR #674 (fix/signin-gate), head 690b1ba8, CI re-running. Gate live check: main 25 FAIL, PR preview 0 FAIL (33 pages, 78 route checks). Phone 271 pages 0 failing; desktop 267 pages 5 failing (story 1 only, alone passes). On 2a9ece89: typecheck-and-build and browser-regression green; only the carry end-to-end jobs failed (guest runs), so the carry spec now runs signed-in only (690b1ba8). 51 browser specs broken by the gate: guest-only ones deleted, the rest sign in with the synthetic account; vs main preview baseline no new failure. Not done: app/api/cases/route.ts (verifyGuidedAssistantContext.mjs calls it), key rename, shared-code guest branches, carry baseline entries may need a lowering.
 - JOBS 2-5 not started.
 
 ---
