@@ -140,7 +140,8 @@ const ROUTES: RouteName[] = ["questions", "review", "form"];
  * signed in on the form.
  */
 const RUNS: { court: Court; route: RouteName; who: Who }[] = [
-  ...(["civil", "family"] as Court[]).flatMap((court) => ROUTES.map((route) => ({ court, route, who: (route === "form" ? "signed-in" : "guest") as Who }))),
+  // Every run is signed in: a person who is not signed in cannot reach the first question (Round 16, R1; was guest on the questions and review).
+  ...(["civil", "family"] as Court[]).flatMap((court) => ROUTES.map((route) => ({ court, route, who: "signed-in" as Who }))),
 ];
 
 class Run {

@@ -316,6 +316,7 @@ export function createGuidedTurnPost(overrides: Partial<GuidedTurnRouteDependenc
   };
 
   return async function guidedTurnPost(request: NextRequest) {
+    if (!(await dependencies.authenticate(request))) return errorResponse("Sign in required to continue guided intake.", 401);
     const contentLength = Number(request.headers.get("content-length") || 0);
     if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BYTES) {
       return errorResponse("The intake turn payload is too large.", 413);

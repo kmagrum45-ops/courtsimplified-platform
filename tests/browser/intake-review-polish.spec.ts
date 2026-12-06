@@ -28,6 +28,7 @@ const FAMILY_STORY = "Synthetic story: my former partner and I separated in Marc
 
 test("Family: boxes carry the form's labels, stored choices read in words, empty optional details are hidden", async ({ page }) => {
   test.setTimeout(180_000);
+  await fakeAccount(page);
   await openBuilder(page, "family", { story: FAMILY_STORY });
   await page.getByTestId("guided-form-show-form").click();
   const panel = page.getByTestId("intake-review");
@@ -43,35 +44,13 @@ test("Family: boxes carry the form's labels, stored choices read in words, empty
   expect(unlabeled, "every review box has a label").toBe(0);
 });
 
-test("starting a new case warns before discarding an unsaved one", async ({ page }) => {
-  test.setTimeout(180_000);
-  await openBuilder(page, "family", { story: FAMILY_STORY });
-  const firstUrl = page.url();
-  await page.goto("/builder?path=small-claims");
-  const warning = page.getByTestId("unsaved-case-warning");
-  await expect(warning).toContainText("You have an unsaved case in this tab");
-  await expect(warning).toContainText("Family case");
-  await warning.getByTestId("unsaved-case-keep").click();
-  await expect(page).toHaveURL(new RegExp(new URL(firstUrl).searchParams.get("intake")!));
-  await expect(page.getByTestId("intake-review")).toBeVisible();
-  const kept = await page.evaluate(() => sessionStorage.getItem("courtSimplifiedGuestIntakeSession") ?? "");
-  expect(kept).toContain("parenting time");
-
-  await page.goto("/builder?path=small-claims");
-  await page.getByTestId("unsaved-case-discard").click();
-  await expect(page.getByTestId("unsaved-case-warning")).toHaveCount(0);
-  // Small Claims opens the two pages since one path (3 Dec 2026), not the old review: what is checked is that the
-  // discarded case is gone. Discard navigates to the new case: a read made while the page is still navigating proves nothing
-  // and is read again (CI, #644: "Execution context was destroyed" failed the run on the read, not on the case).
-  const discardedGone = () => page.evaluate(() => !(sessionStorage.getItem("courtSimplifiedGuestIntakeSession") ?? "").includes("parenting time")).catch(() => false);
-  await expect.poll(discardedGone, { message: "the discarded case is gone", timeout: 60_000 }).toBe(true);
-});
 
 // Step 2: the side is the situation answer, so the served sentence no longer answers it; what
 // it still answers -- what was filed (asked on its own by design) and the day -- is each
 // confirmed once, and the sentence is never offered again after its questions are answered.
 test("Family: one sentence that answers several questions is confirmed once per question, never again", async ({ page }) => {
   test.setTimeout(180_000);
+  await fakeAccount(page);
   await openBuilder(page, "family", { story: "Synthetic story: we were never married and there has never been a court order. I was served with her Application on October 9, 2026.", situation: { where: "going", started: "them", papers: "not-sure", receivedOn: "unknown" } });
   const quote = "I was served with her Application on October 9, 2026";
   const offer = page.getByTestId("guided-form-from-story");
@@ -141,6 +120,7 @@ test("Family: being served is not recorded as an application filed without its o
 // #469 re-test: civil's remaining questions had only "I do not know yet" boxes.
 test("civil: every remaining question in the review can be answered there, and an answer clears it", async ({ page }) => {
   test.setTimeout(180_000);
+  await fakeAccount(page);
   await openBuilder(page, "civil", { story: "Synthetic story: a supplier kept my $62,000 deposit and never delivered the equipment." });
   await page.getByTestId("guided-form-show-form").click();
   const panel = page.getByTestId("intake-review");

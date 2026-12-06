@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "../../src/lib/supabase/client";
 import { resetIntakeInBrowser } from "../../src/lib/case-system/storage/resetIntake";
-import { startSignIn } from "./startSignIn";
 import { WorkingButton } from "./Working";
 
 /**
@@ -53,8 +52,7 @@ export default function AuthNavAction({ className, account = false, emailClassNa
 
   if (!signedIn) {
     return (
-      // Through startSignIn, so a guest intake open in this tab comes with them (guestCarry.ts).
-      <a href="/login" onClick={(event) => { event.preventDefault(); startSignIn(); }} className={className} data-testid="header-sign-in">
+      <a href="/login" className={className} data-testid="header-sign-in">
         Sign in
       </a>
     );

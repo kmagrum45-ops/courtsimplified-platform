@@ -81,6 +81,7 @@ for (const court of ["family", "civil"] as const) {
 // Family and Civil: Small Claims opens on the two pages since one path (3 Dec 2026), with no home card, no situation questions on the builder and no "Before you start" there.
 for (const [court, label] of [["family", "Family"], ["civil", "Civil"]] as const) {
   test(`${court}: finder validates accessibly, retains answers and hands off to the existing builder`, async ({ page }) => {
+    await fakeAccount(page);
     await grantSiteAccess(page);
     await page.goto("/");
     await page.getByRole("button", { name: /Not sure which one/ }).click();
@@ -112,6 +113,7 @@ for (const [court, label] of [["family", "Family"], ["civil", "Civil"]] as const
 test("Home keeps factual clarification but never displays mocked procedural guidance", async ({ page }) => {
   // A factual question the site itself asks (factQuestions.ts; a model-written question never reaches the card, 19 Nov 2026).
   const [ESSENTIAL] = homeQuestionsFor("civil", "starting");
+  await fakeAccount(page);
   await grantSiteAccess(page);
   await page.route("**/api/case/understand", route => route.fulfill({ json: { ok: true, understanding: { summary: STORY, facts: [], matters: [{ title: "Synthetic matter", court: "civil" }], mainCourt: "civil", side: "starting", stage: "", questions: [{ id: ESSENTIAL.id, question: ESSENTIAL.question }], asksForPrediction: false, step: "civil-start-claim", regime: null }, answer: { status: "answered", statements: [{ text: "Synthetic prohibited premature procedure", sources: [] }], notConfirmed: [], declinedToJudge: false } } }));
   await page.goto("/?path=civil");

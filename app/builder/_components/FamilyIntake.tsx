@@ -16,7 +16,6 @@ import AnalysisProgress, { ANALYSIS_TIMEOUT_MS } from "./AnalysisProgress";
 import StoryChangedNotice, { useStoryAnswersOutdated } from "../../_components/StoryChangedNotice";
 import ReviewNeededNotice from "../../_components/ReviewNeededNotice";
 import StoryEditor from "./StoryEditor";
-import SignInForSafetyCheck from "./SignInForSafetyCheck";
 
 import { IntakeRequest } from "../../_components/intakeRequest";
 
@@ -370,7 +369,6 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
     useIntakeState<EvidenceFile[]>("family", "uploadedEvidenceFiles", []);
   const [storageWarning, setStorageWarning] = useState("");
   const [analysisError, setAnalysisError] = useState("");
-  const [authRequired, setAuthRequired] = useState(false);
   // Answers based on an earlier version of the story: no next step until the questions start again (storyBasis.ts).
   const storyChanged = useStoryAnswersOutdated();
   // Family: a safety check that could not run puts the safety resources before the guidance (2026-10-18).
@@ -641,9 +639,8 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
     }
     // Guests sign in first: the AI danger/distress safety check runs before every
     // analysis and needs an account (site owner, 2026-10-18; same rule as Small Claims).
-    setAuthRequired(false);
     const { data: { session: signedIn } } = await supabase.auth.getSession();
-    if (!signedIn?.access_token) { setAuthRequired(true); return; }
+    if (!signedIn?.access_token) return;
     submissionInFlight.current = true;
     // The questions are finished: the page may now ask its own (V1).
     onQuestionsDone?.();
@@ -953,7 +950,6 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
         </div>
       )}
 
-      {authRequired && <SignInForSafetyCheck area="Family" />}
 
       {analysisError && (
         <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">

@@ -6,8 +6,7 @@
  * failed with "We could not sign you in with those details". A reviewer signing up this weekend would have been stuck.
  *
  * Every page that creates an account or signs in is the login page (app/login/page.tsx): the header's "Sign in", the
- * guided route's "Sign in required" link and the guest's "Sign in or create an account" all lead there (startSignIn /
- * signInAddress). For each way in, both states of Supabase Auth, answered in the browser exactly as GoTrue answers them:
+ * guided route's "Sign in required" link and the guest's "Sign in or create an account" all lead there. For each way in, both states of Supabase Auth, answered in the browser exactly as GoTrue answers them:
  *   - confirmation required: /signup returns the user with no session -> "Check your email: we sent a confirmation link to
  *     <address>. Click it, then sign in.", and the link it asks for lands on this site's own address (/login?confirmed=1);
  *   - confirmation not required: /signup returns a session -> signed in and sent on, as before;
@@ -20,7 +19,6 @@ import { grantSiteAccess } from "./harness/siteAccess";
 import { autoAnswerSituation } from "./harness/situation";
 import { STORY_LABEL } from "../../src/lib/case-system/copy/storyGuidance";
 import { fakeAccount } from "./harness/syntheticIntakeAccount";
-import { GUEST_ACCOUNT_NOTICE } from "../../src/lib/auth/signUpConfirmation";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 30_000 });
 
@@ -123,35 +121,3 @@ test("the confirmation link's landing says the email is confirmed", async ({ pag
   await expect(page.getByTestId("signup-confirmed")).toHaveText("Your email is confirmed. You can sign in now.", { timeout: 30_000 });
 });
 
-/*
- * THE GUEST IS TOLD, BEFORE THEIR STORY, WHAT AN ACCOUNT IS FOR AND THAT SIGNING UP SENDS A CONFIRMATION EMAIL (site owner,
- * 21 Nov 2026). On every page that starts a case, in every area: the home page's story step and the builder, both in the
- * intake's own frame. Words only; a signed-in person is not shown it.
- */
-for (const court of ["civil", "family"] as const) {
-  test(`${court}: a guest is told about the account and the confirmation email before the story box, on the home page and the builder`, async ({ page }) => {
-    test.setTimeout(240_000);
-    await grantSiteAccess(page);
-    await autoAnswerSituation(page);
-    await auth(page, true);
-    await page.goto(`/?path=${court}`);
-    const notice = page.getByTestId("guest-account-notice");
-    await expect(notice).toHaveText(GUEST_ACCOUNT_NOTICE, { timeout: 60_000 });
-    const story = page.getByLabel(STORY_LABEL, { exact: true });
-    await expect(story).toBeVisible({ timeout: 60_000 });
-    expect(await notice.evaluate((element, box) => Boolean(element.compareDocumentPosition(box as Node) & Node.DOCUMENT_POSITION_FOLLOWING), await story.elementHandle()), "the notice comes before the story box").toBe(true);
-    await page.goto(`/builder?path=${court}`);
-    await expect(page.getByTestId("guest-account-notice"), "and on the builder").toHaveText(GUEST_ACCOUNT_NOTICE, { timeout: 60_000 });
-  });
-
-  test(`${court}: a signed-in person is not shown the guest notice`, async ({ page }) => {
-    test.setTimeout(240_000);
-    await grantSiteAccess(page);
-    await autoAnswerSituation(page);
-    await fakeAccount(page);
-    await page.goto(`/?path=${court}`);
-    await expect(page.getByLabel(STORY_LABEL, { exact: true })).toBeVisible({ timeout: 60_000 });
-    await page.waitForTimeout(2_000);
-    await expect(page.getByTestId("guest-account-notice")).toHaveCount(0);
-  });
-}

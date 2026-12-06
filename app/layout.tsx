@@ -6,6 +6,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import AuthNavAction from "./_components/AuthNavAction";
 import AuthStorageGuard from "./_components/AuthStorageGuard";
+import SignInGate from "./_components/SignInGate";
 import MobileNav from "./_components/MobileNav";
 import ScrollToTopOnNavigation from "./_components/ScrollToTopOnNavigation";
 import SafetyFooterLine from "./_components/SafetyFooterLine";
@@ -98,7 +99,7 @@ export default function RootLayout({
           {/* The daily limit for AI help, said on every screen once it is reached (aiSpendLimit.ts). */}
           <AiLimitNotice />
 
-          <main className="flex-1">{children}</main>
+          <main className="flex-1"><SignInGate>{children}</SignInGate></main>
 
           <footer className="border-t border-[#D7E7E5] bg-white print:hidden">
             <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-6 py-10 md:flex-row md:items-start md:justify-between">

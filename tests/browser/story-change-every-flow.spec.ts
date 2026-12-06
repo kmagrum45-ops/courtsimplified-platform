@@ -82,6 +82,7 @@ for (const court of ["family", "civil"] as const) {
   const story = CASES[court];
   test(`${court}: a changed story sets aside every answer based on the old one, on every route`, async ({ page }) => {
     test.setTimeout(240_000);
+    await fakeAccount(page);
     await openBuilder(page, court, { story: story.old });
     await page.getByTestId("guided-form-show-form").click();
     await story.answer(page);
@@ -214,6 +215,7 @@ for (const court of COURTS) {
 
   test(`${court}: the follow-up chat's first message fills no form (audit item 4)`, async ({ page }) => {
     test.setTimeout(120_000);
+    await fakeAccount(page);
     await grantSiteAccess(page);
     await page.goto("/about");
     // What the chat used to hand over: its first message, read into the form's fields.
@@ -282,6 +284,7 @@ for (const court of COURTS) {
 for (const court of COURTS) {
   test(`${court}: Continue before confirming the review says so beside the button, with a link to it`, async ({ page }) => {
     test.setTimeout(180_000);
+    await fakeAccount(page);
     await openForm(page, court, ANALYSIS_STORY);
     await page.getByRole("button", { name: "Continue to your next steps", exact: true }).click();
     const notice = page.getByTestId("review-needed-beside-button");
@@ -304,6 +307,7 @@ for (const court of COURTS) {
 for (const court of ["family", "civil"] as const) {
   test(`${court}: one-at-a-time route, Continue before confirming the review says so beside it`, async ({ page }) => {
     test.setTimeout(180_000);
+    await fakeAccount(page);
     await openBuilder(page, court, { story: ANALYSIS_STORY });
     const done = page.getByTestId("guided-form-done");
     for (let step = 0; step < 40 && !(await done.isVisible()); step++) {
@@ -348,6 +352,7 @@ for (const court of ["family", "civil"] as const) {
 for (const court of COURTS) {
   test(`${court}: editing the story keeps every keystroke, stays open while empty, and changes the story only on Save`, async ({ page }) => {
     test.setTimeout(180_000);
+    await fakeAccount(page);
     await openForm(page, court, ANALYSIS_STORY);
     const toggle = page.getByRole("button", { name: "Edit case story", exact: true });
     if (await toggle.isVisible()) await toggle.click();

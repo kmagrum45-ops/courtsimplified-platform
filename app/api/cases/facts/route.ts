@@ -1,3 +1,4 @@
+import { refuseUnlessSignedIn } from "@/src/lib/supabase/serverAuth";
 /**
  * POST /api/cases/facts: the one server route that saves facts into the case's fact record
  * (case core G0, "the rails"; CASE_CORE_DESIGN.md §12).
@@ -46,6 +47,7 @@ function authenticatedClient(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const refused = await refuseUnlessSignedIn(request); if (refused) return refused;
   const raw = await request.text();
   if (raw.length > MAX_REQUEST_BYTES) return NextResponse.json({ error: "Request too large." }, { status: 413 });
   let body: Record<string, unknown>;

@@ -34,6 +34,7 @@ import { grantSiteAccess } from "./harness/siteAccess";
 import { STORY_LABEL } from "../../src/lib/case-system/copy/storyGuidance";
 import { passSituationGate } from "./harness/situation";
 import { situationSection, withKnownCourt } from "../../src/lib/case-system/situation/situation";
+import { fakeAccount } from "./harness/syntheticIntakeAccount";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 30_000 });
 
@@ -137,24 +138,6 @@ async function expectBuilderOn(page: Page, court: Court, id: string, notStory: s
 }
 
 /** First case as a guest, carried into the account by signing in from the builder (steps 1-2). */
-async function guestCaseThenSignIn(page: Page, court: Court): Promise<string> {
-  await grantSiteAccess(page);
-  understandOff.add(page);
-  await page.goto(`/?path=${court}`);
-  await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-  await page.getByLabel("City or municipality").fill("Ottawa");
-  await page.getByLabel(STORY_LABEL, { exact: true }).fill(STORY[court]);
-  await page.getByRole("button", { name: `Continue to ${LABEL[court]} intake` }).click();
-  await page.waitForURL(/\/builder\?/, { timeout: 60_000 });
-  const guestFlow = new URL(page.url()).searchParams.get("intake");
-  await page.locator('[data-testid="header-sign-in"]:visible').first().click();
-  await submitLogin(page);
-  await page.waitForURL((url) => url.pathname === "/builder" && Boolean(url.searchParams.get("intake")) && url.searchParams.get("intake") !== guestFlow, { timeout: 60_000 });
-  const first = new URL(page.url()).searchParams.get("intake")!;
-  await passSituationGate(page);
-  await settled(page);
-  return first;
-}
 
 /** From My cases, a new case in another court, through "Continue with <court>" (steps 3-4). Returns its id. */
 async function newCaseFromMyCases(page: Page, court: Court): Promise<string> {
@@ -173,19 +156,6 @@ async function newCaseFromMyCases(page: Page, court: Court): Promise<string> {
 
 // Civil and Family: Small Claims opens on the two pages since one path (3 Dec 2026), with no home card, no situation
 // questions and no situation line; a saved Small Claims case opening by its address is two-pages-one-tab's.
-for (const [first, second] of [["civil", "family"], ["family", "civil"]] as [Court, Court][]) {
-  test(`${first} then sign in from the builder, then a new ${second} case from My cases: "Continue with ${LABEL[second]}" opens the ${second} case`, async ({ page }) => {
-    test.setTimeout(300_000);
-    const account = await syntheticAccount(page);
-    const earlier = await guestCaseThenSignIn(page, first);
-    expect(account.rows.has(earlier), "the carried case was saved to the account").toBe(true);
-    const chosen = await newCaseFromMyCases(page, second);
-    expect(chosen).not.toBe(earlier);
-    await expectBuilderOn(page, second, chosen, STORY[first].slice(0, 40));
-    // The other case's saved data is untouched.
-    expect(JSON.stringify(account.rows.get(earlier)?.master_result)).toContain(STORY[first].slice(0, 40));
-  });
-}
 
 function savedCase(id: string, court: Court, story: string): Row {
   const situation = withKnownCourt({ where: "starting", filed: "nothing" }, court);
@@ -246,12 +216,3 @@ test("no id in the address: signed in, the case chooser, never the last case ope
   }
 });
 
-test("no id in the address: a guest on the builder with no court goes to the start page, not a guessed court or case", async ({ page }) => {
-  test.setTimeout(120_000);
-  await syntheticAccount(page);
-  await grantSiteAccess(page);
-  await page.goto("/");
-  await page.evaluate(() => sessionStorage.setItem("courtSimplifiedBuilderLastCase", JSON.stringify({ caseId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", courtPath: "family" })));
-  await page.goto("/builder");
-  await page.waitForURL((url) => url.pathname === "/" && !url.searchParams.get("intake") && !url.searchParams.get("caseId"), { timeout: 60_000 });
-});

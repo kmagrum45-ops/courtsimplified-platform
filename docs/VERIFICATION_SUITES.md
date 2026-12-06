@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-363 documented, 26 without a header.
+364 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -157,7 +157,6 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:glossary` | **Every glossary entry says what a word means wherever it is used, rests on**<br>sources whose quoted words are really in the saved copy, and keeps the law's own definitions verbatim. |
 | `npm run test:grounded-analysis` | **The analysis cannot show a user a legal statement no verified source makes.**<br>WHAT IT PROTECTS. The AI analysis is live, and it used to write law from the model's general knowledge with no sources and no check. Since 2026-09-29 it is given a per-case pack of verified material (the confirmed claim type's catalogue entries and the stage m |
 | `npm run test:guard-coverage` | **WHERE the output guard is actually applied — asserted, and stated honestly.**<br>COSTS NOTHING. Reads source off disk. |
-| `npm run test:guest-carry` | **A guest's intake carries into their account only when they ask for it.**<br>What it checks (carryGuestIntake, the login page's only way to keep a guest intake): the intake carries when "Sign in" was pressed from inside it in this tab, the sign-in returns to that same intake and court, and less than 30 minutes have passed. It does not  |
 | `npm run test:guided-form-chat` | **One question at a time for family and civil (GuidedFormChat, build order**<br>Step 2C, 2026-10-12). |
 | `npm run test:guided-stage-by-role` | **Guided intake must not hand a user the OTHER side's next steps.**<br>mapGuidedIntakeToSmallClaimsInput() picks the case stage, and the stage picks a next-step block (src/lib/content-library/nextSteps.ts) that is written for one side. Until 2026-09-27 the stage was inferred from filed documents alone, and the case-review batch c |
 | `npm run test:harness-coverage` | **Which values of a branch-selecting harness parameter have actually been run.**<br>COSTS NOTHING. Reads the spec and harness sources off disk. No browser, no network. |
@@ -295,6 +294,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:side-forms` | **THE FORMS AND THE PARTIES STEP READ THE PERSON'S SIDE FROM THE CASE FILE, AND NEVER ASSUME THE PLAINTIFF (site owner, 6 Dec**<br>2026, round 11; places list docs/status/places/fix-side-forms.md, rows 69, 86, 88, 89, 90, 104, 109, 111, 114). |
 | `npm run test:side-one-owner` | **THE PERSON'S SIDE HAS ONE OWNER, AND NO NEW COPY OF IT (site owner, 5 Dec 2026; places list docs/status/places/fix-side-one-owner.md).**<br>What it checks: 1. The owner (caseFile/side.ts): every word a form, the chat or the AI uses for a side becomes "bringing" or "responding", or nothing; both sides in one word is nothing; the order is the start answer, a confirmed "responding", the chat's role,  |
 | `npm run test:side-wording` | **A PERSON BEING SUED IS NEVER SHOWN WORDING WRITTEN FOR THE PERSON SUING (role audit, 11 Nov 2026; Chrome's #547 report:**<br>the dispute list started "Unpaid money owed to you" for a defendant, and the served date was offered as when it happened). |
+| `npm run test:signin-gate` | **THE ONE SIGN-IN GATE (site owner, Round 16, rule R1, Job 1, 6 Dec 2026).**<br>What it checks, from the file system, so a new page or route is covered without editing this file: 1. every app page is either on the public list (src/lib/auth/publicRoutes.ts) or is behind the page gate: the root layout wraps its children in SignInGate, and S |
 | `npm run test:signup-confirmation` | **SIGN-UP AND SIGN-IN SAY WHAT HAPPENS NEXT, FROM WHAT SUPABASE AUTH RETURNED (site owner, 21 Nov 2026).**<br>Production requires email confirmation, but the login page assumed it did not: after a sign-up with no session it said "Account created. You can sign in with those details now.", and the sign-in that followed failed. A guest was also never told, before their s |
 | `npm run test:site-map` | **THE SITE MAP'S "WHO READS WHAT" PART, GENERATED FROM THE CODE, AND NEVER COMMITTED (6 Dec 2026).**<br>For each shared piece listed below, it reads every import in app/, src/ and scripts/ and writes what the piece reads (its imports inside the repo) and what reads it (the screens, routes and modules that import it, and the suites that check it) to docs/generate |
 | `npm run test:site-text-never-facts` | **THE SITE'S OWN QUESTIONS NEVER BECOME THE PERSON'S FACTS (Chrome check of #550, 13 Nov 2026: the worst finding).**<br>Chrome saw the site's questions as numbered facts in every Form 7A draft ("10. What is the exact address of the Circle K where you fell?") and inside the Defence draft, and in a Family case the site quoted its own question "Are there any existing court orders  |

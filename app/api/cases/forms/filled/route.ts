@@ -1,3 +1,4 @@
+import { refuseUnlessSignedIn } from "@/src/lib/supabase/serverAuth";
 /**
  * POST /api/cases/forms/filled: the OFFICIAL form, its own boxes filled from the case record, as a PDF (site owner,
  * 14 Nov 2026, rules 3 and 4).
@@ -27,6 +28,7 @@ import { UnprintableText, unprintableMessage } from "../../../../../src/lib/case
 const FILE_NAMES: Record<string, string> = { "small-claims/7A": "Form-7A-Plaintiffs-Claim", "small-claims/1A": "Form-1A-Additional-Parties" };
 
 export async function POST(request: Request) {
+  const refused = await refuseUnlessSignedIn(request); if (refused) return refused;
   if (FORM_COMPLETION_PAUSED) return NextResponse.json({ error: FORM_COMPLETION_PAUSED_MESSAGE }, { status: 403 });
   let body: Record<string, unknown>;
   try { body = JSON.parse(await request.text()) as Record<string, unknown>; } catch { return NextResponse.json({ error: "Invalid JSON." }, { status: 400 }); }

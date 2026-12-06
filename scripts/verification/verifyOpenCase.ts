@@ -166,7 +166,7 @@ async function main() {
   check("the intake boundary sends a builder with no court and no id to the chooser", /NoCaseInAddress/.test(boundary) && boundary.includes("boundaryView(open, pathname)"));
   const noId = recovery.match(/if \(!requestedFlow && !selectedId\) \{[\s\S]*?writeIntakeSession\(/)?.[0] ?? "";
   check("with no id, the chooser is decided before any new intake is created", /withoutACase\(openCaseFromAddress\(/.test(noId) && /window\.location\.replace\(elsewhere\)/.test(noId));
-  for (const [file, label] of [["app/builder/page.tsx", "the builder"], ["app/forms/FormsWorkspace.tsx", "/forms"], ["app/legal-principles/page.tsx", "/legal-principles"], ["app/login/page.tsx", "sign-in's return"], ["src/lib/case-system/guestCarry.ts", "the guest carry"]] as const) {
+  for (const [file, label] of [["app/builder/page.tsx", "the builder"], ["app/forms/FormsWorkspace.tsx", "/forms"], ["app/legal-principles/page.tsx", "/legal-principles"], ["app/login/page.tsx", "sign-in's return"]] as const) {
     check(`${label} reads its case through the resolver`, /openCaseFromAddress\(/.test(strip(read(file))));
   }
 

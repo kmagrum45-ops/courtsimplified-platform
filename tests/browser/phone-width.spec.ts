@@ -91,7 +91,8 @@ const PAGES: [string, boolean, Open][] = [
   ]),
 ];
 
-for (const signedIn of [false, true]) {
+// Signed in only: a person who is not signed in cannot reach these pages (Round 16, R1).
+for (const signedIn of [true]) {
   for (const [name, parties, open] of PAGES) {
     test(`phone width, ${signedIn ? "signed in" : "guest"}: ${name}`, async ({ page }) => {
       test.setTimeout(180_000);

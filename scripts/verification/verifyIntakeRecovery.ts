@@ -7,7 +7,6 @@ import { remainingEssentialQuestions } from "../../src/lib/case-system/intakeRev
  */
 import assert from "node:assert/strict";
 import { adoptStored, checkpointMatches, createCheckpointCase, loadCheckpointCase, readCheckpoint, readIntakeSession, saveCheckpoint, saveReviewTransition, writeIntakeSession, type Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
-import { consumeGuestIntakeSession } from "../../src/lib/case-system/builderDraftStorage";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const owner = "11111111-1111-4111-8111-111111111111";
@@ -23,8 +22,7 @@ for (const court of ["small-claims", "family", "civil"] as const) {
   assert.deepEqual(readIntakeSession(storage, id, owner, court)?.checkpoint, snapshot);
   assert.equal(readIntakeSession(storage, id, "another-owner", court), null);
   assert.equal(readIntakeSession(storage, newer, owner, court), null);
-  assert.equal(consumeGuestIntakeSession(storage), null);
-  assert(raw.length > 0, "legacy consumer must not delete the active recovery envelope");
+  assert(raw.length > 0);
   assert.equal(readCheckpoint({ ...snapshot, sections: { form: { draft: "x".repeat(500_001) } } }, court), null);
   assert.equal(writeIntakeSession({ getItem: () => null, setItem() { throw Error("quota"); } }, { version: 2, ownerId: owner, caseId: id, serverRevision: null, checkpoint: snapshot }), false);
 

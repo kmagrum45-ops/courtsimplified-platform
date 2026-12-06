@@ -186,6 +186,7 @@ for (const entry of [
 test("10. Change from starting a case to served: the papers question moves on after a picture is picked, without a refresh", async ({ page }) => {
   test.setTimeout(180_000);
   // Civil: Small Claims opens on the two pages since one path (3 Dec 2026), with no situation questions on the builder.
+  await fakeAccount(page);
   await openBuilder(page, "civil");
   await autoAnswerSituation(page, false);
   await page.getByTestId("situation-change").click();
@@ -223,6 +224,7 @@ test("11. A Family case already going with a case conference: the stage card say
 // ---------------------------------------------------------------------------
 test("12. A day served after today is refused, with a plain reason", async ({ page }) => {
   test.setTimeout(120_000);
+  await fakeAccount(page);
   await grantSiteAccess(page);
   await autoAnswerSituation(page, false);
   await page.goto("/builder?path=small-claims");

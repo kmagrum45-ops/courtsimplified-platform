@@ -26,6 +26,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { grantSiteAccess } from "./harness/siteAccess";
+import { fakeAccount } from "./harness/syntheticIntakeAccount";
 
 const SLOW = { timeout: 120_000 };
 const KEY = "courtSimplifiedNotSureGuide";
@@ -45,6 +46,7 @@ async function findMarker(page: Page, needle: string) {
 
 /** The finder's hand-off, written as NotSureCourtGuide writes it, then the builder opened as its "Choose" button does. */
 async function handOff(page: Page, court: string) {
+  await fakeAccount(page);
   await page.goto("/privacy", SLOW);
   await page.evaluate(([key, story]) => sessionStorage.setItem(key, JSON.stringify({ province: "Ontario", city: "Toronto", facts: story, started: "no" })), [KEY, STORY]);
   await page.goto(`/builder?path=${court}`, SLOW);

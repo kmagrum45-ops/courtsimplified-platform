@@ -7,7 +7,6 @@
   "existing": {
     "app/_components/HomeLocationGate.tsx": "Writes the home page's hand-off into the intake record's session slot.",
     "app/_components/NotSureCourtGuide.tsx": "The court-path finder's read-once hand-off (courtSimplifiedNotSureGuide).",
-    "app/_components/startSignIn.ts": "Marks the guest intake to carry at sign-in (guestCarry.ts).",
     "app/builder/_components/CourtAssistantChat.tsx": "The follow-up chat transcript and its route transfer.",
     "app/builder/page.tsx": "The last-saved case id for this tab, the finder hand-off, and the shared-key cleanup.",
     "app/cases/[id]/drafts/page.tsx": "Moves drafts kept only in this browser before drafts were saved to the account, then removes them.",

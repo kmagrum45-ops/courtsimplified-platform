@@ -31,7 +31,6 @@ import { heldAnswer } from "../../src/lib/case-system/caseFile/heldAnswer";
 import NextStepStatus, { nextStepPressed, useNextStepReading } from "./NextStepStatus";
 import { WorkingNote } from "./Working";
 import { UseSuggestion } from "./UseSuggestion";
-import SignInForSafetyCheck from "../builder/_components/SignInForSafetyCheck";
 import { supabase } from "../../src/lib/supabase/client";
 import { earlierAnswerWords } from "../../src/lib/case-system/earlierAnswerWords";
 import { savedStepOf } from "../../src/lib/case-system/savedStep";
@@ -95,7 +94,6 @@ export default function IntakeReviewPanel() {
   // "Show my next step" with no intake on the page yet (the "Before you start" step is showing).
   const [waiting, setWaiting] = useState(false);
   // A guest pressed "Show my next step": the sign-in message is shown under it (B1).
-  const [signInNeeded, setSignInNeeded] = useState(false);
   // While the next step is being worked out, the button says so and waits: pressed again, it
   // looked as if the second press did the work (case 11, live re-test 26 Oct).
   const working = useNextStepReading();
@@ -211,7 +209,6 @@ export default function IntakeReviewPanel() {
       if (holdForNotice()) return;
       nextStepPressed();
       setWaiting(!recovery.continueToGuidance());
-      void supabase.auth.getSession().then(({ data }) => setSignInNeeded(!data.session)).catch(() => undefined);
     };
   }, [recovery]);
   useEffect(() => {
@@ -624,7 +621,6 @@ export default function IntakeReviewPanel() {
     {phase === "user-confirmed" && !viewing && <><p>Your initial information is confirmed. Choose &quot;Show my next step&quot; to see it, with its form and deadline. Further evidence and research questions are optional. Changing initial facts requires a new review.</p><button data-testid="intake-continue-guidance" type="button" disabled={questionsOutdated || working || nextQueued} onClick={() => { if (busy) { setNextQueued(true); return; } pressNext.current(); }} className="mt-4 rounded bg-[#2f7d67] px-4 py-2 text-white disabled:opacity-50">{heldForNotice ? "Finish the step shown below first" : working ? "Working out your next step…" : busy || nextQueued ? "Saving…" : "Show my next step"}</button>{" "}<button data-testid="intake-view-review" type="button" disabled={viewQueued} onClick={() => { if (busy) { setViewQueued(true); return; } setViewing(true); }}>{viewQueued ? "Saving…" : "Review or correct initial information"}</button>
       {/* A guest: the next step needs an account (the safety check runs first). Said here, under the button pressed,
           not only at the foot of the form (Chrome check of #542, 3 Nov, B1: the button seemed to do nothing). */}
-      {signInNeeded ? <SignInForSafetyCheck testId="intake-continue-sign-in" area={court === "family" ? "Family" : court === "civil" ? "Civil" : "Small Claims"} /> : null}
       <NextStepStatus />
       <StoryChangedNotice where="button" /></>}
     {/* Not while the next step is being worked out: its progress line says so (Chrome check of #544 on 9b960f7, F13). */}

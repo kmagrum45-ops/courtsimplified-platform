@@ -360,9 +360,6 @@ jobs:
       - name: Family story reading (a denied court order is not an existing order)
         run: npm run test:family-story-reading
 
-      - name: A guest intake carries into an account only when the guest asks
-        run: npm run test:guest-carry
-
       - name: One record of which story each answer was based on (all three areas)
         run: npm run test:story-basis
 
@@ -540,6 +537,10 @@ jobs:
       # The AI counters (owner's memory job, 5 Dec 2026): call sites not on the one builder and not inside withNameLabelsFor may only shrink.
       - name: AI call sites -- not on the builder, not name-labelled (ceilings that only shrink)
         run: npm run test:ai-call-sites
+
+      # Site owner, Round 16, 6 Dec 2026 (R1): every page and every route is public (src/lib/auth/publicRoutes.ts) or behind sign-in.
+      - name: Sign-in gate -- every page and route is on the public list or behind sign-in; an anonymous session is not signed in
+        run: npm run test:signin-gate
 
       # Site owner, 4 Dec 2026: no change to app/ or src/ without its places list (docs/BEFORE_ANY_CHANGE.md step 3).
       # Compares with origin/main, fetched just above.
@@ -1157,7 +1158,6 @@ jobs:
               tests/browser/parties-boxes-stay.spec.ts
               tests/browser/offer-never-without-buttons.spec.ts
               tests/browser/next-step-click-never-dropped.spec.ts
-              tests/browser/guest-guidance.spec.ts
               tests/browser/whole-form-after-confirm.spec.ts
               tests/browser/offer-choices.spec.ts
               tests/browser/intake-review-polish.spec.ts

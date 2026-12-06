@@ -47,7 +47,8 @@ async function originalAppearsNowhere(page: Page, rows?: Map<string, Record<stri
 
 // Family: Small Claims opens on the two pages since one path (3 Dec 2026), with no home card, no situation questions on the builder and no "Before you start" there.
 for (const court of ["family"] as const) {
-  for (const signedIn of [false, true]) {
+  // Signed in only: a person who is not signed in cannot reach the first question (Round 16, R1).
+  for (const signedIn of [true]) {
     test(`${court}, ${signedIn ? "signed in" : "guest"}: a story corrected in review is the only story anywhere`, async ({ page }) => {
       test.setTimeout(240_000);
       const account = signedIn ? await fakeAccount(page) : null;
@@ -88,29 +89,12 @@ for (const court of ["family"] as const) {
   }
 }
 
-// PR #463 re-test: the first click on "Continue to … intake" showed "Your update
-// did not finish…" although /api/case/understand answered 200 (it skips for a
-// guest). The real route runs here; only the court-path check is answered locally.
-test("first click on Continue to intake proceeds when the understanding step is skipped", async ({ page }) => {
-  test.setTimeout(180_000);
-  await grantSiteAccess(page);
-  await page.route("**/api/classify-court-path", (route) => route.fulfill({ json: { primaryPath: "family", confidence: 0.95 } }));
-  let understood = 0;
-  page.on("response", (response) => { if (response.url().includes("/api/case/understand") && response.status() === 200) understood++; });
-  await page.goto("/?path=family");
-  await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-  await page.getByLabel("City or municipality").fill("Sudbury");
-  await page.getByLabel(STORY_LABEL, { exact: true }).fill(ORIGINAL);
-  await page.getByRole("button", { name: "Continue to Family intake" }).click();
-  await page.waitForURL(/\/builder\?/, { timeout: 60_000 });
-  expect(understood, "the understanding route answered").toBe(1);
-  await expect(page.getByText("Your update did not finish")).toHaveCount(0);
-});
 
 // PR #463 re-test round 2: after a correction, Back showed the start page's reading
 // of the OLD story as current. A reading shows only while its story is current.
 test("Back after a correction never shows the old story's reading as current", async ({ page }) => {
   test.setTimeout(240_000);
+  await fakeAccount(page);
   await grantSiteAccess(page);
   await page.route("**/api/case/understand", (route) => route.fulfill({ json: { ok: true, skipped: "off" } }));
   await startPage(page, "family");

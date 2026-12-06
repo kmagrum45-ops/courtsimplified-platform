@@ -391,10 +391,6 @@
       "reason": "no reason recorded; fails locally on main and this branch (6 Nov 2026): \"Fill in the form yourself\" not reached (8 of 8). Out of date with the site: fix or delete (owner to decide)"
     },
     {
-      "file": "tests/browser/guest-intake.spec.ts",
-      "reason": "no reason recorded; fails locally on main and this branch (6 Nov 2026): the Province box not reached (3 of 3). Out of date with the site: fix or delete (owner to decide)"
-    },
-    {
       "file": "tests/browser/reasoning-contract.spec.ts",
       "reason": "no reason recorded; fails locally on main and this branch (6 Nov 2026): a click times out at 10 s (4 of 4); not run on main. Out of date with the site: fix or delete (owner to decide)"
     },
@@ -430,6 +426,10 @@
     {
       "file": "tests/browser/acceptance/reading-fails-live.spec.ts",
       "reason": "the reading fails or is slow, live (site owner, 2 Dec 2026, item 2): a real staging account on a Vercel preview with the AI call forced to fail in the browser, run by hand with the live run (LIVE_SPEC=reading-fails scripts/browser/liveRun.sh), never on every pull request"
+    },
+    {
+      "file": "tests/browser/acceptance/signin-gate-live.spec.ts",
+      "reason": "the live check of the one sign-in gate (site owner, Round 16, 6 Dec 2026): a browser that is not signed in against a Vercel preview, run by hand with LIVE_SPEC=signin-gate scripts/browser/liveRun.sh on a pull request that changes the gate; the terminal guard test:signin-gate runs in CI"
     },
     {
       "file": "tests/browser/acceptance/other-courts-live.spec.ts",

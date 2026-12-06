@@ -1039,7 +1039,7 @@
     "kind": "tab-copy",
     "file": "app/login/page.tsx",
     "target": "writeIntakeSession",
-    "count": 2,
+    "count": 1,
     "group": "G6"
   },
   {
@@ -1053,20 +1053,6 @@
     "kind": "tab-copy",
     "file": "src/lib/case-system/builderDraftStorage.ts",
     "target": "setItem(builderDraftStorageKey(userId))",
-    "count": 1,
-    "group": "G6"
-  },
-  {
-    "kind": "tab-copy",
-    "file": "src/lib/case-system/builderDraftStorage.ts",
-    "target": "setItem(GUEST_INTAKE_SESSION_STORAGE_KEY)",
-    "count": 1,
-    "group": "G6"
-  },
-  {
-    "kind": "tab-copy",
-    "file": "src/lib/case-system/guestCarry.ts",
-    "target": "setItem(GUEST_CARRY_KEY)",
     "count": 1,
     "group": "G6"
   },

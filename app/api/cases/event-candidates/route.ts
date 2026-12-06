@@ -1,3 +1,4 @@
+import { refuseUnlessSignedIn } from "@/src/lib/supabase/serverAuth";
 /**
  * GET  /api/cases/event-candidates — what the parser suggested, and what the
  *      user has already said about each.
@@ -103,6 +104,7 @@ async function loadCase(request: Request, caseId: string) {
 }
 
 export async function GET(request: Request) {
+  const refused = await refuseUnlessSignedIn(request); if (refused) return refused;
   const caseId = new URL(request.url).searchParams.get("caseId") || "";
   if (!UUID_PATTERN.test(caseId)) {
     return NextResponse.json({ error: "A valid selected case is required." }, { status: 400 });
@@ -146,6 +148,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const refused = await refuseUnlessSignedIn(request); if (refused) return refused;
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > MAX_REQUEST_BYTES) {
     return NextResponse.json({ error: "The request is too large." }, { status: 413 });

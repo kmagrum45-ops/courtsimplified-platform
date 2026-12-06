@@ -107,8 +107,8 @@ export const INTAKE_STORAGE_KEYS: readonly IntakeStorageKey[] = [
     scope: "guest",
     matches: "exact",
     holdsCaseContent: false,
-    storyData: "not-story",
-    note: "Which guest intake this tab chose to bring into an account, set when the guest presses Sign in from it. Read once by the login page; expires after 30 minutes.",
+    storyData: "legacy",
+    note: "Nothing writes it any more (the guest carry was deleted, Round 16 Job 1); removed from browsers on every page load.",
   },
   {
     key: "courtSimplifiedSafetyNoticeShown",
@@ -439,7 +439,6 @@ export const USER_STORAGE_KEYS = INTAKE_STORAGE_KEYS.filter((k) => k.scope === "
 export const BUILDER_DRAFT_KEY = "courtSimplifiedBuilderDraft";
 export const ACTIVE_CASE_ID_KEY = "courtSimplifiedActiveCaseId";
 export const GUEST_INTAKE_SESSION_KEY = "courtSimplifiedGuestIntakeSession";
-export const GUEST_CARRY_KEY = "courtSimplifiedGuestCarry";
 export const COURT_PATH_FINDER_KEY = "courtSimplifiedNotSureGuide";
 export const LOADED_CASE_CONTEXT_KEY = "courtSimplifiedLoadedCaseContext";
 export const EVIDENCE_PACKAGE_LEGACY_KEY = "courtSimplifiedEvidencePackage";
@@ -455,7 +454,6 @@ export const NAMED_STORAGE_KEYS = [
   BUILDER_DRAFT_KEY,
   ACTIVE_CASE_ID_KEY,
   GUEST_INTAKE_SESSION_KEY,
-  GUEST_CARRY_KEY,
   COURT_PATH_FINDER_KEY,
   LOADED_CASE_CONTEXT_KEY,
   EVIDENCE_PACKAGE_LEGACY_KEY,

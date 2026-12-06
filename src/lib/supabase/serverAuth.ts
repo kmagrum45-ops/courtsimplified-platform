@@ -51,7 +51,8 @@ async function verifyAuthenticatedUser(
     });
 
     const { data, error } = await supabase.auth.getUser(accessToken);
-    return error ? null : data.user;
+    // An anonymous Supabase session is NOT signed in (Round 16, R1): it never gets past a route.
+    return error || data.user?.is_anonymous ? null : data.user;
   } catch {
     return null;
   }
@@ -180,4 +181,14 @@ export async function getAuthenticatedOwnedCaseMasterResult(
 ): Promise<unknown | null> {
   const ownedCase = await getAuthenticatedOwnedCase(request, user, caseId);
   return ownedCase?.master_result ?? null;
+}
+
+/**
+ * The first line of every route that is not public (Round 16, R1): a person who is not signed in, or holds only an anonymous
+ * session, gets a 401 before the body is read, so no route does any work, validates anything or answers anything for them.
+ * Returns the refusal to send, or null when a real account is signed in.
+ */
+export async function refuseUnlessSignedIn(request: Request): Promise<Response | null> {
+  if (await getAuthenticatedUser(request)) return null;
+  return Response.json({ ok: false, error: "Sign in to continue.", signInRequired: true }, { status: 401 });
 }

@@ -145,21 +145,4 @@ for (const court of ["family", "civil"] as const) {
     await expect(page.getByRole("link", { name: "Open the saved intake separately" })).toHaveCount(0);
   });
 
-  test(`${court}: guest recovery stays in the exact flow; a fresh start stays empty`, async ({ page }) => {
-    test.setTimeout(180_000);
-    await grantSiteAccess(page);
-    await page.route("**/api/**", route => route.fulfill({ status: 503, json: { ok: false } }));
-    await page.goto(`/?path=${court}`);
-    const story = page.getByLabel(STORY_LABEL, { exact: true });
-    await story.fill(STORY);
-    await saveCaseStory(page);
-    await page.getByLabel("City or municipality").fill("Ottawa");
-    await page.reload();
-    await expect(story).toHaveValue(STORY);
-    await page.goto(`/?path=${court}`);
-    // A fresh start first asks before discarding the unsaved case (2026-10-18).
-    await page.getByTestId("unsaved-case-discard").click();
-    await expect(story).toHaveValue("");
-    await expect(page.getByLabel("City or municipality")).toHaveValue("");
-  });
 }

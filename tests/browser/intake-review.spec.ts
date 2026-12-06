@@ -104,34 +104,6 @@ for (const court of ["family", "civil"] as const) {
     expect((master().workflowStatus as Record<string, unknown>).intakeCompleted).toBe(true);
     expect((master().workflowStatus as Record<string, unknown>).intakeReview).toBeUndefined();
   });
-  test(`${court}: guest review and confirmation recover only in this tab's exact flow`, async ({ page }) => {
-    test.setTimeout(180_000);
-    await page.route("**/api/**", route => route.fulfill({ status: 503, json: { ok: false } }));
-    await openBuilder(page, court, { story: STORY });
-    const panel = page.getByTestId("intake-review");
-    // Each transition must land before the reload that tests its recovery (CI race, 2026-10-18).
-    await page.getByTestId("intake-start-review").click();
-    await expect(panel).toHaveAttribute("data-phase", "reviewing");
-    await page.reload();
-    await expect(panel).toHaveAttribute("data-phase", "reviewing");
-    await recordInitialUnknowns(page);
-    await tickIfAsked(page);
-    await page.getByTestId("intake-confirm").click();
-    await expect(panel).toHaveAttribute("data-phase", "user-confirmed");
-    await page.reload();
-    await expect(panel).toHaveAttribute("data-phase", "user-confirmed");
-    expect(await page.evaluate(() => Object.keys(localStorage).filter(key => /intake|draft/i.test(key)))).toEqual([]);
-    // This test answers the new case's situation questions itself, after seeing them.
-    await autoAnswerSituation(page, false);
-    await page.goto(`/builder?path=${court}`);
-    // A fresh start first asks before discarding the unsaved case (2026-10-18).
-    await page.getByTestId("unsaved-case-discard").click();
-    // The new case starts at the situation questions (step 2), with nothing from the old one.
-    await expect(page.getByTestId("situation-questions")).toHaveAttribute("data-question", "where");
-    await answerSituation(page);
-    await expect(panel).toHaveAttribute("data-phase", "collecting");
-    await expect(page.getByTestId("intake-start-review")).toBeDisabled();
-  });
 
   test(`${court}: a stale reviewing tab cannot confirm another tab's newer facts`, async ({ page }) => {
     test.setTimeout(180_000);
