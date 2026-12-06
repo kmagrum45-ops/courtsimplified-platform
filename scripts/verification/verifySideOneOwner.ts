@@ -344,5 +344,35 @@ const missed = PLANTS.filter(([shape, snippet]) => !sitesOf(snippet).some((site)
 check("self-test: a planted reader of each shape (A to L) is found", missed.length === 0, missed.map(([shape, snippet]) => `${shape}: ${snippet}`).join("; "));
 check("self-test: code that mentions no role word is clean", sitesOf('const a = /^\\d+$/.test(x); if (kind === "info") {}').length === 0);
 
+// THE ONE COUNT (owner, round 12, 6 Dec 2026): "places still reading side their own way" is the number of rows of the places list's table
+// (docs/status/places/fix-side-finish.md, "All 133 rows") whose state is STILL OWN-WAY. This is the scoreboard figure; it may only
+// shrink (a row moves to "MOVED" or "through the owner" in the PR that moves it, with the guard's declared entries), and the table
+// must account for every one of the 133 rows exactly once. Print: `OWN-WAY PLACES: N of 133`.
+{
+  const LIST = "docs/status/places/fix-side-finish.md";
+  const stateCounts = (text: string) => {
+    const counts: Record<string, number> = {};
+    const seen = new Set<number>();
+    for (const line of text.split("\n")) {
+      const row = /^\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|/.exec(line);
+      if (!row) continue;
+      const n = Number(row[1]);
+      if (seen.has(n)) { counts["DUPLICATE ROW"] = (counts["DUPLICATE ROW"] ?? 0) + 1; continue; }
+      seen.add(n);
+      const state = row[2].startsWith("STILL OWN-WAY") ? "STILL OWN-WAY" : row[2].startsWith("MOVED") ? "MOVED" : row[2].startsWith("through the owner") ? "through the owner" : `UNKNOWN STATE: ${row[2]}`;
+      counts[state] = (counts[state] ?? 0) + 1;
+    }
+    return { counts, rows: seen.size, complete: Array.from({ length: 133 }, (_, i) => i + 1).every((n) => seen.has(n)) };
+  };
+  const mine = stateCounts(fs.readFileSync(path.join(process.cwd(), LIST), "utf8"));
+  const ownWay = mine.counts["STILL OWN-WAY"] ?? 0;
+  console.log(`OWN-WAY PLACES: ${ownWay} of 133 (through the owner ${mine.counts["through the owner"] ?? 0}, moved ${mine.counts["MOVED"] ?? 0}; from ${LIST})`);
+  check("the places list accounts for every one of the 133 rows once, in a known state", mine.rows === 133 && mine.complete && !Object.keys(mine.counts).some((k) => /^(UNKNOWN|DUPLICATE)/.test(k)), JSON.stringify(mine.counts));
+  const base = (() => { try { return stateCounts(execFileSync("git", ["show", `origin/main:${LIST}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })); } catch { return null; } })();
+  check("self-test: a table with a duplicated row or an unknown state fails", (() => { const bad = stateCounts("| 1 | STILL OWN-WAY | a |\n| 1 | MOVED | b |\n| 2 | maybe | c |"); return Object.keys(bad.counts).some((k) => /^DUPLICATE/.test(k)) && Object.keys(bad.counts).some((k) => /^UNKNOWN/.test(k)); })());
+  if (base && base.rows === 133) check(`the own-way count may only shrink (origin/main: ${base.counts["STILL OWN-WAY"] ?? 0}, here: ${ownWay})`, ownWay <= (base.counts["STILL OWN-WAY"] ?? 0));
+  else console.log("note: origin/main has no 133-row table to compare with: the shrink-only check on the count is skipped");
+}
+
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }
 console.log("PASS side has one owner: normalised, read once, started right, and no new copy");
