@@ -1,3 +1,735 @@
+# FACT-FINDING, ROUND 15, SECOND REVISION (6 Dec 2026): the answers
+
+Read-only. No code was changed, no PR was opened or merged for this. Repository state read: `origin/main` = **f866bbe3** (Side: one count the guard prints; #667). Every claim is PROVEN (pasted output or file:line) or marked UNKNOWN with what would settle it. Where a claim comes from a detailed read, it points to the appendix (A: guest path / story description / sign-in / live stories; B: cases table, AI call sites, facts and owners; C: coverage and asked-twice). The three appendices follow this page in full, with every file:line.
+
+## The answer in one page, by number
+
+**1. The guest path.** A guest's answers live in ONE place: this tab's `sessionStorage`, key `courtSimplifiedGuestIntakeSession` (`src/lib/case-system/intakeCheckpoint.ts:134-142`; the same key is also a signed-in person's unsaved copy). Nothing of a guest is written to any table; the only server trace is a salted visitor hash in the AI rate limit (`src/lib/security/aiRateLimit.ts:24, 113-122`) and metadata-only AI audit rows with `userId` null. There is no anonymous session (`signInAnonymously` appears nowhere; local `supabase/config.toml:199 enable_anonymous_sign_ins = false`; hosted projects UNKNOWN). Full write/read table: appendix A 1(a). Files that exist only for guests: appendix A 1(b) (pure guest source: `guestCarry.ts`, `startSignIn.ts`, `SignInForSafetyCheck.tsx`, `GUEST_ACCOUNT_NOTICE`, the `scope:"guest"` registry, dead guest functions in `builderDraftStorage.ts`; pure guest tests and workflows listed; mixed code: 41 files). Page and route table: appendix A 1(c) (middleware checks only the site-password cookie `cs_site_access`, a separate thing; `/builder` has NO sign-in check today).
+**Today a guest gets no AI reading at all**: `/api/case/understand` answers a guest `{ok:true, skipped:"authentication-required"}` (`app/api/case/understand/route.ts:45`), `/api/classify-court-path` answers "unknown" (`route.ts:60`), and `/api/intake/safety-check` answers 401 (`route.ts:60`), so a guest's story is read by nobody for danger today (`HomeLocationGate.tsx:369-375`).
+
+**2. The one story description.** It exists only for signed-in people today: page 1 (`HomeLocationGate.tsx`, story box :607, button :847, handler :431) -> notice -> the tribunal rule in code (`fixedRegimes.exclusiveTribunalFor`, :443-448) -> safety pass (:369) -> `POST /api/case/understand` (:378; `understandCase` with `intakeOnly:true`, model tier "deep" = `gpt-6.1-sol`, effort medium, `aiModels.ts:64`) -> if no answer `POST /api/classify-court-path` (:468). It returns `{ok, understanding, answer}`; there is NO single yes/no verdict (it is spread over `mainCourt`, `regime`, `tribunal`, `matters[].court`). It stores in the tab copy (`home.understood`, `story.text`) and, for a signed-in person, in the checkpoint inside `cases.master_result`. The signed-in Small Claims flow does NOT ask for the story twice (`caseFile.ts:601-608` marks the story answered and confirmed; :817, :863 skip it when listing what is missing); Civil and Family: UNKNOWN (not traced). Carrying the description into the case record: `carryGuestIntake` (`guestCarry.ts:74-96`) already does it for a sign-in through `startSignIn`; it is lost by magic link (`login/page.tsx:184-190`) and, by reading, by a production sign-up that needs email confirmation (`:105-116`). Appendix A section 2 has the full text and what would be needed.
+
+**3. The signed-in path today.** The case row is first created by the BROWSER, not by `/api/cases`: `createCheckpointCase` (`src/lib/case-system/intakeCheckpoint.ts:188-198`, an INSERT into `cases` under RLS), called from `flush` at `app/_components/IntakeRecovery.tsx:392-393`, triggered 400 ms after the first touched change (:568-621), by `goToIntake` (`HomeLocationGate.tsx:323`) or on opening an intake whose tab copy differs from the saved case (:666). Nothing in app/ or src/ calls the collection route `app/api/cases/route.ts`: it is an orphan (`docs/status/memory-map.md:199-201` is wrong on this). Before that moment pages 1 and 2 read the tab copy (`IntakeRecovery.tsx:255`) or an empty snapshot (:268). Sign-in: `/login` only: password sign-in `signInWithPassword` (:119), password sign-up with a confirmation email (:89-117), magic link `signInWithOtp` (:184-190); no Google. Clicks to the first question, Small Claims: signed in already 4 (Small Claims card `app/page.tsx:95`, "Start my Small Claims case" `small-claims/page.tsx:60`, the first situation answer, Continue) or 6 with the "Before you start" notice; from a clean browser 5 or 7; as a guest today the same 4 or 6 (by reading, NOT run).
+
+**4. The live stories.** All 25 Small Claims stories and the other-courts spec run SIGNED IN, never as a guest: `authenticateRealTestUser(page,{realCases:true})` (`tests/browser/acceptance/small-claims-journeys.spec.ts:699`, `other-courts-live.spec.ts:57`), a fresh real staging user per run (admin-created, `signInWithPassword`, session put in localStorage before the page loads; `refuseProduction`, `realTestSession.ts:97-101`). Code pasted in appendix A section 4. Removing guests needs NO change to the story sign-in; it needs a new first step only if page 1 gains a public description screen before sign-in (the harness expects `court-path-location-gate-ready`, `read-story`, `home-notice`, `case-questions`, `small-claims-journeys.spec.ts:281-310`); `acceptance/signup.spec.ts` must be rewritten (it leans on `GUEST_ACCOUNT_NOTICE`); the matrix, carry and guest specs are deleted or made signed-in; `docs/acceptance/answer-key.json` needs no change (nothing in it concerns guests).
+
+**5. The cases table.** Appendix B Q5 has the pasted definition and RLS. In short: `cases` is in the squashed base `supabase/migrations/20260823020500_add_case_evidence_storage_bucket.sql:145-159` (id, user_id default `auth.uid()`, court_path check family/small-claims/civil, title, status, current_stage, `master_result jsonb`, created_at, updated_at); `UNIQUE (id, user_id)` added in `20261002090000:134-139`; RLS on, policies for the `authenticated` role with `user_id = auth.uid()` (select/insert/update/delete, plus "Users manage own cases"); anon grants revoked in `20260915090000:187-191`. The checkpoint, the position and the case file are all JSON inside `master_result` (no separate tables; `case_intakes` is legacy and unused). Migrations reach a database ONLY when the owner runs `npm run db:migrate` (`scripts/db/applyMigrations.ts`: `supabase link` then `supabase db push`; dry run unless `--confirm`; refuses production unless staging has it in the ledger; no workflow applies migrations); Vercel Preview points at staging (`icpvzwxyjsdgyqfkwycw`), production is `fddlpnibovkkkgboabqb`; the ledger `supabase/applied-migrations.json` shows 22 migration files applied to both (last 20261028090000, production 2026-10-28). A new migration CAN be tested on a preview first: the owner applies it to staging (`--env staging --confirm`), previews built after it run on the new schema; a preview built before runs on the old one. CI also builds a private Postgres from the migrations and runs `test:rls-matrix`. Not proven: that staging really has all 22 (I read the ledger, not the database).
+
+**6. What exists on main.** `ls docs/status` on origin/main (pasted): `ci-audit.md docs-cleanup.md library-gaps.md live-run memory-map.md needs-review-wording.md places reader-findings.md`. `ls docs/status/places` on origin/main: `README.md ci-press-timing.md fact-amount.md fact-court-office.md fact-dates-and-deadlines.md fact-fee.md fact-form.md fact-kind-of-claim.md fact-other-party.md fact-side.md fact-step.md fix-dates-one-owner.md fix-side-finish.md fix-side-forms.md fix-side-one-owner.md fix-side-readers.md fix-start-stage-question.md fix-step-one-owner.md guard-ai-call-sites.md not-fixed.md`. **`docs/status/memory-map.md` EXISTS on main; `docs/status/current-job.md` does NOT exist on main: it is on `status/lane-a` (with `lane-a.md`).** (`git cat-file -e` output: current-job.md main absent / status/lane-a EXISTS; memory-map.md main EXISTS / status/lane-a absent.) Also on branches `ci/live-run-lock`, `ci/press-timing`, `ci/site-map-not-committed`, `docs/memory-map-ledgers`, `docs/merge-authority`, `docs/reader-findings`, `fix/dates-one-owner` (old copies). **"8.6": the string "8.6" does not occur in docs/PLAN.md, in docs/status/current-job.md, lane-a.md or memory-map.md (greps pasted empty).** It is item 8.6 of section 8 ("ROUND 2: order A to G; 8.1 to 8.9") of the owner's add-on message of 5 Dec; my understanding of it, from that message, is: wire or delete `claimKindAiContext` / `classifyClaimTypeBody` (aiCaseContext, memory-map ledger). It is not written down in the repository; if it matters, the owner's wording is the authority.
+
+**7. What I received.** By number, with the first line of each (rounds 1 to 3 reached me only through the summary of the earlier session; from round 4 on in this session):
+- Round 4 and 5 (one message): "ROUND 4 AND 5, ONE MESSAGE (6 Dec 2026). THIS REPLACES EVERY EARLIER ROUND-4 AND ROUND-5 TEXT; NONE OF THOSE WAS SENT."
+- Round 6: "Round 6. #664 (docs/reader-findings): merge when its checks are green with G1 to G8 shown."
+- Round 7 (first): "Round 7. Round 6 accepted. Before #663 merges: paste the 40-row table into the PR ..." (the table in the PR, not a temp file; the 403s and Kaiman/Jaffer; the link check only when asked).
+- Round 7 (second): "ROUND 7 (6 Dec 2026). THIS REPLACES ANY EARLIER ROUND-7 TEXT AND ADDS TO ROUND 6. THE JOB IS Q1, THE MEMORY JOB. EVERYTHING ELSE IS PAUSED."
+- Round 8: "ROUND 8 (6 Dec 2026). THE JOB IS Q1, THE MEMORY JOB. ROUND 7 ITEMS 6 (REPORT FORMAT) AND 7 (DO NOT) STILL APPLY. THIS ADDS TO ROUND 7. Side counter. Report: how many files test:side-one-owner declares ..."
+- Round 9: "ROUND 9 (6 Dec 2026). ... The side reviewer's finding is accepted: side is NOT finished (38 of 133 places ...)".
+- Round 10: "ROUND 10 (6 Dec 2026). ... #654 accepted. #655 is not merged while the case page shows two different steps."
+- Round 11: "ROUND 11 (6 Dec 2026). ... NOTHING IN YOUR 'LEFT FOR YOU' LIST WAITS FOR THE OWNER: DECIDED BELOW."
+- Round 12: "ROUND 12 (6 Dec 2026). ... (1) The side count is inconsistent ..."
+- Round 13: "ROUND 13 (6 Dec 2026). ... (1) #667: test:grounded-analysis has now failed on the 'Sale of Goods Act' case three times ..."
+- Round 15 (first version, the Chrome comparison): "ROUND 15: THE CHROME COMPARISON (6 Dec 2026). THE OWNER WANTS TO SEE WHETHER THERE IS ANY PROGRESS ... ROUND 14 CONTINUES UNCHANGED".
+- Round 15 (this one): "FACT-FINDING, ROUND 15 (6 Dec 2026), SECOND REVISION. READ-ONLY."
+- **NOT SEEN: Round 14** (the Chrome message says "Round 14 continues unchanged"; its text never reached me), and any round numbered before 4 as separate messages in this session. Messages that were only "progress?" are not rounds.
+
+**8. State now** (read now, `gh`): main newest = `f866bbe31d11c3ea6aa268eee5655c469bd2c0fb` (2026-12-06 10:48 -0500, "Side: one count the guard prints (OWN-WAY PLACES: 42 of 133, shrink-only); T1 marked fixed"). Merged: **#654** aeaa7e15, **#655** 6edcf84b, **#667** f866bbe3, **#668** 9320f875, **#669** a0ca0a0e. **#670 is NOT merged**: branch `fix/side-ai`, newest commit 05467a3c, 39 pass, 0 fail, 0 pending, CLEAN (ready; not merged because this round forbids merging). Open PRs now, with newest commit and checks read now: #673 `preview/chrome-base-5nov` 2c55b42f draft, 9 pass; #672 `preview/cal-1a3ba7ab` 5230c7f1 draft, 9 pass; #671 `preview/chrome-main-6dec` 39695172 draft, 9 pass; #670 `fix/side-ai` 05467a3c, 39 pass; #562 `content/civil-lien-evidence-wording-2026-11-23` b5ba41bb, 24 pass; #527 `fix/research-display-obeys-switch` c02b4e20, 26 pass; #526 `fix/d1-followups` 92157a89, 26 pass; #523 `review/content-reviews-migration` d0d1fc99 draft, 10 pass; #522 `review/stage-answer-exact-words` 8b836fc6, 26 pass; #513 `fix/a2i-switches` f28d97d7 draft, 10 pass. No check failing on any. Not yet built, still local only: PR 4 (form boxes and held copies, branch `fix/side-boxes`, worktree cs-side4, main merged in, 25 own-way alone).
+
+**9. Counts.** (a) The 21 AI call sites, each with file, function, builder status, name protection and routes: appendix B Q9a. `npm run test:ai-call-sites` (reads only) prints `21 AI call sites in 19 files; 3 exempt` and `{"notOnBuilder":17,"notLabelled":0,"unreachable":1,"bypass":0}`; only `storyRetrieval.ts:280 writeQueriesWithModel` is on the builder; 20 of 21 are name-protected; the unprotected one is `libraryChat.ts:378` (no route reaches it). (b) Own-way places by fact: **side 24 of 133** (the guard prints it: `OWN-WAY PLACES: 24 of 133 (through the owner 82, moved 27)`; the method is the hand-written table of `fix-side-finish.md`, not a code scan). The other eight: **UNKNOWN as a current own-way count**; only the 5 Dec place lists exist (written at main 919e1286): dates 175 places / 20 disagreements, step 103 / 16, other party 96 / 10, court office 96 / 14, amount 130 / 18, kind of claim 95 / 13, form 108 / 18, fee 116 / 12 (side 133 / 15); total 1,052 places, 136 disagreements; dates and step have had fixes since (#654, #655). `test:fact-places` is hand-written and may give a false 0 (it prints `20 places, 138 rows, asked or offered again: 0`, a different measure). To count each other fact: give each place of its list a state against a written criterion and have a guard count the rows (the side method), or write one pattern guard per fact. Appendix B Q9b. (c) Owner function today (appendix B Q9c): side `side.ts` `sideWordOf` :41, `sideOfParts` :65, `retrievalSideOf` :85, readers `bringsTheCase` (`caseFile.ts:1077`), `respondsToTheCase` (:1088); dates `todayInOntario` (`dates.ts:139`), `limitPassedState` (`nextStepPractical.ts:2243`), `computedDeadlinesFor` (`computedDeadline.ts:178`), `countedStepDeadlines` (`stepDeadlines.ts:24`), but the dates fed in have no single reader; step `chosenStepIn` (`caseStep.ts:131`), `chosenStepFor` (:119), `stepOfCase` (:113), partial (a first slice); **none single** for other party (`partyNames` `parties.ts:575`, `partiesByRole` :562, `otherPartyOfMaster` `caseFileOfMaster.ts:66` are two half-owners), court office (`courtCityOf` `courtCity.ts:60`, `heldLocation` `caseFile.ts:1327`; the office and the portal have no owner), amount (parse/format `recordedAmount.ts:118, :46`; the $50,000 limit has two constants, `fixedRegimes.ts:183` and `courtPathClassifier.ts:186`, and 15 files mention 50_000), kind of claim (`claimKindOf` `caseFile.ts:1228` for the words only), form (`practicalFor` `nextStepPractical.ts:2906`, `officialFormFor`, `FORM_MAPS`; which form is offered filled has no owner), fee (`FEES` `nextStepPractical.ts:172`, `feeSideOf` :2864, `feesWithheldFor` :2900, `practicalFor`; nearest to an owner). (d) Of the 375 case-system files (366 .ts/.tsx + 9 .json) the stories execute: **UNKNOWN** (the repo has no code coverage). How I would measure: `next build` + `next start` under `NODE_V8_COVERAGE` or `c8 --all --include 'src/lib/case-system/**'` with source maps, then the 26 story blocks (25 stories + 8b) in one live run (real AI, costs money); client-only code needs `page.coverage.startJSCoverage()` in the spec. Static upper bound (my import-graph script, appendix C): reachable from the story pages and their API routes **356 of 375** (337 ignoring type-only imports); 19 files are unreachable from the story pages (intake/*, chat/*, `caseFile/factMeanings`, `caseFile/factPlaces`, `flow/understoodLines`, `drafts/recordDrafts`, `smallClaimsIntelligenceEngine`); **9 files are dead from the whole site** (only scripts and suites import them): `caseFile/factMeanings`, `caseFile/factPlaces`, `chat/assembleChatAnswer`, `chat/libraryChat`, `flow/understoodLines`, `sources/statutoryProvisions`, `storage/storyDataRegistry`, `intake/moreClaimTypes/plan.json`, `storage/directStorageAllowlist.json`. Reachable is not executed: this is an upper bound, not coverage.
+
+**10. Measuring "asked twice".** (a) The harness saves per page (`Run.screen`, `small-claims-journeys.spec.ts:114-165`): a JPEG screenshot, `text`, `bodyWithoutFooter`, `emptyFields` (labels of empty boxes), `fieldValues`, `lines` (fact plus text from the review and case-file lines), `ownAsks`, `console`, phone overflow, and `questions` (the innerText of each `flow-question` row), into `screens-<story>.json`; `run-<story>.json` holds `given`, `seen`, `rows`; `saves-<story>.json` the save calls; `liveTable.ts` makes table.md, gaps.md, yes-no.md, same-story.md. `data-question-id` and `data-facts` are read live (spec :314) but never saved. (b) `docs/acceptance/small-claims-journeys.md` gives each story's `stated` (fact -> regex), all typed on page 1; no per-page placement. `answer-key.json` has `show`/`never` words for page 2 and, for stories 20, 21, 22 only, `asks` for page 1. Nothing says what must not be asked twice. (c) Partly: page-1 rows carry `data-question-id` and `data-facts`; the Parties step's boxes appear only as labels. Rules that exist: (b) never asked (the ASKS regexes against the stated facts), (a) once (same screen only), (v) not asked again (spec :333-337, same question id within page 1's rounds), (i) kept, (k) own details. **Smallest way to count a fact asked again after it was given:** add about 5 lines to `Run.screen` to save per `flow-question` row: id, `data-facts`, first line, answered-or-open; then an offline script in the liveTable style walks the screens in step order, treats the facts in `given` and `stated` as given, and counts each later open ask whose facts overlap as one repeat. Needs one live run, no extra AI. **It could not catch:** questions in words with no `data-facts` (cards, chat, law replies, the Understood lines), wrong or missing tagging, a differently tagged ask of the same fact, a question re-offered after "I do not know yet", facts the reading found that `stated` lacks (`seen.reading.stated` could be added), and screens the spec does not visit (forms, draft, case-file page: the spec never visits the forms pages). `test:ask-once` and the workflow `courtsimplified-ask-once.yml` already exist but differ: they run on a local Supabase stack with stand-in AI over their own stories, using the site's own question-to-fact table, and give pass/fail against an expected list, not a count per story on the preview.
+
+**11. My own view: the smallest design.** In plain words.
+- **Two public things only.** (1) the public content pages (they already need no account); (2) ONE route for the description: the story text (and city), run through the tribunal rule that already sits in code, a safety check, and the existing intake-only reading (`understandCase intakeOnly`); it returns the existing reading and shows the existing card or opens the questions; it stores NOTHING on the server (only a visitor-hash rate limit, which already exists). The text is held in the tab's sessionStorage (the existing key), and only `story.text` and the city are kept for the hand-over. Everything else, including every other AI route and page, requires sign-in. Today this needs only three changes on the server side: remove the `authentication-required` skip at `case/understand/route.ts:45`, open the safety check for that one call, and keep the rate limit (it runs before the sign-in check already).
+- **One case record from the first question.** After sign-in the person lands on page 1 with the carried story already in the record: the browser already creates the row under RLS with the story inside the checkpoint (`IntakeRecovery.tsx:392-393, 666`) and `caseFile.ts:601-608` already treats the story as an answered, confirmed fact, so it is never asked again. The smallest extra step: create the row explicitly on first signed-in arrival (before the first touched change, not 400 ms after it), so that page 1 and page 2 never read anything but the row; today the row appears on the first change (or, by reading and NOT run, on arrival through the address rewrite): one run with a network log settles which.
+- **The smallest set of deletions.** `guestCarry.ts` (97 lines) and `startSignIn.ts` replaced by a plain link to `/login` plus a tiny hand-over of the one description; `SignInForSafetyCheck.tsx` and its uses; `GUEST_ACCOUNT_NOTICE`; the `scope:"guest"` registry entries, `GUEST_CARRY_KEY` and the dead guest functions in `builderDraftStorage.ts:123-170`; the guest branches on `ownerId`, `carried`, `workflowStatus` in `intakeCheckpoint.ts` and `IntakeRecovery.tsx` (keep the sessionStorage tab copy: it is also the signed-in unsaved copy: rename the key); the orphan route `app/api/cases/route.ts`; the guest tests (`guest-guidance.spec.ts`, `guest-intake.spec.ts`, the guest halves of `carry-end-to-end`, `tribunal-first`, `phone-width`, `home-notice`, `signup-confirmation`, ...), `verifyGuestCarry`, and the carry, carry-local and matrix workflows. Add a sign-in check where none exists today: `/builder` (no check at all today) and a server-side sign-in check in front of every route that still answers a guest.
+- **What could go wrong.** (1) A person who signs up on production loses the description: email confirmation opens in another tab (reading: `login/page.tsx:105-116`; magic link goes to /dashboard with no carry, :184-190): the hand-over must survive that (pass it through the confirmation redirect, or ask the person to paste it once after confirming: the owner's choice). (2) The public description route is the one place a stranger can spend AI money and send an injection: keep the visitor limit, add a daily cap, and keep story 23 and 24 style injection tests on this route. (3) A guest's story is read by nobody for danger today; opening the safety check for that one call is the only way the "can the site deal with my case" step is also safe, and it is a decision. (4) The live runs sign in with a fresh staging user per run (`authenticateRealTestUser`) and never run as a guest, so the 25 stories are not affected by deleting guests; they ARE affected if page 1 gains a screen before sign-in (the harness expects `read-story` straight after the situation answer): the harness needs one added step, nothing else. (5) The two story-24-style stories that tell the AI what to do must still be ignored on the public route. (6) Whether the hosted Supabase projects allow anonymous sign-ins is UNKNOWN (only the local config says false): check the two projects' Auth settings so nothing quietly depends on it. (7) The Civil and Family builders: UNKNOWN whether they ask for the story a second time (Small Claims does not): trace `app/builder/page.tsx`. (8) CI: the guest suites are in `courtsimplified-ci.yml` (lines 363, 739, 1075, 1157 per the read); deleting them changes the required checks: trace which jobs turn red before deleting. (9) The comment at `understand/route.ts:20-22` and `docs/status/memory-map.md:199-201` are wrong today and should be corrected in the PR that touches them.
+
+## What I could not settle, and what would
+1. Hosted Supabase anonymous sign-in on the two refs: a read-only Auth-settings check.
+2. When the signed-in row appears on page 1: one run with the network panel.
+3. Whether a production sign-up keeps a carried description: one run.
+4. How much of each mixed guest test and suite is guest-only: open each (I listed by the word "guest").
+5. Civil and Family second asking of the story: trace the builder.
+6. Which CI jobs turn red if a guest suite is deleted: trace the workflows.
+7. Today's own-way count of eight facts: write the criterion and the guard per fact.
+8. Whether staging has all 22 migrations: `supabase migration list` against the staging ref.
+9. Coverage of the 375 files: V8 coverage in one live run.
+10. Court office and portal functions beyond `courtCity.ts`: a grep for office/portal over `src/lib/case-system`.
+
+---
+
+# APPENDIX A: guest path, story description, signed-in path, live stories (full)
+
+# Fact-finding A: the guest path, the one story description, the signed-in path, the live stories' sign-in
+
+Read-only. Repository C:\Users\kmagr\cs-cleanup, HEAD f866bbe31d11c3ea6aa268eee5655c469bd2c0fb (`git rev-parse HEAD`; it is the commit the task named; the tree is clean). Nothing was changed, fetched, built or run except grep/sed/cat reads. I read the CLAUDE.md of that checkout (it is a newer version than the one in the session context: 147 lines, 7 sections; it has no rule that mentions guests or sign-in). No secret value was printed.
+"file:line" below are lines of that checkout. Lines I only grepped (not read around) are marked "grep".
+
+## Headline findings (the ones that change the plan)
+
+1. **There is no guest storage on the server and no anonymous session.** `signInAnonymously` appears nowhere in app/, src/, tests/ or scripts/ (grep `signInAnonymously|is_anonymous`: only `supabase/config.toml:199 enable_anonymous_sign_ins = false`, the LOCAL config; whether the HOSTED projects allow it is UNKNOWN: would need the Auth settings of `fddlpnibovkkkgboabqb` and `icpvzwxyjsdgyqfkwycw`, a dashboard or Management API read I was told not to make). A guest's answers live in exactly one place that matters: **this tab's sessionStorage**, key `courtSimplifiedGuestIntakeSession` (the name says guest, but a signed-in person's unsaved copy uses the very same key: `intakeCheckpoint.ts:136-141`). Nothing of a guest is written to any table (the only guest row on the server is a salted hash of the visitor in the AI rate limit, `src/lib/security/aiRateLimit.ts:24, 113-122`, no story).
+2. **Today a guest gets NO AI reading at all.** `/api/case/understand` answers a guest `{ok:true, skipped:"authentication-required"}` (`app/api/case/understand/route.ts:45`), and `/api/classify-court-path` answers a guest `primaryPath:"unknown"` with "sign in for an AI-assisted clarification" (`app/api/classify-court-path/route.ts:60`). The comment at `understand/route.ts:20-22` ("Not signed-in, like the court-path check it replaces: the front door comes before any account") is stale: the code below it requires sign-in. So the owner's step (2) "type ONE description so the site can tell them whether it can deal with that type of case" does not exist for guests today; it exists only for signed-in people. Making it public means removing one line (45) plus handling the safety pass (next point).
+3. **The safety pass also refuses guests.** `/api/intake/safety-check` returns 401 when not signed in (`app/api/intake/safety-check/route.ts:60`). Page 1 runs `ensureSafetyChecked(...)` before the reading (`HomeLocationGate.tsx:369`); for a guest it comes back `failed`, and page 1 only stops on `immediate-danger` (`:371-375`), so a guest's story today is read by nobody for danger. If the one description becomes public and reaches the model, this route (or an equivalent) must also be open for that one call.
+4. **The case row is not created by `/api/cases`.** Nothing in app/ or src/ calls the collection route `/api/cases` (grep of every `/api/cases` string: only sub-routes `chat, drafts, event-candidates, events, facts, form-applicability, forms/filled, position` and a comment). The row is inserted directly from the browser with the user's own Supabase session, under RLS: `src/lib/case-system/intakeCheckpoint.ts:188-198` (`db.from("cases").insert({ id: snapshot.flowId, user_id: ownerId, ... })`), called from `app/_components/IntakeRecovery.tsx:393`. So `app/api/cases/route.ts` returning 401 to a guest is true but irrelevant to guests: the route is an orphan. (`docs/status/memory-map.md:199-201` says the row is first created by "POST /api/cases ... :285"; that is wrong for the current code.)
+5. **A lot of guest code exists only to carry a guest's tab copy into an account at sign-in** (list in 1(b)). With guests gone, `guestCarry.ts` and its tests have no job unless the one story description is carried (see Q2).
+
+---
+
+## 1. THE GUEST PATH TO REMOVE
+
+### 1(a) Where each guest answer lives, with every write and read
+
+Path for a person not signed in: home `/` (`app/page.tsx`, no auth) -> court card -> `/small-claims` (`app/small-claims/page.tsx`, static) -> "Start my Small Claims case" = `Link href="/?path=small-claims"` (`small-claims/page.tsx:60-65`) -> page 1 = `HomeLocationGate` rendered by `app/page.tsx:76-78` -> page 2 = `/builder?step=results` (builder page) -> case page `/cases/[id]` -> forms.
+
+| What | Where it lives | Writes (file:line) | Reads (file:line) |
+|---|---|---|---|
+| Story, city, situation answers, every page-1 answer, the reading (`home.understood`, `home.readFrom`), `home.continuedWith`, the review/confirm state (`workflowStatus` mirror) | **sessionStorage**, key `courtSimplifiedGuestIntakeSession` (constant `GUEST_INTAKE_SESSION_KEY`, `src/lib/case-system/storage/intakeStorageKeys.ts:142`; registry entry `:95-103`; format `{version:3, latest, cases:{<flowId>: IntakeSession}}`, `intakeCheckpoint.ts:70-88`). A guest keeps one intake per tab (`intakeCheckpoint.ts:73, 137`) | `writeIntakeSession` (impl `intakeCheckpoint.ts:134-142`) called from: `IntakeRecovery.tsx:305` (new intake on arrival, `startsNew`), `:348` (`cache()`: every `put`/`flush`; a guest stores `{ownerId:null, caseId, serverRevision, checkpoint, workflowStatus}`), `:770` (court switch), `HomeLocationGate.tsx:338` (changing court from page 1), `app/login/page.tsx:110` and `:146` (the carried copy under the account) | `readTabCopies` `intakeCheckpoint.ts:80-88`; `latestIntakeSessionValue` `:91-94` (used `IntakeRecovery.tsx:991`, `guestCarry.ts:39`); `readIntakeSession` `intakeCheckpoint.ts:~96-108` (used `IntakeRecovery.tsx:255`, `login/page.tsx:141`); `tabCopyOnLoad` `intakeCheckpoint.ts:~126`; `readHeldIntake` `IntakeRecovery.tsx:988-999` (the "You have an unsaved case in this tab" warning, `:290-294`, `:714-720`) |
+| "Guest wants to bring this into an account" mark | sessionStorage, `courtSimplifiedGuestCarry` (`intakeStorageKeys.ts:105-112, 143`) | `guestCarry.ts:31-33` (`markGuestCarry`), called `guestCarry.ts:59, 63` from `signInAddress` <- `startSignIn.ts:11` <- every "Sign in" link: `AuthNavAction.tsx:56`, `NextStepStatus.tsx:113`, `SignInForSafetyCheck.tsx:18`, `IntakeRecovery.tsx` sign-in offer (`:201-205, 695`) | `guestCarry.ts:76-77` (`carryGuestIntake`, read once, 30 minute life `:27`), called `login/page.tsx:108` (sign-up that returns a session) and `:143` (password sign-in) |
+| Court-path finder hand-off (the "not sure which court" wizard: province, city, story, "has a case started") | sessionStorage, `courtSimplifiedNotSureGuide` (`intakeStorageKeys.ts:127-138, 144`) | `NotSureCourtGuide.tsx:58` (`choose()`, then `router.push('/builder?path=...')` `:63`); `IntakeRecovery.tsx:984-985` (`putFinderHandoff`); `builder/page.tsx:544-545` | `IntakeRecovery.tsx:241, 303, 743, 748`; `builder/page.tsx:535`; rules in `storage/finderHandoff.ts` |
+| "Before you start" notice acceptance | **localStorage**, `<ACKNOWLEDGEMENT_KEY>:guest` (signed in: `...:<userId>`) | `src/lib/content-library/acknowledgement.ts:49` (key), `:78` (write); copied to the account at sign-in `app/_components/noticeStatus.ts:38-39` | `acknowledgement.ts:57`; `noticeStatus.ts:36-42` |
+| Danger-notice "shown once" fingerprints (hashes, never words) | sessionStorage `courtSimplifiedSafetyNoticeShown` | `storage/safetyNoticeStore.ts:9`, `intake/safetyNoticeOnce.ts` | same |
+| Pending saves of step/dates/form applicability (by case id; only exist once a case id exists, so signed-in work) | sessionStorage `courtSimplifiedPendingPositionSave:` / `...PendingFormApplicability:` | `storage/pendingPositionSaves.ts:50` (+ `positionSave.ts`, `StageAnswerPanel.tsx`) | same |
+| Case-partner chat history and its route hand-off | localStorage (chat, `CourtAssistantChat.tsx:556, 720`, key passed in as `storageKey`) and sessionStorage `courtsimplified-ai-case-partner-chat:route-transfer` (`:567, 687, 1248`) | shown only after an analysis (`builder/page.tsx:2460`), which needs sign-in | same |
+| Legacy drafts of old cases | localStorage, per case id | none now | `app/cases/[id]/drafts/page.tsx:91, 311` (read/remove of `legacyKey`) |
+| AI spending-limit mark | cookie, set by the server on a refused call (`src/lib/security/aiSpendLimit.ts:349-351`) | server | `app/_components/AiLimitNotice.tsx:20` (`document.cookie`) |
+| Site password gate | cookie `cs_site_access` (set `app/api/site-access/route.ts:28`, checked `middleware.ts:56-64`). **Separate from guest/sign-in**: it is the pre-launch gate, not an account | | |
+| Dead guest hand-off | `builderDraftStorage.ts:123-170` (`saveGuestIntakeSession` / `consumeGuestIntakeSession` / `clearGuestIntakeSession`, same key): **no app code calls them** (grep: only `scripts/verification/verifyIntakeRecovery.ts:10,26` and `verifyNoStaleIntake.ts:55,95-104`, and the latter asserts the builder page does NOT call `consumeGuestIntakeSession`) | | |
+| Server tables for a guest | **none** (no table is written for a guest; AI call audit rows carry `userId: null`, `src/lib/audit/aiCallLog.ts:122, 220`, metadata only, no prompt text `:41`; rate-limit row = salted visitor hash `aiRateLimit.ts:24`) | | |
+
+Cleaning rules that touch guests: arriving at the gate signed out wipes the browser's case storage (`HomeLocationGate.tsx:253`, `IntakeRecovery.tsx:300`), signing out wipes it (`HomeLocationGate.tsx:277`, `AuthStorageGuard.tsx:~30`, `AuthNavAction.tsx:~46`), sign-in wipes then restores only the carried copy (`login/page.tsx:109-110, 145-149`). The registry `INTAKE_STORAGE_KEYS` still lists about 25 keys, mostly `legacy` (nothing writes them; removed on every page load, `AuthStorageGuard.tsx` calls `removeLegacyBrowserKeys`).
+
+What a guest can do on each screen today (from the code):
+- Home, court pages, forms catalogue, guides: everything, no account.
+- Page 1: type location and story; Continue runs the tribunal rule in code (`HomeLocationGate.tsx:443-448`), then the safety pass (fails for a guest, see headline 3), then the reading (skipped, headline 2), then `/api/classify-court-path` (answers "unknown"), then `goToIntake` -> `recovery.put(story, location)` + `flush()` (a no-op for a guest: `IntakeRecovery.tsx:382 if (!ownerId) return;`) and the questions open under the story from the **rules reader** (`readingFallback`, `:392-410`). Answers are saved only in the tab copy.
+- Page 2 / next step: "Show my next step" and every analysis need sign-in: `withConfirmedGuidance` 401 (`src/lib/security/intakeGuidanceGate.ts:30`); the page shows `SignInForSafetyCheck` (`IntakeReviewPanel.tsx:97, 627`, `NextStepStatus.tsx:81, 113`, `CivilIntake.tsx:701-705, 985`, `FamilyIntake.tsx:642, 956`).
+- `/cases/[id]/*`: redirects to /login (`app/cases/[id]/layout.tsx:99-105`).
+
+### 1(b) Files, routes, components, tests and stories that exist ONLY for guests
+
+I split into "pure guest" (would be deleted) and "mixed" (guest branch inside shared code). Counting from grep; confirm each by opening before deleting.
+
+**Pure guest, source:**
+- `src/lib/case-system/guestCarry.ts` (97 lines: carry at sign-in; used by `startSignIn.ts`, `login/page.tsx:9,108,143`).
+- `app/_components/startSignIn.ts` (its whole purpose is `signInAddress`/carry; a plain link to /login replaces it; callers: `AuthNavAction.tsx:56`, `NextStepStatus.tsx:113`, `SignInForSafetyCheck.tsx:18`, `IntakeRecovery.tsx`, `builder/page.tsx:28` import).
+- `app/builder/_components/SignInForSafetyCheck.tsx` (shown "when a guest asks for case guidance"), its uses `CivilIntake.tsx:17,701-705,985`, `FamilyIntake.tsx:19,642,956`, `IntakeReviewPanel.tsx:34,97,627`.
+- `GUEST_ACCOUNT_NOTICE` (`src/lib/auth/signUpConfirmation.ts:50`) and its display `IntakeRecovery.tsx:36, 709` (`data-testid="guest-account-notice"`), `HomeLocationGate.tsx:587` (comment).
+- Registry entries and constants: `GUEST_CARRY_KEY` (`intakeStorageKeys.ts:105-112, 143`), the `scope:"guest"` group `:94-182`, `GUEST_STORAGE_KEYS :428`, `GUEST_INTAKE_SESSION_KEY :142, 441, 457` (the key is also the signed-in tab copy: keep the storage, rename).
+- `builderDraftStorage.ts:123-170` guest hand-off functions (already dead code).
+- `Checkpoint`/`IntakeSession` guest fields: `ownerId: string | null`, `workflowStatus` "Guest-only mirror" (`intakeCheckpoint.ts:31`), `carried` (`:35`), and the `!ownerId` branches in `IntakeRecovery.tsx` (`:253, 278, 300, 348, 382, 663, 695, 709`), `useFlowRecord.ts:17`, `builder/page.tsx:1329, 1465-1467`, `intakeCheckpoint.ts:73-75, 137`.
+- Guest acknowledgement key `acknowledgement.ts:49` and the guest->account copy `noticeStatus.ts:38-39` (not needed if the notice is only ever shown signed in; but the one-description step is public, so decide whether it needs the notice).
+- Supabase anonymous auth: none in code; `supabase/config.toml:199` is false.
+
+**Pure guest, tests (browser, tests/browser):** `guest-guidance.spec.ts` (no auth helper at all), `guest-intake.spec.ts`, `carry-end-to-end.spec.ts` (guest half; header says guest and signed-in), the guest halves of `tribunal-first.spec.ts`, `phone-width.spec.ts`, `home-notice.spec.ts`, `signup-confirmation.spec.ts` (`:139,144` expect `GUEST_ACCOUNT_NOTICE`), `address-opens-chosen-case.spec.ts` (guest carried into account), `finder-story-leak.spec.ts`, `story-box-guidance.spec.ts`, `notice-on-case-pages.spec.ts`, `intake-recovery.spec.ts`, `ask-once-pages.spec.ts` (`MODES = ["signed-in","guest-then-signup"]` at `:943`), and the matrix harness `tests/browser/matrix/matrixChecks.ts:29,83,210,233` + `matrixJourney.ts`, `scripts/browser/matrixReport.ts:53-54`, `scripts/browser/carrySeed.ts`. Specs that use no auth helper at all (heuristic: grep for `authenticate|mintReal|createRealTestAccount|seedCase|syntheticIntakeAccount|confirmedCase`; they run signed out): `acceptance/signup.spec.ts`, `acceptance/source-links-live.spec.ts` (public pages: stays), `child-support-common-case.spec.ts`, `child-support-scenarios.spec.ts`, `court-path-out-of-scope.spec.ts`, `courthouses-phone.spec.ts` (public: stays), `family-adoption.spec.ts`, `finder-story-leak.spec.ts`, `guest-guidance.spec.ts`, `guest-intake.spec.ts`, `intake-reliability.spec.ts`, `reasoning-contract.spec.ts`, `scroll-positioning.spec.ts`, `situation.spec.ts`, `tick-helper.spec.ts`. Which of those need a signed-in rewrite versus deletion needs each to be opened (I did not).
+**Pure guest, terminal suites (scripts/verification):** `verifyGuestCarry.ts` (`npm run test:guest-carry`, CI step `courtsimplified-ci.yml:363-364`), `verifyTabCopy.ts` (`test:tab-copy`: tab copy logic shared with signed-in; mixed), `verifyCarryBaseline.ts`, `verifyCarryNewlyMeasured.ts` (`test:carry-baseline`, `test:carry-newly-measured`; carry counts per guest/signed-in), `verifyMatrixChecks.ts:42,61,66` (guest-then-signup checks), `verifySignupConfirmation.ts:27,57-60` (guest notice), `verifyResetIntake.ts`, `verifyOpenCase.ts`, `verifyNoStaleIntake.ts:55,95-104`, `verifyIntakeRecovery.ts:10,26`, `verifyUiFaults.ts`, `verifyFlowFailures.ts`, `verifyScFlowCore.ts`, `verifyTribunalFirst.ts`, `verifyStoryNamesNeverSent.ts` ("guest or signed in", CI `courtsimplified-ci.yml:1075`) — all contain the word guest; I did not open each to say how much is guest-only. `verifyAnonGrants.ts` is about the database `anon` ROLE grants (RLS), not guests: keep.
+**CI workflows:** `.github/workflows/courtsimplified-carry.yml` (guest and signed in), `courtsimplified-carry-local.yml:27-28` (a `small-claims-guest` part), `courtsimplified-matrix.yml:5` (guest who describes their case then signs up), `courtsimplified-ci.yml:363-364, 739, 1075, 1157` (`guest-guidance.spec.ts`).
+**Acceptance stories:** none of the 25 is a guest story (see Q4).
+
+**Mixed (guest branch in shared code, grep `-i guest` over app/ and src/, 41 files):** `HomeLocationGate.tsx` (`:253, 274, 277, 389, 442, 587`), `IntakeRecovery.tsx`, `IntakeReviewPanel.tsx`, `NextStepStatus.tsx`, `noticeStatus.ts`, `FirstUseAcknowledgement.tsx:21,38,143`, `login/page.tsx:9,106-111,142-150`, `builder/page.tsx:1322, 1465`, `CivilIntake.tsx`, `FamilyIntake.tsx`, `MunicipalNoticeFirst.tsx:50`, `caseFile/pendingFacts.ts:15`, `caseFile/serverFacts.ts:49`, `openCase.ts:71,82,106`, `futureTokenRetry.ts:6`, `aiSpendLimit.ts:13`, `storage/directStorageAllowlist.json`, `scripts/verification/oneWriterAllowed.json`, `notInCi.json`.
+
+### 1(c) Every page and every API route: sign-in today, and what it should be
+
+Legend for "today": none = no check; client = the page redirects/blocks in the browser after load (the data itself is protected by RLS/route 401s, but the page shell is served to anyone with the site password); route401 = server answers 401; wrapperCG = `withConfirmedGuidance` (`src/lib/security/intakeGuidanceGate.ts:21-30`: `getAuthenticatedUser`, 401 "Sign in to save and confirm ..." then requires an owned case with a confirmed intake); inline = the route calls `getAuthenticatedUser` and answers 401 or a "skipped" 200.
+
+**middleware.ts** (`middleware.ts:56-64`): the ONLY gate is the site password cookie `cs_site_access` compared with `SITE_ACCESS_PASSWORD`; paths `/site-access` and `/api/site-access` pass (`:50`); everything else, including /api, is refused (redirect for navigation, 401 JSON otherwise). It does **not** look at Supabase sign-in. Separate thing from guest/sign-in. There is no middleware sign-in gate, so "sign-in required" for pages must be added (middleware cannot read the Supabase session today: the session is in browser localStorage, `src/lib/supabase/client.ts:14-27`, not a cookie).
+
+#### Pages (app/**/page.tsx; layouts noted)
+
+| Page | Sign-in today | Should be | Reason |
+|---|---|---|---|
+| `/` `app/page.tsx` (court cards, method) | none | open (public content) | public content |
+| `/?path=small-claims|family|civil` = `HomeLocationGate` (story box, page 1) | none; guest can type and continue; AI parts need sign-in | **split**: the story box + "can the site deal with this" = open (the one story description); the situation questions, city, questions under the story, notice, and everything after the verdict = sign-in required | the owner's two allowed things; page 1 currently doubles as the start of the case |
+| `/about`, `/how-answers-are-checked`, `/privacy`, `/support`, `/glossary` | none | open (public content) | |
+| `/small-claims`, `/civil`, `/family` (court landing pages; "Start" links to `/?path=`) | none | open (public content) | |
+| `/courthouses`, `/claims`, `/claims/[id]`, `/guides`, `/guides/[id]`, `/legal-principles` (+layout) | none | open (public content) | |
+| `/forms` (catalogue, `app/forms/page.tsx`, `FormsWorkspace.tsx`; reads the catalogue with `supabasePublic`, `FormsWorkspace.tsx:566-627`), `/forms/guide`, `/forms/layout.tsx` | none for browsing; "Before you start" notice gate (`NoticeGate`); generating a form is `/api/generate-form` = 401 for a guest (wrapperCG, `generate-form/route.ts:1297`) | open for browsing the catalogue and official form links (public content); filling/generating = sign-in required | public forms, fees, guides |
+| `/login`, `/forgot-password`, `/reset-password` | n/a (they ARE sign-in) | open | |
+| `/site-access` | n/a (site password page) | open (separate gate) | |
+| `/dashboard` (My cases) | client: `router.push("/login?next=%2Fdashboard")` when no user (`dashboard/page.tsx:155-160`) | sign-in required | already is, client-side only |
+| `/builder` (page 2, old Civil/Family builder, new SC "results" step; `builder/page.tsx`, layout `builder/layout.tsx` only sets `dynamic`) | **none** (guest can open it; `IntakeRecoveryBoundary`); AI/analysis steps 401 | sign-in required | the owner's decision |
+| `/cases/[id]` (+ `case-file`, `documents`, `drafts`, `forms`, `timeline`) | client: `cases/[id]/layout.tsx:99-105` `router.replace('/login?next=...')` when no user; data load via RLS | sign-in required | already is, client-side |
+| `/admin/pdf-field-mapper` | client gate `useRequiredSession` (`page.tsx:71-85, 281`) "operator tool ... needs an account rather than the site password" | sign-in required (operator only) | |
+
+Redirect pages in `next.config.ts:46-53` (`/dashboard/cases/:id`, `/case-workspace/:caseId`, `/case-timeline`, `/case-dashboard`, `/forms?caseId=` to the case page): they point at the sign-in-required pages.
+
+#### API routes (app/api/**/route.ts, 40 files)
+
+| Route | Methods | Sign-in today | Should be | Notes |
+|---|---|---|---|---|
+| `case/understand` | POST | **inline: guest gets 200 `skipped:"authentication-required"` (`:45`)**; rate-limited first (`:31`, `aiLimitResponse(request,"understand")`); wrapped `withRequestNames` only (`:73`) | **open (the one story description)** | the route the owner's step (2) needs; remove `:45` for it; keep `:31` limit; model call below (Q2) |
+| `classify-court-path` | POST | inline: guest gets 200 "unknown", no AI (`:60`); limit `:32` | open (the one story description) or retire (its job is the fallback for `case/understand`, `HomeLocationGate.tsx:464-557`) | |
+| `intake/safety-check` | POST | inline 401 (`:60`); limit `:62` | open for the one description (the danger check on it), else sign-in | see headline 3 |
+| `site-access` | POST | none (it is the site password) | open (separate gate) | |
+| `assistant/law` | POST | wrapperCG (`:183`) + inline `skipped:"sign-in"` (`:141`) | sign-in required | |
+| `canlii/case` | GET | inline 401 (`:27`) | sign-in required | |
+| `case/read` | POST | wrapperCG (`:124`) + `skipped:"signed-out"` (`:97`) | sign-in required | |
+| `case/resolve-stage` | POST | wrapperCG (`:336`); limit `:264` | sign-in required | |
+| `case/review` | POST | wrapperCG (`:58`) + inline 401 (`:40`) | sign-in required | |
+| `case/stage-answer` | POST | wrapperCG (`:202`) | sign-in required | |
+| `case/strategy` | POST | wrapperCG (`:103`) + `skipped:"signed-out"` (`:91`) | sign-in required | |
+| `cases` (collection) | GET, POST, DELETE | inline 401 (`:70, :193, :287, :392`) | sign-in required | **no caller in app/ or src/** (orphan; the case row is inserted by the browser, headline 4) |
+| `cases/chat` | GET, POST, PATCH wrapperCG (`:165-169`); DELETE inline 401 (`:160`) | | sign-in required | |
+| `cases/drafts` | POST, DELETE | inline 401 (`:54, :58`) | sign-in required | |
+| `cases/event-candidates` | GET, POST | inline 401 (`:92, :100`) | sign-in required | |
+| `cases/events` | POST inline 401 (`:214, :236`); GET wrapperCG (`:380`) | | sign-in required | |
+| `cases/facts` | POST | inline 401 (`:72, :79`) | sign-in required | |
+| `cases/form-applicability` | GET, PATCH | wrapperCG (`:230-232`) + inline 401 | sign-in required | |
+| `cases/forms/filled` | POST | inline 401 (`:41`) | sign-in required | |
+| `cases/position` | POST | inline 401 (`:64, :70`) | sign-in required | |
+| `civil/analyze`, `family/analyze`, `small-claims/analyze` | POST | wrapperCG with `requireRevision` (`civil:158`, `family:312`, `small-claims:433`); inner code still treats `authenticated=false` as "no AI" (`civil:117-131`, `small-claims:347-350`) | sign-in required | the inner guest branches become dead |
+| `generate-form` | POST | wrapperCG (`:1297`) + inline 401 when a case id is sent (`:181-183`) | sign-in required | |
+| `guided-assistant` | POST | wrapperCG (`:207`); inline `owned` 404 | sign-in required | |
+| `intake/guided-turn` | POST | inline 401 (`:336-338`) | sign-in required | |
+| `intake/sourced-questions` | POST | wrapperCG (`:138`) + `skipped:"sign-in"` (`:106`) | sign-in required | |
+| `intake/tidy-wording` | POST | inline 401 (`:65`) | sign-in required | |
+| `law/explain` | POST | inline 401 (`:45`) | sign-in required | AI explanation of a statute; the owner may want it public later |
+| `rules/procedures` | POST | wrapperCG (`:91`) | sign-in required | reads the procedure authority table |
+| `workspace/documents` | POST, GET, PATCH, DELETE | inline 401 (`:127, :273, :336, :518`) | sign-in required | |
+| `workspace/documents/analyse` | POST | inline 401 (`:77`) + wrapperCG (`:213`) | sign-in required | |
+| `workspace/documents/decision-help` | POST | inline 401 (`:54`) + wrapperCG (`:128`) | sign-in required | |
+| `workspace/documents/extract` | POST | inline 401 (`:169`) | sign-in required | |
+| `workspace/documents/upload-url` | POST | inline 401 (`:99`) | sign-in required | |
+| `workspace/documents/link` | GET | inline 401 (`:57`) | sign-in required | issues the signed link |
+| `workspace/documents/file/[id]/[name]` | GET | **no bearer**: an HMAC-signed, expiring link (`?exp&sig`) naming the owner (`file/.../route.ts:2-7, 48`), issued only by `link` | sign-in required (to obtain the link) | the link itself works signed out until it expires; an intended design |
+| `workspace/exhibit-book` | GET, POST | wrapperCG (`:363-365`) + inline 401 (`:107, :247`) | sign-in required | |
+| `workspace/export` | GET | wrapperCG (`:199`) + inline 401 (`:107`) | sign-in required | |
+| `workspace/organisation` | GET | inline 401 (`:181`); `view=timeline` also wrapperCG (`:544-545`) | sign-in required | |
+
+Result: of the 40 routes, **2 let a guest through with a 200 that does no AI** (`case/understand`, `classify-court-path`), **1 is the site password** (`site-access`), the rest answer 401 or "skipped" to a guest. No route does an AI call for a guest today. `aiLimitResponse` runs before the sign-in check on `case/understand` and `classify-court-path` (and on `resolve-stage`, `guided-assistant`, `safety-check`, `tidy-wording`, `law/explain`), so a guest consumes the visitor limit (`VISITOR_LIMITS` understand 30/h, light 150/h, safety 300/h, daily ceiling 3000 units, `aiRateLimit.ts:42-56`) even when refused.
+
+---
+
+## 2. THE ONE STORY DESCRIPTION
+
+**What exists today** (signed-in only; for a guest it is skipped, headline 2):
+
+- **Where:** page 1, `app/_components/HomeLocationGate.tsx`; the story box is `STORY_LABEL` textarea (`:607`), city `:605`, button `data-testid="read-story"` (`:847`, handler `continueToIntake` `:431`).
+- **Order inside Continue** (`:431-462`): the "Before you start" notice is shown first if not accepted (`:433`); the **tribunal rule in code** (Landlord and Tenant Board etc., `fixedRegimes.exclusiveTribunalFor`) runs before any AI (`:443-448`, and `understandCase.ts:633-634`); the **safety pass** (`ensureSafetyChecked`, `:369`); then **`understandStory`** (`:355-414`) = `POST /api/case/understand` (`:378`) with the body from `understandRequestBody({story, city, chosenCourt, answers, situation})` (`src/lib/case-system/understanding/understandRequest.ts`); if that returns no answer, `POST /api/classify-court-path` (`:468`).
+- **AI call:** `understandCase(..., {intakeOnly:true})` (`app/api/case/understand/route.ts:48-54`) -> `reasonWithModel` (`src/lib/case-system/understanding/understandCase.ts:723-740`): one `client.chat.completions.create` with `modelParams("deep", {effort: process.env.AI_EFFORT_UNDERSTAND || "medium"})`; the tier "deep" resolves to model `gpt-6.1-sol`, effort medium (`src/lib/case-system/aiModels.ts:64`, overridable by env `AI_MODEL_DEEP` `:69`); JSON response; audited as `callType:"court-path-classifier"` (`understandCase.ts:728`). System prompt = `UNDERSTAND_SYSTEM_PROMPT` + "INITIAL INTAKE ONLY: restate factual circumstances, suggest court/case categories and ask only essential initial questions" (`:734`). Names in the story are replaced by labels before the call (`withRequestNames`, `route.ts:73`).
+- **What it returns** (`understandCase.ts:647`, route `:65-69`): `{ok:true, understanding, answer}` where `understanding` = `CaseUnderstanding` (`understandCase.ts:~60-140`: summary, facts, matters (court per matter), `mainCourt`, `side`, `stage:""`, `questions` (the site's fixed ones, not the model's: `:643-646`), `asksForPrediction`, `kinds`, `stated` (facts the story states, each kept only if its quote is found in the story, `HomeLocationGate`/`readingStated.ts`), `missing`, `advice` (ids from the law list), `gaps`, `regime`, `tribunal`) and `answer` = `NO_CHECKED_ANSWER` (intakeOnly skips the law-checking step: `understandCase.ts:624, 647`). `skipped` values on a 200: `"authentication-required"` (guest), `"off"`, `"unavailable"` (`route.ts:45-46, 55`). A limit is a 429 (`:31-32`).
+- **Whether it can say "the site can deal with this type of case":** the page shows `CaseUnderstandingCard` when the reading points elsewhere (another court, a tribunal, several matters, `HomeLocationGate.tsx:618-633, 443-459`); a reading that agrees with Small Claims, no regime and no tribunal matter opens the questions at once (`:458-459`). So "can/can't handle" is expressed as: continue silently into the questions, or a card/notice (`PathwayUnavailable` for a court not covered, `:567-579`; tribunal notice from fixedRegimes). No yes/no verdict object exists; it is spread over `mainCourt`, `regime`, `tribunal`, `matters[].court`.
+- **What it stores, and where:**
+  - Browser: the reading is `home.understood` and `home.readFrom` (`HomeLocationGate.tsx:203-204, 210, 398-401`), the story `story.text` and city `story.location` (`:316-317`), the answers `home.understoodAnswers`, `home.continuedWith`, all in the tab copy (sessionStorage) for a guest, and in the same checkpoint saved to the case for a signed-in person.
+  - Server: for a signed-in person, the checkpoint is `cases.master_result.intakeCheckpoint` (insert `intakeCheckpoint.ts:188-198`, later `saveCheckpoint`); an AI audit row, metadata only (`aiCallLog.ts`, `userId` null for a guest); a source-request row only when the checked answer names law the library lacks (`understand/route.ts:59-64`; with intakeOnly `missingLaw` is empty, so none); a rate-limit counter row per visitor (`aiRateLimit.ts:113-122`).
+- **Does the signed-in flow read it again or ask a second time?** It reads it; it does not ask for the story twice. The story box on page 1 is filled from `useStory()` = `useIntakeState("story","text")` (`IntakeRecovery.tsx:929-931`), the one copy (`intakeStory.ts:1-18`). The questions under the story (`CaseQuestions.tsx`) and page 2 read `story.text` through `caseFileOf`: `caseFile.ts:601-608` sets `file.story = {state:"answered", confirmed:true}` whenever `story.text` is non-empty, and `caseFile.ts:817, 863` skip the "story" fact when listing what is missing, so it is never asked again. The reading's `stated`/`missing` lists are kept only when the quote is in the story, and `missing` ids drive which questions page 1 asks (`understandCase.ts` `missing`). Families/Civil have their own older builder steps; I did not trace whether they ask for the story again (UNKNOWN: would need reading `app/builder/page.tsx` guided steps, 2518 lines).
+
+**After sign-in, how the same description could become the FIRST fact of the case record, so it is never asked again.**
+
+*What exists today:*
+1. `carryGuestIntake` (`guestCarry.ts:74-96`) already moves a guest's whole checkpoint (story, location, the reading in `home.understood`, situation answers) into the account: new flow id, no case id, `carried:true`; `login/page.tsx:143-150` writes it to the tab and routes to the builder address with the new id.
+2. On arrival, `IntakeRecovery` loads that tab copy, sees `serverRevision:null` vs the copy's revision, so `dirty` is true (`IntakeRecovery.tsx:340`) and flushes at once (`:666`), which inserts the case row from the browser with the story already inside `intakeCheckpoint.sections.story.text` (`:392-393`, `intakeCheckpoint.ts:188-198`). So the story is the first content of the row, and `caseFile.ts:601-608` already treats it as a known, confirmed fact.
+3. A brand-new signed-in start with no carried copy: `IntakeRecovery.tsx:290-309` makes a flow id, writes a tab copy (`:305`) and rewrites the address with `?intake=<flowId>` (`:306-308`); by my reading the effect re-runs on the new `requestedFlow` and opens with `dirty` true, which creates the row at once (`:666`) before anything is typed. That is **by reading, not run**; the first-put path (`:568-621`, 400 ms debounce `:619`) is the certain one. To prove when the row appears, one run with a network log is needed (not done, runs were forbidden).
+
+*Gaps that stop it today:*
+- The carry happens only if the person pressed a "Sign in" link that went through `startSignIn` while the intake was open (30 minutes, `guestCarry.ts:27, 81`). Not carried: the **magic-link** sign-in (`login/page.tsx:184-190` redirects to `/dashboard`, no carry), and a **sign-up that needs email confirmation** (`:105-116`: carry runs only when the sign-up returns a session; production requires confirmation, so the person leaves, and the confirmation link is opened later, probably in another tab whose sessionStorage is empty). By reading, a person who creates an account on production loses the description. Not run.
+- The reading is a guest-skipped call today (headline 2), so there is nothing to carry yet.
+- `carryGuestIntake` copies the whole checkpoint including the card's reading; the owner's rule of one description would carry only `story.text` (+ city) and, if wanted, the reading's verdict.
+
+*What would be needed:* (a) open `case/understand` (and the safety pass) for the one description with the existing limit; (b) hold the description in the tab (sessionStorage; the existing key and `writeIntakeSession` work as they are) and nowhere on the server; (c) keep only the carry of that one object across sign-up and sign-in, including magic link and the post-confirmation return (a durable-enough hand-off such as passing it through the confirmation redirect, or asking the person to paste/retype it once after confirmation; a design choice for the owner, not decided here); (d) after sign-in, create the case row at the start (the existing flush at `IntakeRecovery.tsx:666` already does when the carried copy is present) with `story.text` as the first content; (e) delete the rest of the guest machinery (1(b)). The "first fact" in the case file is already derived from `story.text` (no separate fact row), so no new writer is needed for the story itself.
+
+---
+
+## 3. THE SIGNED-IN PATH TODAY
+
+**When the case row is first created.** By the browser, directly: `createCheckpointCase` (`src/lib/case-system/intakeCheckpoint.ts:188-198`, `INSERT INTO cases` with `id = flowId`, `user_id`, `court_path`, `title:"Unfinished intake"`, `current_stage:"not-sure"`, `master_result:{source:"builder-created-shell", ..., intakeCheckpoint}`), called from `flush` at `app/_components/IntakeRecovery.tsx:392-393` when `caseId` is still null. `flush` runs: 400 ms after the first touched change (`put`, `:568-621`, timer `:619`), on `goToIntake`'s `recovery.flush()` (`HomeLocationGate.tsx:323`), and on opening an intake whose tab copy differs from the saved case (`IntakeRecovery.tsx:666`). It is **not** the route `/api/cases` (no caller; headline 4). Server-side routes that need a case id (`withConfirmedGuidance`) refuse until the row exists.
+
+**What page 1 and page 2 read from before that moment.** The tab copy in sessionStorage (`readIntakeSession`, `IntakeRecovery.tsx:255`) or, with no copy, an empty snapshot (`:268`); the store always exists before any case row (`flowId = selectedId || requestedFlow || crypto.randomUUID()`, `:254`). Page 1 reads/writes the story and answers through `recovery.read/put`; the home page's own tab copy has `caseId:null, serverRevision:null` (`HomeLocationGate.tsx:335`). After a row exists, the saved record wins unless the tab holds unsaved edits (`tabCopyOnLoad`, `intakeCheckpoint.ts:~126-132`; load `:263-271`). Page 2 (`/builder?step=results`) reads the case through `loadCheckpointCase`/`loadOwnedCase` (`intakeCheckpoint.ts:~149`, `loadCase.ts`).
+
+**Where sign-in happens.** `/login` only (`app/login/page.tsx`): password sign-in `signInWithPassword` (`:119`), password sign-up `signUp` with an email confirmation link (`:89-117`; confirmation lands on the site's address `?confirmed=1` `:72`), magic link `signInWithOtp({shouldCreateUser:false, redirect /dashboard})` (`:184-190`), password reset pages `forgot-password` (`resetPasswordForEmail`) and `reset-password` (`updateUser`). No Google or other provider (grep). Entry points: header "Sign in" (`AuthNavAction.tsx:53-58`, `data-testid="header-sign-in"`), the sign-in links in `NextStepStatus.tsx:113`, `SignInForSafetyCheck.tsx:18`, `IntakeRecovery` failed-save offer (`:201-205, 695`), and redirects from `/dashboard` (`:159`) and `/cases/[id]` (`layout.tsx:104`). After a password sign-in the person lands on `?next=` or `/dashboard` (`login/page.tsx:47-51, 150`).
+
+**Clicks from the home page to the first question, Small Claims** (counts controls pressed; typing not counted; derived from code and the acceptance harness's own sequence `small-claims-journeys.spec.ts:281-310`; **not run**):
+- *Signed in, already in the browser:* (1) the "Small Claims" card on the home page (`app/page.tsx:95-99`, Link `/small-claims`); (2) "Start my Small Claims case" (`small-claims/page.tsx:60-65`, Link `/?path=small-claims`); on page 1: (3) the first situation question's answer, "I want to start a case" (`nextSituationQuestion`, `situation.ts:145-160`: for "starting" no further question once the court is known, `:154-155`; the court is set by `withKnownCourt` for Small Claims); type city and story; (4) "Continue" (`data-testid="read-story"`, `HomeLocationGate.tsx:847`); if "Before you start" is not yet accepted for this account: (5) its checkbox, (6) its Continue (`home-notice`, harness `:288-293`); the reading runs (about 10-20 s, `HomeLocationGate.tsx:53` comment), and the questions open on the same page. If the reading points to another court a card needs one more press (`case-understanding-continue-chosen`, harness `:301-304`). A person who started from the dashboard instead of the home page: dashboard card `/?path=small-claims` (`dashboard/page.tsx:267`) replaces (1) and (2) with one click.
+- *Signed in from a clean browser:* add header "Sign in" (1) + typing email and password + "Login" (2) (`login/page.tsx` button `:119-121`), which lands on `/dashboard`, then the dashboard's Small Claims start card (3), then the situation answer (4), Continue (5), notice (6, 7).
+- *Not signed in (today):* the same controls reach the first question: card (1), Start (2), situation answer (3), Continue (4), notice (5, 6). The reading is skipped (headline 2), the court-path check returns "unknown", `goToIntake` opens the questions from the story (`HomeLocationGate.tsx:392-410, 455`). The first screen after "Show me my case" needing analysis asks to sign in (`IntakeReviewPanel.tsx:627`).
+
+---
+
+## 4. THE LIVE STORIES' SIGN-IN
+
+**All run signed in, never as a guest.** Both specs call `authenticateRealTestUser(page, { realCases: true })`:
+- `tests/browser/acceptance/small-claims-journeys.spec.ts:699` (one account per group; stories 8 and 8b share one account `SAME_ACCOUNT`, `rules.ts:184-185`; the account is deleted afterwards, `:723`). The 25 stories are the JSON blocks of `docs/acceptance/small-claims-journeys.md` read by `journeysOf` (`rules.ts:15-17`); they start at `page.goto("/?path=small-claims")` (`:281`) already signed in.
+- `tests/browser/acceptance/other-courts-live.spec.ts:57` (`realCases:true`, `page.goto('/?path=...')` `:59`).
+- The other live acceptance specs also sign in the same way: `back-forward-live:190`, `dates-live:33,86`, `reading-fails-live:51`, `start-boxes-live:55`, `step-live:43`, `story-change-live:58`; `law-explain-live.spec.ts:34` uses `mintRealTestSession` directly. Only `acceptance/signup.spec.ts` (signed out on purpose, tests the sign-up words: `:31, 36`) and `source-links-live.spec.ts` (public pages) run signed out.
+- The account is a **fresh real staging user per run** (not a stored account, no password in the repo), session injected into localStorage before the page loads, and `realCases:true` means the cases table is NOT stubbed (cases are really created in staging by the browser insert in Q3). `refuseProduction` blocks the production ref (`realTestSession.ts:97-101`).
+
+**Sign-in code in the harness (code only; no values):**
+
+`tests/browser/harness/intakeDriver.ts:43-72`
+```ts
+export async function authenticateRealTestUser(
+  page: Page,
+  { realCases = false }: { realCases?: boolean } = {},
+): Promise<string> {
+  await grantSiteAccess(page);
+
+  const { session, supabaseUrl, userId } = await mintRealTestSession();
+  const storageKey = authStorageKey(supabaseUrl);
+
+  await page.addInitScript(
+    ({ key, value }) => {
+      window.localStorage.setItem(key, value);
+    },
+    { key: storageKey, value: JSON.stringify(session) },
+  );
+
+  if (realCases) return userId;
+
+  await page.route("**/rest/v1/cases**", (route) => { /* fake 201/200 rows for the unreal-case mode */ });
+  return userId;
+}
+```
+
+`tests/browser/harness/realTestSession.ts:103-145` (`mintRealTestSession`; reads URL, anon key and service key from the environment or `.env.local` through `readEnvVar` `:51-63`)
+```ts
+refuseProduction(supabaseUrl);
+const password = crypto.randomBytes(24).toString("base64url");
+const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+const email = freshHarnessEmail();            // courtsimplified.harness+<time>.<hex>@example.test  (:47-49)
+const userId = await createHarnessUser(admin, email, password);   // admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { courtSimplifiedHarness: true } })  (:70-85)
+const signInClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+const { data, error } = await signInClient.auth.signInWithPassword({ email, password });
+if (error || !data.session) throw new Error(`Could not sign in as the harness test user: ...`);
+return { session: data.session, supabaseUrl, userId, email };
+```
+`authStorageKey` (`:66-68`) = `` `sb-${new URL(supabaseUrl).hostname.split(".")[0]}-auth-token` ``. `deleteHarnessUser` (`:154-167`) = `admin.auth.admin.deleteUser`. `createRealTestAccount` (`:174-184`) makes an account the test then signs in to through the page's own login form (used by the guest-carry tests).
+
+`tests/browser/harness/siteAccess.ts:32-53` (`grantSiteAccess`; the site password, NOT a user sign-in; reads `SITE_ACCESS_PASSWORD` from the environment or `.env.local`, `:21-30`)
+```ts
+const secret = readGateSecret();
+if (!secret) throw new Error("SITE_ACCESS_PASSWORD not found in environment or .env.local; ...");
+const base = new URL(process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3000");
+await page.context().addCookies([{ name: "cs_site_access", value: secret, domain: base.hostname, path: "/",
+  httpOnly: true, secure: base.protocol === "https:", sameSite: "Lax" }]);
+await autoAnswerSituation(page, undefined, true);   // answers the situation questions as they show (:50-52)
+```
+
+**What must change in the harness when guests are removed:**
+- The 25 stories and the other live specs: **nothing in the sign-in code**; they are already signed in with a real session before page 1. What changes is only whatever page 1 looks like after the new rule (e.g. a public story-description step before the sign-in; the harness starts at `/?path=small-claims` and expects `court-path-location-gate-ready`, the situation questions, `read-story`, `home-notice`, `case-questions`: `small-claims-journeys.spec.ts:281-310`). If page 1 for a signed-in person stays as it is, no harness change. If the one description moves to a public page before sign-in, the harness needs a new first step for the signed-out visitor (the description screen) and, for the stories, either to skip it by being signed in (it would be shown only to the signed out) or to run it once.
+- `tests/browser/acceptance/signup.spec.ts` (signed out, starts at `/?path=small-claims`, `:31`; asserts the site's sign-up promise `PROMISE` or `GUEST_ACCOUNT_NOTICE.includes(PROMISE)`, `:32`): rewrite when `GUEST_ACCOUNT_NOTICE` is removed.
+- Matrix/carry/guest specs and workflows in 1(b): delete or rewrite as signed-in.
+- Rule (s) "Sign-up words true" (`docs/acceptance/small-claims-journeys.md:49`) depends on the guest notice text.
+
+**docs/acceptance/answer-key.json:** nothing in it is about guests or sign-in (grep of `guest|sign|account` finds only story texts and owner-rule notes about other things; its `about` says the key is "what page 2 must show and must never show" per story). **No change is needed for guest removal.** `docs/acceptance/small-claims-journeys.md` already says the run is "Signed in" (`:16, :20, :41, :49, :68`); `docs/acceptance/sc-results-blocks.md:80` already lists the guest-case notice as DROP ("sign-in comes first; no guest cases"). The `NEVER_SHOWN_ANYWHERE` list (`tests/browser/acceptance/rules.ts:~23-26`) has no guest string. If the owner adds new never-shown strings for removed guest wording (for example "You can start without an account" = start of `GUEST_ACCOUNT_NOTICE`, `signUpConfirmation.ts:50`), that goes into `rules.ts`, not the answer key.
+
+---
+
+## What I could not find out (UNKNOWN) and what would settle it
+
+1. Whether the hosted Supabase projects have anonymous sign-ins enabled (only the local `config.toml:199 false` was read). Needs the Auth settings read for the two refs (read-only Management API/dashboard).
+2. Exactly when the signed-in row appears on page 1 (on arrival vs first typed change). Reading says on arrival may happen via the address rewrite re-running the store (`IntakeRecovery.tsx:305-309, 340, 666`); settling it needs one run with the network panel.
+3. Whether a person who signs up on production (email confirmation) keeps the carried description (reading says not, `login/page.tsx:105-116`). Needs one run.
+4. For each mixed guest test and the 15+ terminal suites, how much is guest-only; I listed by the word guest, did not open each.
+5. Whether Civil and Family builder steps ask for the story a second time (not traced; the Small Claims flow does not).
+6. Which CI jobs would turn red if a given guest suite were deleted (the lists in `.github/workflows/courtsimplified-ci.yml` were grepped, not traced).
+
+
+---
+
+# APPENDIX B: the cases table, the AI call sites, the facts and their owners (full)
+
+# factB: read-only fact-finding (questions 5, 9a, 9b, 9c)
+
+Repository read: C:\Users\kmagr\cs-cleanup, branch `main`, HEAD f866bbe3 (6 Dec 2026), `git status --short` empty (0 lines) before and after.
+Commands run: only reads, plus `npm run test:ai-call-sites`, `test:fact-places`, `test:side-one-owner`, `test:dates-one-owner`, `test:step-one-owner`.
+I confirmed from each suite's source that it only reads files and runs `git show origin/main:<file>`. None writes. I did NOT run `test:fact-places --write-list`.
+I wrote one scratch script outside the repo (scratchpad, `list.mts`) that imports the guard's own `count()` to list the 21 sites.
+CLAUDE.md read first (147 lines). Section 7 binds here: the REF, not the name, identifies a Supabase project.
+
+---------------------------------------------------------------------------------------------------
+
+## 5. THE CASES TABLE
+
+### 5.1 Where the case record lives
+
+The record is NOT spread over separate tables for checkpoint, case file or position. All three are JSON inside one column, `cases.master_result` (jsonb):
+- Intake checkpoint: `master_result.intakeCheckpoint` (src/lib/case-system/intakeCheckpoint.ts:192 builds the shell; :197 and :202 read `intakeCheckpoint.revision`; :147 reads columns `id,user_id,court_path,current_stage,master_result`).
+- Position: "Stored on the case as `master_result.position`" (src/lib/case-system/casePosition.ts:3).
+- Case file: derived by `caseFileOfMaster(master_result, court_path)` (src/lib/case-system/caseFile/caseFileOfMaster.ts:84-96). It is not a table.
+- Writes: `updateCaseRecord.ts:71` reads `.from("cases").select("master_result,updated_at")` and `:84` writes `.update({ master_result: next, updated_at })`.
+- `case_intakes` exists in the schema but nothing uses it. src/lib/case-system/storage/storyDataRegistry.ts:77: `case_intakes: { storyData: "legacy", note: "No code writes or reads it (Part 2). ..." }`. `grep case_intakes app src scripts` finds only that line outside verification.
+
+### 5.2 `cases` final effective definition
+
+No later migration alters the columns of `cases`. I grepped all 22 migrations for `cases` and `ALTER TABLE ... cases`. The only later changes are the revoke of anon grants, a unique constraint, and foreign keys that point at it (5.3).
+The definition is in supabase/migrations/20260823020500_add_case_evidence_storage_bucket.sql:145-159. That file is the squashed base schema, 24 CREATE TABLEs.
+
+```
+CREATE TABLE IF NOT EXISTS "public"."cases" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "user_id" "uuid" DEFAULT "auth"."uid"() NOT NULL,
+    "court_path" "text" NOT NULL,
+    "title" "text" DEFAULT 'Untitled Case'::"text" NOT NULL,
+    "status" "text" DEFAULT 'active'::"text" NOT NULL,
+    "current_stage" "text",
+    "master_result" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "cases_court_path_check" CHECK (("court_path" = ANY (ARRAY['family'::"text", 'small-claims'::"text", 'civil'::"text"])))
+);
+```
+
+Constraints added elsewhere:
+- `cases_pkey PRIMARY KEY ("id")` (base file :1070).
+- `cases_user_id_fkey FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE` (base file :819-1075 region).
+- `cases_id_user_id_key UNIQUE (id, user_id)`, added in 20261002090000_close_rls_gaps.sql:134-139 (inside a DO block, only if missing).
+
+### 5.3 Tables that point at `cases`
+
+All have `case_id` (and `user_id`) and are all ON DELETE CASCADE. 20261002090000_close_rls_gaps.sql:152-164 adds composite owner keys `(case_id, user_id) -> cases(id, user_id)` for: case_intakes, case_documents, case_evidence, case_generated_documents, case_events, case_event_candidate_dismissals, workspace_documents, workspace_timeline_events, workspace_communications. 20261009090000_case_reader_and_case_chat.sql:63-65 adds `case_chat_messages_case_owner_fk` to the same.
+
+Columns, base file:
+- `case_intakes` (:131-140): id uuid, case_id uuid NOT NULL, user_id uuid NOT NULL, intake_data jsonb '{}' NOT NULL, normalized_data jsonb '{}' NOT NULL, created_at timestamptz, updated_at timestamptz.
+- `case_documents` (:79-90): id, case_id, user_id, title text NOT NULL, document_kind text, form_number text, status text DEFAULT 'uploaded', storage_path text, metadata jsonb '{}' NOT NULL, created_at.
+- `case_evidence` (:96-110): id, case_id, user_id, title NOT NULL, category, linked_issues text[] '{}' NOT NULL, storage_path, analysis jsonb '{}' NOT NULL, created_at, description, evidence_date date, source, relevance.
+- `case_generated_documents` (:116-125): id, case_id, user_id, title NOT NULL, document_type, storage_path, generation_data jsonb '{}' NOT NULL, created_at.
+- `case_events` (20260913120000_add_case_events.sql:46-...): id, case_id, user_id, event_type text NOT NULL, court_path text NOT NULL, title text NOT NULL, description, occurred_at_raw text, occurred_at_normalized date, date_certainty text DEFAULT 'unknown' NOT NULL, scheduled_for_raw, scheduled_for_normalized date, scheduled_for_certainty text DEFAULT 'unknown' NOT NULL, plus more columns I did not paste (the file is the definition; later `supersedes_event_id`, `related_document_id` exist per the FKs at close_rls_gaps.sql:157-158).
+- `case_event_candidate_dismissals` (20260913140000:38), `workspace_documents` (20260927090000:50), `workspace_document_text` (:226), `workspace_timeline_events` (:263), `workspace_communications` (:315), `case_chat_messages` (20261009090000:47, extended by 20261028090000_case_chat_law.sql). These are not pasted. Say if you need them.
+
+### 5.4 RLS policies on `cases` (and the sibling tables)
+
+`ALTER TABLE "public"."cases" ENABLE ROW LEVEL SECURITY;` (base file :1151). Policies on `cases`, base file:
+
+```
+CREATE POLICY "Users manage own cases" ON "public"."cases" TO "authenticated" USING (("auth"."uid"() = "user_id")) WITH CHECK (("auth"."uid"() = "user_id"));   (~:1119)
+CREATE POLICY "cases_delete_own" ON "public"."cases" FOR DELETE TO "authenticated" USING (("user_id" = "auth"."uid"()));
+CREATE POLICY "cases_insert_own" ON "public"."cases" FOR INSERT TO "authenticated" WITH CHECK (("user_id" = "auth"."uid"()));
+CREATE POLICY "cases_select_own" ON "public"."cases" FOR SELECT TO "authenticated" USING (("user_id" = "auth"."uid"()));
+CREATE POLICY "cases_update_own" ON "public"."cases" FOR UPDATE TO "authenticated" USING (("user_id" = "auth"."uid"())) WITH CHECK (("user_id" = "auth"."uid"()));
+```
+
+No migration drops or changes these (grep for `DROP POLICY` on cases/case_intakes: none).
+
+Grants:
+- Base file :1499-1501 `GRANT ALL ON TABLE "public"."cases" TO "anon" / "authenticated" / "service_role"`.
+- 20260915090000_revoke_anon_write_and_scope_policies.sql:187-191 then `REVOKE ALL ON TABLE ... FROM "anon"` for cases, case_intakes, case_documents, case_evidence, case_generated_documents.
+- So anon has no access. `authenticated` is limited to own rows by the policies above. The service role bypasses RLS.
+
+Sibling tables:
+- case_documents, case_evidence, case_generated_documents, case_intakes each have `"Users manage own <x>" ... TO "authenticated" USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id)`.
+- case_events: "Users manage own events", same shape (add_case_events.sql:202-205).
+- case_chat_messages: "Users manage own case chat", same shape (20261009090000:72-75).
+- workspace_*: `_select_own / _insert_own / _update_own / _delete_own` on `user_id = auth.uid()` (20260927090000:374-411).
+
+### 5.5 How migrations reach preview (staging) and production
+
+- Two Supabase projects, by REF (supabase/environments.json; docs/ENVIRONMENT.md:15):
+  - staging `icpvzwxyjsdgyqfkwycw` = `courtsimplified-staging`, ca-central-1, "STAGING. Vercel Preview points here. Holds no real user data".
+  - production `fddlpnibovkkkgboabqb` = `courtsimplified-prod`, ca-central-1, the live database.
+  - docs/ENVIRONMENT.md:67: "Production environment: the production Supabase variables. Preview environment: the staging variables".
+- Migrations reach a database ONLY by the owner running `npm run db:migrate` (package.json:193 -> scripts/db/applyMigrations.ts). The script (lines ~1-45, 170-215):
+  - resolves the project by ref from environments.json, never by name;
+  - does a dry run unless `--confirm`;
+  - REFUSES production unless the same migration is already in the ledger for staging (`productionBlockers`; override only with `--skip-staging "<reason>"`, which is written to the ledger);
+  - runs `npx supabase link --project-ref <ref>` then `npx supabase db push`;
+  - records sha256 of each migration, the environment and ref in supabase/applied-migrations.json (committed).
+  - Its own header says: "THIS SCRIPT HAS NEVER BEEN RUN AGAINST ANY DATABASE" (the header is stale: the ledger has 45 entries applied 2026-09 to 2026-10-28 by `kmagr`; I did not check whether it was applied via this script or by `supabase db push` directly).
+- No GitHub workflow applies migrations: `grep -i "db push|db:migrate|supabase link" .github/workflows/*.yml` returned nothing. Deployment (Vercel) does not run migrations either.
+- Ledger today (read with node): all 22 migration files are recorded on BOTH staging and production. The last, 20261028090000_case_chat_law.sql, was applied to production at 2026-10-28T04:46:26Z. (20260927090000_case_workspace_documents.sql has a duplicate staging entry.) Nothing pending that the ledger knows of. No migration newer than 28 Oct is in supabase/migrations.
+- CLAUDE.md s. 7 / ENVIRONMENT.md:33: never apply a migration unless asked; write the file, the owner applies it. Take a backup before any production change (`npm run db:backup -- --env production`; no automatic backups, free plan).
+- Can a new migration be tested on a preview before production? YES, by design, in this order:
+  1. a new file goes in supabase/migrations;
+  2. the owner runs `npm run db:migrate -- --env staging --confirm`;
+  3. a Vercel Preview (which points at staging) then runs on the new schema;
+  4. only then `--env production --confirm`, which the script refuses without step 2 in the ledger.
+  - Staging holds harness accounts only (`db:clean-staging`). It needs the seeded catalogue (supabase/seed.sql + snapshots) because migrations alone give zero catalogue rows (ENVIRONMENT.md:50).
+  - A preview built before step 2 runs against the OLD staging schema.
+  - Free, no-project check: CI job step "RLS attack matrix" (`npm run test:rls-matrix`, .github/workflows/courtsimplified-ci.yml:~281-285) builds a private Postgres from supabase/migrations/ on the runner and attacks every table as anon, two users and service role. That tests RLS/schema, not the app.
+  - CI browser job uses `STAGING_SUPABASE_*` secrets first, falling back to the repo's production-pointing secrets (courtsimplified-ci.yml:1206-1212). A guard step refuses production by ref.
+- NOT PROVEN (not checked): that staging today really has all 22 (the ledger says so; I did not query either database).
+
+---------------------------------------------------------------------------------------------------
+
+## 9a. THE 21 AI CALL SITES
+
+Source: scripts/verification/verifyAiCallSites.ts (158 lines), aiCallSitesCeiling.json = `{ "notOnBuilder": 17, "notLabelled": 0, "unreachable": 1 }`, aiCallSitesExempt.json (3 exemptions).
+
+Guard output pasted (`npm run test:ai-call-sites`, run read-only; `git status` clean afterwards):
+
+```
+note  21 AI call sites in 19 files; 3 exempt from the builder counter
+note  counts now: {"notOnBuilder":17,"notLabelled":0,"unreachable":1,"bypass":0}
+PASS  no use of OpenAI outside the one client
+PASS  every exemption has a reason and names a call site that still exists
+PASS  notOnBuilder: 17 is not above the ceiling 17
+PASS  notOnBuilder: the ceiling 17 is not above the count (lower it: the file only says true things)
+PASS  notLabelled: 0 is not above the ceiling 0
+PASS  notLabelled: 0 ... PASS  unreachable: 1 is not above the ceiling 1 ... PASS the ceilings are not above origin/main's
+All checks passed.   (plus 8 PASS self-tests)
+```
+
+Arithmetic: 21 = 17 not on builder + 3 exempt from the builder counter + 1 on the builder. The guard prints notOnBuilder as 17 because the 3 exempt are excluded from it.
+
+How the guard decides (so you know what each column means):
+- "On the builder" = the FILE imports a VALUE (not `import type`) from `caseFile/aiCaseContext` (regex BUILDER_VALUE_IMPORT, line 49). A file-level test. Importing a value does not prove the call's prompt uses it.
+- "Name-protected" = the guard checks that every app/api route that transitively imports the site's file has an export wrapped by `withConfirmedGuidance`, `withRequestNames` or `withNameLabelsFor` (regex WRAPPED, line 51). Routes reaching a file are found by the import graph, so "route" below means "route whose import graph reaches this file", not necessarily "route that executes this call".
+
+All 21 sites (file:line, function from the enclosing declaration, route list from my scratch run of the guard's own `count`):
+
+| # | Site (file:line) | Function | On builder | Name-protected | Routes whose imports reach it |
+|---|---|---|---|---|---|
+| 1 | src/lib/case-system/caseReview/caseReviewModel.ts:155 | locateCaseReviewFindings | no | yes | /api/case/review |
+| 2 | src/lib/case-system/chat/libraryChat.ts:378 | run | no | NO (no route reaches it: the 1 "unreachable") | none (only scripts/eval/chatCases.ts, assembleChatAnswer.ts mention it) |
+| 3 | src/lib/case-system/intake/caseReaderModel.ts:52 | readCase | no | yes | /api/case/read |
+| 4 | src/lib/case-system/intake/claimTypeAiClassifier.ts:152 | classifyClaimTypeWithAiInner | no | yes | /api/intake/guided-turn |
+| 5 | src/lib/case-system/intake/extractIntakeFacts.ts:104 | extractIntakeFactsInner | no | yes | /api/intake/guided-turn |
+| 6 | src/lib/case-system/intake/extractIntakeFacts.ts:193 | extractIntakeFactsWithConfidenceInner | no | yes | /api/intake/guided-turn |
+| 7 | src/lib/case-system/intake/safetyPass.ts:183 | runSafetyPassInner | EXEMPT (no) | yes | /api/civil/analyze, /api/family/analyze, /api/intake/guided-turn, /api/intake/safety-check, /api/small-claims/analyze |
+| 8 | src/lib/case-system/intake/storyAnswerProposals.ts:256 | proposeAnswersFromStoryInner | no | yes | /api/intake/guided-turn |
+| 9 | src/lib/case-system/intake/tidyWording.ts:208 | suggestTidyWording | EXEMPT (no) | yes | /api/intake/tidy-wording |
+| 10 | src/lib/case-system/intelligence/courtPathClassifier.ts:784 | classifyCourtPathInner (declared at :731) | no | yes | /api/case/resolve-stage, /api/case/stage-answer, /api/classify-court-path |
+| 11 | src/lib/case-system/intelligence/courtSimplifiedBrain.ts:2107 | runStructuredGptCognitionInner (declared :2084) | no | yes | /api/civil/analyze, /api/family/analyze, /api/small-claims/analyze |
+| 12 | src/lib/case-system/retrieval/checkedAnswer.ts:701 | chatJson | no | yes | /api/assistant/law, /api/case/strategy, /api/case/understand |
+| 13 | src/lib/case-system/retrieval/explainProvision.ts:326 | chatJson | no | yes | /api/assistant/law, /api/case/strategy, /api/case/understand, /api/intake/sourced-questions, /api/law/explain |
+| 14 | src/lib/case-system/retrieval/researchQuestion.ts:72 | spotWithModel | no | yes | /api/assistant/law |
+| 15 | src/lib/case-system/retrieval/researchStory.ts:457 | chatJson | no | yes | /api/assistant/law, /api/civil/analyze, /api/family/analyze, /api/intake/sourced-questions, /api/small-claims/analyze |
+| 16 | src/lib/case-system/retrieval/sourcedQuestions.ts:433 | chatJson | no | yes | /api/intake/sourced-questions |
+| 17 | src/lib/case-system/retrieval/storyRetrieval.ts:280 | writeQueriesWithModel | YES (the only one) | yes | /api/assistant/law, /api/case/strategy, /api/case/understand, /api/civil/analyze, /api/family/analyze, /api/intake/sourced-questions, /api/small-claims/analyze |
+| 18 | src/lib/case-system/retrieval/storyRetrieval.ts:297 (embeddings.create) | embedWithModel | EXEMPT (no); same file as #17, so the file has the import | yes | same 7 routes as #17 |
+| 19 | src/lib/case-system/stage-map/resolveCasePosition.ts:365 | resolveStageInner | no | yes | /api/case/resolve-stage, /api/case/stage-answer |
+| 20 | src/lib/case-system/understanding/understandCase.ts:730 | reasonWithModel | no | yes | /api/case/understand |
+| 21 | src/lib/case-workspace/decisionHelp.ts:39 | askDecisionHelp | no | yes | /api/workspace/documents/decision-help |
+
+Caveats on the table:
+- Sites 17 and 18 share one file, so the file-level test counts 17 as "on" and 18 as exempt. Strictly, 18 (embeddings) is exempt because it embeds only AI-written search phrases (aiCallSitesExempt.json).
+- The three exemptions (aiCallSitesExempt.json): safetyPass.ts (#7), tidyWording.ts (#9), storyRetrieval.ts embeddings (#18).
+- "On the builder: no" for 17 sites is per the guard's definition.
+- Function names for #10 and #11 come from the nearest enclosing declaration I found by reading lines; the guard itself does not name functions.
+
+Route wrappers, read from each route file's export line today (all 17 routes that reach a site):
+- `withConfirmedGuidance`: assistant/law :183, case/read :124, case/resolve-stage :336, case/review :58, case/stage-answer :202, case/strategy :103, civil/analyze :158, family/analyze :312, intake/sourced-questions :138, small-claims/analyze :433.
+- `withRequestNames`: case/understand :73, classify-court-path :98, intake/guided-turn :401, intake/safety-check :107, intake/tidy-wording :94, law/explain :60 (now wrapped; docs/status/places/guard-ai-call-sites.md recorded it as unwrapped at :29), workspace/documents/decision-help :137.
+- Both wrappers call `withNameLabelsFor`: src/lib/security/requestNames.ts:113; src/lib/security/intakeGuidanceGate.ts:55.
+- So by the guard, names are labelled for 20 of 21 sites (the 21st, libraryChat, is not reachable from any route). That is a structural result, NOT PROVEN on a live run.
+
+---------------------------------------------------------------------------------------------------
+
+## 9b. OWN-WAY PLACES BY FACT, ALL NINE
+
+Where the lists are: they are on `main` itself (the cs-cleanup checkout), under docs/status/places/ (fact-*.md, fix-*.md, README.md, guard-ai-call-sites.md, not-fixed.md) and docs/status/memory-map.md. No `git show <branch>` was needed. They are also contained in other branches (e.g. `git branch -a --contains` shows ci/press-timing, docs/reader-findings, fix/dates-one-owner), but the main copy is the one I read.
+
+Be careful about which number means what. There are four different numbers in this repo, and only the first is "today":
+
+(A) The side guard's count, machine-printed TODAY.
+(B) The places lists' counts, hand-written at main 919e1286 on 5 Dec 2026, BEFORE the fixes of 5-6 Dec.
+(C) `test:fact-places`, a different measure (a fact asked or offered in two places).
+(D) The declared lists in the dates and step guards, which count only narrow patterns.
+
+### The only fact with a measured number today: SIDE
+
+Command `npm run test:side-one-owner`, output pasted:
+
+```
+OWN-WAY PLACES: 24 of 133 (through the owner 82, moved 27; from docs/status/places/fix-side-finish.md)
+PASS  the own-way count may only shrink (origin/main: 24, here: 24)
+PASS side has one owner: normalised, read once, started right, and no new copy
+```
+
+Method (scripts/verification/verifySideOneOwner.ts:427-455): it counts rows in the table "All 133 rows" in docs/status/places/fix-side-finish.md whose state starts with `STILL OWN-WAY`. The state of each row is HAND-WRITTEN by the PR author against the criterion in that file. The script does not read the code to decide a row's state, and it fails only if the table lacks any of the 133 rows or has an unknown state. So it can only be as accurate as the person who set the states: a hand count, not a code measurement.
+
+- Discrepancy: the HEAD commit message says "OWN-WAY PLACES: 42 of 133". The file at HEAD says 24, and the guard prints 24 (the file history in the same file: "42 after part 1 (#666); 33 after part 2 (#668); 24 after part 3 (#669)"). The commit subject at f866bbe3 is stale; 24 is correct today.
+- Separately, the same guard has a code-pattern check (6 shapes, plus 12 shapes in part 1) with a declared per-file list of remaining readers (358 sites in 85 files at main 6edcf84b per fix-side-finish.md). That is a different count, of role-word sites, not places.
+- docs/status/memory-map.md:~65 still says "side 15"; that is the old 5 Dec disagreements count, stale.
+
+### The other eight: NO measured own-way count exists. Answer: UNKNOWN for today
+
+What exists for each is the 5 Dec 2026 list (B). From docs/status/places/README.md: places = every place the fact is stored, worked out, shown or given to the AI; disagreements = numbered "Disagreements found" in each list. Each list was "written by reading the code at main 919e1286 ... every disagreement is NOT PROVEN on screen".
+
+| # | Fact | Places (5 Dec) | Disagreements (5 Dec) | A count of own-way places today |
+|---|---|---|---|---|
+| 1 | Dates and deadlines | 175 | 20 | UNKNOWN (see below) |
+| 2 | Side | 133 | 15 | 24 (measured above) |
+| 3 | Step | 103 | 16 | UNKNOWN |
+| 4 | Other party | 96 | 10 | UNKNOWN |
+| 5 | Court office | 96 | 14 | UNKNOWN |
+| 6 | Amount | 130 | 18 | UNKNOWN |
+| 7 | Kind of claim | 95 | 13 | UNKNOWN |
+| 8 | Form | 108 | 18 | UNKNOWN |
+| 9 | Fee | 116 | 12 | UNKNOWN |
+| | All nine | 1,052 | 136 | |
+
+The column "Disagreements" is NOT the number of own-way places. The memory map says so itself (docs/status/memory-map.md:~65): "the places lists' own count of disagreements, not a pattern search ... the separate 'places' column (1,052) counts every place a fact is stored, worked out or shown, not those that disagree". The 136 sums the disagreements as of 5 Dec; side (15) has since been replaced by the 24-of-133 row count, a different unit.
+
+What has changed since 5 Dec on main (git log --since=2026-12-05) for the other facts:
+- Dates: aeaa7e15 "Dates: one today and one 'has it passed' (fact 2) (#654)". Step: 6edcf84b "Step: one rule for the step the person picked (fact 3, first slice) (#655)". Side: #660-669, as above.
+- No commit on main touches the other-party, court-office, amount, kind, form or fee lists. (Not checked by a diff: `git log` subject lines only.)
+- So the 5 Dec disagreement counts are stale for dates, side and step and are probably still the best figures for the other six. This is inference, not measurement.
+
+Dates and Step: what the guards count today (pattern checks, not the list's own-way places):
+- `npm run test:dates-one-owner` passes: 9 PASS (no UTC-day "today"; no own date<today compare; the counted deadlines carry `passed`). Declared remaining exceptions, from scripts/verification/verifyDatesOneOwner.ts: UTC_DAY_DECLARED = 3 files (canliiCore.ts, aiRateLimit.ts, holidays.ts); OWN_PASSED_DECLARED = 4 files (timeRanOut.ts, nextStepPractical.ts, timeline/page.tsx, computedDeadline.ts). 7 declared files over two narrow patterns. This covers only "today" and "has it passed", NOT the other copies the list names (the day served, date formats, the words for "passed").
+- `npm run test:step-one-owner` passes. It checks only `chosenStepIn` and two writers (`now:` line in situation.ts, the saved-case callers). It prints no count.
+
+`test:fact-places` (hand-written; may give a false 0). Command run, output pasted:
+
+```
+Fact places: 20 places, 138 rows. Asked or offered again: 0 (small-claims 0, civil 0, family 0); 0 on the known list; compared with origin/main:scripts/verification/factPlacesKnown.json.
+pass  nothing new asks or offers a fact another place already has
+...
+All passed
+```
+
+- What it measures (scripts/verification/verifyFactPlaces.ts header): a different thing, whether two places ASK or OFFER the same fact without gating on the case file. It does not measure who reads a fact their own way.
+- Its table (src/lib/case-system/caseFile/factPlaces.ts, 20 places, 138 rows) is hand-written. The suite itself says what it cannot see: text that appears only from what the AI wrote; a place missing from the table that asks by its own words and no id; a gate right in its decider but bypassed by the screen. So "0" means "0 among the places someone put in the table", and can be a false 0. It also has a `--write-list` mode that rewrites factPlacesKnown.json (not run).
+
+How each could be counted (proposals; none exists):
+- Method used for side: take the list's numbered places, give each a state against a written criterion, and let a test count the states. This is a hand count with a gate against dropping rows.
+- A real code measure would be one pattern guard per fact like verifySideOneOwner's role-word guard: scan app/ and src/ for the fact's own-way shapes and declare each file with a reason, shrink-only. Needs per-fact patterns:
+  - Dates: UTC-day, `date < today`, and format copies (partly exists in verifyDatesOneOwner).
+  - Step: `.stepId ?? ... stepFromSituation(` (the step guard, only that shape).
+  - Other party: `isCompanyName`/`ORG_SUFFIX` and own name splitting.
+  - Court office: city strings.
+  - Amount: `50_000`/`50000` (15 files, `grep -l` count in app/src) and amount parsing.
+  - Kind: `claimKind` readers.
+  - Form: form-number lists.
+  - Fee: dollar-amount literals.
+- To count TODAY from the lists: re-run each list's "How searched" section on today's main and re-state every row. The README says 1,042 citations were script-checked once; the same script would show which cited lines moved.
+
+---------------------------------------------------------------------------------------------------
+
+## 9c. OWNER FUNCTION TODAY, per fact (verified by grep for `export` at the lines shown)
+
+| # | Fact | Owner function today | file:line | Notes |
+|---|---|---|---|---|
+| 1 | Side | YES: `sideWordOf` (a word to bringing/responding/null), `sideOfParts` (several sources in the owner's order), `retrievalSideOf` | src/lib/case-system/caseFile/side.ts:41, :65, :85 | Readers of the case file's side: `bringsTheCase` caseFile.ts:1077, `respondsToTheCase` caseFile.ts:1088. Court's words: `sideWordsOf` caseFile/sideWords.ts:13. 24 of 133 places still own-way (9b). docs/status/memory-map.md still says "none single on main": stale. |
+| 2 | Dates | PARTIAL: "today" = `todayInOntario`; "has passed" = `limitPassedState`; counting = `computedDeadlinesFor`; the case page's counted rows = `countedStepDeadlines` | src/lib/case-system/dates.ts:139; src/lib/content-library/nextStepPractical.ts:2243; src/lib/content-library/computedDeadline.ts:178; src/lib/case-system/caseFile/stepDeadlines.ts:24 | "The dates fed in" (the case's dates, the day served: 5 copies per the list) have no single reader. `stepDeadlines.ts:48 caseDateAnswers` is "the nearest thing" per fact-dates-and-deadlines.md. Words: `stageLineWords` stage-map/timeRanOut.ts:116. Format: several (formatLongDate, formatForCourt, raw ISO). |
+| 3 | Step | PARTIAL: the step the person picked = `chosenStepIn` / `chosenStepFor` / `stepOfCase` / `caseStepFor`; the steps themselves = the stage map; words = `stageLineWords` | src/lib/case-system/caseStep.ts:131, :119, :113, :85; stage-map/stageMap.ts (ALL_STAGES, `findStage`); stage-map/timeRanOut.ts:116 | The 5 Dec list said "which step: no single owner yet"; `caseStep.ts` was added by #655 (6edcf84b), covering a first slice only. The list names other readers (e.g. `master_result.stage/proceduralStage/currentStage` older keys). |
+| 4 | Other party | PARTIAL, two half-owners per fact-other-party.md:435: the parties record named by `partyNames` / `partiesByRole`, and the `otherParty` slot read via `otherPartyOfMaster` | src/lib/case-system/parties/parties.ts:575, :562; caseFile/caseFileOfMaster.ts:66; `readParties` parties/parties.ts:69 | The list says: "There is no single owner yet." |
+| 5 | Court office | PARTIAL, three functions for three questions. Filed at: `courtCityOf`. Belongs in: `rightCourtCityOf`. Home city: `heldLocation` | src/lib/case-system/caseFile/courtCity.ts:60, :48; caseFile/caseFile.ts:1327 | The office itself and the portal: NONE (memory-map: "Civil and Family have none"). I did not search for an office or portal function beyond these. |
+| 6 | Amount | NONE for the value. Exists instead: parse/format in `format/recordedAmount.ts` (`parseRecordedAmount` :118, `formatAmount` :46, `formatRecordedAmount` :141); `recordedAmountOf` amountNotes.ts:97 (older saved cases); `storyReadOf` flow/storyStated.ts:61 (story's amount); `heldAmount` forms/formContext.ts:23 (reads `file.amount` only if answered, used for form context, not a general owner) | as listed | fact-amount.md:547: "None yet for the value ... five rules pick which amount wins." The $50,000 limit has constants, not one owner: `SMALL_CLAIMS_MAXIMUM` intelligence/fixedRegimes.ts:183 and `SMALL_CLAIMS_LIMIT` intelligence/courtPathClassifier.ts:186 (the list: "copied 8 times"; 15 files in app/src contain `50_000` or `50000`). |
+| 7 | Kind of claim | PARTIAL: `claimKindOf` for the words only | src/lib/case-system/caseFile/caseFile.ts:1228 | Confirmed kind, its name by side, and the Civil/Family issues: none yet (README). |
+| 8 | Form | PARTIAL, by job. Which form: `practicalFor` over `STEP_PRACTICAL`. Links: `officialFormFor`. Filling: `FORM_MAPS` | src/lib/content-library/nextStepPractical.ts:2906, :1486; content-library/forms/officialFormLink.ts:39; case-system/forms/maps/index.ts:16 | "Which form is offered filled": none. |
+| 9 | Fee | YES for amounts; which-fee-per-step via the practical table | `FEE_LIST` (const, not exported) nextStepPractical.ts:129, exported as `FEES` :172; `STEP_PRACTICAL` :1486 via `practicalFor` :2906 with `feeSideOf` :2864 and `feesWithheldFor` :2900; date `feesAsOf` :180 | fact-fee.md:369-375: "Everything in Copies should read these; none of the prose copies does yet." |
+
+Facts with NO single owner function today: amount (the value), other party (two half-owners), court office (office and portal), kind of claim (confirmed kind and issues), form (which form is offered filled), and the dates the counter is fed. The only fact that is fully "owner-first" in code and guarded is side, and even there 24 places remain own-way by the hand count.
+
+Items I could not establish:
+- Whether any module exists for the court office or portal beyond `courtCity.ts`. Finding out: grep `office|portal` over src/lib/case-system/**.
+- Today's own-way count for facts 1, 3-9 (see 9b: UNKNOWN, with the counting methods).
+- Whether staging actually holds all 22 migrations now. Finding out: `supabase migration list` against ref `icpvzwxyjsdgyqfkwycw` (needs the owner's DB access; not run).
+
+
+---
+
+# APPENDIX C: coverage of the case-system files, and measuring 'asked twice' (full)
+
+# Fact-finding C (read-only). Repository C:\Users\kmagr\cs-cleanup. Nothing in the repo was changed; scripts are in C:\Users\kmagr\AppData\Local\Temp\factC-scratch\ (graph.mjs, tight3.mjs).
+
+## 9d. How many of the case-system files do the 25 Small Claims stories run?
+
+### Counts (measured)
+- `find src/lib/case-system -type f | wc -l` = **375**. Of these 366 are .ts/.tsx and 9 are .json (boxGeometry, fontMaps, helveticaWidths, caseLawBatch1, courtServiceNotices, defendantViews, moreClaimTypes/plan, firstPageTops, directStorageAllowlist).
+- Stories: docs/acceptance/small-claims-journeys.md has 26 `{ "id": ...` blocks = ids 1-24, 26 and 8b (25 stories plus 8b, the second route of story 8). Same count of keys in docs/acceptance/answer-key.json "stories".
+
+### The honest answer: UNKNOWN as an executed number
+Nothing in the repo measures it. `grep` for c8 / NODE_V8_COVERAGE / coverage in package.json, playwright.config.ts, next.config.ts finds only unrelated `test:*-coverage` suites (harness, intake, safety, guard, inventory, answer coverage) and `eval:coverage`; none is code coverage. playwright.config.ts: `workers: 1`, reporter `line`, webServer only when PLAYWRIGHT_BASE_URL is unset.
+
+How it WOULD be measured (what it needs):
+1. Best: V8 coverage of the server that serves the preview. Run a production-like server locally (`next build` then `next start`) with `NODE_V8_COVERAGE=<dir>` (or `c8 --all --include 'src/lib/case-system/**' next start`), run the 26 stories against it with PLAYWRIGHT_BASE_URL, stop the server cleanly so it writes its coverage, then `c8 report`. This shows, per file, executed functions and lines on the server (API routes, server components, the lib code they call). It needs a build (not allowed while a dev server serves .next, per CLAUDE.md) and real AI/staging Supabase as the live run already uses; next's server bundles code into .next chunks, so source maps (`productionBrowserSourceMaps` is for the browser only; server maps need `--enable-source-maps`) are needed to attribute to src files. Cost: one full live run (billed AI).
+2. Client-side code (the pages' React components and any case-system module bundled into the browser): Playwright `page.coverage.startJSCoverage()` per page in the spec (Chromium only), mapped by source map. Needs a source-mapped build (a dev server gives maps but then compiles on demand and gives different file granularity).
+3. Cheaper partial: `test:fixtures`/suites under c8 measure only what those suites execute, not what the live stories execute.
+
+NOT measurable without a live run: which lib files the real AI-driven paths hit (reading `/api/case/understand`, `/api/case/read`, stage resolution), which branches data-dependent code takes (story-specific rules, kinds of claim, the 26 stories' different answers), anything gated by env flags set on the preview (e.g. NEXT_PUBLIC_SC_FLOW_V2; the spec itself branches on it at small-claims-journeys.spec.ts:50 and 427-546, so the old flow's code is "reached" statically but not run when v2 is on), and anything only a Vercel runtime executes. A static graph can never say "executed"; it can only say "could not have been".
+
+### Best STATIC answer (my own script, graph.mjs, regex over `import ... from`, `export ... from`, `import()`, `require()`; resolves `@/` to repo root (tsconfig.json `paths: {"@/*": ["./*"]}`) and relative paths; follows .ts/.tsx/.js/.mjs/.json/index)
+Entry points taken from the spec (tests/browser/acceptance/small-claims-journeys.spec.ts): `/?path=small-claims` (line 281: app/page.tsx), the `/builder?...intake=` page for the old flow (line 459: app/builder/page.tsx), the page-2 URL carrying `intake=`/`caseId` (line 626) and `/cases/<id>` (line 628: app/cases/[id]/page.tsx), plus app/layout.tsx, middleware.ts, instrumentation.ts. The spec does NOT visit the forms page itself; "plus" below adds /cases/[id]/forms, case-file, documents, drafts, timeline for the owner's "forms".
+API routes: (A) auto: every `"/api/..."` string found in any reachable non-API file pulls in the matching app/api/**/route.ts and its imports; (B) tight: only app/api/case/*, cases/*, intake/* (19 routes), the families the spec's SAVE regex watches (line 66: `/api/cases/`, `/rest/v1/cases`, `/api/intake/`, `/api/case/`).
+
+Pasted output (summary lines):
+```
+story pages, API auto, type-only imports included : reachable 356/375 ; API routes pulled in 29
+story pages, API auto, `import type` excluded     : reachable 337/375
+story pages + /cases/[id]/forms etc., included    : reachable 358/375 ; API routes 33
+story pages + forms etc., `import type` excluded  : reachable 339/375
+whole site (every page/layout/route in app/)      : reachable 366/375 ; unreachable 9
+whole site, `import type` excluded                : reachable 347/375
+tight API set (19 routes), included               : reachable 356/375
+tight API set, `import type` excluded             : reachable 302/375
+```
+So: **at most 356 of 375 (about 95%) of case-system files are reachable from the story pages by static imports; 337 if type-only imports are ignored (a type-only import runs no code; 302 with the tight API set)**. This is an UPPER BOUND: reachable is not executed. Barrel/`index` re-exports, a module imported for one constant, flag-gated branches (old flow when v2 is on) and the other courts' (civil, family) engines imported by shared screens all count as reachable though a Small Claims story never runs them. Caveats of the script: regex, not a TypeScript parser (a commented-out import would count; `import { type X }` counts as a value import; dynamic imports with computed paths are missed); API discovery by string match is generous.
+
+Unreachable from the story pages (19 files; same list in the "auto" and "tight" runs except where marked):
+```
+src/lib/case-system/caseFile/factMeanings.ts
+src/lib/case-system/caseFile/factPlaces.ts
+src/lib/case-system/chat/assembleChatAnswer.ts
+src/lib/case-system/chat/libraryChat.ts
+src/lib/case-system/drafts/recordDrafts.ts
+src/lib/case-system/flow/understoodLines.ts
+src/lib/case-system/forms/pdfPartyBoxes.ts
+src/lib/case-system/intake/claimGuidance.ts            (auto run only; tight run: reachable via an intake route)
+src/lib/case-system/intake/claimTypeAiClassifier.ts    (auto run only)
+src/lib/case-system/intake/extractIntakeFacts.ts       (auto run only)
+src/lib/case-system/intake/moreClaimTypes/plan.json
+src/lib/case-system/intake/orchestrateIntakeTurn.ts    (auto run only)
+src/lib/case-system/intake/statedProposals.ts          (auto run only)
+src/lib/case-system/intake/storyAnswerProposals.ts     (auto run only)
+src/lib/case-system/intake/voiceLayer.ts               (auto run only)
+src/lib/case-system/intelligence/smallClaimsIntelligenceEngine.ts
+src/lib/case-system/sources/statutoryProvisions.ts
+src/lib/case-system/storage/directStorageAllowlist.json
+src/lib/case-system/storage/storyDataRegistry.ts
+```
+(The tight run's 19 unreachable differ: it also lists guided-assistant/{caseInvestigationEngine,conversationMemoryEngine,guidedAssistantGateway,guidedAssistantOrchestrator}.ts, intake/analysisSafetyGate.ts, knowledge/legalReasoningCoordinator.ts, retrieval/researchQuestion.ts, because it leaves out /api/guided-assistant, /api/civil etc. which the pages' own code names.) Files in scratch: unreach-story.txt, unreach-plus.txt, unreach-tight.txt.
+
+### Reachable from NO page or route in app/ (dead by the static graph, whole site): 9 files
+```
+src/lib/case-system/caseFile/factMeanings.ts
+src/lib/case-system/caseFile/factPlaces.ts
+src/lib/case-system/chat/assembleChatAnswer.ts
+src/lib/case-system/chat/libraryChat.ts
+src/lib/case-system/flow/understoodLines.ts
+src/lib/case-system/intake/moreClaimTypes/plan.json
+src/lib/case-system/sources/statutoryProvisions.ts
+src/lib/case-system/storage/directStorageAllowlist.json
+src/lib/case-system/storage/storyDataRegistry.ts
+```
+Checked who imports the ts ones (grep of app, src, scripts, tests, middleware): factMeanings <- scripts/verification/verifyFactMeanings.ts; factPlaces <- verifyFactPlaces.ts; assembleChatAnswer <- scripts/eval/chatCases.ts, verifyLibraryChat.ts; libraryChat <- assembleChatAnswer.ts and the same two; understoodLines <- verifyUnderstoodStable.ts; statutoryProvisions <- verifyCitedProvisions.ts; storyDataRegistry <- verifyStoryDataRegistry.ts. plan.json is read by scripts/content/fingerprintBatch.ts and verification suites; directStorageAllowlist.json by verifyStoryDataRegistry (grep -l: scripts only). So they are used by tests/scripts only, not by the site. (Limit: loaded-by-path-string reads, such as fs.readFileSync of a json, are not in my import graph; I checked json users only by name grep.)
+
+## 10. Measuring "asked twice"
+
+### (a) What the live harness records per page today
+tests/browser/acceptance/small-claims-journeys.spec.ts, `Run.screen()` lines 114-165 (settle: networkidle 15 s + 800 ms), per call:
+- a JPEG screenshot full page `T<story>-<nn>.jpg` (line 121);
+- `page.evaluate` (lines 122-160) reads: `body` (document.body.innerText), `footer` text, `emptyFields` (labels of visible empty input/textarea/select, via aria-label / label[for] / closest label / placeholder), `fieldValues` (non-empty input/textarea values), `lines` (elements `[data-testid=flow-review-line|case-file-line|case-file-extra-line|case-file-story-line]` as `{fact: data-fact, text}`), `ownAsks` (the person's own party block: `kind:`, `box:`, `offer:` lines), phone `overflowPx` and `cutOff` controls, `emptyBandPx` of the save band;
+- the saved object `SavedScreen` (line 161; type at rules.ts:308): `step, screen, text, bodyWithoutFooter, questions, emptyFields, console, fieldValues, flow, lines, ownAsks, otherPartyGiven, emptyBandPx, capturedOn, phone?`. `questions` is passed in by the caller: on page 1 it is `getByTestId("flow-question").allInnerTexts()` (spec lines 310, 396, 402), on page 2 `flow-review-line` texts (571). Other screens pass `[]`.
+Files written by `Run.write` (lines 166-175), per story: `table-<story>.md` (PASS/FAIL rows), `screens-<story>.json` = `{journey, route, repeat?, screens: SavedScreen[]}`, `run-<story>.json` = `{journey, route, given: Given[], seen, rows}` (rows with the page rules (b|c|e|f|g|j) removed), `saves-<story>.json` = every call to /api/cases/, /rest/v1/cases, /api/intake/, /api/case/ with method, url, status, ms.
+- `run.seen` (spec line 60): readSeconds, caseReads (each /api/case/read answer: atSeconds, status, skipped, events, side), gaps, reading `{stated:[{fact,value,quote}], missing[]}` (from /api/case/understand), nextSeconds, pressSeconds, stillToAdd, checklist, startedAt/endedAt (+ `firstAsked` for the 8/8b pair, line 714).
+- `run.given` = `Given[]` (rules.ts:395): `{what (first 80 chars of the question line), value typed/chosen, where: chat-yes|checklist-have|checklist-not|typed|own|unsure|choice, facts?: data-facts of the question}`.
+- liveTable.ts (lines 1-156) reads those saved files with no site or AI call and writes table.md (one row per story and page: page, answer-key words, first 700 chars of the words seen, PASS/FAIL, why), per-story screenshot folders, summary.md, gaps.md, yes-no.md (each yes/no fact the reading returned and whether `checkedStated` kept it), and same-story.md (rule (r), only when LIVE_REPEAT>1: page 1 `questions` first lines and page 2 `lines` compared between runs, lines 98-127).
+It does NOT save per page: a list of question ids, the field `data-question-id` (read live at spec line 314 only, not saved), inputs' values by question (only anonymous `fieldValues`), or the DOM. `run.screen` captures no form-field list except `emptyFields` labels.
+
+### (b) Does the answer key say which facts each story gives and on which page?
+- docs/acceptance/small-claims-journeys.md: each story's `json` block has `story` (the text typed on page 1), and `stated`: a map fact-name -> regex of the words in the story (e.g. story 1: `"amount": "\\$?12,500", "whenHappened": "March 2026", "otherParty": "Fakebuild", ...`, line 107). So WHICH facts the story gives: yes. ON WHICH PAGE: not stated per fact; the story is given on page 1, so every `stated` fact is "given" at page 1 from the start (spec lines 285-286). `answers` (kind, outcome, ownDetails) are the answers the script types on page 1.
+- docs/acceptance/answer-key.json: 26 stories (keys 1-24, 26, 8b), each with `name`, `groups`, optional `show`/`never` (words page 2 "Your case, together" must / must never show; applied by `answerKeyRows`, rules.ts:165, only on screen "Next step: Your case, together", rules.ts:388) and, only for stories 20, 21, 22, `asks` (what page 1 MUST ask; applied to the screen "Page 1: questions answered", rules.ts:389/154/155). It says nothing per page about what must not be asked a second time; the not-asked rule is the journeys doc's `stated` plus rules.ts ASKS (below).
+
+### (c) Can every question or field on each page be listed, and how is "asked again" scored today?
+- Page 1 questions: yes, partially. Each question is a row `[data-testid=flow-question]` with attributes `data-question-id`, `data-facts` (comma list of facts it asks), inputs `data-testid=flow-answer-<id>`, buttons `answer-saved-*`, `answer-unsure-*`, `flow-unsure-<id>` (spec lines 314-316, 336, 345-369). The spec reads id, text, facts and control type for OPEN questions live, but SAVES only the rows' innerText strings (`questions`). Page 2 lists the held facts via `flow-review-line` (data-fact). Case page lists `case-file-line`s with data-fact. Free fields (the Parties step's boxes) are only in `emptyFields` labels and `ownAsks`.
+- Rules that exist (rules.ts, applied in `screenRows` lines 317-391):
+  - (b) never asked: any saved question (first line) matching `ASKS[fact]` (rules.ts:80-) for a fact the story states fails ("asks <fact> (the story says it)", line ~381). ASKS is regex per fact, kept in sync by test:acceptance-rules ("every fact a story states has its question words here").
+  - (a) once: `askedTwice(ASKS, asked, asks)` over the questions of one screen (line ~382): same fact asked twice on the same screen only.
+  - (o) question twice, (n) not answered yet but answered, (p) story shown twice, (q) double control, (f) duplicates, (j) one notice: all per screen text.
+  - (v) not asked again, spec lines 333-337: after answering, the OPEN rows are re-read each round (up to 4); an open row whose `data-question-id` is in `answered` is a FAIL ("asked again after \"<answer>\"") - this is the only cross-time check of the same question id on page 1.
+  - (i) kept / every answer on its line: spec 526, 574-575, 633-634, 642-643; `keptProblems` (rules.ts:446), `answersShownProblems` (rules.ts:405): every `given` answer with `facts` must appear on a line with that data-fact on page 2, case page and after reload (so it checks "kept", not "not asked again").
+  - (k) own details: `ownDetailsAgain` (rules.ts:459) and `ownAsksProblems`: in the second case of the same account (8 then 8b) the person's own details are asked zero times (not "person or company": that one is asked every case, rules.ts comment ~line 453).
+  - rules.ts ~640-663: a fact shown as "not asked again" while the screen asks it fails.
+  - (y), (x), (u): other party named, amount by role, role.
+  - The only cross-screen check is therefore: (v) within page 1's rounds, (k) between two cases, (i) kept, and stated-fact words by (b) per screen.
+
+### The two things that already exist: test:ask-once and the workflow
+- `npm run test:ask-once-expected` (package.json:41, scripts/verification/verifyAskOnceExpected.ts) checks only that tests/browser/harness/askOnceExpected.json (the allowed-violations list) names real stories/kinds with reasons and has not grown against origin/main. No browser. `test:ask-once-shards` (package.json:421) checks the workflow's story shards list each story once. `test:milestone-ask-once` (package.json:55, verifyMilestoneAskOnce.ts) runs Chrome's 11 earlier findings through real functions (factStatus etc.), no browser.
+- Workflow `.github/workflows/courtsimplified-ask-once.yml` ("ask once on every page"): runs tests/browser/ask-once-pages.spec.ts on pull requests to main in six shards (about 35 stories listed in the workflow, 39 named in the spec header), each on its OWN LOCAL Supabase stack, "no AI calls (the spec stands in for every model route)" via thisCommitServer.ts / aiFixtures (recorded readings). It walks the questions of all three courts (Small Claims, Civil, Family), the review, next step, case page, case-file page and draft, using the recorder tests/browser/harness/askOnce.ts, which records every question surface (situation questions, guided-message, flow questions, review, triage, stage question, claim-type card, date questions, empty form fields, the story box, story event candidates, "home reading" questions, law questions, chat replies, etc.), maps each to the FACT it asks via src/lib/case-system/caseFile/factsOfQuestion.ts, and reports four violation kinds per story, fact and screen: `asked-twice` (asked after given), `stated-cold` (a story-stated fact asked cold, not as an offer), `typed-reconfirm`, `missing-label`. Any violation not on askOnceExpected.json (may only shrink) fails.
+- How it differs from what the owner wants (as I read it: count, in the 25 live Small Claims stories on the real site with real AI, how many facts are asked again after being given): (1) it runs on a local stack with stand-in/recorded AI, not on the Vercel preview with real AI; (2) it is not these 26 stories (its own story list, three courts); (3) it yields pass/fail against an expected list, not a per-story count on the live run; (4) its recorder maps questions to facts through the site's own `factsOfQuestion.ts`/`chatQuestionFacts.ts` table (same family of code the site uses), whereas the live harness reads the DOM's `data-facts` (set by the site) or regexes (ASKS) written separately. I did not run either.
+
+### Smallest way to count "a fact asked again after it was given" in the live run (proposal; nothing built)
+Needs: one small change to the spec's `Run.screen` (not made) plus an offline script; no extra AI, no new run beyond the live one.
+1. In `Run.screen`'s `page.evaluate` also collect, from the same DOM, a list `asks: {id: data-question-id, facts: data-facts split, text first line, answered: row has [data-testid^=answer-saved-|answer-unsure-]}` for every `[data-testid=flow-question]`, plus the facts of any open Parties box (from data-testid `parties-input-*` / `parties-detail-ask`), and save it in screens-<story>.json (`SavedScreen.asks`). This is ~5 lines and uses attributes the page already renders (spec line 314 already reads them).
+2. Offline (liveTable.ts style, no site call): walk screens in `step` order per story; maintain `given` = facts from (i) `run.given[].facts` plus facts in the story text (`journey.stated` keys, matched by the spec's own regexes) and (ii) any question row seen answered earlier. For every later screen, every OPEN ask whose facts intersect `given` (answered earlier or stated) counts as one "asked again" with (story, step, fact, text). Counting stated-in-the-story facts as given is exactly rule (b); counting facts the person answered earlier is the cross-time part that only (v) covers today.
+3. Output one number per story and total, plus the list; that is a measurement, not a pass/fail.
+What it could NOT catch: (a) a fact asked in words with no `data-facts` (free text, chat/law-explain replies, banners, cards, the "What we understood" lines) or a question whose `data-facts` is wrong or missing (the count is only as good as the site's own tagging); (b) the same fact asked by a differently-worded question whose facts attribute differs (e.g. "date" vs "whenHappened" vs dates of a court step); (c) a question that is open because the person answered "I do not know yet" and is then re-offered (not a repeat by the owner's definition in the recorder, but a person may see it as one); (d) facts the AI reading never extracted (the story gives them but `stated` in the journeys doc is a hand-written regex, not what the reading found; use `run.seen.reading.stated` to include what the reading actually returned); (e) screens the script never visits (forms pages, the draft, case-file page: the spec visits only home/page 1, page 2, `/cases/<id>` and reload); (f) anything between the script's polls (it reads at settle time only, up to 4 rounds on page 1).
+
+
+---
+
+# EARLIER CONTENT OF THIS FILE (before the fact-finding of 6 Dec, second revision)
+
 # Lane A status
 
 
