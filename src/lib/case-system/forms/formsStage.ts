@@ -20,10 +20,9 @@ const text = (value: unknown): string => (typeof value === "string" ? value.trim
 export function formsStageOf(master: unknown, area: string | null | undefined): string {
   const side = stageOfSide(knownSideOf(caseFileOfMaster(master, area)));
   if (side) return side;
-  // The side is not known: an older analysis stage, as before. The older assembly copy (caseSystemAssembly.proceduralState)
-  // was retired on 2026-10-14 (CLAUDE.md s. 2a, one copy).
+  // The side is not known: an older analysis stage, as before. The older assembly copies (caseSystemAssembly.proceduralState,
+  // and the same keys inside the saved assembly) were retired on 2026-10-14 (CLAUDE.md s. 2a, one copy): not read.
   const root = record(master);
-  const masterCase = record(root.masterCase);
-  for (const source of [root, masterCase]) for (const key of ["stage", "proceduralStage", "currentStage"]) { const value = text(source[key]); if (value) return value; }
+  for (const key of ["stage", "proceduralStage", "currentStage"]) { const value = text(root[key]); if (value) return value; }
   return "";
 }
