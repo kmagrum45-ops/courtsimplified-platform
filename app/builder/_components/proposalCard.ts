@@ -1,3 +1,4 @@
+import { sideWordOf } from "@/src/lib/case-system/caseFile/side";
 import { firstWordedDate } from "../../../src/lib/case-system/dates";
 import { formatRecordedAmount } from "../../../src/lib/case-system/format/recordedAmount";
 import { factsOfQuestion } from "../../../src/lib/case-system/caseFile/factsOfQuestion";
@@ -77,9 +78,9 @@ export function respondingFromAnswers(
   answers: readonly { questionId: string; answer?: string; answerText?: string; keep?: boolean }[],
   facts: { role?: unknown } = {},
 ): boolean {
-  if (facts.role === "defendant") return true;
+  if (sideWordOf(facts.role) === "responding") return true;
   const side = answers.find((item) => item.questionId === "sc-orient-role" && item.keep !== false);
-  return /\b(?:defendant|responding)\b/i.test(side?.answer ?? side?.answerText ?? "");
+  return sideWordOf(side?.answer ?? side?.answerText) === "responding";
 }
 
 type Draft = { questionId: string; answer: string; keep: boolean };

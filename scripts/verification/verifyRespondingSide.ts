@@ -28,7 +28,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { movingOnMotionToChange, originatingDocumentRecorded, respondingDocumentStillDue, userIsResponding } from "../../app/builder/_components/respondingSide";
+import { movingOnMotionToChange, originatingDocumentRecorded, respondingDocumentStillDue } from "../../app/builder/_components/respondingSide";
+import { sideOfParts } from "../../src/lib/case-system/caseFile/side";
+import { bringsTheCase, respondsToTheCase } from "../../src/lib/case-system/caseFile/caseFile";
+import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { MOTION_TO_CHANGE_START_SAY, motionToChangeStartRules } from "../../app/builder/_components/motionToChange";
 import { filingFactsFromDocuments } from "../../src/lib/case-system/intelligence/answeredQuestions";
 import { deriveCaseStage } from "../../src/lib/case-system/intake/caseStageDerivation";
@@ -45,28 +48,30 @@ function check(name: string, ok: boolean, detail = "") {
   }
 }
 
-const withRole = (yourRole: string) =>
-  ({ extra: { yourRole } }) as unknown as Parameters<typeof userIsResponding>[0]["caseData"];
+// The one side rule (caseFile/side.ts sideOfParts), read through every signal the person's own answers leave: the
+// confirmed stage, a form's role box and the chat's role. (The builder's own userIsResponding was a second rule and is gone.)
+const respondingBy = (parts: { confirmedStage?: string | null; formWords?: unknown[]; chatRole?: unknown }) =>
+  sideOfParts({ situation: null, ...parts })?.value === "responding";
 
 for (const role of ["Defendant / responding party", "defendant", "respondent", "responding-party"]) {
-  check(`role "${role}" is the responding side`, userIsResponding({ confirmedStage: null, caseData: withRole(role), intakeFacts: null, situation: null }));
+  check(`role "${role}" is the responding side`, respondingBy({ formWords: [role] }));
 }
 for (const role of ["Plaintiff / claimant", "plaintiff", "applicant", "not-sure", ""]) {
-  check(`role "${role || "(none)"}" is not the responding side`, !userIsResponding({ confirmedStage: null, caseData: withRole(role), intakeFacts: null, situation: null }));
+  check(`role "${role || "(none)"}" is not the responding side`, !respondingBy({ formWords: [role] }));
 }
-check("a confirmed 'responding' stage is the responding side", userIsResponding({ confirmedStage: "responding", caseData: null, intakeFacts: null, situation: null }));
-check("the guided intake's defendant role is the responding side", userIsResponding({ confirmedStage: null, caseData: null, intakeFacts: { role: "defendant" }, situation: null }));
-check("starting a case is not the responding side", !userIsResponding({ confirmedStage: "starting-case", caseData: null, intakeFacts: { role: "plaintiff" }, situation: null }));
-// Civil keeps the role in extra.civilInput; the old rule never read it, so a
-// civil defendant was treated as starting the case (Step 2A, 2026-10-12).
+check("a confirmed 'responding' stage is the responding side", respondingBy({ confirmedStage: "responding" }));
+check("the guided intake's defendant role is the responding side", respondingBy({ chatRole: "defendant" }));
+check("the chat's own label \"Responding to a claim (defendant)\" is the responding side", respondingBy({ chatRole: "Responding to a claim (defendant)" }));
+check("starting a case is not the responding side", !respondingBy({ confirmedStage: "starting-case", chatRole: "plaintiff" }));
+// Civil keeps the role in extra.civilInput; the old rule never read it, so a civil defendant was treated as starting the
+// case (Step 2A, 2026-10-12). The case file reads it (caseFile.ts caseFileOf, the same sideOfParts).
 check(
-  "a civil defendant (civilInput.yourRole) is the responding side",
-  userIsResponding({
-    confirmedStage: null,
-    caseData: ({ extra: { civilInput: { yourRole: "defendant" } } }) as unknown as Parameters<typeof userIsResponding>[0]["caseData"],
-    intakeFacts: null,
-    situation: null,
-  }),
+  "a civil defendant (civilInput.yourRole) is the responding side, read through the case file",
+  respondsToTheCase(caseFileOfMaster({ courtPath: "civil", intakeData: { extra: { civilInput: { yourRole: "defendant" } } } }, "civil")),
+);
+check(
+  "a saved case whose side box holds \"plaintiff\" brings the case, and is never the person responding",
+  bringsTheCase(caseFileOfMaster({ courtPath: "small-claims", intakeData: { extra: { yourRole: "plaintiff" } } }, "small-claims")) && !respondsToTheCase(caseFileOfMaster({ courtPath: "small-claims", intakeData: { extra: { yourRole: "plaintiff" } } }, "small-claims")),
 );
 
 const page = readFileSync(path.join(process.cwd(), "app/builder/page.tsx"), "utf8");

@@ -14,6 +14,7 @@
 import { useEffect, useState } from "react";
 
 import { supabase } from "@/src/lib/supabase/client";
+import { SourceLink } from "./SourceLink";
 
 export type CanliiCase = {
   title: string;
@@ -71,9 +72,9 @@ export default function CanliiCaseInfo({
       <p>
         {/* Labelled as CanLII's information, under the court's own link (Jason, 2026-10-27). */}
         CanLII information:{" "}
-        <a href={found.url} target="_blank" rel="noreferrer" className="font-semibold text-[#2f7d67] underline">
+        <SourceLink url={found.url} className="font-semibold text-[#2f7d67] underline">
           {found.title}, {found.citation}
-        </a>
+        </SourceLink>
         {found.court ? `, ${found.court}` : ""}
         {found.decisionDate ? ` (decided ${found.decisionDate})` : ""}
       </p>
@@ -93,13 +94,9 @@ export default function CanliiCaseInfo({
           {answer.citing.examples.map((example, index) => (
             <span key={`${example.citation}-${index}`}>
               {index > 0 ? "; " : ""}
-              {example.url ? (
-                <a href={example.url} target="_blank" rel="noreferrer" className="underline">
-                  {example.title}, {example.citation}
-                </a>
-              ) : (
-                `${example.title}, ${example.citation}`
-              )}
+              <SourceLink url={example.url} className="underline">
+                {example.title}, {example.citation}
+              </SourceLink>
             </span>
           ))}
           {answer.citing.examples.length ? "." : ""} {CITED_IS_NOT_UPHELD}

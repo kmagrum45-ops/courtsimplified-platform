@@ -16,6 +16,7 @@
  * it, never as a prediction of what they will do or how a judge will see it.
  */
 
+import { sideWordsOf } from "../caseFile/sideWords";
 import { isMapOwnedInstruction } from "../procedureOwnership";
 import { ANSWER_TIME_MS, checkedAnswer, checkedAnswerView, type CheckedAnswer, type CheckedAnswerInput } from "./checkedAnswer";
 import type { CheckedAnswerView } from "../intelligence/intelligenceTypes";
@@ -34,11 +35,12 @@ const NO_GRADING =
 export function strategyQuestions(side: "plaintiff" | "defendant", courtPath?: RetrievalCourt): { seat: StrategySeat; title: string; question: string }[] {
   // Family's own words (Jason, 2026-10-24): an applicant and a respondent, never a plaintiff or a defendant.
   const family = courtPath === "family";
+  const family_ = sideWordsOf("family");
   const mine = family
-    ? side === "plaintiff" ? "the applicant" : "the respondent"
+    ? side === "plaintiff" ? `the ${family_.starts.toLowerCase()}` : `the ${family_.responds.toLowerCase()}`
     : side === "plaintiff" ? "the person bringing this case" : "the person responding to this case";
   const theirs = family
-    ? side === "plaintiff" ? "the respondent" : "the applicant"
+    ? side === "plaintiff" ? `the ${family_.responds.toLowerCase()}` : `the ${family_.starts.toLowerCase()}`
     : side === "plaintiff" ? "the person being sued or responding" : "the person who brought the case";
   const example = family ? "The law gives a respondent ..." : "The law gives a defendant the defence of ... (section)";
   return [

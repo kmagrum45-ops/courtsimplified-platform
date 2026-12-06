@@ -539,7 +539,7 @@ writing this section.
 >
 > So **no cutover or region migration is needed**; there is nothing left outside
 > Canada to move. The `auth.users` UUID-preservation problem this section worried
-> about never arose. `docs/infra/projects.md` is the source of truth, and
+> about never arose. `docs/ENVIRONMENT.md` is the source of truth, and
 > `docs/infra/setup-report.md` records how it was established.
 >
 > The text below is kept because it explains how the misunderstanding arose, and

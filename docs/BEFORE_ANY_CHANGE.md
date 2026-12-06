@@ -8,7 +8,8 @@ until that branch's places list exists. CI enforces it too (`test:places-list`).
 
 ## 1. Read before deciding anything
 
-- [ ] The owner's latest decisions: `docs/status/two-day-plan.md` (lane-a-status branch) and the decision log in
+- [ ] `docs/PLAN.md` (the one current plan and the order of facts), the job in progress and the owner's decisions in `docs/status/lane-a.md`, which lives ONLY on branch `status/lane-a`
+      (`git show origin/status/lane-a:docs/status/lane-a.md`), and the decision log in
       `docs/MASTER_PLAN.md`. Is this change on the plan? If not, it goes on the list, not into code.
 - [ ] `CLAUDE.md`, `SITE_MAP.md` (how the site works, who reads what) and, for law, `docs/SOURCING_NOTES.md`.
 - [ ] The open PRs and what they change, so nothing is done twice or conflicts.
@@ -54,7 +55,7 @@ the same step. Story 17's case page kept saying "time to defend still running" 3
 
 - [ ] `tsc --noEmit`.
 - [ ] Every suite that reads a changed file (billed suites excluded).
-- [ ] `test:site-map` after `docs:site-map`.
+- [ ] `test:site-map` (the generated "who reads what" is not committed; nothing to regenerate).
 - [ ] `test:no-control-characters`.
 - [ ] `test:case-file-guard`.
 - [ ] Regex code is written with the Edit or Write tool only: the shell turns `\b` into a backspace.

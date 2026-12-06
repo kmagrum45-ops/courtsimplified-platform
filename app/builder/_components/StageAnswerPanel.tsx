@@ -1,5 +1,6 @@
 "use client";
 
+import { sideWordsOf } from "@/src/lib/case-system/parties/parties";
 import { periodUnit } from "../../../src/lib/content-library/periodWords";
 import { limitationWhat } from "../../../src/lib/case-system/results/scResults";
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
@@ -142,21 +143,24 @@ type Response =
   | { outcome: "needs-a-fact"; question: string; answer: RenderedAnswer | null }
   | { outcome: "unavailable"; message: string };
 
+// The court's own words for each side come from parties.ts sideWordsOf (the one function), never spelled here.
+const startsAs = (court: StagePathway) => sideWordsOf(court).starts.toLowerCase();
+const respondsAs = (court: StagePathway) => sideWordsOf(court).responds.toLowerCase();
 const GROUPS: Record<StagePathway, { side: string; label: string }[]> = {
   "small-claims": [
     { side: "before-filing", label: "Before a case is started" },
-    { side: "plaintiff", label: "I am bringing the claim (plaintiff)" },
-    { side: "defendant", label: "I am responding to a claim (defendant)" },
+    { side: "plaintiff", label: `I am bringing the claim (${startsAs("small-claims")})` },
+    { side: "defendant", label: `I am responding to a claim (${respondsAs("small-claims")})` },
     { side: "both", label: "Either side — something went wrong" },
   ],
   civil: [
-    { side: "plaintiff", label: "I am suing (plaintiff)" },
-    { side: "defendant", label: "I am being sued (defendant)" },
+    { side: "plaintiff", label: `I am suing (${startsAs("civil")})` },
+    { side: "defendant", label: `I am being sued (${respondsAs("civil")})` },
     { side: "both", label: "Either side" },
   ],
   family: [
-    { side: "applicant", label: "I started the case (applicant)" },
-    { side: "respondent", label: "The case was started against me (respondent)" },
+    { side: "applicant", label: `I started the case (${startsAs("family")})` },
+    { side: "respondent", label: `The case was started against me (${respondsAs("family")})` },
     { side: "both", label: "Either side" },
   ],
 };

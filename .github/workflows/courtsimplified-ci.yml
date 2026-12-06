@@ -17,6 +17,23 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Which kind of change this is (6 Dec 2026): a pull request that changes documentation only (scripts/ci/docsOnly.mjs) skips the
+  # browser regression shards. typecheck-and-build, the required check, never skips: it also runs the guards that read documents.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.classify.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: classify
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then echo "docs_only=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          echo "docs_only=$(node scripts/ci/docsOnly.mjs "origin/${{ github.base_ref }}")" >> "$GITHUB_OUTPUT"
+
   typecheck-and-build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -512,10 +529,35 @@ jobs:
           git fetch --no-tags --depth=1 origin +main:refs/remotes/origin/main
           npm run test:case-file-guard
 
+      # One live run at a time, enforced by a lock in scripts/browser/liveRun.sh (owner, 6 Dec 2026).
+      - name: Live run lock -- a second live run refuses, a stale lock is cleared, the lock is released on exit
+        run: npm run test:live-run-lock
+
+      # The AI counters (owner's memory job, 5 Dec 2026): call sites not on the one builder and not inside withNameLabelsFor may only shrink.
+      - name: AI call sites -- not on the builder, not name-labelled (ceilings that only shrink)
+        run: npm run test:ai-call-sites
+
       # Site owner, 4 Dec 2026: no change to app/ or src/ without its places list (docs/BEFORE_ANY_CHANGE.md step 3).
       # Compares with origin/main, fetched just above.
       - name: Places list -- no change to site code without the list of every place its fact is stored, worked out and shown
         run: npm run test:places-list
+
+      # Site owner, 5 Dec 2026: the person's side has one owner (caseFile/side.ts). The case file's side slot holds only "bringing" or
+      # "responding"; the plaintiff served with a defendant's claim starts right; no file reads a side from role words of its own.
+      - name: Side has one owner -- normalised, read once, started right, and a new reader of side from role words fails
+        run: npm run test:side-one-owner
+
+      # Owner, 6 Dec 2026 (A4): no CanLII link is shown unless the owner has listed it as clicked. Offline; free.
+      - name: Source links -- no unverified CanLII URL is shown
+        run: npm run test:source-links
+
+      # Only the listed documents may exist and CLAUDE.md stays under 150 lines (owner, 5 Dec 2026). Reads git ls-files; free.
+      - name: Documents -- only the allow-listed markdown files exist; CLAUDE.md under 150 lines
+        run: npm run test:docs-allow-list
+
+      # The docs-only skip is structure: the five heavy workflows ignore plain documentation, the required check never skips.
+      - name: Docs-only skip -- heavy workflows ignore documentation only, typecheck-and-build always reports
+        run: npm run test:docs-only-skip
 
       # Same reason: the one-writer list may only shrink against origin/main's copy (fetched just above).
       - name: One writer -- every save point of case data is on a list that only shrinks; a new writer bypassing give fails
@@ -605,8 +647,16 @@ jobs:
       - name: The answer key's reader reads a (case, field, expected) table with no holes
         run: npm run test:answer-key-reader
 
-      - name: SITE_MAP.md's "who reads what" part matches the code
+      - name: SITE_MAP.md holds no committed generated block and every shared piece exists
         run: npm run test:site-map
+      - name: Write who-reads-what from the imports (not committed)
+        run: npm run docs:site-map
+      - name: Keep who-reads-what as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: who-reads-what
+          path: docs/generated/who-reads-what.md
+          retention-days: 7
       - name: The Charter claim against police, re-tested (every fix in its shared piece)
         run: npm run test:charter-retest
 
@@ -1061,6 +1111,8 @@ jobs:
   # or in both. The job named browser-regression below passes only when both shards pass.
   browser-regression-shard:
     name: browser-regression (${{ matrix.shard }})
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -1225,12 +1277,16 @@ jobs:
 
   # The one check named browser-regression: it passes only when all four shards passed (a cancelled or failed shard fails it).
   browser-regression:
-    needs: browser-regression-shard
+    needs: [changes, browser-regression-shard]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: All shards passed
+      - name: All shards passed (or, for a documentation-only change, skipped)
         run: |
-          echo "shards: ${{ needs.browser-regression-shard.result }}"
-          test "${{ needs.browser-regression-shard.result }}" = "success"
+          echo "docs_only: ${{ needs.changes.outputs.docs_only }}; shards: ${{ needs.browser-regression-shard.result }}"
+          if [ "${{ needs.changes.outputs.docs_only }}" = "true" ]; then
+            test "${{ needs.browser-regression-shard.result }}" = "skipped"
+          else
+            test "${{ needs.browser-regression-shard.result }}" = "success"
+          fi

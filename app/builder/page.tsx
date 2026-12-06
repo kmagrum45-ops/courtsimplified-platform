@@ -11,7 +11,7 @@ import { PAGE_HEADINGS, TOGETHER_HEADINGS } from "../../src/lib/case-system/copy
 import { answerSituation, sideOf, situationAnswers, withSituationDates, type Situation } from "../../src/lib/case-system/situation/situation";
 import { chosenStepIn } from "../../src/lib/case-system/caseStep";
 import { flowCaseFileOf } from "../../src/lib/case-system/flow/flowCaseFile";
-import { caseFileOf, childSupportStartFrom, claimKindOf, heldServiceWords, kindForAnalysis, unsureDateQuestions, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
+import { caseFileOf, childSupportStartFrom, respondsToTheCase, claimKindOf, heldServiceWords, kindForAnalysis, unsureDateQuestions, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
 import { stageHeldElsewhere } from "../../src/lib/case-system/caseFile/stageHeld";
 import { hidesMarriedOnly } from "../../src/lib/case-system/family/marriedOnly";
 import { formAnalysisInput } from "../../src/lib/case-system/caseFile/chatTurnFacts";
@@ -99,12 +99,12 @@ import {
 import { personAnswersOf, stageRecordedFromAnswers, suggestionForSide, type StageFromAnswers } from "./_components/stageFromAnswers";
 import StageAnswerPanel from "./_components/StageAnswerPanel";
 import { respondingDocumentDraft, respondingDocumentTitle, type RespondingDocumentIntake } from "../../src/lib/case-system/drafts/respondingDocumentDraft";
-import { movingOnMotionToChange, originatingDocumentRecorded, respondingDocumentStillDue, userIsResponding } from "./_components/respondingSide";
+import { movingOnMotionToChange, originatingDocumentRecorded, respondingDocumentStillDue } from "./_components/respondingSide";
 import { savedStepOf } from "../../src/lib/case-system/savedStep";
 import { readCasePosition, storyHintsForDates, storyWithTimeline } from "../../src/lib/case-system/casePosition";
 import { suggestedNoticeStep } from "../../src/lib/case-system/claim-types/noticeStep";
 import { caseTitleFromIntake, isGeneratedTitle } from "../../src/lib/case-system/caseTitle";
-import { caseFileOfMaster, heldWordsOf } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
+import { caseFileOfMaster, heldWordsOf, withConfirmedStage } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { userWordsOf } from "../../src/lib/content-library/forms/formsInText";
 import { type CaseDraft } from "../../src/lib/case-system/drafts/caseDrafts";
 import { startingDocumentDraft } from "../../src/lib/case-system/drafts/startingDocumentDraft";
@@ -1327,12 +1327,9 @@ function BuilderPageContent() {
   // With what the story states (flowCaseFile.ts): the next-step card reads the reading's facts too (#623's live run).
   const builderCaseFile = flowCaseFileOf(reviewView?.checkpoint ?? null, existingMasterResult, Boolean(recovery?.ownerId));
   const heldClaimKind = claimKindOf(builderCaseFile);
-  const respondingSide = userIsResponding({
-    confirmedStage,
-    caseData,
-    intakeFacts: null,
-    situation,
-  });
+  // The side: the case file's, the one owner (caseFile/side.ts), the same as every case page reads it. The stage the person
+  // confirmed in this visit counts at once. (It used to be a second rule with no chat facts: disagreement 4 of the side list.)
+  const respondingSide = respondsToTheCase(caseFileOf(reviewView?.checkpoint ?? null, withConfirmedStage(existingMasterResult, confirmedStage)));
   // A CASE ALREADY STARTED GETS ITS STEP (site owner, 3 Dec 2026, cause A). A case already going whose person said "not
   // sure" where it is: the case reader's checked reading of what they wrote (caseReader.ts: each event with their own
   // words, found word for word) names the step by its fixed table, held as theirs with "Not right? Choose another step".

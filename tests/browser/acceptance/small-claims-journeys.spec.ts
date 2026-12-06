@@ -29,7 +29,7 @@ import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
 import { todayInOntario } from "../../../src/lib/case-system/dates";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser } from "../harness/realTestSession";
-import { autoAnswerSituation, HOME_NOTICE_BY_SPEC, STARTING_NOTHING_FILED, type SituationAnswers } from "../harness/situation";
+import { autoAnswerSituation, HOME_NOTICE_BY_SPEC, startAnswersOf } from "../harness/situation";
 import { recordInitialUnknowns, tickIfAsked } from "../harness/intakeReview";
 import { chooseOffers } from "../harness/offers";
 import { answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, NOT_SURE, offeredValue, ownAsksProblems, ownDetailsAgain, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
@@ -41,13 +41,6 @@ test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTi
   // A protected Vercel preview: the bypass the site owner sets as a secret (never kept in the repository).
   ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
 
-/** The start answers the doc's `start` names. */
-function startOf(start: string): SituationAnswers {
-  const [where, a, b] = start.split(":");
-  if (where === "served") return { where: "served", court: "small-claims", papers: a, receivedOn: b ? new Date(`${b}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "unknown" };
-  if (where === "going") return { where: "going", court: "small-claims", started: "me", stage: [a, b].filter(Boolean).join(":") };
-  return { ...STARTING_NOTHING_FILED, court: "small-claims" };
-}
 
 const visible = (page: Page, testId: string, ms: number) => page.getByTestId(testId).first().waitFor({ state: "visible", timeout: ms }).then(() => true, () => false);
 const TYPED = "The screenshots and the emails I kept";
@@ -64,7 +57,7 @@ class Run {
   screens: SavedScreen[] = [];
   given: Given[] = [];
   /** What the stateful rules saw, kept with the screens (run-<story>.json) so they too are re-checked offline. */
-  seen: { readSeconds?: number; caseReads?: { atSeconds: number; status: number; skipped: string | null; events: string[] | null; side: string | null }[]; gaps?: { point: string; kinds: string[]; side: string }[]; reading?: { stated: { fact: string; value: string; quote: string }[]; missing: string[] }; nextSeconds?: number; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
+  seen: { readSeconds?: number; caseReads?: { atSeconds: number; status: number; skipped: string | null; events: string[] | null; side: string | null }[]; gaps?: { point: string; kinds: string[]; side: string }[]; reading?: { stated: { fact: string; value: string; quote: string }[]; missing: string[] }; nextSeconds?: number; pressSeconds?: number[]; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
   n = 0;
   /** Every call that saves or reads the case (item D): what it was, its status or error, and how long it took. */
   saves: { at: number; method: string; url: string; status: number | string; ms: number }[] = [];
@@ -211,9 +204,16 @@ async function fillOwnDetails(page: Page, run: Run) {
  * control that is on the page and does not press is reported as a failing row, never passed over (owner, 3 Dec 2026:
  * "make sure all your checks can see what a user can see"; sixteen presses here swallowed every failure).
  */
+const PRESS_WAIT_MS = 45_000;
 async function press(run: Run, target: Locator): Promise<boolean> {
   if (!(await target.isVisible().catch(() => false))) return false;
-  const failed = await target.click({ timeout: 15_000 }).then(() => "", (error: Error) => error.message.split("\n")[0].slice(0, 200));
+  // Waits up to PRESS_WAIT_MS (45 s; owner round 4, 6 Dec 2026) so a slow reading under load is not scored as a failed press, and records
+  // how long each press waited (run.seen.pressSeconds). A press over 15 s is logged as SLOW-PRESS: a page defect to measure, not a failure.
+  const pressStarted = Date.now();
+  const failed = await target.click({ timeout: PRESS_WAIT_MS }).then(() => "", (error: Error) => error.message.split("\n")[0].slice(0, 200));
+  const waited = Math.round((Date.now() - pressStarted) / 100) / 10;
+  (run.seen.pressSeconds ??= []).push(waited);
+  if (waited > 15) console.log(`SLOW-PRESS story=${run.journey.id} seconds=${waited}`);
   if (failed) run.add(`T${run.journey.id}-press`, "A press on the page", "(press) every press goes through", [`${String(target).slice(0, 160)}: ${failed}`]);
   return !failed;
 }
@@ -419,7 +419,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   const id = journey.id;
   const outcome = journey.answers?.outcome;
   const outcomeAsked = (q: string) => /\boutcome\b|asking the court|want the court|what do you want/i.test(q);
-  await autoAnswerSituation(page, startOf(journey.start));
+  await autoAnswerSituation(page, startAnswersOf(journey.start));
   // The home page's "Before you start" notice is read and answered here, as the person sees it, not by the harness's
   // stand-in (Chrome on #580 (G): "not a law firm" twice on the first intake screen; the stand-in ticked it unseen).
   await page.addInitScript((flag) => window.sessionStorage.setItem(flag, "1"), HOME_NOTICE_BY_SPEC);

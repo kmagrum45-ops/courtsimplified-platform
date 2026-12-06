@@ -165,8 +165,8 @@ async function getGuidance(req: NextRequest) {
        * cover rather than a guess at which court it is in.
        */
       courtName: null,
-      plaintiff: side === "starting" ? you : side === "responding" ? them : null,
-      defendant: side === "starting" ? them : side === "responding" ? you : null,
+      plaintiff: side === "bringing" ? you : side === "responding" ? them : null,
+      defendant: side === "bringing" ? them : side === "responding" ? you : null,
       sideWords: sideWordsOf(ownedCase.court_path),
     };
 

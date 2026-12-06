@@ -123,6 +123,24 @@ async function main(): Promise<void> {
     return true;
   });
 
+  // A file the official page lists but the official site does not serve is not kept (owner, 6 Dec 2026: Form 37E's PDF is listed on
+  // ontariocourtforms.on.ca and answers 404; its Word file opens). The same browser-like request a person's browser sends: the site refuses
+  // some other clients (Form 74.50's file failed to fetch from Node with a custom agent and opens, 200, with this one).
+  const BROWSER = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36";
+  for (const form of forms) {
+    for (const kind of ["pdf", "docx"] as const) {
+      const url = form[kind];
+      if (!url) continue;
+      refuseCanliiContent(url);
+      const status = await fetch(url, { headers: { "User-Agent": BROWSER }, redirect: "follow" }).then((r) => { void r.body?.cancel(); return r.status; }, () => 0);
+      // Only a plain "not there" drops a link; a timeout or a server error is reported and the link stays.
+      if (status === 404 || status === 410) {
+        problems.push(`${form.court} Form ${form.number}: the official ${kind} ${url} answers ${status}; not kept`);
+        form[kind] = null;
+      } else if (status !== 200) problems.push(`${form.court} Form ${form.number}: the official ${kind} ${url} answers ${status || "no answer"}; kept, check it`);
+    }
+  }
+
   // Compare with the regulations' own tables of forms.
   // formRuleIndex.json keys its forms by court (first run, 2026-10-04, crashed
   // reading it as an array).

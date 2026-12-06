@@ -48,7 +48,7 @@ check("the exhibit book cover gets the court's words", /sideWords: sideWordsOf\(
 // No other file names a side with its own "Applicant"/"Respondent" pair beside "Plaintiff"/"Defendant" (a new copy of the
 // mapping). Declared: files whose words are a form's, a question's or a rule's own text, not a side's name for a screen.
 const DECLARED: Record<string, string> = {
-  "src/lib/case-system/parties/parties.ts": "the one function",
+  "src/lib/case-system/caseFile/sideWords.ts": "the one function (moved out of parties.ts on 5 Dec 2026, which re-exports it)",
   "src/lib/case-workspace/exhibitBook.ts": "its fallback when no court is given (an older caller), the words sideWordsOf gives for Small Claims and Civil",
 };
 function files(dir: string): string[] {

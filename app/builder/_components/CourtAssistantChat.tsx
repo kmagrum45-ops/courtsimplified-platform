@@ -1,4 +1,5 @@
 "use client";
+import { retrievalSideOf, sideWordOf } from "@/src/lib/case-system/caseFile/side";
 import { limitMessageOf } from "../../../src/lib/security/limitWords";
 import { authHeaders } from "../../cases/_components/CaseHomeContext";
 import { useIntakeReviewView, useSituation } from "../../_components/IntakeRecovery";
@@ -976,7 +977,7 @@ function CourtAssistantChatInner({
       const turn = nextMessages.length - 1;
       const record = (caseData && typeof caseData === "object" ? caseData : {}) as Record<string, unknown>;
       const story = clean(record.facts).slice(0, 8000);
-      const side = sideFromStart ? (sideFromStart === "responding" ? "defendant" : "plaintiff") : clean(record.yourRole) || clean(record.role);
+      const side = retrievalSideOf(sideFromStart ?? sideWordOf(clean(record.yourRole) || clean(record.role))) ?? "";
       setLaw((current) => ({ ...current, [turn]: { state: "loading" } }));
       lawLookup = (async () => {
         try {

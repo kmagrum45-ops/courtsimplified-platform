@@ -58,7 +58,7 @@ check("nothing recorded", documentsOf({ extra: {} }).length === 0);
 // ---- side ------------------------------------------------------------------
 const side = (master: unknown) => readCaseRecord(master, "small-claims").side;
 check("a recorded defendant is responding", side({ intakeData: { extra: { yourRole: "Defendant / responding party" } } })?.value === "responding");
-check("a family applicant is starting", readCaseRecord({ intakeData: { extra: { yourRole: "applicant" } } }, "family").side?.value === "starting");
+check("a family applicant is starting", readCaseRecord({ intakeData: { extra: { yourRole: "applicant" } } }, "family").side?.value === "bringing");
 check(
   "a confirmed stage wins over the intake's role",
   side({ position: { confirmedStage: "responding" }, intakeData: { extra: { yourRole: "Plaintiff / claimant" } } })?.source === "confirmed",

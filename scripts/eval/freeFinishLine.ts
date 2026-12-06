@@ -24,7 +24,7 @@ import { pathToFileURL } from "node:url";
  * Run: npx tsx scripts/eval/freeFinishLine.ts   (prints the scorecard)
  */
 
-import { sideFromParts } from "../../src/lib/case-system/caseRecord";
+import { sideOfParts } from "../../src/lib/case-system/caseFile/side";
 import { dateQuestionsForStep, storyHintsForDates } from "../../src/lib/case-system/casePosition";
 import { suggestedNoticeStep } from "../../src/lib/case-system/claim-types/noticeStep";
 import { suggestedStageFor } from "../../src/lib/case-system/stage-map/suggestedStep";
@@ -55,12 +55,7 @@ export type CaseScore = {
 export function scoreCase(persona: Persona): CaseScore {
   const court = persona.path;
   const responding =
-    sideFromParts({
-      confirmedStage: persona.confirmStage,
-      intakeData: { extra: { yourRole: persona.role } },
-      situation: null,
-      intakeFacts: null,
-    })?.value === "responding";
+    sideOfParts({ situation: null, confirmedStage: persona.confirmStage, formWords: [persona.role] })?.value === "responding";
   const step =
     (!responding ? suggestedNoticeStep({ story: persona.story, courtPath: court }) : null) ||
     suggestedStageFor(court, persona.confirmStage, responding, persona.story);

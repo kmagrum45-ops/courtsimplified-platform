@@ -1240,14 +1240,6 @@
     "reason": "Inventory row 41: stage/status :: app/builder/_components/respondingSide.ts (originatingDocumentRecorded)"
   },
   {
-    "row": 92,
-    "fact": "side",
-    "pattern": "sd.sideFromParts",
-    "file": "app/builder/_components/respondingSide.ts",
-    "reason": "Found by the guard's scan beside inventory row 92 (the same store or reader, in a file the inventory did not name): side :: src/lib/case-system/caseRecord.ts:91 (sideFromParts)",
-    "scanFound": true
-  },
-  {
     "row": 118,
     "fact": "story / answers",
     "pattern": "sy.sourcedAnswers",
@@ -1886,22 +1878,6 @@
     "scanFound": true
   },
   {
-    "row": 20,
-    "fact": "stage",
-    "pattern": "st.confirmedStage",
-    "file": "app/cases/[id]/layout.tsx",
-    "reason": "Found by the guard's scan beside inventory row 20 (the same store or reader, in a file the inventory did not name): stage/status :: master_result.position.confirmedStage / confirmedStageAt / confirmedStageFrom (casePosition.ts:54-63); written app/cases/[id]/page.tsx:106, builder via positionSave.ts",
-    "scanFound": true
-  },
-  {
-    "row": 29,
-    "fact": "stage",
-    "pattern": "st.intakeFacts",
-    "file": "app/cases/[id]/layout.tsx",
-    "reason": "Found by the guard's scan beside inventory row 29 (the same store or reader, in a file the inventory did not name): stage/status (filed / served / defence filed) :: app/builder/page.tsx:1040-1045 (master_result.intakeFacts)",
-    "scanFound": true
-  },
-  {
     "row": 33,
     "fact": "stage",
     "pattern": "st.caseStepFor",
@@ -1910,26 +1886,11 @@
     "scanFound": true
   },
   {
-    "row": 93,
-    "fact": "stage / side",
-    "pattern": "st.userIsResponding",
-    "file": "app/cases/[id]/layout.tsx",
-    "reason": "Inventory row 93: side :: app/builder/_components/respondingSide.ts (userIsResponding); app/cases/[id]/layout.tsx:177,254-259"
-  },
-  {
     "row": 11,
     "fact": "many",
     "pattern": "dt.readCaseRecord",
     "file": "app/cases/[id]/layout.tsx",
     "reason": "Found by the guard's scan beside inventory row 11 (the same store or reader, in a file the inventory did not name): claim type :: src/lib/case-system/caseRecord.ts:160 (readCaseRecord.claimTypeId)",
-    "scanFound": true
-  },
-  {
-    "row": 92,
-    "fact": "side",
-    "pattern": "sd.sideFromParts",
-    "file": "app/cases/[id]/layout.tsx",
-    "reason": "Found by the guard's scan beside inventory row 92 (the same store or reader, in a file the inventory did not name): side :: src/lib/case-system/caseRecord.ts:91 (sideFromParts)",
     "scanFound": true
   },
   {
@@ -2278,14 +2239,6 @@
     "reason": "Inventory row 39: stage/status :: src/lib/case-system/caseRecord.ts:186-205 (storedIntakeValues) — seeds forms at builder/page.tsx:2311,2353"
   },
   {
-    "row": 41,
-    "fact": "stage / side",
-    "pattern": "st.userIsResponding",
-    "file": "src/lib/case-system/caseRecord.ts",
-    "reason": "Found by the guard's scan beside inventory row 41 (the same store or reader, in a file the inventory did not name): stage/status :: app/builder/_components/respondingSide.ts (originatingDocumentRecorded)",
-    "scanFound": true
-  },
-  {
     "row": 46,
     "fact": "dates",
     "pattern": "dt.dateAnswers",
@@ -2364,13 +2317,6 @@
     "file": "src/lib/case-system/caseRecord.ts",
     "reason": "Found by the guard's scan beside inventory row 91 (the same store or reader, in a file the inventory did not name): side :: checkpoint small-claims.input.yourRole (overwritten with own label SmallClaimsIntake.tsx:652), civil.input.yourRole, family.yourRole (FamilyIntake.tsx:287), guided.facts.role",
     "scanFound": true
-  },
-  {
-    "row": 92,
-    "fact": "side",
-    "pattern": "sd.sideFromParts",
-    "file": "src/lib/case-system/caseRecord.ts",
-    "reason": "Inventory row 92: side :: src/lib/case-system/caseRecord.ts:91 (sideFromParts)"
   },
   {
     "row": 108,
@@ -2950,14 +2896,6 @@
     "pattern": "dt.intakeAnswers",
     "file": "src/lib/case-system/forms/applicabilitySuggestions.ts",
     "reason": "Found by the guard's scan beside inventory row 55 (the same store or reader, in a file the inventory did not name): dates (+ all guided answers) :: master_result.intakeAnswers (written builder/page.tsx:1104)",
-    "scanFound": true
-  },
-  {
-    "row": 91,
-    "fact": "side",
-    "pattern": "sd.yourRole",
-    "file": "src/lib/case-system/forms/applicabilitySuggestions.ts",
-    "reason": "Found by the guard's scan beside inventory row 91 (the same store or reader, in a file the inventory did not name): side :: checkpoint small-claims.input.yourRole (overwritten with own label SmallClaimsIntake.tsx:652), civil.input.yourRole, family.yourRole (FamilyIntake.tsx:287), guided.facts.role",
     "scanFound": true
   },
   {
