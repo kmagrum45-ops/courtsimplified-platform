@@ -37,6 +37,17 @@ session counts as NOT signed in (`is_anonymous` exists in the installed auth-js 
 - app/api/intake/tidy-wording/route.ts: changed by this branch (sign-in gate: auth first, or the gate itself).
 - app/api/law/explain/route.ts: changed by this branch (sign-in gate: auth first, or the gate itself).
 
+- app/_components/AuthNavAction.tsx: changed or deleted by this branch (guest code removed, or the gate).
+- app/_components/HomeLocationGate.tsx: changed or deleted by this branch (guest code removed, or the gate).
+- app/_components/IntakeRecovery.tsx: changed or deleted by this branch (guest code removed, or the gate).
+- app/_components/IntakeReviewPanel.tsx: changed or deleted by this branch (guest code removed, or the gate).
+- app/_components/NextStepStatus.tsx: changed or deleted by this branch (guest code removed, or the gate).
+- app/builder/_components/CivilIntake.tsx: changed or deleted by this branch (guest code removed, or the gate).
+- app/builder/_components/FamilyIntake.tsx: changed or deleted by this branch (guest code removed, or the gate).
+- app/login/page.tsx: changed or deleted by this branch (guest code removed, or the gate).
+- src/lib/case-system/builderDraftStorage.ts: changed or deleted by this branch (guest code removed, or the gate).
+- src/lib/case-system/storage/directStorageAllowlist.json: changed or deleted by this branch (guest code removed, or the gate).
+
 ## How searched
 
 grep over app/ and src/ for `guest`, `Guest`, `guestCarry`, `startSignIn`, `SignInForSafetyCheck`, `GUEST_ACCOUNT_NOTICE`; find over app/ for page.tsx and route.ts; grep of every route.ts for `getAuthenticatedUser`, `withConfirmedGuidance`; grep of the words "sign in" on screen. Counts are re-made as each deletion is done and an empty search is pasted in the PR.
