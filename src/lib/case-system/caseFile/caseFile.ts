@@ -48,7 +48,7 @@ import { chatMayAsk, slotStatus } from "./factStatus";
 import { partyName, partyNames, readParties, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation, type PartiesHeld } from "../parties/parties";
 import { partiesFromOldShapes } from "./oldParties";
 import { fitsFactType } from "./factTypes";
-import { sideOfParts, sideWordOf, type Side, type SideSource } from "./side";
+import { sideOfParts, sideWordOf, suggestionFromAi, type Side, type SideSource, type SideSuggestion } from "./side";
 
 /** The question each side source is recorded under in the side slot (one place, read by sideSourceOf). */
 const SIDE_SOURCE_QUESTION: Record<SideSource, string> = { situation: "situation:started", confirmed: "position:confirmedStage", guided: "guided:role", intake: "intake:yourRole" };
@@ -97,6 +97,13 @@ export type CaseFile = Record<SlotFact, Slot> & {
    * sc-date-claim-issued asked on the results page and again on the case page).
    */
   unsureDates?: string[];
+  /**
+   * What an AI reading of the story took the person's side to be: a SUGGESTION with its source (side.ts SideSuggestion), kept
+   * BESIDE the side slot and never in it. bringsTheCase, respondsToTheCase and knownSideOf do not read it; suggestedSideOf is
+   * its one reader, and gives it only while the person's side is not known. Set by caseFileOf from home.understood and the case
+   * reader's picture; never from a person's answer (round 11 (g), 6 Dec 2026).
+   */
+  sideSuggestion?: SideSuggestion;
   /** The side in the start answer's own words for a case already going ("I started this case (applicant)"). */
   sideWords?: string;
   /** The story's words as they are now, for the lines "What we have so far" quotes from it (storyLines.ts); the fact itself is the `story` slot. */
@@ -600,6 +607,14 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
   // still held, from home.understoodAnswers.
   file.storyText = withoutGluedAnswers(String(object(sections.story).text ?? ""), answeredInIntake(sections).map((item) => item.answer));
   { const home = object(sections.home); if (home.understood && typeof home.readFrom === "string" && home.readFrom.trim()) file.storyReadOnHome = home.readFrom.trim(); }
+  // The AI's reading of the side, as a suggestion with its source, beside the side slot (side.ts): the home page's reading of this
+  // story first, else the case reader's picture and the words it quoted. Mapped once, through aiSideOf.
+  { const home = object(sections.home);
+    const fromReading = home.understood && typeof home.readFrom === "string" && home.readFrom.trim() ? suggestionFromAi(object(object(home.understood).understanding).suggestedSide, "story-reading") : null;
+    const picture = object(object(master).casePicture).side;
+    const fromPicture = suggestionFromAi(object(picture).value, "case-reader", object(picture).quote);
+    const suggestion = fromReading ?? fromPicture;
+    if (suggestion) file.sideSuggestion = suggestion; }
   file.area = checkpoint?.courtPath ?? court ?? undefined;
   if (!file.storyText.trim() && master) file.savedStory = storyOfMaster(master) ?? undefined;
   // The story is a fact: held once given, here or in the saved case (founder, 1 Nov: the Small Claims chat
@@ -1092,6 +1107,16 @@ export function respondsToTheCase(file: CaseFile): boolean {
 /** The side the case file holds, or null while it is not answered: the one reader of "is the side known" (side.ts order). */
 export function knownSideOf(file: CaseFile): Side | null {
   return respondsToTheCase(file) ? "responding" : bringsTheCase(file) ? "bringing" : null;
+}
+
+/**
+ * The AI's reading of the person's side, as a SUGGESTION with its source, only while the person's side is not known: the one
+ * reader of file.sideSuggestion. Never the person's answer: nothing that decides a form, a step, a deadline or a party label
+ * reads it. The page that shows it says "we read your story as ..." and lets the person answer the start question.
+ */
+export function suggestedSideOf(file: CaseFile | null | undefined): SideSuggestion | null {
+  if (!file || knownSideOf(file) !== null) return null;
+  return file.sideSuggestion ?? null;
 }
 
 export function whenGivenElsewhere(slot: Slot): boolean {

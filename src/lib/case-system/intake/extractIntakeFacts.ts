@@ -18,6 +18,7 @@
  * AI call.
  */
 
+import { aiSideOf, retrievalSideOf } from "../caseFile/side";
 import { createOpenAIClient } from "../openaiClient";
 import { modelParams } from "../aiModels";
 import { withAiCallContext } from "../../audit/aiCallLog";
@@ -75,6 +76,13 @@ function sanitize(raw: unknown): IntakeFacts {
 
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
     if (!isKnownField(key)) continue;
+    // The model's word for the person's side goes through the one owner (side.ts aiSideOf), once, here: "plaintiff" or "defendant"
+    // as the chat's facts keep them, and nothing when the model's word names neither (never a guessed side).
+    if (key === "role") {
+      const side = retrievalSideOf(aiSideOf(value));
+      if (side) facts[key] = side;
+      continue;
+    }
     if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
       facts[key] = value;
     }

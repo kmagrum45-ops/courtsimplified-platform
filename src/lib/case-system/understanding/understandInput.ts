@@ -1,4 +1,5 @@
 import { isRealIsoDate } from "../dates";
+import type { Side } from "../caseFile/side";
 import { HOME_QUESTIONS } from "../caseFile/factQuestions";
 /** One bounded contract for the front door and its API; never trim away facts. */
 export const MAX_UNDERSTAND_TEXT = 48_000;
@@ -39,7 +40,7 @@ type Body = {
   chosenCourt?: "small-claims" | "civil" | "family";
   answers?: UnderstandingAnswer[];
   /** The person's own situation answers (situation.ts): their side, and the day they were served. */
-  situation?: { side?: "starting" | "responding"; servedOn?: string; filed?: boolean; stageGiven?: true };
+  situation?: { side?: Side; servedOn?: string; filed?: boolean; stageGiven?: true };
 };
 
 export function isUnderstandingBody(value: unknown): value is Body {
@@ -50,7 +51,7 @@ export function isUnderstandingBody(value: unknown): value is Body {
   if (situation !== undefined && (typeof situation !== "object" || situation === null || Object.keys(situation).some((key) => key !== "side" && key !== "servedOn" && key !== "filed" && key !== "stageGiven") ||
     (situation.filed !== undefined && typeof situation.filed !== "boolean") ||
     (situation.stageGiven !== undefined && situation.stageGiven !== true) ||
-    (situation.side !== undefined && situation.side !== "starting" && situation.side !== "responding") ||
+    (situation.side !== undefined && situation.side !== "bringing" && situation.side !== "responding") ||
     (situation.servedOn !== undefined && !(typeof situation.servedOn === "string" && isRealIsoDate(situation.servedOn))))) return false;
   return (
     typeof body.story === "string" &&

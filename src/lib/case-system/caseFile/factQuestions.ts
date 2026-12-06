@@ -22,6 +22,7 @@ import type { ReadingFact } from "./storyOffers";
 import { civilGuidedFields, familyGuidedFields } from "../../../../app/builder/_components/guidedFields";
 import { factsOfQuestion } from "./factsOfQuestion";
 import { factStatus } from "./factStatus";
+import { sideWordOf } from "./side";
 import { contextOfFile, questionApplies } from "./factRegistry";
 import type { CaseFile, SlotFact } from "./caseFile";
 
@@ -91,9 +92,16 @@ export function homeAsks(file: CaseFile | null | undefined, questionId: string, 
   return questionApplies(facts, contextOfFile(file)) && facts.every((fact) => factStatus(file, fact as SlotFact, stated) === "ask");
 }
 
-/** The home page's fixed questions for this court and side (an unclear side: the starting side's), before the decision. */
+/**
+ * The home page's fixed questions for this court and the PERSON'S side, before the decision. A side that is not known is not
+ * guessed (it was the starting side's until 6 Dec 2026): the questions both sides are asked are shown, so a model's reading of the
+ * side (a suggestion) never picks which questions a person sees.
+ */
 export function homeQuestionsFor(court: string | null | undefined, side: string | null | undefined): FactQuestion[] {
   const byCourt = court === "small-claims" || court === "civil" || court === "family" ? HOME_QUESTIONS[court] : null;
   if (!byCourt) return [];
-  return [...(side === "responding" ? byCourt.responding : byCourt.starting)];
+  const known = sideWordOf(side);
+  if (known) return [...(known === "responding" ? byCourt.responding : byCourt.starting)];
+  const both = new Set(byCourt.responding.map((item) => item.id));
+  return byCourt.starting.filter((item) => both.has(item.id));
 }

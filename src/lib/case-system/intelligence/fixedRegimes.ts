@@ -17,6 +17,7 @@
  * wrong court, so each signal needs the context that makes it unambiguous.
  */
 
+import type { Side } from "../caseFile/side";
 import { getOutOfScopeForum, type OutOfScopeForum, type OutOfScopeForumId } from "./outOfScopeForums";
 import { coherentForum, hasTenancyEndedSignal, keywordCourtArea, namesExistingSmallClaimsCase } from "./tribunalSignals";
 
@@ -66,8 +67,9 @@ export const LIEN_STAGES = {
  * the claimant's step; an owner served with a statement of claim is in the
  * lien action; any other owner has a lien on title and no action yet. Pure.
  */
-export function lienStepFor(story: string, side: "starting" | "responding" | "unclear"): string {
-  if (side === "starting") return LIEN_STAGES.claimant;
+export function lienStepFor(story: string, side: Side | null): string {
+  // The person's side (the owner's), never a model's reading of the story: with it not known, the claimant's step is not chosen.
+  if (side === "bringing") return LIEN_STAGES.claimant;
   if (/\bstatement of claim\b|\b(?:sued|suing)\s+(?:me|us)\b|\bserved\s+(?:me|us|with)\b/i.test(story || "")) return LIEN_STAGES.served;
   return LIEN_STAGES.owner;
 }

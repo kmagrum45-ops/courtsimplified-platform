@@ -17,7 +17,8 @@ import { cardAnswers } from "@/src/lib/case-system/understanding/understandReque
 /** A question of the site's own: it has an id and its words are the fixed words (never the model's). */
 const SITE_WORDS = allHomeQuestionWords();
 const isSiteQuestion = (item: { id?: string; question: string }) => Boolean(item.id) && SITE_WORDS.has(item.question);
-import type { CaseFile } from "@/src/lib/case-system/caseFile/caseFile";
+import { knownSideOf, type CaseFile } from "@/src/lib/case-system/caseFile/caseFile";
+import { suggestionFromAi, suggestionWords } from "@/src/lib/case-system/caseFile/side";
 
 /** Initial intake: factual reading, category clarification and questions only. */
 
@@ -70,6 +71,9 @@ export default function CaseUnderstandingCard({
   file?: CaseFile | null;
 }) {
   const { understanding } = result;
+  // The reading's guess at the person's side is only ever shown as a suggestion with its source, and only while the person has not
+  // given their side (their start answer, in the case file or in this reading): nothing on the site follows it (side.ts SideSuggestion).
+  const sideSuggestion = understanding.side == null && !(file && knownSideOf(file)) ? suggestionFromAi(understanding.suggestedSide, "story-reading") : null;
   const [replies, setReplies] = useIntakeState<Record<string, string>>("home-card", "replies", {});
   /*
    * `replies` is kept by each question's id (site owner, 19 Nov 2026). Each "Update with my answers" round replaces
@@ -131,6 +135,12 @@ export default function CaseUnderstandingCard({
             ))}
           </dl>
         )}
+        {sideSuggestion ? (
+          <p className="mt-3 rounded-2xl border border-[#ead9a7] bg-[#fffaf0] px-4 py-2 text-sm leading-6 text-[#24463d]" data-testid="case-understanding-side-suggestion">
+            <span className="font-semibold text-[#16302b]">Suggestion, from our reading of your story: </span>
+            we read it as {suggestionWords(sideSuggestion)}. This is not your answer and nothing here follows it. Answer &quot;Where are you with this?&quot; to confirm it or to correct it.
+          </p>
+        ) : null}
         {understanding.stage ? (
           <p className="mt-3 text-sm leading-6 text-[#24463d]">
             <span className="font-semibold text-[#16302b]">Where it stands: </span>

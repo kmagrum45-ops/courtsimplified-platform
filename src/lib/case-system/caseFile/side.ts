@@ -94,3 +94,54 @@ export function retrievalSideOf(side: Side | null | undefined): RetrievalSide | 
 export function stageOfSide(side: Side | null | undefined): "starting-case" | "responding" | null {
   return side === "bringing" ? "starting-case" : side === "responding" ? "responding" : null;
 }
+
+/**
+ * THE ONE ENTRY FOR WHAT A MODEL SAYS ABOUT THE PERSON'S SIDE (site owner, round 11 (g), 6 Dec 2026; places list
+ * docs/status/places/fix-side-ai.md).
+ *
+ * The AI reads a story and answers with a word of its own: "starting" / "responding" / "unclear" (the home reading), "plaintiff"
+ * / "defendant" (the chat's fact reading), "bringing" / "responding" (the case reader). Every place that parses a model's output
+ * maps that word here, once, to "bringing", "responding" or null, and keeps the result; no other file keeps or compares the
+ * model's own word. An unclear or unknown word is null: the side stays unknown, never "plaintiff".
+ *
+ * What comes out is only ever a SUGGESTION (CLAUDE.md s. 4): `SideSuggestion` carries its source, the case file keeps it beside
+ * the side slot and never in it (caseFile.ts `suggestedSideOf`), and `bringsTheCase` / `respondsToTheCase` / `knownSideOf` do not
+ * read it. The person's answer (the start question, or a confirmation) is what a form, a step, a deadline or a party label follows.
+ */
+export function aiSideOf(word: unknown): Side | null {
+  return sideWordOf(word);
+}
+
+/** Where a suggested side came from: the home page's reading of the story, or the case reader's picture (with the person's own words it quoted). */
+export type SideSuggestionSource = "story-reading" | "case-reader";
+export type SideSuggestion = { value: Side; source: SideSuggestionSource; quote?: string };
+
+/** A suggestion from a model's word and its source, or null when the word names neither side. */
+export function suggestionFromAi(word: unknown, source: SideSuggestionSource, quote?: unknown): SideSuggestion | null {
+  const value = aiSideOf(word);
+  if (!value) return null;
+  return { value, source, ...(typeof quote === "string" && quote.trim() ? { quote: quote.trim() } : {}) };
+}
+
+/** "we read your story as ..." (the words a page uses to show a suggestion; never the person's own answer). */
+export function suggestionWords(suggestion: SideSuggestion): string {
+  return suggestion.value === "bringing" ? "you are the one bringing the case" : "you are responding to a case someone else started";
+}
+
+/**
+ * The side an AI is TOLD ("User role: plaintiff" in an analysis's account of the case), from the person's own side box or answer
+ * through this owner, in the retrieval layer's two words, or null when no side is known (the line says nothing, or "not entered").
+ * A form's free word ("Responding to a claim (defendant)") is never passed on as it was typed, and a model's own suggestion
+ * (SideSuggestion) is never given back to a model as the person's fact.
+ */
+export function sideToldToAi(role: unknown): RetrievalSide | null {
+  return retrievalSideOf(sideWordOf(role));
+}
+
+/**
+ * The side from a confirmed stage and a role word (an analysis's account of the case: its stage, and its "User role:" line), in the
+ * owner's order (sideOfParts), or null when neither says. For a reader that holds only those two (the brain's research input).
+ */
+export function sideOfStageAndRole(stage: unknown, role: unknown): Side | null {
+  return sideOfParts({ situation: null, confirmedStage: typeof stage === "string" ? stage : null, chatRole: role })?.value ?? null;
+}

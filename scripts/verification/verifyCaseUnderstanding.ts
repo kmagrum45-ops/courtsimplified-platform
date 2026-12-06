@@ -118,7 +118,7 @@ async function main() {
   // question is kept; a 'why' that states a rule is removed". Now none of the model's questions is kept, its "why" with it.
   check("no question the model wrote is kept, nor its 'why'", u.questions.length === 0, JSON.stringify(u.questions));
   check("a question that cites a form or an Act is not shown (it is never checked against the official text)", !u.questions.some((q) => /Form 11A/.test(q.question)));
-  check("the court and side come from the reasoning", u.mainCourt === "small-claims" && u.side === "starting");
+  check("the court comes from the reasoning, its side only as a suggestion (never the person's side)", u.mainCourt === "small-claims" && u.suggestedSide === "bringing" && u.side === null);
   check("withoutLaw keeps plain facts", withoutLaw("You were served on September 30. She never responded.") === "You were served on September 30. She never responded.");
   check("withoutLaw removes a stated rule", withoutLaw("You were served. You must file a defence within 20 days.") === "You were served.");
 
@@ -207,7 +207,7 @@ async function main() {
   check("a step from another court's map is dropped", validStep("plaintiff:defence-period-expired-no-defence", "family") === null);
   check("no step for a tribunal", validStep("plaintiff:defence-period-expired-no-defence", "tribunal") === null);
   check("the step list covers all three courts", /SMALL-CLAIMS STEPS/.test(stepCatalogue()) && /CIVIL STEPS/.test(stepCatalogue()) && /FAMILY STEPS/.test(stepCatalogue()));
-  const lienRead = withFixedRegime({ ...u, side: "unclear", mainCourt: "small-claims", step: "plaintiff:defence-period-expired-no-defence" }, LIEN);
+  const lienRead = withFixedRegime({ ...u, side: null, mainCourt: "small-claims", step: "plaintiff:defence-period-expired-no-defence" }, LIEN);
   check(
     "a construction lien goes to the Superior Court, at the map's lien step, never an ordinary one",
     lienRead.mainCourt === "civil" && lienRead.step === "civil:defendant:lien-registered-on-title" && lienRead.regime?.id === "construction-lien" && lienRead.regime.ownProcedure,
@@ -218,7 +218,7 @@ async function main() {
     "The contractor registered a construction lien and now served me with a statement of claim.",
   );
   check("an owner served in a lien action is at the lien action's step, not the ordinary defence step", servedLien.step === "civil:defendant:served-with-lien-claim", String(servedLien.step));
-  const claimant = withFixedRegime({ ...u, side: "starting", step: null }, "I'm a subcontractor and want to register a construction lien for my unpaid framing work.");
+  const claimant = withFixedRegime({ ...u, side: "bringing", step: null }, "I'm a subcontractor and want to register a construction lien for my unpaid framing work.");
   check("an unpaid contractor asking about a lien is at the claimant's step", claimant.step === "civil:plaintiff:lien-claimant", String(claimant.step));
   check("each lien step is a real step of the civil map", ["civil:defendant:lien-registered-on-title", "civil:defendant:served-with-lien-claim", "civil:plaintiff:lien-claimant"].every((id) => validStep(id, "civil") === id));
   check("no rule, no change", withFixedRegime(u, SLANDER) === u);
@@ -278,7 +278,7 @@ async function main() {
   // Through the whole pipeline: the person said "No, nothing yet" at the start.
   const withFiled = { ...reasoned, questions: [{ question: "Have you already started a court claim about this repair?", why: "This clarifies where the matter currently stands." }, { question: "What work did Circuit Doctors Inc. agree to do?", why: "This clarifies what repair service you paid for." }] };
   const settled = await understandCase(
-    { story: SLANDER, chosenCourt: "small-claims", situation: { side: "starting", filed: false } },
+    { story: SLANDER, chosenCourt: "small-claims", situation: { side: "bringing", filed: false } },
     { reason: async () => JSON.stringify(withFiled), check: { index, embed: noSearch, thorough: false, check: async () => JSON.stringify({ results: [{ n: 1, verdict: "unsupported", passage: "", quote: "", topic: "x" }] }) } },
   );
   const settledQuestions = settled.status === "understood" ? settled.understanding.questions.map((item) => item.question) : [];
@@ -294,7 +294,7 @@ async function main() {
   };
   let toldModel = "";
   const read = await understandCase(
-    { story: SLANDER, chosenCourt: "small-claims", situation: { side: "starting", filed: false } },
+    { story: SLANDER, chosenCourt: "small-claims", situation: { side: "bringing", filed: false } },
     { reason: async (story) => { toldModel = story; return JSON.stringify(otherWays); }, check: { index, embed: noSearch, thorough: false, check: async () => JSON.stringify({ results: [{ n: 1, verdict: "unsupported", passage: "", quote: "", topic: "x" }] }) } },
   );
   const readQuestions = read.status === "understood" ? read.understanding.questions.map((item) => item.question) : [];
@@ -311,7 +311,7 @@ async function main() {
     check(`"${kept}" is not`, !aboutWhetherFiled(kept));
   }
   const notAnswered = await understandCase(
-    { story: SLANDER, chosenCourt: "small-claims", situation: { side: "starting" } },
+    { story: SLANDER, chosenCourt: "small-claims", situation: { side: "bringing" } },
     { reason: async () => JSON.stringify(otherWays), check: { index, embed: noSearch, thorough: false, check: async () => JSON.stringify({ results: [{ n: 1, verdict: "unsupported", passage: "", quote: "", topic: "x" }] }) } },
   );
   // Changed 19 Nov 2026: the model's questions never stay; the rows still do, and the questions are the site's fixed ones.
@@ -347,7 +347,7 @@ async function main() {
     const recorded = JSON.parse(fs.readFileSync(path.join("tests/browser/fixtures/real-ai/sc-chrome2-s1-fall", `${reading}.json`), "utf8")) as { entries: { step: string; output: string }[] };
     for (const [n, entry] of recorded.entries.filter((item) => item.step === "story-reading").entries()) {
       const result = await understandCase(
-        { story: S1_STORY, chosenCourt: "small-claims", situation: { side: "starting", filed: false } },
+        { story: S1_STORY, chosenCourt: "small-claims", situation: { side: "bringing", filed: false } },
         { reason: async () => entry.output, check: { index, embed: noSearch, thorough: false, check: async () => JSON.stringify({ results: [{ n: 1, verdict: "unsupported", passage: "", quote: "", topic: "x" }] }) } },
       );
       const facts = result.status === "understood" ? result.understanding.facts : [];
