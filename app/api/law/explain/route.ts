@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withRequestNames } from "@/src/lib/security/requestNames";
 import { getAuthenticatedUser } from "@/src/lib/supabase/serverAuth";
 import { aiLimitResponse } from "@/src/lib/security/aiRouteGuard";
 
@@ -26,7 +27,7 @@ export const maxDuration = 60;
 
 const ID = /^corpus:[A-Za-z0-9._-]{1,120}:\d{1,6}$/;
 
-export async function POST(request: NextRequest) {
+async function postUnlabelled(request: NextRequest) {
   // Per-visitor and daily AI limits (2026-10-14 audit, aiRateLimit.ts).
   const limited = await aiLimitResponse(request, "light");
   if (limited) return limited;
@@ -53,3 +54,7 @@ export async function POST(request: NextRequest) {
   }
   return NextResponse.json({ ok: false, reason: result.reason }, { status: 200 });
 }
+
+// Names never go to the model: every model call here runs inside withNameLabelsFor (requestNames.ts). This route takes a passage id only, so
+// no name can reach it today; it is wrapped so the names counter (test:ai-call-sites) reads 0 and a later input cannot leak.
+export const POST = withRequestNames(postUnlabelled);

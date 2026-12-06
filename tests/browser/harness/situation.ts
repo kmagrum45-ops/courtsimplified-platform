@@ -7,7 +7,8 @@
 import { expect, type Page } from "@playwright/test";
 
 export type SituationAnswers = {
-  where: "starting" | "served" | "going";
+  /** "countered": "I started the case and the other side has made a claim against me" (the plaintiff served with a defendant's claim). */
+  where: "starting" | "served" | "going" | "countered";
   started?: "me" | "them";
   /** "<court>-<form number>" (e.g. "small-claims-7A"), "other" or "not-sure". */
   papers?: string;
@@ -20,6 +21,19 @@ export type SituationAnswers = {
 };
 
 export const STARTING_NOTHING_FILED: SituationAnswers = { where: "starting", filed: "nothing" };
+
+/**
+ * The start answers the acceptance doc's `start` names (docs/acceptance/small-claims-journeys.md): "nothing-filed",
+ * "served:<papers>:<day>", "going:<step>" and "counterclaimed" (the plaintiff served with the other side's claim). The one
+ * copy: the live run and the back-and-forward chains both read it.
+ */
+export function startAnswersOf(start: string): SituationAnswers {
+  const [where, a, b] = start.split(":");
+  if (where === "served") return { where: "served", court: "small-claims", papers: a, receivedOn: b ? new Date(`${b}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "unknown" };
+  if (where === "counterclaimed") return { where: "countered", court: "small-claims" };
+  if (where === "going") return { where: "going", court: "small-claims", started: "me", stage: [a, b].filter(Boolean).join(":") };
+  return { ...STARTING_NOTHING_FILED, court: "small-claims" };
+}
 
 /** The situation that fits a side: bringing a case with nothing filed, or served with papers not named. */
 export function situationForSide(side: "plaintiff" | "defendant" | "applicant" | "respondent" | "bringing" | "responding", papers?: string, receivedOn?: string): SituationAnswers {

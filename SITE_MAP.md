@@ -6,9 +6,8 @@ map and the code disagree, the code is right: fix the map in the same pull reque
 - The **written part** (everything above "Who reads what") explains the flow, the main
   modules and what each owns, every screen and where it gets each fact, and the places that
   do not use a shared piece yet ("Bypasses").
-- The **generated part** ("Who reads what", at the end) lists, for each shared piece, what it
-  reads and what reads it, built from the imports by `npm run docs:site-map`. CI fails
-  (`npm run test:site-map`) when it is out of date.
+- The **generated part** ("Who reads what", at the end) is not committed: `npm run docs:site-map` writes it to
+  `docs/generated/who-reads-what.md`, and CI keeps it as an artifact.
 
 Other maps go deeper on one area: `docs/ACCURACY_ENGINE.md` (the stage map, deadlines and
 content pipeline in detail), `docs/VERIFICATION_SUITES.md` (every test suite),
@@ -23,7 +22,15 @@ August 2026 and older than the situation record and the case file.
    were they served with papers, or is a case already going; which papers and on what day;
    and, for a case already going, which step it is at. These answers are the **situation
    record** (`src/lib/case-system/situation/situation.ts`). They are the person's own answers
-   and always win over anything read from the story.
+   and always win over anything read from the story. **Which side the person is on** (bringing the case or responding to
+   it) is read in one place: `src/lib/case-system/caseFile/side.ts` (`sideOfParts`, in this order: the start answer, a
+   confirmed "responding", the Small Claims chat's role, a form's side box, a confirmed "starting-case"). The case file's side
+   slot holds only "bringing" or "responding" (every other word is normalised by `sideWordOf` when it is recorded), and
+   every page reads it through `bringsTheCase` / `respondsToTheCase` (`caseFile.ts`). The case record's `side`, the
+   builder, the case pages, the exhibit book, the forms and the AI routes all read that one answer; the court's own words for
+   each side come from `sideWordsOf` (`parties.ts`). "I started the case and the other side has made a claim against me" is a
+   start choice (`COUNTERCLAIMED` in `situation.ts`): the person brings the case and is at the plaintiff's step.
+   `test:side-one-owner` fails on a new reader of side from role words.
 3. **The story is read for suggestions.** Small readers (`app/builder/_components/storyAnswers.ts`,
    `src/lib/case-system/claimAmount.ts`, `src/lib/case-system/dates.ts`) find things the story
    already says, such as an amount, a date or the children, and offer each one with the words it
@@ -346,7 +353,7 @@ Every screen a person sees, and the shared piece each one reads a fact from. Pat
 
 **Situation questions and situation line.** `app/_components/SituationQuestions.tsx` asks the short questions before the story (court, side, papers received, what has happened so far). The questions are mounted by `app/_components/IntakeRecovery.tsx:515`. Once answered, the sticky top line `SituationLine` (`SituationQuestions.tsx:214`, mounted at `IntakeRecovery.tsx:520`) prints `situationLine(situation)` with a "Change" link. `SideCrossCheck` (`IntakeRecovery.tsx:530-545`) warns when the story seems to say the other side; it reads the story with `civilRoleFromStory` / `familyRoleFromStory` (`app/builder/_components/storyAnswers.ts`) and compares with `sideContradiction` (situation.ts:384). It never changes the answer.
 
-**The builder.** `app/builder/page.tsx` is the intake and results page for one court. It picks one of the intake forms, then shows the results (stage confirmation, step panel, overview). The intake is hidden while the overview shows; on a confirmed case the overview offers "Open the whole form (all your answers)" (`openWholeForm`): Small Claims opens `?step=form`, civil and Family switch their intake to its form (`tests/browser/whole-form-after-confirm.spec.ts`). A confirmed case whose saved next step is still current (`src/lib/case-system/savedStep.ts` `savedStepOf`, over `guidanceIsCurrent` with what the tab holds) shows it at once on `?step=results` from the saved case (`intakeAnalysis`, `intakeData`), through the same `handleComplete`, with no AI run and nothing written (`adoptedSavedStep` skips the case save); the review's "Show my next step" opens that overview (`IntakeReviewPanel` `openSavedStep`), and `IntakeRecovery` keeps `?step=results` on the builder for it instead of sending it to the case page (7 Nov, F10; `tests/browser/saved-step-shows-at-once.spec.ts`, all three courts). Which screen is showing (`builder.step`, `builder.startedModes`, each court's `mode`) is never an answer: `IntakeRecovery` `put` keeps it with the case without a save or a new revision of its own, so opening a route writes nothing and never holds the leave guard (F9; `tests/browser/open-writes-nothing.spec.ts`). The side for the whole page is `respondingSide = userIsResponding(...)` (`app/builder/page.tsx:1623`), which calls `sideFromParts` (`src/lib/case-system/caseRecord.ts:89`): situation answer first, then confirmed stage, then intake role words.
+**The builder.** `app/builder/page.tsx` is the intake and results page for one court. It picks one of the intake forms, then shows the results (stage confirmation, step panel, overview). The intake is hidden while the overview shows; on a confirmed case the overview offers "Open the whole form (all your answers)" (`openWholeForm`): Small Claims opens `?step=form`, civil and Family switch their intake to its form (`tests/browser/whole-form-after-confirm.spec.ts`). A confirmed case whose saved next step is still current (`src/lib/case-system/savedStep.ts` `savedStepOf`, over `guidanceIsCurrent` with what the tab holds) shows it at once on `?step=results` from the saved case (`intakeAnalysis`, `intakeData`), through the same `handleComplete`, with no AI run and nothing written (`adoptedSavedStep` skips the case save); the review's "Show my next step" opens that overview (`IntakeReviewPanel` `openSavedStep`), and `IntakeRecovery` keeps `?step=results` on the builder for it instead of sending it to the case page (7 Nov, F10; `tests/browser/saved-step-shows-at-once.spec.ts`, all three courts). Which screen is showing (`builder.step`, `builder.startedModes`, each court's `mode`) is never an answer: `IntakeRecovery` `put` keeps it with the case without a save or a new revision of its own, so opening a route writes nothing and never holds the leave guard (F9; `tests/browser/open-writes-nothing.spec.ts`). The side for the whole page is `respondingSide = respondsToTheCase(caseFileOf(...))` (`app/builder/page.tsx`), the case file's one side (`src/lib/case-system/caseFile/side.ts`): start answer first, then a confirmed "responding", the chat's role, a form's side box, a confirmed "starting-case"; the stage confirmed in this visit is laid over the saved case (`withConfirmedStage`).
 
 **The new Small Claims flow: two pages (behind `SC_FLOW_V2`, off by default; site owner, 1 Dec 2026).** Page 1, "Your case", is the home page's Small Claims start (`/?path=small-claims&intake=…`, `HomeLocationGate`): the one AI notice, the situation questions in place (`SituationInline`, the same hook as the gate, `useSituationBlock`), the city and the story, and Continue (the one reading, `/api/case/understand`; a reading that agrees with Small Claims opens the questions at once, one that points elsewhere shows its card for the person to choose). Under the story, `app/builder/_flow/CaseQuestions.tsx`: what the story states is written as the person's answers (`flow/storyAnswers.ts`, the same keys the old Understood "Yes, all" wrote; the kind only when the reading names exactly one), then the Parties step and every question still missing together (`missingFacts(record, "questions")`, the own-claim yes/no for the person being sued, and every question Confirm requires, `intakeReview.ts remainingEssentialQuestions`), each with "I'm not sure", saved as typed through `writeAnswer`; "Show me my case" runs the review and confirm transitions and opens page 2. Page 2, "Your case, together", is the builder's results address (`?step=results`, below). Every other builder address of a Small Claims case in this flow opens page 1 or page 2 of the same case (`SmallClaimsFlow.tsx`); every link between them comes from `flow/pageAddress.ts` (page 1 questions by anchor, `#q-<question id>`), never a query-only link. Both read the one record through `useFlowRecord` (`caseFileOf` plus `flow/storyStated.ts withStoryStated`). The element map for the checklist is built once, when the record first holds a confirmed catalogue kind (`flow/elementMapForKind.ts`), and saved in `flow.elementStates`. With the switch on, the home card shows no facts list and asks nothing for Small Claims.
 
@@ -374,7 +381,7 @@ Every screen a person sees, and the shared piece each one reads a fact from. Pat
 
 **Case overview (IntelligenceOverviewPanel).** `app/builder/_components/IntelligenceOverviewPanel.tsx` (builder `:2617`, case page `:393`). "Your case overview" with a "Case snapshot" (`:364-372`): court, parties, your role, current stage, when, amount, what you want; plus the kind of claim from the case file (the `claimKind` prop, `claimKindOf`, shown through `claimKindLine`: "Kind of dispute (your answer)", "Kind of claim you chose / you confirmed", or "Kind of claim this matches" for a proposal; asked with the list only when the case file holds none) and its sourced content. The law box ("The law behind this") leads with the rules the research found, through `lawBehindThis` (`src/lib/case-system/retrieval/lawBehind.ts`, `:359`), and sits before "What we looked into".
 
-**Case page shell (layout).** `app/cases/[id]/layout.tsx`. When the next steps are not current it shows a short screen in place of the tabs (not confirmed yet, "Review and confirm", "Show my next step", "Update my next steps"); every one of them shows "Update your story" and "What we have so far" (`CaseFilePanel`), so the newest answers can be checked and the story changed first (`tests/browser/update-screen-case-file.spec.ts`, `tests/browser/case-gate-shows-case-file.spec.ts`; 7 Nov, F11). Header with court label, title (`caseTitle`: who the case is with from the case file, `otherPartyOfMaster`, else the saved copy of the answers; the case file and dashboard use the same; 8 Nov, F15, `tests/browser/restart-keeps-other-party.spec.ts`), the situation line (`:276-277`) or an older side sentence (`:254-259`), and "Last updated" (`:279`). Builds the shared `CaseHome` context (`:172-196`): `responding` via `userIsResponding` (`:177`) and the step via `caseStepFor` (`src/lib/case-system/caseStep.ts:80`, `layout.tsx:193`). Every tab reads these from `useCaseHome()` (`app/cases/_components/CaseHomeContext.tsx`). A gate screen at `:249` shows the situation line when the intake is not current.
+**Case page shell (layout).** `app/cases/[id]/layout.tsx`. When the next steps are not current it shows a short screen in place of the tabs (not confirmed yet, "Review and confirm", "Show my next step", "Update my next steps"); every one of them shows "Update your story" and "What we have so far" (`CaseFilePanel`), so the newest answers can be checked and the story changed first (`tests/browser/update-screen-case-file.spec.ts`, `tests/browser/case-gate-shows-case-file.spec.ts`; 7 Nov, F11). Header with court label, title (`caseTitle`: who the case is with from the case file, `otherPartyOfMaster`, else the saved copy of the answers; the case file and dashboard use the same; 8 Nov, F15, `tests/browser/restart-keeps-other-party.spec.ts`), the situation line (`:276-277`) or an older side sentence (`:254-259`), and "Last updated" (`:279`). Builds the shared `CaseHome` context (`:172-196`): `responding` via `respondsToTheCase(caseFileOfMaster(...))` and the step via `caseStepFor` (`src/lib/case-system/caseStep.ts:80`, `layout.tsx:193`). Every tab reads these from `useCaseHome()` (`app/cases/_components/CaseHomeContext.tsx`). A gate screen at `:249` shows the situation line when the intake is not current.
 
 **Case overview tab.** `app/cases/[id]/page.tsx`. Safety notice (once, when the story names danger), "What we have so far" (`CaseFilePanel`, `:208`), stage confirmation, "What your records say" (`:251`), the step panel, the overview panel. Confirmed stage: saved position, else the situation answers (`stageRecordedFromAnswers`, `:128-129`).
 
@@ -428,11 +435,11 @@ Every screen a person sees, and the shared piece each one reads a fact from. Pat
 | Small Claims guided route | server question bank | — | `storyQuoteFor` (claimKind.ts) | server field `amountClaimedText` (`:966`) | `dateAnswerCheck`, `isDateQuestionId` | server `voiceTurn`/question text |
 | Questions one at a time (GuidedFormChat) | `caseFileOf` + `chatMayAsk`; story readers; a start answer shown in its own words (`startWords` from `situationAnswers().roleWords`) | — | — | `amountFromStory` -> `claimAmountFromStory` | `dateAnswerCheck`; `storyHintsForDates` (casePosition.ts) | own copy: field `label`/option labels in `guidedFields.ts` |
 | Review panel | `caseFileOf` + `slotText` | `caseFileOf` + `slotText` (raw stage value if not held) | `slotText` / `reviewEntries` | `slotText` (`formatAmount`) | `slotText(…, formatForCourt)` | `reviewEntries` (`FIELD_LABELS`); own copy: `words` / `SLUG` (`IntakeReviewPanel.tsx:34-37`) |
-| Stage confirmation | `suggestionForSide(…, respondingSide)` (from `sideFromParts`) | step: `findStage(stepFromSituation)`; otherwise own copy: `STAGE_OPTIONS`/`CONFERENCE_LABEL` (`StageConfirmation.tsx:28-53`) | — | — | — | own copy: `StageConfirmation.tsx:28-53` |
-| Step panel (StageAnswerPanel) | `responding` prop (`sideFromParts`) | stage map `findStage`/`stagesForPathway`, `suggestedStageFor`, `stepFromSituation` | `noticeStepId` from claim type id (builder) | `recordedAmountOf` (amountNotes.ts) -> `amountNoteFor` | `dateQuestionsForStep` (casePosition.ts), `isRealIsoDate` (dates.ts) | `courtWords` (`:1250`), `shortLabel` |
+| Stage confirmation | `suggestionForSide(…, respondingSide)` (from the case file's side, `respondsToTheCase`) | step: `findStage(stepFromSituation)`; otherwise own copy: `STAGE_OPTIONS`/`CONFERENCE_LABEL` (`StageConfirmation.tsx:28-53`) | — | — | — | own copy: `StageConfirmation.tsx:28-53` |
+| Step panel (StageAnswerPanel) | `responding` prop (`respondsToTheCase`) | stage map `findStage`/`stagesForPathway`, `suggestedStageFor`, `stepFromSituation` | `noticeStepId` from claim type id (builder) | `recordedAmountOf` (amountNotes.ts) -> `amountNoteFor` | `dateQuestionsForStep` (casePosition.ts), `isRealIsoDate` (dates.ts) | `courtWords` (`:1250`), `shortLabel` |
 | Overview panel | `roleInWords` (caseWords.ts) with the `roleWords` prop (`situationAnswers().roleWords`) | the `stageWords` prop (`caseStageWords`, or the builder's picked step title); else `stageInWords` (caseWords.ts); "What to confirm next" through `withoutStageAnswered` (answeredQuestions.ts) | `claimKindOf` / `claimKindLine` (caseFile.ts) | `formatRecordedAmount` (`:372`) of own field `textField(intake,"amountClaimed")` (`:144`) | own copy: raw timeline text (`:364`) | own copy: snapshot labels (`:366-374`) |
 | Case page header (layout) | `situationLine`; else own copy sentence (`layout.tsx:254-259`) | `situationLine`; step `caseStepFor` (context) | — | — | `situationLine`; own copy: `formatDate` (`CaseHomeContext.tsx:77`) | `COURT_LABELS` (`CaseHomeContext`) |
-| Case overview tab | `userIsResponding` (context), `sideOf(situationOfCase)` | `position.confirmedStage` / `stageRecordedFromAnswers`; `getStageLabel` for "What your records say" | via overview panel | `readCaseRecord().amount` (= `recordedAmountOf`, `page.tsx:302`) | `withCaseFileDates`, `unsureDateQuestions` (caseFile.ts); `formatDate` | via child components |
+| Case overview tab | `respondsToTheCase` (context) | `position.confirmedStage` / `stageRecordedFromAnswers`; `getStageLabel` for "What your records say" | via overview panel | `readCaseRecord().amount` (= `recordedAmountOf`, `page.tsx:302`) | `withCaseFileDates`, `unsureDateQuestions` (caseFile.ts); `formatDate` | via child components |
 | "What we have so far" | `caseFileOf` (papers include the start answers'; a conference on the court date listed once, `courtDateIsConference`); story lines from `storyFacts.ts`; own copy: `SIDE` map (`CaseFilePanel.tsx:44`) | `findStage().title`; own copy: `BROAD` map (`:45`) | `CLAIM_TYPES` name, `optionWords` | `slotText` | `slotText(…, formatForCourt)` | `LABEL` (`:18-37`), `inWords`, `optionWords` |
 | Case file tab | — (names only) | `caseStageWords`, else `getStageLabel`; `findStage(stepId).userQuestion` | — | — | own copy: `formatDate` | own copy: section titles |
 | Timeline tab | — | `findStage(stepId).title`, then confirmed stage, then `getStageLabel` of events-route stage | — | — | `formatLongDate` (holidays.ts) of `record.dates` | `shortLabel` (StageAnswerPanel) |
@@ -457,8 +464,6 @@ Every screen a person sees, and the shared piece each one reads a fact from. Pat
 2. **Overview "Current stage" via `displayStage` when no step was picked.** `app/builder/_components/IntelligenceOverviewPanel.tsx:68` (`stage.replace(/-/g, " ")`), used at `:372` when the `stageWords` prop is empty. Shows raw ids ("responding", "already started", "not sure"). No comment explains it.
 3. **`StageConfirmation` labels.** `app/builder/_components/StageConfirmation.tsx:28-53`: a third stage-word list ("I have not filed anything yet", ...) plus court-specific conference wording (comment `:43-46`, item 11, 2026-10-24). Used only when the step words are absent.
 4. **"What we have so far" maps.** `app/cases/_components/CaseFilePanel.tsx:43-45`: own `COURT`, `SIDE` and `BROAD` (a fourth stage-word list: "Starting a case", "Served and responding"). `BROAD` is the fallback after `findStage` (`:55`).
-5. **Overview "Your role".** `IntelligenceOverviewPanel.tsx:72-80`, `:134`: reads the intake's own `yourRole` field and its own `displayRole` wording, not `sideOf`/`sideFromParts`. Can disagree with the situation line if the intake field was not updated.
-6. **Case header side sentence.** `app/cases/[id]/layout.tsx:252-259`: own wording, used only when there is no situation line ("the older side line only for a case saved before them", comment `:275`). The underlying side is shared (`sideFromParts`).
 7. **Amount formatted in two places.** `src/lib/case-system/caseFile/caseFile.ts:308` (`slotText` writes `$2,500.00` with `toLocaleString`) versus `src/lib/case-system/format/recordedAmount.ts:118` (`formatRecordedAmount`). Comment `:307` cites the #477 re-test. And the raw amount has two readers: `recordedAmountOf` (`src/lib/case-system/amountNotes.ts:95`, used by `caseRecord.ts:153` and the step panel) versus the overview's `textField(intake, "amountClaimed")` (`IntelligenceOverviewPanel.tsx:144`).
 8. **Dates formatted four ways.** The step panel has its own `formatIso` (`StageAnswerPanel.tsx:1299`, `toLocaleDateString`; used at `:1813`, `:1855`, `:1864-1865`, `:2044`, `:2063`) and also uses `formatLongDate` (`:397`, `:479`). Beside it: `formatForCourt` (`src/lib/case-system/dates.ts:330`) on the situation line, review panel and case file panel; `formatDate` (`app/cases/_components/CaseHomeContext.tsx:77`, `toLocaleDateString("en-CA")`) on the case header, case file tab, drafts and dashboard; `formatLongDate` (`src/lib/case-system/deadlines/holidays.ts`) on the timeline tab. The overview shows the timeline as raw text (`IntelligenceOverviewPanel.tsx:364`, comment: "Values are still the user's own words, shown as entered").
 9. **Review panel's own slug-to-words.** `app/_components/IntakeReviewPanel.tsx:34-37` (`SLUG`, `words`, `shown`) turns `"moving-party"` into `"Moving party"` itself instead of `optionWords`/`inWords` (`src/lib/case-system/copy/rawKeys.ts:20-25`), which the case file panel uses. The case file panel itself still falls back to its own `replace(/-/g, " ")` (`CaseFilePanel.tsx:54`, `:55`) when no words are found. It also has `HIDDEN_ANSWER_NAMES` (`:24-31`) as a second label table beside `intakeReview.ts` `FIELD_LABELS`.
@@ -840,7 +845,7 @@ checked-answer engine or the published pipeline blocks.
 
 **`app/api/case/strategy/route.ts` and `app/_components/StrategyPanel.tsx`**
 - Owns: the "every seat" strategy panel. It sits behind `strategyEnabled` and is mounted from `IntelligenceOverviewPanel.tsx:445`, which passes the case id.
-- Reads: for a saved case, the owned case through `readCaseRecord` (`loadCase`): the story (`userStory`), the side from `sideFromParts`, and `caseFactsText` (stage, exact step, dates, amount, kind of claim). With no saved case, `story`, `courtPath` and `side` from the request body.
+- Reads: for a saved case, the owned case through `readCaseRecord` (`loadCase`): the story (`userStory`), the side from the case file (`record.side`, then `retrievalSideOf`), and `caseFactsText` (stage, exact step, dates, amount, kind of claim). With no saved case, `story`, `courtPath` and `side` from the request body.
 
 **`app/api/cases/chat/route.ts`**: stores the chat history. It sends nothing to a model.
 
@@ -848,7 +853,7 @@ checked-answer engine or the published pipeline blocks.
 
 | Fact | Law lookup (`/api/assistant/law`) | Rule reply (`/api/guided-assistant`) | Client (`CourtAssistantChat`) |
 |---|---|---|---|
-| Side | `record.side` from `sideFromParts` inside `caseFactsText`, plus the request's `side`, which comes from the client's `sideOf(situation)` | own copy: whatever `conversationIntelligence` reads from the text and memory (unsure) | `sideOf(useSituation())` (`:825`), falling back to `record.yourRole`/`record.role`, renamed "defendant"/"plaintiff" (`:939`) |
+| Side | `record.side` (the case file's side) inside `caseFactsText`, plus the request's `side`, which comes from the client's `sideOf(situation)` | own copy: whatever `conversationIntelligence` reads from the text and memory (unsure) | `sideOf(useSituation())` (`:825`), falling back to `record.yourRole`/`record.role`, renamed "defendant"/"plaintiff" (`:939`) |
 | Stage | `record.position.confirmedStage` plus the exact step title (`stepId`, else `startStepId` → `findStage`) | broad word only: `readCasePosition().confirmedStage ?? intake.caseStage` (`route.ts:136`) | `proceduralStage` prop = model's `analysis.intelligence.proceduralPosture.stage` → `caseData.caseStage` → `existingCaseStage` (`page.tsx:2771`) |
 | Claim kind | `record.claimTypeId` named through `CLAIM_TYPES` in `caseFactsText` ("Kind of claim", confirmed only) | own copy: courtArea/legal domain picked up from keywords (`conversationIntelligenceEngine.ts`) | `conversationFocus.courtArea` from the reply |
 | Amount | `recordedAmountOf(intake)` through `record.amount` | not used (unsure) | own copy: `extractClaimAmount(message text)` (`:232`, `:843`, `:1053`) |
@@ -867,9 +872,8 @@ checked-answer engine or the published pipeline blocks.
 ## Keeping this map current
 
 - **A pull request that changes a shared piece updates this map** (CLAUDE.md s. 8): the
-  written part by hand, the generated part with `npm run docs:site-map`. A shared piece is
-  one listed in "Who reads what"; adding one means adding it to `SHARED` in
-  `scripts/docs/generateSiteMapGraph.ts`.
+  written part by hand (the generated "who reads what" is not committed). A shared piece is
+  one listed in `SHARED` in `scripts/docs/generateSiteMapGraph.ts`; adding one means adding it there.
 - **A bypass that is fixed is deleted from its "Bypasses" list** in the same pull request. A
   new screen gets a row in "Where each screen gets each fact".
 - **The case file guard** (`npm run test:case-file-guard`, in CI): no code outside
@@ -877,390 +881,16 @@ checked-answer engine or the published pipeline blocks.
   store. Every place the 29 Oct fact inventory found is on `scripts/verification/caseFileGuardAllowed.json`
   with its inventory row; a new copy fails, a stale entry fails, and the list may only shrink
   (compared with origin/main's copy). Moving a fact into the case file means deleting its entries.
-- `npm run test:site-map` (in CI) fails when the generated part no longer matches the imports.
-  It cannot check the written part; the reviewer check below does.
+- `npm run test:site-map` (in CI) fails when a listed shared piece no longer exists or a generated block is
+  committed here again. It cannot check the written part; the reviewer check below does.
 - **Reviewer check.** Before a pull request that changes a shared piece is called ready, a fresh
   session that did not write it asks, for each fact (side, stage, claim kind, amount, dates,
   words), "where is this shown, and from which shared piece?", answers from this map, and
   checks each answer against a code search. Differences go in the pull request description.
 
-## Who reads what (generated)
-
-<!-- generated:who-reads-what:start (npm run docs:site-map; do not edit by hand) -->
-
-Generated from the imports in app/, src/, scripts/ and tests/. "Reads" lists the repo modules it imports (shared pieces in bold); "Read by" lists what imports it (screens and routes in app/, modules in src/); "Checked by" lists the suites and browser tests that import it.
-
-### Screens: which shared piece each imports, per fact
-
-The columns mean *imports*, not *shows*: a module can be imported for another reason, and a screen can get a fact through props or its own copy. Where each screen actually gets each fact is the written table "Where each screen gets each fact" above; this table is for checking it against the code.
-
-| Screen file | Side | Stage | Claim kind | Amount | Dates | Words |
-|---|---|---|---|---|---|---|
-| app/_components/AskedField.tsx | caseFile | — | — | — | dates | — |
-| app/_components/CaseUnderstandingCard.tsx | caseFile | — | — | — | — | — |
-| app/_components/ChangeAnswer.tsx | caseFile | — | — | — | dates | — |
-| app/_components/HomeLocationGate.tsx | situation, caseFile | — | — | — | — | — |
-| app/_components/IntakeRecovery.tsx | situation, caseFile | — | — | — | — | intakeReview |
-| app/_components/IntakeReviewPanel.tsx | situation, caseFile | casePosition | — | — | dates, casePosition | rawKeys, intakeReview |
-| app/_components/NextStepPractical.tsx | — | — | — | — | dates | — |
-| app/_components/NotAnsweredYet.tsx | caseFile | — | — | — | — | — |
-| app/_components/NotSavedYet.tsx | caseFile | — | — | — | — | rawKeys |
-| app/_components/PartiesStep.tsx | caseFile | — | — | — | — | — |
-| app/_components/ReviewNeededNotice.tsx | — | — | — | — | — | intakeReview |
-| app/_components/SituationQuestions.tsx | situation, caseFile | — | — | — | dates | — |
-| app/_components/WhatComesNext.tsx | — | stageMap, stageSequence | — | — | — | — |
-| app/builder/_components/CivilIntake.tsx | situation, caseFile | builderTypes | — | recordedAmount | dates | — |
-| app/builder/_components/CourtAssistantChat.tsx | situation, caseFile | — | — | — | — | intakeReview |
-| app/builder/_components/EventCandidateSurface.tsx | — | casePosition | — | — | casePosition | — |
-| app/builder/_components/FamilyIntake.tsx | situation, caseFile | builderTypes | — | — | dates | — |
-| app/builder/_components/FamilyStatusTriage.tsx | situation, caseFile | — | — | — | — | intakeReview |
-| app/builder/_components/GuidedFormChat.tsx | caseFile | — | — | — | dates | — |
-| app/builder/_components/IntelligenceOverviewPanel.tsx | caseFile | builderTypes | claimKind, claimTypes | recordedAmount | dates | rawKeys, intakeReview |
-| app/builder/_components/SourcedQuestions.tsx | caseFile | — | — | — | — | intakeReview |
-| app/builder/_components/StageAnswerPanel.tsx | caseFile | stageMap, casePosition | — | recordedAmount, amountNotes | dates, casePosition, holidays | — |
-| app/builder/_components/StageConfirmation.tsx | — | stageMap, builderTypes | — | — | — | — |
-| app/builder/_flow/CaseQuestions.tsx | situation | — | — | — | — | intakeReview |
-| app/builder/_flow/CaseTogether.tsx | caseFile | — | — | — | — | intakeReview |
-| app/builder/_flow/ResultsBlocks.tsx | — | — | — | — | dates | — |
-| app/builder/page.tsx | situation, caseFile, caseRecord | stageMap, casePosition, builderTypes | — | amountNotes | casePosition, caseRecord | intakeReview |
-| app/cases/[id]/case-file/page.tsx | caseFile, caseRecord | stageMap, caseStep, builderTypes | — | — | dates, caseRecord | — |
-| app/cases/[id]/drafts/page.tsx | — | builderTypes | — | — | — | — |
-| app/cases/[id]/forms/page.tsx | situation | caseStep | — | — | — | — |
-| app/cases/[id]/layout.tsx | situation, caseRecord | caseStep, casePosition, builderTypes | — | — | casePosition, caseRecord | intakeReview |
-| app/cases/[id]/page.tsx | situation, caseFile | stageMap, caseStep, casePosition, builderTypes | — | — | casePosition | — |
-| app/cases/[id]/timeline/page.tsx | situation, caseRecord | stageMap, casePosition | — | — | dates, casePosition, holidays, caseRecord | — |
-| app/cases/_components/CaseFilePanel.tsx | caseFile | stageMap | — | — | dates | rawKeys |
-| app/cases/_components/CaseHomeContext.tsx | caseFile, caseRecord | casePosition | — | — | casePosition, caseRecord | — |
-| app/cases/_components/CaseTimeline.tsx | — | builderTypes | — | — | — | — |
-| app/dashboard/page.tsx | — | stageMap, caseStep, casePosition, builderTypes | — | — | casePosition | intakeReview |
-| app/forms/FormsWorkspace.tsx | situation, caseFile | — | — | — | — | intakeReview |
-
-### src/lib/case-system/situation/situation.ts
-
-The situation record: side, where the case is, papers, day served, stage picked.
-
-- Reads (6): src/lib/case-system/caseFile/factRegistry.ts, **src/lib/case-system/dates.ts**, src/lib/case-system/situation/firstPageForms.ts, src/lib/case-system/situation/firstPageTops.json, **src/lib/case-system/stage-map/stageMap.ts**, **src/lib/case-system/stage-map/stageSequence.ts**
-- Read by (30): app/_components/HomeLocationGate.tsx, app/_components/IntakeRecovery.tsx, app/_components/IntakeReviewPanel.tsx, app/_components/SituationQuestions.tsx, app/api/cases/form-applicability/route.ts, app/api/cases/position/route.ts, app/api/intake/guided-turn/route.ts, app/builder/_components/CivilIntake.tsx, app/builder/_components/CourtAssistantChat.tsx, app/builder/_components/FamilyIntake.tsx, app/builder/_components/FamilyStatusTriage.tsx, app/builder/_components/positionSave.ts, app/builder/_components/respondingSide.ts, app/builder/_components/stageFromAnswers.ts, app/builder/_flow/CaseQuestions.tsx, app/builder/page.tsx, app/cases/[id]/forms/page.tsx, app/cases/[id]/layout.tsx, app/cases/[id]/page.tsx, app/cases/[id]/timeline/page.tsx, app/forms/FormsWorkspace.tsx, **src/lib/case-system/caseFile/caseFile.ts**, src/lib/case-system/caseFile/situationHeld.ts, **src/lib/case-system/casePosition.ts**, **src/lib/case-system/caseRecord.ts**, **src/lib/case-system/caseStep.ts**, **src/lib/case-system/intakeReview.ts**, **src/lib/case-system/sideChange.ts**, **src/lib/case-system/storyBasis.ts**, src/lib/case-system/understanding/understandRequest.ts
-- Checked by (13): scripts/verification/verifyBothSidesEveryKind.ts, scripts/verification/verifyCaseFile.ts, scripts/verification/verifyCaseWords.ts, scripts/verification/verifyCharterRetest.ts, scripts/verification/verifyConferenceStages.ts, scripts/verification/verifyFactRegistry.ts, scripts/verification/verifyOwnAnswers.ts, scripts/verification/verifySideChange.ts, scripts/verification/verifySituation.ts, scripts/verification/verifyUnderstandRequest.ts, scripts/verification/verifyUnsureNeverSaved.ts, tests/browser/address-opens-chosen-case.spec.ts, tests/browser/situation.spec.ts
-
-### src/lib/case-system/intakeStory.ts
-
-The one copy of the story and the location.
-
-- Reads (1): src/lib/case-system/intakeCheckpoint.ts
-- Read by (11): app/_components/HomeLocationGate.tsx, app/_components/IntakeRecovery.tsx, app/_components/IntakeReviewPanel.tsx, app/_components/PartiesStep.tsx, app/api/case/read/route.ts, app/api/cases/events/route.ts, app/builder/page.tsx, **src/lib/case-system/caseFile/caseFile.ts**, src/lib/case-system/guestCarry.ts, **src/lib/case-system/intakeReview.ts**, **src/lib/case-system/storyBasis.ts**
-- Checked by (3): scripts/verification/verifyIntakeReview.ts, scripts/verification/verifyWholeFormRecord.ts, tests/browser/matrix/matrixJourney.ts
-
-### src/lib/case-system/storyBasis.ts
-
-Which version of the story each answer was given for.
-
-- Reads (7): **src/lib/case-system/canonicalJson.ts**, src/lib/case-system/caseFile/unsureAnswer.ts, src/lib/case-system/intake/questionBank.ts, src/lib/case-system/intakeCheckpoint.ts, **src/lib/case-system/intakeStory.ts**, **src/lib/case-system/sentences.ts**, **src/lib/case-system/situation/situation.ts**
-- Read by (7): app/_components/IntakeRecovery.tsx, app/_components/IntakeReviewPanel.tsx, app/_components/StoryChangedNotice.tsx, app/builder/page.tsx, **src/lib/case-system/caseFile/caseFile.ts**, **src/lib/case-system/intakeReview.ts**, **src/lib/case-system/sideChange.ts**
-- Checked by (7): scripts/verification/verifyNotSureNeverAsked.ts, scripts/verification/verifyOldShapeCases.ts, scripts/verification/verifyRestartKeepsAnswers.ts, scripts/verification/verifyReviewFollowUps.ts, scripts/verification/verifyStoryBasis.ts, scripts/verification/verifyStoryDataRegistry.ts, scripts/verification/verifyWholeFormRecord.ts
-
-### src/lib/case-system/sideChange.ts
-
-Setting aside the old side's answers when the side changes.
-
-- Reads (6): app/builder/_components/proposalCard.ts, **src/lib/case-system/caseFile/factsOfQuestion.ts**, src/lib/case-system/intake/questionBank.ts, src/lib/case-system/intakeCheckpoint.ts, **src/lib/case-system/situation/situation.ts**, **src/lib/case-system/storyBasis.ts**
-- Read by (1): app/_components/IntakeRecovery.tsx
-- Checked by (2): scripts/verification/verifyOwnAnswers.ts, scripts/verification/verifySideChange.ts
-
-### src/lib/case-system/caseFile/caseFile.ts
-
-The case file: one slot per fact, and nextQuestion, the one rule for asking.
-
-- Reads (20): src/lib/case-system/caseFile/answeredElsewhere.ts, src/lib/case-system/caseFile/factStatus.ts, src/lib/case-system/caseFile/factTypes.ts, **src/lib/case-system/caseFile/factsOfQuestion.ts**, src/lib/case-system/caseFile/oldParties.ts, src/lib/case-system/caseFile/slotFacts.ts, src/lib/case-system/caseFile/unsureAnswer.ts, **src/lib/case-system/dates.ts**, src/lib/case-system/deadlines/serviceEffectiveDate.ts, **src/lib/case-system/format/recordedAmount.ts**, **src/lib/case-system/intake/claimKind.ts**, src/lib/case-system/intake/claimTypes.ts, src/lib/case-system/intake/questionBank.ts, src/lib/case-system/intake/roleView.ts, src/lib/case-system/intakeCheckpoint.ts, **src/lib/case-system/intakeStory.ts**, **src/lib/case-system/parties/parties.ts**, src/lib/case-system/personWords.ts, **src/lib/case-system/situation/situation.ts**, **src/lib/case-system/storyBasis.ts**
-- Read by (83): app/_components/AskedField.tsx, app/_components/CaseUnderstandingCard.tsx, app/_components/ChangeAnswer.tsx, app/_components/HomeLocationGate.tsx, app/_components/IntakeRecovery.tsx, app/_components/IntakeReviewPanel.tsx, app/_components/NotAnsweredYet.tsx, app/_components/NotSavedYet.tsx, app/_components/PartiesStep.tsx, app/_components/SituationQuestions.tsx, app/_components/caseWrite.ts, app/api/cases/position/route.ts, app/api/generate-form/route.ts, app/builder/_components/CivilIntake.tsx, app/builder/_components/CourtAssistantChat.tsx, app/builder/_components/FamilyIntake.tsx, app/builder/_components/FamilyStatusTriage.tsx, app/builder/_components/GuidedFormChat.tsx, app/builder/_components/IntelligenceOverviewPanel.tsx, app/builder/_components/SourcedQuestions.tsx, app/builder/_components/StageAnswerPanel.tsx, **app/builder/_components/guidedFields.ts**, app/builder/_flow/CaseTogether.tsx, app/builder/_flow/useFlowRecord.ts, app/builder/page.tsx, app/cases/[id]/case-file/page.tsx, app/cases/[id]/page.tsx, app/cases/_components/CaseFilePanel.tsx, app/cases/_components/CaseHomeContext.tsx, app/forms/FormsWorkspace.tsx, src/lib/case-system/applicability/catalogueConditions.ts, src/lib/case-system/applicability/itemApplies.ts, src/lib/case-system/caseFile/aiCaseContext.ts, src/lib/case-system/caseFile/boxFollow.ts, **src/lib/case-system/caseFile/caseFileOfMaster.ts**, src/lib/case-system/caseFile/chatTurnFacts.ts, src/lib/case-system/caseFile/courtCity.ts, src/lib/case-system/caseFile/factQuestions.ts, **src/lib/case-system/caseFile/factRecord.ts**, src/lib/case-system/caseFile/factSave.ts, src/lib/case-system/caseFile/factStatus.ts, src/lib/case-system/caseFile/flowAnswers.ts, src/lib/case-system/caseFile/heldAnswer.ts, src/lib/case-system/caseFile/missingFacts.ts, src/lib/case-system/caseFile/offerChoice.ts, src/lib/case-system/caseFile/pendingFacts.ts, src/lib/case-system/caseFile/situationHeld.ts, src/lib/case-system/caseFile/stageHeld.ts, src/lib/case-system/caseFile/stepDeadlines.ts, **src/lib/case-system/caseFile/storyLines.ts**, src/lib/case-system/caseFile/tabWrite.ts, src/lib/case-system/caseFile/triageFromCaseFile.ts, **src/lib/case-system/caseRecord.ts**, src/lib/case-system/caseReview/caseReview.ts, **src/lib/case-system/caseStep.ts**, src/lib/case-system/claimDraftEngine.ts, **src/lib/case-system/copy/rawKeys.ts**, src/lib/case-system/drafts/draftFreshness.ts, src/lib/case-system/drafts/recordDrafts.ts, src/lib/case-system/drafts/startingDocumentDraft.ts, src/lib/case-system/family/marriedOnly.ts, src/lib/case-system/family/statusTriage.ts, src/lib/case-system/flow/elementMapForKind.ts, src/lib/case-system/flow/flowCaseFile.ts, src/lib/case-system/flow/reviewLines.ts, src/lib/case-system/flow/storyAnswers.ts, src/lib/case-system/flow/storyStated.ts, src/lib/case-system/flow/understoodLines.ts, src/lib/case-system/forms/formContext.ts, src/lib/case-system/forms/formMap.ts, src/lib/case-system/forms/maps/familyForm13_1.ts, src/lib/case-system/forms/maps/form10A.ts, src/lib/case-system/forms/maps/form9A.ts, **src/lib/case-system/guided-assistant/answeredInStory.ts**, src/lib/case-system/guided-assistant/conversationIntelligenceEngine.ts, src/lib/case-system/guided-assistant/guidedAssistantOrchestrator.ts, src/lib/case-system/intake/asker.ts, src/lib/case-system/intake/orchestrateIntakeTurn.ts, src/lib/case-system/intake/selectQuestions.ts, **src/lib/case-system/intakeReview.ts**, src/lib/case-system/results/ownClaimStep.ts, src/lib/case-system/results/scResults.ts, src/lib/security/requestNames.ts
-- Checked by (91): scripts/verification/fixtures/guidedIntakeToSmallClaimsInput.ts, scripts/verification/verifyAgreementTerms.ts, scripts/verification/verifyAnalysisInputFromRecord.ts, scripts/verification/verifyAnswerCoverage.ts, scripts/verification/verifyBothSidesEveryKind.ts, scripts/verification/verifyBoxFollowsOtherTab.ts, scripts/verification/verifyCaseFile.ts, scripts/verification/verifyCatalogueConditions.ts, scripts/verification/verifyChangePath.ts, scripts/verification/verifyCharterRetest.ts, scripts/verification/verifyChatAsksByFact.ts, scripts/verification/verifyChatKeepsHeld.ts, scripts/verification/verifyChatPlainWords.ts, scripts/verification/verifyChatUsesRecord.ts, scripts/verification/verifyChildSupportIntake.ts, scripts/verification/verifyChrome29octSafety.ts, scripts/verification/verifyChrome545Round.ts, scripts/verification/verifyChromePass2.ts, scripts/verification/verifyClaimKindOneValue.ts, scripts/verification/verifyClearedUnrecorded.ts, scripts/verification/verifyConferenceStages.ts, scripts/verification/verifyConfirmedFactChange.ts, scripts/verification/verifyDeadlineDateKeepsWhen.ts, scripts/verification/verifyDeadlinesEveryKind.ts, scripts/verification/verifyDefendantView.ts, scripts/verification/verifyFactCoexistence.ts, scripts/verification/verifyFactMatrix.ts, scripts/verification/verifyFactPlaces.ts, scripts/verification/verifyFactRails.ts, scripts/verification/verifyFactStatus.ts, scripts/verification/verifyFactTypes.ts, scripts/verification/verifyFamilyTriageDates.ts, scripts/verification/verifyFlowFailures.ts, scripts/verification/verifyFormsFromCaseFile.ts, scripts/verification/verifyFormsInvariants.ts, scripts/verification/verifyGroundedAnalysis.ts, scripts/verification/verifyHomeAnswersHeld.ts, scripts/verification/verifyHomeAsksUnstated.ts, scripts/verification/verifyInFlightEditKept.ts, scripts/verification/verifyLawAdvice.ts, scripts/verification/verifyMarriedOnlyTopics.ts, scripts/verification/verifyMilestoneAskOnce.ts, scripts/verification/verifyNewestAnswerWins.ts, scripts/verification/verifyNewestOnEveryScreen.ts, scripts/verification/verifyNoPageHeldAnswers.ts, scripts/verification/verifyNotMarriedEverywhere.ts, scripts/verification/verifyNotSureGoalReview.ts, scripts/verification/verifyNotSureNeverAsked.ts, scripts/verification/verifyOfferChoices.ts, scripts/verification/verifyOffersOneSource.ts, scripts/verification/verifyOldShapeCases.ts, scripts/verification/verifyOneAsker.ts, scripts/verification/verifyOneStoryReader.ts, scripts/verification/verifyOneWriter.ts, scripts/verification/verifyOwnAnswers.ts, scripts/verification/verifyPartiesRecord.ts, scripts/verification/verifyPass3AskedTwice.ts, scripts/verification/verifyQuestionMeanings.ts, scripts/verification/verifyReadingStated.ts, scripts/verification/verifyRemovedNotRefilled.ts, scripts/verification/verifyResearchCaseContext.ts, scripts/verification/verifyRestartKeepsAnswers.ts, scripts/verification/verifyReviewWriter.ts, scripts/verification/verifyScAsker.ts, scripts/verification/verifyScFlowCore.ts, scripts/verification/verifyScOneAsker.ts, scripts/verification/verifyScResults.ts, scripts/verification/verifyScResultsEveryKind.ts, scripts/verification/verifyServerOrder.ts, scripts/verification/verifyServerParties.ts, scripts/verification/verifySideChange.ts, scripts/verification/verifySideWording.ts, scripts/verification/verifySituation.ts, scripts/verification/verifyStaleCopies.ts, scripts/verification/verifyStoryBasis.ts, scripts/verification/verifyStoryDateNeverReplaces.ts, scripts/verification/verifyStoryFact.ts, scripts/verification/verifyStoryFacts.ts, scripts/verification/verifyStoryOtherParty.ts, scripts/verification/verifyStoryOtherPartyRelations.ts, scripts/verification/verifyStoryOwnSentences.ts, scripts/verification/verifyUiFaults.ts, scripts/verification/verifyUnderstoodOtherParty.ts, scripts/verification/verifyUnderstoodStable.ts, scripts/verification/verifyUnsureNeverSaved.ts, scripts/verification/verifyWantsFollowAmount.ts, scripts/verification/verifyWholeFormRecord.ts, tests/browser/chrome-541-2nov.spec.ts, tests/browser/harness/askOnce.ts, tests/browser/matrix/matrixJourney.ts, tests/browser/not-sure-never-asked.spec.ts
-
-### src/lib/case-system/caseFile/caseFileOfMaster.ts
-
-The case file of a saved case (its checkpoint and saved position), for readers that have only master_result.
-
-- Reads (2): **src/lib/case-system/caseFile/caseFile.ts**, src/lib/case-system/intakeCheckpoint.ts
-- Read by (15): app/_components/IntakeRecovery.tsx, app/_components/offerChoiceSave.ts, app/api/generate-form/route.ts, app/api/workspace/exhibit-book/route.ts, app/builder/page.tsx, app/cases/[id]/case-file/page.tsx, app/cases/[id]/drafts/page.tsx, app/cases/[id]/forms/page.tsx, app/cases/_components/CaseHomeContext.tsx, src/lib/case-system/caseFile/factSave.ts, **src/lib/case-system/caseRecord.ts**, src/lib/case-system/caseReview/caseReview.ts, src/lib/case-system/drafts/draftFreshness.ts, src/lib/case-system/forms/applicabilitySuggestions.ts, src/lib/case-system/parties/partiesHeld.ts
-- Checked by (8): scripts/verification/verifyCaseFile.ts, scripts/verification/verifyChangePath.ts, scripts/verification/verifyClaimKindOneValue.ts, scripts/verification/verifyDeadlineDateKeepsWhen.ts, scripts/verification/verifyFactCoexistence.ts, scripts/verification/verifyQuestionMeanings.ts, scripts/verification/verifyScFlowCore.ts, scripts/verification/verifyWantsFollowAmount.ts
-
-### src/lib/case-system/caseFile/factsOfQuestion.ts
-
-Which fact each question asks for.
-
-- Reads (0): nothing in the repo
-- Read by (21): app/builder/_components/StageAnswerPanel.tsx, app/builder/_components/proposalCard.ts, app/builder/_flow/CaseQuestions.tsx, **src/lib/case-system/caseFile/caseFile.ts**, src/lib/case-system/caseFile/factMeanings.ts, src/lib/case-system/caseFile/factPlaces.ts, src/lib/case-system/caseFile/factQuestions.ts, **src/lib/case-system/caseFile/factRecord.ts**, src/lib/case-system/caseFile/factRegistry.ts, src/lib/case-system/caseFile/factStatus.ts, src/lib/case-system/caseFile/factTypes.ts, **src/lib/case-system/caseFile/fieldFacts.ts**, src/lib/case-system/caseFile/heldAnswer.ts, src/lib/case-system/caseFile/missingFacts.ts, src/lib/case-system/caseFile/offerChoice.ts, src/lib/case-system/caseFile/readingStated.ts, src/lib/case-system/flow/storyAnswers.ts, src/lib/case-system/intake/statedProposals.ts, src/lib/case-system/intake/storyAnswerProposals.ts, src/lib/case-system/intelligence/groundedCognition.ts, **src/lib/case-system/sideChange.ts**
-- Checked by (17): scripts/verification/verifyAgreementTerms.ts, scripts/verification/verifyChatAsksByFact.ts, scripts/verification/verifyChromePass2.ts, scripts/verification/verifyEveryQuestionHasFact.ts, scripts/verification/verifyFactPlaces.ts, scripts/verification/verifyFactRails.ts, scripts/verification/verifyFactRegistry.ts, scripts/verification/verifyFactTypes.ts, scripts/verification/verifyHomeAnswersHeld.ts, scripts/verification/verifyHomeAsksUnstated.ts, scripts/verification/verifyOneStoryReader.ts, scripts/verification/verifyOwnAnswers.ts, scripts/verification/verifyQuestionMeanings.ts, scripts/verification/verifyScFlowCore.ts, tests/browser/harness/askOnce.ts, tests/browser/harness/chatQuestionFacts.ts, tests/browser/harness/intakeReview.ts
-
-### src/lib/case-system/caseFile/factRecord.ts
-
-The fact record (caseFile.facts) and the server's order of saves: seq and at set on the server, per-fact two-tab conflicts (case core G0).
-
-- Reads (6): **src/lib/case-system/caseFile/caseFile.ts**, src/lib/case-system/caseFile/factTypes.ts, **src/lib/case-system/caseFile/factsOfQuestion.ts**, src/lib/case-system/caseFile/slotFacts.ts, src/lib/case-system/caseTitle.ts, src/lib/case-system/intakeCheckpoint.ts
-- Read by (8): app/_components/caseWrite.ts, app/api/cases/facts/route.ts, app/builder/_components/positionSave.ts, src/lib/case-system/caseFile/factSave.ts, **src/lib/case-system/caseFile/fieldFacts.ts**, src/lib/case-system/caseFile/offerChoice.ts, src/lib/case-system/caseFile/pendingFacts.ts, src/lib/case-system/caseFile/tabWrite.ts
-- Checked by (16): scripts/verification/verifyChrome545Round.ts, scripts/verification/verifyConfirmedFactChange.ts, scripts/verification/verifyDeadlineDateKeepsWhen.ts, scripts/verification/verifyEveryQuestionHasFact.ts, scripts/verification/verifyFactCoexistence.ts, scripts/verification/verifyFactRails.ts, scripts/verification/verifyFactTypes.ts, scripts/verification/verifyFlowFailures.ts, scripts/verification/verifyInFlightEditKept.ts, scripts/verification/verifyOneAsker.ts, scripts/verification/verifyOneWriter.ts, scripts/verification/verifyQuestionMeanings.ts, scripts/verification/verifyReviewWriter.ts, scripts/verification/verifyWholeFormRecord.ts, tests/browser/harness/askOnce.ts, tests/browser/harness/syntheticIntakeAccount.ts
-
-### src/lib/case-system/caseFile/fieldFacts.ts
-
-The one field-to-fact table: which fact each (section, field) a save point writes holds, from factsOfQuestion (case core G0).
-
-- Reads (2): **src/lib/case-system/caseFile/factRecord.ts**, **src/lib/case-system/caseFile/factsOfQuestion.ts**
-- Read by (5): app/_components/caseWrite.ts, app/_components/useCaseField.ts, src/lib/case-system/caseFile/boxFollow.ts, src/lib/case-system/caseFile/factSave.ts, src/lib/case-system/caseFile/tabWrite.ts
-- Checked by (4): scripts/verification/verifyEveryQuestionHasFact.ts, scripts/verification/verifyFactRails.ts, scripts/verification/verifyReviewWriter.ts, scripts/verification/verifyUnderstoodOtherParty.ts
-
-### src/lib/case-system/caseFile/storyLines.ts
-
-What the story says that no answer holds yet, for "What we have so far".
-
-- Reads (13): **app/builder/_components/storyAnswers.ts**, **src/lib/case-system/caseFile/caseFile.ts**, src/lib/case-system/caseFile/factStatus.ts, src/lib/case-system/caseFile/flowAnswers.ts, **src/lib/case-system/caseFile/storyFacts.ts**, **src/lib/case-system/claimAmount.ts**, src/lib/case-system/copy/flowCopy.ts, src/lib/case-system/flow/oncePerScreen.ts, src/lib/case-system/flow/storyStated.ts, src/lib/case-system/intake/claimTypes.ts, src/lib/case-system/intake/dangerWords.ts, **src/lib/case-system/parties/parties.ts**, **src/lib/case-system/sentences.ts**
-- Read by (2): app/cases/_components/CaseFilePanel.tsx, app/cases/_components/CaseHomeContext.tsx
-- Checked by (10): scripts/verification/verifyCaseFile.ts, scripts/verification/verifyCharterRetest.ts, scripts/verification/verifyChrome29octSafety.ts, scripts/verification/verifyFactMatrix.ts, scripts/verification/verifyRemovedNotRefilled.ts, scripts/verification/verifyScFlowCore.ts, scripts/verification/verifyStaleCopies.ts, scripts/verification/verifyStoryFacts.ts, scripts/verification/verifyStoryOtherParty.ts, scripts/verification/verifyStoryOtherPartyRelations.ts
-
-### src/lib/case-system/caseFile/storyOffers.ts
-
-The one offer reader: the amount and the other party the story reading showed, when the story writes them, else the story's own.
-
-- Reads (7): **app/builder/_components/storyAnswers.ts**, src/lib/case-system/caseFile/factTypes.ts, **src/lib/case-system/caseFile/storyFacts.ts**, src/lib/case-system/caseFile/understoodOtherParty.ts, **src/lib/case-system/claimAmount.ts**, **src/lib/case-system/format/recordedAmount.ts**, **src/lib/case-system/sentences.ts**
-- Read by (11): app/_components/HomeLocationGate.tsx, app/_components/IntakeReviewPanel.tsx, app/_components/PartiesStep.tsx, app/builder/_components/StageAnswerPanel.tsx, app/builder/_flow/CaseQuestions.tsx, src/lib/case-system/caseFile/factQuestions.ts, src/lib/case-system/caseFile/storyReader.ts, src/lib/case-system/flow/storyStated.ts, src/lib/case-system/intake/orchestrateIntakeTurn.ts, src/lib/case-system/intake/statedProposals.ts, **src/lib/case-system/intakeReview.ts**
-- Checked by (5): scripts/verification/verifyCaseUnderstanding.ts, scripts/verification/verifyFactTypes.ts, scripts/verification/verifyOffersOneSource.ts, scripts/verification/verifyPass3AskedTwice.ts, scripts/verification/verifyScFlowCore.ts
-
-### src/lib/case-system/parties/parties.ts
-
-The parties record: names (partyNames), each court's side words (sideWordsOf), what is still to ask, the story's party offers.
-
-- Reads (2): src/lib/case-system/caseFile/factTypes.ts, **src/lib/case-system/sentences.ts**
-- Read by (31): app/_components/FilledForm7A.tsx, app/_components/PartiesStep.tsx, app/_components/caseWrite.ts, app/api/cases/facts/route.ts, app/api/workspace/exhibit-book/route.ts, app/builder/_components/IntelligenceOverviewPanel.tsx, app/builder/_flow/CaseTogether.tsx, app/builder/page.tsx, app/cases/[id]/case-file/page.tsx, app/cases/[id]/drafts/page.tsx, app/cases/_components/CaseFilePanel.tsx, **src/lib/case-system/caseFile/caseFile.ts**, src/lib/case-system/caseFile/factSave.ts, src/lib/case-system/caseFile/oldParties.ts, **src/lib/case-system/caseFile/storyLines.ts**, **src/lib/case-system/caseRecord.ts**, src/lib/case-system/caseTitle.ts, src/lib/case-system/drafts/recordDrafts.ts, src/lib/case-system/drafts/respondingDocumentDraft.ts, src/lib/case-system/forms/familyPartyBoxes.ts, src/lib/case-system/forms/formContext.ts, src/lib/case-system/forms/formMap.ts, src/lib/case-system/forms/maps/familyForm10.ts, src/lib/case-system/forms/maps/familyForm13.ts, src/lib/case-system/forms/maps/familyForm13_1.ts, src/lib/case-system/forms/maps/form1A.ts, src/lib/case-system/forms/maps/form8A.ts, src/lib/case-system/forms/maps/form9A.ts, src/lib/case-system/forms/partyBoxes.ts, src/lib/case-system/parties/partiesHeld.ts, src/lib/security/requestNames.ts
-- Checked by (19): scripts/verification/verifyChromePass2.ts, scripts/verification/verifyDraftsFromRecord.ts, scripts/verification/verifyFactMatrix.ts, scripts/verification/verifyFactTypes.ts, scripts/verification/verifyFormMaps.ts, scripts/verification/verifyFormMapsMore.ts, scripts/verification/verifyFormsInvariants.ts, scripts/verification/verifyOffersOneSource.ts, scripts/verification/verifyOldShapeCases.ts, scripts/verification/verifyOneAsker.ts, scripts/verification/verifyPartiesNeverToAi.ts, scripts/verification/verifyPartiesRecord.ts, scripts/verification/verifyPartiesWordsPerCourt.ts, scripts/verification/verifyPass3AskedTwice.ts, scripts/verification/verifyScFlowCore.ts, scripts/verification/verifyServerParties.ts, scripts/verification/verifyStaleCopies.ts, scripts/verification/verifyUiFaults.ts, tests/browser/harness/syntheticIntakeAccount.ts
-
-### app/_components/FilledForm.tsx
-
-The one place a filled official form is offered: its download, its button words, its box list.
-
-- Reads (6): app/_components/IntakeRecovery.tsx, app/_components/Working.tsx, src/lib/case-system/copy/flowCopy.ts, src/lib/case-system/forms/formMap.ts, **src/lib/case-workspace/fileFetch.ts**, src/lib/supabase/client.ts
-- Read by (3): app/_components/FilledForm7A.tsx, app/builder/_flow/CaseTogether.tsx, app/forms/FormsWorkspace.tsx
-- Checked by (0): no suite imports it directly
-
-### src/lib/case-system/caseFile/storyFacts.ts
-
-Each fact the story gives, in plain words with its sentence: the other side, losses, injury, evidence, last payment.
-
-- Reads (2): **src/lib/case-system/dates.ts**, **src/lib/case-system/sentences.ts**
-- Read by (6): **src/lib/case-system/caseFile/storyLines.ts**, **src/lib/case-system/caseFile/storyOffers.ts**, src/lib/case-system/caseFile/storyReader.ts, src/lib/case-system/caseFile/understoodOtherParty.ts, **src/lib/case-system/intakeReview.ts**, src/lib/security/requestNames.ts
-- Checked by (6): scripts/verification/verifyChromePass2.ts, scripts/verification/verifyStaleCopies.ts, scripts/verification/verifyStoryFacts.ts, scripts/verification/verifyStoryOtherParty.ts, scripts/verification/verifyStoryOtherPartyRelations.ts, scripts/verification/verifyUiFaults.ts
-
-### src/lib/case-system/copy/caseWords.ts
-
-The stage, the side and the papers in words, never codes.
-
-- Reads (2): app/builder/_components/builderTypes.ts, **src/lib/case-system/copy/rawKeys.ts**
-- Read by (1): app/builder/_components/IntelligenceOverviewPanel.tsx
-- Checked by (1): scripts/verification/verifyCaseWords.ts
-
-### src/lib/case-system/intelligence/answeredQuestions.ts
-
-Which generic questions the recorded papers and the stage already answer.
-
-- Reads (0): nothing in the repo
-- Read by (7): app/builder/_components/IntelligenceOverviewPanel.tsx, app/builder/_components/civilAnalysis.ts, app/builder/page.tsx, src/lib/case-system/caseFile/heldAnswer.ts, **src/lib/case-system/caseRecord.ts**, src/lib/case-system/intelligence/courtSimplifiedBrain.ts, src/lib/case-system/intelligence/smallClaimsIntelligenceEngine.ts
-- Checked by (2): scripts/verification/verifyOverviewIssueAndDocumentLabels.ts, scripts/verification/verifyRespondingSide.ts
-
-### src/lib/case-system/guided-assistant/answeredInStory.ts
-
-Whether the chat's question is answered by the story or the case's facts.
-
-- Reads (4): **src/lib/case-system/caseFile/caseFile.ts**, src/lib/case-system/caseFile/heldAnswer.ts, **src/lib/case-system/dates.ts**, src/lib/case-system/intakeCheckpoint.ts
-- Read by (2): src/lib/case-system/guided-assistant/conversationIntelligenceEngine.ts, src/lib/case-system/guided-assistant/guidedAssistantOrchestrator.ts
-- Checked by (3): scripts/verification/verifyCharterRetest.ts, scripts/verification/verifyChatPlainWords.ts, scripts/verification/verifyOwnAnswers.ts
-
-### src/lib/case-system/retrieval/citationCheck.ts
-
-Each citation names exactly what its quote comes from (subsection, title, year).
-
-- Reads (0): nothing in the repo
-- Read by (2): **src/lib/case-system/retrieval/checkedAnswer.ts**, src/lib/case-system/retrieval/sourcedQuestions.ts
-- Checked by (2): scripts/content/buildSourceDisplay.ts, scripts/verification/verifyCitations.ts
-
-### src/lib/case-workspace/fileLink.ts
-
-Short-lived signed links that open an uploaded file under its own name.
-
-- Reads (0): nothing in the repo
-- Read by (2): app/api/workspace/documents/file/[id]/[name]/route.ts, app/api/workspace/documents/link/route.ts
-- Checked by (1): scripts/verification/verifyDocumentLink.ts
-
-### src/lib/case-workspace/fileFetch.ts
-
-Every file downloaded or opened: fetched first, tried once more, a failure said on the page.
-
-- Reads (0): nothing in the repo
-- Read by (3): **app/_components/FilledForm.tsx**, app/cases/_components/CaseWorkspace.tsx, app/forms/FormsWorkspace.tsx
-- Checked by (1): scripts/verification/verifyDocumentLink.ts
-
-### src/lib/case-system/canonicalJson.ts
-
-One JSON text per value, whatever order jsonb returns its keys in.
-
-- Reads (0): nothing in the repo
-- Read by (5): app/_components/IntakeRecovery.tsx, app/builder/page.tsx, src/lib/case-system/caseFile/chatTurnFacts.ts, **src/lib/case-system/intakeReview.ts**, **src/lib/case-system/storyBasis.ts**
-- Checked by (1): scripts/verification/verifyFlowFailures.ts
-
-### src/lib/content-library/leaveRuleWords.ts
-
-The Small Claims leave rule in the Act's and the rules' own words, with citations.
-
-- Reads (1): src/lib/case-system/stage-map/citations.ts
-- Read by (1): app/builder/_components/StageAnswerPanel.tsx
-- Checked by (1): scripts/verification/verifyCharterRetest.ts
-
-### src/lib/case-system/intakeReview.ts
-
-The review: entries, remaining questions, confirmation.
-
-- Reads (21): **app/builder/_components/guidedFields.ts**, **app/builder/_components/storyAnswers.ts**, **src/lib/case-system/canonicalJson.ts**, src/lib/case-system/caseFile/answeredElsewhere.ts, **src/lib/case-system/caseFile/caseFile.ts**, src/lib/case-system/caseFile/factStatus.ts, src/lib/case-system/caseFile/factTypes.ts, src/lib/case-system/caseFile/heldAnswer.ts, src/lib/case-system/caseFile/oldParties.ts, **src/lib/case-system/caseFile/storyFacts.ts**, **src/lib/case-system/caseFile/storyOffers.ts**, src/lib/case-system/caseFile/storyReader.ts, **src/lib/case-system/dates.ts**, **src/lib/case-system/intake/claimKind.ts**, src/lib/case-system/intake/questionBank.ts, src/lib/case-system/intake/selectQuestions.ts, src/lib/case-system/intakeCheckpoint.ts, **src/lib/case-system/intakeStory.ts**, **src/lib/case-system/sentences.ts**, **src/lib/case-system/situation/situation.ts**, **src/lib/case-system/storyBasis.ts**
-- Read by (23): app/_components/IntakeRecovery.tsx, app/_components/IntakeReviewPanel.tsx, app/_components/ReviewNeededNotice.tsx, app/api/case/read/route.ts, app/api/cases/route.ts, app/builder/_components/CourtAssistantChat.tsx, app/builder/_components/FamilyStatusTriage.tsx, app/builder/_components/IntelligenceOverviewPanel.tsx, app/builder/_components/SourcedQuestions.tsx, **app/builder/_components/guidedFields.ts**, app/builder/_flow/CaseQuestions.tsx, app/builder/_flow/CaseTogether.tsx, app/builder/page.tsx, app/cases/[id]/layout.tsx, app/dashboard/page.tsx, app/forms/FormsWorkspace.tsx, src/lib/case-system/caseFile/chatTurnFacts.ts, src/lib/case-system/caseFile/factQuestions.ts, src/lib/case-system/flow/storyStated.ts, src/lib/case-system/intake/statedProposals.ts, src/lib/case-system/intakeCheckpoint.ts, src/lib/case-system/savedStep.ts, src/lib/security/intakeGuidanceGate.ts
-- Checked by (55): scripts/verification/verifyAgreementTerms.ts, scripts/verification/verifyAnalysisSafetyGate.ts, scripts/verification/verifyCaseFile.ts, scripts/verification/verifyCaseWords.ts, scripts/verification/verifyChangePath.ts, scripts/verification/verifyCharterRetest.ts, scripts/verification/verifyChromePass2.ts, scripts/verification/verifyClaimKindOneValue.ts, scripts/verification/verifyConfirmationRule.ts, scripts/verification/verifyConfirmedFactChange.ts, scripts/verification/verifyDateEntryPoints.ts, scripts/verification/verifyFactStatus.ts, scripts/verification/verifyFlowFailures.ts, scripts/verification/verifyHomeAsksUnstated.ts, scripts/verification/verifyIntakeGuidanceGate.ts, scripts/verification/verifyIntakeRecovery.ts, scripts/verification/verifyIntakeReview.ts, scripts/verification/verifyKindFromStory.ts, scripts/verification/verifyLateFactSave.ts, scripts/verification/verifyLateRepeatState.ts, scripts/verification/verifyLoanStoriesKind.ts, scripts/verification/verifyMilestoneAskOnce.ts, scripts/verification/verifyNewestAnswerWins.ts, scripts/verification/verifyNewestOnEveryScreen.ts, scripts/verification/verifyNoNamesToModel.ts, scripts/verification/verifyNoPageHeldAnswers.ts, scripts/verification/verifyNotSureGoalReview.ts, scripts/verification/verifyNotSureNeverAsked.ts, scripts/verification/verifyOffersOneSource.ts, scripts/verification/verifyOldShapeCases.ts, scripts/verification/verifyOneStoryReader.ts, scripts/verification/verifyOwnAnswers.ts, scripts/verification/verifyPartiesNeverToAi.ts, scripts/verification/verifyPass3AskedTwice.ts, scripts/verification/verifyReviewFollowUps.ts, scripts/verification/verifyReviewWriter.ts, scripts/verification/verifyScAsker.ts, scripts/verification/verifyScFlowCore.ts, scripts/verification/verifyScOneAsker.ts, scripts/verification/verifyScResults.ts, scripts/verification/verifyServedDateNotWhen.ts, scripts/verification/verifySideChange.ts, scripts/verification/verifySideWording.ts, scripts/verification/verifySituation.ts, scripts/verification/verifyStoryBasis.ts, scripts/verification/verifyStoryFacts.ts, scripts/verification/verifyStoryInvariants.ts, scripts/verification/verifyStoryNamesNeverSent.ts, scripts/verification/verifyUiFaults.ts, scripts/verification/verifyUnderstoodOtherParty.ts, scripts/verification/verifyWantsFollowAmount.ts, scripts/verification/verifyWholeFormRecord.ts, tests/browser/intake-guidance-gate.spec.ts, tests/browser/story-change-every-flow.spec.ts, tests/browser/story-pack.spec.ts
-
-### app/builder/_components/storyAnswers.ts
-
-The story readers: side, filed papers, children, dates, goal, other party.
-
-- Reads (5): **src/lib/case-system/claimAmount.ts**, src/lib/case-system/copy/askCopy.ts, **src/lib/case-system/dates.ts**, **src/lib/case-system/format/recordedAmount.ts**, **src/lib/case-system/sentences.ts**
-- Read by (5): **src/lib/case-system/caseFile/storyLines.ts**, **src/lib/case-system/caseFile/storyOffers.ts**, src/lib/case-system/caseFile/storyReader.ts, **src/lib/case-system/intakeReview.ts**, src/lib/security/requestNames.ts
-- Checked by (12): scripts/verification/verifyCharterRetest.ts, scripts/verification/verifyClaimAmount.ts, scripts/verification/verifyClaimKindOneValue.ts, scripts/verification/verifyDateEntryPoints.ts, scripts/verification/verifyFactSources.ts, scripts/verification/verifyFactStatus.ts, scripts/verification/verifyFormsFromCaseFile.ts, scripts/verification/verifyGuidedFormChat.ts, scripts/verification/verifyKindFromStory.ts, scripts/verification/verifyNameReaderSpeed.ts, scripts/verification/verifyStoryAnswers.ts, scripts/verification/verifyStoryFacts.ts
-
-### app/builder/_components/guidedFields.ts
-
-The civil and Family questions and their choices.
-
-- Reads (7): app/builder/_components/GuidedFormChat.tsx, **src/lib/case-system/caseFile/caseFile.ts**, src/lib/case-system/caseFile/factStatus.ts, **src/lib/case-system/casePosition.ts**, src/lib/case-system/copy/storyGuidance.ts, src/lib/case-system/family/statusTriage.ts, **src/lib/case-system/intakeReview.ts**
-- Read by (9): app/_components/ChangeAnswer.tsx, app/_components/IntakeReviewPanel.tsx, app/builder/_components/CivilIntake.tsx, app/builder/_components/FamilyIntake.tsx, app/builder/_components/GuidedFormChat.tsx, src/lib/case-system/caseFile/factQuestions.ts, **src/lib/case-system/copy/rawKeys.ts**, **src/lib/case-system/intakeReview.ts**, src/lib/case-system/siteQuestions.ts
-- Checked by (21): scripts/verification/verifyAnswerCoverage.ts, scripts/verification/verifyCaseFile.ts, scripts/verification/verifyCaseWords.ts, scripts/verification/verifyChrome29OctFlow.ts, scripts/verification/verifyDateEntryPoints.ts, scripts/verification/verifyEveryQuestionHasFact.ts, scripts/verification/verifyFactPlaces.ts, scripts/verification/verifyFactRegistry.ts, scripts/verification/verifyFactStatus.ts, scripts/verification/verifyFormsFromCaseFile.ts, scripts/verification/verifyGuidedFormChat.ts, scripts/verification/verifyHomeAnswersHeld.ts, scripts/verification/verifyMarriedOnlyTopics.ts, scripts/verification/verifyNoAiQuestionText.ts, scripts/verification/verifyOneDecider.ts, scripts/verification/verifyOneStoryReader.ts, scripts/verification/verifyOwnAnswers.ts, scripts/verification/verifyRawKeys.ts, scripts/verification/verifySiteTextNeverFacts.ts, scripts/verification/verifyStoryAnswers.ts, scripts/verification/verifyUiFaults.ts
-
-### src/lib/case-system/claimAmount.ts
-
-The amount offered from the story.
-
-- Reads (2): **src/lib/case-system/format/recordedAmount.ts**, **src/lib/case-system/sentences.ts**
-- Read by (4): **app/builder/_components/storyAnswers.ts**, **src/lib/case-system/caseFile/storyLines.ts**, **src/lib/case-system/caseFile/storyOffers.ts**, src/lib/case-system/intelligence/narrativePrefill.ts
-- Checked by (3): scripts/verification/verifyCharterRetest.ts, scripts/verification/verifyClaimAmount.ts, scripts/verification/verifyFactStatus.ts
-
-### src/lib/case-system/format/recordedAmount.ts
-
-An amount typed, as a number.
-
-- Reads (0): nothing in the repo
-- Read by (24): app/builder/_components/CivilIntake.tsx, app/builder/_components/IntelligenceOverviewPanel.tsx, app/builder/_components/StageAnswerPanel.tsx, app/builder/_components/proposalCard.ts, **app/builder/_components/storyAnswers.ts**, src/lib/case-system/amountNotes.ts, **src/lib/case-system/caseFile/caseFile.ts**, src/lib/case-system/caseFile/factTypes.ts, src/lib/case-system/caseFile/flowAnswers.ts, src/lib/case-system/caseFile/missingFacts.ts, **src/lib/case-system/caseFile/storyOffers.ts**, src/lib/case-system/caseReview/caseReview.ts, src/lib/case-system/caseReview/caseReviewModel.ts, **src/lib/case-system/claimAmount.ts**, src/lib/case-system/claimDraftEngine.ts, src/lib/case-system/drafts/recordDrafts.ts, src/lib/case-system/family/childSupportDraftEngine.ts, src/lib/case-system/forms/formContext.ts, src/lib/case-system/forms/maps/form10A.ts, src/lib/case-system/forms/maps/form7A.ts, src/lib/case-system/intake/statedProposals.ts, src/lib/case-system/intelligence/amountConsistency.ts, src/lib/case-system/intelligence/smallClaimsIntelligenceEngine.ts, src/lib/case-system/orchestration/civilIntakeCanonicalAdapter.ts
-- Checked by (3): scripts/verification/verifyChromePass2.ts, scripts/verification/verifyRecordedAmount.ts, scripts/verification/verifyUiFaults.ts
-
-### src/lib/case-system/intake/claimKind.ts
-
-The kind of claim.
-
-- Reads (2): src/lib/case-system/intake/claimTypeMatcher.ts, src/lib/case-system/intake/claimTypes.ts
-- Read by (10): app/builder/_components/IntelligenceOverviewPanel.tsx, **src/lib/case-system/caseFile/caseFile.ts**, src/lib/case-system/flow/storyStated.ts, src/lib/case-system/intake/claimTypeAiClassifier.ts, src/lib/case-system/intake/claimTypeOverviewContent.ts, src/lib/case-system/intake/extractIntakeFacts.ts, src/lib/case-system/intake/orchestrateIntakeTurn.ts, src/lib/case-system/intake/storyAnswerProposals.ts, **src/lib/case-system/intakeReview.ts**, src/lib/case-system/understanding/understandCase.ts
-- Checked by (0): no suite imports it directly
-
-### src/lib/case-system/dates.ts
-
-Reading and writing dates.
-
-- Reads (0): nothing in the repo
-- Read by (69): app/_components/AskedField.tsx, app/_components/ChangeAnswer.tsx, app/_components/IntakeReviewPanel.tsx, app/_components/NextStepPractical.tsx, app/_components/SituationQuestions.tsx, app/api/workspace/documents/route.ts, app/api/workspace/exhibit-book/route.ts, app/api/workspace/organisation/route.ts, app/builder/_components/CivilIntake.tsx, app/builder/_components/FamilyIntake.tsx, app/builder/_components/GuidedFormChat.tsx, app/builder/_components/IntelligenceOverviewPanel.tsx, app/builder/_components/StageAnswerPanel.tsx, app/builder/_components/proposalCard.ts, **app/builder/_components/storyAnswers.ts**, app/builder/_flow/ResultsBlocks.tsx, app/cases/[id]/case-file/page.tsx, app/cases/[id]/timeline/page.tsx, app/cases/_components/CaseFilePanel.tsx, src/lib/case-system/caseContextEngine.ts, **src/lib/case-system/caseFile/caseFile.ts**, src/lib/case-system/caseFile/factTypes.ts, src/lib/case-system/caseFile/flowAnswers.ts, src/lib/case-system/caseFile/missingFacts.ts, src/lib/case-system/caseFile/readingStated.ts, src/lib/case-system/caseFile/situationHeld.ts, src/lib/case-system/caseFile/stepDeadlines.ts, **src/lib/case-system/caseFile/storyFacts.ts**, src/lib/case-system/caseFile/storyReader.ts, src/lib/case-system/caseFile/understoodOtherParty.ts, **src/lib/case-system/casePosition.ts**, src/lib/case-system/civilWorkflowEngine.ts, src/lib/case-system/claimDraftEngine.ts, src/lib/case-system/contradictions/contradictionDetectionEngine.ts, src/lib/case-system/deadlines/deadlineEvents.ts, src/lib/case-system/deadlines/holidays.ts, src/lib/case-system/drafts/recordDrafts.ts, src/lib/case-system/events/caseEventCandidates.ts, src/lib/case-system/events/caseEventRequest.ts, src/lib/case-system/family/statusTriage.ts, src/lib/case-system/flow/reviewLines.ts, **src/lib/case-system/guided-assistant/answeredInStory.ts**, src/lib/case-system/guided-assistant/conversationIntelligenceEngine.ts, src/lib/case-system/guided-assistant/conversationMemoryEngine.ts, src/lib/case-system/intake/asker.ts, src/lib/case-system/intake/caseReader.ts, src/lib/case-system/intake/statedProposals.ts, src/lib/case-system/intake/storyAnswerProposals.ts, **src/lib/case-system/intakeReview.ts**, src/lib/case-system/intelligence/intakeNormalizationEngine.ts, src/lib/case-system/intelligence/narrativePrefill.ts, src/lib/case-system/privacy/nameFallback.ts, src/lib/case-system/privacy/nameLabels.ts, **src/lib/case-system/sentences.ts**, **src/lib/case-system/situation/situation.ts**, src/lib/case-system/stage-map/timeRanOut.ts, src/lib/case-system/understanding/understandCase.ts, src/lib/case-system/understanding/understandInput.ts, src/lib/case-workspace/aiAnalysis.ts, src/lib/case-workspace/communicationLog.ts, src/lib/case-workspace/courtDecisionStore.ts, src/lib/case-workspace/exhibitBook.ts, src/lib/case-workspace/exhibitNumbering.ts, src/lib/case-workspace/timeline.ts, src/lib/case-workspace/upcomingDeadline.ts, src/lib/content-library/nextStepPractical.ts, src/lib/content-library/sourceDisplay.ts, src/lib/security/aiSpendLimit.ts, src/lib/security/limitWords.ts
-- Checked by (15): scripts/verification/verifyCaseFile.ts, scripts/verification/verifyChrome29octSafety.ts, scripts/verification/verifyDateEntryPoints.ts, scripts/verification/verifyDatesOneOwner.ts, scripts/verification/verifyFactMatrix.ts, scripts/verification/verifyReviewFollowUps.ts, scripts/verification/verifyScFlowCore.ts, scripts/verification/verifySituation.ts, scripts/verification/verifyTimeRanOut.ts, scripts/verification/verifyUiFaults.ts, scripts/verification/verifyWorkspaceDates.ts, tests/browser/acceptance/small-claims-journeys.spec.ts, tests/browser/ask-once-pages.spec.ts, tests/browser/carry-end-to-end.spec.ts, tests/browser/story-pack.spec.ts
-
-### src/lib/case-system/sentences.ts
-
-Splitting text into sentences.
-
-- Reads (1): **src/lib/case-system/dates.ts**
-- Read by (43): app/builder/_components/StageAnswerPanel.tsx, app/builder/_components/childSupportPrefill.ts, app/builder/_components/motionToChange.ts, **app/builder/_components/storyAnswers.ts**, src/lib/case-system/caseFile/missingFacts.ts, src/lib/case-system/caseFile/readingStated.ts, **src/lib/case-system/caseFile/storyFacts.ts**, **src/lib/case-system/caseFile/storyLines.ts**, **src/lib/case-system/caseFile/storyOffers.ts**, src/lib/case-system/caseFile/storyReader.ts, src/lib/case-system/caseFile/understoodOtherParty.ts, **src/lib/case-system/casePosition.ts**, **src/lib/case-system/claimAmount.ts**, src/lib/case-system/claimDraftEngine.ts, src/lib/case-system/family/triageStoryQuote.ts, src/lib/case-system/familyAffidavitNarrativeEngine.ts, src/lib/case-system/familyStoryReading.ts, src/lib/case-system/flow/oncePerScreen.ts, src/lib/case-system/flow/storyStated.ts, src/lib/case-system/format/previewText.ts, src/lib/case-system/forms/applicabilitySuggestions.ts, src/lib/case-system/guided-assistant/conversationIntelligenceEngine.ts, src/lib/case-system/guided-assistant/guidedAssistantOrchestrator.ts, src/lib/case-system/intake/dangerWords.ts, src/lib/case-system/intake/roleView.ts, src/lib/case-system/intake/statedProposals.ts, src/lib/case-system/intake/tidyWording.ts, **src/lib/case-system/intakeReview.ts**, src/lib/case-system/intelligence/intakeNormalizationEngine.ts, src/lib/case-system/intelligence/narrativePrefill.ts, **src/lib/case-system/parties/parties.ts**, src/lib/case-system/results/scResults.ts, **src/lib/case-system/retrieval/checkedAnswer.ts**, src/lib/case-system/retrieval/crossReferences.ts, src/lib/case-system/servedWords.ts, src/lib/case-system/stage-map/suggestedStep.ts, **src/lib/case-system/storyBasis.ts**, src/lib/case-system/understanding/understandCase.ts, src/lib/case-workspace/courtDecision.ts, src/lib/content-library/nextStepPractical.ts, src/lib/content-library/readability.ts, src/lib/content-library/sideOwnSentences.ts, src/lib/security/requestNames.ts
-- Checked by (7): scripts/verification/verifyBothSidesEveryKind.ts, scripts/verification/verifyDateEntryPoints.ts, scripts/verification/verifyDeadlinesEveryKind.ts, scripts/verification/verifyDefendantView.ts, scripts/verification/verifyReadingStated.ts, scripts/verification/verifyScResults.ts, tests/browser/harness/unsureShown.ts
-
-### src/lib/case-system/copy/rawKeys.ts
-
-Words for stored codes, and the copy guard.
-
-- Reads (4): **app/builder/_components/guidedFields.ts**, **src/lib/case-system/caseFile/caseFile.ts**, src/lib/case-system/intake/questionBank.ts, src/lib/case-system/knowledge/legalReasoningProfiles.ts
-- Read by (8): app/_components/IntakeReviewPanel.tsx, app/_components/NotSavedYet.tsx, app/builder/_components/IntelligenceOverviewPanel.tsx, app/cases/_components/CaseFilePanel.tsx, src/lib/case-system/caseFile/aiCaseContext.ts, **src/lib/case-system/copy/caseWords.ts**, src/lib/case-system/earlierAnswerWords.ts, src/lib/case-system/guided-assistant/guidedAssistantOrchestrator.ts
-- Checked by (7): scripts/verification/verifyChangePath.ts, scripts/verification/verifyChatPlainWords.ts, scripts/verification/verifyClaimKindOneValue.ts, scripts/verification/verifyRawKeys.ts, scripts/verification/verifyStoryFacts.ts, tests/browser/harness/noInternalCodes.ts, tests/browser/story-pack.spec.ts
-
-### src/lib/case-system/stage-map/stageMap.ts
-
-The stage map: every step of each court's process.
-
-- Reads (4): src/lib/case-system/deadlines/deadlineEvents.ts, src/lib/case-system/stage-map/citations.ts, src/lib/case-system/stage-map/civilStages.ts, src/lib/case-system/stage-map/familyStages.ts
-- Read by (40): app/_components/WhatComesNext.tsx, app/api/assistant/law/route.ts, app/api/case/stage-answer/route.ts, app/api/case/strategy/route.ts, app/api/workspace/organisation/route.ts, app/builder/_components/StageAnswerPanel.tsx, app/builder/_components/StageConfirmation.tsx, app/builder/_components/motionToChange.ts, app/builder/_components/stageFromAnswers.ts, app/builder/page.tsx, app/cases/[id]/case-file/page.tsx, app/cases/[id]/page.tsx, app/cases/[id]/timeline/page.tsx, app/cases/_components/CaseFilePanel.tsx, app/dashboard/page.tsx, src/lib/case-system/caseFile/stepDeadlines.ts, **src/lib/case-system/casePosition.ts**, **src/lib/case-system/caseStep.ts**, src/lib/case-system/chat/libraryChat.ts, src/lib/case-system/deadlines/deadlineEngine.ts, src/lib/case-system/intake/caseReader.ts, src/lib/case-system/intelligence/groundedCognition.ts, src/lib/case-system/results/lawAdvice.ts, src/lib/case-system/results/ownClaimStep.ts, src/lib/case-system/results/scResults.ts, **src/lib/case-system/situation/situation.ts**, src/lib/case-system/stage-map/civilStages.ts, src/lib/case-system/stage-map/familyStages.ts, src/lib/case-system/stage-map/resolveStage.ts, src/lib/case-system/stage-map/stageMessages.ts, **src/lib/case-system/stage-map/stageSequence.ts**, src/lib/case-system/stage-map/suggestedStep.ts, src/lib/case-system/stage-map/timeRanOut.ts, src/lib/case-system/understanding/understandCase.ts, src/lib/content-library/computedDeadline.ts, src/lib/content-library/contentInventory.ts, src/lib/content-library/municipalNoticeFirst.ts, src/lib/content-library/sideOwnSentences.ts, src/lib/content-library/stageAnswerView.ts, src/lib/content-library/stageRules.ts
-- Checked by (49): scripts/content/blockGates.ts, scripts/content/draftStageAnswers.ts, scripts/content/promoteContentRun.ts, scripts/content/verifiedContentPipeline.ts, scripts/eval/deadlineCases.ts, scripts/eval/runAccuracyEval.ts, scripts/eval/statementCheck.ts, scripts/law-map/checkLawMap.ts, scripts/rules/checkCorpus.ts, scripts/verification/verifyBothSidesEveryKind.ts, scripts/verification/verifyCaseEvents.ts, scripts/verification/verifyCasePosition.ts, scripts/verification/verifyCaseReader.ts, scripts/verification/verifyChrome545Round.ts, scripts/verification/verifyCitations.ts, scripts/verification/verifyConferenceStages.ts, scripts/verification/verifyCourtTerms.ts, scripts/verification/verifyDeadlineEngine.ts, scripts/verification/verifyDeadlinesEveryKind.ts, scripts/verification/verifyFactRegistry.ts, scripts/verification/verifyFormsBySide.ts, scripts/verification/verifyLawAdvice.ts, scripts/verification/verifyLegalChanges20261121.ts, scripts/verification/verifyLibraryChat.ts, scripts/verification/verifyMarriedOnlyTopics.ts, scripts/verification/verifyMatrixStories.ts, scripts/verification/verifyMunicipalNoticeFirst.ts, scripts/verification/verifyNextStepCard.ts, scripts/verification/verifyNextStepPractical.ts, scripts/verification/verifyNotMarriedEverywhere.ts, scripts/verification/verifyNoticeStep.ts, scripts/verification/verifyPublishedLibrary.ts, scripts/verification/verifyQuestionMeanings.ts, scripts/verification/verifyRespondingSide.ts, scripts/verification/verifyScResultsEveryKind.ts, scripts/verification/verifyServiceDates.ts, scripts/verification/verifySituation.ts, scripts/verification/verifyStageAnswers.ts, scripts/verification/verifyStageMap.ts, scripts/verification/verifyStageResolution.ts, scripts/verification/verifyStageSequence.ts, scripts/verification/verifyStoryNamesNeverSent.ts, scripts/verification/verifyStrategy.ts, scripts/verification/verifyTimeRanOut.ts, scripts/verification/verifyWording20261109.ts, scripts/verification/verifyWording20261122.ts, scripts/verification/verifyWordingLeftovers20261122.ts, scripts/verification/verifyWordingLeftovers3to5_20261122.ts, tests/browser/stage-rule.spec.ts
-
-### src/lib/case-system/stage-map/stageSequence.ts
-
-What comes after each step.
-
-- Reads (3): src/lib/case-system/stage-map/citations.ts, src/lib/case-system/stage-map/civilStages.ts, **src/lib/case-system/stage-map/stageMap.ts**
-- Read by (2): app/_components/WhatComesNext.tsx, **src/lib/case-system/situation/situation.ts**
-- Checked by (7): scripts/eval/statementCheck.ts, scripts/verification/verifyCitations.ts, scripts/verification/verifyConferenceStages.ts, scripts/verification/verifyMatrixStories.ts, scripts/verification/verifyNextStepCard.ts, scripts/verification/verifyStageSequence.ts, scripts/verification/verifyWording20261122.ts
-
-### src/lib/case-system/content-library/nextStepPractical.ts
-
-The next step's forms, filing and service details.
-
-- Reads (0): nothing in the repo
-- Read by (0): nothing
-- Checked by (0): no suite imports it directly
-
-### src/lib/case-system/casePosition.ts
-
-The saved position: the step chosen and the step page's date questions.
-
-- Reads (7): **src/lib/case-system/dates.ts**, src/lib/case-system/deadlines/deadlineEvents.ts, src/lib/case-system/deadlines/serviceEffectiveDate.ts, src/lib/case-system/policy/a2iScope.ts, **src/lib/case-system/sentences.ts**, **src/lib/case-system/situation/situation.ts**, **src/lib/case-system/stage-map/stageMap.ts**
-- Read by (26): app/_components/IntakeReviewPanel.tsx, app/api/assistant/law/route.ts, app/api/case/stage-answer/route.ts, app/api/case/strategy/route.ts, app/api/cases/position/route.ts, app/api/guided-assistant/route.ts, app/api/workspace/organisation/route.ts, app/builder/_components/EventCandidateSurface.tsx, app/builder/_components/StageAnswerPanel.tsx, **app/builder/_components/guidedFields.ts**, app/builder/_components/positionSave.ts, app/builder/page.tsx, app/cases/[id]/layout.tsx, app/cases/[id]/page.tsx, app/cases/[id]/timeline/page.tsx, app/cases/_components/CaseHomeContext.tsx, app/dashboard/page.tsx, src/lib/case-system/caseFile/stepDeadlines.ts, **src/lib/case-system/caseRecord.ts**, **src/lib/case-system/caseStep.ts**, src/lib/case-system/intake/caseReader.ts, src/lib/case-system/intake/caseReaderModel.ts, src/lib/case-system/intake/storyAnswerProposals.ts, src/lib/case-system/results/ownClaimStep.ts, src/lib/case-system/results/scResults.ts, src/lib/content-library/municipalNoticeFirst.ts
-- Checked by (22): scripts/eval/freeFinishLine.ts, scripts/verification/verifyCaseFile.ts, scripts/verification/verifyCasePosition.ts, scripts/verification/verifyCaseWriteQueue.ts, scripts/verification/verifyChrome29OctFlow.ts, scripts/verification/verifyConferenceStages.ts, scripts/verification/verifyConfirmationRule.ts, scripts/verification/verifyDateEntryPoints.ts, scripts/verification/verifyDeadlineEngine.ts, scripts/verification/verifyFactRegistry.ts, scripts/verification/verifyGuidedFormChat.ts, scripts/verification/verifyIntakeReview.ts, scripts/verification/verifyNoticeStep.ts, scripts/verification/verifyPendingPositionSaves.ts, scripts/verification/verifyPresumedLimitation.ts, scripts/verification/verifyQuestionMeanings.ts, scripts/verification/verifyServiceDates.ts, scripts/verification/verifySituation.ts, scripts/verification/verifyStoryAnswers.ts, scripts/verification/verifyUserStory.ts, tests/browser/harness/thisCommitServer.ts, tests/browser/retest-470.spec.ts
-
-### src/lib/case-system/caseStep.ts
-
-Which step a saved case is at.
-
-- Reads (10): app/builder/_components/builderTypes.ts, **src/lib/case-system/caseFile/caseFile.ts**, src/lib/case-system/caseFile/stepDeadlines.ts, **src/lib/case-system/casePosition.ts**, **src/lib/case-system/caseRecord.ts**, src/lib/case-system/claim-types/noticeStep.ts, src/lib/case-system/intake/caseReader.ts, **src/lib/case-system/situation/situation.ts**, **src/lib/case-system/stage-map/stageMap.ts**, src/lib/case-system/stage-map/suggestedStep.ts
-- Read by (7): app/api/workspace/organisation/route.ts, app/cases/[id]/case-file/page.tsx, app/cases/[id]/forms/page.tsx, app/cases/[id]/layout.tsx, app/cases/[id]/page.tsx, app/dashboard/page.tsx, src/lib/case-system/forms/applicabilitySuggestions.ts
-- Checked by (4): scripts/verification/verifyCasePosition.ts, scripts/verification/verifyCaseReader.ts, scripts/verification/verifyCaseRecord.ts, scripts/verification/verifyConferenceStages.ts
-
-### src/lib/case-system/retrieval/corpusIndex.ts
-
-The law library: the saved official texts, searched by passage.
-
-- Reads (3): docs/sources/corpus/superseded.json, src/lib/case-system/retrieval/corpusChunker.ts, src/lib/case-system/retrieval/decisionChunker.ts
-- Read by (9): app/api/intake/sourced-questions/route.ts, **src/lib/case-system/retrieval/checkedAnswer.ts**, src/lib/case-system/retrieval/explainProvision.ts, src/lib/case-system/retrieval/namedProvisions.ts, src/lib/case-system/retrieval/passagesForStory.ts, src/lib/case-system/retrieval/researchStory.ts, src/lib/case-system/retrieval/sourcedQuestions.ts, src/lib/case-system/retrieval/statuteEcho.ts, src/lib/case-system/retrieval/storyRetrieval.ts
-- Checked by (17): scripts/eval/coverageProbe.ts, scripts/eval/explainProbe.ts, scripts/eval/researchProbe.ts, scripts/eval/runLawExam.ts, scripts/eval/runRetrievalRecall.ts, scripts/retrieval/buildCorpusIndex.ts, scripts/retrieval/historicalSources.ts, scripts/verification/verifyAssistantLaw.ts, scripts/verification/verifyCaseUnderstanding.ts, scripts/verification/verifyCharterRetest.ts, scripts/verification/verifyCheckedAnswer.ts, scripts/verification/verifyCorpusRetrieval.ts, scripts/verification/verifyMunicipalNoticeFirst.ts, scripts/verification/verifyPlainExplanations.ts, scripts/verification/verifyResearchStep.ts, scripts/verification/verifySourcedQuestions.ts, scripts/verification/verifyStrategy.ts
-
-### src/lib/case-system/retrieval/checkedAnswer.ts
-
-The checked answer: a legal statement passes only when official text supports it.
-
-- Reads (16): src/lib/audit/aiCallLog.ts, src/lib/case-system/aiModels.ts, src/lib/case-system/intelligence/groundedCognition.ts, src/lib/case-system/intelligence/intelligenceTypes.ts, src/lib/case-system/intelligence/quoteMatch.ts, src/lib/case-system/openaiClient.ts, src/lib/case-system/retrieval/checkedAnswerText.ts, **src/lib/case-system/retrieval/citationCheck.ts**, **src/lib/case-system/retrieval/corpusIndex.ts**, src/lib/case-system/retrieval/explainProvision.ts, src/lib/case-system/retrieval/historicalLaw.ts, src/lib/case-system/retrieval/libraryOwned.ts, src/lib/case-system/retrieval/namedProvisions.ts, src/lib/case-system/retrieval/statuteEcho.ts, src/lib/case-system/retrieval/storyRetrieval.ts, **src/lib/case-system/sentences.ts**
-- Read by (4): app/api/assistant/law/route.ts, app/api/case/understand/route.ts, src/lib/case-system/retrieval/strategy.ts, src/lib/case-system/understanding/understandCase.ts
-- Checked by (6): scripts/eval/runLawExam.ts, scripts/eval/understandingCompare.ts, scripts/verification/verifyCaseUnderstanding.ts, scripts/verification/verifyCheckedAnswer.ts, scripts/verification/verifyStrategy.ts, tests/browser/harness/thisCommitServer.ts
-
-### src/lib/content-library/publishedLibrary.ts
-
-The published library: the checked blocks a step page shows.
-
-- Reads (2): src/lib/content-library/published/stageAnswers.published.json, src/lib/content-library/stageAnswers.ts
-- Read by (3): src/lib/case-system/chat/libraryChat.ts, src/lib/content-library/contentInventory.ts, src/lib/content-library/stageAnswerView.ts
-- Checked by (5): scripts/content/promoteContentRun.ts, scripts/verification/verifyBothSidesEveryKind.ts, scripts/verification/verifyLibraryChat.ts, scripts/verification/verifyPublishedLibrary.ts, scripts/verification/verifyStageResolution.ts
-
-### scripts/content/verifiedContentPipeline.ts
-
-The content pipeline: drafting, checking and publishing library blocks.
-
-- Reads (7): src/lib/case-system/openaiClient.ts, src/lib/case-system/stage-map/citations.ts, **src/lib/case-system/stage-map/stageMap.ts**, src/lib/content-library/genericAnswers.ts, src/lib/content-library/readability.ts, src/lib/content-library/readabilityExceptions.ts, src/lib/content-library/stageAnswers.ts
-- Read by (0): nothing
-- Checked by (13): scripts/content/blockGates.ts, scripts/content/caseLawChecks.ts, scripts/content/draftGenericBlocks.ts, scripts/content/draftStageAnswers.ts, scripts/eval/runAccuracyEval.ts, scripts/verification/verifyCaseLawBatch1.ts, scripts/verification/verifyElidedQuote.ts, scripts/verification/verifyGenericLibrary.ts, scripts/verification/verifyLegalChanges20261121.ts, scripts/verification/verifyPresentationHelp.ts, scripts/verification/verifyStageAnswers.ts, scripts/verification/verifyVerifierRejects.ts, scripts/verification/verifyWording20261109.ts
-
-### src/lib/case-system/caseRecord.ts
-
-The saved case read as facts (side, step, dates, amount) for the chat.
-
-- Reads (10): src/lib/case-system/amountNotes.ts, **src/lib/case-system/caseFile/caseFile.ts**, **src/lib/case-system/caseFile/caseFileOfMaster.ts**, src/lib/case-system/caseFile/unsureAnswer.ts, **src/lib/case-system/casePosition.ts**, **src/lib/case-system/intelligence/answeredQuestions.ts**, **src/lib/case-system/parties/parties.ts**, src/lib/case-system/privacy/modelPayloadNames.ts, **src/lib/case-system/situation/situation.ts**, src/lib/case-system/userStory.ts
-- Read by (14): app/api/assistant/law/route.ts, app/api/case/strategy/route.ts, app/api/cases/form-applicability/route.ts, app/api/workspace/documents/decision-help/route.ts, app/api/workspace/exhibit-book/route.ts, app/api/workspace/organisation/route.ts, app/builder/_components/respondingSide.ts, app/builder/page.tsx, app/cases/[id]/case-file/page.tsx, app/cases/[id]/layout.tsx, app/cases/[id]/timeline/page.tsx, app/cases/_components/CaseHomeContext.tsx, **src/lib/case-system/caseStep.ts**, src/lib/case-system/forms/applicabilitySuggestions.ts
-- Checked by (15): scripts/eval/freeFinishLine.ts, scripts/verification/verifyCaseRecord.ts, scripts/verification/verifyChangePath.ts, scripts/verification/verifyChromePass2.ts, scripts/verification/verifyClaimKindOneValue.ts, scripts/verification/verifyConferenceStages.ts, scripts/verification/verifyFactCoexistence.ts, scripts/verification/verifyFactTypes.ts, scripts/verification/verifyFormsFromCaseFile.ts, scripts/verification/verifyMilestoneAskOnce.ts, scripts/verification/verifyNoNamesToModel.ts, scripts/verification/verifySituation.ts, scripts/verification/verifyStrategy.ts, scripts/verification/verifyUnsureNeverSaved.ts, scripts/verification/verifyWholeFormRecord.ts
-
-<!-- generated:who-reads-what:end -->
+## Who reads what (generated, not committed)
+
+For each shared piece: what it reads and what reads it, built from the imports. It is not kept in this file, because a committed
+copy conflicted in every pair of pull requests (6 Dec 2026). Run `npm run docs:site-map` to write it to
+`docs/generated/who-reads-what.md` (git ignores that file); CI uploads it as the artifact `who-reads-what`.
+`npm run test:site-map` checks that this file holds no generated block and that every shared piece still exists.

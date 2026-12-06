@@ -8,7 +8,7 @@
  *
  * It is not redundant, for the reason CLAUDE.md §8 gives: the recurring failure
  * here is work built on an assumption somebody already disproved. Somebody who
- * finds `docs/reference/civil-annual-practice/` — 34 files of rule-by-rule
+ * finds `docs/reference/civil-annual-practice/` — about 30 files of rule-by-rule
  * structure, sitting in the repository, looking exactly like corpus material —
  * has every reason to add it. Nothing in an allowlist tells them not to.
  *

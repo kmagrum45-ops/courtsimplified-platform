@@ -13,6 +13,10 @@ on:
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - "*.md"
+      - "docs/*.md"
+      - "docs/status/**"
   workflow_dispatch:
 
 # Read-only token: it checks out the code and keeps artifacts; it writes nothing to the repository.

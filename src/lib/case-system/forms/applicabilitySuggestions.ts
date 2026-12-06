@@ -232,8 +232,7 @@ function suggest(
   // reason. A SUGGESTION, never kept by itself: a served defendant can also
   // truthfully say "I have not filed anything yet" (review 2026-10-13), and a
   // kept answer would not follow a later change of stage. The person saves it.
-  const roleSaysDefendant = /defend|respond/i.test(String(asRecord(asRecord(master.intakeData).extra).yourRole ?? ""));
-  if (last === "isCommencedByNoticeOfAction" && record.position.confirmedStage === "starting-case" && side !== "responding" && !roleSaysDefendant) {
+  if (last === "isCommencedByNoticeOfAction" && record.position.confirmedStage === "starting-case" && side !== "responding") {
     return { value: false, reason: "You said you have not filed anything yet, so your case has not been started by a notice of action." };
   }
   if (last === "isMortgageForeclosure" && story && !/\bmortgage|foreclos|power of sale/.test(story)) {

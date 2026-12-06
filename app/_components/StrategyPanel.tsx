@@ -1,5 +1,6 @@
 "use client";
 
+import { retrievalSideOf, sideWordOf } from "@/src/lib/case-system/caseFile/side";
 import { useState } from "react";
 
 import CheckedAnswerPanel from "./CheckedAnswerPanel";
@@ -23,7 +24,7 @@ export default function StrategyPanel({ story, courtPath, side, caseId = null }:
   const [sections, setSections] = useState<Section[]>([]);
   if (process.env.NEXT_PUBLIC_STRATEGY === "off") return null;
   if (!story || story.trim().length < 20 || !["small-claims", "civil", "family"].includes(courtPath)) return null;
-  const role = /defend|respond/i.test(side) ? "defendant" : "plaintiff";
+  const role = retrievalSideOf(sideWordOf(side)) ?? "plaintiff";
 
   async function build() {
     setState("loading");

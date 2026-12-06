@@ -254,7 +254,7 @@ add("d", "no-production-writes", () => {
   return { ok: writers.length > 0 && unguarded.length === 0, detail: `every file that writes user data refuses on VERCEL_ENV=production (writes there: ${unguarded.join(", ")})` };
 });
 add("d", "production-contents", () =>
-  unverifiable("what the production database holds is a fact about the live project (a count(*) on fddlpnibovkkkgboabqb), not about the code; the repo's last record (docs/infra/projects.md, 26 Sep) is 2 accounts and 4 cases"));
+  unverifiable("what the production database holds is a fact about the live project (a count(*) on fddlpnibovkkkgboabqb), not about the code; the repo's last record (docs/ENVIRONMENT.md, 26 Sep) is 2 accounts and 4 cases"));
 
 // ---------------------------------------------------------------------------
 // (e) Remaining questions come only from a fixed, reviewed set.

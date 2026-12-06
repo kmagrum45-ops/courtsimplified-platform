@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SourceLink } from "@/app/_components/SourceLink";
 import { Suspense, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { openCaseFromAddress } from "@/src/lib/case-system/openCase";
@@ -62,14 +63,9 @@ function CitationList({ citations }: { citations: PrincipleCitation[] }) {
     <ul className="space-y-2 text-xs leading-5 text-[#49635c]">
       {citations.map((citation, index) => (
         <li key={`${citation.officialUrl}-${index}`}>
-          <a
-            href={citation.officialUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="font-semibold text-[#2f7d67] underline"
-          >
+          <SourceLink url={citation.officialUrl} className="font-semibold text-[#2f7d67] underline">
             {citation.sourceName}
-          </a>
+          </SourceLink>
           {citation.pinpoint ? <> — {citation.pinpoint}</> : null}
           <span className="text-[#6b8078]"> · verified {citation.verifiedAt}</span>
         </li>

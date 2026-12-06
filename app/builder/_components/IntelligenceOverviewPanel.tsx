@@ -1,4 +1,7 @@
+import type { Side } from "@/src/lib/case-system/caseFile/side";
+import { sideWordOf } from "@/src/lib/case-system/caseFile/side";
 import { lawBehindThis } from "@/src/lib/case-system/retrieval/lawBehind";
+import { SourceLink } from "@/app/_components/SourceLink";
 import { useState } from "react";
 import AppliedLawPanel from "../../_components/AppliedLawPanel";
 import CheckedAnswerPanel from "../../_components/CheckedAnswerPanel";
@@ -34,7 +37,7 @@ import { userStory } from "@/src/lib/case-system/userStory";
 import { kindsOfClaim } from "@/src/lib/case-system/intake/claimKind";
 import { CLAIM_TYPES } from "@/src/lib/case-system/intake/claimTypes";
 import { savePositionQueued } from "./positionSave";
-import { claimKindAnswer, respondingFromRecord, recordWords, claimKindLine, claimKindOf, CLAIM_KIND_QUESTION, isUnsureAnswer, slotText, type CaseFile, type ClaimKindHeld } from "@/src/lib/case-system/caseFile/caseFile";
+import { bringsTheCase, claimKindAnswer, respondingFromRecord, recordWords, claimKindLine, claimKindOf, CLAIM_KIND_QUESTION, isUnsureAnswer, slotText, type CaseFile, type ClaimKindHeld } from "@/src/lib/case-system/caseFile/caseFile";
 import { formatForCourt } from "@/src/lib/case-system/dates";
 import { inWords } from "@/src/lib/case-system/copy/rawKeys";
 import { WorkingButton } from "@/app/_components/Working";
@@ -198,6 +201,8 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
   // The person's side, from the record, chooses the view (roleView.ts): a person being sued never sees what is written
   // for the person suing (Chrome check of #550, S5).
   const responding = respondingFromRecord(caseFile, role);
+  // The side as the overview states it: the case file's, the one owner (caseFile/side.ts); the form's copy only when the file holds none.
+  const sideHeld: Side | null = responding ? "responding" : caseFile && bringsTheCase(caseFile) ? "bringing" : sideWordOf(role);
   const claimTypeContent = kindId && facts ? buildClaimTypeOverviewContent(facts, undefined, kindId, responding) : null;
   const hasDefamationSignal = issueSignals.some((item) => /defamation|reputation/i.test(item));
   const hasAdoptionSignal = issueSignals.some((item) => /adoption/i.test(item));
@@ -228,7 +233,7 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
   // Asked of the person suing only: for someone being sued, "the defendant" is themselves (role audit, 11 Nov).
   // And only while the case file holds no answer to it, or "not sure", from another place (C9: the one function).
   const askDefenceQuestion =
-    hasClaimAndService && !/defendant|responding/i.test(role) && missingWords(caseFile, [defenceQuestion], { filing: filingFacts, responding: respondingFromRecord(caseFile ?? undefined) }).length > 0;
+    hasClaimAndService && !responding && missingWords(caseFile, [defenceQuestion], { filing: filingFacts, responding: respondingFromRecord(caseFile ?? undefined) }).length > 0;
   /*
    * "What to confirm next" used to display a MODEL-WRITTEN QUESTION about this
    * user's matter, on the main builder screen, with no guard.
@@ -381,7 +386,7 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
   const snapshotRows: Array<[string, string]> = [
     ["Court", analysis.courtPath === "small-claims" ? "Small Claims Court" : analysis.courtPath === "family" ? "Family court" : "Superior Court of Justice"],
     ...(parties ? ([["Parties recorded", parties]] as Array<[string, string]>) : []),
-    ...(roleInWords(role, roleWords) ? ([["Your role", roleInWords(role, roleWords)]] as Array<[string, string]>) : []),
+    ...(roleInWords(sideHeld, analysis.courtPath, roleWords) ? ([["Your role", roleInWords(sideHeld, analysis.courtPath, roleWords)]] as Array<[string, string]>) : []),
     ["Current stage", stageWords ?? displayStage(caseStage)],
     ...(timeline ? ([["When it happened", timeline]] as Array<[string, string]>) : []),
     ...(amount ? ([["Amount", formatRecordedAmount(amount)]] as Array<[string, string]>) : []),
@@ -451,7 +456,7 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
           <StrategyPanel
             story={userStory(intake)}
             courtPath={analysis.courtPath}
-            side={String(intake.extra?.yourRole ?? intake.extra?.role ?? "")}
+            side={sideHeld ?? ""}
             caseId={caseId}
           />
         </Card>
@@ -539,9 +544,9 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
                   {route.citations.map((citation) => (
                     <li key={citation.officialUrl}>
-                      <a className="text-[#2f7d67] underline" href={citation.officialUrl} target="_blank" rel="noreferrer">
+                      <SourceLink url={citation.officialUrl} className="text-[#2f7d67] underline">
                         {citation.sourceName}
-                      </a>
+                      </SourceLink>
                       {citation.pinpoint ? ` — ${citation.pinpoint}` : null}
                     </li>
                   ))}
@@ -561,9 +566,9 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
           <ul className="mt-3 list-disc space-y-1 pl-5">
             {topic.citations.map((citation) => (
               <li key={citation.officialUrl}>
-                <a className="text-[#2f7d67] underline" href={citation.officialUrl} target="_blank" rel="noreferrer">
+                <SourceLink url={citation.officialUrl} className="text-[#2f7d67] underline">
                   {citation.sourceName}
-                </a>
+                </SourceLink>
               </li>
             ))}
           </ul>

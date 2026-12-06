@@ -20,7 +20,7 @@
  * the CLI prompts for the password in the terminal if it needs it.
  *
  * A SQL dump does not contain uploaded file bytes (storage objects), only
- * their rows. See docs/infra/projects.md.
+ * their rows. See docs/ENVIRONMENT.md.
  */
 import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
