@@ -48,6 +48,8 @@ session counts as NOT signed in (`is_anonymous` exists in the installed auth-js 
 - src/lib/case-system/builderDraftStorage.ts: changed or deleted by this branch (guest code removed, or the gate).
 - src/lib/case-system/storage/directStorageAllowlist.json: changed or deleted by this branch (guest code removed, or the gate).
 
+- src/lib/case-system/intakeCheckpoint.ts: the field for a carried guest intake removed with its only writer.
+
 ## How searched
 
 grep over app/ and src/ for `guest`, `Guest`, `guestCarry`, `startSignIn`, `SignInForSafetyCheck`, `GUEST_ACCOUNT_NOTICE`; find over app/ for page.tsx and route.ts; grep of every route.ts for `getAuthenticatedUser`, `withConfirmedGuidance`; grep of the words "sign in" on screen. Counts are re-made as each deletion is done and an empty search is pasted in the PR.
