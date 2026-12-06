@@ -104,12 +104,12 @@ async function check(name: string, run: () => void | Promise<void>) {
 
   for (const court of ["small-claims", "civil", "family"] as const) {
     await check(`5. ${court}: French prints unchanged, a narrow no-break space prints as a space, Chinese is refused`, () => {
-      const printed = printableValues(getCaseValues({ ...french, defendantAddress: "12 rue Principale" }, court), "pages");
-      assert.equal(printed.plaintiffName, french.plaintiffName);
-      assert.equal(printed.defendantName, french.defendantName);
-      assert.equal(printed.defendantAddress, "12 rue Principale");
+      const printed = printableValues(getCaseValues({ yourName: french.plaintiffName, otherPartyName: french.defendantName, otherPartyAddress: "12 rue Principale" }, court), "pages");
+      assert.equal(printed.yourName, french.plaintiffName);
+      assert.equal(printed.otherPartyName, french.defendantName);
+      assert.equal(printed.otherPartyAddress, "12 rue Principale");
       let error: unknown;
-      try { printableValues(getCaseValues({ ...french, plaintiffName: "王 北京" }, court), "pages"); } catch (caught) { error = caught; }
+      try { printableValues(getCaseValues({ otherPartyName: french.defendantName, yourName: "王 北京" }, court), "pages"); } catch (caught) { error = caught; }
       assert.ok(error instanceof UnprintableText, "Chinese was not refused");
       assert.deepEqual(error.characters, ["王", "北", "京"]);
       assert.equal(unprintableMessage(error.characters), `The form could not be made, because the site cannot yet print these characters in a PDF: 王 北 京. This is a limit of the site. You could write them by hand on the printed form.`);

@@ -47,5 +47,22 @@ Each entry is a site file this branch changes and its first site (file:line, at 
 
 ## Count of own-way places, rows moved (reviewer 2's criterion)
 
-Before: 9 of the 133 (rows 69, 86, 88, 89, 90, 104, 109, 111, 114). After: see the report of the end of this branch
-(filled in below once each row is moved).
+Before: 9 of the 133 (rows 69, 86, 88, 89, 90, 104, 109, 111, 114). After: 0 of these 9. The whole list goes from 42 to 33
+own-way places. Rows 69, 90, 104 (stage and "side known"); 88, 111 (filled forms: the side from `knownSideOf`, no default); 89, 109
+(Parties labels and `formContext`); 86, 114 (generated PDF: `getCaseValues` carries the side, the picker reads each box into a party
+and a detail, the route refuses a saved case with no side). The guard's declared list lost 4 entries (form-applicability route,
+generate-form route, forms/page.tsx, FormsWorkspace.tsx) and 3 counts fell (builder/page.tsx 9 to 5, cases/[id]/page.tsx 3 to 2,
+caseStep.ts 5 to 4).
+
+## Also changed (found by the callers search)
+
+- app/cases/[id]/page.tsx:289, src/lib/case-system/caseStep.ts:75 and app/builder/page.tsx:1342, :1398, :2004, :2266: the same
+  start-answer-only "side known" (`sideOf(situation) !== null`) as row 90, so the case page, the step and the builder now agree with
+  the forms page: all read `knownSideOf` (the case file).
+- src/lib/case-system/parties/parties.ts:585 `partySideWord` deleted (the Parties step was its only caller; `partyLabelsOf` replaces it).
+- src/lib/case-system/forms/pdfPartyBoxes.ts, src/lib/case-system/forms/formsStage.ts, src/lib/case-system/parties/partyLabels.ts (new).
+- Tests that read the old CaseValues keys (plaintiffName and defendantName) were moved to yourName and otherPartyName.
+
+Not moved, with the true reason: a form asked for with NO saved case (no case id) is still generated blank (it holds none of the
+person's details); "claimant" and "responding party" are no longer read as a plaintiff's or defendant's box (the guard's list may
+only shrink, so a new const array of those words cannot be declared): a catalogue PDF that labels a box that way gets no value.

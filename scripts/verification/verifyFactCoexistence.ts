@@ -18,7 +18,7 @@
  *   - caseFileOf (caseFileOfMaster)          -- the case file every screen reads
  *   - readCaseRecord(...).otherParty         -- the case page and the forms page
  *   - storedIntakeValues(...).otherParty     -- the form prefill (builder/page.tsx)
- *   - getCaseValues(...).defendantName       -- generate-form's values (app/api/generate-form/route.ts)
+ *   - getCaseValues(...).otherPartyName      -- generate-form's values (app/api/generate-form/route.ts)
  * and, for the amount, an answer through the rail against a different old copy. Finally: the browser's
  * whole-checkpoint save (intakeCheckpoint.ts saveCheckpoint) must keep the facts the rail wrote.
  *
@@ -35,7 +35,7 @@ import { applyFactWrites, factRecordsOf, type FactWrite } from "../../src/lib/ca
 import { readCaseRecord, storedIntakeValues } from "../../src/lib/case-system/caseRecord";
 import { saveCheckpoint, type Checkpoint, type IntakeCourt } from "../../src/lib/case-system/intakeCheckpoint";
 // generate-form builds a database client when imported: given a placeholder address it never calls (no secret, no network).
-type GetCaseValues = (master: unknown, court: IntakeCourt) => { defendantName: string };
+type GetCaseValues = (master: unknown, court: IntakeCourt) => { otherPartyName: string };
 
 const OWNER = "11111111-1111-4111-8111-111111111111";
 const FLOW = "22222222-2222-4222-8222-222222222222";
@@ -111,7 +111,7 @@ async function main() {
       "caseRecord.ts:169 reads intakeData.otherParty / extra.otherParty unless the change record (not the fact record) says otherwise");
     check(`${court}: storedIntakeValues -- the form prefill has no other party after the removal`, !storedIntakeValues(rewritten).otherParty,
       "caseRecord.ts:206 picks intakeData.otherParty / extra.otherParty / civilInput.otherParty directly");
-    check(`${court}: getCaseValues -- generate-form's defendant is not the removed name`, !getCaseValues(rewritten, court).defendantName.includes(OLD),
+    check(`${court}: getCaseValues -- generate-form's other party is not the removed name`, !getCaseValues(rewritten, court).otherPartyName.includes(OLD),
       "app/api/generate-form/route.ts:589-600 deep-searches the whole saved row for any key named otherParty");
 
     // A newer answer through the new path wins over an older copy (Small Claims and civil keep an amount on the form).
