@@ -160,3 +160,10 @@ To show one: click it; if it opens that case, add `{ "url": ..., "citation": ...
 - Removing the live CanLII feature (`AppliedLawPanel`, `ResearchPanel`, `CourtDecisionPanel`, `/api/canlii/case`, `canliiServer.ts`): only after showing what a person loses.
 - The reading-speed job (S1 above: median 24 s, the page promises "10 to 20 seconds"), including changing that promise to the measured range.
 - "Count my deadline" then "Saved to your case." with no date entered: belongs to the dates fact; check it when dates is finished (#654).
+
+## 10. Found while proving #654 live (6 Dec 2026)
+
+| # | What | State |
+|---|---|---|
+| D1 | The 25 story runs read the case page (`/cases/<id>`) before "Show my next step" is pressed: it shows the gate page ("Your information is confirmed. Your next step is ready. Open it from your confirmed information; nothing needs to be answered again."), not the case file, so the Deadline rows are never rendered in a story run. The row is reachable: `dates-live.spec.ts` seeds a case with guidance current and reads "Deadline Deliver a statement of defence (Form 18A): November 23, 2026. That date has already passed." live | Not fixed. To cover the row in the stories the story spec must press `case-show-next-step` and wait for the guidance before reading the case page. Why `guidanceInputRevision` is unset after the person has seen the results page of the two-page flow is not traced (NOT PROVEN) |
+| D2 | `dates-live.spec.ts` seeds its cases through the service role, not through a person's path (without the intake checkpoint and the guidance revision the case page shows the review gate) | Declared limit of that check |

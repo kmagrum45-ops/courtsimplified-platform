@@ -11,21 +11,24 @@
 import { findStage } from "../stage-map/stageMap";
 import { caseDatesFrom } from "../deadlines/deadlineEvents";
 import { computedDeadlinesFor } from "../../content-library/computedDeadline";
+import { limitPassedState } from "../../content-library/nextStepPractical";
 import { caseFileOf, withCaseFileDates } from "./caseFile";
 import { readCheckpoint } from "../intakeCheckpoint";
 import { fullDayIn, readCasePosition } from "../casePosition";
 import { stageLineWords } from "../stage-map/timeRanOut";
 import { todayInOntario } from "../dates";
 
-export type CountedDeadline = { id: string; what: string; date: string };
+/** `passed`: has the day gone by, today being Ontario's? limitPassedState, the one test the next-step card uses. */
+export type CountedDeadline = { id: string; what: string; date: string; passed: boolean };
 
-export function countedStepDeadlines(stepId: string | null | undefined, dateAnswers: Record<string, string> | null | undefined): CountedDeadline[] {
+export function countedStepDeadlines(stepId: string | null | undefined, dateAnswers: Record<string, string> | null | undefined, today: string = todayInOntario()): CountedDeadline[] {
   const stage = stepId ? findStage(stepId) : null;
   if (!stage || !dateAnswers || !Object.keys(dateAnswers).length) return [];
   return computedDeadlinesFor(stage.deadlines, caseDatesFrom(dateAnswers), "caseFile").map((entry) => ({
     id: entry.deadlineId,
     what: stage.deadlines.find((deadline) => deadline.id === entry.deadlineId)?.what ?? "",
     date: entry.date,
+    passed: limitPassedState({ date: entry.date, statutory: entry.statutory }, today).passed,
   })).filter((entry) => entry.what);
 }
 

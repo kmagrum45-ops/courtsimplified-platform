@@ -372,6 +372,10 @@ jobs:
       - name: A running-time step is never shown beside a counted date that has passed
         run: npm run test:time-ran-out
 
+
+      - name: One "today" and one "has it passed?" for every counted date (no UTC day, no own comparison)
+        run: npm run test:dates-one-owner
+
       - name: The follow-up chat's first reply reads from the confirmed intake
         run: npm run test:chat-first-line
 
