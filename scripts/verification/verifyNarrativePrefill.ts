@@ -48,7 +48,7 @@ const unclear = extractNarrativePrefill({ narrative: "Someone served a claim, bu
 assert.ok(unclear.questions.some((question) => /who served whom/i.test(question)));
 assert.equal(directPrefillValues(unclear).serviceDetails, undefined);
 
-const contradictory = extractNarrativePrefill({ narrative: "I was served with a claim, but I served the claim too.", courtPath: "civil" });
+const contradictory = extractNarrativePrefill({ narrative: "I was served with a claim, but I sued him first.", courtPath: "civil" });
 assert.ok(contradictory.facts.some((fact) => fact.field === "yourRole" && fact.state === "contradictory"));
 
 const expandedNarrative = "My address is 123 Main Street, Toronto. Contact me at alex@example.test. I offered to settle for $1,200, but they rejected my settlement offer. The judgment remains unpaid. This is urgent because my deadline is tomorrow. There is an existing court order. The total is $2,500 and includes $2,000 invoice and $500 repair cost.";

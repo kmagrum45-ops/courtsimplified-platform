@@ -19,6 +19,7 @@ import { dateMentionsIn, MONTH_NAMES_PATTERN, MONTH_WORDS_EN } from "../../../sr
 import { claimAmountFromStory } from "../../../src/lib/case-system/claimAmount";
 import { formatAmount } from "../../../src/lib/case-system/format/recordedAmount";
 import { NO_CHILDREN } from "../../../src/lib/case-system/copy/askCopy";
+import type { Side } from "../../../src/lib/case-system/caseFile/side";
 
 export type StoryAnswer = { value: string; quote: string };
 
@@ -97,6 +98,10 @@ const SUED_ME = new RegExp(
     `\\b${OTHER_PERSON} (?:started|opened|filed|brought) (?:a |an )?(?:court |family )?(?:case|application|claim)\\b`,
     "\\b(?:filed|brought) (?:a |an )?(?:claim|case|application) against me\\b",
     "\\bi got served\\b",
+    // The words the Family triage and the narrative prefill read for a served respondent (round 11 (d)): the court's own
+    // word for the person, and an application or claim against them.
+    "\\bi(?:'m| am|m) the (?:respondent|defendant)\\b",
+    "\\b(?:an? )?(?:application|claim) against me\\b",
     "\\bi (?:just )?(?:got|received) (?:a |the )?statement of claim\\b",
     "\\b(?:a )?process server (?:gave|handed|served|brought) me\\b",
     "\\b(?:gave|handed) me (?:the |some )?(?:court )?(?:papers|application|claim)\\b",
@@ -112,7 +117,7 @@ const I_START = new RegExp(
     "\\bi(?:'m| am|m) suing\\b",
     "\\bim suing\\b",
     "\\bi sued\\b",
-    "\\bi (?:filed|started|opened|brought) (?:a |an |my )?(?:court |family )?(?:claim|application|case)\\b",
+    "\\bi (?:filed|started|opened|brought) (?:a |an |my |the )?(?:court |family )?(?:claim|application|case)\\b",
   ].join("|"),
   "i",
 );
@@ -139,28 +144,38 @@ const CIVIL_WANT_MONEY = /\bi (?:want|need|would like) (?:my money back|(?:him|h
  * served parent still says "i want joint custody"); served and starting
  * together say nothing for sure, so the question is asked.
  */
-function roleFromStory(story: string, wants: RegExp, sides: { sued: string; starting: string }): StoryAnswer | null {
+/**
+ * THE ONE STORY READER OF SIDE (site owner, 6 Dec 2026, round 11 (d)). Until then three readers of the person's story
+ * decided the side in three ways: this one, a Family-only boolean in familyStoryReading.ts and a cue table in the Small
+ * Claims review (intakeReview.ts). Over every story with an answer key (the story review set, the story pack, the matrix, the acceptance
+ * journeys) and the questions and hypotheticals each must leave alone, this was the reader that never said a wrong side
+ * on a story that did not plainly state one (the table is in the pull request); the other two are deleted, and so are
+ * the phrase lists the narrative prefill and the Family normaliser kept. test:side-one-owner fails on a fourth.
+ *
+ * It answers in the owner's tokens (caseFile/side.ts: "bringing" or "responding"), with the words the story used. It
+ * never writes the case file's side slot: a story's side is a suggestion the person confirms or answers (s. 4), shown
+ * through the one story reader (caseFile/storyReader.ts, `statedInStory`), the chat's "From what you told us" offer and
+ * the start's cross-check. Only the person's own answers fill the slot (side.ts `sideOfParts`).
+ */
+/** The courts the reader reads for (the same three as caseFile/storyReader.ts StoryCourt). */
+export type SideCourt = "small-claims" | "civil" | "family";
+export type StorySide = { value: Side; quote: string };
+/**
+ * What the story says of the person's side: `side` when it says one plainly, `both` when it plainly says both (served
+ * with a claim and starting one: nothing is said for sure, so the person is asked), neither when it says neither.
+ */
+export function readSideOfStory(story: string, court: SideCourt): { side: StorySide | null; both: boolean } {
+  const wants = court === "family" ? FAMILY_WANT_ORDER : CIVIL_WANT_MONEY;
   const sued = firstPlain(story, SUED_ME);
   const starting = firstPlain(story, I_START);
-  if (sued && starting) return null;
-  if (sued) return { value: sides.sued, quote: sued };
-  if (starting) return { value: sides.starting, quote: starting };
+  if (sued && starting) return { side: null, both: true };
+  if (sued) return { side: { value: "responding", quote: sued }, both: false };
+  if (starting) return { side: { value: "bringing", quote: starting }, both: false };
   const wanting = firstPlain(story, wants);
-  return wanting ? { value: sides.starting, quote: wanting } : null;
+  return { side: wanting ? { value: "bringing", quote: wanting } : null, both: false };
 }
-
-/** Civil: "plaintiff" or "defendant", when the story says which plainly. */
-export function civilRoleFromStory(story: string): StoryAnswer | null {
-  return roleFromStory(story, CIVIL_WANT_MONEY, { sued: "defendant", starting: "plaintiff" });
-}
-
-/**
- * Family: "applicant" or "respondent", when the story says which plainly. A
- * person asking to change their own order is the one bringing it, which the
- * family form's "applicant" option ("I'm starting it (or I want to)") holds.
- */
-export function familyRoleFromStory(story: string): StoryAnswer | null {
-  return roleFromStory(story, FAMILY_WANT_ORDER, { sued: "respondent", starting: "applicant" });
+export function sideFromStory(story: string, court: SideCourt): StorySide | null {
+  return readSideOfStory(story, court).side;
 }
 
 /**

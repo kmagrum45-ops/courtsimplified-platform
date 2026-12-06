@@ -18,12 +18,24 @@ import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
 import { MARRIED_TRIAGE_QUESTION } from "../../../src/lib/case-system/family/statusTriage";
 import { factStatus } from "../../../src/lib/case-system/caseFile/factStatus";
 import { sideWordOf } from "../../../src/lib/case-system/caseFile/side";
+import { sideWordsOf } from "../../../src/lib/case-system/caseFile/sideWords";
 import type { CaseFile, SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
 import { quotesOf, statedInStory, type StoryCourt, type StoryValue } from "../../../src/lib/case-system/intakeReview";
 
 const storyOf = (values: GuidedValues) => (typeof values.facts === "string" ? values.facts : "");
 /** What the story states (intakeReview.ts statedInStory): the one story reader, read by every field below. */
 const read = (values: GuidedValues, court?: StoryCourt) => quotesOf(statedInStory(storyOf(values), [], court));
+/**
+ * The side the story states, as the court's own word for it (the option value this court's side box holds: "applicant" /
+ * "respondent", "plaintiff" / "defendant"). The story reader answers in the owner's tokens (side.ts); the words come from
+ * sideWordsOf.
+ */
+const sideOffer = (found: StoryValue | undefined, court: "civil" | "family") => {
+  const side = sideWordOf(found?.value);
+  if (!found || !side) return null;
+  const words = sideWordsOf(court);
+  return { value: (side === "bringing" ? words.starts : words.responds).toLowerCase(), quote: found.quote };
+};
 /** A list the reader gives (the kinds of claim, the papers filed), in the shape offeredFiled takes. */
 const listOf = (found: StoryValue | undefined) => (found && Array.isArray(found.value) ? { value: found.value, quote: found.quote } : null);
 
@@ -98,7 +110,7 @@ export function familyGuidedFields(options: { issues: GuidedChoice[]; filed: Gui
     {
       key: "yourRole",
       label: "Your side",
-      fromStory: (values) => read(values, "family").side ?? null,
+      fromStory: (values) => sideOffer(read(values, "family").side, "family"),
       question: "Are you starting a family case, or responding to one the other person started?",
       why: "Your side decides which forms and deadlines are yours, so we only show you your own.",
       kind: "choice",
@@ -227,7 +239,7 @@ export function civilGuidedFields(options: { issues: GuidedChoice[]; documents: 
     {
       key: "yourRole",
       label: "Your side",
-      fromStory: (values) => read(values, "civil").side ?? null,
+      fromStory: (values) => sideOffer(read(values, "civil").side, "civil"),
       question: "Are you suing someone, or is someone suing you?",
       why: "Your side decides which forms and deadlines are yours, so we only show you your own.",
       kind: "choice",

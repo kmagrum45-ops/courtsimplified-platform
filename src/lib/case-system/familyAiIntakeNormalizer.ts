@@ -8,6 +8,7 @@ import type {
   SafetyConcernType,
   SupportIssueType,
 } from "./types/family-case.ts";
+import { readSideOfStory } from "../../../app/builder/_components/storyAnswers";
 
 export type FamilyAiIntakeInput = {
   caseStage?: string;
@@ -254,35 +255,11 @@ function normalizeRole(value: unknown, text: string): FamilyUserRole {
   const explicit = normalize(value);
   if ((EXPLICIT_ROLES as string[]).includes(explicit)) return explicit as FamilyUserRole;
 
-  const said = normalize(text);
-  const respondentPhrases = [
-    "i am the respondent",
-    "i'm the respondent",
-    "i was served",
-    "i got served",
-    "i have been served",
-    "i've been served",
-    "served me",
-    "took me to court",
-    "taking me to court",
-    "started a case against me",
-    "filed against me",
-  ];
-  const applicantPhrases = [
-    "i am the applicant",
-    "i'm the applicant",
-    "i started the case",
-    "i filed an application",
-    "i filed the application",
-    "i want to start a case",
-    "i want to take him to court",
-    "i want to take her to court",
-  ];
-  const respondent = includesAny(said, respondentPhrases);
-  const applicant = includesAny(said, applicantPhrases);
-  if (respondent && !applicant) return "respondent";
-  if (applicant && !respondent) return "applicant";
-  if (includesAny(said, ["joint applicant", "joint application"])) return "joint-applicant";
+  // The one story reader of side (storyAnswers.ts), never phrase lists of this file's own. A story that plainly says both
+  // sides, or neither, is "not-sure": never a guess (CLAUDE.md s. 4).
+  const { side } = readSideOfStory(text, "family");
+  if (side) return side.value === "responding" ? "respondent" : "applicant";
+  if (includesAny(normalize(text), ["joint applicant", "joint application"])) return "joint-applicant";
 
   return "not-sure";
 }

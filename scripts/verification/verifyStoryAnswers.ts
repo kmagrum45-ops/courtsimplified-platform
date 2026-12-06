@@ -73,14 +73,14 @@ import {
   sentences,
   childrenFromStory,
   childrenPartialFromStory,
-  civilRoleFromStory,
-  familyRoleFromStory,
+  sideFromStory,
   goalFromStory,
   otherPartyFromStory,
   otherPartyNameFromStory,
   servedDateFromStory,
   type StoryAnswer,
 } from "../../app/builder/_components/storyAnswers";
+import { sideWordsOf } from "../../src/lib/case-system/caseFile/sideWords";
 import {
   MOTION_TO_CHANGE_LINE,
   TEMPORARY_MOTION_FOLD_LABEL,
@@ -108,6 +108,11 @@ function check(name: string, ok: boolean, detail = "") {
   if (!ok) failures += 1;
 }
 const shown = (answer: StoryAnswer | null) => (answer ? `${JSON.stringify(answer.value)} from ${JSON.stringify(answer.quote)}` : "nothing");
+
+// The one story reader of side answers in the owner's tokens; the tests below speak the court's words.
+const courtWord = (court: "civil" | "family") => (story: string) => { const read = sideFromStory(story, court); return read ? { value: (read.value === "bringing" ? sideWordsOf(court).starts : sideWordsOf(court).responds).toLowerCase(), quote: read.quote } : null; };
+const civilSideWord = courtWord("civil");
+const familySideWord = courtWord("family");
 
 /*
  * What each story says, read from the story itself. `null` means the story
@@ -167,7 +172,7 @@ for (const persona of stories) {
   const expected = EXPECTED[persona.id];
   if (!expected) continue;
   const id = persona.id;
-  const role = persona.path === "family" ? familyRoleFromStory(persona.story) : civilRoleFromStory(persona.story);
+  const role = persona.path === "family" ? familySideWord(persona.story) : civilSideWord(persona.story);
   if (expected.role === "unsaid") check(`${id}: side: nothing (the story does not say)`, role === null, shown(role));
   else check(`${id}: side is the persona's own (${persona.role}), quoting the story`, role?.value === persona.role && persona.story.includes(role.quote), shown(role));
 
@@ -198,13 +203,13 @@ console.log("\n2. Plain statements the walkthrough reviewer named are read");
     ["i pay 900 a month from a 2022 order. how do i get it lowered", "applicant"],
     ["i started a case for child support in april", "applicant"],
   ];
-  for (const [story, side] of family) check(`family '${story}' is the ${side}`, familyRoleFromStory(story)?.value === side, shown(familyRoleFromStory(story)));
+  for (const [story, side] of family) check(`family '${story}' is the ${side}`, familySideWord(story)?.value === side, shown(familySideWord(story)));
   const civil: [string, string][] = [
     ["i slipped on ice. i want to sue the city", "plaintiff"],
     ["i got served a statement of claim from my old partner", "defendant"],
     ["he stopped showing up. i want my money back", "plaintiff"],
   ];
-  for (const [story, side] of civil) check(`civil '${story}' is the ${side}`, civilRoleFromStory(story)?.value === side, shown(civilRoleFromStory(story)));
+  for (const [story, side] of civil) check(`civil '${story}' is the ${side}`, civilSideWord(story)?.value === side, shown(civilSideWord(story)));
   const parties: [string, string][] = [
     ["i want to sue my old landlord for my deposit", "landlord"],
     ["i hired a contractor and he never finished", "contractor"],
@@ -236,7 +241,7 @@ console.log("\n2. Plain statements the walkthrough reviewer named are read");
   check("'my ex named Sarah' gives Sarah", otherPartyNameFromStory("my ex named Sarah took me to court")?.value === "Sarah", shown(otherPartyNameFromStory("my ex named Sarah took me to court")));
   // 11: applying to the court is starting it.
   for (const story of ["i want to apply for a divorce", "i want to apply to the court for custody", "i need to apply for child support"]) {
-    check(`family '${story}' is the applicant`, familyRoleFromStory(story)?.value === "applicant", shown(familyRoleFromStory(story)));
+    check(`family '${story}' is the applicant`, familySideWord(story)?.value === "applicant", shown(familySideWord(story)));
   }
   // 6: a real date with the served words is still read.
   check("'i was served on february 29 2024' is read", servedDateFromStory("i was served on february 29 2024")?.value === "February 29, 2024");
@@ -246,13 +251,13 @@ console.log("\n2. Plain statements the walkthrough reviewer named are read");
 console.log("\n3. Questions, doubts and 'what if's give nothing");
 {
   const none: [string, (story: string) => StoryAnswer | null, string][] = [
-    ["civil side", civilRoleFromStory, "what happens if someone sues me?"],
-    ["civil side", civilRoleFromStory, "i dont know if i want to sue him"],
-    ["civil side", civilRoleFromStory, "can i sue my landlord?"],
-    ["civil side", civilRoleFromStory, "he sued me and now i want to sue him back"],
-    ["family side", familyRoleFromStory, "should i take my ex to court"],
-    ["family side", familyRoleFromStory, "what if she takes me to court"],
-    ["family side", familyRoleFromStory, "i dont know if i want a divorce"],
+    ["civil side", civilSideWord, "what happens if someone sues me?"],
+    ["civil side", civilSideWord, "i dont know if i want to sue him"],
+    ["civil side", civilSideWord, "can i sue my landlord?"],
+    ["civil side", civilSideWord, "he sued me and now i want to sue him back"],
+    ["family side", familySideWord, "should i take my ex to court"],
+    ["family side", familySideWord, "what if she takes me to court"],
+    ["family side", familySideWord, "i dont know if i want a divorce"],
     ["goal", goalFromStory, "what do i need to do before it"],
     ["goal", goalFromStory, "i dont know what i need"],
     ["goal", goalFromStory, "I need a lawyer."],
@@ -272,22 +277,22 @@ console.log("\n3. Questions, doubts and 'what if's give nothing");
     ["day served", servedDateFromStory, "what happens if i get served on monday"],
     ["amount", amountFromStory, "i pay support from a court order in 2022"],
     // Independent review, 2026-10-13. 1: negation, not yet, only reported.
-    ["family side", familyRoleFromStory, "i never got served"],
-    ["family side", familyRoleFromStory, "i havent been served yet"],
-    ["family side", familyRoleFromStory, "i have not been served but i heard my ex filed an application"],
-    ["family side", familyRoleFromStory, "they told me i was served on june 3 but i never got anything"],
-    ["family side", familyRoleFromStory, "i will be served on monday march 3"],
+    ["family side", familySideWord, "i never got served"],
+    ["family side", familySideWord, "i havent been served yet"],
+    ["family side", familySideWord, "i have not been served but i heard my ex filed an application"],
+    ["family side", familySideWord, "they told me i was served on june 3 but i never got anything"],
+    ["family side", familySideWord, "i will be served on monday march 3"],
     ["day served", servedDateFromStory, "i never got served"],
     ["day served", servedDateFromStory, "i havent been served yet"],
     ["day served", servedDateFromStory, "i have not been served but i heard my ex filed an application"],
     ["day served", servedDateFromStory, "they told me i was served on june 3 but i never got anything"],
     ["day served", servedDateFromStory, "i will be served on monday march 3"],
     // 2: someone else was served, or the person served someone.
-    ["family side", familyRoleFromStory, "he was served on may 5"],
-    ["family side", familyRoleFromStory, "my sister got served last year, not me"],
-    ["family side", familyRoleFromStory, "my ex got served on september 3 by me"],
-    ["family side", familyRoleFromStory, "i served my ex on september 3"],
-    ["civil side", civilRoleFromStory, "he was served on may 5"],
+    ["family side", familySideWord, "he was served on may 5"],
+    ["family side", familySideWord, "my sister got served last year, not me"],
+    ["family side", familySideWord, "my ex got served on september 3 by me"],
+    ["family side", familySideWord, "i served my ex on september 3"],
+    ["civil side", civilSideWord, "he was served on may 5"],
     ["day served", servedDateFromStory, "he was served on may 5"],
     ["day served", servedDateFromStory, "my sister got served last year, not me"],
     ["day served", servedDateFromStory, "my ex got served on september 3 by me"],
@@ -330,10 +335,10 @@ console.log("\n3. Questions, doubts and 'what if's give nothing");
     ["goal", goalFromStory, "i want to respond to the claim my ex filed"],
     ["goal", goalFromStory, "the city sued my neighbour. i want to help him"],
     // 11: "apply" for something that is not a court order.
-    ["family side", familyRoleFromStory, "i want to apply for legal aid"],
-    ["family side", familyRoleFromStory, "i need to apply for a job"],
-    ["civil side", civilRoleFromStory, "i want to apply for legal aid"],
-    ["civil side", civilRoleFromStory, "i need to apply for a job"],
+    ["family side", familySideWord, "i want to apply for legal aid"],
+    ["family side", familySideWord, "i need to apply for a job"],
+    ["civil side", civilSideWord, "i want to apply for legal aid"],
+    ["civil side", civilSideWord, "i need to apply for a job"],
     ["goal", goalFromStory, "i want to apply for legal aid"],
     ["goal", goalFromStory, "i need to apply for a job"],
     ["children", childrenFromStory, "on september 29 a process server gave me papers about our 2 girls"],
@@ -754,7 +759,7 @@ console.log("\n5. What has been filed: offered from the story, as the form's own
   const stageAt = builder.indexOf("<StageConfirmation");
   check("motion to change: the route leads the results, above the stage", leadAt > 0 && stageAt > leadAt);
   // Whether the person was served: their situation answer, else the story (step 2).
-  check("motion to change: the page passes whether the person was served", /motionToChangeLead\([\s\S]{0,600}sideOf\(situation\)[\s\S]{0,120}respondingInFamilyStory\(familyStory\)/.test(builder));
+  check("motion to change: the page passes whether the person was served", /motionToChangeLead\([\s\S]{0,600}sideOf\(situation\)[\s\S]{0,160}sideFromStory\(familyStory, "family"\)\?\.value === "responding"/.test(builder));
   check(
     "motion to change: the page shows, folds or hides the temporary-motion card by temporaryMotionCardMode, and passes the standing answer to the card",
     /temporaryMotionCardMode\(motionLead, motionChoice\) === "shown" \? \(\s*<ProcedureAuthorityDisplay/.test(builder) &&

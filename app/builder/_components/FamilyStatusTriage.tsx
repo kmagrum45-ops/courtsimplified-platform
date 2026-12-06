@@ -119,9 +119,10 @@ function Citations({ items }: { items: { label: string; sourceUrl: string }[] })
 }
 
 /** The person's story says a family court order already exists. */
-import { existingFamilyOrder, existingFamilyOrderQuote, respondingInFamilyStory } from "../../../src/lib/case-system/familyStoryReading";
+import { existingFamilyOrder, existingFamilyOrderQuote } from "../../../src/lib/case-system/familyStoryReading";
+import { sideFromStory } from "./storyAnswers";
 import { IS_THIS_RIGHT_AFTER, IS_THIS_RIGHT_BEFORE, WHY_ASKED_HIDE, WHY_ASKED_SHOW } from "../../../src/lib/case-system/copy/askCopy";
-export { existingFamilyOrder, respondingInFamilyStory };
+export { existingFamilyOrder };
 
 
 
@@ -176,7 +177,7 @@ export default function FamilyStatusTriage({ state, onChange, homeCity = "", sto
   // respondent and for a parent changing a support order).
   // The situation answer is the side; the story only where there is none (step 2).
   const answeredSide = sideOf(situation);
-  const startingNewCase = story.trim().length > 0 && !hasOrderAlready && (answeredSide ? answeredSide === "bringing" : !respondingInFamilyStory(story));
+  const startingNewCase = story.trim().length > 0 && !hasOrderAlready && (answeredSide ? answeredSide === "bringing" : sideFromStory(story, "family")?.value !== "responding");
 
   function update(next: Partial<FamilyStatusRecord>) {
     // The person's own triage record; what the case file already held is read over it, never copied in.
