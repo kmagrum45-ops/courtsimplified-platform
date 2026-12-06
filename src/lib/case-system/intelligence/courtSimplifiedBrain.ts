@@ -58,6 +58,7 @@ import {
   type GroundingReport,
   type SourcePack,
 } from "./groundedCognition";
+import { retrievalSideOf, sideOfStageAndRole, type RetrievalSide } from "../caseFile/side";
 import { retrieveForStory, type RetrievalInput, type RetrievalResult } from "../retrieval/storyRetrieval";
 import { researchStory, type ResearchResult } from "../retrieval/researchStory";
 import { findingsView } from "../retrieval/findingsView";
@@ -2538,15 +2539,23 @@ export const FIXED_VERIFY_WARNING =
  * builder caseFile/aiCaseContext.ts; site owner, 31 Oct). Pure; exported for
  * `npm run test:research-case-context`.
  */
+/**
+ * The side the person is on, in the retrieval layer's words, from the owner (side.ts): a confirmed stage, or the role line the
+ * intake wrote ("User role: ..."), read through sideOfParts. Null when neither says: the research and the source pack are then
+ * given no side, never "plaintiff" (round 11 (g), 6 Dec 2026; it was the plaintiff by default).
+ */
+export function personsRetrievalSide(stage: unknown, rawUserText: string): RetrievalSide | null {
+  const roleLine = /user role:[ \t]*([^\n]*)/i.exec(rawUserText);
+  return retrievalSideOf(sideOfStageAndRole(stage, roleLine?.[1] ?? null));
+}
+
 export function retrievalInputOf(input: CourtSimplifiedBrainInput): RetrievalInput {
+  const side = personsRetrievalSide(input.stage, input.rawUserText);
   return {
     story: input.rawUserText,
     courtPath: input.courtPath === "civil" || input.courtPath === "family" ? input.courtPath : "small-claims",
     stage: input.stage,
-    side:
-      input.stage === "responding" || /user role:\s*(defendant|responding)/i.test(input.rawUserText)
-        ? "defendant"
-        : "plaintiff",
+    ...(side ? { side } : {}),
     ...(input.caseContext ? { caseContext: input.caseContext } : {}),
   };
 }
@@ -2594,15 +2603,12 @@ export async function runCourtSimplifiedBrain(
 
   // The verified material that applies to this case -- see groundedCognition.ts.
   const packStage = String(input.stage || normalizedIntake.stage || "not-sure");
-  const packSide: "plaintiff" | "defendant" =
-    packStage === "responding" || /user role:\s*(defendant|responding)/i.test(input.rawUserText)
-      ? "defendant"
-      : "plaintiff";
+  const packSide = personsRetrievalSide(packStage, input.rawUserText);
   const retrieved = await retrieval;
   const sourcePack = withRetrievedItems(
     buildSourcePack({
       stage: packStage,
-      side: packSide,
+      ...(packSide ? { side: packSide } : {}),
       claimTypeId: input.catalogueClaim?.claimTypeId,
       courtPath: input.courtPath === "civil" || input.courtPath === "family" ? input.courtPath : "small-claims",
       extraClaimTypeIds: input.libraryMatterIds,

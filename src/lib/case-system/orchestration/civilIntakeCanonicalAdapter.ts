@@ -5,6 +5,7 @@ import {
 import type { EvidenceItem } from "../evidenceEngine";
 import { formatRecordedAmount } from "../format/recordedAmount";
 import { nameRecorded } from "../privacy/modelPayloadNames";
+import { sideToldToAi } from "../caseFile/side";
 import { runCourtSimplifiedBrain } from "../intelligence/courtSimplifiedBrain";
 import type { CourtSimplifiedBrainOutput } from "../intelligence/intelligenceTypes";
 import type { ResearchCaseContext } from "../caseFile/aiCaseContext";
@@ -186,7 +187,7 @@ function buildNarrative(input: CivilCanonicalIntakeInput, { forModel }: { forMod
     "Court path: Civil",
     "Jurisdiction: Ontario",
     `Stage: ${input.caseStage}`,
-    `User role: ${input.yourRole}`,
+    `User role: ${sideToldToAi(input.yourRole) ?? "not entered"}`,
     // Names are never sent to the model -- see privacy/modelPayloadNames.ts.
     input.yourName && `User / party name: ${name(input.yourName)}`,
     input.otherParty && `Other party: ${name(input.otherParty)}`,

@@ -1,4 +1,4 @@
-import { sideWordOf } from "../caseFile/side";
+import { sideToldToAi, sideWordOf } from "../caseFile/side";
 import {
   AnalysisResult,
   StoredCaseData,
@@ -326,7 +326,7 @@ export function buildRawUserText(input: SmallClaimsIntelligenceInput): string {
     `Filed or received documents: ${
       input.filedDocuments.map(filedDocumentLabel).join(", ") || "None selected"
     }`,
-    `User role: ${input.yourRole || "not entered"}`,
+    `User role: ${sideToldToAi(input.yourRole) ?? "not entered"}`,
     // Names are never sent to the model -- only whether one was entered.
     // See src/lib/case-system/privacy/modelPayloadNames.ts.
     `User name: ${nameRecorded(input.yourName)}`,

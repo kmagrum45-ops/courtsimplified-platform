@@ -5,6 +5,7 @@ import {
 } from "../familyMasterCaseEngine";
 import { runCourtSimplifiedBrain } from "../intelligence/courtSimplifiedBrain";
 import { nameRecorded } from "../privacy/modelPayloadNames";
+import { sideToldToAi } from "../caseFile/side";
 import type {
   CourtSimplifiedBrainOutput,
 } from "../intelligence/intelligenceTypes";
@@ -65,7 +66,7 @@ function buildCanonicalNarrative(input: FamilyMasterCaseInput): string {
     "Court path: Family",
     "Jurisdiction: Ontario",
     `Stage: ${normalizeStage(input.caseStage)}`,
-    clean(input.role) ? `User role: ${clean(input.role)}` : "",
+    sideToldToAi(input.role) ? `User role: ${sideToldToAi(input.role)}` : "",
     // Names are never sent to the model -- see privacy/modelPayloadNames.ts.
     clean(input.yourName) ? `User: ${nameRecorded(input.yourName)}` : "",
     clean(input.otherParty) ? `Other party: ${nameRecorded(input.otherParty)}` : "",
