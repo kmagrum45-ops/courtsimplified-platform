@@ -1,5 +1,5 @@
 /** Review provenance on workflowStatus; intakeCompleted remains the completion flag. */
-import { sideWordOf } from "./caseFile/side";
+import { retrievalSideOf, sideWordOf } from "./caseFile/side";
 import { sentences as sharedSentences } from "./sentences";
 import { suggestionFits } from "./caseFile/factTypes";
 import { canonicalJson } from "./canonicalJson";
@@ -185,7 +185,7 @@ export function reviewEntries(checkpoint: Checkpoint): ReviewEntry[] {
   }
   // Family keeps the day of service inside the Timeline; it is shown as its own line
   // (re-test 2026-10-18: a confirmed "served last week" appeared nowhere in the review).
-  if (courtPath === "family" && (source.yourRole === "respondent" || servedDateOf(String(object(sections.family).timeline ?? "")))) {
+  if (courtPath === "family" && (sideWordOf(source.yourRole) === "responding" || servedDateOf(String(object(sections.family).timeline ?? "")))) {
     const startServed = fromStart.servedOn ? formatForCourt(fromStart.servedOn) : "";
     const served = startServed || servedDateOf(String(object(sections.family).timeline ?? ""));
     const said = served ? undefined : sharedSentences(storyOf(sections)).find(sentence => /\bserved\b/i.test(sentence))?.trim();
@@ -718,7 +718,7 @@ function remainingBeforeCaseFile(stored: Checkpoint, includeUnknown: boolean, he
 
 /** What an answer given in the review panel says as a fact, for the questions that depend on it. */
 const PANEL_FACT: Record<string, (answer: string) => IntakeFacts> = {
-  "sc-orient-role": answer => ({ role: sideWordOf(answer) === "responding" ? "defendant" : "plaintiff" }),
+  "sc-orient-role": answer => ({ role: retrievalSideOf(sideWordOf(answer)) ?? undefined }),
   "sc-orient-dispute-category": answer => (/injury/i.test(answer) ? { disputeCategory: "personal-injury" } : {}),
   "sc-claim-filed": answer => ({ claimFiled: /^yes/i.test(answer) }),
   "sc-defendant-served": answer => ({ claimServed: /^yes/i.test(answer) }),
@@ -753,7 +753,8 @@ export function smallClaimsInitialAnswers(checkpoint: Checkpoint): { facts: Inta
     const value = source[aliases[question.capturesField] ?? question.capturesField];
     return (typeof value === "string" && value.trim() && value !== "not-sure") || typeof value === "boolean" || typeof value === "number" ? [[question.capturesField, value]] : [];
   })) as IntakeFacts;
-  if (source.yourRole === "plaintiff" || source.yourRole === "defendant") formFacts.role = source.yourRole;
+  const boxSide = retrievalSideOf(sideWordOf(source.yourRole));
+  if (boxSide) formFacts.role = boxSide;
   const facts: IntakeFacts = { ...formFacts, ...(object(checkpoint.sections.guided?.facts) as IntakeFacts), ...panelAnswerFacts(checkpoint) };
   const answered = [
     ...(Array.isArray(checkpoint.sections.guided?.answeredIds) ? checkpoint.sections.guided.answeredIds as string[] : []),

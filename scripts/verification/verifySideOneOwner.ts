@@ -12,9 +12,14 @@
  *     "You're being sued", in Small Claims and Civil; Family does not offer it.
  *  4. The case record states the same side as the case file ("bringing", never the old "starting"), the builder and the case
  *     pages read the case file's side, and sideFromParts and userIsResponding no longer exist.
- *  5. THE GUARD: no file in app/ or src/ reads a side from words of its own (a regular expression over role words) unless
- *     it is declared below with why. The list may only shrink: a declared file that no longer has one fails as stale, and a
- *     file that gains one fails as a new copy.
+ *  5. THE GUARD: every place in app/ or src/ that reads a side, or a word for a side, from role words of its own is counted
+ *     (six shapes, listed at "WHAT THE GUARD CATCHES" below: a regex over role words, a regex kept in a const or table,
+ *     new RegExp, a comparison with a role word, .includes / includesAny of one, a lookup table) and each file that still has
+ *     some is DECLARED below with a count and why. It is NOT true that no file reads a side its own way: the declared list is
+ *     the honest count of what is left (story readers that only OFFER a side, step ids, a court's party labels, PDF field
+ *     names, document ids, the tokens of the AI layer, older engines). A file not declared fails as a new copy; a declared
+ *     count no longer reached fails as stale; the list may only shrink compared with origin/main's copy. What the patterns
+ *     catch and do not is written at "WHAT THE GUARD CATCHES".
  *
  * Failure it exists to catch: the same fact kept in many places that disagree (the 5 Dec 2026 list: 133 places, 15
  * disagreements). A new reader of side must go through caseFile/side.ts, not write its own.
@@ -23,6 +28,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { retrievalSideOf, sideOfParts, sideWordOf } from "../../src/lib/case-system/caseFile/side";
 import { bringsTheCase, respondsToTheCase, sideSourceOf } from "../../src/lib/case-system/caseFile/caseFile";
@@ -46,6 +52,7 @@ const WORDS: [string, "bringing" | "responding" | null][] = [
   ["Plaintiff / claimant", "bringing"], ["Defendant / responding party", "responding"], ["moving-party", "bringing"], ["responding-party", "responding"], ["starting", "bringing"],
   ["Bringing the claim (plaintiff)", "bringing"], ["Responding to a claim (defendant)", "responding"], ["I started this case (applicant)", "bringing"],
   ["not-sure", null], ["", null], ["unclear", null], ["both plaintiff and defendant", null],
+  ["Someone is suing me (defendant)", "responding"], ["someone is suing me", "responding"], ["I'm suing, or I want to (plaintiff)", "bringing"], ["I'm suing", "bringing"],
 ];
 const wrongWords = WORDS.filter(([word, want]) => sideWordOf(word) !== want).map(([word, want]) => `"${word}" should be ${want}, is ${sideWordOf(word)}`);
 check("every word for a side becomes one of the two (or nothing)", wrongWords.length === 0, wrongWords.join("; "));
@@ -118,40 +125,224 @@ function walk(dir: string): string[] {
 function stripComments(source: string): string {
   return source.split("\n").filter((line) => !/^\s*(?:\/\/|\*|\/\*)/.test(line)).join("\n");
 }
-/** A regular expression written over role words, tested on a word: an own reading of side. */
-const OWN_READING = /\/(?![/*])((?:[^/\\\n[]|\\.|\[(?:[^\]\\\n]|\\.)*\])+)\/[gimsuy]*\.test\(/g;
-const ROLE_WORDS = /defend|respond|plaintiff|applicant|claimant|being sued|sued me|suing me/i;
-const SKIP = /^src\/lib\/case-system\/(?:stage-map|claim-types|intake\/moreClaimTypes)\/|^src\/lib\/content-library\/published|^src\/lib\/case-system\/caseFile\/side\.ts$/;
-const own = (file: string) => [...stripComments(code(file)).matchAll(OWN_READING)].filter((match) => ROLE_WORDS.test(match[1]) && match[1].includes("|")).length;
 /**
- * Declared, with why. Each is a story or step reader that OFFERS or cross-checks, or reads a step's own id, never the side the
- * case holds. The count may only shrink (a stale entry fails); a file not listed here fails as a new copy. To add a new
- * reader of side: go through caseFile/side.ts instead. If it truly reads story words, declare it here and say why.
+ * WHAT THE GUARD CATCHES (and does not). A "site" is one place in code (outside side.ts) that reads the person's side, or a
+ * word for a side, from role words of its own. Twelve shapes (A to L) are counted, on code with comment lines removed:
+ *   A. a regular expression written over role words and tested directly (`/defendant|respondent/i.test(x)`, with a "|");
+ *   B. any other regular-expression literal that holds a role word (a regex kept in a const or a table and tested later,
+ *      a single-word regex, one inside a ternary);
+ *   C. `new RegExp(...)` whose argument (the next 600 characters) holds a role word or a story phrase;
+ *   D. a string compared with a role word: `=== "defendant"`, `!== "plaintiff"`, `switch` `case "applicant":`;
+ *   E. `.includes` / `.startsWith` / `.endsWith` / `.indexOf` / `includesAny` / `has(...)` of a role word or story phrase,
+ *      and an array of role words that is then asked `.includes(`;
+ *   F. a lookup from a role word to a side (or back): `plaintiff: "bringing"`, `claimant: "plaintiff"`.
+ *   G. a data table of questions by role: `{ field: "role", ..., value: "plaintiff" }` (questionBank.ts, educationTopics.ts);
+ *   H. a const array that holds a role phrase and is tested later (`const phrases = ["i was served", ...]; includesAny(x, phrases)`);
+ *   I. the stage read as a side: `confirmed === "starting-case" | "responding"`, `caseStage === ...`;
+ *   J. a ternary that yields a role token: `? "plaintiff" :`, `? "defendant" :`, `? "starting" :`;
+ *   K. the start answer's own value read: `.where === "served" | "going" | "starting"`;
+ *   L. a second meaning of "side known": `sideOf(x) !== null`.
+ * (Twelve shapes, A to L. A to F were the first guard; a second independent review found that const arrays of phrases, the
+ * questionBank tables, the stage reads and the `(?:sued|suing)\s+(?:me|us)` regexes were missed, hence G to L.)
+ * ROLE words: plaintiff, defendant, applicant, respondent, claimant, responding, bringing, moving party, and the story
+ * phrases "being sued", "sued me", "suing me", "i was served", "i got served", "i want to sue", "against me", "served me",
+ * "took me to court", "filed against me", "served with a claim", "defend the claim", "defending a claim", "defending-claim",
+ * "i am suing", "start a claim", "file a claim", "i started the case", "i filed an application", `(?:sued|suing)\s+(?:me|us)`.
+ * Still NOT caught (honest list): a held copy of the side (the stored boxes, `personAnswers.side`, the finder's
+ * sessionStorage), the option lists that ask the side a second time, a word the file only imports, the generated PDF's
+ * assumption that the person is the plaintiff (no role word is compared there), and defaults such as
+ * `bringsTheCase(file) || !file.side.value` (no role word). Those are listed in docs/status/places/fix-side-finish.md.
+ * NOT caught: a role word built from pieces at run time, a word kept in another file's table that a file only imports, an
+ * own reading in words that are not in the list, and anything in the SKIP files (side.ts itself; the stage map, claim types
+ * and published content, whose "defendant:" and "respondent:" are step ids and court party labels, not a reading of the
+ * person's side). A site is not proof of a wrong reading: each file that still has sites is DECLARED below, with a count and
+ * one line of why (a step id, a court's party label, a form's own box, a model prompt, content text...). A file not declared
+ * fails as a new copy; a declared count that is no longer reached fails as stale; the list may only shrink compared with
+ * origin/main's copy.
  */
-const DECLARED: Record<string, { count: number; why: string }> = {
-  "app/builder/_components/stageFromAnswers.ts": { count: 2, why: "sideInAnswer: a side read from a chat answer's words, to offer a stage (places list row 43)" },
-  "app/builder/_components/StageAnswerPanel.tsx": { count: 1, why: "receivesPapersStep: reads a step's id, not the person's side (places list row 52)" },
-  "app/builder/_components/storyAnswers.ts": { count: 1, why: "a story reader for what the person wants (not a side)" },
-  "src/lib/case-system/familyStoryReading.ts": { count: 1, why: "respondingInFamilyStory: a story reader of side, cross-check only (row 39)" },
-  "src/lib/case-system/intelligence/answeredQuestions.ts": { count: 1, why: "reads filed documents, not a side" },
-  "src/lib/case-system/intelligence/courtSimplifiedBrain.ts": { count: 2, why: "reads a 'User role:' line in raw text (the older engines, row 65)" },
-  "src/lib/case-system/situation/situation.ts": { count: 1, why: "broadStageOfStep: reads a step's id, not a side" },
-  "src/lib/case-system/understanding/understandCase.ts": { count: 1, why: "askedSide: whether a model question asks about the side" },
-  "src/lib/content-library/nextStepPractical.ts": { count: 2, why: "respondingStep reads a step's id (row 53); a company-sued story phrase" },
-};
-const found: Record<string, number> = {};
+const ROLE = String.raw`plaintiff|defendant|applicant|respondent|claimant|responding|bringing|moving[- ]party|being sued|sued me|suing me|i was served|i got served|i want to sue|against me|served me|took me to court|filed against me|served with a claim|defend the claim|defending a claim|defending-claim|i am suing|start a claim|file a claim|i started the case|i filed an application|(?:sued|suing)\s+(?:me|us)|served\s+(?:me|us)`;
+const ROLE_ANY_RE = new RegExp(ROLE, "i");
+/** A role word in text, or the SOURCE of a regex for "sued me" / "served me" (`(?:sued|suing)\s+(?:me|us)`). */
+const ROLE_ANY = { test: (text: string) => ROLE_ANY_RE.test(text) || /\(\?:sued\|suing\)\\s\+\(\?:me\|us\)|served\\s\+\(\?:me\|us/.test(text) };
+const ROLE_EXACT = String.raw`plaintiff|defendant|applicant|respondent|claimant|moving-party|responding-party|starting`;
+const PATTERN_A = /\/(?![/*])((?:[^/\\\n[]|\\.|\[(?:[^\]\\\n]|\\.)*\])+)\/[gimsuy]*\.test\(/g;
+const PATTERN_B = /(?:^|[(,=:?[!&|{;]|\breturn)\s*\/(?![/*])((?:[^/\\\n[]|\\.|\[(?:[^\]\\\n]|\\.)*\])+)\/[gimsuy]*/gm;
+const PATTERN_C = /new RegExp\(/g;
+const PATTERN_D = new RegExp(String.raw`(?:[!=]==?)\s*["'\`](?:${ROLE_EXACT})["'\`]|["'\`](?:${ROLE_EXACT})["'\`]\s*[!=]==?|\bcase\s+["'\`](?:${ROLE_EXACT})["'\`]\s*:`, "gi");
+const PATTERN_E = new RegExp(String.raw`\.(?:includes|startsWith|endsWith|indexOf)\(\s*["'\`][^"'\`]*(?:${ROLE})|\b(?:includesAny|hasAny|containsAny|has)\([^)\n]*["'\`][^"'\`]*(?:${ROLE_EXACT}|${ROLE})|\[\s*(?:["'\`][^"'\`]*["'\`]\s*,\s*)*["'\`](?:${ROLE_EXACT})["'\`][^\]\n]*\]\.includes\(`, "gi");
+const PATTERN_F = new RegExp(String.raw`["']?\b(?:plaintiff|defendant|applicant|respondent|claimant)["']?\s*:\s*["'\`](?:plaintiff|defendant|applicant|respondent|bringing|responding|starting|moving-party|responding-party)["'\`]`, "gi");
+const PATTERN_G = /field:\s*["']role["'][^}]{0,80}value:\s*["'](?:plaintiff|defendant|applicant|respondent)["']/g;
+const PATTERN_H = new RegExp(String.raw`(?:const|let)\s+\w+(?:\s*:\s*[^=\n]+)?\s*=\s*\[[^\]]{0,800}?["'\`](?:${ROLE})`, "gi");
+const PATTERN_I = /\b(?:confirmed|confirmedStage|caseStage|stage)\w*\s*[!=]==?\s*["'](?:responding|starting-case)["']|["'](?:responding|starting-case)["']\s*[!=]==?\s*\w*(?:confirmed|stage)/gi;
+const PATTERN_J = /\?\s*["'](?:plaintiff|defendant|starting)["']\s*:|\bside\w*\s*[!=]==?\s*["'](?:responding|starting)["']\s*\?/g;
+const PATTERN_K = /\.where\s*[!=]==?\s*["'](?:served|going|starting)["']/g;
+const PATTERN_L = /\bsideOf\((?:[^()\n]|\([^()\n]*\))*\)\s*[!=]==?\s*(?:null|undefined)/g;
+
+/** The sites of one file's code: one string per site, with the shape that caught it. */
+function sitesOf(source: string): string[] {
+  const text = stripComments(source);
+  const sites: string[] = [];
+  for (const m of text.matchAll(PATTERN_A)) if (ROLE_ANY.test(m[1]) && m[1].includes("|")) sites.push(`A ${m[0].slice(0, 70)}`);
+  for (const m of text.matchAll(PATTERN_B)) {
+    if (!ROLE_ANY.test(m[1])) continue;
+    // Pattern A already counted a regex with a "|" that is tested on the spot.
+    const end = (m.index ?? 0) + m[0].length;
+    if (m[1].includes("|") && text.slice(end).startsWith(".test(")) continue;
+    sites.push(`B ${m[0].trim().slice(0, 70)}`);
+  }
+  for (const m of text.matchAll(PATTERN_C)) if (ROLE_ANY.test(text.slice(m.index ?? 0, (m.index ?? 0) + 600))) sites.push(`C ${text.slice(m.index ?? 0, (m.index ?? 0) + 60).replace(/\s+/g, " ")}`);
+  for (const m of text.matchAll(PATTERN_D)) sites.push(`D ${m[0]}`);
+  for (const m of text.matchAll(PATTERN_E)) sites.push(`E ${m[0].slice(0, 70)}`);
+  for (const m of text.matchAll(PATTERN_F)) sites.push(`F ${m[0]}`);
+  for (const m of text.matchAll(PATTERN_G)) sites.push(`G ${m[0].slice(0, 70)}`);
+  for (const m of text.matchAll(PATTERN_H)) sites.push(`H ${m[0].replace(/\s+/g, " ").slice(0, 70)}`);
+  for (const m of text.matchAll(PATTERN_I)) sites.push(`I ${m[0]}`);
+  for (const m of text.matchAll(PATTERN_J)) sites.push(`J ${m[0]}`);
+  for (const m of text.matchAll(PATTERN_K)) sites.push(`K ${m[0]}`);
+  for (const m of text.matchAll(PATTERN_L)) sites.push(`L ${m[0].slice(0, 60)}`);
+  return sites;
+}
+const SKIP = /^src\/lib\/case-system\/(?:stage-map|claim-types|intake\/moreClaimTypes)\/|^src\/lib\/content-library\/published|^src\/lib\/case-system\/caseFile\/side\.ts$/;
+const found: Record<string, string[]> = {};
 for (const file of ["app", "src"].flatMap((dir) => walk(dir))) {
   if (SKIP.test(file)) continue;
-  const n = own(file);
-  if (n > 0) found[file] = n;
+  const sites = sitesOf(code(file));
+  if (sites.length > 0) found[file] = sites;
 }
-const added = Object.entries(found).filter(([file, n]) => n > (DECLARED[file]?.count ?? 0)).map(([file, n]) => `${file} (${n}${DECLARED[file] ? `, declared ${DECLARED[file].count}` : ""})`);
-check("no file reads a side from role words of its own, beyond what is declared (a new copy fails)", added.length === 0, added.join("; "));
-const stale = Object.entries(DECLARED).filter(([file, entry]) => (found[file] ?? 0) < entry.count).map(([file, entry]) => `${file} (declared ${entry.count}, found ${found[file] ?? 0})`);
+if (process.env.SIDE_GUARD_LIST) {
+  for (const [file, sites] of Object.entries(found).sort()) console.log(`${file}\t${sites.length}\n${sites.map((s) => `      ${s}`).join("\n")}`);
+  console.log(`SITES: ${Object.values(found).reduce((n, s) => n + s.length, 0)} in ${Object.keys(found).length} files`);
+}
+/**
+ * Declared, with why. The count may only shrink (a stale entry fails); a file not listed here fails as a new copy. To add a
+ * new reader of side: go through caseFile/side.ts (`sideOfParts`, `sideWordOf`, `retrievalSideOf`, `bringsTheCase`,
+ * `respondsToTheCase`), and the court's own words for a side through `sideWordsOf`. If a site truly is not a reading of the
+ * person's side, declare it here and say why.
+ */
+// DECLARED-LIST-V2
+const DECLARED: Record<string, { count: number; why: string }> = {
+  "app/_components/SituationQuestions.tsx": { count: 5, why: "reads the start answer's own values (.where === 'served' / 'going' / 'starting', and the legacy 'starting' token): the owner's own input and chain, not an own reading" },
+  "app/admin/pdf-field-mapper/page.tsx": { count: 1, why: "admin tool: PDF field names, not a side" },
+  "app/api/cases/form-applicability/route.ts": { count: 2, why: "OWN READING of side through the stage, OPEN (disagreement 5, row 69): the confirmed stage 'starting-case' / 'responding' is read before the start answer, the opposite order to side.ts; owner decision" },
+  "app/api/generate-form/route.ts": { count: 17, why: "PDF field names matched by .includes ('plaintiff name', 'defendant address') are not a side reading, BUT the file as a whole assumes the person is the plaintiff side (getCaseValues puts the person in plaintiff*, the other party in defendant*, the aliases mix 'your name' with 'plaintiff'). That assumption is an own default of side and is NOT fixed: OPEN, disagreement 6 (owner decision)" },
+  "app/api/small-claims/analyze/route.ts": { count: 1, why: "reads the chat's role / stage to pass to the Small Claims engine; the engine's own reading is declared at smallClaimsIntelligenceEngine.ts" },
+  "app/api/workspace/exhibit-book/route.ts": { count: 2, why: "compares or maps the owner's own tokens; no role word is read: record.side from the owner" },
+  "app/builder/_components/CivilIntake.tsx": { count: 2, why: "the Civil role box's option values and the saved yourRole copy it writes (a second asking place, row 98/99); the shown words go through sideWordsOf" },
+  "app/builder/_components/FamilyIntake.tsx": { count: 1, why: "the Family role box's option values and the saved yourRole copy it writes (row 98/99); reads go through sideWordOf" },
+  "app/builder/_components/IntelligenceOverviewPanel.tsx": { count: 1, why: "a document id or step id that contains a role word ('plaintiffs-claim', 'defendant:served-...'), not a reading of the person's side" },
+  "app/builder/_components/StageAnswerPanel.tsx": { count: 7, why: "step ids and the content text it filters ('the other party', 'moving party') for the step's answer panel, plus the panel's own side choices for its stage question (row 52, 53: a step's id, not the side the case holds)" },
+  "app/builder/_components/StageConfirmation.tsx": { count: 1, why: "reads the start answer's own values (.where === 'served' / 'going' / 'starting', and the legacy 'starting' token): the owner's own input and chain, not an own reading" },
+  "app/builder/_components/builderTypes.ts": { count: 2, why: "the builder's stage names ('responding', 'starting-case'), a stage not a side" },
+  "app/builder/_components/childSupportPrefill.ts": { count: 1, why: "builds a name matcher from the other person's name; the role words in it are not a side reading" },
+  "app/builder/_components/guidedFields.ts": { count: 1, why: "the chat's own option values for 'Your side' (a second asking place, row 99); reads go through sideWordOf" },
+  "app/builder/_components/stageFromAnswers.ts": { count: 3, why: "compares or maps the owner's own tokens; no role word is read: the stored personAnswers.side copy still holds role words (row 12) and stage names; reads go through sideWordOf" },
+  "app/builder/_components/storyAnswers.ts": { count: 8, why: "story reader: reads the story's words to OFFER a side the person confirms or to cross-check their answer, never the side the case holds (open: the story readers are to be merged into one) (SUED_ME, I_START, the Family person words)" },
+  "app/builder/page.tsx": { count: 9, why: "reads the start answer's own values (.where); stage names and sideOf(situation) !== null (the start answer alone as 'side known', a second meaning); the side itself is respondsToTheCase" },
+  "app/cases/[id]/forms/page.tsx": { count: 1, why: "OWN 'side known' rule (row 90): sideOf(situation) !== null, the start answer alone, given to practicalFor as sideKnown; not the case file. NOT moved" },
+  "app/cases/[id]/page.tsx": { count: 3, why: "reads the start answer's own values (.where); sideOf(situation) !== null as sideKnown for the next-step card (row 90). NOT moved" },
+  "app/forms/FormsWorkspace.tsx": { count: 2, why: "OWN READING of side through the stage, OPEN (disagreement 5, row 69): the confirmed stage is read before the start answer; owner decision" },
+  "src/lib/case-system/authority-intelligence/betaProcedureAuthority.ts": { count: 1, why: "a const list of stage names or fact names that happens to hold a role word ('responding', 'applicant'); not a reading of the person's side" },
+  "src/lib/case-system/caseContextEngine.ts": { count: 10, why: "enum parser of a separate case-context vocabulary (CasePartyRole, field partyRole) and stage words; reachable (civilIntakeCanonicalAdapter -> runCivilMasterCaseEngine) but partyRole is never filled from yourRole there, so it does not read the person's side in practice" },
+  "src/lib/case-system/caseFile/caseFile.ts": { count: 9, why: "reads the start answer's own values (.where === 'served' / 'going' / 'starting', and the legacy 'starting' token): the owner's own input and chain, not an own reading" },
+  "src/lib/case-system/caseFile/factQuestions.ts": { count: 1, why: "compares or maps the owner's own tokens (side === 'responding' ? ...); no role word is read" },
+  "src/lib/case-system/caseFile/factRegistry.ts": { count: 3, why: "compares or maps the owner's own tokens; no role word is read and fact-name lists; the side fact's rules" },
+  "src/lib/case-system/caseFile/factsOfQuestion.ts": { count: 4, why: "reads the OTHER party / defendant in the story or a question's wording (who the other side is), not the person's side" },
+  "src/lib/case-system/caseFile/heldAnswer.ts": { count: 1, why: "reads the OTHER party / defendant in the story or a question's wording (who the other side is), not the person's side" },
+  "src/lib/case-system/caseFile/missingFacts.ts": { count: 1, why: "compares or maps the owner's own tokens (side === 'responding' ? ...); no role word is read" },
+  "src/lib/case-system/caseFile/situationHeld.ts": { count: 5, why: "reads the start answer's own values (.where === 'served' / 'going' / 'starting', and the legacy 'starting' token): the owner's own input and chain, not an own reading" },
+  "src/lib/case-system/caseFile/slotFacts.ts": { count: 1, why: "a const list of stage names or fact names that happens to hold a role word ('responding', 'applicant'); not a reading of the person's side" },
+  "src/lib/case-system/caseFile/storyFacts.ts": { count: 1, why: "a list of place names and court words that are skipped when reading a name from the story; not a side" },
+  "src/lib/case-system/caseFile/storyReader.ts": { count: 1, why: "reads the OTHER party / defendant in the story or a question's wording (who the other side is), not the person's side" },
+  "src/lib/case-system/caseFile/understoodOtherParty.ts": { count: 1, why: "reads the OTHER party / defendant in the story or a question's wording (who the other side is), not the person's side" },
+  "src/lib/case-system/casePosition.ts": { count: 8, why: "reads what happened in the story (served, filed, defendant's claim) for dates and events, not the person's side" },
+  "src/lib/case-system/caseReview/caseReview.ts": { count: 1, why: "a document id or step id that contains a role word ('plaintiffs-claim', 'defendant:served-...'), not a reading of the person's side" },
+  "src/lib/case-system/caseStep.ts": { count: 5, why: "reads the start answer's own values (.where); the confirmed stage 'starting-case' beside the owner's side (a stage read, row 55)" },
+  "src/lib/case-system/civilWorkflowEngine.ts": { count: 1, why: "reads stage words ('start', 'starting') in free text for a stage, not a side" },
+  "src/lib/case-system/claimDraftEngine.ts": { count: 1, why: "a draft's party-section text lines ('Plaintiff ...'), content text, not a reading" },
+  "src/lib/case-system/copy/rawKeys.ts": { count: 1, why: "a table of raw keys to words built into one matcher; not a side" },
+  "src/lib/case-system/deadlines/serviceEffectiveDate.ts": { count: 2, why: "ME_SERVED: whether the story says the person was the one served, to decide if they are an individual; never offered as a side" },
+  "src/lib/case-system/drafts/draftFreshness.ts": { count: 1, why: "a const list of stage names or fact names that happens to hold a role word ('responding', 'applicant'); not a reading of the person's side" },
+  "src/lib/case-system/events/stepEvent.ts": { count: 4, why: "reads what happened in the story (served, filed, defendant's claim) for dates and events, not the person's side" },
+  "src/lib/case-system/family/childSupportFlaPath.ts": { count: 1, why: "a const list of stage names or fact names that happens to hold a role word ('responding', 'applicant'); not a reading of the person's side" },
+  "src/lib/case-system/familyAiIntakeNormalizer.ts": { count: 6, why: "LIVE (/api/family/analyze): normalizeRole reads the person's side from phrase lists of its own (respondentPhrases 'i was served', 'served me', 'took me to court', 'filed against me'...; applicantPhrases 'i started the case', 'i filed an application'...) via includesAny, used when no explicit role is given; plus stage words and 'joint applicant'. A real own story reader of side, NOT moved (row 66)" },
+  "src/lib/case-system/familyCaseFileCatalogEngine.ts": { count: 1, why: "reads a document's words ('from respondent') to place it in the Family catalogue, not the person's side" },
+  "src/lib/case-system/familyStoryReading.ts": { count: 1, why: "respondingInFamilyStory: a story reader of side, cross-check only (row 39)" },
+  "src/lib/case-system/forms/applicabilitySuggestions.ts": { count: 9, why: "reads what happened in the story (served, filed, defendant's claim) for dates and events, not the person's side and a 'respondingTo' key; the side itself is read from record.side" },
+  "src/lib/case-system/forms/formMap.ts": { count: 1, why: "a party's own label on a court form's boxes or a party list (a court's party label), not the person's side" },
+  "src/lib/case-system/forms/maps/familyForm13_1.ts": { count: 1, why: "a party's own label on a court form's boxes or a party list (a court's party label), not the person's side (filedBy takes the owner's bringsTheCase)" },
+  "src/lib/case-system/forms/maps/form1A.ts": { count: 4, why: "a party's own label on a court form's boxes or a party list (a court's party label), not the person's side" },
+  "src/lib/case-system/guided-assistant/answeredInStory.ts": { count: 1, why: "reads the OTHER party / defendant in the story or a question's wording (who the other side is), not the person's side" },
+  "src/lib/case-system/guided-assistant/conversationIntelligenceEngine.ts": { count: 4, why: "LIVE (/api/guided-assistant): buildUserRole reads the person's side from the chat message's words ('i want to sue', 'plaintiff', 'i was served', 'defendant'...) and conversationMemoryEngine keeps it as userRole text; an own reading of side from message words, NOT the case file's side; not moved" },
+  "src/lib/case-system/guided-assistant/conversationMemoryEngine.ts": { count: 1, why: "a const list of stage or fact names that holds a role word; not a reading of the person's side: stage list; the userRole text it keeps comes from conversationIntelligenceEngine's buildUserRole (declared there)" },
+  "src/lib/case-system/guided-assistant/guidedAssistantOrchestrator.ts": { count: 1, why: "reads document words ('plaintiff's claim', 'statement of defence') in a message, not a side" },
+  "src/lib/case-system/intake/defaultProceedings.ts": { count: 1, why: "a const list of stage names or fact names that happens to hold a role word ('responding', 'applicant'); not a reading of the person's side" },
+  "src/lib/case-system/intake/depth/slots.ts": { count: 1, why: "a const list of stage or fact names that holds a role word; not a reading of the person's side: slot names ('defendant...')" },
+  "src/lib/case-system/intake/educationTopics.ts": { count: 5, why: "OWN READING of facts.role: appliesWhen { field: 'role', value: 'plaintiff' } compared with the exact word, never normalised (row 78); safe only while facts.role is exactly 'plaintiff' / 'defendant'. NOT moved" },
+  "src/lib/case-system/intake/questionBank.ts": { count: 25, why: "OWN READING of facts.role: 25 appliesWhen { field: 'role', value: 'plaintiff' | 'defendant' } entries compared with the exact word, never normalised (row 78); safe only while facts.role is exactly 'plaintiff' / 'defendant'. NOT moved" },
+  "src/lib/case-system/intake/tidyWording.ts": { count: 1, why: "a list of legal words kept when tidying wording; not a side" },
+  "src/lib/case-system/intakeReview.ts": { count: 4, why: "SIDE_CUES: a story reader that OFFERS 'Your side' for the person to confirm (row 40), and the review's own cue table for the dispute kind; the box words go through sideWordOf" },
+  "src/lib/case-system/intelligence/answeredQuestions.ts": { count: 1, why: "reads filed documents, not a side" },
+  "src/lib/case-system/intelligence/courtSimplifiedBrain.ts": { count: 10, why: "LIVE (civilIntakeCanonicalAdapter -> /api/civil/analyze): retrievalInputOf and packSide read the person's side from the stage 'responding' or a 'User role:' line in raw text, and otherwise SAY 'plaintiff' (an own default for an unknown side). A real own reading with an own default; OPEN, owner decision (groundedCognition takes a required plaintiff/defendant)" },
+  "src/lib/case-system/intelligence/fixedRegimes.ts": { count: 2, why: "compares the AI reading's 'starting' token (the third token set, row 62); open: the AI reading's schema" },
+  "src/lib/case-system/intelligence/intakeNormalizationEngine.ts": { count: 2, why: "reads the OTHER party / defendant in the story or a question's wording (who the other side is), not the person's side" },
+  "src/lib/case-system/intelligence/narrativePrefill.ts": { count: 2, why: "story reader: reads the story's words to OFFER a side the person confirms or to cross-check their answer, never the side the case holds (open: the story readers are to be merged into one) (writes yourRole from 'I was served'; row 67)" },
+  "src/lib/case-system/intelligence/smallClaimsIntelligenceEngine.ts": { count: 19, why: "LIVE (app/api/small-claims/analyze): userIsResponding / userIsPlaintiffStarting read the person's side from about ten signals of their own: caseStage 'responding' / 'starting-case', issues 'defending-claim', filed 'defence', and story phrases ('i was served', 'served with a claim', 'defend the claim', 'defending a claim', 'i want to sue', 'i am suing', 'start a claim', 'file a claim'); the role box itself goes through sideWordOf; the rest of the sites are document ids. A real own reading, NOT moved (row 65)" },
+  "src/lib/case-system/orchestration/familyIntakeCanonicalAdapter.ts": { count: 1, why: "a const list of stage or fact names that holds a role word; not a reading of the person's side; also passes the 'User role:' line from the yourRole copy to the AI (row 131)" },
+  "src/lib/case-system/parties/parties.ts": { count: 1, why: "a regex of business words for the other party, not a side" },
+  "src/lib/case-system/retrieval/checkedAnswer.ts": { count: 1, why: "compares the AI layer's own RetrievalSide token ('plaintiff' / 'defendant') that retrievalSideOf gave it; no side is read from words" },
+  "src/lib/case-system/retrieval/researchQuestion.ts": { count: 1, why: "compares the AI layer's own RetrievalSide token ('plaintiff' / 'defendant') that retrievalSideOf gave it; no side is read from words" },
+  "src/lib/case-system/retrieval/sourcedQuestions.ts": { count: 2, why: "compares the AI layer's own RetrievalSide token ('plaintiff' / 'defendant') that retrievalSideOf gave it; no side is read from words" },
+  "src/lib/case-system/retrieval/storyRetrieval.ts": { count: 1, why: "compares the AI layer's own RetrievalSide token ('plaintiff' / 'defendant') that retrievalSideOf gave it; no side is read from words" },
+  "src/lib/case-system/retrieval/strategy.ts": { count: 4, why: "compares the AI layer's own RetrievalSide token ('plaintiff' / 'defendant') that retrievalSideOf gave it; no side is read from words" },
+  "src/lib/case-system/servedWords.ts": { count: 1, why: "reads what happened in the story: whether the story says the person was served (a date reader), not offered as a side" },
+  "src/lib/case-system/situation/situation.ts": { count: 50, why: "reads the start answer's own values (.where === 'served' / 'going' / 'starting', and the legacy 'starting' token): the owner's own input and chain, not an own reading; and a step id /^(defendant|respondent):served-/ (row 52)" },
+  "src/lib/case-system/understanding/understandCase.ts": { count: 7, why: "compares the AI reading's 'starting' token (row 62) and askedSide: whether a model question asks about the side" },
+  "src/lib/case-system/understanding/understandInput.ts": { count: 1, why: "compares the AI reading's 'starting' token (row 62)" },
+  "src/lib/case-system/understanding/understandRequest.ts": { count: 1, why: "the owner's value mapped to the AI reading's third token set ('starting' / 'responding' / 'unclear'; row 62)" },
+  "src/lib/content-library/nextStepPractical.ts": { count: 6, why: "respondingStep reads a step's id (row 53); a fee quote ('Papers left with the respondent'); a company-sued story phrase" },
+  "src/lib/content-library/sideOwnSentences.ts": { count: 2, why: "content text: sentences that begin 'A defendant who...' are screened for side-specific wording; not a side reading" },
+};
+const added = Object.entries(found).filter(([file, sites]) => sites.length > (DECLARED[file]?.count ?? 0)).map(([file, sites]) => `${file} (${sites.length}${DECLARED[file] ? `, declared ${DECLARED[file].count}` : ""}): ${sites.slice(0, 3).join(" | ")}`);
+check("no file reads a side from role words of its own, beyond what is declared (a new copy fails)", added.length === 0, added.join("\n      "));
+const stale = Object.entries(DECLARED).filter(([file, entry]) => (found[file]?.length ?? 0) < entry.count).map(([file, entry]) => `${file} (declared ${entry.count}, found ${found[file]?.length ?? 0})`);
 check("every declared reader still exists (a fixed one is deleted from the list)", stale.length === 0, stale.join("; "));
-// The guard can fail: a planted reader is caught.
-const planted = [..."const side = /defendant|respondent/i.test(role) ? 1 : 2;".matchAll(OWN_READING)].filter((match) => ROLE_WORDS.test(match[1]) && match[1].includes("|")).length;
-check("self-test: a planted reader of side from role words is found", planted === 1);
+check("every declared entry says why", Object.values(DECLARED).every((entry) => entry.why.trim().length > 10));
+// The list may only shrink compared with origin/main's copy (as test:case-file-guard does).
+try {
+  const mainText = execFileSync("git", ["show", "origin/main:scripts/verification/verifySideOneOwner.ts"], { cwd: process.cwd(), encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  const mainBlock = mainText.match(/const DECLARED[^=]*= \{([\s\S]*?)\n\};/)?.[1];
+  if (mainBlock && /\/\/ DECLARED-LIST-V2/.test(mainText)) {
+    const mainCounts = Object.fromEntries([...mainBlock.matchAll(/"([^"]+)":\s*\{\s*count:\s*(\d+)/g)].map((m) => [m[1], Number(m[2])]));
+    const grown = Object.entries(DECLARED).filter(([file, entry]) => entry.count > (mainCounts[file] ?? 0)).map(([file, entry]) => `${file} (${entry.count}, main ${mainCounts[file] ?? 0})`);
+    check("the declared list adds nothing to origin/main's: it may only shrink", grown.length === 0, grown.join("; "));
+  } else console.log("note  origin/main's guard has no declared list of this kind yet; nothing to compare with");
+} catch (error) {
+  if (process.env.CI) { check("origin/main is available to compare the declared list with", false, String(error).split("\n")[0]); }
+  else console.log(`note  origin/main not available locally; the shrink-only comparison was skipped (${String(error).split("\n")[0]})`);
+}
+// The guard can fail: one planted example of each shape is caught.
+const PLANTS: [string, string][] = [
+  ["A", 'const s = /defendant|respondent/i.test(role) ? 1 : 2;'],
+  ["B", 'const CUE = /\\bi was served\\b/i;'],
+  ["B", 'const x = pick ? /\\bresponding\\b/i : /\\bapplicant\\b/i;'],
+  ["C", 'const re = new RegExp(["sued me", "served"].join("|"), "i");'],
+  ["D", 'const r = role === "defendant" ? 1 : 2;'],
+  ["D", 'switch (w) { case "applicant": return 1; }'],
+  ["E", 'const r = role.includes("respondent");'],
+  ["E", 'if (includesAny(message, ["i was served", "defendant"])) {}'],
+  ["E", 'const r = ["plaintiff", "defendant"].includes(String(role));'],
+  ["F", 'const MAP = { claimant: "plaintiff", appellant: "applicant" };'],
+  ["G", 'const q = { appliesWhen: { field: "role", op: "equals", value: "defendant" } };'],
+  ["H", 'const phrases = ["i got served", "served me", "took me to court"];'],
+  ["B", 'const re = /\\b(?:sued|suing)\\s+(?:me|us)\\b/i;'],
+  ["I", 'if (confirmed === "starting-case" || confirmed === "responding") return confirmed;'],
+  ["J", 'const t = side === "responding" ? "defendant" : "plaintiff";'],
+  ["K", 'if (situation.where === "served") {}'],
+  ["L", 'const known = sideOf(situation) !== null;'],
+];
+const missed = PLANTS.filter(([shape, snippet]) => !sitesOf(snippet).some((site) => site.startsWith(`${shape} `)));
+check("self-test: a planted reader of each shape (A to L) is found", missed.length === 0, missed.map(([shape, snippet]) => `${shape}: ${snippet}`).join("; "));
+check("self-test: code that mentions no role word is clean", sitesOf('const a = /^\\d+$/.test(x); if (kind === "info") {}').length === 0);
 
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }
 console.log("PASS side has one owner: normalised, read once, started right, and no new copy");

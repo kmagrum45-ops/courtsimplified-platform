@@ -30,6 +30,7 @@ import { saveThenLeave } from "./leaveAfterSave";
 import { courtOfSavedRow, SAVED_COURT_COLUMNS } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { CASE_FILE_SECTION, caseFileOf, followAnswer } from "../../src/lib/case-system/caseFile/caseFile";
 import { situationWithHeld } from "../../src/lib/case-system/caseFile/situationHeld";
+import { sideWordOf } from "../../src/lib/case-system/caseFile/side";
 import { afterPartiesSent, PARTIES_PENDING, storedFacts, withStoredFacts } from "../../src/lib/case-system/caseFile/serverFacts";
 import NotSavedYet from "./NotSavedYet";
 import { GUEST_ACCOUNT_NOTICE } from "../../src/lib/auth/signUpConfirmation";
@@ -844,7 +845,7 @@ function SideCrossCheck({ court, situation, onChange }: { court: IntakeCourt; si
   // The one story reader (intakeReview.ts statedInStory): the role the story states, with its words.
   const role = quotesOf(statedInStory(story, [], court)).side;
   const reading = role && typeof role.value === "string" ? { value: role.value, quote: role.quote } : null;
-  const storySide = reading ? (reading.value === "defendant" || reading.value === "respondent" ? "responding" : "bringing") : null;
+  const storySide = reading ? sideWordOf(reading.value) : null;
   const contradiction = sideContradiction(situation, storySide);
   if (!contradiction || !reading || kept === reading.quote) return null;
   const words = { bringing: "bringing the case", responding: "responding to a case" } as const;

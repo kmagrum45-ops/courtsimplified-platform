@@ -1,0 +1,188 @@
+# Places list: fix/side-finish (side, finished)
+
+Round 9, item 2 (site owner). Branch `fix/side-finish`, from main 6edcf84b. The fact is the person's SIDE (bringing or
+responding). The full 133-place list is `fix-side-one-owner.md`; this branch finishes it: the guard `verifySideOneOwner.ts`
+is extended to see the places an independent review found that the old guard could not, and each place the extended guard
+finds is moved to the one owner (`src/lib/case-system/caseFile/side.ts`) or declared with a reason.
+
+## Every place
+
+Each entry is a site file this branch changes and its first site (file:line, at main 6edcf84b).
+
+- app/_components/IntakeReviewPanel.tsx:479 the Small Claims form's side box written from the chat answer by `includes`.
+- app/_components/IntakeRecovery.tsx:847 the story cross-check's own map from a word to a side.
+- app/api/case/resolve-stage/route.ts:86 `roleFrom`, an own check of the two role words.
+
+- app/_components/StrategyPanel.tsx:27 a side that is not known was sent to the strategy route as the plaintiff.
+- app/builder/_components/guidedFields.ts:165 (and :175, :274) questions shown by the side box, compared with "respondent" / "defendant" by words.
+- app/builder/_components/FamilyIntake.tsx:302 (and :877, :995, :1013) the Family form's saved side read by its own words.
+- app/builder/_components/CivilIntake.tsx:1084 the Civil box's own words for the side shown to the person.
+- app/builder/_components/stageFromAnswers.ts:80 (and :88, :91, :190) the saved side and the chat answer read by its own role words.
+- app/builder/page.tsx:2100 the Family child-support gate read the saved role by "respondent".
+- src/lib/case-system/caseFile/side.ts:34 the owner: "suing me" / "sued me" read as responding (a form's word "suing" alone is still bringing).
+- src/lib/case-system/intake/caseStageDerivation.ts:90 the stage from the chat's role, by "defendant".
+- src/lib/case-system/intake/orchestrateIntakeTurn.ts:438 (and :468, :471) the chat's kind of claim by the role "defendant".
+- src/lib/case-system/intakeReview.ts:188 (and :721, :756) the review's role copies read by words, and an unknown answer written as "plaintiff".
+- src/lib/case-system/intelligence/smallClaimsIntelligenceEngine.ts:263 (and :284) the role box read by `includes`.
+- src/lib/case-system/situation/situation.ts:364 the court's words for a side written again (now sideWordsOf).
+
+Every other site the extended guard finds (316 sites in 80 files with the twelve-shape guard; 358 sites in 85 files on main 6edcf84b, where the guard fails) is DECLARED in
+scripts/verification/verifySideOneOwner.ts with its count and why (a story reader that only offers, a step id, a document id, a court's party
+label, a PDF field name, the AI layer's own token, an older engine). No file other than those named above is changed in app/ or src/.
+
+### All 133 rows, at the end of this branch (reviewer 2's criterion)
+
+Criterion (reviewer 2, 5 Dec 2026): a row counts as STILL OWN-WAY when, on today's code, the place (a) reads side from words, tokens, a stage or a default of its own and not through side.ts or bringsTheCase/respondsToTheCase, or (b) still holds its own copy of side, or (c) asks or shows side in words and options of its own. A place that now calls sideWordOf / sideOfParts / retrievalSideOf / bringsTheCase / respondsToTheCase, or takes a responding boolean from them, does not count. A row with a mix counts if any part is still its own.
+
+**Total still own-way: 42 of 133** (held copies 9, own reading logic 20, shown or asked in own words 9, given to the AI in own tokens 4). On the narrower reading 'places that read side by logic of their own, leaving out held copies, asked or shown words and AI tokens', it is 26 (reviewer 2: the 20 logic rows plus 114, 115, 117, 127, 128, 129). The earlier account of this branch ('14 moved, 2 in part, 22 not moved'; reviewer 1's 38) used a different criterion and left out 2, 52, 53, 55, 63, 72, 79, 88, 89, 90, 104, 109, 111, 117, 127 (accepted now), and counted 8, 9, 12 as moved when they still hold a copy (accepted: they are still own-way). Rows I dispute: none outright; borderline are 2 (it writes the start answer, the owner's own input, but is a separate held copy), 63 and 79 (the token sets, one hop from the owner), and 104, 109, 111 (they only repeat 90, 89, 88).
+
+Of the 133: 91 are through the owner (82 already so on main, 9 moved in this branch: rows 42, 43, 44, 47, 64, 77, 82, 96, 132); 42 are still own-way. Each still-own-way row is also said to be in the guard's declared list, or 'not seen by the guard' (a held copy, a default or a prompt has no role word to count; the extended guard cannot see those).
+
+| Row | State | Detail |
+|---|---|---|
+| 1 | through the owner | [all] The person's own answer: src/lib/case-system/situation/situation |
+| 2 | STILL OWN-WAY | [all] The court-path finder's "Has a case already started?" (yes / no) -- held copy (finder sessionStorage); not seen by the guard |
+| 3 | through the owner | [all] The case file's side slot: filled from the start answer at src/l |
+| 4 | through the owner | [CV, FA] The same slot, from a form's side box when the start answer g |
+| 5 | through the owner | [SC] The same slot, from the Small Claims chat's side answer: caseFile |
+| 6 | through the owner | [all] The case file's sideWords (e.g. "I started this case (applicant) |
+| 7 | STILL OWN-WAY | [CV] The Civil form's side box yourRole: app/builder/_components/Civil -- held copy (Civil yourRole); not seen by the guard |
+| 8 | STILL OWN-WAY | [FA] The Family form's side box: app/builder/_components/FamilyIntake. -- held copy (Family yourRole); still written; now read through sideWordOf |
+| 9 | STILL OWN-WAY | [SC] The older Small Claims form's side box small-claims.input.yourRol -- held copy (SC form yourRole); still written; box now written through the owner; not seen by the guard |
+| 10 | STILL OWN-WAY | [SC] The Small Claims chat's guided.facts.role (saved as master_result -- held copy (guided.facts.role); not seen by the guard |
+| 11 | STILL OWN-WAY | [SC] The chat's side answer itself, question sc-orient-role ("Bringing -- held copy (sc-orient-role answer); not seen by the guard |
+| 12 | STILL OWN-WAY | [CV, FA] intakeData.extra.personAnswers.side: written CivilIntake.tsx: -- held copy (personAnswers.side); still written by Civil/FamilyIntake; read through sideWordOf; not seen by the guard |
+| 13 | through the owner | [all] The confirmed broad stage position.confirmedStage ("responding"  |
+| 14 | through the owner | [all] The DB column cases.current_stage (it can hold "responding"): su |
+| 15 | STILL OWN-WAY | [all] The home page's AI reading home.understood (its side: "starting" -- held AI token set (home.understood.side); understandCase.ts / understandRequest.ts declared |
+| 16 | STILL OWN-WAY | [all] The AI case reader's casePicture.side, with the words it read it -- held copy (casePicture.side); not seen by the guard |
+| 17 | through the owner | [all] "My answer is right" on the story cross-check (situation.keptAga |
+| 18 | through the owner | [CV, FA] Whether the person set the side box themselves (personSet hol |
+| 19 | through the owner | [all] The chosen step's id implies a side: each stage-map step has sid |
+| 20 | through the owner | [SC] The defendant's own claim: the defendantsClaim slot and the own-c |
+| 21 | through the owner | [all] situation.ts:94 sideOf: the start answer as "bringing" / "respon |
+| 22 | through the owner | [all] situation.ts:102 receivedPapers: responding means papers were re |
+| 23 | through the owner | [all] situation.ts:167 stageChoices: only the person's own side's step |
+| 24 | through the owner | [all] situation.ts:205 broadStageOfStep: a "defendant:/respondent:serv |
+| 25 | through the owner | [all] situation.ts:335 situationAnswers: the court's role word (plaint |
+| 26 | through the owner | [all] situation.ts:449 stageFromSituation: "I was served" settles the  |
+| 27 | through the owner | [all] situation.ts:497 sideContradiction: the story's side against the |
+| 28 | through the owner | [all] caseRecord.ts:98-121 sideFromParts (with its word tests :89-90): |
+| 29 | through the owner | [all] app/builder/_components/respondingSide.ts:17-32 userIsResponding |
+| 30 | through the owner | [all] caseFile.ts:1045 bringsTheCase, :1051 respondingFromRecord, :105 |
+| 31 | through the owner | [all] caseFile.ts:1178 kindNameForSide: the kind of claim's name as th |
+| 32 | through the owner | [all] caseFile.ts:372: a home-page answer is matched to a fact differe |
+| 33 | through the owner | [all] factRegistry.ts:184-196 contextOfFile: side for "which questions |
+| 34 | through the owner | [SC] src/lib/case-system/caseFile/missingFacts.ts:254-255: each page-2 |
+| 35 | through the owner | [SC] src/lib/case-system/caseFile/aiCaseContext.ts:38-42 sideOfFile: s |
+| 36 | through the owner | [all] src/lib/case-system/caseFile/situationHeld.ts:41-48: a slot hold |
+| 37 | through the owner | [all] src/lib/case-system/sideChange.ts:72 sideIn and :79 onSideChange |
+| 38 | STILL OWN-WAY | [CV, FA, SC] app/builder/_components/storyAnswers.ts:142-163 civilRole -- story reader of side; storyAnswers.ts declared |
+| 39 | STILL OWN-WAY | [FA] src/lib/case-system/familyStoryReading.ts:58 respondingInFamilySt -- story reader of side; familyStoryReading.ts declared |
+| 40 | STILL OWN-WAY | [SC] intakeReview.ts:771-776 SIDE_CUES, used :830-831: a third story r -- story reader of side; intakeReview.ts declared |
+| 41 | through the owner | [all] intakeReview.ts:136 and :822: the review decides "responding" fr |
+| 42 | MOVED (this branch) | [SC] intakeReview.ts:720 (PANEL_FACT) and :755: a review answer or the -- PANEL_FACT: unknown no longer 'plaintiff'; retrievalSideOf |
+| 43 | MOVED (this branch) | [SC] stageFromAnswers.ts:190-194 sideInAnswer, used :169-173: side fro -- sideInAnswer is retrievalSideOf(sideWordOf) |
+| 44 | MOVED (this branch) | [CV, FA, SC] stageFromAnswers.ts:84-109 stageFromPersonAnswers (sides  -- stageFromPersonAnswers reads through sideWordOf |
+| 45 | through the owner | [all] stageFromAnswers.ts:220 suggestionForSide: offers "responding" t |
+| 46 | through the owner | [SC] app/builder/_components/proposalCard.ts:76-83 respondingFromAnswe |
+| 47 | MOVED (this branch) | [SC] src/lib/case-system/intake/caseStageDerivation.ts:77-103: stage f -- caseStageDerivation reads through sideWordOf |
+| 48 | through the owner | [all] caseReader.ts:252-254 stepAndQuoteFromPicture: the AI reading's  |
+| 49 | through the owner | [all] src/lib/case-system/stage-map/suggestedStep.ts:27-50 stepNamedIn |
+| 50 | through the owner | [all] src/lib/case-system/caseStep.ts:61-75 suggestedStepForCase: the  |
+| 51 | through the owner | [all] src/lib/case-system/stage-map/stageSequence.ts:601-605 nextSteps |
+| 52 | STILL OWN-WAY | [all] app/builder/_components/StageAnswerPanel.tsx:362-365 receivesPap -- step-id rule for 'answers papers'; StageAnswerPanel.tsx declared |
+| 53 | STILL OWN-WAY | [FA, all] src/lib/content-library/nextStepPractical.ts:1849-1851 respo -- second step-id rule; nextStepPractical.ts declared |
+| 54 | through the owner | [all] nextStepPractical.ts:2864 feeSideOf, :2900 feesWithheldFor, :294 |
+| 55 | STILL OWN-WAY | [SC, CV] nextStepPractical.ts:2189 (place for "the person sued") and : -- /^defendant:/ step-id patch; nextStepPractical.ts declared |
+| 56 | through the owner | [all] src/lib/content-library/sideOwnSentences.ts:54-60 withoutOtherSi |
+| 57 | through the owner | [all] StageAnswerPanel.tsx:1101 sideSummary, :1127-1132 cardLimits, an |
+| 58 | through the owner | [SC] src/lib/case-system/intake/roleView.ts:28 kindForSide and :67 cla |
+| 59 | through the owner | [SC] scResults.ts:109 viewForSide, :136 flowForm (Form 9A or 7A), :144 |
+| 60 | through the owner | [FA] respondingSide.ts:47 movingOnMotionToChange and app/builder/_comp |
+| 61 | through the owner | [all] respondingSide.ts:62 originatingDocumentRecorded with app/builde |
+| 62 | STILL OWN-WAY | [all] understandCase.ts:345: the AI reading's side; :584-603 withSitua -- AI reading's own token set and lien step from it; understandCase.ts, fixedRegimes.ts declared |
+| 63 | STILL OWN-WAY | [all] src/lib/case-system/understanding/understandRequest.ts:34, :43:  -- AI's third token set ('starting'); understandRequest.ts declared |
+| 64 | MOVED (this branch) | [all] src/lib/case-system/stage-map/resolveCasePosition.ts:144, :201 ( -- resolve-stage roleFrom through the owner |
+| 65 | STILL OWN-WAY | [SC] src/lib/case-system/intelligence/smallClaimsIntelligenceEngine.ts -- SC engine: about ten own signals; smallClaimsIntelligenceEngine.ts declared (role box moved) |
+| 66 | STILL OWN-WAY | [FA] src/lib/case-system/familyAiIntakeNormalizer.ts:253 normalizeRole -- Family normalizer phrase lists; familyAiIntakeNormalizer.ts declared |
+| 67 | STILL OWN-WAY | [all] src/lib/case-system/intelligence/narrativePrefill.ts:160-180: yo -- narrativePrefill story phrases; declared |
+| 68 | through the owner | [all] src/lib/case-system/forms/applicabilitySuggestions.ts:120-127 (f |
+| 69 | STILL OWN-WAY | [all] app/api/cases/form-applicability/route.ts:146-155 procedureStage -- confirmed stage before start answer; form-applicability/route.ts and FormsWorkspace.tsx declared; OPEN, owner decision |
+| 70 | through the owner | [SC] src/lib/case-system/caseReview/caseReview.ts:101 isPlaintiff, fro |
+| 71 | STILL OWN-WAY | [FA] app/builder/_components/FamilyStatusTriage.tsx:178-179: start ans -- falls back to the Family story reader; not seen itself (the reader is declared) |
+| 72 | STILL OWN-WAY | [all] app/builder/page.tsx:1329-1334 (the builder's respondingSide, wi -- builder/page.tsx falls back to the Family story reader; not seen itself |
+| 73 | through the owner | [all] app/cases/[id]/layout.tsx:178-183 (the case pages' responding, w |
+| 74 | through the owner | [all] src/lib/case-system/caseFile/factQuestions.ts:95-98 homeQuestion |
+| 75 | through the owner | [all] src/lib/case-system/caseFile/factSave.ts:120: a plaintiff's own  |
+| 76 | through the owner | [CV, FA] src/lib/case-system/caseFile/storyLines.ts:48, :63, :72: the  |
+| 77 | MOVED (this branch) | [SC] src/lib/case-system/intake/orchestrateIntakeTurn.ts:438, :468, :4 -- orchestrateIntakeTurn through sideWordOf |
+| 78 | STILL OWN-WAY | [SC] questionBank.ts:231-738 (appliesWhen role plaintiff / defendant)  -- questionBank.ts (25) and educationTopics.ts (5) appliesWhen role tables; declared |
+| 79 | STILL OWN-WAY | [SC] src/lib/case-system/intelligence/groundedCognition.ts:77, :281: s -- groundedCognition fed the brain's 'plaintiff' default; courtSimplifiedBrain.ts declared |
+| 80 | through the owner | [all] src/lib/case-system/parties/parties.ts:562-566 partiesByRole and |
+| 81 | through the owner | [SC, FA] src/lib/case-system/forms/maps/form9A.ts:28, form10A.ts:35, f |
+| 82 | MOVED (this branch) | [CV, FA] app/builder/_components/guidedFields.ts:165, :175, :274: ques -- guidedFields responds() through sideWordOf |
+| 83 | through the owner | [all] app/_components/StrategyPanel.tsx:26: "defend/respond" or else p |
+| 84 | through the owner | [all] app/builder/_components/CourtAssistantChat.tsx:858, :979: start  |
+| 85 | through the owner | [all] app/api/workspace/exhibit-book/route.ts:153, :168-169 and app/ap |
+| 86 | STILL OWN-WAY | [all] app/api/generate-form/route.ts:577-592 and :604-611: the person' -- generate-form: person always the plaintiff; declared, OPEN, owner decision |
+| 87 | through the owner | [SC] src/lib/case-system/results/lawAdvice.ts:72-77 and src/lib/case-s |
+| 88 | STILL OWN-WAY | [all] FormsWorkspace.tsx:1419: which filled form, bringsTheCase // no  -- default to plaintiff when side unknown (FormsWorkspace filled forms); no role word, not seen by the guard; OPEN, owner decision |
+| 89 | STILL OWN-WAY | [all] app/_components/PartiesStep.tsx:139: personSues = bringsTheCase  -- default to plaintiff when side unknown (PartiesStep); not seen by the guard; OPEN, owner decision |
+| 90 | STILL OWN-WAY | [all] app/cases/[id]/forms/page.tsx:42-44: "side known" only from the  -- 'side known' from the start answer alone (forms/page.tsx, cases/[id]/page.tsx, builder/page.tsx); declared (shape L) |
+| 91 | through the owner | [CV, FA] app/builder/_components/SourcedQuestions.tsx:147: respondsToT |
+| 92 | through the owner | [all] app/builder/_components/IntelligenceOverviewPanel.tsx:142 (its o |
+| 93 | through the owner | [all] The start questions: app/_components/SituationQuestions.tsx:96-9 |
+| 94 | through the owner | [all] The top line, e.g. "You're being sued in Small Claims Court": wo |
+| 95 | through the owner | [all] The case header's older side line ("You are bringing this case ( |
+| 96 | MOVED (this branch) | [all] The story cross-check ("Your story says ... which sounds like yo -- cross-check map is sideWordOf |
+| 97 | through the owner | [all] Case page "Your side" ("Bringing the case" / "Responding to the  |
+| 98 | STILL OWN-WAY | [CV, FA] The form side boxes: Civil "Your role" CivilIntake.tsx:1080-1 -- Civil/Family role boxes: second asking place; words now sideWordsOf; CivilIntake/FamilyIntake declared |
+| 99 | STILL OWN-WAY | [CV, FA] The chat's "Your side" questions: guidedFields.ts:93-100 (Fam -- guidedFields option lists: second asking place; declared |
+| 100 | STILL OWN-WAY | [all] The review's side line and labels: intakeReview.ts:48 (SMALL_CLA -- review's side line: SMALL_CLAIMS_ROLE_WORDS and the stored copy's word; intakeReview.ts declared |
+| 101 | through the owner | [all] The overview's "Your role": IntelligenceOverviewPanel.tsx:384, w |
+| 102 | through the owner | [all] The step list's groups ("I am being sued (defendant)", "Other si |
+| 103 | through the owner | [all] The next-step card's limits, forms, fees, office and "What can h |
+| 104 | STILL OWN-WAY | [all] The case Forms page's card: app/cases/[id]/forms/page.tsx:44, :8 -- Forms page card; shares row 90 |
+| 105 | through the owner | [SC] Page 2's results headings ("About the claim against you"): app/bu |
+| 106 | through the owner | [SC] Page 2's form (Form 9A or 7A) and Form 10A: app/builder/_flow/Cas |
+| 107 | through the owner | [SC] "Do you have your own claim against the person who sued you?": ap |
+| 108 | through the owner | [SC] The overview's claim content for the person sued: src/lib/case-sy |
+| 109 | STILL OWN-WAY | [all] Parties step labels ("Plaintiff 1 (you)", "Applicant 1 (you)"):  -- Parties labels; shares row 89 |
+| 110 | through the owner | [all] Drafts: src/lib/case-system/drafts/recordDrafts.ts:32-35, :40, : |
+| 111 | STILL OWN-WAY | [SC, FA] Filled official forms: FormsWorkspace.tsx:1419 with the form  -- filled forms; shares row 88 |
+| 112 | through the owner | [all] Forms page answers with a reason ("Your case says you are respon |
+| 113 | through the owner | [all] Exhibit book cover ("Plaintiff" / "Defendant" names): src/lib/ca |
+| 114 | STILL OWN-WAY | [all] The generated PDF from "/api/generate-form": called FormsWorkspa -- generated PDF; generate-form declared, OPEN |
+| 115 | STILL OWN-WAY | [CV, FA] The home page's reading card fact rows (the AI may write "You -- home card shows the AI's fact rows ('Your side'); not seen by the guard; OPEN |
+| 116 | through the owner | [FA] The child support application, hidden from the respondent: app/bu |
+| 117 | STILL OWN-WAY | [FA] The Family form's served-date box, by side or story: FamilyIntake -- Family served-date box falls back to the story reader; FamilyIntake declared |
+| 118 | through the owner | [SC] Content written for the person sued, picked by side (row 58): src |
+| 119 | through the owner | [CV, FA] The case page's story lines (amount against the person): Case |
+| 120 | through the owner | [all] The page's suggested broad stage: app/builder/page.tsx:2233, app |
+| 121 | through the owner | [all] "Your side" on the chat's confirm card (SC): proposalCard.ts:26. |
+| 122 | through the owner | [SC] Page 2's "What we have so far" asks only the side's questions (ro |
+| 123 | through the owner | [all] "Side: responding to a case someone else started" in the case fa |
+| 124 | through the owner | [all] The chat's side: CourtAssistantChat.tsx:979, :1002 → app/api/ass |
+| 125 | through the owner | [all] Strategy's side: StrategyPanel.tsx:38 (fed IntelligenceOverviewP |
+| 126 | through the owner | [CV, FA] Researched questions' side: app/api/intake/sourced-questions/ |
+| 127 | STILL OWN-WAY | [all] The home reading: asked for side at understandCase.ts:175, :184, -- 'User role:' lines to the AI from the yourRole copy; not seen by the guard |
+| 128 | STILL OWN-WAY | [all] The case reader: src/lib/case-system/intake/caseReaderModel.ts:1 -- model prompt asks the model for a side (caseReaderModel.ts); not seen by the guard |
+| 129 | STILL OWN-WAY | [SC] The chat's fact reading: extractIntakeFacts.ts:40, :150. -- model prompt (extractIntakeFacts.ts); not seen by the guard |
+| 130 | through the owner | [SC] The kind-of-claim classifier: src/lib/case-system/intake/claimTyp |
+| 131 | STILL OWN-WAY | [all] "User role: ..." lines from the yourRole copy: CivilIntake.tsx:2 -- 'User role:' lines from the yourRole copy; not seen by the guard |
+| 132 | MOVED (this branch) | [all] The stage resolver's known role: resolveCasePosition.ts:201 (no  -- resolveCasePosition's role comes through roleFrom (the owner) |
+| 133 | through the owner | [SC] The case review's role: caseReview.ts:263 (extra.yourRole). |
+
+## How searched
+
+Ran the extended guard with `SIDE_GUARD_LIST=1 node --import tsx scripts/verification/verifySideOneOwner.ts` (it prints every
+site by file and shape); grep of the owner's function names (`sideWordOf`, `sideOfParts`, `retrievalSideOf`,
+`bringsTheCase`, `respondsToTheCase`, `sideWordsOf`) and of the words on screen; the reviewer's findings
+(`side-reviewer.md`, 25 places the old guard missed, 38 of 133 places strictly their own way).
+
+## Owner
+
+`src/lib/case-system/caseFile/side.ts`: `sideWordOf` (any word to bringing / responding / nothing), `sideOfParts` (the
+order), `retrievalSideOf` (the AI's two tokens). Read through `bringsTheCase` / `respondsToTheCase` (caseFile.ts). The
+court's own words for a side: `sideWordsOf` (sideWords.ts).

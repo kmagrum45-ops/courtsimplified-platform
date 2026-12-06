@@ -269,7 +269,6 @@ function userIsResponding(input: SmallClaimsIntelligenceInput): boolean {
 
   return (
     sideWordOf(role) === "responding" ||
-    role.includes("defending") ||
     facts.includes("i was served") ||
     facts.includes("served with a claim") ||
     facts.includes("defend the claim") ||
@@ -285,8 +284,7 @@ function userIsPlaintiffStarting(input: SmallClaimsIntelligenceInput): boolean {
 
   return (
     input.caseStage === "starting-case" ||
-    role.includes("plaintiff") ||
-    role.includes("claimant") ||
+    sideWordOf(role) === "bringing" ||
     facts.includes("i want to sue") ||
     facts.includes("i am suing") ||
     facts.includes("start a claim") ||

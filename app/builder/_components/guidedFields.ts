@@ -17,6 +17,7 @@ import { SERVED_LINE, storyHintsForDates } from "../../../src/lib/case-system/ca
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
 import { MARRIED_TRIAGE_QUESTION } from "../../../src/lib/case-system/family/statusTriage";
 import { factStatus } from "../../../src/lib/case-system/caseFile/factStatus";
+import { sideWordOf } from "../../../src/lib/case-system/caseFile/side";
 import type { CaseFile, SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
 import { quotesOf, statedInStory, type StoryCourt, type StoryValue } from "../../../src/lib/case-system/intakeReview";
 
@@ -36,6 +37,11 @@ function offeredFiled(answer: { value: string[]; quote: string } | null, options
   return answer && value.length ? { value, quote: answer.quote } : null;
 }
 
+/** The person answers the case ("respondent", "defendant", "responding party"): read by the one owner's words (caseFile/side.ts). */
+const responds = (values: GuidedValues) => {
+  const value = values.yourRole;
+  return (Array.isArray(value) ? value : [value]).some((item) => sideWordOf(item) === "responding");
+};
 const has = (values: GuidedValues, key: string, ...wanted: string[]) => {
   const value = values[key];
   const list = Array.isArray(value) ? value : value ? [value] : [];
@@ -162,7 +168,7 @@ export function familyGuidedFields(options: { issues: GuidedChoice[]; filed: Gui
       why: "We use this date to work out the timing of your next step for you.",
       kind: "text",
       // Someone who has already filed their answer is past that deadline.
-      when: (values) => has(values, "yourRole", "respondent") && !has(values, "filedDocuments", "answer"),
+      when: (values) => responds(values) && !has(values, "filedDocuments", "answer"),
     },
     {
       key: "upcomingCourtDate",
@@ -172,7 +178,7 @@ export function familyGuidedFields(options: { issues: GuidedChoice[]; filed: Gui
       question: "Is there a court date coming up? If so, what is it and when?",
       why: "A date that's coming up can change what you need to do first.",
       kind: "text",
-      when: (values) => has(values, "yourRole", "respondent") || has(values, "filedDocuments", "application", "answer", "motion-materials", "conference-brief"),
+      when: (values) => responds(values) || has(values, "filedDocuments", "application", "answer", "motion-materials", "conference-brief"),
     },
     {
       key: "goal",
@@ -271,7 +277,7 @@ export function civilGuidedFields(options: { issues: GuidedChoice[]; documents: 
       question: "When were you served with the papers, and how (in person, by mail, by email)?",
       why: "We use the date and the way you were served to count your deadline.",
       kind: "text",
-      when: (values) => has(values, "yourRole", "defendant", "responding-party"),
+      when: (values) => responds(values),
     },
     {
       key: "courtFileNumber",

@@ -24,7 +24,10 @@ export default function StrategyPanel({ story, courtPath, side, caseId = null }:
   const [sections, setSections] = useState<Section[]>([]);
   if (process.env.NEXT_PUBLIC_STRATEGY === "off") return null;
   if (!story || story.trim().length < 20 || !["small-claims", "civil", "family"].includes(courtPath)) return null;
-  const role = retrievalSideOf(sideWordOf(side)) ?? "plaintiff";
+  // A side that is not known stays unknown: it is never sent as the plaintiff. A saved case gives the route its own side;
+  // without one, the strategy waits until the side is answered.
+  const role = retrievalSideOf(sideWordOf(side));
+  if (!role && !caseId) return null;
 
   async function build() {
     setState("loading");
@@ -36,7 +39,7 @@ export default function StrategyPanel({ story, courtPath, side, caseId = null }:
         method: "POST",
         headers: { "Content-Type": "application/json", ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}) },
         // A saved case: the route reads its side, stage, dates, amount and kind of claim itself.
-        body: JSON.stringify({ story: story.slice(0, 8000), courtPath, side: role, ...(caseId ? { caseId } : {}) }),
+        body: JSON.stringify({ story: story.slice(0, 8000), courtPath, ...(role ? { side: role } : {}), ...(caseId ? { caseId } : {}) }),
       });
       const result = (await response.json()) as { sections?: Section[] };
       setSections(result.sections ?? []);

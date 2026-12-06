@@ -52,6 +52,7 @@ import { buildClaimGuidance, type ClaimGuidance } from "./claimGuidance";
 import { claimTypeForSide, kindNameForSide } from "./roleView";
 import { selectQuestions, type IntakeFacts } from "./selectQuestions";
 import type { CaseFile } from "../caseFile/caseFile";
+import { sideWordOf } from "../caseFile/side";
 import { QUESTION_BANK, type CourtArea, type IntakeQuestion, type KnownFactField } from "./questionBank";
 import { composeVoiceTurn, type VoiceTurn } from "./voiceLayer";
 import {
@@ -435,7 +436,7 @@ export async function orchestrateIntakeTurn(
     if (match) {
       if (!overrides.intakeOnly) {
         // The view for the person's side (roleView.ts, the one place): never the person suing's to the person being sued.
-        const shownType = claimTypeForSide(match.claimType, facts.role === "defendant");
+        const shownType = claimTypeForSide(match.claimType, sideWordOf(facts.role) === "responding");
         evidenceGuidance = buildEvidenceCategoryGuidance(shownType);
         claimGuidance = buildClaimGuidance(shownType, facts);
       }
@@ -465,10 +466,10 @@ export async function orchestrateIntakeTurn(
       // A failed classification means no suggestion, never a failed turn
       // (2026-10-13): the person can still pick a claim type themselves.
       // A defendant is asked about the claim made against them (step 2b).
-      suggestedClaimType = (await classifyClaimType(newStoryText, claimTypes, apiKey, [], facts.role === "defendant").catch(() => null)) ?? undefined;
+      suggestedClaimType = (await classifyClaimType(newStoryText, claimTypes, apiKey, [], sideWordOf(facts.role) === "responding").catch(() => null)) ?? undefined;
       // Named as the person's side reads it (roleView.ts): a person being sued is never offered the name written for
       // the person suing them.
-      if (suggestedClaimType) suggestedClaimType = { ...suggestedClaimType, claimTypeName: kindNameForSide(suggestedClaimType.claimTypeId, facts.role === "defendant", suggestedClaimType.claimTypeName) };
+      if (suggestedClaimType) suggestedClaimType = { ...suggestedClaimType, claimTypeName: kindNameForSide(suggestedClaimType.claimTypeId, sideWordOf(facts.role) === "responding", suggestedClaimType.claimTypeName) };
     }
   }
 

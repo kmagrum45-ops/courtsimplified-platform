@@ -99,6 +99,7 @@ import {
 import { personAnswersOf, stageRecordedFromAnswers, suggestionForSide, type StageFromAnswers } from "./_components/stageFromAnswers";
 import StageAnswerPanel from "./_components/StageAnswerPanel";
 import { respondingDocumentDraft, respondingDocumentTitle, type RespondingDocumentIntake } from "../../src/lib/case-system/drafts/respondingDocumentDraft";
+import { sideWordOf } from "../../src/lib/case-system/caseFile/side";
 import { movingOnMotionToChange, originatingDocumentRecorded, respondingDocumentStillDue } from "./_components/respondingSide";
 import { savedStepOf } from "../../src/lib/case-system/savedStep";
 import { readCasePosition, storyHintsForDates, storyWithTimeline } from "../../src/lib/case-system/casePosition";
@@ -2097,7 +2098,7 @@ function BuilderPageContent() {
                   it. Its draft never reads the analysis. */}
               {/* Never for the responding side, by any record of it: the triage's role alone missed a
                   side given in the intake (#470 re-test: a respondent was told "This produces your application"). */}
-              {role !== "respondent" && !respondingSide && !existingFamilyOrder(homeStory || userStory(caseData)) && intakeConfirmed && ((familyQuestionsDone && resultsVisible) || Boolean(queryCaseId)) && (
+              {sideWordOf(role) !== "responding" && !respondingSide && !existingFamilyOrder(homeStory || userStory(caseData)) && intakeConfirmed && ((familyQuestionsDone && resultsVisible) || Boolean(queryCaseId)) && (
                 <ChildSupportIntake
                   recorded={childSupportPrefill(childSupportStartFrom(caseFileOf(reviewView?.checkpoint ?? null, existingMasterResult),
                     familyScope?.recorded ?? {
