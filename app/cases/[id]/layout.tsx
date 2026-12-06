@@ -34,7 +34,7 @@ import LegalInformationNotice from "../../_components/LegalInformationNotice";
 import { loadOwnedCase } from "@/src/lib/case-system/loadCase";
 import type { StoredCaseData } from "../../builder/_components/builderTypes";
 import { courtPathAsPathway, readCasePosition } from "@/src/lib/case-system/casePosition";
-import { caseStepFor } from "@/src/lib/case-system/caseStep";
+import { stepOfCase } from "@/src/lib/case-system/caseStep";
 import { readCaseRecord } from "@/src/lib/case-system/caseRecord";
 import { bringsTheCase, respondsToTheCase } from "@/src/lib/case-system/caseFile/caseFile";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
@@ -189,7 +189,7 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
       // (caseStep.ts): a notice step first where the card puts it first
       // (walkthrough 2026-10-13, R5: the Case file named the court-starting
       // step while the Overview counted the notice step's deadlines).
-      stepId: caseStepFor(master, courtPath, responding, { requireConfirmedStage: true }),
+      stepId: stepOfCase(master, courtPath),
       reload: load,
     };
   }, [caseRecord, load]);
@@ -245,7 +245,7 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
 
   const base = `/cases/${encodeURIComponent(caseId)}`;
   const record = home.caseRecord;
-  if (caseRecord && !guidanceIsCurrent(caseRecord.master_result, caseRecord.court_path, caseRecord.id)) return <main className="mx-auto max-w-3xl p-8" data-testid="case-intake-gate">{situationLine(situationOfCase(caseRecord.master_result)) ? <p data-testid="situation-line" className="mb-4 text-sm font-semibold text-[#16302b]">{situationLine(situationOfCase(caseRecord.master_result))} · <Link data-testid="situation-change" href={`${builderHref(caseRecord)}${builderHref(caseRecord).includes("?") ? "&" : "?"}situation=change`} className="text-[#2f7d67] underline">Change</Link></p> : null}{/* Confirmed, with no next step made yet (the page stopped before it, #477 re-test case 11): said as it is, with the way on, never "review again". */}
+  if (caseRecord && !guidanceIsCurrent(caseRecord.master_result, caseRecord.court_path, caseRecord.id)) return <main className="mx-auto max-w-3xl p-8" data-testid="case-intake-gate">{situationLine(situationOfCase(caseRecord.master_result), stepOfCase(caseRecord.master_result, courtPathAsPathway(caseRecord.court_path)) || null) ? <p data-testid="situation-line" className="mb-4 text-sm font-semibold text-[#16302b]">{situationLine(situationOfCase(caseRecord.master_result), stepOfCase(caseRecord.master_result, courtPathAsPathway(caseRecord.court_path)) || null)} · <Link data-testid="situation-change" href={`${builderHref(caseRecord)}${builderHref(caseRecord).includes("?") ? "&" : "?"}situation=change`} className="text-[#2f7d67] underline">Change</Link></p> : null}{/* Confirmed, with no next step made yet (the page stopped before it, #477 re-test case 11): said as it is, with the way on, never "review again". */}
     {/* Confirmed, but an answer was added after the next steps were made (D1 review): they are made again, nothing is confirmed again. */}
     {guidanceNeedsUpdate(caseRecord.master_result, caseRecord.court_path, caseRecord.id) ? <><h1 className="text-2xl font-bold">Your information is confirmed</h1><p data-testid="case-guidance-outdated" className="my-4">Your next steps were made before your latest answer. Update them so they include it; nothing needs to be confirmed again.</p><Link data-testid="case-update-next-steps" className="inline-flex rounded-full bg-[#2f7d67] px-5 py-3 font-semibold text-white" href={builderHref(caseRecord, { startNextStep: true })}>Update my next steps</Link>
     </> : confirmedIntakeRevision(caseRecord.master_result, caseRecord.court_path, caseRecord.id) ? <><h1 className="text-2xl font-bold">Your information is confirmed</h1>{stepFromRecordOnly(caseRecord.court_path) ? <p data-testid="case-confirmed-step-ready" className="my-4">{CASE_NEXT_STEP_READY}</p> : <p data-testid="case-confirmed-no-step" className="my-4">Your next step has not been shown yet. Open it from your confirmed information; nothing needs to be answered again.</p>}<Link data-testid="case-show-next-step" className="inline-flex rounded-full bg-[#2f7d67] px-5 py-3 font-semibold text-white" href={builderHref(caseRecord, { startNextStep: true })}>Show my next step</Link></> : savedCaseChangedAfterConfirm(caseRecord.master_result, caseRecord.court_path, caseRecord.id) ? <>
@@ -298,8 +298,8 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
               </h1>
               <p className="mt-2 text-sm text-[#4f685f]">
                 {/* The person's own answers from before their story (situation.ts), with Change; the older side line only for a case saved before them. */}
-                {situationLine(situationOfCase(record.master_result))
-                  ? <><span data-testid="situation-line" className="font-semibold text-[#16302b]">{situationLine(situationOfCase(record.master_result))}</span>{" · "}<Link data-testid="situation-change" href={`${builderHref(record)}${builderHref(record).includes("?") ? "&" : "?"}situation=change`} className="font-semibold text-[#2f7d67] underline">Change</Link>{" · "}</>
+                {situationLine(situationOfCase(record.master_result), stepOfCase(record.master_result, home.courtPath) || null)
+                  ? <><span data-testid="situation-line" className="font-semibold text-[#16302b]">{situationLine(situationOfCase(record.master_result), stepOfCase(record.master_result, home.courtPath) || null)}</span>{" · "}<Link data-testid="situation-change" href={`${builderHref(record)}${builderHref(record).includes("?") ? "&" : "?"}situation=change`} className="font-semibold text-[#2f7d67] underline">Change</Link>{" · "}</>
                   : side ? `${side} · ` : ""}
                 {record.updated_at ? `Last updated ${formatDate(record.updated_at)}` : ""}
               </p>

@@ -24,15 +24,16 @@
  * Pure. Asserted by `npm run test:case-position`.
  */
 
-import { readCasePosition, settledStage } from "./casePosition";
+import { readCasePosition, settledStage, type CasePosition } from "./casePosition";
 import { readCaseRecord } from "./caseRecord";
-import { kindForAnalysis } from "./caseFile/caseFile";
+import { kindForAnalysis, respondsToTheCase } from "./caseFile/caseFile";
+import { caseFileOfMaster } from "./caseFile/caseFileOfMaster";
 import { caseStageLine } from "./caseFile/stepDeadlines";
 import { suggestedNoticeStep } from "./claim-types/noticeStep";
 import { readStoredPicture, stepFromPicture } from "./intake/caseReader";
 import { findStage, stagesForPathway, type StagePathway } from "./stage-map/stageMap";
 import { suggestedStageFor } from "./stage-map/suggestedStep";
-import { broadStageOfStep, sideOf, situationOfCase, stageFromSituation, stepFromSituation } from "./situation/situation";
+import { broadStageOfStep, sideOf, situationOfCase, stageFromSituation, stepFromSituation, type Situation } from "./situation/situation";
 import { getStageLabel, type UniversalStage } from "../../../app/builder/_components/builderTypes";
 
 const asRecord = (value: unknown): Record<string, unknown> =>
@@ -103,10 +104,36 @@ export function caseStepFor(
  * case 16 picked "Case conference scheduled" at the start and the case pages showed only
  * "Conference stage", or "Starting a new case".
  */
+/**
+ * THE STEP THE NEXT-STEP CARD OPENS ON for a saved case, worked out the card's way: the chosen step (chosenStepIn), else the step
+ * the confirmed stage suggests (caseStepFor with requireConfirmedStage), the side from the case file. The case home's `stepId`, the
+ * case page's top line ("now: ...") and the forms page's top line all take it from here, so the page never names two steps
+ * (owner, round 10, 6 Dec 2026). "" when there is none.
+ */
+export function stepOfCase(masterResult: unknown, courtPath: StagePathway | null): string {
+  if (!courtPath) return "";
+  const master = asRecord(masterResult);
+  return caseStepFor(master, courtPath, respondsToTheCase(caseFileOfMaster(master, courtPath)), { requireConfirmedStage: true });
+}
+
 export function chosenStepFor(masterResult: unknown, courtPath: StagePathway | null): string | null {
   if (!courtPath) return null;
   const master = asRecord(masterResult);
-  return readCasePosition(master, courtPath).stepId ?? startStep(master, courtPath);
+  return chosenStepIn(readCasePosition(master, courtPath), situationOfCase(master), courtPath);
+}
+
+/**
+ * THE ONE RULE for "the step the person picked" (site owner's step fact, 5 Dec 2026): the step page's, else the start answers'
+ * step while it agrees with any stage confirmed since. chosenStepFor reads it from a saved case; the builder passes its live
+ * start answers. Written once: the case page and the builder each had it by hand without the agreement check, so after
+ * "Case conference scheduled" at the start and "A trial is coming up" later, the card kept the conference step.
+ */
+export function chosenStepIn(position: Pick<CasePosition, "stepId" | "confirmedStage" | "confirmedStageFrom">, situation: Situation, courtPath: StagePathway): string | null {
+  if (position.stepId) return position.stepId;
+  const picked = stepFromSituation(situation, courtPath);
+  if (!picked) return null;
+  const settled = settledStage(position);
+  return !settled || settled === broadStageOfStep(picked) ? picked : null;
 }
 
 /**
@@ -115,10 +142,7 @@ export function chosenStepFor(masterResult: unknown, courtPath: StagePathway | n
  */
 function startStep(masterResult: unknown, courtPath: StagePathway): string | null {
   const master = asRecord(masterResult);
-  const picked = stepFromSituation(situationOfCase(master), courtPath);
-  if (!picked) return null;
-  const settled = settledStage(readCasePosition(master, courtPath));
-  return !settled || settled === broadStageOfStep(picked) ? picked : null;
+  return chosenStepIn({ ...readCasePosition(master, courtPath), stepId: null }, situationOfCase(master), courtPath);
 }
 
 /**

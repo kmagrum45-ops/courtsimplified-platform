@@ -487,13 +487,16 @@ function personsDatesWin(source: string): boolean {
   const deadlinesRoute = read("app/api/workspace/organisation/route.ts");
   const overview = read("app/cases/[id]/page.tsx");
   const ownRules = /suggestedStageFor\(|stepFromPicture\(/;
+  // The layout takes its step from stepOfCase (caseStep.ts: caseStepFor with requireConfirmedStage and the side from the case file; the
+  // top lines take the same call, round 10, 6 Dec 2026); the deadline route calls caseStepFor directly.
+  const caseStepSource = read("src/lib/case-system/caseStep.ts");
   check(
-    "step: the case layout and the deadline route take the step from caseStepFor, not their own rules",
-    /caseStepFor\(/.test(layout) && /caseStepFor\(/.test(deadlinesRoute) && !ownRules.test(layout) && !ownRules.test(deadlinesRoute),
+    "step: the case layout and the deadline route take the step from caseStepFor (the layout through stepOfCase), not their own rules",
+    /stepOfCase\(/.test(layout) && /caseStepFor\(/.test(deadlinesRoute) && !ownRules.test(layout) && !ownRules.test(deadlinesRoute),
   );
   check(
-    "step: the layout and the deadline route both require a confirmed stage before suggesting a step",
-    [layout, deadlinesRoute].every((source) => /caseStepFor\([^;]*requireConfirmedStage: true/.test(source)),
+    "step: the layout (stepOfCase) and the deadline route both require a confirmed stage before suggesting a step",
+    /export function stepOfCase[\s\S]*?caseStepFor\([^;]*requireConfirmedStage: true/.test(caseStepSource) && /caseStepFor\([^;]*requireConfirmedStage: true/.test(deadlinesRoute),
   );
   check("step: the Overview's card reads the same notice step and words", /noticeStepForCase\(/.test(overview) && /stepStoryText\(/.test(overview));
   const caseFile = read("app/cases/[id]/case-file/page.tsx");
