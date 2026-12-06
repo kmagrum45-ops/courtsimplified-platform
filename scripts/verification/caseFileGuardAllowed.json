@@ -1878,14 +1878,6 @@
     "scanFound": true
   },
   {
-    "row": 33,
-    "fact": "stage",
-    "pattern": "st.caseStepFor",
-    "file": "app/cases/[id]/layout.tsx",
-    "reason": "Found by the guard's scan beside inventory row 33 (the same store or reader, in a file the inventory did not name): stage/status :: src/lib/case-system/caseStep.ts:81-109 (suggestedStepForCase/caseStepFor/stepStoryText)",
-    "scanFound": true
-  },
-  {
     "row": 11,
     "fact": "many",
     "pattern": "dt.readCaseRecord",

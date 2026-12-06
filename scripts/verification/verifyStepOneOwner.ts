@@ -13,7 +13,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { chosenStepIn } from "../../src/lib/case-system/caseStep";
+import { chosenStepIn, stepOfCase } from "../../src/lib/case-system/caseStep";
 import { broadStageOfStep, situationLine, stepFromSituation, type Situation } from "../../src/lib/case-system/situation/situation";
 import { ALL_STAGES, findStage } from "../../src/lib/case-system/stage-map/stageMap";
 
@@ -50,6 +50,16 @@ if (situation && step) {
   check("the top line, given no step at all (the owner dropped it), has no 'now:' part", !(situationLine(situation, null) ?? "").includes("now:"));
 }
 
+// stepOfCase: the step the card opens on, from a saved case (the top lines take it from here).
+{
+  const ID = "00000000-0000-4000-8000-000000000052";
+  const checkpoint = { version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: "Synthetic story." }, situation: { record: { where: "going", started: "me", court: "small-claims", stage: "plaintiff:awaiting-settlement-conference" } } } };
+  check("a saved case at a conference step: the card's step is the conference step", stepOfCase({ courtPath: "small-claims", intakeCheckpoint: checkpoint }, "small-claims") === "plaintiff:awaiting-settlement-conference");
+  check("the same case once a trial is confirmed: the card's step is the trial step, and the top line takes that step", stepOfCase({ courtPath: "small-claims", intakeCheckpoint: checkpoint, position: { confirmedStage: "trial" } }, "small-claims") === "plaintiff:trial-date-set");
+  const trialLine = situationLine({ where: "going", started: "me", court: "small-claims", stage: "plaintiff:awaiting-settlement-conference" } as Situation, "plaintiff:trial-date-set") ?? "";
+  check("the top line given the trial step does not name the conference", !trialLine.includes("settlement conference"));
+}
+
 // No hand-written copy of the order outside the owner.
 const ROOT = path.resolve(__dirname, "../..");
 const files: string[] = [];
@@ -69,9 +79,9 @@ check("no page writes 'position.stepId ?? stepFromSituation(' itself (chosenStep
 const NOW_LINE = /now: [“"`]/;
 const withoutComments = (source: string) => source.split("\n").filter((line) => !/^\s*(?:\/\/|\*|\/\*)/.test(line)).join("\n");
 const nowWriters = files.map((file) => path.relative(ROOT, file).split(path.sep).join("/")).filter((rel) => rel !== "src/lib/case-system/situation/situation.ts" && NOW_LINE.test(withoutComments(fs.readFileSync(path.join(ROOT, rel), "utf8"))));
-check("no file but situation.ts writes a \"now:\" line of its own (the saved-case callers pass chosenStepFor's step)", nowWriters.length === 0, nowWriters.join(", "));
+check("no file but situation.ts writes a \"now:\" line of its own (the saved-case callers pass stepOfCase's step)", nowWriters.length === 0, nowWriters.join(", "));
 const callers = ["app/cases/[id]/layout.tsx", "app/forms/FormsWorkspace.tsx"].filter((rel) => /situationLine\(situationOfCase\([^)]*\)\)/.test(fs.readFileSync(path.join(ROOT, rel), "utf8")));
-check("the saved-case callers of situationLine pass the owner's step (chosenStepFor)", callers.length === 0, callers.join(", "));
+check("the saved-case callers of situationLine pass the owner's step (stepOfCase)", callers.length === 0, callers.join(", "));
 
 if (failed) { console.error(`\n${failed} check(s) failed.`); process.exit(1); }
 console.log("\ntest:step-one-owner OK");

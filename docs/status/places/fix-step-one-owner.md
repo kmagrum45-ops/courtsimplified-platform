@@ -408,10 +408,10 @@ Not in this slice (each stays in `not-fixed.md`): disagreements 1, 3 to 8 and 10
 
 The one writer of a "now: “...”" line is `situationLine()` (`src/lib/case-system/situation/situation.ts:283`), which read the step from the start answers alone
 (`stepFromSituation`), so after "settlement conference" at the start and "a trial is coming up" later the top line kept the conference while the next-step card
-said trial. It now takes the step the one owner gives (`chosenStepFor` / `chosenStepIn`, `caseStep.ts`): an optional second argument; with none (the start
+said trial. It now takes the step the next-step card opens on (`stepOfCase`, `caseStep.ts`: the chosen step, `chosenStepIn`, else the step the confirmed stage suggests, the side from the case file; the case home's `stepId` is the same call): an optional second argument; with none (the start
 questions, before any case exists) it is the start answers' step as before. Searched: grep `now: ` in app and src (one writer); grep `situationLine(` (5 callers).
 
-Callers now passing the owner's step: `app/cases/[id]/layout.tsx` (the case header, the gate page's header: three calls), `app/forms/FormsWorkspace.tsx:889-890` (the forms page's top line). Not passing it (correct): `app/_components/SituationQuestions.tsx:219` (the start questions, no saved case yet).
+Callers now passing `stepOfCase`'s step: `app/cases/[id]/layout.tsx` (the case header, the gate page's header: three calls), `app/forms/FormsWorkspace.tsx:889-890` (the forms page's top line). Not passing it (correct): `app/_components/SituationQuestions.tsx:219` (the start questions, no saved case yet).
 The "now:" words are the map's own question for the step (`findStage(step).userQuestion`), not the person's words, so they are not labelled as theirs.
 
-Changed site files in this round: `src/lib/case-system/situation/situation.ts`, `app/cases/[id]/layout.tsx`, `app/forms/FormsWorkspace.tsx`.
+Changed site files in this round: `src/lib/case-system/situation/situation.ts`, `src/lib/case-system/caseStep.ts`, `app/cases/[id]/layout.tsx`, `app/forms/FormsWorkspace.tsx`.

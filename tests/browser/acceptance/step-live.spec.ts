@@ -85,7 +85,7 @@ test("step live: conference at the start, trial confirmed later, the case page f
     const topNow = /now: “([^”]*)”/.exec(topLine)?.[1] ?? "";
     if (!topLine) failed.push("the page's top line (situation-line) is not shown");
     if (topLine.includes(`now: “${conference.userQuestion}”`)) failed.push(`the top line still says the CONFERENCE step ("now: “${conference.userQuestion}”") beside a card that says another`);
-    if (topNow && topNow !== trial.userQuestion) failed.push(`the top line names a step ("now: “${topNow}”") that is not the trial step's question`);
+    if (topNow !== trial.userQuestion) failed.push(`the top line's "now:" is "${topNow || "(none)"}", not the trial step's question "${trial.userQuestion}"`);
     const hit = words.indexOf("Where you are:");
     words = `${topLine.slice(0, 150)} || ${hit >= 0 ? words.slice(hit, hit + 100) : words.slice(0, 100)}`;
   } finally {

@@ -53,7 +53,7 @@ import { filledFormFor } from "@/src/lib/case-system/forms/maps";
 import { formContextOf } from "@/src/lib/case-system/forms/formContext";
 import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
 import { bringsTheCase } from "@/src/lib/case-system/caseFile/caseFile";
-import { chosenStepFor } from "@/src/lib/case-system/caseStep";
+import { stepOfCase } from "@/src/lib/case-system/caseStep";
 import { builderHref } from "../cases/_components/CaseHomeContext";
 
 const supabase = createClient(
@@ -887,8 +887,8 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
                     Court forms
                   </h1>
                   {/* The case's top line: the person's situation answers, with Change (step 2). */}
-                  {caseId && situationLine(situationOfCase(masterResult), chosenStepFor(masterResult, path)) ? (
-                    <p data-testid="situation-line" className="mt-3 text-sm font-semibold text-[#16302b]">{situationLine(situationOfCase(masterResult), chosenStepFor(masterResult, path))} · <a data-testid="situation-change" href={`/builder?path=${path}&caseId=${encodeURIComponent(caseId)}&situation=change`} className="text-[#2f7d67] underline">Change</a></p>
+                  {caseId && situationLine(situationOfCase(masterResult), stepOfCase(masterResult, path) || null) ? (
+                    <p data-testid="situation-line" className="mt-3 text-sm font-semibold text-[#16302b]">{situationLine(situationOfCase(masterResult), stepOfCase(masterResult, path) || null)} · <a data-testid="situation-change" href={`/builder?path=${path}&caseId=${encodeURIComponent(caseId)}&situation=change`} className="text-[#2f7d67] underline">Change</a></p>
                   ) : null}
                 </>
               )}
