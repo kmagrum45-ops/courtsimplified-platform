@@ -636,8 +636,8 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   const ID = "00000000-0000-4000-8000-000000000001";
   const roleOf = (id: string) => { const when = (QUESTION_BANK.find((question) => question.id === id) as { appliesWhen?: { field?: string; value?: unknown } } | undefined)?.appliesWhen; return when?.field === "role" ? String(when.value) : null; };
   const SIDES = {
-    suing: { situation: { where: "starting", court: "small-claims", courtFrom: "choice" }, wrongRole: "defendant" },
-    "being sued": { situation: { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court: "small-claims", courtFrom: "papers" }, wrongRole: "plaintiff" },
+    suing: { situation: { where: "starting", court: "small-claims", courtFrom: "choice" }, wrongRole: "responding" },
+    "being sued": { situation: { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court: "small-claims", courtFrom: "papers" }, wrongRole: "bringing" },
   } as const;
   // Not yet decided (owner): the amount, for the person being sued, has no question in their own words in the bank; the
   // fact matrix asks it once they say the story's amount is not right. Only shrinks: delete an entry once it passes.

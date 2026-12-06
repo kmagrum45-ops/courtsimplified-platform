@@ -77,10 +77,15 @@ assert(!selectQuestions({ role: "plaintiff" }, [], QUESTION_BANK, "small-claims"
 // nothing until the person chooses it; their choice answers the question.
 {
   const sc: Checkpoint = { version: 1, flowId: "11111111-1111-4111-8111-111111111111", courtPath: "small-claims", revision: "22222222-2222-4222-8222-222222222222",
-    sections: { story: { text: "I paid a contractor $9,000 on May 12, 2026 to fix my roof and he never came back.", location: { province: "Ontario", city: "Sudbury" } }, builder: {} } };
+    sections: { story: { text: "I paid a contractor $9,000 on May 12, 2026 to fix my roof and he never came back. I want to sue him.", location: { province: "Ontario", city: "Sudbury" } }, builder: {} } };
   const suggested = suggestInitialAnswers(sc);
   assert.equal(suggested["sc-orient-when-happened"], "2026-05-12");
   assert(suggested["sc-orient-role"]?.includes("plaintiff"));
+  // The side is offered only when the story says which side the person is on (the one story reader, storyAnswers.ts), never from what happened to them ("I paid", "owes me", round 11 (d)).
+  const noSide = structuredClone(sc); noSide.sections.story.text = "I paid a contractor $9,000 on May 12, 2026 to fix my roof and he never came back.";
+  assert.equal(suggestInitialAnswers(noSide)["sc-orient-role"], undefined, "a story that does not say the side offers none");
+  const servedStory = structuredClone(sc); servedStory.sections.story.text = "A contractor sued me on May 12, 2026 for $9,000 for a roof.";
+  assert(suggestInitialAnswers(servedStory)["sc-orient-role"]?.includes("defendant"), "a story that says the person was sued offers the defendant's choice");
   const before = remainingEssentialQuestions(sc).map(question => question.id);
   assert(before.includes("sc-orient-role"), "a suggestion alone answers nothing");
   const chosen = structuredClone(sc); chosen.sections.builder.initialAnswers = { "sc-orient-role": suggested["sc-orient-role"] };
@@ -105,10 +110,11 @@ assert(!selectQuestions({ role: "plaintiff" }, [], QUESTION_BANK, "small-claims"
   assert.equal(existingFactChanged(registered, changed), true, "a changed story is a changed answer");
   const removed = structuredClone(registered); (removed.sections["small-claims"].input as Record<string, unknown>).caseStage = "";
   assert.equal(existingFactChanged(registered, removed), true, "a removed answer is a changed answer");
-  // Month and year, and the side of someone telling a story about money they paid.
+  // Month and year. The side is not read from what happened to the person ("money they paid"): only from a story that says which
+  // side they are on (the one story reader of side, storyAnswers.ts; round 11 (d)).
   const suggested = suggestInitialAnswers(base);
   assert.equal(suggested["sc-orient-when-happened"], "August 2026");
-  assert.equal(suggested["sc-orient-role"], "Bringing the claim (plaintiff)");
+  assert.equal(suggested["sc-orient-role"], undefined, "a story about money paid out says what happened, not which side the person is on");
   // Family: the story and the Timeline's served date count as answered; choices read in the form's words.
   const family: Checkpoint = { version: 1, flowId: "11111111-1111-4111-8111-111111111111", courtPath: "family", revision: "22222222-2222-4222-8222-222222222222",
     sections: { story: { text: "We were never married. I was served with her Application on October 9, 2026.", location: { province: "Ontario", city: "Ottawa" } }, family: { yourRole: "respondent", filedDocuments: ["application"], timeline: `${SERVED_LINE}2026-10-09` } } };

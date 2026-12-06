@@ -228,7 +228,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
   {
     id: "sc-amount-claimed",
     courtArea: "small-claims",
-    appliesWhen: { field: "role", op: "equals", value: "plaintiff" },
+    appliesWhen: { field: "role", op: "equals", value: "bringing" },
     text: "What is the total dollar amount you are claiming?",
     why:
       "Small Claims Court can only hear claims up to $50,000 (effective October 1, 2025), excluding " +
@@ -273,7 +273,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
   {
     id: "sc-claim-filed",
     courtArea: "small-claims",
-    appliesWhen: { field: "role", op: "equals", value: "plaintiff" },
+    appliesWhen: { field: "role", op: "equals", value: "bringing" },
     text: "Has a Plaintiff's Claim (Form 7A) already been filed with the court?",
     why: "This is the form that formally starts a Small Claims Court case.",
     sourceUrl: "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -292,7 +292,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     courtArea: "small-claims",
     appliesWhen: {
       all: [
-        { field: "role", op: "equals", value: "plaintiff" },
+        { field: "role", op: "equals", value: "bringing" },
         { field: "claimFiled", op: "equals", value: true },
       ],
     },
@@ -317,7 +317,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     courtArea: "small-claims",
     appliesWhen: {
       all: [
-        { field: "role", op: "equals", value: "plaintiff" },
+        { field: "role", op: "equals", value: "bringing" },
         { field: "claimServed", op: "equals", value: true },
       ],
     },
@@ -350,7 +350,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     courtArea: "small-claims",
     appliesWhen: {
       all: [
-        { field: "role", op: "equals", value: "plaintiff" },
+        { field: "role", op: "equals", value: "bringing" },
         { field: "claimServed", op: "equals", value: true },
         { field: "defenceFiled", op: "equals", value: false },
       ],
@@ -383,7 +383,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     courtArea: "small-claims",
     appliesWhen: {
       all: [
-        { field: "role", op: "equals", value: "plaintiff" },
+        { field: "role", op: "equals", value: "bringing" },
         { field: "claimServed", op: "equals", value: true },
         { field: "defenceFiled", op: "equals", value: false },
       ],
@@ -420,7 +420,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
   {
     id: "sc-defendant-claim-received",
     courtArea: "small-claims",
-    appliesWhen: { field: "role", op: "equals", value: "defendant" },
+    appliesWhen: { field: "role", op: "equals", value: "responding" },
     text: "When did you receive the Plaintiff's Claim, and what court documents did you receive?",
     answerType: "short-text",
     capturesField: "claimReceivedText",
@@ -441,7 +441,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     // smallClaimsStartingSteps.ts "defence-20-days".
     id: "sc-defendant-defence-filed",
     courtArea: "small-claims",
-    appliesWhen: { field: "role", op: "equals", value: "defendant" },
+    appliesWhen: { field: "role", op: "equals", value: "responding" },
     text: "Have you filed a Defence (Form 9A) with the court yet?",
     why:
       "A defendant who wants to dispute the claim has 20 days after being served to serve a Defence " +
@@ -457,7 +457,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
   {
     id: "sc-defendant-response-facts",
     courtArea: "small-claims",
-    appliesWhen: { field: "role", op: "equals", value: "defendant" },
+    appliesWhen: { field: "role", op: "equals", value: "responding" },
     text: "In your own words, which facts in the Plaintiff's Claim do you agree with, and which facts do you disagree with?",
     answerType: "short-text",
     capturesField: "defenceFactsText",
@@ -470,7 +470,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
   {
     id: "sc-defendant-response-evidence",
     courtArea: "small-claims",
-    appliesWhen: { field: "role", op: "equals", value: "defendant" },
+    appliesWhen: { field: "role", op: "equals", value: "responding" },
     text: "What documents, messages, photos, receipts, or witness information do you have about your response?",
     answerType: "short-text",
     capturesField: "defenceEvidenceText",
@@ -483,7 +483,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
   {
     id: "sc-defendant-outcome",
     courtArea: "small-claims",
-    appliesWhen: { field: "role", op: "equals", value: "defendant" },
+    appliesWhen: { field: "role", op: "equals", value: "responding" },
     text: "Are you only responding to the Plaintiff's Claim, or are you asking the court for an outcome of your own? Describe it in your own words.",
     answerType: "short-text",
     capturesField: "defendantOutcomeText",
@@ -508,7 +508,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     courtArea: "small-claims",
     // One question at a time, and only before a defence is filed: it is about the
     // 20 days to defend, which a defendant at trial is long past (outside tester, 2026-10-11).
-    appliesWhen: { all: [{ field: "role", op: "equals", value: "defendant" }, { any: [{ field: "defenceFiled", op: "notExists" }, { field: "defenceFiled", op: "equals", value: false }] }] },
+    appliesWhen: { all: [{ field: "role", op: "equals", value: "responding" }, { any: [{ field: "defenceFiled", op: "notExists" }, { field: "defenceFiled", op: "equals", value: false }] }] },
     text:
       "How and when was the Plaintiff's Claim delivered to you (for example, handed to you in person, " +
       "left with someone else, or sent by registered mail, courier or email)?",
@@ -544,7 +544,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     // drift, and that entry is the one already reviewed.
     id: "sc-defendant-counterclaim",
     courtArea: "small-claims",
-    appliesWhen: { field: "role", op: "equals", value: "defendant" },
+    appliesWhen: { field: "role", op: "equals", value: "responding" },
     text:
       "Do you believe the plaintiff, or someone else, owes you money or is responsible for part " +
       "of what happened? (If you have already started your own claim about it, say so.)",
@@ -575,7 +575,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
   {
     id: "sc-own-claim-amount",
     courtArea: "small-claims",
-    appliesWhen: { field: "role", op: "equals", value: "defendant" },
+    appliesWhen: { field: "role", op: "equals", value: "responding" },
     text: "How much money are you claiming in your own claim?",
     whyAsked: "This is the amount of your own claim, kept apart from the amount claimed against you.",
     answerType: "amount",
@@ -588,7 +588,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
   {
     id: "sc-own-claim-for",
     courtArea: "small-claims",
-    appliesWhen: { field: "role", op: "equals", value: "defendant" },
+    appliesWhen: { field: "role", op: "equals", value: "responding" },
     text: "What is your own claim for? Say what happened, where and when.",
     whyAsked: "These are the reasons for your own claim, kept separate from your response to the claim against you.",
     answerType: "short-text",
@@ -601,7 +601,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
   {
     id: "sc-own-claim-against",
     courtArea: "small-claims",
-    appliesWhen: { field: "role", op: "equals", value: "defendant" },
+    appliesWhen: { field: "role", op: "equals", value: "responding" },
     text: "Who is your own claim against?",
     answerType: "choice",
     choices: ["The person who sued me", "Another person", "Both"],
@@ -614,7 +614,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
   {
     id: "sc-own-claim-connection",
     courtArea: "small-claims",
-    appliesWhen: { field: "role", op: "equals", value: "defendant" },
+    appliesWhen: { field: "role", op: "equals", value: "responding" },
     text: "How is your claim against the other person connected to the claim made against you?",
     answerType: "short-text",
     allowUnknown: true,
@@ -635,7 +635,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     id: "sc-defendant-admission-payment",
     courtArea: "small-claims",
     // Payment terms are proposed IN the defence, so only before one is filed (2026-10-11).
-    appliesWhen: { all: [{ field: "role", op: "equals", value: "defendant" }, { any: [{ field: "defenceFiled", op: "notExists" }, { field: "defenceFiled", op: "equals", value: false }] }] },
+    appliesWhen: { all: [{ field: "role", op: "equals", value: "responding" }, { any: [{ field: "defenceFiled", op: "notExists" }, { field: "defenceFiled", op: "equals", value: false }] }] },
     text:
       "Is there any part of this claim you accept you owe? (If so, say whether the difficulty is the " +
       "amount itself or paying it all at once.)",
@@ -670,7 +670,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     courtArea: "small-claims",
     appliesWhen: {
       all: [
-        { field: "role", op: "equals", value: "plaintiff" },
+        { field: "role", op: "equals", value: "bringing" },
         { field: "disputeCategory", op: "equals", value: "work-or-services" },
       ],
     },
@@ -699,7 +699,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     courtArea: "small-claims",
     appliesWhen: {
       all: [
-        { field: "role", op: "equals", value: "plaintiff" },
+        { field: "role", op: "equals", value: "bringing" },
         { field: "disputeCategory", op: "equals", value: "work-or-services" },
       ],
     },
@@ -720,7 +720,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
   {
     id: "sc-evidence-available",
     courtArea: "small-claims",
-    appliesWhen: { field: "role", op: "equals", value: "plaintiff" },
+    appliesWhen: { field: "role", op: "equals", value: "bringing" },
     text:
       "What evidence do you have to support your claim (documents, photos, messages, receipts, " +
       "witnesses)?",
@@ -735,7 +735,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
   {
     id: "sc-remedy-sought",
     courtArea: "small-claims",
-    appliesWhen: { field: "role", op: "equals", value: "plaintiff" },
+    appliesWhen: { field: "role", op: "equals", value: "bringing" },
     text: "What outcome are you asking the court to order?",
     examples: [
       "Payment of a specific amount of money",
@@ -924,7 +924,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     courtArea: "small-claims",
     appliesWhen: {
       all: [
-        { field: "role", op: "equals", value: "plaintiff" },
+        { field: "role", op: "equals", value: "bringing" },
         { field: "defenceFiled", op: "equals", value: true },
       ],
     },
@@ -955,7 +955,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     courtArea: "small-claims",
     appliesWhen: {
       all: [
-        { field: "role", op: "equals", value: "defendant" },
+        { field: "role", op: "equals", value: "responding" },
         { field: "claimServed", op: "equals", value: true },
         { field: "notedInDefault", op: "equals", value: true },
       ],

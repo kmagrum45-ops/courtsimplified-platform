@@ -190,7 +190,7 @@ export const EDUCATION_TOPICS: EducationTopic[] = [
     courtArea: "small-claims",
     title: "Time limits on starting a claim",
     // About starting a claim; a served defendant was shown it (page review, 2026-10-06).
-    surfacedWhen: { any: [{ field: "role", op: "notExists" }, { field: "role", op: "equals", value: "plaintiff" }] },
+    surfacedWhen: { any: [{ field: "role", op: "notExists" }, { field: "role", op: "equals", value: "bringing" }] },
     plainExplanation:
       "In most cases, Ontario's Limitations Act, 2002 gives someone 2 years from when they discovered " +
       "their claim (or when a reasonable person in their circumstances ought to have discovered it) to " +
@@ -238,7 +238,7 @@ export const EDUCATION_TOPICS: EducationTopic[] = [
     courtArea: "small-claims",
     title: "Sending a demand letter before suing",
     // Not for a defendant, and not for an injury: it says no step is required before suing, and an injury on snow or ice needs written notice within 60 days (OLA s. 6.1). Page review, 2026-10-06.
-    surfacedWhen: { all: [{ any: [{ field: "role", op: "notExists" }, { field: "role", op: "equals", value: "plaintiff" }] }, { any: [{ field: "disputeCategory", op: "notExists" }, { field: "disputeCategory", op: "in", values: ["unpaid-money", "work-or-services", "contract-dispute", "loan-or-debt", "deposit-refund", "consumer-purchase", "vehicle-dispute", "property-damage", "defamation", "other"] }] }] },
+    surfacedWhen: { all: [{ any: [{ field: "role", op: "notExists" }, { field: "role", op: "equals", value: "bringing" }] }, { any: [{ field: "disputeCategory", op: "notExists" }, { field: "disputeCategory", op: "in", values: ["unpaid-money", "work-or-services", "contract-dispute", "loan-or-debt", "deposit-refund", "consumer-purchase", "vehicle-dispute", "property-damage", "defamation", "other"] }] }] },
     plainExplanation:
       "Ontario's own guidance suggests that before starting a claim, it can be worth sending a " +
       "letter or talking to the other side directly to ask for payment or resolution first. This " +
@@ -261,7 +261,7 @@ export const EDUCATION_TOPICS: EducationTopic[] = [
     courtArea: "small-claims",
     title: "What filing a claim involves (Form 7A)",
     // Not for a defendant: an outside tester defending at trial was shown it (2026-10-11).
-    surfacedWhen: { all: [{ field: "claimFiled", op: "notExists" }, { any: [{ field: "role", op: "notExists" }, { field: "role", op: "equals", value: "plaintiff" }] }] },
+    surfacedWhen: { all: [{ field: "claimFiled", op: "notExists" }, { any: [{ field: "role", op: "notExists" }, { field: "role", op: "equals", value: "bringing" }] }] },
     plainExplanation:
       "Starting a Small Claims Court case means filling out and filing a Plaintiff's Claim, which is " +
       "Form 7A. It sets out who is suing whom, for how much, and why. Once it's filed, it generally has " +
@@ -292,7 +292,7 @@ export const EDUCATION_TOPICS: EducationTopic[] = [
     courtArea: "small-claims",
     title: "Serving a claim after it is issued — the six-month window",
     // The plaintiff's own service deadline; a served defendant was shown it (page review, 2026-10-06).
-    surfacedWhen: { all: [{ field: "claimFiled", op: "equals", value: true }, { any: [{ field: "role", op: "notExists" }, { field: "role", op: "equals", value: "plaintiff" }] }] },
+    surfacedWhen: { all: [{ field: "claimFiled", op: "equals", value: true }, { any: [{ field: "role", op: "notExists" }, { field: "role", op: "equals", value: "bringing" }] }] },
     plainExplanation:
       "Issuing a claim and serving it are two different steps, and the second one has its own deadline. " +
       "Under the Rules of the Small Claims Court, a claim must be served within SIX MONTHS after the " +
@@ -339,7 +339,7 @@ export const EDUCATION_TOPICS: EducationTopic[] = [
     courtArea: "small-claims",
     title: "Collecting money after winning a judgment",
     // Plaintiff-side; a served defendant was shown it (page review, 2026-10-06).
-    surfacedWhen: { any: [{ field: "role", op: "notExists" }, { field: "role", op: "equals", value: "plaintiff" }] },
+    surfacedWhen: { any: [{ field: "role", op: "notExists" }, { field: "role", op: "equals", value: "bringing" }] },
     plainExplanation:
       "Winning a case doesn't mean payment happens automatically -- a judgment has to be enforced " +
       "if the other side doesn't pay voluntarily. Ontario's guidance describes several enforcement " +

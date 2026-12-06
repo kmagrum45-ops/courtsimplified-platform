@@ -56,9 +56,9 @@ import { updateMasterResult } from "@/src/lib/case-system/updateCaseRecord";
 import type { ServiceMethod } from "@/src/lib/case-system/deadlines/serviceEffectiveDate";
 import { COURT_DOCUMENT_DRAFTING_ENABLED } from "@/src/lib/case-system/policy/courtDocumentDrafting";
 import CivilIntake from "./_components/CivilIntake";
+import { sideFromStory } from "./_components/storyAnswers";
 import FamilyStatusTriage, {
   existingFamilyOrder,
-  respondingInFamilyStory,
   emptyTriageState,
   triageStateFromStored,
   type FamilyTriageState,
@@ -1385,7 +1385,7 @@ function BuilderPageContent() {
           [familyStory, caseData?.goal, /^\s*(?:no|none|nothing|not|n\/a)\b/i.test(caseData?.urgent ?? "") ? "" : caseData?.urgent].filter(Boolean).join("\n"),
           existingFamilyOrder(familyStory),
           // The situation answer is the side; the story only where there is none (step 2).
-          sideOf(situation) ? sideOf(situation) === "responding" : respondingInFamilyStory(familyStory),
+          sideOf(situation) ? sideOf(situation) === "responding" : sideFromStory(familyStory, "family")?.value === "responding",
         )
       : null;
   // The answer that stands for this reading: given this visit, else saved on

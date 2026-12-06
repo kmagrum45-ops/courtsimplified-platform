@@ -279,7 +279,7 @@ function route(kind: MotionToChangeKind, replacesTemporaryMotionCard: boolean): 
 /**
  * The lead for a family story with an existing order, or null. `existingOrder`
  * is the page's reading (existingFamilyOrder); `responding` its reading that
- * the person was served with the other side's papers (respondingInFamilyStory).
+ * the person was served with the other side's papers (the one story reader of side, storyAnswers.ts sideFromStory).
  * Null too if a saved quote cannot be found, so nothing unquoted is shown.
  *
  *   the other side's motion, owned in so many words -> respond (r. 15 (9), (10));
