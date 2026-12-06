@@ -123,7 +123,7 @@ for (const court of ["family", "civil"] as const) {
     await questions.getByRole("button", { name: "Start the questions again from my story" }).click();
     await expect(page.getByTestId("questions-story-changed")).toHaveCount(0);
     await expect(page.getByTestId("intake-answer-stale"), "no answer is marked as for an earlier version").toHaveCount(0);
-    const tab = () => page.evaluate(() => sessionStorage.getItem("courtSimplifiedGuestIntakeSession") ?? "");
+    const tab = () => page.evaluate(() => sessionStorage.getItem("courtSimplifiedIntakeTabCopy") ?? "");
     const stored = await tab();
     for (const text of story.oldStored) expect(stored, `the tab still holds "${text}"`).toContain(text);
     if (await page.getByTestId("intake-view-review").isVisible().catch(() => false)) await page.getByTestId("intake-view-review").click();
@@ -364,7 +364,7 @@ for (const court of COURTS) {
     await expect(page.locator('[data-testid$="story-save"]:visible'), "an empty story cannot be saved").toBeDisabled();
     await page.keyboard.type(" We separated in March 2026.", { delay: 20 });
     await expect(box, "every keystroke kept").toHaveValue(" We separated in March 2026.");
-    const storyNow = () => page.evaluate(() => (((copies) => (copies?.version === 3 ? copies.cases?.[copies.latest] ?? {} : copies))(JSON.parse(sessionStorage.getItem("courtSimplifiedGuestIntakeSession") ?? "{}")).checkpoint?.sections?.story?.text ?? "") as string);
+    const storyNow = () => page.evaluate(() => (((copies) => (copies?.version === 3 ? copies.cases?.[copies.latest] ?? {} : copies))(JSON.parse(sessionStorage.getItem("courtSimplifiedIntakeTabCopy") ?? "{}")).checkpoint?.sections?.story?.text ?? "") as string);
     expect(await storyNow(), "the story is unchanged until Save").toBe(ANALYSIS_STORY);
     await expect(page.getByRole("button", { name: "Close without saving" }), "unsaved edits are named as such").toBeVisible();
     await saveCaseStory(page);

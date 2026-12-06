@@ -22,7 +22,7 @@
  *
  *   "user"   — the key ends in `:<userId>`, so two accounts on one browser
  *              cannot read each other's data.
- *   "guest"  — sessionStorage, so it dies with the tab.
+ *   "tab"    — sessionStorage, so it dies with the tab.
  *   "shared" — localStorage with NO user id and NO expiry. Every account on
  *              the machine, and every anonymous visitor after them, reads the
  *              same value.
@@ -37,7 +37,7 @@
 
 export type StorageArea = "local" | "session";
 
-export type StorageScope = "user" | "guest" | "shared";
+export type StorageScope = "user" | "tab" | "shared";
 
 export type IntakeStorageKey = {
   /** The literal key, or the prefix when `matches` is "prefix". */
@@ -91,20 +91,29 @@ export function userScopedKey(base: string, userId: string): string {
 }
 
 export const INTAKE_STORAGE_KEYS: readonly IntakeStorageKey[] = [
-  // ---------------------------------------------------------------- guest
+  // ---------------------------------------------------------------- tab
   {
-    key: "courtSimplifiedGuestIntakeSession",
+    key: "courtSimplifiedIntakeTabCopy",
     area: "session",
-    scope: "guest",
+    scope: "tab",
     matches: "exact",
     holdsCaseContent: true,
     storyData: "version-record",
-    note: "Hand-off from the home gate into the builder, signed in or not. Consumed on entry.",
+    note: "The tab's copy of the intake: only what has not reached the saved case (a buffer for unsent edits; the saved case wins at load, never a source of a fact). Renamed from courtSimplifiedGuestIntakeSession (Round 18, Job 2).",
+  },
+  {
+    key: "courtSimplifiedGuestIntakeSession",
+    area: "session",
+    scope: "tab",
+    matches: "exact",
+    holdsCaseContent: true,
+    storyData: "legacy",
+    note: "The tab copy's old name. Nothing writes it any more; removed from browsers on every page load.",
   },
   {
     key: "courtSimplifiedGuestCarry",
     area: "session",
-    scope: "guest",
+    scope: "tab",
     matches: "exact",
     holdsCaseContent: false,
     storyData: "legacy",
@@ -113,7 +122,7 @@ export const INTAKE_STORAGE_KEYS: readonly IntakeStorageKey[] = [
   {
     key: "courtSimplifiedSafetyNoticeShown",
     area: "session",
-    scope: "guest",
+    scope: "tab",
     matches: "exact",
     holdsCaseContent: false,
     storyData: "not-story",
@@ -126,7 +135,7 @@ export const INTAKE_STORAGE_KEYS: readonly IntakeStorageKey[] = [
   {
     key: "courtSimplifiedNotSureGuide",
     area: "session",
-    scope: "guest",
+    scope: "tab",
     matches: "exact",
     holdsCaseContent: true,
     storyData: "version-record",
@@ -139,7 +148,7 @@ export const INTAKE_STORAGE_KEYS: readonly IntakeStorageKey[] = [
   {
     key: "courtsimplified-ai-case-partner-chat:route-transfer",
     area: "session",
-    scope: "guest",
+    scope: "tab",
     matches: "exact",
     holdsCaseContent: true,
     storyData: "not-story",
@@ -148,7 +157,7 @@ export const INTAKE_STORAGE_KEYS: readonly IntakeStorageKey[] = [
   {
     key: "courtSimplifiedPendingPositionSave:",
     area: "session",
-    scope: "guest",
+    scope: "tab",
     matches: "prefix",
     holdsCaseContent: true,
     storyData: "analysis-gate",
@@ -161,7 +170,7 @@ export const INTAKE_STORAGE_KEYS: readonly IntakeStorageKey[] = [
   {
     key: "courtSimplifiedPendingFormApplicability:",
     area: "session",
-    scope: "guest",
+    scope: "tab",
     matches: "prefix",
     holdsCaseContent: true,
     storyData: "analysis-gate",
@@ -174,7 +183,7 @@ export const INTAKE_STORAGE_KEYS: readonly IntakeStorageKey[] = [
   {
     key: "courtsimplified-ai-case-partner-chat:narrative-prefill",
     area: "session",
-    scope: "guest",
+    scope: "tab",
     matches: "prefix",
     holdsCaseContent: true,
     storyData: "legacy",
@@ -425,7 +434,7 @@ export const INTAKE_STORAGE_KEYS: readonly IntakeStorageKey[] = [
 ] as const;
 
 /** Convenience accessors. Prefer these over filtering the array at call sites. */
-export const GUEST_STORAGE_KEYS = INTAKE_STORAGE_KEYS.filter((k) => k.scope === "guest");
+export const TAB_STORAGE_KEYS = INTAKE_STORAGE_KEYS.filter((k) => k.scope === "tab");
 export const SHARED_STORAGE_KEYS = INTAKE_STORAGE_KEYS.filter((k) => k.scope === "shared");
 export const USER_STORAGE_KEYS = INTAKE_STORAGE_KEYS.filter((k) => k.scope === "user");
 
@@ -438,7 +447,7 @@ export const USER_STORAGE_KEYS = INTAKE_STORAGE_KEYS.filter((k) => k.scope === "
  */
 export const BUILDER_DRAFT_KEY = "courtSimplifiedBuilderDraft";
 export const ACTIVE_CASE_ID_KEY = "courtSimplifiedActiveCaseId";
-export const GUEST_INTAKE_SESSION_KEY = "courtSimplifiedGuestIntakeSession";
+export const GUEST_INTAKE_SESSION_KEY = "courtSimplifiedIntakeTabCopy";
 export const COURT_PATH_FINDER_KEY = "courtSimplifiedNotSureGuide";
 export const LOADED_CASE_CONTEXT_KEY = "courtSimplifiedLoadedCaseContext";
 export const EVIDENCE_PACKAGE_LEGACY_KEY = "courtSimplifiedEvidencePackage";

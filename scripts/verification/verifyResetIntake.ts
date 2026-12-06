@@ -246,7 +246,7 @@ function main(): void {
     );
     check(
       "includeShared:false still clears the guest hand-off",
-      !session.map.has("courtSimplifiedGuestIntakeSession"),
+      !session.map.has("courtSimplifiedIntakeTabCopy"),
     );
   }
 
