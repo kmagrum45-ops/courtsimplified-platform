@@ -1,3 +1,9 @@
+# ROUND 18 (6 Dec 2026): ONE-WEEK TARGET READY-SC by 13 Dec
+
+Job 2 started on branch fix/case-record-at-start (worktree cs-job2, from main b96a4fcf). Job 1b leftovers moved to Job 6 by the owner. Engine inventory draft (read-only, 109 rows, 35 *Engine.ts, 374 files in case-system, 5 DELETE candidates, coverage column tbd) is at docs/status/engine-inventory-draft.md in the cs-gate worktree, not committed. Job 1b(a) done: gate check on main preview at b96a4fcf 0 FAIL of 144; production deploy of b96a4fcf success; production address not testable (site password).
+
+---
+
 # ROUND 16 PROGRESS (6 Dec 2026)
 
 SCOREBOARD: own-way side places 15 of 133 (guard's count on main after #670; not re-run since); other eight facts not counted; AI sites not on the builder 17 of 21; not name-protected 0; questions asked twice: not measured yet (Job 4c); facts finished 0 of 9.
