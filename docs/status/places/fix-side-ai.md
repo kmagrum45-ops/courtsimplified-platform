@@ -39,7 +39,7 @@ token held elsewhere."
 - app/_components/CaseUnderstandingCard.tsx: the page shows the suggestion, labelled, with its source, only while the person's side is not known (rows 15, 127).
 - src/lib/case-system/orchestration/civilIntakeCanonicalAdapter.ts:189, familyIntakeCanonicalAdapter.ts:68, src/lib/case-system/intelligence/smallClaimsIntelligenceEngine.ts:329, app/builder/_components/CivilIntake.tsx:250: the "User role:" line says the owner's word for the person's side, never a form's free word (row 131).
 
-## How I searched
+## How searched (the function names and the on-screen words searched)
 
 `grep -rn "understanding.side|\.side === \"(starting|responding)\"|User role|casePicture|understood"` over app/ and src/;
 `grep -rn "lienStepFor|homeQuestionsFor|buildSourcePack|retrievalInputOf"` for callers; the words the person sees ("Your side",
@@ -83,3 +83,9 @@ courtSimplifiedBrain.ts 10 to 3, fixedRegimes.ts 2 to 1, understandCase.ts 7 to 
   (the card ignores it); they were not changed or run here.
 - Four suites fail the same way on main in this worktree (test:case-events, test:case-load-restore, test:mount-conditions,
   test:no-filenames); not caused by this branch.
+
+## Owner
+
+`src/lib/case-system/caseFile/side.ts` is the one owner of the person's side: `aiSideOf` maps the model's word at its single entry; `SideSuggestion` / `suggestionFromAi` / `suggestedSideOf` hold the model's guess as a suggestion beside the side slot (never in it); `bringsTheCase`, `respondsToTheCase` and `knownSideOf` never read it.
+
+Also changed (named so the list is complete): `src/lib/case-system/orchestration/familyIntakeCanonicalAdapter.ts:68` (the Family adapter's side word now goes through the owner, row 131, like `civilIntakeCanonicalAdapter.ts:189`).
