@@ -151,6 +151,26 @@ fs.writeFileSync(path.join(outDir, "yes-no.md"), [
   "| Story | Fact | Value | Quote | Kept? |", "|---|---|---|---|---|",
   ...(yesNoLines.length ? yesNoLines : ["| - | - | - | - | (no reading returned a yes/no fact) |"]),
 ].join("\n") + "\n");
-const summary = [`# Live run`, "", `- Preview: ${flag("--preview") || "(not given)"}`, `- Commit: ${flag("--commit") || "(not given)"}`, `- Written: ${new Date().toISOString()}`, `- Stories: ${new Set(saved.map((each) => each.journey)).size} of ${journeys.length}; runs saved: ${saved.length} of ${expectedRuns(journeys, "v2").length}`, `- Pages: ${pages}; pages failing: ${failed}`, "", "One row per story and page: [table.md](table.md). Screenshots beside it, one folder per story."].join("\n");
+// THE ASKED-TWICE COUNTER (site owner, Round 18, Job 4c): each story's asked-twice-<story>.json (small-claims-journeys.spec.ts, the
+// recorder of harness/askOnce.ts over every page the story visits) holds the facts asked again after the person gave them. One number
+// per story and a total; the total is the fourth counter, and every PR lowers it or leaves it the same.
+type AskedTwiceRow = { story: string; count: number; seen: number; repeats: { fact: string; given: { screen: string; text: string }; asks: { screen: string; text: string }[] }[] };
+const askedTwice: AskedTwiceRow[] = [];
+for (const file of files.filter((each) => /asked-twice-.+\.json$/.test(path.basename(each)))) {
+  const each = JSON.parse(fs.readFileSync(file, "utf8")) as { journey: string; route?: string; count: number; questionsSeen: number; repeats: AskedTwiceRow["repeats"] };
+  askedTwice.push({ story: `${each.journey}${each.route && each.route !== "chat" ? `-${each.route}` : ""}`, count: each.count, seen: each.questionsSeen, repeats: each.repeats });
+}
+askedTwice.sort((a, b) => a.story.localeCompare(b.story, "en", { numeric: true }));
+const askedTwiceTotal = askedTwice.reduce((sum, each) => sum + each.count, 0);
+const askedTwiceLine = `ASKED TWICE: total ${askedTwiceTotal} in ${askedTwice.length} stories (${askedTwice.map((each) => `${each.story}:${each.count}`).join(" ")})`;
+fs.writeFileSync(path.join(outDir, "asked-twice.md"), [
+  "# Questions asked twice (the fourth counter)", "", askedTwiceLine, "",
+  "| Story | Questions seen | Asked twice | Fact | Given at | Asked again at |", "|---|---|---|---|---|---|",
+  ...askedTwice.flatMap((each) => each.repeats.length
+    ? each.repeats.map((repeat) => `| ${cell(each.story)} | ${each.seen} | ${each.count} | ${cell(repeat.fact)} | ${cell(`${repeat.given.screen}: ${repeat.given.text}`).slice(0, 120)} | ${cell(repeat.asks.map((ask) => `${ask.screen}: ${ask.text}`).join(" ; ")).slice(0, 240)} |`)
+    : [`| ${cell(each.story)} | ${each.seen} | 0 | - | - | - |`]),
+].join("\n") + "\n");
+const summary = [`# Live run`, "", `- Preview: ${flag("--preview") || "(not given)"}`, `- Commit: ${flag("--commit") || "(not given)"}`, `- Written: ${new Date().toISOString()}`, `- Stories: ${new Set(saved.map((each) => each.journey)).size} of ${journeys.length}; runs saved: ${saved.length} of ${expectedRuns(journeys, "v2").length}`, `- Pages: ${pages}; pages failing: ${failed}`, `- ${askedTwiceLine}`, "", "One row per story and page: [table.md](table.md). Screenshots beside it, one folder per story."].join("\n");
 fs.writeFileSync(path.join(outDir, "summary.md"), summary + "\n");
 console.log(`${pages} pages, ${failed} failing (stories ${new Set(saved.map((each) => each.journey)).size} of ${journeys.length})`);
+console.log(askedTwiceLine);

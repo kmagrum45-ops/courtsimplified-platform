@@ -32,6 +32,7 @@ import { deleteHarnessUser } from "../harness/realTestSession";
 import { autoAnswerSituation, HOME_NOTICE_BY_SPEC, startAnswersOf } from "../harness/situation";
 import { recordInitialUnknowns, tickIfAsked } from "../harness/intakeReview";
 import { chooseOffers } from "../harness/offers";
+import { factsAskedTwice, recordAsks } from "../harness/askOnce";
 import { answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, NOT_SURE, offeredValue, ownAsksProblems, ownDetailsAgain, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
 
 /** Phone size (owner, 2 Dec 2026, item 5: "Run every story at a phone screen size as well as desktop"): LIVE_VIEWPORT=phone. */
@@ -698,13 +699,27 @@ for (let repeat = 1; repeat <= REPEAT; repeat += 1) for (const { journeys: group
     test.setTimeout(1_200_000 * group.length);
     const userId = await authenticateRealTestUser(page, { realCases: true });
     const runs: Run[] = [];
+    // THE ASKED-TWICE COUNTER (site owner, Round 18, Job 4c): every question shown on every page this story visits is recorded by the
+    // same recorder the carry and matrix runs use (harness/askOnce.ts); at the end of each story, every fact asked again after the
+    // person gave it is counted and written to asked-twice-<story>.json, which liveTable.ts totals.
+    const asked = await recordAsks(page);
+    const askedAt = new Map<string, number>();
     try {
       for (const journey of group) {
         const run = new Run(page, journey, info);
         runs.push(run);
+        askedAt.set(journey.id, asked.length);
         // Each story's own recorded reading: story 8 before 8b's second route reads as story 8 always does.
         await recordedReading(page, `${journey.id}-${STOP_AND_REVIEW.includes(journey.id) ? route : "chat"}`);
+        const finishStory = () => {
+          const mine = asked.slice(askedAt.get(journey.id) ?? 0);
+          const repeats = factsAskedTwice(mine, startAnswersOf(journey.start));
+          const label = `${journey.id}${route === "chat" ? "" : `-${route}`}${REPEAT > 1 ? `-r${repeat}` : ""}`;
+          const shown = (item: { surface: string; id: string; screen: string; text: string }) => ({ surface: item.surface, id: item.id, screen: item.screen, text: item.text });
+          fs.writeFileSync(info.outputPath(`asked-twice-${label}.json`), JSON.stringify({ journey: journey.id, route, count: repeats.length, questionsSeen: mine.filter((item) => item.kind === "ask").length, repeats: repeats.map((each) => ({ fact: each.fact, given: shown(each.given), asks: each.asks.map(shown) })) }, null, 1));
+        };
         try { await follow(page, run, route); } catch (error) { run.add(`T${journey.id}-stop`, "The run", "finished", [`stopped: ${String((error as Error).message ?? error).split("\n")[0].slice(0, 200)}`]); }
+        finishStory();
       }
       if (runs.length === 2) {
         const [first, second] = runs;
