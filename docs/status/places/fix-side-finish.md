@@ -34,7 +34,9 @@ label, a PDF field name, the AI layer's own token, an older engine). No file oth
 
 Criterion (reviewer 2, 5 Dec 2026): a row counts as STILL OWN-WAY when, on today's code, the place (a) reads side from words, tokens, a stage or a default of its own and not through side.ts or bringsTheCase/respondsToTheCase, or (b) still holds its own copy of side, or (c) asks or shows side in words and options of its own. A place that now calls sideWordOf / sideOfParts / retrievalSideOf / bringsTheCase / respondsToTheCase, or takes a responding boolean from them, does not count. A row with a mix counts if any part is still its own.
 
-**Total still own-way: 42 of 133** (held copies 9, own reading logic 20, shown or asked in own words 9, given to the AI in own tokens 4). On the narrower reading 'places that read side by logic of their own, leaving out held copies, asked or shown words and AI tokens', it is 26 (reviewer 2: the 20 logic rows plus 114, 115, 117, 127, 128, 129). The earlier account of this branch ('14 moved, 2 in part, 22 not moved'; reviewer 1's 38) used a different criterion and left out 2, 52, 53, 55, 63, 72, 79, 88, 89, 90, 104, 109, 111, 117, 127 (accepted now), and counted 8, 9, 12 as moved when they still hold a copy (accepted: they are still own-way). Rows I dispute: none outright; borderline are 2 (it writes the start answer, the owner's own input, but is a separate held copy), 63 and 79 (the token sets, one hop from the owner), and 104, 109, 111 (they only repeat 90, 89, 88).
+**Total still own-way: 33 of 133 after side part 5 (was 42 at the end of fix/side-finish; rows 15, 16, 62, 63, 79, 127, 128, 129, 131 moved by fix/side-ai; the counts of rows moved by the other branches are not subtracted here)** (held copies 9 to 7, own reading logic 20 to 17, shown or asked in own words 9, given to the AI in own tokens 4 to 0). On the narrower reading 'places that read side by logic of their own, leaving out held copies, asked or shown words and AI tokens', it is 26 (reviewer 2: the 20 logic rows plus 114, 115, 117, 127, 128, 129). The earlier account of this branch ('14 moved, 2 in part, 22 not moved'; reviewer 1's 38) used a different criterion and left out 2, 52, 53, 55, 63, 72, 79, 88, 89, 90, 104, 109, 111, 117, 127 (accepted now), and counted 8, 9, 12 as moved when they still hold a copy (accepted: they are still own-way). Rows I dispute: none outright; borderline are 2 (it writes the start answer, the owner's own input, but is a separate held copy), 63 and 79 (the token sets, one hop from the owner), and 104, 109, 111 (they only repeat 90, 89, 88).
+
+Side part 5 (fix/side-ai, round 11 (g)): nine rows MOVED (15, 16, 62, 63, 79, 127, 128, 129, 131); see docs/status/places/fix-side-ai.md.
 
 Of the 133: 91 are through the owner (82 already so on main, 9 moved in this branch: rows 42, 43, 44, 47, 64, 77, 82, 96, 132); 42 are still own-way. Each still-own-way row is also said to be in the guard's declared list, or 'not seen by the guard' (a held copy, a default or a prompt has no role word to count; the extended guard cannot see those).
 
@@ -54,8 +56,8 @@ Of the 133: 91 are through the owner (82 already so on main, 9 moved in this bra
 | 12 | STILL OWN-WAY | [CV, FA] intakeData.extra.personAnswers.side: written CivilIntake.tsx: -- held copy (personAnswers.side); still written by Civil/FamilyIntake; read through sideWordOf; not seen by the guard |
 | 13 | through the owner | [all] The confirmed broad stage position.confirmedStage ("responding"  |
 | 14 | through the owner | [all] The DB column cases.current_stage (it can hold "responding"): su |
-| 15 | STILL OWN-WAY | [all] The home page's AI reading home.understood (its side: "starting" -- held AI token set (home.understood.side); understandCase.ts / understandRequest.ts declared |
-| 16 | STILL OWN-WAY | [all] The AI case reader's casePicture.side, with the words it read it -- held copy (casePicture.side); not seen by the guard |
+| 15 | MOVED (side part 5) | [all] The home page's AI reading home.understood (its side: "starting" -- the home reading's side is the person's only; the AI's reading is `suggestedSide`, mapped once by aiSideOf, shown labelled a suggestion, never the person's side; the case file keeps it beside the slot (sideSuggestion) |
+| 16 | MOVED (side part 5) | [all] The AI case reader's casePicture.side, with the words it read it -- casePicture.side goes through aiSideOf with its quote; it is the case file's suggestion (source 'case-reader'), picks no step |
 | 17 | through the owner | [all] "My answer is right" on the story cross-check (situation.keptAga |
 | 18 | through the owner | [CV, FA] Whether the person set the side box themselves (personSet hol |
 | 19 | through the owner | [all] The chosen step's id implies a side: each stage-map step has sid |
@@ -101,8 +103,8 @@ Of the 133: 91 are through the owner (82 already so on main, 9 moved in this bra
 | 59 | through the owner | [SC] scResults.ts:109 viewForSide, :136 flowForm (Form 9A or 7A), :144 |
 | 60 | through the owner | [FA] respondingSide.ts:47 movingOnMotionToChange and app/builder/_comp |
 | 61 | through the owner | [all] respondingSide.ts:62 originatingDocumentRecorded with app/builde |
-| 62 | STILL OWN-WAY | [all] understandCase.ts:345: the AI reading's side; :584-603 withSitua -- AI reading's own token set and lien step from it; understandCase.ts, fixedRegimes.ts declared |
-| 63 | STILL OWN-WAY | [all] src/lib/case-system/understanding/understandRequest.ts:34, :43:  -- AI's third token set ('starting'); understandRequest.ts declared |
+| 62 | MOVED (side part 5) | [all] understandCase.ts:345: the AI reading's side; :584-603 withSitua -- understandCase parses the model's side through aiSideOf; the lien step and the checked answer follow the person's side only (retrievalSideOf over side); unknown stays unknown |
+| 63 | MOVED (side part 5) | [all] src/lib/case-system/understanding/understandRequest.ts:34, :43:  -- the request carries the owner's words (bringing/responding); no third token set |
 | 64 | MOVED (this branch) | [all] src/lib/case-system/stage-map/resolveCasePosition.ts:144, :201 ( -- resolve-stage roleFrom through the owner |
 | 65 | STILL OWN-WAY | [SC] src/lib/case-system/intelligence/smallClaimsIntelligenceEngine.ts -- SC engine: about ten own signals; smallClaimsIntelligenceEngine.ts declared (role box moved) |
 | 66 | STILL OWN-WAY | [FA] src/lib/case-system/familyAiIntakeNormalizer.ts:253 normalizeRole -- Family normalizer phrase lists; familyAiIntakeNormalizer.ts declared |
@@ -118,7 +120,7 @@ Of the 133: 91 are through the owner (82 already so on main, 9 moved in this bra
 | 76 | through the owner | [CV, FA] src/lib/case-system/caseFile/storyLines.ts:48, :63, :72: the  |
 | 77 | MOVED (this branch) | [SC] src/lib/case-system/intake/orchestrateIntakeTurn.ts:438, :468, :4 -- orchestrateIntakeTurn through sideWordOf |
 | 78 | STILL OWN-WAY | [SC] questionBank.ts:231-738 (appliesWhen role plaintiff / defendant)  -- questionBank.ts (25) and educationTopics.ts (5) appliesWhen role tables; declared |
-| 79 | STILL OWN-WAY | [SC] src/lib/case-system/intelligence/groundedCognition.ts:77, :281: s -- groundedCognition fed the brain's 'plaintiff' default; courtSimplifiedBrain.ts declared |
+| 79 | MOVED (side part 5) | [SC] src/lib/case-system/intelligence/groundedCognition.ts:77, :281: s -- courtSimplifiedBrain gives the research and the source pack the owner's side (personsRetrievalSide) and none when unknown; buildSourcePack takes an optional side |
 | 80 | through the owner | [all] src/lib/case-system/parties/parties.ts:562-566 partiesByRole and |
 | 81 | through the owner | [SC, FA] src/lib/case-system/forms/maps/form9A.ts:28, form10A.ts:35, f |
 | 82 | MOVED (this branch) | [CV, FA] app/builder/_components/guidedFields.ts:165, :175, :274: ques -- guidedFields responds() through sideWordOf |
@@ -166,11 +168,11 @@ Of the 133: 91 are through the owner (82 already so on main, 9 moved in this bra
 | 124 | through the owner | [all] The chat's side: CourtAssistantChat.tsx:979, :1002 → app/api/ass |
 | 125 | through the owner | [all] Strategy's side: StrategyPanel.tsx:38 (fed IntelligenceOverviewP |
 | 126 | through the owner | [CV, FA] Researched questions' side: app/api/intake/sourced-questions/ |
-| 127 | STILL OWN-WAY | [all] The home reading: asked for side at understandCase.ts:175, :184, -- 'User role:' lines to the AI from the yourRole copy; not seen by the guard |
-| 128 | STILL OWN-WAY | [all] The case reader: src/lib/case-system/intake/caseReaderModel.ts:1 -- model prompt asks the model for a side (caseReaderModel.ts); not seen by the guard |
-| 129 | STILL OWN-WAY | [SC] The chat's fact reading: extractIntakeFacts.ts:40, :150. -- model prompt (extractIntakeFacts.ts); not seen by the guard |
+| 127 | MOVED (side part 5) | [all] The home reading: asked for side at understandCase.ts:175, :184, -- the home reading's checked answer is told the person's side only; the reading's guess stays a suggestion |
+| 128 | MOVED (side part 5) | [all] The case reader: src/lib/case-system/intake/caseReaderModel.ts:1 -- the case reader's model output is parsed through aiSideOf (validateCasePicture); a suggestion with its quote |
+| 129 | MOVED (side part 5) | [SC] The chat's fact reading: extractIntakeFacts.ts:40, :150. -- extractIntakeFacts maps the model's role word through aiSideOf once (sanitize); an unclear word is dropped |
 | 130 | through the owner | [SC] The kind-of-claim classifier: src/lib/case-system/intake/claimTyp |
-| 131 | STILL OWN-WAY | [all] "User role: ..." lines from the yourRole copy: CivilIntake.tsx:2 -- 'User role:' lines from the yourRole copy; not seen by the guard |
+| 131 | MOVED (side part 5) | [all] "User role: ..." lines from the yourRole copy: CivilIntake.tsx:2 -- 'User role:' lines say sideToldToAi (the owner's word for the person's box), or 'not entered' |
 | 132 | MOVED (this branch) | [all] The stage resolver's known role: resolveCasePosition.ts:201 (no  -- resolveCasePosition's role comes through roleFrom (the owner) |
 | 133 | through the owner | [SC] The case review's role: caseReview.ts:263 (extra.yourRole). |
 

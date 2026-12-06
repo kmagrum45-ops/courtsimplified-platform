@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-362 documented, 26 without a header.
+363 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -289,6 +289,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:service-dates` | **When service counts from (serviceEffectiveDate.ts, build order Step 2D,**<br>2026-10-12). |
 | `npm run test:service-notices` | **Court-closure notices are real, traceable to the corpus, and warn at the right**<br>times. |
 | `npm run test:shared-behaviour` | **No shared behaviour is implemented a second time (the guard for the eight steps).**<br>What it checks: for each behaviour in sharedBehaviourRegistry.ts, every .ts/.tsx file in app/ and src/ other than the behaviour's one module is scanned, with comments removed, for the patterns that mean "this re-implements it". Any hit not on the behaviour's w |
+| `npm run test:side-ai-suggestion` | **THE AI'S READING OF THE PERSON'S SIDE IS A SUGGESTION, MAPPED ONCE, NEVER THE PERSON'S SIDE (site owner, round 11 (g), 6 Dec 2026;**<br>places list docs/status/places/fix-side-ai.md; rows 15, 16, 62, 63, 79, 127 to 131 of docs/status/places/fix-side-finish.md). |
 | `npm run test:side-change` | **WHEN THE SIDE CHANGES, THE OLD SIDE'S FACTS ARE SET ASIDE (sideChange.ts, #477 re-test case 19).**<br>Checks, as properties: - changing the side in the situation answers empties every answer about one side (the amount, filed, defence filed, what they want, the kind of claim) in every place an answer is kept, in all three areas, so the case file no longer holds |
 | `npm run test:side-forms` | **THE FORMS AND THE PARTIES STEP READ THE PERSON'S SIDE FROM THE CASE FILE, AND NEVER ASSUME THE PLAINTIFF (site owner, 6 Dec**<br>2026, round 11; places list docs/status/places/fix-side-forms.md, rows 69, 86, 88, 89, 90, 104, 109, 111, 114). |
 | `npm run test:side-one-owner` | **THE PERSON'S SIDE HAS ONE OWNER, AND NO NEW COPY OF IT (site owner, 5 Dec 2026; places list docs/status/places/fix-side-one-owner.md).**<br>What it checks: 1. The owner (caseFile/side.ts): every word a form, the chat or the AI uses for a side becomes "bringing" or "responding", or nothing; both sides in one word is nothing; the order is the start answer, a confirmed "responding", the chat's role,  |
