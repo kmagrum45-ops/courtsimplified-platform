@@ -506,10 +506,10 @@
   {
     "kind": "story-reader",
     "file": "app/builder/_components/storyAnswers.ts",
-    "name": "civilRoleFromStory",
+    "name": "readSideOfStory",
     "count": 1,
     "status": "part",
-    "facts": "side (Civil) (under intakeReview.ts statedInStory, the one story reader, 21 Nov 2026)"
+    "facts": "side (every court) (under intakeReview.ts statedInStory, the one story reader of side, 6 Dec 2026; the Family boolean reader and the review's SIDE_CUES were deleted into it)"
   },
   {
     "kind": "story-reader",
@@ -538,10 +538,10 @@
   {
     "kind": "story-reader",
     "file": "app/builder/_components/storyAnswers.ts",
-    "name": "familyRoleFromStory",
+    "name": "sideFromStory",
     "count": 1,
     "status": "part",
-    "facts": "side (Family) (under intakeReview.ts statedInStory, the one story reader, 21 Nov 2026)"
+    "facts": "side (every court; a view of readSideOfStory) (under intakeReview.ts statedInStory, the one story reader of side, 6 Dec 2026)"
   },
   {
     "kind": "story-reader",
@@ -824,16 +824,6 @@
     "count": 1,
     "status": "part",
     "facts": "existing Family order"
-  },
-  {
-    "kind": "story-reader",
-    "file": "src/lib/case-system/familyStoryReading.ts",
-    "name": "respondingInFamilyStory",
-    "count": 1,
-    "status": "second",
-    "facts": "side (Family)",
-    "moveTo": "src/lib/case-system/intakeReview.ts statedInStory",
-    "why": "Moving it changes what a screen asks or shows, so it needs its own failing-first change and a re-record of the readings it touches; listed in the Rule 0 sweep of 19 Nov 2026 to move after this push."
   },
   {
     "kind": "story-reader",

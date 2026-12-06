@@ -30,7 +30,7 @@ August 2026 and older than the situation record and the case file.
    builder, the case pages, the exhibit book, the forms and the AI routes all read that one answer; the court's own words for
    each side come from `sideWordsOf` (`parties.ts`). "I started the case and the other side has made a claim against me" is a
    start choice (`COUNTERCLAIMED` in `situation.ts`): the person brings the case and is at the plaintiff's step.
-   `sideWordOf` also reads "someone is suing me" / "sued me" as responding (a form's word "suing" alone is bringing). The
+   `sideWordOf` also reads "someone is suing me" / "sued me" as responding (a form's word "suing" alone is bringing). **The story's side has one reader** (6 Dec 2026, round 11 (d)): `readSideOfStory` / `sideFromStory` in `app/builder/_components/storyAnswers.ts`, answering in the owner's tokens with the story's own words; the one story reader (`caseFile/storyReader.ts`, through `statedInStory`), the chat's "From what you told us" offer (`guidedFields.ts`, the court's word from `sideWordsOf`), the start's cross-check, the Small Claims review's first suggestion (`suggestInitialAnswers`), the Family triage and the builder's Family fallback, the narrative prefill and the Family normaliser all call it, and it is never written into the case file's side slot (a suggestion the person confirms). The Family-only boolean reader, the review's `SIDE_CUES` and the phrase lists of the prefill and the normaliser are deleted; `test:side-one-owner` fails on a fourth. The question and topic tables (`questionBank.ts` `appliesWhen`, `educationTopics.ts` `surfacedWhen`) say "bringing" / "responding" and `selectQuestions.ts` `evaluateFactCondition` reads `facts.role` through `sideWordOf` (`test:role-tables`). The
    review's role copies, the Family and Civil boxes' saved role, the chat's role, the guided questions' side gate, the chat
    answer in `stageFromAnswers.ts` and the strategy panel all go through `sideWordOf` / `retrievalSideOf` (a side that is not
    known stays unknown: the strategy panel waits instead of sending "plaintiff"). `test:side-one-owner` counts every place
@@ -39,7 +39,7 @@ August 2026 and older than the situation record and the case file.
    `appliesWhen` role tables, the stage read as a side, a ternary yielding a role token, `.where` reads, `sideOf(x) !== null`), lists each file that still has some with why
    (story readers that only offer a side, step ids, document ids, party labels, PDF field names, the AI layer's tokens), and
    fails on a new one; the list may only shrink. On the stricter reading (a held copy, a default or a shown word of its own
-   counts) 42 of the 133 places of `docs/status/places/fix-side-one-owner.md` are still own-way
+   counts) 33 of the 133 places of `docs/status/places/fix-side-one-owner.md` are still own-way
    (`docs/status/places/fix-side-finish.md` lists every row). Still open: the generated PDF puts the person in the plaintiff's boxes
    whatever side they are (`app/api/generate-form/route.ts`), the Forms page reads the confirmed stage before the start
    answer, and the Parties step and filled forms default an unknown side to the plaintiff.
@@ -239,7 +239,7 @@ The sections below follow the same order.
 ### Bypasses
 
 1. **Side renamed in the understand request.** `app/_components/HomeLocationGate.tsx:280` sends `side: "starting"` for the record's `"bringing"`. A second word for the same side, outside `sideOf`'s vocabulary. No comment explains the rename (unsure whether the API expects "starting").
-2. **Story reads side for the cross-check.** `app/_components/IntakeRecovery.tsx:535` reads the side from the story (`familyRoleFromStory` / `civilRoleFromStory`). Deliberate: the comment at line 528 says the story is a cross-check, never the answer; only `sideContradiction` uses it.
+2. **Story reads side for the cross-check.** `app/_components/IntakeRecovery.tsx:535` reads the side from the story (`sideFromStory`, the one story reader of side). Deliberate: the comment at line 528 says the story is a cross-check, never the answer; only `sideContradiction` uses it.
 3. **Court falls back to the area.** `src/lib/case-system/caseFile/caseFile.ts:145` fills the `court` slot from `checkpoint.courtPath` when the situation record has no court. The slot then claims source `situation:court` though the person never answered it.
 4. **Saved step beats the situation stage.** `caseFile.ts:136` gives `stage` from `master.position.stepId` before the situation record. Deliberate (comment lines 133-134: a later correction on the step page must win).
 5. **Papers kept as a title.** `caseFile.ts:154` stores the first page's title, not the paper id; an unknown id is stored raw. Readers of the slot cannot get back to `firstPageOf`.

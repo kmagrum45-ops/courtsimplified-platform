@@ -48,4 +48,16 @@ written into the case file's side slot (a suggestion the person confirms, s. 4).
 
 ## Own-way counts (rows of fix-side-finish.md)
 
-Before (main 728f2061): 42 still own-way. After: see the end of this file, written when the branch is finished.
+Before (main 728f2061): 42 of 133 still own-way. After: **33**. Rows moved: 38 (the kept reader: now answers in the owner's tokens),
+39, 40, 66, 67 (the three readers and the two phrase lists, deleted into it), 71, 72, 117 (the three Family fallbacks call it),
+78 (the question and topic tables). Still own-way and not touched here (declared in the guard with true reasons): the Small
+Claims engine's own signals (row 65), the guided-assistant's buildUserRole (row 131 family), the brain's default (row 79),
+the lien step's served words (row 62), the held copies and the shown words.
+
+## Reader comparison (readers over every story with an answer key: 123 stories, four sources)
+
+Kept: `readSideOfStory` (storyAnswers.ts). On a story that did not plainly state a side it was never wrong (0 of 20 planted
+questions and hypotheticals); the Family boolean said responding on 7 of 12 and the review's cue table said a side on 1 of 4
+Small Claims ones. Over the 123 stories with a key: kept reader right 35, wrong 1 (a story that contradicts itself), silent 87;
+the Family boolean right 18 of 18 only because false means "starting" (it never stays silent); the review's cue table right 39,
+wrong 5, silent 40 of 84. Full table in the pull request text.
