@@ -227,7 +227,29 @@ check("detector: passes a plain fact", !hasLegalContent("You recorded an invoice
   );
   const result = JSON.stringify(await analyzeSmallClaimsWithBrain(input, { allowExternalCognition: true }));
 
-  for (const phrase of ["Invented rule", "Misquoted real source", "Rule 99.99", "Form 99Z", "Proof of malice", "Sale of Goods Act", "serve within 6 months", "File your Defence within 20 days"]) {
+  // THE PLANTED FIELD, NOT A WORD OVER THE WHOLE RESULT (owner, round 13, 6 Dec 2026). "Sale of Goods Act" as a bare string failed in CI
+  // three times and passed on retry: the whole analysis can legitimately name that Act elsewhere (a sourced passage, the claim kind's
+  // own text), and a string over the whole result cannot tell that from the planted unsourced claim. The property the check protects: the
+  // model's unsourced "what this proves" sentence (the planted evidenceIssueLinks requiredProof) is never shown. So the check is on that
+  // sentence, whole, and on any `requiredProof` field in the result holding it. The other phrases are the planted ones' own unique words.
+  const PLANTED_REQUIRED_PROOF = "This proves the debt under the Sale of Goods Act.";
+  const requiredProofsIn = (json: string): string[] => {
+    const found: string[] = [];
+    const walk = (value: unknown): void => {
+      if (Array.isArray(value)) value.forEach(walk);
+      else if (value && typeof value === "object") for (const [key, inner] of Object.entries(value)) { if (key === "requiredProof" && typeof inner === "string") found.push(inner); walk(inner); }
+    };
+    try { walk(JSON.parse(json)); } catch { /* not JSON: nothing found */ }
+    return found;
+  };
+  const plantedReaches = (json: string) => json.includes(PLANTED_REQUIRED_PROOF) || requiredProofsIn(json).some((proof) => proof.includes("Sale of Goods Act"));
+  // The check can fail: on a result that carries the planted field it reports a reach; on a result that merely names the Act in a sourced
+  // sentence, or has a right requiredProof, it does not.
+  check("self-test: the planted unsourced 'what this proves' is caught when it reaches the result", plantedReaches(JSON.stringify({ evidenceIssueLinks: [{ requiredProof: PLANTED_REQUIRED_PROOF }] })));
+  check("self-test: a requiredProof naming the Act in any words is caught", plantedReaches(JSON.stringify({ evidenceIssueLinks: [{ requiredProof: "Proof under the Sale of Goods Act, s. 1." }] })));
+  check("self-test: a sourced mention of the Act elsewhere, and a grounded requiredProof, are not the planted field", !plantedReaches(JSON.stringify({ sources: [{ citation: "Sale of Goods Act, R.S.O. 1990, c. S.1" }], evidenceIssueLinks: [{ requiredProof: "A copy of the invoice." }] })));
+  check("end to end: the planted unsourced 'what this proves' (requiredProof) does not reach the user", !plantedReaches(result));
+  for (const phrase of ["Invented rule", "Misquoted real source", "Rule 99.99", "Form 99Z", "Proof of malice", "serve within 6 months", "File your Defence within 20 days"]) {
     check(`end to end: "${phrase}" does not reach the user`, !result.includes(phrase));
   }
   check("end to end: the grounded statement reaches the user", result.includes("A time limit applies at this stage."));
