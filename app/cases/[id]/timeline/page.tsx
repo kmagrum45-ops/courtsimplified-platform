@@ -7,6 +7,7 @@ import CaseTimeline from "../../_components/CaseTimeline";
 import CaseWorkspace from "../../_components/CaseWorkspace";
 import { allDateQuestions, readCasePosition } from "@/src/lib/case-system/casePosition";
 import type { CaseRecord as FactRecord } from "@/src/lib/case-system/caseRecord";
+import { todayInOntario } from "@/src/lib/case-system/dates";
 import { formatLongDate } from "@/src/lib/case-system/deadlines/holidays";
 import { serviceRulesFor } from "@/src/lib/case-system/deadlines/serviceEffectiveDate";
 import { shortLabel } from "../../../builder/_components/StageAnswerPanel";
@@ -36,7 +37,7 @@ import { builderHref, useCaseHome } from "../../_components/CaseHomeContext";
  */
 function KeyDates({ record, courtPath }: { record: FactRecord; courtPath: string | null }) {
   const questions = new Map(allDateQuestions().map((question) => [question.id, question.question]));
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInOntario();
   const entries = Object.entries(record.dates)
     .map(([id, fact]) => ({ id, date: fact.value, source: fact.source, label: shortLabel(questions.get(id) ?? id) }))
     .sort((a, b) => a.date.localeCompare(b.date));

@@ -42,7 +42,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 
 import { exhibitLabel } from "./exhibitNumbering";
-import { formatForCourt, type DatePrecision } from "../case-system/dates";
+import { formatForCourt, todayInOntario, type DatePrecision } from "../case-system/dates";
 import { documentTypeById } from "./documentTypes";
 import { printableValues } from "../case-system/forms/printableText";
 
@@ -256,7 +256,7 @@ export async function buildExhibitBook(
     maxWidth: PAGE_WIDTH - MARGIN * 2,
   });
 
-  const preparedOn = options.preparedOn ?? new Date().toISOString().slice(0, 10);
+  const preparedOn = options.preparedOn ?? todayInOntario();
   cover.drawText(`Prepared ${formatForCourt(preparedOn, "day")}`, {
     x: MARGIN,
     y: MARGIN,

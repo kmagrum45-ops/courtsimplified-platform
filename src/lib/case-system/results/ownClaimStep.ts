@@ -26,7 +26,7 @@ import { withCaseFileDates, type CaseFile } from "../caseFile/caseFile";
 import { ownClaimOf } from "./scResults";
 import { findStage, type StageDeadline } from "../stage-map/stageMap";
 import { R_10_03_DEFENCE_TO_DEFENDANTS_CLAIM, type RuleCitation } from "../stage-map/citations";
-import { FEES, practicalFor, practicalKeys, type Fee } from "../../content-library/nextStepPractical";
+import { FEES, limitPassedState, practicalFor, practicalKeys, type Fee } from "../../content-library/nextStepPractical";
 import { computedDeadlinesFor } from "../../content-library/computedDeadline";
 import { caseDatesFrom } from "../deadlines/deadlineEvents";
 import { fullDayIn } from "../casePosition";
@@ -69,7 +69,7 @@ export function ownClaimStep(record: CaseFile | null | undefined, today: string,
   if (!stage || !deadline || !card) return null;
   const counted = computedDeadlinesFor([deadline], caseDatesFrom(withCaseFileDates({}, record, fullDayIn)), "ownClaimStep")[0];
   const date = counted?.date ?? null;
-  const passed = Boolean(date && date < today);
+  const passed = Boolean(date && limitPassedState({ date, statutory: counted?.statutory }, today).passed);
   return {
     stepId: OWN_CLAIM_STEP,
     title: stage.title,

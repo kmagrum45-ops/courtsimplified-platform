@@ -50,6 +50,7 @@ import { CLAIM_TYPES } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
 import { readFactsCatalogue } from "../caseFile/readingStated";
 import { adviceCatalogue, isAdviceId, MAX_ADVICE } from "../results/lawAdvice";
+import { todayInOntario } from "../dates";
 
 // ------------------------------------------------------------------ types
 
@@ -691,7 +692,7 @@ function reasonUserPrompt(story: string, chosenCourt?: RetrievalCourt | null): s
     chosenCourt
       ? `Before writing, the person clicked "${chosenCourt === "small-claims" ? "Small Claims" : chosenCourt === "family" ? "Family" : "Civil"}" on the site's menu. That was a guess before they described anything; decide the court from their facts.`
       : "",
-    `TODAY: ${new Date().toISOString().slice(0, 10)}`,
+    `TODAY: ${todayInOntario()}`,
     `THE SITE'S STEP MAP (choose "step" from the list for your main court):\n${stepCatalogue()}`,
     `THE SITE'S SMALL CLAIMS KINDS OF CLAIM (choose "kinds" from this list):\n${kindCatalogue()}`,
     `THE SITE'S FACT LIST ("stated" facts, by id):\n${readFactsCatalogue()}`,
