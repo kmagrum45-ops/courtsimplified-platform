@@ -558,6 +558,9 @@ jobs:
       - name: The forms and the Parties step read the person's side from the case file and never assume the plaintiff (generated PDF, filled forms, Forms page stage, Parties labels; both sides, all three courts)
         run: npm run test:side-forms
 
+      - name: The AI's reading of the person's side is a suggestion with its source, mapped once, never the person's side (home reading, case reader, chat facts, lien step, retrieval, what the AI is told)
+        run: npm run test:side-ai-suggestion
+
       # Owner, 6 Dec 2026 (A4): no CanLII link is shown unless the owner has listed it as clicked. Offline; free.
       - name: Source links -- no unverified CanLII URL is shown
         run: npm run test:source-links

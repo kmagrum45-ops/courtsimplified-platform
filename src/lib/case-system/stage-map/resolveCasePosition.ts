@@ -31,6 +31,7 @@
 import { classifyCourtPath } from "../intelligence/courtPathClassifier";
 import { fixedRegimeFor, lienStepFor } from "../intelligence/fixedRegimes";
 import type { OutOfScopeForum } from "../intelligence/outOfScopeForums";
+import { sideWordOf } from "../caseFile/side";
 import { createOpenAIClient } from "../openaiClient";
 import { modelParams } from "../aiModels";
 import { currentAiCallContext, withAiCallContext } from "../../audit/aiCallLog";
@@ -198,7 +199,7 @@ async function resolveCasePositionInner(
    */
   const regime = fixedRegimeFor(story);
   if (regime?.id === "construction-lien" && options.knownCourtPath !== "family") {
-    const side = options.knownRole === "plaintiff" ? "starting" : options.knownRole === "defendant" ? "responding" : "unclear";
+    const side = sideWordOf(options.knownRole);
     return {
       kind: "in-scope",
       stage: { kind: "suggested", stageId: lienStepFor(story, side), confidence: 0.8, because: regime.reasoning },

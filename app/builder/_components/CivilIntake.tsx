@@ -4,7 +4,7 @@ import { useOpenWholeForm } from "./openWholeForm";
 import { usePrepareCaseGuidance, intakeGuidanceHeaders, useIntakeRecovery, useIntakeState, useInputWithStory, useContinueHandler, useBeforeIntakeAI, useValidateIntakeResponse, useSituation } from "../../_components/IntakeRecovery";
 import { situationAnswers, stageWords } from "../../../src/lib/case-system/situation/situation";
 import { caseFileOf } from "../../../src/lib/case-system/caseFile/caseFile";
-import { sideWordOf } from "../../../src/lib/case-system/caseFile/side";
+import { sideToldToAi, sideWordOf } from "../../../src/lib/case-system/caseFile/side";
 import { sideWordsOf } from "../../../src/lib/case-system/caseFile/sideWords";
 import { formAnalysisInput } from "../../../src/lib/case-system/caseFile/chatTurnFacts";
 import { NotAnsweredYetField } from "../../_components/NotAnsweredYet";
@@ -247,7 +247,7 @@ function buildCivilNarrative(input: CivilInput): string {
     `Stage: ${getStageLabel(input.caseStage)}`,
     input.yourName ? `User / party name: ${input.yourName}` : "",
     input.otherParty ? `Other party: ${input.otherParty}` : "",
-    input.yourRole ? `User role: ${input.yourRole}` : "",
+    sideToldToAi(input.yourRole) ? `User role: ${sideToldToAi(input.yourRole)}` : "",
     input.courtLocation ? `Court or tribunal location: ${input.courtLocation}` : "",
     input.courtFileNumber ? `File number: ${input.courtFileNumber}` : "",
     input.amountClaimed ? `Amount claimed or disputed: ${formatRecordedAmount(input.amountClaimed)}` : "",

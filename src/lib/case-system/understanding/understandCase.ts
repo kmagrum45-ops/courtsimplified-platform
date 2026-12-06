@@ -45,6 +45,7 @@ import { exclusiveTribunalFor, fixedRegimeFor, lienStepFor, tribunalNoticeView, 
 export { tribunalNoticeView, type TribunalNoticeView } from "../intelligence/fixedRegimes";
 import { isMapOwnedInstruction, isMapOwnedProcedure } from "../procedureOwnership";
 import { homeQuestionsFor } from "../caseFile/factQuestions";
+import { aiSideOf, retrievalSideOf, type Side } from "../caseFile/side";
 import { ALL_STAGES, findStage, isSpecialStage, pathwayOf, type StagePathway } from "../stage-map/stageMap";
 import { CLAIM_TYPES } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
@@ -76,7 +77,16 @@ export type CaseUnderstanding = {
   matters: UnderstoodMatter[];
   /** The court the main matter belongs in, for the next screen. */
   mainCourt: UnderstoodCourt;
-  side: "starting" | "responding" | "unclear";
+  /**
+   * The PERSON'S side, from their own start answers only (withSituation), or null while they have not given it. Never the model's
+   * reading: it decides the questions, the lien step and the side the checked answer is told (round 11 (g), 6 Dec 2026).
+   */
+  side: Side | null;
+  /**
+   * What the model read the side to be, from the story: a SUGGESTION, mapped once from the model's word (side.ts aiSideOf; null
+   * when the model said "unclear"), shown labelled as a suggestion while `side` is null, and never used as the person's side.
+   */
+  suggestedSide: Side | null;
   /** Where the matter stands now, in plain words. */
   stage: string;
   /** What the site needs to know next, most important first. */
@@ -152,7 +162,7 @@ export type UnderstandInput = {
    * side, and the day they were served. Told to the reasoning as their answers, and the
    * side read from the story never replaces them (step 2).
    */
-  situation?: { side?: "starting" | "responding"; servedOn?: string; filed?: boolean; /** The start screen holds what has happened in the case so far. */ stageGiven?: true };
+  situation?: { side?: Side; servedOn?: string; filed?: boolean; /** The start screen holds what has happened in the case so far. */ stageGiven?: true };
 };
 
 // ------------------------------------------------------------------ limits
@@ -343,7 +353,7 @@ export function parseUnderstanding(raw: string): ParsedUnderstanding | null {
     .slice(0, MAX_POINTS);
 
   if (!summary && points.length === 0) return null;
-  const side = record.side === "starting" || record.side === "responding" ? record.side : "unclear";
+  const suggestedSide = aiSideOf(record.side);
   const allMatters = matters.length ? matters : [{ title: "Your matter", court: "unclear" as const }];
   const step = validStep(str(record.step, 160), allMatters[0].court);
   const kinds = validKinds(record.kinds, allMatters[0].court);
@@ -357,7 +367,8 @@ export function parseUnderstanding(raw: string): ParsedUnderstanding | null {
       facts,
       matters: allMatters,
       mainCourt: allMatters[0].court,
-      side,
+      side: null,
+      suggestedSide,
       stage: withoutLaw(str(record.stage, 400)),
       // The model's own questions are read (to screen them) but never kept: the site asks its fixed ones (factQuestions.ts).
       questions: modelQuestionsNeverShown(questions),
@@ -611,7 +622,8 @@ function tribunalFirstUnderstanding(found: ExclusiveTribunal, situation: Underst
     facts: [],
     matters: [{ title: "Your matter", court: "tribunal", forum: found.forum.name }],
     mainCourt: "tribunal",
-    side: situation?.side ?? "unclear",
+    side: situation?.side ?? null,
+    suggestedSide: null,
     stage: "",
     questions: [],
     asksForPrediction: false,
@@ -639,7 +651,8 @@ export async function understandCase(input: UnderstandInput, deps: UnderstandDep
     const parsed = raw ? parseUnderstanding(raw) : null;
     if (!parsed) return { status: "unavailable" };
     const { points } = parsed;
-    const situated = withSituation(withFixedRegime(parsed.understanding, story), input.situation);
+    // The person's side first, so the lien step is chosen from it and never from the model's reading (a suggestion).
+    const situated = withFixedRegime(withSituation(parsed.understanding, input.situation), story);
     // The questions are the site's own, by court and side, in fixed words (factQuestions.ts): the model's are never shown
     // (site owner, 19 Nov 2026). Not under a tribunal notice (a former tenancy keeps them: a boundary, not a redirect), nor
     // for a court outside the three.
@@ -665,7 +678,8 @@ export async function understandCase(input: UnderstandInput, deps: UnderstandDep
           .filter(Boolean)
           .join("\n"),
         courtPath: retrievalCourtFor(understanding, input.chosenCourt),
-        side: understanding.side === "starting" ? "plaintiff" : understanding.side === "responding" ? "defendant" : undefined,
+        // The person's side only, from the owner; a side not given is not told (never the model's reading, never "plaintiff").
+        side: retrievalSideOf(understanding.side) ?? undefined,
       },
       {
         ...deps.check,

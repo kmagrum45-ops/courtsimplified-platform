@@ -38,6 +38,7 @@ import { dateMentionsIn, yearChoices } from "../dates";
 import { isUpcomingDateQuestion } from "../casePosition";
 import { isDateQuestionId } from "../casePosition";
 import { findStage, type StagePathway } from "../stage-map/stageMap";
+import { aiSideOf } from "../caseFile/side";
 
 /** Procedural events a person can describe. Code maps each to a step; the reader only recognises them. */
 export const CASE_EVENTS = {
@@ -124,8 +125,9 @@ export function validateCasePicture(raw: unknown, personsWords: string): CasePic
   const record = (value: unknown) => (value && typeof value === "object" ? (value as Record<string, unknown>) : null);
 
   const side = record(input.side);
-  if (side && (side.value === "bringing" || side.value === "responding") && isQuote(side.quote, words)) {
-    picture.side = { value: side.value, quote: String(side.quote).trim() };
+  const readSide = side ? aiSideOf(side.value) : null;
+  if (side && readSide && isQuote(side.quote, words)) {
+    picture.side = { value: readSide, quote: String(side.quote).trim() };
   }
 
   if (Array.isArray(input.events)) {
@@ -251,11 +253,15 @@ export function stepFromPicture(court: StagePathway, picture: CasePicture | null
 /** The same step, with the person's own words that described its event (shown with the step: "From your story"). */
 export function stepAndQuoteFromPicture(court: StagePathway, picture: CasePicture | null | undefined, responding: boolean, sideFromRecord = false): { step: string; quote: string } {
   if (!picture || picture.events.length === 0) return { step: "", quote: "" };
-  const side = sideFromRecord ? (responding ? "responding" : "bringing") : picture.side?.value ?? (responding ? "responding" : "bringing");
+  // The person's side only: from their answer. The picture's own side is the reader's suggestion (with the words it quoted) and
+  // never picks a step; while the side is not known, an event whose step depends on the side is left to the person's answer, and
+  // none is taken for the side that brings the case (round 11 (g), 6 Dec 2026, row 16).
+  const side = sideFromRecord ? (responding ? "responding" : "bringing") : null;
   for (const row of STEP_BY_EVENT[court]) {
     const event = picture.events.find((item) => item.value === row.event);
     if (!event) continue;
     if (row.side && row.side !== side) continue;
+    if (!side && STEP_BY_EVENT[court].some((other) => other.event === row.event && other.side)) continue;
     return findStage(row.step) ? { step: row.step, quote: event.quote } : { step: "", quote: "" };
   }
   return { step: "", quote: "" };
@@ -325,9 +331,10 @@ export function readStoredPicture(value: unknown): CasePicture | null {
       ((date as ReadDate).date === null || typeof (date as ReadDate).date === "string"),
   );
   const side = stored.side as CasePicture["side"];
+  const storedSide = side ? aiSideOf(side.value) : null;
   return {
     ...EMPTY_PICTURE,
-    side: side && (side.value === "bringing" || side.value === "responding") ? side : null,
+    side: side && storedSide ? { ...side, value: storedSide } : null,
     events,
     dates,
     amount: (stored.amount as CasePicture["amount"]) ?? null,

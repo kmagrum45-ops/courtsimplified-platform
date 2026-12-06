@@ -104,7 +104,9 @@ async function main() {
     { side: { value: "bringing", quote: "now there is a settlement conference" }, events: [{ value: "settlement-conference-scheduled", quote: "now there is a settlement conference" }] },
     WORDS,
   );
-  check("the side picks the side's step", stepFromPicture("small-claims", plaintiffConference, false) === "plaintiff:awaiting-settlement-conference");
+  // Changed 6 Dec 2026 (side part 5, row 16): the reader's side is a suggestion and picks no step; the person's own side (the case record) does.
+  check("the person's side picks the side's step", stepFromPicture("small-claims", plaintiffConference, false, true) === "plaintiff:awaiting-settlement-conference");
+  check("the reader's own guess of the side picks no step while the person has not given theirs", stepFromPicture("small-claims", plaintiffConference, false) === "");
   check("no events, no step (the confirmed stage decides)", stepFromPicture("civil", validateCasePicture({}, WORDS), false) === "");
   // Cause A (owner, 3 Dec 2026): a claim the person served, read from their own words, places them at "served, waiting for
   // the defence", with those words; and is never the step of a person being sued.

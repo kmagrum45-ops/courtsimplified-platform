@@ -3384,14 +3384,6 @@
     "reason": "Inventory row 139: AI :: src/lib/case-system/intelligence/courtSimplifiedBrain.ts:2538 via smallClaimsIntelligenceEngine.ts:577, civilIntakeCanonicalAdapter.ts:305, familyIntakeCanonicalAdapter.ts:196 (/api/{small-claim"
   },
   {
-    "row": 96,
-    "fact": "side",
-    "pattern": "sd.homeSideRename",
-    "file": "src/lib/case-system/intelligence/fixedRegimes.ts",
-    "reason": "Found by the guard's scan beside inventory row 96 (the same store or reader, in a file the inventory did not name): side :: HomeLocationGate.tsx:280 (understand request side:\"starting\")",
-    "scanFound": true
-  },
-  {
     "row": 61,
     "fact": "dates",
     "pattern": "dt.findDates",

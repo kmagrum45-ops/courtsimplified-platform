@@ -172,7 +172,8 @@ function libraryItems(claimType: ClaimType): SourceItem[] {
 
 export function buildSourcePack(args: {
   stage: UniversalStageLike;
-  side: "plaintiff" | "defendant";
+  /** The person's side from the owner (side.ts retrievalSideOf), or none when it is not known: no side-specific position is added, none is invented. */
+  side?: "plaintiff" | "defendant";
   claimTypeId?: string;
   /**
    * Which court's procedure applies. The stage map's rules are the Small
@@ -278,7 +279,7 @@ export function buildSourcePack(args: {
     }
   }
 
-  const positionIds = courtPath === "small-claims" ? STAGE_POSITIONS[args.stage]?.[args.side] || [] : [];
+  const positionIds = courtPath === "small-claims" ? (args.side ? STAGE_POSITIONS[args.stage]?.[args.side] : undefined) || [] : [];
   for (const id of positionIds) {
     const stage = (CASE_STAGES as readonly CaseStage[]).find((item) => item.id === id);
     if (stage) items.push(...stageItems(stage));

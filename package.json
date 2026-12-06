@@ -368,6 +368,7 @@
     "test:role-tables": "node --import tsx scripts/verification/verifyRoleTables.ts",
     "test:side-one-owner": "node --import tsx scripts/verification/verifySideOneOwner.ts",
     "test:side-forms": "node --import tsx scripts/verification/verifySideForms.ts",
+    "test:side-ai-suggestion": "node --import tsx scripts/verification/verifySideAiSuggestion.ts",
     "test:docs-allow-list": "node --import tsx scripts/verification/verifyDocsAllowList.ts",
     "test:docs-only-skip": "node --import tsx scripts/verification/verifyDocsOnlySkip.ts",
     "test:one-writer": "node --import tsx scripts/verification/verifyOneWriter.ts",

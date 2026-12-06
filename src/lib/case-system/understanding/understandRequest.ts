@@ -40,6 +40,6 @@ export function understandRequestBody(input: { story: string; city: string; chos
     chosenCourt,
     ...(answers.length ? { answers: [...answers] } : {}),
     // The person's situation answers (step 2): their side and the day served, never read from the story instead.
-    ...(side ? { situation: { side: side === "responding" ? "responding" as const : "starting" as const, ...(servedOn ? { servedOn } : {}), ...(filed !== undefined ? { filed } : {}), ...(situation.stage ? { stageGiven: true as const } : {}) } } : {}),
+    ...(side ? { situation: { side, ...(servedOn ? { servedOn } : {}), ...(filed !== undefined ? { filed } : {}), ...(situation.stage ? { stageGiven: true as const } : {}) } } : {}),
   };
 }

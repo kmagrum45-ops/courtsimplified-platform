@@ -44,7 +44,7 @@ async function siteWords(): Promise<Set<string>> {
 }
 
 const courtOf = (story: string) => (story.startsWith("sc-") ? "small-claims" : story.startsWith("civil-") ? "civil" : "family") as "small-claims" | "civil" | "family";
-const sideOf = (story: string) => (/sued|served/.test(story) ? "responding" : "starting") as "starting" | "responding";
+const sideOf = (story: string) => (/sued|served/.test(story) ? "responding" : "bringing") as "bringing" | "responding";
 
 /** The questions the real assembly gives for one recorded reading, the model's output replayed. */
 async function questionsOf(story: string, raw: string): Promise<Q[]> {
