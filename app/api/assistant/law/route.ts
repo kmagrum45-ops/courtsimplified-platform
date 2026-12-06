@@ -1,3 +1,4 @@
+import { retrievalSideOf, sideWordOf, type RetrievalSide } from "@/src/lib/case-system/caseFile/side";
 import { caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
 import { NextRequest, NextResponse } from "next/server";
@@ -33,12 +34,6 @@ export const maxDuration = 300;
 const MAX_QUESTION = 1_000;
 const MAX_STORY = 8_000;
 const COURTS = new Set(["small-claims", "civil", "family"]);
-const SIDES: Record<string, "plaintiff" | "defendant"> = {
-  plaintiff: "plaintiff",
-  applicant: "plaintiff",
-  defendant: "defendant",
-  respondent: "defendant",
-};
 
 type Body = {
   question: string;
@@ -102,7 +97,7 @@ type Dependencies = {
    * step and dates -- read from the case they own, never from the request.
    * Null when there is no saved case or it is not theirs.
    */
-  loadCase: (request: NextRequest, user: { id: string }, caseId: string) => Promise<{ story: string; facts: string } | null>;
+  loadCase: (request: NextRequest, user: { id: string }, caseId: string) => Promise<{ story: string; facts: string; side?: RetrievalSide | null } | null>;
 };
 
 export function createAssistantLawPost(overrides: Partial<Dependencies> = {}) {
@@ -123,6 +118,8 @@ export function createAssistantLawPost(overrides: Partial<Dependencies> = {}) {
       const record = readCaseRecord(master, owned.court_path);
       return {
         story: userStory(master.intakeData as never),
+        // The saved case's side (the one owner), so the chat is never told two sides in one request.
+        side: retrievalSideOf(record.side?.value),
         facts: caseFactsText(record, {
           stepTitle: (id) => caseStageLine(master, owned.court_path ?? null, id) ?? findStage(id)?.title,
           dateQuestion: (id) => allDateQuestions().find((question) => question.id === id)?.question,
@@ -151,12 +148,14 @@ export function createAssistantLawPost(overrides: Partial<Dependencies> = {}) {
     // official text. When that gives an answer (or a decline, or "outside
     // what we cover"), it is the reply; otherwise the research step runs as
     // before, so a person always gets the law the library holds.
+    // The saved case's side when there is one; the request's (normalised by the owner) only when the case holds none.
+    const side = saved?.side ?? retrievalSideOf(sideWordOf(body.side));
     const input = {
       question: questionInConversation(body.question, body.earlier),
       ...(story ? { story } : {}),
       courtPath: body.courtPath,
       ...(saved?.facts ? { facts: saved.facts } : {}),
-      ...(body.side && SIDES[body.side] ? { side: SIDES[body.side] } : {}),
+      ...(side ? { side } : {}),
     };
     const started = Date.now();
     if (deps.answerEnabled()) {

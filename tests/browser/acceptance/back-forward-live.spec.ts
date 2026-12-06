@@ -34,7 +34,7 @@ import { expect, test, type Dialog, type Page } from "@playwright/test";
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser } from "../harness/realTestSession";
-import { autoAnswerSituation, STARTING_NOTHING_FILED, type SituationAnswers } from "../harness/situation";
+import { autoAnswerSituation, startAnswersOf } from "../harness/situation";
 import { DOC, journeysOf, STOP_AND_REVIEW, type Journey } from "./rules";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
@@ -45,12 +45,6 @@ const ALL = journeysOf(fs.readFileSync(path.join(process.cwd(), DOC), "utf8"));
 const CHAINS = (process.env.STORY_CHAINS || "3:4").split(",").map((chain) => chain.trim().split(":").filter(Boolean)).filter((chain) => chain.length >= 1);
 const BANNER = /Another tab changed this intake/i;
 
-function startOf(start: string): SituationAnswers {
-  const [where, a, b] = start.split(":");
-  if (where === "served") return { where: "served", court: "small-claims", papers: a, receivedOn: b ? new Date(`${b}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "unknown" };
-  if (where === "going") return { where: "going", court: "small-claims", started: "me", stage: [a, b].filter(Boolean).join(":") };
-  return { ...STARTING_NOTHING_FILED, court: "small-claims" };
-}
 
 /** A story's other party as the page shows it: the stated name, else its first capitalised words in the story. */
 const partyOf = (journey: Journey) => new RegExp(journey.stated.otherParty ?? journey.story.match(/\b[A-Z][a-z]+ Test[a-z]+\b/)?.[0] ?? "^$", "i");
@@ -85,7 +79,7 @@ function answersKept(before: Answer[], after: Answer[]): string[] {
 }
 
 async function startStory(page: Page, journey: Journey, fromHome: boolean) {
-  await autoAnswerSituation(page, startOf(journey.start));
+  await autoAnswerSituation(page, startAnswersOf(journey.start));
   if (fromHome) {
     // As a person goes: the logo, then Small Claims, then its start (each a link on the page, no typed address).
     await page.locator("header a[href='/']").first().click();

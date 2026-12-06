@@ -11,6 +11,8 @@
  *
  * Pure. States no law.
  */
+import type { Side } from "../caseFile/side";
+import { sideWordsOf } from "../caseFile/sideWords";
 import { getStageLabel, type UniversalStage } from "../../../../app/builder/_components/builderTypes";
 import { optionWords } from "./rawKeys";
 
@@ -18,17 +20,17 @@ export function stageInWords(stage: string): string {
   return getStageLabel(stage as UniversalStage) || "Not confirmed yet";
 }
 
-const ROLE_WORDS: Record<string, string> = {
-  applicant: "Applicant — you started, or plan to start, the case",
-  respondent: "Respondent — the other person started the case",
-  plaintiff: "Plaintiff — you are bringing the claim",
-  defendant: "Defendant — you are responding to a claim",
-  "not-sure": "",
-};
-/** The side in words: the start answer's own words for a case already going, else the plain side. Empty for "not sure". */
-export function roleInWords(role: string, startWords?: string | null): string {
+/**
+ * The side in words: the start answer's own words for a case already going, else the plain side, with the court's own
+ * names for it (parties.ts sideWordsOf: an applicant and a respondent in Family, a plaintiff and a defendant in Small
+ * Claims and Civil). Empty when the side is not known.
+ */
+export function roleInWords(side: Side | null, court: string | null | undefined, startWords?: string | null): string {
   if (startWords) return startWords;
-  return role in ROLE_WORDS ? ROLE_WORDS[role] : role;
+  if (!side) return "";
+  const words = sideWordsOf(court);
+  if (side === "bringing") return court === "family" ? `${words.starts} — you started, or plan to start, the case` : `${words.starts} — you are bringing the claim`;
+  return court === "family" ? `${words.responds} — the other person started the case` : `${words.responds} — you are responding to a claim`;
 }
 
 const DOCUMENT_WORDS: Record<string, string> = {

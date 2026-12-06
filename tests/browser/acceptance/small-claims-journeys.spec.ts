@@ -29,7 +29,7 @@ import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
 import { todayInOntario } from "../../../src/lib/case-system/dates";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser } from "../harness/realTestSession";
-import { autoAnswerSituation, HOME_NOTICE_BY_SPEC, STARTING_NOTHING_FILED, type SituationAnswers } from "../harness/situation";
+import { autoAnswerSituation, HOME_NOTICE_BY_SPEC, startAnswersOf } from "../harness/situation";
 import { recordInitialUnknowns, tickIfAsked } from "../harness/intakeReview";
 import { chooseOffers } from "../harness/offers";
 import { answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, NOT_SURE, offeredValue, ownAsksProblems, ownDetailsAgain, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
@@ -41,13 +41,6 @@ test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTi
   // A protected Vercel preview: the bypass the site owner sets as a secret (never kept in the repository).
   ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
 
-/** The start answers the doc's `start` names. */
-function startOf(start: string): SituationAnswers {
-  const [where, a, b] = start.split(":");
-  if (where === "served") return { where: "served", court: "small-claims", papers: a, receivedOn: b ? new Date(`${b}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "unknown" };
-  if (where === "going") return { where: "going", court: "small-claims", started: "me", stage: [a, b].filter(Boolean).join(":") };
-  return { ...STARTING_NOTHING_FILED, court: "small-claims" };
-}
 
 const visible = (page: Page, testId: string, ms: number) => page.getByTestId(testId).first().waitFor({ state: "visible", timeout: ms }).then(() => true, () => false);
 const TYPED = "The screenshots and the emails I kept";
@@ -426,7 +419,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   const id = journey.id;
   const outcome = journey.answers?.outcome;
   const outcomeAsked = (q: string) => /\boutcome\b|asking the court|want the court|what do you want/i.test(q);
-  await autoAnswerSituation(page, startOf(journey.start));
+  await autoAnswerSituation(page, startAnswersOf(journey.start));
   // The home page's "Before you start" notice is read and answered here, as the person sees it, not by the harness's
   // stand-in (Chrome on #580 (G): "not a law firm" twice on the first intake screen; the stand-in ticked it unseen).
   await page.addInitScript((flag) => window.sessionStorage.setItem(flag, "1"), HOME_NOTICE_BY_SPEC);

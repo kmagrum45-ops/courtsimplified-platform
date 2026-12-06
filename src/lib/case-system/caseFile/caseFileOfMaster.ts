@@ -24,6 +24,16 @@ export function areaOfMaster(master: unknown, courtPath?: string | null): "small
   return null;
 }
 
+/**
+ * A saved case with the stage the person has just confirmed in this visit (not saved yet) laid over it, so the one side rule
+ * (caseFile/side.ts) reads it at once. The builder keeps that stage in its own state until the position is saved.
+ */
+export function withConfirmedStage(master: unknown, stage: string | null | undefined): unknown {
+  if (!stage) return master;
+  const record = object(master);
+  return { ...record, position: { ...object(record.position), confirmedStage: stage } };
+}
+
 /** The case file of a saved case (its checkpoint, when it has a readable one, and its saved position). */
 export function caseFileOfMaster(master: unknown, courtPath?: string | null): CaseFile {
   const area = areaOfMaster(master, courtPath);

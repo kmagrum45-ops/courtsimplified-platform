@@ -1,3 +1,4 @@
+import { retrievalSideOf, sideWordOf } from "@/src/lib/case-system/caseFile/side";
 import { caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
 import { NextRequest, NextResponse } from "next/server";
@@ -23,12 +24,6 @@ export const maxDuration = 300;
 
 const MAX_STORY = 8_000;
 const COURTS = new Set(["small-claims", "civil", "family"]);
-const SIDES: Record<string, "plaintiff" | "defendant"> = {
-  plaintiff: "plaintiff",
-  applicant: "plaintiff",
-  defendant: "defendant",
-  respondent: "defendant",
-};
 
 type Body = { story?: string; courtPath: "small-claims" | "civil" | "family"; side?: string; caseId?: string };
 
@@ -39,7 +34,7 @@ function isBody(value: unknown): value is Body {
   if (typeof body.courtPath !== "string" || !COURTS.has(body.courtPath)) return false;
   if (body.caseId !== undefined && (typeof body.caseId !== "string" || !body.caseId)) return false;
   if (body.story !== undefined && (typeof body.story !== "string" || body.story.length > MAX_STORY)) return false;
-  if (body.side !== undefined && (typeof body.side !== "string" || !(body.side in SIDES))) return false;
+  if (body.side !== undefined && (typeof body.side !== "string" || !sideWordOf(body.side))) return false;
   // A saved case gives its own story and side; without one, the request must.
   return body.caseId !== undefined || (typeof body.story === "string" && body.story.trim().length >= 20 && typeof body.side === "string");
 }
@@ -77,7 +72,7 @@ export function createStrategyPost(overrides: Partial<Dependencies> = {}) {
       const record = readCaseRecord(master, owned.court_path);
       return {
         story: userStory(master.intakeData as never),
-        side: record.side ? (record.side.value === "responding" ? "defendant" : "plaintiff") : null,
+        side: retrievalSideOf(record.side?.value),
         facts: caseFactsText(record, { stepTitle: (id) => caseStageLine(master, owned.court_path ?? null, id) ?? findStage(id)?.title, dateQuestion: (id) => allDateQuestions().find((question) => question.id === id)?.question }),
       };
     },
@@ -97,7 +92,7 @@ export function createStrategyPost(overrides: Partial<Dependencies> = {}) {
     if (!deps.hasAi()) return NextResponse.json({ ok: true, sections: [], skipped: "no-ai" });
     const saved = body.caseId ? await deps.loadCase(request, user as { id: string }, body.caseId).catch(() => null) : null;
     const story = (saved?.story || body.story || "").slice(0, MAX_STORY);
-    const side = saved?.side ?? (body.side ? SIDES[body.side] : null);
+    const side = saved?.side ?? retrievalSideOf(sideWordOf(body.side));
     if (story.trim().length < 20 || !side) return NextResponse.json({ ok: false, error: "A story, a court and a side are required." }, { status: 400 });
     const result = await deps.build({ story, courtPath: body.courtPath, side, ...(saved?.facts ? { facts: saved.facts } : {}) });
     if (result.missingLaw.length) await deps.fileRequests(result.missingLaw, { courtPath: body.courtPath });

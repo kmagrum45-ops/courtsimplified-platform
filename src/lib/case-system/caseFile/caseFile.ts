@@ -36,7 +36,7 @@ import { freshSections } from "../storyBasis";
 import { isTypedUnsure, isUnsureAnswer } from "./unsureAnswer";
 import { locationOf, storyOfMaster } from "../intakeStory";
 import { withoutGluedAnswers } from "../personWords";
-import { situationAnswers, situationOf, sideOf, firstPageOf, stepFromSituation, SERVED_DATE_QUESTION, JUST_SERVED, nothingFiled, somethingFiled } from "../situation/situation";
+import { situationAnswers, situationOf, situationOfCase, firstPageOf, stepFromSituation, SERVED_DATE_QUESTION, JUST_SERVED, nothingFiled, somethingFiled } from "../situation/situation";
 import { isKindOfClaim, kindFromStory, storyQuoteFor, wordsInStory } from "../intake/claimKind";
 import { CLAIM_TYPES } from "../intake/claimTypes";
 import { kindForSide } from "../intake/roleView";
@@ -48,6 +48,16 @@ import { chatMayAsk, slotStatus } from "./factStatus";
 import { partyName, partyNames, readParties, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation, type PartiesHeld } from "../parties/parties";
 import { partiesFromOldShapes } from "./oldParties";
 import { fitsFactType } from "./factTypes";
+import { sideOfParts, sideWordOf, type SideSource } from "./side";
+
+/** The question each side source is recorded under in the side slot (one place, read by sideSourceOf). */
+const SIDE_SOURCE_QUESTION: Record<SideSource, string> = { situation: "situation:started", confirmed: "position:confirmedStage", guided: "guided:role", intake: "intake:yourRole" };
+/** Where the side slot's answer came from (the provenance the case record states): the inverse of SIDE_SOURCE_QUESTION. */
+export function sideSourceOf(file: CaseFile): SideSource | null {
+  const source = file.side.state === "answered" ? file.side.source : null;
+  const question = source && source.kind === "answer" ? source.question : null;
+  return (Object.entries(SIDE_SOURCE_QUESTION).find(([, asked]) => asked === question)?.[0] as SideSource | undefined) ?? (file.side.state === "answered" ? "intake" : null);
+}
 
 // The case file's slots live in their own file, which imports nothing, so a module that reads them as it loads never
 // meets this one half-loaded (21 Nov 2026: caseFile -> personWords -> siteQuestions -> guidedFields -> intakeReview ->
@@ -224,6 +234,14 @@ export function give(file: CaseFile, fact: string, value: unknown, question: str
     if ((fact === "conferenceDate") !== leads) return;
   }
   if (!isSlot(fact) || blank(value)) return;
+  // The side slot holds "bringing" or "responding" and nothing else (side.ts): a form's own word ("plaintiff", "applicant"),
+  // the chat's label ("Bringing the claim (plaintiff)") and an older "starting" are normalised here, once, and words that
+  // name neither side are not kept. 4 of 282 saved staging cases held such a word (5 Dec 2026).
+  if (fact === "side" && !isUnsureAnswer(value)) {
+    const side = sideWordOf(value);
+    if (!side) return;
+    value = side;
+  }
   const slot = file[fact];
   if (isUnsureAnswer(value)) {
     if (slot.state === "not-asked") file[fact] = { state: "unsure", source: { kind: "answer", question }, confirmed: true };
@@ -334,8 +352,20 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
 
   // 1. The situation answers: the person's own, never tied to the story.
   const situation = situationOf(sections);
-  const side = sideOf(situation);
-  if (side) give(file, "side", side, "situation:started");
+  // The side: the one owner (side.ts), over every place that holds a copy of it, in its one order. The other places that
+  // used to give the slot a word (a form's box, the chat's role) now only fill it when the owner finds none, and then
+  // through the same normalising `give`.
+  const intakeCopy = object(object(master).intakeData);
+  const intakeExtra = object(intakeCopy.extra);
+  // A saved case whose checkpoint cannot be read (readCheckpoint refuses it) still has its start answer in the saved data:
+  // the side reads it from there, as it always did (sideFromParts read situationOfCase), so a person is not left without one.
+  const sideAnswer = sideOfParts({
+    situation: checkpoint ? situation : situationOfCase(master),
+    confirmedStage: typeof position.confirmedStage === "string" ? position.confirmedStage : null,
+    chatRole: object(object(sections.guided).facts).role ?? object(object(master).intakeFacts).role,
+    formWords: [object(sections.civil?.input).yourRole, object(sections.family).yourRole, object(sections["small-claims"]?.input).yourRole, intakeExtra.yourRole, object(intakeExtra.civilInput).yourRole, intakeCopy.yourRole],
+  });
+  if (sideAnswer) give(file, "side", sideAnswer.value, SIDE_SOURCE_QUESTION[sideAnswer.source]);
   if (situation.court) give(file, "court", situation.court, "situation:court");
   else if (court) give(file, "court", court, "situation:court");
   // Served: the step they picked since (a conference set, a motion), or responding (conference audit).
@@ -344,7 +374,9 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
   else if (situation.where === "served") give(file, "stage", "responding", "situation:where");
   if (nothingFiled(situation)) give(file, "stage", "starting-case", "situation:filed");
   if (situation.where === "going" && situation.stage === "not-sure") give(file, "stage", "not-sure", "situation:stage");
-  else if (situation.where === "going" && stepFromSituation(situation, situation.court ?? court)) give(file, "stage", situation.stage, "situation:stage");
+  // The step itself, never the raw answer: "I started the case and the other side has made a claim against me" is kept as a
+  // token until the court names the step (situation.ts COUNTERCLAIMED).
+  else if (situation.where === "going" && stepFromSituation(situation, situation.court ?? court)) give(file, "stage", stepFromSituation(situation, situation.court ?? court), "situation:stage");
   // An older record: "something filed" when starting is a case that has started (stageFromSituation agrees).
   if (somethingFiled(situation)) give(file, "stage", "already-started", "situation:filed");
   // "I want to start a case" says nothing is filed (an older start's "something has been filed" is kept).
@@ -1050,7 +1082,7 @@ export function bringsTheCase(file: CaseFile): boolean {
 /** The person is the one being sued, from the record: the case file's side, else the role the intake holds. */
 export function respondingFromRecord(file: CaseFile | null | undefined, role?: unknown): boolean {
   if (file?.side?.state === "answered") return respondsToTheCase(file);
-  return typeof role === "string" && /defendant|responding/i.test(role);
+  return sideWordOf(role) === "responding";
 }
 
 export function respondsToTheCase(file: CaseFile): boolean {

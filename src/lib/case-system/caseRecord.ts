@@ -22,21 +22,22 @@
 
 import { caseFileOfMaster, claimKindOfMaster, heldWordsOf, otherPartyOfMaster } from "./caseFile/caseFileOfMaster";
 import { partyNames } from "./parties/parties";
-import { changedWords, type ClaimKindHeld } from "./caseFile/caseFile";
+import { bringsTheCase, changedWords, respondsToTheCase, sideSourceOf, type CaseFile, type ClaimKindHeld } from "./caseFile/caseFile";
+import type { Side } from "./caseFile/side";
 import { nameRecorded } from "./privacy/modelPayloadNames";
 import { readCasePosition, settledStage, suggestedDatesFromAnswers, type CasePosition } from "./casePosition";
 import { filingFactsFromDocuments, recordedDocuments } from "./intelligence/answeredQuestions";
 import { userStory } from "./userStory";
 import { answerWords } from "./caseFile/unsureAnswer";
 import { recordedAmountOf } from "./amountNotes";
-import { broadStageOfStep, sideOf as situationSide, situationOfCase, stepFromSituation, type Situation } from "./situation/situation";
+import { broadStageOfStep, situationOfCase, stepFromSituation } from "./situation/situation";
 
 export type CourtPath = "small-claims" | "civil" | "family";
 export type Provenance = "confirmed" | "intake" | "guided" | "situation";
 export type RecordedFact<T> = { value: T; source: Provenance };
 
-/** The side of the case the person is on, in the stage map's two words. */
-export type Side = "starting" | "responding";
+/** The side of the case the person is on: "bringing" or "responding" (caseFile/side.ts, the one owner). */
+export type { Side } from "./caseFile/side";
 
 export type CaseRecord = {
   courtPath: CourtPath | null;
@@ -86,47 +87,14 @@ export function documentsOf(intake: unknown): unknown[] {
   return [];
 }
 
-const RESPONDING = /defendant|respondent|responding/i;
-const STARTING = /plaintiff|claimant|applicant|moving/i;
-
 /**
- * THE one rule for which side the person is on (build order Step 2A,
- * 2026-10-12). The builder and the case pages used a second rule
- * (respondingSide.userIsResponding) that never read civilInput.yourRole, so a
- * civil defendant could be treated as starting the case. Both now call this.
+ * THE SIDE THE RECORD STATES: the case file's side slot, read through the one owner (caseFile/side.ts). It replaces
+ * `sideFromParts`, which read a different set of copies in a different order from the case file (site owner, 5 Dec 2026).
  */
-export function sideFromParts(parts: {
-  confirmedStage: string | null | undefined;
-  intakeData: unknown;
-  intakeFacts: unknown;
-  /** The situation answers given before the story (situation.ts): the person's own answer, read first (step 2). */
-  situation: Situation | null;
-}): RecordedFact<Side> | null {
-  const answered = parts.situation ? situationSide(parts.situation) : null;
-  if (answered) return { value: answered === "bringing" ? "starting" : "responding", source: "situation" };
-  if (parts.confirmedStage === "responding") return { value: "responding", source: "confirmed" };
-  const facts = asRecord(parts.intakeFacts);
-  if (facts.role === "defendant") return { value: "responding", source: "guided" };
-  if (facts.role === "plaintiff") return { value: "starting", source: "guided" };
-  const intake = asRecord(parts.intakeData);
-  const extra = asRecord(intake.extra);
-  const civil = asRecord(extra.civilInput);
-  for (const role of [extra.yourRole, civil.yourRole, intake.yourRole]) {
-    const value = text(role);
-    if (RESPONDING.test(value)) return { value: "responding", source: "intake" };
-    if (STARTING.test(value)) return { value: "starting", source: "intake" };
-  }
-  if (parts.confirmedStage === "starting-case") return { value: "starting", source: "confirmed" };
-  return null;
-}
-
-function sideOf(master: Record<string, unknown>, position: CasePosition): RecordedFact<Side> | null {
-  return sideFromParts({
-    confirmedStage: position.confirmedStage,
-    intakeData: master.intakeData,
-    intakeFacts: master.intakeFacts,
-    situation: situationOfCase(master),
-  });
+function sideOfFile(file: CaseFile): RecordedFact<Side> | null {
+  const side: Side | null = respondsToTheCase(file) ? "responding" : bringsTheCase(file) ? "bringing" : null;
+  const source = sideSourceOf(file);
+  return side && source ? { value: side, source } : null;
 }
 
 type Answer = { questionId: string; answerText: string };
@@ -160,7 +128,7 @@ export function readCaseRecord(masterResult: unknown, courtPathColumn?: string |
   const documents = recordedDocuments(documentsOf(intake));
   return {
     courtPath,
-    side: sideOf(master, position),
+    side: sideOfFile(changedFile),
     position,
     startStepId: startStepOf(master, courtPath, position),
     dates,

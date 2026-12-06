@@ -20,6 +20,7 @@
  *
  * Pure, no React, no network. States no law.
  */
+import { sideWordOf } from "./side";
 import { slotStatus } from "./factStatus";
 import type { CaseFile, Slot } from "./caseFile";
 import { FIRST_PAGES, paperId, stageChoices, type Situation } from "../situation/situation";
@@ -38,9 +39,9 @@ const text = (value: unknown) => (typeof value === "string" ? value.trim() : "")
 export function situationWithHeld(situation: Situation, file: CaseFile | null | undefined): Situation {
   if (!file) return situation;
   const out: Situation = { ...situation };
-  const side = heldElsewhere(file.side) === "known" ? text(file.side.value) : "";
-  const bringing = side === "bringing" || side === "plaintiff" || side === "applicant";
-  const responding = side === "responding" || side === "defendant" || side === "respondent";
+  const side = heldElsewhere(file.side) === "known" ? sideWordOf(file.side.value) : null;
+  const bringing = side === "bringing";
+  const responding = side === "responding";
   const filed = heldElsewhere(file.filed) === "known" ? file.filed.value : undefined;
   const filedNo = filed === false || /^(?:no|nothing)\b/i.test(text(filed));
   const filedYes = filed === true || /^(?:yes|something)\b/i.test(text(filed));

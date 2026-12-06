@@ -31,12 +31,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GetHelp from "../../_components/GetHelp";
 import NoticeGate from "../../_components/NoticeGate";
 import LegalInformationNotice from "../../_components/LegalInformationNotice";
-import { userIsResponding } from "../../builder/_components/respondingSide";
 import { loadOwnedCase } from "@/src/lib/case-system/loadCase";
 import type { StoredCaseData } from "../../builder/_components/builderTypes";
 import { courtPathAsPathway, readCasePosition } from "@/src/lib/case-system/casePosition";
 import { caseStepFor } from "@/src/lib/case-system/caseStep";
-import { readCaseRecord, sideFromParts } from "@/src/lib/case-system/caseRecord";
+import { readCaseRecord } from "@/src/lib/case-system/caseRecord";
+import { bringsTheCase, respondsToTheCase } from "@/src/lib/case-system/caseFile/caseFile";
+import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
+import { sideWordsOf } from "@/src/lib/case-system/parties/parties";
 import { situationLine, situationOfCase } from "@/src/lib/case-system/situation/situation";
 import { confirmedIntakeRevision, guidanceIsCurrent, guidanceNeedsUpdate, savedCaseChangedAfterConfirm } from "@/src/lib/case-system/intakeReview";
 import { flowCaseFileOf } from "@/src/lib/case-system/flow/flowCaseFile";
@@ -175,12 +177,8 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
     const master = asRecord(caseRecord.master_result);
     const position = readCasePosition(master, caseRecord.court_path);
     const courtPath = courtPathAsPathway(caseRecord.court_path);
-    const responding = userIsResponding({
-      confirmedStage: position.confirmedStage,
-      caseData: (master.intakeData as StoredCaseData | undefined) ?? null,
-      intakeFacts: asRecord(master.intakeFacts),
-      situation: situationOfCase(master),
-    });
+    // The side: the case file's, the one owner (caseFile/side.ts).
+    const responding = respondsToTheCase(caseFileOfMaster(master, caseRecord.court_path));
     return {
       caseRecord,
       position,
@@ -274,14 +272,15 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
     {/* No bare line of two links to the guides and the forms catalogue here (full review of 3 Dec 2026, I: a
         stray unstyled line under the case file); the site's header links to Guides and Forms on every page. */}
     <div className="mt-6"><GetHelp /></div><LegalInformationNotice /></main>;
-  // Both sides are named, from the same rule (caseRecord.ts sideFromParts): only the responding
-  // side had a line, so applicant and plaintiff pages said nothing about the side (#470 re-test).
-  const starting = !home.responding && sideFromParts({ confirmedStage: home.position.confirmedStage, intakeData: asRecord(record.master_result).intakeData, intakeFacts: asRecord(record.master_result).intakeFacts, situation: situationOfCase(record.master_result) })?.value === "starting";
+  // Both sides are named, from the one rule (caseFile/side.ts) and the one set of words (parties.ts sideWordsOf): only the
+  // responding side had a line, so applicant and plaintiff pages said nothing about the side (#470 re-test).
+  const starting = !home.responding && bringsTheCase(caseFileOfMaster(asRecord(record.master_result), record.court_path));
+  const sideWords = sideWordsOf(home.courtPath);
   const side = home.courtPath
     ? home.responding
-      ? home.courtPath === "family" ? "You are responding (respondent)" : "You are responding (defendant)"
+      ? `You are responding (${sideWords.responds.toLowerCase()})`
       : starting
-        ? home.courtPath === "family" ? "You started, or plan to start, this case (applicant)" : "You are bringing this case (plaintiff)"
+        ? home.courtPath === "family" ? `You started, or plan to start, this case (${sideWords.starts.toLowerCase()})` : `You are bringing this case (${sideWords.starts.toLowerCase()})`
         : null
     : null;
 

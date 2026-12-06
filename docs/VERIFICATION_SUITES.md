@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-358 documented, 26 without a header.
+359 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -289,6 +289,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:service-notices` | **Court-closure notices are real, traceable to the corpus, and warn at the right**<br>times. |
 | `npm run test:shared-behaviour` | **No shared behaviour is implemented a second time (the guard for the eight steps).**<br>What it checks: for each behaviour in sharedBehaviourRegistry.ts, every .ts/.tsx file in app/ and src/ other than the behaviour's one module is scanned, with comments removed, for the patterns that mean "this re-implements it". Any hit not on the behaviour's w |
 | `npm run test:side-change` | **WHEN THE SIDE CHANGES, THE OLD SIDE'S FACTS ARE SET ASIDE (sideChange.ts, #477 re-test case 19).**<br>Checks, as properties: - changing the side in the situation answers empties every answer about one side (the amount, filed, defence filed, what they want, the kind of claim) in every place an answer is kept, in all three areas, so the case file no longer holds |
+| `npm run test:side-one-owner` | **THE PERSON'S SIDE HAS ONE OWNER, AND NO NEW COPY OF IT (site owner, 5 Dec 2026; places list docs/status/places/fix-side-one-owner.md).**<br>What it checks: 1. The owner (caseFile/side.ts): every word a form, the chat or the AI uses for a side becomes "bringing" or "responding", or nothing; both sides in one word is nothing; the order is the start answer, a confirmed "responding", the chat's role,  |
 | `npm run test:side-wording` | **A PERSON BEING SUED IS NEVER SHOWN WORDING WRITTEN FOR THE PERSON SUING (role audit, 11 Nov 2026; Chrome's #547 report:**<br>the dispute list started "Unpaid money owed to you" for a defendant, and the served date was offered as when it happened). |
 | `npm run test:signup-confirmation` | **SIGN-UP AND SIGN-IN SAY WHAT HAPPENS NEXT, FROM WHAT SUPABASE AUTH RETURNED (site owner, 21 Nov 2026).**<br>Production requires email confirmation, but the login page assumed it did not: after a sign-up with no session it said "Account created. You can sign in with those details now.", and the sign-in that followed failed. A guest was also never told, before their s |
 | `npm run test:site-map` | **THE SITE MAP'S "WHO READS WHAT" PART, GENERATED FROM THE CODE, AND NEVER COMMITTED (6 Dec 2026).**<br>For each shared piece listed below, it reads every import in app/, src/ and scripts/ and writes what the piece reads (its imports inside the repo) and what reads it (the screens, routes and modules that import it, and the suites that check it) to docs/generate |
@@ -297,7 +298,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:small-claims-limit` | **The Small Claims limit is $50,000 everywhere the site states it, and the old**<br>$35,000 limit appears nowhere the site ships. |
 | `npm run test:snapshot-provenance` | **Every human-supplied snapshot has provenance, is second-tier, and exists.**<br>WHAT THIS CATCHES: a snapshot used as though it were a fetched source. The snapshot type exists because ten pages cannot be fetched, and it is the only source type whose content nothing can re-verify against the live web. That makes it the one type where an un |
 | `npm run test:source-link-labels` | **test:source-link-labels -- source links name their law, and the name is the**<br>library's own. |
-| `npm run test:source-links` | **Every "Source" link a reader can click opens a public page.**<br>COSTS NOTHING. Pure functions over the content modules; no network. |
+| `npm run test:source-links` | **THE SOURCE LINK CHECK (owner, round 4, 6 Dec 2026; closes G2c exception A4: "both case-law source links on page 2 returned 404").**<br>Every link a person can be shown as a source is checked, except that a CanLII page is NEVER fetched (CLAUDE.md s. 2; CanLII Terms of Use s. 5.1: src/lib/canlii/canliiCore.ts refuseCanliiContent). Two kinds of URL: - any other host (ontario.ca, ontariocourts.ca |
 | `npm run test:source-requests` | **Source requests: a law the research step says the library lacks becomes an**<br>issue, and the workflow turns the issue into a verified, indexed source. |
 | `npm run test:sourced-questions` | **Follow-up questions written from the law the research read**<br>(src/lib/case-system/retrieval/sourcedQuestions.ts), shown in all three intakes before the analysis. |
 | `npm run test:sources-fit-court` | **NO CASE IS SENT TO ANOTHER COURT'S SOURCE (Chrome check of #545, 9 Nov 2026, item 4: a Small Claims case's evidence**<br>list, "Proof the money was actually transferred (Ontario courts guide)", linked the Superior Court's "Steps in a civil case", ontariocourts.ca/scj/.../civil-resources.../steps-to-civil-case/). |

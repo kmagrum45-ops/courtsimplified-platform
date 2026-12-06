@@ -375,6 +375,21 @@ groups), and never a promise to win, a fee of $0 or "free", or the story's made-
   "neverShown": ["Preparing your Plaintiff's Claim", "Plaintiff 1 (you)"] }
 ```
 
+### Story 26: the person who brought the case and was served with the other side's claim (site owner, 5 Dec 2026)
+
+"A plaintiff served with a Defendant's Claim is recorded as the person being sued" (places list: side, disagreement 1). The
+person started the case, so they are the plaintiff. At the start they choose "I started the case and the other side has
+made a claim against me". Every page speaks to them as the one who brought the case: never "You're being sued", never
+"Defendant (you)", never "Do you have your own claim against the person who sued you?". Their step is "They are suing me
+back", the form to answer is Form 9A and the fee is $77. The story is made up.
+
+```json
+{ "id": "26", "name": "plaintiff served with the other side's claim", "city": "Hamilton", "start": "counterclaimed",
+  "story": "I sued my contractor Test Dana Builder in Small Claims for $3,000, the deposit he never returned. On November 20, 2026 I was served with his Defendant's Claim saying I owe him $1,800 for work he says he did.",
+  "stated": { "amount": "\\$?3,000", "otherParty": "Test Dana Builder" },
+  "neverShown": ["You're being sued", "Defendant (you)", "Do you have your own claim against the person who sued you", "About the claim against you"] }
+```
+
 ## The PASS/FAIL table
 
 One row per screen, per story. The run writes it to `table.md`; the Chrome tester fills the same columns by hand.

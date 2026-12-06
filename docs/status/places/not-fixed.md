@@ -153,3 +153,10 @@ To show one: click it; if it opens that case, add `{ "url": ..., "citation": ...
 | R2 | The other five stored Court of Appeal decisions (Jones v. Tsige, Jesan, Letestu, Brake, Waksdale) now use ontariocourts.ca's pages, which open | Optional: the coadecisions pages may be better; not needed |
 | R3 | SCC decision PDFs (`/en/<id>/1/document.do`) for items 2138, 4637, 15289 and 16981 (the last two: header not yet read, so Carey v. Laiken 2015 SCC 17 is title-only and R. v. Canadian Broadcasting Corp., 2018 SCC 5 has no link) | Read their headers from another network |
 | R4 | The link check (`scripts/verification/checkSourceLinks.ts`) now makes at most one request a second to a host, and the default live run no longer runs it | Done in #663 |
+
+## 9. Paused by the owner (round 7, 6 Dec 2026): not started
+
+- The remaining Steps to Justice sources that describe a Small Claims online service that has closed (L3 to L5 above): the owner's decision, G7.
+- Removing the live CanLII feature (`AppliedLawPanel`, `ResearchPanel`, `CourtDecisionPanel`, `/api/canlii/case`, `canliiServer.ts`): only after showing what a person loses.
+- The reading-speed job (S1 above: median 24 s, the page promises "10 to 20 seconds"), including changing that promise to the measured range.
+- "Count my deadline" then "Saved to your case." with no date entered: belongs to the dates fact; check it when dates is finished (#654).
