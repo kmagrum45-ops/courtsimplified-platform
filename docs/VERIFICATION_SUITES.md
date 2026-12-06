@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-362 documented, 26 without a header.
+363 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -271,6 +271,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:review-writer` | **THE REVIEW AND CASE-FILE SAVES GO THROUGH THE ONE WRITER, EACH ANSWER UNDER ITS FACT ID (case core G2;**<br>CASE_CORE_DESIGN.md §10, group G2; founder, 4 Nov: "a fact id for every answer"). |
 | `npm run test:rls-matrix` | **Every RLS scenario, attacked for real: two litigants, an anonymous visitor and the**<br>service role against a database built from supabase/migrations/, on every table. |
 | `npm run test:rls-matrix-catches` | **The RLS suite fails on every kind of hole it exists to find. Proved by planting each**<br>one and watching it go red. |
+| `npm run test:role-tables` | **THE QUESTION TABLES READ THE PERSON'S SIDE THROUGH THE ONE OWNER (site owner, 6 Dec 2026, round 11 (e); places list**<br>docs/status/places/fix-side-readers.md, row 78 of fix-side-finish.md). |
 | `npm run test:rules-corpus` | **The vendored corpus is complete, current, and actually on disk.**<br>COSTS NOTHING. Reads the vendored files. No network — `rules:check` is the one that goes out, and it is a monthly job rather than a test. |
 | `npm run test:runtime-files-shipped` | **Every file a route opens at run time ships with that route on Vercel.**<br>WHAT IT CATCHES. Vercel runs each route with only the files Next.js traced for it (route.js.nft.json), plus what next.config.ts adds in outputFileTracingIncludes. A file opened by a name the tracer cannot follow is not shipped, and on Vercel the route fails wh |
 | `npm run test:safety-coverage` | **Every court path that accepts a free-text narrative runs the safety pass**<br>before extraction. |

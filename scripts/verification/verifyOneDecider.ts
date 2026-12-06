@@ -135,7 +135,11 @@ export function judge(found: Found[], list: Entry[], base: Entry[]) {
   const baseOf = new Map(base.map((entry) => [keyOf(entry), entry]));
   const unlisted = found.filter((item) => (listed.get(keyOf(item))?.count ?? 0) < item.count);
   const stale = list.filter((entry) => (found.find((item) => keyOf(item) === keyOf(entry))?.count ?? 0) < entry.count);
-  const grown = list.filter((entry) => !isTheOneHome(entry, list, base) && (entry.count > (baseOf.get(keyOf(entry))?.count ?? 0) || (entry.status === "second" && baseOf.get(keyOf(entry))?.status !== "second" && baseOf.has(keyOf(entry)))));
+  // An entry whose key is new is growth unless its file has no more of that kind than before: two readers merged into one (or one
+  // renamed) in the same file is a shrink, not an addition (6 Dec 2026, the three readers of side became one).
+  const fileKindTotal = (entries: Entry[], entry: Entry) => entries.filter((item) => item.kind === entry.kind && item.file === entry.file).reduce((sum, item) => sum + item.count, 0);
+  const mergedWithinFile = (entry: Entry) => !baseOf.has(keyOf(entry)) && fileKindTotal(list, entry) <= fileKindTotal(base, entry);
+  const grown = list.filter((entry) => !isTheOneHome(entry, list, base) && !mergedWithinFile(entry) && (entry.count > (baseOf.get(keyOf(entry))?.count ?? 0) || (entry.status === "second" && baseOf.get(keyOf(entry))?.status !== "second" && baseOf.has(keyOf(entry)))));
   const malformed = list.filter((entry) => entry.status === "second" ? !entry.moveTo || !entry.why || entry.why.trim().length < 40 : false);
   const seen = new Set<string>();
   const duplicates = list.filter((entry) => { const key = keyOf(entry); if (seen.has(key)) return true; seen.add(key); return false; });

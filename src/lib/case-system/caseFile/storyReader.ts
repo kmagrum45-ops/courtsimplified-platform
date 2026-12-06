@@ -16,15 +16,14 @@ import {
   childrenPartialFromStory,
   civilFiledFromStory,
   civilIssuesFromStory,
-  civilRoleFromStory,
   courtDateFromStory,
   familyFiledFromStory,
   familyIssuesFromStory,
-  familyRoleFromStory,
   goalFromStory,
   otherPartyFromStory,
   otherPartyNameFromStory,
   servedDateFromStory,
+  sideFromStory,
   type PartialStoryAnswer,
 } from "../../../../app/builder/_components/storyAnswers";
 import { countable, dayWrittenBefore, findDates, findDayMonthWithoutYear, isRealIsoDate, MONTH_WORDS_EN } from "../dates";
@@ -194,9 +193,9 @@ export function readStoryFacts({ story, reading = [], court, oneClick = false }:
   if (served) out.servedDate = served;
   const courtDate = courtDateFromStory(story);
   if (courtDate) out.courtDate = courtDate;
-  // The person's role: Family's words, else the Civil reader's (Small Claims read the same way, as the start's cross-check did).
+  // The person's side: the one story reader of side (storyAnswers.ts sideFromStory), in the owner's tokens (caseFile/side.ts). A suggestion, never written to the case file's side slot.
   if (court) {
-    const role = court === "family" ? familyRoleFromStory(story) : civilRoleFromStory(story);
+    const role = sideFromStory(story, court);
     if (role) out.side = role;
   }
   if (court === "family" || court === "civil") {

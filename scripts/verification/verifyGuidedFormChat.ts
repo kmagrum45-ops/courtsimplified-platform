@@ -30,7 +30,9 @@ import path from "node:path";
 import type { GuidedField } from "../../app/builder/_components/GuidedFormChat";
 import { civilGuidedFields, familyGuidedFields, withServedDate } from "../../app/builder/_components/guidedFields";
 import { storyHintsForDates, storyWithTimeline } from "../../src/lib/case-system/casePosition";
-import { amountFromStory, childrenFromStory, civilRoleFromStory, familyRoleFromStory, goalFromStory } from "../../app/builder/_components/storyAnswers";
+import { amountFromStory, childrenFromStory, goalFromStory, sideFromStory } from "../../app/builder/_components/storyAnswers";
+const civilSideWord = (story: string) => { const read = sideFromStory(story, "civil"); return read ? { value: read.value === "bringing" ? "plaintiff" : "defendant" } : null; };
+const familySideWord = (story: string) => { const read = sideFromStory(story, "family"); return read ? { value: read.value === "bringing" ? "applicant" : "respondent" } : null; };
 import { CARD_LABELS, RESPONDING_CARD_LABELS, cardLabel, confirmedDrafts, dayOf, respondingFromAnswers, sameDayAs } from "../../app/builder/_components/proposalCard";
 
 async function main() {
@@ -125,10 +127,10 @@ console.log("\n4. Every answer reaches the form, with the form's own values");
 
 console.log("\n6. What the story already says is offered for one click, not asked cold (2026-10-13)");
 {
-  check("'i got served a statement of claim' is the defendant", civilRoleFromStory("i got served a statement of claim from my old partner")?.value === "defendant");
-  check("'i want to sue the city' is the plaintiff", civilRoleFromStory("i slipped on ice. i want to sue the city")?.value === "plaintiff");
-  check("a story saying both sides offers neither", civilRoleFromStory("he sued me and now i want to sue him back") === null);
-  check("'took me to court' is the family respondent", familyRoleFromStory("my ex took me to court for custody")?.value === "respondent");
+  check("'i got served a statement of claim' is the defendant", civilSideWord("i got served a statement of claim from my old partner")?.value === "defendant");
+  check("'i want to sue the city' is the plaintiff", civilSideWord("i slipped on ice. i want to sue the city")?.value === "plaintiff");
+  check("a story saying both sides offers neither", civilSideWord("he sued me and now i want to sue him back") === null);
+  check("'took me to court' is the family respondent", familySideWord("my ex took me to court for custody")?.value === "respondent");
   check("'owes them 68000' is $68,000", amountFromStory("a supplier saying my business owes them 68000")?.value === "$68,000");
   check("a year is never an amount", amountFromStory("i pay support from a court order in 2022") === null);
   check("'i want my money back' is what they want", goalFromStory("he stopped showing up. i want my money back")?.value === "I want my money back");

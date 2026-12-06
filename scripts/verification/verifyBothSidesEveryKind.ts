@@ -119,7 +119,7 @@ function requiredRole(condition: FactCondition | undefined): string | null {
   if ("any" in condition) { const roles = condition.any.map(requiredRole); return roles.every((r) => r && r === roles[0]) ? roles[0] : null; }
   return condition.field === "role" && condition.op === "equals" ? String(condition.value) : null;
 }
-const BANK_ROLE: Record<SideName, string> = { bringing: "plaintiff", responding: "defendant" };
+const BANK_ROLE: Record<SideName, string> = { bringing: "bringing", responding: "responding" };
 
 /** Rule (u), as the acceptance script runs it, on the Questions page's words. */
 const ownDefenceAsked = (questions: string[]) =>
@@ -255,8 +255,8 @@ for (const court of COURTS) {
 check("self-test: rule (u) catches \"Have you filed a Defence (Form 9A)\" asked of the person suing", ownDefenceAsked(["Have you filed a Defence (Form 9A) with the court yet?"]).length > 0);
 check("self-test: rule (u) passes \"Has the other party filed a Defence\"", ownDefenceAsked(["Has the other party filed a Defence with the court?"]).length === 0);
 check("self-test: Q3 catches \"the total dollar amount you are claiming\"", asksOwnClaim(["What is the total dollar amount you are claiming?"]).length > 0);
-check("self-test: Q4 reads a role required inside \"all\"", requiredRole({ all: [{ field: "role", op: "equals", value: "plaintiff" }, { field: "claimServed", op: "equals", value: true }] } as FactCondition) === "plaintiff");
-check("self-test: Q4 does not read a role one \"any\" branch requires", requiredRole({ any: [{ field: "role", op: "equals", value: "plaintiff" }, { field: "claimServed", op: "truthy" }] } as FactCondition) === null);
+check("self-test: Q4 reads a role required inside \"all\"", requiredRole({ all: [{ field: "role", op: "equals", value: "bringing" }, { field: "claimServed", op: "equals", value: true }] } as FactCondition) === "bringing");
+check("self-test: Q4 does not read a role one \"any\" branch requires", requiredRole({ any: [{ field: "role", op: "equals", value: "bringing" }, { field: "claimServed", op: "truthy" }] } as FactCondition) === null);
 const aDefendantStep = stagesForPathway("small-claims").find((s) => s.side === "defendant")!.id;
 check("self-test: S1 a defendant's own step fails for the person suing", !stepFitsSide(aDefendantStep, "bringing") && stepFitsSide(aDefendantStep, "responding"));
 check("self-test: R6 catches content written to the person suing", SPEAKS_TO_SUING.test("The amount you are claiming must be shown."));
