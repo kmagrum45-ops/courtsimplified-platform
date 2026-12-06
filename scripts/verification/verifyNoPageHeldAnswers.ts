@@ -161,7 +161,7 @@ const KNOWN_STORES: Record<string, { count: number; holds: string }> = {
   "src/lib/case-system/intake/safetyNoticeOnce.ts": { count: 1, holds: "(b) which safety notices this browser has shown (fingerprints only): no answer" },
   "src/lib/content-library/acknowledgement.ts": { count: 1, holds: "(b) the first-use notice acknowledged in this browser: no answer" },
   "app/builder/_components/CourtAssistantChat.tsx": { count: 2, holds: "(a) NOT FIXED: the court assistant chat's messages (the person's typed words among them) kept in localStorage, and handed to the court path's page once (ROUTE_TRANSFER_KEY); a case-data writer of group G6 (CASE_CORE_DESIGN.md §10), moved with it" },
-  "src/lib/case-system/builderDraftStorage.ts": { count: 3, holds: "(a) NOT FIXED: the older compact builder draft (other party, facts, goal, ...) in the tab; no caller in app/ or src/ today (dead code, deleted with group G6)" },
+  "src/lib/case-system/builderDraftStorage.ts": { count: 2, holds: "(a) NOT FIXED: the older compact builder draft (other party, facts, goal, ...) in the tab; no caller in app/ or src/ today (dead code, deleted with group G6)" },
 };
 const storeFiles: string[] = [];
 const walkAll = (dir: string) => { if (!existsSync(dir)) return; for (const name of readdirSync(dir)) { const full = path.join(dir, name); if (statSync(full).isDirectory()) { if (name !== "node_modules" && !name.startsWith(".")) walkAll(full); } else if (/\.tsx?$/.test(name) && !name.endsWith(".d.ts")) storeFiles.push(full); } };

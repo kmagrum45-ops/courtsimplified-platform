@@ -6,8 +6,7 @@
  * failed with "We could not sign you in with those details". A reviewer signing up this weekend would have been stuck.
  *
  * Every page that creates an account or signs in is the login page (app/login/page.tsx): the header's "Sign in", the
- * guided route's "Sign in required" link and the guest's "Sign in or create an account" all lead there (startSignIn /
- * signInAddress). For each way in, both states of Supabase Auth, answered in the browser exactly as GoTrue answers them:
+ * guided route's "Sign in required" link and the guest's "Sign in or create an account" all lead there. For each way in, both states of Supabase Auth, answered in the browser exactly as GoTrue answers them:
  *   - confirmation required: /signup returns the user with no session -> "Check your email: we sent a confirmation link to
  *     <address>. Click it, then sign in.", and the link it asks for lands on this site's own address (/login?confirmed=1);
  *   - confirmation not required: /signup returns a session -> signed in and sent on, as before;

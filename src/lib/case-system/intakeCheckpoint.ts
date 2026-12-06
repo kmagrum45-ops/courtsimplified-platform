@@ -32,8 +32,6 @@ export type IntakeSession = {
   workflowStatus?: Record<string, unknown>;
   /** Signed in: something entered here has not reached the account yet. */
   pending?: boolean;
-  /** A guest intake brought into this account at sign-in (guestCarry.ts) that has not created its case yet. */
-  carried?: boolean;
   checkpoint: Checkpoint;
 };
 export type CheckpointRow = { id: string; user_id: string; court_path: string; current_stage?: string; master_result: Record<string, unknown> };
@@ -71,8 +69,7 @@ export function readCheckpoint(value: unknown, court: IntakeCourt, flowId?: stri
  *
  * Each write keeps another case's copy only while it holds edits not yet saved to the account (a copy that matches the
  * saved case is worth nothing: the saved case wins at load, tabCopyOnLoad). A guest keeps one intake per tab, as before.
- * `latest` is the case written last: the tab's current intake, for the "unsaved case in this tab" warning and a guest's
- * sign-in (guestCarry.ts). A copy in the older form (one case, version 2) is read as that case's copy.
+ * `latest` is the case written last: the tab's current intake, for the "unsaved case in this tab" warning. A copy in the older form (one case, version 2) is read as that case's copy.
  */
 type TabCopies = { version: 3; latest: string | null; cases: Record<string, unknown> };
 
@@ -105,8 +102,7 @@ export function readIntakeSession(storage: Pick<Storage, "getItem">, flowId: str
     const checkpoint = readCheckpoint(value.checkpoint, court, flowId);
     if (value.version !== 2 || value.ownerId !== ownerId || !checkpoint ||
         (value.caseId !== null && value.caseId !== flowId) || (value.serverRevision !== null && !intakeId(value.serverRevision))) return null;
-    return { version: 2, ownerId, checkpoint, caseId: value.caseId as string | null, serverRevision: value.serverRevision as string | null, ...(ownerId === null && safeJson(value.workflowStatus) ? { workflowStatus: record(value.workflowStatus) } : {}),
-      ...(ownerId !== null && value.carried === true && value.caseId === null ? { carried: true } : {}) };
+    return { version: 2, ownerId, checkpoint, caseId: value.caseId as string | null, serverRevision: value.serverRevision as string | null, ...(ownerId === null && safeJson(value.workflowStatus) ? { workflowStatus: record(value.workflowStatus) } : {}) };
   } catch { return null; }
 }
 
