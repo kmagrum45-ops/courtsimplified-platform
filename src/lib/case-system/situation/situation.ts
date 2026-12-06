@@ -279,8 +279,14 @@ const COURT_LINE: Record<SituationCourt, { bringing: string; responding: string 
  * The top line shown on every page, from the person's own answers only, e.g.
  * "You're being sued in Small Claims Court · Plaintiff's Claim (Form 7A) · served
  * October 6, 2026". Null until the record is complete.
+ *
+ * "now:" is the map's own question for the person's step (not their words). `chosenStep` is the step the ONE owner gives for a
+ * saved case (caseStep.ts chosenStepFor / chosenStepIn: the step page's, else the start answers' while it agrees with any stage
+ * confirmed since), so this line and the next-step card never name two different steps (owner, round 10, 6 Dec 2026: after
+ * "settlement conference scheduled" at the start and "a trial is coming up" later, the line kept the conference). Left out
+ * (undefined), as on the start questions before any case exists, it is the step the start answers name.
  */
-export function situationLine(situation: Situation): string | null {
+export function situationLine(situation: Situation, chosenStep?: string | null): string | null {
   const side = sideOf(situation);
   if (!side || !situation.court) return null;
   const parts = [COURT_LINE[situation.court][side]];
@@ -288,8 +294,9 @@ export function situationLine(situation: Situation): string | null {
   if (page) parts.push(`${page.title} (Form ${page.number})`);
   if (situation.receivedOn && situation.receivedOn !== "unknown") parts.push(`${situation.where === "served" ? "served" : "received"} ${formatForCourt(situation.receivedOn)}`);
   if (nothingFiled(situation)) parts.push("nothing filed yet");
-  const step = stepFromSituation(situation, situation.court);
-  if (step) parts.push(`now: “${findStage(step)!.userQuestion}”`);
+  const step = chosenStep === undefined ? stepFromSituation(situation, situation.court) : chosenStep;
+  const stage = step ? findStage(step) : null;
+  if (stage) parts.push(`now: “${stage.userQuestion}”`);
   return parts.join(" · ");
 }
 

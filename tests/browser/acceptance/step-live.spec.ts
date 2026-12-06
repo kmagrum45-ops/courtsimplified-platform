@@ -74,15 +74,20 @@ test("step live: conference at the start, trial confirmed later, the case page f
     await page.waitForTimeout(3_000);
     words = norm(await body.innerText().catch(() => ""));
     await page.screenshot({ path: `${outDir}/step-case-page.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
-    // The next-step card says "Where you are: <the step's title>" and "Suggested step: <its question>". Those, not the page's
-    // top line ("now: ..." from situationLine, which by its own rule shows only the person's start answers), are the step
-    // the card follows.
+    // The next-step card says "Where you are: <the step's title>" and "Suggested step: <its question>". The page's top line
+    // (situationLine) says "now: “<the step's question>”". Both must name the step the one owner gives (the trial step):
+    // the page must never show two different steps (owner, round 10, 6 Dec 2026).
     const cardTrial = words.includes(`Where you are: ${trial.title}`);
     const cardConference = words.includes(`Where you are: ${conference.title}`) || words.includes(`Suggested step: ${conference.userQuestion}`);
     if (cardConference) failed.push(`the next-step card follows the CONFERENCE step ("Where you are: ${conference.title}")`);
     if (!cardTrial) failed.push(`the next-step card does not say "Where you are: ${trial.title}"`);
+    const topLine = norm(await page.getByTestId("situation-line").first().innerText().catch(() => ""));
+    const topNow = /now: “([^”]*)”/.exec(topLine)?.[1] ?? "";
+    if (!topLine) failed.push("the page's top line (situation-line) is not shown");
+    if (topLine.includes(`now: “${conference.userQuestion}”`)) failed.push(`the top line still says the CONFERENCE step ("now: “${conference.userQuestion}”") beside a card that says another`);
+    if (topNow && topNow !== trial.userQuestion) failed.push(`the top line names a step ("now: “${topNow}”") that is not the trial step's question`);
     const hit = words.indexOf("Where you are:");
-    words = hit >= 0 ? words.slice(hit, hit + 160) : words.slice(0, 160);
+    words = `${topLine.slice(0, 150)} || ${hit >= 0 ? words.slice(hit, hit + 100) : words.slice(0, 100)}`;
   } finally {
     fs.writeFileSync(`${outDir}/step-case-page.md`, `| small claims, start at "${conference.title}", trial confirmed later | the case page's next step [image](step-case-page.jpg) | ${words.replace(/\|/g, "/").slice(0, 200)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);
     await deleteHarnessUser(userId).catch(() => {});

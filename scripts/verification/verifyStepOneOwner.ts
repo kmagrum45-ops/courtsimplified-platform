@@ -14,8 +14,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chosenStepIn } from "../../src/lib/case-system/caseStep";
-import { broadStageOfStep, stepFromSituation, type Situation } from "../../src/lib/case-system/situation/situation";
-import { ALL_STAGES } from "../../src/lib/case-system/stage-map/stageMap";
+import { broadStageOfStep, situationLine, stepFromSituation, type Situation } from "../../src/lib/case-system/situation/situation";
+import { ALL_STAGES, findStage } from "../../src/lib/case-system/stage-map/stageMap";
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -40,6 +40,14 @@ if (situation && step) {
   check("a confirmed stage that agrees keeps the start step", chosenStepIn({ stepId: null, confirmedStage: own, } as never, situation, "small-claims") === step);
   const other = (["conference", "trial", "motion", "enforcement"] as const).find((candidate) => candidate !== own)!;
   check("a later confirmed stage that disagrees drops the start step", chosenStepIn({ stepId: null, confirmedStage: other, } as never, situation, "small-claims") === null);
+  // The case page's top line (situationLine) names the step the one owner gives, never a different one (owner, round 10).
+  const asked = (id: string | null) => (id ? findStage(id)?.userQuestion ?? "" : "");
+  const startLine = situationLine(situation) ?? "";
+  check("the top line, given no step, names the start answers' step", asked(step) !== "" && startLine.includes(`now: “${asked(step)}”`));
+  const trialStep = "plaintiff:trial-date-set";
+  const ownerLine = situationLine(situation, trialStep) ?? "";
+  check("the top line, given the owner's step, names that step and not the start step", ownerLine.includes(`now: “${asked(trialStep)}”`) && (asked(step) === asked(trialStep) || !ownerLine.includes(asked(step))));
+  check("the top line, given no step at all (the owner dropped it), has no 'now:' part", !(situationLine(situation, null) ?? "").includes("now:"));
 }
 
 // No hand-written copy of the order outside the owner.
@@ -58,6 +66,12 @@ walk(path.join(ROOT, "src"));
 const COPY = /\b\w*[pP]osition\.stepId\s*\?\?[^\n]*stepFromSituation\(/;
 const copies = files.map((file) => path.relative(ROOT, file).split(path.sep).join("/")).filter((rel) => rel !== "src/lib/case-system/caseStep.ts" && COPY.test(fs.readFileSync(path.join(ROOT, rel), "utf8")));
 check("no page writes 'position.stepId ?? stepFromSituation(' itself (chosenStepIn is the one rule)", copies.length === 0, copies.join(", "));
+const NOW_LINE = /now: [“"`]/;
+const withoutComments = (source: string) => source.split("\n").filter((line) => !/^\s*(?:\/\/|\*|\/\*)/.test(line)).join("\n");
+const nowWriters = files.map((file) => path.relative(ROOT, file).split(path.sep).join("/")).filter((rel) => rel !== "src/lib/case-system/situation/situation.ts" && NOW_LINE.test(withoutComments(fs.readFileSync(path.join(ROOT, rel), "utf8"))));
+check("no file but situation.ts writes a \"now:\" line of its own (the saved-case callers pass chosenStepFor's step)", nowWriters.length === 0, nowWriters.join(", "));
+const callers = ["app/cases/[id]/layout.tsx", "app/forms/FormsWorkspace.tsx"].filter((rel) => /situationLine\(situationOfCase\([^)]*\)\)/.test(fs.readFileSync(path.join(ROOT, rel), "utf8")));
+check("the saved-case callers of situationLine pass the owner's step (chosenStepFor)", callers.length === 0, callers.join(", "));
 
 if (failed) { console.error(`\n${failed} check(s) failed.`); process.exit(1); }
 console.log("\ntest:step-one-owner OK");
