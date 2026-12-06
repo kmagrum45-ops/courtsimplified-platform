@@ -14,8 +14,11 @@ import {
 } from "../../../src/lib/supabase/serverAuth";
 import { caseFileOfMaster, heldWordsOf, otherPartyOfMaster } from "../../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { stillNeeded } from "../../../src/lib/case-system/caseFile/factStatus";
-import type { CaseFile, SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
+import { knownSideOf, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
 import { safeError } from "@/src/lib/logging/safeLog";
+import { partyBoxOf, partyBoxValue, type PartyDetails } from "../../../src/lib/case-system/forms/pdfPartyBoxes";
+import type { Side } from "../../../src/lib/case-system/caseFile/side";
+import { SIDE_NEEDED_FIRST } from "../../../src/lib/case-system/copy/flowCopy";
 
 type CourtPath = "family" | "small-claims" | "civil";
 
@@ -58,16 +61,21 @@ type OverlayField = {
 };
 
 type CaseValues = {
-  plaintiffName: string;
-  plaintiffAddress: string;
-  plaintiffPhone: string;
-  plaintiffEmail: string;
-  defendantName: string;
-  defendantAddress: string;
-  defendantPhone: string;
-  defendantEmail: string;
-  applicantName: string;
-  respondentName: string;
+  /**
+   * The person's own details and the other party's, whichever side each is on. Which BOX each goes into is decided by the
+   * person's side from the case file (pdfPartyBoxes.ts partyBoxValue), never by assuming the person is the plaintiff
+   * (round 11, rows 86 and 114).
+   */
+  yourName: string;
+  yourAddress: string;
+  yourPhone: string;
+  yourEmail: string;
+  otherPartyName: string;
+  otherPartyAddress: string;
+  otherPartyPhone: string;
+  otherPartyEmail: string;
+  /** The side the case file holds, or null while it is not answered (then no form is generated for a saved case). */
+  side: Side | null;
   childNames: string;
   courtLocation: string;
   courtFileNumber: string;
@@ -186,78 +194,13 @@ export async function resolveGenerateFormAuthorization(
   return { request: parsed, ownedCase };
 }
 
-const FIELD_ALIASES: Record<keyof CaseValues, string[]> = {
-  plaintiffName: [
-    "plaintiffname",
-    "plaintiff",
-    "claimantname",
-    "claimant",
-    "applicantname",
-    "applicant",
-    "movingparty",
-    "movingpartyname",
-    "yourname",
-    "fullname",
-    "name",
-  ],
-  plaintiffAddress: [
-    "plaintiffaddress",
-    "claimantaddress",
-    "applicantaddress",
-    "youraddress",
-    "address",
-    "mailingaddress",
-  ],
-  plaintiffPhone: [
-    "plaintiffphone",
-    "claimantphone",
-    "applicantphone",
-    "yourphone",
-    "phone",
-    "telephone",
-  ],
-  plaintiffEmail: [
-    "plaintiffemail",
-    "claimantemail",
-    "applicantemail",
-    "youremail",
-    "email",
-  ],
-  defendantName: [
-    "defendantname",
-    "defendant",
-    "respondentname",
-    "respondent",
-    "otherparty",
-    "otherpartyname",
-  ],
-  defendantAddress: [
-    "defendantaddress",
-    "respondentaddress",
-    "otherpartyaddress",
-  ],
-  defendantPhone: [
-    "defendantphone",
-    "respondentphone",
-    "otherpartyphone",
-  ],
-  defendantEmail: [
-    "defendantemail",
-    "respondentemail",
-    "otherpartyemail",
-  ],
-  applicantName: [
-    "applicantname",
-    "applicant",
-    "movingpartyname",
-    "movingparty",
-  ],
-  respondentName: [
-    "respondentname",
-    "respondent",
-    "respondingpartyname",
-    "respondingparty",
-  ],
+/**
+ * The boxes that are not a party's detail, by the words their name may hold. A party's own boxes (plaintiff, defendant,
+ * applicant, respondent, your name, other party) are read by pdfPartyBoxes.ts instead, and put the right party in each by the
+ * person's side: none is listed here, so no alias can send the person to the plaintiff's box.
+ */
+type PartyValueKey = "yourName" | "yourAddress" | "yourPhone" | "yourEmail" | "otherPartyName" | "otherPartyAddress" | "otherPartyPhone" | "otherPartyEmail" | "side";
+const FIELD_ALIASES: Record<Exclude<keyof CaseValues, PartyValueKey>, string[]> = {
   childNames: [
     "child",
     "children",
@@ -561,6 +504,14 @@ async function findFormFromCleanView(data: GenerateFormRequest) {
   return (form as CleanCourtForm | null) || null;
 }
 
+/**
+ * A saved case whose side the case file does not hold gets no generated form: nobody is taken to be the plaintiff (round 11,
+ * rows 86 and 114). Exported for test:side-forms.
+ */
+export function sideNeededForForm(masterResult: unknown, courtType: CourtPath): boolean {
+  return knownSideOf(caseFileOfMaster(masterResult || {}, courtType)) === null;
+}
+
 /** Exported for test:no-names-to-model: the form is filled from the case file, names included, with no model. */
 export function getCaseValues(masterResult: unknown, courtType: CourtPath): CaseValues {
   const data: IncomingData = { courtType, master_result: masterResult || {} };
@@ -574,21 +525,12 @@ export function getCaseValues(masterResult: unknown, courtType: CourtPath): Case
     master_result: masterResult,
   };
 
-  const plaintiffName = safe(
+  // The person's own name, from side-neutral keys only: no key named for the plaintiff, claimant or applicant (a person who
+  // was sued is not one; which BOX the name goes in is decided by the person's side, pdfPartyBoxes.ts).
+  const yourName = safe(
     data.yourName ||
       extra.yourName ||
-      extra.plaintiffName ||
-      extra.claimantName ||
-      extra.applicantName ||
-      extra.movingPartyName ||
-      deepPick(allSources, [
-        "plaintiffName",
-        "claimantName",
-        "applicantName",
-        "movingPartyName",
-        "yourName",
-        "fullName",
-      ]),
+      deepPick(allSources, ["yourName", "fullName"]),
   );
 
   /*
@@ -601,28 +543,15 @@ export function getCaseValues(masterResult: unknown, courtType: CourtPath): Case
   const file = caseFileOfMaster(masterResult, courtType);
   const heldOther = heldWordsOf(file, "otherParty");
   const heldAmount = heldWordsOf(file, "amount");
-  const defendantName = safe(
+  const otherPartyName = safe(
     heldOther.held
       ? heldOther.words
       : otherPartyOfMaster(masterResult, courtType, file) ||
-          extra.defendantName ||
-          extra.respondentName ||
-          deepPick(allSources, ["defendantName", "respondentName", "respondingPartyName"]),
+          extra.otherPartyName ||
+          deepPick(allSources, ["otherPartyName"]),
   );
-
-  const applicantName = safe(
-    extra.applicantName ||
-      deepPick(allSources, ["applicantName", "movingPartyName"]) ||
-      plaintiffName,
-  );
-
-  const respondentName = safe(
-    heldOther.held
-      ? defendantName
-      : extra.respondentName ||
-          deepPick(allSources, ["respondentName", "respondingPartyName"]) ||
-          defendantName,
-  );
+  // The side, as the case file holds it (side.ts, the one owner's order): null while it is not answered.
+  const side = knownSideOf(file);
 
   /*
    * "summary" REMOVED from this fallback chain, 2026-09-23.
@@ -674,54 +603,36 @@ export function getCaseValues(masterResult: unknown, courtType: CourtPath): Case
   );
 
   return {
-    plaintiffName,
-    plaintiffAddress: safe(
+    yourName,
+    yourAddress: safe(
       extra.yourAddress ||
-        extra.plaintiffAddress ||
-        extra.claimantAddress ||
         extra.address ||
-        deepPick(allSources, [
-          "yourAddress",
-          "plaintiffAddress",
-          "claimantAddress",
-          "applicantAddress",
-          "address",
-        ]),
+        deepPick(allSources, ["yourAddress", "address"]),
     ),
-    plaintiffPhone: safe(
+    yourPhone: safe(
       extra.yourPhone ||
-        extra.plaintiffPhone ||
         extra.phone ||
-        deepPick(allSources, ["yourPhone", "plaintiffPhone", "phone"]),
+        deepPick(allSources, ["yourPhone", "phone"]),
     ),
-    plaintiffEmail: safe(
+    yourEmail: safe(
       extra.yourEmail ||
-        extra.plaintiffEmail ||
         extra.email ||
-        deepPick(allSources, ["yourEmail", "plaintiffEmail", "email"]),
+        deepPick(allSources, ["yourEmail", "email"]),
     ),
-    defendantName,
-    defendantAddress: safe(
+    otherPartyName,
+    otherPartyAddress: safe(
       extra.otherPartyAddress ||
-        extra.defendantAddress ||
-        deepPick(allSources, [
-          "otherPartyAddress",
-          "defendantAddress",
-          "respondentAddress",
-        ]),
+        deepPick(allSources, ["otherPartyAddress"]),
     ),
-    defendantPhone: safe(
+    otherPartyPhone: safe(
       extra.otherPartyPhone ||
-        extra.defendantPhone ||
-        deepPick(allSources, ["otherPartyPhone", "defendantPhone", "respondentPhone"]),
+        deepPick(allSources, ["otherPartyPhone"]),
     ),
-    defendantEmail: safe(
+    otherPartyEmail: safe(
       extra.otherPartyEmail ||
-        extra.defendantEmail ||
-        deepPick(allSources, ["otherPartyEmail", "defendantEmail", "respondentEmail"]),
+        deepPick(allSources, ["otherPartyEmail"]),
     ),
-    applicantName,
-    respondentName,
+    side,
     childNames,
     courtLocation: safe(
       extra.courtLocation ||
@@ -762,8 +673,24 @@ export function getCaseValues(masterResult: unknown, courtType: CourtPath): Case
   };
 }
 
+/**
+ * The person's details and the other party's, as the box reader takes them (pdfPartyBoxes.ts partyBoxValue).
+ */
+const personOf = (values: CaseValues): PartyDetails => ({ Name: values.yourName, Address: values.yourAddress, Phone: values.yourPhone, Email: values.yourEmail });
+const otherOf = (values: CaseValues): PartyDetails => ({ Name: values.otherPartyName, Address: values.otherPartyAddress, Phone: values.otherPartyPhone, Email: values.otherPartyEmail });
+
+/** A box that is a party's detail: the value for the box's own party, by the person's side (null side: empty for a plaintiff or defendant box). */
+function partyValueByKey(key: string, values: CaseValues): { key: keyof CaseValues; value: string } | null {
+  const box = partyBoxOf(key);
+  if (!box) return null;
+  const mapped = `${box.party === "yours" ? "your" : box.party === "other" ? "otherParty" : box.party}${box.detail}` as keyof CaseValues;
+  return { key: mapped, value: safe(partyBoxValue(box, values.side, personOf(values), otherOf(values))) };
+}
+
 function getValueByKey(key: string, values: CaseValues) {
   const normalizedKey = normalize(key);
+  const party = partyValueByKey(key, values);
+  if (party) return party;
 
   for (const [caseValueKey, aliases] of Object.entries(FIELD_ALIASES)) {
     const typedKey = caseValueKey as keyof CaseValues;
@@ -800,80 +727,8 @@ export function pickValueForField(fieldName: string, values: CaseValues) {
   const aliasMatch = getValueByKey(name, values);
 
   if (aliasMatch.value) return aliasMatch;
-
-  if (
-    (name.includes("plaintiff") ||
-      name.includes("claimant") ||
-      name.includes("applicant")) &&
-    name.includes("name")
-  ) {
-    return { key: "plaintiffName" as keyof CaseValues, value: values.plaintiffName };
-  }
-
-  if (
-    (name.includes("defendant") || name.includes("respondent")) &&
-    name.includes("name")
-  ) {
-    return { key: "defendantName" as keyof CaseValues, value: values.defendantName };
-  }
-
-  if (
-    (name.includes("plaintiff") ||
-      name.includes("claimant") ||
-      name.includes("applicant")) &&
-    name.includes("address")
-  ) {
-    return {
-      key: "plaintiffAddress" as keyof CaseValues,
-      value: values.plaintiffAddress,
-    };
-  }
-
-  if (
-    (name.includes("defendant") || name.includes("respondent")) &&
-    name.includes("address")
-  ) {
-    return {
-      key: "defendantAddress" as keyof CaseValues,
-      value: values.defendantAddress,
-    };
-  }
-
-  if (name.includes("phone")) {
-    if (
-      name.includes("plaintiff") ||
-      name.includes("claimant") ||
-      name.includes("applicant")
-    ) {
-      return {
-        key: "plaintiffPhone" as keyof CaseValues,
-        value: values.plaintiffPhone,
-      };
-    }
-
-    return {
-      key: "defendantPhone" as keyof CaseValues,
-      value: values.defendantPhone,
-    };
-  }
-
-  if (name.includes("email")) {
-    if (
-      name.includes("plaintiff") ||
-      name.includes("claimant") ||
-      name.includes("applicant")
-    ) {
-      return {
-        key: "plaintiffEmail" as keyof CaseValues,
-        value: values.plaintiffEmail,
-      };
-    }
-
-    return {
-      key: "defendantEmail" as keyof CaseValues,
-      value: values.defendantEmail,
-    };
-  }
+  // A party's box with nothing to put in it stays empty: it never falls through to another party's detail.
+  if (partyBoxOf(fieldName)) return aliasMatch;
 
   if (name.includes("amount") || name.includes("damages")) {
     return {
@@ -1171,11 +1026,11 @@ async function savePdfSafely(pdfDoc: PDFDocument) {
  * (caseFile/factStatus.ts stillNeeded); the boxes with no fact of their own (the court file number, the courthouse, the
  * facts, the timeline, the evidence) when empty, as before.
  */
-const MISSING_BY_FACT: Partial<Record<keyof CaseValues, SlotFact>> = { defendantName: "otherParty", amountClaimed: "amount", requestedResult: "wants" };
+const MISSING_BY_FACT: Partial<Record<keyof CaseValues, SlotFact>> = { otherPartyName: "otherParty", amountClaimed: "amount", requestedResult: "wants" };
 function summarizeMissingValues(values: CaseValues, file?: CaseFile | null) {
   const importantKeys: (keyof CaseValues)[] = [
-    "plaintiffName",
-    "defendantName",
+    "yourName",
+    "otherPartyName",
     "courtFileNumber",
     "courtLocation",
     "facts",
@@ -1259,6 +1114,12 @@ async function postGuidance(req: Request) {
     }
 
     const { request: data, ownedCase } = authorization;
+
+    // A saved case whose side the case file does not hold is not filled as the plaintiff's: the person is asked the start
+    // question first (round 11, rows 86 and 114). A form asked for with no case holds none of the person's details.
+    if (ownedCase && sideNeededForForm(ownedCase.master_result, data.courtType)) {
+      return NextResponse.json({ error: SIDE_NEEDED_FIRST, sideNeeded: true }, { status: 409 });
+    }
 
     const form = await findFormFromCleanView(data);
 

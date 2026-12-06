@@ -18,6 +18,7 @@
 import { useState } from "react";
 import { ADD_ON_PAGE_ONE } from "../../src/lib/case-system/copy/flowCopy";
 import { WorkingButton } from "./Working";
+import SideNeeded, { startQuestionHref } from "./SideNeeded";
 import { useIntakeRecovery } from "./IntakeRecovery";
 import { fillForm, type AddPlace, type BoxResult, type FormContext, type FormMapDefinition } from "../../src/lib/case-system/forms/formMap";
 import { OPTIONAL_BOXES_EMPTY, OPTIONAL_BOXES_INTRO } from "../../src/lib/case-system/copy/flowCopy";
@@ -79,6 +80,9 @@ export default function FilledForm({ map, ctx, caseId, addHref, extra = [], test
   testId?: string;
 }) {
   const { busy, error, download } = useFilledFormDownload(caseId);
+  // The side is not known: no form is filled, and nobody is put in the plaintiff's box (round 11, row 111). The person
+  // is asked the start question first.
+  if (!ctx.sideKnown) return <SideNeeded href={startQuestionHref(caseId, ctx.file.area)} />;
   const results = fillForm(map, ctx);
   const missing = results.filter((result) => result.state === "missing");
   const optional = results.filter((result) => result.state === "not-given");

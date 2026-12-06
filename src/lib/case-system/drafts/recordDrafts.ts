@@ -18,6 +18,7 @@ import { formatRecordedAmount } from "../format/recordedAmount";
 import { partyName, type Party } from "../parties/parties";
 import { addressLine } from "../forms/formContext";
 import type { FormContext } from "../forms/formMap";
+import { partyLabelsOf } from "../parties/partyLabels";
 import { affidavitOutlineDraft, chronologyDraft, newId, orderTimeline, type CaseDraft, type DraftSection, type TimelineEntry } from "./caseDrafts";
 
 const ADD_PARTIES = "Add it in The parties.";
@@ -33,6 +34,20 @@ function sideWords(ctx: FormContext): { plaintiff: string; defendant: string } {
   // The one function (parties.ts sideWordsOf).
   const words = sideWordsOf(ctx.file.area);
   return { plaintiff: words.starts, defendant: words.responds };
+}
+
+/**
+ * The parties in the order a draft lists them, each side with its word: the court's own words (the side that starts the case
+ * first) once the person's side is known, and "Party" / "Other party" (the person's side first) while it is not (round 11,
+ * row 109). Nobody is the plaintiff by default.
+ */
+function partyGroups(ctx: FormContext): { list: Party[]; word: string }[] {
+  if (!ctx.sideKnown) {
+    const labels = partyLabelsOf(ctx.file.area, null);
+    return [{ list: ctx.yours, word: labels.yours }, { list: ctx.others, word: labels.other }];
+  }
+  const words = sideWords(ctx);
+  return [{ list: ctx.plaintiffs, word: words.plaintiff }, { list: ctx.defendants, word: words.defendant }];
 }
 
 /** One party, as a few lines: the name, the address, and the phone and email if given. */
@@ -52,13 +67,9 @@ function partyLines(party: Party | undefined, role: string, number: number): str
 
 /** Every party, each its own entry (rule 2). */
 export function partiesText(ctx: FormContext): string {
-  const words = sideWords(ctx);
-  const plaintiffs = ctx.plaintiffs.length ? ctx.plaintiffs : [undefined];
-  const defendants = ctx.defendants.length ? ctx.defendants : [undefined];
-  return [
-    ...plaintiffs.map((party, index) => partyLines(party, words.plaintiff, index + 1)),
-    ...defendants.map((party, index) => partyLines(party, words.defendant, index + 1)),
-  ].join("\n\n");
+  return partyGroups(ctx)
+    .flatMap(({ list, word }) => (list.length ? list : [undefined]).map((party, index) => partyLines(party, word, index + 1)))
+    .join("\n\n");
 }
 
 /** The person's own words, kept in their paragraphs (never cut into numbered sentences). */
@@ -94,11 +105,7 @@ export function claimDraftOfRecord(ctx: FormContext, given: DraftGiven): CaseDra
 
 /** "Your story": who is involved, what happened, when, what they have and what they want, from the record. */
 export function yourStoryOfRecord(ctx: FormContext, given: DraftGiven): CaseDraft {
-  const words = sideWords(ctx);
-  const who = [
-    ...ctx.plaintiffs.map((party, index) => `${party.you ? "You" : `${words.plaintiff} ${index + 1}`}: ${partyName(party) || "name not given yet"}`),
-    ...ctx.defendants.map((party, index) => `${party.you ? "You" : `${words.defendant} ${index + 1}`}: ${partyName(party) || "name not given yet"}`),
-  ];
+  const who = partyGroups(ctx).flatMap(({ list, word }) => list.map((party, index) => `${party.you ? "You" : `${word} ${index + 1}`}: ${partyName(party) || "name not given yet"}`));
   const dates = orderTimeline(recordDates(ctx)).map((entry) => `${entry.title}: ${entry.date ? formatForCourt(entry.date) : entry.when}`);
   const evidence = typeof given.intake.evidence === "string" ? given.intake.evidence.trim() : "";
   return shell("Your story", "your-story", [
@@ -112,7 +119,7 @@ export function yourStoryOfRecord(ctx: FormContext, given: DraftGiven): CaseDraf
 
 /** The affidavit outline: who the person is (from the parties), what happened (their timeline, else their own words). */
 export function affidavitOutlineOfRecord(ctx: FormContext, given: DraftGiven): CaseDraft {
-  const you = [...ctx.plaintiffs, ...ctx.defendants].find((party) => party.you);
+  const you = [...ctx.yours, ...ctx.others].find((party) => party.you);
   const outline = affidavitOutlineDraft(given.timeline, given.now);
   const about = you ? [partyName(you), addressLine(you)].filter(Boolean).join("\n") : "";
   return {

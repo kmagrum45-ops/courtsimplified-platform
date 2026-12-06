@@ -24,9 +24,17 @@ export type AddPlace = "parties" | "amount" | "story";
 
 export type FormContext = {
   file: CaseFile;
-  /** Each side's parties, in order, each its own entry (parties.ts partiesByRole). */
+  /** Whether the case file holds the person's side (caseFile.ts knownSideOf). A form is filled only when it does. */
+  sideKnown: boolean;
+  /**
+   * Each side's parties, in order, each its own entry (parties.ts partiesByRole): the side that starts the case and the side
+   * that answers it. Both EMPTY while the side is not known: nobody is the plaintiff by default (round 11, row 111).
+   */
   plaintiffs: Party[];
   defendants: Party[];
+  /** The person's own side's parties and the other side's, whatever the side: what a side-neutral reader (the drafts) uses. */
+  yours: Party[];
+  others: Party[];
   /** The amount the case record holds, if answered. */
   amount: number | null;
   /** The person's own words for the reasons for the claim (no site question, no party-detail sentence). */
