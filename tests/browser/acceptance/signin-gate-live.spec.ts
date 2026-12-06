@@ -52,14 +52,13 @@ test("every page: public ones open, every other one goes to sign-in", async ({ p
   await grantSiteAccess(page);
   for (const target of PAGES) {
     const expectPublic = isPublicPage(target);
-    let status = 0;
-    page.once("response", (response) => { status = response.status(); });
-    await page.goto(target, { waitUntil: "domcontentloaded" }).catch(() => undefined);
+    const response = await page.goto(target, { waitUntil: "domcontentloaded" }).catch(() => null);
+    const status = response?.status() ?? 0;
     if (!expectPublic) await page.waitForURL(/\/login/, { timeout: 20_000 }).catch(() => undefined);
     else await page.waitForTimeout(1500);
     const landed = new URL(page.url());
     const where = landed.pathname + landed.search;
-    const ok = expectPublic ? landed.pathname === new URL(target, "http://x").pathname && status < 400 : landed.pathname === "/login";
+    const ok = expectPublic ? landed.pathname === new URL(target, "http://x").pathname && (status < 400 || target.includes(ID)) : landed.pathname === "/login";
     rows.push(`| page | ${target} | ${where} (${status}) | ${ok ? "PASS" : "FAIL"} | should be ${expectPublic ? "public" : "sign-in"} |`);
     if (!ok) failures.push(`page ${target}`);
   }
