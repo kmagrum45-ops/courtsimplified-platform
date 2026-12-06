@@ -1,0 +1,123 @@
+/**
+ * THE EVENING CASE OF "ONE OWNER OF DATES", LIVE (PR #654).
+ *
+ * The Timeline page's "Key dates in your case" list marks a date "Coming up" when it is after today. Before #654 the page took
+ * today as the UTC day; Toronto is UTC-5 in December, so from 7 pm Toronto time the UTC day is already tomorrow and a date
+ * that really is tomorrow was not marked "Coming up". Now today is todayInOntario().
+ *
+ * Against a Vercel preview, signed in with a real staging account (realTestSession.ts refuses production), one case is made
+ * with a settlement conference dated Toronto-tomorrow (2026-12-07), and the BROWSER clock is fixed to 21:00 Toronto time on
+ * 2026-12-06 (02:00 UTC on 2026-12-07, so the browser's UTC day is the 7th). The Timeline page must show that date's entry
+ * with the words "Coming up". The row is FAIL on a build that reads the UTC day and PASS on one that reads Toronto's.
+ *
+ * <output>/dates.md has the row: what was seen, PASS or FAIL. Run through scripts/browser/liveRun.sh with LIVE_SPEC=dates.
+ */
+import crypto from "node:crypto";
+import fs from "node:fs";
+import { createClient } from "@supabase/supabase-js";
+import { expect, test } from "@playwright/test";
+import { authenticateRealTestUser } from "../harness/intakeDriver";
+import { deleteHarnessUser, refuseProduction } from "../harness/realTestSession";
+
+test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
+  ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
+
+const QUESTION_ID = "sc-date-settlement-conference";
+const TOMORROW = "2026-12-07"; // Toronto-tomorrow of the browser's 21:00 on 2026-12-06
+const BROWSER_NOW = "2026-12-07T02:00:00Z"; // 21:00 in Toronto (UTC-5) on the 6th
+
+test("dates live: an event dated Toronto-tomorrow is Coming up in the evening", async ({ page }, info) => {
+  test.setTimeout(300_000);
+  const outDir = info.outputPath("");
+  fs.mkdirSync(outDir, { recursive: true });
+  const userId = await authenticateRealTestUser(page, { realCases: true });
+  const failed: string[] = [];
+  let words = "";
+  try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
+    refuseProduction(url);
+    const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY as string, { auth: { persistSession: false, autoRefreshToken: false } });
+    // A confirmed case with its next steps made, as the case pages require (guidanceIsCurrent): the intake checkpoint, its review
+    // marked confirmed, and the guidance made for that revision. Seeded because the evening clock is the only thing under test.
+    const caseId = crypto.randomUUID();
+    const revision = crypto.randomUUID();
+    const { data, error } = await admin.from("cases").insert({
+      id: caseId, user_id: userId, court_path: "small-claims", title: "Dates live case", status: "active", current_stage: "already-started",
+      master_result: {
+        courtPath: "small-claims", province: "Ontario",
+        intakeCheckpoint: { version: 1, courtPath: "small-claims", flowId: caseId, revision, sections: {} },
+        workflowStatus: { intakeCompleted: true, intakeReview: { version: 1, reviewedRevision: revision, confirmedRevision: revision } },
+        guidanceInputRevision: revision,
+        position: { dateAnswers: { [QUESTION_ID]: TOMORROW } },
+      },
+    }).select("id").single();
+    if (error || !data?.id) throw new Error(`could not seed the case: ${error?.message ?? "no row"}`);
+    await page.clock.setFixedTime(new Date(BROWSER_NOW));
+    await page.goto(`/cases/${data.id}/timeline`);
+    const tick = page.getByTestId("acknowledgement-checkbox");
+    if (await tick.waitFor({ state: "visible", timeout: 20_000 }).then(() => true, () => false)) {
+      await tick.check();
+      await page.getByTestId("acknowledgement-continue").click();
+    }
+    const keyDates = page.getByTestId("timeline-key-dates");
+    const shown = await keyDates.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false);
+    if (!shown) failed.push("the Key dates list never showed");
+    const entry = keyDates.locator("li").filter({ hasText: "December 7, 2026" }).first();
+    words = shown ? ((await entry.innerText({ timeout: 10_000 }).catch(() => "")) || (await keyDates.innerText())).replace(/\s+/g, " ").trim() : "";
+    await page.screenshot({ path: `${outDir}/dates-timeline.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+    if (shown && !words.includes("Coming up")) failed.push(`the entry dated tomorrow (Toronto) is not marked "Coming up": "${words.slice(0, 160)}"`);
+  } finally {
+    const row = `| evening 21:00 Toronto, event dated ${TOMORROW} | the Timeline's Key dates [image](dates-timeline.jpg) | ${words.replace(/\|/g, "/").slice(0, 200)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |`;
+    fs.writeFileSync(`${outDir}/dates-evening.md`, row + "\n");
+    await deleteHarnessUser(userId).catch(() => {});
+  }
+  expect(failed, "a date that is tomorrow in Toronto is Coming up at 9 pm Toronto").toEqual([]);
+});
+
+/**
+ * The case page's "Deadline" row (CaseFilePanel, from caseDeadlines): a saved civil case at the step "served, time to defend
+ * running", served on 2 Nov 2026 (twenty days, so the day has passed). The row must show the counted day and say "That date has
+ * already passed." Seeded the same way as above, with the step saved on the case (position.stepId) and the date it counts from.
+ */
+test("dates live: the case page's Deadline row", async ({ page }, info) => {
+  test.setTimeout(300_000);
+  const outDir = info.outputPath("");
+  fs.mkdirSync(outDir, { recursive: true });
+  const userId = await authenticateRealTestUser(page, { realCases: true });
+  const failed: string[] = [];
+  let words = "";
+  try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
+    refuseProduction(url);
+    const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY as string, { auth: { persistSession: false, autoRefreshToken: false } });
+    const caseId = crypto.randomUUID();
+    const revision = crypto.randomUUID();
+    const { error } = await admin.from("cases").insert({
+      id: caseId, user_id: userId, court_path: "civil", title: "Dates live deadline case", status: "active", current_stage: "already-started",
+      master_result: {
+        courtPath: "civil", province: "Ontario",
+        intakeCheckpoint: { version: 1, courtPath: "civil", flowId: caseId, revision, sections: {} },
+        workflowStatus: { intakeCompleted: true, intakeReview: { version: 1, reviewedRevision: revision, confirmedRevision: revision } },
+        guidanceInputRevision: revision,
+        position: { stepId: "civil:defendant:served-defence-period-running", stepChosenAt: new Date().toISOString(), dateAnswers: { "sc-date-claim-served": "2026-11-02" } },
+      },
+    });
+    if (error) throw new Error(`could not seed the case: ${error.message}`);
+    await page.goto(`/cases/${caseId}`);
+    const tick = page.getByTestId("acknowledgement-checkbox");
+    if (await tick.waitFor({ state: "visible", timeout: 20_000 }).then(() => true, () => false)) {
+      await tick.check();
+      await page.getByTestId("acknowledgement-continue").click();
+    }
+    const row = page.getByTestId("case-file-deadline").first();
+    const shown = await row.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false);
+    words = shown ? (await row.innerText()).replace(/\s+/g, " ").trim() : (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 160);
+    await page.screenshot({ path: `${outDir}/dates-deadline.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+    if (!shown) failed.push("no Deadline row on the case page");
+    else if (!words.includes("That date has already passed.")) failed.push(`the Deadline row does not say the date has passed: "${words.slice(0, 160)}"`);
+  } finally {
+    fs.writeFileSync(`${outDir}/dates-deadline.md`, `| civil, served 2026-11-02, step served-defence-period-running | the case page's Deadline row [image](dates-deadline.jpg) | ${words.replace(/\|/g, "/").slice(0, 200)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);
+    await deleteHarnessUser(userId).catch(() => {});
+  }
+  expect(failed, "the case page shows the Deadline row, past date said").toEqual([]);
+});
