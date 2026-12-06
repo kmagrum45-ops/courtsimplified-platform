@@ -52,7 +52,6 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
-import { consumeGuestIntakeSession, saveGuestIntakeSession } from "../../src/lib/case-system/builderDraftStorage";
 import { INTAKE_STORAGE_KEYS, userScopedKey } from "../../src/lib/case-system/storage/intakeStorageKeys";
 import { resetIntake } from "../../src/lib/case-system/storage/resetIntake";
 
@@ -85,18 +84,7 @@ check(
   !read("app/_components/HomeLocationGate.tsx").includes("saved-case-panel"),
 );
 
-// 2. The hand-off is read once.
-const store = new Map<string, string>();
-const session = {
-  getItem: (k: string) => store.get(k) ?? null,
-  setItem: (k: string, v: string) => void store.set(k, v),
-  removeItem: (k: string) => void store.delete(k),
-};
-saveGuestIntakeSession(session, { courtPath: "small-claims", province: "Ontario", city: "Ottawa", facts: "HANDOFF story" });
-const first = consumeGuestIntakeSession(session);
-const second = consumeGuestIntakeSession(session);
-check("the hand-off delivers the story once", first?.facts === "HANDOFF story");
-check("the hand-off is gone after it is read", second === null && store.size === 0);
+// 2. No screen reads the older hand-off.
 // Part 3: the home page hands over inside the intake record (?intake=), so no
 // screen reads a starting story from the older hand-off format any more.
 check(

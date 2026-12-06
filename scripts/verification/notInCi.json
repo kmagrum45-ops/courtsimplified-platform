@@ -391,10 +391,6 @@
       "reason": "no reason recorded; fails locally on main and this branch (6 Nov 2026): \"Fill in the form yourself\" not reached (8 of 8). Out of date with the site: fix or delete (owner to decide)"
     },
     {
-      "file": "tests/browser/guest-intake.spec.ts",
-      "reason": "no reason recorded; fails locally on main and this branch (6 Nov 2026): the Province box not reached (3 of 3). Out of date with the site: fix or delete (owner to decide)"
-    },
-    {
       "file": "tests/browser/reasoning-contract.spec.ts",
       "reason": "no reason recorded; fails locally on main and this branch (6 Nov 2026): a click times out at 10 s (4 of 4); not run on main. Out of date with the site: fix or delete (owner to decide)"
     },

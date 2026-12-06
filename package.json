@@ -301,7 +301,6 @@
     "test:intake-review": "node --import tsx scripts/verification/verifyIntakeReview.ts",
     "test:intake-recovery": "node --import tsx scripts/verification/verifyIntakeRecovery.ts",
     "test:family-story-reading": "node --import tsx scripts/verification/verifyFamilyStoryReading.ts",
-    "test:guest-carry": "node --import tsx scripts/verification/verifyGuestCarry.ts",
     "test:story-basis": "node --import tsx scripts/verification/verifyStoryBasis.ts",
     "test:story-data-registry": "node --import tsx scripts/verification/verifyStoryDataRegistry.ts",
     "test:time-ran-out": "node --import tsx scripts/verification/verifyTimeRanOut.ts",

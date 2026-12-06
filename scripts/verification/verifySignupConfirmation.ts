@@ -24,7 +24,7 @@
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
-import { checkEmailMessage, confirmationRedirect, GUEST_ACCOUNT_NOTICE, isUnconfirmedSignIn, signUpNext } from "../../src/lib/auth/signUpConfirmation";
+import { checkEmailMessage, confirmationRedirect, isUnconfirmedSignIn, signUpNext } from "../../src/lib/auth/signUpConfirmation";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -51,13 +51,6 @@ check("it reads the sign-up's answer, never an assumption", /signUpNext\(data\)/
 check("the sign-up sends its link to this site's address", /signUp\(\{[\s\S]{0,200}emailRedirectTo: confirmationRedirect\(window\.location\.origin\)/.test(login));
 check("an unconfirmed sign-in is recognised and the link can be sent again, to this site", /isUnconfirmedSignIn\(error\)/.test(login) && /auth\.resend\(\{ type: "signup"[\s\S]{0,120}emailRedirectTo: confirmationRedirect\(window\.location\.origin\)/.test(login));
 check("it no longer says \"You can sign in with those details now\"", !login.includes("You can sign in with those details now"));
-
-// 3. The guest notice, once, in the intake's own frame.
-const frame = readFileSync("app/_components/IntakeRecovery.tsx", "utf8");
-check("the intake's frame shows the guest notice while the case has no account", /recovery && !recovery\.ownerId && !signedIn \? <p[^>]*data-testid="guest-account-notice">\{GUEST_ACCOUNT_NOTICE\}<\/p>/.test(frame));
-const copies = files.filter((file) => readFileSync(file, "utf8").includes(GUEST_ACCOUNT_NOTICE.slice(0, 40)));
-check("its words are written once", copies.length === 1 && copies[0].replace(/\\/g, "/") === "src/lib/auth/signUpConfirmation.ts", copies.join(", "));
-check("the notice says an account saves the case and shows the next steps, and that sign-up sends a confirmation email", /save your case and see your next steps/.test(GUEST_ACCOUNT_NOTICE) && /email you a link to confirm/.test(GUEST_ACCOUNT_NOTICE));
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nSign-up and sign-in say what happens next: every check passed.");

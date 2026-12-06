@@ -360,9 +360,6 @@ jobs:
       - name: Family story reading (a denied court order is not an existing order)
         run: npm run test:family-story-reading
 
-      - name: A guest intake carries into an account only when the guest asks
-        run: npm run test:guest-carry
-
       - name: One record of which story each answer was based on (all three areas)
         run: npm run test:story-basis
 
@@ -1161,7 +1158,6 @@ jobs:
               tests/browser/parties-boxes-stay.spec.ts
               tests/browser/offer-never-without-buttons.spec.ts
               tests/browser/next-step-click-never-dropped.spec.ts
-              tests/browser/guest-guidance.spec.ts
               tests/browser/whole-form-after-confirm.spec.ts
               tests/browser/offer-choices.spec.ts
               tests/browser/intake-review-polish.spec.ts

@@ -2,7 +2,6 @@
 
 import IntakeReviewPanel from "./IntakeReviewPanel";
 import { continueNeeds, quotesOf, statedInStory } from "../../src/lib/case-system/intakeReview";
-import { startSignIn } from "./startSignIn";
 import { markReviewNeeded } from "./reviewNeeded";
 import { blockedMessage, flushOpenEdits } from "./openEdits";
 import { applyFactRevisions, factsRevision, guidanceIsCurrent, inputRevision, reconcileReview, materialInitialFacts, reviewPhase, transitionReview } from "../../src/lib/case-system/intakeReview";
@@ -33,7 +32,6 @@ import { situationWithHeld } from "../../src/lib/case-system/caseFile/situationH
 import { sideWordOf } from "../../src/lib/case-system/caseFile/side";
 import { afterPartiesSent, PARTIES_PENDING, storedFacts, withStoredFacts } from "../../src/lib/case-system/caseFile/serverFacts";
 import NotSavedYet from "./NotSavedYet";
-import { GUEST_ACCOUNT_NOTICE } from "../../src/lib/auth/signUpConfirmation";
 import { afterSend, pendingWrites, type SendResponse } from "../../src/lib/case-system/caseFile/pendingFacts";
 import { CASE_REQUEST_TIMEOUT_MS } from "../builder/_components/positionSave";
 
@@ -660,7 +658,7 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
           window.removeEventListener("online", interruption);
         };
         if (!cache()) failure("This tab cannot retain your pending intake text. Copy it before leaving.");
-        else setNotice(ownerId ? (dirty ? "Pending answers recovered in this tab. Saving…" : caseId ? SAVED_NOTICE : "Answers will be saved to your account as you type.") : ""); // A guest gets ONE account message per screen, the shared GUEST_ACCOUNT_NOTICE below (Chrome, test of #561, 1.1: three).
+        else setNotice(ownerId ? (dirty ? "Pending answers recovered in this tab. Saving…" : caseId ? SAVED_NOTICE : "Answers will be saved to your account as you type.") : "");
         setRecovery(store);
         if (initialConflict) { setConflict(true); failure("Another tab changed this intake. Your pending text is shown here for you to copy. Open the saved case separately before resolving the difference."); }
         else if (dirty && ownerId) void flush().catch(() => {});
@@ -699,14 +697,10 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
     <div className={showsSomething ? "mx-auto max-w-6xl px-6 py-3 text-sm" : "hidden"} role={failed ? "alert" : "status"} data-testid="intake-save-status" data-notice={notice}>
       {words}{" "}
       {failed && <WorkingButton className="underline" working={retrying} workingLabel="Saving intake…" onClick={async () => { if (!recovery) { setAttempt((value) => value + 1); return; } setRetrying(true); try { await recovery.retry(); } catch { /* the notice says what failed */ } finally { setRetrying(false); } }}>Retry saving intake</WorkingButton>}{" "}
-      {offer ? <a className="underline" href={`/login?next=${encodeURIComponent(here)}`} onClick={(event) => { event.preventDefault(); startSignIn(); }}>{offer}</a> : null}
+      {offer ? <a className="underline" href={`/login?next=${encodeURIComponent(here)}`}>{offer}</a> : null}
       {conflict && recovery?.getCaseId() && <a className="underline" href={`/builder?path=${court}&caseId=${recovery.getCaseId()}`} target="_blank" rel="noopener noreferrer">Open the saved intake separately</a>}
       {!recovery && failed && <> · <a className="underline" href={`/builder?path=${court}`}>Start a new intake</a></>}
     </div>
-    {/* A person not signed in is told, before their story, what an account is for and that signing up sends an email to
-        confirm (site owner, 21 Nov 2026): every page that starts a case is in this frame (the home page's story step and
-        the builder, every court). Words only. */}
-    {recovery && !recovery.ownerId && !signedIn ? <p className="mx-auto max-w-6xl px-6 pb-2 text-sm text-[#4d675f]" data-testid="guest-account-notice">{GUEST_ACCOUNT_NOTICE}</p> : null}
     {recovery ? <NotSavedYet /> : null}
     {recovery ? <SituationGate court={court} ownerId={recovery.ownerId ?? null}>{/* The new Small Claims flow has its own one review (the two pages). */}{court === "small-claims" ? null : <IntakeReviewPanel />}{children}</SituationGate> : null}
   </Context.Provider>;

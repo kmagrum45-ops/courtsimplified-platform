@@ -42,9 +42,3 @@ export function confirmationRedirect(origin: string): string {
 
 export const EMAIL_CONFIRMED = "Your email is confirmed. You can sign in now.";
 
-/**
- * Told to a person who is not signed in, before they write their story, on every page that starts a case (the intake's
- * own frame, IntakeRecovery.tsx): what an account is for, and that signing up sends an email to confirm. Words only:
- * nothing about how a guest's case is kept changes (site owner, 21 Nov 2026).
- */
-export const GUEST_ACCOUNT_NOTICE = "You can start without an account. To save your case and see your next steps, you need a free account. When you sign up, we email you a link to confirm your address.";

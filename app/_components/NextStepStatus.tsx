@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { startSignIn } from "./startSignIn";
 import { useIntakeRecovery } from "./IntakeRecovery";
 
 /**
@@ -109,8 +108,7 @@ export default function NextStepStatus() {
     return (
       <p data-testid="next-step-error" role="alert" className="mt-2 text-sm font-semibold text-[#a63b3b]">
         {status.error}
-        {/* A guest asked to sign in gets the link here too (guestCarry.ts brings the intake along). */}
-        {guest && /sign in/i.test(status.error) ? <>{" "}<a href="/login" onClick={(event) => { event.preventDefault(); startSignIn(); }} className="underline">Sign in or create a free account</a></> : null}
+        {guest && /sign in/i.test(status.error) ? <>{" "}<a href="/login" className="underline">Sign in or create a free account</a></> : null}
         {status.handlers.onRetry ? <>{" "}<button type="button" onClick={status.handlers.onRetry} className="underline">Try again</button></> : null}
       </p>
     );

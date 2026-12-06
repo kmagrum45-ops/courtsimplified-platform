@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import type { AuthError } from "@supabase/supabase-js";
 import { supabase } from "../../src/lib/supabase/client";
 import { readIntakeSession, writeIntakeSession } from "../../src/lib/case-system/intakeCheckpoint";
-import { carryGuestIntake } from "../../src/lib/case-system/guestCarry";
 import { openCaseFromAddress } from "../../src/lib/case-system/openCase";
 import { resetIntakeInBrowser } from "../../src/lib/case-system/storage/resetIntake";
 import { WorkingButton } from "../_components/Working";
@@ -103,12 +102,9 @@ export default function LoginPage() {
         // must click it before they can sign in. (Production requires it: CLAUDE.md s. 6. Until 21 Nov this said
         // that the account could be signed in to straight away, and that sign-in then failed.)
         if (signUpNext(data) === "signed-in") {
-          // A new account starts with nothing from this browser, except the guest
-          // intake this person chose to bring with them (guestCarry.ts).
-          const carried = data.user ? carryGuestIntake(sessionStorage, afterSignIn(), data.user.id) : null;
+          // A new account starts with nothing from this browser.
           resetIntakeInBrowser({ signingIn: true });
-          if (carried) writeIntakeSession(sessionStorage, carried.session);
-          router.push(carried?.destination ?? afterSignIn());
+          router.push(afterSignIn());
           return;
         }
 
@@ -139,15 +135,13 @@ export default function LoginPage() {
       // Only this exact flow belonging to the authenticated owner survives cleanup.
       const own = data.user && flow && (court === "family" || court === "civil" || court === "small-claims")
         ? readIntakeSession(sessionStorage, flow, data.user.id, court) : null;
-      // Or the guest intake this person chose to bring into their account, under a new id (guestCarry.ts).
-      const carried = !own && data.user ? carryGuestIntake(sessionStorage, destination, data.user.id) : null;
-      const returning = own ?? carried?.session ?? null;
+      const returning = own;
       resetIntakeInBrowser({ signingIn: true });
       if (returning && !writeIntakeSession(sessionStorage, returning)) {
         setError("Signed in, but this tab could not retain pending text. Please return to your intake and copy it before retrying.");
         return;
       }
-      router.push(carried?.destination ?? destination);
+      router.push(destination);
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {

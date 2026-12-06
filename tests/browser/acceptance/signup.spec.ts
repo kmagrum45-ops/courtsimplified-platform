@@ -14,7 +14,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import { expect, test } from "@playwright/test";
-import { GUEST_ACCOUNT_NOTICE } from "../../../src/lib/auth/signUpConfirmation";
 import { grantSiteAccess } from "../harness/siteAccess";
 import { harnessAdmin, refuseProduction } from "../harness/realTestSession";
 
@@ -27,9 +26,9 @@ test("acceptance (s): the sign-up confirmation words are true", async ({ page },
   test.setTimeout(180_000);
   refuseProduction(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
   await grantSiteAccess(page);
-  // The words, as a signed-out person reads them where a case starts.
-  await page.goto("/?path=small-claims");
-  const promised = (await page.locator("body").innerText()).includes(PROMISE) || GUEST_ACCOUNT_NOTICE.includes(PROMISE);
+  // The words, as a signed-out person reads them where an account is made.
+  await page.goto("/login");
+  const promised = (await page.locator("body").innerText()).includes(PROMISE);
   // One real sign-up through the form.
   const email = `courtsimplified.harness+signup.${Date.now()}.${crypto.randomBytes(4).toString("hex")}@example.test`;
   const password = `${crypto.randomBytes(18).toString("base64url")}Aa1!`;
