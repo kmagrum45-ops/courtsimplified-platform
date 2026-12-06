@@ -42,12 +42,16 @@ export const FILED_BY: Readonly<Record<string, "starts" | "responds" | "either" 
   "family/13.1": "either",
 };
 
-/** The form the site fills for this court and form number, if the person's side files it (null otherwise). */
-export function filledFormFor(court: string, number: string, startsTheCase: boolean): FormMapDefinition | null {
+/**
+ * The form the site fills for this court and form number, if the person's side files it (null otherwise). `startsTheCase` is
+ * null while the person's side is not known: the form is then offered whichever side files it, and its card says the side must
+ * be answered first (FilledForm.tsx SideNeeded); nobody is taken to be the plaintiff (round 11, rows 88 and 111).
+ */
+export function filledFormFor(court: string, number: string, startsTheCase: boolean | null): FormMapDefinition | null {
   const map = FORM_MAPS.find((item) => item.court === court && item.number.toLowerCase() === number.trim().replace(/^form\s+/i, "").toLowerCase());
   if (!map) return null;
   const by = FILED_BY[map.id];
-  if (by === "either") return map;
+  if (by === "either" || (startsTheCase === null && by !== "with-7A")) return map;
   if (by === "starts") return startsTheCase ? map : null;
   if (by === "responds") return startsTheCase ? null : map;
   return null;

@@ -13,7 +13,7 @@ import {
 } from "../../../../src/lib/case-system/authority-intelligence/betaProcedureAuthority";
 import { getCanonicalFormLookup, type FormsCourtPath } from "../../../../src/lib/case-system/formsSelectedCase";
 import { getAuthenticatedOwnedCase, getAuthenticatedUser } from "../../../../src/lib/supabase/serverAuth";
-import { situationOfCase, stageFromSituation } from "@/src/lib/case-system/situation/situation";
+import { formsStageOf } from "@/src/lib/case-system/forms/formsStage";
 import { RESEND_HEADER } from "@/src/lib/case-system/storage/pendingPositionSaves";
 
 type FormApplicability = Record<string, unknown>;
@@ -143,25 +143,10 @@ export function mergeFormApplicability(masterResult: unknown, patch: FormApplica
   for (const [group, answers] of Object.entries(patch)) next[group] = { ...(asRecord(existing[group]) || {}), ...(asRecord(answers) || {}) };
   return { ...master, formApplicability: next };
 }
-function procedureStage(masterResult: Record<string, unknown>): string {
-  // The stage the user confirmed on the results page wins (page review,
-  // 2026-10-06): the forms page told a confirmed defendant "we can confirm
-  // which forms apply only when you are starting a case or responding to one"
-  // because it read only the first analysis's stage fields.
-  const confirmed = text((asRecord(masterResult.position) || {}).confirmedStage);
-  if (confirmed === "starting-case" || confirmed === "responding") return confirmed;
-  // Then the stage the person's situation answers settle (situation.ts), before any analysis guess.
-  const fromStart = stageFromSituation(situationOfCase(masterResult));
-  if (fromStart) return fromStart.stage;
-  const masterCase = asRecord(masterResult.masterCase) || {};
-  // The older assembly copy of the stage (caseSystemAssembly.proceduralState)
-  // is not read: it was retired on 2026-10-14 (CLAUDE.md s. 2a, one copy).
-  for (const source of [masterResult, masterCase]) for (const key of ["stage", "proceduralStage", "currentStage"]) { const value = text(source[key]); if (value) return value; }
-  return "";
-}
 function caseFacts(masterResult: Record<string, unknown>, area: FormsCourtPath): Record<string, unknown> {
   const masterCase = asRecord(masterResult.masterCase) || {};
-  return { ...masterResult, courtPath: masterResult.courtPath ?? masterCase.courtPath ?? area, province: masterResult.province ?? masterCase.province, stage: procedureStage(masterResult) };
+  // The stage from the person's side, in the one owner's order (forms/formsStage.ts; row 69).
+  return { ...masterResult, courtPath: masterResult.courtPath ?? masterCase.courtPath ?? area, province: masterResult.province ?? masterCase.province, stage: formsStageOf(masterResult, area) };
 }
 function bearerToken(request: Request): string { return (request.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1]?.trim() || ""; }
 function authenticatedClient(request: Request) {
@@ -183,7 +168,7 @@ async function readinessForOwnedCase(request: Request, caseId: string) {
   const { data: mappings, error: mappingsError } = await supabase.from("legal_form_mapping_rules").select("authority_source_id,authority_source_type,official_source_url,authority_citation,authority_pinpoint,authority_issuing_body,authority_checked_at,authority_review_status,authority_court_area,authority_topic,authority_stage_applicability,canonical_form_id,canonical_form_court_type,form_revision_or_effective_at,form_review_status,applicability_conditions,applicability_questions").eq("court_area", area).eq("is_active", true).eq("authority_review_status", "verified-for-workflow").eq("form_review_status", "verified-for-workflow").eq("authority_bundle_version", "ontario-beta-form-mapping-v1");
   if (mappingsError) return { error: "Could not load verified form mappings.", status: 500 } as const;
   const activeMappings = (mappings || []) as MappingRow[];
-  const stage = procedureStage(masterResult);
+  const stage = formsStageOf(masterResult, area);
   // Blocker fix (INTAKE_ENTRY_POINT_DESIGN.md §3): an unmatched stage silently
   // produced zero verified forms — no error, no log line, and a user who
   // could not tell that apart from "nothing applies to you". Now reported.

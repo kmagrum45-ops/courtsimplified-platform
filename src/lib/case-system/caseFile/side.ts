@@ -85,3 +85,12 @@ export type RetrievalSide = "plaintiff" | "defendant";
 export function retrievalSideOf(side: Side | null | undefined): RetrievalSide | null {
   return side === "bringing" ? "plaintiff" : side === "responding" ? "defendant" : null;
 }
+
+/**
+ * The broad stage a side gives ("starting-case" for the one bringing the case, "responding" for the one answering it), or
+ * null when the side is not known. The forms page reads the stage through here, after the side the owner's order gives, and
+ * never from a stage of its own read first (6 Dec 2026, places list fix-side-forms.md, row 69).
+ */
+export function stageOfSide(side: Side | null | undefined): "starting-case" | "responding" | null {
+  return side === "bringing" ? "starting-case" : side === "responding" ? "responding" : null;
+}

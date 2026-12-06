@@ -48,7 +48,7 @@ import { chatMayAsk, slotStatus } from "./factStatus";
 import { partyName, partyNames, readParties, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation, type PartiesHeld } from "../parties/parties";
 import { partiesFromOldShapes } from "./oldParties";
 import { fitsFactType } from "./factTypes";
-import { sideOfParts, sideWordOf, type SideSource } from "./side";
+import { sideOfParts, sideWordOf, type Side, type SideSource } from "./side";
 
 /** The question each side source is recorded under in the side slot (one place, read by sideSourceOf). */
 const SIDE_SOURCE_QUESTION: Record<SideSource, string> = { situation: "situation:started", confirmed: "position:confirmedStage", guided: "guided:role", intake: "intake:yourRole" };
@@ -1087,6 +1087,11 @@ export function respondingFromRecord(file: CaseFile | null | undefined, role?: u
 
 export function respondsToTheCase(file: CaseFile): boolean {
   return file.side.state === "answered" && file.side.value === "responding";
+}
+
+/** The side the case file holds, or null while it is not answered: the one reader of "is the side known" (side.ts order). */
+export function knownSideOf(file: CaseFile): Side | null {
+  return respondsToTheCase(file) ? "responding" : bringsTheCase(file) ? "bringing" : null;
 }
 
 export function whenGivenElsewhere(slot: Slot): boolean {

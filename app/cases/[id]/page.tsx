@@ -42,7 +42,7 @@ import { caseStageWords, chosenStepIn, noticeStepForCase, stepStoryText } from "
 import { stageRecordedFromAnswers, suggestionForSide } from "@/app/builder/_components/stageFromAnswers";
 import { sideOf, situationAnswers, situationOfCase } from "@/src/lib/case-system/situation/situation";
 import { flowCaseFileOf } from "@/src/lib/case-system/flow/flowCaseFile";
-import { caseFileOf, claimKindOf, heldServiceWords, unsureDateQuestions, withCaseFileDates } from "@/src/lib/case-system/caseFile/caseFile";
+import { caseFileOf, claimKindOf, heldServiceWords, knownSideOf, unsureDateQuestions, withCaseFileDates } from "@/src/lib/case-system/caseFile/caseFile";
 import { stageHeldElsewhere } from "@/src/lib/case-system/caseFile/stageHeld";
 import { hidesMarriedOnly } from "@/src/lib/case-system/family/marriedOnly";
 import { fullDayIn } from "@/src/lib/case-system/casePosition";
@@ -286,7 +286,7 @@ export default function CaseOverviewPage() {
               notMarried={hidesMarriedOnly(caseFileOf(readCheckpoint(master.intakeCheckpoint, courtPath), master))}
               confirmedStage={confirmed}
               responding={responding}
-              sideFromRecord={sideOf(situationOfCase(master)) !== null}
+              sideFromRecord={knownSideOf(caseFileOf(readCheckpoint(master.intakeCheckpoint, courtPath), master)) !== null}
               caseId={caseId}
               initialStepId={chosenStep}
               // A day not known is never asked again: folded here as "Not answered yet" (site owner, 31 Oct; caseFile.ts).

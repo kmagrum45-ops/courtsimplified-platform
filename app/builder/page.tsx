@@ -11,7 +11,7 @@ import { PAGE_HEADINGS, TOGETHER_HEADINGS } from "../../src/lib/case-system/copy
 import { answerSituation, sideOf, situationAnswers, withSituationDates, type Situation } from "../../src/lib/case-system/situation/situation";
 import { chosenStepIn } from "../../src/lib/case-system/caseStep";
 import { flowCaseFileOf } from "../../src/lib/case-system/flow/flowCaseFile";
-import { caseFileOf, childSupportStartFrom, respondsToTheCase, claimKindOf, heldServiceWords, kindForAnalysis, unsureDateQuestions, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
+import { caseFileOf, childSupportStartFrom, knownSideOf, respondsToTheCase, claimKindOf, heldServiceWords, kindForAnalysis, unsureDateQuestions, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
 import { stageHeldElsewhere } from "../../src/lib/case-system/caseFile/stageHeld";
 import { hidesMarriedOnly } from "../../src/lib/case-system/family/marriedOnly";
 import { formAnalysisInput } from "../../src/lib/case-system/caseFile/chatTurnFacts";
@@ -1330,7 +1330,10 @@ function BuilderPageContent() {
   const heldClaimKind = claimKindOf(builderCaseFile);
   // The side: the case file's, the one owner (caseFile/side.ts), the same as every case page reads it. The stage the person
   // confirmed in this visit counts at once. (It used to be a second rule with no chat facts: disagreement 4 of the side list.)
-  const respondingSide = respondsToTheCase(caseFileOf(reviewView?.checkpoint ?? null, withConfirmedStage(existingMasterResult, confirmedStage)));
+  const sideFile = caseFileOf(reviewView?.checkpoint ?? null, withConfirmedStage(existingMasterResult, confirmedStage));
+  const respondingSide = respondsToTheCase(sideFile);
+  // Whether the side is known: the case file's, the same meaning on every page (not the start answer alone; 6 Dec 2026, row 90).
+  const sideIsKnown = knownSideOf(sideFile) !== null;
   // A CASE ALREADY STARTED GETS ITS STEP (site owner, 3 Dec 2026, cause A). A case already going whose person said "not
   // sure" where it is: the case reader's checked reading of what they wrote (caseReader.ts: each event with their own
   // words, found word for word) names the step by its fixed table, held as theirs with "Not right? Choose another step".
@@ -1339,7 +1342,7 @@ function BuilderPageContent() {
   const scV2StoryAsked = scV2Results && situation?.where === "going" && situation?.stage === "not-sure";
   // The AI reading first; where it names no step, the step the story names in words (suggestedStep.ts
   // stepAndQuoteNamedInStory): the reading of story 11 named "noted in default" 5 in 5, then 0 in 4, then 2 in 4.
-  const scV2Read = scV2StoryAsked ? stepAndQuoteFromPicture("small-claims", casePicture, respondingSide, sideOf(situation) !== null) : { step: "", quote: "" };
+  const scV2Read = scV2StoryAsked ? stepAndQuoteFromPicture("small-claims", casePicture, respondingSide, sideIsKnown) : { step: "", quote: "" };
   const scV2FromStory = scV2StoryAsked && !scV2Read.step ? stepAndQuoteNamedInStory("small-claims", respondingSide, builderCaseFile.storyText || builderCaseFile.savedStory || "") : scV2Read;
   const storyReadFor = useRef<string | null>(null);
   // While it reads (10 to 20 seconds), the panel says so, never "Not known yet" first and the step a moment later.
@@ -1395,7 +1398,7 @@ function BuilderPageContent() {
     (courtPath === "small-claims" || courtPath === "civil" || courtPath === "family"
       ? positionThisVisit.stepId ||
         readCasePosition(existingMasterResult, courtPath).stepId ||
-        stepFromPicture(courtPath, casePicture, respondingSide, sideOf(situation) !== null) ||
+        stepFromPicture(courtPath, casePicture, respondingSide, sideIsKnown) ||
         stepNamedInStory(courtPath, respondingSide, [userStory(caseData), caseData?.goal, caseData?.urgent].filter(Boolean).join("\n"))
       : "") || "";
   const offerRespondingDraft = respondingSide && respondingDocumentStillDue(respondingStep);
@@ -2001,7 +2004,7 @@ function BuilderPageContent() {
                     fromOwnAnswers
                     onStepShown={setScV2ShownStep}
                     responding={respondingSide}
-                    sideFromRecord={sideOf(situation) !== null}
+                    sideFromRecord={sideIsKnown}
                     caseId={savedCaseId()}
                     initialStepId={savedPosition.stepId ?? (scV2FromStory.step || chosenStepIn(savedPosition, situation, courtPath))}
                     storyQuote={savedPosition.stepId ? undefined : scV2FromStory.quote || undefined}
@@ -2263,7 +2266,7 @@ function BuilderPageContent() {
                 notMarried={hidesMarriedOnly(builderCaseFile)}
                 confirmedStage={confirmedStage}
                 responding={respondingSide}
-                sideFromRecord={sideOf(situation) !== null}
+                sideFromRecord={sideIsKnown}
                 caseId={savedCaseId()}
                 initialStepId={savedPosition.stepId ?? chosenStepIn(savedPosition, situation, courtPath)}
                 // A day the person said they do not know is never asked again: folded here as "Not answered yet:
