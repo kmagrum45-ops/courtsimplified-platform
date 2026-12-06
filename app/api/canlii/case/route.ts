@@ -1,3 +1,4 @@
+import { refuseUnlessSignedIn } from "@/src/lib/supabase/serverAuth";
 /**
  * GET /api/canlii/case?citation=... -- what CanLII's API says about a case:
  * its proper title, citation, court, date and link, and how many later
@@ -23,6 +24,7 @@ export const runtime = "nodejs";
 
 export async function GET(request: Request) {
   if (!canliiEnabled()) return NextResponse.json({ enabled: false });
+  const refused = await refuseUnlessSignedIn(request); if (refused) return refused;
   const user = await getAuthenticatedUser(request);
   if (!user) return NextResponse.json({ error: "Sign in to look up a case." }, { status: 401 });
 

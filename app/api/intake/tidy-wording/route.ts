@@ -1,3 +1,4 @@
+import { refuseUnlessSignedIn } from "@/src/lib/supabase/serverAuth";
 import { withRequestNames } from "@/src/lib/security/requestNames";
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/src/lib/supabase/serverAuth";
@@ -49,6 +50,7 @@ function isTidyBody(value: unknown): value is { fields: TidyField[] } {
 }
 
 async function postUnlabelled(request: NextRequest) {
+  const refused = await refuseUnlessSignedIn(request); if (refused) return refused;
   // Per-visitor and daily AI limits (2026-10-14 audit, aiRateLimit.ts).
   const limited = await aiLimitResponse(request, "light");
   if (limited) return limited;

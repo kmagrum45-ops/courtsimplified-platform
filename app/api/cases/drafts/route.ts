@@ -1,3 +1,4 @@
+import { refuseUnlessSignedIn } from "@/src/lib/supabase/serverAuth";
 /**
  * Saves and deletes the user's drafts on their case (`master_result.drafts`).
  *
@@ -60,6 +61,7 @@ async function ownedCaseFor(request: Request, body: Record<string, unknown>) {
 }
 
 export async function POST(request: Request) {
+  const refused = await refuseUnlessSignedIn(request); if (refused) return refused;
   const body = await readBody(request);
   if (body instanceof NextResponse) return body;
   const owned = await ownedCaseFor(request, body);
@@ -83,6 +85,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const refused = await refuseUnlessSignedIn(request); if (refused) return refused;
   const body = await readBody(request);
   if (body instanceof NextResponse) return body;
   const owned = await ownedCaseFor(request, body);

@@ -1,3 +1,4 @@
+import { refuseUnlessSignedIn } from "@/src/lib/supabase/serverAuth";
 import { withRequestNames } from "@/src/lib/security/requestNames";
 import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/src/lib/supabase/serverAuth";
@@ -28,6 +29,7 @@ export const runtime = "nodejs";
 const MAX_STORY_CHARACTERS = 4_000;
 
 async function postUnlabelled(request: Request) {
+  const refused = await refuseUnlessSignedIn(request); if (refused) return refused;
   // Per-visitor and daily AI limits (2026-10-14 audit, aiRateLimit.ts).
   const limited = await aiLimitResponse(request, "light");
   if (limited) return limited;
@@ -57,7 +59,7 @@ async function postUnlabelled(request: Request) {
       : null;
 
   try {
-    if (!(await getAuthenticatedUser(request))) return NextResponse.json({ primaryPath: "unknown", secondaryPath: null, outOfScopeForum: null, confidence: 0, reasoning: "Choose a court path to continue; sign in for an AI-assisted clarification.", source: "authentication-required", aiCalled: false, matters: { issues: [], severalOtherParties: false, earlierDecision: false, unmarriedCouple: false }, crossForumNoteIds: [], showSeveralMatters: false });
+    if (!(await getAuthenticatedUser(request))) return NextResponse.json({ error: "Sign in to continue.", signInRequired: true }, { status: 401 });
     const classification = await classifyCourtPath({ story, declaredCourtPath });
     // Which fixed, sourced connection notes the story's topics call for. Ids
     // only: the page renders the registry's own text for each.

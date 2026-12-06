@@ -1,3 +1,4 @@
+import { refuseUnlessSignedIn } from "@/src/lib/supabase/serverAuth";
 import { withRequestNames } from "@/src/lib/security/requestNames";
 import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/src/lib/supabase/serverAuth";
@@ -27,6 +28,7 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 async function postUnlabelled(request: Request) {
+  const refused = await refuseUnlessSignedIn(request); if (refused) return refused;
   // Per-visitor and daily AI limits (2026-10-14 audit, aiRateLimit.ts).
   const limited = await aiLimitResponse(request, "understand");
   if (limited) return limited;
@@ -42,7 +44,7 @@ async function postUnlabelled(request: Request) {
   if (!isUnderstandingBody(body)) return NextResponse.json({ ok: false, error: "A valid request body is required." }, { status: 400 });
   const inputError = understandingInputError(body.story, body.city ?? "", body.answers ?? []);
   if (inputError) return NextResponse.json({ ok: false, error: inputError }, { status: 400 });
-  if (!(await getAuthenticatedUser(request))) return NextResponse.json({ ok: true, skipped: "authentication-required" });
+  if (!(await getAuthenticatedUser(request))) return NextResponse.json({ ok: false, error: "Sign in to continue.", signInRequired: true }, { status: 401 });
   if (!caseUnderstandingEnabled() || !hasConfiguredServerAi()) return NextResponse.json({ ok: true, skipped: "off" });
 
   const result = await understandCase({

@@ -1,3 +1,4 @@
+import { refuseUnlessSignedIn } from "@/src/lib/supabase/serverAuth";
 import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
 /**
  * POST /api/cases/events — records a procedural event on a case.
@@ -173,6 +174,7 @@ function collisionResponse(
 }
 
 export async function POST(request: Request) {
+  const refused = await refuseUnlessSignedIn(request); if (refused) return refused;
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > MAX_REQUEST_BYTES) {
     return NextResponse.json({ error: "The request is too large." }, { status: 413 });

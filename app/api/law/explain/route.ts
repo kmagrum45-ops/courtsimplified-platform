@@ -1,3 +1,4 @@
+import { refuseUnlessSignedIn } from "@/src/lib/supabase/serverAuth";
 import { NextRequest, NextResponse } from "next/server";
 import { withRequestNames } from "@/src/lib/security/requestNames";
 import { getAuthenticatedUser } from "@/src/lib/supabase/serverAuth";
@@ -28,6 +29,7 @@ export const maxDuration = 60;
 const ID = /^corpus:[A-Za-z0-9._-]{1,120}:\d{1,6}$/;
 
 async function postUnlabelled(request: NextRequest) {
+  const refused = await refuseUnlessSignedIn(request); if (refused) return refused;
   // Per-visitor and daily AI limits (2026-10-14 audit, aiRateLimit.ts).
   const limited = await aiLimitResponse(request, "light");
   if (limited) return limited;

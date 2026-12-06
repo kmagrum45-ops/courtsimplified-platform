@@ -1,3 +1,4 @@
+import { refuseUnlessSignedIn } from "@/src/lib/supabase/serverAuth";
 /**
  * POST /api/cases/position: records where the user says their case is.
  *
@@ -43,6 +44,7 @@ function authenticatedClient(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const refused = await refuseUnlessSignedIn(request); if (refused) return refused;
   const raw = await request.text();
   if (raw.length > MAX_REQUEST_BYTES) {
     return NextResponse.json({ error: "Request too large." }, { status: 413 });

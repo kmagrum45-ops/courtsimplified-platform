@@ -46,7 +46,6 @@ const ROUTES = walk(path.join("app", "api"), "route.ts").map((f) => address(f, "
 const rows: string[] = [];
 const failures: string[] = [];
 
-test.describe.configure({ mode: "serial" });
 
 test("every page: public ones open, every other one goes to sign-in", async ({ page }) => {
   test.setTimeout(900_000);
@@ -64,6 +63,8 @@ test("every page: public ones open, every other one goes to sign-in", async ({ p
     rows.push(`| page | ${target} | ${where} (${status}) | ${ok ? "PASS" : "FAIL"} | should be ${expectPublic ? "public" : "sign-in"} |`);
     if (!ok) failures.push(`page ${target}`);
   }
+  fs.mkdirSync(test.info().outputDir, { recursive: true });
+  fs.writeFileSync(test.info().outputPath("signin-gate-pages.md"), rows.join("\n") + "\n");
   expect(failures.filter((f) => f.startsWith("page ")), "pages reachable without signing in").toEqual([]);
 });
 
@@ -79,12 +80,14 @@ test("every /api route: not signed in gets 401 and no work", async ({ page }) =>
       const status = response.status();
       const body = (await response.text()).slice(0, 120).replace(/\s+/g, " ").replace(/\|/g, "/");
       if (status === 405) { rows.push(`| api | ${method} ${route} | 405 (method not offered) | PASS | - |`); continue; }
-      const ok = expectPublic ? status < 500 : [401, 403, 404].includes(status);
+      // The CanLII lookup answers {"enabled":false} before anything else when the feature is off (verifyCanlii): no work, no data.
+      const noWork = route === "/api/canlii/case" && status === 200 && /^\{"enabled":false\}$/.test(body);
+      const ok = expectPublic ? status < 500 : noWork || [401, 403, 404].includes(status);
       rows.push(`| api | ${method} ${route} | ${status} ${body} | ${ok ? "PASS" : "FAIL"} | should be ${expectPublic ? "public" : "sign-in"} |`);
       if (!ok) failures.push(`api ${method} ${route}`);
     }
   }
   fs.mkdirSync(test.info().outputDir, { recursive: true });
-  fs.writeFileSync(test.info().outputPath("signin-gate.md"), rows.join("\n") + "\n");
+  fs.writeFileSync(test.info().outputPath("signin-gate-api.md"), rows.join("\n") + "\n");
   expect(failures.filter((f) => f.startsWith("api ")), "routes answering a person who is not signed in").toEqual([]);
 });
