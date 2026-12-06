@@ -26,6 +26,17 @@ session counts as NOT signed in (`is_anonymous` exists in the installed auth-js 
 - 40 files app/api/**/route.ts: each already answers 401 or "skipped" to a guest except app/api/case/understand/route.ts:45 and app/api/classify-court-path/route.ts:60 (200, no AI), which Job 3 reopens for the one description.
 - Guest-only code to delete: src/lib/case-system/guestCarry.ts, app/_components/startSignIn.ts, app/builder/_components/SignInForSafetyCheck.tsx, GUEST_ACCOUNT_NOTICE (src/lib/auth/signUpConfirmation.ts:50), the scope "guest" entries in src/lib/case-system/storage/intakeStorageKeys.ts, the dead guest functions in app/builder/_components/builderDraftStorage.ts:123-170, the guest-only tests and the carry and matrix workflows.
 
+- app/api/canlii/case/route.ts: changed by this branch (sign-in gate: auth first, or the gate itself).
+- app/api/cases/drafts/route.ts: changed by this branch (sign-in gate: auth first, or the gate itself).
+- app/api/cases/event-candidates/route.ts: changed by this branch (sign-in gate: auth first, or the gate itself).
+- app/api/cases/events/route.ts: changed by this branch (sign-in gate: auth first, or the gate itself).
+- app/api/cases/facts/route.ts: changed by this branch (sign-in gate: auth first, or the gate itself).
+- app/api/cases/forms/filled/route.ts: changed by this branch (sign-in gate: auth first, or the gate itself).
+- app/api/cases/position/route.ts: changed by this branch (sign-in gate: auth first, or the gate itself).
+- app/api/intake/guided-turn/route.ts: changed by this branch (sign-in gate: auth first, or the gate itself).
+- app/api/intake/tidy-wording/route.ts: changed by this branch (sign-in gate: auth first, or the gate itself).
+- app/api/law/explain/route.ts: changed by this branch (sign-in gate: auth first, or the gate itself).
+
 ## How searched
 
 grep over app/ and src/ for `guest`, `Guest`, `guestCarry`, `startSignIn`, `SignInForSafetyCheck`, `GUEST_ACCOUNT_NOTICE`; find over app/ for page.tsx and route.ts; grep of every route.ts for `getAuthenticatedUser`, `withConfirmedGuidance`; grep of the words "sign in" on screen. Counts are re-made as each deletion is done and an empty search is pasted in the PR.
