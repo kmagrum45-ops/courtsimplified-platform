@@ -36,9 +36,9 @@ Criterion (reviewer 2, 5 Dec 2026): a row counts as STILL OWN-WAY when, on today
 
 **THE ONE COUNT: the guard prints it (`npm run test:side-one-owner` -> `OWN-WAY PLACES: N of 133`, the number of rows of the table below whose state is STILL OWN-WAY; it may only shrink, compared with origin/main's copy of this file). After PR 1 (#666) it is 42; PRs 2 to 5 move rows to MOVED and it drops. (PR 1's description said "14 moved": that counted 14 places edited, of which 9 are now MOVED rows; rows 8, 9 and 12 are still held copies and rows 65 and 100 were moved in part: the table, not that sentence, is the count.)**
 
-**Total still own-way: 42 of 133** (held copies 9, own reading logic 20, shown or asked in own words 9, given to the AI in own tokens 4). On the narrower reading 'places that read side by logic of their own, leaving out held copies, asked or shown words and AI tokens', it is 26 (reviewer 2: the 20 logic rows plus 114, 115, 117, 127, 128, 129). The earlier account of this branch ('14 moved, 2 in part, 22 not moved'; reviewer 1's 38) used a different criterion and left out 2, 52, 53, 55, 63, 72, 79, 88, 89, 90, 104, 109, 111, 117, 127 (accepted now), and counted 8, 9, 12 as moved when they still hold a copy (accepted: they are still own-way). Rows I dispute: none outright; borderline are 2 (it writes the start answer, the owner's own input, but is a separate held copy), 63 and 79 (the token sets, one hop from the owner), and 104, 109, 111 (they only repeat 90, 89, 88).
+**History of the count: 42 after part 1 (#666); 33 after part 2 (#668: rows 69, 86, 88, 89, 90, 104, 109, 111, 114); 24 after part 3 (#669: rows 38, 39, 40, 66, 67, 71, 72, 78, 117). Parts 4 and 5 move the rest. The number the guard prints is the count; the sentences of earlier parts below are history.**
 
-Of the 133: 91 are through the owner (82 already so on main, 9 moved in this branch: rows 42, 43, 44, 47, 64, 77, 82, 96, 132); 42 are still own-way. Each still-own-way row is also said to be in the guard's declared list, or 'not seen by the guard' (a held copy, a default or a prompt has no role word to count; the extended guard cannot see those).
+Of the 133, the table below states every row (through the owner, MOVED in a part, or STILL OWN-WAY); the guard prints the totals.
 
 | Row | State | Detail |
 |---|---|---|
@@ -79,9 +79,9 @@ Of the 133: 91 are through the owner (82 already so on main, 9 moved in this bra
 | 35 | through the owner | [SC] src/lib/case-system/caseFile/aiCaseContext.ts:38-42 sideOfFile: s |
 | 36 | through the owner | [all] src/lib/case-system/caseFile/situationHeld.ts:41-48: a slot hold |
 | 37 | through the owner | [all] src/lib/case-system/sideChange.ts:72 sideIn and :79 onSideChange |
-| 38 | STILL OWN-WAY | [CV, FA, SC] app/builder/_components/storyAnswers.ts:142-163 civilRole -- story reader of side; storyAnswers.ts declared |
-| 39 | STILL OWN-WAY | [FA] src/lib/case-system/familyStoryReading.ts:58 respondingInFamilySt -- story reader of side; familyStoryReading.ts declared |
-| 40 | STILL OWN-WAY | [SC] intakeReview.ts:771-776 SIDE_CUES, used :830-831: a third story r -- story reader of side; intakeReview.ts declared |
+| 38 | MOVED (round 11, d) | the ONE story reader of side, kept: storyAnswers.ts readSideOfStory / sideFromStory, owner tokens, never written to the slot |
+| 39 | MOVED (round 11, d) | deleted: respondingInFamilyStory; its callers read the one reader |
+| 40 | MOVED (round 11, d) | deleted: SIDE_CUES; suggestInitialAnswers offers the question's own choice from the one reader |
 | 41 | through the owner | [all] intakeReview.ts:136 and :822: the review decides "responding" fr |
 | 42 | MOVED (this branch) | [SC] intakeReview.ts:720 (PANEL_FACT) and :755: a review answer or the -- PANEL_FACT: unknown no longer 'plaintiff'; retrievalSideOf |
 | 43 | MOVED (this branch) | [SC] stageFromAnswers.ts:190-194 sideInAnswer, used :169-173: side fro -- sideInAnswer is retrievalSideOf(sideWordOf) |
@@ -107,19 +107,19 @@ Of the 133: 91 are through the owner (82 already so on main, 9 moved in this bra
 | 63 | STILL OWN-WAY | [all] src/lib/case-system/understanding/understandRequest.ts:34, :43:  -- AI's third token set ('starting'); understandRequest.ts declared |
 | 64 | MOVED (this branch) | [all] src/lib/case-system/stage-map/resolveCasePosition.ts:144, :201 ( -- resolve-stage roleFrom through the owner |
 | 65 | STILL OWN-WAY | [SC] src/lib/case-system/intelligence/smallClaimsIntelligenceEngine.ts -- SC engine: about ten own signals; smallClaimsIntelligenceEngine.ts declared (role box moved) |
-| 66 | STILL OWN-WAY | [FA] src/lib/case-system/familyAiIntakeNormalizer.ts:253 normalizeRole -- Family normalizer phrase lists; familyAiIntakeNormalizer.ts declared |
-| 67 | STILL OWN-WAY | [all] src/lib/case-system/intelligence/narrativePrefill.ts:160-180: yo -- narrativePrefill story phrases; declared |
+| 66 | MOVED (round 11, d) | normalizeRole reads the one reader; phrase lists deleted |
+| 67 | MOVED (round 11, d) | narrativePrefill reads the one reader; phrase tests deleted (a story saying both is still asked) |
 | 68 | through the owner | [all] src/lib/case-system/forms/applicabilitySuggestions.ts:120-127 (f |
 | 69 | MOVED (side part 2) | [all] app/api/cases/form-applicability/route.ts:146-155 procedureStage -- confirmed stage before start answer; form-applicability/route.ts and FormsWorkspace.tsx declared; OPEN, owner decision |
 | 70 | through the owner | [SC] src/lib/case-system/caseReview/caseReview.ts:101 isPlaintiff, fro |
-| 71 | STILL OWN-WAY | [FA] app/builder/_components/FamilyStatusTriage.tsx:178-179: start ans -- falls back to the Family story reader; not seen itself (the reader is declared) |
-| 72 | STILL OWN-WAY | [all] app/builder/page.tsx:1329-1334 (the builder's respondingSide, wi -- builder/page.tsx falls back to the Family story reader; not seen itself |
+| 71 | MOVED (round 11, d) | FamilyStatusTriage falls back to the one reader |
+| 72 | MOVED (round 11, d) | builder/page.tsx falls back to the one reader |
 | 73 | through the owner | [all] app/cases/[id]/layout.tsx:178-183 (the case pages' responding, w |
 | 74 | through the owner | [all] src/lib/case-system/caseFile/factQuestions.ts:95-98 homeQuestion |
 | 75 | through the owner | [all] src/lib/case-system/caseFile/factSave.ts:120: a plaintiff's own  |
 | 76 | through the owner | [CV, FA] src/lib/case-system/caseFile/storyLines.ts:48, :63, :72: the  |
 | 77 | MOVED (this branch) | [SC] src/lib/case-system/intake/orchestrateIntakeTurn.ts:438, :468, :4 -- orchestrateIntakeTurn through sideWordOf |
-| 78 | STILL OWN-WAY | [SC] questionBank.ts:231-738 (appliesWhen role plaintiff / defendant)  -- questionBank.ts (25) and educationTopics.ts (5) appliesWhen role tables; declared |
+| 78 | MOVED (round 11, e) | questionBank (24) and educationTopics (5) say bringing / responding; evaluateFactCondition reads facts.role through sideWordOf; test:role-tables |
 | 79 | STILL OWN-WAY | [SC] src/lib/case-system/intelligence/groundedCognition.ts:77, :281: s -- groundedCognition fed the brain's 'plaintiff' default; courtSimplifiedBrain.ts declared |
 | 80 | through the owner | [all] src/lib/case-system/parties/parties.ts:562-566 partiesByRole and |
 | 81 | through the owner | [SC, FA] src/lib/case-system/forms/maps/form9A.ts:28, form10A.ts:35, f |
@@ -158,7 +158,7 @@ Of the 133: 91 are through the owner (82 already so on main, 9 moved in this bra
 | 114 | MOVED (side part 2) | [all] The generated PDF from "/api/generate-form": called FormsWorkspa -- generated PDF; generate-form declared, OPEN |
 | 115 | STILL OWN-WAY | [CV, FA] The home page's reading card fact rows (the AI may write "You -- home card shows the AI's fact rows ('Your side'); not seen by the guard; OPEN |
 | 116 | through the owner | [FA] The child support application, hidden from the respondent: app/bu |
-| 117 | STILL OWN-WAY | [FA] The Family form's served-date box, by side or story: FamilyIntake -- Family served-date box falls back to the story reader; FamilyIntake declared |
+| 117 | MOVED (round 11, d) | FamilyIntake falls back to the one reader |
 | 118 | through the owner | [SC] Content written for the person sued, picked by side (row 58): src |
 | 119 | through the owner | [CV, FA] The case page's story lines (amount against the person): Case |
 | 120 | through the owner | [all] The page's suggested broad stage: app/builder/page.tsx:2233, app |

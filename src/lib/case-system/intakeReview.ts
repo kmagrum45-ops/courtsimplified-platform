@@ -9,7 +9,7 @@ import { readCheckpoint, type Checkpoint } from "./intakeCheckpoint";
 import { freshSections, storyAnswersOutdated } from "./storyBasis";
 import { locationOf, storyOf, STORY_INPUT_KEYS, STORY_SECTION, confirmedLocationOf } from "./intakeStory";
 import { familyGuidedFields, civilGuidedFields, isAnswered, familyTimelineValues, servedDateOf, FAMILY_FILED_OPTIONS, FAMILY_ISSUE_OPTIONS, CIVIL_ISSUE_OPTIONS, CIVIL_DOCUMENT_OPTIONS, SMALL_CLAIMS_FILED_OPTIONS } from "../../../app/builder/_components/guidedFields";
-import { kindsFromStory, type KindCue } from "../../../app/builder/_components/storyAnswers";
+import { kindsFromStory, sideFromStory, type KindCue } from "../../../app/builder/_components/storyAnswers";
 import { readingFactsOf, type ReadingFact } from "./caseFile/storyOffers";
 import { readStoryFacts, type StoryCourt, type StoryReading, type StoryValue } from "./caseFile/storyReader";
 import { PARTY_FORM_FIELDS } from "./caseFile/oldParties";
@@ -770,12 +770,6 @@ export function initialAnswersOf(checkpoint: Checkpoint): Record<string, string>
   return Object.fromEntries(Object.entries(answers).filter(([, value]) => typeof value === "string" && value.trim())) as Record<string, string>;
 }
 
-const SIDE_CUES: [RegExp, string][] = [
-  [/\b(i was served|served me|sued me|suing me|claim against me|claimed against me|they are claiming|plaintiff's claim against)\b/i, "Responding to a claim (defendant)"],
-  // The person telling a story about money they paid out is the one bringing the claim
-  // ("a contractor took a $3,000 deposit and never did the work", re-test 2026-10-18).
-  [/\b(owes? me|owed me|never paid|did not pay|didn't pay|won't pay|refused to (pay|refund|return)|kept my|i want to sue|i want (my|the) money|never came back|left the work|did not return|i paid|we paid|paid (him|her|them|a|an|the)|took (my|our|a|an|the)\b[^.]{0,30}\b(deposit|money|payment)|never (did|finished|completed|delivered|showed up|started))\b/i, "Bringing the claim (plaintiff)"],
-];
 /** Small Claims' cue table for "What kind of dispute is this?", read by the one shared reader (storyAnswers.ts kindsFromStory). */
 /**
  * Answers to "What kind of dispute is this?" worded for the person suing (role audit, 11 Nov; test:side-wording). Not
@@ -829,8 +823,12 @@ export function suggestInitialAnswers(checkpoint: Checkpoint): Record<string, st
   // one-click rule for the amount. Someone responding: the story only (no reading), as before.
   const read = quotesOf(statedInStory(story, responding ? [] : readingFactsOf(checkpoint.sections, whole), undefined, { oneClick: true }));
   if (read.whenHappened) out["sc-orient-when-happened"] = String(read.whenHappened.value);
-  const side = SIDE_CUES.find(([cue]) => cue.test(story));
-  if (side) out["sc-orient-role"] = side[1];
+  // The side: the one story reader of side (storyAnswers.ts sideFromStory), offered in this question's own choices for the
+  // person to confirm. Not read from the claim's facts ("owes me", "I paid"): those say what happened, not which side the
+  // person is on (round 11 (d)).
+  const sideRead = sideFromStory(whole, "small-claims");
+  const sideChoice = sideRead ? QUESTION_BANK.find((question) => question.id === "sc-orient-role")?.choices?.find((choice) => sideWordOf(choice) === sideRead.value) : undefined;
+  if (sideChoice) out["sc-orient-role"] = sideChoice;
   // Someone billed for work they did and was not paid is owed money, whatever the work was
   // (re-test round 7: an unpaid renovation invoice was suggested as "a service you paid for").
   // A loan named ("I lent my cousin $2,000 and she never paid it back") is a loan, not money owed for work.

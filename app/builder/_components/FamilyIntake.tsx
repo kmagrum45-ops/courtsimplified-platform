@@ -52,7 +52,8 @@ import TidyWordingReview from "./TidyWordingReview";
 import GuidedFormChat, { type GuidedValues } from "./GuidedFormChat";
 import { FAMILY_FILED_OPTIONS, FAMILY_ISSUE_OPTIONS, familyGuidedFields, familyTimelineAnswer, familyTimelineValues } from "./guidedFields";
 import { chatClosingFor } from "./motionToChange";
-import { existingFamilyOrder, respondingInFamilyStory } from "./FamilyStatusTriage";
+import { existingFamilyOrder } from "./FamilyStatusTriage";
+import { sideFromStory } from "./storyAnswers";
 import type { PersonAnswers } from "./stageFromAnswers";
 import { SourcedQuestionsCard, useSourcedQuestions, withSourcedAnswerList, type SourcedAnswer } from "./SourcedQuestions";
 import {
@@ -992,7 +993,7 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
             closing={chatClosingFor(
               [facts, goal].filter(Boolean).join("\n"),
               existingFamilyOrder(facts) || filedDocuments.includes("order-agreement"),
-              fromStart.role ? sideWordOf(fromStart.role) === "responding" : respondingInFamilyStory(facts),
+              fromStart.role ? sideWordOf(fromStart.role) === "responding" : sideFromStory(facts, "family")?.value === "responding",
             )}
           />
           {/* The one-at-a-time route too: its Continue says what is missing beside it (#468 re-test). */}

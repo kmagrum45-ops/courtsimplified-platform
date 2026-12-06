@@ -128,7 +128,7 @@ export const GUARD_PATTERNS: readonly GuardPattern[] = [
   { id: "sd.yourRole", fact: "side", rows: [91, 94, 95, 99], regex: /\byourRole\b/ },
   { id: "sd.sideFromParts", fact: "side", rows: [92], regex: /\bsideFromParts\(/ },
   { id: "sd.homeSideRename", fact: "side", rows: [96], regex: /side:\s*"starting"/ },
-  { id: "sd.roleFromStory", fact: "side", rows: [97], regex: /\bfamilyRoleFromStory\b|\bcivilRoleFromStory\b/ },
+  { id: "sd.roleFromStory", fact: "side", rows: [97], regex: /\bexport function readSideOfStory\b/ },
   { id: "sd.sideInAnswer", fact: "side", rows: [98], regex: /\bsideInAnswer\(/ },
   { id: "sd.caseFilePanelMaps", fact: "side", rows: [100], regex: /file\.side\.value\s*===/ },
   { id: "sd.roleWordsLabel", fact: "side", rows: [101], regex: /\bSMALL_CLAIMS_ROLE_WORDS\b/ },

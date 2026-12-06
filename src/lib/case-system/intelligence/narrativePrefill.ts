@@ -1,4 +1,5 @@
 import { sideWordsOf } from "../caseFile/sideWords";
+import { readSideOfStory } from "../../../../app/builder/_components/storyAnswers";
 import { dateMentionsIn } from "../dates";
 import { sentences } from "../sentences";
 import { claimAmountFromStory } from "../claimAmount";
@@ -158,27 +159,22 @@ export function extractNarrativePrefill(args: {
     questions.push("What exact address or contact detail should be used, and whose is it?");
   }
 
-  const wasServed = /\b(?:i was served|i received)\b/i.test(lower);
-  const served = /\b(?:i served|i filed)\b/i.test(lower);
-  if (wasServed && served) {
+  // The person's side: the one story reader of side (storyAnswers.ts), never phrase lists of this file's own ("I received the
+  // invoice" and "I served the food at the event" were read as sides). A story that plainly says both is asked, not guessed.
+  const { side, both } = readSideOfStory(narrative, args.courtPath);
+  if (both) {
     addReview(facts, "yourRole", "contradictory", narrative);
-    // Was "You described both serving and being served." — an assertion about
-    // what the user said, produced by two regexes over their narrative. "I
-    // received the invoice" and "I served the food at the event" both match.
-    // The question is asked without telling them what they said.
+    // Was "You described both serving and being served." -- an assertion about what the user said. The question is asked
+    // without telling them what they said.
     questions.push("Are you the one who started this case, or the one responding to it?");
-  } else if (wasServed) {
-    addDirect(facts, "yourRole", args.courtPath === "small-claims" ? "Defendant / responding party" : sideWordsOf(args.courtPath).responds.toLowerCase(), "I was served/received");
-    addDirect(facts, "caseStage", "already-started", "I was served/received");
-  } else if (served) {
-    // Family's starting party is the applicant, not a "plaintiff" (FLR r. 2 (1)): the court's own words (parties.ts sideWordsOf).
-    addDirect(
-      facts,
-      "yourRole",
-      args.courtPath === "small-claims" ? "Plaintiff / claimant" : sideWordsOf(args.courtPath).starts.toLowerCase(),
-      "I served/filed",
-    );
-    addDirect(facts, "caseStage", "already-started", "I served/filed");
+  } else if (side) {
+    // The court's own words for the side (parties/sideWords.ts); Small Claims' chat labels are its own two choices.
+    const words = sideWordsOf(args.courtPath);
+    const responding = side.value === "responding";
+    const value = args.courtPath === "small-claims" ? (responding ? "Defendant / responding party" : "Plaintiff / claimant") : (responding ? words.responds : words.starts).toLowerCase();
+    addDirect(facts, "yourRole", value, side.quote);
+    // Being served means the case has started; "I want to sue" does not say it has.
+    if (responding) addDirect(facts, "caseStage", "already-started", side.quote);
   }
 
   return { courtPath: args.courtPath, caseId: args.caseId, narrative, facts, questions };

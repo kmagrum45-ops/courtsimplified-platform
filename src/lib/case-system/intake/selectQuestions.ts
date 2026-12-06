@@ -29,6 +29,7 @@ import {
 } from "./questionBank";
 import { mayShowQuestion } from "../caseFile/factStatus";
 import type { CaseFile } from "../caseFile/caseFile";
+import { sideWordOf } from "../caseFile/side";
 
 export type IntakeFacts = Partial<Record<KnownFactField, string | number | boolean>>;
 
@@ -53,7 +54,12 @@ export function evaluateFactCondition(condition: FactCondition, facts: IntakeFac
     return condition.any.some((inner) => evaluateFactCondition(inner, facts));
   }
 
-  const value = facts[condition.field];
+  // The person's side is read by the one owner (caseFile/side.ts), never by the chat's exact word: a table says
+  // "bringing" or "responding", and facts.role may hold "plaintiff", "Plaintiff / claimant", "Bringing the claim
+  // (plaintiff)" or any other word for it. Only a comparison reads the side; "exists" and "notExists" still ask
+  // whether the chat has recorded a role at all.
+  const comparesSide = condition.field === "role" && (condition.op === "equals" || condition.op === "in");
+  const value = comparesSide ? (sideWordOf(facts.role) ?? undefined) : facts[condition.field];
   switch (condition.op) {
     case "exists":
       return value !== undefined;
