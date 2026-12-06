@@ -34,10 +34,13 @@ August 2026 and older than the situation record and the case file.
    review's role copies, the Family and Civil boxes' saved role, the chat's role, the guided questions' side gate, the chat
    answer in `stageFromAnswers.ts` and the strategy panel all go through `sideWordOf` / `retrievalSideOf` (a side that is not
    known stays unknown: the strategy panel waits instead of sending "plaintiff"). `test:side-one-owner` counts every place
-   that reads a side from role words of its own (six shapes: a regex, a regex in a const or table, `new RegExp`, a
-   comparison with a role word, `.includes` / `includesAny`, a lookup table), lists each file that still has some with why
+   that reads a side from role words of its own (twelve shapes: a regex, a regex in a const or table, `new RegExp`, a
+   comparison with a role word, `.includes` / `includesAny`, a lookup table, a const array of role phrases, the questionBank
+   `appliesWhen` role tables, the stage read as a side, a ternary yielding a role token, `.where` reads, `sideOf(x) !== null`), lists each file that still has some with why
    (story readers that only offer a side, step ids, document ids, party labels, PDF field names, the AI layer's tokens), and
-   fails on a new one; the list may only shrink. Still open: the generated PDF puts the person in the plaintiff's boxes
+   fails on a new one; the list may only shrink. On the stricter reading (a held copy, a default or a shown word of its own
+   counts) 42 of the 133 places of `docs/status/places/fix-side-one-owner.md` are still own-way
+   (`docs/status/places/fix-side-finish.md` lists every row). Still open: the generated PDF puts the person in the plaintiff's boxes
    whatever side they are (`app/api/generate-form/route.ts`), the Forms page reads the confirmed stage before the start
    answer, and the Parties step and filled forms default an unknown side to the plaintiff.
 3. **The story is read for suggestions.** Small readers (`app/builder/_components/storyAnswers.ts`,
