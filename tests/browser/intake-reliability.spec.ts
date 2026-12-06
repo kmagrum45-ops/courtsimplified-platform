@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { grantSiteAccess } from "./harness/siteAccess";
 import { STORY_LABEL } from "../../src/lib/case-system/copy/storyGuidance";
 import { homeQuestionsFor } from "../../src/lib/case-system/caseFile/factQuestions";
+import { fakeAccount } from "./harness/syntheticIntakeAccount";
 
 test.use({ trace: "off", screenshot: "off" });
 
@@ -36,6 +37,7 @@ for (const [court, label] of [["family", "Family"], ["civil", "Civil"]]) {
     // Each answer of its question's type (an amount for an amount question, a date for a date question): one that is not is not recorded, and is asked again.
     const answerOf = (id: string, words: string) => /amount/i.test(id) ? "$2,400" : /when/i.test(id) ? "March 2026" : words;
     const FIRST = answerOf(questions[0].id, "My complete answer remains here.");
+    await fakeAccount(page);
     await grantSiteAccess(page);
     await page.route("**/api/case/understand", async (route) => {
       lastAnswers = route.request().postDataJSON().answers ?? [];

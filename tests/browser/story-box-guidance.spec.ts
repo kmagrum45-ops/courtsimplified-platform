@@ -136,8 +136,9 @@ const BOXES: [string, (page: Page) => Promise<Box>][] = [
 ];
 
 for (const [name, open] of BOXES) {
-  test(`story box, guest: ${name}`, async ({ page }, testInfo) => {
+  test(`story box: ${name}`, async ({ page }, testInfo) => {
     test.setTimeout(180_000);
+    await fakeAccount(page);
     await checkBox(page, testInfo, `${name}-guest`, open);
   });
 }

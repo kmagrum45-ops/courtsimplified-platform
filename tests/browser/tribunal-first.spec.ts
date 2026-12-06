@@ -31,6 +31,7 @@ import { openBuilder } from "./harness/builderGate";
 import { serveModelStandIns } from "./harness/thisCommitServer";
 import { STORY_LABEL } from "../../src/lib/case-system/copy/storyGuidance";
 import { OUT_OF_SCOPE_FORUMS } from "../../src/lib/case-system/intelligence/outOfScopeForums";
+import { fakeAccount } from "./harness/syntheticIntakeAccount";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000 });
 
@@ -62,7 +63,8 @@ async function expectNotice(page: Page) {
 }
 
 for (const court of COURTS) {
-  for (const who of ["signed-in", "guest"] as const) {
+  // Signed in only: a person who is not signed in cannot reach the first question (Round 16, R1).
+  for (const who of ["signed-in"] as const) {
     test(`home page: the LTB notice comes first, no questions -- ${court}, ${who}`, async ({ page }) => {
       test.setTimeout(300_000);
       const userId = who === "signed-in" ? await authenticateRealTestUser(page, { realCases: true }) : null;

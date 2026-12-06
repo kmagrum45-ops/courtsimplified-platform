@@ -24,6 +24,7 @@ import { grantSiteAccess } from "./harness/siteAccess";
 import { ACKNOWLEDGEMENT_KEY } from "../../src/lib/content-library/acknowledgement";
 import { STORY_LABEL } from "../../src/lib/case-system/copy/storyGuidance";
 import { WORK_ROUTE } from "../../scripts/verification/noticeGateList";
+import { fakeAccount } from "./harness/syntheticIntakeAccount";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000 });
 
@@ -87,6 +88,7 @@ for (const court of ["civil", "family"] as const) {
 
   test(`home page, guest: left and come back before accepting, the story is kept and nothing was sent -- ${court}`, async ({ page }) => {
     test.setTimeout(300_000);
+    await fakeAccount(page);
     await grantSiteAccess(page);
     await bySpec(page);
     await page.goto(`/?path=${court}`);

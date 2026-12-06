@@ -213,6 +213,7 @@ for (const court of ["family", "civil"] as const) {
 // saved over the story, and the story changes only on Save.
 test("civil: emptying the story while editing keeps the editor open and the typing; only Save changes the story", async ({ page }) => {
   test.setTimeout(180_000);
+  await fakeAccount(page);
   await openBuilder(page, "civil", { story: ORIGINAL });
   await page.getByTestId("guided-form-show-form").click();
   await page.getByRole("button", { name: "Edit case story", exact: true }).click();
