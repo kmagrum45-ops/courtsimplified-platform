@@ -81,3 +81,9 @@ Every site file against main (this branch is stacked; the earlier branches' file
 - src/lib/case-system/understanding/understandCase.ts
 - src/lib/content-library/nextStepPractical.ts
 - app/cases/_components/CaseFilePanel.tsx
+
+Lead's decision (7 Dec): the step has ONE wording everywhere, its title from the stage map. The top line's "now: <question>" now says the step's title
+(src/lib/case-system/situation/situation.ts `situationLineParts`, the title; `situationLine` is built from it) and the step part carries data-fact="step" in
+app/_components/SituationQuestions.tsx (SituationLine), app/cases/[id]/layout.tsx (header; the counted words of caseStageLine when the step has them) and
+app/forms/FormsWorkspace.tsx (forms page). The question phrasing stays where the person chooses a step. Site files added: src/lib/case-system/situation/situation.ts,
+app/_components/SituationQuestions.tsx, app/forms/FormsWorkspace.tsx.

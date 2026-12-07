@@ -41,7 +41,7 @@ if (situation && step) {
   const other = (["conference", "trial", "motion", "enforcement"] as const).find((candidate) => candidate !== own)!;
   check("a later confirmed stage that disagrees drops the start step", chosenStepIn({ stepId: null, confirmedStage: other, } as never, situation, "small-claims") === null);
   // The case page's top line (situationLine) names the step the one owner gives, never a different one (owner, round 10).
-  const asked = (id: string | null) => (id ? findStage(id)?.userQuestion ?? "" : "");
+  const asked = (id: string | null) => (id ? findStage(id)?.title ?? "" : "");
   const startLine = situationLine(situation) ?? "";
   check("the top line, given no step, names the start answers' step", asked(step) !== "" && startLine.includes(`now: “${asked(step)}”`));
   const trialStep = "plaintiff:trial-date-set";

@@ -287,7 +287,7 @@ const COURT_LINE: Record<SituationCourt, { bringing: string; responding: string 
  * "settlement conference scheduled" at the start and "a trial is coming up" later, the line kept the conference). Left out
  * (undefined), as on the start questions before any case exists, it is the step the start answers name.
  */
-export function situationLine(situation: Situation, chosenStep?: string | null): string | null {
+export function situationLineParts(situation: Situation, chosenStep?: string | null): { head: string; step: string | null } | null {
   const side = sideOf(situation);
   if (!side || !situation.court) return null;
   const parts = [COURT_LINE[situation.court][side]];
@@ -297,8 +297,17 @@ export function situationLine(situation: Situation, chosenStep?: string | null):
   if (nothingFiled(situation)) parts.push("nothing filed yet");
   const step = chosenStep === undefined ? stepFromSituation(situation, situation.court) : chosenStep;
   const stage = step ? findStage(step) : null;
-  if (stage) parts.push(`now: “${stage.userQuestion}”`);
-  return parts.join(" · ");
+  // The step is worded by its title from the stage map, the same words as "Where you are" on the card and "Where the case is" on the case page (step job, 7 Dec 2026).
+  return { head: parts.join(" · "), step: stage ? stage.title : null };
+}
+
+/** The words round the step in the top line, written once here so no page writes a "now:" of its own. */
+export const NOW_LEAD = " · now: “";
+export const NOW_TAIL = "”";
+
+export function situationLine(situation: Situation, chosenStep?: string | null): string | null {
+  const line = situationLineParts(situation, chosenStep);
+  return line ? (line.step ? `${line.head}${NOW_LEAD}${line.step}${NOW_TAIL}` : line.head) : null;
 }
 
 /**
