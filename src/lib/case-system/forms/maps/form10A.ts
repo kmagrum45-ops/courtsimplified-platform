@@ -22,9 +22,10 @@
  * The words beside each blank box are in copy/formBoxCopy.ts, by id. Pure. States no law.
  */
 import { respondsToTheCase } from "../../caseFile/caseFile";
+import { otherPartyOf } from "../../caseFile/otherParty";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import type { BoxEntry, FormMapDefinition, FormContext } from "../formMap";
-import { blank, each, needsWording } from "../mapHelpers";
+import { blank, needsWording } from "../mapHelpers";
 import { partyBoxes } from "../partyBoxes";
 import { splitToBoxes } from "../textFit";
 import { formatAmountForForm } from "../../format/recordedAmount";
@@ -81,12 +82,15 @@ export const FORM_10A: FormMapDefinition = {
     }, person, "defendants[0]", "the defendant", true)),
     "Additional defendant(s) listed on attached Form 1A": againstWhomBox,
     "Defendant under 18 years of age": blank(FORM_BOX_WHY.underEighteenByHand),
-    ...each([
-      "Last name, or name of company - Defendant", "First name - Defendant", "Second name - Defendant", "Also known as - Defendant",
-      "Address (street number, apt., unit) - Defendant", "City/Town - Defendant", "Province - Defendant", "Phone Number - Defendant", "Postal code - Defendant", "Email address - Defendant",
-      "Defendant's Representative", "Defendant's Representative's Law Society of Ontario Number", "Address (street number, apt., unit) - Defendant's Representative", "City/Town - Defendant's Representative",
-      "Province - Defendant's Representative", "Phone number - Defendant's Representative", "Postal code - Defendant's Representative", "Email address - Defendant's Representative",
-    ], againstWhomBox),
+    // The Defendant by Defendant's Claim: the other party of the case, read from its one owner (caseFile/otherParty.ts otherPartyOf; a3's finding of
+    // 7 Dec 2026: these boxes were blank though the other party is known). Filled only when the person is the defendant; whom the claim is against
+    // beyond them is the person's to add (the additional-defendants box stays blank).
+    ...onlyForTheDefendant(partyBoxes({
+      lastOrCompany: "Last name, or name of company - Defendant", first: "First name - Defendant", second: "Second name - Defendant", alsoKnownAs: "Also known as - Defendant",
+      street: "Address (street number, apt., unit) - Defendant", city: "City/Town - Defendant", province: "Province - Defendant", phone: "Phone Number - Defendant", postalCode: "Postal code - Defendant", email: "Email address - Defendant",
+      repName: "Defendant's Representative", repLso: "Defendant's Representative's Law Society of Ontario Number", repStreet: "Address (street number, apt., unit) - Defendant's Representative", repCity: "City/Town - Defendant's Representative",
+      repProvince: "Province - Defendant's Representative", repPhone: "Phone number - Defendant's Representative", repPostalCode: "Postal code - Defendant's Representative", repEmail: "Email address - Defendant's Representative",
+    }, (ctx) => otherPartyOf(ctx.file).list[0], "plaintiffs[0]", "the other party", false)),
 
     // ---- Pages 2 and 3: the reasons for the person's own claim (not their defence: the record holds no such words yet)
     "Claim number, page 2": claimNumberBox,

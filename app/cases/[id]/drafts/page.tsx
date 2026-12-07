@@ -17,6 +17,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { partyNames } from "@/src/lib/case-system/parties/parties";
+import { otherPartyOf } from "@/src/lib/case-system/caseFile/otherParty";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 
 import TidyWordingReview from "../../../builder/_components/TidyWordingReview";
@@ -244,7 +245,7 @@ export default function CaseDraftsSection() {
     if (draft.kind === "your-story") return yourStoryOfRecord(recordCtx, given);
     if (draft.kind === "affidavit-outline") return affidavitOutlineOfRecord(recordCtx, given);
     if (draft.kind === "starting-document") return courtPath === "small-claims" ? claimDraftOfRecord(recordCtx, given) : startingDocumentDraft(courtPath, master.intakeData as StartingDocumentIntake, new Date(), fileNow);
-    if (draft.kind === "responding-document") return respondingDocumentDraft(courtPath, master.intakeData as RespondingDocumentIntake, new Date(), fileNow.parties.recorded ? partyNames(fileNow.parties.list) : undefined);
+    if (draft.kind === "responding-document") return respondingDocumentDraft(courtPath, master.intakeData as RespondingDocumentIntake, new Date(), { you: partyNames(fileNow.parties.recorded ? fileNow.parties.list : []).you, others: otherPartyOf(fileNow, (master.intakeData as RespondingDocumentIntake).otherParty).names });
     return null;
   };
   /**
@@ -375,7 +376,7 @@ export default function CaseDraftsSection() {
               description="Your response to the case, laid out from your answers, to compare with the official form."
               onClick={() => {
                 const held = caseFileOfMaster(master, courtPath);
-                const draft = respondingDocumentDraft(courtPath, master.intakeData as RespondingDocumentIntake, now(), held.parties.recorded ? partyNames(held.parties.list) : undefined);
+                const draft = respondingDocumentDraft(courtPath, master.intakeData as RespondingDocumentIntake, now(), { you: partyNames(held.parties.recorded ? held.parties.list : []).you, others: otherPartyOf(held, (master.intakeData as RespondingDocumentIntake).otherParty).names });
                 if (draft) void create(draft);
               }}
             />

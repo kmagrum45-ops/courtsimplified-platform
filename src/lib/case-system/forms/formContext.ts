@@ -8,6 +8,7 @@
 import { askedQuestionsOf, caseFileOf, knownSideOf, storyOfFile, type CaseFile } from "../caseFile/caseFile";
 import { parseRecordedAmount } from "../format/recordedAmount";
 import { partiesByRole, storyWithoutPartyDetails, type Party } from "../parties/parties";
+import { otherPartyOf } from "../caseFile/otherParty";
 import { personWordsOnly } from "../personWords";
 import type { Checkpoint } from "../intakeCheckpoint";
 import type { FormContext } from "./formMap";
@@ -40,7 +41,9 @@ export function formContextOfFile(file: CaseFile, asked: readonly string[]): For
   // The side the case file holds (side.ts, the one owner's order). Not known: nobody is the plaintiff by default; the
   // parties stay as "yours" and "others", and no form is filled (round 11, rows 109 and 111).
   const side = knownSideOf(file);
-  const mine = partiesByRole(file.parties.list, true);
-  const sides = side ? partiesByRole(file.parties.list, side === "bringing") : { plaintiffs: [] as Party[], defendants: [] as Party[] };
+  // The other side is the other party's one owner's (caseFile/otherParty.ts), the person's own side the record's.
+  const theirs = otherPartyOf(file).list;
+  const mine = { plaintiffs: partiesByRole(file.parties.list, true).plaintiffs, defendants: theirs };
+  const sides = side ? (side === "bringing" ? { plaintiffs: mine.plaintiffs, defendants: theirs } : { plaintiffs: theirs, defendants: mine.plaintiffs }) : { plaintiffs: [] as Party[], defendants: [] as Party[] };
   return { file, sideKnown: side !== null, plaintiffs: sides.plaintiffs, defendants: sides.defendants, yours: mine.plaintiffs, others: mine.defendants, amount: heldAmount(file), reasons: reasonsOf(file, asked) };
 }

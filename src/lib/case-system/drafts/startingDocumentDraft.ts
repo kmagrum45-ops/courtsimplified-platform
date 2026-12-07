@@ -14,6 +14,7 @@
  * what they have not given yet.
  */
 
+import { otherPartyOf } from "../caseFile/otherParty";
 import { userStory } from "../userStory";
 import { draftSmallClaimsPlaintiffClaim, type ClaimDraftInput } from "../claimDraftEngine";
 import type { CaseFile } from "../caseFile/caseFile";
@@ -78,7 +79,7 @@ export function startingDocumentDraft(
     createdAt: stamp,
     updatedAt: stamp,
     sections: [
-      part("Parties", [`Applicant/Plaintiff: ${intake.yourName || "Not entered"}`, `Other party: ${intake.otherParty || "Not entered"}`]),
+      part("Parties", [`Applicant/Plaintiff: ${intake.yourName || "Not entered"}`, `Other party: ${(file ? otherPartyOf(file, intake.otherParty).words : intake.otherParty) || "Not entered"}`]),
       part(spec.factsHeading, [userStory(intake) || "No facts entered yet."]),
       part("Requested outcome", [intake.goal || "No requested outcome entered yet."]),
       part("Amount and timeline", [amount ? `Amount entered: ${amount}` : "No amount entered.", intake.timeline || "No timeline entered yet."]),

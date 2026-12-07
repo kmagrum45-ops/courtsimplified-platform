@@ -3,6 +3,7 @@
 import { factStatus } from "../../src/lib/case-system/caseFile/factStatus";
 import { OPEN_WHOLE_FORM_EVENT } from "./_components/openWholeForm";
 import { partyNames } from "../../src/lib/case-system/parties/parties";
+import { otherPartyOf } from "../../src/lib/case-system/caseFile/otherParty";
 import { useIntakeReviewView, useIntakeState, useStory, useCaseLocation, useIntakeRecovery, IntakeRecoveryBoundary, useSituation } from "../_components/IntakeRecovery";
 import { SmallClaimsFlow } from "./_flow/SmallClaimsFlow";
 import { ResultsBlocks } from "./_flow/ResultsBlocks";
@@ -104,7 +105,7 @@ import { savedStepOf } from "../../src/lib/case-system/savedStep";
 import { readCasePosition, storyHintsForDates, storyWithTimeline } from "../../src/lib/case-system/casePosition";
 import { suggestedNoticeStep } from "../../src/lib/case-system/claim-types/noticeStep";
 import { caseTitleFromIntake, isGeneratedTitle } from "../../src/lib/case-system/caseTitle";
-import { caseFileOfMaster, heldWordsOf, withConfirmedStage } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
+import { otherPartyHeldOfMaster, withConfirmedStage } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { userWordsOf } from "../../src/lib/content-library/forms/formsInText";
 import { type CaseDraft } from "../../src/lib/case-system/drafts/caseDrafts";
 import { startingDocumentDraft } from "../../src/lib/case-system/drafts/startingDocumentDraft";
@@ -1045,7 +1046,7 @@ function BuilderPageContent() {
             // Named for who the case is with, not the engine's summary.
             // Who the case is with, from the case file first (F15: a name typed in the whole form is not in the
             // questions route's answers, so the title said "Small Claims case").
-            title: isGeneratedTitle(recordTitle) ? caseTitleFromIntake(((held) => (held.held ? held.words : caseData.otherParty))(heldWordsOf(caseFileOfMaster(storedMaster, courtPath), "otherParty")), courtPath) : recordTitle,
+            title: isGeneratedTitle(recordTitle) ? caseTitleFromIntake(((owner) => (owner.settled ? "" : owner.names[0] || caseData.otherParty))(otherPartyHeldOfMaster(storedMaster, courtPath)), courtPath) : recordTitle,
             court_path: courtPath,
             status: "active",
             current_stage: stage,
@@ -1614,7 +1615,7 @@ function BuilderPageContent() {
       setSaveError("Save the selected case before creating a working draft.");
       return;
     }
-    const draft = respondingDocumentDraft(courtPath, caseData as RespondingDocumentIntake, new Date(), builderCaseFile?.parties.recorded ? partyNames(builderCaseFile.parties.list) : undefined);
+    const draft = respondingDocumentDraft(courtPath, caseData as RespondingDocumentIntake, new Date(), builderCaseFile ? { you: partyNames(builderCaseFile.parties.recorded ? builderCaseFile.parties.list : []).you, others: otherPartyOf(builderCaseFile, caseData.otherParty).names } : undefined);
     if (draft) void saveDraftAndOpen(caseId, draft);
   }
 

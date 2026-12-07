@@ -7,7 +7,8 @@
  * walkthrough). A title should tell the user which case this is at a glance;
  * the other party's name does that, and it is something they typed.
  */
-import { partyName, readParties } from "./parties/parties";
+import { readParties } from "./parties/parties";
+import { otherPartyOf } from "./caseFile/otherParty";
 
 const COURT_NAMES: Record<string, string> = {
   "small-claims": "Small Claims case",
@@ -48,6 +49,7 @@ export function caseTitleFromIntake(otherParty: unknown, courtPath: string | nul
  */
 export function partiesTitle(raw: unknown, court: string | null | undefined): string | null {
   const record = readParties(raw);
-  const other = record?.list.find((party) => party.side === "other" && partyName(party));
-  return other ? caseTitleFromIntake(partyName(other), court) : null;
+  // The first other party, read from the one owner (caseFile/otherParty.ts) over the record this save writes.
+  const other = otherPartyOf({ parties: { list: record?.list ?? [], recorded: true }, otherParty: { state: "not-asked", confirmed: false } });
+  return other.held ? caseTitleFromIntake(other.names[0], court) : null;
 }
