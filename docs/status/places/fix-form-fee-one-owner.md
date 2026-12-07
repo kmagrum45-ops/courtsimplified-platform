@@ -64,7 +64,7 @@ Each entry is a site file this branch changes and its first site (file:line, mai
 | 6 | MOVED (form/fee part 1) | Form 18B and the $194 notice fee dropped in the screen (`NextStepPractical`) instead of the owner; the lead forms and the Forms tab now agree |
 | 7 | MOVED (form/fee part 1) | Page 2's filled form chosen by side only (`flowForm`): now the step's forms that the side files and the site has a map for |
 | 8 | MOVED (form/fee part 1) | `NextStepsCard` -> `FormsNamedHere` (older blocks, reached only for a court that is none of the three, which cannot exist: StagePathway has three values): both components and the dead branch deleted; the content file nextSteps.ts is kept |
-| 9 | STILL OWN-WAY | The Forms tab's filled form offered by side only (`FILED_BY`, `filledFormFor` at `FormsWorkspace.tsx:1428`) |
+| 9 | MOVED (form/fee part 1) | The Forms tab's filled form offered by side only (`FILED_BY`, `filledFormFor` at `FormsWorkspace.tsx:1428`): now only for a form of the step's own forms (`leadForms`, from practicalFor); the side only decides whether the site fills it for this person |
 | 10 | STILL OWN-WAY | The Forms tab's "Check which forms apply" (database rows by the coarse stage; asks again; `form-applicability` route): no longer drawn for Small Claims (the step's forms are the map's; the questions it re-asked and lost on reload are gone there); Civil and Family keep it, moved to Job 6 |
 | 11 | STILL OWN-WAY | Draft titles by court and side (`startingDocumentTitle`, `respondingDocumentTitle`; testing preview only) |
 | 12 | STILL OWN-WAY | Older engines that choose forms (`civilFormRoutingEngine`, `familyFormRoutingEngine`, `smallClaimsIntelligenceEngine.buildAuthoritativeRequiredForms`) |

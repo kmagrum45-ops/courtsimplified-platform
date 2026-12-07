@@ -1428,7 +1428,11 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
 
                   {(() => {
                     // The official form with its boxes filled from this case, for the side that files it (FilledForm.tsx).
-                    const map = filledCtx ? filledFormFor(form.court_type, cleanSpaces(form.form_number), filledCtx.sideKnown ? bringsTheCase(filledCtx.file) : null) : null;
+                    // Only a form of the person's own step (the one owner, practicalFor, given here as leadForms) is offered filled; the side then
+                    // decides only whether the site fills it for them. Never chosen by side alone (round 20, fact "form": the person being sued
+                    // was shown the plaintiff's claim filled).
+                    const ofTheStep = leadForms.some((lead) => formKey(lead.number) === formKey(cleanSpaces(form.form_number)));
+                    const map = filledCtx && ofTheStep ? filledFormFor(form.court_type, cleanSpaces(form.form_number), filledCtx.sideKnown ? bringsTheCase(filledCtx.file) : null) : null;
                     if (!map || !filledCtx) return null;
                     return (
                       <details className="mt-5" data-testid="forms-tab-filled" data-form={map.id} open>

@@ -214,7 +214,15 @@ export const missingRuns = (expected: { journey: string; route: string }[], save
   expected.filter((run) => !saved.some((one) => one.journey === run.journey && (one.route ?? "chat") === run.route));
 
 /** Sentences of 60+ characters, and each source in the one source list, counted on one screen's text (rule (f)). */
-export function duplicatesOn(text: string): string[] {
+export function duplicatesOn(text: string, cards: string[] = []): string[] {
+  // Each card of a list (the Forms tab's catalogue: one card per form) carries its own per-form lines, such as "Version May 1, 2025, checked ...
+  // on ontariocourtforms.on.ca", once per card by design. So the cards are counted one by one, and the page without them as a whole: a
+  // sentence repeated across the page, or twice inside one card, still fails.
+  if (cards.length) {
+    let rest = text;
+    for (const card of cards) rest = rest.replace(card, "\n");
+    return [...new Set([...duplicatesOn(rest), ...cards.flatMap((card) => duplicatesOn(card))])];
+  }
   const out: string[] = [];
   // A section, rule or paragraph number does not end a sentence ("under s. 18(15) a court may": site owner, 28 Nov 2026).
   // A statement's source label ("Rules of the Small Claims Court, O. Reg. 258/98, r. 8.02 (a) · checked 2026-09-27") is not
@@ -306,6 +314,7 @@ export function storyLabelProblems(text: string, story: string): string[] {
  * text taken out, `questions` what the screen asked, `emptyFields` the labels of empty boxes on it.
  */
 export type SavedScreen = { step: string; screen: string; text: string; bodyWithoutFooter: string; questions: string[]; emptyFields: string[]; console: string[]; fieldValues?: string[]; flow?: string;
+  /** The text of each card of a list on the screen (the Forms tab's catalogue cards), so rule (f) counts a per-card line once per card. */ cards?: string[];
   /** The review's and the case page's lines, by fact (rule (i) by fact). */ lines?: FactLine[];
   /** What the person's own party asks on this screen: "kind: …", "box: …", "offer: …" (rule (k)). */ ownAsks?: string[];
   /** The person confirmed or typed the other side's name on page 1 (rule (y) applies only then). */ otherPartyGiven?: boolean;
@@ -324,7 +333,7 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
     row("(o) question twice", questionTwice(saved.text)),
     row("(p) story once", storyTwice(journey.story, saved.text, saved.fieldValues)),
     row("(q) one control", doubleControls(saved.text)),
-    row("(f) duplicates", duplicatesOn(saved.text)),
+    row("(f) duplicates", duplicatesOn(saved.text, saved.cards ?? [])),
     row("(g) from your story", storyLabelProblems(saved.text, journey.story)),
     row("(j) one notice", noticeProblems(saved.bodyWithoutFooter)),
     row("(u) role", roleProblems(journey, saved)),
