@@ -149,6 +149,14 @@ const ask = (surface: string, id: string, text = id): Asked => ({ kind: "ask", s
   }
   const owing = DEPTH_QUESTIONS.filter((question) => /how much is still owing/i.test(question.text));
   check("the depth questions \"How much is still owing\" are asked for the amount", owing.length > 0 && owing.every((question) => factsOfAsk({ surface: "sc-chat", id: question.id, text: question.text }).includes("amount")), owing.map((question) => question.id).join());
+  // The step page's "Add it" date line is the owner's "asked again" when the story already gave the date (Chrome, 6 Dec 2026); a story
+  // that did not give it is not a repeat. The test builds both cases itself.
+  {
+    const later: Asked = { kind: "ask", surface: "date-later", id: "On what day did the thing your claim is about happen", screen: "/builder?step=results", text: "On what day did the thing your claim is about happen: March 2026 (day not given yet). Add it", at: 5 };
+    check("the step page's \"On what day did the thing ... happen\" asks for when it happened", factsOfAsk(later).includes("whenHappened"), factsOfAsk(later).join());
+    check("it is a repeat when the story gave the date", factsAskedTwice([later], false, ["whenHappened"]).some((repeat) => repeat.fact === "whenHappened"));
+    check("it is no repeat when the story gave no date", !factsAskedTwice([later], false, []).some((repeat) => repeat.fact === "whenHappened"));
+  }
   check("words that name no fact ask for a fact of their own", factsOfWords("Shall I explain the next step again?").length === 0 && factsOfAsk({ surface: "chat-reply", id: "Shall I explain the next step again?", text: "" })[0] === "chat-reply:Shall I explain the next step again?");
   check("the step page's service method asks for serviceMethod", factsOfAsk({ surface: "service-method", id: "serviceMethod:sc-date-claim-served", text: "" }).join() === "serviceMethod");
 }
