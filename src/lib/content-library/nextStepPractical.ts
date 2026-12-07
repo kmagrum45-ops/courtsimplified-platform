@@ -25,6 +25,7 @@
  * how it is done, never whether to take it.
  */
 
+import { stepIsRespondingStep } from "../case-system/caseFile/sideOfStep";
 import { sentences as sharedSentences } from "../case-system/sentences";
 import { MONTH_NAMES_PATTERN, WEEKDAY_NAMES_PATTERN, isRealIsoDate, todayInOntario } from "../case-system/dates";
 import type { RuleCitation } from "../case-system/stage-map/citations";
@@ -1847,7 +1848,7 @@ const FAMILY_FORM_NEEDS: Record<string, { when: PlainLine; respondingNote?: bool
 
 /** A step on which the person answers papers served on them, so r. 13 (1) (b) can bind them. */
 export function respondingStep(stepId: string, responding: boolean): boolean {
-  return responding || /:respondent:|served-with|responding-to/.test(stepId);
+  return stepIsRespondingStep(stepId, responding);
 }
 
 /*
@@ -2997,7 +2998,7 @@ export function practicalFor(
       ? null
       : court === "family"
         ? familyCourtOfficesFor(stepId, city)
-        : civilCourtOfficesFor(stepId, court, court === "small-claims" ? timing.courtCity ?? "" : city, respondingStep(stepId, responding) || /^defendant:/.test(stepId)),
+        : civilCourtOfficesFor(stepId, court, court === "small-claims" ? timing.courtCity ?? "" : city, respondingStep(stepId, responding)),
     noticeHow: also.flatMap((rule) => (rule.pinpoint.startsWith("s. 42 (6)") || rule.pinpoint.startsWith("s. 44 (10)") || rule.pinpoint.startsWith("s. 6.1 (1)") ? NOTICE_HOW[rule.sourceId] ?? [] : [])),
     afterNotice: claimAfterNotice(stepId, court, story, city),
     leadForms: [

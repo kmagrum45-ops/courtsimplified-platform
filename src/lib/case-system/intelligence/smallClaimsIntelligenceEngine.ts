@@ -1,4 +1,5 @@
-import { sideToldToAi, sideWordOf } from "../caseFile/side";
+import { sideOfStageAndRole, sideToldToAi, sideWordOf } from "../caseFile/side";
+import { readSideOfStory } from "../../../../app/builder/_components/storyAnswers";
 import {
   AnalysisResult,
   StoredCaseData,
@@ -251,45 +252,25 @@ function filedDocumentLabel(document: SmallClaimsFiledDocument): string {
   return labels[document];
 }
 
-function userIsResponding(input: SmallClaimsIntelligenceInput): boolean {
-  const role = normalizeText(input.yourRole);
-  const facts = normalizeText(
-    [
-      input.facts,
-      input.defenceResponse,
-      input.serviceDetails,
-      input.deadlineDetails,
-      input.goal,
-    ].join(" "),
-  );
+/**
+ * The person's side for this analysis (row 65, side finish 2): the confirmed stage and the chat's role through the one owner
+ * (side.ts sideOfStageAndRole), else what the story says through the one story reader (storyAnswers.ts readSideOfStory). The
+ * engine keeps no phrase list of its own for either side.
+ */
+function sideOfInput(input: SmallClaimsIntelligenceInput, storyText: string): "bringing" | "responding" | null {
+  return sideOfStageAndRole(input.caseStage, input.yourRole) ?? readSideOfStory(storyText, "small-claims").side?.value ?? null;
+}
 
-  if (input.caseStage === "responding") return true;
+function userIsResponding(input: SmallClaimsIntelligenceInput): boolean {
+  if (sideOfStageAndRole(input.caseStage, null) === "responding") return true;
   if (input.issues.includes("defending-claim")) return true;
   if (input.filedDocuments.includes("defence")) return false;
-
-  return (
-    sideWordOf(role) === "responding" ||
-    facts.includes("i was served") ||
-    facts.includes("served with a claim") ||
-    facts.includes("defend the claim") ||
-    facts.includes("defending a claim")
-  );
+  return sideOfInput(input, [input.facts, input.defenceResponse, input.serviceDetails, input.deadlineDetails, input.goal].join(" ")) === "responding";
 }
 
 function userIsPlaintiffStarting(input: SmallClaimsIntelligenceInput): boolean {
   if (userIsResponding(input)) return false;
-
-  const role = normalizeText(input.yourRole);
-  const facts = normalizeText([input.facts, input.goal].join(" "));
-
-  return (
-    input.caseStage === "starting-case" ||
-    sideWordOf(role) === "bringing" ||
-    facts.includes("i want to sue") ||
-    facts.includes("i am suing") ||
-    facts.includes("start a claim") ||
-    facts.includes("file a claim")
-  );
+  return sideOfInput(input, [input.facts, input.goal].join(" ")) === "bringing";
 }
 
 function determineProceduralStage(input: SmallClaimsIntelligenceInput): UniversalStage {

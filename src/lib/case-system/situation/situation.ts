@@ -21,7 +21,7 @@
  */
 import { formatForCourt, isRealIsoDate } from "../dates";
 import { factApplies } from "../caseFile/factRegistry";
-import { sideWordsOf } from "../caseFile/sideWords";
+import { sideLabelOf, sideWordsOf } from "../caseFile/sideWords";
 import TOPS from "./firstPageTops.json";
 import { findStage, pathwayOf, stagesForPathway, type CaseStage } from "../stage-map/stageMap";
 import { stepWordsWithoutDates } from "../stage-map/timeRanOut";
@@ -327,7 +327,7 @@ export type SituationAnswers = {
   servedOn?: string;
   /** For a case already going: the step picked, by its own title in the stage map ("Case conference scheduled"). */
   stepTitle?: string;
-  /** For a case already going: who started it, in words for the side shown ("I started this case (applicant)"). */
+  /** The side in words, from the one function (sideWords.ts sideLabelOf): "Bringing the case (plaintiff)". The same on every page. */
   roleWords?: string;
   questionIds: string[];
 };
@@ -383,7 +383,7 @@ export function situationAnswers(court: SituationCourt, situation: Situation): S
   // A step whose title states a time is said by the person's own question here: these answers have no counted days
   // (timeRanOut.ts stepWordsWithoutDates; site owner's option (a), 5 Dec 2026).
   if (step) out.stepTitle = stepWordsWithoutDates(step);
-  if (situation.where === "going" && situation.started) out.roleWords = situation.started === "me" ? `I started this case (${out.role})` : `The other side started this case (${out.role})`;
+  out.roleWords = sideLabelOf(side, court);
   const document = situation.papers ? DOCUMENT_OF_PAPERS[situation.papers] : undefined;
   if (document && courtOfPapers(situation) === court) out.documents = [document];
   if (court === "small-claims") {

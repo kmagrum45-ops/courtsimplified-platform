@@ -18,6 +18,7 @@
  * Failure it exists to catch: "Current stage: responding", "Documents already recorded:
  * application, answer", "Role: plaintiff" in a text box, "Case stage: responding" in the review.
  */
+import { sideLabelOf } from "../../src/lib/case-system/caseFile/side";
 import { documentInWords, roleInWords, stageInWords } from "../../src/lib/case-system/copy/caseWords";
 import { reviewEntries } from "../../src/lib/case-system/intakeReview";
 import { situationAnswers, situationFromRaw } from "../../src/lib/case-system/situation/situation";
@@ -46,9 +47,9 @@ check("every document a person can record reads as its form's name", codedDocs.l
 check("'application' and 'answer' by name", !/^application$|^answer$/.test(documentInWords("application")) && !/^answer$/.test(documentInWords("answer")), `${documentInWords("application")} | ${documentInWords("answer")}`);
 
 const going = situationAnswers("family", situationFromRaw({ where: "going", started: "me", court: "family", stage: "not-sure" }));
-check("a family case already going shows the person's own start answer", roleInWords("bringing", "family", going.roleWords) === "I started this case (applicant)" && !/plan to start/.test(roleInWords("bringing", "family", going.roleWords)), roleInWords("bringing", "family", going.roleWords));
-check("without a start answer, the side in words, with the court's own names (Family: applicant and respondent)", /^Applicant/.test(roleInWords("bringing", "family")) && /^Respondent/.test(roleInWords("responding", "family")) && roleInWords(null, "family") === "");
-check("a Civil or Small Claims person is a plaintiff or a defendant, never the Family words (disagreement 14 of the side list)", /^Plaintiff/.test(roleInWords("bringing", "civil")) && /^Defendant/.test(roleInWords("responding", "civil")) && /^Defendant/.test(roleInWords("responding", "small-claims")));
+check("a family case already going shows the side in the one function's words, the same as the start answers carry", going.roleWords === sideLabelOf("bringing", "family") && roleInWords("bringing", "family") === sideLabelOf("bringing", "family"), `${going.roleWords} | ${roleInWords("bringing", "family")}`);
+check("the side in words carries the court's own names (Family: applicant and respondent); unknown is empty", roleInWords("bringing", "family").includes("(applicant)") && roleInWords("responding", "family").includes("(respondent)") && roleInWords(null, "family") === "");
+check("a Civil or Small Claims person is a plaintiff or a defendant, never the Family words (disagreement 14 of the side list)", roleInWords("bringing", "civil").includes("(plaintiff)") && roleInWords("responding", "civil").includes("(defendant)") && roleInWords("responding", "small-claims").includes("(defendant)") && !/applicant|respondent/i.test(roleInWords("responding", "civil")));
 
 const checkpoint = (court: "family" | "civil" | "small-claims", sections: Record<string, unknown>): Checkpoint => ({ version: 1, flowId: ID, courtPath: court, revision: ID, sections: { story: { text: "Synthetic story." }, ...sections } }) as Checkpoint;
 const served = reviewEntries(checkpoint("family", { situation: { record: { where: "served", papers: "family-8", receivedOn: "unknown", court: "family", stage: "just-served" } } }));
@@ -57,7 +58,7 @@ const stageShown = stage ? (stage.choices?.find((choice) => choice.value === sta
 check("the review's case stage for someone served is words", Boolean(stage) && stageShown !== "responding" && /^[A-Z]/.test(stageShown), stageShown || "(no entry)");
 const scRole = reviewEntries(checkpoint("small-claims", { "small-claims": { input: { yourRole: "plaintiff", facts: "Synthetic story." } } })).find((entry) => entry.field === "yourRole");
 const roleShown = scRole ? (scRole.choices?.find((choice) => choice.value === scRole.value)?.label ?? String(scRole.value)) : "";
-check("Small Claims' role in the review is the form's words, not a code in a box", Boolean(scRole) && roleShown === "Plaintiff / claimant", roleShown || "(no entry)");
+check("Small Claims' role in the review is the form's words, not a code in a box", Boolean(scRole) && roleShown === sideLabelOf("bringing", "small-claims"), roleShown || "(no entry)");
 
 const GENERIC = ["Has anything already been filed?", "Are there court dates, limitation dates, or urgent deadlines?", "Has the defendant filed a Defence?"];
 for (const [stage, step] of [["conference", "Case conference scheduled"], ["already-started", null], ["trial", null], ["motion", null], ["responding", null], ["starting-case", null], [null, "Case conference scheduled"]] as const) {

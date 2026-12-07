@@ -1,5 +1,6 @@
 "use client";
 
+import { stepIsAnsweringPapers } from "@/src/lib/case-system/caseFile/sideOfStep";
 import { sideWordsOf } from "@/src/lib/case-system/parties/parties";
 import { periodUnit } from "../../../src/lib/content-library/periodWords";
 import { limitationWhat } from "../../../src/lib/case-system/results/scResults";
@@ -364,9 +365,9 @@ export function firstCopyQuote(quote: string): boolean {
  * steps and said "your last day" of the defendant's deadline).
  */
 export function receivesPapersStep(stageId: string, responding = false): boolean {
-  // `responding`: the person's side on an "either side" step (family:both:...),
-  // as respondingStep takes it (legal review 2026-10-14).
-  return (responding && /:both:/.test(stageId)) || /(?:^|:)defendant:|:respondent:|served-with|responding-to/.test(stageId);
+  // `responding`: the person's side on an "either side" step (family:both:...), as respondingStep takes it (legal review
+  // 2026-10-14). The step id's own side is read in one place (caseFile/sideOfStep.ts).
+  return stepIsAnsweringPapers(stageId, responding);
 }
 
 /** The person's answer to the motion-to-change reading (casePosition `motionToChange`). */

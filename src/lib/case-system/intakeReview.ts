@@ -1,5 +1,5 @@
 /** Review provenance on workflowStatus; intakeCompleted remains the completion flag. */
-import { retrievalSideOf, sideWordOf } from "./caseFile/side";
+import { retrievalSideOf, sideLabelOf, sideWordOf } from "./caseFile/side";
 import { sentences as sharedSentences } from "./sentences";
 import { suggestionFits } from "./caseFile/factTypes";
 import { canonicalJson } from "./canonicalJson";
@@ -45,8 +45,8 @@ const ISSUE_ONLY: Record<string, string[]> = {
 };
 export type ReviewEntry = { section: string; field: string; nested?: string; label: string; value: string | string[] | number | boolean; essential: boolean; /** A choice field: stored values with the words the form shows. */ choices?: { value: string; label: string }[]; /** What the story says about an empty answer, to help fill it in. */ hint?: string; /** The question the field answers, where one is written: a date question's box asks for the year (dates.ts). */ question?: string; /** Answered in the situation questions before the story (situation.ts): shown, changed only there. */ fromStart?: boolean; /** What the story says for an empty box, offered in one click (storyFacts.ts). */ fromStory?: { value: string; quote: string }; /** The person's own answer to the same question asked in other words elsewhere (the home page, the chat): shown as held, with Change, never offered (C9). */ answeredElsewhere?: { value: string; quote: string } };
 
-/** Small Claims' roles in the form's own words (one place: the review and its start answers). */
-const SMALL_CLAIMS_ROLE_WORDS: Record<string, string> = { plaintiff: "Plaintiff / claimant", defendant: "Defendant / responding party" };
+/** Small Claims' two roles as the review offers them: each role code's words come from the one function (side.ts sideLabelOf), the same words every page uses for the side. */
+const SMALL_CLAIMS_ROLE_WORDS: Record<string, string> = Object.fromEntries((["plaintiff", "defendant"] as const).map((code) => [code, sideLabelOf(sideWordOf(code), "small-claims")]));
 
 /** The civil review's boxes the story can fill, each by its reader (Charter re-test 27 Oct: the public body, the losses and the timeline were empty). */
 const BOX_FROM_STORY: Record<string, (story: string) => { value: string; quote: string } | null> = {

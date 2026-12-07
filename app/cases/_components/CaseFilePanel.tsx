@@ -11,6 +11,7 @@
 import Link from "next/link";
 import { formatForCourt } from "@/src/lib/case-system/dates";
 import { claimKindOf, conferenceKind, courtDateIsConference, isUnsureAnswer, slotText, type CaseFile, type SlotFact } from "@/src/lib/case-system/caseFile/caseFile";
+import { sideLabelOf, sideWordOf } from "@/src/lib/case-system/caseFile/side";
 import { partyNames } from "../../../src/lib/case-system/parties/parties";
 import { factStatus } from "@/src/lib/case-system/caseFile/factStatus";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
@@ -58,7 +59,6 @@ const LABEL: Record<SlotFact, string> = {
 const STEP_PAGE_DATES = new Set<SlotFact>(["servedDate", "whenHappened", "conferenceDate", "courtDate"]);
 
 const COURT: Record<string, string> = { "small-claims": "Small Claims Court", civil: "Superior Court of Justice", family: "Family court" };
-const SIDE: Record<string, string> = { bringing: "Bringing the case", responding: "Responding to the case" };
 const BROAD: Record<string, string> = { "starting-case": "Starting a case", responding: "Served and responding", "already-started": "The case has started" };
 
 function shownValue(fact: SlotFact, file: CaseFile, stageLine?: (stepId: string) => string | null): string {
@@ -72,7 +72,7 @@ function shownValue(fact: SlotFact, file: CaseFile, stageLine?: (stepId: string)
   if (fact === "filed" && slot.state === "answered" && slot.value === true && file.documents?.length) return `Yes: ${inWords(file.documents)}`;
   if (slot.state === "answered" && typeof slot.value === "string") {
     if (fact === "court") return COURT[slot.value] ?? slot.value;
-    if (fact === "side") return file.sideWords ?? SIDE[slot.value] ?? slot.value.replace(/-/g, " ");
+    if (fact === "side") return sideLabelOf(sideWordOf(slot.value), file.area) || slot.value.replace(/-/g, " ");
     // The step picked, by its own title ("Case conference scheduled"), never its code.
     // A step whose time to defend or answer is counted is said in its dates, from the same days the page's deadlines are
     // counted from (stepDeadlines.ts caseStageLine, given by the page; decision 2, 4 Dec 2026: story 17's case page said

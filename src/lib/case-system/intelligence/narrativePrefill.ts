@@ -1,4 +1,4 @@
-import { sideWordsOf } from "../caseFile/sideWords";
+import { sideLabelOf, sideWordsOf } from "../caseFile/sideWords";
 import { readSideOfStory } from "../../../../app/builder/_components/storyAnswers";
 import { dateMentionsIn } from "../dates";
 import { sentences } from "../sentences";
@@ -168,10 +168,10 @@ export function extractNarrativePrefill(args: {
     // without telling them what they said.
     questions.push("Are you the one who started this case, or the one responding to it?");
   } else if (side) {
-    // The court's own words for the side (parties/sideWords.ts); Small Claims' chat labels are its own two choices.
+    // The court's own words for the side (parties/sideWords.ts); Small Claims' box takes the one function's words (sideLabelOf).
     const words = sideWordsOf(args.courtPath);
     const responding = side.value === "responding";
-    const value = args.courtPath === "small-claims" ? (responding ? "Defendant / responding party" : "Plaintiff / claimant") : (responding ? words.responds : words.starts).toLowerCase();
+    const value = args.courtPath === "small-claims" ? sideLabelOf(side.value, "small-claims") : (responding ? words.responds : words.starts).toLowerCase();
     addDirect(facts, "yourRole", value, side.quote);
     // Being served means the case has started; "I want to sue" does not say it has.
     if (responding) addDirect(facts, "caseStage", "already-started", side.quote);

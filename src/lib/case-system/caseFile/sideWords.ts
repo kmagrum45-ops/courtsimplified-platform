@@ -13,3 +13,17 @@
 export function sideWordsOf(court: string | null | undefined): { starts: string; responds: string } {
   return court === "family" ? { starts: "Applicant", responds: "Respondent" } : { starts: "Plaintiff", responds: "Defendant" };
 }
+
+/**
+ * THE SIDE IN WORDS, on every page (side finish 2, 7 Dec 2026): "Bringing the case (plaintiff)" or "Responding to the case
+ * (defendant)", with the court's own name for the side (sideWordsOf: applicant and respondent in Family). The case page, the
+ * overview's "Your role", the case header, the forms' "from your start answer" line, the review and the chat's card all show
+ * the side through this one function, so one story reads the same on every page. The owner's Chrome table found four wordings
+ * for one side ("Person bringing the claim", "Prospective plaintiff", "Plaintiff / claimant", "Bringing the case"). Empty when the
+ * side is not known. Pure; states no law.
+ */
+export function sideLabelOf(side: "bringing" | "responding" | null | undefined, court: string | null | undefined): string {
+  if (!side) return "";
+  const words = sideWordsOf(court);
+  return side === "bringing" ? `Bringing the case (${words.starts.toLowerCase()})` : `Responding to the case (${words.responds.toLowerCase()})`;
+}

@@ -43,17 +43,17 @@ Of the 133, the table below states every row (through the owner, MOVED in a part
 | Row | State | Detail |
 |---|---|---|
 | 1 | through the owner | [all] The person's own answer: src/lib/case-system/situation/situation |
-| 2 | STILL OWN-WAY | [all] The court-path finder's "Has a case already started?" (yes / no) -- held copy (finder sessionStorage); not seen by the guard |
+| 2 | KEPT (R6) | [all] The court-path finder's "Has a case already started?" (yes / no) -- held copy (finder sessionStorage); not seen by the guard | -- R6 reason: this is the finder's yes/no 'has a case started' in transit, taken once by the start answers (finderHandoff.ts withoutStarted drops it); it is the situation's own answer, not a side read from words.
 | 3 | through the owner | [all] The case file's side slot: filled from the start answer at src/l |
 | 4 | through the owner | [CV, FA] The same slot, from a form's side box when the start answer g |
 | 5 | through the owner | [SC] The same slot, from the Small Claims chat's side answer: caseFile |
 | 6 | through the owner | [all] The case file's sideWords (e.g. "I started this case (applicant) |
-| 7 | STILL OWN-WAY | [CV] The Civil form's side box yourRole: app/builder/_components/Civil -- held copy (Civil yourRole); not seen by the guard |
-| 8 | STILL OWN-WAY | [FA] The Family form's side box: app/builder/_components/FamilyIntake. -- held copy (Family yourRole); still written; now read through sideWordOf |
-| 9 | STILL OWN-WAY | [SC] The older Small Claims form's side box small-claims.input.yourRol -- held copy (SC form yourRole); still written; box now written through the owner; not seen by the guard |
-| 10 | STILL OWN-WAY | [SC] The Small Claims chat's guided.facts.role (saved as master_result -- held copy (guided.facts.role); not seen by the guard |
-| 11 | STILL OWN-WAY | [SC] The chat's side answer itself, question sc-orient-role ("Bringing -- held copy (sc-orient-role answer); not seen by the guard |
-| 12 | STILL OWN-WAY | [CV, FA] intakeData.extra.personAnswers.side: written CivilIntake.tsx: -- held copy (personAnswers.side); still written by Civil/FamilyIntake; read through sideWordOf; not seen by the guard |
+| 7 | KEPT (R6) | [CV] The Civil form's side box yourRole: app/builder/_components/Civil -- held copy (Civil yourRole); not seen by the guard | -- R6 reason: the person's raw answer in a form's own box (state the box needs to show and save); the case file's one side slot is the value every page reads, and every reader of this copy goes through sideWordOf / sideOfParts (caseFile/side.ts), none works a side out from it.
+| 8 | KEPT (R6) | [FA] The Family form's side box: app/builder/_components/FamilyIntake. -- held copy (Family yourRole); still written; now read through sideWordOf | -- R6 reason: the person's raw answer in a form's own box (state the box needs to show and save); the case file's one side slot is the value every page reads, and every reader of this copy goes through sideWordOf / sideOfParts (caseFile/side.ts), none works a side out from it.
+| 9 | KEPT (R6) | [SC] The older Small Claims form's side box small-claims.input.yourRol -- held copy (SC form yourRole); still written; box now written through the owner; not seen by the guard | -- R6 reason: the person's raw answer in a form's own box (state the box needs to show and save); the case file's one side slot is the value every page reads, and every reader of this copy goes through sideWordOf / sideOfParts (caseFile/side.ts), none works a side out from it.
+| 10 | KEPT (R6) | [SC] The Small Claims chat's guided.facts.role (saved as master_result -- held copy (guided.facts.role); not seen by the guard | -- R6 reason: the chat's saved answer (guided.facts.role); sideOfParts reads it as chatRole, third in the owner's order, and no page shows it as it was typed.
+| 11 | KEPT (R6) | [SC] The chat's side answer itself, question sc-orient-role ("Bringing -- held copy (sc-orient-role answer); not seen by the guard | -- R6 reason: the answer to the asked question sc-orient-role, whose two fixed choices are saved as given; sideWordOf reads either wording, the page shows it through sideLabelOf, and the live harness clicks these choice labels.
+| 12 | KEPT (R6) | [CV, FA] intakeData.extra.personAnswers.side: written CivilIntake.tsx: -- held copy (personAnswers.side); still written by Civil/FamilyIntake; read through sideWordOf; not seen by the guard | -- R6 reason: the person's raw answer in a form's own box (state the box needs to show and save); the case file's one side slot is the value every page reads, and every reader of this copy goes through sideWordOf / sideOfParts (caseFile/side.ts), none works a side out from it.
 | 13 | through the owner | [all] The confirmed broad stage position.confirmedStage ("responding"  |
 | 14 | through the owner | [all] The DB column cases.current_stage (it can hold "responding"): su |
 | 15 | MOVED (side part 5) | [all] The home page's AI reading home.understood (its side: "starting" -- the home reading's side is the person's only; the AI's reading is `suggestedSide`, mapped once by aiSideOf, shown labelled a suggestion, never the person's side; the case file keeps it beside the slot (sideSuggestion) |
@@ -93,10 +93,10 @@ Of the 133, the table below states every row (through the owner, MOVED in a part
 | 49 | through the owner | [all] src/lib/case-system/stage-map/suggestedStep.ts:27-50 stepNamedIn |
 | 50 | through the owner | [all] src/lib/case-system/caseStep.ts:61-75 suggestedStepForCase: the  |
 | 51 | through the owner | [all] src/lib/case-system/stage-map/stageSequence.ts:601-605 nextSteps |
-| 52 | STILL OWN-WAY | [all] app/builder/_components/StageAnswerPanel.tsx:362-365 receivesPap -- step-id rule for 'answers papers'; StageAnswerPanel.tsx declared |
-| 53 | STILL OWN-WAY | [FA, all] src/lib/content-library/nextStepPractical.ts:1849-1851 respo -- second step-id rule; nextStepPractical.ts declared |
+| 52 | MOVED (side finish 2) | [all] app/builder/_components/StageAnswerPanel.tsx:362-365 receivesPap -- step-id rule for 'answers papers'; StageAnswerPanel.tsx declared | -- receivesPapersStep calls stepIsAnsweringPapers (caseFile/sideOfStep.ts), the one reader of a step id's side
+| 53 | MOVED (side finish 2) | [FA, all] src/lib/content-library/nextStepPractical.ts:1849-1851 respo -- second step-id rule; nextStepPractical.ts declared | -- respondingStep calls stepIsRespondingStep (sideOfStep.ts)
 | 54 | through the owner | [all] nextStepPractical.ts:2864 feeSideOf, :2900 feesWithheldFor, :294 |
-| 55 | STILL OWN-WAY | [SC, CV] nextStepPractical.ts:2189 (place for "the person sued") and : -- /^defendant:/ step-id patch; nextStepPractical.ts declared |
+| 55 | MOVED (side finish 2) | [SC, CV] nextStepPractical.ts:2189 (place for "the person sued") and : -- /^defendant:/ step-id patch; nextStepPractical.ts declared | -- the /^defendant:/ patch is deleted; respondingStep (sideOfStep.ts) covers it
 | 56 | through the owner | [all] src/lib/content-library/sideOwnSentences.ts:54-60 withoutOtherSi |
 | 57 | through the owner | [all] StageAnswerPanel.tsx:1101 sideSummary, :1127-1132 cardLimits, an |
 | 58 | through the owner | [SC] src/lib/case-system/intake/roleView.ts:28 kindForSide and :67 cla |
@@ -106,7 +106,7 @@ Of the 133, the table below states every row (through the owner, MOVED in a part
 | 62 | MOVED (side part 5) | [all] understandCase.ts:345: the AI reading's side; :584-603 withSitua -- understandCase parses the model's side through aiSideOf; the lien step and the checked answer follow the person's side only (retrievalSideOf over side); unknown stays unknown |
 | 63 | MOVED (side part 5) | [all] src/lib/case-system/understanding/understandRequest.ts:34, :43:  -- the request carries the owner's words (bringing/responding); no third token set |
 | 64 | MOVED (this branch) | [all] src/lib/case-system/stage-map/resolveCasePosition.ts:144, :201 ( -- resolve-stage roleFrom through the owner |
-| 65 | STILL OWN-WAY | [SC] src/lib/case-system/intelligence/smallClaimsIntelligenceEngine.ts -- SC engine: about ten own signals; smallClaimsIntelligenceEngine.ts declared (role box moved) |
+| 65 | MOVED (side finish 2) | [SC] src/lib/case-system/intelligence/smallClaimsIntelligenceEngine.ts -- SC engine: about ten own signals; smallClaimsIntelligenceEngine.ts declared (role box moved) | -- the engine's userIsResponding / userIsPlaintiffStarting read sideOfStageAndRole (the owner) and readSideOfStory (the one story reader); its story phrases are deleted
 | 66 | MOVED (round 11, d) | normalizeRole reads the one reader; phrase lists deleted |
 | 67 | MOVED (round 11, d) | narrativePrefill reads the one reader; phrase tests deleted (a story saying both is still asked) |
 | 68 | through the owner | [all] src/lib/case-system/forms/applicabilitySuggestions.ts:120-127 (f |
@@ -139,9 +139,9 @@ Of the 133, the table below states every row (through the owner, MOVED in a part
 | 95 | through the owner | [all] The case header's older side line ("You are bringing this case ( |
 | 96 | MOVED (this branch) | [all] The story cross-check ("Your story says ... which sounds like yo -- cross-check map is sideWordOf |
 | 97 | through the owner | [all] Case page "Your side" ("Bringing the case" / "Responding to the  |
-| 98 | STILL OWN-WAY | [CV, FA] The form side boxes: Civil "Your role" CivilIntake.tsx:1080-1 -- Civil/Family role boxes: second asking place; words now sideWordsOf; CivilIntake/FamilyIntake declared |
-| 99 | STILL OWN-WAY | [CV, FA] The chat's "Your side" questions: guidedFields.ts:93-100 (Fam -- guidedFields option lists: second asking place; declared |
-| 100 | STILL OWN-WAY | [all] The review's side line and labels: intakeReview.ts:48 (SMALL_CLA -- review's side line: SMALL_CLAIMS_ROLE_WORDS and the stored copy's word; intakeReview.ts declared |
+| 98 | KEPT (R6) | [CV, FA] The form side boxes: Civil "Your role" CivilIntake.tsx:1080-1 -- Civil/Family role boxes: second asking place; words now sideWordsOf; CivilIntake/FamilyIntake declared | -- R6 reason: the question's own choices, whose values go through sideWordOf; Civil also offers moving party and answering party, which are more than a side, so the options are not a second reading of it. What a form shows once the start answer is held is sideLabelOf.
+| 99 | KEPT (R6) | [CV, FA] The chat's "Your side" questions: guidedFields.ts:93-100 (Fam -- guidedFields option lists: second asking place; declared | -- R6 reason: the chat's own option list for 'Your side', asked only while no side is held; its values go through sideWordOf, the held answer is shown through sideLabelOf, and moving/responding party are more than a side.
+| 100 | MOVED (side finish 2) | [all] The review's side line and labels: intakeReview.ts:48 (SMALL_CLA -- review's side line: SMALL_CLAIMS_ROLE_WORDS and the stored copy's word; intakeReview.ts declared | -- SMALL_CLAIMS_ROLE_WORDS built from sideLabelOf(sideWordOf(code)); the start answer's roleWords is sideLabelOf too (situation.ts)
 | 101 | through the owner | [all] The overview's "Your role": IntelligenceOverviewPanel.tsx:384, w |
 | 102 | through the owner | [all] The step list's groups ("I am being sued (defendant)", "Other si |
 | 103 | through the owner | [all] The next-step card's limits, forms, fees, office and "What can h |
@@ -156,7 +156,7 @@ Of the 133, the table below states every row (through the owner, MOVED in a part
 | 112 | through the owner | [all] Forms page answers with a reason ("Your case says you are respon |
 | 113 | through the owner | [all] Exhibit book cover ("Plaintiff" / "Defendant" names): src/lib/ca |
 | 114 | MOVED (side part 2) | [all] The generated PDF from "/api/generate-form": called FormsWorkspa -- generated PDF; generate-form declared, OPEN |
-| 115 | STILL OWN-WAY | [CV, FA] The home page's reading card fact rows (the AI may write "You -- home card shows the AI's fact rows ('Your side'); not seen by the guard; OPEN |
+| 115 | MOVED (side finish 2) | [CV, FA] The home page's reading card fact rows (the AI may write "You -- home card shows the AI's fact rows ('Your side'); not seen by the guard; OPEN | -- the reading's own fact rows labelled side/role are dropped at parse (understandCase.ts) and the prompt no longer asks for 'their side'; the side shows as sideLabelOf
 | 116 | through the owner | [FA] The child support application, hidden from the respondent: app/bu |
 | 117 | MOVED (round 11, d) | FamilyIntake falls back to the one reader |
 | 118 | through the owner | [SC] Content written for the person sued, picked by side (row 58): src |
