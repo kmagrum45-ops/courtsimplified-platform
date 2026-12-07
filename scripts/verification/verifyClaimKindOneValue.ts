@@ -57,7 +57,7 @@ const askable = (file: Parameters<typeof missingQuestions>[0], candidates: reado
 void chatQuestionToAsk; void alreadyAsked; void notAsked; void nextQuestion; void askable;
 
 import { caseFileOfMaster, claimKindOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
-import { claimKindAiContext, classifyClaimTypeBody } from "../../src/lib/case-system/caseFile/aiCaseContext";
+import { claimKindAiContext } from "../../src/lib/case-system/caseFile/aiCaseContext";
 import { suggestApplicability } from "../../src/lib/case-system/forms/applicabilitySuggestions";
 import { readCheckpoint, type Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { remainingEssentialQuestions, suggestInitialAnswers, transitionReview } from "../../src/lib/case-system/intakeReview";
@@ -218,9 +218,6 @@ check("rule 8: the AI context's story is the case file's", pendingContext.story 
 check("rule 8: the AI context's side is the case file's (the situation answers)", pendingContext.side === "plaintiff", String(pendingContext.side));
 check("rule 8: nothing held, the pending suggestion is open, not known", pendingContext.confirmed === null && pendingContext.openSuggestion?.claimTypeId === "sc-claim-unpaid-debt-services");
 check("rule 8: a kind turned down is sent only to be left out", pendingContext.removed.includes("sc-claim-defamation-libel-slander") && pendingContext.openSuggestion?.claimTypeId !== "sc-claim-defamation-libel-slander");
-const pendingBody = classifyClaimTypeBody(pendingContext, "reject", "sc-claim-unpaid-debt-services");
-check("rule 8: the classify-claim-type body carries only story, side, the answer and the kinds turned down", JSON.stringify(Object.keys(pendingBody ?? {}).sort()) === JSON.stringify(["action", "claimTypeId", "facts", "priorRejectedIds", "storyText"]) && JSON.stringify(pendingBody?.facts) === JSON.stringify({ role: "plaintiff" }), JSON.stringify(pendingBody));
-check("rule 8: a suggestion already turned down is never sent again", classifyClaimTypeBody(pendingContext, "confirm", "sc-claim-defamation-libel-slander") === null);
 const heldContext = claimKindAiContext(caseFileOfMaster(owner, "small-claims"));
 check("rule 8: the person's kind is the known one, and no suggestion is open over it", heldContext.confirmed?.words === DEFAMATION_WORDS && heldContext.confirmed?.source === "person-said" && heldContext.openSuggestion === null);
 

@@ -12,8 +12,8 @@
  *   - the kinds the person turned down ("Not quite"): sent only as kinds to leave out, never as known,
  *     and never offered again;
  *   - the side, as plaintiff or defendant, when the case file holds it.
- * Only what a call needs is sent (classifyClaimTypeBody picks it for the claim-type call;
- * researchCaseContext / researchContextLines for the analysis's AI research, in all three courts). The model client forces
+ * Only what a call needs is sent (researchCaseContext / researchContextLines for the analysis's AI research, in all three
+ * courts; the claim-type call's own body went with its route, deleted in Round 20). The model client forces
  * `store: false` on every request (openaiClient.ts) and the AI call log keeps a hash and length of
  * the input, never the story (audit/aiCallLog.ts). The AI only proposes: its answer is a suggestion
  * the person confirms (CLAUDE.md s. 4).
@@ -53,28 +53,6 @@ export function claimKindAiContext(file: CaseFile): ClaimKindAiContext {
     else if (held.proposal && !removed.includes(held.proposal.claimTypeId)) openSuggestion = { claimTypeId: held.proposal.claimTypeId, words: held.proposal.words, quote: held.proposal.quote };
   }
   return { story: storyOfFile(file), side: sideOfFile(file), confirmed, openSuggestion, removed };
-}
-
-/**
- * The body of /api/intake/classify-claim-type: the person's answer ("That's right" / "Not quite") to
- * the suggestion they were shown, with only what the route needs from the case file (the story, the
- * side, the kinds turned down). Null when the suggestion answered is one they already turned down,
- * or the case file holds no story to read.
- */
-export function classifyClaimTypeBody(
-  context: ClaimKindAiContext,
-  action: "confirm" | "reject",
-  answering: string,
-): { storyText: string; facts: { role?: "plaintiff" | "defendant" }; action: "confirm" | "reject"; claimTypeId: string; priorRejectedIds: string[] } | null {
-  if (!context.story.trim() || context.removed.includes(answering)) return null;
-  return {
-    storyText: context.story,
-    facts: context.side ? { role: context.side } : {},
-    action,
-    claimTypeId: answering,
-    // The route caps this list at five: the latest five turned down.
-    priorRejectedIds: context.removed.slice(-5),
-  };
 }
 
 /**
