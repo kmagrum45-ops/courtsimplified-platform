@@ -176,14 +176,6 @@
     "scanFound": true
   },
   {
-    "row": 111,
-    "fact": "story",
-    "pattern": "sy.userStory",
-    "file": "app/api/case/read/route.ts",
-    "reason": "Found by the guard's scan beside inventory row 111 (the same store or reader, in a file the inventory did not name): story :: master_result.intakeData.facts (written builder/page.tsx:944) read via src/lib/case-system/userStory.ts:128 by ~15 modules (caseRecord, overview, case-file tab, drafts, caseReview, strategy, ",
-    "scanFound": true
-  },
-  {
     "row": 121,
     "fact": "court",
     "pattern": "co.courtCopies",
