@@ -16,6 +16,7 @@ import { STATED_EXTRAS, extraAnswerId } from "../flow/storyStated";
 import { formatForCourt, isRealIsoDate } from "../dates";
 import { formatRecordedAmount } from "../format/recordedAmount";
 import { asLine } from "./asLine";
+import { COURT_OFFICE_QUESTION, courtOfficeOf } from "./courtCity";
 
 /** An answer as every screen writes it: a full date in the one date format ("April 15, 2026", never "2026-04-15"), and a
  *  plain amount in the one amount format (full review of 3 Dec 2026, I). Anything else is the person's own words. */
@@ -48,11 +49,18 @@ export function flowAnswerLines(record: CaseFile | null | undefined): FlowAnswer
   const extras = new Set<string>(STATED_EXTRAS.map((fact) => extraAnswerId(fact)));
   return FLOW_QUESTIONS.flatMap(({ fact, question }): FlowAnswerLine[] => {
     if ((SLOT_FACTS as readonly string[]).includes(fact) || extras.has(question)) return [];
+    const label = FLOW_ANSWER_LABELS[fact] ?? FLOW_ANSWER_LABELS[question] ?? fact;
+    // The court office in the owner's words (courtCity.ts courtOfficeOf), the same words the next-step card names.
+    if (question === COURT_OFFICE_QUESTION) {
+      const office = courtOfficeOf(record);
+      if (!office.held) return [];
+      return [{ fact: question, label, words: office.notKnown ? NOT_KNOWN_YET : asLine(office.words), notKnown: office.notKnown }];
+    }
     const answer = record.answers?.[question];
     const unsure = record.unknownQuestions?.includes(question) ?? false;
     if (answer === undefined && !unsure) return [];
     const words = typeof answer === "string" ? answer.trim() : "";
     const notKnown = unsure || !words || NOT_KNOWN_WORDS.test(words);
-    return [{ fact: question, label: FLOW_ANSWER_LABELS[fact] ?? FLOW_ANSWER_LABELS[question] ?? fact, words: notKnown ? NOT_KNOWN_YET : shownWords(words, question), notKnown }];
+    return [{ fact: question, label, words: notKnown ? NOT_KNOWN_YET : shownWords(words, question), notKnown }];
   });
 }

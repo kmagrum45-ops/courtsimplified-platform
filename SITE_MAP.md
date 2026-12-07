@@ -335,7 +335,7 @@ The rule (CLAUDE.md s. 2a): the AI reads the story and picks a step id. Code own
 
 **Published library: `src/lib/content-library/published/stageAnswers.published.json`** (126 blocks plus a `release` record)
 - Owns: the reviewed written answer per step id. It is pinned to one promoted pipeline run and a corpus date, with a content hash. A hand edit fails `verifyPublishedLibrary`. Changes go through `scripts/content/promoteContentRun.ts`.
-- Read through: `publishedLibrary.ts` (`publishedBlockFor` :69). That is read by `stageAnswerView.ts` (the one render door: scope gate, confirmed-fact gate, output guard, date slots), `contentInventory.ts` and `chat/libraryChat.ts`. `stageAnswerView` is used by the stage-answer route, `app/api/case/resolve-stage/route.ts` and `chat/assembleChatAnswer.ts`.
+- Read through: `publishedLibrary.ts` (`publishedBlockFor` :69). That is read by `stageAnswerView.ts` (the one render door: scope gate, confirmed-fact gate, output guard, date slots), `contentInventory.ts` and `chat/libraryChat.ts`. `stageAnswerView` is used by the stage-answer route and `chat/assembleChatAnswer.ts`.
 
 **Forms for a step**
 - The main source is `STEP_PRACTICAL[stepId].forms` in `nextStepPractical.ts`. Titles and links come from `content-library/forms/formGuide.ts`. They are shown by `NextStepPractical.tsx` in the panel and by `app/cases/[id]/forms/page.tsx` ("Forms for your next step").
@@ -356,9 +356,8 @@ The rule (CLAUDE.md s. 2a): the AI reads the story and picks a step id. Code own
 6. **`/legal-principles` page** (`app/legal-principles/page.tsx`). It renders 21-22 general procedural-stage cards from `src/lib/content-library/proceduralStages.ts`. This is a second written store of procedure, not tied to a person's case. It reaches a screen by URL. Unsure how it fits s. 2a "one copy".
 7. **Broad stage words decide a default step.** In `suggestedStep.ts:101,119,143`, "conference" becomes `civil:both:pretrial-scheduled`, `family:both:case-conference-scheduled` or Small Claims `awaiting-settlement-conference`. Family "enforcement" always becomes `support-order-not-paid`. Family "urgent" becomes the motion step. These are suggestions the person can change (comment :88), but the step comes from a coarse word, not from the person's answer. `StageConfirmation.tsx` relabels "conference" per court for this reason (item 11, 2026-10-24).
 8. **The step not from the person's own answer.** `caseStep.ts:81`: with no saved `position.stepId` and no step picked at the start, `caseStepFor` falls back to `suggestedStepForCase`. That uses the notice step, then the case-reader picture, then `suggestedStageFor` (from the broad stage and story phrases). The layout passes `requireConfirmedStage: true`, so a stage must be saved or settled by the start answers first (`caseStageOf`), but the step itself is still a suggestion. Every case tab gets its step this way (`layout.tsx:193` feeds forms, case file and timeline), as do the organisation route and form-applicability suggestions.
-9. **The model-resolved stage route.** `app/api/case/resolve-stage/route.ts` uses `resolveCasePosition` / `stage-map/resolveStage.ts`, a model choosing among Small Claims stages. No page fetch of it was found, so it is probably only used by the eval (unsure).
-10. **Old stage defaults in the builder.** `getStageForPersistence` (`app/builder/page.tsx:167`) takes the model's `proceduralPosture.stage`, then the stored `caseStage`, then `analysis.caseStage`. Its comment says it stays on the nine-value taxonomy "until [resolveStage] is wired through the builder". This only feeds the suggestion shown in `StageConfirmation` (and bypass 3). It is not a step.
-11. **Guarded, not bypasses.** Model text that states a step, form or period is filtered by `procedureOwnership.ts` in `understandCase.ts`, `groundedCognition.ts` and `strategy.ts`. The Small Claims engine no longer returns next steps of its own: it says they are on the case page (`smallClaimsIntelligenceEngine.ts:524-530`).
+9. **Old stage defaults in the builder.** `getStageForPersistence` (`app/builder/page.tsx:167`) takes the model's `proceduralPosture.stage`, then the stored `caseStage`, then `analysis.caseStage`. Its comment says it stays on the nine-value taxonomy "until [resolveStage] is wired through the builder". This only feeds the suggestion shown in `StageConfirmation` (and bypass 3). It is not a step.
+10. **Guarded, not bypasses.** Model text that states a step, form or period is filtered by `procedureOwnership.ts` in `understandCase.ts`, `groundedCognition.ts` and `strategy.ts`. The Small Claims engine no longer returns next steps of its own: it says they are on the case page (`smallClaimsIntelligenceEngine.ts:524-530`).
 
 ## Screens and forms
 
@@ -669,7 +668,7 @@ to look up.
 **`src/lib/content-library/publishedLibrary.ts`**
 - OWNS: loading the stage blocks the site serves, tied to one promoted run.
 - `stageAnswerView.ts` is in turn READ BY `app/api/case/stage-answer/route.ts`,
-  `app/api/case/resolve-stage/route.ts` and `chat/assembleChatAnswer.ts`. The panel on the page is
+  and `chat/assembleChatAnswer.ts` (the model-resolved stage route, `/api/case/resolve-stage`, had no caller and was deleted on 7 Dec 2026). The panel on the page is
   `app/builder/_components/StageAnswerPanel.tsx`.
 
 **`src/lib/content-library/publishedGenericLibrary.ts`**

@@ -56,10 +56,39 @@ export function writesCity(words: string, city: string): boolean {
   return new RegExp(`(?<![\\p{L}])${escape(city)}(?![\\p{L}])`, "iu").test(words ?? "");
 }
 
-/** The court office's city for this case: the answer to the court office question, when it names a saved court city. */
-export function courtCityOf(file: Pick<CaseFile, "answers" | "unknownQuestions"> | null | undefined): string {
-  if (!file || file.unknownQuestions?.includes(COURT_OFFICE_QUESTION)) return "";
-  const answer = file.answers?.[COURT_OFFICE_QUESTION]?.trim() ?? "";
-  if (!answer || isUnsureAnswer(answer)) return "";
-  return courtCityIn(answer) ?? "";
+/**
+ * THE ONE READING OF THE COURT OFFICE THE CASE HOLDS (Round 20, fact "court office"; places list
+ * docs/status/places/fix-court-office-one-owner.md). Every page, form box, PDF and AI fact list reads the office here:
+ *  - `held`: the record holds an answer to the court office question (words, or "not sure");
+ *  - `notKnown`: the person said they are not sure (or emptied the answer);
+ *  - `city`: the saved Small Claims city the answer names, or "" (the office list's key; never the person's home city);
+ *  - `words`: what every page shows for the office: the city when the answer names one, else the person's own words.
+ */
+export type CourtOfficeHeld = { held: boolean; notKnown: boolean; city: string; words: string };
+
+type OfficeFile = Pick<CaseFile, "answers" | "unknownQuestions">;
+
+export function courtOfficeOf(file: OfficeFile | null | undefined): CourtOfficeHeld {
+  const answer = file?.answers?.[COURT_OFFICE_QUESTION];
+  const unsure = file?.unknownQuestions?.includes(COURT_OFFICE_QUESTION) ?? false;
+  if (!file || (answer === undefined && !unsure)) return { held: false, notKnown: false, city: "", words: "" };
+  const typed = typeof answer === "string" ? answer.trim() : "";
+  if (unsure || !typed || isUnsureAnswer(typed)) return { held: true, notKnown: true, city: "", words: "" };
+  const city = courtCityIn(typed) ?? "";
+  return { held: true, notKnown: false, city, words: city || typed };
+}
+
+/** The court office's city for this case: the owner's city (courtOfficeOf), "" when the answer names no saved court city. */
+export function courtCityOf(file: OfficeFile | null | undefined): string {
+  return courtOfficeOf(file).city;
+}
+
+/**
+ * The office the next-step card shows for a step: on the filed-in-the-wrong-place step, where the claim belongs when the
+ * reading stated it (`belongs`); otherwise, and on that step when no belongs-in city was stated, where it was filed. So the
+ * card never says "not recorded" while the case page names the recorded office.
+ */
+export function stepOfficeOf(file: (OfficeFile & { readStated?: Partial<Record<string, { value: string }>> }) | null | undefined, stepId: string): { city: string; belongs: boolean } {
+  const belongs = stepId === WRONG_PLACE_STEP ? rightCourtCityOf(file) : "";
+  return belongs ? { city: belongs, belongs: true } : { city: courtCityOf(file), belongs: false };
 }

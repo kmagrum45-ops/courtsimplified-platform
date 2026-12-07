@@ -111,9 +111,9 @@ export const NEXT_STEP_CARD_EXCLUDED: Array<{ what: string; where: string; reaso
     reason: "Quotes the person's own words back to them; it is not our content. The rule lines and the sentence after it are indexed.",
   },
   {
-    what: "the court offices in the person's city",
+    what: "the court offices in the case's court city",
     where: "NextStepPractical.tsx courtOffices.offices",
-    reason: "Names, addresses and emails per city, read from courts/courtLocations.json (the courts' own location pages); the intro names the person's city. The place lines and the fixed source sentence are indexed.",
+    reason: "Names, addresses and emails per city, read from courts/courtLocations.json (the courts' own location pages); the intro names the city of the claim's court office in Small Claims (caseFile/courtCity.ts, the one owner) and the person's city in civil and Family. The place lines and the fixed source sentence are indexed.",
   },
   {
     what: "headings, PDF/Word links and the source line under each item",

@@ -12,16 +12,16 @@
  */
 import { partyName, type Party } from "../../parties/parties";
 import type { FormMapDefinition } from "../formMap";
-import { blank, each } from "../mapHelpers";
+import { blank, courtOfficeDetailBox, courtOfficeNameBox, each } from "../mapHelpers";
 
 const CLAIM_NUMBER = "the claim number (court file number)";
-const COURT_OFFICE = "the Small Claims Court office the claim was issued at (its name, address and phone)";
 const DEPONENT = "who served the papers (the person swearing this affidavit): their full name and the municipality and province they live in";
 const SERVICE = "the service itself: whom the papers were served on, on what day, at what address or email, and which papers";
 const METHOD = "how the papers were served (the person's own choice of the methods the form lists), and its details";
 
 const claimNumber = blank("The claim number is not held in the case record yet: copy it from the claim.", CLAIM_NUMBER);
-const court = blank("The court office is not held in the case record yet: copy it from the claim.", COURT_OFFICE);
+// The court office from its one owner (caseFile/courtCity.ts courtOfficeOf); blank, with this reason, while the record holds none.
+const COURT_NOT_HELD = "The court office is not held in the case record yet: copy it from the claim.";
 const deponent = blank("Who served the papers is not recorded. The person who served them fills this in.", DEPONENT);
 const service = blank("The service is not recorded. Fill in what was served, on whom, when and where.", SERVICE);
 const method = blank("How the papers were served is not recorded. Tick and fill in the method used.", METHOD);
@@ -42,7 +42,8 @@ export const FORM_8A: FormMapDefinition = {
   },
   boxes: {
     // ---- Page 1: the court and the parties (filled from the record)
-    ...each(["Small Claims Court", "Small Claims Court address", "Small Claims Court phone number"], court),
+    "Small Claims Court": courtOfficeNameBox(COURT_NOT_HELD),
+    ...each(["Small Claims Court address", "Small Claims Court phone number"], courtOfficeDetailBox(COURT_NOT_HELD)),
     ...each(["Claim Number", "Claim Number, page 2", "Claim Number, page 3"], claimNumber),
     "Plaintiff(s)": { kind: "fill", fact: "plaintiffs[*] names", read: (ctx) => names(ctx.plaintiffs), missing: { what: "the name of each plaintiff", addAt: "parties" } },
     "Defendant(s)": { kind: "fill", fact: "defendants[*] names", read: (ctx) => names(ctx.defendants), missing: { what: "the name of each defendant", addAt: "parties" } },
