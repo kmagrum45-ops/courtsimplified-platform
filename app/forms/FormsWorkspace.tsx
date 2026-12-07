@@ -897,7 +897,7 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
                   </h1>
                   {/* The case's top line: the person's situation answers, with Change (step 2). */}
                   {caseId && situationLine(situationOfCase(masterResult), stepOfCase(masterResult, path) || null) ? (
-                    <p data-testid="situation-line" className="mt-3 text-sm font-semibold text-[#16302b]"><span data-testid="side-line" data-fact="side">{sideLabelOf(sideOf(situationOfCase(masterResult)), path)}</span> · <span data-fact="step">{situationLine(situationOfCase(masterResult), stepOfCase(masterResult, path) || null)}</span> · <a data-testid="situation-change" href={`/builder?path=${path}&caseId=${encodeURIComponent(caseId)}&situation=change`} className="text-[#2f7d67] underline">Change</a></p>
+                    <p data-testid="situation-line" className="mt-3 text-sm font-semibold text-[#16302b]"><span data-testid="side-line" data-fact="side">{sideLabelOf(sideOf(situationOfCase(masterResult)), path)}</span> · <span data-testid="situation-line-rest">{situationLine(situationOfCase(masterResult), stepOfCase(masterResult, path) || null)}</span> · <a data-testid="situation-change" href={`/builder?path=${path}&caseId=${encodeURIComponent(caseId)}&situation=change`} className="text-[#2f7d67] underline">Change</a></p>
                   ) : null}
                 </>
               )}
