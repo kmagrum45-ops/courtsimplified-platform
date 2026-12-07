@@ -12,7 +12,7 @@ maps to that document's slot.
 
 ## The fact
 
-The day the defendant's claim (Form 10A) was served on the person: a new case-file slot `defendantsClaimServedDate` (the day the plaintiff's claim was
+The day the defendant's claim (Form 10A) was served on the person: a new case-file slot `claimAgainstYouServedDate` (the day the plaintiff's claim was
 served stays `servedDate`). Held once; "not sure" counts as given and is never asked again.
 
 ## Every place
@@ -90,3 +90,11 @@ Stacked on fix/side-finish-2 (PR #683, merge first). The site files of that bran
 - src/lib/case-system/situation/situation.ts
 - src/lib/case-system/understanding/understandCase.ts
 - src/lib/content-library/nextStepPractical.ts
+
+Lead's decision (7 Dec, after the live run of story 26): page 1 asks the date the MAP lists for the person's step, and every date question names its document.
+Site files added: src/lib/case-system/caseFile/stepAsks.ts (new: which date a step asks, read from the stage map's deadlines), src/lib/case-system/caseFile/missingFacts.ts
+(FLOW_QUESTIONS: the defendant's-claim day), src/lib/case-system/caseFile/storyReader.ts (a defendant's-claim served sentence gives claimAgainstYouServedDate),
+src/lib/case-system/intakeReview.ts (STORY_STATED_FACTS), src/lib/case-system/intake/questionBank.ts and src/lib/case-system/deadlines/deadlineEvents.ts (the questions' words).
+Wording, before and after (no rule of law stated): sc-date-claim-served "If the claim has been served, what date was it served?" -> "If the Plaintiff's Claim has been served, what date was it served?";
+sc-date-defendants-claim-served "If you were served with a defendant's claim, what date was it served?" -> "What date was the Defendant's Claim served on you?".
+- src/lib/case-system/intakeReview.ts (the Small Claims review's remaining questions keep only those whose facts apply to the person: the registry's rule, so the plaintiff served with the defendant's claim is not asked the day their own claim was served)

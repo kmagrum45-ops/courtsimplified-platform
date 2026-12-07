@@ -96,7 +96,7 @@ check("todayInOntario is an ISO day", /^\d{4}-\d{2}-\d{2}$/.test(todayInOntario(
   console.log(`OWN-WAY PLACES: ${servedOwn.length} of ${Object.values(SERVED_DATE_QUESTION).length} (served-day questions a start answer fills that name no fact: ${servedOwn.join(", ") || "none"}); date questions with no fact of their own, each asked on the step page only: ${ownWay.length} of ${dateQuestions.length}`);
   const servedOwnWay = Object.values(SERVED_DATE_QUESTION).filter((id) => ownWay.includes(id));
   check("every question a start answer's papers fill asks a fact the case file holds", servedOwnWay.length === 0, servedOwnWay.join(", "));
-  check("the day the defendant's claim was served is its own slot, apart from the day the plaintiff's claim was served", (SLOT_FACTS as readonly string[]).includes("defendantsClaimServedDate") && factsOfQuestion("sc-date-defendants-claim-served").includes("defendantsClaimServedDate" as never) && !factsOfQuestion("sc-date-defendants-claim-served").includes("servedDate" as never));
+  check("the day the defendant's claim was served is its own slot, apart from the day the plaintiff's claim was served", (SLOT_FACTS as readonly string[]).includes("claimAgainstYouServedDate") && factsOfQuestion("sc-date-defendants-claim-served").includes("claimAgainstYouServedDate" as never) && !factsOfQuestion("sc-date-defendants-claim-served").includes("servedDate" as never));
   check("no test alias counts two facts as one (COUNTED_AS_ONE_FACT is gone)", !fs.readFileSync(path.join(ROOT, "tests/browser/harness/askOnce.ts"), "utf8").includes("COUNTED_AS_ONE_FACT"));
 }
 

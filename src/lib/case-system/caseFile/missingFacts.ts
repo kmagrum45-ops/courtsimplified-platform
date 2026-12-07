@@ -15,6 +15,7 @@
  *
  * Pure: no React, no network. States no law.
  */
+import { SERVED_DATE_QUESTION } from "../situation/situation";
 import { heldYourName, SLOT_FACTS, type CaseFile, type SlotFact } from "./caseFile";
 import { askedFacts, heldAnswer } from "./heldAnswer";
 import { extractNarrativePrefill } from "../intelligence/narrativePrefill";
@@ -202,6 +203,8 @@ export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string; bringi
   // "not sure" (intakeReview.ts remainingEssentialQuestions), so the Questions page asks them (26 Nov 2026).
   { fact: "claimServed", question: "sc-defendant-served" },
   { fact: "claimIssuedDate", question: "sc-date-claim-issued" },
+  // The day the defendant's claim was served on the person, asked only when their step (the map) counts from it (factRegistry.ts).
+  { fact: "claimAgainstYouServedDate", question: SERVED_DATE_QUESTION["small-claims-10A"] },
   // Where the claim is filed (finding 5): the one source of the court office on page 2 (courtCity.ts).
   { fact: "courtLocation", question: "sc-court-office" },
   // In the words of the person's own side (Chrome on #580 (I)): the person bringing the case is asked whether the other
