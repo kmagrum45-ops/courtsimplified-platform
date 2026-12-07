@@ -35,6 +35,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { RESULTS_NO_KIND } from "../../src/lib/case-system/copy/flowCopy";
+import { STEP_PRACTICAL } from "../../src/lib/content-library/nextStepPractical";
 import { stageLineProblems, isoOfWords, loadingAboveContent, feeAlone, lowercaseLines, suedSpokenToAsSuing, answerKeyRows, askedPart, ASKS, keyFor, cardsOn, checklistOrKindLine, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, ownDetailsAgain, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, answersShownProblems, ownAsksProblems, labelsStableProblems, type SavedScreen } from "../../tests/browser/acceptance/rules";
 
 let failures = 0;
@@ -332,6 +333,19 @@ check("(b) old flow: a card offering a stated amount still fails", bRow({ ...v2(
     check("12 a served story's page 2 without Form 9A fails the key", fails("Your next step. File a defence with $77.").some((rule) => /defence form/.test(rule)));
     check("12 with Form 9A, $77 and 20 days, those key rows pass", !fails("Serve a defence (Form 9A) within 20 days. The fee is $77. Form 10A $108, issued within 20 days after the day on which the defence is filed. November 30, 2026").some((rule) => /defence form|fee to file a defence|20 days/.test(rule)));
   } else check("12 a served story is in the journeys document", false);
+  // A key entry naming a step's forms (site owner, 7 Dec 2026, #682 story 11) is read from the library, never typed: story 11's
+  // key holds exactly the forms STEP_PRACTICAL lists for its step; a page missing one fails; Form 7A is not asked of it.
+  {
+    const stepForms = STEP_PRACTICAL["plaintiff:defendant-noted-in-default"]?.forms ?? [];
+    const keyForms = (keyFor("11")?.show ?? []).filter((item) => item.source === "owner-story-11-step-forms").map((item) => /Form (\S+)$/.exec(item.label)?.[1]);
+    check("12 story 11's key expects exactly the library's forms for its step", stepForms.length > 0 && keyForms.length === stepForms.length && stepForms.every((form) => keyForms.includes(form)), `library ${stepForms.join(", ")}; key ${keyForms.join(", ")}`);
+    const allForms = stepForms.map((form) => `Form ${form}`).join(". ");
+    const failing = (text: string) => answerKeyRows("11", text).filter((row) => row.problems.length && /step's forms/.test(row.rule));
+    check("12 story 11: a page showing every step form passes those rows", stepForms.length > 0 && failing(`Your step: noted in default. ${allForms}.`).length === 0);
+    check("12 story 11: a page missing one step form fails its row", stepForms.length > 0 && failing(`Your step: noted in default. ${stepForms.slice(1).map((form) => `Form ${form}`).join(". ")}.`).length === 1);
+    check("12 story 11's key no longer asks for Form 7A (owner, 7 Dec 2026)", !(keyFor("11")?.show ?? []).some((item) => /7A/.test(item.pattern)));
+    check("12 stories 3 and 7 still ask for Form 7A (the defamation rule is unchanged)", ["3", "7"].every((id) => (keyFor(id)?.show ?? []).some((item) => /Form 7A/.test(item.pattern))));
+  }
   const plaintiff = journeys.find((journey) => keyFor(journey.id)?.never.some((item) => /serve or file a defence/.test(item.label)));
   if (plaintiff) check("12 the person suing told to file a defence fails the key; the defendant's Form 9A named as theirs does not", answerKeyRows(plaintiff.id, "You must file your defence.").some((row) => /never/.test(row.rule) && row.problems.length) && !answerKeyRows(plaintiff.id, "The defendant answers with a Defence (Form 9A).").some((row) => /never/.test(row.rule) && row.problems.length));
 }

@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { FORM_MAPS } from "../../../src/lib/case-system/forms/maps";
+import { STEP_PRACTICAL } from "../../../src/lib/content-library/nextStepPractical";
 import { RESULTS_HEADINGS, RESULTS_NO_KIND } from "../../../src/lib/case-system/copy/flowCopy";
 export type Journey = { id: string; name: string; city: string; start: string; story: string; stated: Record<string, string>; neverShown: string[]; notStillToAdd?: string[];
   /** For the person being sued: the amount claimed against them, as the story writes it ("2,000"). Rule (x). */ claimedAgainst?: string; answers?: { outcome?: string; ownDetails?: boolean; kind?: string } };
@@ -131,7 +132,19 @@ export const ASKS: Record<string, RegExp> = {
  */
 export const ANSWER_KEY = "docs/acceptance/answer-key.json";
 export type KeyItem = { label: string; pattern: string; source: string };
-type AnswerKey = { groups: Record<string, { show: KeyItem[]; never: KeyItem[] }>; stories: Record<string, { name?: string; groups: string[]; show?: KeyItem[]; never?: KeyItem[]; asks?: KeyItem[] }> };
+/**
+ * A key entry is a pattern, or (site owner, 7 Dec 2026, decision on #682, story 11) a step whose forms the page must show:
+ * { stepForms: "<step id>" }, expanded from the library (nextStepPractical.ts STEP_PRACTICAL), so the key never types the forms.
+ */
+type RawKeyItem = KeyItem | { label: string; stepForms: string; source: string };
+type AnswerKey = { groups: Record<string, { show: RawKeyItem[]; never: RawKeyItem[] }>; stories: Record<string, { name?: string; groups: string[]; show?: RawKeyItem[]; never?: RawKeyItem[]; asks?: KeyItem[] }> };
+/** One key item per form the library lists for the step; a step the library does not hold is one item that can never pass. */
+export function expandKeyItem(item: RawKeyItem): KeyItem[] {
+  if (!("stepForms" in item)) return [item];
+  const forms = STEP_PRACTICAL[item.stepForms]?.forms ?? [];
+  if (!forms.length) return [{ label: `${item.label}: the library has no forms for step ${item.stepForms}`, pattern: "(?!)", source: item.source }];
+  return forms.map((form) => ({ label: `${item.label}: Form ${form}`, pattern: `\\bForm ${form.replace(/\./g, "\\.")}(?!\\w|\\.\\d)`, source: item.source }));
+}
 let keyCache: AnswerKey | null = null;
 export function answerKey(): AnswerKey {
   keyCache ??= JSON.parse(fs.readFileSync(path.join(process.cwd(), ANSWER_KEY), "utf8")) as AnswerKey;
@@ -147,7 +160,10 @@ export function keyFor(storyId: string, key: AnswerKey = answerKey()): { show: K
   const story = key.stories[storyId];
   if (!story) return null;
   const groups = story.groups.map((name) => key.groups[name]).filter(Boolean);
-  return { show: [...groups.flatMap((group) => group.show), ...(story.show ?? [])], never: [...groups.flatMap((group) => group.never), ...(story.never ?? [])] };
+  return {
+    show: [...groups.flatMap((group) => group.show), ...(story.show ?? [])].flatMap(expandKeyItem),
+    never: [...groups.flatMap((group) => group.never), ...(story.never ?? [])].flatMap(expandKeyItem),
+  };
 }
 /** What page 1 must ask (a yes/no fact the story leaves open; owner, 2 Dec 2026), checked on the screen that holds every
  *  question page 1 asked. */
