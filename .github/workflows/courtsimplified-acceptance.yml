@@ -39,8 +39,12 @@ on:
 permissions:
   contents: read
 
+# One group per preview commit and story set (lead, 7 Dec 2026). With one group per branch, GitHub keeps a single PENDING run
+# per group, so a second dispatch from the same branch cancelled the first pending one: several streams dispatching from this
+# branch cancelled each other's runs (main's baseline 47747030589 and #683's 47747310800 were lost that way). A run for the same
+# commit and stories still waits for the one before it; runs for different commits each keep their own place.
 concurrency:
-  group: acceptance-${{ github.ref }}
+  group: acceptance-${{ inputs.preview_commit || inputs.target }}-${{ inputs.stories || 'all' }}
   cancel-in-progress: false
 
 jobs:
