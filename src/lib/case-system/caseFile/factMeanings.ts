@@ -47,6 +47,7 @@ export const FACT_MEANINGS: Readonly<Record<CaseFact, string>> = {
   publication: "in a defamation claim, the words said or written, who received them, and when",
   twentyDaysPassed: "whether twenty days have passed since the defendant was served",
   notedInDefault: "for a plaintiff, how and when the defendant was served and whether default was asked for",
+  claimAgainst: "the amount the other side claims against the person, shown beside the person's own claim",
   responseFacts: "which facts in the claim the person being sued agrees and disagrees with",
   admission: "any part of the claim the person being sued accepts owing",
   completionDate: "the date agreed for the work to be finished",
