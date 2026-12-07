@@ -314,6 +314,7 @@ export function storyLabelProblems(text: string, story: string): string[] {
  * text taken out, `questions` what the screen asked, `emptyFields` the labels of empty boxes on it.
  */
 export type SavedScreen = { step: string; screen: string; text: string; bodyWithoutFooter: string; questions: string[]; emptyFields: string[]; console: string[]; fieldValues?: string[]; flow?: string;
+  /** The text of a filled Form 10A (the person's own claim) on the screen: read by rule (sued) without it. */ ownClaimForms?: string[];
   /** The text of each card of a list on the screen (the Forms tab's catalogue cards), so rule (f) counts a per-card line once per card. */ cards?: string[];
   /** The review's and the case page's lines, by fact (rule (i) by fact). */ lines?: FactLine[];
   /** What the person's own party asks on this screen: "kind: …", "box: …", "offer: …" (rule (k)). */ ownAsks?: string[];
@@ -343,7 +344,9 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
     // Site owner, 4 Dec 2026, items 2, 4 and 5 (each on every screen, read as the screen shows it).
     row("(capital) a line begins with a capital", lowercaseLines(saved.lines ?? [])),
     row("(fee) never a fee sentence alone", feeAlone(saved.text)),
-    row("(sued) never spoken to as the one suing", suedSpokenToAsSuing(journey, saved.text)),
+    // A filled Form 10A (the defendant's own claim) is made BY the person being sued against the plaintiff: its boxes are the claim's, so its
+    // "Defendant" and "who your claim is against" lines are not the person spoken to as the one suing. Taken out of the text this rule reads.
+    row("(sued) never spoken to as the one suing", suedSpokenToAsSuing(journey, (saved.ownClaimForms ?? []).reduce((text, card) => text.replace(card, "\n"), saved.text))),
   ];
   // Item 1 (4 Dec 2026): the save band takes no room when it shows nothing (an empty strip stood above page 2).
   if (saved.emptyBandPx !== undefined) rows.push(row("(band) no empty strip", saved.emptyBandPx > 1 ? [`the save band shows nothing but is ${saved.emptyBandPx}px tall`] : []));
