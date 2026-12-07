@@ -13,7 +13,7 @@
  */
 export type CaseFact =
   | "situation" | "side" | "court" | "stage" | "filed" | "defenceFiled" | "defendantsClaim" | "claimServed" | "papers"
-  | "servedDate" | "serviceMethod" | "amount" | "otherParty" | "children" | "married" | "claimKind"
+  | "servedDate" | "defendantsClaimServedDate" | "serviceMethod" | "amount" | "otherParty" | "children" | "married" | "claimKind"
   | "wants" | "whenHappened" | "evidence" | "agreementTerms" | "story" | "urgent" | "courtFileNumber" | "courtDate"
   | "conferenceDate" | "claimIssuedDate" | "defenceFiledDate" | "marriedWhere" | "outcome" | "filedDocuments" | "safety"
   // Every question asked by id has a fact (site owner, 17 Nov 2026; test:every-question-has-fact). These are asked in one
@@ -108,6 +108,8 @@ const FACTS: Record<string, readonly CaseFact[]> = {
   // service (a defendant's claim, a crossclaim, a third party claim), each kept as its own step-page date only (question-
   // to-fact audit, 11 Nov: a later service replaced the first, and pre-filled the defence deadline's question).
   "sc-date-claim-served": ["servedDate"],
+  // The day the DEFENDANT'S claim (Form 10A) was served on the person: its own document, its own fact (dates job, 7 Dec 2026).
+  "sc-date-defendants-claim-served": ["defendantsClaimServedDate"],
   "case-date-served-with-application": ["servedDate"],
   "case-date-served-with-motion-to-change": ["servedDate"],
   "sc-date-settlement-conference": ["conferenceDate"],

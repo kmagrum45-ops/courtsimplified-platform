@@ -518,17 +518,8 @@ export function shownThenAsked(events: readonly Asked[]): Violation[] {
   return out;
 }
 
-/**
- * ONE FACT, TWO NAMES (owner's Chrome run of main f866bbe3, 6 Dec 2026, story 26: "Day served (Nov 20) asked again on page 2 and shown
- * 'Not known yet' on the case page"). Page 1 asks the day the claim was served as `servedDate`; page 2 asks it as
- * `sc-date-defendants-claim-served`, which the app's question-to-fact table (caseFile/factsOfQuestion.ts) does not map to it, so the person
- * is asked twice and nothing connects the two. The counter counts them as one fact; the dates job (Job 4a) gives the day one owner and
- * deletes this alias. Only ever shrinks.
- */
-export const COUNTED_AS_ONE_FACT: Readonly<Record<string, string>> = { "sc-date-defendants-claim-served": "servedDate" };
-
 export function factsOfAsk(item: Pick<Asked, "surface" | "id" | "text">): string[] {
-  return factsOfAskRaw(item).map((fact) => COUNTED_AS_ONE_FACT[fact] ?? fact);
+  return factsOfAskRaw(item);
 }
 
 function factsOfAskRaw(item: Pick<Asked, "surface" | "id" | "text">): string[] {

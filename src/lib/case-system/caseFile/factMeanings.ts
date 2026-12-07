@@ -23,6 +23,7 @@ export const FACT_MEANINGS: Readonly<Record<CaseFact, string>> = {
   claimServed: "whether the plaintiff has served the claim on the defendant",
   papers: "which court papers the person was served with",
   servedDate: "the day the person received the papers that started the case",
+  defendantsClaimServedDate: "the day the defendant's claim (a claim against the person who sued) was served on the person",
   serviceMethod: "how the papers were delivered",
   amount: "the amount of money claimed",
   otherParty: "the other party's name",
