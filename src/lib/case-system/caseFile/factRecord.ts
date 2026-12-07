@@ -29,6 +29,7 @@
  */
 import { CASE_FILE_SECTION, emptyCaseFile, give } from "./caseFile";
 import { SLOT_FACTS, type SlotFact } from "./slotFacts";
+import { otherPartyOf } from "./otherParty";
 import type { CaseFact } from "./factsOfQuestion";
 import { fitsFactType } from "./factTypes";
 import { readCheckpoint, type IntakeCourt } from "../intakeCheckpoint";
@@ -211,7 +212,7 @@ export function applyFactWrites(master: Record<string, unknown>, court: IntakeCo
   // said "Small Claims case" after the other party was known). Derived here, by the one writer, so a list of cases reads a
   // saved title and never the answers themselves.
   const titled = saved.some((entry) => entry.fact === "otherParty")
-    ? { caseTitle: caseTitleFromIntake(facts.otherParty?.state === "answered" ? facts.otherParty.value : "", court) }
+    ? { caseTitle: caseTitleFromIntake(facts.otherParty ? otherPartyOf({ parties: { list: [], recorded: false }, otherParty: { state: facts.otherParty.state, value: facts.otherParty.value, confirmed: true } as never }).names[0] ?? "" : "", court) }
     : {};
   return { ok: true, master: { ...master, intakeCheckpoint: next, ...titled }, saved, conflicts, facts };
 }

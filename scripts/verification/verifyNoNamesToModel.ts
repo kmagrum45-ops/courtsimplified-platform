@@ -36,7 +36,6 @@ import { storyNames, withRequestNames } from "../../src/lib/security/requestName
 import { remainingEssentialQuestions, transitionReview } from "../../src/lib/case-system/intakeReview";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { getCaseValues, pickValueForField } from "../../app/api/generate-form/route";
-import { yourStoryDraft } from "../../src/lib/case-system/drafts/caseDrafts";
 import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
 import { fillForm, pdfValues } from "../../src/lib/case-system/forms/formMap";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
@@ -216,8 +215,6 @@ function smallClaimsInput(story: string): SmallClaimsIntelligenceInput {
   const noName = getCaseValues({ intakeCheckpoint: cpNoName, intakeData: { ...familyIntake, otherParty: "Older Copy" } }, "family");
   check("Form: the other party marked \"not sure\" with no name held is left blank", noName.otherPartyName === "", JSON.stringify(noName.otherPartyName));
   check("Form: a name field on the form takes it", pickValueForField("Applicant full name", { ...values, side: "bringing" }).value === USER || pickValueForField("Name of applicant", { ...values, side: "bringing" }).value === USER, JSON.stringify(pickValueForField("Applicant full name", { ...values, side: "bringing" })));
-  const draft = JSON.stringify(yourStoryDraft(familyIntake as never, new Date("2026-10-25T00:00:00Z")));
-  check("Draft: the names are in the person's draft", draft.includes(USER) && draft.includes(OTHER));
   check("Form and draft, with the AI for the same case: the names went nowhere near the model", ![USER, OTHER].some((name) => hasName(allSent, name)));
   // The official Family forms (forms/maps: Forms 8, 10, 13, 13.1) are filled on the server from the same saved case: both
   // names are in each (the negative control: the names are there to be found), and the checks above show none was sent.

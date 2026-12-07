@@ -1046,7 +1046,7 @@ function BuilderPageContent() {
             // Named for who the case is with, not the engine's summary.
             // Who the case is with, from the case file first (F15: a name typed in the whole form is not in the
             // questions route's answers, so the title said "Small Claims case").
-            title: isGeneratedTitle(recordTitle) ? caseTitleFromIntake(((owner) => (owner.settled ? "" : owner.names[0] || caseData.otherParty))(otherPartyHeldOfMaster(storedMaster, courtPath)), courtPath) : recordTitle,
+            title: isGeneratedTitle(recordTitle) ? caseTitleFromIntake(((owner) => (owner.settled ? "" : owner.names[0] ?? ""))(otherPartyHeldOfMaster(storedMaster, courtPath)), courtPath) : recordTitle,
             court_path: courtPath,
             status: "active",
             current_stage: stage,

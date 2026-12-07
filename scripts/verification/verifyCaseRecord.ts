@@ -372,7 +372,8 @@ check(
     check(`the family form starts ${field} from the saved case`, new RegExp(`saved\\?\\.${field}`).test(family));
   }
 }
-for (const file of ["caseDrafts.ts", "respondingDocumentDraft.ts", "startingDocumentDraft.ts"]) {
+// (caseDrafts.ts no longer drafts the story: yourStoryDraft, which had no caller, was deleted 7 Dec 2026.)
+for (const file of ["respondingDocumentDraft.ts", "startingDocumentDraft.ts"]) {
   const source = read(`src/lib/case-system/drafts/${file}`);
   check(`${file} drafts from the person's own story, not the labelled record`, /userStory\(intake\)/.test(source) && !/intake\.facts\?\.trim\(\)|\[intake\.facts \|\||text\(intake\.facts\)/.test(source));
 }

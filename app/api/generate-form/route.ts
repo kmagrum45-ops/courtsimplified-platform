@@ -547,7 +547,7 @@ export function getCaseValues(masterResult: unknown, courtType: CourtPath): Case
     // The one owner (caseFile/otherParty.ts, through otherPartyOfMaster): the record, the case file's answer, an older copy only when none is held.
     otherPartyHeldOfMaster(masterResult, courtType, file).settled
       ? ""
-      : otherPartyOfMaster(masterResult, courtType, file) || extra.otherPartyName || deepPick(allSources, ["otherPartyName"]),
+      : otherPartyOfMaster(masterResult, courtType, file),
   );
   // The side, as the case file holds it (side.ts, the one owner's order): null while it is not answered.
   const side = knownSideOf(file);
