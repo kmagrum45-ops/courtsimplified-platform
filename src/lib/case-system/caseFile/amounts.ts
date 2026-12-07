@@ -28,8 +28,8 @@ export type StoryClaims = { own: ClaimAmount | null; against: ClaimAmount | null
  * sues for or wants back ("I sued ... for $3,000"). Against: the one amount the other side claims from them ("saying I owe him
  * $1,800", "is suing me for $2,000"). Two different amounts in the same role: which one is unclear, so none.
  */
-export function claimsOfStory(story: string): StoryClaims {
-  const mentions = moneyMentions(story);
+export function claimsOfStory(words: string): StoryClaims {
+  const mentions = moneyMentions(words);
   const one = (kind: "claim" | "against"): ClaimAmount | null => {
     const said = mentions.filter((mention) => mention.kind === kind);
     return said.length && new Set(said.map((mention) => mention.number)).size === 1 ? { value: said[0].value, quote: said[0].quote } : null;

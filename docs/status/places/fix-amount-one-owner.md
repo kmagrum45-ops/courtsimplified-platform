@@ -47,7 +47,14 @@ and data-claim="against". The Small Claims limit and the shared dollar reader ar
 
 - src/lib/case-system/claimAmount.ts
 - src/lib/case-system/caseFile/storyOffers.ts
-- src/lib/case-system/flow/storyStated.ts
+- src/lib/case-system/flow/storyStated.ts (the claim against the person is a stated extra: offered once, then held)
+- src/lib/case-system/caseFile/factRegistry.ts
+- src/lib/case-system/caseFile/factRecord.ts
+- src/lib/case-system/caseFile/factsOfQuestion.ts
+- src/lib/case-system/caseFile/factTypes.ts
+- src/lib/case-system/caseFile/factMeanings.ts
+- src/lib/case-system/copy/flowCopy.ts
+- src/lib/case-system/caseFile/caseFile.ts (the storyStated type)
 - src/lib/case-system/caseFile/amounts.ts
 - app/builder/_flow/CaseTogether.tsx
 - app/cases/_components/CaseFilePanel.tsx
