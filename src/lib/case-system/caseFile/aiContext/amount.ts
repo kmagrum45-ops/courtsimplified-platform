@@ -1,16 +1,16 @@
 /**
- * THE AI'S AMOUNT, FROM THE CASE FILE (owner's Round 20, rule R5, 7 Dec 2026): one file per fact, so each fact job fills its
- * own and no two jobs edit the same file; the index (index.ts) assembles them. NOT WIRED YET: this fact's job (Job 4a) gives it its one
- * owner, then sets CARRIES to true and returns the value READ from that owner, never worked out here. An AI call that needs the amount
- * reads it from caseContextForAi(), so the page and the AI get the same fact at the same time.
+ * THE AI'S AMOUNT, FROM THE CASE FILE: read from the amount's one owner (caseFile/amounts.ts claimsOf), as TWO LABELLED VALUES when the
+ * case holds two claims (round 20, 7 Dec 2026): the person's own claim and the claim against them, so the AI never takes one for the other.
+ * `confirmed` says whether the person confirmed the claim against them or it is still the story's figure (a suggestion with its source).
  */
 import type { CaseFile } from "../caseFile";
+import { claimsOf } from "../amounts";
 
-/** True once this module returns the amount read from the fact's one owner. The index counts it ("facts the builder carries"). */
-export const CARRIES = false;
+export const CARRIES = true;
 
-export type AmountForAi = null;
+export type AmountForAi = { own: string; against: { value: string; confirmed: boolean } | null };
 
-export function amountForAi(_file: CaseFile): AmountForAi {
-  return null;
+export function amountForAi(file: CaseFile): AmountForAi {
+  const claims = claimsOf(file);
+  return { own: claims.own, against: claims.against ? { value: claims.against.value, confirmed: claims.against.confirmed } : null };
 }
