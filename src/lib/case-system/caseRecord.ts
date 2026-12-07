@@ -30,6 +30,7 @@ import { filingFactsFromDocuments, recordedDocuments } from "./intelligence/answ
 import { userStory } from "./userStory";
 import { answerWords } from "./caseFile/unsureAnswer";
 import { recordedAmountOf } from "./amountNotes";
+import { claimsOf } from "./caseFile/amounts";
 import { broadStageOfStep, situationOfCase, stepFromSituation } from "./situation/situation";
 
 export type CourtPath = "small-claims" | "civil" | "family";
@@ -48,6 +49,8 @@ export type CaseRecord = {
   /** Dates by date-question id ("sc-date-claim-served"); confirmed ones win. */
   dates: Record<string, RecordedFact<string>>;
   amount: string;
+  /** The claim against the person as their story states it, beside their own amount (caseFile/amounts.ts claimsOf); "" when none. */
+  amountAgainst: string;
   /** The kind of claim the case file holds (caseFile.ts claimKindOf): the person's, never a proposal. */
   claimTypeId: string | null;
   /** The same, with its words, its source, and any proposal the site made that the person has not ticked. */
@@ -133,6 +136,7 @@ export function readCaseRecord(masterResult: unknown, courtPathColumn?: string |
     startStepId: startStepOf(master, courtPath, position),
     dates,
     amount: latest("amount", recordedAmountOf(intake)),
+    amountAgainst: claimsOf(changedFile).against?.value ?? "",
     // The kind of claim from the case file, as every screen reads it (site owner, 29 Oct).
     claimTypeId: claimKind.claimTypeId,
     claimKind,
@@ -221,7 +225,9 @@ export function caseFactsText(record: CaseRecord, describe: { stepTitle?: (stepI
   for (const [id, fact] of Object.entries(record.dates)) {
     lines.push(`${describe.dateQuestion?.(id) ?? id}: ${fact.value} (${from(fact.source)})`);
   }
-  if (record.amount) lines.push(`Amount: ${record.amount} (from their intake)`);
+  if (record.amount) lines.push(`${record.amountAgainst ? "Amount (their own claim)" : "Amount"}: ${record.amount} (from their intake)`);
+  // The claim against them, labelled: never taken for their own amount (caseFile/amounts.ts).
+  if (record.amountAgainst) lines.push(`The claim against them: ${record.amountAgainst} (from their story, not yet confirmed)`);
   // The kind of claim the case file holds, in the words every screen shows (it was never sent: the
   // law lookup guessed one). Only the person's own: a kind the site proposed and they have not
   // ticked is not a fact of their case (site owner, 29 Oct).

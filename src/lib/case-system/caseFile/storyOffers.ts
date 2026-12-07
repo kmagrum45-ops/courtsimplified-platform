@@ -20,6 +20,7 @@ import { sentences } from "../sentences";
 import { otherPartyFromUnderstanding } from "./understoodOtherParty";
 import { fitsFactType } from "./factTypes";
 import { moneyMentions } from "../claimAmount";
+import { claimsOfStory } from "./amounts";
 import { formatAmount } from "../format/recordedAmount";
 
 export type ReadingFact = { label: string; value: string };
@@ -89,7 +90,9 @@ export function offeredAmount(story: string, reading: readonly ReadingFact[], op
   // a quote or a payment in the same story is not (site owner's acceptance story 10, 1 Dec 2026, finding 3: the reading's
   // "$2,500" repair quote was shown as the claim's amount). Two different amounts against them: which one is unclear, so on.
   const against = moneyMentions(story).filter((mention) => mention.kind === "against");
-  if (against.length && new Set(against.map((mention) => mention.number)).size === 1) return { value: against[0].value, quote: against[0].quote, from: "story" };
+  // A story that also states the person's OWN claim ("I sued ... for $3,000 ... his Defendant's Claim says I owe $1,800", story 26) offers
+  // that claim here; the claim against them is shown beside it (amounts.ts claimsOfStory, the two labelled values).
+  if (!claimsOfStory(story).own && against.length && new Set(against.map((mention) => mention.number)).size === 1) return { value: against[0].value, quote: against[0].quote, from: "story" };
   for (const label of AMOUNT_LABELS) {
     for (const fact of reading) {
       if (!label.test(fact.label)) continue;
