@@ -12,7 +12,8 @@
 
 import Link from "next/link";
 import { loadOwnedCase } from "@/src/lib/case-system/loadCase";
-import { caseGuidanceReady, guidanceNeedsUpdate } from "@/src/lib/case-system/intakeReview";
+import { caseGuidanceReady, guidanceIsCurrent, guidanceNeedsUpdate } from "@/src/lib/case-system/intakeReview";
+import { stepFromRecordOnly } from "@/src/lib/case-system/flow/stepFromRecord";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -515,7 +516,7 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
     async function loadVerifiedRecommendations() {
       setApplicabilityError("");
 
-      if (!caseId || caseLoading || caseUnavailable || !caseGuidanceReady(masterResult, path, caseId)) {
+      if (!caseId || caseLoading || caseUnavailable || !guidanceIsCurrent(masterResult, path, caseId)) {
         setVerifiedRecommendations([]);
         setApplicabilityQuestions([]);
         return;
@@ -965,7 +966,7 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
           </section>
         ) : null}
 
-        {caseId && !caseLoading && !caseUnavailable ? (
+        {caseId && !caseLoading && !caseUnavailable && !stepFromRecordOnly(path) ? (
           <section className="mt-6 rounded-3xl border border-[#d8e6df] bg-white p-6 shadow-sm">
             <h2 className="text-xl font-bold text-[#10231f]">Check which forms apply</h2>
             <p className="mt-2 text-sm leading-6 text-[#4f685f]">

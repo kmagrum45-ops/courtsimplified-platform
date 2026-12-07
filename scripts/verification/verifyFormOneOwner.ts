@@ -109,8 +109,11 @@ const siteFiles = [...walk("app"), ...walk("src")];
 
 // 3b. Small Claims case pages are gated by the one rule (caseGuidanceReady), never by guidanceIsCurrent alone.
 {
-  const pages = siteFiles.filter((file) => (file.startsWith("app/cases/") || file.startsWith("app/forms/") || file === "app/dashboard/page.tsx") && /\bguidanceIsCurrent\(/.test(read(file)));
+  const pages = siteFiles.filter((file) => (file.startsWith("app/cases/") || file === "app/dashboard/page.tsx") && /\bguidanceIsCurrent\(/.test(read(file)));
   check("no case page, Forms tab or dashboard asks for current guidance by itself (Small Claims never writes it): they use caseGuidanceReady", pages.length === 0, pages.join(", "));
+  const workspace = read("app/forms/FormsWorkspace.tsx");
+  check("the Forms tab's catalogue gate reads caseGuidanceReady (Small Claims never writes guidance)", /forms-intake-gate/.test(workspace) && workspace.split("\n").some((line) => /forms-intake-gate/.test(line) && /caseGuidanceReady\(/.test(line)));
+  check("the Forms tab's database 'Check which forms apply' (a second choice, asks again) is not drawn for a Small Claims case: the step's forms come from the map", /!stepFromRecordOnly\(path\)/.test(workspace));
   const ownClaim = read("src/lib/case-system/results/ownClaimStep.ts");
   check("the fee for answering the own claim is read from the plaintiff's step (practicalFor), not picked by id", !/FEES\["sc-defence"\]/.test(ownClaim) && /practicalFor\(ANSWER_TO_OWN_CLAIM_STEP/.test(ownClaim));
   check("the own-claim line takes its form number from the owner, not from the copy", !/\(Form 9A\)/.test(read("src/lib/case-system/copy/flowCopy.ts").split("OWN_CLAIM_ANSWER_FEE =")[1]?.split("\n")[0] ?? ""));
