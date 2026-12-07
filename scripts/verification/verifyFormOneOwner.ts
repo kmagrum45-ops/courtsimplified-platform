@@ -115,6 +115,7 @@ const siteFiles = [...walk("app"), ...walk("src")];
   check("the Forms tab's catalogue gate reads caseGuidanceReady (Small Claims never writes guidance)", /forms-intake-gate/.test(workspace) && workspace.split("\n").some((line) => /forms-intake-gate/.test(line) && /caseGuidanceReady\(/.test(line)));
   check("the Forms tab's database 'Check which forms apply' (a second choice, asks again) is not drawn for a Small Claims case: the step's forms come from the map", /!stepFromRecordOnly\(path\)/.test(workspace));
   check("the Forms tab offers a filled form only for a form of the step's own forms (leadForms), never by side alone", /ofTheStep/.test(workspace) && /filledCtx && ofTheStep \? filledFormFor\(/.test(workspace));
+  check("the Forms tab's filled forms are folded (open ones repeat the story beside the case's story line)", workspace.split("\n").filter((line) => /data-testid="forms-tab-filled"/.test(line)).every((line) => !/\bopen\b/.test(line)));
   const ownClaim = read("src/lib/case-system/results/ownClaimStep.ts");
   check("the fee for answering the own claim is read from the plaintiff's step (practicalFor), not picked by id", !/FEES\["sc-defence"\]/.test(ownClaim) && /practicalFor\(ANSWER_TO_OWN_CLAIM_STEP/.test(ownClaim));
   check("the own-claim line takes its form number from the owner, not from the copy", !/\(Form 9A\)/.test(read("src/lib/case-system/copy/flowCopy.ts").split("OWN_CLAIM_ANSWER_FEE =")[1]?.split("\n")[0] ?? ""));

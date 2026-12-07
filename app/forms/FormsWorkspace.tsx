@@ -1439,8 +1439,9 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
                     const ofTheStep = leadForms.some((lead) => formKey(lead.number) === formKey(cleanSpaces(form.form_number)) && (lead.label !== OWN_CLAIM_LEAD_LABEL || (filledCtx !== null && filledCtx !== undefined && ownClaimOf(filledCtx.file) === "yes")));
                     const map = filledCtx && ofTheStep ? filledFormFor(form.court_type, cleanSpaces(form.form_number), filledCtx.sideKnown ? bringsTheCase(filledCtx.file) : null) : null;
                     if (!map || !filledCtx) return null;
+                    // Folded, as on page 2: an open filled form repeats the story (its "Reasons for claim" box) beside the case's own story line.
                     return (
-                      <details className="mt-5" data-testid="forms-tab-filled" data-form={map.id} open>
+                      <details className="mt-5" data-testid="forms-tab-filled" data-form={map.id}>
                         <summary className="cursor-pointer text-sm font-semibold text-[#2f7d67]">Form {map.number} filled from your case</summary>
                         <div className="mt-3">
                           {map.id === "small-claims/7A"
