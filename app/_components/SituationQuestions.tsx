@@ -11,6 +11,7 @@
  *
  * Wording here restates the person's answers and asks; it states no law.
  */
+import { sideLabelOf } from "../../src/lib/case-system/caseFile/side";
 import { useState } from "react";
 import { situationWithHeld } from "../../src/lib/case-system/caseFile/situationHeld";
 import type { CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
@@ -23,6 +24,7 @@ import {
   situationQuestionApplies,
   paperId,
   situationLine,
+  sideOf,
   stageChoices,
   JUST_SERVED,
   COUNTERCLAIMED,
@@ -220,7 +222,8 @@ export function SituationLine({ situation, onChange, changeHref }: { situation: 
   if (!line) return null;
   return (
     <p data-testid="situation-line" className="sticky top-0 z-30 mx-auto max-w-6xl bg-white/95 px-6 py-2 text-sm font-semibold text-[#16302b] backdrop-blur">
-      {line}{" · "}
+      {/* The side in the one function's words (data-fact side); the rest of the line says where the person is (data-fact step). */}
+      <span data-testid="side-line" data-fact="side">{sideLabelOf(sideOf(situation), situation.court)}</span>{" · "}<span data-fact="step">{line}</span>{" · "}
       {onChange
         ? <button type="button" data-testid="situation-change" onClick={onChange} className="font-semibold text-[#2f7d67] underline">Change</button>
         : changeHref ? <a data-testid="situation-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</a> : null}

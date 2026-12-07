@@ -39,7 +39,7 @@ import { readCaseRecord } from "@/src/lib/case-system/caseRecord";
 import { bringsTheCase, respondsToTheCase } from "@/src/lib/case-system/caseFile/caseFile";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 import { sideLabelOf } from "@/src/lib/case-system/caseFile/side";
-import { situationLine, situationOfCase } from "@/src/lib/case-system/situation/situation";
+import { sideOf, situationLine, situationOfCase } from "@/src/lib/case-system/situation/situation";
 import { confirmedIntakeRevision, guidanceIsCurrent, guidanceNeedsUpdate, savedCaseChangedAfterConfirm } from "@/src/lib/case-system/intakeReview";
 import { flowCaseFileOf } from "@/src/lib/case-system/flow/flowCaseFile";
 import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
@@ -293,7 +293,7 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
               <p className="mt-2 text-sm text-[#4f685f]">
                 {/* The person's own answers from before their story (situation.ts), with Change; the older side line only for a case saved before them. */}
                 {situationLine(situationOfCase(record.master_result), stepOfCase(record.master_result, home.courtPath) || null)
-                  ? <><span data-testid="situation-line" data-fact="side step" className="font-semibold text-[#16302b]">{situationLine(situationOfCase(record.master_result), stepOfCase(record.master_result, home.courtPath) || null)}</span>{" · "}<Link data-testid="situation-change" href={`${builderHref(record)}${builderHref(record).includes("?") ? "&" : "?"}situation=change`} className="font-semibold text-[#2f7d67] underline">Change</Link>{" · "}</>
+                  ? <><span data-testid="side-line" data-fact="side" className="font-semibold text-[#16302b]">{sideLabelOf(sideOf(situationOfCase(record.master_result)), home.courtPath)}</span>{" · "}<span data-testid="situation-line" data-fact="step" className="font-semibold text-[#16302b]">{situationLine(situationOfCase(record.master_result), stepOfCase(record.master_result, home.courtPath) || null)}</span>{" · "}<Link data-testid="situation-change" href={`${builderHref(record)}${builderHref(record).includes("?") ? "&" : "?"}situation=change`} className="font-semibold text-[#2f7d67] underline">Change</Link>{" · "}</>
                   : side ? <><span data-testid="side-line" data-fact="side">{side}</span>{" · "}</> : ""}
                 {record.updated_at ? `Last updated ${formatDate(record.updated_at)}` : ""}
               </p>

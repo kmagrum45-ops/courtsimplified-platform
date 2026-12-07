@@ -445,7 +445,7 @@ check("self-test: code that mentions no role word is clean", sitesOf('const a = 
   const mine = stateCounts(fs.readFileSync(path.join(process.cwd(), LIST), "utf8"));
   const ownWay = mine.counts["STILL OWN-WAY"] ?? 0;
   const kept = mine.counts["KEPT (R6)"] ?? 0;
-  console.log(`OWN-WAY PLACES: ${ownWay} of 133 (kept with a stated reason, R6: ${kept}; through the owner ${mine.counts["through the owner"] ?? 0}, moved ${mine.counts["MOVED"] ?? 0}; from ${LIST})`);
+  console.log(`OWN-WAY PLACES: ${ownWay} of 133; KEPT (R6) ${kept}, pending the reviewer (through the owner ${mine.counts["through the owner"] ?? 0}, moved ${mine.counts["MOVED"] ?? 0}; from ${LIST})`);
   check("the places list accounts for every one of the 133 rows once, in a known state", mine.rows === 133 && mine.complete && !Object.keys(mine.counts).some((k) => /^(UNKNOWN|DUPLICATE|KEPT WITHOUT)/.test(k)), JSON.stringify(mine.counts));
   const base = (() => { try { return stateCounts(execFileSync("git", ["show", `origin/main:${LIST}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })); } catch { return null; } })();
   check("self-test: a table with a duplicated row or an unknown state fails", (() => { const bad = stateCounts("| 1 | STILL OWN-WAY | a |\n| 1 | MOVED | b |\n| 2 | maybe | c |"); return Object.keys(bad.counts).some((k) => /^DUPLICATE/.test(k)) && Object.keys(bad.counts).some((k) => /^UNKNOWN/.test(k)); })());

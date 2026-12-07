@@ -67,3 +67,7 @@ app/cases/[id]/page.tsx, app/cases/[id]/layout.tsx, app/cases/_components/CaseFi
 Also changed (found while moving the words): src/lib/case-system/flow/reviewLines.ts (page 2's side line said "Bringing"), app/_components/IntakeReviewPanel.tsx
 (page 1's held line), app/_components/AskedField.tsx (a box's held side), and the suites that pinned the old words: scripts/verification/verifyCaseWords.ts,
 verifyStoryFacts.ts, verifySituation.ts. app/builder/_components/proposalCard.ts was looked at and left alone: no page imports it.
+
+Lead's decision (7 Dec): the top line "You're suing / being sued in Small Claims Court" is the "Where you are" line, so it carries data-fact="step" and is not reworded here;
+the side is shown beside it through sideLabelOf with data-fact="side". Files: app/_components/SituationQuestions.tsx (SituationLine, page 1 and 2 top line),
+app/forms/FormsWorkspace.tsx:898 (forms page top line), app/cases/[id]/layout.tsx:295 (case header).
