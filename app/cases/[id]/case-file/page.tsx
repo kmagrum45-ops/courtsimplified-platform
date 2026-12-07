@@ -16,6 +16,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { AMOUNT_AGAINST_LABEL, claimsOf } from "@/src/lib/case-system/caseFile/amounts";
 import { partyNames } from "@/src/lib/case-system/parties/parties";
 import { otherPartyOf } from "@/src/lib/case-system/caseFile/otherParty";
 import { recordedDateAnswers } from "@/src/lib/case-system/caseRecord";
@@ -87,8 +88,10 @@ export default function CaseFileSection() {
   // The amount and the other party, read from the case file (the one reader "What we have so far" uses): shown when
   // recorded, nothing when not (Chrome check of #545 at 7bce410, 1.6c: no amount line here after three changes).
   const file = caseFileOfMaster(caseRecord.master_result, courtPath);
+  // The other party from its one owner (#679); the two amounts from theirs (#684).
   const fileWords = (fact: "amount") => (file[fact].state === "answered" && !file[fact].removed ? slotText(file[fact], formatForCourt) : "");
   const otherParty = otherPartyOf(file);
+  const claims = claimsOf(file);
   const names = { you: partyNames(file.parties.recorded ? file.parties.list.filter((party) => party.you) : [], { you: record.yourName }).you, others: otherParty.names };
   // The chosen step, or the one the confirmed stage points to (Phase 1).
   const step = stepId ? findStage(stepId) : undefined;
@@ -228,7 +231,8 @@ export default function CaseFileSection() {
               {[names.you && `You: ${names.you}`, names.others.length && `${otherParty.label}: ${otherParty.words}`].filter(Boolean).join(" · ")}
             </p>
           ) : null}
-          {fileWords("amount") ? <p className="mb-2" data-testid="case-file-amount">Amount: {fileWords("amount")}</p> : null}
+          {fileWords("amount") ? <p className="mb-2" data-testid="case-file-amount" data-fact="amount" data-claim="own">Amount: {fileWords("amount")}</p> : null}
+          {claims.against ? <p className="mb-2" data-testid="case-file-amount-against" data-fact="amount" data-claim="against">{AMOUNT_AGAINST_LABEL}: {claims.against.value}{claims.against.confirmed ? "" : " (the story says this; not confirmed)"}</p> : null}
           <p className="whitespace-pre-line">{userStory(intake) || "Not recorded."}</p>
           {/* "I do not know yet" is never shown as what the person wants (unsureAnswer.ts answerWords). */}
           {answerWords(intake.goal) ? (

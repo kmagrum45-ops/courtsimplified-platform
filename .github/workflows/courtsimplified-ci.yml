@@ -560,6 +560,10 @@ jobs:
       - name: Other party has one owner -- the record, then the slot; screens read it; a new copy fails
         run: npm run test:other-party-one-owner
 
+      # Round 20 (stream a2, 7 Dec 2026): the amount holds two labelled values (own claim, claim against); every screen shows both; prints OWN-WAY PLACES.
+      - name: Amount has two labelled values -- own and against, held and shown everywhere the amount is shown
+        run: npm run test:amount-one-owner
+
       # Round 20, fact "kind of claim": one owner (caseFile.ts claimKindOf); a new copy of the kind's confirmed state or name fails; the
       # deleted copies stay deleted; prints OWN-WAY PLACES: N of 37 from its places list.
       - name: Kind of claim has one owner -- no new copy of its confirmed state or name, and the deleted copies stay deleted

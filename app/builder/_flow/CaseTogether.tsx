@@ -23,6 +23,7 @@ import { failureWords, useIntakeReviewView } from "../../_components/IntakeRecov
 import { writeAnswer } from "../../_components/caseWrite";
 import { askedQuestionsOf } from "../../../src/lib/case-system/caseFile/caseFile";
 import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
+import { AMOUNT_AGAINST_LABEL, claimsOf } from "../../../src/lib/case-system/caseFile/amounts";
 import { formContextOfFile } from "../../../src/lib/case-system/forms/formContext";
 import { FORM_9A } from "../../../src/lib/case-system/forms/maps/form9A";
 import { FORM_10A } from "../../../src/lib/case-system/forms/maps/form10A";
@@ -131,8 +132,8 @@ export function WhatWeHave() {
             </div>
           );
         })() : null}
-        {togetherBySentence(reviewLines(record), (line) => ("notKnown" in line && line.notKnown ? `not-known:${line.fact}` : line.words)).map((group) => { const line = group[0]; return (
-          <div key={line.fact} data-testid="flow-review-line" data-fact={group.map((each) => each.fact).join(" ")} className="rounded-xl border border-[#e3ede8] p-3">
+        {togetherBySentence(reviewLines(record).filter((line) => !(line.kind === "extra" && line.fact === "claimAgainst")), (line) => ("notKnown" in line && line.notKnown ? `not-known:${line.fact}` : line.words)).map((group) => { const line = group[0]; return (
+          <div key={line.fact} data-testid="flow-review-line" data-fact={group.map((each) => each.fact).join(" ")} data-claim={group.some((each) => each.fact === "amount") ? "own" : undefined} className="rounded-xl border border-[#e3ede8] p-3">
             <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{group.map((each) => (each.kind === "slot" ? FACT_LABEL[each.fact] : each.kind === "answer" ? each.label : UNDERSTOOD_EXTRA_LABELS[each.fact])).join(LABELS_TOGETHER)}</dt>
             <dd className="text-[#16302b]">{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : line.words}</dd>
             {line.kind === "slot" ? <ChangeAnswer fact={line.fact} court="small-claims" current={line.notKnown ? "" : line.value} adding={line.notAnswered} />
@@ -140,6 +141,17 @@ export function WhatWeHave() {
               : <WordsChange answerId={extraAnswerId(line.fact as (typeof STATED_EXTRAS)[number])} label={UNDERSTOOD_EXTRA_LABELS[line.fact as (typeof STATED_EXTRAS)[number]]} current={line.words} testId={line.fact} />}
           </div>
         ); })}
+        {record ? (() => {
+          const against = claimsOf(record).against;
+          // After the amount line, so the amount stays the first: the claim against the person, beside their own amount (caseFile/amounts.ts): both are held and both are shown.
+          return against ? (
+            <div data-testid="flow-review-line" data-fact="amount" data-claim="against" className="rounded-xl border border-[#e3ede8] p-3">
+              <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{AMOUNT_AGAINST_LABEL}</dt>
+              <dd className="text-[#16302b]">{against.value}{against.confirmed ? null : <span className="text-[#4d675f]"> (the story says: &ldquo;{against.quote.trim()}&rdquo;; not confirmed yet)</span>}</dd>
+              {against.confirmed ? <WordsChange answerId={extraAnswerId("claimAgainst")} label={AMOUNT_AGAINST_LABEL} current={against.value} testId="claimAgainst" /> : null}
+            </div>
+          ) : null;
+        })() : null}
       </dl>
       {error ? <p role="alert" data-testid="together-save-error" className="mt-2 text-sm text-red-800">{error}</p> : null}
     </section>
