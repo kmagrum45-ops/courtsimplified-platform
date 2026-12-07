@@ -2,14 +2,15 @@
 
 import { knownSideOf } from "@/src/lib/case-system/caseFile/caseFile";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-
-import FormsNamedHere from "../../../_components/FormsNamedHere";
+import CaseFactsPanel from "../../_components/CaseFactsPanel";
 import NextStepPractical from "../../../_components/NextStepPractical";
 import { practicalFor, withoutDivorceApplication, type PracticalCourt } from "@/src/lib/content-library/nextStepPractical";
 import FormsWorkspace from "../../../forms/FormsWorkspace";
-import { officialFormsNamedIn, relevantToFamilyCase, userWordsOf } from "@/src/lib/content-library/forms/formsInText";
-import { authHeaders, useCaseHome } from "../../_components/CaseHomeContext";
+import { userWordsOf } from "@/src/lib/content-library/forms/formsInText";
+import { useCaseHome } from "../../_components/CaseHomeContext";
+import { stageAfterTimeRanOut } from "../../../builder/_components/StageAnswerPanel";
+import { caseDeadlines } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import { todayInOntario } from "@/src/lib/case-system/dates";
 import { noticeStepForCase } from "@/src/lib/case-system/caseStep";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 import { hidesMarriedOnly } from "@/src/lib/case-system/family/marriedOnly";
@@ -21,8 +22,7 @@ import { hidesMarriedOnly } from "@/src/lib/case-system/family/marriedOnly";
  */
 export default function CaseFormsSection() {
   // The step the user picked, or the one the overview suggests for their stage (CaseHome.stepId).
-  const { caseRecord, courtPath, position, stepId, record, responding } = useCaseHome();
-  const [stepTexts, setStepTexts] = useState<string[] | null>(null);
+  const { caseRecord, courtPath, stepId, record, responding } = useCaseHome();
   const userWords = userWordsOf((caseRecord.master_result ?? {}).intakeData);
   // City and side from the one case record (2026-10-12), so the filing portal
   // and "your side's forms first" match the overview's card.
@@ -41,38 +41,19 @@ export default function CaseFormsSection() {
   // The person's side, as the case file holds it (side.ts, the one owner's order): an either-side step leaves out the other
   // side's own form (onlyFor; site owner, 30 Nov 2026). Not the start answer alone (6 Dec 2026, row 90).
   const sideKnown = knownSideOf(caseFile) !== null;
+  // The same time-ran-out the Overview's card works out (its deadlines, counted from the case's own dates), so the card here lists
+  // the same forms and fee as the card there (round 20, fact "form" / "fee"). The court office is the next job's (fact "court office").
+  const today = todayInOntario();
+  const timeRanOut = Boolean(
+    stepId && stageAfterTimeRanOut(stepId, caseDeadlines(caseRecord.master_result, courtPath, stepId).map((entry) => ({ id: entry.id, date: entry.date, statement: entry.what, statutory: entry.statutory })), today),
+  );
   const practical =
-    withoutDivorceApplication(courtPath && stepId ? practicalFor(stepId, courtPath as PracticalCourt, city, responding, userWords, noticeStepId, { sideKnown }) : null, notMarried);
-
-  useEffect(() => {
-    if (!courtPath || !position.confirmedStage) {
-      setStepTexts([]);
-      return;
-    }
-    // Every civil and family step now has a written answer (run-19), so all
-    // three courts read the forms from the same answer the user was shown.
-    // No fallback to the older coarse next-step blocks (2026-10-14, CLAUDE.md
-    // s. 2a: one copy of procedure). A step with no answer names no forms here;
-    // the catalogue below still lists every form.
-    const fallback = (): string[] => [];
-    if (!stepId) {
-      setStepTexts(fallback());
-      return;
-    }
-    void (async () => {
-      const response = await fetch("/api/case/stage-answer", {
-        method: "POST",
-        headers: await authHeaders() ?? {},
-        body: JSON.stringify({ caseId: caseRecord.id, stageId: stepId, courtPath, confirmedFacts: {} }),
-      }).catch(() => null);
-      const body = response?.ok ? await response.json() : null;
-      const sections = (body?.answer?.sections ?? []) as { text: string }[];
-      setStepTexts(sections.length ? sections.map((section) => section.text) : fallback());
-    })();
-  }, [caseRecord.id, courtPath, position.confirmedStage, stepId]);
+    withoutDivorceApplication(courtPath && stepId ? practicalFor(stepId, courtPath as PracticalCourt, city, responding, userWords, noticeStepId, { sideKnown, timeRanOut }) : null, notMarried);
 
   return (
     <div className="space-y-6">
+      {/* What the case holds (side, other party, amount, court office, ...), the one panel the case page draws, above the forms. */}
+      <CaseFactsPanel />
       {/* A notice step has no form of its own but names the claim form that
           follows it (walkthrough 2026-10-14, SW: no step section, so the
           catalogue's Form 1A led). */}
@@ -94,22 +75,8 @@ export default function CaseFormsSection() {
             noticeStepId={noticeStepId}
             notMarried={notMarried}
             sideKnown={sideKnown}
+            timeRanOut={timeRanOut}
           />
-        </section>
-      ) : stepTexts &&
-      courtPath &&
-      officialFormsNamedIn(stepTexts, courtPath).some((form) => courtPath !== "family" || relevantToFamilyCase(form, userWords)) ? (
-        <section className="rounded-3xl border border-[#d8e6df] bg-white p-6 shadow-sm">
-          <h2 className="text-xl font-bold text-[#10231f]">Forms for your next step</h2>
-          <p className="mt-1 text-sm text-[#4f685f]">
-            The forms named in the guidance for where your case is.{" "}
-            <Link href={`/cases/${encodeURIComponent(caseRecord.id)}`} className="font-semibold text-[#2f7d67] underline">
-              Read that step
-            </Link>
-          </p>
-          <div className="mt-4">
-            <FormsNamedHere texts={stepTexts} court={courtPath} heading="Named in your next step" userWords={userWords} notMarried={notMarried} />
-          </div>
         </section>
       ) : null}
       {/* The step's forms (and the claim form after a notice) lead the

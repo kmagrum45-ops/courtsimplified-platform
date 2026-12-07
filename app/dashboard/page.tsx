@@ -18,7 +18,7 @@
  */
 
 import Link from "next/link";
-import { guidanceIsCurrent } from "@/src/lib/case-system/intakeReview";
+import { caseGuidanceReady } from "@/src/lib/case-system/intakeReview";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -102,7 +102,7 @@ function CaseCard({ record, highlighted, reminder }: { record: CaseRecord; highl
   const drafts = readCaseDrafts(record.master_result).length;
   return (
     <Link
-      href={!guidanceIsCurrent(record.master_result, record.court_path, record.id) && record.court_path
+      href={!caseGuidanceReady(record.master_result, record.court_path, record.id) && record.court_path
         ? `/builder?path=${encodeURIComponent(record.court_path)}&caseId=${encodeURIComponent(record.id)}`
         : `/cases/${encodeURIComponent(record.id)}`}
       data-testid="dashboard-case"
@@ -114,15 +114,15 @@ function CaseCard({ record, highlighted, reminder }: { record: CaseRecord; highl
         {(record.court_path && COURT_LABELS[record.court_path]) || "Court not chosen yet"}
       </p>
       <h3 className="mt-1 text-xl font-bold text-[#10231f]">{caseTitle(record)}</h3>
-      <p className="mt-2 text-sm text-[#24463d]">{guidanceIsCurrent(record.master_result, record.court_path, record.id) ? stageLine(record) : "Complete initial intake and review"}</p>
-      {reminder && (guidanceIsCurrent(record.master_result, record.court_path, record.id) || reminder.passed || reminder.daysAway <= 7) ? (
+      <p className="mt-2 text-sm text-[#24463d]">{caseGuidanceReady(record.master_result, record.court_path, record.id) ? stageLine(record) : "Complete initial intake and review"}</p>
+      {reminder && (caseGuidanceReady(record.master_result, record.court_path, record.id) || reminder.passed || reminder.daysAway <= 7) ? (
         <p
           data-testid="dashboard-reminder"
           className={`mt-3 rounded-2xl px-3 py-2 text-sm ${
             reminder.passed || reminder.daysAway <= 7 ? "bg-[#fdf3e3] text-[#7a5418]" : "bg-[#e8f6f4] text-[#1c5c55]"
           }`}
         >
-          {!guidanceIsCurrent(record.master_result, record.court_path, record.id) && "Urgent procedural warning — previously recorded date; verify it: "}{reminderLine(reminder)}
+          {!caseGuidanceReady(record.master_result, record.court_path, record.id) && "Urgent procedural warning — previously recorded date; verify it: "}{reminderLine(reminder)}
         </p>
       ) : null}
       <p className="mt-3 text-xs text-[#4f685f]">

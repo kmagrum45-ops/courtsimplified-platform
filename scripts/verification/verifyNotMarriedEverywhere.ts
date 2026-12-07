@@ -195,7 +195,7 @@ async function main() {
     assert.ok(/hideMarriedOnly && form\.court_type === "family" && MARRIED_ONLY_FAMILY_FORMS\.has/.test(workspace), "the Forms tab catalogue lists married-only forms");
     assert.ok(/hideMarriedOnly=\{notMarried\}/.test(readFileSync("app/cases/[id]/forms/page.tsx", "utf8")), "the case's Forms tab does not pass the married rule to the catalogue");
     const panel = readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8");
-    assert.ok(/<FormsNamedHere texts=\{answer\.sections\.map\(\(section\) => section\.text\)\} court=\{court\} userWords=\{userWords\} notMarried=\{notMarried\} \/>/.test(panel), "the full answer's form list ignores the married rule");
+    assert.ok(!/FormsNamedHere|officialFormsNamedIn/.test(panel) && /withoutDivorceApplication\(/.test(panel), "the full answer lists forms read out of its words, or the card does not apply the married rule");
   });
 
   if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

@@ -294,7 +294,8 @@ function bodyFor(route: string, story: string, court: string): Record<string, un
     case "app/api/case/read/route.ts": return { caseId: CASE_ID };
     case "app/api/case/stage-answer/route.ts": return { stageId: FAMILY_STAGE, courtPath: court, confirmedFacts: { facts: story }, dateAnswers: {} };
     case "app/api/case/strategy/route.ts": return { story, courtPath: court, side, caseId: CASE_ID };
-    case "app/api/case/understand/route.ts": return { story, city: "Toronto", chosenCourt: court, situation: { side: "bringing", filed: false } };
+    // The saved case's id only (rule R5, 7 Dec 2026): the route reads the story from the saved case (this suite's stand-in row).
+    case "app/api/case/understand/route.ts": return { caseId: CASE_ID };
     case "app/api/civil/analyze/route.ts": return { input: { ...blankCivil, caseId: CASE_ID, caseStage: "starting-case", yourRole: "plaintiff", issues: ["debt"], documents: ["nothing"], uploadedEvidenceFiles: [], facts: story, urgent: "" } };
     case "app/api/family/analyze/route.ts": return { input: { caseStage: "starting-case", facts: story } };
     case "app/api/small-claims/analyze/route.ts": return { input: { ...blankSmall, caseStage: "starting-case", issues: ["loan-or-debt"], filedDocuments: ["nothing"], uploadedEvidenceFiles: [], facts: story, urgent: "" }, caseId: CASE_ID };

@@ -12,7 +12,12 @@
 
 import Link from "next/link";
 import { loadOwnedCase } from "@/src/lib/case-system/loadCase";
-import { guidanceIsCurrent, guidanceNeedsUpdate } from "@/src/lib/case-system/intakeReview";
+import { caseGuidanceReady, guidanceIsCurrent, guidanceNeedsUpdate } from "@/src/lib/case-system/intakeReview";
+import { stepFromRecordOnly } from "@/src/lib/case-system/flow/stepFromRecord";
+import { ownClaimOf } from "@/src/lib/case-system/results/scResults";
+
+/** The label practicalFor gives the own claim's form among the step's lead forms. */
+const OWN_CLAIM_LEAD_LABEL = "Optional: your own claim";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -877,7 +882,7 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
 
   const Frame = embedded ? "div" : "main";
   if (caseId && guidanceNeedsUpdate(masterResult, path, caseId)) return <Frame data-testid="forms-guidance-outdated" className="p-6"><h2>Your next steps were made before your latest answer</h2><p>Update them so the forms guidance includes it; nothing needs to be confirmed again. Your existing documents remain saved.</p><Link href={`/builder?path=${path}&caseId=${encodeURIComponent(caseId)}`}>Update my next steps</Link>{" · "}<Link href="/forms">General official forms catalogue</Link></Frame>;
-  if (caseId && !guidanceIsCurrent(masterResult, path, caseId)) return <Frame data-testid="forms-intake-gate" className="p-6"><h2>Confirm your initial information before receiving case-specific forms guidance</h2><p>Your existing documents remain saved.</p><Link href={`/builder?path=${path}&caseId=${encodeURIComponent(caseId)}`}>Continue intake and review</Link>{" · "}<Link href="/forms">General official forms catalogue</Link></Frame>;
+  if (caseId && !caseGuidanceReady(masterResult, path, caseId)) return <Frame data-testid="forms-intake-gate" className="p-6"><h2>Confirm your initial information before receiving case-specific forms guidance</h2><p>Your existing documents remain saved.</p><Link href={`/builder?path=${path}&caseId=${encodeURIComponent(caseId)}`}>Continue intake and review</Link>{" · "}<Link href="/forms">General official forms catalogue</Link></Frame>;
 
   return (
     <Frame className={embedded ? "text-[#16302b]" : "min-h-screen bg-[#f8faf8] px-6 py-10 text-[#16302b]"}>
@@ -966,7 +971,7 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
           </section>
         ) : null}
 
-        {caseId && !caseLoading && !caseUnavailable ? (
+        {caseId && !caseLoading && !caseUnavailable && !stepFromRecordOnly(path) ? (
           <section className="mt-6 rounded-3xl border border-[#d8e6df] bg-white p-6 shadow-sm">
             <h2 className="text-xl font-bold text-[#10231f]">Check which forms apply</h2>
             <p className="mt-2 text-sm leading-6 text-[#4f685f]">
@@ -1297,6 +1302,7 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
               return (
                 <article
                   key={catalogLookup?.canonicalFormId || `unresolved-${form.court_type}-${index}`}
+                  data-catalogue-form={cleanSpaces(form.form_number)}
                   className="rounded-3xl border border-[#d8e6df] bg-white p-6 shadow-sm"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
@@ -1426,10 +1432,17 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
 
                   {(() => {
                     // The official form with its boxes filled from this case, for the side that files it (FilledForm.tsx).
-                    const map = filledCtx ? filledFormFor(form.court_type, cleanSpaces(form.form_number), filledCtx.sideKnown ? bringsTheCase(filledCtx.file) : null) : null;
+                    // Only a form of the person's own step (the one owner, practicalFor, given here as leadForms) is offered filled; the side then
+                    // decides only whether the site fills it for them. Never chosen by side alone (round 20, fact "form": the person being sued
+                    // was shown the plaintiff's claim filled).
+                    // The own claim's Form 10A is an optional lead of the step: it is offered filled only once the person said they have that claim
+                    // (ownClaimOf, the owner's 28 Nov rule; page 2 asks it once), never to everyone who is sued.
+                    const ofTheStep = leadForms.some((lead) => formKey(lead.number) === formKey(cleanSpaces(form.form_number)) && (lead.label !== OWN_CLAIM_LEAD_LABEL || (filledCtx !== null && filledCtx !== undefined && ownClaimOf(filledCtx.file) === "yes")));
+                    const map = filledCtx && ofTheStep ? filledFormFor(form.court_type, cleanSpaces(form.form_number), filledCtx.sideKnown ? bringsTheCase(filledCtx.file) : null) : null;
                     if (!map || !filledCtx) return null;
+                    // Folded, as on page 2: an open filled form repeats the story (its "Reasons for claim" box) beside the case's own story line.
                     return (
-                      <details className="mt-5" data-testid="forms-tab-filled" data-form={map.id} open>
+                      <details className="mt-5" data-testid="forms-tab-filled" data-form={map.id}>
                         <summary className="cursor-pointer text-sm font-semibold text-[#2f7d67]">Form {map.number} filled from your case</summary>
                         <div className="mt-3">
                           {map.id === "small-claims/7A"

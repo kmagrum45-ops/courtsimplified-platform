@@ -2904,6 +2904,33 @@ export function feesWithheldFor(stepId: string, responding: boolean, sideKnown: 
   return ids.map((id) => FEES[id]?.amount).filter((amount): amount is number => typeof amount === "number");
 }
 
+/** Forms and fees that can only be used while the step's own time runs (see `timing.timeRanOut` of practicalFor). */
+const FORMS_ONLY_WHILE_TIME_RUNS: Readonly<Record<string, ReadonlySet<string>>> = { civil: new Set(["18B"]) };
+const FEES_ONLY_WHILE_TIME_RUNS: ReadonlySet<string> = new Set(["civ-intent"]);
+
+/** The sentences naming what can be done only while the time runs (Form 18B). */
+const SENTENCES_ONLY_WHILE_TIME_RUNS = /\bForm 18B\b|\bnotice of intent to defend\b/i;
+
+/** A paragraph without its sentences that match: the rest, as written. */
+export function withoutSentencesNaming(paragraph: string, naming: RegExp): string {
+  if (!paragraph || !naming.test(paragraph)) return paragraph;
+  return sharedSentences(paragraph).filter((sentence) => !naming.test(sentence)).join(" ").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * THE FORMS A STEP'S OWN WORDS NAME, MADE TO AGREE WITH THE FORMS THE STEP LISTS (round 20, fact "form"): the card's lead paragraph is the
+ * published answer's words, and they can name a form the person is not to use. Here, beside practicalFor, so the rule is in one file:
+ * once the step's time has run out, the sentences naming Form 18B and the notice of intent are left out (Jason, 2026-10-24); and the
+ * "Form 14B for a mortgage action" clause is left out unless the person's words mention a mortgage.
+ */
+export function leadFormWords(paragraph: string, { timeRanOut, userWords }: { timeRanOut: boolean; userWords: string }): string {
+  let text = timeRanOut ? withoutSentencesNaming(paragraph, SENTENCES_ONLY_WHILE_TIME_RUNS) : paragraph;
+  if (!/\bmortgage/i.test(userWords)) {
+    text = text.replace(/,? or Form 14B for a mortgage action/g, "").replace(/ \(Form 14A, or Form 14B for a mortgage action\)/g, " (Form 14A)");
+  }
+  return text;
+}
+
 export function practicalFor(
   stepId: string,
   court: PracticalCourt,
@@ -2920,6 +2947,10 @@ export function practicalFor(
    */
   timing: {
     deadline?: string; serveBy?: string; today?: string; divisionalOnly?: boolean; notMarried?: boolean; sideKnown?: boolean;
+    /** The step's own counted time has passed (whenTimeRunsOut): the form and the fee that can only be used inside that time are
+     *  not listed (Form 18B and the notice of intent's fee). Here, in the owner, so every page that shows the step's
+     *  forms and fee agrees (round 20, fact "form" / "fee": the Forms tab still listed both). */
+    timeRanOut?: boolean;
     /** Small Claims: the city of the court office the claim is filed at (caseFile/courtCity.ts courtCityOf), never the city
      *  where the person lives (finding 5); "" when it is not known yet. */
     courtCity?: string;
@@ -2944,7 +2975,8 @@ export function practicalFor(
     .filter(Boolean)
     .filter((fee) => !(timing.sideKnown && eitherSide && feeSideOf(fee) === (responding ? "bringing" : "responding")))
     // A fee the step keeps for the other side (feesOnlyFor; owner's key, story 6: "quote no fee for moving it").
-    .filter((fee) => !feeKeptForOtherSide(fee.id));
+    .filter((fee) => !feeKeptForOtherSide(fee.id))
+    .filter((fee) => !(timing.timeRanOut && FEES_ONLY_WHILE_TIME_RUNS.has(fee.id)));
   // The divorce-answer fee is for an answer that asks for a divorce; it goes last when their words name none.
   const fees = claims && claims.known && !claims.divorce ? [...allFees.filter((fee) => fee.id !== "fam-answer-divorce"), ...allFees.filter((fee) => fee.id === "fam-answer-divorce")] : allFees;
   const serviceLines = step.serve ? linesAbout(SERVICE[court][step.serve], story, isMunicipalNoticeStep(noticeStepId, story, city)) : [];
@@ -2957,6 +2989,9 @@ export function practicalFor(
       const [other, number] = form.includes(":") ? form.split(":") : [court, form];
       return { court: other as PracticalCourt, number };
     })
+    // Form 18B is delivered within the time the step's own rule gives (r. 18.02 (1), as the step's own content quotes it): once that time
+    // has passed it is not offered (item 12, case 11).
+    .filter((form) => !(timing.timeRanOut && FORMS_ONLY_WHILE_TIME_RUNS[form.court]?.has(form.number)))
     // The Application (Divorce) is not listed for someone who recorded that they were never married to the other person
     // (the Family card's "Were you and the other person married to each other?": No). A rule on their recorded answer
     // only; nothing is read from the story here (Chrome check of production c38e69fd, B4).

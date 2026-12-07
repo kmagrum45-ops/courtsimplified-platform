@@ -10,10 +10,7 @@
  * body here, so test:understand-request checks exactly what the page sends against the route's own check
  * (understandInput.ts isUnderstandingBody), for every court, side and home question.
  */
-import { filedFromSituation, sideOf, situationAnswers, type Situation } from "../situation/situation";
 import type { UnderstandingAnswer } from "./understandInput";
-
-type Court = "small-claims" | "civil" | "family";
 
 /**
  * The card's answers, one per question with a reply, kept by the question's id (replies are kept by id, 19 Nov 2026).
@@ -28,18 +25,11 @@ export function cardAnswers(questions: readonly { id?: string; question: string 
     .filter((item) => item.answer.trim());
 }
 
-/** The body the page posts to /api/case/understand. */
-export function understandRequestBody(input: { story: string; city: string; chosenCourt: Court; answers: readonly UnderstandingAnswer[]; situation: Situation }) {
-  const { story, city, chosenCourt, answers, situation } = input;
-  const side = sideOf(situation);
-  const servedOn = situationAnswers(chosenCourt, situation).servedOn;
-  const filed = filedFromSituation(situation);
-  return {
-    story,
-    city,
-    chosenCourt,
-    ...(answers.length ? { answers: [...answers] } : {}),
-    // The person's situation answers (step 2): their side and the day served, never read from the story instead.
-    ...(side ? { situation: { side, ...(servedOn ? { servedOn } : {}), ...(filed !== undefined ? { filed } : {}), ...(situation.stage ? { stageGiven: true as const } : {}) } } : {}),
-  };
+/**
+ * The body the page posts to /api/case/understand: which saved case, and nothing else (rule R5, 7 Dec 2026). The route reads the story,
+ * the city, the home answers, the court and the nine facts from that saved case on the server, through the one builder
+ * (understandCase.ts understandInputOfSavedCase); a fact the browser holds is never sent.
+ */
+export function understandRequestBody(input: { caseId: string }) {
+  return { caseId: input.caseId };
 }
