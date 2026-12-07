@@ -606,7 +606,8 @@ that check exists to force.
 ## Decision 5, finished: the dates now reach a reader (2026-10-04)
 
 Decision 5 wired the engine to `resolve-stage`, and the 2026-10-01 entry above
-records that `resolve-stage` had **no caller**: the panel that replaced it,
+records that `resolve-stage` had **no caller** (the route was deleted on 7 Dec 2026,
+still with no caller; `resolveCasePosition.ts` stays, read by `stageAnswerView.ts`): the panel that replaced it,
 `StageAnswerPanel` → `POST /api/case/stage-answer`, passed `{}` as the dates. So
 until 2026-10-04 no user ever saw a computed date. Three separate things were
 missing, and each one alone kept the dates dark:
