@@ -46,7 +46,7 @@ import { stageHeldElsewhere } from "@/src/lib/case-system/caseFile/stageHeld";
 import { hidesMarriedOnly } from "@/src/lib/case-system/family/marriedOnly";
 import { fullDayIn } from "@/src/lib/case-system/casePosition";
 import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
-import CaseFilePanel from "../_components/CaseFilePanel";
+import CaseFactsPanel from "../_components/CaseFactsPanel";
 import SafetyNotice from "@/app/_components/SafetyNotice";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { caseDeadlines, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
@@ -209,17 +209,7 @@ export default function CaseOverviewPage() {
       <SafetyNotice story={record.story ?? ""} />
 
       {/* The case file (caseFile.ts): everything the person has told us, each asked once. */}
-      <CaseFilePanel
-        file={flowCaseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master, true)}
-        court={courtPath}
-        changeHref={builderHref(caseRecord)}
-        situationHref={`${builderHref(caseRecord)}${builderHref(caseRecord).includes("?") ? "&" : "?"}situation=change`}
-        stepHref="#next-heading"
-        // The one source both pages show (stepDeadlines.ts caseDeadlines; F4): the next-step card's own count over the case's dates.
-        deadlines={caseDeadlines(master, courtPath, homeStepId || null)}
-        // Counted from the same days, so "Where the case is" and the deadlines agree (decision 2, 4 Dec 2026).
-        stageLine={(stepId) => caseStageLine(master, courtPath, stepId)}
-      />
+      <CaseFactsPanel />
 
       <section aria-labelledby="where-heading" className="space-y-3">
         <h2 id="where-heading" className="text-xl font-bold text-[#10231f]">

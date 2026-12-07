@@ -2,6 +2,7 @@
 
 import { knownSideOf } from "@/src/lib/case-system/caseFile/caseFile";
 import Link from "next/link";
+import CaseFactsPanel from "../../_components/CaseFactsPanel";
 import NextStepPractical from "../../../_components/NextStepPractical";
 import { practicalFor, withoutDivorceApplication, type PracticalCourt } from "@/src/lib/content-library/nextStepPractical";
 import FormsWorkspace from "../../../forms/FormsWorkspace";
@@ -51,6 +52,8 @@ export default function CaseFormsSection() {
 
   return (
     <div className="space-y-6">
+      {/* What the case holds (side, other party, amount, court office, ...), the one panel the case page draws, above the forms. */}
+      <CaseFactsPanel />
       {/* A notice step has no form of its own but names the claim form that
           follows it (walkthrough 2026-10-14, SW: no step section, so the
           catalogue's Form 1A led). */}

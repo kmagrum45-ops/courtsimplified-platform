@@ -193,7 +193,7 @@ class Run {
       // The save band when it shows no words: how much room it still takes (item 1, 4 Dec 2026: an empty strip above page 2).
       const band = document.querySelector("[data-testid=intake-save-status]") as HTMLElement | null;
       const emptyBandPx = band && !band.innerText.trim() ? Math.round(band.getBoundingClientRect().height) : 0;
-      const cards = [...document.querySelectorAll('article[data-fact="form"]')].map((e) => (e as HTMLElement).innerText ?? "").filter((t) => t.trim().length > 0);
+      const cards = [...document.querySelectorAll('article[data-catalogue-form]')].map((e) => (e as HTMLElement).innerText ?? "").filter((t) => t.trim().length > 0);
       const ownClaimForms = [...document.querySelectorAll('[data-testid="forms-tab-filled"][data-form="small-claims/10A"], [data-testid="together-form"][data-form="small-claims/10A"][open]')].map((e) => (e as HTMLElement).innerText ?? "").filter((t) => t.trim().length > 0);
       return { body, footer, emptyFields, fieldValues, lines, ownAsks, overflowPx, cutOff, emptyBandPx, cards, ownClaimForms };
     }).catch(() => ({ body: "", footer: "", emptyFields: [] as string[], fieldValues: [] as string[], cards: [] as string[], ownClaimForms: [] as string[], lines: [] as { fact: string; text: string }[], ownAsks: [] as string[], overflowPx: 0, cutOff: [] as string[], emptyBandPx: 0 }));

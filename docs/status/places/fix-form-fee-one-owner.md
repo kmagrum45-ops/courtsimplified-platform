@@ -37,6 +37,8 @@ Each entry is a site file this branch changes and its first site (file:line, mai
 - app/forms/FormsWorkspace.tsx:518 and :879, app/dashboard/page.tsx:105-125: `guidanceIsCurrent` -> `caseGuidanceReady`.
 - app/builder/_components/StageAnswerPanel.tsx:634 and :1335-1380: the time-ran-out sentence list and the 14B clause moved to `leadFormWords` (nextStepPractical.ts).
 - src/lib/case-system/results/ownClaimStep.ts:86, src/lib/case-system/copy/flowCopy.ts:91, app/builder/_flow/ResultsBlocks.tsx:62: the answer fee and its form from the plaintiff's step.
+- app/cases/_components/CaseFactsPanel.tsx (new), app/cases/[id]/page.tsx:212 and app/cases/[id]/forms/page.tsx: "What we have so far" is one component drawn by the case page and the Forms tab (the Forms tab showed neither amount nor other party once its gate opened).
+- app/forms/FormsWorkspace.tsx:1297: catalogue cards carry data-catalogue-form, not data-fact="form" (data-fact marks only the person's own step forms).
 - scripts/verification/verifyFormOneOwner.ts (new), tests/browser/acceptance/small-claims-journeys.spec.ts (rule F).
 
 ## How searched
