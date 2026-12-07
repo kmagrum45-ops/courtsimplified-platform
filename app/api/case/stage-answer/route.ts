@@ -5,8 +5,9 @@ import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
  *
  * *** NO MODEL ***
  *
- * `/api/case/resolve-stage` works out a stage from a story with a model and
- * returns a suggestion. This route does not guess anything: the user picks
+ * No model works out the stage here (the model-resolved stage route,
+ * `/api/case/resolve-stage`, had no caller and was deleted on 7 Dec 2026).
+ * This route does not guess anything: the user picks
  * their position from the fixed stage list in the builder (CLAUDE.md §4,
  * suggest never decide — here there is nothing to suggest), and this returns
  * the reviewed block for it, through the same render door and gates.
