@@ -192,22 +192,6 @@
     "scanFound": true
   },
   {
-    "row": 146,
-    "fact": "stage (AI)",
-    "pattern": "st.resolveCasePosition",
-    "file": "app/api/case/resolve-stage/route.ts",
-    "reason": "Found by the guard's scan beside inventory row 146 (the same store or reader, in a file the inventory did not name): AI :: src/lib/case-system/stage-map/resolveCasePosition.ts:181,333 (/api/case/resolve-stage, no page caller found: unsure)",
-    "scanFound": true
-  },
-  {
-    "row": 46,
-    "fact": "dates",
-    "pattern": "dt.dateAnswers",
-    "file": "app/api/case/resolve-stage/route.ts",
-    "reason": "Found by the guard's scan beside inventory row 46 (the same store or reader, in a file the inventory did not name): dates (claim issued, defence filed, learned of default/judgment, injury, order, motion, mediation) :: master_result.position.dateAnswers (casePosition.ts:74)",
-    "scanFound": true
-  },
-  {
     "row": 121,
     "fact": "court",
     "pattern": "co.courtCopies",

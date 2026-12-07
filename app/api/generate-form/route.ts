@@ -14,6 +14,7 @@ import {
 } from "../../../src/lib/supabase/serverAuth";
 import { caseFileOfMaster, heldWordsOf, otherPartyOfMaster } from "../../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { stillNeeded } from "../../../src/lib/case-system/caseFile/factStatus";
+import { courtOfficeOf } from "../../../src/lib/case-system/caseFile/courtCity";
 import { knownSideOf, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
 import { safeError } from "@/src/lib/logging/safeLog";
 import { partyBoxOf, partyBoxValue, type PartyDetails } from "../../../src/lib/case-system/forms/pdfPartyBoxes";
@@ -634,11 +635,15 @@ export function getCaseValues(masterResult: unknown, courtType: CourtPath): Case
     ),
     side,
     childNames,
+    // Small Claims: the court office the case holds, from its one owner (caseFile/courtCity.ts courtOfficeOf), in the words
+    // every page shows; nothing when it holds none. Never the city where the person lives (extra.city, the home page's box):
+    // that printed the person's home town as the court (places list fix-court-office-one-owner, row 4).
     courtLocation: safe(
-      extra.courtLocation ||
-        extra.court ||
-        extra.city ||
-        deepPick(allSources, ["courtLocation", "court", "city"]),
+      courtType === "small-claims"
+        ? courtOfficeOf(file).words
+        : extra.courtLocation ||
+            extra.court ||
+            deepPick(allSources, ["courtLocation", "court"]),
     ),
     courtFileNumber: safe(
       extra.claimNumber ||
