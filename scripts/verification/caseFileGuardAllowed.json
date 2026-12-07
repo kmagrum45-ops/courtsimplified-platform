@@ -2292,13 +2292,6 @@
   {
     "row": 106,
     "fact": "other party",
-    "pattern": "op.otherParty",
-    "file": "src/lib/case-system/caseReview/caseReview.ts",
-    "reason": "Inventory row 106: other party :: caseReview.ts:249-250 (otherParty, otherPartyAddress)"
-  },
-  {
-    "row": 106,
-    "fact": "other party",
     "pattern": "op.otherPartyAddress",
     "file": "src/lib/case-system/caseReview/caseReview.ts",
     "reason": "Inventory row 106: other party :: caseReview.ts:249-250 (otherParty, otherPartyAddress)"

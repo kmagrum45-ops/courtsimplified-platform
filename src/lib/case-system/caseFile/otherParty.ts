@@ -26,10 +26,14 @@ export type HeldOtherParty = {
   names: string[];
   /** Each one with its kind when the person said whether it is a person or a company, else null. */
   parties: { name: string; kind: PartyKind | null }[];
+  /** The parties record's own entry for each other party (details, kind): the boxes a form fills from. Empty when the names come from the slot or an older copy. */
+  list: Party[];
   /** The names as one line ("Circle K Convenience Stores Ltd.; Test Manager"), "" when none. */
   words: string;
   /** The label every screen uses for the line. */
   label: string;
+  /** The case itself says there is none (the person removed the party or said they are not sure): no older copy may bring one back. */
+  settled: boolean;
   /** Whether the case holds a name. */
   held: boolean;
   /** Where the names came from: the parties record, the otherParty slot, an older saved copy, or nowhere. */
@@ -38,7 +42,7 @@ export type HeldOtherParty = {
   aiLabel: string;
 };
 
-const NOBODY: HeldOtherParty = { names: [], parties: [], words: "", label: OTHER_PARTY_LABEL, held: false, source: "none", aiLabel: "" };
+const NOBODY: HeldOtherParty = { settled: false, names: [], parties: [], list: [], words: "", label: OTHER_PARTY_LABEL, held: false, source: "none", aiLabel: "" };
 
 /** The AI's words for this many other parties ("[the other party]", "[the other party], [other party 2]"), no name in them. */
 export function otherPartyAiLabel(count: number): string {
@@ -54,19 +58,20 @@ export function otherPartyOf(file: Pick<CaseFile, "parties" | "otherParty"> | nu
   if (!file) return olderCopy.trim() ? build([{ name: olderCopy.trim(), kind: null }], "older-copy") : NOBODY;
   const slot = file.otherParty;
   // Removed (or, with nothing recorded, "not sure"): the case says so, so no older copy comes back (caseFileOfMaster.ts heldWordsOf).
-  if (slot.removed) return NOBODY;
-  const others: Party[] = file.parties.recorded ? file.parties.list.filter((party) => party.side === "other" && partyName(party)) : [];
+  if (slot.removed) return { ...NOBODY, settled: true };
+  // The record's other-side parties whether the record is the person's own or read from an older case (oldParties.ts): the forms always read them.
+  const others: Party[] = file.parties.list.filter((party) => party.side === "other" && partyName(party));
   const fromRecord = partyNames(others).others;
   if (fromRecord.length) {
-    return build(others.filter((party) => partyName(party)).map((party) => ({ name: partyName(party), kind: party.kind ?? null })), "record");
+    return build(others.filter((party) => partyName(party)).map((party) => ({ name: partyName(party), kind: party.kind ?? null })), "record", others.filter((party) => partyName(party)));
   }
-  if (slot.state === "unsure") return NOBODY;
+  if (slot.state === "unsure") return { ...NOBODY, settled: true };
   if (slot.state === "answered" && typeof slot.value === "string" && slot.value.trim()) return build([{ name: slot.value.trim(), kind: null }], "slot");
   if (olderCopy.trim()) return build([{ name: olderCopy.trim(), kind: null }], "older-copy");
   return NOBODY;
 }
 
-function build(parties: { name: string; kind: PartyKind | null }[], source: HeldOtherParty["source"]): HeldOtherParty {
+function build(parties: { name: string; kind: PartyKind | null }[], source: HeldOtherParty["source"], list: Party[] = []): HeldOtherParty {
   const names = parties.map((party) => party.name);
-  return { names, parties, words: names.join("; "), label: OTHER_PARTY_LABEL, held: true, source, aiLabel: otherPartyAiLabel(names.length) };
+  return { settled: false, names, parties, list, words: names.join("; "), label: OTHER_PARTY_LABEL, held: true, source, aiLabel: otherPartyAiLabel(names.length) };
 }

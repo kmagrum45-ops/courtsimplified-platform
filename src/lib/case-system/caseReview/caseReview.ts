@@ -31,7 +31,7 @@
 import { sideWordOf } from "../caseFile/side";
 import { userStory } from "../userStory";
 import { partiesHeldOfMaster, type PartiesHeld } from "../parties/partiesHeld";
-import { caseFileOfMaster, claimKindOfMaster } from "../caseFile/caseFileOfMaster";
+import { caseFileOfMaster, claimKindOfMaster, otherPartyOfMaster } from "../caseFile/caseFileOfMaster";
 import { changedWords } from "../caseFile/caseFile";
 import { parseRecordedAmount } from "../format/recordedAmount";
 
@@ -267,7 +267,8 @@ export function caseFileFromMasterResult(masterResult: unknown, courtPath: strin
     story: userStory(intake as never),
     partiesHeld: partiesHeldOfMaster(master, str(intake.courtPath) || courtPath),
     yourName: str(intake.yourName),
-    otherParty: latest("otherParty", str(intake.otherParty)),
+    // The one owner (caseFile/otherParty.ts, through otherPartyOfMaster): the record, the case file's answer, an older copy only when none is held.
+    otherParty: otherPartyOfMaster(master, str(intake.courtPath) || courtPath, changedFile),
     otherPartyAddress: str(extra.defendantAddress),
     amountText: latest("amount", str(extra.amountClaimed)),
     timelineText: str(intake.timeline),

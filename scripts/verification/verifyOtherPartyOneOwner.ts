@@ -27,6 +27,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { otherPartyOf, otherPartyAiLabel, OTHER_PARTY_AI_LABEL, OTHER_PARTY_LABEL } from "../../src/lib/case-system/caseFile/otherParty";
+import { otherPartyForAi, CARRIES as AI_CARRIES } from "../../src/lib/case-system/caseFile/aiContext/otherParty";
 import { otherPartyOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { factOfAskedText } from "../../src/lib/case-system/caseFile/factsOfQuestion";
 import type { Party } from "../../src/lib/case-system/parties/parties";
@@ -96,15 +97,17 @@ for (const [screen, marks] of SCREENS) {
 }
 check("the Change dialog's label and the review's label are the owner's", read("app/_components/ChangeAnswer.tsx").includes("otherParty: OTHER_PARTY_LABEL") && read("src/lib/case-system/intakeReview.ts").includes("otherParty: OTHER_PARTY_LABEL"));
 
+function otherPartyForAiNoName(): boolean {
+  const out = otherPartyForAi(file(list, true, slot("answered", "Circle K Convenience Stores Ltd.")) as never);
+  return AI_CARRIES === true && out.count === 2 && out.labels.join("|") === "[the other party]|[other party 2]" && !JSON.stringify(out).match(/Circle K|Manager/);
+}
 // 4. THE GUARD: who still reads the parties record's other side by itself.
 //    A file counts when it takes the names from the record (partyNames(...).others or a list filtered by side "other").
 const OWNER = "src/lib/case-system/caseFile/otherParty.ts";
 const OWN_READ = /partyNames\((?:[^()]|\([^()]*\))*\)\.others|partiesByRole\(|side [!=]== "other"/;
 const DECLARED: Record<string, string> = {
   "src/lib/case-system/parties/parties.ts": "the record's own module: partyName, partyNames, partiesByRole (the owner builds on them)",
-  "src/lib/case-system/parties/partiesHeld.ts": "yes or no only: is a name or an address held (for the case review beside a model call)",
   "src/lib/case-system/caseFile/caseFile.ts": "builds the case file's slot and held names from the record (the owner's source)",
-  "src/lib/case-system/caseTitle.ts": "the saved title takes the first other party of the record (a later job: titles)",
   "src/lib/case-system/forms/formContext.ts": "the filled forms' parties, by role and kind (Job 6: forms)",
   "src/lib/security/requestNames.ts": "the AI's name reader: labels every name in the record (the privacy owner)",
   "app/_components/PartiesStep.tsx": "the Parties step: where the record is asked and changed",
@@ -118,12 +121,20 @@ check("every declared file still does (a declared file that stopped is removed f
 const moved = SCREENS.map(([f]) => f).filter((f) => readers.includes(f));
 check("none of the screens moved to the owner reads the record's names itself", moved.length === 0, moved.join(", "));
 
+// Part 2 (7 Dec 2026): the readers moved to the owner, and Form 10A's Defendant boxes read it.
+for (const [file, needle] of [["src/lib/case-system/forms/formContext.ts", "otherPartyOf(file)"], ["src/lib/case-system/forms/maps/form10A.ts", "otherPartyOf(ctx.file)"], ["src/lib/case-system/parties/partiesHeld.ts", "otherPartyOf(file)"], ["src/lib/case-system/caseTitle.ts", "otherPartyOf("], ["src/lib/case-system/caseReview/caseReview.ts", "otherPartyOfMaster("], ["src/lib/case-system/drafts/startingDocumentDraft.ts", "otherPartyOf(file"]] as const) {
+  check(`${file} reads the owner`, read(file).includes(needle));
+}
+check("Form 10A's Defendant boxes are no longer blank by default (they read the other party)", !read("src/lib/case-system/forms/maps/form10A.ts").includes("], againstWhomBox),"));
+check("the AI context builder carries the other party as labels (never the name text)", otherPartyForAiNoName());
+
 // The places table, counted.
-const placesPath = "docs/status/places/fix-other-party-one-owner.md";
+const placesPath = fs.existsSync("docs/status/places/fix-other-party-part-2.md") ? "docs/status/places/fix-other-party-part-2.md" : "docs/status/places/fix-other-party-one-owner.md";
 const rows = [...read(placesPath).matchAll(/^\| (\d+) \| ([^|]+?) \| /gm)].map((m) => ({ n: Number(m[1]), state: m[2].trim() }));
 const ownWay = rows.filter((r) => r.state === "OWN-WAY").length;
-const OWN_WAY_CEILING = 65; // shrink-only: lower it when a place moves; the number below is what the table holds.
-console.log(`OWN-WAY PLACES: ${ownWay} of ${rows.length}`);
+const OWN_WAY_CEILING = 19; // shrink-only: lower it when a place moves; the number below is what the table holds.
+const r6 = rows.filter((row) => row.state.startsWith("R6")).length;
+console.log(`OWN-WAY PLACES: ${ownWay} of ${rows.length} (R6 reasons for a reviewer to accept: ${r6})`);
 check("the places table lists every one of the 96 places once", rows.length === 96 && new Set(rows.map((r) => r.n)).size === 96);
 check(`the own-way count may only shrink (ceiling ${OWN_WAY_CEILING}); lower the ceiling when it drops`, ownWay <= OWN_WAY_CEILING && ownWay === OWN_WAY_CEILING, `table holds ${ownWay}`);
 let behind = "";
