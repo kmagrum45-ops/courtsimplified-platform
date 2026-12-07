@@ -1,0 +1,315 @@
+/**
+ * THE AGREEMENT CHECK: the owner's Chrome table, automated (site owner, 6 Dec 2026, Round 20 "the memory job").
+ *
+ * What it checks: for each Small Claims story, for each of nine facts (side, other party, key date or deadline, "Where you are",
+ * court office, amount, kind of claim, form(s), fee), the words each of six steps shows (Page 1, Page 2, the saved case page, the
+ * forms page, after Back, after a refresh), and marks every cell as the owner does in docs/status/chrome-check-6dec.md:
+ *   SAME, DIFFERENT (both wordings), ASKED AGAIN (which question; read from the asked-twice counter), WRONG (the answer key's value;
+ *   a fact the story gave and a page shows as "Not known yet" is WRONG too), or "not shown" (counted apart, never a failure).
+ * A fact's words come from the page's own data-fact attribute where it has one (the fact jobs add them; data-fact wins), else from
+ * the saved page's labelled lines and the page's text (heuristics, below). The check asserts a property (the same words for the
+ * same fact on every page, nothing contradicting the story), never today's values: an improvement can only lower its counts.
+ *
+ * What failure it exists to catch: "fixed" claimed while the person's pages still disagree. Chrome on main f866bbe3 found the amount
+ * as $1,800 on page 2 and $3,000 elsewhere, the day served "Not known yet" on the case page and asked again on page 2; no suite saw it.
+ *
+ * Pure (no browser, no site): small-claims-journeys.spec.ts saves the pages (SavedScreen) and the screen marks; liveTable.ts calls
+ * writeAgreement over the saved run; test:agreement-table checks the classifier on synthetic pages.
+ */
+import fs from "node:fs";
+import path from "node:path";
+
+export const AGREEMENT_FACTS = ["side", "otherParty", "date", "where", "office", "amount", "kind", "form", "fee"] as const;
+export type AgreementFact = (typeof AGREEMENT_FACTS)[number];
+export const AGREEMENT_STEPS = ["Page 1", "Page 2", "Case page", "Forms page", "After Back", "After refresh"] as const;
+export type AgreementStep = (typeof AGREEMENT_STEPS)[number];
+export const FACT_HEADINGS: Record<AgreementFact, string> = { side: "Side", otherParty: "Other party", date: "Key date or deadline", where: "\"Where you are\"", office: "Court office", amount: "Amount", kind: "Kind of claim", form: "Form(s)", fee: "Fee" };
+
+/** The step a saved screen's name stands for in the owner's table (null: a screen the table does not read). */
+export function stepOfScreen(screen: string): AgreementStep | null {
+  if (screen === "Page 1: questions answered") return "Page 1";
+  if (screen === "Next step: Your case, together") return "Page 2";
+  if (screen === "Case page") return "Case page";
+  if (screen === "Forms page") return "Forms page";
+  if (screen === "After Back") return "After Back";
+  if (screen === "Case page after a reload") return "After refresh";
+  return null;
+}
+/** The step an ask belongs to by the name of the screen captured right after it (Page 1's earlier screens are Page 1). */
+export function stepOfMark(screen: string): AgreementStep | null {
+  return stepOfScreen(screen) ?? (screen.startsWith("Page 1") ? "Page 1" : null);
+}
+
+export type SavedFacts = { step?: string; screen: string; text: string; lines?: { fact: string; text: string }[]; facts?: { fact: string; testid?: string; claim?: string; slot?: string; text: string }[]; fieldValues?: string[] };
+/** One fact's words on one page, by slot (a fact with one value has the slot ""; a date has "served", "deadline", "happened", "issued"). */
+export type Shown = Record<string, string>;
+
+const UNKNOWN = /^(?:not known yet|not given|not recorded|not answered|not shown|i'?m not sure|i do not know yet|unknown)\b|\bnot recorded here yet\b/i;
+export const isUnknown = (words: string) => UNKNOWN.test(words.trim());
+const squash = (text: string) => text.replace(/\s+/g, " ").trim();
+const MONTH = "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)";
+const DATE_WORDS = new RegExp(`\\b${MONTH}\\.? \\d{1,2},? \\d{4}\\b|\\b\\d{1,2} ${MONTH}\\.? \\d{4}\\b|\\b\\d{4}-\\d{2}-\\d{2}\\b`, "i");
+const MONTH_NAMES = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/** A date in words as an ISO day; null when the words hold no full day. */
+export function isoOfDate(words: string): string | null {
+  const iso = /\b(\d{4})-(\d{2})-(\d{2})\b/.exec(words);
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  const mdy = new RegExp(`\\b(${MONTH})\\.? (\\d{1,2})(?:st|nd|rd|th)?,? (\\d{4})\\b`, "i").exec(words);
+  const dmy = new RegExp(`\\b(\\d{1,2}) (${MONTH})\\.? (\\d{4})\\b`, "i").exec(words);
+  const parts = mdy ? { m: mdy[1], d: mdy[2], y: mdy[3] } : dmy ? { m: dmy[2], d: dmy[1], y: dmy[3] } : null;
+  const month = parts ? MONTH_NAMES.indexOf(parts.m.slice(0, 3).toLowerCase()) : -1;
+  return parts && month >= 0 ? `${parts.y}-${String(month + 1).padStart(2, "0")}-${parts.d.padStart(2, "0")}` : null;
+}
+const moneyOf = (words: string): string[] => [...words.matchAll(/\$\s?(\d[\d,]*)(?:\.(\d\d))?/g)].map((m) => `${m[1].replace(/,/g, "")}${m[2] && m[2] !== "00" ? `.${m[2]}` : ""}`);
+
+/** The words a labelled line holds: its label (first line) and its "Change" / "Add it" control taken off. */
+export function lineValue(text: string): string {
+  const lines = text.split("\n").map((line) => line.trim()).filter(Boolean);
+  const body = lines.length > 1 ? lines.slice(1) : lines;
+  return squash(body.join(" ").replace(/\s*(?:Change|Add it)\s*$/i, "").replace(/\.\s*Add it\b/i, ".")).replace(/\s*Change$/i, "");
+}
+
+/** Which labelled-line facts of the saved pages feed which table fact (and which slot). */
+const LINE_FACT: Record<string, [AgreementFact, string]> = {
+  side: ["side", ""], otherParty: ["otherParty", ""], amount: ["amount", ""], claimKind: ["kind", ""], kindOfClaim: ["kind", ""],
+  "sc-court-office": ["office", ""], courtOffice: ["office", ""], stage: ["where", ""], step: ["where", ""],
+  servedDate: ["date", "served"], "sc-date-defendants-claim-served": ["date", "served"], whenHappened: ["date", "happened"], "sc-date-claim-issued": ["date", "issued"],
+  form: ["form", ""], fee: ["fee", ""],
+};
+/** The fact streams' data-fact names: the value element carries its fact (and data-claim / data-slot where it has two). */
+const WHOLE_VALUE_TESTIDS = /^(?:flow-review-line|case-file-line|case-file-extra-line|case-file-story-line)$/;
+const NOT_A_VALUE_TESTIDS = /^(?:change-answer|not-answered-yet|stage-not-answered-yet|understood-line|draft-out-of-date-fact|intake-entry-held)$/;
+
+/** Every table fact the page shows, with its words: data-fact elements first (they win), then labelled lines, then the text. */
+export function extractFacts(page: SavedFacts): Partial<Record<AgreementFact, Shown>> {
+  const out: Partial<Record<AgreementFact, Shown>> = {};
+  const set = (fact: AgreementFact, slot: string, words: string, force = false) => {
+    const value = squash(words);
+    if (!value) return;
+    const shown = (out[fact] ??= {});
+    if (force || !(slot in shown)) shown[slot] = value;
+  };
+  const wins = new Set<string>();
+  for (const element of page.facts ?? []) {
+    if (NOT_A_VALUE_TESTIDS.test(element.testid ?? "")) continue;
+    const mapped = LINE_FACT[element.fact] ?? (/^dates?$/.test(element.fact) ? (["date", element.slot || "deadline"] as [AgreementFact, string]) : null);
+    if (!mapped) continue;
+    const slot = mapped[0] === "amount" && element.claim ? element.claim : element.slot || mapped[1];
+    const words = WHOLE_VALUE_TESTIDS.test(element.testid ?? "") ? lineValue(element.text) : element.text;
+    wins.add(`${mapped[0]}|${slot}`);
+    set(mapped[0], slot, words, true);
+  }
+  for (const line of page.lines ?? []) {
+    const mapped = LINE_FACT[line.fact];
+    if (mapped && !wins.has(`${mapped[0]}|${mapped[1]}`)) set(mapped[0], mapped[1], lineValue(line.text));
+  }
+  const text = page.text.replace(/^[\s\S]*?\nLog out\s*\n/, "").replace(/\nCourtSimplified\s*\n+Built for self-represented[\s\S]*$/, "");
+  const has = (fact: AgreementFact, slot = "") => Boolean(out[fact] && slot in out[fact]!);
+  const grab = (fact: AgreementFact, slot: string, pattern: RegExp, group = 1) => { if (!has(fact, slot)) { const m = pattern.exec(text); if (m && m[group]) set(fact, slot, m[group]); } };
+  // Page 2 and the case page, as the person reads them.
+  const banner = /You['’]re (suing|being sued)[^\n·]*/.exec(text);
+  if (!has("side") && banner) set("side", "", banner[0]);
+  grab("side", "", /\n(?:Your side)\n([^\n]+)/);
+  grab("where", "", /Where you are:\s*([^\n]+)/i);
+  grab("where", "", /\nWhere the case is\n([^\n]+)/i);
+  grab("otherParty", "", /(?:THE OTHER PARTY|The other party)\n([^\n]+)/);
+  grab("amount", "", /\n(?:AMOUNT|Amount)\n(\$[\d,]+(?:\.\d\d)?)/);
+  grab("kind", "", /(?:KIND OF CLAIM|Kind of claim)\n([^\n]+)/);
+  grab("office", "", /(?:COURT OFFICE WHERE THE CLAIM IS FILED|Court office where the claim is filed)\n([^\n]+)/);
+  if (!has("office")) { const m = /Your court office is[^\n]*?\./.exec(text); if (m) set("office", "", m[0]); }
+  grab("date", "served", /\nDay you got the papers\n([^\n]+)/);
+  grab("date", "happened", /(?:WHEN IT HAPPENED|When it happened)\n([^\n]+)/);
+  if (!has("date", "deadline")) {
+    for (const line of text.split("\n")) {
+      if (/\b(?:last day|deadline|due on|must be filed by|ends? on)\b/i.test(line) && DATE_WORDS.test(line)) { set("date", "deadline", DATE_WORDS.exec(line)![0]); break; }
+    }
+  }
+  // The form and the fee of the step ("The form" and "What it costs" on the next-step page).
+  grab("form", "", /\nThe form\s*\n+\s*(Form [0-9A-Z.]+\s*[—–-]\s*[^\n]*?)(?:PDF|Word|\n|$)/);
+  // The forms page names the forms that apply; on any other page a form code in the text is a question's or a card's, not the step's form.
+  if (!has("form") && page.screen === "Forms page") { const m = /\bForm \d{1,3}[A-Z]?(?:\.\d+)?\b/.exec(text); if (m) set("form", "", m[0]); }
+  grab("fee", "", /\nWhat it costs\s*\n+([^\n]*\$[\d,.]+[^\n]*)/);
+  if (!has("fee")) { const m = /\bfee [^\n$]{0,60}\$[\d,.]+[^\n]*/i.exec(text); if (m) set("fee", "", m[0]); }
+  // A form view's own boxes (the forms page): a money value typed in a box is the amount shown there.
+  if (!has("amount")) { const money = (page.fieldValues ?? []).find((value) => /^\$?\s?\d[\d,]*(?:\.\d\d)?$/.test(value.trim())); if (money) set("amount", "", /^\$/.test(money.trim()) ? money.trim() : `$${money.trim()}`); }
+  return out;
+}
+
+/** The comparison form of words, by fact: amounts by their digits, dates by their day, sides by their role, the rest by their letters. */
+export function normalize(fact: AgreementFact, words: string): string {
+  if (isUnknown(words)) return "unknown";
+  if (fact === "amount" || fact === "fee") { const money = moneyOf(words); return money.length ? money.sort().join("+") : squash(words).toLowerCase(); }
+  if (fact === "date") return isoOfDate(words) ?? squash(words).toLowerCase().replace(/[.,]/g, "");
+  if (fact === "side") return /plaintiff|started this case|suing|bringing|claimant/i.test(words) ? "bringing" : /defendant|being sued|responding|served/i.test(words) ? "responding" : squash(words).toLowerCase();
+  if (fact === "form") return (/\bForm\s*([0-9A-Z.]+)/i.exec(words)?.[1] ?? squash(words)).toLowerCase();
+  return squash(words).toLowerCase().replace(/ -- /g, " — ").replace(/[^\p{L}\p{N}$ —]/gu, "").replace(/\s+/g, " ").trim();
+}
+
+export type KeyValues = Partial<Record<string, string>>;
+/** What the answer key holds for a story (factsGiven.page1, docs/acceptance/answer-key.json) plus the key's own deadline pattern. */
+export type StoryKey = { given: KeyValues; deadlinePattern?: string };
+export type Mark = "SAME" | "DIFFERENT" | "WRONG" | "ASKED AGAIN" | "not shown";
+export type Cell = { mark: Mark; text: string; slots: Record<string, { mark: Mark; shown: string | null; note: string }> };
+
+const keyOf = (fact: AgreementFact, slot: string, key: StoryKey): { value: string; matches: (words: string) => boolean } | null => {
+  const g = key.given;
+  const text = (v?: string) => (v ? normalize("otherParty", v) : "");
+  if (fact === "side" && g.side) return { value: g.side, matches: (w) => normalize("side", w) === g.side };
+  if (fact === "otherParty" && g.otherParty) return { value: g.otherParty, matches: (w) => { const a = text(w), b = text(g.otherParty); return a.includes(b) || b.includes(a); } };
+  if (fact === "amount") { const v = slot === "against" ? g.amountAgainst : g.amount; return v ? { value: v, matches: (w) => normalize("amount", w) === normalize("amount", v) } : null; }
+  if (fact === "kind" && g.kind) return { value: g.kind, matches: (w) => { const a = text(w), b = text(g.kind); return a.includes(b) || b.includes(a); } };
+  if (fact === "date" && slot === "served" && g.servedDate) return { value: g.servedDate, matches: (w) => normalize("date", w) === normalize("date", g.servedDate!) };
+  if (fact === "date" && slot === "happened" && g.whenHappened) return { value: g.whenHappened, matches: (w) => { const a = normalize("date", w), b = normalize("date", g.whenHappened!); return a === b || a.includes(b) || b.includes(a); } };
+  if (fact === "date" && slot === "deadline" && key.deadlinePattern) return { value: `/${key.deadlinePattern}/`, matches: (w) => new RegExp(key.deadlinePattern!, "i").test(w) };
+  return null;
+};
+const SEVERITY: Record<Mark, number> = { "not shown": 0, SAME: 1, DIFFERENT: 2, WRONG: 3, "ASKED AGAIN": 4 };
+
+/**
+ * The owner's table for one story: pages by step, the asks the counter found (`asked`: for each step, the table facts asked
+ * again there, with the question), and the story's key. Returns the cells by step and fact.
+ */
+export function classify(pages: Partial<Record<AgreementStep, Partial<Record<AgreementFact, Shown>>>>, asked: Partial<Record<AgreementStep, Partial<Record<AgreementFact, string[]>>>>, key: StoryKey): Record<AgreementStep, Record<AgreementFact, Cell>> {
+  const result = {} as Record<AgreementStep, Record<AgreementFact, Cell>>;
+  for (const step of AGREEMENT_STEPS) result[step] = {} as Record<AgreementFact, Cell>;
+  for (const fact of AGREEMENT_FACTS) {
+    const slots = [...new Set(AGREEMENT_STEPS.flatMap((step) => Object.keys(pages[step]?.[fact] ?? {})))];
+    // The reference words of each slot: the majority of the values that are known (and match the key where it has one).
+    const reference = new Map<string, string>();
+    for (const slot of slots) {
+      const k = keyOf(fact, slot, key);
+      const known = AGREEMENT_STEPS.map((step) => pages[step]?.[fact]?.[slot]).filter((words): words is string => Boolean(words) && !isUnknown(words!) && (!k || k.matches(words!)));
+      const votes = new Map<string, number>();
+      for (const words of known) votes.set(normalize(fact, words), (votes.get(normalize(fact, words)) ?? 0) + 1);
+      const best = [...votes.entries()].sort((a, b) => b[1] - a[1] || known.findIndex((w) => normalize(fact, w) === a[0]) - known.findIndex((w) => normalize(fact, w) === b[0]))[0];
+      if (best) reference.set(slot, known.find((words) => normalize(fact, words) === best[0])!);
+    }
+    for (const step of AGREEMENT_STEPS) {
+      const cellSlots: Cell["slots"] = {};
+      for (const slot of slots) {
+        const words = pages[step]?.[fact]?.[slot];
+        if (!words) continue;
+        const k = keyOf(fact, slot, key);
+        const ref = reference.get(slot);
+        let mark: Mark = "SAME";
+        let note = "";
+        if (k && (isUnknown(words) || !k.matches(words))) { mark = "WRONG"; note = `key: ${k.value}`; }
+        else if (!isUnknown(words) && ref && normalize(fact, words) !== normalize(fact, ref)) { mark = "DIFFERENT"; note = `other pages: ${ref}`; }
+        else if (isUnknown(words) && ref) { mark = "DIFFERENT"; note = `other pages: ${ref}`; }
+        cellSlots[slot] = { mark, shown: words, note };
+      }
+      const asks = asked[step]?.[fact] ?? [];
+      let mark: Mark = Object.values(cellSlots).reduce<Mark>((worst, each) => (SEVERITY[each.mark] > SEVERITY[worst] ? each.mark : worst), "not shown");
+      if (asks.length) mark = "ASKED AGAIN";
+      const shownWords = Object.entries(cellSlots).map(([slot, each]) => `${slot ? `${slot}: ` : ""}"${each.shown}"${each.mark === "SAME" ? "" : ` (${each.mark}${each.note ? `; ${each.note}` : ""})`}`);
+      const text = mark === "not shown" ? "not shown" : [mark === "ASKED AGAIN" ? `ASKED AGAIN (${asks.slice(0, 2).join(" / ").slice(0, 120)})` : "", ...(mark === "ASKED AGAIN" && !shownWords.length ? [] : shownWords)].filter(Boolean).join("; ");
+      result[step][fact] = { mark, text: mark === "SAME" ? `SAME ${shownWords.join("; ")}` : text, slots: cellSlots };
+    }
+  }
+  return result;
+}
+
+/** The table fact a counter fact (askOnce.ts factsOfAsk) belongs to; null when the table has no column for it. */
+export function tableFactOfAsked(fact: string): AgreementFact | null {
+  if (fact === "side") return "side";
+  if (fact === "otherParty" || fact === "otherPartyLastName") return "otherParty";
+  if (/^(?:servedDate|whenHappened|dateInOwnSentence|sc-date-.+|dates?|deadline)$/.test(fact)) return "date";
+  if (fact === "stage" || fact === "step") return "where";
+  if (fact === "sc-court-office" || fact === "courtOffice" || fact === "filedWhere") return "office";
+  if (fact === "amount") return "amount";
+  if (fact === "claimKind" || fact === "kindOfClaim") return "kind";
+  if (fact === "form") return "form";
+  if (fact === "fee") return "fee";
+  return null;
+}
+
+export type SavedRunFile = { journey: string; route?: string; repeat?: number; marks?: { screen: string; at: number }[]; screens: (SavedFacts & { step: string })[] };
+export type AskedTwiceFile = { journey: string; repeats?: { fact: string; asks: { at?: number; text: string }[] }[] };
+
+/** The asks the counter found, by the table step whose capture followed them. */
+export function askedBySteps(marks: { screen: string; at: number }[], repeats: NonNullable<AskedTwiceFile["repeats"]>): Partial<Record<AgreementStep, Partial<Record<AgreementFact, string[]>>>> {
+  const out: Partial<Record<AgreementStep, Partial<Record<AgreementFact, string[]>>>> = {};
+  const ordered = [...marks].sort((a, b) => a.at - b.at);
+  for (const repeat of repeats) {
+    const fact = tableFactOfAsked(repeat.fact);
+    if (!fact) continue;
+    for (const ask of repeat.asks) {
+      if (ask.at === undefined) continue;
+      const mark = ordered.find((each) => each.at >= ask.at!);
+      const step = mark ? stepOfMark(mark.screen) : null;
+      if (!step) continue;
+      const list = ((out[step] ??= {})[fact] ??= []);
+      list.push(`${repeat.fact}: ${ask.text.slice(0, 80)}`);
+    }
+  }
+  return out;
+}
+
+/** One story's table from its saved run, its counter file and its key. */
+export function storyTable(run: SavedRunFile, twice: AskedTwiceFile | null, key: StoryKey) {
+  const pages: Partial<Record<AgreementStep, Partial<Record<AgreementFact, Shown>>>> = {};
+  for (const screen of run.screens) {
+    const step = stepOfScreen(screen.screen);
+    if (step) pages[step] = extractFacts(screen);
+  }
+  return classify(pages, askedBySteps(run.marks ?? [], twice?.repeats ?? []), key);
+}
+
+export type StoryResult = { story: string; name: string; table: Record<AgreementStep, Record<AgreementFact, Cell>> };
+const COUNTED: Mark[] = ["DIFFERENT", "WRONG", "ASKED AGAIN"];
+export function totals(results: StoryResult[]) {
+  const byFact = Object.fromEntries(AGREEMENT_FACTS.map((fact) => [fact, 0])) as Record<AgreementFact, number>;
+  const byStory: Record<string, number> = {};
+  const marks = { DIFFERENT: 0, WRONG: 0, "ASKED AGAIN": 0 };
+  let notShown = 0;
+  let cells = 0;
+  for (const result of results) {
+    byStory[result.story] = 0;
+    for (const step of AGREEMENT_STEPS) for (const fact of AGREEMENT_FACTS) {
+      const cell = result.table[step][fact];
+      cells += 1;
+      if (cell.mark === "not shown") notShown += 1;
+      if (COUNTED.includes(cell.mark)) { marks[cell.mark as keyof typeof marks] += 1; byFact[fact] += 1; byStory[result.story] += 1; }
+    }
+  }
+  const total = marks.DIFFERENT + marks.WRONG + marks["ASKED AGAIN"];
+  return { total, marks, byFact, byStory, notShown, cells };
+}
+export function summaryLine(results: StoryResult[]): string {
+  const t = totals(results);
+  return `AGREEMENT CELLS: total ${t.total} (different ${t.marks.DIFFERENT}, wrong ${t.marks.WRONG}, asked again ${t.marks["ASKED AGAIN"]}); not shown ${t.notShown} of ${t.cells}; by fact ${AGREEMENT_FACTS.map((fact) => `${fact}:${t.byFact[fact]}`).join(" ")}`;
+}
+
+const cellText = (text: string) => text.replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
+export function renderAgreement(results: StoryResult[]): string {
+  const t = totals(results);
+  const out: string[] = ["# The agreement check (the owner's Chrome table, automated)", "", summaryLine(results), "",
+    "Each cell: SAME, DIFFERENT (both wordings), ASKED AGAIN (which question, from the asked-twice counter), WRONG (the answer key's value) or not shown (counted apart). One mark per cell; ASKED AGAIN first, then WRONG, then DIFFERENT.", "",
+    "## Cells by fact", "", "| Fact | DIFFERENT / WRONG / ASKED AGAIN cells |", "|---|---|", ...AGREEMENT_FACTS.map((fact) => `| ${FACT_HEADINGS[fact]} | ${t.byFact[fact]} |`), "",
+    "## Cells by story", "", "| Story | Cells |", "|---|---|", ...results.map((result) => `| ${cellText(result.name)} | ${t.byStory[result.story]} |`), "", `**TOTAL: ${t.total}**`, ""];
+  for (const result of results) {
+    out.push(`## Story ${cellText(result.name)}`, "", `| Step | ${AGREEMENT_FACTS.map((fact) => FACT_HEADINGS[fact]).join(" | ")} |`, `|---|${AGREEMENT_FACTS.map(() => "---").join("|")}|`);
+    for (const step of AGREEMENT_STEPS) out.push(`| ${step} | ${AGREEMENT_FACTS.map((fact) => cellText(result.table[step][fact].text)).join(" | ")} |`);
+    out.push("");
+  }
+  return out.join("\n");
+}
+
+/** Reads every saved run in `files` (screens-*.json, asked-twice-*.json), applies the key, writes agreement.md and agreement.json to `outDir`; returns the summary line. */
+export function writeAgreement(files: string[], outDir: string, keyFor: (story: string) => StoryKey, nameOf: (story: string) => string): { line: string; results: StoryResult[] } {
+  const results: StoryResult[] = [];
+  const screensFiles = files.filter((file) => /screens-.+\.json$/.test(path.basename(file))).sort((a, b) => path.basename(a).localeCompare(path.basename(b), "en", { numeric: true }));
+  for (const file of screensFiles) {
+    const run = JSON.parse(fs.readFileSync(file, "utf8")) as SavedRunFile;
+    const label = path.basename(file).replace(/^screens-/, "").replace(/\.json$/, "");
+    const twiceFile = files.find((each) => path.basename(each) === `asked-twice-${label}.json` && path.dirname(each) === path.dirname(file));
+    const twice = twiceFile ? (JSON.parse(fs.readFileSync(twiceFile, "utf8")) as AskedTwiceFile) : null;
+    results.push({ story: label, name: `${nameOf(run.journey)}${run.route && run.route !== "chat" ? ` (${run.route})` : ""}${run.repeat ? ` run ${run.repeat}` : ""}`, table: storyTable(run, twice, keyFor(run.journey)) });
+  }
+  const line = summaryLine(results);
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, "agreement.md"), renderAgreement(results) + "\n");
+  fs.writeFileSync(path.join(outDir, "agreement.json"), JSON.stringify({ line, totals: totals(results), stories: results.map((result) => ({ story: result.story, name: result.name, cells: result.table })) }, null, 1));
+  return { line, results };
+}

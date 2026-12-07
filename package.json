@@ -444,7 +444,7 @@
     "test:future-token-retry": "node --import tsx scripts/verification/verifyFutureTokenRetry.ts",
     "test:sc-results-every-kind": "node --import tsx scripts/verification/verifyScResultsEveryKind.ts",
     "test:replay-every-story": "node --import tsx scripts/verification/verifyReplayEveryStory.ts",
-    "test:acceptance-rules": "node --import tsx scripts/verification/verifyAcceptanceRules.ts",
+    "test:acceptance-rules": "node --import tsx scripts/verification/verifyAcceptanceRules.ts && node --import tsx scripts/verification/verifyAgreementTable.ts",
     "test:forms-invariants": "node --import tsx scripts/verification/verifyFormsInvariants.ts",
     "test:forms-by-side": "node --import tsx scripts/verification/verifyFormsBySide.ts",
     "test:deadlines-every-kind": "node --import tsx scripts/verification/verifyDeadlinesEveryKind.ts",
