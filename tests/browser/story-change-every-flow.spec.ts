@@ -35,6 +35,7 @@ import { runFamilyIntakeCanonicalIntegration } from "../../src/lib/case-system/o
 import { runCivilIntakeCanonicalIntegration } from "../../src/lib/case-system/orchestration/civilIntakeCanonicalAdapter";
 import { analyzeSmallClaimsWithBrain } from "../../src/lib/case-system/intelligence/smallClaimsIntelligenceEngine";
 import { guidanceIsCurrent } from "../../src/lib/case-system/intakeReview";
+import { sideLabelOf } from "../../src/lib/case-system/caseFile/sideWords";
 
 /**
  * The text a locator shows as answers: the choices a remaining review question offers as
@@ -335,7 +336,8 @@ for (const court of ["family", "civil"] as const) {
     // Served, given in the situation questions before the story (step 2).
     await autoAnswerSituation(page, { where: "served", papers: court === "family" ? "family-8" : "civil-14A", receivedOn: "unknown" });
     await openForm(page, court);
-    await expect(page.getByTestId("role-from-start"), "the form shows the side given at the start").toContainText(court === "family" ? "respondent" : "Defendant");
+    // The side through the one label (sideWords.ts sideLabelOf, #683): a served person responds.
+    await expect(page.getByTestId("role-from-start"), "the form shows the side given at the start").toContainText(sideLabelOf("responding", court));
     await confirmInitialInformation(page);
     await page.getByRole("button", { name: "Continue to your next steps", exact: true }).click();
     await expect(page.getByTestId("completed-case-overview")).toBeVisible({ timeout: 90_000 });

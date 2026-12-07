@@ -26,6 +26,7 @@ import { runCivilIntakeCanonicalIntegration } from "../../src/lib/case-system/or
 import { applyPositionPatch, readCasePosition } from "../../src/lib/case-system/casePosition";
 import { STORY_LABEL } from "../../src/lib/case-system/copy/storyGuidance";
 import { tickIfAsked } from "./harness/intakeReview";
+import { sideLabelOf } from "../../src/lib/case-system/caseFile/sideWords";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 30_000 });
 
@@ -154,7 +155,8 @@ for (const court of ["civil", "family"] as const) {
     await issues.getByTestId("intake-field-save").click();
     await expect(issues).toHaveAttribute("data-answered", "true");
     await page.getByTestId("guided-form-show-form").click().catch(() => {});
-    await expect(page.getByTestId("role-from-start"), "the form shows the side given at the start").toContainText(court === "civil" ? "Plaintiff" : "applicant");
+    // The side through the one label (sideWords.ts sideLabelOf, #683: the same words on every page): this test starts the case.
+    await expect(page.getByTestId("role-from-start"), "the form shows the side given at the start").toContainText(sideLabelOf("bringing", court));
   });
 }
 
