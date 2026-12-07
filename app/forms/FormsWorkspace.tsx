@@ -1296,6 +1296,8 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
               return (
                 <article
                   key={catalogLookup?.canonicalFormId || `unresolved-${form.court_type}-${index}`}
+                  data-fact="form"
+                  data-form={cleanSpaces(form.form_number)}
                   className="rounded-3xl border border-[#d8e6df] bg-white p-6 shadow-sm"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">

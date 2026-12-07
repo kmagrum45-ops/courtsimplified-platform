@@ -19,7 +19,7 @@ import { stageLineWords } from "../stage-map/timeRanOut";
 import { todayInOntario } from "../dates";
 
 /** `passed`: has the day gone by, today being Ontario's? limitPassedState, the one test the next-step card uses. */
-export type CountedDeadline = { id: string; what: string; date: string; passed: boolean };
+export type CountedDeadline = { id: string; what: string; date: string; passed: boolean; statutory?: boolean };
 
 export function countedStepDeadlines(stepId: string | null | undefined, dateAnswers: Record<string, string> | null | undefined, today: string = todayInOntario()): CountedDeadline[] {
   const stage = stepId ? findStage(stepId) : null;
@@ -29,6 +29,7 @@ export function countedStepDeadlines(stepId: string | null | undefined, dateAnsw
     what: stage.deadlines.find((deadline) => deadline.id === entry.deadlineId)?.what ?? "",
     date: entry.date,
     passed: limitPassedState({ date: entry.date, statutory: entry.statutory }, today).passed,
+    statutory: entry.statutory,
   })).filter((entry) => entry.what);
 }
 

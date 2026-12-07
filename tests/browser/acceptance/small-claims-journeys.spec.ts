@@ -52,6 +52,40 @@ const FLOW = process.env.NEXT_PUBLIC_SC_FLOW_V2 === "on" ? "v2" : "old";
 /** Made-up details for the person's own boxes (rule (k)), by the Parties step's detail name. Never real. */
 const OWN_TEST_DETAILS: Record<string, string> = { firstName: "Testplaintiff", lastName: "Acceptance", street: "100 Test Street", city: "Ottawa", province: "ON", postalCode: "K1A 0A1", phone: "613-555-0100", email: "acceptance.plaintiff@example.test" };
 
+/**
+ * THE FORM AND THE FEE, as a page shows them (Round 20, fact "form"/"fee"): the forms and fees of the next-step card, read from the
+ * page's own elements. data-fact="form" and data-fact="fee" are on every element that renders one (the one owner is practicalFor);
+ * the card's testids are read as well, so the same check can be run against a build that does not have the attributes yet.
+ * `scope` limits the read to one section (the Forms tab's "Forms for your next step").
+ */
+async function practicalFacts(page: Page, scope?: string): Promise<{ forms: string[]; fees: string[] }> {
+  return page.evaluate((scopeId) => {
+    const root: ParentNode = scopeId ? document.querySelector(`[data-testid="${scopeId}"]`) ?? document.createElement("div") : document;
+    const clean = (t: string) => t.replace(/\s+/g, " ").trim();
+    // The step's own card only: the own-claim box on page 2 is a second card (its step is the defendant's claim), not the step's forms.
+    const own = (n: Element) => !n.closest('[data-testid="results-own-claim"]');
+    const formNodes = [...root.querySelectorAll('[data-testid="next-step-practical"] [data-fact="form"], [data-testid="next-step-forms"] > ul > li')].filter(own);
+    const feeNodes = [...root.querySelectorAll('[data-testid="next-step-practical"] [data-fact="fee"], [data-testid="next-step-fee"] > ul > li')].filter(own);
+    const forms = formNodes.map((n) => (clean((n as HTMLElement).innerText).match(/Form\s+([0-9]{1,2}(?:\.[0-9])?[A-Z]?(?:\.[0-9])?)/) ?? [])[1]).filter(Boolean) as string[];
+    const fees = feeNodes.map((n) => (clean((n as HTMLElement).innerText).match(/\$\s?[0-9][0-9,]*/) ?? [])[0]).filter(Boolean) as string[];
+    return { forms: [...new Set(forms)].sort(), fees: [...new Set(fees)].sort() };
+  }, scope ?? null);
+}
+/** Rule (F): the Forms tab lists the forms and fees of the person's step, the same as page 2 (nothing missing, nothing extra). */
+function formsPageProblems(pageTwo: { forms: string[]; fees: string[] }, formsPage: { forms: string[]; fees: string[] }): string[] {
+  const out: string[] = [];
+  const missingForms = pageTwo.forms.filter((x) => !formsPage.forms.includes(x));
+  const extraForms = formsPage.forms.filter((x) => !pageTwo.forms.includes(x));
+  const missingFees = pageTwo.fees.filter((x) => !formsPage.fees.includes(x));
+  const extraFees = formsPage.fees.filter((x) => !pageTwo.fees.includes(x));
+  if (missingForms.length) out.push(`Forms tab lacks Form ${missingForms.join(", ")} that page 2 shows`);
+  if (extraForms.length) out.push(`Forms tab lists Form ${extraForms.join(", ")} that page 2 does not`);
+  if (missingFees.length) out.push(`Forms tab lacks the fee ${missingFees.join(", ")} that page 2 shows`);
+  if (extraFees.length) out.push(`Forms tab shows the fee ${extraFees.join(", ")} that page 2 does not`);
+  if (!pageTwo.forms.length && !formsPage.forms.length) out.push("neither page 2 nor the Forms tab names a form");
+  return out;
+}
+
 class Run {
   rows: Row[] = [];
   console: string[] = [];
@@ -579,6 +613,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     run.add(together.step, PAGE_TWO, "(i) kept", keptProblems(run.given.filter((g) => g.where === "typed" || g.where === "chat-yes"), together.text));
     run.add(together.step, PAGE_TWO, "(i) every answer on its line", answersShownProblems(run.given, together.lines, true));
   }
+  const pageTwoFacts = v2 ? await practicalFacts(page) : { forms: [], fees: [] };
   const overviewUrl = page.url();
   let pressedKey: string | null = null;
   // (h) in the new flow (Chrome on #580 (K)): the checklist with "I have this" / "I don't have this" must be there, so
@@ -646,6 +681,24 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   const reloaded = await run.screen("Case page after a reload");
   run.add(reloaded.step, "Case page after a reload", "(i) kept", keptProblems(words, reloaded.text));
   run.add(reloaded.step, "Case page after a reload", "(i) every answer on its line", answersShownProblems(run.given, reloaded.lines, false));
+  // 8b. The Forms tab: the same forms and fees as page 2 (rule (F)), and the same again after a reload.
+  if (v2) {
+    await page.goto(`/cases/${caseId}/forms`);
+    await page.getByTestId("forms-for-next-step").first().waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
+    const formsTab = await run.screen("Forms page");
+    const onTab = await practicalFacts(page, "forms-for-next-step");
+    run.add(formsTab.step, "Forms page", "(F) the step's forms and fee, as on page 2", formsPageProblems(pageTwoFacts, onTab));
+    const savedBefore = (formsTab.text.match(/Saved to your case/g) ?? []).length;
+    const unansweredBefore = (formsTab.text.match(/Select an answer/g) ?? []).length;
+    await page.reload();
+    await page.getByTestId("forms-for-next-step").first().waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
+    const formsReloaded = await run.screen("Forms page after a reload");
+    run.add(formsReloaded.step, "Forms page after a reload", "(F) the step's forms and fee, as on page 2", formsPageProblems(pageTwoFacts, await practicalFacts(page, "forms-for-next-step")));
+    // (G) An answer saved on the Forms tab ("Saved to your case") is still answered after a reload (Chrome, 5 Nov: it came back as "Select an answer").
+    const savedAfter = (formsReloaded.text.match(/Saved to your case/g) ?? []).length;
+    const unansweredAfter = (formsReloaded.text.match(/Select an answer/g) ?? []).length;
+    run.add(formsReloaded.step, "Forms page after a reload", "(G) saved answers kept after a reload", savedAfter < savedBefore || unansweredAfter > unansweredBefore ? [`before the reload: ${savedBefore} "Saved to your case", ${unansweredBefore} "Select an answer"; after: ${savedAfter} and ${unansweredAfter}`] : []);
+  }
   await page.goto(overviewUrl);
   if (await visible(page, v2 ? "sc-results" : "completed-case-overview", 120_000)) {
     const back = await page.getByTestId("statement-of-claim-surface").first().getByTestId("form7a-still-to-add").allInnerTexts().catch(() => []);

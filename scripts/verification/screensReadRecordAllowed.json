@@ -18,7 +18,7 @@
     },
     {
       "file": "app/cases/[id]/page.tsx",
-      "reads": 4,
+      "reads": 3,
       "reason": "sweep A13, A14: the case page offers dates from the saved chat answers and reads the person's words from the analysis copy"
     },
     {

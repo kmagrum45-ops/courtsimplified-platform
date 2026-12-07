@@ -20,7 +20,6 @@ import { useCallback, useEffect, useState } from "react";
 
 import StageConfirmation from "../../builder/_components/StageConfirmation";
 import StageAnswerPanel from "../../builder/_components/StageAnswerPanel";
-import NextStepsCard from "../../builder/_components/NextStepsCard";
 import IntelligenceOverviewPanel from "../../builder/_components/IntelligenceOverviewPanel";
 import CaseReviewPanel from "../../builder/_components/CaseReviewPanel";
 import type { AnalysisResult, StoredCaseData, UniversalStage } from "../../builder/_components/builderTypes";
@@ -280,7 +279,7 @@ export default function CaseOverviewPage() {
               gave, counted. Civil and family showed only the stage overview
               here, so a counted deadline never reached the case page (page
               review, 2026-10-06). */}
-          {courtPath === "small-claims" || courtPath === "civil" || courtPath === "family" ? (
+          {(
             <StageAnswerPanel
               courtPath={courtPath}
               notMarried={hidesMarriedOnly(caseFileOf(readCheckpoint(master.intakeCheckpoint, courtPath), master))}
@@ -323,8 +322,6 @@ export default function CaseOverviewPage() {
               // notice step and its deadline).
               noticeStepId={noticeStepForCase(master, courtPath)}
             />
-          ) : (
-            <NextStepsCard pathway={courtPath} stage={confirmed} userWords={userWordsOf(master.intakeData)} notMarried={hidesMarriedOnly(caseFileOf(readCheckpoint(master.intakeCheckpoint, courtPath), master))} />
           )}
         </section>
       ) : null}
