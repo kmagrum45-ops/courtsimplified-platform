@@ -33,6 +33,7 @@ Each entry is a site file this branch changes and its first site (file:line, mai
 - app/builder/_components/NextStepsCard.tsx:45 and app/cases/[id]/page.tsx:327 (the older blocks card and its unreachable else branch): deleted.
 - src/lib/case-system/caseFile/stepDeadlines.ts:23 `CountedDeadline`: carries `statutory` so the Forms tab counts time-ran-out the way the card does.
 - app/cases/[id]/layout.tsx:248 the case layout's gate (`guidanceIsCurrent`): every Small Claims case tab, the Forms tab included, showed "Your information is confirmed ... Show my next step" after page 2 had been shown, because the two pages never write guidanceInputRevision. Now `caseGuidanceReady` (src/lib/case-system/intakeReview.ts:439): Small Claims needs only the confirmed information.
+- app/api/cases/events/route.ts:382, app/api/cases/form-applicability/route.ts:230 and :232, app/api/workspace/organisation/route.ts:545: the same gate on the API side (`withConfirmedGuidance` asked a Small Claims case for saved analysis the two pages never write; 409 on the case page); now `noAnalysisFor: stepFromRecordOnly`, the rule the stage-answer route already used.
 - scripts/verification/verifyFormOneOwner.ts (new), tests/browser/acceptance/small-claims-journeys.spec.ts (rule F).
 
 ## How searched

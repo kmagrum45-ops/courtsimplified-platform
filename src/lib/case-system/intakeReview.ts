@@ -1,5 +1,6 @@
 /** Review provenance on workflowStatus; intakeCompleted remains the completion flag. */
 import { retrievalSideOf, sideWordOf } from "./caseFile/side";
+import { stepFromRecordOnly } from "./flow/stepFromRecord";
 import { sentences as sharedSentences } from "./sentences";
 import { suggestionFits } from "./caseFile/factTypes";
 import { canonicalJson } from "./canonicalJson";
@@ -454,7 +455,7 @@ export function guidanceIsCurrent(master: unknown, court?: string | null, caseId
  * and latest answers.
  */
 export function caseGuidanceReady(master: unknown, court?: string | null, caseId?: string): boolean {
-  if (court === "small-claims") return Boolean(confirmedIntakeRevision(master, court, caseId));
+  if (stepFromRecordOnly(court)) return Boolean(confirmedIntakeRevision(master, court, caseId));
   return guidanceIsCurrent(master, court, caseId);
 }
 
