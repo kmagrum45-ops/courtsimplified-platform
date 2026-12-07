@@ -297,8 +297,8 @@ export function situationLineParts(situation: Situation, chosenStep?: string | n
   if (nothingFiled(situation)) parts.push("nothing filed yet");
   const step = chosenStep === undefined ? stepFromSituation(situation, situation.court) : chosenStep;
   const stage = step ? findStage(step) : null;
-  // The step is worded by its title from the stage map, the same words as "Where you are" on the card and "Where the case is" on the case page (step job, 7 Dec 2026).
-  return { head: parts.join(" · "), step: stage ? stage.title : null };
+  // The step is worded by its title from the stage map; a step whose title states a time says its question here (stepWordsWithoutDates), since this line has no counted days (5 Dec 2026, option (a)). Where the case's days are to hand the page says the counted line instead.
+  return { head: parts.join(" · "), step: stage ? stepWordsWithoutDates(stage.id) ?? stage.title : null };
 }
 
 /** The words round the step in the top line, written once here so no page writes a "now:" of its own. */

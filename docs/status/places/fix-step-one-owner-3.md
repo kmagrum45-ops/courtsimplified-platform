@@ -87,3 +87,4 @@ Lead's decision (7 Dec): the step has ONE wording everywhere, its title from the
 app/_components/SituationQuestions.tsx (SituationLine), app/cases/[id]/layout.tsx (header; the counted words of caseStageLine when the step has them) and
 app/forms/FormsWorkspace.tsx (forms page). The question phrasing stays where the person chooses a step. Site files added: src/lib/case-system/situation/situation.ts,
 app/_components/SituationQuestions.tsx, app/forms/FormsWorkspace.tsx.
+- src/lib/case-system/situation/situation.ts and app/cases/_components/CaseFilePanel.tsx: a step whose title states a time says its question where the days are not to hand (stepWordsWithoutDates), never 'still running' beside a passed day

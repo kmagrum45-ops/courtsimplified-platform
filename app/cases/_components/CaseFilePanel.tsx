@@ -16,6 +16,7 @@ import { claimKindOf, conferenceKind, courtDateIsConference, isUnsureAnswer, slo
 import { OTHER_PARTY_LABEL, otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
 import { sideLabelOf, sideWordOf } from "@/src/lib/case-system/caseFile/side";
 import { factStatus } from "@/src/lib/case-system/caseFile/factStatus";
+import { stepWordsWithoutDates } from "@/src/lib/case-system/stage-map/timeRanOut";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { inWords, optionWords } from "@/src/lib/case-system/copy/rawKeys";
 import { caseFileKindWords, heldExtraLines, listedSlotFacts, storyLines } from "@/src/lib/case-system/caseFile/storyLines";
@@ -145,7 +146,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
                 {fact === "stage" && slot.state !== "answered" && step && findStage(step) ? (
                   // No step chosen yet: the step the header and the next-step card stand on (stepOfCase), worded as they word it, marked a suggestion.
                   <>
-                    <span data-fact="step">{stageLine?.(step) ?? findStage(step)!.title}</span>{" "}<span data-testid="step-suggested" className="text-[#4d675f]">(suggested; not right? choose another step)</span>{" "}
+                    <span data-fact="step">{stageLine?.(step) ?? stepWordsWithoutDates(step) ?? findStage(step)!.title}</span>{" "}<span data-testid="step-suggested" className="text-[#4d675f]">(suggested; not right? choose another step)</span>{" "}
                     <Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">Change</Link>
                   </>
                 ) : status(fact) === "settled" && slot.state === "unsure" && !roughTime(slot.value) ? (
