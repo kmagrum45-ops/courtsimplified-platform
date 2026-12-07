@@ -87,7 +87,7 @@ export default function CaseFileSection() {
   // The amount and the other party, read from the case file (the one reader "What we have so far" uses): shown when
   // recorded, nothing when not (Chrome check of #545 at 7bce410, 1.6c: no amount line here after three changes).
   const file = caseFileOfMaster(caseRecord.master_result, courtPath);
-  const fileWords = (fact: "amount" | "otherParty") => (file[fact].state === "answered" && !file[fact].removed ? slotText(file[fact], formatForCourt) : "");
+  const fileWords = (fact: "amount") => (file[fact].state === "answered" && !file[fact].removed ? slotText(file[fact], formatForCourt) : "");
   const otherParty = otherPartyOf(file);
   const names = { you: partyNames(file.parties.recorded ? file.parties.list.filter((party) => party.you) : [], { you: record.yourName }).you, others: otherParty.names };
   // The chosen step, or the one the confirmed stage points to (Phase 1).

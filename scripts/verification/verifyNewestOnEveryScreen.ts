@@ -93,7 +93,7 @@ const chat = { guided: { facts: { amountClaimedText: "$6,400" }, earlierAnswers:
   check("overview: the outcome is the record's answer", Boolean(words) && /The money back/.test(String(words?.(file, "wants"))), String(words?.(file, "wants")));
   check("overview: no answer of the person's in the record: the screen keeps its copy (undefined)", Boolean(words) && words?.(caseFileOf(cp({})), "amount") === undefined, String(words?.(caseFileOf(cp({})), "amount")));
   const panel = readFileSync("app/builder/_components/IntelligenceOverviewPanel.tsx", "utf8");
-  check("overview: its amount, outcome and other party read recordWords", ["amount", "wants", "otherParty"].every((fact) => panel.includes(`recordWords(caseFile, "${fact}"`)));
+  check("overview: its amount and outcome read recordWords, its other party the one owner (otherPartyOf)", ["amount", "wants"].every((fact) => panel.includes(`recordWords(caseFile, "${fact}"`)) && panel.includes("otherPartyOf(caseFile"));
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : "\nThe review shows the newest answer, never its own older copy.");

@@ -92,7 +92,7 @@ check("B6. the card's route, the case file and the workspace mark them", /markSt
 
 // ---- B7 ----
 const caseFilePage = read("app/cases/[id]/case-file/page.tsx");
-check("B7. the case file page reads the amount and the other party from the case file", /caseFileOfMaster\(caseRecord\.master_result, courtPath\)/.test(caseFilePage) && /data-testid="case-file-amount"/.test(caseFilePage) && /fileWords\("otherParty"\)/.test(caseFilePage));
+check("B7. the case file page reads the amount and the other party from the case file", /caseFileOfMaster\(caseRecord\.master_result, courtPath\)/.test(caseFilePage) && /data-testid="case-file-amount"/.test(caseFilePage) && /otherPartyOf\(file\)/.test(caseFilePage));
 
 // ---- B8 ----
 const CASE = "00000000-0000-4000-8000-000000000003";
