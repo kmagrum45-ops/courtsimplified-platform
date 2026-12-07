@@ -1,3 +1,7 @@
+# ROUND 21 (7 Dec 2026)
+
+Merged: #675 as b93bed9f (39 of 39). Open: #676 (asked-twice counter), #677 (AI context builder skeleton, carries 2 of 9 of the nine facts). Streams running (own worktrees): a1 side/dates/step, a2 other party/amount, a3 form+fee/court office/kind of claim, c+d counter extension and agreement check, e clean-up (coverage, table with 42 UNKNOWN, deletions). Stream b (AI sites) waits for #677 and the coverage run. Live-run queue wrapper with priority: $TEMP/liveq.sh (counters 1, facts 2, AI sites 3, clean-up 4). Checkpoint 9 Dec: counters built with baseline; UNKNOWN rows 0.
+
 # ROUND 18 (6 Dec 2026): ONE-WEEK TARGET READY-SC by 13 Dec
 
 PROGRESS: Job 2 PR #675 (fix/case-record-at-start, a4b68bb0): row-at-first-question already holds on main (live check PASS); A1 back-forward 53 PASS on main; Chrome on main: refresh stable; tab-copy key renamed; context builder gives 3 of 9 facts. PR preview 26 stories 270 pages 0 failing. Job 4c PR #676 (fix/asked-twice-counter): counter built; baseline on main total 1 (story 26 servedDate), known undercount vs Chrome.
