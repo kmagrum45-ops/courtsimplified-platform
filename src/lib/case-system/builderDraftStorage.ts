@@ -20,7 +20,7 @@ type StorageLike = Pick<Storage, "getItem" | "setItem">;
 
 export const BUILDER_DRAFT_STORAGE_KEY = "courtSimplifiedBuilderDraft";
 export const ACTIVE_CASE_ID_STORAGE_KEY = "courtSimplifiedActiveCaseId";
-export const GUEST_INTAKE_SESSION_STORAGE_KEY = "courtSimplifiedGuestIntakeSession";
+export const GUEST_INTAKE_SESSION_STORAGE_KEY = "courtSimplifiedIntakeTabCopy";
 
 function validUserId(userId?: string | null): userId is string {
   return typeof userId === "string" && userId.trim().length > 0 && userId.length <= 128;
