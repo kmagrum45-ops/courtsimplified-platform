@@ -39,7 +39,7 @@ Each entry is a site file this branch changes and its first site (file:line, mai
 - src/lib/case-system/results/ownClaimStep.ts:86, src/lib/case-system/copy/flowCopy.ts:91, app/builder/_flow/ResultsBlocks.tsx:62: the answer fee and its form from the plaintiff's step.
 - app/cases/_components/CaseFactsPanel.tsx (new), app/cases/[id]/page.tsx:212 and app/cases/[id]/forms/page.tsx: "What we have so far" is one component drawn by the case page and the Forms tab (the Forms tab showed neither amount nor other party once its gate opened).
 - app/forms/FormsWorkspace.tsx:1297: catalogue cards carry data-catalogue-form, not data-fact="form" (data-fact marks only the person's own step forms).
-- src/lib/case-system/caseFile/stepPractical.ts (new), src/lib/case-system/caseFile/aiContext/form.ts:11 and aiContext/fee.ts:11: the AI context builder carries the form and the fee, READ from practicalFor for the case file's step, court and side (CARRIES true; aiContextCarries.json 2 to 4).
+- src/lib/case-system/caseFile/stepPractical.ts (new), src/lib/case-system/caseFile/src/lib/case-system/caseFile/aiContext/form.ts:11 and src/lib/case-system/caseFile/aiContext/fee.ts:11: the AI context builder carries the form and the fee, READ from practicalFor for the case file's step, court and side (CARRIES true; aiContextCarries.json 2 to 4).
 - scripts/verification/verifyFormOneOwner.ts (new), tests/browser/acceptance/small-claims-journeys.spec.ts (rule F).
 
 ## How searched
