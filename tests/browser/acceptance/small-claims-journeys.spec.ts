@@ -708,21 +708,21 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   if (v2) {
     await page.goto(`/cases/${caseId}/forms`);
     await page.getByTestId("forms-for-next-step").first().waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
-    const formsTab = await run.screen("Forms page");
+    const formsTab = await run.screen("Forms tab check");
     const onTab = await practicalFacts(page, "forms-for-next-step");
-    run.add(formsTab.step, "Forms page", "(F) the step's forms and fee, as on page 2", formsPageProblems(pageTwoFacts, onTab));
+    run.add(formsTab.step, "Forms tab check", "(F) the step's forms and fee, as on page 2", formsPageProblems(pageTwoFacts, onTab));
     // (H) the catalogue under the card is open too, not the confirm-your-information gate (the Forms tab's own gate, FormsWorkspace).
-    run.add(formsTab.step, "Forms page", "(H) the Forms tab's catalogue is not gated", (await page.getByTestId("forms-intake-gate").count()) > 0 ? ["the Forms tab shows its own intake gate (forms-intake-gate) after page 2 was shown"] : []);
+    run.add(formsTab.step, "Forms tab check", "(H) the Forms tab's catalogue is not gated", (await page.getByTestId("forms-intake-gate").count()) > 0 ? ["the Forms tab shows its own intake gate (forms-intake-gate) after page 2 was shown"] : []);
     const savedBefore = (formsTab.text.match(/Saved to your case/g) ?? []).length;
     const unansweredBefore = (formsTab.text.match(/Select an answer/g) ?? []).length;
     await page.reload();
     await page.getByTestId("forms-for-next-step").first().waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
-    const formsReloaded = await run.screen("Forms page after a reload");
-    run.add(formsReloaded.step, "Forms page after a reload", "(F) the step's forms and fee, as on page 2", formsPageProblems(pageTwoFacts, await practicalFacts(page, "forms-for-next-step")));
+    const formsReloaded = await run.screen("Forms tab check after a reload");
+    run.add(formsReloaded.step, "Forms tab check after a reload", "(F) the step's forms and fee, as on page 2", formsPageProblems(pageTwoFacts, await practicalFacts(page, "forms-for-next-step")));
     // (G) An answer saved on the Forms tab ("Saved to your case") is still answered after a reload (Chrome, 5 Nov: it came back as "Select an answer").
     const savedAfter = (formsReloaded.text.match(/Saved to your case/g) ?? []).length;
     const unansweredAfter = (formsReloaded.text.match(/Select an answer/g) ?? []).length;
-    run.add(formsReloaded.step, "Forms page after a reload", "(G) saved answers kept after a reload", savedAfter < savedBefore || unansweredAfter > unansweredBefore ? [`before the reload: ${savedBefore} "Saved to your case", ${unansweredBefore} "Select an answer"; after: ${savedAfter} and ${unansweredAfter}`] : []);
+    run.add(formsReloaded.step, "Forms tab check after a reload", "(G) saved answers kept after a reload", savedAfter < savedBefore || unansweredAfter > unansweredBefore ? [`before the reload: ${savedBefore} "Saved to your case", ${unansweredBefore} "Select an answer"; after: ${savedAfter} and ${unansweredAfter}`] : []);
   }
   // The case file page: visited so the counter records what it asks (it is not a table step).
   await page.goto(`/cases/${caseId}/case-file`);
