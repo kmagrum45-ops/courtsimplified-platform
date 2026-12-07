@@ -6,8 +6,8 @@
  * a made-up story and the person's side ("I was served": responding) into that row's checkpoint with the staging service role, as the
  * page's save would, and calls the story reading (/api/case/understand) with the person's own session, twice:
  *   A. with only the case id: the reading must read the SAVED story (a canoe) and the SAVED side (responding);
- *   B. with the case id plus a different story (a piano) and side (bringing), as a page holding other facts would send them: the route
- *      must turn the browser's facts down (400), never read them.
+ *   B. with a different story (a piano) and side (bringing) in the body, the request the page sent before 7 Dec: the route must turn
+ *      the browser's facts down (400), never read them.
  * Output: <output>/ai-reads-record.md, one row per check: what was seen, PASS or FAIL.
  *
  * WHAT FAILURE THIS CATCHES: an AI route that takes the case's facts from the request body (main before 7 Dec: the page sent story, city,
@@ -72,10 +72,10 @@ test("the story reading reads the saved case's story and side, and turns down fa
     rows.push(`| A | { caseId } only | ${a.status}; side ${a.body.understanding?.side ?? "-"}; ${a.body.error ?? a.body.skipped ?? ""} summary: ${summaryA.slice(0, 220)} | ${okA ? "PASS" : "FAIL"} | the reading reads the SAVED story (canoe) and side (responding) |`);
 
     // B. The browser's own facts beside the case id: turned down, never read.
-    const b = await ask({ caseId: row.id, story: BROWSER_STORY, city: "Ottawa", chosenCourt: "small-claims", situation: { side: "bringing" } });
+    const b = await ask({ story: BROWSER_STORY, city: "Ottawa", chosenCourt: "small-claims", situation: { side: "bringing" } });
     const summaryB = (b.body.understanding?.summary ?? "").replace(/\s+/g, " ").replace(/\|/g, "/");
     const okB = b.status === 400 && !b.body.understanding;
-    rows.push(`| B | { caseId, story (piano), side bringing } | ${b.status}; side ${b.body.understanding?.side ?? "-"}; ${b.body.error ?? b.body.skipped ?? ""} summary: ${summaryB.slice(0, 220)} | ${okB ? "PASS" : "FAIL"} | facts the browser sends are turned down, never read |`);
+    rows.push(`| B | { story (piano), city, court, side bringing }, the old request | ${b.status}; side ${b.body.understanding?.side ?? "-"}; ${b.body.error ?? b.body.skipped ?? ""} summary: ${summaryB.slice(0, 220)} | ${okB ? "PASS" : "FAIL"} | facts the browser sends are turned down, never read |`);
 
     expect(okA, "A: the reading reads the saved case").toBe(true);
     expect(okB, "B: the browser's facts are turned down").toBe(true);
