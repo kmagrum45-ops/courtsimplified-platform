@@ -99,3 +99,4 @@ Wording, before and after (no rule of law stated): sc-date-claim-served "If the 
 sc-date-defendants-claim-served "If you were served with a defendant's claim, what date was it served?" -> "What date was the Defendant's Claim served on you?".
 - src/lib/case-system/intakeReview.ts (the Small Claims review's remaining questions keep only those whose facts apply to the person: the registry's rule, so the plaintiff served with the defendant's claim is not asked the day their own claim was served)
 - src/lib/case-system/flow/storyStated.ts (the story's one served day is offered for claimAgainstYouServedDate when the person's step asks it, read from the stage map through stepAsks.ts; STATED_FACTS)
+- src/lib/case-system/stage-map/timeRanOut.ts (a step whose own deadline counts from the day the claim against the person was served says its dates like a running step: 'you were served on <date>. The N days end on <date>.'; read from the map's deadline and the engine's count)
