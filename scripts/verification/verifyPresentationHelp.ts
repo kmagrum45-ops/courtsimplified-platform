@@ -32,11 +32,6 @@ import {
   CHRONOLOGICAL_ORDER_BASIS,
   PRESENTATION_CHECKLISTS,
 } from "../../src/lib/content-library/presentationHelp";
-import {
-  gapsInStory,
-  structureStory,
-  type RecordedEvent,
-} from "../../src/lib/content-library/structureStory";
 import { collectContentInventory } from "../../src/lib/content-library/contentInventory";
 
 let passed = 0;
@@ -126,115 +121,6 @@ for (const item of allItems) {
     "no item tells them what to emphasise or which point is strongest",
     strategic.length === 0,
     `${strategic.map((item) => item.id).join(", ")} — that is Level 2 and it is not built`,
-  );
-}
-
-// ---------------------------------------------------------------------------
-// 3. THE PERMUTATION PROPERTY: structuring cannot rewrite
-// ---------------------------------------------------------------------------
-
-{
-  const events: RecordedEvent[] = [
-    { id: "e1", what: "They stopped answering my emails", when: "3 May 2026" },
-    { id: "e2", what: "I delivered the finished work and sent the invoice", when: "2026-04-10" },
-    { id: "e3", what: "We signed the agreement", when: "March 3 2026" },
-    { id: "e4", what: "I sent a second demand, I think in the summer", when: "sometime later" },
-    { id: "e5", what: "I found the damage" },
-  ];
-
-  const story = structureStory(events);
-
-  check(
-    "structuring keeps every event",
-    story.events.length === events.length,
-    `${story.events.length} of ${events.length} — dropping one edits their account`,
-  );
-
-  const before = [...events.map((event) => event.what)].sort();
-  const after = [...story.events.map((event) => event.what)].sort();
-  check(
-    "the output is a PERMUTATION of the input — not one character rewritten",
-    JSON.stringify(before) === JSON.stringify(after),
-    `in:  ${JSON.stringify(before)}\n      out: ${JSON.stringify(after)}`,
-  );
-
-  check(
-    "dated events come out in date order",
-    story.events.slice(0, 3).map((event) => event.id).join(",") === "e3,e2,e1",
-    story.events.map((event) => `${event.id}@${event.on ?? "-"}`).join(" "),
-  );
-
-  check(
-    "undated events go last rather than being dropped or guessed into place",
-    story.events.slice(3).every((event) => event.on === null) && story.undated === 2,
-    story.events.map((event) => `${event.id}:${event.on ?? "none"}`).join(" "),
-  );
-
-  check(
-    "an unreadable date is distinguished from no date at all",
-    story.events.find((event) => event.id === "e4")?.dateUnclear === true &&
-      story.events.find((event) => event.id === "e5")?.dateUnclear === false,
-    `"sometime later" is an answer; telling somebody it is not a date they can put ` +
-      `in front of a judge is more useful than sorting it quietly to the bottom`,
-  );
-
-  /*
-   * Stability. Two events the person entered on the same day must keep the order
-   * they entered them, because deciding which came first is something we do not
-   * know.
-   */
-  const sameDay = structureStory([
-    { id: "a", what: "First thing", when: "2026-04-10" },
-    { id: "b", what: "Second thing", when: "2026-04-10" },
-  ]);
-  check(
-    "two events on one day keep the order the person entered them",
-    sameDay.events.map((event) => event.id).join(",") === "a,b",
-    sameDay.events.map((event) => event.id).join(","),
-  );
-
-  check(
-    "empty input does not throw",
-    structureStory([]).events.length === 0 && structureStory([]).undated === 0,
-  );
-}
-
-// ---------------------------------------------------------------------------
-// The gap flags report absence and stop
-// ---------------------------------------------------------------------------
-
-{
-  const gaps = gapsInStory(
-    structureStory([
-      { id: "e1", what: "We signed the agreement", when: "March 3 2026" },
-      { id: "e2", what: "I found the damage" },
-      { id: "e3", what: "I called them", when: "last spring" },
-    ]),
-  );
-
-  check(
-    "a gap is reported for each event with no usable date",
-    gaps.length === 2,
-    JSON.stringify(gaps),
-  );
-
-  const graded = gaps.filter((gap) =>
-    /\b(weak|strong|important|critical|serious|hurt|damage your|problem with your case|unlikely|likely)\b/i.test(
-      gap,
-    ),
-  );
-  check(
-    "no gap flag grades the case or says what the absence costs",
-    graded.length === 0,
-    `${graded.join("; ")} — CLAUDE.md §3 allows "no date is recorded" and forbids ` +
-      `anything that grades the merits`,
-  );
-
-  check(
-    "a complete story produces no gaps",
-    gapsInStory(
-      structureStory([{ id: "e1", what: "We signed", when: "2026-03-03" }]),
-    ).length === 0,
   );
 }
 

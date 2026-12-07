@@ -4045,27 +4045,12 @@
     "reason": "Inventory row 50: dates :: src/lib/case-system/casePosition.ts:725 (storyHintsForDates); used builder/page.tsx:2596, cases/[id]/page.tsx, api/workspace/organisation/route.ts:375, municipalNoticeFirst.ts, guidedFields.t"
   },
   {
-    "row": 63,
-    "fact": "dates",
-    "pattern": "dt.structureStory",
-    "file": "src/lib/content-library/presentationHelp.ts",
-    "reason": "Found by the guard's scan beside inventory row 63 (the same store or reader, in a file the inventory did not name): dates :: src/lib/content-library/structureStory.ts:79",
-    "scanFound": true
-  },
-  {
     "row": 146,
     "fact": "stage (AI)",
     "pattern": "st.resolveCasePosition",
     "file": "src/lib/content-library/stageAnswerView.ts",
     "reason": "Found by the guard's scan beside inventory row 146 (the same store or reader, in a file the inventory did not name): AI :: src/lib/case-system/stage-map/resolveCasePosition.ts:181,333 (/api/case/resolve-stage, no page caller found: unsure)",
     "scanFound": true
-  },
-  {
-    "row": 63,
-    "fact": "dates",
-    "pattern": "dt.structureStory",
-    "file": "src/lib/content-library/structureStory.ts",
-    "reason": "Inventory row 63: dates :: src/lib/content-library/structureStory.ts:79"
   },
   {
     "row": 121,
