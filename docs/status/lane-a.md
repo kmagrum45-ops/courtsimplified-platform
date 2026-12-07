@@ -1,5 +1,7 @@
 # ROUND 21 (7 Dec 2026)
 
+UPDATE: #676 merged as 974b5add (38 of 38 check runs on 7fcd0c0c). #677 places-list fix pushed (33ddcc27), CI re-running (the earlier typecheck-and-build failure was the places list on b98101f2). #678 (clean-up table, 0 UNKNOWN, static method, executed column UNMEASURED) reviewed by a separate agent: 56 rows checked; 4 DELETE verdicts refuted (masterCaseBridge, elementProofEngine, contradiction/credibility unproven, authorityRetrievalEngine partly); stream e correcting the table before deleting. Owner questions raised: s.3 strategy output in CivilIntake without STRATEGY switch; s.2 not-verified doctrine seeds feeding the live chat.
+
 Merged: #675 as b93bed9f (39 of 39). Open: #676 (asked-twice counter), #677 (AI context builder skeleton, carries 2 of 9 of the nine facts). Streams running (own worktrees): a1 side/dates/step, a2 other party/amount, a3 form+fee/court office/kind of claim, c+d counter extension and agreement check, e clean-up (coverage, table with 42 UNKNOWN, deletions). Stream b (AI sites) waits for #677 and the coverage run. Live-run queue wrapper with priority: $TEMP/liveq.sh (counters 1, facts 2, AI sites 3, clean-up 4). Checkpoint 9 Dec: counters built with baseline; UNKNOWN rows 0.
 
 # ROUND 18 (6 Dec 2026): ONE-WEEK TARGET READY-SC by 13 Dec
