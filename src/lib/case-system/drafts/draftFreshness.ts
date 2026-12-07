@@ -38,10 +38,11 @@ function fingerprint(text: string): string {
 export const DRAFT_FACTS = ["story", "amount", "otherParty", "whenHappened", "wants", "outcome", "claimKind", "children", "married", "marriedWhere", "servedDate", "defendantsClaim"] as const satisfies readonly SlotFact[];
 
 function wordsOf(file: CaseFile, fact: SlotFact): string {
+  // The other party is the one owner's before anything else (caseFile/otherParty.ts): the record's names, else the case file's answer.
+  if (fact === "otherParty") return otherPartyOf(file).words;
   const held = heldWordsOf(file, fact);
   if (!held.held || !held.words.trim()) return "";
   if (fact === "story") return fingerprint(held.words);
-  if (fact === "otherParty") return otherPartyOf(file).words || held.words.trim();
   return held.words.trim();
 }
 

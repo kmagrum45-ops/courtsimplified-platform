@@ -67,7 +67,7 @@ export function heldWordsOf(file: CaseFile, fact: SlotFact): HeldWords {
 export function otherPartyHeldOfMaster(master: unknown, courtPath?: string | null, file: CaseFile = caseFileOfMaster(master, courtPath)): HeldOtherParty {
   const intake = object(object(master).intakeData);
   const extra = object(intake.extra);
-  const older = [intake.otherParty, extra.otherParty, extra.otherPartyName, object(extra.civilInput).otherParty].find((copy) => typeof copy === "string" && copy.trim());
+  const older = [intake.otherParty, extra.otherParty, extra.otherPartyName, object(master).otherPartyName, object(extra.civilInput).otherParty].find((copy) => typeof copy === "string" && copy.trim());
   // The one owner (otherParty.ts): the record, the slot, the older copy only when the case holds nothing.
   return otherPartyOf(file, typeof older === "string" ? older : "");
 }
