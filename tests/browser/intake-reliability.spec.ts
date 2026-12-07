@@ -3,6 +3,7 @@ import { grantSiteAccess } from "./harness/siteAccess";
 import { STORY_LABEL } from "../../src/lib/case-system/copy/storyGuidance";
 import { homeQuestionsFor } from "../../src/lib/case-system/caseFile/factQuestions";
 import { fakeAccount } from "./harness/syntheticIntakeAccount";
+import { savedCaseContextForAi } from "../../src/lib/case-system/caseFile/aiContext/savedCase";
 
 test.use({ trace: "off", screenshot: "off" });
 
@@ -37,10 +38,16 @@ for (const [court, label] of [["family", "Family"], ["civil", "Civil"]]) {
     // Each answer of its question's type (an amount for an amount question, a date for a date question): one that is not is not recorded, and is asked again.
     const answerOf = (id: string, words: string) => /amount/i.test(id) ? "$2,400" : /when/i.test(id) ? "March 2026" : words;
     const FIRST = answerOf(questions[0].id, "My complete answer remains here.");
-    await fakeAccount(page);
+    const account = await fakeAccount(page);
     await grantSiteAccess(page);
     await page.route("**/api/case/understand", async (route) => {
-      lastAnswers = route.request().postDataJSON().answers ?? [];
+      // Since rule R5 (7 Dec 2026, #690) the page sends only the case id and the route reads the answers from the SAVED case
+      // (savedCase.ts, the one builder). So "each update carries every answer given so far" is read where the route reads it: the
+      // saved case the request names, at the moment of the request. The browser's own copy of the answers is never sent.
+      const body = route.request().postDataJSON() as { caseId?: unknown; answers?: unknown };
+      expect(body.answers, "the browser's copy of the answers is never sent").toBeUndefined();
+      const row = typeof body.caseId === "string" ? account.rows.get(body.caseId) : undefined;
+      lastAnswers = row ? savedCaseContextForAi(row.master_result, court).homeAnswers : [];
       if (fail) { fail = false; await route.fulfill({ status: 503, json: { ok: false } }); return; }
       await route.fulfill({ json: reading(court, round++) });
     });

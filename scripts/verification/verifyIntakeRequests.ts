@@ -8,14 +8,15 @@ async function main() {
   for (const court of ["small-claims", "family", "civil"] as const) {
     const answers = Array.from({ length: 16 }, (_, i) => ({ question: `Question ${i}`, answer: `${i}: ${"x".repeat(650)}` }));
     const input = { story: "This is the complete original description.", city: "Ottawa", chosenCourt: court, answers };
-    assert.ok(isUnderstandingBody(input), `${court}: more than eight answers accepted`);
+    // The page sends the saved case's id only (rule R5, 7 Dec 2026); the answers are read from the saved case and checked there.
+    assert.ok(isUnderstandingBody({ caseId: "11111111-1111-4111-8111-111111111111" }), `${court}: the case id is the request`);
     assert.equal(understandingInputError(input.story, input.city, answers), null);
     const text = storyWithAnswers(input);
     assert.ok(text.length > 8_000);
     for (const answer of answers) assert.ok(text.includes(answer.answer), "Every answer reaches the reasoner intact");
     assert.ok(understandingInputError(input.story, input.city, [...answers, { question: "Long", answer: "z".repeat(1001) }]));
     assert.equal(answers.length, 16, "Validation never trims history");
-    assert.ok(!isUnderstandingBody({ ...input, answers: [{ question: "Q", answer: "A", unexpected: true }] }));
+    assert.ok(!isUnderstandingBody({ caseId: "11111111-1111-4111-8111-111111111111", answers: [{ question: "Q", answer: "A" }] }), "answers sent by the page are turned down");
   }
 
   const request = new IntakeRequest();

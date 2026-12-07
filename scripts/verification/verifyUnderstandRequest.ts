@@ -6,18 +6,20 @@
  * and answer. No test saw it: the page built the body inline, and every browser test answered the route with a stand-in
  * that never ran the route's check.
  *
- * What it checks, with the page's own code (understandRequest.ts cardAnswers and understandRequestBody, which the card
- * and the page call) against the route's own checks (understandInput.ts isUnderstandingBody and
+ * Since 7 Dec 2026 (rule R5) the page sends only the saved case's id, and the route reads the story, city, home answers,
+ * court and the nine facts from the saved case through the one builder (understandCase.ts understandInputOfSavedCase).
+ * What it checks, with the page's own code (understandRequest.ts cardAnswers and understandRequestBody) and the route's
+ * own reading of the saved case against the route's own checks (understandInput.ts isUnderstandingBody and
  * understandingInputError, which the route calls):
  *   1. for each court (Small Claims, Civil, Family), each side, and each situation the page can hold (none, starting,
  *      served with and without the day, going with and without a filing and a stage): the card's answers to every home
  *      question the reading can ask (factQuestions.ts homeQuestionsFor), as sent and as drafted, the longest answer the
- *      page allows, merged with answers saved before ids (question and answer only), pass both checks;
- *   2. the route is still strict: an answer with an id the site never asks, with an id whose words are not that id's
- *      fixed words, with any other key, or with a non-text id, is turned down;
+ *      page allows, saved beside answers saved before ids (question and answer only), are all read from the saved case
+ *      with its city, court and story, and pass the route's check; the page's request is the case id only;
+ *   2. the route is strict: a request carrying any fact (story, answers, side, court) or no real case id is turned down;
  *   3. the page sends only what the shared builders make: the one fetch of /api/case/understand posts
  *      understandRequestBody(...), and the card builds its answers only with cardAnswers;
- *   4. the route calls the same two checks.
+ *   4. the route calls the body check, reads the saved case through understandInputOfSavedCase and checks what it read.
  *   5. the shared browser stand-ins (tests/browser/harness/thisCommitServer.ts) run each route's own check before they
  *      answer, so a request the site turns down is turned down in every test that uses them (until 21 Nov they answered
  *      /api/case/understand without it, which is how S6 passed every browser test). The /api/intake/classify-claim-type
@@ -29,10 +31,11 @@
  * Run: npm run test:understand-request
  */
 import { readFileSync } from "node:fs";
-import { HOME_QUESTIONS, homeQuestionsFor } from "../../src/lib/case-system/caseFile/factQuestions";
+import { homeQuestionsFor } from "../../src/lib/case-system/caseFile/factQuestions";
 import { cardAnswers, understandRequestBody } from "../../src/lib/case-system/understanding/understandRequest";
 import { isUnderstandingBody, understandingInputError } from "../../src/lib/case-system/understanding/understandInput";
 import type { Situation } from "../../src/lib/case-system/situation/situation";
+import { understandInputOfSavedCase } from "../../src/lib/case-system/understanding/understandCase";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -52,11 +55,15 @@ const SITUATIONS: Record<string, Situation> = {
   "going, they started": { where: "going", started: "them", filed: "something" },
 };
 
-const passes = (body: unknown) => {
-  if (!isUnderstandingBody(body)) return "isUnderstandingBody turned it down";
-  const typed = body as { story: string; city?: string; answers?: { question: string; answer: string }[] };
-  return understandingInputError(typed.story, typed.city ?? "", typed.answers ?? []) ?? "";
-};
+const ID = "11111111-1111-4111-8111-111111111111";
+const savedCase = (court: (typeof COURTS)[number], situation: Situation, home: Record<string, unknown>) => ({
+  courtPath: court,
+  intakeCheckpoint: { version: 1, flowId: ID, courtPath: court, revision: ID, sections: { story: { text: STORY, location: { province: "Ontario", city: "Ottawa" } }, situation: { record: situation }, home } },
+});
+
+// 1. The page sends the saved case's id only; what the reading reads is the saved case's, through the one builder (rule R5).
+const body = JSON.parse(JSON.stringify(understandRequestBody({ caseId: ID })));
+check("the page's request is the saved case's id only, and the route accepts it", JSON.stringify(Object.keys(body)) === "[\"caseId\"]" && isUnderstandingBody(body));
 
 let sent = 0;
 for (const court of COURTS) {
@@ -70,35 +77,35 @@ for (const court of COURTS) {
       for (const draft of [false, true]) {
         const answers = cardAnswers(asked, replies, { draft });
         check(`${court} ${side}: one answer per home question`, answers.length === questions.length, `${answers.length} of ${questions.length}`);
-        // Answers saved before ids (question and answer only), as the page merges them with the new ones.
+        // Answers saved before ids (question and answer only), read before; the card's answers typed since (saved as drafts first).
         const saved = [{ question: "What happened first?", answer: "Synthetic earlier answer." }];
-        for (const list of [answers, [...saved, ...answers]]) {
-          for (const [name, situation] of Object.entries(SITUATIONS)) {
-            const body = JSON.parse(JSON.stringify(understandRequestBody({ story: STORY, city: "Ottawa", chosenCourt: court, answers: list, situation })));
-            const why = passes(body);
-            sent += 1;
-            check(`${court} ${side}, ${name}, ${draft ? "draft" : "sent"}, answer of ${answer.length}: the route accepts it`, !why, `${why}; answer keys ${JSON.stringify(list.map((item) => Object.keys(item)))}`);
-          }
+        for (const [name, situation] of Object.entries(SITUATIONS)) {
+          const input = understandInputOfSavedCase(savedCase(court, situation, { understoodAnswers: saved, draftAnswers: answers }), court);
+          const why = !input ? "no input from the saved case" : understandingInputError(input.story, input.city ?? "", input.answers ?? []) ?? "";
+          sent += 1;
+          check(`${court} ${side}, ${name}, ${draft ? "draft" : "sent"}, answer of ${answer.length}: the route accepts what the saved case holds`, !why, why);
+          const read = (input?.answers ?? []).map((item) => `${item.question}|${item.answer}`);
+          check(`${court} ${side}, ${name}: every answer saved is read with the story, trimmed, and the city and court are the saved case's`, [...saved, ...answers].every((item) => read.includes(`${item.question.trim()}|${item.answer.trim()}`)) && input?.city === "Ottawa" && input?.chosenCourt === court && input?.story === STORY, JSON.stringify(input?.answers?.slice(0, 2)));
         }
       }
     }
     // No answers at all: the first reading.
-    const first = passes(JSON.parse(JSON.stringify(understandRequestBody({ story: STORY, city: "Ottawa", chosenCourt: court, answers: [], situation: {} }))));
-    check(`${court} ${side}: the first reading (no answers) is accepted`, !first, first);
+    const first = understandInputOfSavedCase(savedCase(court, {}, {}), court);
+    check(`${court} ${side}: the first reading (no answers) is accepted`, Boolean(first) && !understandingInputError(first!.story, first!.city ?? "", first!.answers ?? []) && first!.answers === undefined);
   }
 }
+check("a saved case with no story gives the reading nothing to read (never the browser's copy)", understandInputOfSavedCase({ courtPath: "small-claims", intakeCheckpoint: { version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: {} } }, "small-claims") === null);
 
-// 2. Still strict.
-const known = HOME_QUESTIONS["small-claims"].starting[0];
-const base = { story: STORY, city: "Ottawa", chosenCourt: "small-claims" };
+// 2. Still strict: any fact the page sends is turned down; only a case id is read.
 const turnedDown: [string, unknown][] = [
-  ["an id the site never asks", { id: "not-a-home-question", question: known.question, answer: "Yes" }],
-  ["an id with another question's words", { id: known.id, question: HOME_QUESTIONS["small-claims"].starting[1].question, answer: "Yes" }],
-  ["an id that is not text", { id: 7, question: known.question, answer: "Yes" }],
-  ["any other key", { question: known.question, answer: "Yes", source: "model" }],
+  ["the story", { caseId: ID, story: STORY }],
+  ["the answers", { caseId: ID, answers: [{ question: "Q?", answer: "Yes" }] }],
+  ["the side", { caseId: ID, situation: { side: "responding" } }],
+  ["the court", { caseId: ID, chosenCourt: "small-claims" }],
+  ["a case id that is not one", { caseId: "not-a-case" }],
+  ["no case id", {}],
 ];
-for (const [name, item] of turnedDown) check(`the route still turns down ${name}`, !isUnderstandingBody({ ...base, answers: [item] }));
-check("the route accepts the site's own id with its own words", isUnderstandingBody({ ...base, answers: [{ id: known.id, question: known.question, answer: "Yes" }] }));
+for (const [name, item] of turnedDown) check(`the route turns down a request with ${name}`, !isUnderstandingBody(item));
 
 // 3. The page sends only what the builders make.
 const gate = readFileSync("app/_components/HomeLocationGate.tsx", "utf8");
@@ -112,7 +119,7 @@ check("that fetch posts understandRequestBody(...)", /body:\s*JSON\.stringify\(u
 check("the card builds its answers only with cardAnswers", (card.match(/cardAnswers\(/g) ?? []).length >= 2 && !/\{\s*id:\s*(item|question)\.id\s*\}/.test(card));
 // 4. The route calls the same checks.
 const route = readFileSync("app/api/case/understand/route.ts", "utf8");
-check("the route calls isUnderstandingBody and understandingInputError", /isUnderstandingBody\(body\)/.test(route) && /understandingInputError\(body\.story/.test(route));
+check("the route calls isUnderstandingBody, reads the saved case through understandInputOfSavedCase and checks what it read", /isUnderstandingBody\(body\)/.test(route) && /understandInputOfSavedCase\(owned\.master_result/.test(route) && /understandingInputError\(input\.story/.test(route) && /understandCase\(input,/.test(route) && !/body\.(?:story|city|answers|situation|chosenCourt)/.test(route));
 
 // 5. The shared test stand-ins run the route's own check first (thisCommitServer.ts refusedByRoute), so a request the
 // site turns down is turned down in every test that uses them, too.
@@ -131,5 +138,5 @@ for (const name of ["case/understand", "small-claims/analyze", "civil/analyze", 
   check(`the harness has a stand-in for /api/${name}`, stands > 0);
 }
 
-console.log(`${sent} requests built by the page's code checked against the route's own check; ${failures} failure${failures === 1 ? "" : "s"}.`);
+console.log(`${sent} saved cases read the way the route reads them, checked against the route's own check; ${failures} failure${failures === 1 ? "" : "s"}.`);
 if (failures) process.exit(1);
