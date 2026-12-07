@@ -654,6 +654,9 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // The forms page, then Back, then a refresh (the owner's Chrome script, 6 Dec 2026): the agreement check reads each (agreement.ts).
   await page.goto(`/cases/${caseId}/forms`);
   await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+  // The forms tab fills in after the case loads: wait for its own words, as a person does, before it is read.
+  await page.getByText(/Forms for your next step|Answer these and we will show the official forms|official forms/i).first().waitFor({ state: "visible", timeout: 30_000 }).catch(() => {});
+  await page.waitForTimeout(1_500);
   await run.screen("Forms page", [], true);
   await page.goBack().catch(() => {});
   await page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }).catch(() => {});
