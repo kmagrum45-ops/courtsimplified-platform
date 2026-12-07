@@ -684,6 +684,8 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   }
 }
 
+/** The stated facts a page may not ask again once the story has given them (the Parties offer of the other party is how the name is taken, so it is not one). */
+const STORY_STATED_FACTS = ["amount", "whenHappened", "servedDate", "wants", "evidence"];
 const ALL = journeysOf(fs.readFileSync(path.join(process.cwd(), DOC), "utf8"));
 const ONLY = (process.env.STORIES ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const chosen = ALL.filter((j) => !ONLY.length || ONLY.includes(j.id));
@@ -742,7 +744,8 @@ for (let repeat = 1; repeat <= REPEAT; repeat += 1) for (const { journeys: group
         await recordedReading(page, `${journey.id}-${STOP_AND_REVIEW.includes(journey.id) ? route : "chat"}`);
         const finishStory = () => {
           const mine = [...asked.slice(askedAt.get(journey.id) ?? 0), ...run.answers] as typeof asked;
-          const repeats = factsAskedTwice(mine, startAnswersOf(journey.start));
+          // The facts the story itself states (the answer key's stated facts) are given before any page asks: a later question for one is a repeat.
+          const repeats = factsAskedTwice(mine, startAnswersOf(journey.start), Object.keys(journey.stated).filter((fact) => STORY_STATED_FACTS.includes(fact)));
           const label = `${journey.id}${route === "chat" ? "" : `-${route}`}${REPEAT > 1 ? `-r${repeat}` : ""}`;
           const shown = (item: { surface: string; id: string; screen: string; text: string; at?: number }) => ({ surface: item.surface, id: item.id, screen: item.screen, text: item.text, at: item.at });
           fs.writeFileSync(info.outputPath(`asked-events-${label}.json`), JSON.stringify(mine.map((item) => ({ kind: item.kind, surface: item.surface, id: item.id, screen: item.screen, text: String(item.text).slice(0, 120), facts: item.kind === "ask" ? factsOfAsk(item) : undefined })), null, 1));
