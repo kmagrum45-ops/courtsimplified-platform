@@ -14,6 +14,10 @@ import Link from "next/link";
 import { loadOwnedCase } from "@/src/lib/case-system/loadCase";
 import { caseGuidanceReady, guidanceIsCurrent, guidanceNeedsUpdate } from "@/src/lib/case-system/intakeReview";
 import { stepFromRecordOnly } from "@/src/lib/case-system/flow/stepFromRecord";
+import { ownClaimOf } from "@/src/lib/case-system/results/scResults";
+
+/** The label practicalFor gives the own claim's form among the step's lead forms. */
+const OWN_CLAIM_LEAD_LABEL = "Optional: your own claim";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -1431,7 +1435,9 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
                     // Only a form of the person's own step (the one owner, practicalFor, given here as leadForms) is offered filled; the side then
                     // decides only whether the site fills it for them. Never chosen by side alone (round 20, fact "form": the person being sued
                     // was shown the plaintiff's claim filled).
-                    const ofTheStep = leadForms.some((lead) => formKey(lead.number) === formKey(cleanSpaces(form.form_number)));
+                    // The own claim's Form 10A is an optional lead of the step: it is offered filled only once the person said they have that claim
+                    // (ownClaimOf, the owner's 28 Nov rule; page 2 asks it once), never to everyone who is sued.
+                    const ofTheStep = leadForms.some((lead) => formKey(lead.number) === formKey(cleanSpaces(form.form_number)) && (lead.label !== OWN_CLAIM_LEAD_LABEL || (filledCtx !== null && filledCtx !== undefined && ownClaimOf(filledCtx.file) === "yes")));
                     const map = filledCtx && ofTheStep ? filledFormFor(form.court_type, cleanSpaces(form.form_number), filledCtx.sideKnown ? bringsTheCase(filledCtx.file) : null) : null;
                     if (!map || !filledCtx) return null;
                     return (
