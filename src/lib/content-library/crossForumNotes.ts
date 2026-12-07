@@ -264,7 +264,6 @@ export const CROSS_FORUM_NOTES: CrossForumNote[] = [
 ];
 
 /** The Small Claims Court limit, as pathwayDescriptions.ts states and sources it. */
-const SMALL_CLAIMS_LIMIT = 50_000;
 
 export type StoryIssue = { kind: IssueKind; quote: string };
 
@@ -321,7 +320,7 @@ export function selectCrossForumNotes(
   if (matters.unmarriedCouple && has("family")) chosen.add("cross-forum:unmarried-couple");
   // The Small Claims limit only matters for a court claim for money; a family
   // matter or a Board claim above it is not "over the Small Claims limit".
-  if (any(COURT_CLAIMS) && statedAmounts.some((amount) => amount > SMALL_CLAIMS_LIMIT)) chosen.add("cross-forum:over-small-claims-limit");
+  if (any(COURT_CLAIMS) && statedAmounts.some((amount) => amount > ONTARIO_SMALL_CLAIMS_LIMIT)) chosen.add("cross-forum:over-small-claims-limit");
 
   return CROSS_FORUM_NOTES.filter((note) => chosen.has(note.id));
 }
@@ -330,4 +329,5 @@ export function selectCrossForumNotes(
 export function hasSeveralMattersContent(matters: StoryMatters, statedAmounts: readonly number[] = []): boolean {
   const distinctKinds = new Set(matters.issues.map((issue) => issue.kind).filter((kind) => kind !== "other"));
   return distinctKinds.size >= 2 || selectCrossForumNotes(matters, statedAmounts).length > 0;
-}
+}import { ONTARIO_SMALL_CLAIMS_LIMIT } from "../case-system/utils";
+

@@ -49,6 +49,7 @@
  *      requires affirmative words, not absence of fit.
  */
 
+import { ONTARIO_SMALL_CLAIMS_LIMIT } from "../utils";
 import { dollarFiguresIn } from "../format/dollarFigures";
 import { type CasePartnerCourtArea } from "../guided-assistant/conversationIntelligenceEngine";
 import { getOutOfScopeForum, type OutOfScopeForum } from "./outOfScopeForums";
@@ -184,7 +185,6 @@ function clampConfidence(value: unknown): number {
  * amounts point different ways. It never decides a path on its own: a story
  * can mention a house price or a salary that is not the amount in dispute.
  */
-export const SMALL_CLAIMS_LIMIT = 50_000;
 
 export function statedDollarAmounts(story: string): number[] {
   return dollarFiguresIn(story, { units: true }).map((figure) => figure.value);
@@ -194,10 +194,10 @@ function amountContradicts(area: CasePartnerCourtArea, story: string): string | 
   const amounts = statedDollarAmounts(story);
   if (amounts.length === 0) return null;
   const largest = Math.max(...amounts);
-  if (area === "small-claims" && largest > SMALL_CLAIMS_LIMIT) {
+  if (area === "small-claims" && largest > ONTARIO_SMALL_CLAIMS_LIMIT) {
     return `keyword pass said small-claims but the story states $${largest.toLocaleString("en-CA")}, over the $50,000 limit`;
   }
-  if (area === "civil" && largest <= SMALL_CLAIMS_LIMIT) {
+  if (area === "civil" && largest <= ONTARIO_SMALL_CLAIMS_LIMIT) {
     return `keyword pass said civil but every amount stated is within the $50,000 Small Claims limit`;
   }
   return null;

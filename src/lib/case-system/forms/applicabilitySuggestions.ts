@@ -15,6 +15,7 @@
  * rules here are keyed on the question's own field path.
  */
 
+import { ONTARIO_SMALL_CLAIMS_LIMIT } from "../utils";
 import { amountNumber } from "../format/dollarFigures";
 import { sentences as sharedSentences } from "../sentences";
 import type { CaseRecord } from "../caseRecord";
@@ -132,7 +133,7 @@ function suggest(
   // with the case, not asked again; an amount on record over the Small Claims limit is never answered for them.
   if (last === "eligibilityConfirmed" && /smallClaims/.test(fieldPath) && record.courtPath === "small-claims") {
     const amount = amountNumber(record.amount ?? "") ?? 0;
-    if (!(amount > 50_000)) return { value: true, reason: "You chose Small Claims Court for this case.", firm: true };
+    if (!(amount > ONTARIO_SMALL_CLAIMS_LIMIT)) return { value: true, reason: "You chose Small Claims Court for this case.", firm: true };
   }
 
   // "Is this a divorce application?" -- from the family questions' own answers.

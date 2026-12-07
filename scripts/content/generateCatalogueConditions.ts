@@ -12,6 +12,7 @@
  * Run: npx tsx scripts/content/generateCatalogueConditions.ts            (writes the file)
  *      npx tsx scripts/content/generateCatalogueConditions.ts --check    (fails if the file is not what this writes)
  */
+import { ONTARIO_SMALL_CLAIMS_LIMIT } from "../../src/lib/case-system/utils";
 import fs from "node:fs";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { itemKey, type ApplicabilityFact, type ItemCondition } from "../../src/lib/case-system/applicability/catalogueConditions";
@@ -90,7 +91,7 @@ for (const type of SMALL_CLAIMS) {
     // matching words in an element's text gated four elements on the wrong fact. Notes and considerations still match.
     if (item.list === "element") { const allowed = ELEMENT_FACTS[key]; if (allowed) parts.push({ kind: "fact", fact: allowed.fact, is: true }); }
     else for (const { fact, names, implied } of FACTS) if (names.test(item.text) && !implied.test(typeWords)) parts.push({ kind: "fact", fact, is: true });
-    if (item.list === "note" && OVER_LIMIT.test(item.text)) parts.push({ kind: "amount-over", dollars: 50_000 });
+    if (item.list === "note" && OVER_LIMIT.test(item.text)) parts.push({ kind: "amount-over", dollars: ONTARIO_SMALL_CLAIMS_LIMIT });
     // Set-off shows only when the claim is for money owed (site owner, 27 Nov 2026): implied by a money-owed claim type,
     // otherwise asked once.
     if (SET_OFF.test(item.text) && !MONEY_OWED.test(typeWords)) parts.push({ kind: "fact", fact: "moneyOwed", is: true });

@@ -30,7 +30,6 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { ONTARIO_SMALL_CLAIMS_LIMIT } from "../../src/lib/case-system/utils";
-import { SMALL_CLAIMS_LIMIT } from "../../src/lib/case-system/intelligence/courtPathClassifier";
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = ""): void {
@@ -53,7 +52,6 @@ check("the limit in force is $50,000", inForce === 50_000, String(inForce));
 
 // ---- the code
 check("ONTARIO_SMALL_CLAIMS_LIMIT is the regulation's figure", ONTARIO_SMALL_CLAIMS_LIMIT === inForce, String(ONTARIO_SMALL_CLAIMS_LIMIT));
-check("SMALL_CLAIMS_LIMIT is the regulation's figure", SMALL_CLAIMS_LIMIT === inForce, String(SMALL_CLAIMS_LIMIT));
 
 // ---- nothing shipped carries the old limit
 const OLD_LIMIT = /\$\s?35,000|\b35,000\b|\b35000\b|\b35_000\b|\b35k\b/i;

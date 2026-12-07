@@ -17,6 +17,7 @@
  * wrong court, so each signal needs the context that makes it unambiguous.
  */
 
+import { ONTARIO_SMALL_CLAIMS_LIMIT } from "../utils";
 import { figureValue } from "../format/dollarFigures";
 import type { Side } from "../caseFile/side";
 import { getOutOfScopeForum, type OutOfScopeForum, type OutOfScopeForumId } from "./outOfScopeForums";
@@ -153,7 +154,7 @@ const AMOUNT = String.raw`\$\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?\s*(k|thous
  * Only an amount the story ties to the person's own claim: "suing him for
  * $80,000", "he owes me $75k". A house price or a salary elsewhere is not the
  * amount in dispute, which is why the old code only escalated on amounts and
- * never decided (courtPathClassifier.ts, SMALL_CLAIMS_LIMIT). Review
+ * never decided (utils.ts, ONTARIO_SMALL_CLAIMS_LIMIT). Review
  * 2026-10-14: "claim" alone also caught "my insurance claim of $70,000" and
  * "the contractor claimed $80,000 for the job", so a bare "claim" is not used.
  */
@@ -177,7 +178,6 @@ export function claimedAmounts(story: string): number[] {
   return out;
 }
 
-export const SMALL_CLAIMS_MAXIMUM = 50_000;
 
 // ---------------------------------------------------------------------------
 
@@ -202,7 +202,7 @@ export function fixedRegimeFor(story: string): FixedRegime | null {
     };
   }
   const claimed = claimedAmounts(story);
-  if (claimed.length > 0 && Math.max(...claimed) > SMALL_CLAIMS_MAXIMUM && !WAIVES_EXCESS.test(story)) {
+  if (claimed.length > 0 && Math.max(...claimed) > ONTARIO_SMALL_CLAIMS_LIMIT && !WAIVES_EXCESS.test(story)) {
     const largest = Math.max(...claimed);
     return {
       id: "over-small-claims-limit",

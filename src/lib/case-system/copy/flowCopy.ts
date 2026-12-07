@@ -4,6 +4,7 @@
  * The screens of app/builder/_flow/ read their words from here only. Plain words; states no law. A form's number is the
  * form the owner named (Form 10A), offered only to the person being sued who says they have their own claim; no other statement is made about it.
  */
+import { SMALL_CLAIMS_LIMIT_WORDS } from "../utils";
 import { QUESTIONS_PAGE_HEADING } from "./askCopy";
 
 export const FLOW_STEP_HEADINGS = {
@@ -86,7 +87,7 @@ export const REVIEW_CHANGE_SAVE = "Save";
  * whether the $50,000 limit applies to a defendant's claim. The site says to check with the court rather than guess.
  * States no law. What the plaintiff pays to answer it is no longer here: it is a defence, $77 (OWN_CLAIM_ANSWER_FEE).
  */
-export const OWN_CLAIM_CHECK_WITH_COURT = "Whether the $50,000 limit applies to your own claim is not confirmed here: check with the court.";
+export const OWN_CLAIM_CHECK_WITH_COURT = `Whether the ${SMALL_CLAIMS_LIMIT_WORDS} limit applies to your own claim is not confirmed here: check with the court.`;
 /** Beside the $77 defence fee and its two rules, r. 10.03 and O. Reg. 332/16 s. 1 (2) para. 5 (site owner, 3 Dec 2026). */
 export const OWN_CLAIM_ANSWER_FEE = "If the plaintiff disputes your own claim, they answer it with a defence (Form 9A). The fee to file a defence";
 export const OWN_CLAIM_CARD_HEADING = "Your own claim (a defendant's claim)";

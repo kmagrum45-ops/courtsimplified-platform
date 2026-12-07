@@ -36,7 +36,6 @@ const ROUTE_CLAIM_TYPES: Record<string, readonly string[]> = {
 
 /** The one route decided by the amount rather than the claim type. */
 export const MONETARY_LIMIT_ROUTE_ID = "sc-route-exceeds-jurisdiction-superior-court";
-const SMALL_CLAIMS_LIMIT = 50_000; // O. Reg. 626/00 s. 1 (1), docs/sources/corpus
 
 /**
  * 2026-09-30, site owner's rule: the summary is about THIS person's case, so a
@@ -55,7 +54,7 @@ export function routesForConfirmedClaimType<T extends RouteLike>(
   recordedAmount: number | null = null,
 ): T[] {
   return routes.filter((route) => {
-    if (route.id === MONETARY_LIMIT_ROUTE_ID) return recordedAmount !== null && recordedAmount > SMALL_CLAIMS_LIMIT;
+    if (route.id === MONETARY_LIMIT_ROUTE_ID) return recordedAmount !== null && recordedAmount > ONTARIO_SMALL_CLAIMS_LIMIT;
     const onlyFor = ROUTE_CLAIM_TYPES[route.id];
     return Boolean(confirmedClaimTypeId && onlyFor && onlyFor.includes(confirmedClaimTypeId));
   });
@@ -63,4 +62,5 @@ export function routesForConfirmedClaimType<T extends RouteLike>(
 
 /** Exported for the suite, which checks every key is a real route id. */
 export const ROUTE_CLAIM_TYPE_KEYS = Object.keys(ROUTE_CLAIM_TYPES);
-export const ROUTE_CLAIM_TYPE_VALUES = Object.values(ROUTE_CLAIM_TYPES).flat();
+export const ROUTE_CLAIM_TYPE_VALUES = Object.values(ROUTE_CLAIM_TYPES).flat();import { ONTARIO_SMALL_CLAIMS_LIMIT } from "../utils";
+

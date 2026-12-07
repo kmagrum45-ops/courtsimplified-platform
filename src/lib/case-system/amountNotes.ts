@@ -15,6 +15,7 @@
  * only for money -- and every sentence carries its provision.
  */
 
+import { ONTARIO_SMALL_CLAIMS_LIMIT, SMALL_CLAIMS_LIMIT_WORDS } from "./utils";
 import { isInScope } from "./policy/a2iScope";
 import { parseRecordedAmount, formatRecordedAmount } from "./format/recordedAmount";
 import {
@@ -34,7 +35,6 @@ const CIVIL_STARTING_STEPS = new Set([
   "civil:plaintiff:claim-drafted-not-issued",
 ]);
 
-const SMALL_CLAIMS_LIMIT = 50_000;
 const SIMPLIFIED_LIMIT = 200_000;
 
 export function amountNoteFor({
@@ -53,10 +53,10 @@ export function amountNoteFor({
   const lead = `You recorded ${shown}. These limits do not count interest and costs.`;
 
   if (courtPath === "civil" && stepId && CIVIL_STARTING_STEPS.has(stepId)) {
-    if (amount <= SMALL_CLAIMS_LIMIT) {
+    if (amount <= ONTARIO_SMALL_CLAIMS_LIMIT) {
       return {
         text:
-          `${lead} A claim for money of $50,000 or less is within the Small Claims Court's limit. ` +
+          `${lead} A claim for money of ${SMALL_CLAIMS_LIMIT_WORDS} or less is within the Small Claims Court's limit. ` +
           // The Act's own words with its section (site owner, 2026-10-26): never a paraphrase.
           "Courts of Justice Act, s. 23 (1.1): “An action that is within the Small Claims Court's jurisdiction shall not, despite subsection 11 (2), be commenced in the Superior Court of Justice except with leave of the Superior Court of Justice as provided in the rules of court.” " +
           "If you start it in the Superior Court with leave, and it is only for money or property, " +
@@ -70,7 +70,7 @@ export function amountNoteFor({
         // (Rule 76). Your statement of claim must then say the action is brought under Rule 76." is held: our own
         // paraphrase of r. 76.02 (1) and (4), not a reviewed library entry (site owner, 4 Dec 2026, decision 3;
         // docs/status/needs-review-wording.md). The second sentence goes with it: it depends on the first.
-        text: `${lead} That is more than the Small Claims Court's $50,000 limit, so the claim is started in the Superior Court.`,
+        text: `${lead} That is more than the Small Claims Court's ${SMALL_CLAIMS_LIMIT_WORDS} limit, so the claim is started in the Superior Court.`,
         sources: [S_MONETARY_LIMIT],
       };
     }
@@ -82,10 +82,10 @@ export function amountNoteFor({
     };
   }
 
-  if (courtPath === "small-claims" && stepId === "before-filing:deciding-whether-to-sue" && amount > SMALL_CLAIMS_LIMIT) {
+  if (courtPath === "small-claims" && stepId === "before-filing:deciding-whether-to-sue" && amount > ONTARIO_SMALL_CLAIMS_LIMIT) {
     return {
       text:
-        `${lead} That is more than the Small Claims Court's limit of $50,000. ` +
+        `${lead} That is more than the Small Claims Court's limit of ${SMALL_CLAIMS_LIMIT_WORDS}. ` +
         "Choose “My claim is worth more than the limit — what happens now?” in the list above for what that means.",
       sources: [S_MONETARY_LIMIT],
     };

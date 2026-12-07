@@ -35,6 +35,14 @@ export function hasText(value: string | null | undefined): boolean {
  */
 export const ONTARIO_SMALL_CLAIMS_LIMIT = 50000;
 
+/**
+ * THE ONE OWNER OF THE SMALL CLAIMS LIMIT (round 20, 7 Dec 2026; places list docs/status/places/fix-amount-one-limit.md). Its source is the
+ * regulation, O. Reg. 626/00, s. 1 (1), saved at docs/sources/corpus/oreg-626-00-monetary-jurisdiction.txt ("The maximum amount of a claim in
+ * the Small Claims Court is $50,000."); test:small-claims-limit reads that file and fails if this number is not its figure. Every comparison with
+ * the limit, and every sentence code builds with it, reads it from here: test:amount-one-limit fails on a constant or a literal of its own.
+ */
+export const SMALL_CLAIMS_LIMIT_WORDS = formatAmount(ONTARIO_SMALL_CLAIMS_LIMIT);
+
 /** Every number in a text, with or without a "$" (the limit checks): the one reader of dollar figures (format/dollarFigures.ts). */
 export function extractDollarAmounts(text: string | null | undefined): number[] {
   return dollarFiguresIn(text, { bare: true }).map((figure) => figure.value);
@@ -163,4 +171,5 @@ export function labelHasFormNumber(
 
   return extractLabelledFormNumbers(label).includes(wanted);
 }import { dollarFiguresIn } from "./format/dollarFigures";
+import { formatAmount } from "./format/recordedAmount";
 

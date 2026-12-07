@@ -1,5 +1,6 @@
 "use client";
 
+import { ONTARIO_SMALL_CLAIMS_LIMIT } from "../../../src/lib/case-system/utils";
 import { sideWordsOf } from "@/src/lib/case-system/parties/parties";
 import { periodUnit } from "../../../src/lib/content-library/periodWords";
 import { limitationWhat } from "../../../src/lib/case-system/results/scResults";
@@ -1366,7 +1367,7 @@ export const LEAVE_SENTENCES = [
 
 /** Each paragraph without the leave sentences, once the recorded amount is over $50,000 (Courts of Justice Act s. 23 (1.1)). */
 export function withoutLeaveSentencesForAmount(text: string, amount: number | null): string {
-  if (amount === null || amount <= 50_000) return text;
+  if (amount === null || amount <= ONTARIO_SMALL_CLAIMS_LIMIT) return text;
   return text
     .split(/\n\s*\n/)
     .map((paragraph) => splitSentences(paragraph).filter((sentence) => !LEAVE_SENTENCES.some((pattern) => pattern.test(sentence.trim()))).join(" "))
