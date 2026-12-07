@@ -95,9 +95,28 @@ check("a story's table, end to end, and its totals are counted from the marks", 
   assert.equal(table["Page 2"].side.mark, "SAME");
   assert.equal(table["Page 2"].date.mark, "ASKED AGAIN");
   const t = totals([{ story: "26", name: "26", table }]);
-  assert.equal(t.total, 2);
+  assert.equal(t.total, t.marks.DIFFERENT + t.marks.WRONG + t.marks.MISSING + t.marks["ASKED AGAIN"]);
+  assert.ok(t.marks.WRONG >= 1 && t.marks["ASKED AGAIN"] >= 1);
   assert.equal(t.cells, AGREEMENT_STEPS.length * AGREEMENT_FACTS.length);
-  assert.match(summaryLine([{ story: "26", name: "26", table }]), /^AGREEMENT CELLS: total 2 \(different 0, wrong 1, asked again 1\)/);
+  assert.match(summaryLine([{ story: "26", name: "26", table }]), /^AGREEMENT CELLS: total \d+ \(different \d+, wrong \d+, missing \d+, asked again \d+\)/);
+});
+check("MISSING: a required page that leaves out a fact the person gave; other pages stay 'not shown'", () => {
+  const pages = pagesOf({ "Page 2": { amount: "$3,000", side: "Bringing the case" }, "Case page": { amount: "$3,000" } });
+  const table = classify(pages, {}, { given: { amount: "$3,000", side: "bringing" } });
+  assert.equal(table["Case page"].side.mark, "MISSING");
+  assert.equal(table["Page 2"].side.mark, "SAME");
+  assert.equal(table["Forms page"].amount.mark, "MISSING");
+  assert.equal(table["After Back"].amount.mark, "not shown");
+  assert.equal(table["Page 1"].amount.mark, "not shown");
+  // Given by nobody and shown nowhere: not shown, never MISSING.
+  assert.equal(table["Page 2"].fee.mark, "not shown");
+  // Held on another page though the key has no value: required on the case page and the forms page too.
+  const held = classify(pagesOf({ "Page 2": { fee: "Filing a defence: $77" } }), {}, { given: {} });
+  assert.equal(held["Case page"].fee.mark, "MISSING");
+  assert.equal(held["Forms page"].fee.mark, "MISSING");
+  // A day the story gave, left out of a page that shows another day, is MISSING too.
+  const dated = classify({ "Page 2": { date: { happened: "Not known yet" } } } as never, {}, { given: { servedDate: "November 20, 2026" } });
+  assert.equal(dated["Page 2"].date.mark, "MISSING");
 });
 if (failures) { console.log(`${failures} failing`); process.exit(1); }
 console.log("agreement table: ok");

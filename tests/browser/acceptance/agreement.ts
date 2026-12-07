@@ -155,7 +155,18 @@ export function normalize(fact: AgreementFact, words: string): string {
 export type KeyValues = Partial<Record<string, string>>;
 /** What the answer key holds for a story (factsGiven.page1, docs/acceptance/answer-key.json) plus the key's own deadline pattern. */
 export type StoryKey = { given: KeyValues; deadlinePattern?: string };
-export type Mark = "SAME" | "DIFFERENT" | "WRONG" | "ASKED AGAIN" | "not shown";
+export type Mark = "SAME" | "DIFFERENT" | "WRONG" | "MISSING" | "ASKED AGAIN" | "not shown";
+
+/**
+ * MISSING (owner, 7 Dec 2026): a fact the person gave (the answer key holds it) or the site holds (another page shows it) that a page is
+ * REQUIRED to show and does not. Page 2 and the saved case page show all nine facts ("Not known yet" is allowed only when the person never
+ * gave the fact: WRONG otherwise); the forms page shows side, other party, amount, court office, form(s) and fee. A cell of any other page
+ * stays "not shown", counted apart. A PR that lowers DIFFERENT or WRONG by removing a fact from a page raises MISSING.
+ */
+export const REQUIRED_FACTS: Partial<Record<AgreementStep, readonly AgreementFact[]>> = {
+  "Page 2": AGREEMENT_FACTS, "Case page": AGREEMENT_FACTS, "Forms page": ["side", "otherParty", "amount", "office", "form", "fee"],
+};
+
 export type Cell = { mark: Mark; text: string; slots: Record<string, { mark: Mark; shown: string | null; note: string }> };
 
 const keyOf = (fact: AgreementFact, slot: string, key: StoryKey): { value: string; matches: (words: string) => boolean } | null => {
@@ -170,7 +181,7 @@ const keyOf = (fact: AgreementFact, slot: string, key: StoryKey): { value: strin
   if (fact === "date" && slot === "deadline" && key.deadlinePattern) return { value: `/${key.deadlinePattern}/`, matches: (w) => new RegExp(key.deadlinePattern!, "i").test(w) };
   return null;
 };
-const SEVERITY: Record<Mark, number> = { "not shown": 0, SAME: 1, DIFFERENT: 2, WRONG: 3, "ASKED AGAIN": 4 };
+const SEVERITY: Record<Mark, number> = { "not shown": 0, SAME: 1, DIFFERENT: 2, MISSING: 2.5, WRONG: 3, "ASKED AGAIN": 4 };
 
 /**
  * The owner's table for one story: pages by step, the asks the counter found (`asked`: for each step, the table facts asked
@@ -205,11 +216,18 @@ export function classify(pages: Partial<Record<AgreementStep, Partial<Record<Agr
         else if (isUnknown(words) && ref) { mark = "DIFFERENT"; note = `other pages: ${ref}`; }
         cellSlots[slot] = { mark, shown: words, note };
       }
+      // MISSING: a required page that shows none of the words of a fact the person gave, or another page shows, or (a date) a given day it leaves out.
+      const givenSlots = fact === "date" ? [...(key.given.servedDate ? ["served"] : []), ...(key.given.whenHappened ? ["happened"] : [])] : keyOf(fact, "", key) ? [""] : [];
+      const heldElsewhere = AGREEMENT_STEPS.some((other) => other !== step && Object.values(pages[other]?.[fact] ?? {}).some((words) => !isUnknown(words)));
+      const absent = (slot: string) => !cellSlots[slot];
+      const missing = REQUIRED_FACTS[step]?.includes(fact) === true && (fact === "date" ? givenSlots.some(absent) || (!givenSlots.length && heldElsewhere && !Object.keys(cellSlots).length) : givenSlots.length ? givenSlots.some(absent) : heldElsewhere && !Object.keys(cellSlots).length);
       const asks = asked[step]?.[fact] ?? [];
       let mark: Mark = Object.values(cellSlots).reduce<Mark>((worst, each) => (SEVERITY[each.mark] > SEVERITY[worst] ? each.mark : worst), "not shown");
+      if (missing && SEVERITY[mark] < SEVERITY.MISSING) mark = "MISSING";
       if (asks.length) mark = "ASKED AGAIN";
       const shownWords = Object.entries(cellSlots).map(([slot, each]) => `${slot ? `${slot}: ` : ""}"${each.shown}"${each.mark === "SAME" ? "" : ` (${each.mark}${each.note ? `; ${each.note}` : ""})`}`);
-      const text = mark === "not shown" ? "not shown" : [mark === "ASKED AGAIN" ? `ASKED AGAIN (${asks.slice(0, 2).join(" / ").slice(0, 120)})` : "", ...(mark === "ASKED AGAIN" && !shownWords.length ? [] : shownWords)].filter(Boolean).join("; ");
+      const missingSlots = missing ? (fact === "date" ? givenSlots.filter(absent) : [""]) : [];
+      const text = mark === "MISSING" ? `MISSING (${missingSlots.map((slot) => slot || "the fact").join(", ")} not shown${shownWords.length ? `; shown: ${shownWords.join("; ")}` : ""})` : mark === "not shown" ? "not shown" : [mark === "ASKED AGAIN" ? `ASKED AGAIN (${asks.slice(0, 2).join(" / ").slice(0, 120)})` : "", ...(mark === "ASKED AGAIN" && !shownWords.length ? [] : shownWords)].filter(Boolean).join("; ");
       result[step][fact] = { mark, text: mark === "SAME" ? `SAME ${shownWords.join("; ")}` : text, slots: cellSlots };
     }
   }
@@ -263,11 +281,11 @@ export function storyTable(run: SavedRunFile, twice: AskedTwiceFile | null, key:
 }
 
 export type StoryResult = { story: string; name: string; table: Record<AgreementStep, Record<AgreementFact, Cell>> };
-const COUNTED: Mark[] = ["DIFFERENT", "WRONG", "ASKED AGAIN"];
+const COUNTED: Mark[] = ["DIFFERENT", "WRONG", "MISSING", "ASKED AGAIN"];
 export function totals(results: StoryResult[]) {
   const byFact = Object.fromEntries(AGREEMENT_FACTS.map((fact) => [fact, 0])) as Record<AgreementFact, number>;
   const byStory: Record<string, number> = {};
-  const marks = { DIFFERENT: 0, WRONG: 0, "ASKED AGAIN": 0 };
+  const marks = { DIFFERENT: 0, WRONG: 0, MISSING: 0, "ASKED AGAIN": 0 };
   let notShown = 0;
   let cells = 0;
   for (const result of results) {
@@ -279,19 +297,19 @@ export function totals(results: StoryResult[]) {
       if (COUNTED.includes(cell.mark)) { marks[cell.mark as keyof typeof marks] += 1; byFact[fact] += 1; byStory[result.story] += 1; }
     }
   }
-  const total = marks.DIFFERENT + marks.WRONG + marks["ASKED AGAIN"];
+  const total = marks.DIFFERENT + marks.WRONG + marks.MISSING + marks["ASKED AGAIN"];
   return { total, marks, byFact, byStory, notShown, cells };
 }
 export function summaryLine(results: StoryResult[]): string {
   const t = totals(results);
-  return `AGREEMENT CELLS: total ${t.total} (different ${t.marks.DIFFERENT}, wrong ${t.marks.WRONG}, asked again ${t.marks["ASKED AGAIN"]}); not shown ${t.notShown} of ${t.cells}; by fact ${AGREEMENT_FACTS.map((fact) => `${fact}:${t.byFact[fact]}`).join(" ")}`;
+  return `AGREEMENT CELLS: total ${t.total} (different ${t.marks.DIFFERENT}, wrong ${t.marks.WRONG}, missing ${t.marks.MISSING}, asked again ${t.marks["ASKED AGAIN"]}); not shown ${t.notShown} of ${t.cells}; by fact ${AGREEMENT_FACTS.map((fact) => `${fact}:${t.byFact[fact]}`).join(" ")}`;
 }
 
 const cellText = (text: string) => text.replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
 export function renderAgreement(results: StoryResult[]): string {
   const t = totals(results);
   const out: string[] = ["# The agreement check (the owner's Chrome table, automated)", "", summaryLine(results), "",
-    "Each cell: SAME, DIFFERENT (both wordings), ASKED AGAIN (which question, from the asked-twice counter), WRONG (the answer key's value) or not shown (counted apart). One mark per cell; ASKED AGAIN first, then WRONG, then DIFFERENT.", "",
+    "Each cell: SAME, DIFFERENT (both wordings), ASKED AGAIN (which question, from the asked-twice counter), WRONG (the answer key's value) or not shown (counted apart). MISSING: a fact the person gave (or another page shows) that Page 2, the case page or the forms page must show and does not. One mark per cell; ASKED AGAIN first, then WRONG, then MISSING, then DIFFERENT.", "",
     "## Cells by fact", "", "| Fact | DIFFERENT / WRONG / ASKED AGAIN cells |", "|---|---|", ...AGREEMENT_FACTS.map((fact) => `| ${FACT_HEADINGS[fact]} | ${t.byFact[fact]} |`), "",
     "## Cells by story", "", "| Story | Cells |", "|---|---|", ...results.map((result) => `| ${cellText(result.name)} | ${t.byStory[result.story]} |`), "", `**TOTAL: ${t.total}**`, ""];
   for (const result of results) {
