@@ -61,6 +61,8 @@ const DELIBERATELY_DORMANT: DormantEntry[] = [
     file: `src/lib/case-system/caseFile/aiContext/${name}.ts`,
     reason: AI_CONTEXT_BUILDER_REASON,
   })),
+  // The form and fee modules of the builder read the step's forms and fees through this one call of the owner; reachable with the builder.
+  { file: "src/lib/case-system/caseFile/stepPractical.ts", reason: AI_CONTEXT_BUILDER_REASON },
   // childSupportFlaPath.ts came off this list on 2026-09-14: ChildSupportTableCard
   // imports it and the card is mounted on the family path in app/builder/page.tsx.
   // A one-line deletion with an obvious cause, which is what a maintained

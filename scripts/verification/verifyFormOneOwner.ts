@@ -120,6 +120,14 @@ const siteFiles = [...walk("app"), ...walk("src")];
   check("the own-claim line takes its form number from the owner, not from the copy", !/\(Form 9A\)/.test(read("src/lib/case-system/copy/flowCopy.ts").split("OWN_CLAIM_ANSWER_FEE =")[1]?.split("\n")[0] ?? ""));
 }
 
+// 3c. The AI is told the form and the fee from the owner (the builder's modules), never its own.
+{
+  const form = read("src/lib/case-system/caseFile/aiContext/form.ts");
+  const fee = read("src/lib/case-system/caseFile/aiContext/fee.ts");
+  check("the AI context's form and fee are read from practicalFor through stepPractical.ts, and carry", /practicalOfFile\(/.test(form) && /practicalOfFile\(/.test(fee) && /CARRIES = true/.test(form) && /CARRIES = true/.test(fee));
+  check("the AI context's form and fee modules write no form number or amount of their own", !/\b\d{1,3}[A-Z]\b/.test(form.replace(/\/\*[\s\S]*?\*\//g, "")) && !/\$\s?\d/.test(fee.replace(/\/\*[\s\S]*?\*\//g, "")));
+}
+
 // 4. data-fact on every element that renders a form number or a fee.
 {
   const screen = read("app/_components/NextStepPractical.tsx");
