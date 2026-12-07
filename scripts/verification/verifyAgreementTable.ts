@@ -13,7 +13,7 @@
  * the same words in a new wording), so a fact PR's before and after table would stop meaning anything.
  */
 import assert from "node:assert/strict";
-import { AGREEMENT_FACTS, AGREEMENT_STEPS, askedBySteps, classify, extractFacts, normalize, stepOfMark, storyTable, summaryLine, tableFactOfAsked, totals, type SavedRunFile } from "../../tests/browser/acceptance/agreement";
+import { AGREEMENT_FACTS, AGREEMENT_STEPS, askedBySteps, classify, extractFacts, normalize, roleOfSide, stepOfMark, storyTable, summaryLine, tableFactOfAsked, totals, type SavedRunFile } from "../../tests/browser/acceptance/agreement";
 
 const page = (text: string, extra: Partial<Parameters<typeof extractFacts>[0]> = {}) => ({ screen: "x", text: `Header\nLog out\n${text}`, ...extra });
 const line = (fact: string, label: string, value: string) => ({ fact, text: `${label}\n${value}\nChange` });
@@ -42,7 +42,10 @@ check("the text gives the step page's words (Where you are, form, fee, court off
 check("normalisation: the same amount, day and side in other words are one value", () => {
   assert.equal(normalize("amount", "$1,800"), normalize("amount", "$1800.00"));
   assert.equal(normalize("date", "Nov. 20, 2026"), normalize("date", "2026-11-20"));
-  assert.equal(normalize("side", "I started this case (plaintiff)"), normalize("side", "You're suing in Small Claims Court"));
+  // Strict on wording: one role in two wordings is two values (owner, 7 Dec 2026), while the key still reads the role.
+  assert.notEqual(normalize("side", "Bringing the case"), normalize("side", "Prospective plaintiff"));
+  assert.equal(normalize("side", "Bringing the case"), normalize("side", "bringing the case "));
+  assert.equal(roleOfSide("Prospective plaintiff"), roleOfSide("Bringing the case"));
   assert.notEqual(normalize("amount", "$1,800"), normalize("amount", "$3,000"));
 });
 const pagesOf = (cells: Record<string, Record<string, string>>) => Object.fromEntries(AGREEMENT_STEPS.map((step) => [step, Object.fromEntries(Object.entries(cells[step] ?? {}).map(([fact, words]) => [fact, { "": words }]))])) as Parameters<typeof classify>[0];

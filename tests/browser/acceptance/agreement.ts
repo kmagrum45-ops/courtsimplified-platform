@@ -136,12 +136,18 @@ export function extractFacts(page: SavedFacts): Partial<Record<AgreementFact, Sh
   return out;
 }
 
+/** The role a side's words stand for, used only against the answer key (never to call two wordings the same). */
+export function roleOfSide(words: string): string {
+  return /plaintiff|started this case|suing|bringing|claimant/i.test(words) ? "bringing" : /defendant|being sued|responding|served/i.test(words) ? "responding" : "";
+}
+
 /** The comparison form of words, by fact: amounts by their digits, dates by their day, sides by their role, the rest by their letters. */
 export function normalize(fact: AgreementFact, words: string): string {
   if (isUnknown(words)) return "unknown";
   if (fact === "amount" || fact === "fee") { const money = moneyOf(words); return money.length ? money.sort().join("+") : squash(words).toLowerCase(); }
   if (fact === "date") return isoOfDate(words) ?? squash(words).toLowerCase().replace(/[.,]/g, "");
-  if (fact === "side") return /plaintiff|started this case|suing|bringing|claimant/i.test(words) ? "bringing" : /defendant|being sued|responding|served/i.test(words) ? "responding" : squash(words).toLowerCase();
+  // STRICT (owner, 7 Dec 2026): "Person bringing the claim", "Prospective plaintiff" and "Bringing the case" are DIFFERENT words for one role. Only the key looks at the role (roleOfSide).
+  if (fact === "side") return squash(words).toLowerCase().replace(/[^p{L}p{N} ]/gu, "").trim();
   if (fact === "form") return (/\bForm\s*([0-9A-Z.]+)/i.exec(words)?.[1] ?? squash(words)).toLowerCase();
   return squash(words).toLowerCase().replace(/ -- /g, " — ").replace(/[^\p{L}\p{N}$ —]/gu, "").replace(/\s+/g, " ").trim();
 }
@@ -155,7 +161,7 @@ export type Cell = { mark: Mark; text: string; slots: Record<string, { mark: Mar
 const keyOf = (fact: AgreementFact, slot: string, key: StoryKey): { value: string; matches: (words: string) => boolean } | null => {
   const g = key.given;
   const text = (v?: string) => (v ? normalize("otherParty", v) : "");
-  if (fact === "side" && g.side) return { value: g.side, matches: (w) => normalize("side", w) === g.side };
+  if (fact === "side" && g.side) return { value: g.side, matches: (w) => roleOfSide(w) === g.side };
   if (fact === "otherParty" && g.otherParty) return { value: g.otherParty, matches: (w) => { const a = text(w), b = text(g.otherParty); return a.includes(b) || b.includes(a); } };
   if (fact === "amount") { const v = slot === "against" ? g.amountAgainst : g.amount; return v ? { value: v, matches: (w) => normalize("amount", w) === normalize("amount", v) } : null; }
   if (fact === "kind" && g.kind) return { value: g.kind, matches: (w) => { const a = text(w), b = text(g.kind); return a.includes(b) || b.includes(a); } };
