@@ -57,7 +57,9 @@ const AI_CONTEXT_BUILDER_REASON =
   "The one AI context builder, built ahead of its callers (owner's Round 20, R5): one module per fact, assembled by aiContext/index.ts; " +
   "the AI-sites stream (Job 4b) moves the AI call sites onto caseContextForAi, which makes it reachable. Remove when that lands.";
 const DELIBERATELY_DORMANT: DormantEntry[] = [
-  ...["index", "side", "dates", "step", "otherParty", "courtOffice", "amount", "kindOfClaim", "form", "fee", "story"].map((name) => ({
+  // kindOfClaim.ts came off on 2026-12-07 (Round 20, task 8.6): the analysis research's context (aiCaseContext.ts researchCaseContext)
+  // reads the kind from it.
+  ...["index", "side", "dates", "step", "otherParty", "courtOffice", "amount", "form", "fee", "story"].map((name) => ({
     file: `src/lib/case-system/caseFile/aiContext/${name}.ts`,
     reason: AI_CONTEXT_BUILDER_REASON,
   })),
