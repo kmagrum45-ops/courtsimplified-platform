@@ -363,6 +363,7 @@
     "test:ai-call-sites": "node --import tsx scripts/verification/verifyAiCallSites.ts",
     "test:case-file-guard": "node --import tsx scripts/verification/verifyCaseFileGuard.ts",
     "test:source-links": "node --import tsx scripts/verification/checkSourceLinks.ts --offline",
+    "test:ai-context": "node --import tsx scripts/verification/verifyAiContext.ts",
     "test:signin-gate": "node --import tsx scripts/verification/verifySignInGate.ts",
     "test:places-list": "node --import tsx scripts/verification/verifyPlacesList.ts",
     "test:role-tables": "node --import tsx scripts/verification/verifyRoleTables.ts",
