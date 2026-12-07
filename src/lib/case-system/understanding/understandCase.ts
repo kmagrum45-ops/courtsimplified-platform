@@ -45,7 +45,7 @@ import { exclusiveTribunalFor, fixedRegimeFor, lienStepFor, tribunalNoticeView, 
 export { tribunalNoticeView, type TribunalNoticeView } from "../intelligence/fixedRegimes";
 import { isMapOwnedInstruction, isMapOwnedProcedure } from "../procedureOwnership";
 import { homeQuestionsFor } from "../caseFile/factQuestions";
-import { aiSideOf, retrievalSideOf, type Side } from "../caseFile/side";
+import { aiSideOf, retrievalSideOf, sideWordOf, type Side } from "../caseFile/side";
 import { ALL_STAGES, findStage, isSpecialStage, pathwayOf, type StagePathway } from "../stage-map/stageMap";
 import { CLAIM_TYPES } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
@@ -520,7 +520,8 @@ export function storyWithAnswers(input: UnderstandInput): string {
 export function understandInputOfSavedCase(master: unknown, courtPath?: string | null): UnderstandInput | null {
   const saved = savedCaseContextForAi(master, courtPath);
   if (!saved.context.story.trim()) return null;
-  const side = saved.context.side === "plaintiff" ? "bringing" : saved.context.side === "defendant" ? "responding" : null;
+  // The builder's side word back to the owner's two values, through the owner (side.ts sideWordOf), never a map of its own.
+  const side = sideWordOf(saved.context.side);
   return {
     story: saved.context.story,
     caseFacts: factLinesForAi(saved.context),

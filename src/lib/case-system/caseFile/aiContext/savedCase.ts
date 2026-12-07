@@ -16,6 +16,7 @@
 import { readCheckpoint } from "../../intakeCheckpoint";
 import { heldLocation } from "../caseFile";
 import { areaOfMaster, caseFileOfMaster } from "../caseFileOfMaster";
+import { sideWordOf, type Side } from "../side";
 import { BUILDER_FACTS, caseContextForAi, type CaseContextForAi } from "./index";
 
 export type HomeAnswerForAi = { question: string; answer: string };
@@ -67,11 +68,21 @@ function wordsOf(value: unknown): string {
 
 const NOT_KNOWN = "not known yet";
 
+/** How the prompt words each of the owner's two sides (keyed by side.ts `Side`, so no side is worked out here). */
+const SIDE_IN_PROMPT: Record<Side, string> = {
+  bringing: "bringing the case",
+  responding: "responding to the case (the other side started it)",
+};
+
 /** What one fact is worth telling the AI, from the builder only: its value when carried, else "not known yet". */
 function factWords(fact: (typeof BUILDER_FACTS)[number]["fact"], context: CaseContextForAi): string {
   switch (fact) {
     case "side":
-      return context.side === "plaintiff" ? "bringing the case" : context.side === "defendant" ? "responding to the case (the other side started it)" : NOT_KNOWN;
+    {
+      // The builder's side word read through the owner (side.ts sideWordOf), never compared here.
+      const side = sideWordOf(context.side);
+      return side ? SIDE_IN_PROMPT[side] : NOT_KNOWN;
+    }
     case "kind of claim":
       // Only the kind the person gave or confirmed; a suggestion the site made is not a fact of their case.
       return context.kindOfClaim.confirmed?.words.trim() ? `${context.kindOfClaim.confirmed.words.trim()} (their own answer)` : NOT_KNOWN;
