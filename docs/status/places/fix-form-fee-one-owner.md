@@ -30,6 +30,8 @@ Each entry is a site file this branch changes and its first site (file:line, mai
 - app/builder/page.tsx:2029 `<TogetherForms />`: given the step page 2 shows (`scV2ShownStep`).
 - app/forms/FormsWorkspace.tsx:1297 each catalogue card (data-fact="form").
 - app/builder/_flow/ResultsBlocks.tsx:62 the own-claim box's fee line (`data-fact="fee"`).
+- app/builder/_components/NextStepsCard.tsx:45 and app/cases/[id]/page.tsx:327 (the older blocks card and its unreachable else branch): deleted.
+- src/lib/case-system/caseFile/stepDeadlines.ts:23 `CountedDeadline`: carries `statutory` so the Forms tab counts time-ran-out the way the card does.
 - scripts/verification/verifyFormOneOwner.ts (new), tests/browser/acceptance/small-claims-journeys.spec.ts (rule F).
 
 ## How searched
