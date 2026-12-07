@@ -38,7 +38,7 @@ import { readCaseDrafts } from "@/src/lib/case-system/drafts/caseDrafts";
 import { positionSavesSettled, savePositionQueued } from "../../builder/_components/positionSave";
 import { userWordsOf } from "@/src/lib/content-library/forms/formsInText";
 import { authHeaders, builderHref, formatDate, useCaseHome } from "../_components/CaseHomeContext";
-import { caseStageWords, chosenStepIn, noticeStepForCase, stepStoryText } from "@/src/lib/case-system/caseStep";
+import { caseStageWords, chosenStepIn, stepOfCase, noticeStepForCase, stepStoryText } from "@/src/lib/case-system/caseStep";
 import { stageRecordedFromAnswers, suggestionForSide } from "@/app/builder/_components/stageFromAnswers";
 import { sideOf, situationOfCase } from "@/src/lib/case-system/situation/situation";
 import { flowCaseFileOf } from "@/src/lib/case-system/flow/flowCaseFile";
@@ -220,6 +220,7 @@ export default function CaseOverviewPage() {
         deadlines={caseDeadlines(master, courtPath, homeStepId || null)}
         // Counted from the same days, so "Where the case is" and the deadlines agree (decision 2, 4 Dec 2026).
         stageLine={(stepId) => caseStageLine(master, courtPath, stepId)}
+        step={stepOfCase(master, courtPath) || null}
       />
 
       <section aria-labelledby="where-heading" className="space-y-3">

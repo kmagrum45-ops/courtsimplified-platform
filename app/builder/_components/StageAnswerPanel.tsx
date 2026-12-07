@@ -668,13 +668,13 @@ export function NextStepCard({
         // The counted deadline has passed: the plain fact and the date it was counted from (timeRanOut.ts; item 3, 4 Dec
         // 2026). The step after it opens from its own line: nothing about what to do next is in this one.
         <>
-          <p data-testid="next-step-time-ran-out" className="mt-1 text-sm text-[#4d675f]">Where you are: {timeRanOutWords ?? ranOut.title}</p>
+          <p data-testid="next-step-time-ran-out" className="mt-1 text-sm text-[#4d675f]">Where you are: <span data-fact="step">{timeRanOutWords ?? ranOut.title}</span></p>
           {onChooseStep && ranOut.id ? <button type="button" onClick={() => onChooseStep(ranOut.id)} className="mt-1 text-sm font-semibold text-[#2f7d67] underline">Open this step</button> : null}
           {/* The map has no step for after this yet: said, not filled (CLAUDE.md s. 2a), on its own line. */}
           {!ranOut.id && timeRanOutWords ? <p data-testid="next-step-not-covered" className="mt-1 text-sm text-[#4d675f]">{NOT_COVERED_LINE}</p> : null}
         </>
       ) : (
-        <p data-testid="next-step-where" className="mt-1 text-sm text-[#4d675f]">Where you are: {timeRanOutWords ?? summary.title}</p>
+        <p data-testid="next-step-where" className="mt-1 text-sm text-[#4d675f]">Where you are: <span data-fact="step">{timeRanOutWords ?? summary.title}</span></p>
       )}
       {fromStory.length > 0 ? (
         <p data-testid="next-step-from-story" className="mt-2 text-sm leading-6 text-[#16302b]">
