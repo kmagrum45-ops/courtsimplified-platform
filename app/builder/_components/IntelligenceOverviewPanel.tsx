@@ -404,7 +404,7 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
           {snapshotRows.map(([label, value], index) => (
             <div key={label} className="contents">
               <dt className="font-semibold text-[#10231f]">{label}</dt>
-              <dd data-fact={SNAPSHOT_FACT[label]}>{value}</dd>
+              <dd data-fact={SNAPSHOT_FACT[label]} data-slot={label === "When it happened" ? "happened" : undefined}>{value}</dd>
               {index === 0 && kind ? (
                 <>
                   <dt className="font-semibold text-[#10231f]">{kind.label}</dt>

@@ -52,3 +52,41 @@ src/lib/case-system/caseFile/slotFacts.ts, src/lib/case-system/caseFile/caseFile
 src/lib/case-system/caseFile/factRegistry.ts, src/lib/case-system/caseFile/factTypes.ts, src/lib/case-system/caseFile/factMeanings.ts,
 src/lib/case-system/caseFile/factPlaces.ts, src/lib/case-system/situation/situation.ts, src/lib/case-system/copy/flowCopy.ts,
 app/cases/_components/CaseFilePanel.tsx, app/_components/ChangeAnswer.tsx.
+
+Stacked on fix/side-finish-2 (PR #683, merge first). The site files of that branch are listed in docs/status/places/fix-side-finish-2.md; this branch adds: src/lib/case-system/caseFile/dateSlots.ts (new), app/builder/_flow/CaseTogether.tsx, app/builder/_components/IntelligenceOverviewPanel.tsx. Every site file against main:
+- app/_components/AskedField.tsx
+- app/_components/ChangeAnswer.tsx
+- app/_components/IntakeReviewPanel.tsx
+- app/_components/SituationQuestions.tsx
+- app/builder/_components/CivilIntake.tsx
+- app/builder/_components/FamilyIntake.tsx
+- app/builder/_components/GuidedFormChat.tsx
+- app/builder/_components/IntelligenceOverviewPanel.tsx
+- app/builder/_components/StageAnswerPanel.tsx
+- app/builder/_components/stageFromAnswers.ts
+- app/builder/_flow/CaseTogether.tsx
+- app/builder/page.tsx
+- app/cases/[id]/layout.tsx
+- app/cases/[id]/page.tsx
+- app/cases/_components/CaseFilePanel.tsx
+- app/forms/FormsWorkspace.tsx
+- src/lib/case-system/caseFile/caseFile.ts
+- src/lib/case-system/caseFile/dateSlots.ts
+- src/lib/case-system/caseFile/factMeanings.ts
+- src/lib/case-system/caseFile/factPlaces.ts
+- src/lib/case-system/caseFile/factRegistry.ts
+- src/lib/case-system/caseFile/factTypes.ts
+- src/lib/case-system/caseFile/factsOfQuestion.ts
+- src/lib/case-system/caseFile/side.ts
+- src/lib/case-system/caseFile/sideOfStep.ts
+- src/lib/case-system/caseFile/sideWords.ts
+- src/lib/case-system/caseFile/slotFacts.ts
+- src/lib/case-system/copy/caseWords.ts
+- src/lib/case-system/flow/reviewLines.ts
+- src/lib/case-system/guided-assistant/conversationIntelligenceEngine.ts
+- src/lib/case-system/intakeReview.ts
+- src/lib/case-system/intelligence/narrativePrefill.ts
+- src/lib/case-system/intelligence/smallClaimsIntelligenceEngine.ts
+- src/lib/case-system/situation/situation.ts
+- src/lib/case-system/understanding/understandCase.ts
+- src/lib/content-library/nextStepPractical.ts

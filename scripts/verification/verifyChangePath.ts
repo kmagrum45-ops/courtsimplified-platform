@@ -268,9 +268,10 @@ for (const item of FACTS) {
   check("5. a removed kind is never proposed (claimKindOf)", claimKindOf(removedHeld).proposal?.claimTypeId !== DEFAMATION_ID && (removedHeld.claimKindRemoved ?? []).includes(DEFAMATION_ID), JSON.stringify({ proposal: claimKindOf(removedHeld).proposal, removed: removedHeld.claimKindRemoved }));
 }
 
+// The day the defendant's claim was served is given by the start answers (papers: Form 10A) and changed with them at the top of the page, like the papers.
 // The story is changed with its own story box (StoryEditor, storyBasis.ts), never through the change path
 // (ChangeAnswer.tsx changeChoices returns null for it), like the start answers (founder, 1 Nov: story is a fact).
-check("every slot fact is covered by a change test", SLOT_FACTS.filter((fact) => !["side", "court", "stage", "papers", "story"].includes(fact)).every((fact) => FACTS.some((item) => item.fact === fact)), SLOT_FACTS.filter((fact) => !FACTS.some((item) => item.fact === fact)).join(", "));
+check("every slot fact is covered by a change test", SLOT_FACTS.filter((fact) => !["side", "court", "stage", "papers", "story", "defendantsClaimServedDate"].includes(fact)).every((fact) => FACTS.some((item) => item.fact === fact)), SLOT_FACTS.filter((fact) => !FACTS.some((item) => item.fact === fact)).join(", "));
 
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll change-path checks passed");
 process.exit(failures ? 1 : 0);
