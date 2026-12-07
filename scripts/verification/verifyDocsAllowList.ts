@@ -38,6 +38,9 @@ const ALLOWED_FILES = new Set<string>([
   "docs/PRACTICAL_GUIDANCE_DESIGN.md",
   "docs/REGULATORY_POSITION.md",
   "docs/SMALL_CLAIMS_RULES_MAP.md",
+  // The clean-up table and the one-engine-per-job list (site owner, Round 21, Job 4e steps 3 and 5, 7 Dec 2026).
+  "docs/status/engine-inventory.md",
+  "docs/status/engine-owners.md",
   "docs/SMALL_CLAIMS_TAXONOMY_ROADMAP.md",
   "docs/PROCEDURAL_RULES_INVENTORY.md",
   "docs/SCENARIOS.md",
