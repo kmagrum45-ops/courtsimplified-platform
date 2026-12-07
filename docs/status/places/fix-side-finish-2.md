@@ -76,3 +76,7 @@ Reviewer round (7 Dec): also changed app/builder/_components/GuidedFormChat.tsx 
 (data-fact="side" on page 2's side words), app/builder/_components/stageFromAnswers.ts and src/lib/case-system/caseFile/caseFile.ts (row 12: the owner reads
 personAnswers.side), src/lib/case-system/intelligence/smallClaimsIntelligenceEngine.ts (heldSide first, row 65), src/lib/case-system/guided-assistant/conversationIntelligenceEngine.ts
 (buildUserRole through readSideOfStory and sideWordOf), src/lib/case-system/understanding/understandCase.ts (SIDE_LABEL narrowed to a label that is only "side"/"role").
+
+Correction after the GitHub full run on 8f86a1ce (7 Dec): the top line's remainder ("... now: <the step's question>") was tagged data-fact="step"; the agreement check then
+compared it with the step's title ("Served with a defendant's claim") and counted 58 "Where you are" cells. The tag is removed (the side span beside it stays data-fact="side"); the step's
+one wording on every page is the step job's (PR #688).
