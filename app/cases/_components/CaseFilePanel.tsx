@@ -11,7 +11,7 @@
 import Link from "next/link";
 import { formatForCourt } from "@/src/lib/case-system/dates";
 import { claimKindOf, conferenceKind, courtDateIsConference, isUnsureAnswer, slotText, type CaseFile, type SlotFact } from "@/src/lib/case-system/caseFile/caseFile";
-import { partyNames } from "../../../src/lib/case-system/parties/parties";
+import { OTHER_PARTY_LABEL, otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
 import { factStatus } from "@/src/lib/case-system/caseFile/factStatus";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { inWords, optionWords } from "@/src/lib/case-system/copy/rawKeys";
@@ -35,7 +35,7 @@ const LABEL: Record<SlotFact, string> = {
   papers: "Papers you received",
   servedDate: "Day you got the papers",
   amount: "Amount",
-  otherParty: "The other party",
+  otherParty: OTHER_PARTY_LABEL,
   children: "Children",
   married: "Married to the other person",
   marriedWhere: "Where you married",
@@ -64,9 +64,9 @@ const BROAD: Record<string, string> = { "starting-case": "Starting a case", resp
 function shownValue(fact: SlotFact, file: CaseFile, stageLine?: (stepId: string) => string | null): string {
   const slot = file[fact];
   // The other side, from the parties record: each party its own name, never two merged into one (rule 2).
-  if (fact === "otherParty" && file.parties.recorded) {
-    const names = partyNames(file.parties.list).others;
-    if (names.length) return names.join("; ");
+  if (fact === "otherParty") {
+    const other = otherPartyOf(file);
+    if (other.held) return other.words;
   }
   // What is filed, by name, where the person said (case 16: "the filed application and answer").
   if (fact === "filed" && slot.state === "answered" && slot.value === true && file.documents?.length) return `Yes: ${inWords(file.documents)}`;

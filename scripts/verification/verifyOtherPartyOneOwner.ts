@@ -1,0 +1,139 @@
+/**
+ * THE OTHER PARTY HAS ONE OWNER, AND NO NEW COPY OF IT (site owner's memory job, round 20, 7 Dec 2026; places list
+ * docs/status/places/fix-other-party-one-owner.md).
+ *
+ * What it checks:
+ *  1. The owner (caseFile/otherParty.ts otherPartyOf): every other party in the parties record, each its own name and kind;
+ *     the case file's otherParty slot when the record names no one (page 2 said "Not known yet" while the slot held a name);
+ *     an older analysis copy only when the case holds nothing; a removal wins over every copy; "not sure" brings no copy back;
+ *     a case file that is not loaded gives only the older copy. The AI label holds no name text.
+ *  2. The old reader is gone: nothing in app/, src/ or scripts/ still defines or calls the function the owner replaced
+ *     (an empty search), and the saved-case reader (otherPartyOfMaster) answers from the owner.
+ *  3. The screens that show the other party read the owner (otherPartyOf) and mark what they render with data-fact="otherParty".
+ *  4. THE GUARD: a file that reads the parties record for the other party's names by itself (partyNames(...).others, or a list
+ *     filtered by side "other") must be the owner or be DECLARED below, with why. A file not declared fails as a new copy; a
+ *     declared file that no longer does it fails as stale; the places table's OWN-WAY count may only shrink (OWN_WAY_CEILING).
+ *     It prints "OWN-WAY PLACES: N of M" counted from the places list's table; a separate reviewer re-runs the search.
+ *  5. The question that asks for the other party's kind and name is recognised as asking it (factsOfQuestion.ts), so the
+ *     person is never asked what the case holds (owner's Chrome run, story 1: "individual contractor or a company, and what
+ *     name appears on it?" after the story named the contractor).
+ *
+ * Failure it exists to catch: the same fact kept in many places that disagree (the 4 Dec 2026 list: 96 places, 10
+ * disagreements; page 2 "Other party: not shown", the case page "Your ex", a question asking for a name already held).
+ *
+ * Run: npm run test:other-party-one-owner
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { otherPartyOf, otherPartyAiLabel, OTHER_PARTY_AI_LABEL, OTHER_PARTY_LABEL } from "../../src/lib/case-system/caseFile/otherParty";
+import { otherPartyOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
+import { factOfAskedText } from "../../src/lib/case-system/caseFile/factsOfQuestion";
+import type { Party } from "../../src/lib/case-system/parties/parties";
+import type { Slot } from "../../src/lib/case-system/caseFile/caseFile";
+
+let failures = 0;
+const check = (name: string, ok: boolean, detail = "") => {
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok || !detail ? "" : `\n      ${detail}`}`);
+  if (!ok) failures += 1;
+};
+const read = (file: string) => fs.readFileSync(file, "utf8");
+
+// 1. The owner.
+const party = (id: string, side: "yours" | "other", details: Party["details"], extra: Partial<Party> = {}): Party => ({ id, side, details, unsure: [], ...extra });
+const list: Party[] = [
+  party("a", "yours", { fullName: "Test Plaintiff" }, { you: true }),
+  party("b", "other", { companyName: "Circle K Convenience Stores Ltd." }, { kind: "company" }),
+  party("c", "other", { firstName: "Test", lastName: "Manager" }, { kind: "person" }),
+];
+const slot = (state: Slot["state"], value?: string, removed = false): Slot => ({ state, value, confirmed: state === "answered", ...(removed ? { removed: true as const } : {}) });
+const file = (parties: Party[], recorded: boolean, otherParty: Slot) => ({ parties: { list: parties, recorded }, otherParty });
+
+const both = otherPartyOf(file(list, true, slot("answered", "Circle K Convenience Stores Ltd.")));
+check("every other party, each its own name, in order", JSON.stringify(both.names) === JSON.stringify(["Circle K Convenience Stores Ltd.", "Test Manager"]) && both.words === "Circle K Convenience Stores Ltd.; Test Manager", JSON.stringify(both));
+check("each carries its kind when the person said", both.parties[0].kind === "company" && both.parties[1].kind === "person", JSON.stringify(both.parties));
+check("the record is the source and the label is the owner's", both.source === "record" && both.label === OTHER_PARTY_LABEL && both.held);
+check("the person's own party is never the other party", !both.names.includes("Test Plaintiff"));
+
+const fromSlot = otherPartyOf(file([], false, slot("answered", "Sam Testlender")));
+check("the slot names the other party when the record names no one (page 2 said \"Not known yet\")", fromSlot.words === "Sam Testlender" && fromSlot.source === "slot" && fromSlot.held, JSON.stringify(fromSlot));
+const recordNoOther = otherPartyOf(file([list[0]], true, slot("answered", "Sam Testlender")));
+check("a record with only the person's own party falls to the slot", recordNoOther.words === "Sam Testlender");
+
+check("an older analysis copy is read only when nothing else is held", otherPartyOf(file([], false, slot("not-asked")), "Old Name").words === "Old Name" && otherPartyOf(file([], false, slot("not-asked")), "Old Name").source === "older-copy");
+check("the case's own answer beats an older copy", otherPartyOf(file([], false, slot("answered", "New Name")), "Old Name").words === "New Name");
+check("a removal wins over the record, the slot and every older copy", !otherPartyOf(file(list, true, slot("answered", "X", true)), "Old Name").held);
+check("\"not sure\" brings no older copy back", !otherPartyOf(file([], false, slot("unsure")), "Old Name").held);
+check("no case file loaded: only the older copy can say", otherPartyOf(null, "Old Name").words === "Old Name" && !otherPartyOf(null).held && !otherPartyOf(undefined, "  ").held);
+check("nothing held says nothing, with the label still the owner's", !otherPartyOf(file([], false, slot("not-asked"))).held && otherPartyOf(file([], false, slot("not-asked"))).words === "" && otherPartyOf(file([], false, slot("not-asked"))).label === OTHER_PARTY_LABEL);
+
+check("the AI label holds no name text", !/Circle K|Manager|Sam|Testlender/.test(both.aiLabel) && both.aiLabel === `${OTHER_PARTY_AI_LABEL}, [other party 2]` && otherPartyAiLabel(1) === OTHER_PARTY_AI_LABEL && otherPartyAiLabel(0) === "", both.aiLabel);
+const nameLabels = read("src/lib/case-system/privacy/nameLabels.ts");
+check("the AI label is the one privacy/nameLabels.ts puts on the first other party", nameLabels.includes(OTHER_PARTY_AI_LABEL) || nameLabels.includes("[the other party]"));
+
+// 2. The old reader is gone; the saved-case reader answers from the owner.
+const OLD_NAME = "other" + "SideWords";
+const filesIn = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+  if (["node_modules", ".next", ".git"].includes(entry.name)) return [];
+  const full = path.join(dir, entry.name);
+  return entry.isDirectory() ? filesIn(full) : /\.(ts|tsx|mjs)$/.test(entry.name) ? [full.replace(/\\/g, "/")] : [];
+});
+const siteAndScripts = ["app", "src", "scripts"].flatMap(filesIn);
+const stillUsingOld = siteAndScripts.filter((f) => read(f).includes(OLD_NAME));
+check(`the function the owner replaced is gone (empty search for ${OLD_NAME} in app/, src/, scripts/)`, stillUsingOld.length === 0, stillUsingOld.join(", "));
+const master = { intakeData: { courtPath: "small-claims", otherParty: "Older Copy" } };
+check("the saved-case reader answers from the owner (an older copy only when nothing is held)", otherPartyOfMaster(master, "small-claims") === "Older Copy");
+
+// 3. The screens read the owner and mark what they render.
+const SCREENS: [string, boolean][] = [
+  ["app/builder/_flow/CaseTogether.tsx", true], ["app/cases/_components/CaseFilePanel.tsx", true], ["app/cases/[id]/case-file/page.tsx", true],
+  ["app/builder/_components/IntelligenceOverviewPanel.tsx", true], ["app/api/workspace/exhibit-book/route.ts", false], ["app/_components/IntakeReviewPanel.tsx", false],
+];
+for (const [screen, marks] of SCREENS) {
+  const text = read(screen);
+  check(`${screen} reads the owner (otherPartyOf)`, text.includes("otherPartyOf("));
+  if (marks) check(`${screen} marks the other party it renders with data-fact`, /data-fact=(?:"otherParty"|\{label === "Parties recorded" \? "otherParty")/.test(text) || (screen.endsWith("CaseFilePanel.tsx") && text.includes("data-fact={group.join")));
+}
+check("the Change dialog's label and the review's label are the owner's", read("app/_components/ChangeAnswer.tsx").includes("otherParty: OTHER_PARTY_LABEL") && read("src/lib/case-system/intakeReview.ts").includes("otherParty: OTHER_PARTY_LABEL"));
+
+// 4. THE GUARD: who still reads the parties record's other side by itself.
+//    A file counts when it takes the names from the record (partyNames(...).others or a list filtered by side "other").
+const OWNER = "src/lib/case-system/caseFile/otherParty.ts";
+const OWN_READ = /partyNames\((?:[^()]|\([^()]*\))*\)\.others|partiesByRole\(|side [!=]== "other"/;
+const DECLARED: Record<string, string> = {
+  "src/lib/case-system/parties/parties.ts": "the record's own module: partyName, partyNames, partiesByRole (the owner builds on them)",
+  "src/lib/case-system/parties/partiesHeld.ts": "yes or no only: is a name or an address held (for the case review beside a model call)",
+  "src/lib/case-system/caseFile/caseFile.ts": "builds the case file's slot and held names from the record (the owner's source)",
+  "src/lib/case-system/caseTitle.ts": "the saved title takes the first other party of the record (a later job: titles)",
+  "src/lib/case-system/forms/formContext.ts": "the filled forms' parties, by role and kind (Job 6: forms)",
+  "src/lib/security/requestNames.ts": "the AI's name reader: labels every name in the record (the privacy owner)",
+  "app/_components/PartiesStep.tsx": "the Parties step: where the record is asked and changed",
+  "app/_components/caseWrite.ts": "the record's one writer",
+};
+const readers = siteAndScripts.filter((f) => (f.startsWith("app/") || f.startsWith("src/")) && f !== OWNER && OWN_READ.test(read(f)));
+const newCopies = readers.filter((f) => !(f in DECLARED));
+check("no file outside the owner and the declared list reads the record's other-party names by itself (a new copy fails)", newCopies.length === 0, newCopies.join(", "));
+const stale = Object.keys(DECLARED).filter((f) => !fs.existsSync(f) || !OWN_READ.test(read(f)));
+check("every declared file still does (a declared file that stopped is removed from the list, never left)", stale.length === 0, stale.join(", "));
+const moved = SCREENS.map(([f]) => f).filter((f) => readers.includes(f));
+check("none of the screens moved to the owner reads the record's names itself", moved.length === 0, moved.join(", "));
+
+// The places table, counted.
+const placesPath = "docs/status/places/fix-other-party-one-owner.md";
+const rows = [...read(placesPath).matchAll(/^\| (\d+) \| ([^|]+?) \| /gm)].map((m) => ({ n: Number(m[1]), state: m[2].trim() }));
+const ownWay = rows.filter((r) => r.state === "OWN-WAY").length;
+const OWN_WAY_CEILING = 65; // shrink-only: lower it when a place moves; the number below is what the table holds.
+console.log(`OWN-WAY PLACES: ${ownWay} of ${rows.length}`);
+check("the places table lists every one of the 96 places once", rows.length === 96 && new Set(rows.map((r) => r.n)).size === 96);
+check(`the own-way count may only shrink (ceiling ${OWN_WAY_CEILING}); lower the ceiling when it drops`, ownWay <= OWN_WAY_CEILING && ownWay === OWN_WAY_CEILING, `table holds ${ownWay}`);
+let behind = "";
+try { behind = execFileSync("git", ["show", `origin/main:${placesPath}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }); } catch { /* the list is new on this branch */ }
+if (behind) { const was = [...behind.matchAll(/^\| \d+ \| OWN-WAY \| /gm)].length; check(`the own-way count is not above origin/main's (${was})`, ownWay <= was); }
+
+// 5. The question that asks the other party's kind and name.
+const QUESTIONS = ["Was your agreement with an individual contractor or a company, and what name appears on it?", "What company name appears on the agreement, invoices, and payment recipient details, and do you have those records?", "Who is the other side?"];
+check("a question asking the other party's kind and name is recognised as asking the other party", QUESTIONS.every((q) => factOfAskedText(q) === "otherParty"), QUESTIONS.map((q) => String(factOfAskedText(q))).join(", "));
+check("a question about the person's own side is not", factOfAskedText("Are you an individual or a company?") !== "otherParty", String(factOfAskedText("Are you an individual or a company?")));
+
+console.log(failures ? `\n${failures} check(s) failed.` : "\nAll other-party one-owner checks passed.");
+process.exit(failures ? 1 : 0);

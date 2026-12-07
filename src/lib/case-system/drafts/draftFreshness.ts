@@ -9,10 +9,11 @@
  * document and is never rewritten: they start a new one from the case, or edit this one.
  *
  * The case file is the one source (caseFile.ts caseFileOf); the other side's names come from the Parties record
- * (otherSideWords), as on the case page. The story is kept as a short fingerprint, not its words.
+ * (otherPartyOf), as on the case page. The story is kept as a short fingerprint, not its words.
  * test:stale-copies runs it.
  */
-import { otherSideWords, type CaseFile, type SlotFact } from "../caseFile/caseFile";
+import { type CaseFile, type SlotFact } from "../caseFile/caseFile";
+import { otherPartyOf } from "../caseFile/otherParty";
 import { heldWordsOf } from "../caseFile/caseFileOfMaster";
 
 /** The case's facts in words, as a draft records them when it is made. */
@@ -40,7 +41,7 @@ function wordsOf(file: CaseFile, fact: SlotFact): string {
   const held = heldWordsOf(file, fact);
   if (!held.held || !held.words.trim()) return "";
   if (fact === "story") return fingerprint(held.words);
-  if (fact === "otherParty") return otherSideWords(file) ?? held.words.trim();
+  if (fact === "otherParty") return otherPartyOf(file).words || held.words.trim();
   return held.words.trim();
 }
 

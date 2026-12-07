@@ -58,6 +58,7 @@ const BOX_FROM_STORY: Record<string, (story: string) => { value: string; quote: 
 // province does your child usually live?", "What town or city ... does your child usually live in?", "What parenting
 // arrangement do you currently have...?" were answered on the home page and the box stayed empty.
 import { ANSWERED_ELSEWHERE } from "./caseFile/answeredElsewhere";
+import { OTHER_PARTY_LABEL } from "./caseFile/otherParty";
 const FAMILY_FIELDS = () => familyGuidedFields({ issues: FAMILY_ISSUE_OPTIONS, filed: FAMILY_FILED_OPTIONS });
 const CIVIL_FIELDS = () => civilGuidedFields({ issues: CIVIL_ISSUE_OPTIONS, documents: CIVIL_DOCUMENT_OPTIONS });
 /** The form's own wording for fields no question defines (Family: ten boxes were labelled from their code names, re-test 2026-10-18). */
@@ -74,7 +75,7 @@ const FIELD_LABELS: Record<string, string> = {
   publicDecisionOrConduct: "The decision or conduct you are challenging", institutionalFacts: "What the institution did or did not do",
   privacyRecordsFacts: "The records or privacy issue", damagesBreakdown: "What your losses are made up of",
   settlementEfforts: "What you have tried to settle it", limitationDeadline: "A deadline you know of",
-  courtLocation: "Court location", courtFileNumber: "Court file number", otherParty: "The other party",
+  courtLocation: "Court location", courtFileNumber: "Court file number", otherParty: OTHER_PARTY_LABEL,
   // The form's own words for the box, for either side ("Defendant address" was its code name: role audit, 11 Nov).
   defendantAddress: "Other party address for service",
 };

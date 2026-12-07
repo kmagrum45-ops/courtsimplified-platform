@@ -11,6 +11,7 @@
  */
 import { readCheckpoint } from "../intakeCheckpoint";
 import { caseFileOf, claimKindOf, slotText, type CaseFile, type ClaimKindHeld, type SlotFact } from "./caseFile";
+import { otherPartyOf, type HeldOtherParty } from "./otherParty";
 
 const object = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 const AREAS = new Set(["small-claims", "civil", "family"]);
@@ -63,13 +64,17 @@ export function heldWordsOf(file: CaseFile, fact: SlotFact): HeldWords {
  * civilInput copies). The legacy copies are read here only (CASE_CORE_DESIGN.md §3), so no reader
  * reads them itself and a removal through the fact record or "Change" wins on every reader.
  */
-export function otherPartyOfMaster(master: unknown, courtPath?: string | null, file: CaseFile = caseFileOfMaster(master, courtPath)): string {
-  const held = heldWordsOf(file, "otherParty");
-  if (held.held) return held.words;
+export function otherPartyHeldOfMaster(master: unknown, courtPath?: string | null, file: CaseFile = caseFileOfMaster(master, courtPath)): HeldOtherParty {
   const intake = object(object(master).intakeData);
   const extra = object(intake.extra);
-  for (const copy of [intake.otherParty, extra.otherParty, object(extra.civilInput).otherParty]) if (typeof copy === "string" && copy.trim()) return copy.trim();
-  return "";
+  const older = [intake.otherParty, extra.otherParty, object(extra.civilInput).otherParty].find((copy) => typeof copy === "string" && copy.trim());
+  // The one owner (otherParty.ts): the record, the slot, the older copy only when the case holds nothing.
+  return otherPartyOf(file, typeof older === "string" ? older : "");
+}
+
+/** The first other party's name of a saved case, the one a single box or a form takes ("" when none). */
+export function otherPartyOfMaster(master: unknown, courtPath?: string | null, file: CaseFile = caseFileOfMaster(master, courtPath)): string {
+  return otherPartyHeldOfMaster(master, courtPath, file).names[0] ?? "";
 }
 
 /** The kind of claim a saved case holds (claimKindOf on its case file). */

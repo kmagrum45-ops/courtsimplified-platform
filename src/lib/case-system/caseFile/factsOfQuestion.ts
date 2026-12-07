@@ -211,6 +211,10 @@ const ASKS_FOR: [RegExp, CaseFact][] = [
   // The other side named by their part in the story, in the words the home page's questions use for it (Chrome check of
   // #550, 5d: "Who is the other side?" was asked after the home page's question about who bought the goods).
   [/\bwho (?:bought|purchased|hired|owes|is suing)\b|\bwho did you (?:sell|lend|rent|pay|hire|buy)\b[^?]*\b(?:to|from)?\b|\bwho (?:is|was|are|were) the (?:buyers?|sellers?|purchasers?|landlords?|tenants?|contractors?|lenders?|borrowers?|employers?|customers?|clients?)\b(?!'s|s')|\bname of the (?:company|business|buyers?|sellers?|store|landlord|contractor|employer|person|customer|client)\b|\b(?:full|legal|exact) (?:legal )?name of (?:the )?(?:business|company|store|other)\b|\bwhat (?:company|business|legal) name\b|\b(?:company|business|legal) name (?:appears|is shown|is written|is listed|is on|on the)\b/i, "otherParty"],
+  // Whether the other side is a person or a company, and the name on the paper (owner's Chrome run of the 5 Nov build, story 1:
+  // "Was your agreement with an individual contractor or a company, and what name appears on it?" after the story named
+  // the contractor). Asks the other party's name or kind, so it is dropped where the case holds them.
+  [/(?<!\b(?:are you|you are|were you|you were) (?:an? )?)\b(?:an? )?(?:individual|person|sole proprietor\w*)\b[^?]{0,40}\bor (?:a |an )?(?:company|business|corporation)\b|\bwhat name (?:appears|is shown|is written|is listed|is on)\b/i, "otherParty"],
   [/\bwhen did (?:this|it|the [a-z]+) happen\b|\bwhat (?:date|day) did (?:this|it) happen\b/i, "whenHappened"],
   // The AI's dates question ("What are the exact dates of the agreement, completion of work, and any communications...?"):
   // when things happened, so it is never asked once the case file holds that (C9, 23 Nov 2026: every AI-written question

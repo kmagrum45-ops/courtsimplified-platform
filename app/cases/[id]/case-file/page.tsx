@@ -17,6 +17,7 @@
 
 import { useEffect, useState } from "react";
 import { partyNames } from "@/src/lib/case-system/parties/parties";
+import { otherPartyOf } from "@/src/lib/case-system/caseFile/otherParty";
 import { recordedDateAnswers } from "@/src/lib/case-system/caseRecord";
 import { DecisionAttribution, DecisionCaution } from "@/app/cases/_components/CourtDecisionPanel";
 import { DeadlineStandingNote } from "@/app/cases/_components/CaseWorkspace";
@@ -87,7 +88,8 @@ export default function CaseFileSection() {
   // recorded, nothing when not (Chrome check of #545 at 7bce410, 1.6c: no amount line here after three changes).
   const file = caseFileOfMaster(caseRecord.master_result, courtPath);
   const fileWords = (fact: "amount" | "otherParty") => (file[fact].state === "answered" && !file[fact].removed ? slotText(file[fact], formatForCourt) : "");
-  const names = partyNames(file.parties.recorded ? file.parties.list : [], { you: record.yourName, other: fileWords("otherParty") });
+  const otherParty = otherPartyOf(file);
+  const names = { you: partyNames(file.parties.recorded ? file.parties.list.filter((party) => party.you) : [], { you: record.yourName }).you, others: otherParty.names };
   // The chosen step, or the one the confirmed stage points to (Phase 1).
   const step = stepId ? findStage(stepId) : undefined;
 
@@ -222,8 +224,8 @@ export default function CaseFileSection() {
           {/* The parties from the one function (parties.ts partyNames): each party its own name (Chrome milestone test of
               #550, row 21: "Other side" named only the first defendant). */}
           {names.you || names.others.length ? (
-            <p className="mb-2" data-testid="case-file-parties">
-              {[names.you && `You: ${names.you}`, names.others.length && `Other side: ${names.others.join("; ")}`].filter(Boolean).join(" · ")}
+            <p className="mb-2" data-testid="case-file-parties" data-fact="otherParty">
+              {[names.you && `You: ${names.you}`, names.others.length && `${otherParty.label}: ${otherParty.words}`].filter(Boolean).join(" · ")}
             </p>
           ) : null}
           {fileWords("amount") ? <p className="mb-2" data-testid="case-file-amount">Amount: {fileWords("amount")}</p> : null}

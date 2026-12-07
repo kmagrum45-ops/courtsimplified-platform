@@ -49,6 +49,7 @@ import { answerWords } from "../../../src/lib/case-system/caseFile/unsureAnswer"
 import { missingWords } from "../../../src/lib/case-system/caseFile/heldAnswer";
 import { quotesOf, statedInStory } from "../../../src/lib/case-system/intakeReview";
 import { partyNames } from "../../../src/lib/case-system/parties/parties";
+import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
 import { hidesMarriedOnly, withoutMarriedOnlyLaw } from "../../../src/lib/case-system/family/marriedOnly";
 
 type Props = {
@@ -156,15 +157,14 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
   // #544, 6 Nov: a newer answer from the whole form, given without "Change", left the analysis copy on screen).
   const changedAmount = recordWords(caseFile, "amount");
   const changedWants = recordWords(caseFile, "wants");
-  const changedOther = recordWords(caseFile, "otherParty");
   // Each typed answer through the one reader: "I do not know yet" is never printed as the answer (unsureAnswer.ts).
   const amount = answerWords(changedAmount !== undefined ? changedAmount ?? "" : textField(intake, "amountClaimed"));
   // "I do not know yet" is never shown as what the person wants (the one reader, unsureAnswer.ts answerWords).
   const outcome = changedWants !== undefined ? answerWords(changedWants) : answerWords(intake?.goal) || answerWords(textField(intake, "legalRemedy"));
   // From the parties record, each party its own name (parties.ts partyNames; Chrome milestone test of #550, row 21: the
   // second defendant was missing here); the form's copies only for a case with no record.
-  const named = partyNames(caseFile?.parties.recorded ? caseFile.parties.list : [], { you: intake?.yourName, other: changedOther !== undefined ? changedOther ?? "" : intake?.otherParty });
-  const parties = [named.you, ...named.others].filter(Boolean).join("; ");
+  const named = partyNames(caseFile?.parties.recorded ? caseFile.parties.list.filter((party) => party.you) : [], { you: intake?.yourName });
+  const parties = [named.you, ...otherPartyOf(caseFile, intake?.otherParty).names].filter(Boolean).join("; ");
   const rawIssueSignals = Array.from(new Set([...(analysis.detectedIssues || []), ...(analysis.legalIssues || []), ...(analysis.detectedClaimTypes || []), ...listField(intake, "issueLabels")].filter(Boolean)));
   // "unknown" is the engines' unclassified domain, not an issue. Dropping it
   // here keeps it out of the list; when it was the only signal the card falls
@@ -402,7 +402,7 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
           {snapshotRows.map(([label, value], index) => (
             <div key={label} className="contents">
               <dt className="font-semibold text-[#10231f]">{label}</dt>
-              <dd>{value}</dd>
+              <dd data-fact={label === "Parties recorded" ? "otherParty" : undefined}>{value}</dd>
               {index === 0 && kind ? (
                 <>
                   <dt className="font-semibold text-[#10231f]">{kind.label}</dt>
