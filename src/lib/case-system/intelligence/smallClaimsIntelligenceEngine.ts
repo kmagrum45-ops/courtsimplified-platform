@@ -1,4 +1,4 @@
-import { sideOfStageAndRole, sideToldToAi, sideWordOf } from "../caseFile/side";
+import { sideOfStageAndRole, sideToldToAi } from "../caseFile/side";
 import { readSideOfStory } from "../../../../app/builder/_components/storyAnswers";
 import {
   AnalysisResult,
@@ -77,6 +77,8 @@ export type SmallClaimsEvidenceFile = {
 };
 
 export type SmallClaimsIntelligenceInput = {
+  /** The person's side held in the case file (the start answer first; caseFile/side.ts), when the caller has it: read before anything else here. */
+  heldSide?: "bringing" | "responding" | null;
   caseStage: UniversalStage;
   issues: SmallClaimsIssue[];
   filedDocuments: SmallClaimsFiledDocument[];
@@ -258,11 +260,12 @@ function filedDocumentLabel(document: SmallClaimsFiledDocument): string {
  * engine keeps no phrase list of its own for either side.
  */
 function sideOfInput(input: SmallClaimsIntelligenceInput, storyText: string): "bringing" | "responding" | null {
-  return sideOfStageAndRole(input.caseStage, input.yourRole) ?? readSideOfStory(storyText, "small-claims").side?.value ?? null;
+  return input.heldSide ?? sideOfStageAndRole(input.caseStage, input.yourRole) ?? readSideOfStory(storyText, "small-claims").side?.value ?? null;
 }
 
 function userIsResponding(input: SmallClaimsIntelligenceInput): boolean {
-  if (sideOfStageAndRole(input.caseStage, null) === "responding") return true;
+  if (input.heldSide === "responding" || sideOfStageAndRole(input.caseStage, null) === "responding") return true;
+  // Two signals that are not a reading of the side: the issue the person ticked, and a filed Defence (a filed paper, which ends the "forms to respond" list).
   if (input.issues.includes("defending-claim")) return true;
   if (input.filedDocuments.includes("defence")) return false;
   return sideOfInput(input, [input.facts, input.defenceResponse, input.serviceDetails, input.deadlineDetails, input.goal].join(" ")) === "responding";
@@ -625,7 +628,7 @@ export async function analyzeSmallClaimsWithBrain(
   const smallClaimsFilingFacts = filingFactsFromDocuments(input.filedDocuments);
   // The plaintiff's own default step only: for someone being sued, "the defendant" is themselves (role audit, 11 Nov).
   const defaultStageReview =
-    sideWordOf(input.yourRole) !== "responding" &&
+    sideOfInput(input, [input.facts, input.goal].join(" ")) !== "responding" &&
     input.filedDocuments.includes("plaintiffs-claim") &&
     input.filedDocuments.includes("affidavit-service") &&
     missingWords(null, ["Has the defendant filed a Defence?"], { filing: smallClaimsFilingFacts }).length > 0;

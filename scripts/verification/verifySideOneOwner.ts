@@ -273,7 +273,7 @@ const DECLARED: Record<string, { count: number; why: string }> = {
   "src/lib/case-system/forms/maps/familyForm13_1.ts": { count: 1, why: "a party's own label on a court form's boxes or a party list (a court's party label), not the person's side (filedBy takes the owner's bringsTheCase)" },
   "src/lib/case-system/forms/maps/form1A.ts": { count: 4, why: "a party's own label on a court form's boxes or a party list (a court's party label), not the person's side" },
   "src/lib/case-system/guided-assistant/answeredInStory.ts": { count: 1, why: "reads the OTHER party / defendant in the story or a question's wording (who the other side is), not the person's side" },
-  "src/lib/case-system/guided-assistant/conversationIntelligenceEngine.ts": { count: 4, why: "LIVE (/api/guided-assistant): buildUserRole reads the person's side from the chat message's words ('i want to sue', 'plaintiff', 'i was served', 'defendant'...) and conversationMemoryEngine keeps it as userRole text; an own reading of side from message words, NOT the case file's side; not moved" },
+  "src/lib/case-system/guided-assistant/conversationIntelligenceEngine.ts": { count: 2, why: "buildUserRole MOVED (side finish 2): it reads readSideOfStory and sideWordOf. What is left reads STAGE words in the chat message ('responding', 'i was served', 'starting') for the chat's stage guess, which is a step reading for the step job, not the person's side" },
   "src/lib/case-system/guided-assistant/conversationMemoryEngine.ts": { count: 1, why: "a const list of stage or fact names that holds a role word; not a reading of the person's side: stage list; the userRole text it keeps comes from conversationIntelligenceEngine's buildUserRole (declared there)" },
   "src/lib/case-system/guided-assistant/guidedAssistantOrchestrator.ts": { count: 1, why: "reads document words ('plaintiff's claim', 'statement of defence') in a message, not a side" },
   "src/lib/case-system/intake/defaultProceedings.ts": { count: 1, why: "a const list of stage names or fact names that happens to hold a role word ('responding', 'applicant'); not a reading of the person's side" },
@@ -350,7 +350,7 @@ const READS_WHAT_HAPPENED: Record<string, string> = {
 // STORY-SIDE-OPEN-V1
 /** Own readers of the person's side from story or message words that are still OPEN: named, with the function. May only shrink. */
 const STORY_SIDE_OPEN: Record<string, string> = {
-  "src/lib/case-system/guided-assistant/conversationIntelligenceEngine.ts": "buildUserRole: the side from a chat message's words, LIVE at /api/guided-assistant (row 131 family); OPEN",
+  "src/lib/case-system/guided-assistant/conversationIntelligenceEngine.ts": "the chat's stage guess reads stage words ('i was served', 'responding') from the message: a step reading (step job), no longer the side (buildUserRole moved); OPEN for the step job",
   "src/lib/case-system/intelligence/fixedRegimes.ts": "lienStepFor: whether the story says the person was served, to pick the lien step (row 62); OPEN",
 };
 const storyReaderFiles: Record<string, number> = {};

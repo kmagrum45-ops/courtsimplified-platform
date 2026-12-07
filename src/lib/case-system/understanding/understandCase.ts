@@ -170,7 +170,7 @@ export type UnderstandInput = {
 const MAX_QUESTIONS = 4;
 const MAX_FACTS = 10;
 /** A fact row the reading labels for the person's side ("Your side", "Role"): dropped at parse, the side is `side` / `suggestedSide`. */
-const SIDE_LABEL = /\b(?:side|role)\b/i;
+const SIDE_LABEL = /^\s*(?:your|their|the person'?s)?\s*(?:side|role|position)\s*:?\s*$/i;
 const MAX_POINTS = 12;
 /** At most this many kinds of claim are kept from a reading (H). */
 export const MAX_KINDS = 5;

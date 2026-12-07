@@ -71,3 +71,8 @@ verifyStoryFacts.ts, verifySituation.ts. app/builder/_components/proposalCard.ts
 Lead's decision (7 Dec): the top line "You're suing / being sued in Small Claims Court" is the "Where you are" line, so it carries data-fact="step" and is not reworded here;
 the side is shown beside it through sideLabelOf with data-fact="side". Files: app/_components/SituationQuestions.tsx (SituationLine, page 1 and 2 top line),
 app/forms/FormsWorkspace.tsx:898 (forms page top line), app/cases/[id]/layout.tsx:295 (case header).
+
+Reviewer round (7 Dec): also changed app/builder/_components/GuidedFormChat.tsx (a held side shown through sideLabelOf, row 99), app/builder/_flow/CaseTogether.tsx
+(data-fact="side" on page 2's side words), app/builder/_components/stageFromAnswers.ts and src/lib/case-system/caseFile/caseFile.ts (row 12: the owner reads
+personAnswers.side), src/lib/case-system/intelligence/smallClaimsIntelligenceEngine.ts (heldSide first, row 65), src/lib/case-system/guided-assistant/conversationIntelligenceEngine.ts
+(buildUserRole through readSideOfStory and sideWordOf), src/lib/case-system/understanding/understandCase.ts (SIDE_LABEL narrowed to a label that is only "side"/"role").

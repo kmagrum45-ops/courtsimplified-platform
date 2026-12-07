@@ -368,7 +368,7 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
     situation: checkpoint ? situation : situationOfCase(master),
     confirmedStage: typeof position.confirmedStage === "string" ? position.confirmedStage : null,
     chatRole: object(object(sections.guided).facts).role ?? object(object(master).intakeFacts).role,
-    formWords: [object(sections.civil?.input).yourRole, object(sections.family).yourRole, object(sections["small-claims"]?.input).yourRole, intakeExtra.yourRole, object(intakeExtra.civilInput).yourRole, intakeCopy.yourRole],
+    formWords: [object(sections.civil?.input).yourRole, object(sections.family).yourRole, object(sections["small-claims"]?.input).yourRole, intakeExtra.yourRole, object(intakeExtra.civilInput).yourRole, intakeCopy.yourRole, object(intakeExtra.personAnswers).side],
   });
   if (sideAnswer) give(file, "side", sideAnswer.value, SIDE_SOURCE_QUESTION[sideAnswer.source]);
   if (situation.court) give(file, "court", situation.court, "situation:court");
