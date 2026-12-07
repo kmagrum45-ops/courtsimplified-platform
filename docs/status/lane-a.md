@@ -1,5 +1,7 @@
 # ROUND 18 (6 Dec 2026): ONE-WEEK TARGET READY-SC by 13 Dec
 
+PROGRESS: Job 2 PR #675 (fix/case-record-at-start, a4b68bb0): row-at-first-question already holds on main (live check PASS); A1 back-forward 53 PASS on main; Chrome on main: refresh stable; tab-copy key renamed; context builder gives 3 of 9 facts. PR preview 26 stories 270 pages 0 failing. Job 4c PR #676 (fix/asked-twice-counter): counter built; baseline on main total 1 (story 26 servedDate), known undercount vs Chrome.
+
 Job 2 started on branch fix/case-record-at-start (worktree cs-job2, from main b96a4fcf). Job 1b leftovers moved to Job 6 by the owner. Engine inventory draft (read-only, 109 rows, 35 *Engine.ts, 374 files in case-system, 5 DELETE candidates, coverage column tbd) is at docs/status/engine-inventory-draft.md in the cs-gate worktree, not committed. Job 1b(a) done: gate check on main preview at b96a4fcf 0 FAIL of 144; production deploy of b96a4fcf success; production address not testable (site password).
 
 ---
