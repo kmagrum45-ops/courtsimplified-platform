@@ -13,6 +13,20 @@ any AI site (the AI-sites stream, Job 4b, moves them onto it).
 
 ## Every place
 
+- src/lib/case-system/caseFile/aiContext/index.ts:1 (new)
+- src/lib/case-system/caseFile/aiContext/side.ts:1 (new)
+- src/lib/case-system/caseFile/aiContext/kindOfClaim.ts:1 (new)
+- src/lib/case-system/caseFile/aiContext/story.ts:1 (new)
+- src/lib/case-system/caseFile/aiContext/dates.ts:1 (new)
+- src/lib/case-system/caseFile/aiContext/step.ts:1 (new)
+- src/lib/case-system/caseFile/aiContext/otherParty.ts:1 (new)
+- src/lib/case-system/caseFile/aiContext/amount.ts:1 (new)
+- src/lib/case-system/caseFile/aiContext/courtOffice.ts:1 (new)
+- src/lib/case-system/caseFile/aiContext/form.ts:1 (new)
+- src/lib/case-system/caseFile/aiContext/fee.ts:1 (new)
+- src/lib/case-system/caseFile/aiCaseContext.ts:44 claimKindAiContext: read by kindOfClaim.ts; unchanged.
+- scripts/verification/verifyAiContext.ts:1 and aiContextCarries.json:1 (new): the counter.
+
 - src/lib/case-system/caseFile/aiContext/index.ts (new): the assembler, `BUILDER_FACTS` (nine, owner's order), `caseContextForAi`.
 - src/lib/case-system/caseFile/aiContext/side.ts, kindOfClaim.ts (new): read from their owners; CARRIES true.
 - src/lib/case-system/caseFile/aiContext/story.ts (new): the story as `storyOfFile` holds it (the person's words, not one of the nine).
