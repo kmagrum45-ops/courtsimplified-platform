@@ -308,6 +308,7 @@ export function storyLabelProblems(text: string, story: string): string[] {
 export type SavedScreen = { step: string; screen: string; text: string; bodyWithoutFooter: string; questions: string[]; emptyFields: string[]; console: string[]; fieldValues?: string[]; flow?: string;
   /** The review's and the case page's lines, by fact (rule (i) by fact). */ lines?: FactLine[];
   /** What the person's own party asks on this screen: "kind: …", "box: …", "offer: …" (rule (k)). */ ownAsks?: string[];
+  /** The text of every element marked data-fact="otherParty" on the screen (rule (y2)). */ otherPartyEls?: string[];
   /** The person confirmed or typed the other side's name on page 1 (rule (y) applies only then). */ otherPartyGiven?: boolean;
   /** At phone size (LIVE_VIEWPORT=phone): how far the page runs past the screen, and what is cut off at its edge. */ phone?: { overflowPx: number; cutOff: string[] };
   /** The save band's height when it shows no words (item 1, 4 Dec 2026); 0 when it shows words or takes no room. */ emptyBandPx?: number;
@@ -380,6 +381,16 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
     const line = (saved.lines ?? []).find((each) => each.fact.split(/\s+/).includes("otherParty"));
     const named = new RegExp(journey.stated.otherParty, "i");
     rows.push(row("(y) other party named", !line ? ["no line names the other party"] : named.test(line.text) ? [] : [`the other party line shows "${line.text.replace(/\s+/g, " ").slice(0, 80)}", not ${journey.stated.otherParty}`]));
+  }
+  // (y2) EVERY element that renders the other party (data-fact="otherParty") names the party the story names, on page 2, the
+  // case page and the case page after a reload, and never a relationship word ("Your ex", "Your landlord"): the owner's
+  // Chrome run, 7 Dec 2026 (page 2 "not shown", story 17's case page "Your ex"). Where (y) reads the one line, this reads
+  // every marked element and fails when none is marked.
+  if (journey.stated.otherParty && saved.otherPartyGiven && (saved.screen === "Next step: Your case, together" || saved.screen === "Case page" || saved.screen === "Case page after a reload")) {
+    const named = new RegExp(journey.stated.otherParty, "i");
+    const els = saved.otherPartyEls ?? [];
+    const problems = !els.length ? ["no element is marked data-fact=otherParty"] : els.flatMap((text) => [...(named.test(text) ? [] : [`an element marked otherParty shows "${text.replace(/\s+/g, " ").slice(0, 80)}", not ${journey.stated.otherParty}`]), ...(/\byour (?:ex|landlord|roommate|neighbour|neighbor)\b/i.test(text) ? [`it uses a relationship word: "${text.replace(/\s+/g, " ").slice(0, 80)}"`] : [])]);
+    rows.push(row("(y2) every other-party element names them", problems));
   }
   // Phone size (owner, 2 Dec 2026, item 5): nothing cut off. The page never runs past the screen's width, and no button, box
   // or link sits past its edge (buttons reachable; autosave is the same rules' (saved) and reload rows at phone size).
