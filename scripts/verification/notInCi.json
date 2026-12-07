@@ -436,6 +436,10 @@
       "reason": "the live check that the case row exists at the first question, before anything is typed (site owner, Round 18, rule R2, 6 Dec 2026): a fresh staging user on a Vercel preview, run by hand with LIVE_SPEC=case-record scripts/browser/liveRun.sh when a pull request changes how or when the case is created"
     },
     {
+      "file": "tests/browser/acceptance/ai-reads-record-live.spec.ts",
+      "reason": "the live check that the story reading reads the saved case and turns down facts the browser sends (owner, Round 20, rule R5, 7 Dec 2026): a fresh staging user and the real AI on a Vercel preview, run by hand with LIVE_SPEC=ai-reads-record through the live queue when a pull request moves an AI site; the terminal guards test:understand-request and test:ai-call-sites run in CI"
+    },
+    {
       "file": "tests/browser/acceptance/other-courts-live.spec.ts",
       "reason": "the live run of the other courts (site owner, 2 Dec 2026, item 6): real AI on a Vercel preview with a real staging account, run by hand after every merge with the Small Claims live run (LIVE_SPEC=other-courts scripts/browser/liveRun.sh), never on every pull request"
     },

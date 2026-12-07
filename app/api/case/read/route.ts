@@ -4,11 +4,9 @@ import { createClient } from "@supabase/supabase-js";
 import { updateMasterResult } from "@/src/lib/case-system/updateCaseRecord";
 import { NextResponse } from "next/server";
 
-import { userStory } from "@/src/lib/case-system/userStory";
-import { storyOfMaster } from "@/src/lib/case-system/intakeStory";
 import { stepFromRecordOnly } from "@/src/lib/case-system/flow/stepFromRecord";
 import { UUID_PATTERN } from "@/src/lib/case-system/events/caseEventRequest";
-import { caseWordsFrom, readCase } from "@/src/lib/case-system/intake/caseReaderModel";
+import { caseWordsOfSavedCase, readCase } from "@/src/lib/case-system/intake/caseReaderModel";
 import type { CasePicture } from "@/src/lib/case-system/intake/caseReader";
 import { hasConfiguredServerAi } from "@/src/lib/case-system/intelligence/serverAiConfiguration";
 import { caseReaderEnabled } from "@/src/lib/content-library/phaseScope";
@@ -100,10 +98,10 @@ export function createCaseReadPost(overrides: Partial<Dependencies> = {}) {
     if (!owned) return NextResponse.json({ ok: false, error: "The case could not be found." }, { status: 404 });
 
     const master = (owned.master_result && typeof owned.master_result === "object" ? owned.master_result : {}) as Record<string, unknown>;
-    // The story the case record holds (intakeStory.ts storyOfMaster: the intake's own copy, else the last analysis's). The
-    // analysis copy alone missed every Small Claims two-page case, which has no analysis (owner, 3 Dec 2026, cause A).
-    const story = storyOfMaster(master) ?? userStory(master.intakeData as never);
-    const { personsWords, transcript } = caseWordsFrom(master, story);
+    // The story from the one builder over the saved case (rule R5, 7 Dec 2026; caseReaderModel.ts caseWordsOfSavedCase): the case file's
+    // story, the intake's own copy else the one an older case saved (an analysis copy alone missed every Small Claims two-page case,
+    // which has no analysis: owner, 3 Dec 2026, cause A).
+    const { personsWords, transcript } = caseWordsOfSavedCase(master, owned.court_path);
     if (personsWords.trim().length < 20) return NextResponse.json({ ok: true, picture: null, skipped: "nothing-to-read" });
 
     let picture: CasePicture;

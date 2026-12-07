@@ -50,17 +50,9 @@ import { pathToFileURL } from "node:url";
  */
 type DormantEntry = { file: string; reason: string };
 
-// The one AI context builder (caseFile/aiContext/, owner's Round 20, rule R5, 7 Dec 2026): built ahead of its callers on purpose, so the
-// fact streams each fill one module and the AI-sites stream (Job 4b) moves the AI call sites onto it. Each entry comes off this list
-// when an AI site imports caseContextForAi (all eleven at once, through the index).
-const AI_CONTEXT_BUILDER_REASON =
-  "The one AI context builder, built ahead of its callers (owner's Round 20, R5): one module per fact, assembled by aiContext/index.ts; " +
-  "the AI-sites stream (Job 4b) moves the AI call sites onto caseContextForAi, which makes it reachable. Remove when that lands.";
+// The one AI context builder (caseFile/aiContext/) came off this list on 7 Dec 2026, its eleven entries at once: the story reading
+// (/api/case/understand) and the case reader (/api/case/read) read the saved case through it (aiContext/savedCase.ts).
 const DELIBERATELY_DORMANT: DormantEntry[] = [
-  ...["index", "side", "dates", "step", "otherParty", "courtOffice", "amount", "kindOfClaim", "form", "fee", "story"].map((name) => ({
-    file: `src/lib/case-system/caseFile/aiContext/${name}.ts`,
-    reason: AI_CONTEXT_BUILDER_REASON,
-  })),
   // childSupportFlaPath.ts came off this list on 2026-09-14: ChildSupportTableCard
   // imports it and the card is mounted on the family path in app/builder/page.tsx.
   // A one-line deletion with an obvious cause, which is what a maintained

@@ -41,7 +41,7 @@ import { homeQuestionsFor } from "../../src/lib/case-system/caseFile/factQuestio
 import { lienStepFor } from "../../src/lib/case-system/intelligence/fixedRegimes";
 import { buildSourcePack } from "../../src/lib/case-system/intelligence/groundedCognition";
 import { personsRetrievalSide, retrievalInputOf } from "../../src/lib/case-system/intelligence/courtSimplifiedBrain";
-import { parseUnderstanding, understandCase, withFixedRegime } from "../../src/lib/case-system/understanding/understandCase";
+import { parseUnderstanding, understandCase, understandInputOfSavedCase, withFixedRegime } from "../../src/lib/case-system/understanding/understandCase";
 import { isUnderstandingBody } from "../../src/lib/case-system/understanding/understandInput";
 import { understandRequestBody } from "../../src/lib/case-system/understanding/understandRequest";
 import { stepFromPicture, validateCasePicture, type CasePicture } from "../../src/lib/case-system/intake/caseReader";
@@ -138,8 +138,11 @@ async function main() {
   check("5a. the side an AI is told is the owner's word for the person's box, or nothing", sideToldToAi("Responding to a claim (defendant)") === "defendant" && sideToldToAi("Plaintiff") === "plaintiff" && sideToldToAi("not-sure") === null && sideToldToAi(undefined) === null && retrievalSideOf(null) === null);
   const adapters = ["src/lib/case-system/orchestration/civilIntakeCanonicalAdapter.ts", "src/lib/case-system/orchestration/familyIntakeCanonicalAdapter.ts", "src/lib/case-system/intelligence/smallClaimsIntelligenceEngine.ts", "app/builder/_components/CivilIntake.tsx"];
   check("5b. every 'User role:' line is written from sideToldToAi, never the form's word as typed", adapters.every((file) => { const text = fs.readFileSync(path.join(root, file), "utf8"); return /User role: \$\{sideToldToAi\(/.test(text) && !/User role: \$\{(?:input\.yourRole|clean\(input\.role\))/.test(text); }));
-  const request = understandRequestBody({ story: "A made-up story, long enough.", city: "Toronto", chosenCourt: "small-claims", answers: [], situation: answerSituation({} as Situation, "where", "served") });
-  check("5c. the reading's request carries the owner's words, and the model's third token set is turned away", request.situation?.side === "responding" && isUnderstandingBody(request) && !isUnderstandingBody({ ...request, situation: { side: "starting" } }) && !isUnderstandingBody({ ...request, situation: { side: "unclear" } }));
+  const request = understandRequestBody({ caseId: "11111111-1111-4111-8111-111111111111" });
+  check("5c. the reading's request carries only the saved case's id: a side, or any fact, sent by the page is turned away (rule R5)", JSON.stringify(Object.keys(request)) === "[\"caseId\"]" && isUnderstandingBody(request) && !isUnderstandingBody({ ...request, situation: { side: "responding" } }) && !isUnderstandingBody({ ...request, story: "A made-up story, long enough." }));
+  const servedCase = { courtPath: "small-claims", intakeCheckpoint: checkpoint("small-claims", { story: { text: "A made-up story recorded for this reading, long enough." }, situation: { record: answerSituation({} as Situation, "where", "served") } }) };
+  const fromSaved = understandInputOfSavedCase(servedCase, "small-claims");
+  check("5d. the side the reading is told is the saved case's, read through the one builder, and it wins over the reading", fromSaved?.situation?.side === "responding" && Boolean(fromSaved?.caseFacts?.includes("- side: responding to the case (the other side started it)")), JSON.stringify(fromSaved));
 
   // 6. The page labels it.
   const card = fs.readFileSync(path.join(root, "app/_components/CaseUnderstandingCard.tsx"), "utf8");
