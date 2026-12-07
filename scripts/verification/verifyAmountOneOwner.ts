@@ -43,6 +43,15 @@ check("story 26: the claim against the person is $1,800", s26.against?.value ===
 check("story 26: the amount offered is the own claim, not the claim against them", offeredAmount(story("26"), [])?.value === "$3,000", JSON.stringify(offeredAmount(story("26"), [])));
 const held = claimsOf({ amount: answered("$3,000"), storyText: story("26") });
 check("the case holds both, labelled: own $3,000, against $1,800", held.own === "$3,000" && held.against?.value === "$1,800" && AMOUNT_AGAINST_LABEL === "The claim against you", JSON.stringify(held));
+// R4: the claim against the person is a suggestion with its source until they confirm it once (the Understood step's Yes), then held.
+const offeredOnce = claimsOf({ amount: answered("$3,000"), storyText: story("26"), storyStated: { claimAgainst: { value: "$1,800", quote: "q" } } });
+check("offered from the story, not confirmed yet", offeredOnce.against?.value === "$1,800" && offeredOnce.against.confirmed === false, JSON.stringify(offeredOnce));
+const confirmedOnce = claimsOf({ amount: answered("$3,000"), storyText: story("26"), storyStated: {}, answers: { claimAgainst: "$1,800" } });
+check("confirmed once: held, and never offered again", confirmedOnce.against?.confirmed === true && confirmedOnce.against.value === "$1,800", JSON.stringify(confirmedOnce));
+const declined = claimsOf({ amount: answered("$3,000"), storyText: story("26"), storyStated: {} });
+check("said \"No, that's not right\" (the flow offers it no more): not shown", declined.against === null, JSON.stringify(declined));
+const flowRecord = storyReadOf({ storyText: story("26") } as unknown as Parameters<typeof storyReadOf>[0]);
+check("the flow's reading offers the claim against the person once as a stated fact", (flowRecord as Record<string, { value: string } | undefined>).claimAgainst?.value === "$1,800");
 check("the person being sued holds one amount, never the same figure twice", claimsOf({ amount: answered("$3,200"), storyText: story("5") }).against === null);
 check("no amount held: nothing own, and the claim against them is not invented", claimsOf({ amount: none, storyText: story("26") }).own === "" && claimsOf({ amount: none, storyText: story("26") }).against === null);
 check("no case file: nothing", claimsOf(null).own === "" && claimsOf(undefined).against === null);

@@ -138,11 +138,12 @@ export function WhatWeHave() {
           return against ? (
             <div data-testid="flow-review-line" data-fact="amount" data-claim="against" className="rounded-xl border border-[#e3ede8] p-3">
               <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{AMOUNT_AGAINST_LABEL}</dt>
-              <dd className="text-[#16302b]">{against.value}</dd>
+              <dd className="text-[#16302b]">{against.value}{against.confirmed ? null : <span className="text-[#4d675f]"> (from your story, not confirmed yet)</span>}</dd>
+              {against.confirmed ? <WordsChange answerId={extraAnswerId("claimAgainst")} label={AMOUNT_AGAINST_LABEL} current={against.value} testId="claimAgainst" /> : null}
             </div>
           ) : null;
         })() : null}
-        {togetherBySentence(reviewLines(record), (line) => ("notKnown" in line && line.notKnown ? `not-known:${line.fact}` : line.words)).map((group) => { const line = group[0]; return (
+        {togetherBySentence(reviewLines(record).filter((line) => !(line.kind === "extra" && line.fact === "claimAgainst")), (line) => ("notKnown" in line && line.notKnown ? `not-known:${line.fact}` : line.words)).map((group) => { const line = group[0]; return (
           <div key={line.fact} data-testid="flow-review-line" data-fact={group.map((each) => each.fact).join(" ")} data-claim={group.some((each) => each.fact === "amount") ? "own" : undefined} className="rounded-xl border border-[#e3ede8] p-3">
             <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{group.map((each) => (each.kind === "slot" ? FACT_LABEL[each.fact] : each.kind === "answer" ? each.label : UNDERSTOOD_EXTRA_LABELS[each.fact])).join(LABELS_TOGETHER)}</dt>
             <dd className="text-[#16302b]">{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : line.words}</dd>
