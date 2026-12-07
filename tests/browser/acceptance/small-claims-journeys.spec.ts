@@ -32,7 +32,7 @@ import { deleteHarnessUser } from "../harness/realTestSession";
 import { autoAnswerSituation, HOME_NOTICE_BY_SPEC, startAnswersOf } from "../harness/situation";
 import { recordInitialUnknowns, tickIfAsked } from "../harness/intakeReview";
 import { chooseOffers } from "../harness/offers";
-import { factsAskedTwice, recordAsks } from "../harness/askOnce";
+import { factsAskedTwice, factsOfAsk, recordAsks } from "../harness/askOnce";
 import { answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, NOT_SURE, offeredValue, ownAsksProblems, ownDetailsAgain, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
 
 /** Phone size (owner, 2 Dec 2026, item 5: "Run every story at a phone screen size as well as desktop"): LIVE_VIEWPORT=phone. */
@@ -57,6 +57,8 @@ class Run {
   console: string[] = [];
   screens: SavedScreen[] = [];
   given: Given[] = [];
+  /** The answers this story gave on page 1, stamped on the recorder's clock (askOnce.ts `now`): the harness knows what it answered; the recorder only sees asks. */
+  answers: { kind: "answer"; surface: string; id: string; screen: string; text: string; at: number }[] = [];
   /** What the stateful rules saw, kept with the screens (run-<story>.json) so they too are re-checked offline. */
   seen: { readSeconds?: number; caseReads?: { atSeconds: number; status: number; skipped: string | null; events: string[] | null; side: string | null }[]; gaps?: { point: string; kinds: string[]; side: string }[]; reading?: { stated: { fact: string; value: string; quote: string }[]; missing: string[] }; nextSeconds?: number; pressSeconds?: number[]; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
   n = 0;
@@ -331,6 +333,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
     // answer was saved is asked again (rule (v)).
     const sentenceOf = (fact: string) => { const words = new RegExp(journey.stated[fact], "i"); return journey.story.split(/(?<=[.!?])\s+/).find((sentence) => words.test(sentence)); };
     const answered = new Map<string, string>();
+    const give = (field: string, text: string) => { answered.set(field, text); run.answers.push({ kind: "answer", surface: "flow-question", id: field, screen: "/", text: text === NOT_SURE ? "unsure" : text, at: Date.now() * 1000 }); };
     for (let round = 0; round < 4; round += 1) {
       const fields = await open();
       const again = fields.filter((item) => answered.has(item.field));
@@ -341,24 +344,25 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
         const unsureButton = async () => {
           await press(run, page.getByTestId(unsureId(field)));
           run.given.push({ what: first.slice(0, 80), value: NOT_SURE, where: "unsure", facts });
+          run.answers.push({ kind: "answer", surface: "flow-question", id: field, screen: "/", text: "unsure", at: Date.now() * 1000 });
         };
         if (answered.has(field)) { await unsureButton(); await page.waitForTimeout(400); continue; }
         const stated = Object.keys(journey.stated).find((fact) => ASKS[fact]?.test(first));
         if (control === "own-claim") {
           // The person being sued is asked once whether they have their own claim (28 Nov 2026): yes, unless OWN_CLAIM=no.
           await press(run, page.getByTestId(process.env.OWN_CLAIM === "no" ? "own-claim-no" : "own-claim-yes"));
-          answered.set(field, process.env.OWN_CLAIM === "no" ? "No" : "Yes");
+          give(field, process.env.OWN_CLAIM === "no" ? "No" : "Yes");
         } else if (outcome && outcomeAsked(text)) {
           await page.getByTestId(`flow-answer-${field}`).fill(outcome).catch(() => {});
           if (!run.given.some((g) => g.what === "Outcome")) run.given.push({ what: "Outcome", value: outcome, where: "typed", facts });
-          answered.set(field, outcome);
+          give(field, outcome);
         } else if (field !== "sc-orient-dispute-category" && control === "select") {
           // A Yes / No the story answers: Yes. A choice of other words (whom the own claim is against): its first choice, as a
           // person picks it (a script defect on the preview, 1 Dec 2026: "Yes" is not one of them, so nothing was saved).
           const box = page.getByTestId(`flow-answer-${field}`);
           const choices = await box.locator("option").evaluateAll((options) => (options as HTMLOptionElement[]).map((option) => option.value).filter(Boolean)).catch(() => [] as string[]);
           const pick = choices.includes("Yes") ? (stated ? "Yes" : null) : choices[0] ?? null;
-          if (pick) { await box.selectOption(pick).catch(() => {}); run.given.push({ what: first.slice(0, 80), value: pick, where: "choice", facts }); answered.set(field, pick); }
+          if (pick) { await box.selectOption(pick).catch(() => {}); run.given.push({ what: first.slice(0, 80), value: pick, where: "choice", facts }); give(field, pick); }
           else await unsureButton();
         } else if (field !== "sc-orient-dispute-category") {
           const words = (stated && sentenceOf(stated)) || NOT_SURE;
@@ -368,12 +372,12 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
           await page.keyboard.type(words).catch(() => {});
           await box.press("Tab").catch(() => {});
           run.given.push({ what: first.slice(0, 80), value: words, where: words === NOT_SURE ? "unsure" : "typed", facts });
-          answered.set(field, words);
+          give(field, words);
         } else if (!(process.env.ANSWER_KIND || journey.answers?.kind)) {
           const offered = await page.getByTestId("flow-kinds-show-all").isVisible().catch(() => false);
           const box = page.getByTestId(`flow-answer-${field}`);
           const pick = offered ? await box.locator("option").evaluateAll((options) => (options as HTMLOptionElement[]).map((option) => ({ value: option.value, name: (option.textContent ?? "").trim() })).find((option) => option.value)).catch(() => undefined) : undefined;
-          if (pick) { await box.selectOption(pick.value); run.given.push({ what: "Kind of claim", value: pick.name, where: "choice", facts }); answered.set(field, "the kind"); }
+          if (pick) { await box.selectOption(pick.value); run.given.push({ what: "Kind of claim", value: pick.name, where: "choice", facts }); give(field, "the kind"); }
           else await unsureButton();
         } else {
           const box = page.getByTestId(`flow-answer-${field}`);
@@ -389,7 +393,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
             await box.selectOption(value);
             run.given.push({ what: "Kind of claim", value: wanted, where: "typed", facts });
           }
-          answered.set(field, "the kind");
+          give(field, "the kind");
         }
         await page.waitForTimeout(400);
       }
@@ -712,10 +716,11 @@ for (let repeat = 1; repeat <= REPEAT; repeat += 1) for (const { journeys: group
         // Each story's own recorded reading: story 8 before 8b's second route reads as story 8 always does.
         await recordedReading(page, `${journey.id}-${STOP_AND_REVIEW.includes(journey.id) ? route : "chat"}`);
         const finishStory = () => {
-          const mine = asked.slice(askedAt.get(journey.id) ?? 0);
+          const mine = [...asked.slice(askedAt.get(journey.id) ?? 0), ...run.answers] as typeof asked;
           const repeats = factsAskedTwice(mine, startAnswersOf(journey.start));
           const label = `${journey.id}${route === "chat" ? "" : `-${route}`}${REPEAT > 1 ? `-r${repeat}` : ""}`;
           const shown = (item: { surface: string; id: string; screen: string; text: string }) => ({ surface: item.surface, id: item.id, screen: item.screen, text: item.text });
+          fs.writeFileSync(info.outputPath(`asked-events-${label}.json`), JSON.stringify(mine.map((item) => ({ kind: item.kind, surface: item.surface, id: item.id, screen: item.screen, text: String(item.text).slice(0, 120), facts: item.kind === "ask" ? factsOfAsk(item) : undefined })), null, 1));
           fs.writeFileSync(info.outputPath(`asked-twice-${label}.json`), JSON.stringify({ journey: journey.id, route, count: repeats.length, questionsSeen: mine.filter((item) => item.kind === "ask").length, repeats: repeats.map((each) => ({ fact: each.fact, given: shown(each.given), asks: each.asks.map(shown) })) }, null, 1));
         };
         try { await follow(page, run, route); } catch (error) { run.add(`T${journey.id}-stop`, "The run", "finished", [`stopped: ${String((error as Error).message ?? error).split("\n")[0].slice(0, 200)}`]); }

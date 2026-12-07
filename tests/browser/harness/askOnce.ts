@@ -518,7 +518,20 @@ export function shownThenAsked(events: readonly Asked[]): Violation[] {
   return out;
 }
 
+/**
+ * ONE FACT, TWO NAMES (owner's Chrome run of main f866bbe3, 6 Dec 2026, story 26: "Day served (Nov 20) asked again on page 2 and shown
+ * 'Not known yet' on the case page"). Page 1 asks the day the claim was served as `servedDate`; page 2 asks it as
+ * `sc-date-defendants-claim-served`, which the app's question-to-fact table (caseFile/factsOfQuestion.ts) does not map to it, so the person
+ * is asked twice and nothing connects the two. The counter counts them as one fact; the dates job (Job 4a) gives the day one owner and
+ * deletes this alias. Only ever shrinks.
+ */
+export const COUNTED_AS_ONE_FACT: Readonly<Record<string, string>> = { "sc-date-defendants-claim-served": "servedDate" };
+
 export function factsOfAsk(item: Pick<Asked, "surface" | "id" | "text">): string[] {
+  return factsOfAskRaw(item).map((fact) => COUNTED_AS_ONE_FACT[fact] ?? fact);
+}
+
+function factsOfAskRaw(item: Pick<Asked, "surface" | "id" | "text">): string[] {
   // A date box beside the person's own sentence that already gives that date (SCAN's event-candidate).
   if (item.surface === "event-candidate") return ["dateInOwnSentence"];
   if (item.surface === "home-understood") return understoodLineFacts(item.id);
@@ -535,7 +548,7 @@ export function factsOfAsk(item: Pick<Asked, "surface" | "id" | "text">): string
   if (item.surface === "parties-offer") return partyOfferFacts(item.id);
   if (item.surface === "parties") return partyBoxFacts(item.id);
   // An offer in the form's "Found in your description": the fact of its box, as the box itself asks it.
-  if (item.surface === "sc-form-offer") return factsOfAsk({ surface: "form-field", id: `sc:${item.id}`, text: item.text });
+  if (item.surface === "sc-form-offer") return factsOfAskRaw({ surface: "form-field", id: `sc:${item.id}`, text: item.text });
   // A Form 7A checklist item: the case-file fact it is about, when it has one (the amount, what was agreed), else its element.
   if (item.surface === "form7a-still-to-add" || item.surface === "form7a-found") return [FORM7A_ELEMENT_FACTS(item.id)];
   if (item.surface === "form-field") {
