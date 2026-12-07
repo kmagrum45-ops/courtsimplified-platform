@@ -132,7 +132,7 @@ test("court office live: story 5 with the office answered, the same words on pag
       const office = await cardOffice(page);
       const box = page.locator('[data-testid=filled-form-9a] [data-testid=form-box][data-box="Small Claims Court"]').first();
       const boxState = await box.getAttribute("data-state").catch(() => null);
-      const boxText = norm(await box.innerText().catch(() => ""));
+      const boxText = norm(await box.textContent().catch(() => "") ?? "");
       const problems: string[] = [];
       if (!asked) problems.push("page 1 never asked the court office question (the run cannot give it)");
       if (line !== CITY) problems.push(`the office line says "${line ?? "(not shown)"}", not "${CITY}"`);
@@ -140,11 +140,10 @@ test("court office live: story 5 with the office answered, the same words on pag
       if (boxState !== "filled" || !boxText.includes(CITY)) problems.push(`Form 9A's court box is "${boxText || "(not shown)"}" (${boxState ?? "no state"})`);
       await row("page 2", problems, `line: ${line ?? "-"} / card: ${office ?? "-"} / Form 9A box: ${boxText || "-"}`);
     }
-    // The saved case page (reached from the URL of the case page link on page 2).
-    const caseLink = await page.locator("a[href^='/cases/']").first().getAttribute("href").catch(() => null);
-    const caseId = caseLink ? /\/cases\/([^/?#]+)/.exec(caseLink)?.[1] ?? null : null;
+    // The saved case page, by the case id in page 2's address (as the journeys spec reaches it).
+    const caseId = new URL(page.url()).searchParams.get("intake") ?? new URL(page.url()).searchParams.get("caseId");
     if (!caseId) {
-      await row("case page", ["no link to the saved case page was found on page 2"], "-");
+      await row("case page", ["page 2's address names no case (intake or caseId)"], "-");
     } else {
       await page.goto(`/cases/${caseId}`);
       const tick = page.getByTestId("acknowledgement-checkbox");
@@ -160,14 +159,20 @@ test("court office live: story 5 with the office answered, the same words on pag
         await row("case page", problems, `line: ${line ?? "-"} / card: ${office ?? "-"}`);
       }
       await page.goto(`/cases/${caseId}/forms`);
-      await page.getByTestId("forms-for-next-step").first().waitFor({ state: "visible", timeout: 90_000 }).catch(() => {});
+      // A confirmed case opens behind its review gate ("Your information is confirmed", layout.tsx case-show-next-step), which
+      // shows "What we have so far": the line is what the person sees there; the Forms tab's own card only when it is shown.
+      await page.getByTestId("forms-for-next-step").or(page.getByTestId("case-show-next-step")).first().waitFor({ state: "visible", timeout: 90_000 }).catch(() => {});
       await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
       {
-        const office = await cardOffice(page);
+        const gated = await page.getByTestId("case-show-next-step").isVisible().catch(() => false);
+        const line = await officeLine(page);
+        const office = gated ? null : await cardOffice(page);
         const problems: string[] = [];
-        if (!office) problems.push("the Forms tab's card shows no court office");
-        else if (NOT_RECORDED.test(office) || !office.includes(CITY)) problems.push(`the Forms tab's card says "${office}"`);
-        await row("forms page", problems, `card: ${office ?? "-"}`);
+        if (line !== null && line !== CITY) problems.push(`the office line says "${line}", not "${CITY}"`);
+        if (!gated && !office) problems.push("the Forms tab's card shows no court office");
+        else if (office && (NOT_RECORDED.test(office) || !office.includes(CITY))) problems.push(`the Forms tab's card says "${office}"`);
+        if (gated && line === null) problems.push("behind the review gate, and no office line shown");
+        await row("forms page", problems, `${gated ? "behind the review gate / " : ""}line: ${line ?? "-"} / card: ${office ?? "-"}`);
       }
     }
   } finally {
