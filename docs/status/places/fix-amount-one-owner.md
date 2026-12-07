@@ -61,10 +61,11 @@ and data-claim="against". The Small Claims limit and the shared dollar reader ar
 - app/cases/[id]/case-file/page.tsx
 - app/builder/_components/IntelligenceOverviewPanel.tsx
 - src/lib/case-system/caseRecord.ts
+- src/lib/case-system/caseFile/aiContext/amount.ts:12 (the AI context builder's amount, read from claimsOf in amounts.ts as two labelled values; CARRIES true)
 
 ## Not done in this PR
 
-aiContext/amount.ts (waits for #677), PR (i) and PR (ii).
+PR (i) (one dollar reader) and PR (ii) (one Small Claims limit owner).
 
 ## Own-way places (the guard counts this table)
 

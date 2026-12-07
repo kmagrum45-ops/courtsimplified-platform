@@ -32,6 +32,8 @@ export const QUESTION_WORDS: readonly (readonly [RegExp, readonly string[]])[] =
   [/\bare there (?:any )?court dates\b|\bupcoming conference, motion, or court date\b|\bwhen is (?:the|your) (?:next )?(?:court date|hearing|conference)\b/i, ["courtDate"]],
   // When it happened (chat "What are the main dates, including when the problem happened..."; "When did the event happen?"; "What are the key dates in order?").
   [/\bwhat are the (?:main|key|exact) dates\b|\bwhen did the (?:event|problem|incident) happen\b|\bwhen did (?:this|it) happen\b/i, ["whenHappened"]],
+  // The step page's "On what day did the thing your claim is about happen" (its own words for when it happened).
+  [/\bon what day did the (?:thing|event|problem|incident)\b[^?]*\bhappen\b/i, ["whenHappened"]],
   // The served day (the overview's "Who served whom, with which document, and when?"; the story reading's "When were you served?").
   [/\bwhen were you served\b|\bwhat (?:date|day) were you served\b|\bwho served whom\b/i, ["servedDate"]],
   // How the papers were served (the step page's service method; "How were the papers served?").

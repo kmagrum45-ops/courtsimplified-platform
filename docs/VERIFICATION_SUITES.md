@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-368 documented, 26 without a header.
+370 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -104,6 +104,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:confirmed-fact-change` | **AFTER CONFIRM, CHANGING A CONFIRMED FACT CANCELS THE CONFIRMATION, WHICHEVER BOX IT IS TYPED IN (Chrome check of**<br>#544 on a8c8cf57, 7 Nov 2026, step 6 against step 16). |
 | `npm run test:corpus-retrieval` | **Meaning-based retrieval over the corpus: the passages are cut where the law**<br>is cut, carry only law in force, are found by meaning, and can only be cited through the grounding gate. |
 | `npm run test:court-locations` | **Every courthouse address and contact shown is on the court's own page.**<br>COSTS NOTHING. Reads src/lib/content-library/courts/courtLocations.json and the saved page text in docs/sources/court-locations/. |
+| `npm run test:court-office-one-owner` | **THE COURT OFFICE HAS ONE OWNER, AND NO NEW COPY OF IT (Round 20, fact "court office"; places list**<br>docs/status/places/fix-court-office-one-owner.md). |
 | `npm run test:court-terms` | **THE COURT'S OWN WORDS: THE OLD WORDING NEVER COMES BACK (Jason, 2026-10-24).**<br>Fails if any text a person can see (pages, components, content, the stage map, claim types, the chat's templates and the strategy prompt) uses a term Jason ruled out: - "Civil Court"            -> "Superior Court of Justice" once known, "civil court" before -  |
 | `npm run test:crisis-numbers` | **Every phone number in a crisis message is on the official page it came from.**<br>COSTS NOTHING. Reads crisisMessages.ts and the vendored ontario.ca pages. |
 | `npm run test:cross-forum-notes` | **Connection notes quote their sources exactly, are selected by topic alone,**<br>and a story's issues can only carry the user's own words. |
@@ -179,6 +180,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:journey-battery` | **Journey regression battery runner — tranche 1.**<br>Categories A–D from docs/TEST_BATTERY_DESIGN.md §2: the four paths with ZERO prior coverage. |
 | `npm run test:journey-invariants` | **Self-test for the static arm of journeyInvariants.ts.**<br>WHY THIS EXISTS. The first version of the static arm scored ZERO violations against the known-defective historical code -- readinessTone(), the highRiskPenalty subtraction, and the "Document readiness impact" ordinal union. All three had been fixed in the live |
 | `npm run test:kind-from-story` | **THE KIND OF DISPUTE A STORY SUPPORTS, IN ALL THREE COURTS: one shared reader, offered to tick**<br>(owner, 30 Oct; rule 4 of the fact conversion). |
+| `npm run test:kind-of-claim-one-owner` | **THE KIND OF CLAIM HAS ONE OWNER, AND NO NEW COPY OF IT (Round 20, fact "kind of claim"; places list**<br>docs/status/places/fix-kind-of-claim-one-owner.md). |
 | `npm run test:late-fact-save` | **A FACT SAVED AFTER THE NEXT STEPS WERE MADE, SAYING WHAT THE CASE ALREADY SAID, KEEPS THEM CURRENT (item 1, 6 Nov).**<br>Since G2 (#543) every answer is also kept as a server-numbered fact record (caseFile.facts), and the material facts the next steps rest on include those records (intakeReview.ts materialFacts). A record that lands late -- the chat's save arriving after the nex |
 | `npm run test:late-repeat-state` | **A LATE SAVE REPEATING A "NOT SURE" OR A REMOVAL THE PERSON ALREADY HAS KEEPS THE NEXT STEPS CURRENT AND THE**<br>CONFIRMATION STANDING (site owner, 6 Nov 2026, read of the read pack: item 3; rules 5 and 6). |
 | `npm run test:law-advice` | **THE LAW FOR THIS CASE: THE AI PICKS IDS, RULES CHECK THEM (site owner, 2 Dec 2026, combined prompt: "The AI picks advice**<br>by id from docs/law-map/small-claims.json ... The site displays each entry's exact reviewed words with its source and pinpoint ... Rules code is only a checker"). |

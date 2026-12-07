@@ -371,6 +371,8 @@
     "test:amount-one-owner": "node --import tsx scripts/verification/verifyAmountOneOwner.ts",
     "test:amount-one-reader": "node --import tsx scripts/verification/verifyAmountOneReader.ts",
     "test:amount-one-limit": "node --import tsx scripts/verification/verifyAmountOneLimit.ts",
+    "test:kind-of-claim-one-owner": "node --import tsx scripts/verification/verifyKindOfClaimOneOwner.ts",
+    "test:court-office-one-owner": "node --import tsx scripts/verification/verifyCourtOfficeOneOwner.ts",
     "test:side-forms": "node --import tsx scripts/verification/verifySideForms.ts",
     "test:side-ai-suggestion": "node --import tsx scripts/verification/verifySideAiSuggestion.ts",
     "test:docs-allow-list": "node --import tsx scripts/verification/verifyDocsAllowList.ts",
