@@ -154,7 +154,7 @@ for (const court of COURTS) {
   s = answerSituation(s, "stage", "defendant:defence-filed");
   check("a step chosen completes the record", nextSituationQuestion(s, "small-claims") === null && s.stage === "defendant:defence-filed", JSON.stringify(s));
   check("the step chosen is the step used", stepFromSituation(s, "small-claims") === "defendant:defence-filed" && stepFromSituation(s, "civil") === null);
-  check("the top line shows the step chosen, in the map's words", (situationLine(s) ?? "").includes(findStage("defendant:defence-filed")!.userQuestion), String(situationLine(s)));
+  check("the top line shows the step chosen, by its title in the map (the same words as the card)", (situationLine(s) ?? "").includes(findStage("defendant:defence-filed")!.title), String(situationLine(s)));
   check("the area's stage is settled from the step chosen, never asked", situationAnswers("small-claims", s).caseStage === "already-started");
   check("a step on the other side is not kept", answerSituation(s, "stage", "plaintiff:defence-filed").stage === undefined);
   check("changing who started it clears the stage, which is asked again for the new side", answerSituation(s, "started", "me").stage === undefined && nextSituationQuestion(answerSituation(s, "started", "me"), "small-claims") === "stage");

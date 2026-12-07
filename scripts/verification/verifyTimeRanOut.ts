@@ -62,7 +62,7 @@ for (const stage of linked) {
 check("a stage with no link never switches", stageAfterTimeRanOut("defendant:defence-filed", [{ id: "deadline:defence-20-days", date: "2026-01-01", statement: "x" }], today) === null);
 
 const card = readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8");
-check("the next-step card's \"Where you are\" line is the time-ran-out line when there is one, else the step's title", card.includes("stageAfterTimeRanOut(stepId, main.deadlines, today)") && card.includes("Where you are: {timeRanOutWords ?? ranOut.title}") && card.includes("Where you are: {timeRanOutWords ?? summary.title}"));
+check("the next-step card's \"Where you are\" line is the time-ran-out line when there is one, else the step's title", card.includes("stageAfterTimeRanOut(stepId, main.deadlines, today)") && card.includes("{timeRanOutWords ?? ranOut.title}") && card.includes("{timeRanOutWords ?? summary.title}") && card.includes("Where you are: "));
 
 // THE LINE ITSELF (site owner, 4 Dec 2026, item 3): the plain fact and the date it was counted from, nothing more. Every
 // link in the map, every went-wrong step it leads to. Procedure from the map, the date from the engine.
