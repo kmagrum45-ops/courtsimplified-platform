@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-364 documented, 26 without a header.
+366 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -18,6 +18,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:ai-call-log-sink` | **Does a test run write to the live database? It must not.**<br>COSTS NOTHING. No model call, no network, no database — which is the entire point, and is asserted rather than assumed: the Supabase client factory is replaced with one that throws, and the check fails if anything builds a client. |
 | `npm run test:ai-call-logging` | **Every model call is attributable in the audit log.**<br>COSTS NOTHING. Reads source off disk. No network, no AI, no database. |
 | `npm run test:ai-call-sites` | **THE AI COUNTERS (owner's memory job, 5 Dec 2026, M1.3): how many AI call sites still take their case facts from somewhere other**<br>than the one builder, and how many are not inside `withNameLabelsFor`. Both may only shrink, and both read the real count on today's main (the known-bad build). |
+| `npm run test:ai-context` | **THE AI'S CONTEXT CARRIES THE NINE FACTS (owner's Round 20, rule R5, 7 Dec 2026): how many of the nine facts the one builder**<br>(src/lib/case-system/caseFile/aiContext/index.ts) gives an AI call, each read from the fact's one owner. |
 | `npm run test:ai-limit-banner` | **THE AI-LIMIT BANNER SAYS WHICH LIMIT AND WHEN HELP IS BACK, AND LASTS ONLY AS LONG AS THAT LIMIT (site owner,**<br>11 Nov 2026: production's first refusal was a person's HOURLY limit, and the banner said "back tomorrow" until midnight, long after help was back). |
 | `npm run test:ai-models` | **Every model call in the app takes its model from aiModels.ts, and the**<br>parameters sent match what that kind of model accepts. |
 | `npm run test:ai-models-priced` | **EVERY MODEL THE SITE CAN CALL HAS A PRICE IN THE TABLE (site owner, 10 Nov 2026: "Add a test that fails if a model name**<br>used anywhere in the code is not priced"). |
@@ -149,6 +150,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:form-count` | **EVERY PAGE GIVES ONE COUNT OF A COURT'S OFFICIAL FORMS, FROM ONE SOURCE, AND THE FORMS TAB SHOWS EACH FORM ONCE**<br>(Chrome check of production c38e69fd, 8 Nov 2026, B5). |
 | `npm run test:form-explanations` | **Every official form is in the guide, explained from the rules that name it,**<br>and the rule quotes are still the regulation's own words. |
 | `npm run test:form-maps` | **EVERY BOX OF EVERY FORM THE SITE FILLS IS MAPPED, AND FILLS FROM THE CASE RECORD (site owner, 14 Nov 2026, rules 2, 4,**<br>5, 8; Chrome forms test on #550: no filled PDF existed, the parties were "not entered", a second defendant was merged). |
+| `npm run test:form-one-owner` | **THE FORM AND THE FEE HAVE ONE OWNER, AND NO NEW COPY OF THEM (round 20, stream a3; places list docs/status/places/fix-form-fee-one-owner.md).**<br>The fact: which official form(s) the person's step takes, and what filing it costs. The one owner is src/lib/content-library/nextStepPractical.ts (STEP_PRACTICAL, FEE_LIST) through practicalFor, drawn by one renderer, app/_components/NextStepPractical.tsx. Thi |
 | `npm run test:forms-by-side` | **NO FORM OF THE OTHER SIDE'S IS LISTED FOR THE PERSON, FOR EVERY KIND OF CLAIM AND BOTH SIDES (site owner, 30 Nov 2026).**<br>Acceptance story 6: the person who filed their claim in the wrong place read "The forms: Form 9A -- Defence" on their next step. The owner's rule: for each kind of claim and each side, no Defence-side form for the person suing and no claim-side form for the pe |
 | `npm run test:forms-from-case-file` | **What reaches a draft form is the person's own case-file facts, under the**<br>right labels, and every fact they gave reaches it (site owner's Chrome re-test, 29 Oct 2026, items A and B). |
 | `npm run test:forms-invariants` | **EVERY FORM, FILLED FROM A FULL CASE RECORD (site owner, 29 Nov 2026): a report over every form map in the repository**<br>(forms/maps: Small Claims 1A, 7A, 8A, 9A, 10A and the Family forms; a Civil map is checked when one exists). Each is filled (forms/formMap.ts fillForm, then pdfValues and printableValues: what is printed on the official PDF) from one full synthetic case record |

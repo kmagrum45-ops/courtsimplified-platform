@@ -336,5 +336,18 @@ check("(b) old flow: a card offering a stated amount still fails", bRow({ ...v2(
   if (plaintiff) check("12 the person suing told to file a defence fails the key; the defendant's Form 9A named as theirs does not", answerKeyRows(plaintiff.id, "You must file your defence.").some((row) => /never/.test(row.rule) && row.problems.length) && !answerKeyRows(plaintiff.id, "The defendant answers with a Defence (Form 9A).").some((row) => /never/.test(row.rule) && row.problems.length));
 }
 
+// (f) and a list of cards (round 20, fact "form"): a per-card line is counted once per card; a repeat elsewhere or inside one card still fails.
+{
+  const version = "Version May 1, 2025, checked 2026-10-04 on ontariocourtforms.on.ca";
+  const cardA = `Form 7A Plaintiff's Claim\n${version}`;
+  const cardB = `Form 9A Defence\n${version}`;
+  const page = `Your forms for this step are listed above.\n${cardA}\n${cardB}`;
+  check("(f) the same per-form line on two cards of a list is not a duplicate when the cards are given", duplicatesOn(page, [cardA, cardB]).length === 0);
+  check("(f) the same page without its cards given still reports the repeated line (the rule is unchanged for a page)", duplicatesOn(page).length > 0);
+  const sentence = "You have twenty days after the claim was served to file your defence with the court.";
+  check("(f) a sentence repeated across the page still fails when cards are given", duplicatesOn(`${sentence}\n${cardA}\n${sentence}`, [cardA]).length > 0);
+  check("(f) a line repeated inside one card still fails", duplicatesOn(`${cardA}\n${version}`, [`${cardA}\n${version}`]).length > 0);
+}
+
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nThe acceptance script's rules: every check passed.");

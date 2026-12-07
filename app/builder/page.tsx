@@ -2026,7 +2026,7 @@ function BuilderPageContent() {
                     }}
                   />
                 ) : null}
-                <TogetherForms />
+                <TogetherForms shownStepId={scV2Stage ? scV2ShownStep : null} />
                 <ResultsBlocks onCasePage={goToDashboardCase} onCaseSection={goToCaseSection} shownStepId={scV2Stage ? scV2ShownStep : null} city={confirmedLocation?.city ?? ""} />
               </section>
             ) : null}

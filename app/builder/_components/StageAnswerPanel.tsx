@@ -41,12 +41,10 @@ import { DEADLINE_EVENTS, caseDatesFrom } from "@/src/lib/case-system/deadlines/
 import { formatLongDate } from "@/src/lib/case-system/deadlines/holidays";
 import { computedDeadlinesFor } from "@/src/lib/content-library/computedDeadline";
 import type { DateQuestion, StoryHint, SuggestedDate } from "@/src/lib/case-system/casePosition";
-import FormsNamedHere from "../../_components/FormsNamedHere";
 import NextStepPractical from "../../_components/NextStepPractical";
 import WhatComesNext from "../../_components/WhatComesNext";
 import GetHelp from "../../_components/GetHelp";
 import { replayPendingPositionSaves, unsavedFromEarlierPage, savePositionQueued } from "./positionSave";
-import { officialFormsNamedIn } from "@/src/lib/content-library/forms/formsInText";
 import {
   PASSED_CHECK_CLOSED,
   changeMipNoteFor,
@@ -70,6 +68,8 @@ import {
   type PlainLine,
   type PracticalCourt,
   withoutDivorceApplication,
+  withoutSentencesNaming,
+  leadFormWords,
 } from "@/src/lib/content-library/nextStepPractical";
 import { datesFromPicture, stepFromPicture, type CasePicture } from "@/src/lib/case-system/intake/caseReader";
 import { amountNoteFor } from "@/src/lib/case-system/amountNotes";
@@ -603,7 +603,10 @@ export function NextStepCard({
   const today = todayIso();
   // The counted last day the filing and service lines are timed against (walkthrough run 38525903567, SD).
   const filingDeadline = cardFilingDeadline(summary, arrival, responding, userWords, city, stepId);
-  const practical = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, userWords, noticeStepId, { deadline: filingDeadline.filing, serveBy: filingDeadline.serving, today, divisionalOnly: filingDeadline.divisionalOnly, sideKnown, courtCity }), notMarried);
+  const { main, conditional, notClaimed, mipNote, changeMip, kept } = cardLimits(summary, responding, userWords, city, stepId);
+  const ranOut = stageAfterTimeRanOut(stepId, main.deadlines, today);
+  // The step's forms and fee, from the one owner, with the time-ran-out the Forms tab works out the same way (practicalFor timeRanOut).
+  const practical = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, userWords, noticeStepId, { deadline: filingDeadline.filing, serveBy: filingDeadline.serving, today, divisionalOnly: filingDeadline.divisionalOnly, sideKnown, courtCity, timeRanOut: Boolean(ranOut) }), notMarried);
   const toDo = answer.sections.find((section) => section.heading === "What to do next")?.text ?? "";
   // The answer's first paragraph speaks of every notice the step covers; once
   // the notice filter has narrowed them, the card leaves it to the full
@@ -618,19 +621,17 @@ export function NextStepCard({
       })
     : "";
   const unit = periodUnit; // the one copy of a period's words (periodWords.ts), shared with the results step
-  const { main, conditional, notClaimed, mipNote, changeMip, kept } = cardLimits(summary, responding, userWords, city, stepId);
   const mayApply = {
     deadlines: conditional.deadlines.filter((item) => !notClaimed.deadlines.includes(item) && !changeMip.deadlines.includes(item)),
     periods: conditional.periods.filter((item) => !notClaimed.periods.includes(item) && !changeMip.periods.includes(item)),
   };
   const passed = passedBars({ deadlines: kept }, today);
-  const ranOut = stageAfterTimeRanOut(stepId, main.deadlines, today);
   // "Where you are" once the step's own time has run out, in the map's words with the engine's date (item 3, 4 Dec 2026).
   const timeRanOutWords = timeRanOutLine(summary.timeRanOut ?? null, passedOn(today));
   // Once the time to defend has passed, the step's sentence about a notice of intent to defend
   // (Form 18B, delivered within that time) is not shown on this card (Jason, 2026-10-24). On
   // this screen only: the published library and the full answer keep their text.
-  const shownLead = courtWords(ranOut ? withoutSentencesNaming(firstParagraph, SENTENCES_ONLY_WHILE_TIME_RUNS) : firstParagraph, court);
+  const shownLead = courtWords(leadFormWords(firstParagraph, { timeRanOut: Boolean(ranOut), userWords }), court);
   const deadlineItem = (deadline: NextStepSummary["deadlines"][number]) => {
     // limitPassedState decides "passed"; deadlineLineFor decides the words, so
     // a statutory counted day on a closed day is never called THE last day
@@ -875,13 +876,12 @@ export function NextStepCard({
       {/* The form, fee, filing and service for this step (Phase 2); the forms
           the answer's text names are the fallback for a step with none recorded. */}
       {practical ? <NextStepPractical stepId={stepId} court={court} city={city} courtCity={courtCity} courtCityBelongs={courtCityBelongs} responding={responding} story={userWords} noticeStepId={noticeStepId} deadline={filingDeadline.filing} serveBy={filingDeadline.serving} divisionalOnly={filingDeadline.divisionalOnly} today={today} timeRanOut={Boolean(ranOut)} notMarried={notMarried} sideKnown={sideKnown} /> : null}
-      {!practical?.forms.length && toDo ? <FormsNamedHere texts={[toDo]} court={court} userWords={userWords} heading="Forms for this step" notMarried={notMarried} /> : null}
       {(() => {
         // Say what the card doesn't list yet, instead of leaving a gap the
         // person can't see (build order Step 2E, 2026-10-12). Worded so it
         // never claims something must be filed or served at this step.
         const missing = [
-          !practical?.forms.length && officialFormsNamedIn(toDo ? [toDo] : [], court).length === 0 ? "the form" : "",
+          !practical?.forms.length ? "the form" : "",
           !practical?.fees.length && !practical?.feeNotes.length && !practical?.feesWithheldForSide ? "the fee" : "",
           !practical?.filing.length ? "where and how to file" : "",
           !practical?.serving.length ? "how to serve" : "",
@@ -1029,7 +1029,6 @@ function AnswerView({
           </div>
         );
       })}
-      <FormsNamedHere texts={answer.sections.map((section) => section.text)} court={court} userWords={userWords} notMarried={notMarried} />
       {answer.sources.length > 0 && (
         <div>
           <p className="text-sm font-semibold text-[#16302b]">Sources</p>
@@ -1334,14 +1333,7 @@ export function courtWords(given: string, court: string): string {
   return text;
 }
 
-/** The sentences naming what can be done only while the time runs (Form 18B). */
-const SENTENCES_ONLY_WHILE_TIME_RUNS = /\bForm 18B\b|\bnotice of intent to defend\b/i;
-
-/** A paragraph without its sentences that match: the rest, as written. */
-export function withoutSentencesNaming(paragraph: string, naming: RegExp): string {
-  if (!paragraph || !naming.test(paragraph)) return paragraph;
-  return splitSentences(paragraph).filter((sentence) => !naming.test(sentence)).join(" ").replace(/\s+/g, " ").trim();
-}
+export { withoutSentencesNaming };
 
 /**
  * The sentences of the civil starting step on starting a claim within the Small Claims limit in the Superior Court (Courts
@@ -1376,9 +1368,6 @@ export function withoutLeaveSentencesForAmount(text: string, amount: number | nu
 
 export function forThisPerson(paragraph: string, { userWords, filingShown, amount = null }: { userWords: string; filingShown: boolean; amount?: number | null }): string {
   let text = withoutLeaveSentencesForAmount(paragraph, amount);
-  if (!/\bmortgage/i.test(userWords)) {
-    text = text.replace(/,? or Form 14B for a mortgage action/g, "").replace(/ \(Form 14A, or Form 14B for a mortgage action\)/g, " (Form 14A)");
-  }
   if (filingShown) {
     text = splitSentences(text)
       .filter((sentence) => !/\bportal\b/i.test(sentence))
