@@ -128,6 +128,22 @@ for (const [file, needle] of [["src/lib/case-system/forms/formContext.ts", "othe
 check("Form 10A's Defendant boxes are no longer blank by default (they read the other party)", !read("src/lib/case-system/forms/maps/form10A.ts").includes("], againstWhomBox),"));
 check("the AI context builder carries the other party as labels (never the name text)", otherPartyForAiNoName());
 
+// R4 (reviewer of #691): an AI-read name is a suggestion until the person confirms it once. A court-choice click, or no click at all, never writes the
+// reading's other party as an ANSWER (home.otherParty) on the Small Claims pages, where the card hides the reading's facts.
+{
+  const gate = read("app/_components/HomeLocationGate.tsx");
+  check("R4: no Small Claims page calls goToIntake with the reading accepted (no click)", !gate.includes("goToIntake(path, answers, true)"));
+  check("R4: a court-choice click accepts the reading's name only off Small Claims (the card shows it there)", gate.includes('key.startsWith("understanding:") && chosenPath !== "small-claims"'));
+  check("R4: the Small Claims card hides the reading's facts, so a name it holds is never shown as accepted", read("app/_components/CaseUnderstandingCard.tsx").includes('chosenPath !== "small-claims"'));
+}
+// An older saved case: only an analysis copy names the other party. The owner reads it through the master, and a removal beats it.
+{
+  const old = { intakeData: { courtPath: "small-claims", otherParty: "Older Copy" } };
+  check("an older case's analysis copy reaches the owner through the master", otherPartyOfMaster(old, "small-claims") === "Older Copy");
+  const oldest = { otherPartyName: "Oldest Copy", intakeData: { courtPath: "small-claims" } };
+  check("an older master's own otherPartyName is one of the owner's older copies", otherPartyOfMaster(oldest, "small-claims") === "Oldest Copy");
+}
+
 // The places table, counted.
 const placesPath = fs.existsSync("docs/status/places/fix-other-party-part-2.md") ? "docs/status/places/fix-other-party-part-2.md" : "docs/status/places/fix-other-party-one-owner.md";
 const rows = [...read(placesPath).matchAll(/^\| (\d+) \| ([^|]+?) \| /gm)].map((m) => ({ n: Number(m[1]), state: m[2].trim() }));
@@ -135,7 +151,7 @@ const ownWay = rows.filter((r) => r.state === "OWN-WAY").length;
 const OWN_WAY_CEILING = 19; // shrink-only: lower it when a place moves; the number below is what the table holds.
 const r6 = rows.filter((row) => row.state.startsWith("R6")).length;
 console.log(`OWN-WAY PLACES: ${ownWay} of ${rows.length} (R6 reasons for a reviewer to accept: ${r6})`);
-check("the places table lists every one of the 96 places once", rows.length === 96 && new Set(rows.map((r) => r.n)).size === 96);
+check("the places table lists every one of the 99 places once", rows.length === 99 && new Set(rows.map((r) => r.n)).size === 99);
 check(`the own-way count may only shrink (ceiling ${OWN_WAY_CEILING}); lower the ceiling when it drops`, ownWay <= OWN_WAY_CEILING && ownWay === OWN_WAY_CEILING, `table holds ${ownWay}`);
 let behind = "";
 try { behind = execFileSync("git", ["show", `origin/main:${placesPath}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }); } catch { /* the list is new on this branch */ }

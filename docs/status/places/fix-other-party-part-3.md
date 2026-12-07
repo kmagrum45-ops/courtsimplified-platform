@@ -498,7 +498,7 @@ Every one of the 96 places of the draft, with its state after this PR. OWN-WAY m
 way (declared, shrink-only, a later job). The guard (npm run test:other-party-one-owner) prints OWN-WAY PLACES: N of M from this table and fails if N rises
 above the number in the table's own history line below.
 
-History of the count: 96 of 96 before any fix; 65 after part 1 (#679); 19 after part 2 (this table). The reviewer's count of #691 was 24: the 19, plus rows 55, 57 and 15 still working out the name their own way, plus 2 places the table missed. This update moves 55, 57 and 15 fully to the owner, deletes the missed dead function yourStoryDraft (empty search), and lists the other missed place (FamilyIntake buildNarrative) under row 13 as Job 6. Row 42's R4 breach is fixed.
+History of the count: 96 of 96 before any fix; 65 after part 1 (#679); 19 after part 2 (this table). The reviewer's count of #691 was 24: the 19, plus rows 55, 57 and 15 still working out the name their own way, plus 2 places the table missed. A second reviewer's recount (head 1f34e25a: 20 of 99) added 3 missed rows (97 to 99) and kept row 5 rejected until the R4 fix below. This update moves 55, 57 and 15 fully to the owner, deletes the missed dead function yourStoryDraft (empty search), and lists the other missed place (FamilyIntake buildNarrative) under row 13 as Job 6. Row 42's R4 breach is fixed.
 
 | Row | State | Detail |
 |---|---|---|
@@ -506,7 +506,7 @@ History of the count: 96 of 96 before any fix; 65 after part 1 (#679); 19 after 
 | 2 | through the owner | the kind is a field of the record the owner reads |
 | 3 | through the owner | the slot: the owner's second source |
 | 4 | through the owner | the fact record reaches the slot through caseFileOf |
-| 5 | R6 store | home.otherParty is an input the case file turns into the slot the owner reads; nothing shows it itself |
+| 5 | R6 store | home.otherParty is written ONLY when the person clicked the reading's own button on a court where the card shows the name (Civil, Family); on Small Claims nothing writes it (HomeLocationGate.tsx openIntake: chosenPath !== small-claims; goToIntake(.., false) on the two Small Claims pages); caseFile.ts:416 turns it into the slot the owner reads |
 | 6 | R6 Civil (Job 6) | the Civil whole form's box |
 | 7 | R6 Family (Job 6) | the Family whole form's box |
 | 8 | R6 store | the old Small Claims boxes are read only by oldParties into the parties record the owner reads |
@@ -535,7 +535,7 @@ History of the count: 96 of 96 before any fix; 65 after part 1 (#679); 19 after 
 | 31 | through the owner | withHeldOtherName: shows a held name in the record |
 | 32 | through the owner | withNameParts: part of the record's write |
 | 33 | through the owner | withoutHeldElsewhere: the one writer |
-| 34 | OWN-WAY | oldParties.ts:47-48 partiesFromOldShapes: an older case's parties, read from the slot and the old form's boxes -- declared, a later job (own reader or |
+| 34 | OWN-WAY | oldParties.ts:47-48 partiesFromOldShapes: an older case's parties, read from the slot and the old form's boxes (caseFile.ts:656-663 puts an older analysis copy into the record the owner reads, so it arrives with source record); left as own-way for the reviewer: the guard checks an older master through otherPartyOfMaster |
 | 35 | MOVED (part 2) | partiesHeldOfMaster reads otherPartyOf |
 | 36 | MOVED (this PR) | otherSideWords deleted; callers read otherPartyOf |
 | 37 | MOVED (this PR) | otherPartyOfMaster delegates to otherPartyOf |
@@ -584,7 +584,7 @@ History of the count: 96 of 96 before any fix; 65 after part 1 (#679); 19 after 
 | 80 | OWN-WAY | The workspace export: a download of every row the person owns, including every copy above -- declared, a later job (own reader or held copy) |
 | 81 | OWN-WAY | The depth questions' "{defendantLabel}": always filled as "the other party" (src/lib/case-system/intake/depth/ -- declared, a later job (own reader or |
 | 82 | MOVED (this PR) | ChangeAnswer's label is OTHER_PARTY_LABEL |
-| 83 | OWN-WAY | The whole form refilled on "Update your story": src/lib/case-system/caseRecord.ts:219 storedIntakeValues, -- declared, a later job (own reader or held |
+| 83 | through the owner | storedIntakeValues (caseRecord.ts) reads otherPartyOfMaster, the owner |
 | 84 | MOVED (this PR) | intakeReview FIELD_LABELS label is OTHER_PARTY_LABEL |
 | 85 | through the owner | the one AI client labels names (privacy/nameLabels.ts) |
 | 86 | through the owner | modelNameContext: names for one request |
@@ -598,6 +598,9 @@ History of the count: 96 of 96 before any fix; 65 after part 1 (#679); 19 after 
 | 94 | OWN-WAY | The checked reading asks the model for the other party as a label ("[name 1]"): readingStated.ts:53. -- gets the labelled party from the builder once  |
 | 95 | OWN-WAY | The case reader asks the model for the other party "in their words": -- gets the labelled party from the builder once PR #677 is merged (later PR) |
 | 96 | OWN-WAY | The AI-written questions about the other side (the Civil and Family chat, the court chat) are recognised by -- declared, a later job (own reader or he |
+| 97 | OWN-WAY | smallClaimsIntelligenceEngine.ts:333, 497, 794 take input.otherParty as given by the analysis route (SC): the name the caller supplies; no screen calls /api/small-claims/analyze (searched), so it is the analysis input, not a shown fact; to be deleted with the route (clean-up stream) |
+| 98 | R6 Civil (Job 6) | civilIntakeCanonicalAdapter.ts:193, 296 Civil's analysis input and title |
+| 99 | R6 Family (Job 6) | familyMasterCaseEngine.ts:189, 221, 257 and familyStrategyEngine.ts:15 pass the Family analysis's otherParty on |
 
 ## Not done in this PR
 

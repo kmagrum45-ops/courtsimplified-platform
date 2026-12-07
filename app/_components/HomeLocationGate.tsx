@@ -297,7 +297,9 @@ function HomeLocationGateContent() {
     if (opening) return;
     setOpening(key);
     // The story reading's own buttons accept the reading: its other party goes on the record (B1).
-    void goToIntake(chosenPath, answers, key.startsWith("understanding:")).finally(() => setOpening(null));
+    // A court-choice click accepts the reading's other party ONLY where the card showed it (Civil and Family). On Small Claims the card hides the reading's
+    // facts (CaseUnderstandingCard.tsx), so the person never saw the name: it stays an offer the Parties step makes once (R4, reviewer of #691).
+    void goToIntake(chosenPath, answers, key.startsWith("understanding:") && chosenPath !== "small-claims").finally(() => setOpening(null));
   }
 
   async function goToIntake(chosenPath: BuilderDraftCourtPath, answers: { question: string; answer: string }[] = [], accepted = false) {
