@@ -11,8 +11,8 @@
  *          "what is this kind called?", which can differ from the owner's words.
  *     Each file that still has sites is DECLARED with a count and why; a file not declared fails as a new copy; a declared count
  *     no longer reached fails as stale (the list only shrinks).
- *  2. The functions deleted in Round 20 stay deleted: no file in app/, src/, scripts/ or tests/ defines or calls
- *     classifyClaimTypeBody or understoodKindWords.
+ *  2. The functions deleted or moved in Round 20 stay gone: no file in app/, src/, scripts/ or tests/ defines, calls or names
+ *     classifyClaimTypeBody, understoodKindWords or claimKindAiContext (its reading is aiContext/kindOfClaim.ts kindOfClaimForAi).
  *  3. THE ONE COUNT: the places list's rows still STILL OWN-WAY, printed as `OWN-WAY PLACES: N of 37`; the table accounts for every
  *     row once; the count may only shrink compared with origin/main's table.
  *
@@ -61,7 +61,7 @@ const DECLARED: Record<string, { count: number; why: string }> = {
   "app/builder/_components/IntelligenceOverviewPanel.tsx": { count: 1, why: "row 22: the overview's own name lookup of the case page's pick (file held by PRs #679 and #683)" },
   "app/cases/_components/CaseFilePanel.tsx": { count: 1, why: "row 26: the case page's line picks caseFileKindWords or claimKindOf by the confirmed flag (file held by PRs #679 and #683)" },
   "src/lib/case-system/intake/roleView.ts": { count: 1, why: "row 37: kindNameForSide, a second name-by-side lookup; only the dormant guided chat calls it (clean-up job)" },
-  "src/lib/case-system/caseFile/aiCaseContext.ts": { count: 1, why: "row 18: the AI context names a pending suggestion (moves into aiContext/kindOfClaim.ts with claimKindAiContext once PR #677 merges)" },
+  "src/lib/case-system/caseFile/aiContext/kindOfClaim.ts": { count: 1, why: "row 18: the builder names the older chat's pending suggestion, which carries only its id (a suggestion, never the person's kind)" },
 };
 const found = new Map<string, string[]>();
 for (const file of ["app", "src"].flatMap(walk)) {
@@ -85,7 +85,7 @@ check("self-test: reading the owner is clean", sitesOf("const held = claimKindOf
 // 2. Deleted stays deleted.
 const GONE = /\b(?:classifyClaimTypeBody|understoodKindWords)\b/;
 const back = ["app", "src", "scripts", "tests"].flatMap(walk).filter((file) => file !== "scripts/verification/verifyKindOfClaimOneOwner.ts" && GONE.test(fs.readFileSync(path.join(process.cwd(), file), "utf8")));
-check("classifyClaimTypeBody and understoodKindWords are gone (no definition, call or mention)", back.length === 0, back.join(", "));
+check("classifyClaimTypeBody, understoodKindWords and claimKindAiContext are gone (no definition, call or mention)", back.length === 0, back.join(", "));
 
 // 3. THE ONE COUNT.
 const LIST = "docs/status/places/fix-kind-of-claim-one-owner.md";

@@ -57,7 +57,7 @@ const askable = (file: Parameters<typeof missingQuestions>[0], candidates: reado
 void chatQuestionToAsk; void alreadyAsked; void notAsked; void nextQuestion; void askable;
 
 import { caseFileOfMaster, claimKindOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
-import { claimKindAiContext } from "../../src/lib/case-system/caseFile/aiCaseContext";
+import { caseContextForAi } from "../../src/lib/case-system/caseFile/aiContext";
 import { suggestApplicability } from "../../src/lib/case-system/forms/applicabilitySuggestions";
 import { readCheckpoint, type Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { remainingEssentialQuestions, suggestInitialAnswers, transitionReview } from "../../src/lib/case-system/intakeReview";
@@ -209,16 +209,17 @@ check("Family parenting issue, older saved case (analysis copy only): offered 'y
 const removedParenting = savedCase(checkpointOf("family", { family: { issues: ["child-support"] } }), { issues: ["parenting-time"] });
 check("Family: an issue removed from the form is not offered back from the analysis copy", suggestApplicability(parentingQuestion, readCaseRecord(removedParenting, "family"), removedParenting).length === 0);
 
-// 8c. Rule 8: the claim-type AI call's case context comes from the case file (aiCaseContext.ts), never
+// 8c. Rule 8: an AI call's case context comes from the case file (the one builder, aiContext/index.ts), never
 // the screen: the story and side as the file holds them, the kind held as known, an open suggestion only
 // while nothing is held, the kinds turned down sent only as kinds to leave out, never as known.
 const pendingCase = savedCase(checkpointOf("small-claims", { ...GOING_NOTED, guided: { pendingSuggestion: { claimTypeId: "sc-claim-unpaid-debt-services", claimTypeName: "x", quote: "money" }, rejectedSuggestionIds: ["sc-claim-defamation-libel-slander"] } }));
-const pendingContext = claimKindAiContext(caseFileOfMaster(pendingCase, "small-claims"));
+const pendingAll = caseContextForAi(caseFileOfMaster(pendingCase, "small-claims"));
+const pendingContext = { story: pendingAll.story, side: pendingAll.side, ...pendingAll.kindOfClaim };
 check("rule 8: the AI context's story is the case file's", pendingContext.story === DEFAMATION_STORY);
 check("rule 8: the AI context's side is the case file's (the situation answers)", pendingContext.side === "plaintiff", String(pendingContext.side));
 check("rule 8: nothing held, the pending suggestion is open, not known", pendingContext.confirmed === null && pendingContext.openSuggestion?.claimTypeId === "sc-claim-unpaid-debt-services");
 check("rule 8: a kind turned down is sent only to be left out", pendingContext.removed.includes("sc-claim-defamation-libel-slander") && pendingContext.openSuggestion?.claimTypeId !== "sc-claim-defamation-libel-slander");
-const heldContext = claimKindAiContext(caseFileOfMaster(owner, "small-claims"));
+const heldContext = caseContextForAi(caseFileOfMaster(owner, "small-claims")).kindOfClaim;
 check("rule 8: the person's kind is the known one, and no suggestion is open over it", heldContext.confirmed?.words === DEFAMATION_WORDS && heldContext.confirmed?.source === "person-said" && heldContext.openSuggestion === null);
 
 // 10. Rule 4 for the kind, from the story's own words (carry, the second cases, 30 Oct): a story that

@@ -38,11 +38,11 @@ counts these rows and prints `OWN-WAY PLACES: N of 37`; the count may only shrin
 | 11 | STILL OWN-WAY | [worked out] src/lib/case-system/results/scResults.ts:116 confirmedKindOf (over confirmedKind) for page 2's results; file held by PR #682 |
 | 12 | STILL OWN-WAY | [worked out, shown] src/lib/case-system/caseFile/storyLines.ts:102 caseFileKindWords: its own name lookup for a confirmed kind (CLAIM_TYPES.find), used by the case page (app/cases/_components/CaseFilePanel.tsx:85) |
 | 13 | STILL OWN-WAY | [worked out, shown] src/lib/case-system/flow/reviewLines.ts:47 page 2's own name lookup (CLAIM_TYPES.find, else the raw stored value: a category code such as "debt" was shown as it is stored); file held by PR #683 |
-| 14 | MOVED | [worked out] src/lib/case-system/flow/understoodLines.ts:21 understoodKindWords: a third name lookup with no caller (grep in app/, src/, scripts/, tests/: none). Deleted |
+| 14 | MOVED | [worked out] src/lib/case-system/flow/understoodLines.ts:21 understoodKindWords: a third name lookup with no caller (grep in app/, src/, scripts/, tests/: none). Deleted. Its words KIND_NOT_CHOSEN (src/lib/case-system/copy/flowCopy.ts:50) now have no reader; left in place because flowCopy.ts is edited by open PRs #682 and the amount PR (delete after they merge) |
 | 15 | STILL OWN-WAY | [worked out] src/lib/case-system/caseFile/factRegistry.ts:192 contextOfFile: its own confirmed-kind test for which questions apply |
 | 16 | through the owner | [worked out] src/lib/case-system/caseReview/caseReview.ts:254 the case review's kind check |
 | 17 | STILL OWN-WAY | [worked out] src/lib/case-system/intakeReview.ts:842 suggestInitialAnswers builds a stand-in case file to name a category from SMALL_CLAIMS_KIND_CUES; file held by PRs #679 and #683 |
-| 18 | through the owner | [worked out, AI] src/lib/case-system/caseFile/aiCaseContext.ts:44 claimKindAiContext (reads claimKindOf); its logic moves into aiContext/kindOfClaim.ts once PR #677 merges (task 8.6) |
+| 18 | MOVED | [worked out, AI] src/lib/case-system/caseFile/aiCaseContext.ts:44 claimKindAiContext (read claimKindOf): moved into src/lib/case-system/caseFile/aiContext/kindOfClaim.ts kindOfClaimForAi, the builder (task 8.6); researchCaseContext and the builder both read it there; the story and the side come from aiContext/story.ts and side.ts |
 | 19 | MOVED | [AI] src/lib/case-system/caseFile/aiCaseContext.ts:64 classifyClaimTypeBody: the body of a route deleted earlier; no caller outside its own test (grep: scripts/verification/verifyClaimKindOneValue.ts:221, :223 only). Deleted with those two checks |
 | 20 | through the owner | [worked out, AI] src/lib/case-system/caseFile/aiCaseContext.ts:104 researchCaseContext (the analysis research's kind), used by app/builder/_components/CivilIntake.tsx:778 and app/builder/_components/FamilyIntake.tsx:703 |
 | 21 | through the owner | [worked out] what the kind decides, each from claimKindOf or kindForAnalysis: questions (src/lib/case-system/intake/questionBank.ts appliesWhen disputeCategory), checklist items (catalogueConditions.ts verdictOf), the notice step (src/lib/case-system/claim-types/noticeStep.ts:41), the overview's content (src/lib/case-system/intake/claimTypeOverviewContent.ts:141), the AI's source pack (src/lib/case-system/intelligence/groundedCognition.ts:193) |
@@ -57,7 +57,7 @@ counts these rows and prints `OWN-WAY PLACES: N of 37`; the count may only shrin
 | 30 | STILL OWN-WAY | [shown, asked] app/_components/ChangeAnswer.tsx:89-92 the "Change" choices for the kind: in Small Claims the 11 category words, not the catalogue kinds page 1 offered, so a change replaces a kind with a category |
 | 31 | STILL OWN-WAY | [asked] the Forms tab's "Check which forms apply" panel (app/forms/FormsWorkspace.tsx:404-545, questions from app/api/cases/form-applicability/route.ts:176) asks the kind, the side and the amount again from the database's applicability questions; files held by PRs #682 and #683 |
 | 32 | through the owner | [AI] src/lib/case-system/caseRecord.ts:228-229 "Kind of claim: ..." to the law chat and the strategy step, from the record's claimKind |
-| 33 | through the owner | [AI] src/lib/case-system/caseFile/aiContext/kindOfClaim.ts (PR #677): kindOfClaimForAi reads claimKindAiContext |
+| 33 | through the owner | [AI] src/lib/case-system/caseFile/aiContext/kindOfClaim.ts kindOfClaimForAi reads claimKindOf (and, since this PR, holds the reading row 18 held) |
 | 34 | through the owner | [AI] the AI reading's kinds (src/lib/case-system/understanding/understandCase.ts:443-452) are kept as kindsThatFit and offered, never held |
 | 35 | through the owner | [shown] app/builder/page.tsx:1329 heldClaimKind = claimKindOf(builderCaseFile) |
 | 36 | through the owner | [shown] app/cases/[id]/page.tsx:409 the case page's overview, given the case file (rows 22-25) |
@@ -73,6 +73,6 @@ On 974b5add, in app/ and src/ (.ts, .tsx), and in scripts/ and tests/ for caller
 
 ## Site files this branch changes
 
-- src/lib/case-system/caseFile/aiCaseContext.ts (row 19)
+- src/lib/case-system/caseFile/aiCaseContext.ts (rows 18, 19)
+- src/lib/case-system/caseFile/aiContext/kindOfClaim.ts (row 18, row 33)
 - src/lib/case-system/flow/understoodLines.ts (row 14)
-- src/lib/case-system/copy/flowCopy.ts (KIND_NOT_CHOSEN, the words of row 14 only: no other user; deleted)
