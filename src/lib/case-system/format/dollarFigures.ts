@@ -3,7 +3,7 @@
  * docs/status/places/fix-amount-one-reader.md).
  *
  * Before: five readers, each with a pattern of its own for the dollar figures in a text (utils.extractDollarAmounts, the consistency
- * check's statedDollarFigures, the court-path classifier's statedDollarAmounts, the law-advice dollars(), the story answers'
+ * check's statedDollarFigures, the court-path classifier's own list of stated amounts, the law-advice dollars(), the story answers'
  * onlyDollarAmount, the analysis's extractMoneyAmounts), and a dozen one-line parsers of an amount's words. They disagreed on what
  * counts as a figure ("5,000" bare or only after a "$"; "k" and "thousand"), and one joined the digits of "$5,000 and $450" into
  * 5,000,450. Now every figure of the claim is read here:
