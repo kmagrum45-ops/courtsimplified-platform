@@ -42,7 +42,7 @@ const SAME_MOMENT: Record<string, { fact: string; why: string }> = {
   "case-date-family-settlement-conference-date": { fact: "conferenceDate", why: "a conference's date, kept with its kind" },
   "case-date-trial-management-conference-date": { fact: "conferenceDate", why: "a conference's date, kept with its kind" },
   "case-date-pre-trial-conference-date": { fact: "conferenceDate", why: "a conference's date, kept with its kind" },
-  "sc-date-defendants-claim-served": { fact: "defendantsClaimServedDate", why: "the day the defendant's claim (Form 10A) was served on the person: its own document, its own fact (dates job)" },
+  "sc-date-defendants-claim-served": { fact: "claimAgainstYouServedDate", why: "the day the defendant's claim (Form 10A) was served on the person: its own document, its own fact (dates job)" },
   "sc-date-claim-issued": { fact: "claimIssuedDate", why: "the day the claim was issued" },
   "sc-date-defence-filed": { fact: "defenceFiledDate", why: "the day a defence was filed" },
   "case-date-own-defence-delivered": { fact: "defenceFiledDate", why: "the person's own defence delivered (caseFile.ts SAME_MOMENT)" },

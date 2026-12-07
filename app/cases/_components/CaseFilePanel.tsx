@@ -36,7 +36,7 @@ const LABEL: Record<SlotFact, string> = {
   filed: "Anything filed yet",
   papers: "Papers you received",
   servedDate: "Day you got the papers",
-  defendantsClaimServedDate: "Day the defendant's claim was served",
+  claimAgainstYouServedDate: "Day the defendant's claim was served",
   amount: "Amount",
   otherParty: "The other party",
   children: "Children",
@@ -58,7 +58,7 @@ const LABEL: Record<SlotFact, string> = {
 };
 
 /** The days the step page itself asks for: a day not known yet is added there (folded, never asked again). */
-const STEP_PAGE_DATES = new Set<SlotFact>(["servedDate", "defendantsClaimServedDate", "whenHappened", "conferenceDate", "courtDate"]);
+const STEP_PAGE_DATES = new Set<SlotFact>(["servedDate", "claimAgainstYouServedDate", "whenHappened", "conferenceDate", "courtDate"]);
 
 const COURT: Record<string, string> = { "small-claims": "Small Claims Court", civil: "Superior Court of Justice", family: "Family court" };
 const BROAD: Record<string, string> = { "starting-case": "Starting a case", responding: "Served and responding", "already-started": "The case has started" };

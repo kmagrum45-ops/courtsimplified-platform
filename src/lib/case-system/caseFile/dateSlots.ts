@@ -8,7 +8,7 @@ export type DateSlot = "served" | "happened" | "issued" | "deadline";
 
 const BY_FACT: Readonly<Record<string, DateSlot>> = {
   servedDate: "served",
-  defendantsClaimServedDate: "served",
+  claimAgainstYouServedDate: "served",
   whenHappened: "happened",
   claimIssuedDate: "issued",
 };
