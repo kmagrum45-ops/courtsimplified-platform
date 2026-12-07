@@ -47,6 +47,7 @@ and data-claim="against". The Small Claims limit and the shared dollar reader ar
 
 - src/lib/case-system/claimAmount.ts
 - src/lib/case-system/caseFile/storyOffers.ts
+- src/lib/case-system/flow/storyStated.ts
 - src/lib/case-system/caseFile/amounts.ts
 - app/builder/_flow/CaseTogether.tsx
 - app/cases/_components/CaseFilePanel.tsx
@@ -69,7 +70,7 @@ States after this PR. OWN-WAY: the place still reads or shows the amount its own
 | 3 | MOVED (this PR) | offeredAmount: the own claim first when the story states one; the claim against them otherwise |
 | 4 | through the owner | readStoryFacts calls offeredAmount |
 | 5 | OWN-WAY | storyLines.ts: the Civil and Family story lines work out "The claim against you" themselves (Job 6) |
-| 6 | OWN-WAY | storyStated.ts: the checked reading's amount is merged over the pattern reader with no role check (PR (i)) |
+| 6 | MOVED (this PR) | storyStated.ts storyReadOf: the reading's amount that is the claim against the person is replaced by the own claim |
 | 7 | through the owner | caseFile.ts amount slot: the own claim |
 | 8 | MOVED (this PR) | CaseTogether: page 2 shows both, data-fact amount data-claim own / against |
 | 9 | MOVED (this PR) | CaseFilePanel: the case page shows both |

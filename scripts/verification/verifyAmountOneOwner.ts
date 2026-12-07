@@ -21,6 +21,7 @@
 import fs from "node:fs";
 import { claimsOf, claimsOfStory, AMOUNT_AGAINST_LABEL } from "../../src/lib/case-system/caseFile/amounts";
 import { offeredAmount } from "../../src/lib/case-system/caseFile/storyOffers";
+import { storyReadOf } from "../../src/lib/case-system/flow/storyStated";
 import { journeysOf, DOC } from "../../tests/browser/acceptance/rules";
 import type { Slot } from "../../src/lib/case-system/caseFile/caseFile";
 
@@ -46,6 +47,10 @@ check("the person being sued holds one amount, never the same figure twice", cla
 check("no amount held: nothing own, and the claim against them is not invented", claimsOf({ amount: none, storyText: story("26") }).own === "" && claimsOf({ amount: none, storyText: story("26") }).against === null);
 check("no case file: nothing", claimsOf(null).own === "" && claimsOf(undefined).against === null);
 check("two different amounts in one role are unclear, so none", claimsOfStory("Dana says I owe $500. Priya says I owe $900.").against === null);
+// The checked reading's amount that is the claim against the person is never the person's own amount (live run, 7 Dec 2026).
+const readAs = (value: string) => storyReadOf({ storyText: story("26"), readStated: { amount: { value, quote: value } } } as unknown as Parameters<typeof storyReadOf>[0]).amount?.value;
+check("the reading's $1,800 for story 26 is replaced by the own claim $3,000", readAs("$1,800") === "$3,000", String(readAs("$1,800")));
+check("a reading's amount that is not the claim against them is kept", readAs("$3,000") === "$3,000" && readAs("$2,500") === "$2,500");
 
 // 2. Every acceptance story.
 const bad: string[] = [];
@@ -72,7 +77,7 @@ check("the AI's facts text labels both values", record.includes("The claim again
 const placesPath = "docs/status/places/fix-amount-one-owner.md";
 const rows = [...read(placesPath).matchAll(/^\| (\d+) \| ([^|]+?) \| /gm)].map((match) => match[2].trim());
 const ownWay = rows.filter((state) => state === "OWN-WAY").length;
-const OWN_WAY_CEILING = 3; // shrink-only: lower it when a place moves.
+const OWN_WAY_CEILING = 2; // shrink-only: lower it when a place moves.
 console.log(`OWN-WAY PLACES: ${ownWay} of ${rows.length}`);
 check(`the own-way count may only shrink (ceiling ${OWN_WAY_CEILING}; lower it when it drops)`, ownWay === OWN_WAY_CEILING, `the table holds ${ownWay}`);
 

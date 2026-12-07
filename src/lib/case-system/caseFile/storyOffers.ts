@@ -92,7 +92,8 @@ export function offeredAmount(story: string, reading: readonly ReadingFact[], op
   const against = moneyMentions(story).filter((mention) => mention.kind === "against");
   // A story that also states the person's OWN claim ("I sued ... for $3,000 ... his Defendant's Claim says I owe $1,800", story 26) offers
   // that claim here; the claim against them is shown beside it (amounts.ts claimsOfStory, the two labelled values).
-  if (!claimsOfStory(story).own && against.length && new Set(against.map((mention) => mention.number)).size === 1) return { value: against[0].value, quote: against[0].quote, from: "story" };
+  const claims = claimsOfStory(story);
+  if (!claims.own && against.length && new Set(against.map((mention) => mention.number)).size === 1) return { value: against[0].value, quote: against[0].quote, from: "story" };
   for (const label of AMOUNT_LABELS) {
     for (const fact of reading) {
       if (!label.test(fact.label)) continue;
@@ -101,6 +102,8 @@ export function offeredAmount(story: string, reading: readonly ReadingFact[], op
       const amount = cents(found[1]);
       // One click: a quote or estimate only when it is the story's only amount (storyAnswers.ts oneClickQuote).
       if (options.oneClick && label === AMOUNT_LABELS[1] && !oneClickQuote(story, amount / 100)) continue;
+      // The reading's amount that is the claim against the person is never offered as their own claim (story 26).
+      if (claims.own && claims.against && amount === Math.round(Number(claims.against.value.replace(/[^\d.]/g, "")) * 100)) continue;
       if (amount > 0 && inTheStory(amount, story)) return { value: shown(amount), quote: `${fact.label}: ${fact.value}`, from: "reading" };
     }
   }

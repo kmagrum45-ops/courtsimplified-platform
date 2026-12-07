@@ -18,6 +18,7 @@
  * Used only by the new Small Claims flow (behind SC_FLOW_V2): the old screens read the record as before.
  * Pure: no React, no network, no AI call. States no law.
  */
+import { claimsOfStory } from "../caseFile/amounts";
 import type { CaseFile, Slot, SlotFact } from "../caseFile/caseFile";
 import { slotStatus } from "../caseFile/factStatus";
 import { readingFactsOf, type ReadingFact } from "../caseFile/storyOffers";
@@ -62,7 +63,14 @@ export function storyReadOf(record: CaseFile | null | undefined): Record<string,
   const story = (record?.storyText || record?.savedStory || "").trim();
   if (!story) return {};
   const patterns = Object.fromEntries(Object.entries(quotesOf(statedInStory(story, [], "small-claims"))).filter(([fact]) => !READING_ONLY_FACTS.has(fact)));
-  return { ...patterns, ...(record?.readStated ?? {}) } as Record<string, { value: string | string[]; quote: string } | undefined>;
+  const merged = { ...patterns, ...(record?.readStated ?? {}) } as Record<string, { value: string | string[]; quote: string } | undefined>;
+  // The amount by its role (caseFile/amounts.ts): when the story states the person's own claim AND a claim against them, the reading's
+  // amount that is the claim against them is never the person's own amount (story 26: the reading said $1,800, the own claim is $3,000).
+  const claims = claimsOfStory(story);
+  const amount = merged.amount;
+  const amountNumber = (words: string) => Number(words.replace(/[^\d.]/g, ""));
+  if (claims.own && claims.against && amount && typeof amount.value === "string" && amountNumber(amount.value) === amountNumber(claims.against.value)) merged.amount = { value: claims.own.value, quote: claims.own.quote };
+  return merged;
 }
 export type StatedFact = (typeof STATED_FACTS)[number] | (typeof STATED_EXTRAS)[number];
 
