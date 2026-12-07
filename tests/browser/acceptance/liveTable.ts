@@ -170,6 +170,33 @@ fs.writeFileSync(path.join(outDir, "asked-twice.md"), [
     ? each.repeats.map((repeat) => `| ${cell(each.story)} | ${each.seen} | ${each.count} | ${cell(repeat.fact)} | ${cell(`${repeat.given.screen}: ${repeat.given.text}`).slice(0, 120)} | ${cell(repeat.asks.map((ask) => `${ask.screen}: ${ask.text}`).join(" ; ")).slice(0, 240)} |`)
     : [`| ${cell(each.story)} | ${each.seen} | 0 | - | - | - |`]),
 ].join("\n") + "\n");
+// THE SAME WORDS ON EVERY PAGE (Q1, the memory job): each run-<story>.json's seen.factsSeen holds, per page, every element that says which
+// fact it shows (data-fact) with its words. facts-across-pages.md lists, per story and fact, the distinct words and the pages they are on; a
+// fact worded two ways in one story is a DISAGREEMENT. Only the facts named in FACTS_COMPARED are counted (side first; dates and step as their
+// owners wire data-fact).
+const FACTS_COMPARED = (process.env.FACTS_COMPARED || "side").split(",");
+type FactsSeen = { step: string; screen: string; facts: { fact: string; text: string }[] }[];
+const factRows: string[] = [];
+let disagreements = 0;
+for (const file of files.filter((each) => /run-.+.json$/.test(path.basename(each))).sort()) {
+  const run = JSON.parse(fs.readFileSync(file, "utf8")) as { journey: string; seen?: { factsSeen?: FactsSeen } };
+  for (const fact of FACTS_COMPARED) {
+    const words = new Map<string, string[]>();
+    for (const page of run.seen?.factsSeen ?? []) for (const item of page.facts) if (item.fact.trim() === fact) {
+      // A line that holds several facts ("side step") is not compared: only elements that show this one fact.
+      // The side's words as the one function writes them ("Bringing the case (plaintiff)") when the element holds them, else the element's own words.
+      const same = fact === "side" ? /(?:Bringing|Responding to) the case \(\w+\)/.exec(item.text)?.[0] : undefined;
+      const text = same ?? item.text.replace(/^(?:your side|your role|side)[ :]*/i, "").trim();
+      words.set(text, [...(words.get(text) ?? []), page.step]);
+    }
+    if (!words.size) continue;
+    const disagree = words.size > 1;
+    if (disagree) disagreements += 1;
+    factRows.push(`| ${cell(run.journey)} | ${fact} | ${disagree ? "DISAGREE" : "same"} | ${[...words].map(([text, steps]) => `"${cell(text).slice(0, 80)}" on ${steps.join(" ")}`).join("; ")} |`);
+  }
+}
+fs.writeFileSync(path.join(outDir, "facts-across-pages.md"), ["# One fact, the same words on every page", "", `FACT DISAGREEMENTS: ${disagreements} (facts compared: ${FACTS_COMPARED.join(", ")})`, "", "| Story | Fact | Result | Words (and the pages they are on) |", "|---|---|---|---|", ...(factRows.length ? factRows : ["| - | - | - | (no page carried data-fact for the compared facts) |"])].join(String.fromCharCode(10)) + String.fromCharCode(10));
+console.log(`FACT DISAGREEMENTS: ${disagreements} (${FACTS_COMPARED.join(", ")})`);
 const summary = [`# Live run`, "", `- Preview: ${flag("--preview") || "(not given)"}`, `- Commit: ${flag("--commit") || "(not given)"}`, `- Written: ${new Date().toISOString()}`, `- Stories: ${new Set(saved.map((each) => each.journey)).size} of ${journeys.length}; runs saved: ${saved.length} of ${expectedRuns(journeys, "v2").length}`, `- Pages: ${pages}; pages failing: ${failed}`, `- ${askedTwiceLine}`, "", "One row per story and page: [table.md](table.md). Screenshots beside it, one folder per story."].join("\n");
 fs.writeFileSync(path.join(outDir, "summary.md"), summary + "\n");
 console.log(`${pages} pages, ${failed} failing (stories ${new Set(saved.map((each) => each.journey)).size} of ${journeys.length})`);
