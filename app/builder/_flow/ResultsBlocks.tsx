@@ -59,7 +59,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
           <Source cite={ownClaim.deadline.rule} />
           {ownClaim.answerFee ? (
             <div data-testid="own-claim-answer-fee" data-fact="fee" data-fee="sc-defence" className="mt-2 text-sm text-[#16302b]">
-              {OWN_CLAIM_ANSWER_FEE}: ${ownClaim.answerFee.fee.amount}
+              {OWN_CLAIM_ANSWER_FEE.replace("{form}", ownClaim.answerFee.form)}: ${ownClaim.answerFee.fee.amount}
               <Source cite={ownClaim.answerFee.rule} />
               <Source cite={ownClaim.answerFee.fee.cite} />
             </div>

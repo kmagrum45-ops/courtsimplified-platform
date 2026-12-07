@@ -55,6 +55,9 @@ const siteFiles = [...walk("app"), ...walk("src")];
 {
   const screen = read("app/_components/NextStepPractical.tsx");
   check("the card holds no list of forms or fees that only fit while the time runs (it is in practicalFor)", !/ONLY_WHILE_TIME_RUNS/.test(screen));
+  const outside = siteFiles.filter((file) => file !== "src/lib/content-library/nextStepPractical.ts" && /ONLY_WHILE_TIME_RUNS/.test(read(file)));
+  check("no other file in app/ or src/ keeps its own list of what only fits while the time runs (StageAnswerPanel's was moved to leadFormWords)", outside.length === 0, outside.join(", "));
+  check("the card's lead paragraph is made to agree with the step's forms by the owner's leadFormWords, not a screen's own sentence list", /leadFormWords\(/.test(read("app/builder/_components/StageAnswerPanel.tsx")) && !/Form 14B for a mortgage action/.test(read("app/builder/_components/StageAnswerPanel.tsx")));
   const civilSteps = Object.keys(STEP_PRACTICAL).filter((id) => id.startsWith("civil:"));
   const bad: string[] = [];
   let compared = 0;
@@ -102,6 +105,15 @@ const siteFiles = [...walk("app"), ...walk("src")];
     return Boolean(id) && flowFormsOfStep(files.suing, id).length === 0;
   })());
   check("with no step shown, a side that is not known is offered nothing (nobody is taken to be the plaintiff)", flowFormsOfStep(caseFileOfMaster({ courtPath: "small-claims" }, "small-claims"), null).length === 0);
+}
+
+// 3b. Small Claims case pages are gated by the one rule (caseGuidanceReady), never by guidanceIsCurrent alone.
+{
+  const pages = siteFiles.filter((file) => (file.startsWith("app/cases/") || file.startsWith("app/forms/") || file === "app/dashboard/page.tsx") && /\bguidanceIsCurrent\(/.test(read(file)));
+  check("no case page, Forms tab or dashboard asks for current guidance by itself (Small Claims never writes it): they use caseGuidanceReady", pages.length === 0, pages.join(", "));
+  const ownClaim = read("src/lib/case-system/results/ownClaimStep.ts");
+  check("the fee for answering the own claim is read from the plaintiff's step (practicalFor), not picked by id", !/FEES\["sc-defence"\]/.test(ownClaim) && /practicalFor\(ANSWER_TO_OWN_CLAIM_STEP/.test(ownClaim));
+  check("the own-claim line takes its form number from the owner, not from the copy", !/\(Form 9A\)/.test(read("src/lib/case-system/copy/flowCopy.ts").split("OWN_CLAIM_ANSWER_FEE =")[1]?.split("\n")[0] ?? ""));
 }
 
 // 4. data-fact on every element that renders a form number or a fee.

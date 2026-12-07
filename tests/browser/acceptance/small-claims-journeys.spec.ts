@@ -688,6 +688,8 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     const formsTab = await run.screen("Forms page");
     const onTab = await practicalFacts(page, "forms-for-next-step");
     run.add(formsTab.step, "Forms page", "(F) the step's forms and fee, as on page 2", formsPageProblems(pageTwoFacts, onTab));
+    // (H) the catalogue under the card is open too, not the confirm-your-information gate (the Forms tab's own gate, FormsWorkspace).
+    run.add(formsTab.step, "Forms page", "(H) the Forms tab's catalogue is not gated", (await page.getByTestId("forms-intake-gate").count()) > 0 ? ["the Forms tab shows its own intake gate (forms-intake-gate) after page 2 was shown"] : []);
     const savedBefore = (formsTab.text.match(/Saved to your case/g) ?? []).length;
     const unansweredBefore = (formsTab.text.match(/Select an answer/g) ?? []).length;
     await page.reload();

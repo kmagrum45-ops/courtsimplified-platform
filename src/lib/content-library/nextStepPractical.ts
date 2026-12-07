@@ -2907,6 +2907,29 @@ export function feesWithheldFor(stepId: string, responding: boolean, sideKnown: 
 const FORMS_ONLY_WHILE_TIME_RUNS: Readonly<Record<string, ReadonlySet<string>>> = { civil: new Set(["18B"]) };
 const FEES_ONLY_WHILE_TIME_RUNS: ReadonlySet<string> = new Set(["civ-intent"]);
 
+/** The sentences naming what can be done only while the time runs (Form 18B). */
+const SENTENCES_ONLY_WHILE_TIME_RUNS = /\bForm 18B\b|\bnotice of intent to defend\b/i;
+
+/** A paragraph without its sentences that match: the rest, as written. */
+export function withoutSentencesNaming(paragraph: string, naming: RegExp): string {
+  if (!paragraph || !naming.test(paragraph)) return paragraph;
+  return sharedSentences(paragraph).filter((sentence) => !naming.test(sentence)).join(" ").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * THE FORMS A STEP'S OWN WORDS NAME, MADE TO AGREE WITH THE FORMS THE STEP LISTS (round 20, fact "form"): the card's lead paragraph is the
+ * published answer's words, and they can name a form the person is not to use. Here, beside practicalFor, so the rule is in one file:
+ * once the step's time has run out, the sentences naming Form 18B and the notice of intent are left out (Jason, 2026-10-24); and the
+ * "Form 14B for a mortgage action" clause is left out unless the person's words mention a mortgage.
+ */
+export function leadFormWords(paragraph: string, { timeRanOut, userWords }: { timeRanOut: boolean; userWords: string }): string {
+  let text = timeRanOut ? withoutSentencesNaming(paragraph, SENTENCES_ONLY_WHILE_TIME_RUNS) : paragraph;
+  if (!/\bmortgage/i.test(userWords)) {
+    text = text.replace(/,? or Form 14B for a mortgage action/g, "").replace(/ \(Form 14A, or Form 14B for a mortgage action\)/g, " (Form 14A)");
+  }
+  return text;
+}
+
 export function practicalFor(
   stepId: string,
   court: PracticalCourt,

@@ -68,6 +68,8 @@ import {
   type PlainLine,
   type PracticalCourt,
   withoutDivorceApplication,
+  withoutSentencesNaming,
+  leadFormWords,
 } from "@/src/lib/content-library/nextStepPractical";
 import { datesFromPicture, stepFromPicture, type CasePicture } from "@/src/lib/case-system/intake/caseReader";
 import { amountNoteFor } from "@/src/lib/case-system/amountNotes";
@@ -629,7 +631,7 @@ export function NextStepCard({
   // Once the time to defend has passed, the step's sentence about a notice of intent to defend
   // (Form 18B, delivered within that time) is not shown on this card (Jason, 2026-10-24). On
   // this screen only: the published library and the full answer keep their text.
-  const shownLead = courtWords(ranOut ? withoutSentencesNaming(firstParagraph, SENTENCES_ONLY_WHILE_TIME_RUNS) : firstParagraph, court);
+  const shownLead = courtWords(leadFormWords(firstParagraph, { timeRanOut: Boolean(ranOut), userWords }), court);
   const deadlineItem = (deadline: NextStepSummary["deadlines"][number]) => {
     // limitPassedState decides "passed"; deadlineLineFor decides the words, so
     // a statutory counted day on a closed day is never called THE last day
@@ -1331,14 +1333,7 @@ export function courtWords(given: string, court: string): string {
   return text;
 }
 
-/** The sentences naming what can be done only while the time runs (Form 18B). */
-const SENTENCES_ONLY_WHILE_TIME_RUNS = /\bForm 18B\b|\bnotice of intent to defend\b/i;
-
-/** A paragraph without its sentences that match: the rest, as written. */
-export function withoutSentencesNaming(paragraph: string, naming: RegExp): string {
-  if (!paragraph || !naming.test(paragraph)) return paragraph;
-  return splitSentences(paragraph).filter((sentence) => !naming.test(sentence)).join(" ").replace(/\s+/g, " ").trim();
-}
+export { withoutSentencesNaming };
 
 /**
  * The sentences of the civil starting step on starting a claim within the Small Claims limit in the Superior Court (Courts
@@ -1373,9 +1368,6 @@ export function withoutLeaveSentencesForAmount(text: string, amount: number | nu
 
 export function forThisPerson(paragraph: string, { userWords, filingShown, amount = null }: { userWords: string; filingShown: boolean; amount?: number | null }): string {
   let text = withoutLeaveSentencesForAmount(paragraph, amount);
-  if (!/\bmortgage/i.test(userWords)) {
-    text = text.replace(/,? or Form 14B for a mortgage action/g, "").replace(/ \(Form 14A, or Form 14B for a mortgage action\)/g, " (Form 14A)");
-  }
   if (filingShown) {
     text = splitSentences(text)
       .filter((sentence) => !/\bportal\b/i.test(sentence))

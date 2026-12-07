@@ -34,6 +34,9 @@ Each entry is a site file this branch changes and its first site (file:line, mai
 - src/lib/case-system/caseFile/stepDeadlines.ts:23 `CountedDeadline`: carries `statutory` so the Forms tab counts time-ran-out the way the card does.
 - app/cases/[id]/layout.tsx:248 the case layout's gate (`guidanceIsCurrent`): every Small Claims case tab, the Forms tab included, showed "Your information is confirmed ... Show my next step" after page 2 had been shown, because the two pages never write guidanceInputRevision. Now `caseGuidanceReady` (src/lib/case-system/intakeReview.ts:439): Small Claims needs only the confirmed information.
 - app/api/cases/events/route.ts:382, app/api/cases/form-applicability/route.ts:230 and :232, app/api/workspace/organisation/route.ts:545: the same gate on the API side (`withConfirmedGuidance` asked a Small Claims case for saved analysis the two pages never write; 409 on the case page); now `noAnalysisFor: stepFromRecordOnly`, the rule the stage-answer route already used.
+- app/forms/FormsWorkspace.tsx:518 and :879, app/dashboard/page.tsx:105-125: `guidanceIsCurrent` -> `caseGuidanceReady`.
+- app/builder/_components/StageAnswerPanel.tsx:634 and :1335-1380: the time-ran-out sentence list and the 14B clause moved to `leadFormWords` (nextStepPractical.ts).
+- src/lib/case-system/results/ownClaimStep.ts:86, src/lib/case-system/copy/flowCopy.ts:91, app/builder/_flow/ResultsBlocks.tsx:62: the answer fee and its form from the plaintiff's step.
 - scripts/verification/verifyFormOneOwner.ts (new), tests/browser/acceptance/small-claims-journeys.spec.ts (rule F).
 
 ## How searched
@@ -73,5 +76,9 @@ Each entry is a site file this branch changes and its first site (file:line, mai
 | 18 | STILL OWN-WAY | The fee-sentence pattern copied three times (`sideOwnSentences.ts`, `verifyNextStepCard.ts`, `rules.ts`) |
 | 19 | STILL OWN-WAY | `court-fees.json` and `proceduralStages.ts` hold the fee list again as prose |
 | 22 | MOVED (form/fee part 1) | The case layout's gate asked Small Claims for AI-style "current guidance" that its rule-built pages never write: every case tab, the Forms tab included, was the gate (`caseGuidanceReady`) |
+| 23 | STILL OWN-WAY | Family motion to change: Forms 15, 15B, 15C, 15D written in `app/builder/_components/motionToChange.ts:59-85` and shown by MotionToChangeRoute: moved to Job 6 (Family; the lines are legal wording and need the owner's review, so not changed here) |
+| 24 | MOVED (form/fee part 1) | The second copy of the time-ran-out rule in StageAnswerPanel (`SENTENCES_ONLY_WHILE_TIME_RUNS`) and its "Form 14B for a mortgage action" edit of the lead: now `leadFormWords` in nextStepPractical.ts |
+| 25 | MOVED (form/fee part 1) | The own-claim box's answer fee picked by id (`FEES["sc-defence"]`) and "(Form 9A)" typed in the copy: now the plaintiff's step's own form and fee through practicalFor (no value changed) |
+| 26 | MOVED (form/fee part 1) | The Forms tab's catalogue gate (`FormsWorkspace.tsx` forms-intake-gate and the applicability load) and the dashboard's: now `caseGuidanceReady` |
 | 20 | THROUGH THE OWNER | The next-step card on page 2, the case page and the Forms tab (one renderer, `NextStepPractical`) |
 | 21 | THROUGH THE OWNER | Page 2's own-claim box (`ownClaimStep.ts` -> `practicalFor`) |
