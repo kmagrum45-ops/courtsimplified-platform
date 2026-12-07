@@ -9,6 +9,7 @@
  *     the stated belongs-in city, else (and when none was stated) the filed-at city, never "" while one is recorded.
  *  2. Every page's line for the office (page 2's review, the case page's "what we have", both through flowAnswerLines) shows
  *     the owner's words, so the line and the next-step card say the same city.
+ *  2b. The AI context builder (aiContext/courtOffice.ts) gives the AI the owner's words and city, nothing when none is held.
  *  3. The filled Forms 9A and 8A put the owner's words in the court box (never "not held in the case record" while it is
  *     held) and the generated PDF's court location is the owner's words, never the city where the person lives.
  *  4. THE GUARD: every place in app/ or src/ that reads, picks or shows the court office its own way (five shapes, below) is
@@ -36,6 +37,7 @@ import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { FORM_9A } from "../../src/lib/case-system/forms/maps/form9A";
 import { FORM_8A } from "../../src/lib/case-system/forms/maps/form8A";
 import { NOT_KNOWN_YET } from "../../src/lib/case-system/copy/flowCopy";
+import { caseContextForAi } from "../../src/lib/case-system/caseFile/aiContext";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -62,6 +64,11 @@ const withBelongs = { ...fileOf({ [COURT_OFFICE_QUESTION]: "Ottawa" }), readStat
 check("the wrong-place step: the stated belongs-in city", JSON.stringify(stepOfficeOf(withBelongs, WRONG_PLACE_STEP)) === JSON.stringify({ city: "Kingston", belongs: true }));
 check("the wrong-place step with no belongs-in city stated: the recorded filed-at office, never nothing", JSON.stringify(stepOfficeOf(fileOf({ [COURT_OFFICE_QUESTION]: "Ottawa" }), WRONG_PLACE_STEP)) === JSON.stringify({ city: "Ottawa", belongs: false }));
 check("any other step: the filed-at office, even when a belongs-in city is stated", JSON.stringify(stepOfficeOf(withBelongs, "defendant:served-defence-period-running")) === JSON.stringify({ city: "Ottawa", belongs: false }));
+
+// 1b. The AI is given the court office from the same owner, in the same words (aiContext/courtOffice.ts).
+const aiOffice = (file: CaseFile) => caseContextForAi(file).courtOffice;
+check("the AI context carries the owner's words and city", JSON.stringify(aiOffice(fileOf({ [COURT_OFFICE_QUESTION]: "the Ottawa courthouse on Elgin" }))) === JSON.stringify({ notKnown: false, words: "Ottawa", city: "Ottawa" }));
+check("the AI context: not sure is not known, no answer is nothing", JSON.stringify(aiOffice(fileOf({}, [COURT_OFFICE_QUESTION]))) === JSON.stringify({ notKnown: true }) && aiOffice(fileOf({})) === null);
 
 // 2. Every page's line shows the owner's words.
 for (const [name, file, want] of [

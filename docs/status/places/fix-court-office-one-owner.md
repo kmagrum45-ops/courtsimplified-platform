@@ -63,7 +63,7 @@ counts these rows and prints `OWN-WAY PLACES: N of 30`; the count may only shrin
 | 26 | MOVED | [shown, PDF] src/lib/case-system/forms/maps/form9A.ts:42, :95-97 the Defence's court boxes said "The court office is not held in the case record yet" when the record held it; now the court name box is filled from the owner |
 | 27 | MOVED | [shown, PDF] src/lib/case-system/forms/maps/form8A.ts:24, :45 the Affidavit of Service's court boxes, the same |
 | 28 | STILL OWN-WAY | [shown, PDF] src/lib/case-system/forms/maps/form10A.ts:54, :72-74 the Defendant's Claim's court boxes (src/lib/case-system/copy/formBoxCopy.ts:14). The map names the office "the defendant's claim is filed at"; whether that is always the claim's office is a rule not read here (G7): left for the owner |
-| 29 | STILL OWN-WAY | [AI] src/lib/case-system/caseFile/aiContext/courtOffice.ts (PR #677, not merged): returns null. Wired to courtOfficeOf once #677 merges |
+| 29 | MOVED | [AI] src/lib/case-system/caseFile/aiContext/courtOffice.ts (from PR #677) returned null; now courtOfficeForAi reads courtOfficeOf (CARRIES true; scripts/verification/aiContextCarries.json 2 -> 3) |
 | 30 | STILL OWN-WAY | [AI] src/lib/case-system/caseRecord.ts:234 "City: {record.city} (from their intake)" to the law chat (app/api/assistant/law/route.ts) and the strategy step: the home city, labelled only "City"; the court office is never given. Moves when those AI sites read the builder (Job 4b) |
 
 Also corrected, not a place of the fact: src/lib/content-library/nextStepCardInventory.ts:116 said the office list's intro
@@ -102,3 +102,4 @@ The older draft's 96 rows were re-read; rows that are not this fact are listed a
 - src/lib/case-system/forms/mapHelpers.ts (the court office boxes, read from the owner, for Forms 9A and 8A)
 - app/api/generate-form/route.ts (row 4)
 - src/lib/content-library/nextStepCardInventory.ts (the stale description)
+- src/lib/case-system/caseFile/aiContext/courtOffice.ts (row 29)
