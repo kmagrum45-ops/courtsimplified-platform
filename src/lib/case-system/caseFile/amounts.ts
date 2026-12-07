@@ -12,6 +12,7 @@
  * claim. What the story says is a suggestion the person confirms (CLAUDE.md s. 4); the own claim becomes held when the person
  * answers the amount, and the claim against them is shown beside it as the story states it.
  */
+import { amountNumber } from "../format/dollarFigures";
 import { moneyMentions, type ClaimAmount } from "../claimAmount";
 import type { CaseFile } from "./caseFile";
 
@@ -37,7 +38,8 @@ export function claimsOfStory(words: string): StoryClaims {
   return { own: one("claim"), against: one("against") };
 }
 
-const digits = (words: string) => Number(words.replace(/[^\d.]/g, ""));
+// A figure that cannot be read is NaN, which equals nothing: two unreadable amounts are never "the same figure".
+const digits = (words: string) => amountNumber(words) ?? Number.NaN;
 
 export type HeldClaims = {
   /** The person's own claim, as the case holds it ("" when it holds none). */

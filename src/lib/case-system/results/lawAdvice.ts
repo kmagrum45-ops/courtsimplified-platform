@@ -20,6 +20,7 @@
  *   fee                     a dollar amount that is not a fee on the fee list (nextStepPractical.ts FEES).
  * Pure. States no law of its own.
  */
+import { dollarFiguresIn } from "../format/dollarFigures";
 import lawMap from "../../../../docs/law-map/small-claims.json";
 import { OFFICIAL_URLS, SOURCE_NAMES, type CorpusSourceId } from "../stage-map/citations";
 import { findStage } from "../stage-map/stageMap";
@@ -54,7 +55,7 @@ const reviewed = (item: MapItem) => Boolean(item.review && (item.review.verdict 
 const pinKey = (pinpoint: string) => pinpoint.replace(/\s+/g, "").toLowerCase();
 const samePin = (a: string, b: string) => { const x = pinKey(a), y = pinKey(b); return x === y || x.startsWith(`${y}(`) || y.startsWith(`${x}(`); };
 const FEE_AMOUNTS = new Set(Object.values(FEES).filter((fee) => fee.court === "small-claims").map((fee) => fee.amount));
-const dollars = (text: string) => [...text.matchAll(/\$\s?(\d[\d,]*(?:\.\d{2})?)/g)].map((found) => Number(found[1].replace(/,/g, "")));
+const dollars = (text: string) => dollarFiguresIn(text).map((figure) => figure.value);
 
 /** The entries the reading may choose from: every entry that could pass the first checks, as "id: title". */
 export function adviceCatalogue(): string {

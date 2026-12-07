@@ -1,4 +1,5 @@
 /** Review provenance on workflowStatus; intakeCompleted remains the completion flag. */
+import { amountNumber } from "./format/dollarFigures";
 import { retrievalSideOf, sideWordOf } from "./caseFile/side";
 import { sentences as sharedSentences } from "./sentences";
 import { suggestionFits } from "./caseFile/factTypes";
@@ -901,7 +902,7 @@ function statedValues(read: StoryReading): Stated {
     const found = read[fact];
     if (!found) continue;
     const value = Array.isArray(found.value) ? found.value.join(", ") : found.value;
-    if (value.trim()) out[fact] = fact === "amount" ? value.replace(/[$,s]/g, "") : value;
+    if (value.trim()) out[fact] = fact === "amount" && amountNumber(value) !== null ? String(amountNumber(value)) : value;
   }
   return out;
 }

@@ -18,6 +18,7 @@
  * Used only by the new Small Claims flow (behind SC_FLOW_V2): the old screens read the record as before.
  * Pure: no React, no network, no AI call. States no law.
  */
+import { amountNumber } from "../format/dollarFigures";
 import { claimsOfStory } from "../caseFile/amounts";
 import type { CaseFile, Slot, SlotFact } from "../caseFile/caseFile";
 import { slotStatus } from "../caseFile/factStatus";
@@ -68,8 +69,7 @@ export function storyReadOf(record: CaseFile | null | undefined): Record<string,
   // amount that is the claim against them is never the person's own amount (story 26: the reading said $1,800, the own claim is $3,000).
   const claims = claimsOfStory(story);
   const amount = merged.amount;
-  const amountNumber = (words: string) => Number(words.replace(/[^\d.]/g, ""));
-  if (claims.own && claims.against && amount && typeof amount.value === "string" && amountNumber(amount.value) === amountNumber(claims.against.value)) merged.amount = { value: claims.own.value, quote: claims.own.quote };
+  if (claims.own && claims.against && amount && typeof amount.value === "string" && (amountNumber(amount.value) ?? Number.NaN) === (amountNumber(claims.against.value) ?? Number.NaN)) merged.amount = { value: claims.own.value, quote: claims.own.quote };
   // The claim against the person, beside their own claim: offered once as a story fact (caseFile/amounts.ts), never asked.
   if (claims.own && claims.against) merged.claimAgainst = { value: claims.against.value, quote: claims.against.quote };
   return merged;

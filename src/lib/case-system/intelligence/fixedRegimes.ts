@@ -17,6 +17,7 @@
  * wrong court, so each signal needs the context that makes it unambiguous.
  */
 
+import { figureValue } from "../format/dollarFigures";
 import type { Side } from "../caseFile/side";
 import { getOutOfScopeForum, type OutOfScopeForum, type OutOfScopeForumId } from "./outOfScopeForums";
 import { coherentForum, hasTenancyEndedSignal, keywordCourtArea, namesExistingSmallClaimsCase } from "./tribunalSignals";
@@ -165,13 +166,7 @@ const CLAIMED_AMOUNT = new RegExp(
 /** The person says they will give up the amount over the limit to stay in Small Claims. */
 const WAIVES_EXCESS = /\b(?:give up|giving up|waive|waiving|abandon|abandoning|forgo|forgoing)\b[^.?!\n]{0,80}\b(?:extra|excess|rest|difference|over|above|amount)\b|\bstay in small claims\b/i;
 
-function toNumber(digits: string, unit: string | undefined): number {
-  let value = Number(digits.replace(/,/g, ""));
-  const u = (unit || "").toLowerCase();
-  if (u === "k" || u === "thousand") value *= 1_000;
-  if (u === "million") value *= 1_000_000;
-  return value;
-}
+const toNumber = (digits: string, unit: string | undefined): number => figureValue(digits, unit);
 
 export function claimedAmounts(story: string): number[] {
   const out: number[] = [];

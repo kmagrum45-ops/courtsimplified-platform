@@ -14,6 +14,7 @@
  *
  * Pure. States no law. No model (the reading was made earlier, and is only read here).
  */
+import { amountNumber, figureValue } from "../format/dollarFigures";
 import { amountOfferFromStory, namesInStory, oneClickQuote } from "../../../../app/builder/_components/storyAnswers";
 import { businessOtherSideIn } from "./storyFacts";
 import { sentences } from "../sentences";
@@ -57,7 +58,7 @@ export function readingFactsOf(sections: Record<string, unknown> | undefined, st
 }
 
 const AMOUNT_IN = /\$\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/;
-const cents = (digits: string) => Math.round(Number(digits.replace(/,/g, "")) * 100);
+const cents = (digits: string) => Math.round(figureValue(digits) * 100);
 /** Every dollar amount the story writes, in cents, once each. */
 const storyAmounts = (story: string) => [...new Set([...story.matchAll(new RegExp(AMOUNT_IN.source, "g")), ...story.matchAll(/\b(?:quote[sd]?|quoted|estimate[sd]?)\b(?:\s+(?:of|for|was|is|came to|at))*\s+(\d{1,3}(?:,\d{3})+(?:\.\d{2})?|\d+(?:\.\d{2})?)\b/gi)].map((match) => cents(match[1])).filter((value) => value > 0))];
 
@@ -103,7 +104,7 @@ export function offeredAmount(story: string, reading: readonly ReadingFact[], op
       // One click: a quote or estimate only when it is the story's only amount (storyAnswers.ts oneClickQuote).
       if (options.oneClick && label === AMOUNT_LABELS[1] && !oneClickQuote(story, amount / 100)) continue;
       // The reading's amount that is the claim against the person is never offered as their own claim (story 26).
-      if (claims.own && claims.against && amount === Math.round(Number(claims.against.value.replace(/[^\d.]/g, "")) * 100)) continue;
+      if (claims.own && claims.against && amount === Math.round((amountNumber(claims.against.value) ?? Number.NaN) * 100)) continue;
       if (amount > 0 && inTheStory(amount, story)) return { value: shown(amount), quote: `${fact.label}: ${fact.value}`, from: "reading" };
     }
   }
