@@ -39,6 +39,12 @@ src/lib/case-system/caseFile/otherParty.ts otherPartyOf, gives each of the other
 - src/lib/case-system/forms/formContext.ts:39 the other side of every form is otherPartyOf(file).list.
 - src/lib/case-system/forms/maps/form10A.ts:80 the Defendant boxes read the other party (were blank; found by stream a3), no form wording changed.
 - src/lib/case-system/parties/partiesHeld.ts:16 reads otherPartyOf.
+- app/_components/HomeLocationGate.tsx:457 R4 fix (reviewer, row 42): on the Small Claims pages the reading's other party is no longer written as an answer without a click.
+- src/lib/case-system/caseFile/caseFileOfMaster.ts:70 the owner's older copies include extra.otherPartyName (generate-form's own search is deleted).
+- src/lib/case-system/caseFile/factRecord.ts:212 the saved title is written through otherPartyOf.
+- src/lib/case-system/claimDraftEngine.ts:167 the Small Claims claim draft reads otherPartyOf.
+- src/lib/case-system/drafts/respondingDocumentDraft.ts:76 no fallback to intake.otherParty when names are given.
+- src/lib/case-system/drafts/caseDrafts.ts:246 yourStoryDraft deleted (no caller).
 
 ## The fact (from the 4 Dec draft)
 
@@ -492,7 +498,7 @@ Every one of the 96 places of the draft, with its state after this PR. OWN-WAY m
 way (declared, shrink-only, a later job). The guard (npm run test:other-party-one-owner) prints OWN-WAY PLACES: N of M from this table and fails if N rises
 above the number in the table's own history line below.
 
-History of the count: 96 of 96 before any fix; 65 after part 1 (#679); 19 after part 2 (this table), with 31 rows carrying an R6 reason for a reviewer to accept.
+History of the count: 96 of 96 before any fix; 65 after part 1 (#679); 19 after part 2 (this table). The reviewer's count of #691 was 24: the 19, plus rows 55, 57 and 15 still working out the name their own way, plus 2 places the table missed. This update moves 55, 57 and 15 fully to the owner, deletes the missed dead function yourStoryDraft (empty search), and lists the other missed place (FamilyIntake buildNarrative) under row 13 as Job 6. Row 42's R4 breach is fixed.
 
 | Row | State | Detail |
 |---|---|---|
@@ -508,14 +514,14 @@ History of the count: 96 of 96 before any fix; 65 after part 1 (#679); 19 after 
 | 10 | R6 store | the AI's reading text is shown as the AI's own words (a suggestion with its source), never the case's other party |
 | 11 | R6 offer | the checked reading's name is offered once as a suggestion with its source (R4); once confirmed the record holds it |
 | 12 | through the owner | analysis copies are read only as the owner's last fallback (otherPartyOfMaster) |
-| 13 | R6 Civil (Job 6) | Civil's saved story line |
+| 13 | R6 Civil (Job 6) | Civil's saved story line, and FamilyIntake.tsx buildNarrative's "Other party: ..." line (Family, Job 6; found by the reviewer) |
 | 14 | OWN-WAY | The old address, phone and email copies: intakeData.extra.defendantAddress, otherPartyAddress, -- declared, a later job (own reader or held copy) |
-| 15 | MOVED (part 2) | partiesTitle (the saved title) reads the first other party through otherPartyOf |
-| 16 | through the owner | cases.title is written from the owner's name (builder/page.tsx reads otherPartyOfMaster through heldWordsOf of the same case file) |
+| 15 | MOVED (part 2) | partiesTitle and applyFactWrites (factRecord.ts) both write the saved title from otherPartyOf |
+| 16 | through the owner | cases.title is written from otherPartyHeldOfMaster (settled: none; else the first name); the builder's own copy is no longer a fallback |
 | 17 | R6 store | casePicture.otherParty is kept and never shown or read (searched: no reader) |
 | 18 | R6 store | the column is read and never written (searched: no writer); its rows are the person's own log entries |
 | 19 | R6 store | the browser copy is the same record the owner reads, not a second one |
-| 20 | R6 dead | builderDraftStorage.ts's field has no caller (searched) |
+| 20 | R6 dead in the site | builderDraftStorage.ts is imported by the site only for a type (HomeLocationGate.tsx:19); its functions are used by suites (verifyBuilderPersistenceReliability, verifyScenarioMatrix) and listed in oneWriterAllowed/oneWriterBaseline: listed for the clean-up stream, not deleted here |
 | 21 | R6 store | a saved draft keeps the words it was made with; draftFreshness reads the owner to say it is out of date |
 | 22 | R6 Family (Job 6) | child support page state |
 | 23 | through the owner | readParties: the record's reader |
@@ -537,7 +543,7 @@ History of the count: 96 of 96 before any fix; 65 after part 1 (#679); 19 after 
 | 39 | MOVED (part 2) | partiesTitle reads otherPartyOf; caseTitleFromIntake only words the title |
 | 40 | R6 Family (Job 6) | child support prefill |
 | 41 | MOVED (part 2) | formContextOfFile takes the other side from otherPartyOf(file).list |
-| 42 | R6 offer | offeredOtherParty is the one offer reader; its result is a suggestion the person confirms |
+| 42 | R6 offer | offeredOtherParty is the one offer reader; its result is a suggestion with its source. Reviewer's finding on #691 (R4 breach): HomeLocationGate.tsx called goToIntake(path, answers, true) with no click on Small Claims and wrote the offer to home.otherParty as an answer. FIXED: both calls now pass false; only a click on the reading's own button (key understanding:) accepts the name. The Parties step offers it once, with its source |
 | 43 | R6 offer | reads the reading's lines for an offer only |
 | 44 | R6 offer | the story's role words feed an offer only, never a held fact |
 | 45 | R6 offer | story patterns feed an offer only |
@@ -550,9 +556,9 @@ History of the count: 96 of 96 before any fix; 65 after part 1 (#679); 19 after 
 | 52 | OWN-WAY | src/lib/case-system/caseFile/factTypes.ts:57 (otherParty: "name") and :237-242 partyDetailFits: a place or a -- declared, a later job (own reader or h |
 | 53 | OWN-WAY | src/lib/case-system/caseFile/factPlaces.ts:113-115, 162, 175, 225, 244, 258, 273-274, 321, 336, 349-350: the -- declared, a later job (own reader or h |
 | 54 | MOVED (part 2) | caseReview takes the other party from otherPartyOfMaster; the findings read it |
-| 55 | MOVED (part 2) | generate-form's other party name reads otherPartyOfMaster / settled; no own search when the case says removed |
+| 55 | MOVED (part 2) | generate-form's other party name reads otherPartyOfMaster only (and settled); its own search of the saved row (extra.otherPartyName, deepPick) is deleted, extra.otherPartyName is one of the owner's older copies |
 | 56 | OWN-WAY | src/lib/case-system/caseFile/chatTurnFacts.ts:91 formAnalysisInput: the analysis is given the slot's value. -- declared, a later job (own reader or he |
-| 57 | MOVED (part 2) | the starting draft reads otherPartyOf; the responding draft is given otherPartyOf's names by its callers |
+| 57 | MOVED (part 2) | the starting draft and, for Small Claims, claimDraftEngine's draftSmallClaimsPlaintiffClaim read otherPartyOf; the responding draft takes otherPartyOf's names and no longer falls back to intake.otherParty when names are given |
 | 58 | OWN-WAY | The Parties step: held names with Change, the story's offers (PartiesStep.tsx:157-166), "A person or a -- declared, a later job (own reader or held co |
 | 59 | MOVED (this PR) | IntakeReviewPanel heldWords reads otherPartyOf |
 | 60 | R6 Civil (Job 6) | the Civil form's box |
