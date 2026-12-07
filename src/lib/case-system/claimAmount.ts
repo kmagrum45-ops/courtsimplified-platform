@@ -40,10 +40,10 @@ const KINDS: [Kind, RegExp][] = [
   // "is suing me for $6,000") is never the person's own amount (messy pack case 19).
   // Also what they say the person owes ("says I owe $4,200", "I disagree that I owe $4,200", "wants me to pay $4,200"):
   // the claim against them, never their own amount (Chrome milestone test of #550, S6).
-  ["against", /\b(?:serve[sd]? (?:me|him|her|them|us) with (?:a|their|his|her) claim|su(?:e|es|ed|ing) (?:me|him|her|us)\b|claim(?:s|ed)? against (?:me|him|her|us)\b|(?:says?|said|claims?|claimed|alleges?|alleged|insists?) (?:that )?(?:i|we) owe\b|(?:disagree|dispute|deny|denied) (?:that )?(?:i|we) owe\b|wants? (?:me|us) to pay\b)/i],
+  ["against", /\b(?:serve[sd]? (?:me|him|her|them|us) with (?:a|their|his|her) claim|su(?:e|es|ed|ing) (?:me|him|her|us)\b|claim(?:s|ed)? against (?:me|him|her|us)\b|(?:says?|said|saying|claims?|claimed|claiming|alleges?|alleged|alleging|insists?) (?:that )?(?:i|we) owe\b|(?:disagree|dispute|deny|denied) (?:that )?(?:i|we) owe\b|wants? (?:me|us) to pay\b)/i],
   ["owed", /\b(?:invoiced?|billed|still owe[sd]?|owe[sd]?|owing|is owed|are owed|outstanding|unpaid|balance|remaining|left to pay|still due|never paid (?:me|us)|(?:didn'?t|did not|won'?t|will not|refuses? to|refused to) pay (?:me|us)(?: back)?)\b/i],
   // "I think about $75,000" after "I want to sue …" is the amount they put on the claim (Charter re-test).
-  ["claim", /\b(?:claim(?:ing|ed)?|su(?:e|ing) (?:\w+ )?for|(?:want(?:s|ed)?|get|recover) [^.]{0,30}?\bback|money back|lost|total|i think (?:it'?s |it is )?(?:about|around|roughly))\b/i],
+  ["claim", /\b(?:claim(?:ing|ed)?|su(?:e|ing) (?:\w+ )?for|(?:I|we)(?: sued| have sued| am suing| are suing|'m suing|’m suing)\b|(?:want(?:s|ed)?|get|recover) [^.]{0,30}?\bback|money back|lost|total|i think (?:it'?s |it is )?(?:about|around|roughly))\b/i],
   // A fee before the damage: "a $3,800 repair fee" is a fee (#470 re-test).
   ["fee", /\bfees?\b|\bcharge[sd]?\b|\binterest\b|\bfines?\b|\bpenalt(?:y|ies)\b|\bcommission\b/i],
   ["damage", /\bdamage[sd]?\b|\brepair\w*\b|\breplac\w*\b|\bestimate[sd]?\b/i],
@@ -130,7 +130,9 @@ export function claimAmountFromStory(story: string): ClaimAmount | null {
     const total = numbers.reduce((sum, value) => sum + Number(value), 0);
     if (Number.isFinite(total) && total > 0) return { value: formatAmount(total), quote: sentence };
   }
-  const mentions = moneyMentions(story);
+  // The person's OWN claim: an amount the other side claims against them is never counted here (story 26: "I sued ... for $3,000 ... his
+  // Defendant's Claim saying I owe him $1,800" read as two amounts, so the own $3,000 was unclear; amounts.ts claimsOfStory reads the other one).
+  const mentions = moneyMentions(story).filter((mention) => mention.kind !== "against");
   const distinct = (list: Mention[]) => [...new Set(list.map((mention) => mention.number))];
   for (const kind of CLAIMABLE) {
     const said = mentions.filter((mention) => mention.kind === kind);

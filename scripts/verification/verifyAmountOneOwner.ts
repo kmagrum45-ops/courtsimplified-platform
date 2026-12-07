@@ -1,0 +1,94 @@
+/**
+ * THE AMOUNT HOLDS TWO LABELLED VALUES, ONE OWNER (site owner's memory job, round 20, 7 Dec 2026; places list
+ * docs/status/places/fix-amount-one-owner.md).
+ *
+ * What it checks:
+ *  1. The owner (caseFile/amounts.ts claimsOfStory / claimsOf): story 26 ("I sued my contractor ... for $3,000 ... his Defendant's
+ *     Claim saying I owe him $1,800") holds the person's OWN claim $3,000 and the claim AGAINST them $1,800, each with its label;
+ *     the offered amount is the own claim. The person only being sued holds just the claim against them (their one amount, shown
+ *     as before), never the same figure twice; two different amounts in one role are unclear, so none.
+ *  2. Every acceptance story: the amount offered for a story stating no own claim is unchanged in role (the claim against the
+ *     person being sued), and a story with an own claim and a claim against holds both.
+ *  3. Every screen that shows the amount (page 2, the case page, the printable file, the case snapshot) reads claimsOf and marks
+ *     each value data-fact="amount" with data-claim="own" or "against"; the AI's facts text labels both.
+ *  4. THE GUARD: prints "OWN-WAY PLACES: N of M" counted from the places table; the count may only shrink (OWN_WAY_CEILING).
+ *
+ * Failure it exists to catch: a case with two claims showing only one of them on every page (story 26: $1,800 on page 2, the case
+ * page, the forms page, after Back and after refresh, where the answer key has $3,000).
+ *
+ * Run: npm run test:amount-one-owner
+ */
+import fs from "node:fs";
+import { claimsOf, claimsOfStory, AMOUNT_AGAINST_LABEL } from "../../src/lib/case-system/caseFile/amounts";
+import { offeredAmount } from "../../src/lib/case-system/caseFile/storyOffers";
+import { storyReadOf } from "../../src/lib/case-system/flow/storyStated";
+import { journeysOf, DOC } from "../../tests/browser/acceptance/rules";
+import type { Slot } from "../../src/lib/case-system/caseFile/caseFile";
+
+let failures = 0;
+const check = (name: string, ok: boolean, detail = "") => {
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok || !detail ? "" : `\n      ${detail}`}`);
+  if (!ok) failures += 1;
+};
+const read = (file: string) => fs.readFileSync(file, "utf8");
+const journeys = journeysOf(read(DOC));
+const story = (id: string) => journeys.find((journey) => journey.id === id)?.story ?? "";
+const answered = (value: string): Slot => ({ state: "answered", value, confirmed: true });
+const none: Slot = { state: "not-asked", confirmed: false };
+
+// 1. The owner, on story 26.
+const s26 = claimsOfStory(story("26"));
+check("story 26: the own claim is $3,000", s26.own?.value === "$3,000", JSON.stringify(s26.own));
+check("story 26: the claim against the person is $1,800", s26.against?.value === "$1,800", JSON.stringify(s26.against));
+check("story 26: the amount offered is the own claim, not the claim against them", offeredAmount(story("26"), [])?.value === "$3,000", JSON.stringify(offeredAmount(story("26"), [])));
+const held = claimsOf({ amount: answered("$3,000"), storyText: story("26") });
+check("the case holds both, labelled: own $3,000, against $1,800", held.own === "$3,000" && held.against?.value === "$1,800" && AMOUNT_AGAINST_LABEL === "The claim against you", JSON.stringify(held));
+// R4: the claim against the person is a suggestion with its source until they confirm it once (the Understood step's Yes), then held.
+const offeredOnce = claimsOf({ amount: answered("$3,000"), storyText: story("26"), storyStated: { claimAgainst: { value: "$1,800", quote: "q" } } });
+check("offered from the story, not confirmed yet", offeredOnce.against?.value === "$1,800" && offeredOnce.against.confirmed === false, JSON.stringify(offeredOnce));
+const confirmedOnce = claimsOf({ amount: answered("$3,000"), storyText: story("26"), storyStated: {}, answers: { claimAgainst: "$1,800" } });
+check("confirmed once: held, and never offered again", confirmedOnce.against?.confirmed === true && confirmedOnce.against.value === "$1,800", JSON.stringify(confirmedOnce));
+const declined = claimsOf({ amount: answered("$3,000"), storyText: story("26"), storyStated: {} });
+check("said \"No, that's not right\" (the flow offers it no more): not shown", declined.against === null, JSON.stringify(declined));
+const flowRecord = storyReadOf({ storyText: story("26") } as unknown as Parameters<typeof storyReadOf>[0]);
+check("the flow's reading offers the claim against the person once as a stated fact", (flowRecord as Record<string, { value: string } | undefined>).claimAgainst?.value === "$1,800");
+check("the person being sued holds one amount, never the same figure twice", claimsOf({ amount: answered("$3,200"), storyText: story("5") }).against === null);
+check("no amount held: nothing own, and the claim against them is not invented", claimsOf({ amount: none, storyText: story("26") }).own === "" && claimsOf({ amount: none, storyText: story("26") }).against === null);
+check("no case file: nothing", claimsOf(null).own === "" && claimsOf(undefined).against === null);
+check("two different amounts in one role are unclear, so none", claimsOfStory("Dana says I owe $500. Priya says I owe $900.").against === null);
+// The checked reading's amount that is the claim against the person is never the person's own amount (live run, 7 Dec 2026).
+const readAs = (value: string) => storyReadOf({ storyText: story("26"), readStated: { amount: { value, quote: value } } } as unknown as Parameters<typeof storyReadOf>[0]).amount?.value;
+check("the reading's $1,800 for story 26 is replaced by the own claim $3,000", readAs("$1,800") === "$3,000", String(readAs("$1,800")));
+check("a reading's amount that is not the claim against them is kept", readAs("$3,000") === "$3,000" && readAs("$2,500") === "$2,500");
+
+// 2. Every acceptance story.
+const bad: string[] = [];
+for (const journey of journeys) {
+  const claims = claimsOfStory(journey.story);
+  const offered = offeredAmount(journey.story, [])?.value ?? "";
+  // A story that states a claim against the person and the answer key says so: that amount is the case's amount (rule (x)).
+  if (journey.claimedAgainst && !claims.own && offered.replace(/[^\d]/g, "") !== journey.claimedAgainst.replace(/[^\d]/g, "")) bad.push(`${journey.id}: offered ${offered}, the claim against them is ${journey.claimedAgainst}`);
+  if (claims.own && claims.against && offered !== claims.own.value) bad.push(`${journey.id}: both claims stated, offered ${offered}, not the own ${claims.own.value}`);
+}
+check("every story keeps its amount's role (the claim against the person being sued; the own claim when both are stated)", bad.length === 0, bad.join("; "));
+
+// 3. The screens.
+const SCREENS = ["app/builder/_flow/CaseTogether.tsx", "app/cases/_components/CaseFilePanel.tsx", "app/cases/[id]/case-file/page.tsx", "app/builder/_components/IntelligenceOverviewPanel.tsx"];
+for (const screen of SCREENS) {
+  const text = read(screen);
+  check(`${screen} reads claimsOf and marks both values (data-fact amount, data-claim own / against)`, text.includes("claimsOf(") && text.includes('data-claim="against"') || (text.includes("claimsOf(") && text.includes('"against"')), "");
+  check(`${screen} marks the own amount`, text.includes('"own"'));
+}
+const record = read("src/lib/case-system/caseRecord.ts");
+check("the AI's facts text labels both values", record.includes("The claim against them:") && record.includes("claimsOf("));
+
+// 4. The places table, counted.
+const placesPath = "docs/status/places/fix-amount-one-owner.md";
+const rows = [...read(placesPath).matchAll(/^\| (\d+) \| ([^|]+?) \| /gm)].map((match) => match[2].trim());
+const ownWay = rows.filter((state) => state === "OWN-WAY").length;
+const OWN_WAY_CEILING = 2; // shrink-only: lower it when a place moves.
+console.log(`OWN-WAY PLACES: ${ownWay} of ${rows.length}`);
+check(`the own-way count may only shrink (ceiling ${OWN_WAY_CEILING}; lower it when it drops)`, ownWay === OWN_WAY_CEILING, `the table holds ${ownWay}`);
+
+console.log(failures ? `\n${failures} check(s) failed.` : "\nAll amount one-owner checks passed.");
+process.exit(failures ? 1 : 0);

@@ -26,7 +26,9 @@ export type CaseFact =
   | "timeline" | "livingSituation" | "livingHistory" | "property" | "adoption" | "missingEvidence" | "yourName"
   | "divorceSought" | "cohabitation" | "municipality" | "otherPartyMunicipality"
   // The person being sued's own claim, a defendant's claim (site owner, 1 Dec 2026): asked once each, after they say yes.
-  | "ownClaimAmount" | "ownClaimFor" | "ownClaimAgainst" | "ownClaimConnection";
+  | "ownClaimAmount" | "ownClaimFor" | "ownClaimAgainst" | "ownClaimConnection"
+  // The claim against the person beside their own claim (story 26), offered once from the story, never asked.
+  | "claimAgainst";
 
 const FACTS: Record<string, readonly CaseFact[]> = {
   // The situation questions (situation.ts).
