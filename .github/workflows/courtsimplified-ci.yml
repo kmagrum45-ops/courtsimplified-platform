@@ -560,6 +560,11 @@ jobs:
       - name: Amount has two labelled values -- own and against, held and shown everywhere the amount is shown
         run: npm run test:amount-one-owner
 
+      # Round 20, fact "kind of claim": one owner (caseFile.ts claimKindOf); a new copy of the kind's confirmed state or name fails; the
+      # deleted copies stay deleted; prints OWN-WAY PLACES: N of 37 from its places list.
+      - name: Kind of claim has one owner -- no new copy of its confirmed state or name, and the deleted copies stay deleted
+        run: npm run test:kind-of-claim-one-owner
+
       # Round 20, fact "court office": one owner (caseFile/courtCity.ts courtOfficeOf); the same words on every page, form and PDF;
       # a new reader of the office its own way fails; prints OWN-WAY PLACES: N of 30 from its places list.
       - name: Court office has one owner -- the same words on every page, form box and PDF, and a new copy fails
