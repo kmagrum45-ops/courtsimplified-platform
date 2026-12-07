@@ -55,6 +55,7 @@ for (const one of all.sort((a, b) => a.key.localeCompare(b.key, "en", { numeric:
   const rows: Row[] = [];
   const row = (step: string, screen: string, rule: string, problems: string[]) => rows.push({ step, screen, rule, pass: problems.length === 0, seen: problems.join("; ").slice(0, 600) || "ok" });
   for (const saved of screens) {
+    if (saved.agreementOnly) continue; // captured for the agreement check and the counter only (agreement.ts)
     rows.push(...screenRows(journey, saved));
     // Page 2 of the two pages ("Next step: Your case, together") holds the old review's lines, and is checked as it was.
     const reviewLike = saved.screen === "Review" || saved.screen === "Next step: Your case, together";
