@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-364 documented, 26 without a header.
+365 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -18,6 +18,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:ai-call-log-sink` | **Does a test run write to the live database? It must not.**<br>COSTS NOTHING. No model call, no network, no database — which is the entire point, and is asserted rather than assumed: the Supabase client factory is replaced with one that throws, and the check fails if anything builds a client. |
 | `npm run test:ai-call-logging` | **Every model call is attributable in the audit log.**<br>COSTS NOTHING. Reads source off disk. No network, no AI, no database. |
 | `npm run test:ai-call-sites` | **THE AI COUNTERS (owner's memory job, 5 Dec 2026, M1.3): how many AI call sites still take their case facts from somewhere other**<br>than the one builder, and how many are not inside `withNameLabelsFor`. Both may only shrink, and both read the real count on today's main (the known-bad build). |
+| `npm run test:ai-context` | **THE AI'S CONTEXT CARRIES THE NINE FACTS (owner's Round 20, rule R5, 7 Dec 2026): how many of the nine facts the one builder**<br>(src/lib/case-system/caseFile/aiContext/index.ts) gives an AI call, each read from the fact's one owner. |
 | `npm run test:ai-limit-banner` | **THE AI-LIMIT BANNER SAYS WHICH LIMIT AND WHEN HELP IS BACK, AND LASTS ONLY AS LONG AS THAT LIMIT (site owner,**<br>11 Nov 2026: production's first refusal was a person's HOURLY limit, and the banner said "back tomorrow" until midnight, long after help was back). |
 | `npm run test:ai-models` | **Every model call in the app takes its model from aiModels.ts, and the**<br>parameters sent match what that kind of model accepts. |
 | `npm run test:ai-models-priced` | **EVERY MODEL THE SITE CAN CALL HAS A PRICE IN THE TABLE (site owner, 10 Nov 2026: "Add a test that fails if a model name**<br>used anywhere in the code is not priced"). |
