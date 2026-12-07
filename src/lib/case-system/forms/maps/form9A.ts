@@ -15,7 +15,7 @@
 import { partyName } from "../../parties/parties";
 import { respondsToTheCase } from "../../caseFile/caseFile";
 import type { AttachedSection, BoxEntry, FormMapDefinition, FormContext } from "../formMap";
-import { blank } from "../mapHelpers";
+import { blank, courtOfficeDetailBox, courtOfficeNameBox } from "../mapHelpers";
 import { isUnsureAnswer } from "../../caseFile/unsureAnswer";
 import { FORM_BOX_WHY, RESPONSE_MISSING, responseInYourWords } from "../../copy/formBoxCopy";
 import { partyBoxes } from "../partyBoxes";
@@ -38,8 +38,10 @@ const defendant = (ctx: FormContext) => ctx.defendants[0];
 
 const CLAIM_NUMBER = "the claim number (court file number) on the Plaintiff's Claim the person was served with";
 const claimNumberBox = { kind: "blank" as const, why: "The claim number is not held in the case record yet: copy it from the Plaintiff's Claim.", needsFact: CLAIM_NUMBER };
-const COURT_OFFICE = "the Small Claims Court office the claim was issued at (its name, address and phone, as on the claim)";
-const courtBox = { kind: "blank" as const, why: "The court office is not held in the case record yet: copy it from the Plaintiff's Claim.", needsFact: COURT_OFFICE };
+// The court office from its one owner (caseFile/courtCity.ts courtOfficeOf); blank, with this reason, while the record holds none.
+const COURT_NOT_HELD = "The court office is not held in the case record yet: copy it from the Plaintiff's Claim.";
+const courtNameBox = courtOfficeNameBox(COURT_NOT_HELD);
+const courtDetailBox = courtOfficeDetailBox(COURT_NOT_HELD);
 const RESPONSE = "what the person says to the claim: dispute it, admit all of it, or admit part (and how much), each by the person's own choice";
 const TERMS = "the terms of payment the person proposes (amount, per week or month, first payment date), if they admit any of the claim";
 const termsBox = blank(FORM_BOX_WHY.termsByHand, TERMS);
@@ -92,9 +94,9 @@ export const FORM_9A: FormMapDefinition = {
   boxes: {
     // ---- Page 1: the court and the parties
     "Claim Number page 1": claimNumberBox,
-    "Small Claims Court": courtBox,
-    "Small Claims Court Address": courtBox,
-    "Small Claims Court Phone number": courtBox,
+    "Small Claims Court": courtNameBox,
+    "Small Claims Court Address": courtDetailBox,
+    "Small Claims Court Phone number": courtDetailBox,
     "Additional plaintiff(s) listed on attached Form 1A": { kind: "fill", fact: "parties: more than one plaintiff", read: (ctx) => ctx.plaintiffs.length > 1, missing: { what: "", addAt: "parties" } },
     "Under 18 years of age - plaintiff": blank(FORM_BOX_WHY.underEighteenByHand),
     ...partyBoxes({
