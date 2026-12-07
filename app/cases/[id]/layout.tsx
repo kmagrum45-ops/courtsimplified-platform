@@ -267,6 +267,7 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
           situationHref={`${builderHref(caseRecord)}${builderHref(caseRecord).includes("?") ? "&" : "?"}situation=change`}
           stepHref={builderHref(caseRecord)}
           stageLine={(stepId) => caseStageLine(caseRecord.master_result, caseRecord.court_path, stepId)}
+          step={stepOfCase(caseRecord.master_result, caseRecord.court_path as Parameters<typeof stepOfCase>[1]) || null}
         />
       </div>
     {/* No bare line of two links to the guides and the forms catalogue here (full review of 3 Dec 2026, I: a

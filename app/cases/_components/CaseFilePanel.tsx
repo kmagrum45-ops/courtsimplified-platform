@@ -91,7 +91,7 @@ function shownValue(fact: SlotFact, file: CaseFile, stageLine?: (stepId: string)
   return slotText(slot, formatForCourt);
 }
 
-export default function CaseFilePanel({ file, court, changeHref, situationHref, stepHref, deadlines = [], stageLine }: { file: CaseFile; court?: string | null; changeHref: string; situationHref: string; stepHref: string; deadlines?: CountedDeadline[]; stageLine?: (stepId: string) => string | null }) {
+export default function CaseFilePanel({ file, court, changeHref, situationHref, stepHref, deadlines = [], stageLine, step = null }: { file: CaseFile; court?: string | null; changeHref: string; situationHref: string; stepHref: string; deadlines?: CountedDeadline[]; stageLine?: (stepId: string) => string | null; /** The step the case page, the header and the next-step card all stand on (caseStep.ts stepOfCase): shown for "Where the case is" while no step is chosen. */ step?: string | null }) {
   // Small Claims lists the record only (3 Dec 2026, review causes B2, D1, D4): its story facts are already in the record
   // from the checked reading (flowCaseFile.ts), and the pattern readers here named the other side "Your ex" and showed
   // scraps ("it on sept 14 2025") and a second "Evidence you have". Civil and Family keep them until they move to the
@@ -142,7 +142,13 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
             <div key={fact} className="contents" data-testid="case-file-line" data-fact={group.join(" ")} data-claim={group.includes("amount") ? "own" : undefined} data-state={slot.state} data-question={fact} data-source={question}>
               <dt className="font-semibold text-[#10231f]">{[...group.map((each) => (each === "conferenceDate" ? conferenceKind(file[each]) : null) ?? LABEL[each]), ...extras.filter((line) => line.joinedTo && group.includes(line.joinedTo)).map((line) => line.label), ...(storyJoined.get(fact) ?? [])].join(LABELS_TOGETHER)}</dt>
               <dd>
-                {status(fact) === "settled" && slot.state === "unsure" && !roughTime(slot.value) ? (
+                {fact === "stage" && slot.state !== "answered" && step && findStage(step) ? (
+                  // No step chosen yet: the step the header and the next-step card stand on (stepOfCase), worded as they word it, marked a suggestion.
+                  <>
+                    <span data-fact="step">{stageLine?.(step) ?? findStage(step)!.title}</span>{" "}<span data-testid="step-suggested" className="text-[#4d675f]">(suggested; not right? choose another step)</span>{" "}
+                    <Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">Change</Link>
+                  </>
+                ) : status(fact) === "settled" && slot.state === "unsure" && !roughTime(slot.value) ? (
                   // Said "not sure": never asked again (site owner, 31 Oct). The quiet line, and "Add it": a day on
                   // the step page below (folded there too), a start answer at the top, anything else in the review.
                   <>
