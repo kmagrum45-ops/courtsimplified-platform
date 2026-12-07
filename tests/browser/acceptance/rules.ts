@@ -317,6 +317,8 @@ export type SavedScreen = { step: string; screen: string; text: string; bodyWith
   /** The text of a filled Form 10A (the person's own claim) on the screen: read by rule (sued) without it. */ ownClaimForms?: string[];
   /** The text of each card of a list on the screen (the Forms tab's catalogue cards), so rule (f) counts a per-card line once per card. */ cards?: string[];
   /** The review's and the case page's lines, by fact (rule (i) by fact). */ lines?: FactLine[];
+  /** Every element that names its fact (data-fact): the agreement check reads each fact's words from these first. */ facts?: { fact: string; testid?: string; claim?: string; slot?: string; text: string }[];
+  /** Captured only for the agreement check and the counter (the forms page, after Back, the case file page): the page rules do not apply to it. */ agreementOnly?: boolean;
   /** What the person's own party asks on this screen: "kind: …", "box: …", "offer: …" (rule (k)). */ ownAsks?: string[];
   /** The person confirmed or typed the other side's name on page 1 (rule (y) applies only then). */ otherPartyGiven?: boolean;
   /** At phone size (LIVE_VIEWPORT=phone): how far the page runs past the screen, and what is cut off at its edge. */ phone?: { overflowPx: number; cutOff: string[] };

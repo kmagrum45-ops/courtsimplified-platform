@@ -1,0 +1,132 @@
+/**
+ * THE AGREEMENT CHECK'S CLASSIFIER, ON SYNTHETIC PAGES (tests/browser/acceptance/agreement.ts; the owner's Chrome table, automated).
+ *
+ * What it checks: that a fact's words are read from the page's own data-fact first and from its labelled lines and text second;
+ * that a cell is SAME when every page says the same thing in any wording that normalises alike ($1,800 and $1800.00; Nov. 20, 2026
+ * and 2026-11-20), DIFFERENT when two pages say another thing (both wordings kept), WRONG when a page contradicts the answer key
+ * or shows "Not known yet" for a fact the story gave, ASKED AGAIN when the counter found the fact asked on that step, and
+ * "not shown" (counted apart, never a failure) when a page does not show the fact; and that an ask lands on the step whose page was
+ * captured right after it. Each check asserts a property of the classifier on a page it builds itself, never a value read from a
+ * live run, so an improvement to the site cannot fail it.
+ *
+ * What failure it exists to catch: the agreement counter going quiet (counting nothing for a real disagreement), or noisy (counting
+ * the same words in a new wording), so a fact PR's before and after table would stop meaning anything.
+ */
+import assert from "node:assert/strict";
+import { AGREEMENT_FACTS, AGREEMENT_STEPS, askedBySteps, classify, extractFacts, normalize, roleOfSide, withoutUnsure, stepOfMark, storyTable, summaryLine, tableFactOfAsked, totals, type SavedRunFile } from "../../tests/browser/acceptance/agreement";
+
+const page = (text: string, extra: Partial<Parameters<typeof extractFacts>[0]> = {}) => ({ screen: "x", text: `Header\nLog out\n${text}`, ...extra });
+const line = (fact: string, label: string, value: string) => ({ fact, text: `${label}\n${value}\nChange` });
+let failures = 0;
+const check = (name: string, run: () => void) => { try { run(); console.log(`ok   ${name}`); } catch (error) { failures += 1; console.log(`FAIL ${name}: ${(error as Error).message.split("\n")[0]}`); } };
+
+check("labelled lines give their facts, the label and Change taken off", () => {
+  const got = extractFacts(page("", { lines: [line("amount", "AMOUNT", "$1,800"), line("otherParty", "THE OTHER PARTY", "Test Dana Builder"), line("claimKind", "KIND OF CLAIM", "A deposit nobody gave back")] }));
+  assert.equal(got.amount?.[""], "$1,800");
+  assert.equal(got.otherParty?.[""], "Test Dana Builder");
+  assert.equal(got.kind?.[""], "A deposit nobody gave back");
+});
+check("a data-fact element wins over a labelled line and over the text", () => {
+  const got = extractFacts(page("AMOUNT\n$9\n", { lines: [line("amount", "AMOUNT", "$1,800")], facts: [{ fact: "amount", claim: "against", text: "$1,800" }, { fact: "amount", claim: "own", text: "$3,000" }] }));
+  assert.equal(got.amount?.against, "$1,800");
+  assert.equal(got.amount?.own, "$3,000");
+});
+check("the text gives the step page's words (Where you are, form, fee, court office, last day)", () => {
+  const got = extractFacts(page("Where you are: Served with a defendant's claim\n\nThe form\n\nForm 9A — DefencePDFWord\n\nWhat it costs\n\nFiling a defence: $77\nYour court office is the one named at the top of the claim. It is not recorded here yet.\nThe last day to defend is November 30, 2026."));
+  assert.equal(got.where?.[""], "Served with a defendant's claim");
+  assert.match(got.form?.[""] ?? "", /^Form 9A/);
+  assert.equal(got.fee?.[""], "Filing a defence: $77");
+  assert.match(got.office?.[""] ?? "", /not recorded here yet|court office/);
+  assert.equal(got.date?.deadline, "November 30, 2026");
+});
+check("normalisation: the same amount, day and side in other words are one value", () => {
+  assert.equal(normalize("amount", "$1,800"), normalize("amount", "$1800.00"));
+  assert.equal(normalize("date", "Nov. 20, 2026"), normalize("date", "2026-11-20"));
+  // Strict on wording: one role in two wordings is two values (owner, 7 Dec 2026), while the key still reads the role.
+  assert.notEqual(normalize("side", "Bringing the case"), normalize("side", "Prospective plaintiff"));
+  assert.equal(normalize("side", "Bringing the case"), normalize("side", "bringing the case "));
+  assert.equal(roleOfSide("Prospective plaintiff"), roleOfSide("Bringing the case"));
+  assert.notEqual(normalize("amount", "$1,800"), normalize("amount", "$3,000"));
+});
+const pagesOf = (cells: Record<string, Record<string, string>>) => Object.fromEntries(AGREEMENT_STEPS.map((step) => [step, Object.fromEntries(Object.entries(cells[step] ?? {}).map(([fact, words]) => [fact, { "": words }]))])) as Parameters<typeof classify>[0];
+check("SAME, DIFFERENT with both wordings, and not shown", () => {
+  const table = classify(pagesOf({ "Page 2": { amount: "$3,000" }, "Case page": { amount: "$1800.00" }, "After refresh": { amount: "$1,800" } }), {}, { given: {} });
+  assert.equal(table["Page 2"].amount.mark, "DIFFERENT");
+  assert.equal(table["Case page"].amount.mark, "SAME");
+  assert.match(table["Page 2"].amount.text, /\$3,000/);
+  assert.match(table["Page 2"].amount.text, /\$1,?800/);
+  assert.equal(table["Page 1"].amount.mark, "not shown");
+});
+check("WRONG against the key, and a fact the story gave shown as Not known yet", () => {
+  const table = classify(pagesOf({ "Page 2": { amount: "$1,800", date: "Not known yet" }, "Case page": { amount: "$3,000" } }), {}, { given: { amount: "$3,000" } });
+  assert.equal(table["Page 2"].amount.mark, "WRONG");
+  assert.equal(table["Case page"].amount.mark, "SAME");
+  const dated = classify({ "Page 2": { date: { served: "Not known yet" } }, "Case page": { date: { served: "November 20, 2026" } } } as never, {}, { given: { servedDate: "November 20, 2026" } });
+  assert.equal(dated["Page 2"].date.mark, "WRONG");
+  assert.equal(dated["Case page"].date.mark, "SAME");
+});
+check("a consistent unknown is not a disagreement; unknown beside a known value is", () => {
+  const same = classify(pagesOf({ "Page 2": { office: "Not known yet" }, "Case page": { office: "Not known yet" } }), {}, { given: {} });
+  assert.equal(same["Page 2"].office.mark, "SAME");
+  const differ = classify(pagesOf({ "Page 2": { office: "Not known yet" }, "Case page": { office: "Ottawa Small Claims Court" } }), {}, { given: {} });
+  assert.equal(differ["Page 2"].office.mark, "DIFFERENT");
+});
+check("ASKED AGAIN beats every other mark, even where the page shows nothing", () => {
+  const table = classify(pagesOf({ "Page 2": { amount: "$1,800" } }), { "Page 2": { amount: ["amount: How much is the claim?"] }, "Forms page": { amount: ["amount: Amount claimed"] } }, { given: {} });
+  assert.equal(table["Page 2"].amount.mark, "ASKED AGAIN");
+  assert.equal(table["Forms page"].amount.mark, "ASKED AGAIN");
+});
+check("an ask lands on the step whose page was captured right after it", () => {
+  const marks = [{ screen: "Page 1: questions answered", at: 100 }, { screen: "Next step: Your case, together", at: 200 }, { screen: "Case page", at: 300 }];
+  const got = askedBySteps(marks, [{ fact: "sc-date-defendants-claim-served", asks: [{ at: 150, text: "what date" }, { at: 250, text: "again" }] }, { fact: "unknownFact", asks: [{ at: 150, text: "x" }] }]);
+  assert.deepEqual(Object.keys(got).sort(), ["Case page", "Page 2"]);
+  assert.equal(got["Page 2"]?.date?.length, 1);
+  assert.equal(stepOfMark("Page 1: first-use notice"), "Page 1");
+  assert.equal(tableFactOfAsked("claimKind"), "kind");
+  assert.equal(tableFactOfAsked("evidence"), null);
+});
+check("a story's table, end to end, and its totals are counted from the marks", () => {
+  const run: SavedRunFile = { journey: "26", marks: [{ screen: "Next step: Your case, together", at: 200 }], screens: [
+    { step: "T26-07", screen: "Next step: Your case, together", text: "x\nLog out\nYou're suing in Small Claims Court", lines: [line("amount", "AMOUNT", "$1,800")] },
+    { step: "T26-08", screen: "Case page", text: "x\nLog out\n", lines: [{ fact: "amount", text: "Amount\n$3,000 Change" }] },
+  ] };
+  const table = storyTable(run, { journey: "26", repeats: [{ fact: "servedDate", asks: [{ at: 150, text: "what day was it served?" }] }] }, { given: { amount: "$3,000", side: "bringing" } });
+  assert.equal(table["Page 2"].amount.mark, "WRONG");
+  assert.equal(table["Page 2"].side.mark, "SAME");
+  assert.equal(table["Page 2"].date.mark, "ASKED AGAIN");
+  const t = totals([{ story: "26", name: "26", table }]);
+  assert.equal(t.total, t.marks.DIFFERENT + t.marks.WRONG + t.marks.MISSING + t.marks["ASKED AGAIN"]);
+  assert.ok(t.marks.WRONG >= 1 && t.marks["ASKED AGAIN"] >= 1);
+  assert.equal(t.cells, AGREEMENT_STEPS.length * AGREEMENT_FACTS.length);
+  assert.match(summaryLine([{ story: "26", name: "26", table }]), /^AGREEMENT CELLS: total \d+ \(different \d+, wrong \d+, missing \d+, asked again \d+\)/);
+});
+check("MISSING: a required page that leaves out a fact the person gave; other pages stay 'not shown'", () => {
+  const pages = pagesOf({ "Page 2": { amount: "$3,000", side: "Bringing the case" }, "Case page": { amount: "$3,000" } });
+  const table = classify(pages, {}, { given: { amount: "$3,000", side: "bringing" } });
+  assert.equal(table["Case page"].side.mark, "MISSING");
+  assert.equal(table["Page 2"].side.mark, "SAME");
+  assert.equal(table["Forms page"].amount.mark, "MISSING");
+  assert.equal(table["After Back"].amount.mark, "not shown");
+  assert.equal(table["Page 1"].amount.mark, "not shown");
+  // Given by nobody and shown nowhere: not shown, never MISSING.
+  assert.equal(table["Page 2"].fee.mark, "not shown");
+  // Held on another page though the key has no value: required on the case page and the forms page too.
+  const held = classify(pagesOf({ "Page 2": { fee: "Filing a defence: $77" } }), {}, { given: {} });
+  assert.equal(held["Case page"].fee.mark, "MISSING");
+  assert.equal(held["Forms page"].fee.mark, "MISSING");
+  // A day the story gave, left out of a page that shows another day, is MISSING too.
+  const dated = classify({ "Page 2": { date: { happened: "Not known yet" } } } as never, {}, { given: { servedDate: "November 20, 2026" } });
+  assert.equal(dated["Page 2"].date.mark, "MISSING");
+});
+check("a fact the harness answered 'not sure' is not one the person gave: 'Not known yet' is no WRONG", () => {
+  const key = { given: { kind: "A contractor did poor or unfinished work", amount: "$3,000" } };
+  const pages = pagesOf({ "Page 2": { kind: "Not known yet", amount: "$3,000" }, "Case page": { kind: "Not known yet", amount: "$3,000" } });
+  assert.equal(classify(pages, {}, key)["Page 2"].kind.mark, "WRONG");
+  const kept = classify(pages, {}, withoutUnsure(key, ["claimKind"]));
+  assert.equal(kept["Page 2"].kind.mark, "SAME");
+  assert.equal(kept["Page 2"].amount.mark, "SAME");
+  // The key still binds a fact the person did give: another fact's answer does not lift it.
+  assert.equal(classify(pagesOf({ "Page 2": { amount: "$1,800" } }), {}, withoutUnsure(key, ["claimKind"]))["Page 2"].amount.mark, "WRONG");
+});
+if (failures) { console.log(`${failures} failing`); process.exit(1); }
+console.log("agreement table: ok");

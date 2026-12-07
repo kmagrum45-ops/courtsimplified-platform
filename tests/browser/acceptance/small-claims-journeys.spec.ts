@@ -33,7 +33,7 @@ import { autoAnswerSituation, HOME_NOTICE_BY_SPEC, startAnswersOf } from "../har
 import { recordInitialUnknowns, tickIfAsked } from "../harness/intakeReview";
 import { chooseOffers } from "../harness/offers";
 import { factsAskedTwice, factsOfAsk, recordAsks } from "../harness/askOnce";
-import { answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, NOT_SURE, offeredValue, ownAsksProblems, ownDetailsAgain, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
+import { answerKey, answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, NOT_SURE, offeredValue, ownAsksProblems, ownDetailsAgain, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
 
 /** Phone size (owner, 2 Dec 2026, item 5: "Run every story at a phone screen size as well as desktop"): LIVE_VIEWPORT=phone. */
 const PHONE = process.env.LIVE_VIEWPORT === "phone";
@@ -96,6 +96,8 @@ class Run {
   /** What the stateful rules saw, kept with the screens (run-<story>.json) so they too are re-checked offline. */
   seen: { readSeconds?: number; caseReads?: { atSeconds: number; status: number; skipped: string | null; events: string[] | null; side: string | null }[]; gaps?: { point: string; kinds: string[]; side: string }[]; reading?: { stated: { fact: string; value: string; quote: string }[]; missing: string[] }; nextSeconds?: number; pressSeconds?: number[]; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
   n = 0;
+  /** When each page was captured, on the recorder's clock (askOnce.ts `now`): the agreement check puts each asked-again question on the page captured right after it. */
+  marks: { screen: string; at: number }[] = [];
   /** Every call that saves or reads the case (item D): what it was, its status or error, and how long it took. */
   saves: { at: number; method: string; url: string; status: number | string; ms: number }[] = [];
   constructor(readonly page: Page, readonly journey: Journey, readonly info: TestInfo) {
@@ -148,7 +150,7 @@ class Run {
     this.rows.push({ step, screen, rule, pass: problems.length === 0, seen: problems.join("; ").slice(0, 600) || "ok" });
   }
   /** One screen: settle, screenshot, save its visible text, and apply the per-screen rules (rules.ts screenRows). */
-  async screen(screen: string, questions: string[] = []) {
+  async screen(screen: string, questions: string[] = [], captureOnly = false) {
     const { page, journey } = this;
     await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
     await page.waitForTimeout(800);
@@ -193,13 +195,17 @@ class Run {
       // The save band when it shows no words: how much room it still takes (item 1, 4 Dec 2026: an empty strip above page 2).
       const band = document.querySelector("[data-testid=intake-save-status]") as HTMLElement | null;
       const emptyBandPx = band && !band.innerText.trim() ? Math.round(band.getBoundingClientRect().height) : 0;
+      // Every element that names its fact (data-fact), for the agreement check: its own words, and its claim or slot where it has one.
+      const facts = [...document.querySelectorAll("[data-fact]")].map((e) => ({ fact: e.getAttribute("data-fact") ?? "", testid: e.getAttribute("data-testid") ?? undefined, claim: e.getAttribute("data-claim") ?? undefined, slot: e.getAttribute("data-slot") ?? undefined, text: textOf(e).slice(0, 400) })).filter((e) => e.fact && e.text);
       const cards = [...document.querySelectorAll('article[data-catalogue-form]')].map((e) => (e as HTMLElement).innerText ?? "").filter((t) => t.trim().length > 0);
       const ownClaimForms = [...document.querySelectorAll('[data-testid="forms-tab-filled"][data-form="small-claims/10A"], [data-testid="together-form"][data-form="small-claims/10A"][open]')].map((e) => (e as HTMLElement).innerText ?? "").filter((t) => t.trim().length > 0);
-      return { body, footer, emptyFields, fieldValues, lines, ownAsks, overflowPx, cutOff, emptyBandPx, cards, ownClaimForms };
-    }).catch(() => ({ body: "", footer: "", emptyFields: [] as string[], fieldValues: [] as string[], cards: [] as string[], ownClaimForms: [] as string[], lines: [] as { fact: string; text: string }[], ownAsks: [] as string[], overflowPx: 0, cutOff: [] as string[], emptyBandPx: 0 }));
-    const saved: SavedScreen = { step, screen, cards: read.cards, ownClaimForms: read.ownClaimForms, text: read.body, bodyWithoutFooter: read.footer && read.body.includes(read.footer) ? read.body.replace(read.footer, "") : read.body, questions, emptyFields: read.emptyFields, console: this.console.splice(0), fieldValues: read.fieldValues, flow: FLOW, lines: read.lines, ownAsks: read.ownAsks, otherPartyGiven: this.given.some((g) => g.what === "The other party"), emptyBandPx: read.emptyBandPx, capturedOn: todayInOntario(), ...(PHONE ? { phone: { overflowPx: read.overflowPx, cutOff: read.cutOff } } : {}) };
+      return { body, footer, emptyFields, fieldValues, lines, facts, ownAsks, overflowPx, cutOff, emptyBandPx, cards, ownClaimForms };
+    }).catch(() => ({ body: "", footer: "", emptyFields: [] as string[], fieldValues: [] as string[], cards: [] as string[], ownClaimForms: [] as string[], lines: [] as { fact: string; text: string }[], facts: [] as { fact: string; testid?: string; claim?: string; slot?: string; text: string }[], ownAsks: [] as string[], overflowPx: 0, cutOff: [] as string[], emptyBandPx: 0 }));
+    const saved: SavedScreen = { step, screen, cards: read.cards, ownClaimForms: read.ownClaimForms, text: read.body, bodyWithoutFooter: read.footer && read.body.includes(read.footer) ? read.body.replace(read.footer, "") : read.body, questions, emptyFields: read.emptyFields, console: this.console.splice(0), fieldValues: read.fieldValues, flow: FLOW, lines: read.lines, facts: read.facts, ownAsks: read.ownAsks, otherPartyGiven: this.given.some((g) => g.what === "The other party"), emptyBandPx: read.emptyBandPx, ...(captureOnly ? { agreementOnly: true } : {}), capturedOn: todayInOntario(), ...(PHONE ? { phone: { overflowPx: read.overflowPx, cutOff: read.cutOff } } : {}) };
     this.screens.push(saved);
-    this.rows.push(...screenRows(journey, saved));
+    this.marks.push({ screen, at: Date.now() * 1000 });
+    // A page captured only for the agreement check (agreement.ts) and the counter has no rule rows of its own.
+    if (!captureOnly) this.rows.push(...screenRows(journey, saved));
     return { step, text: saved.text, lines: saved.lines ?? [] };
   }
   write(prefix: string, route: Route = "chat", repeat?: number) {
@@ -207,7 +213,7 @@ class Run {
       ...this.rows.map((row) => `| ${this.journey.id} | ${row.step} | ${row.screen} | ${row.rule} | ${row.pass ? "PASS" : "FAIL"} | ${row.seen.replace(/\|/g, "\\|").replace(/\n/g, " ")} |`)].join("\n");
     this.seen.endedAt = Date.now();
     fs.writeFileSync(this.info.outputPath(`table-${prefix}.md`), table + "\n");
-    fs.writeFileSync(this.info.outputPath(`screens-${prefix}.json`), JSON.stringify({ journey: this.journey.id, route, ...(repeat ? { repeat } : {}), screens: this.screens }, null, 1));
+    fs.writeFileSync(this.info.outputPath(`screens-${prefix}.json`), JSON.stringify({ journey: this.journey.id, route, ...(repeat ? { repeat } : {}), marks: this.marks, screens: this.screens }, null, 1));
     fs.writeFileSync(this.info.outputPath(`run-${prefix}.json`), JSON.stringify({ journey: this.journey.id, route, given: this.given, seen: this.seen, rows: this.rows.filter((row) => !/^\((?:b|c|e|f|g|j)\)/.test(row.rule)) }, null, 1));
     fs.writeFileSync(this.info.outputPath(`saves-${prefix}.json`), JSON.stringify(this.saves, null, 1));
     return table;
@@ -383,7 +389,12 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
           run.answers.push({ kind: "answer", surface: "flow-question", id: field, screen: "/", text: "unsure", at: Date.now() * 1000 });
         };
         if (answered.has(field)) { await unsureButton(); await page.waitForTimeout(400); continue; }
-        const stated = Object.keys(journey.stated).find((fact) => ASKS[fact]?.test(first));
+        // The story's own value for the question, by its words (ASKS) or, failing that, by the fact the question itself names
+        // (data-facts): a question about a fact the story gives is answered with the story's sentence, never "I do not know yet"
+        // (owner, 6 Dec 2026: the stories answer from the answer key's facts). Page-1 answers still come only from the story.
+        const stated = Object.keys(journey.stated).find((fact) => ASKS[fact]?.test(first)) ?? Object.keys(journey.stated).find((fact) => facts.includes(fact));
+        const against = (answerKey().stories[journey.id] as { factsGiven?: { page1?: { amountAgainst?: string } } } | undefined)?.factsGiven?.page1?.amountAgainst;
+        const againstQuestion = Boolean(against) && facts.includes("amount") && /\bagainst you\b|\byou owe\b|\b(?:his|her|their|the other side's|the defendant's) claim\b/i.test(first);
         if (control === "own-claim") {
           // The person being sued is asked once whether they have their own claim (28 Nov 2026): yes, unless OWN_CLAIM=no.
           await press(run, page.getByTestId(process.env.OWN_CLAIM === "no" ? "own-claim-no" : "own-claim-yes"));
@@ -401,7 +412,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
           if (pick) { await box.selectOption(pick).catch(() => {}); run.given.push({ what: first.slice(0, 80), value: pick, where: "choice", facts }); give(field, pick); }
           else await unsureButton();
         } else if (field !== "sc-orient-dispute-category") {
-          const words = (stated && sentenceOf(stated)) || NOT_SURE;
+          const words = (againstQuestion && against) || (stated && sentenceOf(stated)) || NOT_SURE;
           const box = page.getByTestId(`flow-answer-${field}`);
           // Typed as a person types, then the box is left (it saves as typed, and at once when left).
           await press(run, box);
@@ -677,6 +688,16 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // (w) The case page reads the same state as the results step (Chrome on #580 (J): "Your next step has not been shown
   // yet" on every case page after it had been shown).
   run.add(casePage.step, "Case page", "(w) next step shown", /has not been shown yet/i.test(casePage.text) ? ["says \"Your next step has not been shown yet\" after it was shown"] : []);
+  // The forms page, then Back, then a refresh (the owner's Chrome script, 6 Dec 2026): the agreement check reads each (agreement.ts).
+  await page.goto(`/cases/${caseId}/forms`);
+  await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+  // The forms tab fills in after the case loads: wait for its own words, as a person does, before it is read.
+  await page.getByText(/Forms for your next step|Answer these and we will show the official forms|official forms/i).first().waitFor({ state: "visible", timeout: 30_000 }).catch(() => {});
+  await page.waitForTimeout(1_500);
+  await run.screen("Forms page", [], true);
+  await page.goBack().catch(() => {});
+  await page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }).catch(() => {});
+  await run.screen("After Back", [], true);
   // 8. Reload: (i) still there after a page reload, on the case page and on the next-step page's checklist.
   await page.reload();
   await page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }).catch(() => {});
@@ -703,6 +724,10 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     const unansweredAfter = (formsReloaded.text.match(/Select an answer/g) ?? []).length;
     run.add(formsReloaded.step, "Forms page after a reload", "(G) saved answers kept after a reload", savedAfter < savedBefore || unansweredAfter > unansweredBefore ? [`before the reload: ${savedBefore} "Saved to your case", ${unansweredBefore} "Select an answer"; after: ${savedAfter} and ${unansweredAfter}`] : []);
   }
+  // The case file page: visited so the counter records what it asks (it is not a table step).
+  await page.goto(`/cases/${caseId}/case-file`);
+  await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+  await run.screen("Case file page", [], true);
   await page.goto(overviewUrl);
   if (await visible(page, v2 ? "sc-results" : "completed-case-overview", 120_000)) {
     const back = await page.getByTestId("statement-of-claim-surface").first().getByTestId("form7a-still-to-add").allInnerTexts().catch(() => []);
@@ -776,7 +801,7 @@ for (let repeat = 1; repeat <= REPEAT; repeat += 1) for (const { journeys: group
           const mine = [...asked.slice(askedAt.get(journey.id) ?? 0), ...run.answers] as typeof asked;
           const repeats = factsAskedTwice(mine, startAnswersOf(journey.start));
           const label = `${journey.id}${route === "chat" ? "" : `-${route}`}${REPEAT > 1 ? `-r${repeat}` : ""}`;
-          const shown = (item: { surface: string; id: string; screen: string; text: string }) => ({ surface: item.surface, id: item.id, screen: item.screen, text: item.text });
+          const shown = (item: { surface: string; id: string; screen: string; text: string; at?: number }) => ({ surface: item.surface, id: item.id, screen: item.screen, text: item.text, at: item.at });
           fs.writeFileSync(info.outputPath(`asked-events-${label}.json`), JSON.stringify(mine.map((item) => ({ kind: item.kind, surface: item.surface, id: item.id, screen: item.screen, text: String(item.text).slice(0, 120), facts: item.kind === "ask" ? factsOfAsk(item) : undefined })), null, 1));
           fs.writeFileSync(info.outputPath(`asked-twice-${label}.json`), JSON.stringify({ journey: journey.id, route, count: repeats.length, questionsSeen: mine.filter((item) => item.kind === "ask").length, repeats: repeats.map((each) => ({ fact: each.fact, given: shown(each.given), asks: each.asks.map(shown) })) }, null, 1));
         };

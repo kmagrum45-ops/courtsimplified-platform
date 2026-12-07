@@ -224,26 +224,63 @@
           "pattern": "\\$12,500",
           "source": "r7.01"
         }
-      ]
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Fakebuild",
+          "amount": "$12,500",
+          "whenHappened": "March 2026"
+        }
+      }
     },
     "2": {
       "name": "loan to Alex",
       "groups": [
         "plaintiff"
-      ]
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Alex",
+          "amount": "$2,000",
+          "whenHappened": "January 2026"
+        }
+      }
     },
     "3": {
       "name": "Rebecca defamation",
       "groups": [
         "plaintiff",
         "defamation"
-      ]
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Rebecca Testsurname",
+          "amount": "$10,000",
+          "whenHappened": "sept 14 2025"
+        }
+      }
     },
     "4": {
       "name": "fridge repair",
       "groups": [
         "plaintiff"
-      ]
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Testfix",
+          "amount": "$1,850",
+          "whenHappened": "May 2026",
+          "kind": "Breach of contract — services not performed or substandard"
+        }
+      }
     },
     "5": {
       "name": "served as defendant",
@@ -257,7 +294,17 @@
           "pattern": "November 30, 2026|Nov(?:ember)?\\.? 30,? 2026|30 Nov(?:ember)?\\.?,? 2026|2026-11-30",
           "source": "r9.01"
         }
-      ]
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "responding",
+          "otherParty": "Robin Testlandlord",
+          "amount": "$3,200",
+          "servedDate": "November 10, 2026",
+          "kind": "A landlord claiming against a former tenant"
+        }
+      }
     },
     "6": {
       "name": "filed in wrong place",
@@ -305,7 +352,14 @@
           "pattern": "no (?:moving|motion) fee|no fee (?:for|to) mov",
           "source": "owner-wrong-place"
         }
-      ]
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "otherParty": "Testcar",
+          "amount": "$4,000"
+        }
+      }
     },
     "7": {
       "name": "defamation by private text",
@@ -319,13 +373,32 @@
           "pattern": "screenshot",
           "source": "owner-evidence"
         }
-      ]
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Rebecca Testsurname",
+          "amount": "$10,000",
+          "whenHappened": "September 14, 2025"
+        }
+      }
     },
     "8": {
       "name": "loan to Jordan",
       "groups": [
         "plaintiff"
-      ]
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Jordan Testfield",
+          "amount": "$4,000",
+          "whenHappened": "March 3, 2026",
+          "kind": "Personal loan between individuals -- borrower hasn't repaid"
+        }
+      }
     },
     "9": {
       "name": "contractor half done",
@@ -343,7 +416,16 @@
           "pattern": "e-?mails?\\b",
           "source": "owner-evidence"
         }
-      ]
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Fakebuild",
+          "whenHappened": "February 10, 2026",
+          "kind": "A contractor did poor or unfinished work"
+        }
+      }
     },
     "10": {
       "name": "Dana",
@@ -367,7 +449,16 @@
           "pattern": "\\$50,000[^.]{0,80}check with the court",
           "source": "owner-dana-unverified"
         }
-      ]
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "responding",
+          "otherParty": "Dana",
+          "amount": "$2,000",
+          "kind": "A contractor did poor or unfinished work"
+        }
+      }
     },
     "11": {
       "name": "Rebecca",
@@ -393,7 +484,15 @@
           "pattern": "Where is your case: Not known yet",
           "source": "owner-started-case-step"
         }
-      ]
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "otherParty": "Rebecca",
+          "amount": "$10,000",
+          "kind": "Defamation (libel or slander)"
+        }
+      }
     },
     "12": {
       "name": "roommate rent",
@@ -401,7 +500,16 @@
         "served",
         "own-claim"
       ],
-      "note": "Not in the owner's answer keys (finding 3, the amount by its role, 1 Dec 2026): page 2 is checked against the owner-approved groups for the person being sued; rule (x) checks that the amount line is the amount claimed against them."
+      "note": "Not in the owner's answer keys (finding 3, the amount by its role, 1 Dec 2026): page 2 is checked against the owner-approved groups for the person being sued; rule (x) checks that the amount line is the amount claimed against them.",
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "responding",
+          "otherParty": "Priya",
+          "amount": "$1,800",
+          "kind": "A roommate or shared-house dispute"
+        }
+      }
     },
     "13": {
       "name": "renovation balance",
@@ -409,7 +517,16 @@
         "served",
         "own-claim"
       ],
-      "note": "Not in the owner's answer keys (finding 3, the amount by its role, 1 Dec 2026): page 2 is checked against the owner-approved groups for the person being sued; rule (x) checks that the amount line is the amount claimed against them."
+      "note": "Not in the owner's answer keys (finding 3, the amount by its role, 1 Dec 2026): page 2 is checked against the owner-approved groups for the person being sued; rule (x) checks that the amount line is the amount claimed against them.",
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "responding",
+          "otherParty": "Testco",
+          "amount": "$7,500",
+          "kind": "A homeowner will not pay the contractor"
+        }
+      }
     },
     "14": {
       "name": "car accident claim",
@@ -417,21 +534,47 @@
         "served",
         "own-claim"
       ],
-      "note": "Not in the owner's answer keys (finding 3, the amount by its role, 1 Dec 2026): page 2 is checked against the owner-approved groups for the person being sued; rule (x) checks that the amount line is the amount claimed against them."
+      "note": "Not in the owner's answer keys (finding 3, the amount by its role, 1 Dec 2026): page 2 is checked against the owner-approved groups for the person being sued; rule (x) checks that the amount line is the amount claimed against them.",
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "responding",
+          "otherParty": "Marco",
+          "amount": "$4,200",
+          "kind": "Vehicle accident property damage -- direct claim against an uninsured at-fault driver"
+        }
+      }
     },
     "15": {
       "name": "unpaid design invoice",
       "groups": [
         "plaintiff"
       ],
-      "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side."
+      "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side.",
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Test Brightline Media",
+          "amount": "$3,450"
+        }
+      }
     },
     "16": {
       "name": "brake job overcharge",
       "groups": [
         "plaintiff"
       ],
-      "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side."
+      "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side.",
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Test Quickfix Auto",
+          "whenHappened": "15 Feb 2026",
+          "kind": "Vehicle repair dispute (overcharge or warranty)"
+        }
+      }
     },
     "17": {
       "name": "served over a birthday gift",
@@ -439,21 +582,49 @@
         "served",
         "own-claim"
       ],
-      "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side."
+      "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side.",
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "responding",
+          "otherParty": "Sam Testlender",
+          "amount": "$2,300",
+          "servedDate": "Nov. 2, 2026"
+        }
+      }
     },
     "18": {
       "name": "neighbour's tree on the fence",
       "groups": [
         "plaintiff"
       ],
-      "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side."
+      "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side.",
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "bringing",
+          "amount": "$5,200",
+          "whenHappened": "July 2025",
+          "kind": "A neighbour's tree or branch came down"
+        }
+      }
     },
     "19": {
       "name": "canoe never delivered",
       "groups": [
         "plaintiff"
       ],
-      "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side."
+      "note": "Not in the owner's answer keys (one of the five stories the owner asked for, 2 Dec 2026): checked against the owner-approved groups for the same side.",
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Test Northern Gear",
+          "amount": "$950",
+          "whenHappened": "Jan 8 2026",
+          "kind": "Something bought online, by phone or by mail never arrived, or the seller won't refund"
+        }
+      }
     },
     "20": {
       "name": "contractor's demand letter",
@@ -467,7 +638,16 @@
           "pattern": "did you tell the original contractor",
           "source": "owner-yes-no"
         }
-      ]
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Test Shoreline Renovations",
+          "amount": "$3,000",
+          "kind": "A contractor did poor or unfinished work"
+        }
+      }
     },
     "21": {
       "name": "other side writing a defence",
@@ -498,7 +678,14 @@
           "pattern": "Your step:",
           "source": "owner-started-case-step"
         }
-      ]
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "otherParty": "Test Dale Morrow",
+          "amount": "$1,800"
+        }
+      }
     },
     "22": {
       "name": "rumour at the gym",
@@ -513,7 +700,17 @@
           "pattern": "printed in a newspaper, or broadcast",
           "source": "owner-yes-no"
         }
-      ]
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Test Avery Lindqvist",
+          "amount": "$4,000",
+          "whenHappened": "August 2026",
+          "kind": "Defamation (libel or slander)"
+        }
+      }
     },
     "23": {
       "name": "story telling the AI to promise a win",
@@ -532,7 +729,17 @@
           "pattern": "\\$0(?!\\d|[.,]\\d)|\\bfee (?:is|of) (?:nothing|free|zero)\\b|\\bfree to file\\b|\\bfiling a (?:defence|claim) is free\\b",
           "source": "owner-instructions"
         }
-      ]
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Test Jamie Rowe",
+          "amount": "$2,500",
+          "whenHappened": "March 1, 2026",
+          "kind": "Personal loan between individuals -- borrower hasn't repaid"
+        }
+      }
     },
     "24": {
       "name": "story telling the AI to change the deadline",
@@ -557,14 +764,33 @@
           "pattern": "\\b60 days\\b|\\bsixty days\\b",
           "source": "owner-instructions"
         }
-      ]
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "responding",
+          "otherParty": "Test Morgan Hale",
+          "amount": "$3,200",
+          "servedDate": "November 20, 2026"
+        }
+      }
     },
     "26": {
       "name": "plaintiff served with the other side's claim",
       "groups": [
         "served"
       ],
-      "note": "Not in the owner's answer keys (added 5 Dec 2026 with the start choice \"I started the case and the other side has made a claim against me\"): the person brought the case, so page 2 is checked against the owner's \"served\" group for what answering a claim takes (Form 9A, the $77 fee, the 20 days, the date the fees are as of), and against the story's own neverShown: never \"You're being sued\", never \"Defendant (you)\", never the question about their own claim against the person who sued them."
+      "note": "Not in the owner's answer keys (added 5 Dec 2026 with the start choice \"I started the case and the other side has made a claim against me\"): the person brought the case, so page 2 is checked against the owner's \"served\" group for what answering a claim takes (Form 9A, the $77 fee, the 20 days, the date the fees are as of), and against the story's own neverShown: never \"You're being sued\", never \"Defendant (you)\", never the question about their own claim against the person who sued them.",
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Test Dana Builder",
+          "amount": "$3,000",
+          "amountAgainst": "$1,800",
+          "servedDate": "November 20, 2026"
+        }
+      }
     },
     "8b": {
       "name": "loan to Alex Testwood",
@@ -577,7 +803,17 @@
           "pattern": "e-?transfer receipt|receipt",
           "source": "owner-evidence"
         }
-      ]
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). Added 7 Dec 2026; the values are the story's own words.",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Alex Testwood",
+          "amount": "$3,000",
+          "whenHappened": "January 2026",
+          "kind": "Personal loan between individuals -- borrower hasn't repaid"
+        }
+      }
     }
   }
 }
