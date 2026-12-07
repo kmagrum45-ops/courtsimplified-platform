@@ -6,8 +6,8 @@ name: CourtSimplified Acceptance Script
 #
 # Two targets:
 #   preview  the Vercel preview of the PR (preview_url input). Needs the repository secret PREVIEW_SITE_ACCESS_PASSWORD
-#            (the preview's site password), and VERCEL_AUTOMATION_BYPASS_SECRET if the preview is protected. Neither
-#            exists yet: the site owner adds them.
+#            (the preview's site password). Previews are not behind Vercel protection, so VERCEL_AUTOMATION_BYPASS_SECRET is
+#            not needed (still used when set). The owner adds the password secret; it is never set from a session.
 #   build    this commit built here against staging (the same code as its preview), with a site password made up for
 #            the run. Works today.
 # Manual only: it spends the OpenAI balance (CLAUDE.md section 7); the spend check runs first and never stops it.
@@ -27,12 +27,24 @@ on:
         description: "Only these story ids, comma-separated (blank = all)"
         required: false
         default: ""
+      workers:
+        description: "Stories run side by side (4 is the highest count measured with no false timeouts)"
+        required: false
+        default: "4"
+      preview_commit:
+        description: "The commit the preview was built from, named in summary.md (blank = this workflow's commit)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
 
+# One group per preview commit and story set (lead, 7 Dec 2026). With one group per branch, GitHub keeps a single PENDING run
+# per group, so a second dispatch from the same branch cancelled the first pending one: several streams dispatching from this
+# branch cancelled each other's runs (main's baseline 47747030589 and #683's 47747310800 were lost that way). A run for the same
+# commit and stories still waits for the one before it; runs for different commits each keep their own place.
 concurrency:
-  group: acceptance-${{ github.ref }}
+  group: acceptance-${{ inputs.preview_commit || inputs.target }}-${{ inputs.stories || 'all' }}
   cancel-in-progress: false
 
 jobs:
@@ -48,6 +60,7 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SUPABASE_SERVICE_ROLE_KEY }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       STORIES: ${{ inputs.stories }}
+      NEXT_PUBLIC_SC_FLOW_V2: "on"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -107,7 +120,15 @@ jobs:
         continue-on-error: true
         run: |
           echo "Commit: $GITHUB_SHA; target: ${{ inputs.target }} ${{ inputs.preview_url }}"
-          npx playwright test tests/browser/acceptance/small-claims-journeys.spec.ts --reporter=line --workers=1 --output acceptance-results
+          npx playwright test tests/browser/acceptance/small-claims-journeys.spec.ts --reporter=line --workers="${{ inputs.workers || '4' }}" --output acceptance-results
+
+      # The same report the laptop's live run writes (tests/browser/acceptance/liveTable.ts): table.md (one row per story and page), the
+      # asked-twice count (asked-twice.md), the agreement check with MISSING (agreement.md, agreement.json) and summary.md, whose
+      # "AGREEMENT CELLS: total N (...)" and "ASKED TWICE: total N" lines are pasted into a PR.
+      - name: The live-run report (agreement check, asked-twice count)
+        if: always()
+        run: |
+          npx tsx tests/browser/acceptance/liveTable.ts acceptance-results live-report --preview "${{ inputs.preview_url || 'built here' }}" --commit "${{ inputs.preview_commit || github.sha }}" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: The PASS/FAIL table
         if: always()
@@ -128,6 +149,10 @@ jobs:
           name: acceptance-${{ github.sha }}
           path: |
             acceptance-results/**/*.png
+            acceptance-results/**/*.jpg
+            live-report/**
+            acceptance-results/**/asked-twice-*.json
+            acceptance-results/**/asked-events-*.json
             acceptance-results/**/table-*.md
             acceptance-results/**/screens-*.json
             acceptance-results/**/run-*.json

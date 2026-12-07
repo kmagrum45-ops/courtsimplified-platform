@@ -14,6 +14,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { writeAgreement, type StoryKey } from "./agreement";
 import { answerKey, DOC, expectedRuns, journeysOf, keyFor, missingRuns, PAGE_ONE_ALL_ASKED, screenRows, storyLabel, type SavedScreen } from "./rules";
 import { checkedStated, READ_FACTS } from "../../../src/lib/case-system/caseFile/readingStated";
 
@@ -40,6 +41,7 @@ for (const file of files.filter((each) => /screens-.+\.json$/.test(path.basename
   const shotDir = path.join(outDir, tag.replace(/[^\w-]+/g, "-"));
   fs.mkdirSync(shotDir, { recursive: true });
   for (const screen of run.screens) {
+    if (screen.agreementOnly) continue; // captured for the agreement check and the counter only
     pages += 1;
     const rows = screenRows(journey, screen);
     const fails = rows.filter((row) => !row.pass);
@@ -170,7 +172,14 @@ fs.writeFileSync(path.join(outDir, "asked-twice.md"), [
     ? each.repeats.map((repeat) => `| ${cell(each.story)} | ${each.seen} | ${each.count} | ${cell(repeat.fact)} | ${cell(`${repeat.given.screen}: ${repeat.given.text}`).slice(0, 120)} | ${cell(repeat.asks.map((ask) => `${ask.screen}: ${ask.text}`).join(" ; ")).slice(0, 240)} |`)
     : [`| ${cell(each.story)} | ${each.seen} | 0 | - | - | - |`]),
 ].join("\n") + "\n");
-const summary = [`# Live run`, "", `- Preview: ${flag("--preview") || "(not given)"}`, `- Commit: ${flag("--commit") || "(not given)"}`, `- Written: ${new Date().toISOString()}`, `- Stories: ${new Set(saved.map((each) => each.journey)).size} of ${journeys.length}; runs saved: ${saved.length} of ${expectedRuns(journeys, "v2").length}`, `- Pages: ${pages}; pages failing: ${failed}`, `- ${askedTwiceLine}`, "", "One row per story and page: [table.md](table.md). Screenshots beside it, one folder per story."].join("\n");
+// THE AGREEMENT CHECK (the owner's Chrome table, automated): one cell per story, step and fact; agreement.md holds the full table.
+const agreement = writeAgreement(files, outDir, (story) => {
+  const stored = answerKey().stories[story] as { factsGiven?: { page1?: StoryKey["given"] } } | undefined;
+  const deadline = keyFor(story)?.show.find((item) => /last day/i.test(item.label));
+  return { given: stored?.factsGiven?.page1 ?? {}, deadlinePattern: deadline?.pattern };
+}, (story) => storyLabel(story));
+const summary = [`# Live run`, "", `- Preview: ${flag("--preview") || "(not given)"}`, `- Commit: ${flag("--commit") || "(not given)"}`, `- Written: ${new Date().toISOString()}`, `- Stories: ${new Set(saved.map((each) => each.journey)).size} of ${journeys.length}; runs saved: ${saved.length} of ${expectedRuns(journeys, "v2").length}`, `- Pages: ${pages}; pages failing: ${failed}`, `- ${askedTwiceLine}`, `- ${agreement.line}`, "", "One row per story and page: [table.md](table.md). Screenshots beside it, one folder per story."].join("\n");
 fs.writeFileSync(path.join(outDir, "summary.md"), summary + "\n");
 console.log(`${pages} pages, ${failed} failing (stories ${new Set(saved.map((each) => each.journey)).size} of ${journeys.length})`);
 console.log(askedTwiceLine);
+console.log(agreement.line);
