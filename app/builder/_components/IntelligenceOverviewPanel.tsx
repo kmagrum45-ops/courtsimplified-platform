@@ -406,7 +406,7 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
             <div key={label} className="contents">
               <dt className="font-semibold text-[#10231f]">{label}</dt>
               {/* The parties tagged as the other party (#679); the two amounts tagged own / against (#684). */}
-              <dd data-fact={label === "Amount" || label === AMOUNT_AGAINST_LABEL ? "amount" : label === "Parties recorded" ? "otherParty" : undefined} data-claim={label === AMOUNT_AGAINST_LABEL ? "against" : label === "Amount" ? "own" : undefined}>{value}</dd>
+              <dd data-fact={label === "Parties recorded" ? "otherParty" : label === "Amount" || label === AMOUNT_AGAINST_LABEL ? "amount" : undefined} data-claim={label === AMOUNT_AGAINST_LABEL ? "against" : label === "Amount" ? "own" : undefined}>{value}</dd>
               {index === 0 && kind ? (
                 <>
                   <dt className="font-semibold text-[#10231f]">{kind.label}</dt>
