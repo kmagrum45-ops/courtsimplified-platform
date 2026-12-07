@@ -320,6 +320,14 @@ export function renderAgreement(results: StoryResult[]): string {
   return out.join("\n");
 }
 
+/** The key names a harness answer of "I'm not sure" takes off the key: the fact (by its recorder name) is not one the person gave. */
+const KEY_OF_FACT: Record<string, string[]> = { claimKind: ["kind"], amount: ["amount", "amountAgainst"], whenHappened: ["whenHappened"], servedDate: ["servedDate"], otherParty: ["otherParty"], side: ["side"] };
+export function withoutUnsure(key: StoryKey, unsureFacts: readonly string[]): StoryKey {
+  const given = { ...key.given };
+  for (const fact of unsureFacts) for (const name of KEY_OF_FACT[fact] ?? []) delete given[name];
+  return { ...key, given, ...(unsureFacts.includes("servedDate") ? { deadlinePattern: undefined } : {}) };
+}
+
 /** Reads every saved run in `files` (screens-*.json, asked-twice-*.json), applies the key, writes agreement.md and agreement.json to `outDir`; returns the summary line. */
 export function writeAgreement(files: string[], outDir: string, keyFor: (story: string) => StoryKey, nameOf: (story: string) => string): { line: string; results: StoryResult[] } {
   const results: StoryResult[] = [];
@@ -328,8 +336,13 @@ export function writeAgreement(files: string[], outDir: string, keyFor: (story: 
     const run = JSON.parse(fs.readFileSync(file, "utf8")) as SavedRunFile;
     const label = path.basename(file).replace(/^screens-/, "").replace(/\.json$/, "");
     const twiceFile = files.find((each) => path.basename(each) === `asked-twice-${label}.json` && path.dirname(each) === path.dirname(file));
+    // What the harness answered "I'm not sure" to on page 1 (run-<story>.json `given`, where "unsure"): the person has NOT given those facts, so
+    // "Not known yet" is right on every later page and the key's value does not apply (owner, 7 Dec 2026: stories 8 and 8b by stop-and-review).
+    const runFile = files.find((each) => path.basename(each) === `run-${label}.json` && path.dirname(each) === path.dirname(file));
+    const given = runFile ? ((JSON.parse(fs.readFileSync(runFile, "utf8")) as { given?: { where?: string; facts?: string[] }[] }).given ?? []) : [];
+    const unsure = [...new Set(given.filter((entry) => entry.where === "unsure").flatMap((entry) => entry.facts ?? []))];
     const twice = twiceFile ? (JSON.parse(fs.readFileSync(twiceFile, "utf8")) as AskedTwiceFile) : null;
-    results.push({ story: label, name: `${nameOf(run.journey)}${run.route && run.route !== "chat" ? ` (${run.route})` : ""}${run.repeat ? ` run ${run.repeat}` : ""}`, table: storyTable(run, twice, keyFor(run.journey)) });
+    results.push({ story: label, name: `${nameOf(run.journey)}${run.route && run.route !== "chat" ? ` (${run.route})` : ""}${run.repeat ? ` run ${run.repeat}` : ""}`, table: storyTable(run, twice, withoutUnsure(keyFor(run.journey), unsure)) });
   }
   const line = summaryLine(results);
   fs.mkdirSync(outDir, { recursive: true });

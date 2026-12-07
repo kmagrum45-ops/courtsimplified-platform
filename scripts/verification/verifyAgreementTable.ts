@@ -13,7 +13,7 @@
  * the same words in a new wording), so a fact PR's before and after table would stop meaning anything.
  */
 import assert from "node:assert/strict";
-import { AGREEMENT_FACTS, AGREEMENT_STEPS, askedBySteps, classify, extractFacts, normalize, roleOfSide, stepOfMark, storyTable, summaryLine, tableFactOfAsked, totals, type SavedRunFile } from "../../tests/browser/acceptance/agreement";
+import { AGREEMENT_FACTS, AGREEMENT_STEPS, askedBySteps, classify, extractFacts, normalize, roleOfSide, withoutUnsure, stepOfMark, storyTable, summaryLine, tableFactOfAsked, totals, type SavedRunFile } from "../../tests/browser/acceptance/agreement";
 
 const page = (text: string, extra: Partial<Parameters<typeof extractFacts>[0]> = {}) => ({ screen: "x", text: `Header\nLog out\n${text}`, ...extra });
 const line = (fact: string, label: string, value: string) => ({ fact, text: `${label}\n${value}\nChange` });
@@ -117,6 +117,16 @@ check("MISSING: a required page that leaves out a fact the person gave; other pa
   // A day the story gave, left out of a page that shows another day, is MISSING too.
   const dated = classify({ "Page 2": { date: { happened: "Not known yet" } } } as never, {}, { given: { servedDate: "November 20, 2026" } });
   assert.equal(dated["Page 2"].date.mark, "MISSING");
+});
+check("a fact the harness answered 'not sure' is not one the person gave: 'Not known yet' is no WRONG", () => {
+  const key = { given: { kind: "A contractor did poor or unfinished work", amount: "$3,000" } };
+  const pages = pagesOf({ "Page 2": { kind: "Not known yet", amount: "$3,000" }, "Case page": { kind: "Not known yet", amount: "$3,000" } });
+  assert.equal(classify(pages, {}, key)["Page 2"].kind.mark, "WRONG");
+  const kept = classify(pages, {}, withoutUnsure(key, ["claimKind"]));
+  assert.equal(kept["Page 2"].kind.mark, "SAME");
+  assert.equal(kept["Page 2"].amount.mark, "SAME");
+  // The key still binds a fact the person did give: another fact's answer does not lift it.
+  assert.equal(classify(pagesOf({ "Page 2": { amount: "$1,800" } }), {}, withoutUnsure(key, ["claimKind"]))["Page 2"].amount.mark, "WRONG");
 });
 if (failures) { console.log(`${failures} failing`); process.exit(1); }
 console.log("agreement table: ok");
