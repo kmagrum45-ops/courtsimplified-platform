@@ -55,8 +55,10 @@ const caseDeadlines = (stepDeadlines as unknown as { caseDeadlines?: CaseDeadlin
 }
 // Both pages draw their list from it.
 const casePage = readFileSync("app/cases/[id]/page.tsx", "utf8");
+// Since #682 the case page (and the Forms tab) draw "What we have so far" through CaseFactsPanel, which passes the deadlines.
+const factsPanel = readFileSync("app/cases/_components/CaseFactsPanel.tsx", "utf8");
 const caseFilePage = readFileSync("app/cases/[id]/case-file/page.tsx", "utf8");
-check("the case page's \"What we have so far\" deadlines come from caseDeadlines", /deadlines=\{caseDeadlines\(/.test(casePage));
+check("the case page's \"What we have so far\" deadlines come from caseDeadlines", /<CaseFactsPanel \/>/.test(casePage) && /deadlines=\{caseDeadlines\(/.test(factsPanel));
 check("the case file page's \"Deadlines worked out from your dates\" come from caseDeadlines", /= caseDeadlines\(/.test(caseFilePage) && /\{counted\.map\(/.test(caseFilePage));
 
 console.log(failures ? `\n${failures} check(s) failed.` : "\nThe case page and the case file page show the same deadlines, from one source.");

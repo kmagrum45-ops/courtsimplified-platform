@@ -33,7 +33,9 @@ import { withCaseFileDates } from "../caseFile/caseFile";
 import { fullDayIn } from "../casePosition";
 import { sentences } from "../sentences";
 import { claimTypeForSide } from "../intake/roleView";
-import { respondsToTheCase } from "../caseFile/caseFile";
+import { bringsTheCase, respondsToTheCase } from "../caseFile/caseFile";
+import { practicalFor } from "../../content-library/nextStepPractical";
+import { filledFormFor } from "../forms/maps";
 import { sourceDisplayFor } from "../../content-library/sourceDisplay";
 
 export type SourcedLine = { key: string; name: string; text: string; sourceUrl: string | null; verifiedAt: string | null; alsoCites?: string[] };
@@ -131,9 +133,26 @@ export function limitationLine(record: CaseFile): (SourcedLine & { days: number 
   return { key: LIMITATION_KEY, name: words, text: words, sourceUrl: officialUrl(deadline.rule), verifiedAt: sourceDisplayFor(deadline.rule.sourceId)?.checkedOn ?? null, days: 730 };
 }
 
-/** The form the Forms step fills, by the person's side: never the Plaintiff's Claim for the person being sued (story 5 with
- * a kind picked, 28 Nov 2026: Form 7A offered to fill while the next step said to file a Defence). */
+/** The form the Forms step fills when no step is shown yet, by the person's side: never the Plaintiff's Claim for the person being
+ * sued (story 5 with a kind picked, 28 Nov 2026: Form 7A offered to fill while the next step said to file a Defence). Once page 2
+ * shows a step, flowFormsOfStep reads the step's own forms instead. */
 export const flowForm = (record: CaseFile | null | undefined): "small-claims/9A" | "small-claims/7A" => (record && respondsToTheCase(record) ? "small-claims/9A" : "small-claims/7A");
+
+/**
+ * THE FILLED FORMS PAGE 2 OFFERS, FROM THE STEP IT SHOWS (round 20, fact "form"): the forms of the step (the one owner,
+ * nextStepPractical.ts practicalFor) that the site has a map for and the person's side files. It followed the side alone before,
+ * so a person suing whose claim was filed and the defendant noted in default (card: 15A, 11.2A) was offered a filled Form 7A,
+ * and one served with a defendant's claim was offered 7A where the card says 9A. With no step shown yet it is flowForm's, by side.
+ */
+export function flowFormsOfStep(record: CaseFile | null | undefined, stepId: string | null | undefined): ("small-claims/9A" | "small-claims/7A")[] {
+  if (!record) return [];
+  if (!stepId) return respondsToTheCase(record) || bringsTheCase(record) ? [flowForm(record)] : [];
+  const startsTheCase = respondsToTheCase(record) ? false : bringsTheCase(record) ? true : null;
+  const forms = practicalFor(stepId, "small-claims", "", startsTheCase === false, "", "", { sideKnown: startsTheCase !== null })?.forms ?? [];
+  return (["7A", "9A"] as const)
+    .filter((number) => forms.some((form) => form.court === "small-claims" && form.number === number) && filledFormFor("small-claims", number, startsTheCase))
+    .map((number) => `small-claims/${number}` as const);
+}
 
 /**
  * The person being sued's own claim (Form 10A), asked once, on the Forms step (site owner, 28 Nov 2026): "ask" until they

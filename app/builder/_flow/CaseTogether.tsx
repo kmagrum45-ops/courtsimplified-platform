@@ -27,7 +27,7 @@ import { partyNames } from "../../../src/lib/case-system/parties/parties";
 import { formContextOfFile } from "../../../src/lib/case-system/forms/formContext";
 import { FORM_9A } from "../../../src/lib/case-system/forms/maps/form9A";
 import { FORM_10A } from "../../../src/lib/case-system/forms/maps/form10A";
-import { evidenceForRecord, flowForm, ownClaimOf } from "../../../src/lib/case-system/results/scResults";
+import { evidenceForRecord, flowFormsOfStep, ownClaimOf } from "../../../src/lib/case-system/results/scResults";
 import { inputRevision, remainingEssentialQuestions, reviewPhase } from "../../../src/lib/case-system/intakeReview";
 import { reviewLines } from "../../../src/lib/case-system/flow/reviewLines";
 import { togetherBySentence } from "../../../src/lib/case-system/flow/oncePerScreen";
@@ -159,7 +159,7 @@ export function WhatWeHave() {
 }
 
 /** Your forms: the side's form filled from the record, Form 10A after a yes, and the evidence people often gather. */
-export function TogetherForms() {
+export function TogetherForms({ shownStepId = null }: { shownStepId?: string | null }) {
   const { record, recovery } = useFlowRecord();
   const ctx = useMemo(() => (record ? formContextOfFile(record, askedQuestionsOf(recovery?.getReview().checkpoint)) : null), [record, recovery]);
   const evidence = evidenceForRecord(record);
@@ -171,16 +171,18 @@ export function TogetherForms() {
       <h3 className="font-bold text-[#10231f]">{TOGETHER_HEADINGS.forms}</h3>
       {/* Each form folded, opened on request: its boxes repeat what "What we have" already shows above, so the page says
           each fact once (acceptance rules (f) and (p)); everything in it is one click away. */}
-      <details data-testid="together-form" data-form={flowForm(record)} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
-        <summary className="cursor-pointer font-semibold text-[#2f7d67]">{FORM_SUMMARY(flowForm(record) === "small-claims/9A" ? "Form 9A" : "Form 7A")}</summary>
-        <div className="mt-3">
-          {flowForm(record) === "small-claims/9A"
-            ? <FilledForm map={FORM_9A} ctx={ctx} caseId={recovery?.getCaseId() ?? null} addHref={addHref} testId="filled-form-9a" />
-            : <FilledForm7A ctx={ctx} caseId={recovery?.getCaseId() ?? null} addHref={addHref} />}
-        </div>
-      </details>
+      {flowFormsOfStep(record, shownStepId).map((formId) => (
+        <details key={formId} data-testid="together-form" data-fact="form" data-form={formId} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
+          <summary className="cursor-pointer font-semibold text-[#2f7d67]">{FORM_SUMMARY(formId === "small-claims/9A" ? "Form 9A" : "Form 7A")}</summary>
+          <div className="mt-3">
+            {formId === "small-claims/9A"
+              ? <FilledForm map={FORM_9A} ctx={ctx} caseId={recovery?.getCaseId() ?? null} addHref={addHref} testId="filled-form-9a" />
+              : <FilledForm7A ctx={ctx} caseId={recovery?.getCaseId() ?? null} addHref={addHref} />}
+          </div>
+        </details>
+      ))}
       {ownClaimOf(record) === "yes" ? (
-        <details data-testid="together-form" data-form="small-claims/10A" className="rounded-2xl border border-[#d8e6df] bg-white p-4">
+        <details data-testid="together-form" data-fact="form" data-form="small-claims/10A" className="rounded-2xl border border-[#d8e6df] bg-white p-4">
           <summary className="cursor-pointer font-semibold text-[#2f7d67]">{FORM_SUMMARY("Form 10A")}</summary>
           <div className="mt-3 space-y-2">
             <p data-testid="form-needs-review" data-form="10A" className="text-sm text-[#8a4b12]">{FORM_NEEDS_REVIEW("Form 10A")}</p>
