@@ -306,7 +306,7 @@ function bodyFor(route: string, story: string, court: string): Record<string, un
     // Official text only: the plain explanation of one provision, by its id. It carries no person's words.
     case "app/api/law/explain/route.ts": return { id: "corpus:stand-in:1" };
     case "app/api/workspace/documents/decision-help/route.ts": return { documentId: DOCUMENT_ID };
-    // resolve-stage, review, classify-court-path: the story in every field they read.
+    // review, classify-court-path: the story in every field they read.
     default: return { caseId: CASE_ID, courtPath: court, caseContext: story, story, facts: story, storyText: story, confirmedFacts: { facts: story }, dateAnswers: {} };
   }
 }
