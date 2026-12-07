@@ -447,6 +447,18 @@ export function guidanceIsCurrent(master: unknown, court?: string | null, caseId
 }
 
 /**
+ * Whether the case pages (the case page, the Forms tab and the rest) may open. Small Claims: once the information is confirmed. Its next
+ * step is built from the record by the stage map's rules with no AI run and nothing saved as "guidance" (builder/page.tsx: the two
+ * pages never write guidanceInputRevision), so asking for current guidance gated every Small Claims case page, the Forms tab included,
+ * after page 2 had been shown (owner's Chrome tables; round 20, fact "form"). The other courts still need guidance made for the confirmed
+ * and latest answers.
+ */
+export function caseGuidanceReady(master: unknown, court?: string | null, caseId?: string): boolean {
+  if (court === "small-claims") return Boolean(confirmedIntakeRevision(master, court, caseId));
+  return guidanceIsCurrent(master, court, caseId);
+}
+
+/**
  * Confirmed, with next steps made for the confirmed information, but an answer has been added
  * since: the confirmation stands and only the next steps need making again ("Update them"),
  * never "review again".
