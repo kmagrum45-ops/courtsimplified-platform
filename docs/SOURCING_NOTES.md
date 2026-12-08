@@ -2373,3 +2373,34 @@ from https://www.ontariocourts.ca/scj/areas-of-law/small-claims-court/how-to-sta
 "How to serve a claim" holds "If one person served multiple parties, a separate Affidavit of Service is required for each
 party" (line 100) and "If you wish to serve the claim in another way, you must bring a motion asking the Court's
 permission" (line 99). The same section notes a represented party may file Form 8B instead (line 101).
+
+## Small Claims filing methods, item B0-H (8 Dec 2026)
+
+- **Technique that worked:** declare the page in `scripts/rules/practicalSources.ts` and run
+  `npm run rules:fetch -- --only <ids>` from the development machine. Both ontariocourts.ca and ontario.ca answered the
+  shell (curl and the fetcher), so the saved text is the page's own words, not a summary. `rules:check --only
+  ontario-file-small-claims-online` was run first (it said CHANGED); the diff after the fetch shows what moved.
+  WebFetch got **403** from ontario.ca for this page the same day.
+- **The two official pages disagree, as served on 8 Dec 2026.** The court's page
+  (`scj-filing-for-small-claims`) says "online, by mail or in person" and "Most plaintiff's claims can be filed through
+  the Small Claims Court E-Filing Service Portal", which "cannot accept your plaintiff's claim if" there is a fee waiver
+  request at the same time, interest over 35% a year, or a defendant under a legal disability. It never mentions
+  Toronto. Its "E-Filing Service Portal" link goes to the same Justice Services Online login as Submissions Online.
+  The ontario.ca page (`ontario-file-small-claims-online`, "Updated: October 01, 2026") still says Toronto-region online
+  filings go through the Ontario Courts Public Portal and other regions through Submissions Online, that the "ServiceOntario
+  Small Claims Court E-Filing Service Portal will no longer be available" from June 8, 2025, that a filer outside
+  Toronto applying for a fee waiver at the same time chooses "Fee waiver request" in Submissions Online, and that the
+  filer needs "an Ontario.ca Login". It does not say "My Ontario Account". So the court page's portal name and its
+  fee-waiver exclusion read as older than the ontario.ca page. The site keeps the Toronto split (ontario.ca's words)
+  and leads with the court's order of filing methods; the plaintiff's-claim portal and its three exclusions are held
+  for the owner (docs/status/needs-review-wording.md).
+- **Dead end: the Consolidated Notice.** ontario.ca links "Consolidated Notice to the Profession and Public Regarding
+  the Small Claims Court" at `https://www.ontariocourts.ca/scj/notices-and-orders-covid-19/suspension-small-claims-ops/`:
+  **404**. Also 404: `/scj/notices-and-orders-covid-19/`, `/scj/notices-and-orders-covid-19/notices-no-longer-in-effect/`,
+  `/scj/notices-and-orders/`. Not in `/scj/site-map/`, not linked from the court's filing page, the Small Claims area
+  page or `/scj/practice-directions/`; a web search limited to ontariocourts.ca did not find it (only the Bar
+  Association's notes on the 2022 version). Do not cite it until its current address is found.
+- **The heading the chunker gives a court page is its first menu item.** `buildVerdictSources` placed a quote from the
+  top of `scj-filing-for-small-claims` under "Case Information" (the site's navigation), and the re-fetched ontario.ca
+  page's "Overview" now reads "--> Overview" (a stray comment end in the page). The published answer now cites both
+  pages itself, with "Filing for Small Claims Court" and "Overview", so the generated list does not add them.

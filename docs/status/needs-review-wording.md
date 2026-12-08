@@ -66,3 +66,33 @@ are still shown, so you can decide whether they follow it.
 
 If they should be held too, the change is the same as row 23. If you approve rows 22 and 23, they are restored from their
 own words here, unchanged.
+
+## 4. Item B0-H: how a Small Claims document is filed (8 Dec 2026)
+
+Branch `content/b0h-small-claims-filing`. Sources saved 8 Dec 2026: the court's page
+https://www.ontariocourts.ca/scj/filing-procedures/filing/filing-for-small-claims/ (`scj-filing-for-small-claims`) and the
+Ministry's page https://www.ontario.ca/page/file-small-claims-court-documents-online (`ontario-file-small-claims-online`,
+re-saved; it still has the Toronto and outside-Toronto sections). Why the Toronto split stays: docs/SOURCING_NOTES.md,
+"Small Claims filing methods, item B0-H".
+
+### Shown now
+
+| # | Where it shows | Exact words | Source | Quote or ours |
+|---|---|---|---|---|
+| 26 | Next-step card, Small Claims, "Where and how to file", first line (every step that files a paper, every city) | You can file Small Claims Court documents online, by mail or in person. | Superior Court of Justice, "Filing for Small Claims Court" (heading of the same name): "You can file Small Claims Court documents in three ways: online, by mail or in person." | ours (the court's sentence, "in three ways" left out) |
+| 27 | Stage answer, the person suing, claim drafted not filed ("How do I actually file my claim"), "What to do next" | You can file your Plaintiff's Claim (Form 7A) online, by mail or in person. | as row 26; and r. 7.01 (1), O. Reg. 258/98: "An action shall be commenced by filing a plaintiff's claim (Form 7A) with the clerk" | ours (paraphrase of both). Replaces "On paper, you file your Plaintiff's Claim (Form 7A) in person or by mail at the court office, with copies for you and each defendant." |
+| 28 | Same answer, the sentence after row 27 (unchanged words, moved up) | Online, you do not need extra copies; Toronto uses the Ontario Courts Public Portal, and other regions use the Small Claims Court Submissions Online portal. | r. 7.01 (1.1), O. Reg. 258/98: "If the plaintiff's claim is filed electronically, the requirement to also file a copy of the claim for each defendant does not apply." · ontario.ca, "Overview": "Starting October 14, 2025, all online filings for the Toronto region must be submitted using the Ontario Courts Public Portal. The Small Claims Court Submissions Online portal will continue to be available to file court documents online for Small Claims Court cases in other regions outside of Toronto." | ours (paraphrase) |
+| 29 | Same answer, after row 28 | By mail or in person, you file it at the court office, with copies for you and each defendant. | Guide to Procedures in Small Claims Court, making a claim: "File both the original claim and supporting documents, and a copy for yourself and each defendant, in person or by mail with the court" and "take or mail the claim and supporting documents, and copies for yourself and each defendant, to the Small Claims Court office." · r. 7.01 (1): "An action shall be commenced by filing a plaintiff's claim (Form 7A) with the clerk, together with a copy of the claim for each defendant." | ours (paraphrase). The old sentence's second half, in the court's order |
+| 30 | Legal principles page (/legal-principles), Small Claims, "Responding to a Claim" | Small Claims Court documents, the Defence included, can be filed online, by mail or in person. Online, Toronto-region cases use the Ontario Courts Public Portal (since October 14, 2025), and cases elsewhere use the Small Claims Court Submissions Online portal. | as rows 26 and 28 (the page lists both sources with the date 2026-12-08) | ours (paraphrase). Replaces "The Defence can be filed in person, or online: through the Ontario Courts Public Portal for Toronto-region cases (since October 14, 2025), and through the Small Claims Court Submissions Online portal elsewhere." (it left out mail) |
+
+### Held until approved (not shown)
+
+The court's page says these words. The Ministry's page, saved the same day, says the E-Filing Service Portal it names
+closed on June 8, 2025, and that a filer outside Toronto asks for a fee waiver inside Submissions Online. Nothing below is
+shown until you decide which page the site follows.
+
+| # | Exact words (the court's page, heading "Plaintiff’s claims") | Quote or ours | Why held |
+|---|---|---|---|
+| 31 | There are two online filing portals: one for plaintiff’s claims and one for all other documents. | quote | ontario.ca: "Starting June 8, 2025, the ServiceOntario Small Claims Court E-Filing Service Portal will no longer be available. After this date, all Small Claims Court documents must be submitted for online filing and/or issuance through the Small Claims Court Submissions Online portal on Justice Services Online ( JSO )." |
+| 32 | Most plaintiff’s claims can be filed through the Small Claims Court E-Filing Service Portal . This portal cannot accept your plaintiff’s claim if: you are requesting a fee waiver at the same time, you are claiming interest of more than 35% per year, or any of the defendants are under a legal disability (more information on this below). | quote | As row 31; and ontario.ca (outside Toronto): "If you are submitting a document and applying for a fee waiver certificate at the same time, choose " Fee waiver request " for any document that would normally have a fee." The court page's "more information on this below" has nothing below it |
+| 33 | The Consolidated Notice to the Profession and Public Regarding the Small Claims Court | not saved | Its only link (ontario.ca) is a 404 on 8 Dec 2026 |

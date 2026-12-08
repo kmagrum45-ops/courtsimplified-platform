@@ -76,7 +76,10 @@ export type CorpusSourceId =
   | "oreg-302-18-construction-act-procedures"
   // 2026-10-16 (C1 follow-up): the mailing address for a Toronto s. 42 (6)
   // notice of claim. A human-snapshot source -- see practicalSources.ts.
-  | "toronto-how-to-file-a-claim";
+  | "toronto-how-to-file-a-claim"
+  // 2026-12-08 (site owner's item B0-H): the Superior Court's own page on how
+  // Small Claims documents are filed (online, by mail or in person).
+  | "scj-filing-for-small-claims";
 
 /** The page a person opens to read the law for themselves. */
 export const OFFICIAL_URLS: Record<CorpusSourceId, string> = {
@@ -114,6 +117,7 @@ export const OFFICIAL_URLS: Record<CorpusSourceId, string> = {
   "oreg-302-18-construction-act-procedures": "https://www.ontario.ca/laws/regulation/180302",
   "toronto-how-to-file-a-claim":
     "https://www.toronto.ca/city-government/accountability-operations-customer-service/complaints-claims-compliments/make-a-claim-against-the-city/how-to-file-a-claim/",
+  "scj-filing-for-small-claims": "https://www.ontariocourts.ca/scj/filing-procedures/filing/filing-for-small-claims/",
 };
 
 /** How each source is named to a user. Shown beside the quote. */
@@ -153,6 +157,7 @@ export const SOURCE_NAMES: Record<CorpusSourceId, string> = {
   "construction-act": "Construction Act, R.S.O. 1990, c. C.30",
   "oreg-302-18-construction-act-procedures": "O. Reg. 302/18 (Construction Act, procedures for lien actions)",
   "toronto-how-to-file-a-claim": "toronto.ca, How to File a Claim",
+  "scj-filing-for-small-claims": "Superior Court of Justice, Filing for Small Claims Court",
 };
 
 export type RuleCitation = {
