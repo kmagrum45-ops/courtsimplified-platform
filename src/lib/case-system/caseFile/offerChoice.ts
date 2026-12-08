@@ -62,6 +62,13 @@ export function offerForQuestion(key: string, questionId: string, surface?: stri
  */
 export const answeredIn = (held: CaseFile, fact: SlotFact): boolean => held[fact]?.state === "answered";
 
+/**
+ * The key a declined exact day is kept under: the person was asked for the day of a date the case holds only to the month
+ * ("March 2026 (day not given yet)") and said they do not know it (site owner, 8 Dec 2026, decision 1: once given or declined,
+ * never asked again). Kept with fact null: the month stays held.
+ */
+export const exactDayKey = (questionId: string): string => `exact-day:${questionId}`;
+
 /** The choices a case holds, by offer key (a malformed entry is left out). */
 export function offerChoicesOf(sections: Record<string, unknown> | undefined): Record<string, OfferChoice> {
   const raw = object(object(object(sections)[CASE_FILE_SECTION])[OFFER_CHOICES_FIELD]);

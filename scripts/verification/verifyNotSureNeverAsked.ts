@@ -37,6 +37,8 @@ import { stageHeldElsewhere } from "../../src/lib/case-system/caseFile/stageHeld
 import { mayShowQuestion, questionStatus } from "../../src/lib/case-system/caseFile/factStatus";
 import { emptyCaseFile as emptyCaseFileForTest, heldServiceWords as heldServiceWordsForTest } from "../../src/lib/case-system/caseFile/caseFile";
 import { readdirSync, readFileSync, statSync } from "node:fs";
+import { exactDayKey, isOfferKey, offerChoicesOf, withOfferChoice } from "../../src/lib/case-system/caseFile/offerChoice";
+import { HELD_ROUGH_DATE, HELD_ROUGH_DATE_LINE } from "../../src/lib/case-system/copy/askCopy";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { BASIS_SECTION, staleAnswerKeys, storyVersion } from "../../src/lib/case-system/storyBasis";
 
@@ -227,6 +229,29 @@ for (const item of CASES) {
   const panel = readFileSync("app/cases/_components/CaseFilePanel.tsx", "utf8");
   check("11. the case page shows NOT_KNOWN_YET for a settled fact, with Add it", /\{NOT_KNOWN_YET\}/.test(panel) && /ADD_IT_LATER/.test(panel));
   check("11. self-test: the walk finds the shared copy files", [...walk("src")].some((file) => file.endsWith("flowCopy.ts")));
+}
+
+// 12. A date held only to the month (site owner, 8 Dec 2026, decision 1; fix-rough-date-one-wording.md): one wording on every
+// page, the case file's "March 2026 (day not given yet)" (slotText), never the bare month; the exact day asked once, on page 2
+// (the builder passes asksExactDay; no other page does), and never again once given or declined ("I don't know the day", kept
+// under offerChoice.ts exactDayKey). Live run 48041306459 (#700): 8 date cells were the step box's bare "March 2026".
+{
+  const walk = (dir: string): string[] => readdirSync(dir).flatMap((name) => { const p = `${dir}/${name}`; return statSync(p).isDirectory() ? walk(p) : /\.(ts|tsx)$/.test(name) ? [p] : []; });
+  const codeOf = (file: string) => readFileSync(file, "utf8").split("\n").filter((line) => !/^\s*(\*|\/\/|\/\*\*)/.test(line)).join("\n");
+  const files = [...walk("app"), ...walk("src")];
+  const strips = files.filter((file) => /replace\([^\n]*day not given yet/.test(codeOf(file)));
+  check("12. no screen strips \"(day not given yet)\" from the case file's words (one wording on every page)", strips.length === 0, strips.join(", "));
+  const panel = codeOf("app/builder/_components/StageAnswerPanel.tsx");
+  check("12. the step box's held line shows slotText's words whole, under its fact's label", /data-testid="stage-answer-date-rough" data-fact=\{roughFact\}>\{rough\}</.test(panel) && /FACT_LABEL\[roughFact/.test(panel));
+  check("12. the step box asks the exact day only where the page asks it, and not once it is declined", /const asks = asksExactDay && offerChoices\.choiceOf\(exactDayKey\(question\.id\)\) === null;/.test(panel) && /asks \? HELD_ROUGH_DATE : HELD_ROUGH_DATE_LINE/.test(panel));
+  check("12. \"I don't know the day\" is kept under exactDayKey through the one offer handler", /offerChoices\.record\(\{ key: exactDayKey\(question\.id\), fact: null \}, "unsure"\)/.test(panel));
+  const askers = files.filter((file) => file !== "app/builder/_components/StageAnswerPanel.tsx" && /\basksExactDay\b/.test(codeOf(file)));
+  check("12. only the builder (page 2) asks the exact day", askers.length === 1 && askers[0] === "app/builder/page.tsx", askers.join(", "));
+  const builder = codeOf("app/builder/page.tsx");
+  check("12. every step box in the builder asks it (page 2, both routes)", (builder.match(/<StageAnswerPanel\b/g) ?? []).length === (builder.match(/^\s*asksExactDay$/gm) ?? []).length);
+  const key = exactDayKey("sc-date-injury");
+  check("12. a declined day is kept: the key is an offer key and reads back as declined", isOfferKey(key) && offerChoicesOf({ [CASE_FILE_SECTION]: { offerChoices: withOfferChoice({}, key, "unsure") } })[key] === "unsure");
+  check("12. the question carries the held words and asks only the day", HELD_ROUGH_DATE.includes("{held}") && HELD_ROUGH_DATE.includes("{label}") && /exact date\?$/.test(HELD_ROUGH_DATE) && !/\?/.test(HELD_ROUGH_DATE_LINE));
 }
 
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }

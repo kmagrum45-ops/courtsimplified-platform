@@ -180,7 +180,10 @@ export { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep
 import { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep";
 import { passedOn, timeRanOutLine, type TimeRanOutFacts } from "@/src/lib/case-system/stage-map/timeRanOut";
 import { isLeaveSentence, withLeaveRulesQuoted } from "@/src/lib/content-library/leaveRuleWords";
-import { ADD_EXACT_DATE, ADD_IT_LATER, HELD_ROUGH_DATE } from "@/src/lib/case-system/copy/askCopy";
+import { ADD_EXACT_DATE, ADD_IT_LATER, DONT_KNOW_EXACT_DAY, HELD_ROUGH_DATE, HELD_ROUGH_DATE_LINE } from "@/src/lib/case-system/copy/askCopy";
+import { FACT_LABEL } from "@/app/_components/ChangeAnswer";
+import { useOfferChoices } from "@/app/_components/offerChoiceSave";
+import { exactDayKey } from "@/src/lib/case-system/caseFile/offerChoice";
 import { NOT_KNOWN_YET, READING_PROGRESS } from "@/src/lib/case-system/copy/flowCopy";
 import { withoutOtherSidesStep } from "@/src/lib/content-library/sideOwnSentences";
 
@@ -1421,6 +1424,7 @@ export default function StageAnswerPanel({
   readingStory = false,
   laterDates = [],
   file = null,
+  asksExactDay = false,
   stepNotSure = false,
   heldServiceWords = null,
   onSaved,
@@ -1495,6 +1499,12 @@ export default function StageAnswerPanel({
   /** The case file: a date question whose fact it holds as settled ("not sure") is folded too (caseFile/factStatus.ts). */
   file?: CaseFile | null;
   /**
+   * This page asks for the exact day of a date the case holds only to the month (site owner, 8 Dec 2026, decision 1: asked
+   * once, on page 2, where it feeds the deadline; no other page asks). Passed by the builder only; the case page shows the
+   * same line with no question.
+   */
+  asksExactDay?: boolean;
+  /**
    * The person said they are not sure where the case is (the case file holds "stage" not sure; the start's
    * "I am not sure" for a case already going): "Where is your case?" is never asked again, nor a step suggested
    * in its place; the panel shows "Not answered yet: add it when you know" with "Add it", which opens the list
@@ -1562,6 +1572,8 @@ export default function StageAnswerPanel({
   const [chosenHere, setChosenHere] = useState<string | null>(null);
   // A folded "not known yet" date the person chose to add after all.
   const [openedLater, setOpenedLater] = useState<Record<string, boolean>>({});
+  // "I don't know the day" on a date held to the month: kept once (offerChoice.ts exactDayKey), never asked again.
+  const offerChoices = useOfferChoices();
   const [serverResult, setResult] = useState<Response | null>(null);
   // The answer as this person reads it: a person the record says was not married never reads the married-only
   // sentences (marriedOnly.ts withoutMarriedOnlyAnswer; Chrome check of #550, 7.2). The card and the full answer read it.
@@ -2050,13 +2062,22 @@ export default function StageAnswerPanel({
                 // fix-rough-date-held.md): a rough time the person's own words gave is said as held ("We have the month: March
                 // 2026") and only the exact date is asked -- never the question's words again with "Add it" (owner's Chrome
                 // reading of #671/#673: the question again). The words are askCopy.ts HELD_ROUGH_DATE and ADD_EXACT_DATE.
+                // ONE WORDING, ASKED ONCE (site owner, 8 Dec 2026, decision 1; fix-rough-date-one-wording.md): the held words
+                // are slotText's whole ("March 2026 (day not given yet)"), as on every other page; the exact day is asked only
+                // where the page asks it (asksExactDay: the builder, page 2) and only until the person gives or declines it.
                 if (rough && roughFact) {
-                  const held = rough.replace(/\s*\(day not given yet\)$/, "");
-                  const [before, after] = HELD_ROUGH_DATE.split("{held}");
+                  const asks = asksExactDay && offerChoices.choiceOf(exactDayKey(question.id)) === null;
+                  const [before, after] = (asks ? HELD_ROUGH_DATE : HELD_ROUGH_DATE_LINE).replace("{label}", FACT_LABEL[roughFact as SlotFact]).split("{held}");
                   return (
-                    <p key={question.id} data-testid="stage-answer-date-held" className="text-sm text-[#16302b]">
-                      {before}<span data-testid="stage-answer-date-rough" data-fact={roughFact}>{held}</span>{after}{" "}
+                    <p key={question.id} data-testid="stage-answer-date-held" data-asks={asks ? "yes" : "no"} className="text-sm text-[#16302b]">
+                      {before}<span data-testid="stage-answer-date-rough" data-fact={roughFact}>{rough}</span>{after}{" "}
                       <button type="button" data-testid="stage-answer-date-change" onClick={() => setOpenedLater((now) => ({ ...now, [question.id]: true }))} className="font-semibold text-[#2f7d67] underline">{ADD_EXACT_DATE}</button>
+                      {asks ? (
+                        <>
+                          {" "}
+                          <button type="button" data-testid="stage-answer-date-decline" onClick={() => void offerChoices.record({ key: exactDayKey(question.id), fact: null }, "unsure")} className="font-semibold text-[#2f7d67] underline">{DONT_KNOW_EXACT_DAY}</button>
+                        </>
+                      ) : null}
                     </p>
                   );
                 }
