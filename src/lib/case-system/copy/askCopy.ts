@@ -59,6 +59,8 @@ export const HELD_ROUGH_DATE_LINE = "{label}: {held}.";
 export const ADD_EXACT_DATE = "Add the date";
 /** The decline beside HELD_ROUGH_DATE: kept (offerChoice.ts, key "exact-day:<question id>"), so the day is not asked again. */
 export const DONT_KNOW_EXACT_DAY = "I don't know the day";
+/** The other party the story names, not confirmed yet: asked beside the suggested name on page 2, the case page and the Forms page (site owner, 8 Dec 2026, decision 2). */
+export const OTHER_PARTY_SUGGESTED_ASK = "Is this right?";
 /** The Form 7A checklist's story screen (one asker, 23 Nov 2026): one Yes for all, "Not right" for each. */
 export const FORM7A_FOUND_QUESTION = "Is this right?";
 export const FORM7A_FOUND_YES = "Yes, that's right";

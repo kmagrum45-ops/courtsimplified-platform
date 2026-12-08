@@ -172,11 +172,13 @@ check("the civil/Family chat: the story's answer is offered with the one control
 const RECORDED_BY_SCREEN: Record<string, string> = {
   "IntakeReviewPanel.tsx": "the review keeps each story offer's choice in builder.reviewOfferChoices, and its Not sure ticks the question's own \"I do not know yet\"",
   "PartiesStep.tsx": "the Parties step keeps a declined offer and an unsure detail in the parties record (parties.ts declined, unsure)",
+  "OtherPartySuggestion.tsx": "the other party's suggestion on page 2, the case page and the Forms page makes the Parties step's own change to the parties record (parties.ts withOfferAccepted / Declined / Unsure; site owner, 8 Dec 2026, decision 2)",
   "story-proposal-yes": "the story card keeps each row's choice until its own Continue, which records it with the row's answer",
 };
 const NO_FACT: Record<string, string> = {
   "IntakeReviewPanel.tsx": "recorded by the review itself (above)",
   "PartiesStep.tsx": "the parties record is its own record, not a case-file fact",
+  "OtherPartySuggestion.tsx": "the parties record is its own record, not a case-file fact (the Parties step's offer, made on other pages)",
   "story-proposal-yes": "recorded by the card itself (above)",
   "guided-form-from-story-yes": "the chat's own Not sure answers the question (recorded \"not sure\"); the key keeps the No",
   "event-candidate-use-suggestion": "the Timeline's kind of step is the event's own answer, no case-file fact",

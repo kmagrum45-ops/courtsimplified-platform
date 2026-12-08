@@ -553,6 +553,32 @@ export function storyPartyOffers(story: string, record: PartiesRecord, named?: {
   });
 }
 
+/**
+ * THE THREE CHOICES ON A STORY OFFER, AS CHANGES TO THE PARTIES RECORD (one owner; site owner, 8 Dec 2026, decision 2: one
+ * confirmation, anywhere, updates every page). Page 1's Parties step (PartiesStep.tsx) and the other party's suggestion on page
+ * 2, the case page and the Forms page (OtherPartySuggestion.tsx) both make these changes, so a Yes, a No or a Not sure in one
+ * place is the same record everywhere. Pure.
+ */
+/** Yes: the detail into the party it is for, or, a party not held yet, a new other party with it (the blank one reused). */
+export function withOfferAccepted(record: PartiesRecord, offer: PartyOffer, newId: () => string): PartiesRecord {
+  const held = partyOfOffer(record, offer);
+  if (held) return { ...record, list: record.list.map((party) => (party.id === held.id ? { ...party, ...(offer.kind && !party.kind ? { kind: offer.kind } : {}), details: { ...party.details, [offer.detail]: offer.value } } : party)) };
+  const blankOther = record.list.find((party) => party.side === "other" && !partyName(party) && !Object.keys(party.details).length);
+  const added: Party = { id: blankOther?.id ?? newId(), side: "other", ...(offer.kind ? { kind: offer.kind } : {}), details: { [offer.detail]: offer.value }, unsure: [] };
+  if (offer.detail !== "fullName" && offer.detail !== "companyName" && offer.detail !== "firstName" && offer.partyName) added.details[offer.kind === "company" ? "companyName" : "fullName"] = offer.partyName;
+  return { ...record, list: blankOther ? record.list.map((party) => (party.id === blankOther.id ? added : party)) : [...record.list, added] };
+}
+/** No, that's not right: never offered again (its key kept in `declined`). */
+export function withOfferDeclined(record: PartiesRecord, offer: PartyOffer): PartiesRecord {
+  return { ...record, declined: [...new Set([...record.declined, offer.key])] };
+}
+/** I'm not sure: the detail is never asked again for a party held; for a party not held yet, the offer is set aside. */
+export function withOfferUnsure(record: PartiesRecord, offer: PartyOffer): PartiesRecord {
+  const held = partyOfOffer(record, offer);
+  if (!held) return withOfferDeclined(record, offer);
+  return { ...record, list: record.list.map((party) => (party.id === held.id ? { ...party, unsure: [...new Set([...party.unsure, offer.detail])] } : party)) };
+}
+
 /** The story without its sentences that only give the parties' details (they are offered, never numbered as facts). */
 export function storyWithoutPartyDetails(story: string): string {
   return storySentences(story).filter((sentence) => !isYouSentence(sentence) && !isSuingSentence(sentence)).join(" ");

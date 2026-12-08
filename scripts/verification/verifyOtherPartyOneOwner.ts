@@ -30,7 +30,9 @@ import { otherPartyOf, otherPartyAiLabel, OTHER_PARTY_AI_LABEL, OTHER_PARTY_LABE
 import { otherPartyForAi, CARRIES as AI_CARRIES } from "../../src/lib/case-system/caseFile/aiContext/otherParty";
 import { otherPartyOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { factOfAskedText } from "../../src/lib/case-system/caseFile/factsOfQuestion";
-import type { Party } from "../../src/lib/case-system/parties/parties";
+import { withOfferAccepted, withOfferDeclined, withOfferUnsure, type Party } from "../../src/lib/case-system/parties/parties";
+import { otherPartySuggestionOf, partiesRecordOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
+import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
 import type { Slot } from "../../src/lib/case-system/caseFile/caseFile";
 
 let failures = 0;
@@ -162,6 +164,34 @@ if (behind) { const was = [...behind.matchAll(/^\| \d+ \| OWN-WAY \| /gm)].lengt
 const QUESTIONS = ["Was your agreement with an individual contractor or a company, and what name appears on it?", "What company name appears on the agreement, invoices, and payment recipient details, and do you have those records?", "Who is the other side?"];
 check("a question asking the other party's kind and name is recognised as asking the other party", QUESTIONS.every((q) => factOfAskedText(q) === "otherParty"), QUESTIONS.map((q) => String(factOfAskedText(q))).join(", "));
 check("a question about the person's own side is not", factOfAskedText("Are you an individual or a company?") !== "otherParty", String(factOfAskedText("Are you an individual or a company?")));
+
+// 6. THE STORY'S NAME, NOT YET CONFIRMED (site owner, 8 Dec 2026, decision 2; places list fix-other-party-suggestion.md): one
+// suggestion on page 2, the case page and the Forms page, from one owner (parties/otherPartySuggestion.ts); a choice there is the
+// Parties step's own change to the parties record (parties.ts withOffer*), so one confirmation is read everywhere; a suggestion
+// is never a held name, so no form box fills from it. Live run 48076228529: stories 8 and 8b (stop-and-review) said "Not known
+// yet" on page 2 and nothing on the case page and the Forms page.
+{
+  // Story 8 of the acceptance journeys (docs/acceptance/small-claims-journeys.md), word for word.
+  const STORY = "My neighbour Jordan Testfield borrowed $4,000 from me on March 3, 2026 and promised to pay it back by June 1, 2026. He has not paid anything. I texted him twice asking for the money and he stopped answering.";
+  const fileOf = (parties?: unknown) => caseFileOf({ version: 1, flowId: "suggest", courtPath: "small-claims", revision: "suggest", sections: { story: { text: STORY }, ...(parties ? { caseFile: { parties } } : {}) } } as never);
+  const plain = fileOf();
+  const offer = otherPartySuggestionOf(plain, undefined, false);
+  check("6. the story's name is suggested while none is confirmed", offer?.value === "Jordan Testfield", JSON.stringify(offer));
+  check("6. a suggestion is never a held name: otherPartyOf (every form box) holds none", !otherPartyOf(plain).held);
+  const sections = (record: unknown) => ({ story: { text: STORY }, caseFile: { parties: record } });
+  const accepted = offer ? withOfferAccepted(partiesRecordOf(plain, undefined), offer, () => "p-test") : null;
+  const afterYes = fileOf(accepted);
+  check("6. Yes is the Parties step's change: the name is held and no longer suggested", otherPartyOf(afterYes).words === "Jordan Testfield" && otherPartySuggestionOf(afterYes, sections(accepted), false) === null, otherPartyOf(afterYes).words);
+  const declined = offer ? withOfferDeclined(partiesRecordOf(plain, undefined), offer) : null;
+  check("6. No: never suggested again, and nothing is held", otherPartySuggestionOf(fileOf(declined), sections(declined), false) === null && !otherPartyOf(fileOf(declined)).held);
+  const unsure = offer ? withOfferUnsure(partiesRecordOf(plain, undefined), offer) : null;
+  check("6. Not sure: never suggested again", otherPartySuggestionOf(fileOf(unsure), sections(unsure), false) === null);
+  check("6. self-test: with no name in the story, nothing is suggested", otherPartySuggestionOf(caseFileOf({ version: 1, flowId: "none", courtPath: "small-claims", revision: "none", sections: { story: { text: "I paid a deposit and the work was never done." } } } as never), undefined, false) === null);
+  const code = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8").split("\n").filter((line) => !/^\s*(\*|\/\/|\/\*\*|\{\/\*)/.test(line)).join("\n");
+  check("6. page 2, the case page and the Forms page draw the one suggestion", ["app/builder/_flow/CaseTogether.tsx", "app/cases/_components/CaseFilePanel.tsx"].every((file) => /useOtherPartySuggestion\(/.test(code(file)) && /<OtherPartySuggestion offer=\{suggested\} \/>/.test(code(file))));
+  check("6. the Parties step reads the same name and makes the same changes", /namedOtherParty\(file,/.test(code("app/_components/PartiesStep.tsx")) && /withOfferAccepted\(current, offer, newId\)/.test(code("app/_components/PartiesStep.tsx")) && !/offeredOtherParty\(/.test(code("app/_components/PartiesStep.tsx")));
+  check("6. the suggested name is tagged as the other party shown", /whatAttrs=\{\{ "data-fact": "otherParty"/.test(code("app/_components/OtherPartySuggestion.tsx")));
+}
 
 console.log(failures ? `\n${failures} check(s) failed.` : "\nAll other-party one-owner checks passed.");
 process.exit(failures ? 1 : 0);
