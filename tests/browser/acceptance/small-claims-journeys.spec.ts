@@ -32,7 +32,8 @@ import { deleteHarnessUser } from "../harness/realTestSession";
 import { autoAnswerSituation, HOME_NOTICE_BY_SPEC, startAnswersOf } from "../harness/situation";
 import { recordInitialUnknowns, tickIfAsked } from "../harness/intakeReview";
 import { chooseOffers } from "../harness/offers";
-import { answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, NOT_SURE, offeredValue, ownAsksProblems, ownDetailsAgain, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
+import { factsAskedTwice, factsOfAsk, recordAsks } from "../harness/askOnce";
+import { answerKey, answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, NOT_SURE, offeredValue, ownAsksProblems, ownDetailsAgain, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
 
 /** Phone size (owner, 2 Dec 2026, item 5: "Run every story at a phone screen size as well as desktop"): LIVE_VIEWPORT=phone. */
 const PHONE = process.env.LIVE_VIEWPORT === "phone";
@@ -51,14 +52,52 @@ const FLOW = process.env.NEXT_PUBLIC_SC_FLOW_V2 === "on" ? "v2" : "old";
 /** Made-up details for the person's own boxes (rule (k)), by the Parties step's detail name. Never real. */
 const OWN_TEST_DETAILS: Record<string, string> = { firstName: "Testplaintiff", lastName: "Acceptance", street: "100 Test Street", city: "Ottawa", province: "ON", postalCode: "K1A 0A1", phone: "613-555-0100", email: "acceptance.plaintiff@example.test" };
 
+/**
+ * THE FORM AND THE FEE, as a page shows them (Round 20, fact "form"/"fee"): the forms and fees of the next-step card, read from the
+ * page's own elements. data-fact="form" and data-fact="fee" are on every element that renders one (the one owner is practicalFor);
+ * the card's testids are read as well, so the same check can be run against a build that does not have the attributes yet.
+ * `scope` limits the read to one section (the Forms tab's "Forms for your next step").
+ */
+async function practicalFacts(page: Page, scope?: string): Promise<{ forms: string[]; fees: string[] }> {
+  return page.evaluate((scopeId) => {
+    const root: ParentNode = scopeId ? document.querySelector(`[data-testid="${scopeId}"]`) ?? document.createElement("div") : document;
+    const clean = (t: string) => t.replace(/\s+/g, " ").trim();
+    // The step's own card only: the own-claim box on page 2 is a second card (its step is the defendant's claim), not the step's forms.
+    const own = (n: Element) => !n.closest('[data-testid="results-own-claim"]');
+    const formNodes = [...root.querySelectorAll('[data-testid="next-step-practical"] [data-fact="form"], [data-testid="next-step-forms"] > ul > li')].filter(own);
+    const feeNodes = [...root.querySelectorAll('[data-testid="next-step-practical"] [data-fact="fee"], [data-testid="next-step-fee"] > ul > li')].filter(own);
+    const forms = formNodes.map((n) => (clean((n as HTMLElement).innerText).match(/Form\s+([0-9]{1,2}(?:\.[0-9])?[A-Z]?(?:\.[0-9])?)/) ?? [])[1]).filter(Boolean) as string[];
+    const fees = feeNodes.map((n) => (clean((n as HTMLElement).innerText).match(/\$\s?[0-9][0-9,]*/) ?? [])[0]).filter(Boolean) as string[];
+    return { forms: [...new Set(forms)].sort(), fees: [...new Set(fees)].sort() };
+  }, scope ?? null);
+}
+/** Rule (F): the Forms tab lists the forms and fees of the person's step, the same as page 2 (nothing missing, nothing extra). */
+function formsPageProblems(pageTwo: { forms: string[]; fees: string[] }, formsPage: { forms: string[]; fees: string[] }): string[] {
+  const out: string[] = [];
+  const missingForms = pageTwo.forms.filter((x) => !formsPage.forms.includes(x));
+  const extraForms = formsPage.forms.filter((x) => !pageTwo.forms.includes(x));
+  const missingFees = pageTwo.fees.filter((x) => !formsPage.fees.includes(x));
+  const extraFees = formsPage.fees.filter((x) => !pageTwo.fees.includes(x));
+  if (missingForms.length) out.push(`Forms tab lacks Form ${missingForms.join(", ")} that page 2 shows`);
+  if (extraForms.length) out.push(`Forms tab lists Form ${extraForms.join(", ")} that page 2 does not`);
+  if (missingFees.length) out.push(`Forms tab lacks the fee ${missingFees.join(", ")} that page 2 shows`);
+  if (extraFees.length) out.push(`Forms tab shows the fee ${extraFees.join(", ")} that page 2 does not`);
+  if (!pageTwo.forms.length && !formsPage.forms.length) out.push("neither page 2 nor the Forms tab names a form");
+  return out;
+}
+
 class Run {
   rows: Row[] = [];
   console: string[] = [];
   screens: SavedScreen[] = [];
   given: Given[] = [];
+  /** The answers this story gave on page 1, stamped on the recorder's clock (askOnce.ts `now`): the harness knows what it answered; the recorder only sees asks. */
+  answers: { kind: "answer"; surface: string; id: string; screen: string; text: string; at: number }[] = [];
   /** What the stateful rules saw, kept with the screens (run-<story>.json) so they too are re-checked offline. */
   seen: { readSeconds?: number; caseReads?: { atSeconds: number; status: number; skipped: string | null; events: string[] | null; side: string | null }[]; gaps?: { point: string; kinds: string[]; side: string }[]; reading?: { stated: { fact: string; value: string; quote: string }[]; missing: string[] }; nextSeconds?: number; pressSeconds?: number[]; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
   n = 0;
+  /** When each page was captured, on the recorder's clock (askOnce.ts `now`): the agreement check puts each asked-again question on the page captured right after it. */
+  marks: { screen: string; at: number }[] = [];
   /** Every call that saves or reads the case (item D): what it was, its status or error, and how long it took. */
   saves: { at: number; method: string; url: string; status: number | string; ms: number }[] = [];
   constructor(readonly page: Page, readonly journey: Journey, readonly info: TestInfo) {
@@ -111,7 +150,7 @@ class Run {
     this.rows.push({ step, screen, rule, pass: problems.length === 0, seen: problems.join("; ").slice(0, 600) || "ok" });
   }
   /** One screen: settle, screenshot, save its visible text, and apply the per-screen rules (rules.ts screenRows). */
-  async screen(screen: string, questions: string[] = []) {
+  async screen(screen: string, questions: string[] = [], captureOnly = false) {
     const { page, journey } = this;
     await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
     await page.waitForTimeout(800);
@@ -156,11 +195,17 @@ class Run {
       // The save band when it shows no words: how much room it still takes (item 1, 4 Dec 2026: an empty strip above page 2).
       const band = document.querySelector("[data-testid=intake-save-status]") as HTMLElement | null;
       const emptyBandPx = band && !band.innerText.trim() ? Math.round(band.getBoundingClientRect().height) : 0;
-      return { body, footer, emptyFields, fieldValues, lines, ownAsks, overflowPx, cutOff, emptyBandPx };
-    }).catch(() => ({ body: "", footer: "", emptyFields: [] as string[], fieldValues: [] as string[], lines: [] as { fact: string; text: string }[], ownAsks: [] as string[], overflowPx: 0, cutOff: [] as string[], emptyBandPx: 0 }));
-    const saved: SavedScreen = { step, screen, text: read.body, bodyWithoutFooter: read.footer && read.body.includes(read.footer) ? read.body.replace(read.footer, "") : read.body, questions, emptyFields: read.emptyFields, console: this.console.splice(0), fieldValues: read.fieldValues, flow: FLOW, lines: read.lines, ownAsks: read.ownAsks, otherPartyGiven: this.given.some((g) => g.what === "The other party"), emptyBandPx: read.emptyBandPx, capturedOn: todayInOntario(), ...(PHONE ? { phone: { overflowPx: read.overflowPx, cutOff: read.cutOff } } : {}) };
+      // Every element that names its fact (data-fact), for the agreement check: its own words, and its claim or slot where it has one.
+      const facts = [...document.querySelectorAll("[data-fact]")].map((e) => ({ fact: e.getAttribute("data-fact") ?? "", testid: e.getAttribute("data-testid") ?? undefined, claim: e.getAttribute("data-claim") ?? undefined, slot: e.getAttribute("data-slot") ?? undefined, text: textOf(e).slice(0, 400) })).filter((e) => e.fact && e.text);
+      const cards = [...document.querySelectorAll('article[data-catalogue-form]')].map((e) => (e as HTMLElement).innerText ?? "").filter((t) => t.trim().length > 0);
+      const ownClaimForms = [...document.querySelectorAll('[data-testid="forms-tab-filled"][data-form="small-claims/10A"], [data-testid="together-form"][data-form="small-claims/10A"][open]')].map((e) => (e as HTMLElement).innerText ?? "").filter((t) => t.trim().length > 0);
+      return { body, footer, emptyFields, fieldValues, lines, facts, ownAsks, overflowPx, cutOff, emptyBandPx, cards, ownClaimForms };
+    }).catch(() => ({ body: "", footer: "", emptyFields: [] as string[], fieldValues: [] as string[], cards: [] as string[], ownClaimForms: [] as string[], lines: [] as { fact: string; text: string }[], facts: [] as { fact: string; testid?: string; claim?: string; slot?: string; text: string }[], ownAsks: [] as string[], overflowPx: 0, cutOff: [] as string[], emptyBandPx: 0 }));
+    const saved: SavedScreen = { step, screen, cards: read.cards, ownClaimForms: read.ownClaimForms, text: read.body, bodyWithoutFooter: read.footer && read.body.includes(read.footer) ? read.body.replace(read.footer, "") : read.body, questions, emptyFields: read.emptyFields, console: this.console.splice(0), fieldValues: read.fieldValues, flow: FLOW, lines: read.lines, facts: read.facts, ownAsks: read.ownAsks, otherPartyGiven: this.given.some((g) => g.what === "The other party"), emptyBandPx: read.emptyBandPx, ...(captureOnly ? { agreementOnly: true } : {}), capturedOn: todayInOntario(), ...(PHONE ? { phone: { overflowPx: read.overflowPx, cutOff: read.cutOff } } : {}) };
     this.screens.push(saved);
-    this.rows.push(...screenRows(journey, saved));
+    this.marks.push({ screen, at: Date.now() * 1000 });
+    // A page captured only for the agreement check (agreement.ts) and the counter has no rule rows of its own.
+    if (!captureOnly) this.rows.push(...screenRows(journey, saved));
     return { step, text: saved.text, lines: saved.lines ?? [] };
   }
   write(prefix: string, route: Route = "chat", repeat?: number) {
@@ -168,7 +213,7 @@ class Run {
       ...this.rows.map((row) => `| ${this.journey.id} | ${row.step} | ${row.screen} | ${row.rule} | ${row.pass ? "PASS" : "FAIL"} | ${row.seen.replace(/\|/g, "\\|").replace(/\n/g, " ")} |`)].join("\n");
     this.seen.endedAt = Date.now();
     fs.writeFileSync(this.info.outputPath(`table-${prefix}.md`), table + "\n");
-    fs.writeFileSync(this.info.outputPath(`screens-${prefix}.json`), JSON.stringify({ journey: this.journey.id, route, ...(repeat ? { repeat } : {}), screens: this.screens }, null, 1));
+    fs.writeFileSync(this.info.outputPath(`screens-${prefix}.json`), JSON.stringify({ journey: this.journey.id, route, ...(repeat ? { repeat } : {}), marks: this.marks, screens: this.screens }, null, 1));
     fs.writeFileSync(this.info.outputPath(`run-${prefix}.json`), JSON.stringify({ journey: this.journey.id, route, given: this.given, seen: this.seen, rows: this.rows.filter((row) => !/^\((?:b|c|e|f|g|j)\)/.test(row.rule)) }, null, 1));
     fs.writeFileSync(this.info.outputPath(`saves-${prefix}.json`), JSON.stringify(this.saves, null, 1));
     return table;
@@ -330,6 +375,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
     // answer was saved is asked again (rule (v)).
     const sentenceOf = (fact: string) => { const words = new RegExp(journey.stated[fact], "i"); return journey.story.split(/(?<=[.!?])\s+/).find((sentence) => words.test(sentence)); };
     const answered = new Map<string, string>();
+    const give = (field: string, text: string) => { answered.set(field, text); run.answers.push({ kind: "answer", surface: "flow-question", id: field, screen: "/", text: text === NOT_SURE ? "unsure" : text, at: Date.now() * 1000 }); };
     for (let round = 0; round < 4; round += 1) {
       const fields = await open();
       const again = fields.filter((item) => answered.has(item.field));
@@ -340,39 +386,45 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
         const unsureButton = async () => {
           await press(run, page.getByTestId(unsureId(field)));
           run.given.push({ what: first.slice(0, 80), value: NOT_SURE, where: "unsure", facts });
+          run.answers.push({ kind: "answer", surface: "flow-question", id: field, screen: "/", text: "unsure", at: Date.now() * 1000 });
         };
         if (answered.has(field)) { await unsureButton(); await page.waitForTimeout(400); continue; }
-        const stated = Object.keys(journey.stated).find((fact) => ASKS[fact]?.test(first));
+        // The story's own value for the question, by its words (ASKS) or, failing that, by the fact the question itself names
+        // (data-facts): a question about a fact the story gives is answered with the story's sentence, never "I do not know yet"
+        // (owner, 6 Dec 2026: the stories answer from the answer key's facts). Page-1 answers still come only from the story.
+        const stated = Object.keys(journey.stated).find((fact) => ASKS[fact]?.test(first)) ?? Object.keys(journey.stated).find((fact) => facts.includes(fact));
+        const against = (answerKey().stories[journey.id] as { factsGiven?: { page1?: { amountAgainst?: string } } } | undefined)?.factsGiven?.page1?.amountAgainst;
+        const againstQuestion = Boolean(against) && facts.includes("amount") && /\bagainst you\b|\byou owe\b|\b(?:his|her|their|the other side's|the defendant's) claim\b/i.test(first);
         if (control === "own-claim") {
           // The person being sued is asked once whether they have their own claim (28 Nov 2026): yes, unless OWN_CLAIM=no.
           await press(run, page.getByTestId(process.env.OWN_CLAIM === "no" ? "own-claim-no" : "own-claim-yes"));
-          answered.set(field, process.env.OWN_CLAIM === "no" ? "No" : "Yes");
+          give(field, process.env.OWN_CLAIM === "no" ? "No" : "Yes");
         } else if (outcome && outcomeAsked(text)) {
           await page.getByTestId(`flow-answer-${field}`).fill(outcome).catch(() => {});
           if (!run.given.some((g) => g.what === "Outcome")) run.given.push({ what: "Outcome", value: outcome, where: "typed", facts });
-          answered.set(field, outcome);
+          give(field, outcome);
         } else if (field !== "sc-orient-dispute-category" && control === "select") {
           // A Yes / No the story answers: Yes. A choice of other words (whom the own claim is against): its first choice, as a
           // person picks it (a script defect on the preview, 1 Dec 2026: "Yes" is not one of them, so nothing was saved).
           const box = page.getByTestId(`flow-answer-${field}`);
           const choices = await box.locator("option").evaluateAll((options) => (options as HTMLOptionElement[]).map((option) => option.value).filter(Boolean)).catch(() => [] as string[]);
           const pick = choices.includes("Yes") ? (stated ? "Yes" : null) : choices[0] ?? null;
-          if (pick) { await box.selectOption(pick).catch(() => {}); run.given.push({ what: first.slice(0, 80), value: pick, where: "choice", facts }); answered.set(field, pick); }
+          if (pick) { await box.selectOption(pick).catch(() => {}); run.given.push({ what: first.slice(0, 80), value: pick, where: "choice", facts }); give(field, pick); }
           else await unsureButton();
         } else if (field !== "sc-orient-dispute-category") {
-          const words = (stated && sentenceOf(stated)) || NOT_SURE;
+          const words = (againstQuestion && against) || (stated && sentenceOf(stated)) || NOT_SURE;
           const box = page.getByTestId(`flow-answer-${field}`);
           // Typed as a person types, then the box is left (it saves as typed, and at once when left).
           await press(run, box);
           await page.keyboard.type(words).catch(() => {});
           await box.press("Tab").catch(() => {});
           run.given.push({ what: first.slice(0, 80), value: words, where: words === NOT_SURE ? "unsure" : "typed", facts });
-          answered.set(field, words);
+          give(field, words);
         } else if (!(process.env.ANSWER_KIND || journey.answers?.kind)) {
           const offered = await page.getByTestId("flow-kinds-show-all").isVisible().catch(() => false);
           const box = page.getByTestId(`flow-answer-${field}`);
           const pick = offered ? await box.locator("option").evaluateAll((options) => (options as HTMLOptionElement[]).map((option) => ({ value: option.value, name: (option.textContent ?? "").trim() })).find((option) => option.value)).catch(() => undefined) : undefined;
-          if (pick) { await box.selectOption(pick.value); run.given.push({ what: "Kind of claim", value: pick.name, where: "choice", facts }); answered.set(field, "the kind"); }
+          if (pick) { await box.selectOption(pick.value); run.given.push({ what: "Kind of claim", value: pick.name, where: "choice", facts }); give(field, "the kind"); }
           else await unsureButton();
         } else {
           const box = page.getByTestId(`flow-answer-${field}`);
@@ -388,7 +440,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
             await box.selectOption(value);
             run.given.push({ what: "Kind of claim", value: wanted, where: "typed", facts });
           }
-          answered.set(field, "the kind");
+          give(field, "the kind");
         }
         await page.waitForTimeout(400);
       }
@@ -574,6 +626,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     run.add(together.step, PAGE_TWO, "(i) kept", keptProblems(run.given.filter((g) => g.where === "typed" || g.where === "chat-yes"), together.text));
     run.add(together.step, PAGE_TWO, "(i) every answer on its line", answersShownProblems(run.given, together.lines, true));
   }
+  const pageTwoFacts = v2 ? await practicalFacts(page) : { forms: [], fees: [] };
   const overviewUrl = page.url();
   let pressedKey: string | null = null;
   // (h) in the new flow (Chrome on #580 (K)): the checklist with "I have this" / "I don't have this" must be there, so
@@ -635,12 +688,46 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // (w) The case page reads the same state as the results step (Chrome on #580 (J): "Your next step has not been shown
   // yet" on every case page after it had been shown).
   run.add(casePage.step, "Case page", "(w) next step shown", /has not been shown yet/i.test(casePage.text) ? ["says \"Your next step has not been shown yet\" after it was shown"] : []);
+  // The forms page, then Back, then a refresh (the owner's Chrome script, 6 Dec 2026): the agreement check reads each (agreement.ts).
+  await page.goto(`/cases/${caseId}/forms`);
+  await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+  // The forms tab fills in after the case loads: wait for its own words, as a person does, before it is read.
+  await page.getByText(/Forms for your next step|Answer these and we will show the official forms|official forms/i).first().waitFor({ state: "visible", timeout: 30_000 }).catch(() => {});
+  await page.waitForTimeout(1_500);
+  await run.screen("Forms page", [], true);
+  await page.goBack().catch(() => {});
+  await page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }).catch(() => {});
+  await run.screen("After Back", [], true);
   // 8. Reload: (i) still there after a page reload, on the case page and on the next-step page's checklist.
   await page.reload();
   await page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }).catch(() => {});
   const reloaded = await run.screen("Case page after a reload");
   run.add(reloaded.step, "Case page after a reload", "(i) kept", keptProblems(words, reloaded.text));
   run.add(reloaded.step, "Case page after a reload", "(i) every answer on its line", answersShownProblems(run.given, reloaded.lines, false));
+  // 8b. The Forms tab: the same forms and fees as page 2 (rule (F)), and the same again after a reload.
+  if (v2) {
+    await page.goto(`/cases/${caseId}/forms`);
+    await page.getByTestId("forms-for-next-step").first().waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
+    const formsTab = await run.screen("Forms tab check");
+    const onTab = await practicalFacts(page, "forms-for-next-step");
+    run.add(formsTab.step, "Forms tab check", "(F) the step's forms and fee, as on page 2", formsPageProblems(pageTwoFacts, onTab));
+    // (H) the catalogue under the card is open too, not the confirm-your-information gate (the Forms tab's own gate, FormsWorkspace).
+    run.add(formsTab.step, "Forms tab check", "(H) the Forms tab's catalogue is not gated", (await page.getByTestId("forms-intake-gate").count()) > 0 ? ["the Forms tab shows its own intake gate (forms-intake-gate) after page 2 was shown"] : []);
+    const savedBefore = (formsTab.text.match(/Saved to your case/g) ?? []).length;
+    const unansweredBefore = (formsTab.text.match(/Select an answer/g) ?? []).length;
+    await page.reload();
+    await page.getByTestId("forms-for-next-step").first().waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
+    const formsReloaded = await run.screen("Forms tab check after a reload");
+    run.add(formsReloaded.step, "Forms tab check after a reload", "(F) the step's forms and fee, as on page 2", formsPageProblems(pageTwoFacts, await practicalFacts(page, "forms-for-next-step")));
+    // (G) An answer saved on the Forms tab ("Saved to your case") is still answered after a reload (Chrome, 5 Nov: it came back as "Select an answer").
+    const savedAfter = (formsReloaded.text.match(/Saved to your case/g) ?? []).length;
+    const unansweredAfter = (formsReloaded.text.match(/Select an answer/g) ?? []).length;
+    run.add(formsReloaded.step, "Forms tab check after a reload", "(G) saved answers kept after a reload", savedAfter < savedBefore || unansweredAfter > unansweredBefore ? [`before the reload: ${savedBefore} "Saved to your case", ${unansweredBefore} "Select an answer"; after: ${savedAfter} and ${unansweredAfter}`] : []);
+  }
+  // The case file page: visited so the counter records what it asks (it is not a table step).
+  await page.goto(`/cases/${caseId}/case-file`);
+  await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+  await run.screen("Case file page", [], true);
   await page.goto(overviewUrl);
   if (await visible(page, v2 ? "sc-results" : "completed-case-overview", 120_000)) {
     const back = await page.getByTestId("statement-of-claim-surface").first().getByTestId("form7a-still-to-add").allInnerTexts().catch(() => []);
@@ -654,6 +741,8 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   }
 }
 
+/** The stated facts a page may not ask again once the story has given them (the Parties offer of the other party is how the name is taken, so it is not one). */
+const STORY_STATED_FACTS = ["amount", "whenHappened", "servedDate", "wants", "evidence"];
 const ALL = journeysOf(fs.readFileSync(path.join(process.cwd(), DOC), "utf8"));
 const ONLY = (process.env.STORIES ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const chosen = ALL.filter((j) => !ONLY.length || ONLY.includes(j.id));
@@ -698,13 +787,29 @@ for (let repeat = 1; repeat <= REPEAT; repeat += 1) for (const { journeys: group
     test.setTimeout(1_200_000 * group.length);
     const userId = await authenticateRealTestUser(page, { realCases: true });
     const runs: Run[] = [];
+    // THE ASKED-TWICE COUNTER (site owner, Round 18, Job 4c): every question shown on every page this story visits is recorded by the
+    // same recorder the carry and matrix runs use (harness/askOnce.ts); at the end of each story, every fact asked again after the
+    // person gave it is counted and written to asked-twice-<story>.json, which liveTable.ts totals.
+    const asked = await recordAsks(page);
+    const askedAt = new Map<string, number>();
     try {
       for (const journey of group) {
         const run = new Run(page, journey, info);
         runs.push(run);
+        askedAt.set(journey.id, asked.length);
         // Each story's own recorded reading: story 8 before 8b's second route reads as story 8 always does.
         await recordedReading(page, `${journey.id}-${STOP_AND_REVIEW.includes(journey.id) ? route : "chat"}`);
+        const finishStory = () => {
+          const mine = [...asked.slice(askedAt.get(journey.id) ?? 0), ...run.answers] as typeof asked;
+          // The facts the story itself states (the answer key's stated facts) are given before any page asks: a later question for one is a repeat.
+          const repeats = factsAskedTwice(mine, startAnswersOf(journey.start), Object.keys(journey.stated).filter((fact) => STORY_STATED_FACTS.includes(fact)));
+          const label = `${journey.id}${route === "chat" ? "" : `-${route}`}${REPEAT > 1 ? `-r${repeat}` : ""}`;
+          const shown = (item: { surface: string; id: string; screen: string; text: string; at?: number }) => ({ surface: item.surface, id: item.id, screen: item.screen, text: item.text, at: item.at });
+          fs.writeFileSync(info.outputPath(`asked-events-${label}.json`), JSON.stringify(mine.map((item) => ({ kind: item.kind, surface: item.surface, id: item.id, screen: item.screen, text: String(item.text).slice(0, 120), facts: item.kind === "ask" ? factsOfAsk(item) : undefined })), null, 1));
+          fs.writeFileSync(info.outputPath(`asked-twice-${label}.json`), JSON.stringify({ journey: journey.id, route, count: repeats.length, questionsSeen: mine.filter((item) => item.kind === "ask").length, repeats: repeats.map((each) => ({ fact: each.fact, given: shown(each.given), asks: each.asks.map(shown) })) }, null, 1));
+        };
         try { await follow(page, run, route); } catch (error) { run.add(`T${journey.id}-stop`, "The run", "finished", [`stopped: ${String((error as Error).message ?? error).split("\n")[0].slice(0, 200)}`]); }
+        finishStory();
       }
       if (runs.length === 2) {
         const [first, second] = runs;

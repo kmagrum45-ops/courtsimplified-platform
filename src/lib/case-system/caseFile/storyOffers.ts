@@ -14,12 +14,14 @@
  *
  * Pure. States no law. No model (the reading was made earlier, and is only read here).
  */
+import { amountNumber, figureValue } from "../format/dollarFigures";
 import { amountOfferFromStory, namesInStory, oneClickQuote } from "../../../../app/builder/_components/storyAnswers";
 import { businessOtherSideIn } from "./storyFacts";
 import { sentences } from "../sentences";
 import { otherPartyFromUnderstanding } from "./understoodOtherParty";
 import { fitsFactType } from "./factTypes";
 import { moneyMentions } from "../claimAmount";
+import { claimsOfStory } from "./amounts";
 import { formatAmount } from "../format/recordedAmount";
 
 export type ReadingFact = { label: string; value: string };
@@ -56,7 +58,7 @@ export function readingFactsOf(sections: Record<string, unknown> | undefined, st
 }
 
 const AMOUNT_IN = /\$\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/;
-const cents = (digits: string) => Math.round(Number(digits.replace(/,/g, "")) * 100);
+const cents = (digits: string) => Math.round(figureValue(digits) * 100);
 /** Every dollar amount the story writes, in cents, once each. */
 const storyAmounts = (story: string) => [...new Set([...story.matchAll(new RegExp(AMOUNT_IN.source, "g")), ...story.matchAll(/\b(?:quote[sd]?|quoted|estimate[sd]?)\b(?:\s+(?:of|for|was|is|came to|at))*\s+(\d{1,3}(?:,\d{3})+(?:\.\d{2})?|\d+(?:\.\d{2})?)\b/gi)].map((match) => cents(match[1])).filter((value) => value > 0))];
 
@@ -89,7 +91,10 @@ export function offeredAmount(story: string, reading: readonly ReadingFact[], op
   // a quote or a payment in the same story is not (site owner's acceptance story 10, 1 Dec 2026, finding 3: the reading's
   // "$2,500" repair quote was shown as the claim's amount). Two different amounts against them: which one is unclear, so on.
   const against = moneyMentions(story).filter((mention) => mention.kind === "against");
-  if (against.length && new Set(against.map((mention) => mention.number)).size === 1) return { value: against[0].value, quote: against[0].quote, from: "story" };
+  // A story that also states the person's OWN claim ("I sued ... for $3,000 ... his Defendant's Claim says I owe $1,800", story 26) offers
+  // that claim here; the claim against them is shown beside it (amounts.ts claimsOfStory, the two labelled values).
+  const claims = claimsOfStory(story);
+  if (!claims.own && against.length && new Set(against.map((mention) => mention.number)).size === 1) return { value: against[0].value, quote: against[0].quote, from: "story" };
   for (const label of AMOUNT_LABELS) {
     for (const fact of reading) {
       if (!label.test(fact.label)) continue;
@@ -98,6 +103,8 @@ export function offeredAmount(story: string, reading: readonly ReadingFact[], op
       const amount = cents(found[1]);
       // One click: a quote or estimate only when it is the story's only amount (storyAnswers.ts oneClickQuote).
       if (options.oneClick && label === AMOUNT_LABELS[1] && !oneClickQuote(story, amount / 100)) continue;
+      // The reading's amount that is the claim against the person is never offered as their own claim (story 26).
+      if (claims.own && claims.against && amount === Math.round((amountNumber(claims.against.value) ?? Number.NaN) * 100)) continue;
       if (amount > 0 && inTheStory(amount, story)) return { value: shown(amount), quote: `${fact.label}: ${fact.value}`, from: "reading" };
     }
   }

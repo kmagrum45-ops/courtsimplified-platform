@@ -20,19 +20,21 @@ import { createStageAnswerPost } from "../../../app/api/case/stage-answer/route"
 import { createGuidedAssistantPost } from "../../../app/api/guided-assistant/route";
 import { createGuidedTurnPost } from "../../../app/api/intake/guided-turn/route";
 import { applyConfirmedStoryAnswers, orchestrateIntakeTurn } from "../../../src/lib/case-system/intake/orchestrateIntakeTurn";
-import { reasonWithModel, understandCase } from "../../../src/lib/case-system/understanding/understandCase";
+import { reasonWithModel, storyWithAnswers, understandCase, understandInputOfSavedCase, type UnderstandInput } from "../../../src/lib/case-system/understanding/understandCase";
+import { filedFromSituation, sideOf, situationAnswers, SITUATION_FIELD, SITUATION_SECTION, type Situation } from "../../../src/lib/case-system/situation/situation";
+import { GUEST_INTAKE_SESSION_KEY } from "../../../src/lib/case-system/storage/intakeStorageKeys";
 import { classifyCourtPath } from "../../../src/lib/case-system/intelligence/courtPathClassifier";
 import { runSafetyPass } from "../../../src/lib/case-system/intake/safetyPass";
 import { extractIntakeFactsWithConfidence } from "../../../src/lib/case-system/intake/extractIntakeFacts";
 import { classifyClaimTypeWithAi } from "../../../src/lib/case-system/intake/claimTypeAiClassifier";
 import { proposeAnswersFromStory } from "../../../src/lib/case-system/intake/storyAnswerProposals";
 import { realStep } from "./aiFixtures";
-import { bodyNameLabels, withRequestNames } from "../../../src/lib/security/requestNames";
+import { bodyNameLabels, savedCaseNameLabels, withRequestNames } from "../../../src/lib/security/requestNames";
 import { withNameLabelsFor } from "../../../src/lib/case-system/privacy/modelNameContext";
 import { checkedAnswerView } from "../../../src/lib/case-system/retrieval/checkedAnswer";
 import { sideInAnswer } from "../../../app/builder/_components/stageFromAnswers";
 import { candidatesFromMasterResult, resolveCandidates } from "../../../src/lib/case-system/events/caseEventCandidates";
-import { isUnderstandingBody, understandingInputError } from "../../../src/lib/case-system/understanding/understandInput";
+import { isUnderstandingBody } from "../../../src/lib/case-system/understanding/understandInput";
 import { isSmallClaimsInput } from "../../../app/api/small-claims/analyze/route";
 import { isCivilInput } from "../../../app/api/civil/analyze/route";
 import { isFamilyInput } from "../../../app/api/family/analyze/route";
@@ -73,7 +75,7 @@ async function viaHandler(route: Route, handler: (request: never) => Promise<Res
  * and answers 400 as the route does when it refuses (test:understand-request, part 5).
  */
 export const ROUTE_CHECKS = {
-  "case/understand": (body: unknown) => isUnderstandingBody(body) && !understandingInputError(body.story, body.city ?? "", body.answers ?? []),
+  "case/understand": (body: unknown) => isUnderstandingBody(body),
   "small-claims/analyze": (body: unknown) => isSmallClaimsInput((body as { input?: unknown } | null)?.input),
   "civil/analyze": (body: unknown) => isCivilInput((body as { input?: unknown } | null)?.input),
   "family/analyze": (body: unknown) => isFamilyInput((body as { input?: unknown } | null)?.input),
@@ -133,18 +135,47 @@ export async function serveFromThisCommit(page: Page, court: Court, rows: Rows) 
  * understandCase, with only the model's reasoning replaced by these questions on the first reading (none once the
  * person has answered), so what the reading does with the situation answers (which questions it drops) is the site's
  * own code (Chrome check of #550, 5b-5d).
+ *
+ * Since 7 Dec 2026 (rule R5) the page sends only the saved case's id and the route reads the case from the saved row
+ * (understandInputOfSavedCase). The page saves before it asks (useBeforeIntakeAI), so the tab's copy of the case is the
+ * saved one: this stand-in reads that copy, as the route reads the row. A recorded real-AI reading is looked up by the
+ * person's words and situation as the page sent them before 7 Dec (legacyReadingKey), so the recordings made then still
+ * replay; a new recording is kept under the same key.
  */
 async function serveHomeReading(page: Page, court: Court, questions: readonly string[], facts: readonly { label: string; value: string }[] = [], realAi?: string) {
   await page.route("**/api/case/understand", async (route) => {
     const refused = refusedByRoute(route, "case/understand");
     if (refused) return refused;
-    const body = route.request().postDataJSON() as { story: string; answers?: { question: string; answer: string }[]; situation?: { side?: string } };
-    const asked = body.answers?.length ? [] : questions;
+    const checkpoint = await page.evaluate((key) => {
+      try { const copies = JSON.parse(sessionStorage.getItem(key) ?? "null"); return copies?.cases?.[copies.latest]?.checkpoint ?? null; } catch { return null; }
+    }, GUEST_INTAKE_SESSION_KEY).catch(() => null);
+    const master = { intakeCheckpoint: checkpoint };
+    const input = checkpoint ? understandInputOfSavedCase(master, court) : null;
+    if (!input) return route.fulfill({ json: { ok: true, skipped: "unavailable" } });
+    const asked = input.answers?.length ? [] : questions;
     // A real-AI fixture: the model's own reading of what understandCase sends it (aiFixtures.ts).
-    const reason = realAi ? (sent: string, chosen?: unknown) => realStep(realAi, "story-reading", { sent, chosen: chosen ?? null }, () => withNameLabelsFor(bodyNameLabels(body as Record<string, unknown>), () => reasonWithModel(sent, (chosen ?? null) as never, undefined, undefined, true))) : async () => JSON.stringify({ summary: "Synthetic reading.", facts, matters: [{ title: "Your matter", court }], mainCourt: court, side: body.situation?.side ?? "unclear", stage: "", questions: asked.map((question) => ({ question, why: "Synthetic." })), asksForPrediction: false, step: null, points: [] });
-    const result = await understandCase({ story: body.story, ...(body.answers ? { answers: body.answers } : {}), ...(body.situation ? { situation: body.situation } : {}) } as never, { reason, intakeOnly: true, check: { answer: async () => ({ status: "unavailable", statements: [], notConfirmed: [], declinedToJudge: false, missingLaw: [] }) } as never });
+    const reason = realAi ? (sent: string, chosen?: unknown) => realStep(realAi, "story-reading", { sent: legacyReadingKey(input, checkpoint, court), chosen: null }, () => withNameLabelsFor(savedCaseNameLabels(master), () => reasonWithModel(sent, (chosen ?? null) as never, undefined, undefined, true))) : async () => JSON.stringify({ summary: "Synthetic reading.", facts, matters: [{ title: "Your matter", court }], mainCourt: court, side: input.situation?.side ?? "unclear", stage: "", questions: asked.map((question) => ({ question, why: "Synthetic." })), asksForPrediction: false, step: null, points: [] });
+    const result = await understandCase(input, { reason, intakeOnly: true, check: { answer: async () => ({ status: "unavailable", statements: [], notConfirmed: [], declinedToJudge: false, missingLaw: [] }) } as never });
     if (result.status !== "understood") return route.fulfill({ json: { ok: true, skipped: "unavailable" } });
     return route.fulfill({ json: { ok: true, understanding: result.understanding, answer: checkedAnswerView(result.answer) } });
+  });
+}
+
+/**
+ * The text the page's request made the reading read before 7 Dec 2026 (the story, the home answers and the situation lines,
+ * with no city and no court), used ONLY as the lookup key of a recorded real-AI reading, so the recordings made before the
+ * reading read the saved case still replay. What the model is sent is always the new text (understandInputOfSavedCase).
+ */
+function legacyReadingKey(input: UnderstandInput, checkpoint: unknown, court: Court): string {
+  const record = (value: unknown) => (value && typeof value === "object" ? (value as Record<string, unknown>) : {});
+  const situation = (record(record(record(checkpoint).sections)[SITUATION_SECTION])[SITUATION_FIELD] ?? {}) as Situation;
+  const side = sideOf(situation);
+  const servedOn = situationAnswers(court, situation).servedOn;
+  const filed = filedFromSituation(situation);
+  return storyWithAnswers({
+    story: input.story,
+    ...(input.answers ? { answers: input.answers } : {}),
+    ...(side ? { situation: { side, ...(servedOn ? { servedOn } : {}), ...(filed !== undefined ? { filed } : {}), ...(situation.stage ? { stageGiven: true as const } : {}) } } : {}),
   });
 }
 

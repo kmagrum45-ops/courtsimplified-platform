@@ -30,6 +30,7 @@
  * (CLAUDE.md sections 3 and 4). Pure and deterministic: no model call.
  */
 
+import { dollarFiguresIn } from "../format/dollarFigures";
 import { formatAmount } from "../format/recordedAmount";
 
 /**
@@ -39,10 +40,7 @@ import { formatAmount } from "../format/recordedAmount";
  * be reported as a mismatch.
  */
 export function statedDollarFigures(text: string): number[] {
-  const matches = String(text || "").match(/\$\s?\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\$\s?\d+(?:\.\d{1,2})?/g) || [];
-  return matches
-    .map((m) => Number(m.replace(/[$,\s]/g, "")))
-    .filter((n) => Number.isFinite(n) && n > 0);
+  return dollarFiguresIn(text).map((figure) => figure.value);
 }
 
 export type AmountMismatch = { claimed: number[]; requested: number[] };

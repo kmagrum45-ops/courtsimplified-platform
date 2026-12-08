@@ -271,7 +271,7 @@ export const DEADLINE_EVENTS = {
   "served-with-claim": {
     key: "served-with-claim",
     label: "the day the claim was served",
-    question: "If the claim has been served, what date was it served?",
+    question: "If the Plaintiff's Claim has been served, what date was it served?",
     questionId: "sc-date-claim-served",
   },
   "claim-issued": {
@@ -289,7 +289,7 @@ export const DEADLINE_EVENTS = {
   "defendants-claim-served": {
     key: "defendants-claim-served",
     label: "the day the defendant's claim was served",
-    question: "If you were served with a defendant's claim, what date was it served?",
+    question: "What date was the Defendant's Claim served on you?",
     questionId: "sc-date-defendants-claim-served",
   },
   "settlement-conference-date": {

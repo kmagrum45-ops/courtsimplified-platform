@@ -3,6 +3,7 @@
 import { useIntakeRecovery, useIntakeReviewView, useIntakeState } from "../../_components/IntakeRecovery";
 import TribunalNotice, { COURT_LABELS, useTribunalFirst } from "../../_components/TribunalNotice";
 import { answerNow, askedAndReplied, caseFileOf, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
+import { sideLabelOf, sideWordOf } from "../../../src/lib/case-system/caseFile/side";
 import { chatMayAsk } from "../../../src/lib/case-system/caseFile/factStatus";
 import { offerForQuestion } from "../../../src/lib/case-system/caseFile/offerChoice";
 import { dateAnswerCheck } from "../../../src/lib/case-system/dates";
@@ -152,7 +153,12 @@ export function heardAs(field: GuidedField, fromStory: boolean): string {
   return fromStory ? `${field.label}, from what you told us` : field.question;
 }
 
-function display(field: GuidedField, value: GuidedValues[string]): string {
+function display(field: GuidedField, value: GuidedValues[string], court?: string): string {
+  // A held side is shown through the one function (side.ts sideLabelOf), never as the option's own label (row 99, side finish 2).
+  if (field.label === "Your side" && typeof value === "string") {
+    const held = sideLabelOf(sideWordOf(value), court);
+    if (held) return held;
+  }
   const list = Array.isArray(value) ? value : value ? [value] : [];
   const shown = list.map((item) => field.options?.find((option) => option.value === item)?.label ?? item).join("; ");
   return cutAtWord(shown, 160);
@@ -371,7 +377,7 @@ export default function GuidedFormChat({
           <ul className="mt-2 space-y-1 text-sm text-[#2b4640]">
             {known.map((field) => (
               <li key={field.key}>
-                <span className="font-semibold">{field.label}:</span> {(fromStart.includes(field.key) && startWords[field.key]) || display(field, shownValues[field.key])}{" "}
+                <span className="font-semibold">{field.label}:</span> <span data-fact={field.label === "Your side" ? "side" : undefined}>{(fromStart.includes(field.key) && startWords[field.key]) || display(field, shownValues[field.key], tribunalCourt)}</span>{" "}
                 <button
                   type="button"
                   data-testid="guided-form-known-change"

@@ -18,6 +18,7 @@
  * The first kept entry of a fact is the fact's. Every entry not kept is listed with its reason, for the run's table, never
  * shown to the person. Pure. States no law. No model call.
  */
+import { amountNumber } from "../format/dollarFigures";
 import { findDates, isRealIsoDate } from "../dates";
 import { courtCityIn, writesCity } from "./courtCity";
 import type { CaseFact } from "./factsOfQuestion";
@@ -144,7 +145,7 @@ export function quoteShowsAnswer(fact: string, value: string, quote: string): bo
 }
 /** "$4,000", "$ 4000.50", and "10000 dollars" (acceptance story 3 writes its amount with no "$"). */
 const AMOUNT = /\$\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)|(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*(?:dollars|bucks)\b/gi;
-const cents = (digits: string) => Math.round(Number(digits.replace(/[$,\s]/g, "")) * 100);
+const cents = (digits: string) => Math.round((amountNumber(digits) ?? Number.NaN) * 100);
 const STOP = new Set(["the", "and", "that", "with", "for", "from", "this", "they", "them", "their", "have", "has", "had", "was", "were", "will", "would", "about", "into", "then", "than", "what", "when", "your", "you", "our", "my", "me", "his", "her", "him", "she", "not", "did", "does"]);
 const contentWords = (text: string) => normal(text).replace(/[^a-z0-9$.,' -]/g, " ").split(/[\s,.]+/).filter((word) => word.length >= 3 && !STOP.has(word));
 

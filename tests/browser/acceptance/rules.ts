@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { FORM_MAPS } from "../../../src/lib/case-system/forms/maps";
+import { STEP_PRACTICAL } from "../../../src/lib/content-library/nextStepPractical";
 import { RESULTS_HEADINGS, RESULTS_NO_KIND } from "../../../src/lib/case-system/copy/flowCopy";
 export type Journey = { id: string; name: string; city: string; start: string; story: string; stated: Record<string, string>; neverShown: string[]; notStillToAdd?: string[];
   /** For the person being sued: the amount claimed against them, as the story writes it ("2,000"). Rule (x). */ claimedAgainst?: string; answers?: { outcome?: string; ownDetails?: boolean; kind?: string } };
@@ -131,7 +132,19 @@ export const ASKS: Record<string, RegExp> = {
  */
 export const ANSWER_KEY = "docs/acceptance/answer-key.json";
 export type KeyItem = { label: string; pattern: string; source: string };
-type AnswerKey = { groups: Record<string, { show: KeyItem[]; never: KeyItem[] }>; stories: Record<string, { name?: string; groups: string[]; show?: KeyItem[]; never?: KeyItem[]; asks?: KeyItem[] }> };
+/**
+ * A key entry is a pattern, or (site owner, 7 Dec 2026, decision on #682, story 11) a step whose forms the page must show:
+ * { stepForms: "<step id>" }, expanded from the library (nextStepPractical.ts STEP_PRACTICAL), so the key never types the forms.
+ */
+type RawKeyItem = KeyItem | { label: string; stepForms: string; source: string };
+type AnswerKey = { groups: Record<string, { show: RawKeyItem[]; never: RawKeyItem[] }>; stories: Record<string, { name?: string; groups: string[]; show?: RawKeyItem[]; never?: RawKeyItem[]; asks?: KeyItem[] }> };
+/** One key item per form the library lists for the step; a step the library does not hold is one item that can never pass. */
+export function expandKeyItem(item: RawKeyItem): KeyItem[] {
+  if (!("stepForms" in item)) return [item];
+  const forms = STEP_PRACTICAL[item.stepForms]?.forms ?? [];
+  if (!forms.length) return [{ label: `${item.label}: the library has no forms for step ${item.stepForms}`, pattern: "(?!)", source: item.source }];
+  return forms.map((form) => ({ label: `${item.label}: Form ${form}`, pattern: `\\bForm ${form.replace(/\./g, "\\.")}(?!\\w|\\.\\d)`, source: item.source }));
+}
 let keyCache: AnswerKey | null = null;
 export function answerKey(): AnswerKey {
   keyCache ??= JSON.parse(fs.readFileSync(path.join(process.cwd(), ANSWER_KEY), "utf8")) as AnswerKey;
@@ -147,7 +160,10 @@ export function keyFor(storyId: string, key: AnswerKey = answerKey()): { show: K
   const story = key.stories[storyId];
   if (!story) return null;
   const groups = story.groups.map((name) => key.groups[name]).filter(Boolean);
-  return { show: [...groups.flatMap((group) => group.show), ...(story.show ?? [])], never: [...groups.flatMap((group) => group.never), ...(story.never ?? [])] };
+  return {
+    show: [...groups.flatMap((group) => group.show), ...(story.show ?? [])].flatMap(expandKeyItem),
+    never: [...groups.flatMap((group) => group.never), ...(story.never ?? [])].flatMap(expandKeyItem),
+  };
 }
 /** What page 1 must ask (a yes/no fact the story leaves open; owner, 2 Dec 2026), checked on the screen that holds every
  *  question page 1 asked. */
@@ -214,7 +230,15 @@ export const missingRuns = (expected: { journey: string; route: string }[], save
   expected.filter((run) => !saved.some((one) => one.journey === run.journey && (one.route ?? "chat") === run.route));
 
 /** Sentences of 60+ characters, and each source in the one source list, counted on one screen's text (rule (f)). */
-export function duplicatesOn(text: string): string[] {
+export function duplicatesOn(text: string, cards: string[] = []): string[] {
+  // Each card of a list (the Forms tab's catalogue: one card per form) carries its own per-form lines, such as "Version May 1, 2025, checked ...
+  // on ontariocourtforms.on.ca", once per card by design. So the cards are counted one by one, and the page without them as a whole: a
+  // sentence repeated across the page, or twice inside one card, still fails.
+  if (cards.length) {
+    let rest = text;
+    for (const card of cards) rest = rest.replace(card, "\n");
+    return [...new Set([...duplicatesOn(rest), ...cards.flatMap((card) => duplicatesOn(card))])];
+  }
   const out: string[] = [];
   // A section, rule or paragraph number does not end a sentence ("under s. 18(15) a court may": site owner, 28 Nov 2026).
   // A statement's source label ("Rules of the Small Claims Court, O. Reg. 258/98, r. 8.02 (a) · checked 2026-09-27") is not
@@ -306,7 +330,11 @@ export function storyLabelProblems(text: string, story: string): string[] {
  * text taken out, `questions` what the screen asked, `emptyFields` the labels of empty boxes on it.
  */
 export type SavedScreen = { step: string; screen: string; text: string; bodyWithoutFooter: string; questions: string[]; emptyFields: string[]; console: string[]; fieldValues?: string[]; flow?: string;
+  /** The text of a filled Form 10A (the person's own claim) on the screen: read by rule (sued) without it. */ ownClaimForms?: string[];
+  /** The text of each card of a list on the screen (the Forms tab's catalogue cards), so rule (f) counts a per-card line once per card. */ cards?: string[];
   /** The review's and the case page's lines, by fact (rule (i) by fact). */ lines?: FactLine[];
+  /** Every element that names its fact (data-fact): the agreement check reads each fact's words from these first. */ facts?: { fact: string; testid?: string; claim?: string; slot?: string; text: string }[];
+  /** Captured only for the agreement check and the counter (the forms page, after Back, the case file page): the page rules do not apply to it. */ agreementOnly?: boolean;
   /** What the person's own party asks on this screen: "kind: …", "box: …", "offer: …" (rule (k)). */ ownAsks?: string[];
   /** The person confirmed or typed the other side's name on page 1 (rule (y) applies only then). */ otherPartyGiven?: boolean;
   /** At phone size (LIVE_VIEWPORT=phone): how far the page runs past the screen, and what is cut off at its edge. */ phone?: { overflowPx: number; cutOff: string[] };
@@ -324,7 +352,7 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
     row("(o) question twice", questionTwice(saved.text)),
     row("(p) story once", storyTwice(journey.story, saved.text, saved.fieldValues)),
     row("(q) one control", doubleControls(saved.text)),
-    row("(f) duplicates", duplicatesOn(saved.text)),
+    row("(f) duplicates", duplicatesOn(saved.text, saved.cards ?? [])),
     row("(g) from your story", storyLabelProblems(saved.text, journey.story)),
     row("(j) one notice", noticeProblems(saved.bodyWithoutFooter)),
     row("(u) role", roleProblems(journey, saved)),
@@ -334,7 +362,9 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
     // Site owner, 4 Dec 2026, items 2, 4 and 5 (each on every screen, read as the screen shows it).
     row("(capital) a line begins with a capital", lowercaseLines(saved.lines ?? [])),
     row("(fee) never a fee sentence alone", feeAlone(saved.text)),
-    row("(sued) never spoken to as the one suing", suedSpokenToAsSuing(journey, saved.text)),
+    // A filled Form 10A (the defendant's own claim) is made BY the person being sued against the plaintiff: its boxes are the claim's, so its
+    // "Defendant" and "who your claim is against" lines are not the person spoken to as the one suing. Taken out of the text this rule reads.
+    row("(sued) never spoken to as the one suing", suedSpokenToAsSuing(journey, (saved.ownClaimForms ?? []).reduce((text, card) => text.replace(card, "\n"), saved.text))),
   ];
   // Item 1 (4 Dec 2026): the save band takes no room when it shows nothing (an empty strip stood above page 2).
   if (saved.emptyBandPx !== undefined) rows.push(row("(band) no empty strip", saved.emptyBandPx > 1 ? [`the save band shows nothing but is ${saved.emptyBandPx}px tall`] : []));

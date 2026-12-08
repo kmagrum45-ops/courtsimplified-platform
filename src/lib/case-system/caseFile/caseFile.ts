@@ -88,7 +88,7 @@ export type CaseFile = Record<SlotFact, Slot> & {
   unknownQuestions?: string[];
   /** The new Small Claims flow only (flow/storyStated.ts): a fact with no slot of its own that the story states, not yet
    * confirmed (what was paid, what was tried to settle it). Never set by caseFileOf. Additive. */
-  storyStated?: Partial<Record<"paymentHistory" | "settlementEfforts" | "completionDate" | "responseFacts", { value: string; quote: string }>>;
+  storyStated?: Partial<Record<"paymentHistory" | "settlementEfforts" | "completionDate" | "responseFacts" | "claimAgainst", { value: string; quote: string }>>;
   /** The papers the person said are filed, as stored (shown in words with "Anything filed yet"). */
   documents?: string[];
   /**
@@ -104,8 +104,6 @@ export type CaseFile = Record<SlotFact, Slot> & {
    * reader's picture; never from a person's answer (round 11 (g), 6 Dec 2026).
    */
   sideSuggestion?: SideSuggestion;
-  /** The side in the start answer's own words for a case already going ("I started this case (applicant)"). */
-  sideWords?: string;
   /** The story's words as they are now, for the lines "What we have so far" quotes from it (storyLines.ts); the fact itself is the `story` slot. */
   storyText?: string;
   /**
@@ -199,7 +197,7 @@ const COURT_DAYS = new Set<SlotFact>(["conferenceDate", "courtDate"]);
 export const NEWEST_TYPED_FACTS = new Set<SlotFact>(["amount", "otherParty", "wants", "whenHappened", "outcome"]);
 
 /** The slots that hold a day. */
-const DATED = new Set<SlotFact>(["whenHappened", "servedDate", "conferenceDate", "courtDate"]);
+const DATED = new Set<SlotFact>(["whenHappened", "servedDate", "claimAgainstYouServedDate", "conferenceDate", "courtDate"]);
 
 /** The one full day an answer's words give, or null (a day with no year is not one). */
 function readFullDay(text: string): string | null {
@@ -370,7 +368,7 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
     situation: checkpoint ? situation : situationOfCase(master),
     confirmedStage: typeof position.confirmedStage === "string" ? position.confirmedStage : null,
     chatRole: object(object(sections.guided).facts).role ?? object(object(master).intakeFacts).role,
-    formWords: [object(sections.civil?.input).yourRole, object(sections.family).yourRole, object(sections["small-claims"]?.input).yourRole, intakeExtra.yourRole, object(intakeExtra.civilInput).yourRole, intakeCopy.yourRole],
+    formWords: [object(sections.civil?.input).yourRole, object(sections.family).yourRole, object(sections["small-claims"]?.input).yourRole, intakeExtra.yourRole, object(intakeExtra.civilInput).yourRole, intakeCopy.yourRole, object(intakeExtra.personAnswers).side],
   });
   if (sideAnswer) give(file, "side", sideAnswer.value, SIDE_SOURCE_QUESTION[sideAnswer.source]);
   if (situation.court) give(file, "court", situation.court, "situation:court");
@@ -390,7 +388,9 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
   if (situation.where === "starting") give(file, "filed", somethingFiled(situation), "situation:filed");
   if (situation.where === "going" || situation.where === "served") give(file, "filed", true, "situation:where");
   if (situation.papers) give(file, "papers", situation.papers === "not-sure" ? "not-sure" : firstPageOf(situation.papers)?.title ?? situation.papers, "situation:papers");
-  if (situation.receivedOn) give(file, "servedDate", situation.receivedOn === "unknown" ? "unknown" : situation.receivedOn, "situation:received");
+  // The day the papers were received is the day of THAT document's service: the defendant's claim (Form 10A) is its own event with its
+  // own slot, never the day the plaintiff's claim was served (dates job, 7 Dec 2026; the court's own two documents).
+  if (situation.receivedOn) give(file, situation.papers === "small-claims-10A" ? "claimAgainstYouServedDate" : "servedDate", situation.receivedOn === "unknown" ? "unknown" : situation.receivedOn, "situation:received");
 
   // 2. Each area's own form (civil, Family, the Small Claims form).
   // The answers given to the story reading's questions on the home page (HomeLocationGate,
@@ -598,8 +598,7 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
   const startCourt = situation.court ?? court;
   const startAnswers = startCourt === "small-claims" || startCourt === "civil" || startCourt === "family" ? situationAnswers(startCourt, situation) : null;
   const fromStart = startAnswers?.documents ?? [];
-  // The side as the overview and the review word it (reviewer, 26 Oct: "Bringing the case" here).
-  if (startAnswers?.roleWords) file.sideWords = startAnswers.roleWords;
+  // The side is worded by the one function (sideWords.ts sideLabelOf) wherever a page shows it; no copy of the words is held here.
   const listed = [...fromStart, ...forms.flatMap(([values]) => [values.documents, values.filedDocuments]).flatMap((value) => strings(value))].filter((item) => item !== "nothing" && item !== "not-sure");
   if (listed.length) file.documents = [...new Set(listed)];
   // The person's story sentences only: a home-page answer glued on before 19 Nov 2026 is not part of it (personWords.ts
@@ -1013,7 +1012,6 @@ function applyOne(file: CaseFile, fact: SlotFact, change: { state: "removed" } |
   if (file.unsureDates && DATED.has(fact)) file.unsureDates = file.unsureDates.filter((id) => !slotsOf(id).includes(fact));
   if (fact === "claimKind") { delete file.claimKindQuote; delete file.claimKindPending; }
   if (fact === "filed" && change.state === "removed") delete file.documents;
-  if (fact === "side") delete file.sideWords;
   if (fact === "married" && !(file.married.state === "answered" && file.married.value === true) && file.marriedWhere.source?.kind === "story") file.marriedWhere = { state: "not-asked", confirmed: false };
 }
 
@@ -1504,6 +1502,7 @@ export function slotText(slot: Slot, formatDay: (iso: string) => string): string
 const DATE_QUESTIONS_OF: Partial<Record<SlotFact, readonly string[]>> = {
   whenHappened: ["case-date-act-or-omission"],
   servedDate: [],
+  claimAgainstYouServedDate: ["sc-date-defendants-claim-served"],
   // A conference date of no named kind; one whose kind is known goes to that conference's question only (conferenceQuestions).
   conferenceDate: ["sc-date-settlement-conference", "case-date-case-conference-date"],
   courtDate: ["case-date-trial-date"],
@@ -1518,6 +1517,7 @@ const SAME_MOMENT: readonly (readonly string[])[] = [
 export function unsureDateQuestions(file: CaseFile): string[] {
   const ids: Record<string, readonly string[]> = {
     servedDate: ["sc-date-claim-served", "case-date-served-with-application", "case-date-served-with-motion-to-change"],
+    claimAgainstYouServedDate: ["sc-date-defendants-claim-served"],
     whenHappened: DATE_QUESTIONS_OF.whenHappened ?? [],
     conferenceDate: DATE_QUESTIONS_OF.conferenceDate ?? [],
     courtDate: DATE_QUESTIONS_OF.courtDate ?? [],

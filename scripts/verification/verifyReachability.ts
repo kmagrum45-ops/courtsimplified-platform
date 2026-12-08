@@ -50,7 +50,11 @@ import { pathToFileURL } from "node:url";
  */
 type DormantEntry = { file: string; reason: string };
 
+// The one AI context builder (caseFile/aiContext/) came off this list on 7 Dec 2026, its eleven entries at once: the story reading
+// (/api/case/understand) and the case reader (/api/case/read) read the saved case through it (aiContext/savedCase.ts).
 const DELIBERATELY_DORMANT: DormantEntry[] = [
+  // kindOfClaim.ts had come off one step earlier (#687, Round 20 task 8.6: the analysis research reads the kind from it).
+  // stepPractical.ts (the builder's form and fee read the step's forms and fees through it) is reachable with the builder (#690).
   // childSupportFlaPath.ts came off this list on 2026-09-14: ChildSupportTableCard
   // imports it and the card is mounted on the family path in app/builder/page.tsx.
   // A one-line deletion with an obvious cause, which is what a maintained

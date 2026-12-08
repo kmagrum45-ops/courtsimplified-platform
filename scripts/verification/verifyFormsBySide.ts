@@ -151,7 +151,7 @@ check("every own-step keep still lists its form (delete one that does not)", sta
   check("the next-step card passes the side to practicalFor and to its forms block", passesSide.test(panel) && /<NextStepPractical [^\n]*sideKnown=\{sideKnown\}/.test(panel) && /sideKnown=\{sideFromRecord\}/.test(panel));
   check("the forms block passes the side to practicalFor", passesSide.test(block));
   check("self-test: a practicalFor call with no sideKnown is caught", !passesSide.test("practicalFor(stepId, court, city, responding, story, noticeStepId, { deadline, today })"));
-  check("the Forms page passes the side, from the case file (knownSideOf), not the start answer alone", /practicalFor\([^\n]*\{ sideKnown \}\)/.test(formsPage) && /sideKnown=\{sideKnown\}/.test(formsPage) && /knownSideOf\(caseFile\)/.test(formsPage) && !/sideOf\(situationOfCase\(/.test(formsPage));
+  check("the Forms page passes the side, from the case file (knownSideOf), not the start answer alone", passesSide.test(formsPage) && /sideKnown=\{sideKnown\}/.test(formsPage) && /knownSideOf\(caseFile\)/.test(formsPage) && !/sideOf\(situationOfCase\(/.test(formsPage));
 }
 
 // Self-test: the title rule catches each side's forms in all three courts.

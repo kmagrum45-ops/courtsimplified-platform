@@ -1,0 +1,71 @@
+/**
+ * THE AMOUNT: TWO LABELLED VALUES, ONE OWNER (site owner's memory job, round 20, 7 Dec 2026; places list
+ * docs/status/places/fix-amount-one-owner.md).
+ *
+ * A case can hold more than one claim. A person who brought a claim and was served with the other side's claim holds TWO
+ * amounts: their OWN claim and the claim AGAINST them (story 26: "I sued my contractor ... for $3,000 ... I was served with
+ * his Defendant's Claim saying I owe him $1,800"). Each is shown with its label wherever the amount is shown, and each is
+ * given to the AI with its label, so one is never taken for the other. The person being sued only has the claim against them:
+ * that stays the case's amount (the amount slot), as before.
+ *
+ * The story is read by claimAmount.ts moneyMentions (each dollar figure with its role); this module decides which role is which
+ * claim. What the story says is a suggestion the person confirms (CLAUDE.md s. 4); the own claim becomes held when the person
+ * answers the amount, and the claim against them is shown beside it as the story states it.
+ */
+import { amountNumber } from "../format/dollarFigures";
+import { moneyMentions, type ClaimAmount } from "../claimAmount";
+import type { CaseFile } from "./caseFile";
+
+export const AMOUNT_OWN_LABEL = "Amount";
+export const AMOUNT_AGAINST_LABEL = "The claim against you";
+
+/** The attributes every element that renders the amount carries (data-fact="amount" data-claim="own" | "against"). */
+export const amountAttrs = (claim: "own" | "against") => ({ "data-fact": "amount", "data-claim": claim }) as const;
+
+export type StoryClaims = { own: ClaimAmount | null; against: ClaimAmount | null };
+
+/**
+ * The person's own claim and the claim against them, as the story states them. Own: the one amount the story says the person
+ * sues for or wants back ("I sued ... for $3,000"). Against: the one amount the other side claims from them ("saying I owe him
+ * $1,800", "is suing me for $2,000"). Two different amounts in the same role: which one is unclear, so none.
+ */
+export function claimsOfStory(words: string): StoryClaims {
+  const mentions = moneyMentions(words);
+  const one = (kind: "claim" | "against"): ClaimAmount | null => {
+    const said = mentions.filter((mention) => mention.kind === kind);
+    return said.length && new Set(said.map((mention) => mention.number)).size === 1 ? { value: said[0].value, quote: said[0].quote } : null;
+  };
+  return { own: one("claim"), against: one("against") };
+}
+
+// A figure that cannot be read is NaN, which equals nothing: two unreadable amounts are never "the same figure".
+const digits = (words: string) => amountNumber(words) ?? Number.NaN;
+
+export type HeldClaims = {
+  /** The person's own claim, as the case holds it ("" when it holds none). */
+  own: string;
+  /**
+   * The claim against the person, beside the own claim; null when none. `confirmed`: the person confirmed it once (the Understood step's
+   * Yes, held as their answer "claimAgainst"); otherwise it is the story's figure, a suggestion shown with its source until they do (R4).
+   */
+  against: (ClaimAmount & { confirmed: boolean }) | null;
+};
+
+/**
+ * What the case holds for the amount, as the two labelled values every screen shows. `own` is the amount slot's words. `against` is the
+ * claim against the person: their confirmed answer, else the story's figure offered once (record.storyStated, set by the flow), else -- for
+ * a case file that is not the flow's (no storyStated) -- the story's figure. Null when the story states none, when the person said "No, that
+ * is not right" or "not sure" (the flow offers it no more), or when it is the amount the slot already holds (the person being sued: their one
+ * amount is the claim against them).
+ */
+export function claimsOf(file: Pick<CaseFile, "amount" | "storyText" | "answers" | "storyStated"> | null | undefined): HeldClaims {
+  if (!file) return { own: "", against: null };
+  const slot = file.amount;
+  const own = slot.state === "answered" && !slot.removed && (typeof slot.value === "string" || typeof slot.value === "number") ? String(slot.value).trim() : "";
+  const held = file.answers?.claimAgainst?.trim();
+  const offered = file.storyStated?.claimAgainst;
+  const fromStory = file.storyStated === undefined ? claimsOfStory(file.storyText ?? "").against : null;
+  const against: HeldClaims["against"] = held && !/^(?:not known yet|not sure)/i.test(held) ? { value: held, quote: held, confirmed: true } : offered ? { ...offered, confirmed: false } : fromStory ? { ...fromStory, confirmed: false } : null;
+  if (!against || !own || digits(own) === digits(against.value)) return { own, against: null };
+  return { own, against };
+}

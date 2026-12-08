@@ -1,4 +1,5 @@
 import { refuseUnlessSignedIn } from "@/src/lib/supabase/serverAuth";
+import { stepFromRecordOnly } from "@/src/lib/case-system/flow/stepFromRecord";
 import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
 /**
  * POST /api/cases/events — records a procedural event on a case.
@@ -379,4 +380,4 @@ async function getGuidance(request: Request) {
   });
 }
 
-export const GET = withConfirmedGuidance(getGuidance, {"currentAnalysis":true});
+export const GET = withConfirmedGuidance(getGuidance, { currentAnalysis: true, noAnalysisFor: stepFromRecordOnly });

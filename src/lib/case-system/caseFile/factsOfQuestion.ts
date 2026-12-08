@@ -13,7 +13,7 @@
  */
 export type CaseFact =
   | "situation" | "side" | "court" | "stage" | "filed" | "defenceFiled" | "defendantsClaim" | "claimServed" | "papers"
-  | "servedDate" | "serviceMethod" | "amount" | "otherParty" | "children" | "married" | "claimKind"
+  | "servedDate" | "claimAgainstYouServedDate" | "serviceMethod" | "amount" | "otherParty" | "children" | "married" | "claimKind"
   | "wants" | "whenHappened" | "evidence" | "agreementTerms" | "story" | "urgent" | "courtFileNumber" | "courtDate"
   | "conferenceDate" | "claimIssuedDate" | "defenceFiledDate" | "marriedWhere" | "outcome" | "filedDocuments" | "safety"
   // Every question asked by id has a fact (site owner, 17 Nov 2026; test:every-question-has-fact). These are asked in one
@@ -26,7 +26,9 @@ export type CaseFact =
   | "timeline" | "livingSituation" | "livingHistory" | "property" | "adoption" | "missingEvidence" | "yourName"
   | "divorceSought" | "cohabitation" | "municipality" | "otherPartyMunicipality"
   // The person being sued's own claim, a defendant's claim (site owner, 1 Dec 2026): asked once each, after they say yes.
-  | "ownClaimAmount" | "ownClaimFor" | "ownClaimAgainst" | "ownClaimConnection";
+  | "ownClaimAmount" | "ownClaimFor" | "ownClaimAgainst" | "ownClaimConnection"
+  // The claim against the person beside their own claim (story 26), offered once from the story, never asked.
+  | "claimAgainst";
 
 const FACTS: Record<string, readonly CaseFact[]> = {
   // The situation questions (situation.ts).
@@ -108,6 +110,8 @@ const FACTS: Record<string, readonly CaseFact[]> = {
   // service (a defendant's claim, a crossclaim, a third party claim), each kept as its own step-page date only (question-
   // to-fact audit, 11 Nov: a later service replaced the first, and pre-filled the defence deadline's question).
   "sc-date-claim-served": ["servedDate"],
+  // The day the DEFENDANT'S claim (Form 10A) was served on the person: its own document, its own fact (dates job, 7 Dec 2026).
+  "sc-date-defendants-claim-served": ["claimAgainstYouServedDate"],
   "case-date-served-with-application": ["servedDate"],
   "case-date-served-with-motion-to-change": ["servedDate"],
   "sc-date-settlement-conference": ["conferenceDate"],

@@ -176,35 +176,11 @@
     "scanFound": true
   },
   {
-    "row": 111,
-    "fact": "story",
-    "pattern": "sy.userStory",
-    "file": "app/api/case/read/route.ts",
-    "reason": "Found by the guard's scan beside inventory row 111 (the same store or reader, in a file the inventory did not name): story :: master_result.intakeData.facts (written builder/page.tsx:944) read via src/lib/case-system/userStory.ts:128 by ~15 modules (caseRecord, overview, case-file tab, drafts, caseReview, strategy, ",
-    "scanFound": true
-  },
-  {
     "row": 121,
     "fact": "court",
     "pattern": "co.courtCopies",
     "file": "app/api/case/read/route.ts",
     "reason": "Found by the guard's scan beside inventory row 121 (the same store or reader, in a file the inventory did not name): court :: checkpoint courtPath vs situation.court vs cases.court_path vs intakeData.courtPath vs master.courtPath; caseFile :145 falls back to courtPath (bypass 3)",
-    "scanFound": true
-  },
-  {
-    "row": 146,
-    "fact": "stage (AI)",
-    "pattern": "st.resolveCasePosition",
-    "file": "app/api/case/resolve-stage/route.ts",
-    "reason": "Found by the guard's scan beside inventory row 146 (the same store or reader, in a file the inventory did not name): AI :: src/lib/case-system/stage-map/resolveCasePosition.ts:181,333 (/api/case/resolve-stage, no page caller found: unsure)",
-    "scanFound": true
-  },
-  {
-    "row": 46,
-    "fact": "dates",
-    "pattern": "dt.dateAnswers",
-    "file": "app/api/case/resolve-stage/route.ts",
-    "reason": "Found by the guard's scan beside inventory row 46 (the same store or reader, in a file the inventory did not name): dates (claim issued, defence filed, learned of default/judgment, injury, order, motion, mediation) :: master_result.position.dateAnswers (casePosition.ts:74)",
     "scanFound": true
   },
   {
@@ -1841,18 +1817,6 @@
     "file": "app/cases/[id]/drafts/page.tsx",
     "reason": "Found by the guard's scan beside inventory row 127 (the same store or reader, in a file the inventory did not name): many (frozen copy) :: master_result.drafts via drafts/startingDocumentDraft.ts:69-82, respondingDocumentDraft.ts:61-71",
     "scanFound": true
-  },
-  {
-    "row": 20,
-    "alsoRows": [
-      21,
-      26,
-      39
-    ],
-    "fact": "stage",
-    "pattern": "st.confirmedStage",
-    "file": "app/cases/[id]/forms/page.tsx",
-    "reason": "Inventory row 20: stage/status :: master_result.position.confirmedStage / confirmedStageAt / confirmedStageFrom (casePosition.ts:54-63); written app/cases/[id]/page.tsx:106, builder via positionSave.ts"
   },
   {
     "row": 121,

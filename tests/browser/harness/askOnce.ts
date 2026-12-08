@@ -221,6 +221,9 @@ const SCAN = `(() => {
     ["confirm-next", () => headed("section > h2", "What to confirm next"), (el) => [words(el.querySelector("p.font-semibold"))]],
     ["forms", formsQuestions, (el) => [words(el.childNodes[0]) || words(el)]],
     ["forms-offer", formsOffers, (el) => [words(el.querySelector("p.font-semibold"))]],
+    // The step page's "On what day did the thing your claim is about happen: March 2026 (day not given yet). Add it": the question again, in
+    // the owner's reading (Chrome on #673 and #671, 6 Dec 2026), when the person's story already gave the date (storyGiven). Its words give its fact.
+    ["date-later", "[data-testid=stage-answer-date-later]", (el) => [words(el.querySelector("span.font-semibold")).replace(/:$/, "")]],
     ["service-method", "select[data-testid^=stage-answer-service-method-]", (el) => ["serviceMethod:" + el.getAttribute("data-testid").slice("stage-answer-service-method-".length)]],
     // A box shown with the story's offer for it in its own place is one prompt, the offer (sc-form-offer below): its box is
     // not a second question beside it (one asker, 23 Nov 2026).
@@ -419,7 +422,7 @@ const FORM_FIELD_FACTS: Record<string, readonly string[]> = {
 };
 
 /** The surfaces whose question is its own words (no id): their fact comes from the words (chatQuestionFacts.ts). */
-const WORDED = new Set(["chat-reply", "home-reading", "law", "confirm-next", "forms", "forms-offer"]);
+const WORDED = new Set(["chat-reply", "home-reading", "law", "confirm-next", "forms", "forms-offer", "date-later"]);
 
 /** The facts a recorded question asks for, on any surface. A question whose words name no fact asks for a fact of its own. */
 /** The fact a Parties offer offers: a name or a city, the person's own or the other side's. Anything else: its own id. */
@@ -519,6 +522,10 @@ export function shownThenAsked(events: readonly Asked[]): Violation[] {
 }
 
 export function factsOfAsk(item: Pick<Asked, "surface" | "id" | "text">): string[] {
+  return factsOfAskRaw(item);
+}
+
+function factsOfAskRaw(item: Pick<Asked, "surface" | "id" | "text">): string[] {
   // A date box beside the person's own sentence that already gives that date (SCAN's event-candidate).
   if (item.surface === "event-candidate") return ["dateInOwnSentence"];
   if (item.surface === "home-understood") return understoodLineFacts(item.id);
@@ -535,7 +542,7 @@ export function factsOfAsk(item: Pick<Asked, "surface" | "id" | "text">): string
   if (item.surface === "parties-offer") return partyOfferFacts(item.id);
   if (item.surface === "parties") return partyBoxFacts(item.id);
   // An offer in the form's "Found in your description": the fact of its box, as the box itself asks it.
-  if (item.surface === "sc-form-offer") return factsOfAsk({ surface: "form-field", id: `sc:${item.id}`, text: item.text });
+  if (item.surface === "sc-form-offer") return factsOfAskRaw({ surface: "form-field", id: `sc:${item.id}`, text: item.text });
   // A Form 7A checklist item: the case-file fact it is about, when it has one (the amount, what was agreed), else its element.
   if (item.surface === "form7a-still-to-add" || item.surface === "form7a-found") return [FORM7A_ELEMENT_FACTS(item.id)];
   if (item.surface === "form-field") {
@@ -705,9 +712,13 @@ export type Repeat = { fact: string; given: Asked; asks: Asked[] };
  * then every later question for that fact by another question or on another screen.
  * The situation answers give every fact they settle, first.
  */
-export function factsAskedTwice(events: readonly Asked[], situation: SituationAnswers | false): Repeat[] {
+export function factsAskedTwice(events: readonly Asked[], situation: SituationAnswers | false, storyGiven: readonly string[] = []): Repeat[] {
   const asks = events.filter((item) => item.kind === "ask" && !restoredAsk(item, events));
   const given = new Map<string, Asked>();
+  // The facts the person's own story states (the answer key's stated facts: the amount, who, when, what they want): the person gave them
+  // by telling the story, before any page asked, so any later question for one is a repeat (owner's Chrome, 6 Dec 2026: "March 2026" in the
+  // story, then "On what day did the thing happen" on page 2). Harness only: the recorder never sees the story as an answer.
+  for (const fact of storyGiven) given.set(fact, { kind: "answer", surface: "story", id: "story", screen: "/", text: `the story states the ${fact}`, at: 0 });
   const situationGiven: Asked = { kind: "answer", surface: "situation", id: "answers", screen: "/", text: "the situation questions", at: 0 };
   for (const fact of factsFromSituation(situation)) given.set(fact, situationGiven);
   for (const fact of unsureFromSituation(situation)) given.set(fact, { ...situationGiven, text: "unsure" });

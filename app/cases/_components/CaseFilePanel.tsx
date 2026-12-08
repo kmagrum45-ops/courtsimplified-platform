@@ -10,7 +10,10 @@
  */
 import Link from "next/link";
 import { formatForCourt } from "@/src/lib/case-system/dates";
+import { AMOUNT_AGAINST_LABEL, claimsOf } from "@/src/lib/case-system/caseFile/amounts";
+import { dateSlotOf } from "@/src/lib/case-system/caseFile/dateSlots";
 import { claimKindOf, conferenceKind, courtDateIsConference, isUnsureAnswer, slotText, type CaseFile, type SlotFact } from "@/src/lib/case-system/caseFile/caseFile";
+import { sideLabelOf, sideWordOf } from "@/src/lib/case-system/caseFile/side";
 import { partyNames } from "../../../src/lib/case-system/parties/parties";
 import { factStatus } from "@/src/lib/case-system/caseFile/factStatus";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
@@ -34,6 +37,7 @@ const LABEL: Record<SlotFact, string> = {
   filed: "Anything filed yet",
   papers: "Papers you received",
   servedDate: "Day you got the papers",
+  claimAgainstYouServedDate: "Day the defendant's claim was served",
   amount: "Amount",
   otherParty: "The other party",
   children: "Children",
@@ -55,10 +59,9 @@ const LABEL: Record<SlotFact, string> = {
 };
 
 /** The days the step page itself asks for: a day not known yet is added there (folded, never asked again). */
-const STEP_PAGE_DATES = new Set<SlotFact>(["servedDate", "whenHappened", "conferenceDate", "courtDate"]);
+const STEP_PAGE_DATES = new Set<SlotFact>(["servedDate", "claimAgainstYouServedDate", "whenHappened", "conferenceDate", "courtDate"]);
 
 const COURT: Record<string, string> = { "small-claims": "Small Claims Court", civil: "Superior Court of Justice", family: "Family court" };
-const SIDE: Record<string, string> = { bringing: "Bringing the case", responding: "Responding to the case" };
 const BROAD: Record<string, string> = { "starting-case": "Starting a case", responding: "Served and responding", "already-started": "The case has started" };
 
 function shownValue(fact: SlotFact, file: CaseFile, stageLine?: (stepId: string) => string | null): string {
@@ -72,7 +75,7 @@ function shownValue(fact: SlotFact, file: CaseFile, stageLine?: (stepId: string)
   if (fact === "filed" && slot.state === "answered" && slot.value === true && file.documents?.length) return `Yes: ${inWords(file.documents)}`;
   if (slot.state === "answered" && typeof slot.value === "string") {
     if (fact === "court") return COURT[slot.value] ?? slot.value;
-    if (fact === "side") return file.sideWords ?? SIDE[slot.value] ?? slot.value.replace(/-/g, " ");
+    if (fact === "side") return sideLabelOf(sideWordOf(slot.value), file.area) || slot.value.replace(/-/g, " ");
     // The step picked, by its own title ("Case conference scheduled"), never its code.
     // A step whose time to defend or answer is counted is said in its dates, from the same days the page's deadlines are
     // counted from (stepDeadlines.ts caseStageLine, given by the page; decision 2, 4 Dec 2026: story 17's case page said
@@ -110,6 +113,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
   // share one line with all their labels, and a story line whose sentence is already shown adds its label there (live run
   // of 3 Dec 2026: "Evidence you have" and "What was agreed" both held one story sentence; so did "What was agreed" and
   // "The claim against you").
+  const claims = claimsOf(file);
   const groups = togetherBySentence(lines, (fact) => (status(fact) === "settled" && file[fact].state === "unsure" ? "" : shownValue(fact, file, stageLine)));
   const groupOf = new Map<string, SlotFact[]>();
   for (const group of groups) { const key = sameSentence(shownValue(group[0], file, stageLine)); if (key && group.length) groupOf.set(key, group); }
@@ -135,7 +139,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
           const viaChange = !question.startsWith("situation:") && !/date|^step$/.test(question) && !["side", "court", "stage", "papers"].includes(fact);
           const href = question.startsWith("situation:") ? situationHref : /date|^step$/.test(question) ? stepHref : viaChange ? `${changeHref}${changeHref.includes("?") ? "&" : "?"}change=${fact}` : changeHref;
           return (
-            <div key={fact} className="contents" data-testid="case-file-line" data-fact={group.join(" ")} data-state={slot.state} data-question={fact} data-source={question}>
+            <div key={fact} className="contents" data-testid="case-file-line" data-fact={group.join(" ")} data-claim={group.includes("amount") ? "own" : undefined} data-state={slot.state} data-question={fact} data-source={question}>
               <dt className="font-semibold text-[#10231f]">{[...group.map((each) => (each === "conferenceDate" ? conferenceKind(file[each]) : null) ?? LABEL[each]), ...extras.filter((line) => line.joinedTo && group.includes(line.joinedTo)).map((line) => line.label), ...(storyJoined.get(fact) ?? [])].join(LABELS_TOGETHER)}</dt>
               <dd>
                 {status(fact) === "settled" && slot.state === "unsure" && !roughTime(slot.value) ? (
@@ -146,7 +150,8 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
                     <Link data-testid="case-file-change" href={STEP_PAGE_DATES.has(fact) ? stepHref : ["side", "court", "stage", "papers"].includes(fact) ? situationHref : `${changeHref}${changeHref.includes("?") ? "&" : "?"}change=${fact}`} className="font-semibold text-[#2f7d67] underline">{ADD_IT_LATER}</Link>
                   </>
                 ) : <>
-                {asLine(shownValue(fact, file, stageLine))}{" "}
+                {/* A date line carries its slot (dateSlots.ts, #685); the side is tagged on the row above (#683). */}
+                <span {...(dateSlotOf(fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(fact) } : {})}>{asLine(shownValue(fact, file, stageLine))}</span>{" "}
                 {slot.state === "unsure" && STEP_PAGE_DATES.has(fact) ? (
                   // A rough time given ("July 2026"), the day not known: added on the step page below, where it is folded.
                   <Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">Add it with your next step</Link>
@@ -158,7 +163,14 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
             </div>
           );
         })}
-        {extras.filter((line) => !line.joinedTo || !lines.includes(line.joinedTo)).map((line) => (
+        {claims.against ? (
+          // The claim against the person, beside their own amount (caseFile/amounts.ts): both held, both shown.
+          <div className="contents" data-testid="case-file-line" data-fact="amount" data-claim="against">
+            <dt className="font-semibold text-[#10231f]">{AMOUNT_AGAINST_LABEL}</dt>
+            <dd>{claims.against.value}{claims.against.confirmed ? null : <span className="text-[#4f685f]"> (the story says: &ldquo;{claims.against.quote.trim()}&rdquo;; not confirmed yet)</span>}{" "}<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link></dd>
+          </div>
+        ) : null}
+        {extras.filter((line) => line.fact !== "claimAgainst" && (!line.joinedTo || !lines.includes(line.joinedTo))).map((line) => (
           <div key={line.fact} className="contents" data-testid="case-file-extra-line" data-fact={line.fact}>
             <dt className="font-semibold text-[#10231f]">{line.label}</dt>
             <dd>{line.value}{" "}<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link></dd>

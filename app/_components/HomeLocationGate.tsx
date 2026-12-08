@@ -375,12 +375,19 @@ function HomeLocationGateContent() {
       }
       setSafetyHalt("");
       setSafetyNotice(safety.classification === "distress" ? safety.userMessage || "" : "");
+      // The reading reads the SAVED case on the server (rule R5, 7 Dec 2026): the page sends only which case, saved just above
+      // (beforeIntakeAI saves first). With no saved case there is nothing for it to read: the questions open from the story.
+      const caseId = recovery?.getCaseId() ?? null;
+      if (!caseId) {
+        if (twoPages) { readingFailedRef.current = true; setReadingFallback("failed"); return true; }
+        return false;
+      }
       const response = await fetch("/api/case/understand", {
         signal,
         method: "POST",
         headers: { "Content-Type": "application/json", ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}) },
         // Built in one place (understandRequest.ts), so test:understand-request checks what is sent against the route's own check.
-        body: JSON.stringify(understandRequestBody({ story: facts.trim(), city: city.trim(), chosenCourt: path, answers, situation })),
+        body: JSON.stringify(understandRequestBody({ caseId })),
       });
       const result = (await response.json().catch(() => ({}))) as Partial<UnderstandResponse> & { ok?: boolean; skipped?: string };
       await validateIntakeResponse(signal);

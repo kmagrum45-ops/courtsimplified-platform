@@ -6,7 +6,7 @@ import { notMarriedOf, withoutMarriedOnly } from "../../../src/lib/case-system/f
 import { MARRIED_UNSURE_NOTE } from "../../../src/lib/case-system/copy/askCopy";
 import { situationAnswers, stageWords } from "../../../src/lib/case-system/situation/situation";
 import { caseFileOf, heldYourName } from "../../../src/lib/case-system/caseFile/caseFile";
-import { sideWordOf } from "../../../src/lib/case-system/caseFile/side";
+import { sideLabelOf, sideWordOf } from "../../../src/lib/case-system/caseFile/side";
 import { formAnalysisInput } from "../../../src/lib/case-system/caseFile/chatTurnFacts";
 import { NotAnsweredYetField } from "../../_components/NotAnsweredYet";
 import { useBoxesFollow } from "../../_components/AskedField";
@@ -1007,7 +1007,7 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
         <label className="block">
           <span className="font-semibold text-[#16302b]">Who started the court case?</span>
           {fromStart.role ? (
-            <p data-testid="role-from-start" className="mt-2 rounded-2xl border border-[#d8e6df] bg-[#f3f8f5] px-4 py-3">{fromStart.roleWords ?? (sideWordOf(fromStart.role) === "responding" ?"The other person started it and I was served (respondent)" : "I started it, or I plan to start it (applicant)")} <span className="text-sm text-[#4d675f]">(from your answers at the start; change them at the top of the page)</span></p>
+            <p data-testid="role-from-start" data-fact="side" className="mt-2 rounded-2xl border border-[#d8e6df] bg-[#f3f8f5] px-4 py-3">{sideLabelOf(sideWordOf(fromStart.role), "family")} <span className="text-sm text-[#4d675f]">(from your answers at the start; change them at the top of the page)</span></p>
           ) : (
           <select
             aria-label="Who started the court case?"

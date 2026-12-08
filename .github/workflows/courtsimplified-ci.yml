@@ -538,6 +538,10 @@ jobs:
       - name: AI call sites -- not on the builder, not name-labelled (ceilings that only shrink)
         run: npm run test:ai-call-sites
 
+      # Site owner, Round 20, 7 Dec 2026 (R5): the one AI context builder carries each fact from its owner; the count only rises.
+      - name: AI context -- how many of the nine facts the one builder carries (floor that only rises)
+        run: npm run test:ai-context
+
       # Site owner, Round 16, 6 Dec 2026 (R1): every page and every route is public (src/lib/auth/publicRoutes.ts) or behind sign-in.
       - name: Sign-in gate -- every page and route is on the public list or behind sign-in; an anonymous session is not signed in
         run: npm run test:signin-gate
@@ -551,6 +555,28 @@ jobs:
       # "responding"; the plaintiff served with a defendant's claim starts right; no file reads a side from role words of its own.
       - name: Side has one owner -- normalised, read once, started right, and a new reader of side from role words fails
         run: npm run test:side-one-owner
+
+      # Round 20 (stream a3): the form and the fee have one owner (practicalFor), drawn once; page 2 fills the step's form; the count only shrinks.
+      - name: Form and fee have one owner -- no second list read out of a step's words, time-ran-out in the owner, page 2 fills the step's form
+        run: npm run test:form-one-owner
+
+      # Round 20 (stream a2, 7 Dec 2026): the amount holds two labelled values (own claim, claim against); every screen shows both; prints OWN-WAY PLACES.
+      - name: Amount has two labelled values -- own and against, held and shown everywhere the amount is shown
+        run: npm run test:amount-one-owner
+
+      # Round 20 (stream a2, 7 Dec 2026): dollar figures have ONE reader (format/dollarFigures.ts); a new reader of its own fails; prints OWN-WAY PLACES.
+      - name: Dollar figures have one reader -- a new pattern of its own fails
+        run: npm run test:amount-one-reader
+
+      # Round 20, fact "kind of claim": one owner (caseFile.ts claimKindOf); a new copy of the kind's confirmed state or name fails; the
+      # deleted copies stay deleted; prints OWN-WAY PLACES: N of 37 from its places list.
+      - name: Kind of claim has one owner -- no new copy of its confirmed state or name, and the deleted copies stay deleted
+        run: npm run test:kind-of-claim-one-owner
+
+      # Round 20, fact "court office": one owner (caseFile/courtCity.ts courtOfficeOf); the same words on every page, form and PDF;
+      # a new reader of the office its own way fails; prints OWN-WAY PLACES: N of 30 from its places list.
+      - name: Court office has one owner -- the same words on every page, form box and PDF, and a new copy fails
+        run: npm run test:court-office-one-owner
 
       # Owner, 6 Dec 2026 (round 11 e): the question and topic tables read the side through the owner; same questions as before.
       - name: Role tables -- the question bank and topics read the person's side through the one owner

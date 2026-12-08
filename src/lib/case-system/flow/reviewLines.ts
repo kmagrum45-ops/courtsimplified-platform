@@ -14,6 +14,7 @@
  *   Understood step as read, with no Yes/No, so it is listed here as read, with Change to correct it (site owner,
  *   decision 2, confirmed 1 Dec 2026).
  */
+import { sideLabelOf, sideWordOf } from "../caseFile/side";
 import { slotText, SLOT_FACTS, type CaseFile, type SlotFact } from "../caseFile/caseFile";
 import { asLine } from "../caseFile/asLine";
 import { slotStatus } from "../caseFile/factStatus";
@@ -44,7 +45,9 @@ export function reviewLines(record: CaseFile | null | undefined): ReviewLine[] {
     const shownAsRead = status === "offer" && !slot?.declined && slot?.source?.kind === "story" && !factApplies(fact, context);
     if (status !== "known" && status !== "settled" && !shownAsRead) return [];
     // A line of its own begins with a capital (asLine.ts, item 2 of 4 Dec 2026); the held value is never changed.
-    const words = fact === "claimKind" ? CLAIM_TYPES.find((type) => type.id === slot.value)?.name ?? String(slot.value ?? "") : asLine(slotText(slot, (iso) => formatForCourt(iso)));
+    // The side in the one function's words (sideWords.ts sideLabelOf), the same as the case page, never the held code ("Bringing").
+    const sideWords = fact === "side" ? sideLabelOf(sideWordOf(slot.value), record.area) : "";
+    const words = sideWords ? sideWords : fact === "claimKind" ? CLAIM_TYPES.find((type) => type.id === slot.value)?.name ?? String(slot.value ?? "") : asLine(slotText(slot, (iso) => formatForCourt(iso)));
     // "Settled" is also a partial answer ("March 2026 (day not given yet)"): only the "not sure" one reads as not known. A
     // kind of claim said not sure has no name to show: it reads as not known too, never blank (30 Nov 2026, rule (i)).
     if (status === "settled" && (words === "Not sure yet" || !words.trim())) return [{ kind: "slot", fact, words: NOT_KNOWN_YET, notAnswered: false, value: slot?.value, notKnown: true }];

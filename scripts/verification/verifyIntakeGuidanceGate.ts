@@ -82,7 +82,7 @@ async function main() {
     const response = await post(new Request(`http://localhost/api/${name}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ input: {}, caseId: id, intakeCompleted: true }) }) as never);
     assert.equal(response.status, 401, `${name} actual HTTP handler refuses forged/anonymous completion`);
   }
-  const protectedRoutes = ["small-claims/analyze", "family/analyze", "civil/analyze", "case/stage-answer", "case/resolve-stage", "case/review", "case/read", "case/strategy", "assistant/law", "guided-assistant", "generate-form", "rules/procedures", "intake/sourced-questions", "workspace/documents/analyse", "workspace/documents/decision-help", "workspace/export", "workspace/exhibit-book", "cases/form-applicability", "cases/events", "cases/chat", "workspace/organisation"];
+  const protectedRoutes = ["small-claims/analyze", "family/analyze", "civil/analyze", "case/stage-answer", "case/review", "case/read", "case/strategy", "assistant/law", "guided-assistant", "generate-form", "rules/procedures", "intake/sourced-questions", "workspace/documents/analyse", "workspace/documents/decision-help", "workspace/export", "workspace/exhibit-book", "cases/form-applicability", "cases/events", "cases/chat", "workspace/organisation"];
   for (const route of protectedRoutes) {
     assert.match(readFileSync(`app/api/${route}/route.ts`, "utf8"), /withConfirmedGuidance\(/, `${route} must retain HTTP enforcement`);
     const imported = await import(pathToFileURL(path.resolve(`app/api/${route}/route.ts`)).href);

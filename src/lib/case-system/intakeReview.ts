@@ -1,5 +1,8 @@
 /** Review provenance on workflowStatus; intakeCompleted remains the completion flag. */
-import { retrievalSideOf, sideWordOf } from "./caseFile/side";
+import { amountNumber } from "./format/dollarFigures";
+import { retrievalSideOf, sideLabelOf, sideWordOf } from "./caseFile/side";
+import { stepFromRecordOnly } from "./flow/stepFromRecord";
+import { contextOfFile, factApplies } from "./caseFile/factRegistry";
 import { sentences as sharedSentences } from "./sentences";
 import { suggestionFits } from "./caseFile/factTypes";
 import { canonicalJson } from "./canonicalJson";
@@ -45,8 +48,8 @@ const ISSUE_ONLY: Record<string, string[]> = {
 };
 export type ReviewEntry = { section: string; field: string; nested?: string; label: string; value: string | string[] | number | boolean; essential: boolean; /** A choice field: stored values with the words the form shows. */ choices?: { value: string; label: string }[]; /** What the story says about an empty answer, to help fill it in. */ hint?: string; /** The question the field answers, where one is written: a date question's box asks for the year (dates.ts). */ question?: string; /** Answered in the situation questions before the story (situation.ts): shown, changed only there. */ fromStart?: boolean; /** What the story says for an empty box, offered in one click (storyFacts.ts). */ fromStory?: { value: string; quote: string }; /** The person's own answer to the same question asked in other words elsewhere (the home page, the chat): shown as held, with Change, never offered (C9). */ answeredElsewhere?: { value: string; quote: string } };
 
-/** Small Claims' roles in the form's own words (one place: the review and its start answers). */
-const SMALL_CLAIMS_ROLE_WORDS: Record<string, string> = { plaintiff: "Plaintiff / claimant", defendant: "Defendant / responding party" };
+/** Small Claims' two roles as the review offers them: each role code's words come from the one function (side.ts sideLabelOf), the same words every page uses for the side. */
+const SMALL_CLAIMS_ROLE_WORDS: Record<string, string> = Object.fromEntries((["plaintiff", "defendant"] as const).map((code) => [code, sideLabelOf(sideWordOf(code), "small-claims")]));
 
 /** The civil review's boxes the story can fill, each by its reader (Charter re-test 27 Oct: the public body, the losses and the timeline were empty). */
 const BOX_FROM_STORY: Record<string, (story: string) => { value: string; quote: string } | null> = {
@@ -447,6 +450,18 @@ export function guidanceIsCurrent(master: unknown, court?: string | null, caseId
 }
 
 /**
+ * Whether the case pages (the case page, the Forms tab and the rest) may open. Small Claims: once the information is confirmed. Its next
+ * step is built from the record by the stage map's rules with no AI run and nothing saved as "guidance" (builder/page.tsx: the two
+ * pages never write guidanceInputRevision), so asking for current guidance gated every Small Claims case page, the Forms tab included,
+ * after page 2 had been shown (owner's Chrome tables; round 20, fact "form"). The other courts still need guidance made for the confirmed
+ * and latest answers.
+ */
+export function caseGuidanceReady(master: unknown, court?: string | null, caseId?: string): boolean {
+  if (stepFromRecordOnly(court)) return Boolean(confirmedIntakeRevision(master, court, caseId));
+  return guidanceIsCurrent(master, court, caseId);
+}
+
+/**
  * Confirmed, with next steps made for the confirmed information, but an answer has been added
  * since: the confirmation stands and only the next steps need making again ("Update them"),
  * never "review again".
@@ -544,7 +559,7 @@ export function remainingEssentialQuestions(stored: Checkpoint, master?: unknown
   // Small Claims: the question engine itself asks the case file (the one asker, intake/asker.ts; founder, 1 Nov).
   // The new flow (SC_FLOW_V2) asks the person being sued about a claim of their own once, on the Forms step, after Confirm
   // (site owner, 28 Nov 2026), so its Confirm does not wait on that fact. With the switch off nothing changes.
-  if (stored.courtPath === "small-claims") return oneQuestionPerFact(remainingBeforeCaseFile(stored, false, file)).filter((question) => !(flowV2 && slotsOfQuestion(question.id).includes("defendantsClaim")));
+  if (stored.courtPath === "small-claims") return oneQuestionPerFact(remainingBeforeCaseFile(stored, false, file)).filter((question) => !(flowV2 && slotsOfQuestion(question.id).includes("defendantsClaim"))).filter((question) => slotsOfQuestion(question.id).every((fact) => factApplies(fact, contextOfFile(file))));
   // The one function (factStatus.ts): shown only while its fact is still to ask or to offer (the one asker's rule).
   return oneQuestionPerFact(remainingBeforeCaseFile(stored, false).filter(question => mayShowQuestion(file, question.id)));
 }
@@ -901,7 +916,7 @@ function statedValues(read: StoryReading): Stated {
     const found = read[fact];
     if (!found) continue;
     const value = Array.isArray(found.value) ? found.value.join(", ") : found.value;
-    if (value.trim()) out[fact] = fact === "amount" ? value.replace(/[$,s]/g, "") : value;
+    if (value.trim()) out[fact] = fact === "amount" && amountNumber(value) !== null ? String(amountNumber(value)) : value;
   }
   return out;
 }

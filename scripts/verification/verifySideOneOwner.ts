@@ -209,7 +209,7 @@ function sitesOf(source: string): string[] {
   for (const m of text.matchAll(PATTERN_L)) sites.push(`L ${m[0].slice(0, 60)}`);
   return sites;
 }
-const SKIP = /^src\/lib\/case-system\/(?:stage-map|claim-types|intake\/moreClaimTypes)\/|^src\/lib\/content-library\/published|^src\/lib\/case-system\/caseFile\/side\.ts$/;
+const SKIP = /^src\/lib\/case-system\/(?:stage-map|claim-types|intake\/moreClaimTypes)\/|^src\/lib\/content-library\/published|^src\/lib\/case-system\/caseFile\/side(?:OfStep)?\.ts$/;
 const found: Record<string, string[]> = {};
 for (const file of ["app", "src"].flatMap((dir) => walk(dir))) {
   if (SKIP.test(file)) continue;
@@ -235,7 +235,7 @@ const DECLARED: Record<string, { count: number; why: string }> = {
   "app/builder/_components/CivilIntake.tsx": { count: 2, why: "the Civil role box's option values and the saved yourRole copy it writes (a second asking place, row 98/99); the shown words go through sideWordsOf" },
   "app/builder/_components/FamilyIntake.tsx": { count: 1, why: "the Family role box's option values and the saved yourRole copy it writes (row 98/99); reads go through sideWordOf" },
   "app/builder/_components/IntelligenceOverviewPanel.tsx": { count: 1, why: "a document id or step id that contains a role word ('plaintiffs-claim', 'defendant:served-...'), not a reading of the person's side" },
-  "app/builder/_components/StageAnswerPanel.tsx": { count: 7, why: "step ids and the content text it filters ('the other party', 'moving party') for the step's answer panel, plus the panel's own side choices for its stage question (row 52, 53: a step's id, not the side the case holds)" },
+  "app/builder/_components/StageAnswerPanel.tsx": { count: 6, why: "step ids and the content text it filters ('the other party', 'moving party') for the step's answer panel, plus the panel's own side choices for its stage question (row 52, 53: a step's id, not the side the case holds)" },
   "app/builder/_components/StageConfirmation.tsx": { count: 1, why: "reads the start answer's own values (.where === 'served' / 'going' / 'starting', and the legacy 'starting' token): the owner's own input and chain, not an own reading" },
   "app/builder/_components/builderTypes.ts": { count: 2, why: "the builder's stage names ('responding', 'starting-case'), a stage not a side" },
   "app/builder/_components/childSupportPrefill.ts": { count: 1, why: "builds a name matcher from the other person's name; the role words in it are not a side reading" },
@@ -273,7 +273,7 @@ const DECLARED: Record<string, { count: number; why: string }> = {
   "src/lib/case-system/forms/maps/familyForm13_1.ts": { count: 1, why: "a party's own label on a court form's boxes or a party list (a court's party label), not the person's side (filedBy takes the owner's bringsTheCase)" },
   "src/lib/case-system/forms/maps/form1A.ts": { count: 4, why: "a party's own label on a court form's boxes or a party list (a court's party label), not the person's side" },
   "src/lib/case-system/guided-assistant/answeredInStory.ts": { count: 1, why: "reads the OTHER party / defendant in the story or a question's wording (who the other side is), not the person's side" },
-  "src/lib/case-system/guided-assistant/conversationIntelligenceEngine.ts": { count: 4, why: "LIVE (/api/guided-assistant): buildUserRole reads the person's side from the chat message's words ('i want to sue', 'plaintiff', 'i was served', 'defendant'...) and conversationMemoryEngine keeps it as userRole text; an own reading of side from message words, NOT the case file's side; not moved" },
+  "src/lib/case-system/guided-assistant/conversationIntelligenceEngine.ts": { count: 2, why: "buildUserRole MOVED (side finish 2): it reads readSideOfStory and sideWordOf. What is left reads STAGE words in the chat message ('responding', 'i was served', 'starting') for the chat's stage guess, which is a step reading for the step job, not the person's side" },
   "src/lib/case-system/guided-assistant/conversationMemoryEngine.ts": { count: 1, why: "a const list of stage or fact names that holds a role word; not a reading of the person's side: stage list; the userRole text it keeps comes from conversationIntelligenceEngine's buildUserRole (declared there)" },
   "src/lib/case-system/guided-assistant/guidedAssistantOrchestrator.ts": { count: 1, why: "reads document words ('plaintiff's claim', 'statement of defence') in a message, not a side" },
   "src/lib/case-system/intake/defaultProceedings.ts": { count: 1, why: "a const list of stage names or fact names that happens to hold a role word ('responding', 'applicant'); not a reading of the person's side" },
@@ -286,7 +286,7 @@ const DECLARED: Record<string, { count: number; why: string }> = {
   "src/lib/case-system/intelligence/fixedRegimes.ts": { count: 1, why: "a story reader: whether the story says the owner was served with a statement of claim ('sued me', 'served me'), used to pick the owner's lien step. It never reads the side: lienStepFor takes the owner's Side or null, not a model's token (side part 5, row 62)" },
   "src/lib/case-system/intelligence/intakeNormalizationEngine.ts": { count: 2, why: "reads the OTHER party / defendant in the story or a question's wording (who the other side is), not the person's side" },
   "src/lib/case-system/intelligence/narrativePrefill.ts": { count: 1, why: "a regex that reads WHO served WHOM with a Plaintiff's Claim (the parties and the document), not the person's side; the side is read by the one reader (storyAnswers.ts readSideOfStory) (row 67 moved)" },
-  "src/lib/case-system/intelligence/smallClaimsIntelligenceEngine.ts": { count: 19, why: "LIVE (app/api/small-claims/analyze): userIsResponding / userIsPlaintiffStarting read the person's side from about ten signals of their own: caseStage 'responding' / 'starting-case', issues 'defending-claim', filed 'defence', and story phrases ('i was served', 'served with a claim', 'defend the claim', 'defending a claim', 'i want to sue', 'i am suing', 'start a claim', 'file a claim'); the role box itself goes through sideWordOf; the rest of the sites are document ids. A real own reading, NOT moved (row 65)" },
+  "src/lib/case-system/intelligence/smallClaimsIntelligenceEngine.ts": { count: 9, why: "row 65 moved (side finish 2): the person's side is read through the owner (sideOfStageAndRole) and the one story reader (readSideOfStory); what is left is the issue the person ticked ('defending-claim'), a filed document id ('defence') and document ids, none a reading of words for a side" },
   "src/lib/case-system/orchestration/familyIntakeCanonicalAdapter.ts": { count: 1, why: "a const list of stage or fact names that holds a role word; not a reading of the person's side; also passes the 'User role:' line from the yourRole copy to the AI (row 131)" },
   "src/lib/case-system/parties/parties.ts": { count: 1, why: "a regex of business words for the other party, not a side" },
   "src/lib/case-system/retrieval/checkedAnswer.ts": { count: 1, why: "compares the AI layer's own RetrievalSide token ('plaintiff' / 'defendant') that retrievalSideOf gave it; no side is read from words" },
@@ -295,9 +295,9 @@ const DECLARED: Record<string, { count: number; why: string }> = {
   "src/lib/case-system/retrieval/storyRetrieval.ts": { count: 1, why: "compares the AI layer's own RetrievalSide token ('plaintiff' / 'defendant') that retrievalSideOf gave it; no side is read from words" },
   "src/lib/case-system/retrieval/strategy.ts": { count: 4, why: "compares the AI layer's own RetrievalSide token ('plaintiff' / 'defendant') that retrievalSideOf gave it; no side is read from words" },
   "src/lib/case-system/servedWords.ts": { count: 1, why: "reads what happened in the story: whether the story says the person was served (a date reader), not offered as a side" },
-  "src/lib/case-system/situation/situation.ts": { count: 50, why: "reads the start answer's own values (.where === 'served' / 'going' / 'starting', and the legacy 'starting' token): the owner's own input and chain, not an own reading; and a step id /^(defendant|respondent):served-/ (row 52)" },
+  "src/lib/case-system/situation/situation.ts": { count: 49, why: "reads the start answer's own values (.where === 'served' / 'going' / 'starting', and the legacy 'starting' token): the owner's own input and chain, not an own reading; and a step id /^(defendant|respondent):served-/ (row 52)" },
   "src/lib/case-system/understanding/understandCase.ts": { count: 2, why: "askedSide: whether a model question asks about the side (a wording screen), and the sentence told to the model from the person's own answer (situation.side, the owner's word). The model's own side word is read only through aiSideOf (side part 5, rows 62, 127)" },
-  "src/lib/content-library/nextStepPractical.ts": { count: 6, why: "respondingStep reads a step's id (row 53); a fee quote ('Papers left with the respondent'); a company-sued story phrase" },
+  "src/lib/content-library/nextStepPractical.ts": { count: 4, why: "a fee quote ('Papers left with the respondent'); a company-sued story phrase" },
   "src/lib/content-library/sideOwnSentences.ts": { count: 2, why: "content text: sentences that begin 'A defendant who...' are screened for side-specific wording; not a side reading" },
 };
 const added = Object.entries(found).filter(([file, sites]) => sites.length > (DECLARED[file]?.count ?? 0)).map(([file, sites]) => `${file} (${sites.length}${DECLARED[file] ? `, declared ${DECLARED[file].count}` : ""}): ${sites.slice(0, 3).join(" | ")}`);
@@ -350,8 +350,7 @@ const READS_WHAT_HAPPENED: Record<string, string> = {
 // STORY-SIDE-OPEN-V1
 /** Own readers of the person's side from story or message words that are still OPEN: named, with the function. May only shrink. */
 const STORY_SIDE_OPEN: Record<string, string> = {
-  "src/lib/case-system/intelligence/smallClaimsIntelligenceEngine.ts": "userIsResponding / userIsPlaintiffStarting (row 65): about ten signals of its own, LIVE at /api/small-claims/analyze; OPEN, needs its own change (the engine's input is the chat's role box, the stage and the issues as well as the story)",
-  "src/lib/case-system/guided-assistant/conversationIntelligenceEngine.ts": "buildUserRole: the side from a chat message's words, LIVE at /api/guided-assistant (row 131 family); OPEN",
+  "src/lib/case-system/guided-assistant/conversationIntelligenceEngine.ts": "the chat's stage guess reads stage words ('i was served', 'responding') from the message: a step reading (step job), no longer the side (buildUserRole moved); OPEN for the step job",
   "src/lib/case-system/intelligence/fixedRegimes.ts": "lienStepFor: whether the story says the person was served, to pick the lien step (row 62); OPEN",
 };
 const storyReaderFiles: Record<string, number> = {};
@@ -436,19 +435,24 @@ check("self-test: code that mentions no role word is clean", sitesOf('const a = 
       const n = Number(row[1]);
       if (seen.has(n)) { counts["DUPLICATE ROW"] = (counts["DUPLICATE ROW"] ?? 0) + 1; continue; }
       seen.add(n);
-      const state = row[2].startsWith("STILL OWN-WAY") ? "STILL OWN-WAY" : row[2].startsWith("MOVED") ? "MOVED" : row[2].startsWith("through the owner") ? "through the owner" : `UNKNOWN STATE: ${row[2]}`;
+      const state = row[2].startsWith("STILL OWN-WAY") ? "STILL OWN-WAY" : row[2].startsWith("MOVED") ? "MOVED" : row[2].startsWith("KEPT (R6)") ? "KEPT (R6)" : row[2].startsWith("through the owner") ? "through the owner" : `UNKNOWN STATE: ${row[2]}`;
+      // A place kept as it is (R6) must say why, in the row, after "R6 reason:" (a separate reviewer checks each reason).
+      if (state === "KEPT (R6)" && !/R6 reason:\s*\S.{39,}/.test(line)) counts["KEPT WITHOUT A REASON"] = (counts["KEPT WITHOUT A REASON"] ?? 0) + 1;
       counts[state] = (counts[state] ?? 0) + 1;
     }
     return { counts, rows: seen.size, complete: Array.from({ length: 133 }, (_, i) => i + 1).every((n) => seen.has(n)) };
   };
   const mine = stateCounts(fs.readFileSync(path.join(process.cwd(), LIST), "utf8"));
   const ownWay = mine.counts["STILL OWN-WAY"] ?? 0;
-  console.log(`OWN-WAY PLACES: ${ownWay} of 133 (through the owner ${mine.counts["through the owner"] ?? 0}, moved ${mine.counts["MOVED"] ?? 0}; from ${LIST})`);
-  check("the places list accounts for every one of the 133 rows once, in a known state", mine.rows === 133 && mine.complete && !Object.keys(mine.counts).some((k) => /^(UNKNOWN|DUPLICATE)/.test(k)), JSON.stringify(mine.counts));
+  const kept = mine.counts["KEPT (R6)"] ?? 0;
+  console.log(`OWN-WAY PLACES: ${ownWay} of 133; KEPT (R6) ${kept}, pending the reviewer (through the owner ${mine.counts["through the owner"] ?? 0}, moved ${mine.counts["MOVED"] ?? 0}; from ${LIST})`);
+  check("the places list accounts for every one of the 133 rows once, in a known state", mine.rows === 133 && mine.complete && !Object.keys(mine.counts).some((k) => /^(UNKNOWN|DUPLICATE|KEPT WITHOUT)/.test(k)), JSON.stringify(mine.counts));
   const base = (() => { try { return stateCounts(execFileSync("git", ["show", `origin/main:${LIST}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })); } catch { return null; } })();
   check("self-test: a table with a duplicated row or an unknown state fails", (() => { const bad = stateCounts("| 1 | STILL OWN-WAY | a |\n| 1 | MOVED | b |\n| 2 | maybe | c |"); return Object.keys(bad.counts).some((k) => /^DUPLICATE/.test(k)) && Object.keys(bad.counts).some((k) => /^UNKNOWN/.test(k)); })());
-  if (base && base.rows === 133) check(`the own-way count may only shrink (origin/main: ${base.counts["STILL OWN-WAY"] ?? 0}, here: ${ownWay})`, ownWay <= (base.counts["STILL OWN-WAY"] ?? 0));
+  // The own-way count and the kept-with-a-reason count together may only shrink: keeping a place is not a way to hide a new one.
+  if (base && base.rows === 133) check(`the own-way count (with the places kept for a reason) may only shrink (origin/main: ${(base.counts["STILL OWN-WAY"] ?? 0) + (base.counts["KEPT (R6)"] ?? 0)}, here: ${ownWay + kept})`, ownWay + kept <= (base.counts["STILL OWN-WAY"] ?? 0) + (base.counts["KEPT (R6)"] ?? 0));
   else console.log("note: origin/main has no 133-row table to compare with: the shrink-only check on the count is skipped");
+  check("self-test: a kept row with no reason fails", Object.keys(stateCounts("| 1 | KEPT (R6) | a |").counts).some((k) => /^KEPT WITHOUT/.test(k)));
 }
 
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }

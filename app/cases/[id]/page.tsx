@@ -20,7 +20,6 @@ import { useCallback, useEffect, useState } from "react";
 
 import StageConfirmation from "../../builder/_components/StageConfirmation";
 import StageAnswerPanel from "../../builder/_components/StageAnswerPanel";
-import NextStepsCard from "../../builder/_components/NextStepsCard";
 import IntelligenceOverviewPanel from "../../builder/_components/IntelligenceOverviewPanel";
 import CaseReviewPanel from "../../builder/_components/CaseReviewPanel";
 import type { AnalysisResult, StoredCaseData, UniversalStage } from "../../builder/_components/builderTypes";
@@ -40,14 +39,14 @@ import { userWordsOf } from "@/src/lib/content-library/forms/formsInText";
 import { authHeaders, builderHref, formatDate, useCaseHome } from "../_components/CaseHomeContext";
 import { caseStageWords, chosenStepIn, noticeStepForCase, stepStoryText } from "@/src/lib/case-system/caseStep";
 import { stageRecordedFromAnswers, suggestionForSide } from "@/app/builder/_components/stageFromAnswers";
-import { sideOf, situationAnswers, situationOfCase } from "@/src/lib/case-system/situation/situation";
+import { sideOf, situationOfCase } from "@/src/lib/case-system/situation/situation";
 import { flowCaseFileOf } from "@/src/lib/case-system/flow/flowCaseFile";
 import { caseFileOf, claimKindOf, heldServiceWords, knownSideOf, unsureDateQuestions, withCaseFileDates } from "@/src/lib/case-system/caseFile/caseFile";
 import { stageHeldElsewhere } from "@/src/lib/case-system/caseFile/stageHeld";
 import { hidesMarriedOnly } from "@/src/lib/case-system/family/marriedOnly";
 import { fullDayIn } from "@/src/lib/case-system/casePosition";
 import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
-import CaseFilePanel from "../_components/CaseFilePanel";
+import CaseFactsPanel from "../_components/CaseFactsPanel";
 import SafetyNotice from "@/app/_components/SafetyNotice";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { caseDeadlines, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
@@ -210,17 +209,7 @@ export default function CaseOverviewPage() {
       <SafetyNotice story={record.story ?? ""} />
 
       {/* The case file (caseFile.ts): everything the person has told us, each asked once. */}
-      <CaseFilePanel
-        file={flowCaseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master, true)}
-        court={courtPath}
-        changeHref={builderHref(caseRecord)}
-        situationHref={`${builderHref(caseRecord)}${builderHref(caseRecord).includes("?") ? "&" : "?"}situation=change`}
-        stepHref="#next-heading"
-        // The one source both pages show (stepDeadlines.ts caseDeadlines; F4): the next-step card's own count over the case's dates.
-        deadlines={caseDeadlines(master, courtPath, homeStepId || null)}
-        // Counted from the same days, so "Where the case is" and the deadlines agree (decision 2, 4 Dec 2026).
-        stageLine={(stepId) => caseStageLine(master, courtPath, stepId)}
-      />
+      <CaseFactsPanel />
 
       <section aria-labelledby="where-heading" className="space-y-3">
         <h2 id="where-heading" className="text-xl font-bold text-[#10231f]">
@@ -280,7 +269,7 @@ export default function CaseOverviewPage() {
               gave, counted. Civil and family showed only the stage overview
               here, so a counted deadline never reached the case page (page
               review, 2026-10-06). */}
-          {courtPath === "small-claims" || courtPath === "civil" || courtPath === "family" ? (
+          {(
             <StageAnswerPanel
               courtPath={courtPath}
               notMarried={hidesMarriedOnly(caseFileOf(readCheckpoint(master.intakeCheckpoint, courtPath), master))}
@@ -323,8 +312,6 @@ export default function CaseOverviewPage() {
               // notice step and its deadline).
               noticeStepId={noticeStepForCase(master, courtPath)}
             />
-          ) : (
-            <NextStepsCard pathway={courtPath} stage={confirmed} userWords={userWordsOf(master.intakeData)} notMarried={hidesMarriedOnly(caseFileOf(readCheckpoint(master.intakeCheckpoint, courtPath), master))} />
           )}
         </section>
       ) : null}
@@ -406,7 +393,7 @@ export default function CaseOverviewPage() {
               Change your story
             </Link>
           </div>
-          <IntelligenceOverviewPanel analysis={analysis} intake={intake ?? null} confirmedStage={confirmed} roleWords={courtPath ? situationAnswers(courtPath, situation).roleWords ?? null : null} stageWords={caseStageWords(master, courtPath)} caseId={caseId} claimKind={claimKindOf(caseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master))} caseFile={caseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master)} recordedMunicipality={courtPath === "family" ? record.city || null : null} />
+          <IntelligenceOverviewPanel analysis={analysis} intake={intake ?? null} confirmedStage={confirmed} stageWords={caseStageWords(master, courtPath)} caseId={caseId} claimKind={claimKindOf(caseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master))} caseFile={caseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master)} recordedMunicipality={courtPath === "family" ? record.city || null : null} />
         </section>
       ) : null}
     </div>

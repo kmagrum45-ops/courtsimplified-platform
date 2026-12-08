@@ -41,6 +41,8 @@ import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import { evidenceIn, otherSideIn } from "../../src/lib/case-system/caseFile/storyFacts";
 import { inWords } from "../../src/lib/case-system/copy/rawKeys";
 import { childrenFromStory, civilFiledFromStory, familyFiledFromStory, familyIssuesFromStory } from "../../app/builder/_components/storyAnswers";
+import { sideLabelOf } from "../../src/lib/case-system/caseFile/side";
+import { situationAnswers, situationFromRaw } from "../../src/lib/case-system/situation/situation";
 import { reviewQuestionField } from "../../src/lib/case-system/intakeReview";
 import { reviewEntries } from "../../src/lib/case-system/intakeReview";
 
@@ -188,9 +190,10 @@ for (const [story, want] of [
 ] as const) check(`the other side named where the story names them: "${story}"`, otherSideIn(story)?.value === want, otherSideIn(story)?.value);
 {
   const going = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000016", courtPath: "family", revision: "00000000-0000-4000-8000-000000000016", sections: { story: { text: "Synthetic." }, situation: { record: { where: "going", started: "me", court: "family", stage: "family:both:case-conference-scheduled" } } } } as never);
-  check("a case already going: the side in the start answer's words, as on the other screens", going.sideWords === "I started this case (applicant)", String(going.sideWords));
+  const goingSide = situationAnswers("family", situationFromRaw({ where: "going", started: "me", court: "family", stage: "family:both:case-conference-scheduled" })).roleWords;
+  check("a case already going: the side is in the one function's words, as on every other screen", goingSide === sideLabelOf("bringing", "family") && !("sideWords" in going), String(goingSide));
   const panel = fs.readFileSync(path.join(ROOT, "app/cases/_components/CaseFilePanel.tsx"), "utf8");
-  check("'What we have so far' shows those words for the side", /file\.sideWords \?\? SIDE\[/.test(panel));
+  check("'What we have so far' shows the side through the one function (sideLabelOf), with no table of its own", panel.includes("sideLabelOf(sideWordOf(slot.value)") && !panel.includes("const SIDE:"));
 }
 {
   const served = reviewEntries({ version: 1, flowId: "00000000-0000-4000-8000-000000000011", courtPath: "small-claims", revision: "00000000-0000-4000-8000-000000000011", sections: { story: { text: "Synthetic." }, situation: { record: { where: "served", papers: "small-claims-7A", receivedOn: "2026-10-01", court: "small-claims" } } } } as never).find((entry) => entry.field === "filedDocuments");

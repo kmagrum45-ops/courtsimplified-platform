@@ -27,6 +27,10 @@
  */
 import { sideOf as sideOfStartAnswer, type Situation } from "../situation/situation";
 
+// The side in words on every page, and a step id's own side: one function each, owned here (sideWords.ts, sideOfStep.ts).
+export { sideLabelOf, sideWordsOf } from "./sideWords";
+export { stepIdAnswersPapers, stepIsAnsweringPapers, stepIsRespondingStep } from "./sideOfStep";
+
 export type Side = "bringing" | "responding";
 
 /** Words that say the person starts the case: the plaintiff, the applicant, the moving party, "I'm starting it". */

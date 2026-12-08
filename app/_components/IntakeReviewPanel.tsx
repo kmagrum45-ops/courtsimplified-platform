@@ -1,7 +1,7 @@
 "use client";
 
 import { factStatus } from "../../src/lib/case-system/caseFile/factStatus";
-import { retrievalSideOf, sideWordOf } from "../../src/lib/case-system/caseFile/side";
+import { retrievalSideOf, sideLabelOf, sideWordOf } from "../../src/lib/case-system/caseFile/side";
 import { FROM_YOUR_START_ANSWERS, SUGGESTED_FROM_YOUR_STORY } from "../../src/lib/case-system/caseFile/storyOffers";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { afterPointer } from "./afterPointer";
@@ -339,7 +339,7 @@ export default function IntakeReviewPanel() {
   // A fact settled as "not sure" (the one function, factStatus.ts) is never offered for a change here; an unconfirmed one is.
   const extraFacts = SLOT_FACTS.filter(fact => !covered.has(fact) && changeChoices(fact, court) && !(factStatus(caseFile, fact) === "settled" && caseFile[fact].state === "unsure") && (fact === changeFact || caseFile[fact].changed || (fact === "claimKind" && caseFile[fact].state === "answered")));
   /** A held answer in words, as every screen shows it (the kind of claim through claimKindOf). */
-  const heldWords = (file: CaseFile, fact: SlotFact | undefined, slot: Slot) => fact === "otherParty" && slot.state === "answered" && otherSideWords(file) ? otherSideWords(file)! : fact === "claimKind" && slot.state === "answered" ? claimKindOf(file, inWords).words ?? slotText(slot, formatForCourt) : Array.isArray(slot.value) ? inWords(slot.value) : slotText(slot, formatForCourt);
+  const heldWords = (file: CaseFile, fact: SlotFact | undefined, slot: Slot) => fact === "otherParty" && slot.state === "answered" && otherSideWords(file) ? otherSideWords(file)! : fact === "side" && slot.state === "answered" && sideLabelOf(sideWordOf(slot.value), file.area) ? sideLabelOf(sideWordOf(slot.value), file.area) : fact === "claimKind" && slot.state === "answered" ? claimKindOf(file, inWords).words ?? slotText(slot, formatForCourt) : Array.isArray(slot.value) ? inWords(slot.value) : slotText(slot, formatForCourt);
   /**
    * An answered question's answer as the case file holds it, when another answer to the same fact now holds it (the
    * form's own box changed after the review's answer): the review never shows the older answer as current (carry

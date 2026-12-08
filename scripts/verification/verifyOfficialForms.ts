@@ -114,8 +114,9 @@ if (!existsSync(linksFile)) {
       officialFormsNamedIn(["serve a Defence [Form 9A]"], "family").length === 0,
   );
   const panel = readFileSync(path.join(process.cwd(), "app/builder/_components/StageAnswerPanel.tsx"), "utf8");
-  const card = readFileSync(path.join(process.cwd(), "app/builder/_components/NextStepsCard.tsx"), "utf8");
-  check("every next-step answer links the forms it names", /<FormsNamedHere/.test(panel) && /<FormsNamedHere/.test(card));
+  // Round 20 (fact "form"): the step's forms come from the one owner (practicalFor, drawn by NextStepPractical with the official links), never
+  // read out of the answer's words (FormsNamedHere is deleted).
+  check("every next-step answer links the forms its step takes, from the one owner", /<NextStepPractical/.test(panel) && !/FormsNamedHere|officialFormsNamedIn/.test(panel));
   const protection = officialFormsNamedIn(["serve an answer (Form 10, 33B.1)"], "family");
   check(
     "a family case lists a child-protection form only when the user's own words mention it",
