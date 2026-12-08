@@ -730,5 +730,30 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   check("27 page 2 changes a fact the start answers gave on page 1 (pageOneHref), never in a second box", /fromStartAnswers\(record\[line\.fact\]\) \? <a [^>]*href=\{pageOneHref\(at\)\}/.test(page));
 }
 
+// 28. ONE SENTENCE, ONE STORY FACT (site owner, 8 Dec 2026, decision 3; places list fix-story-sentence-once.md). Story 12's
+// reading put the clause under "What was paid" and the whole sentence under "The facts you disagree with" (every run since 3
+// Dec, the same sentence twice on page 2, the case page and the Forms page). The sentence lands once, in the fact holding more of it.
+{
+  const story = "My old roommate Priya says I owe her $1,800 for rent. I already paid her $600 in June, and the fridge I bought for us cost $900.";
+  const served = { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court: "small-claims", courtFrom: "papers" };
+  const stated = [
+    { fact: "paymentHistory", value: "I already paid her $600 in June", quote: "I already paid her $600 in June" },
+    { fact: "responseFacts", value: "I already paid her $600 in June, and the fridge I bought for us cost $900", quote: "I already paid her $600 in June, and the fridge I bought for us cost $900" },
+  ];
+  const record = withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: story }, situation: { record: served } } } as unknown as Checkpoint), { story, reading: { facts: [], matterTitles: [], kinds: [], stated }, signedIn: true });
+  const offered = Object.keys(record.storyStated ?? {});
+  check("28 story 12: the sentence is offered once, under the fact holding more of it (the facts you disagree with)", offered.includes("responseFacts") && !offered.includes("paymentHistory"), offered.join(", "));
+  // The property, for every pair of story facts any story offers: no offered fact's words are held whole in another's.
+  const overlapping: string[] = [];
+  for (const item of [{ story, stated }, ...MATRIX_STORIES.map((each) => ({ story: each.text, stated: readingOf(each.id)?.stated ?? [] }))]) {
+    const held = withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: item.story }, situation: { record: served } } } as unknown as Checkpoint), { story: item.story, reading: { facts: [], matterTitles: [], kinds: [], stated: item.stated as unknown[] }, signedIn: true }).storyStated ?? {};
+    const said = Object.entries(held).map(([fact, value]) => [fact, String(value?.value ?? "").toLowerCase().replace(/[.,;:!?\s]+/g, " ").trim()] as const);
+    for (const [a, wa] of said) for (const [b, wb] of said) if (a !== b && wa && wb.includes(wa)) overlapping.push(`${a} in ${b}: "${wa}"`);
+  }
+  check("28 no story fact offered is held whole in another (every matrix story and story 12)", overlapping.length === 0, overlapping.join("; "));
+  const unrelated = withStoryStated(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: story }, situation: { record: served } } } as unknown as Checkpoint), { story, reading: { facts: [], matterTitles: [], kinds: [], stated: [stated[0]] }, signedIn: true });
+  check("28 self-test: with no other fact holding its sentence, what was paid is offered", Object.keys(unrelated.storyStated ?? {}).includes("paymentHistory"));
+}
+
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nThe new Small Claims flow's core: every check passed.");
