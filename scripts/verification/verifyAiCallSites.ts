@@ -46,7 +46,9 @@ export function blankComments(text: string): string {
 
 const CALL = /\.(chat\.completions\.(?:create|parse)|responses\.(?:create|parse|stream)|embeddings\.create)\s*\(/g;
 const BYPASS = /new\s+OpenAI\s*\(|from\s+["']openai["']|api\.openai\.com/;
-const BUILDER_VALUE_IMPORT = /import\s+(?!type\b)\{[^}]*\}\s+from\s+["'][^"']*caseFile\/aiCaseContext["']/;
+// The one builder (caseFile/aiContext/: caseContextForAi, and savedCaseContextForAi for a saved row; rule R5, 7 Dec 2026), or the older
+// kind-of-claim builder it reads (caseFile/aiCaseContext). Importing one fact module alone is not the builder.
+const BUILDER_VALUE_IMPORT = /import\s+(?!type\b)\{[^}]*\}\s+from\s+["'][^"']*caseFile\/(?:aiCaseContext|aiContext(?:\/(?:index|savedCase))?)["']/;
 const IMPORT = /(?:from\s+|import\s*\(\s*)["']([^"']+)["']/g;
 const WRAPPED = /export\s+const\s+(?:POST|GET|PUT|PATCH|DELETE)\s*=\s*(?:withConfirmedGuidance|withRequestNames)\s*\(|withNameLabelsFor\s*\(/;
 
@@ -132,6 +134,11 @@ const check = (name: string, ok: boolean, detail = "") => {
   const g = count(base, [{ file: "src/lib/a.ts", kind: "chat.completions.create", reason: "x" }]);
   check("self-test: an exempt site leaves the builder counter and never the names counter", g.counts.notOnBuilder === 0 && g.sites.length === 1);
   check("self-test: a call written only in a comment is not a site", count({ "src/lib/a.ts": `// client.chat.completions.create(\n/* client.embeddings.create( */\nexport {};\n` }, []).sites.length === 0);
+  const h = count({ ...base, "src/lib/a.ts": `import { savedCaseContextForAi } from "./caseFile/aiContext/savedCase";\n${site}` }, []);
+  const i = count({ ...base, "src/lib/a.ts": `import { caseContextForAi } from "./caseFile/aiContext";\n${site}` }, []);
+  check("self-test: a value import from the one builder (caseFile/aiContext) puts the site on the builder", h.counts.notOnBuilder === 0 && i.counts.notOnBuilder === 0);
+  const j = count({ ...base, "src/lib/a.ts": `import { sideForAi } from "./caseFile/aiContext/side";\n${site}` }, []);
+  check("self-test: importing one fact module alone does not put the site on the builder", j.counts.notOnBuilder === 1);
 }
 
 // The real counts.

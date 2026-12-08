@@ -50,7 +50,7 @@ export const FLOW_ANSWER_LABELS: Readonly<Record<string, string>> = {
 export const KIND_NOT_CHOSEN = "not chosen yet";
 export const FLOW_CONTINUE = "Continue";
 /** The Understood step's lines for facts with no slot of their own (flow/storyStated.ts STATED_EXTRAS). */
-export const UNDERSTOOD_EXTRA_LABELS = { paymentHistory: "What was paid", settlementEfforts: "What you have tried to settle it", completionDate: "When the work was to be finished", responseFacts: "The facts you disagree with" } as const;
+export const UNDERSTOOD_EXTRA_LABELS = { paymentHistory: "What was paid", settlementEfforts: "What you have tried to settle it", completionDate: "When the work was to be finished", responseFacts: "The facts you disagree with", claimAgainst: "The claim against you" } as const;
 /** The person's own details on "What we have so far" (caseFile/storyLines.ts heldExtraLines). */
 /** The person's own name on "What we have so far" (heldExtraLines; 30 Nov 2026, sizing cause 4). */
 export const OWN_NAME_LABEL = "Your name";
@@ -88,7 +88,7 @@ export const REVIEW_CHANGE_SAVE = "Save";
  */
 export const OWN_CLAIM_CHECK_WITH_COURT = "Whether the $50,000 limit applies to your own claim is not confirmed here: check with the court.";
 /** Beside the $77 defence fee and its two rules, r. 10.03 and O. Reg. 332/16 s. 1 (2) para. 5 (site owner, 3 Dec 2026). */
-export const OWN_CLAIM_ANSWER_FEE = "If the plaintiff disputes your own claim, they answer it with a defence (Form 9A). The fee to file a defence";
+export const OWN_CLAIM_ANSWER_FEE = "If the plaintiff disputes your own claim, they answer it with a defence (Form {form}). The fee to file a defence";
 export const OWN_CLAIM_CARD_HEADING = "Your own claim (a defendant's claim)";
 /** Beside a Questions page box the story answers (the own claim's amount and reasons): puts the story's words in the box. */
 export const USE_STORY_WORDS = "Use these words";

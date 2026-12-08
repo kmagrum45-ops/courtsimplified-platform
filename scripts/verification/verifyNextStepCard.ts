@@ -925,7 +925,7 @@ async function main() {
     check("the rule beside a guide-proved sentence is shown under the card's lead and under its section", (panel.match(/<SentenceRulesBox entries=/g) ?? []).length === 2);
     check(
       "the card times its practical lines with that day and Ontario's today",
-      /practicalFor\([^)]*\{ deadline: filingDeadline\.filing, serveBy: filingDeadline\.serving, today, divisionalOnly: filingDeadline\.divisionalOnly(?:, \w+)* \}\)/.test(panel) &&
+      /practicalFor\([^)]*\{ deadline: filingDeadline\.filing, serveBy: filingDeadline\.serving, today, divisionalOnly: filingDeadline\.divisionalOnly(?:, \w+(?:: [^,}]+(?:\([^)]*\))?)?)* \}\)/.test(panel) &&
         /<NextStepPractical[^>]*deadline=\{filingDeadline\.filing\} serveBy=\{filingDeadline\.serving\} divisionalOnly=\{filingDeadline\.divisionalOnly\} today=\{today\}/.test(panel),
     );
   }

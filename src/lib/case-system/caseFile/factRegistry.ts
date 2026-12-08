@@ -114,6 +114,8 @@ const ALL_FACTS: readonly CaseFact[] = [
   "noticeToContractor", "publishedInNewspaperOrBroadcast", "timeline", "livingSituation", "livingHistory", "property", "adoption", "missingEvidence", "yourName",
   "divorceSought", "cohabitation", "municipality", "otherPartyMunicipality",
   "ownClaimAmount", "ownClaimFor", "ownClaimAgainst", "ownClaimConnection",
+  // The claim against the person beside their own claim (story 26): offered once from the story (caseFile/amounts.ts).
+  "claimAgainst",
 ];
 
 const homeOf = (fact: CaseFact): FactHome =>

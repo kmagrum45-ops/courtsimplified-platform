@@ -8,6 +8,7 @@ import { modelParams } from "../aiModels";
 import { withAiCallContext } from "../../audit/aiCallLog";
 import { allDateQuestions } from "../casePosition";
 import { QUESTION_BANK } from "./questionBank";
+import { savedCaseContextForAi } from "../caseFile/aiContext/savedCase";
 import { CASE_EVENTS, EMPTY_PICTURE, validateCasePicture, type CasePicture } from "./caseReader";
 
 const SYSTEM_PROMPT = `You read what a person has written about their own court matter in Ontario (Small Claims Court, the Superior Court, or a family court) and report what it SAYS -- like a careful legal assistant taking notes. You never give advice, never judge who is right or how the case will go, and never name a law, rule or form.
@@ -97,4 +98,13 @@ export function caseWordsFrom(masterResult: unknown, story: string): { personsWo
   const personsWords = [story.trim(), ...typed, ...answerWords].filter(Boolean).join("\n");
   const transcript = [story.trim(), ...typed, ...lines].filter(Boolean).join("\n\n");
   return { personsWords, transcript };
+}
+
+/**
+ * The case reader's words from the SAVED case, with the story from the one builder (rule R5, 7 Dec 2026; aiContext/savedCase.ts): the
+ * same story every page and every other AI call reads (the case file's story), then the fields typed and the guided answers as above.
+ * The reader is told no fact: it reports only what the person's words say, each item with its quote (a suggestion the person confirms).
+ */
+export function caseWordsOfSavedCase(masterResult: unknown, courtPath?: string | null): { personsWords: string; transcript: string } {
+  return caseWordsFrom(masterResult, savedCaseContextForAi(masterResult, courtPath).context.story);
 }

@@ -80,6 +80,7 @@ export const FACT_TYPES: Record<CaseFact, FactType> = {
   twentyDaysPassed: "yes-no",
   notedInDefault: "words",
   responseFacts: "words",
+  claimAgainst: "amount",
   admission: "words",
   ownClaimAmount: "amount",
   ownClaimFor: "words",

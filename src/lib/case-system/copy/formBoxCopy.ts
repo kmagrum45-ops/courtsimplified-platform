@@ -12,6 +12,7 @@
 export const FORM_BOX_WHY = {
   claimNumberNotHeld: "The claim number is not held in the case record yet. Fill it in by hand.",
   courtOfficeNotHeld: "The court office is not held in the case record yet. Fill it in by hand.",
+  courtDetailsFromClaim: "Copy the court office's address and phone number from the claim.",
   underEighteenByHand: "If this party is under 18, tick this box by hand.",
   othersOnYourSideNotHeld: "Whether anyone else on your side makes this claim with you is not held in the case record yet. If they do, tick the box by hand and attach Form 1A.",
   onlyWhenYouAreTheDefendant: "Filled from the case record only when it says you are the defendant.",

@@ -48,6 +48,7 @@ import { NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
 import { answerWords } from "../../../src/lib/case-system/caseFile/unsureAnswer";
 import { missingWords } from "../../../src/lib/case-system/caseFile/heldAnswer";
 import { quotesOf, statedInStory } from "../../../src/lib/case-system/intakeReview";
+import { AMOUNT_AGAINST_LABEL, claimsOf } from "../../../src/lib/case-system/caseFile/amounts";
 import { partyNames } from "../../../src/lib/case-system/parties/parties";
 import { hidesMarriedOnly, withoutMarriedOnlyLaw } from "../../../src/lib/case-system/family/marriedOnly";
 
@@ -385,6 +386,7 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
   // Through the one reader, as every typed answer the snapshot prints (test:unsure-never-saved 3e).
   const timeline = answerWords(whenDay);
 
+  const heldClaims = claimsOf(caseFile);
   const snapshotRows: Array<[string, string]> = [
     ["Court", analysis.courtPath === "small-claims" ? "Small Claims Court" : analysis.courtPath === "family" ? "Family court" : "Superior Court of Justice"],
     ...(parties ? ([["Parties recorded", parties]] as Array<[string, string]>) : []),
@@ -392,6 +394,7 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
     ["Current stage", stageWords ?? displayStage(caseStage)],
     ...(timeline ? ([["When it happened", timeline]] as Array<[string, string]>) : []),
     ...(amount ? ([["Amount", formatRecordedAmount(amount)]] as Array<[string, string]>) : []),
+    ...(heldClaims.against ? ([[AMOUNT_AGAINST_LABEL, heldClaims.against.value]] as Array<[string, string]>) : []),
     ...(outcome ? ([["What you want (your words)", outcome]] as Array<[string, string]>) : []),
   ];
 
@@ -404,7 +407,8 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
           {snapshotRows.map(([label, value], index) => (
             <div key={label} className="contents">
               <dt className="font-semibold text-[#10231f]">{label}</dt>
-              <dd data-fact={SNAPSHOT_FACT[label]} data-slot={label === "When it happened" ? "happened" : undefined}>{value}</dd>
+              {/* Side, step and dates tagged through SNAPSHOT_FACT (#683); the two amounts tagged own / against (#684). */}
+              <dd data-fact={label === "Amount" || label === AMOUNT_AGAINST_LABEL ? "amount" : SNAPSHOT_FACT[label]} data-claim={label === AMOUNT_AGAINST_LABEL ? "against" : label === "Amount" ? "own" : undefined} data-slot={label === "When it happened" ? "happened" : undefined}>{value}</dd>
               {index === 0 && kind ? (
                 <>
                   <dt className="font-semibold text-[#10231f]">{kind.label}</dt>

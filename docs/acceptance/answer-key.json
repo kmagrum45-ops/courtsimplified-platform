@@ -44,6 +44,9 @@
     "owner-defamation": {
       "ownerRule": "Defamation (libel or slander) for money is a Small Claims claim: Form 7A, $108, serve within 6 months of issue. Remove any rule that withholds Form 7A for defamation. (site owner, 2 Dec 2026)"
     },
+    "owner-story-11-step-forms": {
+      "ownerRule": "A case whose claim is filed and whose defendant is noted in default shows the current step's forms only (Forms 11B, 15A and 9B from the library for that step); Form 7A is not shown as a next-step form. The defamation rule (owner-defamation) applies where filing a claim is the next step (stories 3 and 7) and is unchanged. (site owner, 7 Dec 2026, decision on #682)"
+    },
     "owner-libel-scope": {
       "ownerRule": "The Libel and Slander Act's 6-week notice and 3-month rule apply only to Ontario newspapers and broadcasts (s. 7). Show them only when the story involves one. A private text message, post to named people, or similar must never show them. Story 7 must never mention newspapers or broadcasts, section 111, set-off, or landlord and tenant matters. (site owner, 2 Dec 2026)"
     },
@@ -467,9 +470,9 @@
       ],
       "show": [
         {
-          "label": "the plaintiff's claim form (Form 7A): defamation for money is a Small Claims claim",
-          "pattern": "Form 7A",
-          "source": "owner-defamation"
+          "label": "the step's forms, from the library",
+          "stepForms": "plaintiff:defendant-noted-in-default",
+          "source": "owner-story-11-step-forms"
         },
         {
           "label": "page 2 names the person's step",
@@ -477,7 +480,7 @@
           "source": "owner-started-case-step"
         }
       ],
-      "note": "Her claim is filed and the defendant noted in default (the story), so her next step is not filing a claim: the $108 filing fee and the 6 months to serve are not her step. The owner's key: the same defamation decision as stories 3 and 7 applies.",
+      "note": "Her claim is filed and the defendant noted in default (the story), so her next step is not filing a claim: the $108 filing fee and the 6 months to serve are not her step. The owner's key: the same defamation decision as stories 3 and 7 applies. Until 7 Dec 2026 this story's key also required: label \"the plaintiff's claim form (Form 7A): defamation for money is a Small Claims claim\", pattern \"Form 7A\", source \"owner-defamation\". Changed 7 Dec 2026 by the owner: the claim is filed, so Form 7A is not her step; the defamation rule (never withhold Form 7A when filing a claim is the next step) applies to stories 3 and 7 and is unchanged. The key now expects the step's forms, read from the library (content-library/nextStepPractical.ts STEP_PRACTICAL, step plaintiff:defendant-noted-in-default), not typed here.",
       "never": [
         {
           "label": "a case already started left with no step",

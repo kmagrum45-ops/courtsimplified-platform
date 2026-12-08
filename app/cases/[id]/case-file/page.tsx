@@ -16,6 +16,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { AMOUNT_AGAINST_LABEL, claimsOf } from "@/src/lib/case-system/caseFile/amounts";
 import { partyNames } from "@/src/lib/case-system/parties/parties";
 import { recordedDateAnswers } from "@/src/lib/case-system/caseRecord";
 import { DecisionAttribution, DecisionCaution } from "@/app/cases/_components/CourtDecisionPanel";
@@ -87,6 +88,7 @@ export default function CaseFileSection() {
   // recorded, nothing when not (Chrome check of #545 at 7bce410, 1.6c: no amount line here after three changes).
   const file = caseFileOfMaster(caseRecord.master_result, courtPath);
   const fileWords = (fact: "amount" | "otherParty") => (file[fact].state === "answered" && !file[fact].removed ? slotText(file[fact], formatForCourt) : "");
+  const claims = claimsOf(file);
   const names = partyNames(file.parties.recorded ? file.parties.list : [], { you: record.yourName, other: fileWords("otherParty") });
   // The chosen step, or the one the confirmed stage points to (Phase 1).
   const step = stepId ? findStage(stepId) : undefined;
@@ -226,7 +228,8 @@ export default function CaseFileSection() {
               {[names.you && `You: ${names.you}`, names.others.length && `Other side: ${names.others.join("; ")}`].filter(Boolean).join(" · ")}
             </p>
           ) : null}
-          {fileWords("amount") ? <p className="mb-2" data-testid="case-file-amount">Amount: {fileWords("amount")}</p> : null}
+          {fileWords("amount") ? <p className="mb-2" data-testid="case-file-amount" data-fact="amount" data-claim="own">Amount: {fileWords("amount")}</p> : null}
+          {claims.against ? <p className="mb-2" data-testid="case-file-amount-against" data-fact="amount" data-claim="against">{AMOUNT_AGAINST_LABEL}: {claims.against.value}{claims.against.confirmed ? "" : " (the story says this; not confirmed)"}</p> : null}
           <p className="whitespace-pre-line">{userStory(intake) || "Not recorded."}</p>
           {/* "I do not know yet" is never shown as what the person wants (unsureAnswer.ts answerWords). */}
           {answerWords(intake.goal) ? (

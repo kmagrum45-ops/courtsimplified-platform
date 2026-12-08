@@ -18,6 +18,7 @@
  * Used only by the new Small Claims flow (behind SC_FLOW_V2): the old screens read the record as before.
  * Pure: no React, no network, no AI call. States no law.
  */
+import { claimsOfStory } from "../caseFile/amounts";
 import type { CaseFile, Slot, SlotFact } from "../caseFile/caseFile";
 import { slotStatus } from "../caseFile/factStatus";
 import { readingFactsOf, type ReadingFact } from "../caseFile/storyOffers";
@@ -38,7 +39,7 @@ export const STATED_FACTS = ["claimKind", "amount", "whenHappened", "wants", "ot
  * letter, 26 Nov 2026), held as the person's answer under the fact's own id (caseFile.ts file.answers). */
 // "responseFacts" (3 Dec 2026, story 17): the person being sued's own side ("the money was a gift for my birthday") was
 // filed under "What was agreed" and the question asked cold; offered from the story for the person being sued only.
-export const STATED_EXTRAS = ["paymentHistory", "settlementEfforts", "completionDate", "responseFacts"] as const;
+export const STATED_EXTRAS = ["paymentHistory", "settlementEfforts", "completionDate", "responseFacts", "claimAgainst"] as const;
 /** The id an extra's answer is kept under: its question's when a question asks it, else the fact's own. */
 export const extraAnswerId = (fact: (typeof STATED_EXTRAS)[number]) => (fact === "completionDate" ? "sc-contractor-completion-date" : fact === "responseFacts" ? "sc-defendant-response-facts" : fact);
 export const extraAnswerOf = (record: Pick<CaseFile, "answers">, fact: (typeof STATED_EXTRAS)[number]) => record.answers?.[extraAnswerId(fact)]?.trim() ?? "";
@@ -63,7 +64,16 @@ export function storyReadOf(record: CaseFile | null | undefined): Record<string,
   const story = (record?.storyText || record?.savedStory || "").trim();
   if (!story) return {};
   const patterns = Object.fromEntries(Object.entries(quotesOf(statedInStory(story, [], "small-claims"))).filter(([fact]) => !READING_ONLY_FACTS.has(fact)));
-  return { ...patterns, ...(record?.readStated ?? {}) } as Record<string, { value: string | string[]; quote: string } | undefined>;
+  const merged = { ...patterns, ...(record?.readStated ?? {}) } as Record<string, { value: string | string[]; quote: string } | undefined>;
+  // The amount by its role (caseFile/amounts.ts): when the story states the person's own claim AND a claim against them, the reading's
+  // amount that is the claim against them is never the person's own amount (story 26: the reading said $1,800, the own claim is $3,000).
+  const claims = claimsOfStory(story);
+  const amount = merged.amount;
+  const amountNumber = (words: string) => Number(words.replace(/[^\d.]/g, ""));
+  if (claims.own && claims.against && amount && typeof amount.value === "string" && amountNumber(amount.value) === amountNumber(claims.against.value)) merged.amount = { value: claims.own.value, quote: claims.own.quote };
+  // The claim against the person, beside their own claim: offered once as a story fact (caseFile/amounts.ts), never asked.
+  if (claims.own && claims.against) merged.claimAgainst = { value: claims.against.value, quote: claims.against.quote };
+  return merged;
 }
 export type StatedFact = (typeof STATED_FACTS)[number] | (typeof STATED_EXTRAS)[number];
 
@@ -171,7 +181,8 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
     if (!factApplies(fact, contextOfFile(record))) continue;
     extras[fact] = { value: words(found.value), quote: storyWords(story, found.quote, words(found.value)) };
   }
-  if (Object.keys(extras).length) next.storyStated = extras;
+  // Always set in the flow (even empty): a file with no storyStated is not a flow file (caseFile/amounts.ts claimsOf).
+  next.storyStated = extras;
   // The kinds the reading named as fitting the story (H): what the Questions page offers first. Never a kind answer.
   if (reading?.kinds?.length) next.kindsThatFit = [...reading.kinds];
   // The law-list ids the reading picked (site owner, 2 Dec 2026): ids only, checked on page 2 before any is shown.

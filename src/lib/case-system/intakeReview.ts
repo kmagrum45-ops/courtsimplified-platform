@@ -1,6 +1,7 @@
 /** Review provenance on workflowStatus; intakeCompleted remains the completion flag. */
-import { contextOfFile, factApplies } from "./caseFile/factRegistry";
 import { retrievalSideOf, sideLabelOf, sideWordOf } from "./caseFile/side";
+import { stepFromRecordOnly } from "./flow/stepFromRecord";
+import { contextOfFile, factApplies } from "./caseFile/factRegistry";
 import { sentences as sharedSentences } from "./sentences";
 import { suggestionFits } from "./caseFile/factTypes";
 import { canonicalJson } from "./canonicalJson";
@@ -445,6 +446,18 @@ export function guidanceIsCurrent(master: unknown, court?: string | null, caseId
   const checkpoint = object(object(master).intakeCheckpoint) as unknown as Checkpoint;
   // An answer added after Confirm keeps the confirmation, never next steps made without it (D1 review).
   return guidanceFactsRevision(master) === factsRevision(checkpoint);
+}
+
+/**
+ * Whether the case pages (the case page, the Forms tab and the rest) may open. Small Claims: once the information is confirmed. Its next
+ * step is built from the record by the stage map's rules with no AI run and nothing saved as "guidance" (builder/page.tsx: the two
+ * pages never write guidanceInputRevision), so asking for current guidance gated every Small Claims case page, the Forms tab included,
+ * after page 2 had been shown (owner's Chrome tables; round 20, fact "form"). The other courts still need guidance made for the confirmed
+ * and latest answers.
+ */
+export function caseGuidanceReady(master: unknown, court?: string | null, caseId?: string): boolean {
+  if (stepFromRecordOnly(court)) return Boolean(confirmedIntakeRevision(master, court, caseId));
+  return guidanceIsCurrent(master, court, caseId);
 }
 
 /**
