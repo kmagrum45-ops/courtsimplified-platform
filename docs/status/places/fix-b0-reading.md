@@ -50,6 +50,7 @@ on main for the words on screen.
 - src/lib/case-system/caseFile/readingStated.ts (a figure with no "$" kept when its quote is about money, never a date
   part; a figure is one word whatever its "$" or commas, so "the $4,000 they owe" is in "pay me the 4000 they owe me")
 - src/lib/case-system/flow/storyAnswers.ts (the kind: the reading's best-fitting kind, not only when it names one)
+- src/lib/case-system/dates.ts (from #711, fix/b0-dates, which this branch is built on: "november3 2026" read as that day)
 
 ## Not in this PR (B0, still to do)
 
