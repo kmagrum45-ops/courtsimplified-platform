@@ -62,3 +62,11 @@ app/_components/SituationQuestions.tsx (SituationLine), app/cases/[id]/layout.ts
 app/forms/FormsWorkspace.tsx (forms page). The question phrasing stays where the person chooses a step. Site files added: src/lib/case-system/situation/situation.ts,
 app/_components/SituationQuestions.tsx, app/forms/FormsWorkspace.tsx.
 - src/lib/case-system/situation/situation.ts and app/cases/_components/CaseFilePanel.tsx: a step whose title states a time says its question where the days are not to hand (stepWordsWithoutDates), never 'still running' beside a passed day
+
+Tests that read the top line (CI run 48010927636, browser-regression shard 1, 8 Dec): tests/browser/stage-rule.spec.ts expected the step's
+question (userQuestion) in the top line, the wording this branch replaces. It now expects the owners' words: page 1/2 the step words of
+situationLineParts (stepWordsWithoutDates, else the map's title); the case header caseStageLine (the counted words), else the same words.
+Every other spec that reads situation-line was read: address-opens-chosen-case, items-8-12, retest-471, situation and story-pack check only
+the line's head (side, papers, "nothing filed yet"), which is unchanged. For stream c+d (rule 2, not changed here):
+tests/browser/acceptance/step-live.spec.ts:87-88 still expects `now: “<userQuestion>”`; it is in no workflow or npm script, but on its next
+manual run it should expect the step's title (situationLineParts / caseStageLine).

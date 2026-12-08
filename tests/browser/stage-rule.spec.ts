@@ -22,6 +22,8 @@ import { serveFromThisCommit, type Court } from "./harness/thisCommitServer";
 import { autoAnswerSituation } from "./harness/situation";
 import { factsAskedTwice, recordAsks } from "./harness/askOnce";
 import { findStage } from "../../src/lib/case-system/stage-map/stageMap";
+import { stepWordsWithoutDates } from "../../src/lib/case-system/stage-map/timeRanOut";
+import { caseStageLine } from "../../src/lib/case-system/caseFile/stepDeadlines";
 
 test.use({ trace: "retain-on-failure", actionTimeout: 20_000, navigationTimeout: 120_000 });
 
@@ -78,7 +80,9 @@ for (const court of ["civil", "family"] as const) {
       }
       const chosen = options.first();
       const chosenStep = (await chosen.getAttribute("data-value")) ?? "";
-      const chosenWords = findStage(chosenStep)!.userQuestion;
+      // The top line words the step once, as its owner does (situation.ts situationLineParts: the stage map's title, or the step's
+      // question where the title states a time and no days are counted), never the option's own question (fix/step-one-owner-3).
+      const chosenWords = stepWordsWithoutDates(chosenStep) ?? findStage(chosenStep)!.title;
       await chosen.click();
       // Answers given before the page has its new case: the page says it is saving, never nothing.
       if (!caseExistedAtFirstAnswer) expect(shownWhileCreating, "the page says it is saving while the new case is created").not.toBe("(no saving notice)");
@@ -103,7 +107,9 @@ for (const court of ["civil", "family"] as const) {
       const row = [...account.rows.values()][0] as Record<string, unknown> | undefined;
       if (row?.id) {
         await page.goto(`/cases/${row.id}`);
-        await expect(page.getByTestId("situation-line")).toContainText(chosenWords, { timeout: 60_000 });
+        // The case header says the counted words of the step where the case has its days (caseStageLine), else the same step words.
+        const headerWords = caseStageLine(row.master_result, (row.court_path as string | undefined) ?? court, chosenStep) ?? chosenWords;
+        await expect(page.getByTestId("situation-line")).toContainText(headerWords, { timeout: 60_000 });
         await expect(page.getByText("Which of these fits your case best?"), "the case page does not ask the stage again").toHaveCount(0);
         await expect(page.getByTestId("stage-answer-panel")).toHaveAttribute("data-stage-id", chosenStep);
       }
