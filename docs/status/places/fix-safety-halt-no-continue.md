@@ -8,14 +8,16 @@ Owner's note of 8 Dec 2026, item 2: the Continue under that message contradicts 
 #269 (dd7fedc0) covers only when the safety question is asked; it says nothing about continuing, so the way on is
 removed. contentInventory.ts:495 already records the intended behaviour: "The intake HALTS."
 
-## Where the halt is decided (3)
+## Every place
+
+### Where the halt is decided (3)
 
 - app/_components/HomeLocationGate.tsx:373-374 (page 1, every court's first page: ensureSafetyChecked)
 - app/builder/_components/CivilIntake.tsx:734 and :794 (Civil builder intake; :794 is the route's late check)
 - src/lib/case-system/intake/orchestrateIntakeTurn.ts:363 (the older question engine; returns halted with no next
   question, so there is no way on to remove; the fixture harness drives it)
 
-## Where it is shown, and the ways on beside it
+### Where it is shown, and the ways on beside it
 
 HomeLocationGate.tsx (page 1), halt box at :619. Ways on drawn while it shows, before this change:
 - :857 the read-story button ("Continue" / "Read my story again" / "Continue to ... intake") -- the one the owner saw
@@ -36,14 +38,14 @@ Not changed, for the owner (a decision, not a fix):
 - HomeLocationGate.tsx:373 halts on page 1 for every court, Family included, which differs from the 17 Sep Family
   decision. Since 2 Dec (the two pages). Owner's call.
 
-## How I searched
+## How searched
 
 - grep "IMMEDIATE_DANGER_MESSAGE|immediate-danger|cannot continue right now" over app/ and src/ (24 lines, 11 files).
 - grep "safetyHalt" in each file that sets it (HomeLocationGate 4 lines, CivilIntake 5 lines).
 - Every top-level block rendered after the halt box in HomeLocationGate.tsx:621-862 read for a button that moves on.
 - grep "handleAnalyze" in CivilIntake.tsx for every button that runs it.
 
-## The one owner
+## Owner
 
 The halt is one state per page (safetyHalt). Each page hides every way on while it is set. No new copy of the
 message; no new wording.
