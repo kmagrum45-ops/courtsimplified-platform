@@ -77,10 +77,11 @@ defend still running") over app/ and src/; grep `data-fact="step"`; grep `caseSt
 - app/cases/[id]/page.tsx (passes the step to StageConfirmation and the overview)
 - app/builder/page.tsx (Civil/Family: the card's shown step to the stage line and overview)
 - app/_components/ChangeAnswer.tsx (the review's label for the step)
-- app/dashboard/page.tsx (correction 2 of 8 Dec 2026: the card's "Court stage" is StepWords on the saved case; the trimmed
-  read adds the checkpoint's sections, intakeData, intakeFacts, intakeAnswers and casePicture, the parts stepOfCase reads.
-  Cost: the 14 Oct trim (run 38525903567) left these out to keep the dashboard fast; they are one copy of the intake and the
-  reading's picture, not the analysis copies that made it slow. Not measured on production data: none exists before A2I.)
+- app/dashboard/page.tsx (correction 2 of 8 Dec 2026: the card's "Court stage" is StepWords on the saved case; its read adds
+  the step's parts as the owner declares them, caseStep.ts STEP_READ_SELECT / stepReadOf: the whole intake checkpoint and the
+  case picture, in place of six checkpoint field paths. JSON paths read: 13 -> 6 on the dashboard (+1 in caseStep.ts). Not
+  measured on production data: none exists before A2I.)
+- scripts/verification/screensReadRecordAllowed.json, caseFileGuardAllowed.json (3 stale entries deleted: copies removed)
 - scripts/verification/verifyStepOneOwner.ts (section 5: the guard; ceiling 71 -> 68)
 - docs/status/places/test-step-own-way-counter.md (rows 72, 78, 80 now CALLS)
 

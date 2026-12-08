@@ -168,6 +168,21 @@ export function caseStageOf(masterResult: unknown, courtPath: StagePathway | str
   return stageFromSituation(situation)?.stage ?? null;
 }
 
+/**
+ * THE PARTS OF A SAVED CASE THE STEP IS WORKED OUT FROM (stepOfCase: the saved position, the intake checkpoint whose
+ * sections hold the start answers and the case file, and the reading's case picture). A page that reads a trimmed record
+ * (the dashboard, a timeout fix of 14 Oct 2026) selects exactly these (STEP_READ_SELECT) and passes them on
+ * (stepReadOf), so its step is every other page's (owner's correction 2, 8 Dec 2026; test:step-one-owner checks it).
+ */
+export const STEP_READ_KEYS = ["position", "intakeCheckpoint", "casePicture"] as const;
+export const STEP_READ_SELECT = STEP_READ_KEYS.map((key) => `${key}:master_result->${key}`).join(",");
+export function stepReadOf(row: Record<string, unknown>): Record<string, unknown> {
+  const parts: Record<string, unknown> = {};
+  for (const key of STEP_READ_KEYS) if (row[key] !== null && row[key] !== undefined) parts[key] = row[key];
+  if (!parts.intakeCheckpoint || typeof parts.intakeCheckpoint !== "object") parts.intakeCheckpoint = { sections: {} };
+  return parts;
+}
+
 /** The words before the step on every page (Round 22 B1, 8 Dec 2026: "Where you are", "Where the case is", "Stage recorded" and "Current stage" were four labels for one fact). */
 export const STEP_LABEL = "Where you are";
 

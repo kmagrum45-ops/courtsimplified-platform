@@ -19,7 +19,7 @@ import { stepWordsWithoutDates } from "../../src/lib/case-system/stage-map/timeR
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { chosenStepIn, stepOfCase } from "../../src/lib/case-system/caseStep";
+import { chosenStepIn, stepOfCase, STEP_READ_KEYS, stepReadOf } from "../../src/lib/case-system/caseStep";
 import { broadStageOfStep, situationLine, stepFromSituation, type Situation } from "../../src/lib/case-system/situation/situation";
 import { ALL_STAGES, findStage } from "../../src/lib/case-system/stage-map/stageMap";
 import { stepAndQuoteFromStory } from "../../src/lib/case-system/intake/caseReader";
@@ -70,8 +70,10 @@ if (situation && step) {
   // THE DASHBOARD STANDS ON THE SAME STEP (owner's correction 2, 8 Dec 2026). The dashboard reads a trimmed record (a
   // timeout fix): only the keys below. Property: for any saved case, the step from those keys is the step from the whole
   // case, so its card says what the case page says; and its read (app/dashboard/page.tsx) carries exactly these keys.
-  const DASHBOARD_KEYS = ["position", "drafts", "caseTitle", "lifecycleStage", "workflowStatus", "guidanceInputRevision", "guidanceFactsRevision", "intakeCheckpoint", "casePicture"];
-  const trimmed = (master: Record<string, unknown>) => Object.fromEntries(Object.entries(master).filter(([key]) => DASHBOARD_KEYS.includes(key)));
+  // The dashboard's master: its own few keys, plus the step's parts as the owner declares them (stepReadOf).
+  const OWN_KEYS = ["drafts", "caseTitle", "lifecycleStage", "workflowStatus", "guidanceInputRevision", "guidanceFactsRevision"];
+  const DASHBOARD_KEYS = [...OWN_KEYS, ...STEP_READ_KEYS];
+  const trimmed = (master: Record<string, unknown>) => ({ ...Object.fromEntries(Object.entries(master).filter(([key]) => OWN_KEYS.includes(key))), ...stepReadOf(master) });
   const servedCheckpoint = { ...checkpoint, sections: { story: { text: "Synthetic: I was served with a claim by Test Lender." }, situation: { record: { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court: "small-claims", courtFrom: "papers" } } } };
   const cases: Array<[string, Record<string, unknown>]> = [
     ["a conference case", { courtPath: "small-claims", intakeCheckpoint: checkpoint }],
@@ -87,7 +89,9 @@ if (situation && step) {
   }
   const dashboardRead = fs.readFileSync(path.join(path.resolve(__dirname, "../.."), "app/dashboard/page.tsx"), "utf8");
   const selected = [...dashboardRead.matchAll(/(\w+):master_result->>?(\w+)/g)].map((m) => m[2]);
-  check("dashboard: its read carries exactly the keys the step check uses", [...new Set(selected)].sort().join(",") === [...DASHBOARD_KEYS].sort().join(","), `read: ${[...new Set(selected)].sort().join(",")}`);
+  const readsStepParts = /\$\{STEP_READ_SELECT\}/.test(dashboardRead) && /\.\.\.stepReadOf\(row\)/.test(dashboardRead);
+  const keys = [...new Set([...selected, ...(readsStepParts ? STEP_READ_KEYS : [])])].sort().join(",");
+  check("dashboard: its read carries exactly the keys the step check uses (its own, and the owner's STEP_READ_SELECT passed on by stepReadOf)", keys === [...DASHBOARD_KEYS].sort().join(","), `read: ${keys}`);
 }
 
 // No hand-written copy of the order outside the owner.

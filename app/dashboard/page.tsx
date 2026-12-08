@@ -27,6 +27,7 @@ import { resetIntakeInBrowser } from "../../src/lib/case-system/storage/resetInt
 import { readCasePosition, settledStage } from "../../src/lib/case-system/casePosition";
 import { readCaseDrafts } from "../../src/lib/case-system/drafts/caseDrafts";
 import StepWords from "../_components/StepWords";
+import { STEP_READ_SELECT, stepReadOf } from "@/src/lib/case-system/caseStep";
 import { COURT_LABELS, caseTitle, formatDate, type CaseRecord } from "../cases/_components/CaseHomeContext";
 import { nextCountedDate, ontarioToday, reminderLine, type CountedDateReminder } from "../../src/lib/case-workspace/upcomingDeadline";
 import type { TimelineItem } from "../../src/lib/case-workspace/timeline";
@@ -158,7 +159,7 @@ export default function DashboardPage() {
     const { data, error: loadError } = await supabase
       .from("cases")
       .select(
-        "id,title,court_path,status,current_stage,created_at,updated_at,position:master_result->position,drafts:master_result->drafts,caseTitle:master_result->>caseTitle,lifecycleStage:master_result->>lifecycleStage,workflowStatus:master_result->workflowStatus,guidanceInputRevision:master_result->>guidanceInputRevision,guidanceFactsRevision:master_result->>guidanceFactsRevision,intakeCheckpoint:master_result->intakeCheckpoint,casePicture:master_result->casePicture",
+        `id,title,court_path,status,current_stage,created_at,updated_at,${STEP_READ_SELECT},drafts:master_result->drafts,caseTitle:master_result->>caseTitle,lifecycleStage:master_result->>lifecycleStage,workflowStatus:master_result->workflowStatus,guidanceInputRevision:master_result->>guidanceInputRevision,guidanceFactsRevision:master_result->>guidanceFactsRevision`,
       )
       .eq("user_id", user.id)
       .order("updated_at", { ascending: false });
@@ -167,14 +168,14 @@ export default function DashboardPage() {
       setError("Your cases could not be loaded. Please refresh the page.");
       setCases([]);
     } else {
-      type Row = Omit<CaseRecord, "master_result"> & { position?: unknown; drafts?: unknown; caseTitle?: unknown; lifecycleStage?: unknown; workflowStatus?: unknown; guidanceInputRevision?: unknown; guidanceFactsRevision?: unknown; intakeCheckpoint?: unknown; casePicture?: unknown };
-      const records = ((data || []) as unknown as Row[]).map(({ position, drafts, caseTitle: savedTitle, lifecycleStage, workflowStatus, guidanceInputRevision, guidanceFactsRevision, intakeCheckpoint, casePicture, ...row }) => ({
+      type Row = Omit<CaseRecord, "master_result"> & { drafts?: unknown; caseTitle?: unknown; lifecycleStage?: unknown; workflowStatus?: unknown; guidanceInputRevision?: unknown; guidanceFactsRevision?: unknown } & Record<string, unknown>;
+      const records = ((data || []) as unknown as Row[]).map(({ drafts, caseTitle: savedTitle, lifecycleStage, workflowStatus, guidanceInputRevision, guidanceFactsRevision, ...row }) => ({
         ...row,
         master_result: {
-          workflowStatus, guidanceInputRevision, ...(guidanceFactsRevision ? { guidanceFactsRevision } : {}), intakeCheckpoint: intakeCheckpoint && typeof intakeCheckpoint === "object" ? intakeCheckpoint : { sections: {} },
-          ...(casePicture ? { casePicture } : {}),
+          workflowStatus, guidanceInputRevision, ...(guidanceFactsRevision ? { guidanceFactsRevision } : {}),
+          // The parts the step is worked out from, as the owner declares them (caseStep.ts stepReadOf).
+          ...stepReadOf(row),
           ...(typeof lifecycleStage === "string" ? { lifecycleStage } : {}),
-          ...(position !== null && position !== undefined ? { position } : {}),
           ...(drafts !== null && drafts !== undefined ? { drafts } : {}),
           ...(typeof savedTitle === "string" && savedTitle.trim() ? { caseTitle: savedTitle } : {}),
         },
