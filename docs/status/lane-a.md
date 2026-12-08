@@ -1,5 +1,15 @@
 # ROUND 21 (7 Dec 2026)
 
+## OWNER'S NOTE OF 8 DEC (night): items 1, 2 and 4 answered
+
+1. CHROME PREVIEW: draft PR #705 "Chrome check: READY-SC main 629aa4eb, do not merge", branch preview/chrome-ready-sc-8dec, newest commit b034ac9a (one empty [vercel build] commit on 629aa4eb). Preview: Ready (deployment 8388583336, state success), https://courtsimplified-platform-gls8n6iv1-kmagrum45-2765s-projects.vercel.app. Not merged.
+2. SAFETY.
+   (a) Two commits, both deliberate:
+       - sc-safety-check: dd7fedc0 (#269, 11 Oct): "Ask the safety question only when the story suggests danger", the owner's direction of 10 Oct. questionBank.ts:1016 appliesWhen safetyConcernMentioned; orchestrateIntakeTurn.ts:359 still runs the safety pass on every turn's text. The three fixtures' stories have no danger words, so the question is rightly not asked.
+       - sc-evidence-available: 3019be3e (#463, 20 Oct): the intake asks only the "initial" set (selectQuestions.ts:126 initialQuestion; orchestrateIntakeTurn.ts:483, 487, 568, 639, 759 pass "initial"); evidence is not in it. #463's body: "Initial-versus-optional fixture differences are documented rather than silently accepting generated output", naming docs/INTAKE_RECONCILIATION_REPORT.md, which is NOT on main. So intended, but the .expected.md files were never updated (CLAUDE.md s. 7 breach since 20 Oct). Not changed: owner's call.
+   (b) LIVE, on #705's preview, one Small Claims story with danger words ("he threatened to hurt me, and I am afraid of him. I don't feel safe at home."), signed up through the preview's own form: POST /api/intake/safety-check 200, classification immediate-danger; page 1 shows home-safety-halt with the 911 sentence and the four support lines; no questions or reading card; the footer 911 line shows. THE SAFETY CHECK RUNS. Seen: the page's Continue button still shows under "this intake cannot continue right now" (not pressed; not tested). One staging account left (@example.test).
+4. FILE COUNT: 374 at b96a4fcf, 394 at 629aa4eb: 20 added, 0 removed. 11 aiContext/* (#677 builder skeleton), aiContext/savedCase.ts (R5 first group), caseFile/otherParty.ts (#679), parties/otherPartySuggestion.ts (#703), caseFile/amounts.ts (story 26 amounts), format/dollarFigures.ts (#693), caseFile/stepPractical.ts (#682), caseFile/sideOfStep.ts (#683), caseFile/dateSlots.ts and caseFile/stepAsks.ts (served-day slot). Each is a new one-owner module; the copies they replaced were removed in place, not as files.
+
 ## READY-SC REPORT (8 Dec 2026, evening). Every number from a run named beside it.
 
 Main: 629aa4eb (#704 merged). The full live run on #704's preview (5b961db9, the same site code as main now): run 48122280076.
