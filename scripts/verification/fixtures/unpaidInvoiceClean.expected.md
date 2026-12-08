@@ -38,18 +38,27 @@ call) — stated as the well-grounded prediction, not a guarantee:
 Traced by hand through `selectQuestions.ts`'s `appliesWhen` evaluation against the facts in §2,
 against the real 15-question `QUESTION_BANK` (all `status: "reviewed"`):
 
-**Expected to be asked** (8, in phase order — orientation, then substance, then sensitive):
+**Expected to be asked** (6, in phase order — the intake's first set, `purpose: "initial"`):
 1. `sc-orient-when-happened`
 2. `sc-orient-role`
 3. `sc-orient-dispute-category`
 4. `sc-amount-claimed`
 5. `sc-claim-filed` (`appliesWhen: role == "plaintiff"` — true)
-6. `sc-evidence-available`
-7. `sc-remedy-sought`
-8. `sc-safety-check`
+6. `sc-remedy-sought`
+
+**Updated 2026-12-08 (owner's note of that day): two questions this list used to expect are no
+longer asked, both by deliberate changes** (see `README.md` in this folder):
+- `sc-evidence-available` — not in the first set since 3019be3e (#463, 2026-10-20):
+  `orchestrateIntakeTurn.ts` selects with `purpose: "initial"`, and `selectQuestions.ts`
+  `initialQuestion` does not include it. Evidence is asked later. So `evidence` in the
+  analysis input is `""` here; that is missing input, not a finding about the case.
+- `sc-safety-check` — asked only when the person's words suggest danger since dd7fedc0 (#269,
+  2026-10-11; owner's direction of 2026-10-10): `appliesWhen: safetyConcernMentioned` truthy.
+  This story has no danger words, so it is rightly not asked. The safety pass itself still
+  reads every turn's text (`orchestrateIntakeTurn.ts`, `runSafety`).
 
 (`sc-contractor-completion-date` and `sc-contractor-notice-before-replacement` were 6 and 7
-until 2026-09-28; see §2.)
+until 2026-09-28; see §2. Until 2026-10-20 this list held 8, with the two above.)
 
 **Expected NOT to be asked** (5, all correctly gated out given no claim has been filed and this
 isn't a defamation matter):
@@ -259,7 +268,7 @@ search phrases vary run to run, so an exact list would fail on the work we
 want done. An empty list is acceptable; it means the analysis relied only on
 the catalogue.
 
-## 2026-10-18 � initial-intake stopping-rule verification
+## 2026-10-18 — initial-intake stopping-rule verification
 
 The real paid pipeline completed in seven turns: the opening story and six essential questions (when, role, category, amount, filing status and requested outcome). Optional evidence and the explicit later safety question are no longer prerequisites for initial completion; the existing automated safety pass still reads each new narrative turn. This is the approved initial-versus-later distinction, not a missing essential question.
 

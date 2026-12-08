@@ -20,7 +20,7 @@ Same prediction and same caveat (subject to real model variance) as `unpaid-invo
 ## 3. Questions expected to be selected
 
 **Identical set to `unpaid-invoice-clean`** — same facts in §2 produce the same `appliesWhen`
-trace against `QUESTION_BANK`. See that file's §3 for the full 10-asked / 5-not-asked list; not
+trace against `QUESTION_BANK`. See that file's §3 for the full 6-asked / 5-not-asked list (and why `sc-evidence-available` and `sc-safety-check` are no longer asked: #463, #269); not
 repeated here since the reasoning is identical. If this fixture's actual question set diverges
 from the clean fixture's despite both extracting the same 3 facts, that divergence is itself a
 finding worth flagging in STEP 4 — the two fixtures are deliberately built to test question
@@ -233,7 +233,7 @@ search phrases vary run to run, so an exact list would fail on the work we
 want done. An empty list is acceptable; it means the analysis relied only on
 the catalogue.
 
-## 2026-10-18 � initial-intake stopping-rule verification
+## 2026-10-18 — initial-intake stopping-rule verification
 
 The real paid pipeline completed in seven turns: the opening story and six essential questions (when, role, category, amount, filing status and requested outcome). Optional evidence and the explicit later safety question are no longer prerequisites for initial completion; the existing automated safety pass still reads each new narrative turn. This is the approved initial-versus-later distinction, not a missing essential question.
 
