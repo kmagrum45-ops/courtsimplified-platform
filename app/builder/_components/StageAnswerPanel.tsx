@@ -180,7 +180,8 @@ export { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep
 import { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep";
 import { passedOn, timeRanOutLine, type TimeRanOutFacts } from "@/src/lib/case-system/stage-map/timeRanOut";
 import { isLeaveSentence, withLeaveRulesQuoted } from "@/src/lib/content-library/leaveRuleWords";
-import { ADD_IT_LATER } from "@/src/lib/case-system/copy/askCopy";
+import { ADD_IT_LATER, CHANGE_LINK } from "@/src/lib/case-system/copy/askCopy";
+import { FACT_LABEL } from "@/app/_components/ChangeAnswer";
 import { NOT_KNOWN_YET, READING_PROGRESS } from "@/src/lib/case-system/copy/flowCopy";
 import { withoutOtherSidesStep } from "@/src/lib/content-library/sideOwnSentences";
 
@@ -2044,10 +2045,23 @@ export default function StageAnswerPanel({
                 // A rough time the record holds for this question's fact ("January 2026") is shown as the record words it,
                 // "January 2026 (day not given yet)", never "Not answered yet" (Chrome, test of #561, 1.13: the case
                 // snapshot on the same page held January 2026).
-                const rough = file ? factsOfQuestion(question.id).map((fact) => (fact in file ? slotText(file[fact as SlotFact], (iso) => iso) : "")).find((words) => words.endsWith("(day not given yet)")) : undefined;
+                const roughFact = file ? factsOfQuestion(question.id).find((fact) => fact in file && slotText(file[fact as SlotFact], (iso) => iso).endsWith("(day not given yet)")) : undefined;
+                const rough = roughFact && file ? slotText(file[roughFact as SlotFact], (iso) => iso) : undefined;
+                // HELD, NOT ASKED AGAIN (owner's Chrome reading of #671/#673, 6 Dec 2026; places list fix-rough-date-held.md): a
+                // rough time the person's own words gave is the fact, shown with the fact's own label (ChangeAnswer FACT_LABEL, the
+                // one map page 2 uses) and "Change" -- never the question's words with "Add it", which read as the question again.
+                if (rough && roughFact) {
+                  return (
+                    <p key={question.id} data-testid="stage-answer-date-held" className="text-sm text-[#16302b]">
+                      <span className="font-semibold">{FACT_LABEL[roughFact as SlotFact] ?? shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span>{" "}
+                      <span data-testid="stage-answer-date-rough" data-fact={roughFact}>{rough}</span>.{" "}
+                      <button type="button" data-testid="stage-answer-date-change" onClick={() => setOpenedLater((now) => ({ ...now, [question.id]: true }))} className="font-semibold text-[#2f7d67] underline">{CHANGE_LINK}</button>
+                    </p>
+                  );
+                }
                 return (
                   <p key={question.id} data-testid="stage-answer-date-later" className="text-sm text-[#16302b]">
-                    <span className="font-semibold">{shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span> {rough ? <><span data-testid="stage-answer-date-rough" data-fact={factsOfQuestion(question.id)[0]}>{rough}</span>.</> : <span data-testid="not-answered-yet">{NOT_KNOWN_YET}.</span>}{" "}
+                    <span className="font-semibold">{shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span> <span data-testid="not-answered-yet">{NOT_KNOWN_YET}.</span>{" "}
                     <button type="button" onClick={() => setOpenedLater((now) => ({ ...now, [question.id]: true }))} className="font-semibold text-[#2f7d67] underline">{ADD_IT_LATER}</button>
                   </p>
                 );
