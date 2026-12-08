@@ -38,9 +38,9 @@ import { stepOfCase } from "@/src/lib/case-system/caseStep";
 import { readCaseRecord } from "@/src/lib/case-system/caseRecord";
 import { bringsTheCase, respondsToTheCase } from "@/src/lib/case-system/caseFile/caseFile";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
-import { sideWordsOf } from "@/src/lib/case-system/parties/parties";
-import { situationLine, situationOfCase } from "@/src/lib/case-system/situation/situation";
-import { confirmedIntakeRevision, guidanceIsCurrent, guidanceNeedsUpdate, savedCaseChangedAfterConfirm } from "@/src/lib/case-system/intakeReview";
+import { sideLabelOf } from "@/src/lib/case-system/caseFile/side";
+import { sideOf, situationLine, situationOfCase } from "@/src/lib/case-system/situation/situation";
+import { caseGuidanceReady, confirmedIntakeRevision, guidanceNeedsUpdate, savedCaseChangedAfterConfirm } from "@/src/lib/case-system/intakeReview";
 import { flowCaseFileOf } from "@/src/lib/case-system/flow/flowCaseFile";
 import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
 import CaseFilePanel from "../_components/CaseFilePanel";
@@ -245,7 +245,7 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
 
   const base = `/cases/${encodeURIComponent(caseId)}`;
   const record = home.caseRecord;
-  if (caseRecord && !guidanceIsCurrent(caseRecord.master_result, caseRecord.court_path, caseRecord.id)) return <main className="mx-auto max-w-3xl p-8" data-testid="case-intake-gate">{situationLine(situationOfCase(caseRecord.master_result), stepOfCase(caseRecord.master_result, courtPathAsPathway(caseRecord.court_path)) || null) ? <p data-testid="situation-line" className="mb-4 text-sm font-semibold text-[#16302b]">{situationLine(situationOfCase(caseRecord.master_result), stepOfCase(caseRecord.master_result, courtPathAsPathway(caseRecord.court_path)) || null)} · <Link data-testid="situation-change" href={`${builderHref(caseRecord)}${builderHref(caseRecord).includes("?") ? "&" : "?"}situation=change`} className="text-[#2f7d67] underline">Change</Link></p> : null}{/* Confirmed, with no next step made yet (the page stopped before it, #477 re-test case 11): said as it is, with the way on, never "review again". */}
+  if (caseRecord && !caseGuidanceReady(caseRecord.master_result, caseRecord.court_path, caseRecord.id)) return <main className="mx-auto max-w-3xl p-8" data-testid="case-intake-gate">{situationLine(situationOfCase(caseRecord.master_result), stepOfCase(caseRecord.master_result, courtPathAsPathway(caseRecord.court_path)) || null) ? <p data-testid="situation-line" className="mb-4 text-sm font-semibold text-[#16302b]">{situationLine(situationOfCase(caseRecord.master_result), stepOfCase(caseRecord.master_result, courtPathAsPathway(caseRecord.court_path)) || null)} · <Link data-testid="situation-change" href={`${builderHref(caseRecord)}${builderHref(caseRecord).includes("?") ? "&" : "?"}situation=change`} className="text-[#2f7d67] underline">Change</Link></p> : null}{/* Confirmed, with no next step made yet (the page stopped before it, #477 re-test case 11): said as it is, with the way on, never "review again". */}
     {/* Confirmed, but an answer was added after the next steps were made (D1 review): they are made again, nothing is confirmed again. */}
     {guidanceNeedsUpdate(caseRecord.master_result, caseRecord.court_path, caseRecord.id) ? <><h1 className="text-2xl font-bold">Your information is confirmed</h1><p data-testid="case-guidance-outdated" className="my-4">Your next steps were made before your latest answer. Update them so they include it; nothing needs to be confirmed again.</p><Link data-testid="case-update-next-steps" className="inline-flex rounded-full bg-[#2f7d67] px-5 py-3 font-semibold text-white" href={builderHref(caseRecord, { startNextStep: true })}>Update my next steps</Link>
     </> : confirmedIntakeRevision(caseRecord.master_result, caseRecord.court_path, caseRecord.id) ? <><h1 className="text-2xl font-bold">Your information is confirmed</h1>{stepFromRecordOnly(caseRecord.court_path) ? <p data-testid="case-confirmed-step-ready" className="my-4">{CASE_NEXT_STEP_READY}</p> : <p data-testid="case-confirmed-no-step" className="my-4">Your next step has not been shown yet. Open it from your confirmed information; nothing needs to be answered again.</p>}<Link data-testid="case-show-next-step" className="inline-flex rounded-full bg-[#2f7d67] px-5 py-3 font-semibold text-white" href={builderHref(caseRecord, { startNextStep: true })}>Show my next step</Link></> : savedCaseChangedAfterConfirm(caseRecord.master_result, caseRecord.court_path, caseRecord.id) ? <>
@@ -275,14 +275,8 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
   // Both sides are named, from the one rule (caseFile/side.ts) and the one set of words (parties.ts sideWordsOf): only the
   // responding side had a line, so applicant and plaintiff pages said nothing about the side (#470 re-test).
   const starting = !home.responding && bringsTheCase(caseFileOfMaster(asRecord(record.master_result), record.court_path));
-  const sideWords = sideWordsOf(home.courtPath);
-  const side = home.courtPath
-    ? home.responding
-      ? `You are responding (${sideWords.responds.toLowerCase()})`
-      : starting
-        ? home.courtPath === "family" ? `You started, or plan to start, this case (${sideWords.starts.toLowerCase()})` : `You are bringing this case (${sideWords.starts.toLowerCase()})`
-        : null
-    : null;
+  // The words are the one function's (sideWords.ts sideLabelOf), the same as the case page, the overview and the forms.
+  const side = home.courtPath ? sideLabelOf(home.responding ? "responding" : starting ? "bringing" : null, home.courtPath) || null : null;
 
   return (
     <CaseHomeContext.Provider value={home}>
@@ -299,8 +293,8 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
               <p className="mt-2 text-sm text-[#4f685f]">
                 {/* The person's own answers from before their story (situation.ts), with Change; the older side line only for a case saved before them. */}
                 {situationLine(situationOfCase(record.master_result), stepOfCase(record.master_result, home.courtPath) || null)
-                  ? <><span data-testid="situation-line" className="font-semibold text-[#16302b]">{situationLine(situationOfCase(record.master_result), stepOfCase(record.master_result, home.courtPath) || null)}</span>{" · "}<Link data-testid="situation-change" href={`${builderHref(record)}${builderHref(record).includes("?") ? "&" : "?"}situation=change`} className="font-semibold text-[#2f7d67] underline">Change</Link>{" · "}</>
-                  : side ? `${side} · ` : ""}
+                  ? <><span data-testid="side-line" data-fact="side" className="font-semibold text-[#16302b]">{sideLabelOf(sideOf(situationOfCase(record.master_result)), home.courtPath)}</span>{" · "}<span data-testid="situation-line" className="font-semibold text-[#16302b]">{situationLine(situationOfCase(record.master_result), stepOfCase(record.master_result, home.courtPath) || null)}</span>{" · "}<Link data-testid="situation-change" href={`${builderHref(record)}${builderHref(record).includes("?") ? "&" : "?"}situation=change`} className="font-semibold text-[#2f7d67] underline">Change</Link>{" · "}</>
+                  : side ? <><span data-testid="side-line" data-fact="side">{side}</span>{" · "}</> : ""}
                 {record.updated_at ? `Last updated ${formatDate(record.updated_at)}` : ""}
               </p>
             </div>

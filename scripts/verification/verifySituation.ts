@@ -34,6 +34,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { sideLabelOf } from "../../src/lib/case-system/caseFile/side";
 import {
   answerSituation, FIRST_PAGES, nextSituationQuestion, SERVED_DATE_QUESTION, sideContradiction, sideOf,
   situationAnswers, situationLine, situationOf, SITUATION_FIELD, SITUATION_SECTION, stageChoices, stageFromSituation, stepFromSituation, withKnownCourt, withoutSituationDates, withSituationDates,
@@ -105,7 +106,7 @@ for (const court of COURTS) {
     // The review shows the side as the person gave it at the start, marked so (never the area's stale copy).
     const entries = reviewEntries({ version: 1, flowId: "f", courtPath: court, revision: "r", sections: sectionsWith(row.situation, court === "family" ? { family: { yourRole: "not-sure" } } : {}) } as never);
     const sideEntry = entries.find((entry) => entry.field === "yourRole");
-    const shownRole = court === "small-claims" ? (row.side === "bringing" ? "Plaintiff / claimant" : "Defendant / responding party") : role;
+    const shownRole = court === "small-claims" ? sideLabelOf(row.side === "bringing" ? "bringing" : "responding", "small-claims") : role;
     check(`${at}: the review shows the side given at the start`, sideEntry?.value === shownRole && sideEntry?.fromStart === true, JSON.stringify(sideEntry));
     if (court === "family" && answers.servedOn) {
       const served = entries.find((entry) => entry.field === "servedDate");

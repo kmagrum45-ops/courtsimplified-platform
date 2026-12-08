@@ -140,7 +140,9 @@ const wired: Array<[string, RegExp]> = [
   ["app/cases/_components/CaseFilePanel.tsx", /if \(fact === "stage"\) return stageLine\?\.\(slot\.value\) \?\? findStage/],
   ["src/lib/case-system/caseStep.ts", /caseStageLine\(masterResult, courtPath, step, today\) \?\? title/],
   ["app/cases/[id]/timeline/page.tsx", /caseStageLine\(caseRecord\.master_result, courtPath, stepId\) \?\? findStage\(stepId\)\?\.title/],
-  ["app/cases/[id]/page.tsx", /stageLine=\{\(stepId\) => caseStageLine\(master, courtPath, stepId\)\}/],
+  // The case page draws its facts through CaseFactsPanel (shared with the Forms tab since #682), which wires the one line.
+  ["app/cases/[id]/page.tsx", /<CaseFactsPanel \/>/],
+  ["app/cases/_components/CaseFactsPanel.tsx", /stageLine=\{\(id\) => caseStageLine\(master, courtPath, id\)\}/],
   ["app/cases/[id]/layout.tsx", /stageLine=\{\(stepId\) => caseStageLine\(caseRecord\.master_result, caseRecord\.court_path, stepId\)\}/],
   ["app/builder/_components/StageAnswerPanel.tsx", /timeRanOutLine\(summary\.timeRanOut \?\? null, passedOn\(today\)\)/],
 ];

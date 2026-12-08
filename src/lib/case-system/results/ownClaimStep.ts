@@ -54,18 +54,23 @@ export type OwnClaimView = {
     rule: RuleCitation;
   };
   /** What the plaintiff pays to answer it: the defence fee, beside the rule that their answer is a defence (r. 10.03). */
-  answerFee: { fee: Fee; rule: RuleCitation } | null;
+  answerFee: { fee: Fee; form: string; rule: RuleCitation } | null;
   /** The card's service lines, then its proof of service line. */
   serving: string[];
   /** What the step card above it on the page already shows (practicalKeys): the own claim's card leaves it out. */
   leaveOut: string[];
 };
 
+/** The plaintiff's step on being served with a defendant's claim: its form and fee are what answering the own claim takes. */
+const ANSWER_TO_OWN_CLAIM_STEP = "plaintiff:served-with-defendants-claim";
+
 export function ownClaimStep(record: CaseFile | null | undefined, today: string, shownStepId: string | null = null, city = ""): OwnClaimView | null {
   if (!record || ownClaimOf(record) !== "yes" || shownStepId === OWN_CLAIM_STEP) return null;
   const stage = findStage(OWN_CLAIM_STEP);
   const deadline = (stage?.deadlines as readonly StageDeadline[] | undefined)?.find((item) => item.id === ISSUE_DEADLINE);
   const card = practicalFor(OWN_CLAIM_STEP, "small-claims", "", true, "", "", { sideKnown: true });
+  // What the plaintiff files to answer the defendant's claim, and its fee: the plaintiff's own step (practicalFor), never picked by id here.
+  const answer = practicalFor(ANSWER_TO_OWN_CLAIM_STEP, "small-claims", "", false, "", "", { sideKnown: true });
   if (!stage || !deadline || !card) return null;
   const counted = computedDeadlinesFor([deadline], caseDatesFrom(withCaseFileDates({}, record, fullDayIn)), "ownClaimStep")[0];
   const date = counted?.date ?? null;
@@ -83,7 +88,7 @@ export function ownClaimStep(record: CaseFile | null | undefined, today: string,
       words: [`“${deadline.rule.quote}”`, counted?.statement ?? ""].filter(Boolean).join(" "),
       rule: deadline.rule,
     },
-    answerFee: FEES["sc-defence"] ? { fee: FEES["sc-defence"], rule: R_10_03_DEFENCE_TO_DEFENDANTS_CLAIM } : null,
+    answerFee: answer?.fees[0] && answer.forms[0] ? { fee: answer.fees[0], form: answer.forms[0].number, rule: R_10_03_DEFENCE_TO_DEFENDANTS_CLAIM } : null,
     serving: card.serving.map((line) => line.say),
     leaveOut: shownStepId ? [...practicalKeys(practicalFor(shownStepId, "small-claims", city, true, "", "", { sideKnown: true }))] : [],
   };
