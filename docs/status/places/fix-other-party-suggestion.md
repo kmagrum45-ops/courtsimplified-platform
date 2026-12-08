@@ -38,6 +38,17 @@ Shown (grep `otherPartyOf(`, `data-fact="otherParty"`, `OTHER_PARTY_LABEL`, "The
   decision names; noted).
 - Forms (FilledForm, form maps through otherPartyOf): unchanged. They read held names only, so a suggestion never fills a box.
 
+## Files changed
+
+- src/lib/case-system/parties/otherPartySuggestion.ts (new: the one owner of the suggestion)
+- src/lib/case-system/parties/parties.ts (withOfferAccepted / withOfferDeclined / withOfferUnsure, moved from PartiesStep)
+- app/_components/OtherPartySuggestion.tsx (new: the control and its hook)
+- app/_components/PartiesStep.tsx (reads namedOtherParty and the moved changes)
+- app/_components/UseSuggestion.tsx (whatAttrs: data attributes on what is offered, for the suggested name's data-fact)
+- app/builder/_flow/CaseTogether.tsx (page 2's other party line)
+- app/cases/_components/CaseFilePanel.tsx (the case page's and the Forms page's other party line)
+- src/lib/case-system/copy/askCopy.ts (OTHER_PARTY_SUGGESTED_ASK, "Is this right?")
+
 ## How searched
 
 grep over app/ and src/ for `otherPartyOf(`, `offeredOtherParty(`, `storyPartyOffers(`, `heldOtherName(`, `data-fact="otherParty"`,
