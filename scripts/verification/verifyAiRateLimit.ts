@@ -159,7 +159,7 @@ async function main() {
       }
     };
     walk(root);
-    const MODEL = /understandCase|classifyCourtPath|resolveCasePosition|resolveStageWithModel|tidyWording|explainProvision|runSafetyPass|guidedAssistantOrchestrator|createOpenAIClient|checkedAnswer\(|libraryChat/;
+    const MODEL = /understandCase|classifyCourtPath|resolveCasePosition|resolveStageWithModel|tidyWording|explainProvision|runSafetyPass|guidedAssistantOrchestrator|createOpenAIClient|checkedAnswer\(/;
     const unguarded = files.filter((file) => {
       const source = readFileSync(file, "utf8");
       if (!MODEL.test(source)) return false;

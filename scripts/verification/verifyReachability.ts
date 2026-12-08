@@ -74,36 +74,16 @@ const DELIBERATELY_DORMANT: DormantEntry[] = [
       "test:fact-meanings, which fails when two fact ids declare the same meaning. No screen shows it.",
   },
   {
-    file: "src/lib/case-system/flow/understoodLines.ts",
-    reason:
-      "The Understood step's lines (29 Nov 2026, finding E). The Small Claims two pages (site owner, 1 Dec 2026) removed " +
-      "the step; test:understood-stable still reads it to prove the story's reading gives the same lines on every read, " +
-      "the rule page 2's lines inherit. Delete both once page 2 has its own stability check.",
-  },
-  {
     file: "src/lib/case-system/caseFile/factPlaces.ts",
     reason:
       "The when-and-where table (C9, 23 Nov 2026): every place a fact is asked, offered or shown back, " +
       "a build-time declaration read by test:fact-places, which counts the repeats. No screen shows it.",
   },
   {
-    file: "src/lib/case-system/chat/libraryChat.ts",
-    reason:
-      "The ids-only assistant (every word shown is a published block). Its route had no caller and " +
-      "was removed 2026-10-14; kept, with test:library-chat, until the assistant is consolidated onto " +
-      "one chat (MASTER_PLAN build order 6B), when it is either wired to the page or deleted.",
-  },
-  {
     file: "src/lib/case-system/storage/storyDataRegistry.ts",
     reason:
       "A registry, not running code: where each intake section, master_result key and table stands when " +
       "the story changes. Only test:story-data-registry reads it, which is the point (Part 3).",
-  },
-  {
-    file: "src/lib/case-system/chat/assembleChatAnswer.ts",
-    reason:
-      "Assembles libraryChat's selected block ids into the reply; dormant with it, for the same " +
-      "decision under MASTER_PLAN build order 6B.",
   },
   {
     file: "src/lib/case-system/sources/statutoryProvisions.ts",

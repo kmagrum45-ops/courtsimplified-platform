@@ -672,8 +672,9 @@ to look up.
 
 **`src/lib/content-library/publishedLibrary.ts`**
 - OWNS: loading the stage blocks the site serves, tied to one promoted run.
-- `stageAnswerView.ts` is in turn READ BY `app/api/case/stage-answer/route.ts`,
-  and `chat/assembleChatAnswer.ts` (the model-resolved stage route, `/api/case/resolve-stage`, had no caller and was deleted on 7 Dec 2026). The panel on the page is
+- `stageAnswerView.ts` is in turn READ BY `app/api/case/stage-answer/route.ts`
+  (the model-resolved stage route, `/api/case/resolve-stage`, had no caller and was deleted on 7 Dec 2026;
+  `chat/assembleChatAnswer.ts` and `chat/libraryChat.ts`, which had none either, on 8 Dec 2026). The panel on the page is
   `app/builder/_components/StageAnswerPanel.tsx`.
 
 **`src/lib/content-library/publishedGenericLibrary.ts`**

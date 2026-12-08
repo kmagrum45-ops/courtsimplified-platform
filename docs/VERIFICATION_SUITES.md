@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-371 documented, 26 without a header.
+369 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -187,7 +187,6 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:law-exam` | **The law exam's answer keys rest on the law, word for word.**<br>WHAT THIS CATCHES: an answer key written from memory. Every question in scripts/eval/lawExam/questions/ cites the official text saved in this repository, and every quote must appear in that text -- the same check the site's own quotes pass (quoteMatch.ts). A k |
 | `npm run test:law-map` | **test:law-map -- the law map (docs/law-map/) stays well-formed and never**<br>judges a case (CLAUDE.md s. 2, "Draft from knowledge; publish only what is verified", 2026-10-13). |
 | `npm run test:legal-changes-20261121` | **THE APPROVED LEGAL WORDING CHANGES OF 2026-11-21 (THE LEGAL REVIEW, 125 CHANGES) ARE ON THE SITE, WORD FOR WORD, IN**<br>THE STAGES NAMED, EACH WITH ITS QUOTE FROM THE SAVED OFFICIAL TEXT. |
-| `npm run test:library-chat` | **The chat can only say what has already been verified.**<br>COSTS NOTHING. No model call. Every check drives `validateSelection` and `assembleChatAnswer` with payloads a model might return — including the ones it must never return — because those are the two functions every answer passes through, whatever the model sai |
 | `npm run test:live-run-lock` | **ONE LIVE RUN AT A TIME, MECHANICALLY (owner, 6 Dec 2026): scripts/browser/liveRun.sh takes a lock and refuses to start while another**<br>run holds it; it clears a lock whose holder is gone; it releases the lock when it exits. |
 | `npm run test:live-stories` | **Eight live stories through the Small Claims general intake: the questions**<br>asked, the claim type matched, and a scan of what was shown for assertions about what the user said. |
 | `npm run test:loan-stories-kind` | **A STORY WHERE THE PERSON LENT MONEY IS A LOAN, WHATEVER THE MONEY WAS FOR (Chrome check of #547 at 0e0f7e9, G1: "In**<br>March 2026 I lent my friend Alex Testwood $4,500 for a car repair" was suggested as "Work or a service you paid for (e.g. a contractor)"). |
@@ -353,7 +352,6 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:ui-faults` | **THE MILESTONE TEST'S SCREEN FAULTS STAY FIXED (site owner, 16 Nov 2026; Chrome milestone test of #550, rows 4, 11, 12**<br>and "anything else wrong": S8's period and its dashboard title). |
 | `npm run test:understand-request` | **EVERY REQUEST THE HOME PAGE'S "UPDATE WITH MY ANSWERS" CAN SEND PASSES THE ROUTE'S OWN CHECK (hotfix, 21 Nov 2026).**<br>Chrome check of ad67c3f7, S6: "Update with my answers" answered "Your update did not finish" on every click. The card sent each answer with its question's id; /api/case/understand turned down any answer with a key other than question and answer. No test saw it |
 | `npm run test:understood-other-party` | **THE OTHER PARTY THE ACCEPTED STORY READING NAMES GOES ON THE RECORD, NEVER A WITNESS (Chrome check of production**<br>c38e69fd, 8 Nov 2026, B1). |
-| `npm run test:understood-stable` | **"HERE IS WHAT WE UNDERSTOOD" IS THE SAME ON EVERY READ (site owner, 29 Nov 2026, class (2), finding E).**<br>What it checks: each acceptance story (docs/acceptance/small-claims-journeys.md) is read twice, signed in, with two different AI readings of it, and the Understood step's lines (flow/understoodLines.ts, what UnderstoodStep.tsx shows) must be: 1. identical on b |
 | `npm run test:unsure-never-saved` | **"I DO NOT KNOW YET" IS NEVER SAVED AS THE ANSWER, AND "NOT SURE" WHERE THE CASE IS STAYS NOT SURE**<br>(founder's Chrome check of #541 at 354e36fb, 2 Nov, steps 1 and 2; every court). |
 | `npm run test:upcoming-deadline` | **Checks the in-app deadline reminder on "My cases"**<br>(src/lib/case-workspace/upcomingDeadline.ts, master plan 6D). |
 | `npm run test:user-story` | **The user's own words are what pages show back to them, never the labelled**<br>record the analysis reads; and a date in their story without a year is still offered for counting their deadline. |

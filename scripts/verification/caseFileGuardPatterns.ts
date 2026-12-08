@@ -166,7 +166,6 @@ export const GUARD_PATTERNS: readonly GuardPattern[] = [
   { id: "ai.brain", fact: "AI", rows: [139], regex: /courtSimplifiedBrain["']/ },
   { id: "ai.sourcedQuestions", fact: "AI", rows: [140], regex: /sourced-questions/ },
   { id: "ai.strategy", fact: "AI", rows: [141], regex: /retrieval\/strategy["']/ },
-  { id: "ai.libraryChat", fact: "AI", rows: [143], regex: /\blibraryChat\b/ },
   { id: "ai.caseReviewModel", fact: "AI", rows: [144], regex: /caseReviewModel["']/ },
   { id: "ai.decisionHelp", fact: "AI", rows: [145], regex: /decisionHelp["']/ },
   { id: "ai.depthTurn", fact: "AI", rows: [147], regex: /\borchestrateDepthTurn\b/ },

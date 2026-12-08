@@ -2386,21 +2386,6 @@
     "scanFound": true
   },
   {
-    "row": 143,
-    "fact": "AI",
-    "pattern": "ai.libraryChat",
-    "file": "src/lib/case-system/chat/assembleChatAnswer.ts",
-    "reason": "Found by the guard's scan beside inventory row 143 (the same store or reader, in a file the inventory did not name): AI :: src/lib/case-system/chat/libraryChat.ts (/api/cases/chat)",
-    "scanFound": true
-  },
-  {
-    "row": 143,
-    "fact": "AI",
-    "pattern": "ai.libraryChat",
-    "file": "src/lib/case-system/chat/libraryChat.ts",
-    "reason": "Inventory row 143: AI :: src/lib/case-system/chat/libraryChat.ts (/api/cases/chat)"
-  },
-  {
     "row": 85,
     "fact": "evidence",
     "pattern": "ev.evidenceText",

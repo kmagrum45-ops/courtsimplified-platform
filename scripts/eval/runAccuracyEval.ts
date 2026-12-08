@@ -63,7 +63,6 @@ import { renderStageAnswer } from "../../src/lib/content-library/stageAnswerView
 import { findStage } from "../../src/lib/case-system/stage-map/stageMap";
 import { costOf, type Usage } from "../content/verifiedContentPipeline";
 import { DEADLINE_CASES, runDeadlineCases } from "./deadlineCases";
-import { runChatCases } from "./chatCases";
 import { assertNotProduction } from "../db/assertNotProduction";
 import { resolveTier } from "../../src/lib/case-system/aiModels";
 
@@ -263,16 +262,14 @@ async function main(): Promise<void> {
     }
   }
 
-  const chat = await runChatCases();
-
-  report(results, deadlines, usage, chat);
+  // The chat cases (chatCases.ts) scored the ids-only chat, which had no caller; both were deleted on 8 Dec 2026.
+  report(results, deadlines, usage);
 }
 
 function report(
   results: Result[],
   deadlines: ReturnType<typeof runDeadlineCases>,
   usage: Usage[],
-  chat: Awaited<ReturnType<typeof runChatCases>>,
 ): void {
   const resolvable = results.filter((result) => result.story.expect.kind === "stage");
   const correct = results.filter(
@@ -538,22 +535,7 @@ function report(
       `     the runtime door end to end; the rest are arithmetic cases with no stage of their own`,
   );
 
-  /*
-   * The chat, measured rather than asserted.
-   *
-   * Two numbers because the two decisions fail differently. Picking the wrong
-   * BLOCK hands somebody another position's procedure. Getting the ADVICE flag
-   * wrong tells them their ordinary procedural question needs a lawyer, or fails
-   * to tell them that a question about their odds does.
-   */
-  console.log(
-    `  chat routing      ${chat.blockCorrect}/${chat.total}   (target all)      ` +
-      `${chat.blockCorrect === chat.total ? "PASS" : "FAIL"}   which published block answers the question`,
-  );
-  console.log(
-    `  chat advice flag  ${chat.adviceCorrect}/${chat.total}   (target all)      ` +
-      `${chat.adviceCorrect === chat.total ? "PASS" : "FAIL"}   whether the question is one only a licensee may answer`,
-  );  console.log("");
+  console.log("");
 
   for (const [label, entries] of [
     ["WRONG-STAGE CONTENT SHOWN", wrongStageShown],
@@ -586,13 +568,6 @@ function report(
     console.log("");
   }
 
-  if (chat.failures.length > 0) {
-    console.log("CHAT:");
-    console.log("");
-    for (const failure of chat.failures) console.log(`  ${failure}`);
-    console.log("");
-  }
-
   if (deadlines.failures.length > 0) {
     console.log("DEADLINE FAILURES:");
     for (const failure of deadlines.failures) console.log(`  ${failure}`);
@@ -609,7 +584,6 @@ function report(
 
   const failed =
     deadlines.failures.length > 0 ||
-    chat.failures.length > 0 ||
     (results.length > 0 &&
       (stageAccuracy < 90 ||
         wrongStageShown.length > 0 ||

@@ -11,7 +11,7 @@
  *                 reading's own facts (the amount the reading wrote, checked against the story's words by the reader);
  *                 a guest's reading is never used (guests get no AI, and no name is sent: privacy/nameLabels.ts).
  *   kind          never offered here (site owner, 29 Nov 2026, finding E): the Understood step shows "Kind of claim" with
- *                 the kind the person picked or "not chosen yet" (flow/understoodLines.ts); it is asked on
+ *                 the kind the person picked or "not chosen yet" (that step was removed); it is asked on
  *                 the Questions page (owner's change B, 26 Nov 2026).
  *   never         a slot the person already answered, said "not sure" to, removed, or said "not right" to is left alone.
  *
@@ -213,7 +213,7 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   // The law-list ids the reading picked (site owner, 2 Dec 2026): ids only, checked on page 2 before any is shown.
   if (reading?.advice?.length) next.adviceIds = [...reading.advice];
   // The kind of claim is never offered from the story here (site owner, 29 Nov 2026, finding E): the Understood step's
-  // "Kind of claim" line shows the kind the person picked or "not chosen yet" (flow/understoodLines.ts), and the person
+  // "Kind of claim" line showed the kind the person picked or "not chosen yet" (that step was removed), and the person
   // picks it on the Questions page. It was offered when exactly one kind's first word was in the AI's matter title, so
   // two readings of one story showed different lines.
   return next;

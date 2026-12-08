@@ -186,7 +186,6 @@ function main(): void {
     // up with; the per-file check above is what confirms each declares
     // response_format.
     "src/lib/case-system/caseReview/caseReviewModel.ts",
-    "src/lib/case-system/chat/libraryChat.ts",
     "src/lib/case-system/intake/storyAnswerProposals.ts",
     // Added 2026-10-08: the case reader. JSON output; every item is dropped
     // unless its quote is the person's own words (caseReader.ts

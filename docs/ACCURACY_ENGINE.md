@@ -857,13 +857,16 @@ An enum, two lists of ids from fixed catalogues, two booleans. The answer a
 person reads is the published block, rendered through `renderStageAnswer`, past
 the output guard, exactly as the stage route would render it.
 
+All three pieces are gone: the route was removed 2026-10-14, and `libraryChat.ts` and
+`assembleChatAnswer.ts`, left with no caller, were deleted on 8 Dec 2026.
+
 | Piece | What it is |
 |---|---|
 | `libraryChat.ts` | the catalogues, the prompt, and `validateSelection` |
 | `assembleChatAnswer.ts` | ids to guarded content. No model, no network |
 | `POST /api/case/chat` | the runtime door |
-| `test:library-chat` | 22 offline checks on the gate |
-| `chatCases.ts` | 5 scored cases in the eval, because routing is a judgment call |
+| `test:library-chat` | 22 offline checks on the gate (deleted 8 Dec 2026) |
+| `chatCases.ts` | 5 scored cases in the eval, because routing is a judgment call (deleted 8 Dec 2026) |
 
 **An invented block id is dropped, never repaired.** No nearest-match. A
 hallucinated id is the model saying it wanted to answer something we have not
@@ -1868,8 +1871,8 @@ own section) -- labelled "referred to in ...". "s. 35" is never followed
 passages the analysis cited with a verified quote, verbatim, behind
 `APPLIED_LAW=off`.
 
-**Not done yet.** The chat (`chat/libraryChat.ts`) still selects published
-blocks only.
+**Not done yet.** The ids-only chat (`chat/libraryChat.ts`) selected published
+blocks only; it had no caller and was deleted on 8 Dec 2026.
 
 **How it is measured (2026-10-05).** `scripts/eval/retrievalRecallSet.ts`: 50
 stories in people's words, 63 labelled provisions, every label confirmed by

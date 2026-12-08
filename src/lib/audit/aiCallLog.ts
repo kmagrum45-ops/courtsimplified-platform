@@ -76,12 +76,6 @@ export type AiCallType =
    */
   | "stage-resolver"
   /**
-   * Chat item 6: the library chat. It SELECTS published blocks by id and never
-   * writes prose, so what is worth auditing is which content it chose and
-   * whether it invented an id.
-   */
-  | "library-chat"
-  /**
    * 2026-09-28. Proposes answers the opening story already gives, each tied
    * to a code-verified quote. The user confirms every one. See
    * storyAnswerProposals.ts.

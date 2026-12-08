@@ -167,11 +167,6 @@
       "reason": "no reason recorded; passed locally (6 Nov 2026) with no model or database: candidate to add to CI (owner to decide)"
     },
     {
-      "file": "scripts/verification/verifyLibraryChat.ts",
-      "script": "test:library-chat",
-      "reason": "no reason recorded; passed locally (6 Nov 2026) with no model or database: candidate to add to CI (owner to decide)"
-    },
-    {
       "file": "scripts/verification/verifyLsoDemoCases.ts",
       "script": "test:lso-demo-cases",
       "reason": "failing-first suite (its header: \"expected to fail today\" — cases 3, 4, 12, 13 and\"); not run in this audit"
