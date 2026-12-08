@@ -294,6 +294,8 @@ function HomeLocationGateContent() {
 
   /** Commits to a path and leaves the gate. Only ever called from a user action. */
   function openIntake(key: string, chosenPath: BuilderDraftCourtPath, answers: { question: string; answer: string }[] = []) {
+    // The halt offers no way on, from any control (owner's note 8 Dec 2026, item 2; the everywhere review of #706).
+    if (safetyHalt) return;
     if (opening) return;
     setOpening(key);
     // The story reading's own buttons accept the reading: its other party goes on the record (B1).
@@ -438,6 +440,8 @@ function HomeLocationGateContent() {
   }
 
   async function continueToIntake() {
+    // The halt offers no way on, from any control (owner's note 8 Dec 2026, item 2; the everywhere review of #706).
+    if (safetyHalt) return;
     if (!isOntarioReady || !path || checking || requestRef.current.pending) return;
     if (await noticeFirst()) return;
 

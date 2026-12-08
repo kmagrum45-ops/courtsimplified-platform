@@ -265,6 +265,18 @@ export function wayOnOutsideHalt(text: string): string[] {
   return outside;
 }
 
+/** The way-on handlers a screen defines (continueToIntake, openIntake, handleAnalyze) whose first statement (comments
+ * aside) is not `if (safetyHalt) return;`. */
+export function handlerWithoutHaltReturn(text: string): string[] {
+  const out: string[] = [];
+  const def = /(?:async\s+)?function\s+(continueToIntake|openIntake|handleAnalyze)\s*\([^)]*\)[^{]*\{/g;
+  for (let found = def.exec(text); found; found = def.exec(text)) {
+    const body = text.slice(found.index + found[0].length).split("\n").map((line) => line.trim()).filter((line) => line && !line.startsWith("//"));
+    if (!/^if \(safetyHalt\) return;/.test(body[0] ?? "")) out.push(found[1]);
+  }
+  return out;
+}
+
 function verifyHaltOffersNoWayOn(): void {
   const halting = filesUnder("app").filter((file) => /\[\s*safetyHalt\s*,\s*setSafetyHalt\s*\]\s*=\s*useState/.test(read(file)));
   check("screens that halt on present danger were found", halting.length >= 2, halting.join(", "));
@@ -272,6 +284,15 @@ function verifyHaltOffersNoWayOn(): void {
     const outside = wayOnOutsideHalt(read(file));
     check(`${file} draws no way on while the halt shows`, outside.length === 0, `Put these inside {safetyHalt ? null : ...}: ${outside.join("; ")}`);
   }
+  // The handlers themselves (the everywhere review of #706, 8 Dec 2026): a control this scan cannot see -- another
+  // component's button that reaches the handler (Civil's review panel "Show my next step" through runContinue), a retry --
+  // must not get through. Every way-on handler a halting screen defines returns first while the halt is set.
+  for (const file of halting) {
+    const unguarded = handlerWithoutHaltReturn(read(file));
+    check(`${file}: every way-on handler returns while the halt is set`, unguarded.length === 0, `Start these with "if (safetyHalt) return;": ${unguarded.join(", ")}`);
+  }
+  check("self-test: a handler with no halt return is caught", handlerWithoutHaltReturn(`async function handleAnalyze() {\n  if (x) return;\n}`).length === 1);
+  check("self-test: a handler that returns on the halt passes", handlerWithoutHaltReturn(`async function handleAnalyze() {\n  // why\n  if (safetyHalt) return;\n}`).length === 0);
   // Self-tests: a Continue outside the block is caught; the same Continue inside it is not.
   check("self-test: a Continue beside the halt is caught", wayOnOutsideHalt(`{safetyHalt ? <p/> : null}\n<button onClick={continueToIntake}>Continue</button>`).length === 1);
   check("self-test: a Continue inside the halt block passes", wayOnOutsideHalt(`{safetyHalt ? null : (<>\n<button onClick={continueToIntake}>Continue</button>\n</>)}`).length === 0);

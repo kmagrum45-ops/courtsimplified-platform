@@ -685,6 +685,9 @@ export default function CivilIntake({ onComplete, caseId, location, initialStory
   useContinueHandler("civil", () => { void handleAnalyze(); });
 
   async function handleAnalyze() {
+    // The halt offers no way on, from any control: this file's buttons, its retry, and the review panel's "Show my next
+    // step", which reaches this through runContinue("civil") (owner's note 8 Dec 2026, item 2; the everywhere review of #706).
+    if (safetyHalt) return;
     if (analysisRequest.current.pending) return;
     try {
       await analysisRequest.current.run(async (signal) => {

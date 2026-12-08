@@ -47,8 +47,28 @@ Not changed, for the owner (a decision, not a fix):
 
 ## Owner
 
-The halt is one state per page (safetyHalt). Each page hides every way on while it is set. No new copy of the
-message; no new wording.
+The halt is one state per page (safetyHalt). Each page hides every way on while it is set, and every way-on handler
+(continueToIntake, openIntake, handleAnalyze) returns while it is set, so a control the page does not draw itself (the
+review panel's "Show my next step", which reaches handleAnalyze through runContinue("civil"), IntakeRecovery.tsx:485) or
+a retry cannot get through. No new copy of the message; no new wording.
+
+## The everywhere review (separate agent, 8 Dec 2026), and what is NOT fixed here
+
+Fixed in this PR after the review: the three handlers return on the halt (review items 7, 8); the guard checks it.
+
+Not fixed here, each a decision for the owner (the halt lives only in page memory today):
+1. Refresh or Back loses the halt (HomeLocationGate.tsx:188, CivilIntake.tsx:572 are useState); on Small Claims the saved
+   questions come back and their "Show my case" (CaseQuestions.tsx:178-192) goes on. Holding it needs the halt saved with
+   the case: storing a safety finding about a person is sensitive data.
+2. The tribunal rule answers before the safety pass (HomeLocationGate.tsx:452-457): a tribunal story is never checked.
+3. A check that fails twice carries on (fails open by design, clientSafetyCheck.ts), and the Small Claims two pages reach
+   no analyze route: /api/case/understand and /api/case/read run no safety pass, so there is no server backstop.
+4. The server records a danger result and never stops the analysis (analysisSafetyGate.ts:15-18; civil/analyze 135-150).
+5. Family: page 1 halts it (HomeLocationGate.tsx:373), the builder never does (FamilyIntake.tsx:930-943) under words that
+   say it cannot continue.
+6. Guests: the safety route refuses them (route.ts:60) and the page goes on; guests were removed (sign-in first), so this
+   is reachable only if a guest path returns.
+7. Editing the story never clears the halt: the person stays stopped until they reload.
 
 ## Files changed
 
