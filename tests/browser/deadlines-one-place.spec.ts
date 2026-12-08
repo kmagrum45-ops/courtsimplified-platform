@@ -101,8 +101,10 @@ for (const court of ["civil", "family"] as const) {
       // A date the step counts a deadline from, given on the case page (as retest-29oct D1), so both pages have one.
       const dates = page.getByTestId("stage-answer-dates");
       if (await dates.isVisible({ timeout: 15_000 }).catch(() => false)) {
-        const later = dates.getByTestId("stage-answer-date-later").first();
-        if (await later.count()) await later.getByRole("button", { name: "Add it" }).click();
+        // A date not known shows "Add it" (stage-answer-date-later); a rough time the story gave is said as held, with "Add the
+        // date" (stage-answer-date-held, fix/rough-date-held, the owner's wording of 7 Dec 2026). Either opens the date box.
+        const later = dates.getByTestId("stage-answer-date-later").or(dates.getByTestId("stage-answer-date-held")).first();
+        if (await later.count()) await later.getByRole("button", { name: /^(Add it|Add the date)$/ }).click();
         const question = dates.getByTestId("stage-answer-date-question").first();
         if (await question.count()) {
           await question.locator('input[type="date"]').fill("2026-03-10");
