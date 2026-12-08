@@ -2069,7 +2069,7 @@ export default function StageAnswerPanel({
                   const asks = asksExactDay && offerChoices.choiceOf(exactDayKey(question.id)) === null;
                   const [before, after] = (asks ? HELD_ROUGH_DATE : HELD_ROUGH_DATE_LINE).replace("{label}", FACT_LABEL[roughFact as SlotFact]).split("{held}");
                   return (
-                    <p key={question.id} data-testid="stage-answer-date-held" data-asks={asks ? "yes" : "no"} className="text-sm text-[#16302b]">
+                    <p key={question.id} data-testid="stage-answer-date-held" data-question-id={question.id} data-asks={asks ? "yes" : "no"} className="text-sm text-[#16302b]">
                       {before}<span data-testid="stage-answer-date-rough" data-fact={roughFact}>{rough}</span>{after}{" "}
                       <button type="button" data-testid="stage-answer-date-change" onClick={() => setOpenedLater((now) => ({ ...now, [question.id]: true }))} className="font-semibold text-[#2f7d67] underline">{ADD_EXACT_DATE}</button>
                       {asks ? (

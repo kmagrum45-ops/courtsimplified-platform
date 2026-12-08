@@ -18,7 +18,10 @@
  *   the Family triage        [data-testid=triage-question][data-question]
  *   the stage question       [data-testid=stage-confirmation]
  *   the kind-of-claim card   [data-testid=claim-type-suggestion]
- *   the step page's dates    [data-testid=stage-answer-date-question][data-question-id]
+ *   the step page's dates    [data-testid=stage-answer-date-question][data-question-id], and the exact day of a date
+ *                            held to the month ("...: March 2026 (day not given yet). Can you give the exact date?"),
+ *                            [data-testid=stage-answer-date-held][data-asks=yes][data-question-id], asked as the same
+ *                            date question; "I don't know the day" answers it as unsure (owner's note, 8 Dec 2026, item 6)
  *   the review's own boxes    [data-testid=intake-entry][data-empty=true] (an empty box asks for its fact)
  *   the Small Claims form    [data-testid=sc-intake-documents][data-empty=true] ("What documents already exist?", nothing ticked)
  *   the chat's story box     textarea[aria-describedby=guided-story-guidance] (Small Claims), fact "story", asked
@@ -172,6 +175,9 @@ const SCAN = `(() => {
     ["triage", "[data-testid=triage-question]", (el) => [el.getAttribute("data-question")]],
     ["stage", "[data-testid=stage-confirmation]", () => ["stage-confirmation"]],
     ["date", "[data-testid=stage-answer-date-question]", (el) => [el.getAttribute("data-question-id")]],
+    // Page 2's "Can you give the exact date?" for a date held to the month (#701): the same date question, asked again for
+    // its day. Only while it asks (data-asks=yes); the case page's line is shown, not asked.
+    ["date", "[data-testid=stage-answer-date-held][data-asks=yes]", (el) => [el.getAttribute("data-question-id")]],
     // An empty, editable box in the review asks for its fact; so does the Small Claims form's documents list with nothing ticked.
     // Every review entry is SEEN, and asked only while empty (blind-spot check, 24 Nov 2026: the filled ones were "blind").
     ["review-entry", "[data-testid=intake-entry]", (el) => el.getAttribute("data-empty") === "true" ? [el.getAttribute("data-field")] : []],
@@ -245,6 +251,11 @@ const SCAN = `(() => {
     // An answer control of the chat's question, pressed: that question is answered (chatQuestionAnswered).
     if (chatKey && (id === "guided-form-next" || id === "guided-form-from-story-yes" || id === "guided-form-from-story-unsure" || id.startsWith("guided-option-"))) chatPressed.add(chatKey);
     if (id === "triage-answer-not-yet" && triageKey) skipped.add("triage|" + triageKey);
+    // "I don't know the day" (page 2, #701): the exact-day ask is answered, as unsure.
+    if (id === "stage-answer-date-decline") {
+      const heldId = target.closest("[data-testid=stage-answer-date-held]")?.getAttribute("data-question-id");
+      if (heldId) { skipped.add("date|" + heldId); answer("date", heldId); }
+    }
     // The proposal card: read the ticks at the click itself. The scan runs every 200 ms, and an
     // untick followed at once by "continue" could otherwise leave the card's last-scanned ticks,
     // recording an unticked row as confirmed (m04-tenant, CI 29 Oct: a false "asked twice").
