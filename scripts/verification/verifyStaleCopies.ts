@@ -12,7 +12,7 @@
  *       case snapshot ("Parties recorded"), the case file page ("Other side") and "What we have so far"; the person's own
  *       name from the Parties record in the case record (exhibit book, child support); the case review told only yes or
  *       no (partiesHeld.ts);
- *       The review's "The other party" names every defendant too (caseFile.ts otherSideWords; Chrome pass 2, C.4);
+ *       The review's "The other party" names every defendant too (caseFile/otherParty.ts otherPartyOf; Chrome pass 2, C.4);
  *   (d) S6, being sued: "I disagree that I owe $4,200" is the claim against them, and the story's other party titles the
  *       case;
  *   (e) a draft made from the case keeps what the case said (drafts/draftFreshness.ts madeFrom), and the drafts page says
@@ -26,7 +26,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { costsIn, lossesIn, lostPayIn } from "../../src/lib/case-system/caseFile/storyFacts";
 import { storyLines } from "../../src/lib/case-system/caseFile/storyLines";
-import { caseFileOf, otherSideWords } from "../../src/lib/case-system/caseFile/caseFile";
+import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
+import { otherPartyOf } from "../../src/lib/case-system/caseFile/otherParty";
 import { draftChanges, madeFromOf } from "../../src/lib/case-system/drafts/draftFreshness";
 import { readCaseDrafts, validateDraft } from "../../src/lib/case-system/drafts/caseDrafts";
 import { partyNames, type Party } from "../../src/lib/case-system/parties/parties";
@@ -103,16 +104,16 @@ const list: Party[] = [
 const names = partyNames(list);
 check("(c) partyNames: the person and both defendants, each its own name", names.you === "Test Plaintiff" && JSON.stringify(names.others) === JSON.stringify(["Circle K Convenience Stores Ltd.", "Test Manager"]), JSON.stringify(names));
 check("(c) an older case with no record: the form's copies", JSON.stringify(partyNames([], { you: "A B", other: "C D" })) === JSON.stringify({ you: "A B", others: ["C D"] }));
-check("(c) the case snapshot's \"Parties recorded\" reads partyNames", /partyNames\(caseFile\?\.parties\.recorded/.test(read("app/builder/_components/IntelligenceOverviewPanel.tsx")));
-check("(c) the case file page's \"Other side\" reads partyNames, every other party", /partyNames\(file\.parties\.recorded/.test(read("app/cases/[id]/case-file/page.tsx")) && /names\.others\.join\("; "\)/.test(read("app/cases/[id]/case-file/page.tsx")));
-check("(c) \"What we have so far\" reads partyNames", /partyNames\(file\.parties\.list\)/.test(read("app/cases/_components/CaseFilePanel.tsx")));
+check("(c) the case snapshot's \"Parties recorded\" reads the other party owner", read("app/builder/_components/IntelligenceOverviewPanel.tsx").includes("otherPartyOf(caseFile"));
+check("(c) the case file page's other side reads the other party owner, every other party", read("app/cases/[id]/case-file/page.tsx").includes("otherPartyOf(file"));
+check("(c) \"What we have so far\" reads the other party owner", read("app/cases/_components/CaseFilePanel.tsx").includes("otherPartyOf(file)"));
 // Chrome pass 2 on #550 (C.4): after the amount was changed, the review's "The other party" showed only Circle K while
-// the Parties step listed both defendants. The review's held line reads otherSideWords, which reads partyNames.
+// the Parties step listed both defendants. The review's held line reads the other party owner (caseFile/otherParty.ts).
 {
   const both = caseFileOf(checkpoint("small-claims", { situation: { record: { where: "starting", filed: "nothing", court: "small-claims" } }, caseFile: { parties: { version: 1, declined: [], list } } }), null);
-  check("(c) C.4: the other side in words is every defendant (otherSideWords)", otherSideWords(both) === "Circle K Convenience Stores Ltd.; Test Manager", otherSideWords(both) ?? "");
-  check("(c) C.4: otherSideWords reads partyNames", /export function otherSideWords[\s\S]*?partyNames\(file\.parties\.list\)\.others/.test(read("src/lib/case-system/caseFile/caseFile.ts")));
-  check("(c) C.4: the review's held line names the other side through otherSideWords", /const heldWords = \(file: CaseFile, fact: SlotFact \| undefined, slot: Slot\) => fact === "otherParty" && slot\.state === "answered" && otherSideWords\(file\)/.test(panel));
+  check("(c) C.4: the other side in words is every defendant (otherPartyOf)", otherPartyOf(both).words === "Circle K Convenience Stores Ltd.; Test Manager", otherPartyOf(both).words);
+  check("(c) C.4: otherPartyOf reads partyNames", read("src/lib/case-system/caseFile/otherParty.ts").includes("partyNames(others)"));
+  check("(c) C.4: the review's held line names the other side through the owner", panel.includes("otherPartyOf(file).held"));
 }
 check("(c) the case record's name for the person is the Parties record's (exhibit book, child support)", (read("src/lib/case-system/caseRecord.ts").match(/partyNames\(/g) ?? []).length === 2);
 const master = { intakeData: { courtPath: "small-claims", extra: { yourRole: "Plaintiff / claimant" } }, intakeCheckpoint: checkpoint("small-claims", { situation: { record: { where: "starting", filed: "nothing", court: "small-claims" } }, caseFile: { parties: { version: 1, declined: [], list: [list[0], { ...list[1], details: { ...list[1].details, street: "100 Sample Road" } }] } } }) };

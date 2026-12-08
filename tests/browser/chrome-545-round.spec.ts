@@ -26,6 +26,7 @@ import { serveModelStandIns } from "./harness/thisCommitServer";
 import { openBuilder } from "./harness/builderGate";
 import { recordInitialUnknowns, tickIfAsked } from "./harness/intakeReview";
 import { STORY_LABEL } from "../../src/lib/case-system/copy/storyGuidance";
+import { OTHER_PARTY_LABEL } from "../../src/lib/case-system/caseFile/otherParty";
 import { giveOtherPartyName, otherPartyEntry } from "./harness/partiesDriver";
 import { answerTriage, takeTriageOffer } from "./harness/triageAnswer";
 
@@ -176,7 +177,8 @@ for (const court of ["civil", "family"] as const) {
       await confirmAgain(page, id, court);
       await page.goto(`/cases/${id}/case-file`);
       await expect(page.locator("article[data-testid=case-file]")).toBeVisible({ timeout: 90_000 });
-      await expect(page.locator("article[data-testid=case-file]"), "B7: the case file shows the other party").toContainText(`Other side: ${name}`, { timeout: 30_000 });
+      // The one label every screen puts on the other party's line (otherParty.ts OTHER_PARTY_LABEL, #679), never a page's own words.
+      await expect(page.locator("article[data-testid=case-file]"), "B7: the case file shows the other party").toContainText(`${OTHER_PARTY_LABEL}: ${name}`, { timeout: 30_000 });
       if (court !== "family") await expect(page.getByTestId("case-file-amount"), "B7: the case file shows the amount").toContainText(/\$5,200(\.00)?\b/);
       else await expect(page.getByTestId("case-file-amount"), "B7: no amount line when none is recorded").toHaveCount(0);
     } finally {

@@ -368,6 +368,7 @@
     "test:places-list": "node --import tsx scripts/verification/verifyPlacesList.ts",
     "test:role-tables": "node --import tsx scripts/verification/verifyRoleTables.ts",
     "test:side-one-owner": "node --import tsx scripts/verification/verifySideOneOwner.ts",
+    "test:other-party-one-owner": "node --import tsx scripts/verification/verifyOtherPartyOneOwner.ts",
     "test:form-one-owner": "node --import tsx scripts/verification/verifyFormOneOwner.ts",
     "test:amount-one-owner": "node --import tsx scripts/verification/verifyAmountOneOwner.ts",
     "test:amount-one-reader": "node --import tsx scripts/verification/verifyAmountOneReader.ts",

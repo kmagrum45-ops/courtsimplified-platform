@@ -1,0 +1,72 @@
+/**
+ * THE OTHER PARTY: THE ONE OWNER (site owner's memory job, round 20, 7 Dec 2026; places list
+ * docs/status/places/fix-other-party-one-owner.md).
+ *
+ * Who the person's case is with, read ONCE from the case record: the parties record (each other party its own name and,
+ * when the person said, its kind), else the case file's otherParty slot (a name given on the home page, in the chat or in
+ * the review), else -- only when the case holds nothing and was not told "removed" -- the analysis copy an older saved case
+ * kept. Every page, card, form, PDF and AI call that shows or sends the other party reads it from here; nothing asks the
+ * person for what it holds (a name the AI read from the story is a suggestion with its source: story/storyOffers.ts offers
+ * it once, the person confirms, then it is held and never offered again).
+ *
+ * Names reach the AI only through privacy/nameLabels.ts (withNameLabelsFor): the builder module aiContext/otherParty.ts
+ * gives the AI `aiLabel`, never the name text.
+ */
+import { partyName, partyNames, type Party, type PartyKind } from "../parties/parties";
+import type { CaseFile } from "./caseFile";
+
+/** The one label every screen puts on the other party's line (the Change dialog, page 2, the case page, the review). */
+export const OTHER_PARTY_LABEL = "The other party";
+
+/** What the AI is told in place of the name (the same label privacy/nameLabels.ts puts on the first other party). */
+export const OTHER_PARTY_AI_LABEL = "[the other party]";
+
+export type HeldOtherParty = {
+  /** Each other party's own name, in order. Empty when the case holds none. */
+  names: string[];
+  /** Each one with its kind when the person said whether it is a person or a company, else null. */
+  parties: { name: string; kind: PartyKind | null }[];
+  /** The names as one line ("Circle K Convenience Stores Ltd.; Test Manager"), "" when none. */
+  words: string;
+  /** The label every screen uses for the line. */
+  label: string;
+  /** Whether the case holds a name. */
+  held: boolean;
+  /** Where the names came from: the parties record, the otherParty slot, an older saved copy, or nowhere. */
+  source: "record" | "slot" | "older-copy" | "none";
+  /** What the AI is given instead of the names: "[the other party]" with the number of parties, never a name. */
+  aiLabel: string;
+};
+
+const NOBODY: HeldOtherParty = { names: [], parties: [], words: "", label: OTHER_PARTY_LABEL, held: false, source: "none", aiLabel: "" };
+
+/** The AI's words for this many other parties ("[the other party]", "[the other party], [other party 2]"), no name in them. */
+export function otherPartyAiLabel(count: number): string {
+  return Array.from({ length: count }, (_, i) => (i === 0 ? OTHER_PARTY_AI_LABEL : `[other party ${i + 1}]`)).join(", ");
+}
+
+/**
+ * The other party the case holds. `file` is a case file (or any record with its `parties` and `otherParty`); `olderCopy` is
+ * the analysis copy an older saved case kept, read only when the case holds nothing and nothing was removed.
+ */
+export function otherPartyOf(file: Pick<CaseFile, "parties" | "otherParty"> | null | undefined, olderCopy = ""): HeldOtherParty {
+  // No case file loaded: only the older copy can say.
+  if (!file) return olderCopy.trim() ? build([{ name: olderCopy.trim(), kind: null }], "older-copy") : NOBODY;
+  const slot = file.otherParty;
+  // Removed (or, with nothing recorded, "not sure"): the case says so, so no older copy comes back (caseFileOfMaster.ts heldWordsOf).
+  if (slot.removed) return NOBODY;
+  const others: Party[] = file.parties.recorded ? file.parties.list.filter((party) => party.side === "other" && partyName(party)) : [];
+  const fromRecord = partyNames(others).others;
+  if (fromRecord.length) {
+    return build(others.filter((party) => partyName(party)).map((party) => ({ name: partyName(party), kind: party.kind ?? null })), "record");
+  }
+  if (slot.state === "unsure") return NOBODY;
+  if (slot.state === "answered" && typeof slot.value === "string" && slot.value.trim()) return build([{ name: slot.value.trim(), kind: null }], "slot");
+  if (olderCopy.trim()) return build([{ name: olderCopy.trim(), kind: null }], "older-copy");
+  return NOBODY;
+}
+
+function build(parties: { name: string; kind: PartyKind | null }[], source: HeldOtherParty["source"]): HeldOtherParty {
+  const names = parties.map((party) => party.name);
+  return { names, parties, words: names.join("; "), label: OTHER_PARTY_LABEL, held: true, source, aiLabel: otherPartyAiLabel(names.length) };
+}

@@ -24,6 +24,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useIntakeRecovery } from "./IntakeRecovery";
 import { holdOpenEdit } from "./openEdits";
+import { OTHER_PARTY_LABEL } from "../../src/lib/case-system/caseFile/otherParty";
 import { caseFileOf, type CaseFile, type ChangeInput, type SlotFact } from "../../src/lib/case-system/caseFile/caseFile";
 import { notMarriedOf, withoutMarriedOnly } from "../../src/lib/case-system/family/marriedOnly";
 import { writeChange } from "./caseWrite";
@@ -43,7 +44,7 @@ export const FACT_LABEL: Record<SlotFact, string> = {
   servedDate: "Day you got the papers",
   claimAgainstYouServedDate: "Day the defendant's claim was served",
   amount: "Amount",
-  otherParty: "The other party",
+  otherParty: OTHER_PARTY_LABEL,
   children: "Children",
   married: "Married to the other person",
   marriedWhere: "Where you married",

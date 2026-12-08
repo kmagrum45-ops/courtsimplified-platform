@@ -411,6 +411,16 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
     const named = new RegExp(journey.stated.otherParty, "i");
     rows.push(row("(y) other party named", !line ? ["no line names the other party"] : named.test(line.text) ? [] : [`the other party line shows "${line.text.replace(/\s+/g, " ").slice(0, 80)}", not ${journey.stated.otherParty}`]));
   }
+  // (y2) EVERY element that renders the other party (data-fact="otherParty") names the party the story names, on page 2, the
+  // case page and the case page after a reload, and never a relationship word ("Your ex", "Your landlord"): the owner's
+  // Chrome run, 7 Dec 2026 (page 2 "not shown", story 17's case page "Your ex"). Where (y) reads the one line, this reads
+  // every marked element and fails when none is marked.
+  if (journey.stated.otherParty && saved.otherPartyGiven && (saved.screen === "Next step: Your case, together" || saved.screen === "Case page" || saved.screen === "Case page after a reload")) {
+    const named = new RegExp(journey.stated.otherParty, "i");
+    const els = (saved.facts ?? []).filter((each) => each.fact.split(/\s+/).includes("otherParty")).map((each) => each.text);
+    const problems = !els.length ? ["no element is marked data-fact=otherParty"] : els.flatMap((text) => [...(named.test(text) ? [] : [`an element marked otherParty shows "${text.replace(/\s+/g, " ").slice(0, 80)}", not ${journey.stated.otherParty}`]), ...(/\byour (?:ex|landlord|roommate|neighbour|neighbor)\b/i.test(text) ? [`it uses a relationship word: "${text.replace(/\s+/g, " ").slice(0, 80)}"`] : [])]);
+    rows.push(row("(y2) every other-party element names them", problems));
+  }
   // Phone size (owner, 2 Dec 2026, item 5): nothing cut off. The page never runs past the screen's width, and no button, box
   // or link sits past its edge (buttons reachable; autosave is the same rules' (saved) and reload rows at phone size).
   if (saved.phone) rows.push(row("(phone) nothing cut off", [...(saved.phone.overflowPx > 1 ? [`the page is ${saved.phone.overflowPx}px wider than the phone's screen`] : []), ...saved.phone.cutOff.map((name) => `cut off at the screen's edge: "${name}"`)]));
