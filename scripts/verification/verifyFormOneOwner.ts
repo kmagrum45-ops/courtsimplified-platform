@@ -134,11 +134,15 @@ const siteFiles = [...walk("app"), ...walk("src")];
   const screen = read("app/_components/NextStepPractical.tsx");
   const formLines = (screen.match(/Form \{form\.number\}/g) ?? []).length;
   const feeLines = (screen.match(/\$\{fee\.amount\}/g) ?? []).length;
-  const formFacts = (screen.match(/data-fact="form"/g) ?? []).length;
-  const feeFacts = (screen.match(/data-fact="fee"/g) ?? []).length;
-  check(`every form line of the card carries data-fact="form" (${formFacts} of ${formLines})`, formLines > 0 && formFacts >= formLines);
-  check(`every fee line of the card carries data-fact="fee" (${feeFacts} of ${feeLines})`, feeLines > 0 && feeFacts >= feeLines);
-  check("page 2's filled forms and own-claim fee carry the attributes", /data-fact="form"/.test(read("app/builder/_flow/CaseTogether.tsx")) && /data-fact="fee"/.test(read("app/builder/_flow/ResultsBlocks.tsx")));
+  // Each line carries its mark through mark(): data-fact for the person's own step, data-other-step for another, optional step's
+  // card (the own-claim card on page 2; fix/own-claim-card-tags), so a page's case form and fee are never read from that card.
+  const formFacts = (screen.match(/\{\.\.\.mark\("form"\)\}/g) ?? []).length;
+  const feeFacts = (screen.match(/\{\.\.\.mark\("fee"\)\}/g) ?? []).length;
+  check(`every form line of the card carries the form mark (${formFacts} of ${formLines})`, formLines > 0 && formFacts >= formLines);
+  check(`every fee line of the card carries the fee mark (${feeFacts} of ${feeLines})`, feeLines > 0 && feeFacts >= feeLines);
+  check("the mark is data-fact for the person's own step and data-other-step only when the card is another step's", /otherStep \? \{ "data-other-step": fact \} : \{ "data-fact": fact \}/.test(screen));
+  const results = read("app/builder/_flow/ResultsBlocks.tsx");
+  check("page 2's filled forms carry data-fact=\"form\"; the own-claim card's forms and its answer fee are another step's", /data-fact="form"/.test(read("app/builder/_flow/CaseTogether.tsx")) && /<NextStepPractical stepId=\{ownClaim\.stepId\}[^>]*\botherStep\b/.test(results) && /own-claim-answer-fee" data-other-step="fee"/.test(results));
 }
 
 // 5. THE COUNT.
