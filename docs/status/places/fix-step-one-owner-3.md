@@ -1,7 +1,8 @@
-# Places list: fix/step-one-owner-2 (step: one step on every page; "Where the case is" read from the owner)
+# Places list: fix/step-one-owner-3 (step: one step on every page; "Where the case is" read from the owner)
 
-Round 20, stream a1, fact 3 (step). Branch `fix/step-one-owner-2`, stacked on `fix/dates-one-owner-2` (PR #685), itself stacked on `fix/side-finish-2`
-(#683). The full step list is `fix-step-one-owner.md` (103 places) and `fact-step.md`; the owner is `src/lib/case-system/caseStep.ts`
+Round 20, stream a1, fact 3 (step). Branch `fix/step-one-owner-3`: the three step commits of `fix/step-one-owner-2` (#688, closed), re-applied on
+main 34e34a7d (8 Dec 2026) instead of merging main into a branch stacked on old copies of #683 and #685, which reached main in other forms. The
+full step list is `fix-step-one-owner.md` (103 places) and `fact-step.md`; the owner is `src/lib/case-system/caseStep.ts`
 (`stepOfCase`, `chosenStepIn`, `chosenStepFor`, `caseStageWords`).
 
 ## The fact
@@ -24,7 +25,9 @@ Stored: master_result.position.stepId and confirmedStage (casePosition.ts:54-71)
 Worked out: src/lib/case-system/caseStep.ts stepOfCase (:113), chosenStepIn (:131), caseStageWords (:176).
 Shown (each now reads stepOfCase, or the slot with stepOfCase beside it):
 - app/cases/_components/CaseFilePanel.tsx "Where the case is" (this branch: shows `step` when the slot is not answered, marked suggested; data-fact="step").
-- app/cases/[id]/layout.tsx:263 and app/cases/[id]/page.tsx:213 (the two callers; they pass `stepOfCase(master, courtPath)`).
+- app/cases/[id]/layout.tsx:270 and app/cases/_components/CaseFactsPanel.tsx:32 (the two callers; they pass `stepOfCase(master, courtPath)`).
+  Main moved the case page's own call (page.tsx:213) into CaseFactsPanel (#682), which the case page and the Forms tab both draw, so the
+  step is passed there once and both pages get it; page.tsx is unchanged.
 - app/cases/[id]/layout.tsx:295 the header's top line (data-fact="step", from the side branch).
 - app/forms/FormsWorkspace.tsx:898 the forms page's top line (data-fact="step", side branch).
 - app/_components/SituationQuestions.tsx:219 page 1 / page 2's top line (data-fact="step", side branch).
@@ -41,46 +44,17 @@ grep `stepOfCase`, `chosenStepFor`, `caseStageWords`, "Where the case is", "Wher
 
 ## Site files this branch changes
 
-app/cases/_components/CaseFilePanel.tsx, app/cases/[id]/layout.tsx, app/cases/[id]/page.tsx, app/builder/_components/StageAnswerPanel.tsx.
-
-Every site file against main (this branch is stacked; the earlier branches' files are in fix-side-finish-2.md and fix-dates-one-owner-2.md):
-- app/_components/AskedField.tsx
-- app/_components/ChangeAnswer.tsx
-- app/_components/IntakeReviewPanel.tsx
+Every site file against main (git diff --stat origin/main, 8 Dec 2026):
 - app/_components/SituationQuestions.tsx
-- app/builder/_components/CivilIntake.tsx
-- app/builder/_components/FamilyIntake.tsx
-- app/builder/_components/GuidedFormChat.tsx
-- app/builder/_components/IntelligenceOverviewPanel.tsx
 - app/builder/_components/StageAnswerPanel.tsx
-- app/builder/_components/stageFromAnswers.ts
-- app/builder/_flow/CaseTogether.tsx
-- app/builder/page.tsx
 - app/cases/[id]/layout.tsx
-- app/cases/[id]/page.tsx
+- app/cases/_components/CaseFactsPanel.tsx
 - app/cases/_components/CaseFilePanel.tsx
 - app/forms/FormsWorkspace.tsx
-- src/lib/case-system/caseFile/caseFile.ts
-- src/lib/case-system/caseFile/dateSlots.ts
-- src/lib/case-system/caseFile/factMeanings.ts
-- src/lib/case-system/caseFile/factPlaces.ts
-- src/lib/case-system/caseFile/factRegistry.ts
-- src/lib/case-system/caseFile/factTypes.ts
-- src/lib/case-system/caseFile/factsOfQuestion.ts
-- src/lib/case-system/caseFile/side.ts
-- src/lib/case-system/caseFile/sideOfStep.ts
-- src/lib/case-system/caseFile/sideWords.ts
-- src/lib/case-system/caseFile/slotFacts.ts
-- src/lib/case-system/copy/caseWords.ts
-- src/lib/case-system/flow/reviewLines.ts
-- src/lib/case-system/guided-assistant/conversationIntelligenceEngine.ts
-- src/lib/case-system/intakeReview.ts
-- src/lib/case-system/intelligence/narrativePrefill.ts
-- src/lib/case-system/intelligence/smallClaimsIntelligenceEngine.ts
 - src/lib/case-system/situation/situation.ts
-- src/lib/case-system/understanding/understandCase.ts
-- src/lib/content-library/nextStepPractical.ts
-- app/cases/_components/CaseFilePanel.tsx
+
+Re-applied by hand (8 Dec): the forms page's top line keeps main's side words (knownSideOf, #683) with this branch's step part
+(situationLineParts, NOW_LEAD/NOW_TAIL, data-fact="step"); the case header keeps main's caseGuidanceReady (intake gate) import.
 
 Lead's decision (7 Dec): the step has ONE wording everywhere, its title from the stage map. The top line's "now: <question>" now says the step's title
 (src/lib/case-system/situation/situation.ts `situationLineParts`, the title; `situationLine` is built from it) and the step part carries data-fact="step" in
