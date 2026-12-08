@@ -46,6 +46,13 @@ export const NOT_SURE_NOT_ASKED_AGAIN = "Not sure yet (not asked again)";
 /** A box the form (or the questions) already showed and the person left empty: the review lists it once, never asks it again (site owner, 23 Nov 2026). */
 export const NOT_FILLED_IN_YET = "Not filled in yet";
 export const CHANGE_LINK = "Change";
+/**
+ * A rough answer the case holds (the story's "March 2026"): said as what we have, then only the missing detail is asked -- never
+ * the question again (site owner, 7 Dec 2026, decision on #695). {held} is the held words without "(day not given yet)".
+ */
+export const HELD_ROUGH_DATE = "We have the month: {held}. Can you give the exact date?";
+/** The control beside HELD_ROUGH_DATE: opens the date box. */
+export const ADD_EXACT_DATE = "Add the date";
 /** The Form 7A checklist's story screen (one asker, 23 Nov 2026): one Yes for all, "Not right" for each. */
 export const FORM7A_FOUND_QUESTION = "Is this right?";
 export const FORM7A_FOUND_YES = "Yes, that's right";
