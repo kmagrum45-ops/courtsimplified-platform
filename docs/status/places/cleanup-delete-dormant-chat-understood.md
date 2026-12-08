@@ -27,7 +27,7 @@ Deleted with the files:
 
 Lists that named them, entries removed:
 - scripts/verification/notInCi.json (the test:library-chat entry)
-- src/lib/audit/aiCallLog.ts:83 (the "library-chat" call kind, no other user)
+- src/lib/audit/aiCallLog.ts:83 (the "library-chat" call kind: KEPT, with a note; the database CHECK constraint still lists it, and dropping it needs a migration the owner applies)
 - scripts/verification/verifyReachability.ts:77, :90, :103 (DELIBERATELY_DORMANT entries)
 - scripts/verification/caseFileGuardPatterns.ts:169 (pattern ai.libraryChat), caseFileGuardAllowed.json:2391-2401
   (the seed, caseFileGuardBaseline.json, keeps row 143: that is how test:case-file-guard counts it RETIRED)
@@ -62,6 +62,6 @@ caseFile/missingFacts.ts (inventory rows 145 and 150, "Existing duplicate" colum
 - src/lib/case-system/chat/libraryChat.ts (deleted)
 - src/lib/case-system/chat/assembleChatAnswer.ts (deleted)
 - src/lib/case-system/flow/storyStated.ts (comments only)
-- src/lib/audit/aiCallLog.ts (the "library-chat" call kind removed)
+- src/lib/audit/aiCallLog.ts (a note on the "library-chat" call kind: kept for the constraint)
 
 File count of src/lib/case-system: 394 -> 391.

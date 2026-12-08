@@ -76,6 +76,13 @@ export type AiCallType =
    */
   | "stage-resolver"
   /**
+   * The ids-only library chat (chat/libraryChat.ts, deleted 8 Dec 2026). Nothing emits it now. It stays because the
+   * database's call_type CHECK constraint still lists it (supabase/migrations/20261009090000_case_reader_and_case_chat.sql)
+   * and rows logged before may carry it. It goes with the migration that drops it from the constraint (owner applies).
+   * (No semicolon in this comment: test:ai-call-logging reads this union up to the first one.)
+   */
+  | "library-chat"
+  /**
    * 2026-09-28. Proposes answers the opening story already gives, each tied
    * to a code-verified quote. The user confirms every one. See
    * storyAnswerProposals.ts.
