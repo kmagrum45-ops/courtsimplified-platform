@@ -1,4 +1,5 @@
 "use client";
+import { amountNumber } from "../../../src/lib/case-system/format/dollarFigures";
 import { retrievalSideOf, sideWordOf } from "@/src/lib/case-system/caseFile/side";
 import { limitMessageOf } from "../../../src/lib/security/limitWords";
 import { authHeaders } from "../../cases/_components/CaseHomeContext";
@@ -1202,7 +1203,7 @@ function CourtAssistantChatInner({
       return;
     }
 
-    const numericAmount = Number(routingAmount.replace(/[$,\s]/g, ""));
+    const numericAmount = amountNumber(routingAmount) ?? Number.NaN;
 
     if (routingProvince !== "Ontario") {
       setRoutingError(

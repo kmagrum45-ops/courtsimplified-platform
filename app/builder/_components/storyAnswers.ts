@@ -14,6 +14,7 @@
  * Pure: no browser, no network, no model.
  */
 
+import { dollarFiguresIn } from "../../../src/lib/case-system/format/dollarFigures";
 import { MONTH_FULL_NAMES_PATTERN, WEEKDAY_NAMES_PATTERN } from "../../../src/lib/case-system/dates";
 import { dateMentionsIn, MONTH_NAMES_PATTERN, MONTH_WORDS_EN } from "../../../src/lib/case-system/dates";
 import { claimAmountFromStory } from "../../../src/lib/case-system/claimAmount";
@@ -191,7 +192,7 @@ const QUOTED_AMOUNT = /\b(?:quote[sd]?|quoted|estimate[sd]?)\b(?:\s+(?:of|for|wa
 
 /** The story's only dollar amount, when it gives exactly one (two different amounts: which one is unclear, so none). */
 function onlyDollarAmount(story: string): string | undefined {
-  const amounts = new Set([...story.matchAll(/\$\s?(\d[\d,]*(?:\.\d{2})?)/g)].map((match) => Number(match[1].replace(/,/g, ""))).filter((value) => Number.isFinite(value) && value > 0));
+  const amounts = new Set(dollarFiguresIn(story).map((figure) => figure.value));
   return amounts.size === 1 ? String([...amounts][0]) : undefined;
 }
 

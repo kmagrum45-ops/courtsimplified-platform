@@ -49,6 +49,7 @@
  *      requires affirmative words, not absence of fit.
  */
 
+import { dollarFiguresIn } from "../format/dollarFigures";
 import { type CasePartnerCourtArea } from "../guided-assistant/conversationIntelligenceEngine";
 import { getOutOfScopeForum, type OutOfScopeForum } from "./outOfScopeForums";
 import { withAiCallContext } from "../../audit/aiCallLog";
@@ -186,16 +187,7 @@ function clampConfidence(value: unknown): number {
 export const SMALL_CLAIMS_LIMIT = 50_000;
 
 export function statedDollarAmounts(story: string): number[] {
-  const amounts: number[] = [];
-  const pattern = /\$\s?(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?\s*(k|thousand|million)?\b/gi;
-  for (const match of story.matchAll(pattern)) {
-    let value = Number(match[1].replace(/,/g, "") + (match[2] || ""));
-    const unit = (match[3] || "").toLowerCase();
-    if (unit === "k" || unit === "thousand") value *= 1_000;
-    if (unit === "million") value *= 1_000_000;
-    if (Number.isFinite(value)) amounts.push(value);
-  }
-  return amounts;
+  return dollarFiguresIn(story, { units: true }).map((figure) => figure.value);
 }
 
 function amountContradicts(area: CasePartnerCourtArea, story: string): string | null {
