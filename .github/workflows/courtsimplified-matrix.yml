@@ -19,19 +19,8 @@ name: CourtSimplified journey matrix
 # stopped before it is sent.
 
 on:
-  pull_request:
-    branches:
-      - main
-    paths-ignore:
-      - "*.md"
-      - "docs/*.md"
-      - "docs/status/**"
-  push:
-    branches:
-      - main
-  schedule:
-    # 07:30 UTC, 02:30 or 03:30 in Toronto.
-    - cron: "30 7 * * *"
+  # Manual only (site owner, 8 Dec 2026, correction 1): no run on pull_request, push or schedule. Start it with
+  # workflow_dispatch when a run is worth its time and cost; typecheck-and-build is the check every PR waits on.
   workflow_dispatch:
     inputs:
       mode:
