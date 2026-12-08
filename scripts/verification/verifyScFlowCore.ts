@@ -716,5 +716,19 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   }
 }
 
+// 27. The day the papers were served, given in the start answers, is listed on page 2 as the case page lists it, and changed
+// with the start questions on page 1 (live run 48041306459, #700: stories 5, 17 and 24's page 2 counted the step from that
+// day and never showed it; places list fix-served-day-on-page-two.md).
+{
+  const situation = { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court: "small-claims", courtFrom: "papers" };
+  const record = caseFileOf({ version: 1, flowId: "served-day", courtPath: "small-claims", revision: "served-day", sections: { situation: { record: situation } } } as unknown as Checkpoint);
+  const line = reviewLines(record).find((each) => each.kind === "slot" && each.fact === "servedDate");
+  check("27 the served day from the start answers is on page 2's lines, in the case file's words", Boolean(line) && /November 10, 2026/.test(line!.words), JSON.stringify(line ?? null));
+  const none = reviewLines(caseFileOf({ version: 1, flowId: "no-day", courtPath: "small-claims", revision: "no-day", sections: { situation: { record: { ...situation, receivedOn: undefined } } } } as unknown as Checkpoint));
+  check("27 self-test: with no served day held, page 2 lists none", !none.some((each) => each.fact === "servedDate"));
+  const page = readFileSync(path.join(ROOT, "app/builder/_flow/CaseTogether.tsx"), "utf8");
+  check("27 page 2 changes a fact the start answers gave on page 1 (pageOneHref), never in a second box", /fromStartAnswers\(record\[line\.fact\]\) \? <a [^>]*href=\{pageOneHref\(at\)\}/.test(page));
+}
+
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nThe new Small Claims flow's core: every check passed.");
