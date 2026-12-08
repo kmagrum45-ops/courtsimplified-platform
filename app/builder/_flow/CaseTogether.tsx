@@ -182,8 +182,10 @@ export function TogetherForms({ shownStepId = null }: { shownStepId?: string | n
           </div>
         </details>
       ))}
+      {/* The Defendant's Claim is another, optional step's form, not the case's form: data-other-step, never data-fact
+          (fix/own-claim-card-tags; run 47978080971 read page 2's form as 10A in stories 5, 10, 12, 13, 14, 17, 24). */}
       {ownClaimOf(record) === "yes" ? (
-        <details data-testid="together-form" data-fact="form" data-form="small-claims/10A" className="rounded-2xl border border-[#d8e6df] bg-white p-4">
+        <details data-testid="together-form" data-other-step="form" data-form="small-claims/10A" className="rounded-2xl border border-[#d8e6df] bg-white p-4">
           <summary className="cursor-pointer font-semibold text-[#2f7d67]">{FORM_SUMMARY("Form 10A")}</summary>
           <div className="mt-3 space-y-2">
             <p data-testid="form-needs-review" data-form="10A" className="text-sm text-[#8a4b12]">{FORM_NEEDS_REVIEW("Form 10A")}</p>

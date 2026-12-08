@@ -55,7 +55,11 @@ export default function NextStepPractical({
   leaveOut = [],
   courtCity = "",
   courtCityBelongs = false,
+  otherStep = false,
 }: {
+  /** This card shows another, optional step beside the person's own (the own-claim card on page 2): its forms and fees are not
+   *  the case's form and fee, so they are marked data-other-step, never data-fact (fix/own-claim-card-tags). */
+  otherStep?: boolean;
   /** The court city is where the claim belongs (filed in the wrong place), not where it was filed. */
   courtCityBelongs?: boolean;
   /** Small Claims: the city of the court office the claim is filed at (caseFile/courtCity.ts), "" when not known (finding 5). */
@@ -90,6 +94,8 @@ export default function NextStepPractical({
   if (!read) return null;
   // What only fits while the time to defend runs (Form 18B and its fee) is left out inside practicalFor, the one owner (timeRanOut).
   const view = withoutLines(read, leaveOut);
+  // The case's own form and fee carry data-fact; another step's carry data-other-step (otherStep above).
+  const mark = (fact: "form" | "fee") => (otherStep ? { "data-other-step": fact } : { "data-fact": fact });
   return (
     <div data-testid="next-step-practical" className="mt-3 space-y-3 text-sm leading-6 text-[#16302b]">
       {view.forms.length > 0 ? (
@@ -99,7 +105,7 @@ export default function NextStepPractical({
             {view.forms.map((form) => {
               const official = officialFormFor(form.court, form.number);
               return (
-                <li key={`${form.court}-${form.number}`} data-fact="form" data-form={form.number}>
+                <li key={`${form.court}-${form.number}`} {...mark("form")} data-form={form.number}>
                   <span className="font-semibold">Form {form.number}</span>
                   {official ? ` — ${official.title}` : ""}
                   {official?.pdf ? (
@@ -136,7 +142,7 @@ export default function NextStepPractical({
                 {view.formsIfClaimed.map((form) => {
                   const official = officialFormFor(form.court, form.number);
                   return (
-                    <li key={`${form.court}-${form.number}`} data-fact="form" data-form={form.number} data-only-if-claimed="yes">
+                    <li key={`${form.court}-${form.number}`} {...mark("form")} data-form={form.number} data-only-if-claimed="yes">
                       <span className="font-semibold">Form {form.number}</span>
                       {official ? ` — ${official.title}` : ""}
                       {official?.pdf ? (
@@ -164,7 +170,7 @@ export default function NextStepPractical({
           <ul className="mt-1 space-y-1">
             {view.feeNotesFirst ? view.feeNotes.map((line) => <Line key={line.cite.pinpoint + line.say} line={line} />) : null}
             {view.fees.map((fee) => (
-              <li key={fee.id} data-fact="fee" data-fee={fee.id}>
+              <li key={fee.id} {...mark("fee")} data-fee={fee.id}>
                 {fee.label}: <span className="font-semibold">${fee.amount}</span>
                 <Source cite={fee.cite} />
               </li>
@@ -184,7 +190,7 @@ export default function NextStepPractical({
               <summary className="cursor-pointer font-semibold text-[#2f7d67]">{FEES_IF_CLAIMED_LABEL}</summary>
               <ul className="mt-1 space-y-1">
                 {view.feesIfClaimed.fees.map((fee) => (
-                  <li key={fee.id} data-fact="fee" data-fee={fee.id} data-only-if-claimed="yes">
+                  <li key={fee.id} {...mark("fee")} data-fee={fee.id} data-only-if-claimed="yes">
                     {fee.label}: <span className="font-semibold">${fee.amount}</span>
                     <Source cite={fee.cite} />
                   </li>
