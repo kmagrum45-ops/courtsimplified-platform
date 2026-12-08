@@ -7,6 +7,10 @@
  *     start, "a trial is coming up" confirmed later).
  *  2. chosenStepFor (a saved case) and the builder (live start answers) read that one rule: no file other than caseStep.ts
  *     writes `<position>.stepId ?? ...stepFromSituation(` by hand (the six copies this fix removed). A new one fails here.
+ *  3. The step the story gives (a Small Claims case already going, stage "not sure"): caseReader.ts stepAndQuoteFromStory, the
+ *     reading first, else the story's own words. Page 2 and the case page both open their card on it; no page combines
+ *     stepAndQuoteFromPicture and stepAndQuoteNamedInStory by hand (fix/step-from-story-case-page: story 21's case page said
+ *     "Where is your case: Not known yet" while page 2 and the header named the step).
  *
  * It exists to catch: a page that keeps the start step after a later stage change while the deadlines, timeline and printable
  * work from the new one, so one case names two steps on two pages.
@@ -17,6 +21,8 @@ import path from "node:path";
 import { chosenStepIn, stepOfCase } from "../../src/lib/case-system/caseStep";
 import { broadStageOfStep, situationLine, stepFromSituation, type Situation } from "../../src/lib/case-system/situation/situation";
 import { ALL_STAGES, findStage } from "../../src/lib/case-system/stage-map/stageMap";
+import { stepAndQuoteFromStory } from "../../src/lib/case-system/intake/caseReader";
+import { stepAndQuoteNamedInStory } from "../../src/lib/case-system/stage-map/suggestedStep";
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -83,6 +89,14 @@ const nowWriters = files.map((file) => path.relative(ROOT, file).split(path.sep)
 check("no file but situation.ts writes a \"now:\" line of its own (the saved-case callers pass stepOfCase's step)", nowWriters.length === 0, nowWriters.join(", "));
 const callers = ["app/cases/[id]/layout.tsx", "app/forms/FormsWorkspace.tsx"].filter((rel) => /situationLine\(situationOfCase\([^)]*\)\)/.test(fs.readFileSync(path.join(ROOT, rel), "utf8")));
 check("the saved-case callers of situationLine pass the owner's step (stepOfCase)", callers.length === 0, callers.join(", "));
+
+// 3. The step the story gives: one function, read by both pages that open a next-step card for a saved Small Claims case.
+const STORY = "Synthetic: I sued Test Tenant Ltd. He was served on October 28, 2026 and has not filed a defence.";
+check("with no reading, the story's step is the step the story names in its words", JSON.stringify(stepAndQuoteFromStory("small-claims", null, false, true, STORY)) === JSON.stringify(stepAndQuoteNamedInStory("small-claims", false, STORY)));
+const storyStepReaders = ["app/builder/page.tsx", "app/cases/[id]/page.tsx"].filter((rel) => !/stepAndQuoteFromStory\(/.test(fs.readFileSync(path.join(ROOT, rel), "utf8")));
+check("page 2 and the case page both take the story's step from stepAndQuoteFromStory", storyStepReaders.length === 0, storyStepReaders.join(", "));
+const handCombined = files.map((file) => path.relative(ROOT, file).split(path.sep).join("/")).filter((rel) => rel !== "src/lib/case-system/intake/caseReader.ts").filter((rel) => { const source = withoutComments(fs.readFileSync(path.join(ROOT, rel), "utf8")); return /stepAndQuoteFromPicture\(/.test(source) && /stepAndQuoteNamedInStory\(/.test(source); });
+check("no page combines the reading's step and the story's words by hand (stepAndQuoteFromStory is the one rule)", handCombined.length === 0, handCombined.join(", "));
 
 if (failed) { console.error(`\n${failed} check(s) failed.`); process.exit(1); }
 console.log("\ntest:step-one-owner OK");

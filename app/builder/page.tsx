@@ -26,8 +26,8 @@ import { recordedAmountOf } from "@/src/lib/case-system/amountNotes";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { documentsOf, storedIntakeValues } from "@/src/lib/case-system/caseRecord";
 import GetHelp from "../_components/GetHelp";
-import { readStoredPicture, storedPictureFor, stepAndQuoteFromPicture, stepFromPicture, type CasePicture } from "../../src/lib/case-system/intake/caseReader";
-import { stepAndQuoteNamedInStory, stepNamedInStory } from "../../src/lib/case-system/stage-map/suggestedStep";
+import { readStoredPicture, storedPictureFor, stepAndQuoteFromStory, stepFromPicture, type CasePicture } from "../../src/lib/case-system/intake/caseReader";
+import { stepNamedInStory } from "../../src/lib/case-system/stage-map/suggestedStep";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import FamilyIntake, { type FamilyScope } from "./_components/FamilyIntake";
@@ -1339,10 +1339,9 @@ function BuilderPageContent() {
   // Page 2 left stories 11 and 21 with "Where is your case: Not known yet" though their stories say it. Read once per case,
   // stored with the case through the queue (readAndStoreCasePicture); with no reading, the panel shows what it showed before.
   const scV2StoryAsked = scV2Results && situation?.where === "going" && situation?.stage === "not-sure";
-  // The AI reading first; where it names no step, the step the story names in words (suggestedStep.ts
-  // stepAndQuoteNamedInStory): the reading of story 11 named "noted in default" 5 in 5, then 0 in 4, then 2 in 4.
-  const scV2Read = scV2StoryAsked ? stepAndQuoteFromPicture("small-claims", casePicture, respondingSide, sideIsKnown) : { step: "", quote: "" };
-  const scV2FromStory = scV2StoryAsked && !scV2Read.step ? stepAndQuoteNamedInStory("small-claims", respondingSide, builderCaseFile.storyText || builderCaseFile.savedStory || "") : scV2Read;
+  // The AI reading first; where it names no step, the step the story names in words (the reading of story 11 named "noted
+  // in default" 5 in 5, then 0 in 4, then 2 in 4). One rule with the case page: caseReader.ts stepAndQuoteFromStory.
+  const scV2FromStory = scV2StoryAsked ? stepAndQuoteFromStory("small-claims", casePicture, respondingSide, sideIsKnown, builderCaseFile.storyText || builderCaseFile.savedStory || "") : { step: "", quote: "" };
   const storyReadFor = useRef<string | null>(null);
   // While it reads (10 to 20 seconds), the panel says so, never "Not known yet" first and the step a moment later.
   const [readingStory, setReadingStory] = useState(false);

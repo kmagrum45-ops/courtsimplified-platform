@@ -34,7 +34,7 @@ import path from "node:path";
 import { createCaseReadPost } from "../../app/api/case/read/route";
 import { validMessages } from "../../app/api/cases/chat/route";
 import { caseStepFor, stepOfCase } from "../../src/lib/case-system/caseStep";
-import { CASE_EVENTS, datesFromPicture, readStoredPicture, storedPictureFor, stepAndQuoteFromPicture, stepFromPicture, stepsNamedByEvents, validateCasePicture } from "../../src/lib/case-system/intake/caseReader";
+import { CASE_EVENTS, datesFromPicture, readStoredPicture, storedPictureFor, stepAndQuoteFromPicture, stepAndQuoteFromStory, stepFromPicture, stepsNamedByEvents, validateCasePicture } from "../../src/lib/case-system/intake/caseReader";
 import { caseWordsFrom } from "../../src/lib/case-system/intake/caseReaderModel";
 import { findStage } from "../../src/lib/case-system/stage-map/stageMap";
 import { stepAndQuoteNamedInStory } from "../../src/lib/case-system/stage-map/suggestedStep";
@@ -189,7 +189,14 @@ async function main() {
     const named = stepAndQuoteNamedInStory("small-claims", false, STORY_11);
     check("the step the story names is found from its words, with the person's own sentence", named.step === "plaintiff:defendant-noted-in-default" && STORY_11.includes(named.quote) && /noted in default/.test(named.quote), JSON.stringify(named));
     check("a story that names no step gives none", stepAndQuoteNamedInStory("small-claims", false, "I lent my friend $500 and he has not paid it back.").step === "");
-    check("page 2 falls back to the story's words only when the reading names no step", /scV2StoryAsked && !scV2Read\.step \? stepAndQuoteNamedInStory\(/.test(builder));
+    // The words count only when the reading names no step: one function, stepAndQuoteFromStory, read by page 2 and the case
+    // page (fix/step-from-story-case-page). Asserted on what it returns, not on how a page spells the call.
+    const WORDS = `${STORY_11} He was served on October 28, 2026.`;
+    const reading = validateCasePicture({ side: { value: "bringing", quote: "Mackenzie started a Small Claims case" }, events: [{ value: "claim-served-on-other-side", quote: "He was served on October 28, 2026" }] }, WORDS);
+    const fromReading = stepAndQuoteFromPicture("small-claims", reading, false, true);
+    check("the reading's step wins over the story's words", Boolean(fromReading.step) && fromReading.step !== named.step && JSON.stringify(stepAndQuoteFromStory("small-claims", reading, false, true, WORDS)) === JSON.stringify(fromReading), JSON.stringify(fromReading));
+    check("with no reading, the story's words give the step", JSON.stringify(stepAndQuoteFromStory("small-claims", null, false, true, STORY_11)) === JSON.stringify(named));
+    check("page 2 takes the story's step from stepAndQuoteFromStory", /stepAndQuoteFromStory\(/.test(builder));
   }
   // Read once per case (live run of #644, story 11): a reload uses the reading stored for the same intake.
   {
