@@ -48,11 +48,17 @@ export const NOT_FILLED_IN_YET = "Not filled in yet";
 export const CHANGE_LINK = "Change";
 /**
  * A rough answer the case holds (the story's "March 2026"): said as what we have, then only the missing detail is asked -- never
- * the question again (site owner, 7 Dec 2026, decision on #695). {held} is the held words without "(day not given yet)".
+ * the question again (site owner, 7 Dec 2026, decision on #695). One wording on every page (site owner, 8 Dec 2026, decision 1):
+ * {held} is the case file's words whole, "March 2026 (day not given yet)" (caseFile.ts slotText); {label} is the fact's label.
+ * Asked once, on page 2 only (the builder's step box, where the day feeds the deadline), until given or declined.
  */
-export const HELD_ROUGH_DATE = "We have the month: {held}. Can you give the exact date?";
+export const HELD_ROUGH_DATE = "{label}: {held}. Can you give the exact date?";
+/** The same line with no question: the case page, and page 2 once the day is declined. */
+export const HELD_ROUGH_DATE_LINE = "{label}: {held}.";
 /** The control beside HELD_ROUGH_DATE: opens the date box. */
 export const ADD_EXACT_DATE = "Add the date";
+/** The decline beside HELD_ROUGH_DATE: kept (offerChoice.ts, key "exact-day:<question id>"), so the day is not asked again. */
+export const DONT_KNOW_EXACT_DAY = "I don't know the day";
 /** The Form 7A checklist's story screen (one asker, 23 Nov 2026): one Yes for all, "Not right" for each. */
 export const FORM7A_FOUND_QUESTION = "Is this right?";
 export const FORM7A_FOUND_YES = "Yes, that's right";

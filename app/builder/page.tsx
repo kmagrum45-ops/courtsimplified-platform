@@ -2012,6 +2012,8 @@ function BuilderPageContent() {
                     readingStory={readingStory}
                     laterDates={unsureDateQuestions(builderCaseFile)}
                     file={builderCaseFile}
+                    // Page 2: the one page that asks the exact day of a date held to the month (owner, 8 Dec 2026, decision 1).
+                    asksExactDay
                     stepNotSure={factStatus(builderCaseFile, "stage") === "settled" && !scV2FromStory.step}
                     heldServiceWords={heldServiceWords(builderCaseFile)}
                     initialDateAnswers={savedPosition.dateAnswers}
@@ -2272,6 +2274,8 @@ function BuilderPageContent() {
                 // add it when you know", with "Add it" (site owner, 31 Oct; caseFile.ts unsureDateQuestions).
                 laterDates={unsureDateQuestions(caseFileOf(reviewView?.checkpoint ?? null, existingMasterResult))}
                 file={builderCaseFile}
+                // Page 2: the one page that asks the exact day of a date held to the month (owner, 8 Dec 2026, decision 1).
+                asksExactDay
                 // "Not sure" where the case is (the start's "I am not sure"): never asked again; the quiet line with "Add it" (founder, 1 Nov).
                 stepNotSure={factStatus(caseFileOf(reviewView?.checkpoint ?? null, existingMasterResult), "stage") === "settled"}
                 heldServiceWords={heldServiceWords(caseFileOf(reviewView?.checkpoint ?? null, existingMasterResult))}
