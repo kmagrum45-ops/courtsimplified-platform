@@ -103,7 +103,7 @@ export default function CaseTimelineSection() {
           updateHref={builderHref(caseRecord)}
           canRecord={canRecord}
           confirmedStage={readCasePosition(caseRecord.master_result, courtPath).confirmedStage}
-          stepTitle={(stepId && (caseStageLine(caseRecord.master_result, courtPath, stepId) ?? findStage(stepId)?.title)) || ""}
+          step={stepId && findStage(stepId) ? { stepId, countedLine: caseStageLine(caseRecord.master_result, courtPath, stepId) } : null}
         />
       </section>
       <section aria-labelledby="chronology-heading">

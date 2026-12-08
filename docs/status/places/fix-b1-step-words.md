@@ -47,6 +47,10 @@ defend still running") over app/ and src/; grep `data-fact="step"`; grep `caseSt
 
 ## Found, not fixed here (and why)
 
+- app/builder/_components/StageAnswerPanel.tsx:1931-1937 (places table row 60): the card heading "Your step: <the step's
+  question>" / "Suggested step:", a second naming of the step on page 2 (Chrome, story C: "Your step: I have a trial date ..."
+  beside "Where you are: Trial scheduled"). It is the card's heading and step chooser, not a "Where you are" line; listed for the
+  owner rather than changed here.
 - src/lib/case-system/caseStep.ts caseStepFor: a served defendant whose stage is not yet saved (page 2 saves it) gets no
   step from stepOfCase (suggestedStageFor with no confirmed stage returns none), so before page 2 the case page says the
   broad stage ("Responding to a case") while page 2 names the step. Run: stepOfCase on a served start answer with no
@@ -77,6 +81,9 @@ defend still running") over app/ and src/; grep `data-fact="step"`; grep `caseSt
 - app/cases/[id]/page.tsx (passes the step to StageConfirmation and the overview)
 - app/builder/page.tsx (Civil/Family: the card's shown step to the stage line and overview)
 - app/_components/ChangeAnswer.tsx (the review's label for the step)
+- app/cases/_components/CaseTimeline.tsx, app/cases/[id]/timeline/page.tsx (Timeline: "Your step" was its own title + counted line; now
+  StepWords under STEP_LABEL. Found by test:time-ran-out's wiring list, not by the first search: row 87)
+- scripts/verification/verifyTimeRanOut.ts, verifySideOneOwner.ts (pinned code rewritten as the property; side counts lowered: 5 -> 3, 2 -> 0)
 - app/dashboard/page.tsx (correction 2 of 8 Dec 2026: the card's "Court stage" is StepWords on the saved case; its read adds
   the step's parts as the owner declares them, caseStep.ts STEP_READ_SELECT / stepReadOf: the whole intake checkpoint and the
   case picture, in place of six checkpoint field paths. JSON paths read: 13 -> 6 on the dashboard (+1 in caseStep.ts). Not

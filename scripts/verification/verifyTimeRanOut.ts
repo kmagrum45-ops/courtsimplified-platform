@@ -29,6 +29,7 @@ import { passedOn, stageLineWords, stepWordsWithoutDates, timeRanOutFacts, timeR
 import type { CaseDates } from "../../src/lib/case-system/deadlines/deadlineEvents";
 import { formatForCourt } from "../../src/lib/case-system/dates";
 import { fileStageLine } from "../../src/lib/case-system/caseFile/stepDeadlines";
+import { stepWords } from "../../src/lib/case-system/caseStep";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -63,7 +64,10 @@ for (const stage of linked) {
 check("a stage with no link never switches", stageAfterTimeRanOut("defendant:defence-filed", [{ id: "deadline:defence-20-days", date: "2026-01-01", statement: "x" }], today) === null);
 
 const card = readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8");
-check("the next-step card's \"Where you are\" line is the time-ran-out line when there is one, else the step's title", card.includes("stageAfterTimeRanOut(stepId, main.deadlines, today)") && card.includes("{timeRanOutWords ?? ranOut.title}") && card.includes("{timeRanOutWords ?? summary.title}") && card.includes("Where you are: "));
+// Since Round 22 B1 (8 Dec 2026) the line is the step's one display piece: StepWords with the counted line (countedStepLine,
+// the same form the case pages use), else the step's words. The words rule itself is checked on caseStep.ts stepWords below.
+check("the next-step card's \"Where you are\" line is the counted line when there is one, else the step's words (StepWords)", card.includes("stageAfterTimeRanOut(stepId, main.deadlines, today)") && /countedStepLine\(summary\.timeRanOut \?\? null, today\)/.test(card) && /<StepWords label stepId=\{stepId\} countedLine=\{timeRanOutWords\} \/>/.test(card));
+check("stepWords: the counted line when there is one, else the step's words without dates, else its title", stepWords("defendant:served-defence-period-running", "The counted line.") === "The counted line." && stepWords("defendant:served-defence-period-running", null) === (stepWordsWithoutDates("defendant:served-defence-period-running") ?? null) && stepWords("no-such-step", "x") === null);
 
 // THE LINE ITSELF (site owner, 4 Dec 2026, item 3): the plain fact and the date it was counted from, nothing more. Every
 // link in the map, every went-wrong step it leads to. Procedure from the map, the date from the engine.
@@ -138,14 +142,15 @@ check("stageLineWords: on November 10, the two dates", /^You were served on Nove
 check("stageLineWords: no day served at a running step: null (the page shows the step's title)", stageLineWords(sc, {}, "2026-12-04") === null);
 check("passedOn: the last day itself is not passed; the day after it is", passedOn("2026-11-23")("2026-11-23") === false && passedOn("2026-11-24")("2026-11-23") === true);
 const wired: Array<[string, RegExp]> = [
-  ["app/cases/_components/CaseFilePanel.tsx", /if \(fact === "stage"\) return stageLine\?\.\(slot\.value\) \?\? findStage/],
-  ["src/lib/case-system/caseStep.ts", /caseStageLine\(masterResult, courtPath, step, today\) \?\? title/],
-  ["app/cases/[id]/timeline/page.tsx", /caseStageLine\(caseRecord\.master_result, courtPath, stepId\) \?\? findStage\(stepId\)\?\.title/],
+  // Round 22 B1: each place passes the counted line to the step's one wording (stepWords / StepWords), never its own title.
+  ["app/cases/_components/CaseFilePanel.tsx", /<StepWords stepId=\{step\} countedLine=\{stageLine\?\.\(step\) \?\? null\} \/>/],
+  ["src/lib/case-system/caseStep.ts", /stepWords\(step, step \? caseStageLine\(masterResult, courtPath, step, today\) : null\)/],
+  ["app/cases/[id]/timeline/page.tsx", /countedLine: caseStageLine\(caseRecord\.master_result, courtPath, stepId\)/],
   // The case page draws its facts through CaseFactsPanel (shared with the Forms tab since #682), which wires the one line.
   ["app/cases/[id]/page.tsx", /<CaseFactsPanel \/>/],
   ["app/cases/_components/CaseFactsPanel.tsx", /stageLine=\{\(id\) => caseStageLine\(master, courtPath, id\)\}/],
   ["app/cases/[id]/layout.tsx", /stageLine=\{\(stepId\) => caseStageLine\(caseRecord\.master_result, caseRecord\.court_path, stepId\)\}/],
-  ["app/builder/_components/StageAnswerPanel.tsx", /timeRanOutLine\(summary\.timeRanOut \?\? null, passedOn\(today\)\)/],
+  ["app/builder/_components/StageAnswerPanel.tsx", /countedStepLine\(summary\.timeRanOut \?\? null, today\)/],
 ];
 for (const [file, wiring] of wired) check(`${file} says where the case is through the one line`, wiring.test(readFileSync(file, "utf8")));
 // The top line on page 1 and page 2 (SituationLine) counts the step from the case file it holds, with the step page's dates:
@@ -159,7 +164,7 @@ for (const [file, wiring] of wired) check(`${file} says where the case is throug
   check("fileStageLine counts the step from the step page's dates as stageLineWords does", Boolean(counted) && counted === stageLineWords(sc, servedNov2, "2026-11-10"), counted ?? "null");
   check("a time-stating step with no day held: no count (the top line keeps the step's words)", fileStageLine(sc, null, {}, "small-claims", "2026-11-10") === null);
   check("caseStageLine and fileStageLine share the one count", /return countedStageLine\(stepId, caseDateAnswers\(master, courtPath\), today\)/.test(readFileSync("src/lib/case-system/caseFile/stepDeadlines.ts", "utf8")) && /return countedStageLine\(stepId, fileDateAnswers\(file, dateAnswers\), today\)/.test(readFileSync("src/lib/case-system/caseFile/stepDeadlines.ts", "utf8")));
-  check("the top line says the counted step where the days are to hand, else the step's words", /fileStageLine\(line\.stepId, file, savedMaster, situation\.court\) \?\? line\.step/.test(readFileSync("app/_components/SituationQuestions.tsx", "utf8")));
+  check("the top line says the counted step where the days are to hand, else the step's words (StepWords)", /countedLine: fileStageLine\(line\.stepId, file, savedMaster, situation\.court\)/.test(readFileSync("app/_components/SituationQuestions.tsx", "utf8")) && /<StepWords stepId=\{parts\.stepId\} countedLine=\{parts\.countedLine\} \/>/.test(readFileSync("app/_components/SituationQuestions.tsx", "utf8")));
   const callers = readFileSync("app/_components/IntakeRecovery.tsx", "utf8").match(/<SituationLine [^>]*>/g) ?? [];
   check(`every top line the intake draws is given the case file and the step page's dates (${callers.length})`, callers.length > 0 && callers.every((tag) => /file=\{file\} savedMaster=\{recovery\?\.getSavedMaster\(\)\}/.test(tag)), callers.filter((tag) => !/file=\{file\}/.test(tag)).join(" | "));
 }
@@ -222,7 +227,7 @@ check("a step whose title states no time keeps its title", ALL_STAGES.filter((st
 check("the start answers name the step through stepWordsWithoutDates", /out\.stepTitle = stepWordsWithoutDates\(step\)/.test(readFileSync("src/lib/case-system/situation/situation.ts", "utf8")));
 // A title read on one line and passed through the line on the next (caseStep.ts caseStageWords) goes through it too.
 const bareTitles = appFiles.flatMap((file) => { const lines = readFileSync(file, "utf8").split("\n"); return lines.map((line, index) => ({ file, line: `${line}\n${lines[index + 1] ?? ""}`, at: index + 1 })); })
-  .filter(({ line }) => /findStage\([^)]*\)[?!]?\.title/.test(line.split("\n")[0]) && !/stageLineWords\(|caseStageLine\(|stageLine\?\.\(|title: findStage\([^)]*\)!\.title, chosen/.test(line))
+  .filter(({ line }) => /findStage\([^)]*\)[?!]?\.title/.test(line.split("\n")[0]) && !/stageLineWords\(|caseStageLine\(|stageLine\?\.\(|title: findStage\([^)]*\)!\.title, chosen|return countedLine \?\? stepWordsWithoutDates\(/.test(line))
   .filter(({ line }) => !/^\s*(?:\/\/|\*)/.test(line));
 const declared = new Set(Object.keys(KNOWN_NOT_FIXED));
 const newBare = bareTitles.filter(({ file }) => !declared.has(file)).map(({ file, at }) => `${file}:${at}`);
