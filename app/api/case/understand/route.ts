@@ -10,6 +10,8 @@ import { hasConfiguredServerAi } from "@/src/lib/case-system/intelligence/server
 import { understandCase, understandInputOfSavedCase } from "@/src/lib/case-system/understanding/understandCase";
 import { caseUnderstandingEnabled } from "@/src/lib/content-library/phaseScope";
 import { understandingInputError, isUnderstandingBody } from "@/src/lib/case-system/understanding/understandInput";
+import { caseHalted } from "@/src/lib/case-system/intake/dangerWords";
+import { checkStoryBeforeAnalysis, haltedResponse } from "@/src/lib/case-system/intake/analysisSafetyGate";
 
 /**
  * The front door's reading of a person's story (site owner, 2026-10-14):
@@ -52,10 +54,18 @@ async function postUnlabelled(request: Request) {
   // sends only the case id, so the AI and every page read the same record. The browser's copy of a fact is never read here.
   const owned = await getAuthenticatedOwnedCase(request, user, body.caseId).catch(() => null);
   if (!owned) return NextResponse.json({ ok: false, error: "The case could not be found." }, { status: 404 });
+  // THE SERVER ENFORCES THE HALT (site owner, 8 Dec 2026, decision 3): a case with the halt marker or a danger result is not read.
+  if (caseHalted(owned.master_result)) return haltedResponse();
   const input = understandInputOfSavedCase(owned.master_result);
   if (!input) return NextResponse.json({ ok: true, skipped: "unavailable" });
   const inputError = understandingInputError(input.story, input.city ?? "", input.answers ?? []);
   if (inputError) return NextResponse.json({ ok: false, error: inputError }, { status: 400 });
+  // The check runs again here, on the saved story, before it is read (decision 3: "if the check itself fails twice ... the
+  // check runs again at the next step; the site never moves on silently without a check"). The page's own check may have
+  // failed; this one records its result with the case (analysisSafetyGate.ts) and stops the reading on immediate danger.
+  // The record's court is the court the reading was given (the menu's choice), never the saved column read here.
+  const safety = await checkStoryBeforeAnalysis(request, { court: input.chosenCourt ?? "not chosen", storyText: input.story, userId: user.id, caseId: body.caseId, aiAvailable: true });
+  if (safety.classification === "immediate-danger") return haltedResponse();
 
   const result = await understandCase(input, { signal: request.signal, intakeOnly: true });
   if (result.status !== "understood") return NextResponse.json({ ok: true, skipped: "unavailable" });

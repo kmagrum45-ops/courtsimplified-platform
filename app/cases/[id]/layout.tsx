@@ -47,6 +47,8 @@ import CaseFilePanel from "../_components/CaseFilePanel";
 import { caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { stepFromRecordOnly } from "@/src/lib/case-system/flow/stepFromRecord";
 import { CASE_NEXT_STEP_READY } from "@/src/lib/case-system/copy/flowCopy";
+import SafetyHalt from "@/app/_components/SafetyHalt";
+import { caseHalted } from "@/src/lib/case-system/intake/dangerWords";
 import {
   CaseHomeContext,
   COURT_LABELS,
@@ -245,6 +247,9 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
 
   const base = `/cases/${encodeURIComponent(caseId)}`;
   const record = home.caseRecord;
+  // A HALTED CASE SHOWS THE SAFETY PAGE FIRST, on every case page and tab (site owner, 8 Dec 2026, decisions 1 and 3): the
+  // halt marker or a danger result (dangerWords.ts caseHalted) shows only the safety page; the routes refuse too.
+  if (caseRecord && caseHalted(caseRecord.master_result)) return <SafetyHalt page />;
   if (caseRecord && !caseGuidanceReady(caseRecord.master_result, caseRecord.court_path, caseRecord.id)) return <main className="mx-auto max-w-3xl p-8" data-testid="case-intake-gate">{situationLine(situationOfCase(caseRecord.master_result), stepOfCase(caseRecord.master_result, courtPathAsPathway(caseRecord.court_path)) || null) ? <p data-testid="situation-line" className="mb-4 text-sm font-semibold text-[#16302b]">{situationLine(situationOfCase(caseRecord.master_result), stepOfCase(caseRecord.master_result, courtPathAsPathway(caseRecord.court_path)) || null)} · <Link data-testid="situation-change" href={`${builderHref(caseRecord)}${builderHref(caseRecord).includes("?") ? "&" : "?"}situation=change`} className="text-[#2f7d67] underline">Change</Link></p> : null}{/* Confirmed, with no next step made yet (the page stopped before it, #477 re-test case 11): said as it is, with the way on, never "review again". */}
     {/* Confirmed, but an answer was added after the next steps were made (D1 review): they are made again, nothing is confirmed again. */}
     {guidanceNeedsUpdate(caseRecord.master_result, caseRecord.court_path, caseRecord.id) ? <><h1 className="text-2xl font-bold">Your information is confirmed</h1><p data-testid="case-guidance-outdated" className="my-4">Your next steps were made before your latest answer. Update them so they include it; nothing needs to be confirmed again.</p><Link data-testid="case-update-next-steps" className="inline-flex rounded-full bg-[#2f7d67] px-5 py-3 font-semibold text-white" href={builderHref(caseRecord, { startNextStep: true })}>Update my next steps</Link>

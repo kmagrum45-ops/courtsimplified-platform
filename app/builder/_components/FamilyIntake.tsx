@@ -39,6 +39,8 @@ import {
   safetyConcernFromAnalysis,
   type ClientSafetyClassification,
 } from "@/src/lib/case-system/intake/clientSafetyCheck";
+import { IMMEDIATE_DANGER_MESSAGE } from "@/src/lib/content-library/crisisMessages";
+import SafetyHalt from "@/app/_components/SafetyHalt";
 import LegalAdviceDeflection from "../../_components/LegalAdviceDeflection";
 import {
   assignReferences,
@@ -387,6 +389,12 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
   const [safetyClassification, setSafetyClassification] =
     useState<ClientSafetyClassification>("clear");
   const [safetyMessage, setSafetyMessage] = useState("");
+  /**
+   * FAMILY HALTS TOO (site owner, 8 Dec 2026, decision 4: "the builder halts too, so 'this intake cannot continue right
+   * now' is true wherever it shows"; it replaces the product decision of 2026-09-17 that Family surfaces the resources and
+   * continues). Set only on immediate danger, from this page's check, the route's own check, or the server's refusal.
+   */
+  const [safetyHalt, setSafetyHalt] = useState("");
   /** Step 6d: set when the safety pass reports the user asked for legal advice. */
   const [asksForAdvice, setAsksForAdvice] = useState(false);
   const [extractedFacts] = useState<NarrativePrefillFact[]>(
@@ -627,6 +635,9 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
   useContinueHandler("family", () => { void handleAnalyze(); });
 
   async function handleAnalyze() {
+    // The halt offers no way on, from any control: this file's buttons, its retry, the chat's Done and the review panel's
+    // "Show my next step" through runContinue("family") (decision 4, 8 Dec 2026).
+    if (safetyHalt) return;
     if (analysisRequest.current.pending) return;
     try {
       await analysisRequest.current.run(async (signal) => {
@@ -677,7 +688,8 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
         data: { session },
       } = await supabase.auth.getSession();
 
-      const safety = await ensureSafetyChecked(facts, session?.access_token);
+      // The case id goes with the check, so the server keeps the halt marker with the case (decision 1, 8 Dec 2026).
+      const safety = await ensureSafetyChecked(facts, session?.access_token, undefined, recovery?.getCaseId() ?? null);
       safetyFailed = safety.status === "failed";
       await validateIntakeResponse(signal);
       signal.throwIfAborted();
@@ -685,6 +697,12 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
       setSafetyMessage(safety.userMessage || "");
       setAsksForAdvice(safety.requestsLegalAdvice);
       setSafetyUnavailable(Boolean(safety.failed));
+      if (safety.classification === "immediate-danger") {
+        setSafetyHalt(safety.userMessage || IMMEDIATE_DANGER_MESSAGE);
+        setIsAnalyzing(false);
+        submissionInFlight.current = false;
+        return;
+      }
     } catch {
       setSafetyUnavailable(true);
       if (signal.aborted) return;
@@ -757,12 +775,25 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
         error?: string;
       };
 
+      // The server refused a halted case (decision 3, 8 Dec 2026: 423, analysisSafetyGate.ts haltedResponse): the safety page.
+      if ((body as { halted?: unknown }).halted === true) {
+        setSafetyHalt(IMMEDIATE_DANGER_MESSAGE);
+        setIsAnalyzing(false);
+        submissionInFlight.current = false;
+        return;
+      }
       if (!response.ok || !body.ok || !body.result) {
         throw new Error(body.error || "Family analysis could not be completed.");
       }
       // The browser's check failed: the route checked the same story itself.
       // Family shows the resources and continues, as it does for its own check.
       const late = safetyFailed ? safetyConcernFromAnalysis(body) : null;
+      if (late?.classification === "immediate-danger") {
+        setSafetyHalt(late.userMessage || IMMEDIATE_DANGER_MESSAGE);
+        setIsAnalyzing(false);
+        submissionInFlight.current = false;
+        return;
+      }
       if (late) {
         setSafetyClassification(late.classification);
         setSafetyMessage(late.userMessage || "");
@@ -927,7 +958,8 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
         </div>
       )}
 
-      {safetyClassification !== "clear" && safetyMessage && (
+      {safetyHalt ? <SafetyHalt testId="family-safety-halt" message={safetyHalt} /> : null}
+      {!safetyHalt && safetyClassification === "distress" && safetyMessage && (
         <div
           role="note"
           aria-live="polite"
@@ -973,6 +1005,9 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
         {/* In both views once there is a story: in the questions it was hidden (#470 re-test). */}
         {(mode !== "chat" || facts.trim()) ? <StoryEditor section="family" story={facts} onSave={(text) => { setFacts(text); void sourced.start(text, yourRole !== "not-sure" ? yourRole : undefined); }} ids={{ draft: "family-story-draft", save: "family-story-save" }} /> : null}
 
+        {/* THE HALT OFFERS NO WAY ON (decision 4, 8 Dec 2026): while "this intake cannot continue right now" shows, the
+            questions and their Continue are not drawn. The story stays editable above. test:safety-coverage. */}
+        {safetyHalt ? null : (<>
         {mode === "chat" ? (<>
           <GuidedFormChat
             tribunalCourt="family"
@@ -1396,6 +1431,7 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
         <StoryChangedNotice where="button" />
         <ReviewNeededNotice from="family" />
         </>) : null}
+        </>)}
       </div>
     </section>
   );

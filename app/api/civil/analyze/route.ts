@@ -15,6 +15,7 @@ import {
   analysisCaseId,
   analysisStoryText,
   checkStoryBeforeAnalysis,
+  haltedResponse,
   type AnalysisSafetyDependencies,
 } from "@/src/lib/case-system/intake/analysisSafetyGate";
 import { withAiCallIdentity } from "@/src/lib/audit/aiCallLog";
@@ -141,6 +142,9 @@ export function createCivilAnalyzePost(
         aiAvailable: allowExternalCognition,
       }, dependencies.safety),
     );
+    // Immediate danger: no analysis runs; the halt is kept with the case and the page shows the safety page (site owner,
+    // 8 Dec 2026, decision 3: "while the case has a danger result or the halt marker, no analysis route runs").
+    if (safety.classification === "immediate-danger") return haltedResponse();
     const result = await dependencies.analyze(body.input, {
       allowExternalCognition,
       existingMasterResult,

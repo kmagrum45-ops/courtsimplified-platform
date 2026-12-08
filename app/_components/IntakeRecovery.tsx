@@ -34,6 +34,8 @@ import { afterPartiesSent, PARTIES_PENDING, storedFacts, withStoredFacts } from 
 import NotSavedYet from "./NotSavedYet";
 import { afterSend, pendingWrites, type SendResponse } from "../../src/lib/case-system/caseFile/pendingFacts";
 import { CASE_REQUEST_TIMEOUT_MS } from "../builder/_components/positionSave";
+import SafetyHalt from "./SafetyHalt";
+import { caseHalted } from "../../src/lib/case-system/intake/dangerWords";
 
 async function readAuthSession() {
   const request = new IntakeRequest();
@@ -691,6 +693,10 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
   const offer = (recovery || failed) && (!recovery?.ownerId || failed) ? signInOffer(notice, signedIn || Boolean(recovery?.ownerId), Boolean(recovery)) : null;
   // The band takes room only when it shows something (item 1, 4 Dec 2026: an empty strip above page 2).
   const showsSomething = Boolean(words || failed || offer || (conflict && recovery?.getCaseId()) || (!recovery && failed));
+  // A HALTED CASE SHOWS THE SAFETY PAGE FIRST (site owner, 8 Dec 2026, decision 1): a refresh, Back, a return or a direct visit
+  // to page 1, page 2 or a Civil or Family intake of a case with the halt marker or a danger result shows only the safety
+  // page -- no intake screen, no review panel, no Continue (dangerWords.ts caseHalted; the server refuses too).
+  if (recovery && caseHalted(recovery.getSavedMaster())) return <Context.Provider value={recovery}><SafetyHalt page /></Context.Provider>;
   return <Context.Provider value={recovery}>
     <div className={showsSomething ? "mx-auto max-w-6xl px-6 py-3 text-sm" : "hidden"} role={failed ? "alert" : "status"} data-testid="intake-save-status" data-notice={notice}>
       {words}{" "}

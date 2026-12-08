@@ -43,6 +43,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { caseHalted as caseHaltedRule } from "../../src/lib/case-system/intake/dangerWords";
 
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
 const INTAKE_DIR = path.join("app", "builder", "_components");
@@ -153,6 +154,7 @@ function main(): void {
 
   verifyCheckBeforeEveryAnalysis();
   verifyHaltOffersNoWayOn();
+  verifyHaltKeptAndEnforced();
 
   console.log(`\n${failures === 0 ? "All checks passed." : `${failures} check(s) FAILED.`}`);
   if (failures) process.exitCode = 1;
@@ -275,6 +277,57 @@ export function handlerWithoutHaltReturn(text: string): string[] {
     if (!/^if \(safetyHalt\) return;/.test(body[0] ?? "")) out.push(found[1]);
   }
   return out;
+}
+
+/**
+ * THE HALT IS KEPT AND ENFORCED (site owner, 8 Dec 2026, decisions 1 to 4). Properties:
+ *  1. caseHalted (clientSafetyCheck.ts) is the one rule: the marker (time only) or a saved immediate-danger result halts;
+ *     distress, clear, a failed check or nothing does not.
+ *  2. The pages show the safety page first for a halted case: the intake screens (IntakeRecovery.tsx, which holds page 1,
+ *     page 2 and the Civil and Family intakes) and every case page (app/cases/[id]/layout.tsx).
+ *  3. The server refuses: the guidance gate (every guidance route), the page 1 reading (which also checks the story again
+ *     before reading it) and each analyze route on its own immediate-danger result.
+ *  4. The safety-check route keeps the marker on the case; the marker carries no words (only `at`).
+ *  5. Page 1 runs the safety pass before the tribunal rule (decision 2).
+ * Fails when any of these places stops reading the rule, or a new analysis door skips the gate.
+ */
+function verifyHaltKeptAndEnforced(): void {
+  const rule = read(path.join("src", "lib", "case-system", "intake", "dangerWords.ts"));
+  check("caseHalted is the one rule and reads the marker and the saved danger result", /export function caseHalted\(/.test(rule) && /SAFETY_HALT_KEY = "safetyHalt"/.test(rule));
+  check("halt rule: the marker halts", caseHaltedForTest({ safetyHalt: { at: "2026-12-08T00:00:00.000Z" } }) === true);
+  check("halt rule: a saved immediate-danger result halts", caseHaltedForTest({ safetyCheck: { status: "concern", classification: "immediate-danger" } }) === true);
+  check("halt rule: distress, clear, failed or nothing do not halt", [{ safetyCheck: { status: "concern", classification: "distress" } }, { safetyCheck: { status: "clear", classification: "clear" } }, { safetyCheck: { status: "failed" } }, {}, null].every((master) => caseHaltedForTest(master) === false));
+  check("halt rule: a marker with words in it is not a marker (the time only)", caseHaltedForTest({ safetyHalt: "danger" }) === false);
+
+  const recovery = read(path.join("app", "_components", "IntakeRecovery.tsx"));
+  check("the intake screens show the safety page first for a halted case (IntakeRecovery.tsx)", /if \(recovery && caseHalted\(recovery\.getSavedMaster\(\)\)\) return <Context\.Provider value=\{recovery\}><SafetyHalt page \/>/.test(recovery));
+  const layout = read(path.join("app", "cases", "[id]", "layout.tsx"));
+  check("every case page shows the safety page first for a halted case (cases/[id]/layout.tsx)", /if \(caseRecord && caseHalted\(caseRecord\.master_result\)\) return <SafetyHalt page \/>/.test(layout));
+
+  const gate = read(path.join("src", "lib", "security", "intakeGuidanceGate.ts"));
+  check("the guidance gate loads the marker and refuses a halted case before any route runs", /SAFETY_HALT_KEY, "safetyCheck"/.test(gate) && /if \(caseHalted\(owned\.master_result\)\) return haltedResponse\(\);/.test(gate));
+  const understand = read(path.join("app", "api", "case", "understand", "route.ts"));
+  const refuses = understand.indexOf("if (caseHalted(owned.master_result)) return haltedResponse();");
+  const rechecks = understand.indexOf("checkStoryBeforeAnalysis(request");
+  const reads = understand.indexOf("await understandCase(");
+  check("the page 1 reading refuses a halted case, then checks the story again, before reading it", refuses > 0 && rechecks > refuses && reads > rechecks && /if \(safety\.classification === "immediate-danger"\) return haltedResponse\(\);/.test(understand));
+  for (const court of ["small-claims", "civil", "family"]) {
+    const route = read(path.join("app", "api", court, "analyze", "route.ts"));
+    check(`the ${court} analyze route runs no analysis on its own immediate-danger result`, /if \(safety\.classification === "immediate-danger"\) return haltedResponse\(\);/.test(route) && /withConfirmedGuidance\(/.test(route));
+  }
+  const safetyRoute = read(path.join("app", "api", "intake", "safety-check", "route.ts"));
+  check("the safety-check route keeps the halt marker on the case on immediate danger", /result\.classification === "immediate-danger" && body\.caseId/.test(safetyRoute) && /recordHalt\(/.test(safetyRoute));
+  const gateFile = read(path.join("src", "lib", "case-system", "intake", "analysisSafetyGate.ts"));
+  check("the marker carries the time only", /\[SAFETY_HALT_KEY\]: \{ at \}/.test(gateFile) && /\[SAFETY_HALT_KEY\]: \{ at: record\.checkedAt \}/.test(gateFile));
+
+  const home = read(path.join("app", "_components", "HomeLocationGate.tsx"));
+  const tribunal = home.indexOf('kind: "out-of-scope", forumName: tribunalFirst.tribunal.name');
+  const checkFirst = home.lastIndexOf("checkSafetyFirst(", tribunal);
+  check("page 1 runs the safety pass before the tribunal rule (decision 2)", tribunal > 0 && checkFirst > 0 && checkFirst > home.indexOf("if (tribunalFirst.held && tribunalFirst.tribunal)"));
+}
+
+function caseHaltedForTest(master: unknown): boolean {
+  return caseHaltedRule(master);
 }
 
 function verifyHaltOffersNoWayOn(): void {
