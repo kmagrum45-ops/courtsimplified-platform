@@ -105,6 +105,7 @@ class StoryRun {
       "## Rows", "", "| # | Row | Capture | Address | Text | Slices | Note |", "|---|---|---|---|---|---|---|",
       ...this.rows.map((r) => `| ${r.n} | ${r.row} | ${r.label} | ${r.url} | ${r.text} | ${r.slices.length} (${r.slices[0] ?? "-"} ...) | ${r.note ?? ""} |`),
       "", "## What the driver did", "", ...this.notes.map((l) => `- ${l}`), "",
+      ...(this.story.expected?.length ? ["## What PASS needs (mark each met / not met, with the quoted words)", "", ...this.story.expected.map((e) => `- ${e}`), ""] : []),
     ];
     fs.writeFileSync(path.join(this.dir, "index.md"), lines.join("\n"));
   }
@@ -244,10 +245,23 @@ async function answerQuestions(run: StoryRun) {
       if (q.own) { await unsure("the story does not say"); continue; }
       const box = page.getByTestId(`flow-answer-${q.field}`).first();
       const typed = story.typed?.find((t) => t.question.test(q.text));
+      // The page's own offer of the story's words ("From your story: '...' Use these words"): taken, as a person answering
+      // from the story takes it (and recorded, so the reader sees the question was asked with an offer, not blank).
+      const useOffer = page.getByTestId(`flow-use-offer-${q.field}`);
+      if (await isVisible(useOffer)) {
+        const offered = ((await page.getByTestId(`flow-offer-${q.field}`).first().innerText().catch(() => "")) || "").replace(/\s+/g, " ").slice(0, 200);
+        await useOffer.first().click();
+        run.note(`page 1 "${q.text.slice(0, 110)}" -> the page's offer taken: "${offered}"`);
+        await page.waitForTimeout(700);
+        continue;
+      }
       if (q.select) {
         const options = await box.locator("option").evaluateAll((os) => (os as HTMLOptionElement[]).map((o) => ({ value: o.value, label: (o.textContent ?? "").trim() })).filter((o) => o.value));
-        const isKind = /kind of (?:dispute|claim)|what kind/i.test(q.text) || options.length > 6;
+        // The kind by its question's words only (a court office list is long too, and is not the kind).
+        const isKind = /kind of (?:dispute|claim)|what kind/i.test(q.text);
         let choice = isKind && story.kind ? options.find((o) => story.kind!.test(o.label)) : undefined;
+        const chosenRule = !isKind ? story.choose?.find((c) => c.question.test(q.text)) : undefined;
+        if (chosenRule) choice = options.find((o) => chosenRule.option.test(o.label));
         if (isKind && story.kind && !choice && (await isVisible(page.getByTestId("flow-kinds-show-all")))) {
           await page.getByTestId("flow-kinds-show-all").first().click();
           await page.waitForTimeout(600);
@@ -327,6 +341,19 @@ async function smallClaimsToPageTwo(run: StoryRun) {
     await count.first().click();
     run.note("page 2: \"Count my deadline\" pressed (to see the last day, as a person would)");
     await run.capture("Page 2", "page2-deadline-counted");
+  }
+  // The filled Form 7A, opened as a person opens it (its summary "Form 7A, filled in from your case"), and captured as its
+  // own row: the court location's name and address boxes and the Claim No. are read there (story B0, owner 8 Dec 2026).
+  if (run.story.form7aView) {
+    const summary = page.locator("details summary").filter({ hasText: /Form 7A, filled in from your case/i }).filter({ visible: true });
+    if (await isVisible(summary)) {
+      await summary.first().click();
+      await page.waitForTimeout(1_500);
+      await run.capture("Form 7A view", "form7a-view", "page 2's \"Form 7A, filled in from your case\" opened; read the court location name and address boxes and the Claim No. box");
+      const form = summary.first().locator("xpath=..");
+      fs.writeFileSync(path.join(run.dir, "form7a-view-only.txt"), (await form.innerText().catch(() => "")) + "\n");
+      run.note("the opened Form 7A's own text is also in form7a-view-only.txt");
+    } else run.note("page 2 has no \"Form 7A, filled in from your case\" to open");
   }
 }
 

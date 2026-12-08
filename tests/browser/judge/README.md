@@ -25,6 +25,19 @@ changes the stage on the case page ("Change this" -> "A trial is coming up" -> "
 and goes Back twice to page 2, then refreshes. Civil and Family go through the reading card and the builder's own
 questions (offers from the story: Yes; the rest: "Skip, I'm not sure") and its review (offers: Yes; Confirm).
 
+**Story b0** (added 8 Dec 2026, Round 22 B0 item G) is the owner's own production story, kept word for word with its
+typos ("november3 2026", "toiles", "sinse"). It is a permanent Small Claims story: a plaintiff in Ottawa with nothing
+filed, whose story answers almost every page-1 question. Its EXPECTED items (E1 to E5 in `stories.ts`, `expected`) go into
+its `index.md`, and its reader marks each MET or NOT MET with the quoted words. It adds one row, "Form 7A view": page 2's
+"Form 7A, filled in from your case" opened, with the form's own text also in `form7a-view-only.txt`. It has two answer
+rules:
+- A page-1 question the story answers is still given the story's answer, as a person would. The question being blank in
+  the first place is what the reader judges (E1).
+- A court office list takes the Ottawa office when one is offered.
+
+On every story, the driver takes a page-1 "From your story … Use these words" offer, as a person answering from the story
+would.
+
 Nothing is pressed that the script does not press. "Count my deadline" on page 2 is NOT pressed (it saves the step, and
 the smoke run showed the case page and the forms page then read differently from what the owner saw);
 `JUDGE_COUNT_DEADLINE=1` presses it as a variant.

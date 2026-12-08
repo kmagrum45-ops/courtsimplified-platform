@@ -39,8 +39,14 @@ export type JudgeStory = {
   kind?: RegExp;
   /** Page 1's questions the story answers: question words -> the story's words typed. Every other question: "I'm not sure". */
   typed?: { question: RegExp; answer: string }[];
+  /** Page 1's drop-down questions (other than the kind) the story answers: question words -> the choice whose words match. */
+  choose?: { question: RegExp; option: RegExp }[];
   /** Story C: on the case page, "Where your case is -> Change this" -> "A trial is coming up" -> "Use this". */
   switchToTrial?: boolean;
+  /** Page 2's filled Form 7A, opened and captured as its own row ("Form 7A view"). */
+  form7aView?: boolean;
+  /** What PASS needs, item by item (the owner's words; given to the readers, who mark each met / not met with quotes). */
+  expected?: string[];
 };
 
 const SERVED = /^I was served with court papers$/;
@@ -130,5 +136,30 @@ export const STORIES: JudgeStory[] = [
     // The owner typed the story's date when page 1 asked it (#705).
     typed: [{ question: /settlement conference/i, answer: "December 14, 2026" }],
     switchToTrial: true,
+  },
+  {
+    // Story B0 (site owner, Round 22 B0 item G, 8 Dec 2026): typed by the owner on production, kept word for word with its
+    // typos. A permanent Small Claims story: the story answers almost every page-1 question, so a blank one is a failure.
+    id: "b0", scripted: ["where", "filed"], name: "unpaid bathroom renovation (the owner's production story)", court: "small-claims", city: "Ottawa",
+    start: { where: STARTING, filed: /^No, nothing yet$/ },
+    story: "i did some work for a client and they refuse to pay me the 4000 they owe me. i started work on november3 2026 and we signed a contract the day before for the amount of 6000 to complete bathroom renovations. she said she is not happy with the look of the toiles but there is nothing wrong with them and she picked them. she gave me 2000 to start the job as a deposit and its been 2 weeks sinse ive finished and she is just answering me now saying she doesnt want to pay because she doesnt like the tiles.",
+    key: ["Side: bringing (suing; the person is the plaintiff); nothing filed", "Other party: the person's client (a woman, \"she\"); her name is not given", "Kind of claim: unpaid money for work done / a contract for work (bathroom renovations)", "When it happened: work started November 3, 2026; the contract was signed the day before, November 2, 2026", "Amounts: contract $6,000; deposit paid $2,000; owed and claimed $4,000", "What the person wants: the $4,000 owed", "City: Ottawa"],
+    // If page 1 asks what the story answers (a failure in itself), the story's own answer is given, as a person would.
+    kind: /Unpaid debt or non-payment for services|services not performed|contract/i,
+    typed: [
+      { question: /when did|what date|roughly when|what day/i, answer: "November 3, 2026" },
+      { question: /how much|amount/i, answer: "$4,000" },
+      { question: /outcome|asking the court|what do you want/i, answer: "The $4,000 she still owes me" },
+    ],
+    // The court office: the Ottawa office, once offered (the city is Ottawa), as the owner's expectation says.
+    choose: [{ question: /court office|court location|which .*court/i, option: /Ottawa/i }],
+    form7aView: true,
+    expected: [
+      "E1 Page 1 shows NO blank question the story answers. Each of these is filled from the story and shown with the story's words as its source: kind of claim (unpaid money for work / a contract for work); when it happened (November 3, 2026; the contract November 2, 2026); amounts (contract $6,000, deposit $2,000 paid, $4,000 owed / claimed); other party (\"your client\", name not given); side (suing); outcome (the $4,000 owed)",
+      "E2 Every page that names the date shows \"November 3, 2026\", never \"november3 2026\" and never \"(day not given yet)\"",
+      "E3 The case page never says \"Choose the kind of claim ... Add it\" when the story gives the kind",
+      "E4 Form 7A's court location name and address boxes are filled once the court office is confirmed (Ottawa)",
+      "E5 Form 7A's Claim No. box is blank",
+    ],
   },
 ];
