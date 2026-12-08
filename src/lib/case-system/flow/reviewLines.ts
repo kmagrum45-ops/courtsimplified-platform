@@ -26,7 +26,10 @@ import { extraHeld, flowAnswerLines } from "../caseFile/flowAnswers";
 import { NOT_KNOWN_YET } from "../copy/flowCopy";
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
 
-export const REVIEWED_FACTS: readonly SlotFact[] = [...FLOW_QUESTIONS.map((item) => item.fact), "agreementTerms"].filter((fact): fact is SlotFact => (SLOT_FACTS as readonly string[]).includes(fact));
+// The day the papers were served on the person (servedDate) is given in the start answers, not asked on the Questions page,
+// so FLOW_QUESTIONS does not hold it; page 2 lists it when held, as the case page does (live run 48041306459: stories 5, 17
+// and 24's page 2 counted the step from that day and never showed it; places list fix-served-day-on-page-two.md).
+export const REVIEWED_FACTS: readonly SlotFact[] = [...FLOW_QUESTIONS.map((item) => item.fact), "agreementTerms", "servedDate"].filter((fact): fact is SlotFact => (SLOT_FACTS as readonly string[]).includes(fact));
 
 // `notAnswered` stays false for a fact the person settled: "I'm not sure", "I do not know yet" or removed is an answer,
 // shown as NOT_KNOWN_YET with Change (site owner, 29 Nov 2026, finding B: it was shown as "Not answered yet: add it when
