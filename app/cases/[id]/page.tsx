@@ -14,7 +14,7 @@
  */
 
 import { factStatus } from "@/src/lib/case-system/caseFile/factStatus";
-import { readStoredPicture } from "@/src/lib/case-system/intake/caseReader";
+import { readStoredPicture, stepAndQuoteFromStory } from "@/src/lib/case-system/intake/caseReader";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
@@ -37,7 +37,7 @@ import { readCaseDrafts } from "@/src/lib/case-system/drafts/caseDrafts";
 import { positionSavesSettled, savePositionQueued } from "../../builder/_components/positionSave";
 import { userWordsOf } from "@/src/lib/content-library/forms/formsInText";
 import { authHeaders, builderHref, formatDate, useCaseHome } from "../_components/CaseHomeContext";
-import { caseStageWords, chosenStepIn, noticeStepForCase, stepStoryText } from "@/src/lib/case-system/caseStep";
+import { caseStageOf, caseStageWords, chosenStepIn, noticeStepForCase, stepStoryText } from "@/src/lib/case-system/caseStep";
 import { stageRecordedFromAnswers, suggestionForSide } from "@/app/builder/_components/stageFromAnswers";
 import { sideOf, situationOfCase } from "@/src/lib/case-system/situation/situation";
 import { flowCaseFileOf } from "@/src/lib/case-system/flow/flowCaseFile";
@@ -132,6 +132,14 @@ export default function CaseOverviewPage() {
   const fromSituation = courtPath ? stageRecordedFromAnswers(courtPath, null, "not-sure", situation) : null;
   const confirmed = (unsettledFromAnswers ? null : position.confirmedStage) ?? fromSituation?.stage ?? null;
   const chosenStep = courtPath ? chosenStepIn(position, situation, courtPath) : null;
+  // A Small Claims case already going whose person said "not sure" where it is: the card opens on the step the story gives, with
+  // its words, as page 2's does (one rule, caseReader.ts stepAndQuoteFromStory). Story 21's case page said "Where is your case:
+  // Not known yet" while its own header named the step (full run of #697, 8 Dec 2026).
+  const stageNotSure = courtPath ? factStatus(caseFileOf(readCheckpoint(master.intakeCheckpoint, courtPath), master), "stage") === "settled" : false;
+  // "A case already going, not sure where" is the case's stage owner's answer (caseStageOf: "already-started"), not read here again.
+  const fromStory = courtPath === "small-claims" && !chosenStep && caseStageOf(master, courtPath) === "already-started"
+    ? stepAndQuoteFromStory("small-claims", readStoredPicture(master.casePicture), responding, knownSideOf(caseFileOf(readCheckpoint(master.intakeCheckpoint, courtPath), master)) !== null, stepStoryText(master, courtPath))
+    : { step: "", quote: "" };
 
   /*
    * A stage confirmed on the results page a moment ago may still be on its
@@ -277,12 +285,14 @@ export default function CaseOverviewPage() {
               responding={responding}
               sideFromRecord={knownSideOf(caseFileOf(readCheckpoint(master.intakeCheckpoint, courtPath), master)) !== null}
               caseId={caseId}
-              initialStepId={chosenStep}
+              initialStepId={chosenStep ?? (fromStory.step || null)}
+              storyQuote={chosenStep ? undefined : fromStory.quote || undefined}
               // A day not known is never asked again: folded here as "Not answered yet" (site owner, 31 Oct; caseFile.ts).
               laterDates={unsureDateQuestions(caseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master))}
               file={flowCaseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master, true)}
-              // "Not sure" where the case is: never asked again; the quiet line with "Add it" (founder, 1 Nov).
-              stepNotSure={factStatus(caseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master), "stage") === "settled"}
+              // "Not sure" where the case is: never asked again; the quiet line with "Add it" (founder, 1 Nov), unless the story
+              // gives the step (as page 2).
+              stepNotSure={stageNotSure && !fromStory.step}
               heldServiceWords={heldServiceWords(caseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master))}
               initialDateAnswers={withCaseFileDates(position.dateAnswers, caseFileOf(readCheckpoint(master.intakeCheckpoint, courtPath), master), fullDayIn)}
               initialService={position.service}

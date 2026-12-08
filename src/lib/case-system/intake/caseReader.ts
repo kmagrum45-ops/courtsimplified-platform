@@ -38,6 +38,7 @@ import { dateMentionsIn, yearChoices } from "../dates";
 import { isUpcomingDateQuestion } from "../casePosition";
 import { isDateQuestionId } from "../casePosition";
 import { findStage, type StagePathway } from "../stage-map/stageMap";
+import { stepAndQuoteNamedInStory } from "../stage-map/suggestedStep";
 import { aiSideOf } from "../caseFile/side";
 
 /** Procedural events a person can describe. Code maps each to a step; the reader only recognises them. */
@@ -265,6 +266,18 @@ export function stepAndQuoteFromPicture(court: StagePathway, picture: CasePictur
     return findStage(row.step) ? { step: row.step, quote: event.quote } : { step: "", quote: "" };
   }
   return { step: "", quote: "" };
+}
+
+/**
+ * THE STEP THE STORY GIVES, with its words, for a case already going whose person said "not sure" where it is (site owner,
+ * 3 Dec 2026, cause A): the case reader's checked reading first, else the step the story names in its own words
+ * (suggestedStep.ts). Page 2 and the case page both open their next-step card on it with "From your story", and say "Not
+ * known yet" only when it is empty: one rule (fix/step-from-story-case-page; the case page said "Not known yet" in story 21
+ * while its header named the step).
+ */
+export function stepAndQuoteFromStory(court: StagePathway, picture: CasePicture | null | undefined, responding: boolean, sideFromRecord: boolean, story: string): { step: string; quote: string } {
+  const read = stepAndQuoteFromPicture(court, picture, responding, sideFromRecord);
+  return read.step ? read : stepAndQuoteNamedInStory(court, responding, story);
 }
 
 /** Every step the table can name, for the suite. */
