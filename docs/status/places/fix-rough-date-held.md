@@ -19,9 +19,10 @@ unchanged.
 Shown:
 - app/builder/_components/StageAnswerPanel.tsx:2049 -- the "Work out your dates" box on the step page (results step and
   case page, the same component): a later or settled date question showed the QUESTION's words as its label and "Add it".
-  Changed: when the slot holds a rough time, the line shows the fact's own label (ChangeAnswer.tsx FACT_LABEL, the one map
-  page 2 uses) and the rough words, with "Change" (askCopy.ts CHANGE_LINK) to open the date box; testid
-  `stage-answer-date-held`. A date not known at all keeps "Not answered yet. Add it" (`stage-answer-date-later`), unchanged.
+  Changed (site owner's decision and wording, 7 Dec 2026): when the slot holds a rough time, the line says what we have and
+  asks only for the missing detail -- "We have the month: March 2026. Can you give the exact date?" (askCopy.ts
+  HELD_ROUGH_DATE) with "Add the date" (askCopy.ts ADD_EXACT_DATE) opening the date box; testid `stage-answer-date-held`.
+  A date not known at all keeps "Not answered yet. Add it" (`stage-answer-date-later`), unchanged.
 - app/cases/_components/CaseFilePanel.tsx:48 -- the case file's "When it happened" line: already the fact label; unchanged.
 - app/builder/_flow/CaseTogether.tsx:138 -- page 2: already FACT_LABEL; unchanged.
 
@@ -33,5 +34,5 @@ only at StageAnswerPanel.tsx:2050 (`shortLabel(dateQuestionTextFor(...))`); the 
 
 ## Owner
 
-The rough words: `caseFile.ts slotText`. The label: `app/_components/ChangeAnswer.tsx FACT_LABEL`. The control's words:
-`src/lib/case-system/copy/askCopy.ts CHANGE_LINK`.
+The rough words: `caseFile.ts slotText`. The sentence and the control's words:
+`src/lib/case-system/copy/askCopy.ts HELD_ROUGH_DATE` and `ADD_EXACT_DATE` (the owner's wording, 7 Dec 2026).

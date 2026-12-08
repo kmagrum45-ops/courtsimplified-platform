@@ -180,8 +180,7 @@ export { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep
 import { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep";
 import { passedOn, timeRanOutLine, type TimeRanOutFacts } from "@/src/lib/case-system/stage-map/timeRanOut";
 import { isLeaveSentence, withLeaveRulesQuoted } from "@/src/lib/content-library/leaveRuleWords";
-import { ADD_IT_LATER, CHANGE_LINK } from "@/src/lib/case-system/copy/askCopy";
-import { FACT_LABEL } from "@/app/_components/ChangeAnswer";
+import { ADD_EXACT_DATE, ADD_IT_LATER, HELD_ROUGH_DATE } from "@/src/lib/case-system/copy/askCopy";
 import { NOT_KNOWN_YET, READING_PROGRESS } from "@/src/lib/case-system/copy/flowCopy";
 import { withoutOtherSidesStep } from "@/src/lib/content-library/sideOwnSentences";
 
@@ -2047,15 +2046,17 @@ export default function StageAnswerPanel({
                 // snapshot on the same page held January 2026).
                 const roughFact = file ? factsOfQuestion(question.id).find((fact) => fact in file && slotText(file[fact as SlotFact], (iso) => iso).endsWith("(day not given yet)")) : undefined;
                 const rough = roughFact && file ? slotText(file[roughFact as SlotFact], (iso) => iso) : undefined;
-                // HELD, NOT ASKED AGAIN (owner's Chrome reading of #671/#673, 6 Dec 2026; places list fix-rough-date-held.md): a
-                // rough time the person's own words gave is the fact, shown with the fact's own label (ChangeAnswer FACT_LABEL, the
-                // one map page 2 uses) and "Change" -- never the question's words with "Add it", which read as the question again.
+                // WHAT WE HAVE, THEN ONLY THE MISSING DETAIL (site owner, 7 Dec 2026, decision on #695; places list
+                // fix-rough-date-held.md): a rough time the person's own words gave is said as held ("We have the month: March
+                // 2026") and only the exact date is asked -- never the question's words again with "Add it" (owner's Chrome
+                // reading of #671/#673: the question again). The words are askCopy.ts HELD_ROUGH_DATE and ADD_EXACT_DATE.
                 if (rough && roughFact) {
+                  const held = rough.replace(/\s*\(day not given yet\)$/, "");
+                  const [before, after] = HELD_ROUGH_DATE.split("{held}");
                   return (
                     <p key={question.id} data-testid="stage-answer-date-held" className="text-sm text-[#16302b]">
-                      <span className="font-semibold">{FACT_LABEL[roughFact as SlotFact] ?? shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span>{" "}
-                      <span data-testid="stage-answer-date-rough" data-fact={roughFact}>{rough}</span>.{" "}
-                      <button type="button" data-testid="stage-answer-date-change" onClick={() => setOpenedLater((now) => ({ ...now, [question.id]: true }))} className="font-semibold text-[#2f7d67] underline">{CHANGE_LINK}</button>
+                      {before}<span data-testid="stage-answer-date-rough" data-fact={roughFact}>{held}</span>{after}{" "}
+                      <button type="button" data-testid="stage-answer-date-change" onClick={() => setOpenedLater((now) => ({ ...now, [question.id]: true }))} className="font-semibold text-[#2f7d67] underline">{ADD_EXACT_DATE}</button>
                     </p>
                   );
                 }
