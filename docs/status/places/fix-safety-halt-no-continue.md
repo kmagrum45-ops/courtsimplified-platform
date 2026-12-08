@@ -24,7 +24,7 @@ continuing after a halt, so under decision 1 a halted case does not continue: th
   src/lib/case-system/intake/analysisSafetyGate.ts recordInCase (with `safetyCheck`, on an immediate-danger result) and
   recordSafetyHalt (the safety-check route, page 1's check, app/api/intake/safety-check/route.ts). Also read: the saved
   check `master_result.safetyCheck.classification` (analysisSafetyGate.ts, existing). Kept on the builder's re-save
-  (app/builder/page.tsx, beside safetyCheck).
+  (app/builder/page.tsx:1065, beside safetyCheck).
 - Worked out: src/lib/case-system/intake/dangerWords.ts `caseHalted` (the one rule), `SAFETY_HALT_KEY`, `haltedResponse` (no network, so a page reading it sends no work request).
 - Enforced on the server: src/lib/security/intakeGuidanceGate.ts (every route behind withConfirmedGuidance: the three
   analyze routes, /api/case/read, review, stage-answer, strategy, chat, events, form-applicability, generate-form,
