@@ -91,16 +91,6 @@
   },
   {
     "kind": "question-text",
-    "file": "app/builder/_components/StageAnswerPanel.tsx",
-    "name": "sc-date-defendants-claim-served",
-    "count": 1,
-    "status": "second",
-    "facts": "question words of sc-date-defendants-claim-served",
-    "moveTo": "src/lib/case-system/intake/questionBank.ts",
-    "why": "The same words written beside the owner's: a second copy of the question's text. Moving each to read the owner's text changes the screen's source-text checks, so it is its own change (sweep of 19 Nov 2026)."
-  },
-  {
-    "kind": "question-text",
     "file": "app/builder/_components/storyAnswers.ts",
     "name": "family:filedDocuments",
     "count": 1,

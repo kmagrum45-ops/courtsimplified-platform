@@ -197,7 +197,7 @@ const COURT_DAYS = new Set<SlotFact>(["conferenceDate", "courtDate"]);
 export const NEWEST_TYPED_FACTS = new Set<SlotFact>(["amount", "otherParty", "wants", "whenHappened", "outcome"]);
 
 /** The slots that hold a day. */
-const DATED = new Set<SlotFact>(["whenHappened", "servedDate", "conferenceDate", "courtDate"]);
+const DATED = new Set<SlotFact>(["whenHappened", "servedDate", "claimAgainstYouServedDate", "conferenceDate", "courtDate"]);
 
 /** The one full day an answer's words give, or null (a day with no year is not one). */
 function readFullDay(text: string): string | null {
@@ -388,7 +388,9 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
   if (situation.where === "starting") give(file, "filed", somethingFiled(situation), "situation:filed");
   if (situation.where === "going" || situation.where === "served") give(file, "filed", true, "situation:where");
   if (situation.papers) give(file, "papers", situation.papers === "not-sure" ? "not-sure" : firstPageOf(situation.papers)?.title ?? situation.papers, "situation:papers");
-  if (situation.receivedOn) give(file, "servedDate", situation.receivedOn === "unknown" ? "unknown" : situation.receivedOn, "situation:received");
+  // The day the papers were received is the day of THAT document's service: the defendant's claim (Form 10A) is its own event with its
+  // own slot, never the day the plaintiff's claim was served (dates job, 7 Dec 2026; the court's own two documents).
+  if (situation.receivedOn) give(file, situation.papers === "small-claims-10A" ? "claimAgainstYouServedDate" : "servedDate", situation.receivedOn === "unknown" ? "unknown" : situation.receivedOn, "situation:received");
 
   // 2. Each area's own form (civil, Family, the Small Claims form).
   // The answers given to the story reading's questions on the home page (HomeLocationGate,
@@ -1500,6 +1502,7 @@ export function slotText(slot: Slot, formatDay: (iso: string) => string): string
 const DATE_QUESTIONS_OF: Partial<Record<SlotFact, readonly string[]>> = {
   whenHappened: ["case-date-act-or-omission"],
   servedDate: [],
+  claimAgainstYouServedDate: ["sc-date-defendants-claim-served"],
   // A conference date of no named kind; one whose kind is known goes to that conference's question only (conferenceQuestions).
   conferenceDate: ["sc-date-settlement-conference", "case-date-case-conference-date"],
   courtDate: ["case-date-trial-date"],
@@ -1514,6 +1517,7 @@ const SAME_MOMENT: readonly (readonly string[])[] = [
 export function unsureDateQuestions(file: CaseFile): string[] {
   const ids: Record<string, readonly string[]> = {
     servedDate: ["sc-date-claim-served", "case-date-served-with-application", "case-date-served-with-motion-to-change"],
+    claimAgainstYouServedDate: ["sc-date-defendants-claim-served"],
     whenHappened: DATE_QUESTIONS_OF.whenHappened ?? [],
     conferenceDate: DATE_QUESTIONS_OF.conferenceDate ?? [],
     courtDate: DATE_QUESTIONS_OF.courtDate ?? [],

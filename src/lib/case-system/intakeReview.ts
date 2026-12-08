@@ -1,6 +1,7 @@
 /** Review provenance on workflowStatus; intakeCompleted remains the completion flag. */
 import { retrievalSideOf, sideLabelOf, sideWordOf } from "./caseFile/side";
 import { stepFromRecordOnly } from "./flow/stepFromRecord";
+import { contextOfFile, factApplies } from "./caseFile/factRegistry";
 import { sentences as sharedSentences } from "./sentences";
 import { suggestionFits } from "./caseFile/factTypes";
 import { canonicalJson } from "./canonicalJson";
@@ -557,7 +558,7 @@ export function remainingEssentialQuestions(stored: Checkpoint, master?: unknown
   // Small Claims: the question engine itself asks the case file (the one asker, intake/asker.ts; founder, 1 Nov).
   // The new flow (SC_FLOW_V2) asks the person being sued about a claim of their own once, on the Forms step, after Confirm
   // (site owner, 28 Nov 2026), so its Confirm does not wait on that fact. With the switch off nothing changes.
-  if (stored.courtPath === "small-claims") return oneQuestionPerFact(remainingBeforeCaseFile(stored, false, file)).filter((question) => !(flowV2 && slotsOfQuestion(question.id).includes("defendantsClaim")));
+  if (stored.courtPath === "small-claims") return oneQuestionPerFact(remainingBeforeCaseFile(stored, false, file)).filter((question) => !(flowV2 && slotsOfQuestion(question.id).includes("defendantsClaim"))).filter((question) => slotsOfQuestion(question.id).every((fact) => factApplies(fact, contextOfFile(file))));
   // The one function (factStatus.ts): shown only while its fact is still to ask or to offer (the one asker's rule).
   return oneQuestionPerFact(remainingBeforeCaseFile(stored, false).filter(question => mayShowQuestion(file, question.id)));
 }

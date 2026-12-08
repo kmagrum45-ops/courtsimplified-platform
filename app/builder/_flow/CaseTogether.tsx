@@ -22,6 +22,7 @@ import { holdOpenEdit, saveOpenEditsBeforeConfirm } from "../../_components/open
 import { failureWords, useIntakeReviewView } from "../../_components/IntakeRecovery";
 import { writeAnswer } from "../../_components/caseWrite";
 import { askedQuestionsOf } from "../../../src/lib/case-system/caseFile/caseFile";
+import { dateSlotOf } from "../../../src/lib/case-system/caseFile/dateSlots";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "../../../src/lib/case-system/caseFile/amounts";
 import { partyNames } from "../../../src/lib/case-system/parties/parties";
 import { formContextOfFile } from "../../../src/lib/case-system/forms/formContext";
@@ -135,7 +136,7 @@ export function WhatWeHave() {
         {togetherBySentence(reviewLines(record).filter((line) => !(line.kind === "extra" && line.fact === "claimAgainst")), (line) => ("notKnown" in line && line.notKnown ? `not-known:${line.fact}` : line.words)).map((group) => { const line = group[0]; return (
           <div key={line.fact} data-testid="flow-review-line" data-fact={group.map((each) => each.fact).join(" ")} data-claim={group.some((each) => each.fact === "amount") ? "own" : undefined} className="rounded-xl border border-[#e3ede8] p-3">
             <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{group.map((each) => (each.kind === "slot" ? FACT_LABEL[each.fact] : each.kind === "answer" ? each.label : UNDERSTOOD_EXTRA_LABELS[each.fact])).join(LABELS_TOGETHER)}</dt>
-            <dd className="text-[#16302b]"><span {...(line.kind === "slot" && line.fact === "side" ? { "data-fact": "side" } : {})}>{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : line.words}</span></dd>
+            <dd className="text-[#16302b]"><span {...(line.kind === "slot" && line.fact === "side" ? { "data-fact": "side" } : line.kind === "slot" && dateSlotOf(line.fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(line.fact) } : {})}>{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : line.words}</span></dd>
             {line.kind === "slot" ? <ChangeAnswer fact={line.fact} court="small-claims" current={line.notKnown ? "" : line.value} adding={line.notAnswered} />
               : line.kind === "answer" ? <WordsChange answerId={line.fact} label={line.label} current={line.notKnown ? "" : line.words} testId={line.fact} />
               : <WordsChange answerId={extraAnswerId(line.fact as (typeof STATED_EXTRAS)[number])} label={UNDERSTOOD_EXTRA_LABELS[line.fact as (typeof STATED_EXTRAS)[number]]} current={line.words} testId={line.fact} />}

@@ -11,6 +11,7 @@
 import Link from "next/link";
 import { formatForCourt } from "@/src/lib/case-system/dates";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "@/src/lib/case-system/caseFile/amounts";
+import { dateSlotOf } from "@/src/lib/case-system/caseFile/dateSlots";
 import { claimKindOf, conferenceKind, courtDateIsConference, isUnsureAnswer, slotText, type CaseFile, type SlotFact } from "@/src/lib/case-system/caseFile/caseFile";
 import { sideLabelOf, sideWordOf } from "@/src/lib/case-system/caseFile/side";
 import { partyNames } from "../../../src/lib/case-system/parties/parties";
@@ -36,6 +37,7 @@ const LABEL: Record<SlotFact, string> = {
   filed: "Anything filed yet",
   papers: "Papers you received",
   servedDate: "Day you got the papers",
+  claimAgainstYouServedDate: "Day the defendant's claim was served",
   amount: "Amount",
   otherParty: "The other party",
   children: "Children",
@@ -57,7 +59,7 @@ const LABEL: Record<SlotFact, string> = {
 };
 
 /** The days the step page itself asks for: a day not known yet is added there (folded, never asked again). */
-const STEP_PAGE_DATES = new Set<SlotFact>(["servedDate", "whenHappened", "conferenceDate", "courtDate"]);
+const STEP_PAGE_DATES = new Set<SlotFact>(["servedDate", "claimAgainstYouServedDate", "whenHappened", "conferenceDate", "courtDate"]);
 
 const COURT: Record<string, string> = { "small-claims": "Small Claims Court", civil: "Superior Court of Justice", family: "Family court" };
 const BROAD: Record<string, string> = { "starting-case": "Starting a case", responding: "Served and responding", "already-started": "The case has started" };
@@ -148,7 +150,8 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
                     <Link data-testid="case-file-change" href={STEP_PAGE_DATES.has(fact) ? stepHref : ["side", "court", "stage", "papers"].includes(fact) ? situationHref : `${changeHref}${changeHref.includes("?") ? "&" : "?"}change=${fact}`} className="font-semibold text-[#2f7d67] underline">{ADD_IT_LATER}</Link>
                   </>
                 ) : <>
-                {asLine(shownValue(fact, file, stageLine))}{" "}
+                {/* A date line carries its slot (dateSlots.ts, #685); the side is tagged on the row above (#683). */}
+                <span {...(dateSlotOf(fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(fact) } : {})}>{asLine(shownValue(fact, file, stageLine))}</span>{" "}
                 {slot.state === "unsure" && STEP_PAGE_DATES.has(fact) ? (
                   // A rough time given ("July 2026"), the day not known: added on the step page below, where it is folded.
                   <Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">Add it with your next step</Link>

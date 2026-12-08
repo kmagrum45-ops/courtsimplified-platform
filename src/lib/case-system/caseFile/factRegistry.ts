@@ -32,6 +32,7 @@
  */
 import { SLOT_FACTS } from "./slotFacts";
 import type { CaseFact } from "./factsOfQuestion";
+import { stepAsksDateQuestion } from "./stepAsks";
 
 /** What the registry needs to know about a case to say whether a fact applies. */
 export type FactContext = {
@@ -46,6 +47,8 @@ export type FactContext = {
   ownClaim?: boolean;
   /** Their own claim is against another person (alone, or with the person who sued them). */
   ownClaimAgainstOther?: boolean;
+  /** The person started the case and was served with the other side's claim (a defendant's claim): the day THAT claim was served is held on its own fact. */
+  servedWithDefendantsClaim?: boolean;
 };
 
 export type FactHome = "case-file slot" | "parties record" | "start answers" | "intake answer" | "step dates" | "uploaded documents";
@@ -68,13 +71,14 @@ const PARTIES: readonly CaseFact[] = ["otherParty", "yourName", "yourLastName", 
 /** Facts kept as the start's own answers (situation/situation.ts). */
 const START: readonly CaseFact[] = ["situation", "side", "court", "papers"];
 /** The story reader's keys (intakeReview.ts statedInStory): the facts the story itself can give, offered once. */
-const FROM_STORY: Partial<Record<CaseFact, string>> = { amount: "amount", whenHappened: "whenHappened", wants: "wants", otherParty: "otherParty", servedDate: "servedDate", children: "children", married: "married", claimKind: "claimKind", evidence: "evidence" };
+const FROM_STORY: Partial<Record<CaseFact, string>> = { amount: "amount", whenHappened: "whenHappened", wants: "wants", otherParty: "otherParty", servedDate: "servedDate", claimAgainstYouServedDate: "claimAgainstYouServedDate", children: "children", married: "married", claimKind: "claimKind", evidence: "evidence" };
 
 /** Whom a fact applies to, when not everyone (each with its reason). */
 const RULES: Partial<Record<CaseFact, { who: string; when: (context: FactContext) => boolean; why: string }>> = {
   filed: { who: "anyone except a person who said they want to start a case", when: (context) => !(context.nothingFiled && context.side !== "responding"), why: "the person said they want to start a case, which says nothing has been filed yet (a case already filed is \"A case is already going\")" },
   claimServed: { who: "the person bringing the case, once something is filed", when: (context) => papersExist(context) && context.side !== "responding", why: "before anything is filed there are no court papers to serve; the person responding was served, and said so at the start (\"I was served\"), so whether the claim was served is not asked of them" },
-  servedDate: { who: "once something is filed, or the person is responding", when: papersExist, why: NO_PAPERS_YET },
+  servedDate: { who: "once something is filed, or the person is responding, and not the person who started the case and was served with the other side's claim (that day is the defendant's claim's own fact)", when: (context) => papersExist(context) && !context.servedWithDefendantsClaim, why: `${NO_PAPERS_YET}; and the day the papers that started the case reached the person is not theirs when they started it` },
+  claimAgainstYouServedDate: { who: "the person whose step the map says counts from the day a defendant's claim was served on them", when: (context) => Boolean(context.servedWithDefendantsClaim), why: "only a step that counts from the day the defendant's claim was served asks that day (the stage map's date questions), and a person who started the case is not asked the day their own claim was served instead" },
   claimIssuedDate: { who: "once something is filed, or the person is responding", when: papersExist, why: NO_PAPERS_YET },
   courtFileNumber: { who: "once something is filed, or the person is responding", when: papersExist, why: NO_PAPERS_YET },
   courtDate: { who: "once something is filed, or the person is responding", when: papersExist, why: NO_PAPERS_YET },
@@ -102,7 +106,7 @@ const RULES: Partial<Record<CaseFact, { who: string; when: (context: FactContext
 };
 
 const ALL_FACTS: readonly CaseFact[] = [
-  "situation", "side", "court", "stage", "filed", "defenceFiled", "defendantsClaim", "claimServed", "papers", "servedDate", "serviceMethod",
+  "situation", "side", "court", "stage", "filed", "defenceFiled", "defendantsClaim", "claimServed", "papers", "servedDate", "claimAgainstYouServedDate", "serviceMethod",
   "amount", "otherParty", "children", "married", "claimKind", "wants", "whenHappened", "evidence", "agreementTerms", "story", "urgent",
   "courtFileNumber", "courtDate", "conferenceDate", "claimIssuedDate", "defenceFiledDate", "marriedWhere", "outcome", "filedDocuments",
   "safety", "yourLastName", "otherPartyLastName", "courtLocation", "paymentHistory", "damagesBreakdown", "deadlineDetails",
@@ -126,7 +130,7 @@ const homeOf = (fact: CaseFact): FactHome =>
  *   intake answer       the review's own boxes for Civil and Family details.
  */
 const STEP_DATES: readonly string[] = [
-  "case-date-order-made", "sc-date-defendants-claim-served", "sc-date-learned-of-judgment", 
+  "case-date-order-made", "sc-date-learned-of-judgment", 
   "case-date-motion-hearing-date", "case-date-defence-served", "case-date-sc-dismissal-notice-received", 
   "case-date-third-party-defence-served", "case-date-struck-off-trial-list", 
   "case-date-action-dismissed-for-delay", "case-date-action-discontinued", "case-date-writ-issued", 
@@ -194,6 +198,8 @@ export function contextOfFile(file: unknown): FactContext {
     claimKind: slots.claimKind?.state === "answered" && (slots.claimKind as { confirmed?: boolean }).confirmed === true && typeof slots.claimKind.value === "string" ? slots.claimKind.value : null,
     // The own-claim yes as the person's answer (results/scResults.ts ownClaimOf reads it the same way), and whom it is
     // against: each said only when true, so a case with no own claim has the same context as before.
+    // The map decides: the step on the case asks the day the defendant's claim was served (stepAsks.ts), or the person has already given it.
+    ...(stepAsksDateQuestion(slots.stage?.value, "sc-date-defendants-claim-served") || slots.claimAgainstYouServedDate?.state === "answered" || slots.claimAgainstYouServedDate?.state === "unsure" ? { servedWithDefendantsClaim: true } : {}),
     ...(ownClaimYes ? { ownClaim: true } : {}),
     ...(ownClaimYes && againstOther ? { ownClaimAgainstOther: true } : {}),
   };

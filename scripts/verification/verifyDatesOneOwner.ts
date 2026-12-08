@@ -18,6 +18,10 @@ import path from "node:path";
 import { countedStepDeadlines } from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { limitPassedState } from "../../src/lib/content-library/nextStepPractical";
 import { todayInOntario } from "../../src/lib/case-system/dates";
+import { DEADLINE_EVENTS } from "../../src/lib/case-system/deadlines/deadlineEvents";
+import { factsOfQuestion } from "../../src/lib/case-system/caseFile/factsOfQuestion";
+import { SERVED_DATE_QUESTION } from "../../src/lib/case-system/situation/situation";
+import { SLOT_FACTS } from "../../src/lib/case-system/caseFile/slotFacts";
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -80,6 +84,21 @@ if (!counted.length) {
 }
 check("a statutory day on a Saturday is not passed on the Sunday after it", limitPassedState({ date: "2026-12-05", statutory: true }, "2026-12-06").passed === false);
 check("todayInOntario is an ISO day", /^\d{4}-\d{2}-\d{2}$/.test(todayInOntario()));
+
+// 4. ONE FACT PER DAY ASKED (dates job, 7 Dec 2026; story 26: the day the defendant's claim was served was asked on page 2 under a question that named no
+// fact, so the day already given on page 1 was asked again). Every date question the deadline engine asks, and every question a start answer's papers
+// fill (SERVED_DATE_QUESTION), asks a fact of its own that the case file can hold: a question that maps to no fact is an OWN-WAY place (it is asked
+// without the record knowing). The count printed is counted from the code, not a list; the served-day questions must be zero.
+{
+  const dateQuestions = [...new Set([...Object.values(DEADLINE_EVENTS).flatMap((event) => ((event as { questionId?: string }).questionId ? [(event as { questionId?: string }).questionId as string] : [])), ...Object.values(SERVED_DATE_QUESTION)])];
+  const ownWay = dateQuestions.filter((id) => { const facts = factsOfQuestion(id); return facts.length === 0 || facts.every((fact) => fact === id); });
+  const servedOwn = Object.values(SERVED_DATE_QUESTION).filter((id) => ownWay.includes(id));
+  console.log(`OWN-WAY PLACES: ${servedOwn.length} of ${Object.values(SERVED_DATE_QUESTION).length} (served-day questions a start answer fills that name no fact: ${servedOwn.join(", ") || "none"}); date questions with no fact of their own, each asked on the step page only: ${ownWay.length} of ${dateQuestions.length}`);
+  const servedOwnWay = Object.values(SERVED_DATE_QUESTION).filter((id) => ownWay.includes(id));
+  check("every question a start answer's papers fill asks a fact the case file holds", servedOwnWay.length === 0, servedOwnWay.join(", "));
+  check("the day the defendant's claim was served is its own slot, apart from the day the plaintiff's claim was served", (SLOT_FACTS as readonly string[]).includes("claimAgainstYouServedDate") && factsOfQuestion("sc-date-defendants-claim-served").includes("claimAgainstYouServedDate" as never) && !factsOfQuestion("sc-date-defendants-claim-served").includes("servedDate" as never));
+  check("no test alias counts two facts as one (COUNTED_AS_ONE_FACT is gone)", !fs.readFileSync(path.join(ROOT, "tests/browser/harness/askOnce.ts"), "utf8").includes("COUNTED_AS_ONE_FACT"));
+}
 
 if (failed) {
   console.error(`\n${failed} check(s) failed.`);
