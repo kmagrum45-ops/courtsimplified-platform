@@ -146,8 +146,22 @@ export function quoteShowsAnswer(fact: string, value: string, quote: string): bo
 /** "$4,000", "$ 4000.50", and "10000 dollars" (acceptance story 3 writes its amount with no "$"). */
 const AMOUNT = /\$\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)|(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*(?:dollars|bucks)\b/gi;
 const cents = (digits: string) => Math.round((amountNumber(digits) ?? Number.NaN) * 100);
+/** Words that make a bare figure money: paid, owed, charged, a deposit or an amount. */
+const MONEY_WORDS = /\b(?:pay|paid|pays|paying|owe|owes|owed|owing|deposit|gave|give|amount|cost|costs|charged?|invoice\w*|bill(?:ed)?|refund\w*|price|fee|loan\w*|lent|borrow\w*)\b/i;
+/** A figure of at least 2 digits, with or without thousands commas, standing alone. */
+const BARE_FIGURE = /(?<![\d$.,])(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d{2,}(?:\.\d{1,2})?)(?![\d,])/g;
+/** Whether a figure is part of a date the quote writes ("november3 2026", "2026-11-03"): never an amount. */
+function isPartOfDate(quote: string, at: number, figure: string): boolean {
+  return findDates(quote).some((date) => {
+    const start = quote.indexOf(date.source);
+    return start >= 0 && at >= start && at + figure.length <= start + date.source.length;
+  });
+}
 const STOP = new Set(["the", "and", "that", "with", "for", "from", "this", "they", "them", "their", "have", "has", "had", "was", "were", "will", "would", "about", "into", "then", "than", "what", "when", "your", "you", "our", "my", "me", "his", "her", "him", "she", "not", "did", "does"]);
-const contentWords = (text: string) => normal(text).replace(/[^a-z0-9$.,' -]/g, " ").split(/[\s,.]+/).filter((word) => word.length >= 3 && !STOP.has(word));
+// A figure is one word whatever its "$" or thousands commas ("$4,000" and "4000" are the same word: B0, 8 Dec 2026, the
+// outcome "the $4,000 they owe" was dropped against the story's "pay me the 4000 they owe me").
+const plainFigures = (text: string) => text.replace(/\$\s?(?=\d)/g, "").replace(/(\d{1,3})((?:,\d{3})+)/g, (_match, head: string, rest: string) => head + rest.replace(/,/g, ""));
+const contentWords = (text: string) => plainFigures(normal(text)).replace(/[^a-z0-9$.,' -]/g, " ").split(/[\s,.]+/).filter((word) => word.length >= 3 && !STOP.has(word));
 
 /** Whether the quote holds the value, by the fact's type. */
 function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string, quote: string): boolean {
@@ -160,7 +174,12 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
   }
   if (type === "amount") {
     const wanted = cents(value);
-    return Number.isFinite(wanted) && wanted > 0 && [...quote.matchAll(AMOUNT)].some((found) => cents(found[1] ?? found[2]) === wanted);
+    if (!Number.isFinite(wanted) || wanted <= 0) return false;
+    if ([...quote.matchAll(AMOUNT)].some((found) => cents(found[1] ?? found[2]) === wanted)) return true;
+    // A figure written with no "$" (B0, the site owner's live test, 8 Dec 2026: "they refuse to pay me the 4000 they owe me"
+    // was dropped, and page 1 asked the amount blank): kept when the same quote says it is money paid, owed or charged, and
+    // the figure is not part of a date (a year beside a month is never an amount).
+    return MONEY_WORDS.test(quote) && [...quote.matchAll(BARE_FIGURE)].some((found) => !isPartOfDate(quote, found.index ?? 0, found[0]) && cents(found[1]) === wanted);
   }
   if (type === "date") {
     const dates = findDates(quote);

@@ -64,6 +64,11 @@ export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "p
 export function storyReadOf(record: CaseFile | null | undefined): Record<string, { value: string | string[]; quote: string } | undefined> {
   const story = (record?.storyText || record?.savedStory || "").trim();
   if (!story) return {};
+  // The reading's value wins wherever the reading kept one (below); the rules' reader fills only what the reading did not
+  // keep, so a fact the story states is never asked (site owner, 2 Dec 2026: the reading called a stated $950 unclear and
+  // page 1 asked it again). B0 point C ("the cue tables and the date pattern stop being a source") taken literally would
+  // ask such a fact blank, against B0 point A ("a question the story answers is never shown blank"): a question for the
+  // owner (docs/status/places/fix-b0-reading.md).
   const patterns = Object.fromEntries(Object.entries(quotesOf(statedInStory(story, [], "small-claims"))).filter(([fact]) => !READING_ONLY_FACTS.has(fact)));
   const merged = { ...patterns, ...(record?.readStated ?? {}) } as Record<string, { value: string | string[]; quote: string } | undefined>;
   // The amount by its role (caseFile/amounts.ts): when the story states the person's own claim AND a claim against them, the reading's

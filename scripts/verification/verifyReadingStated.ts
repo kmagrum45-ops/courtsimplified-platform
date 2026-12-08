@@ -246,5 +246,28 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   check("13. a guest's reading gives no total", !totalOf("$5,468.45", false).amount?.value);
 }
 
+// 14. B0, the site owner's live test of 8 Dec 2026 (story b0): the reading's values for a story written plainly are kept.
+{
+  const B0 = "i did some work for a client and they refuse to pay me the 4000 they owe me. i started work on november3 2026 and we signed a contract the day before for the amount of 6000 to complete bathroom renovations. she said she is not happy with the look of the toiles but there is nothing wrong with them and she picked them. she gave me 2000 to start the job as a deposit and its been 2 weeks sinse ive finished and she is just answering me now saying she doesnt want to pay because she doesnt like the tiles.";
+  const result = checkedStated([
+    { fact: "amount", value: "$4,000", quote: "they refuse to pay me the 4000 they owe me" },
+    { fact: "whenHappened", value: "2026-11-03", quote: "i started work on november3 2026" },
+    { fact: "wants", value: "the $4,000 they owe", quote: "they refuse to pay me the 4000 they owe me" },
+  ], B0);
+  const kept = Object.fromEntries(result.kept.map((entry) => [entry.fact, entry.value]));
+  check("14. an amount written with no \"$\" is kept when its quote is about money (\"pay me the 4000 they owe me\")", kept.amount === "$4,000", JSON.stringify(result.rejected));
+  check("14. a day written with no space (\"november3 2026\") is kept as that day", kept.whenHappened === "2026-11-03", JSON.stringify(result.rejected));
+  check("14. a figure is one word whatever its \"$\" or commas (\"the $4,000 they owe\" in \"pay me the 4000 they owe me\")", kept.wants === "the $4,000 they owe", JSON.stringify(result.rejected));
+  const year = checkedStated([{ fact: "amount", value: "2026", quote: "i started work on november3 2026 and we signed" }], B0);
+  check("14. a year beside a month is never an amount", year.kept.length === 0);
+  const noMoney = checkedStated([{ fact: "amount", value: "$32", quote: "we finished the 32 tiles on the floor" }], "we finished the 32 tiles on the floor and left.");
+  check("14. a bare figure in a quote that says nothing of money is never an amount", noMoney.kept.length === 0);
+  // The kind: the reading's best fit, when it names several (B0: "What kind of dispute is this?" was asked blank).
+  const sections = { story: { text: B0 }, home: { readFrom: B0, understood: { understanding: { stated: [], missing: [], kinds: ["sc-claim-unpaid-debt-services", "sc-claim-contract-breach"] } } } };
+  const record = withStoryStated(caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000617", courtPath: "small-claims", revision: "r", sections } as unknown as Checkpoint), { story: B0, reading: readingOfSections(sections, B0), signedIn: true });
+  const answers = storyAnswers(record);
+  check("14. page 1 takes the reading's best-fitting kind when it names several", answers["sc-orient-dispute-category"] === (record.kindsThatFit ?? [])[0] && Boolean(answers["sc-orient-dispute-category"]), JSON.stringify({ kinds: record.kindsThatFit, kind: answers["sc-orient-dispute-category"] }));
+}
+
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
 console.log("\nThe facts the AI read are checked: every check passed.");

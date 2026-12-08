@@ -6,8 +6,11 @@
  * Change (CLAUDE.md s. 4: the person can override every one). A fact not asked of this person (shownOnly: the claim's
  * amount for the person being sued) is not written as theirs.
  *
- * The kind of claim: written only when the reading names exactly one kind that fits (the site owner's rule: "if the reading
- * is unsure of the kind, one question at the top"); several or none leave the kind question at the top of page 1.
+ * The kind of claim: the reading's best-fitting kind (its kinds are best fit first, understandCase.ts). B0, the site owner's
+ * design of 8 Dec 2026: "the AI reading ... fills every answer the story gives: kind of claim, dates, amounts ...; page 1
+ * asks only what the story does not say". It replaces the rule of 30 Nov ("if the reading is unsure of the kind, one
+ * question at the top"): the owner's live test (story b0) got "What kind of dispute is this?" blank. With no kind read,
+ * the kind question stays at the top of page 1.
  */
 import type { CaseFile } from "../caseFile/caseFile";
 import { FLOW_QUESTIONS, missingFacts, storyReadOf } from "../caseFile/missingFacts";
@@ -22,11 +25,11 @@ export const storyAnswerKey = (fact: StatedFact | string): string => FLOW_QUESTI
 /** The kind question's key. */
 export const KIND_QUESTION = "sc-orient-dispute-category";
 
-/** The one kind the reading names, when it names exactly one Small Claims kind; else null. */
+/** The reading's best-fitting Small Claims kind (its first that is on the site's list); null when it reads none (B0). */
 export function onlyKindRead(record: CaseFile | null | undefined): string | null {
   const known = new Set(smallClaimsKinds().map((kind) => kind.id));
   const fit = [...new Set((record?.kindsThatFit ?? []).filter((id) => known.has(id)))];
-  return fit.length === 1 ? fit[0] : null;
+  return fit[0] ?? null;
 }
 
 /**

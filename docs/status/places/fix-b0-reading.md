@@ -1,0 +1,69 @@
+# Places: fix/b0-reading (B0 points A and C: the AI reading fills page 1)
+
+## The fact
+
+Every answer page 1 asks that the story already gives: the kind of claim, when it happened, the amount, the outcome
+asked for (and the other party, the side). The owner's live test on production (case d88d456f, 8 Dec 2026, story b0 in
+the judge) got page 1's "What kind of dispute is this?", "Roughly when did ... happen?" and "What outcome are you asking
+the court to order?" blank. The judge's run of story b0 on main (#705's preview) confirmed it: kind, date, amounts,
+other party and outcome NOT MET.
+
+Cause (the B0 map, read on main): the AI reading already runs before page 1's questions; its values are dropped by code
+gates afterwards:
+- an amount must be written with "$" or "dollars" (readingStated.ts AMOUNT :147): "pay me the 4000 they owe me" fails;
+- a date's quote must parse to the same day (readingStated.ts :165-168): "november3 2026" failed (fixed by #711, which this
+  branch is built on);
+- a words fact (the outcome) must have every content word of the model's value in its quote (:179-181);
+- the kind is written only when the reading names exactly one (flow/storyAnswers.ts onlyKindRead :26-30).
+
+This branch is A (the reading fills page 1: its values are no longer dropped, and they win wherever the reading keeps one).
+C was tried and reverted: see "Not in this PR".
+B (one review page; nothing the AI filled is the person's fact until confirmed) is its own PR: it overturns the owner's
+decision of 1 Dec 2026 recorded in flow/storyAnswers.ts:1-8 ("stated facts are never asked, no 'is this right?' step")
+and reaches every page that uses a fact (forms, deadlines, the case page).
+
+## Every place
+
+- Worked out: src/lib/case-system/caseFile/readingStated.ts:153 `valueInQuote` (the per-type gate), :225 `checkedStated`;
+  src/lib/case-system/flow/storyAnswers.ts:26 `onlyKindRead`, :36 `storyAnswers` (writes the read values as page 1's
+  answers); src/lib/case-system/flow/storyStated.ts:64 `storyReadOf` (merges the pattern reader under the reading), :159
+  `withStoryStated`.
+- Stored: the reading as `intakeCheckpoint.sections.home.understood` / `home.readFrom` (HomeLocationGate.tsx:408-410);
+  the read values as slots `{state:"answered", confirmed:false, source:{kind:"story"}}` (storyStated.ts:195) and as
+  `builder.initialAnswers` (app/builder/_flow/CaseQuestions.tsx:83-88).
+- Shown: page 1's questions (app/builder/_flow/CaseQuestions.tsx:102-123, missingFacts.ts:254 flowQuestions); page 2's
+  list (with Change); the case page's list.
+
+## Owner
+
+The AI reading, through `checkedStated` (src/lib/case-system/caseFile/readingStated.ts), the one gate every read value
+passes; each fact's own owner downstream (the case file slots).
+
+## How searched
+
+The B0 map (read-only agent, 8 Dec 2026, with file:line for page 1's events, the reading's output, the gates and the
+writers); grep "onlyKindRead\|storyAnswers(\|storyReadOf(\|checkedStated(" over src/ and app/; the judge's run of story b0
+on main for the words on screen.
+
+## Files changed
+
+- src/lib/case-system/caseFile/readingStated.ts (a figure with no "$" kept when its quote is about money, never a date
+  part; a figure is one word whatever its "$" or commas, so "the $4,000 they owe" is in "pay me the 4000 they owe me")
+- src/lib/case-system/flow/storyAnswers.ts (the kind: the reading's best-fitting kind, not only when it names one)
+
+## Not in this PR (B0, still to do)
+
+- C, taken literally (the rules' reader is never a source of a fact the reading can state), was built and reverted the
+  same day: with no reading, or a reading that misses or marks unclear a fact the story states, page 1 then asks that
+  fact blank. That breaks B0 point A ("a question the story answers is never shown blank") and the owner's rule of 2 Dec
+  2026 recorded in test:reading-stated 8 (the reading called a stated $950 unclear and page 1 asked it again). Five
+  suites failed on it (fact-matrix, offers-one-source, one-asker, reading-stated, sc-flow-core). Question for the owner:
+  when the reading misses a fact the story states, should page 1 ask it (C) or offer the rules' reading of it (A)?
+
+- B: one review page; nothing the AI filled is the person's fact until confirmed (its own PR, see above).
+- The other party when the story names no one ("a client"): the reading keeps names only (readingStated.ts `name` type),
+  so page 2 says "Not known yet"; the owner's expected "your client" needs the other party's owner to hold a description
+  without a name. Listed for B0's next PR.
+- Paid and owed figures (deposit $2,000 paid, contract $6,000): the reading states them only inside the words fact
+  `paymentHistory`, not as figures. Listed.
+- E (Form 7A court office), F (Civil and Family page 1): their own PRs.
