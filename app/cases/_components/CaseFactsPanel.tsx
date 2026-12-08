@@ -3,6 +3,7 @@
 import { flowCaseFileOf } from "@/src/lib/case-system/flow/flowCaseFile";
 import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
 import { caseDeadlines, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import { stepOfCase } from "@/src/lib/case-system/caseStep";
 import CaseFilePanel from "./CaseFilePanel";
 import { builderHref, useCaseHome } from "./CaseHomeContext";
 
@@ -27,6 +28,8 @@ export default function CaseFactsPanel() {
       deadlines={caseDeadlines(master, courtPath, stepId || null)}
       // Counted from the same days, so "Where the case is" and the deadlines agree (decision 2, 4 Dec 2026).
       stageLine={(id) => caseStageLine(master, courtPath, id)}
+      // "Where the case is" stands on the same step as the header and the next-step card (stepOfCase: chosen, else suggested).
+      step={stepOfCase(master, courtPath) || null}
     />
   );
 }
