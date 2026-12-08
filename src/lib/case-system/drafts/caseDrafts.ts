@@ -243,19 +243,6 @@ export type IntakeStory = {
   evidence?: string;
 };
 
-export function yourStoryDraft(intake: IntakeStory, now: Date): CaseDraft {
-  const parts: DraftSection[] = [];
-  const people = [intake.yourName?.trim() && `You: ${intake.yourName.trim()}`, intake.otherParty?.trim() && `The other side: ${intake.otherParty.trim()}`]
-    .filter(Boolean)
-    .join("\n");
-  if (people) parts.push(section("Who is involved", people));
-  parts.push(section("What happened", userStory(intake)));
-  if (intake.timeline?.trim()) parts.push(section("When things happened", intake.timeline.trim()));
-  if (intake.evidence?.trim()) parts.push(section("What you have to show it", intake.evidence.trim()));
-  parts.push(section("What you want", intake.goal?.trim() || ""));
-  return draftShell("Your story", "your-story", parts, now);
-}
-
 /** A draft from the old browser-only drafting page, kept as the user left it. */
 export function importLegacyWorkspaceDocument(raw: unknown, now: Date): CaseDraft | null {
   const doc = asRecord(raw);

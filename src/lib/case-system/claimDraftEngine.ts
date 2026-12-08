@@ -1,3 +1,4 @@
+import { otherPartyOf } from "./caseFile/otherParty";
 import { sentences as sharedSentences } from "./sentences";
 import { personWordsOnly } from "./personWords";
 import { formatRecordedAmount } from "./format/recordedAmount";
@@ -167,7 +168,8 @@ export function draftSmallClaimsPlaintiffClaim(
   const amountHeld = heldWords(file, "amount");
   const input: ClaimDraftInput = {
     ...given,
-    otherParty: heldWords(file, "otherParty") ?? given.otherParty,
+    // The one owner (caseFile/otherParty.ts): the record, the case file's answer, the given copy only when the case holds none.
+    otherParty: file ? otherPartyOf(file, given.otherParty).words : given.otherParty,
     goal: heldWords(file, "wants") ?? given.goal,
     extra: amountHeld ? { ...given.extra, amountClaimed: amountHeld } : given.extra,
   };

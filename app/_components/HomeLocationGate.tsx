@@ -297,7 +297,9 @@ function HomeLocationGateContent() {
     if (opening) return;
     setOpening(key);
     // The story reading's own buttons accept the reading: its other party goes on the record (B1).
-    void goToIntake(chosenPath, answers, key.startsWith("understanding:")).finally(() => setOpening(null));
+    // A court-choice click accepts the reading's other party ONLY where the card showed it (Civil and Family). On Small Claims the card hides the reading's
+    // facts (CaseUnderstandingCard.tsx), so the person never saw the name: it stays an offer the Parties step makes once (R4, reviewer of #691).
+    void goToIntake(chosenPath, answers, key.startsWith("understanding:") && chosenPath !== "small-claims").finally(() => setOpening(null));
   }
 
   async function goToIntake(chosenPath: BuilderDraftCourtPath, answers: { question: string; answer: string }[] = [], accepted = false) {
@@ -459,11 +461,13 @@ function HomeLocationGateContent() {
     lastReadingRef.current = null;
     readingFailedRef.current = false;
     if (await understandStory(answers)) {
-      if (twoPages && readingFailedRef.current) { setReadingPhase("saving"); await goToIntake(path, answers, true); setChecking(false); return; }
+      // Small Claims pages (no click on a reading's button): the reading's other party is NEVER written as an answer here. It stays a
+      // suggestion the Parties step offers once, with its source, for the person to confirm (R4; the reviewer's finding on #691, row 42).
+      if (twoPages && readingFailedRef.current) { setReadingPhase("saving"); await goToIntake(path, answers, false); setChecking(false); return; }
       // Page 1 (two pages): a reading that agrees with Small Claims, with no tribunal and no regime of its own, opens the
       // questions here at once; a reading that points elsewhere shows its card, and the person chooses (CLAUDE.md s. 4).
       const read = (lastReadingRef.current as UnderstandResponse | null)?.understanding;
-      if (twoPages && read && asCourtPath(read.mainCourt) === "small-claims" && !read.regime && !read.matters.some((matter) => matter.court === "tribunal")) { setReadingPhase("saving"); await goToIntake(path, answers, true); }
+      if (twoPages && read && asCourtPath(read.mainCourt) === "small-claims" && !read.regime && !read.matters.some((matter) => matter.court === "tribunal")) { setReadingPhase("saving"); await goToIntake(path, answers, false); }
       setChecking(false);
       return;
     }

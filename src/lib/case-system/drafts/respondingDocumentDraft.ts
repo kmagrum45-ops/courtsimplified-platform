@@ -73,7 +73,7 @@ export function respondingDocumentDraft(
     updatedAt: stamp,
     sections: [
       // The court's own words for each side and every party its own name (parties.ts sideWordsOf, partyNames; 16 Nov 2026).
-      part("Parties", [`${words.responds} (you): ${names?.you || text(intake.yourName) || "Not entered"}`, ...((names?.others.length ? names.others : [text(intake.otherParty)]).map((name) => `${words.starts}: ${name || "Not entered"}`))]),
+      part("Parties", [`${words.responds} (you): ${names?.you || text(intake.yourName) || "Not entered"}`, ...((names ? names.others : [text(intake.otherParty)]).map((name) => `${words.starts}: ${name || "Not entered"}`))]),
       part(spec.responseHeading, [response || "Not entered yet. Go through the other side's document paragraph by paragraph and note each point you agree with, disagree with, or do not know about."]),
       part("Your account of what happened", [userStory(intake) || "Not entered yet."]),
       part("Dates", [text(intake.timeline) || "No dates entered yet."]),

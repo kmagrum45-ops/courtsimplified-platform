@@ -12,7 +12,7 @@ import {
   getAuthenticatedUser,
   type AuthenticatedOwnedCase,
 } from "../../../src/lib/supabase/serverAuth";
-import { caseFileOfMaster, heldWordsOf, otherPartyOfMaster } from "../../../src/lib/case-system/caseFile/caseFileOfMaster";
+import { caseFileOfMaster, heldWordsOf, otherPartyHeldOfMaster, otherPartyOfMaster } from "../../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { stillNeeded } from "../../../src/lib/case-system/caseFile/factStatus";
 import { courtOfficeOf } from "../../../src/lib/case-system/caseFile/courtCity";
 import { knownSideOf, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
@@ -542,14 +542,12 @@ export function getCaseValues(masterResult: unknown, courtType: CourtPath): Case
    * are the row's own name keys searched.
    */
   const file = caseFileOfMaster(masterResult, courtType);
-  const heldOther = heldWordsOf(file, "otherParty");
   const heldAmount = heldWordsOf(file, "amount");
   const otherPartyName = safe(
-    heldOther.held
-      ? heldOther.words
-      : otherPartyOfMaster(masterResult, courtType, file) ||
-          extra.otherPartyName ||
-          deepPick(allSources, ["otherPartyName"]),
+    // The one owner (caseFile/otherParty.ts, through otherPartyOfMaster): the record, the case file's answer, an older copy only when none is held.
+    otherPartyHeldOfMaster(masterResult, courtType, file).settled
+      ? ""
+      : otherPartyOfMaster(masterResult, courtType, file),
   );
   // The side, as the case file holds it (side.ts, the one owner's order): null while it is not answered.
   const side = knownSideOf(file);

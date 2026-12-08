@@ -112,10 +112,12 @@ const EXPECTED_9A: Record<string, BoxValue> = {
 };
 /**
  * Form 10A for the same defence (26 Nov 2026): only the person's own details, in the "Plaintiff by Defendant's Claim"
- * boxes. The record names the other side, but not who a defendant's claim is against, so every "Defendant" box stays
- * empty; and it holds no reasons or amount for the person's own claim (the story and amount are the plaintiff's claim).
+ * boxes. The "Defendant" boxes hold the case's other party, read from its one owner (7 Dec 2026; they were left blank before); and it holds no reasons or amount for the person's own claim (the story and amount are the plaintiff's claim).
  */
 const EXPECTED_10A: Record<string, BoxValue> = {
+  // The Defendant by Defendant's Claim: the other party of the case (the first plaintiff), read from its one owner (caseFile/otherParty.ts; 7 Dec 2026).
+  "Last name, or name of company - Defendant": "Example Renovations Inc.", "Address (street number, apt., unit) - Defendant": "50 Example Road", "City/Town - Defendant": "Ottawa", "Province - Defendant": "ON", "Phone Number - Defendant": "613-555-0190", "Postal code - Defendant": "K2P 0A5", "Email address - Defendant": "office@example.com",
+  "Defendant's Representative": "Rowan Paralegal", "Defendant's Representative's Law Society of Ontario Number": "P99887", "Address (street number, apt., unit) - Defendant's Representative": "3 Rep Street", "City/Town - Defendant's Representative": "Ottawa", "Province - Defendant's Representative": "ON", "Phone number - Defendant's Representative": "613-555-0191", "Postal code - Defendant's Representative": "K2P 1B1", "Email address - Defendant's Representative": "rowan@example.com",
   "Last name, or name of company - Plaintiff": "Defendant", "First name - Plaintiff": "Test", "Second name - Plaintiff": "Avery", "Also known as - Plaintiff": "T. A. Defendant",
   "Address (street number, apt., unit) - Plaintiff": "7 Sample Crescent", "City/Town - Plaintiff": "Kingston", "Province - Paintiff": "ON", "Phone number - Plaintiff": "613-555-0142", "Postal code  - Plaintiff": "K7L 1A1", "Email address  - Plaintiff": "test.defendant@example.com",
 };
@@ -342,9 +344,9 @@ async function main() {
       assert.deepEqual(Object.keys(pdfValues(fillForm(FORM_10A, formContextOf(record)))), []);
     });
   }
-  await check("10. 10A: no value of the other side's reaches any box (the record does not say who the claim is against)", () => {
+  await check("10. 10A: only the first other party reaches the Defendant boxes; the second plaintiff's own details reach no box", () => {
     const values = Object.values(pdfValues(fillForm(FORM_10A, formContextOf(DEFENCE)))).map(String);
-    for (const theirs of ["Example Renovations", "Pat", "Owner", "50 Example Road", "Ottawa", "K2P 0A5", "613-555-0190", "office@example.com", "Rowan Paralegal", "Second Defendant"]) {
+    for (const theirs of ["Pat", "Owner", "Second Defendant"]) {
       assert.ok(!values.some((value) => value.includes(theirs)), `${theirs} is on Form 10A`);
     }
   });
@@ -359,10 +361,10 @@ async function main() {
     assert.equal(none["Principal amount claimed (in dollars)"], undefined);
     assert.equal(none["Reasons for claims and details. What happened? Where? When?"], undefined);
   });
-  await check("10. negative control: a 10A map that fills the Defendant name box from the other side is caught by the table", async () => {
-    const leaky: FormMapDefinition = { ...FORM_10A, boxes: { ...FORM_10A.boxes, "Last name, or name of company - Defendant": { kind: "fill", fact: "plaintiffs[0].companyName", read: (ctx) => ctx.plaintiffs[0]?.details.companyName, missing: { what: "x", addAt: "parties" } } } };
+  await check("10. negative control: a 10A map that fills the Defendant name box from the second plaintiff is caught by the table", async () => {
+    const leaky: FormMapDefinition = { ...FORM_10A, boxes: { ...FORM_10A.boxes, "Last name, or name of company - Defendant": { kind: "fill", fact: "plaintiffs[1].lastName", read: (ctx) => ctx.plaintiffs[1]?.details.lastName, missing: { what: "x", addAt: "parties" } } } };
     const wrong = differences(await readBack(await filledPdf(leaky, formContextOf(DEFENCE))), EXPECTED_10A);
-    assert.deepEqual(wrong, [`Last name, or name of company - Defendant: "Example Renovations Inc." (expected "")`]);
+    assert.deepEqual(wrong, [`Last name, or name of company - Defendant: "Owner" (expected "Example Renovations Inc.")`]);
   });
 
   // What the person says to the claim (site owner, 1 Dec 2026, finding 6: the person said they dispute it, and Form 9A

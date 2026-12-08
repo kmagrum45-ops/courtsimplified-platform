@@ -2292,13 +2292,6 @@
   {
     "row": 106,
     "fact": "other party",
-    "pattern": "op.otherParty",
-    "file": "src/lib/case-system/caseReview/caseReview.ts",
-    "reason": "Inventory row 106: other party :: caseReview.ts:249-250 (otherParty, otherPartyAddress)"
-  },
-  {
-    "row": 106,
-    "fact": "other party",
     "pattern": "op.otherPartyAddress",
     "file": "src/lib/case-system/caseReview/caseReview.ts",
     "reason": "Inventory row 106: other party :: caseReview.ts:249-250 (otherParty, otherPartyAddress)"
@@ -2555,22 +2548,6 @@
     "pattern": "sv.serviceFromStory",
     "file": "src/lib/case-system/deadlines/serviceEffectiveDate.ts",
     "reason": "Inventory row 70: service manner :: StageAnswerPanel.tsx:259 (serviceMethodShown), :467 (servedOnFor); deadlines/serviceEffectiveDate.ts:522 (serviceMethodFromStory)"
-  },
-  {
-    "row": 102,
-    "fact": "other party",
-    "pattern": "op.otherParty",
-    "file": "src/lib/case-system/drafts/caseDrafts.ts",
-    "reason": "Found by the guard's scan beside inventory row 102 (the same store or reader, in a file the inventory did not name): other party :: checkpoint small-claims.input.otherParty, civil.input.otherParty, family.otherParty (FamilyIntake.tsx:312)",
-    "scanFound": true
-  },
-  {
-    "row": 111,
-    "fact": "story",
-    "pattern": "sy.userStory",
-    "file": "src/lib/case-system/drafts/caseDrafts.ts",
-    "reason": "Found by the guard's scan beside inventory row 111 (the same store or reader, in a file the inventory did not name): story :: master_result.intakeData.facts (written builder/page.tsx:944) read via src/lib/case-system/userStory.ts:128 by ~15 modules (caseRecord, overview, case-file tab, drafts, caseReview, strategy, ",
-    "scanFound": true
   },
   {
     "row": 41,

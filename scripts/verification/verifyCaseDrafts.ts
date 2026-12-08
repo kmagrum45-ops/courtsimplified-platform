@@ -39,7 +39,6 @@ import {
   readCaseDrafts,
   upsertDraft,
   validateDraft,
-  yourStoryDraft,
   type TimelineEntry,
 } from "../../src/lib/case-system/drafts/caseDrafts";
 
@@ -108,9 +107,6 @@ const ENTRIES: TimelineEntry[] = [
   const outline = affidavitOutlineDraft(ENTRIES, NOW);
   const statements = outline.sections.find((part) => part.heading === "What happened")?.text ?? "";
   check("the affidavit outline numbers one statement per recorded entry", statements.split("\n").length === ENTRIES.length && statements.startsWith("1. "));
-  const story = yourStoryDraft({ facts: "He never finished the deck.", goal: "My money back.", yourName: "A. Plaintiff" }, NOW);
-  const storyText = story.sections.map((part) => part.text).join("\n");
-  check("the story draft is the user's own words", storyText.includes("He never finished the deck.") && storyText.includes("My money back."));
 
   // A starting point adds headings and the user's record, nothing else.
   const userWords = ["Work stopped", "The contractor left the site.", "Paid the deposit", "Exhibit 1: Signed quote", "early February"];
