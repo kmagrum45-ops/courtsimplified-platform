@@ -26,9 +26,7 @@ import { supabase } from "../../src/lib/supabase/client";
 import { resetIntakeInBrowser } from "../../src/lib/case-system/storage/resetIntake";
 import { readCasePosition, settledStage } from "../../src/lib/case-system/casePosition";
 import { readCaseDrafts } from "../../src/lib/case-system/drafts/caseDrafts";
-import { getStageLabel } from "../builder/_components/builderTypes";
-import { caseStageWords } from "@/src/lib/case-system/caseStep";
-import type { StagePathway } from "@/src/lib/case-system/stage-map/stageMap";
+import StepWords from "../_components/StepWords";
 import { COURT_LABELS, caseTitle, formatDate, type CaseRecord } from "../cases/_components/CaseHomeContext";
 import { nextCountedDate, ontarioToday, reminderLine, type CountedDateReminder } from "../../src/lib/case-workspace/upcomingDeadline";
 import type { TimelineItem } from "../../src/lib/case-workspace/timeline";
@@ -84,19 +82,6 @@ const START_OPTIONS = [
   },
 ] as const;
 
-function stageLine(record: CaseRecord): string {
-  // The step picked, by its own title, else the confirmed stage (conference audit, 2026-10-26).
-  const words = caseStageWords(record.master_result, record.court_path as StagePathway | null);
-  if (words) return `Court stage: ${words}`;
-  const position = readCasePosition(record.master_result, record.court_path);
-  const stage = settledStage(position);
-  if (stage) {
-    return `Court stage: ${getStageLabel(stage) || "confirmed"}`;
-  }
-  // The court stage, not the intake: "Where the case is" read as the intake not
-  // being confirmed right after confirming it (re-test 2026-10-18).
-  return "Court stage: not confirmed yet";
-}
 
 function CaseCard({ record, highlighted, reminder }: { record: CaseRecord; highlighted?: boolean; reminder?: CountedDateReminder }) {
   const drafts = readCaseDrafts(record.master_result).length;
@@ -114,7 +99,7 @@ function CaseCard({ record, highlighted, reminder }: { record: CaseRecord; highl
         {(record.court_path && COURT_LABELS[record.court_path]) || "Court not chosen yet"}
       </p>
       <h3 className="mt-1 text-xl font-bold text-[#10231f]">{caseTitle(record)}</h3>
-      <p className="mt-2 text-sm text-[#24463d]">{caseGuidanceReady(record.master_result, record.court_path, record.id) ? stageLine(record) : "Complete initial intake and review"}</p>
+      <p className="mt-2 text-sm text-[#24463d]">{caseGuidanceReady(record.master_result, record.court_path, record.id) ? <StepWords label master={record.master_result} courtPath={record.court_path} /> : "Complete initial intake and review"}</p>
       {reminder && (caseGuidanceReady(record.master_result, record.court_path, record.id) || reminder.passed || reminder.daysAway <= 7) ? (
         <p
           data-testid="dashboard-reminder"
@@ -165,12 +150,15 @@ export default function DashboardPage() {
      * 38525903567). This read every case's whole master_result -- the
      * analysis, the intake, the reading, several copies of each -- to show a
      * stage, a draft count and the other party's name. PostgREST's JSON paths
-     * read just those three.
+     * read just those three. The step (Round 22 B1, 8 Dec 2026): the
+     * checkpoint's sections (the start answers and the case file) and the
+     * reading's case picture, the parts stepOfCase reads, so the card's step is
+     * the case page's (test:step-one-owner checks the same step from both).
      */
     const { data, error: loadError } = await supabase
       .from("cases")
       .select(
-        "id,title,court_path,status,current_stage,created_at,updated_at,position:master_result->position,drafts:master_result->drafts,caseTitle:master_result->>caseTitle,lifecycleStage:master_result->>lifecycleStage,workflowStatus:master_result->workflowStatus,guidanceInputRevision:master_result->>guidanceInputRevision,guidanceFactsRevision:master_result->>guidanceFactsRevision,flowId:master_result->intakeCheckpoint->>flowId,cpCourt:master_result->intakeCheckpoint->>courtPath,cpVersion:master_result->intakeCheckpoint->>version,revision:master_result->intakeCheckpoint->>revision,inputRevision:master_result->intakeCheckpoint->>inputRevision,factsRevision:master_result->intakeCheckpoint->>factsRevision",
+        "id,title,court_path,status,current_stage,created_at,updated_at,position:master_result->position,drafts:master_result->drafts,caseTitle:master_result->>caseTitle,lifecycleStage:master_result->>lifecycleStage,workflowStatus:master_result->workflowStatus,guidanceInputRevision:master_result->>guidanceInputRevision,guidanceFactsRevision:master_result->>guidanceFactsRevision,intakeCheckpoint:master_result->intakeCheckpoint,casePicture:master_result->casePicture",
       )
       .eq("user_id", user.id)
       .order("updated_at", { ascending: false });
@@ -179,11 +167,12 @@ export default function DashboardPage() {
       setError("Your cases could not be loaded. Please refresh the page.");
       setCases([]);
     } else {
-      type Row = Omit<CaseRecord, "master_result"> & { position?: unknown; drafts?: unknown; caseTitle?: unknown; lifecycleStage?: unknown; workflowStatus?: unknown; guidanceInputRevision?: unknown; guidanceFactsRevision?: unknown; factsRevision?: unknown; flowId?: unknown; cpCourt?: unknown; cpVersion?: unknown; revision?: unknown; inputRevision?: unknown };
-      const records = ((data || []) as unknown as Row[]).map(({ position, drafts, caseTitle: savedTitle, lifecycleStage, workflowStatus, guidanceInputRevision, guidanceFactsRevision, factsRevision, flowId, cpCourt, cpVersion, revision, inputRevision, ...row }) => ({
+      type Row = Omit<CaseRecord, "master_result"> & { position?: unknown; drafts?: unknown; caseTitle?: unknown; lifecycleStage?: unknown; workflowStatus?: unknown; guidanceInputRevision?: unknown; guidanceFactsRevision?: unknown; intakeCheckpoint?: unknown; casePicture?: unknown };
+      const records = ((data || []) as unknown as Row[]).map(({ position, drafts, caseTitle: savedTitle, lifecycleStage, workflowStatus, guidanceInputRevision, guidanceFactsRevision, intakeCheckpoint, casePicture, ...row }) => ({
         ...row,
         master_result: {
-          workflowStatus, guidanceInputRevision, ...(guidanceFactsRevision ? { guidanceFactsRevision } : {}), intakeCheckpoint: { version: Number(cpVersion), flowId, courtPath: cpCourt, revision, inputRevision, ...(factsRevision ? { factsRevision } : {}), sections: {} },
+          workflowStatus, guidanceInputRevision, ...(guidanceFactsRevision ? { guidanceFactsRevision } : {}), intakeCheckpoint: intakeCheckpoint && typeof intakeCheckpoint === "object" ? intakeCheckpoint : { sections: {} },
+          ...(casePicture ? { casePicture } : {}),
           ...(typeof lifecycleStage === "string" ? { lifecycleStage } : {}),
           ...(position !== null && position !== undefined ? { position } : {}),
           ...(drafts !== null && drafts !== undefined ? { drafts } : {}),

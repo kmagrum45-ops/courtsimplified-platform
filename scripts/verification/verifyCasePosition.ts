@@ -734,7 +734,9 @@ function personsDatesWin(source: string): boolean {
     /settledStage\(position\)/.test(overview) &&
       // The situation answers (the person's own) may settle the stage after it (step 2b); a "not sure" left by the answers never does.
       /const confirmed = \(?unsettledFromAnswers \? null : position\.confirmedStage\)?(?: \?\? fromSituation\?\.stage \?\? null)?;/.test(overview) &&
-      /settledStage\(position\)/.test(read("app/dashboard/page.tsx")) &&
+      // The dashboard shows the step only through the step's one display piece (Round 22 B1), whose owner (caseStageWords ->
+      // stepOfCase -> caseStepFor with requireConfirmedStage) applies the rule checked on the next line.
+      (/settledStage\(position\)/.test(read("app/dashboard/page.tsx")) || /<StepWords\b[^>]*master=\{record\.master_result\}/.test(read("app/dashboard/page.tsx"))) &&
       /requireConfirmedStage && !settledStage\(position\)/.test(read("src/lib/case-system/caseStep.ts")),
   );
   check(

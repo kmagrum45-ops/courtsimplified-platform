@@ -66,6 +66,28 @@ if (situation && step) {
   check("the same case once a trial is confirmed: the card's step is the trial step, and the top line takes that step", stepOfCase({ courtPath: "small-claims", intakeCheckpoint: checkpoint, position: { confirmedStage: "trial" } }, "small-claims") === "plaintiff:trial-date-set");
   const trialLine = situationLine({ where: "going", started: "me", court: "small-claims", stage: "plaintiff:awaiting-settlement-conference" } as Situation, "plaintiff:trial-date-set") ?? "";
   check("the top line given the trial step does not name the conference", !trialLine.includes("settlement conference"));
+
+  // THE DASHBOARD STANDS ON THE SAME STEP (owner's correction 2, 8 Dec 2026). The dashboard reads a trimmed record (a
+  // timeout fix): only the keys below. Property: for any saved case, the step from those keys is the step from the whole
+  // case, so its card says what the case page says; and its read (app/dashboard/page.tsx) carries exactly these keys.
+  const DASHBOARD_KEYS = ["position", "drafts", "caseTitle", "lifecycleStage", "workflowStatus", "guidanceInputRevision", "guidanceFactsRevision", "intakeCheckpoint", "casePicture"];
+  const trimmed = (master: Record<string, unknown>) => Object.fromEntries(Object.entries(master).filter(([key]) => DASHBOARD_KEYS.includes(key)));
+  const servedCheckpoint = { ...checkpoint, sections: { story: { text: "Synthetic: I was served with a claim by Test Lender." }, situation: { record: { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court: "small-claims", courtFrom: "papers" } } } };
+  const cases: Array<[string, Record<string, unknown>]> = [
+    ["a conference case", { courtPath: "small-claims", intakeCheckpoint: checkpoint }],
+    ["the same case after a trial is confirmed", { courtPath: "small-claims", intakeCheckpoint: checkpoint, position: { confirmedStage: "trial" } }],
+    ["a served defendant (stage saved by page 2), with older intake copies that say otherwise", { courtPath: "small-claims", intakeCheckpoint: servedCheckpoint, position: { confirmedStage: "responding", confirmedStageFrom: "answers" }, intakeData: { extra: { yourRole: "plaintiff", story: "Synthetic: I want to sue." } }, intakeFacts: { role: "plaintiff" }, intakeAnswers: { role: "plaintiff" } }],
+    ["a case with a step chosen on the step page", { courtPath: "small-claims", intakeCheckpoint: checkpoint, position: { stepId: "plaintiff:trial-date-set" } }],
+  ];
+  for (const [name, master] of cases) {
+    const full = stepOfCase(master, "small-claims");
+    // The dashboard rebuilds master_result from its keys; courtPath comes from the row's court_path column.
+    const fromDashboard = stepOfCase({ ...trimmed(master), courtPath: "small-claims" }, "small-claims");
+    check(`dashboard: ${name}: the trimmed record gives the case page's step (${full || "none"})`, full === fromDashboard, `full ${full}; dashboard ${fromDashboard}`);
+  }
+  const dashboardRead = fs.readFileSync(path.join(path.resolve(__dirname, "../.."), "app/dashboard/page.tsx"), "utf8");
+  const selected = [...dashboardRead.matchAll(/(\w+):master_result->>?(\w+)/g)].map((m) => m[2]);
+  check("dashboard: its read carries exactly the keys the step check uses", [...new Set(selected)].sort().join(",") === [...DASHBOARD_KEYS].sort().join(","), `read: ${[...new Set(selected)].sort().join(",")}`);
 }
 
 // No hand-written copy of the order outside the owner.
@@ -104,15 +126,15 @@ check("no page combines the reading's step and the story's words by hand (stepAn
 // app/_components/StepWords.tsx marks the step on a page (data-fact="step"), so every place that says where the case is
 // goes through it; (b) no page words a step itself with the owner's parts (stepWordsWithoutDates, the counted line read
 // straight into a page); (c) the four retired labels for this one fact ("Where the case is", "Stage recorded", "Current
-// stage", "Court stage") are not written by any page except the dashboard, DECLARED below with why.
+// stage", "Court stage") are not written by any page. A place that cannot use the piece is DECLARED below with why, and
+// only once a separate reviewer has accepted that why in writing (site owner, 8 Dec 2026, correction 2).
 const STEP_PIECE = "app/_components/StepWords.tsx";
 const STEP_MARK = /data-fact=["']step["']|["']data-fact["']\s*:\s*["']step["']|:\s*["']step["']\s*[,}][^\n]*SNAPSHOT|SNAPSHOT_FACT[^\n]*["']step["']/;
 const OWN_WORDING = /\bstepWordsWithoutDates\(/;
 const STEP_WORDING_OWNERS = new Set(["src/lib/case-system/caseStep.ts", "src/lib/case-system/stage-map/timeRanOut.ts", "src/lib/case-system/situation/situation.ts"]);
 const RETIRED_LABELS = /["'>]\s*(?:Where the case is|Stage recorded|Current stage|Court stage)\s*[:"'<]/;
-// The dashboard reads a trimmed record (only position, drafts and the title: a timeout fix, dashboard/page.tsx:160-170), so
-// it cannot stand on stepOfCase's step; it keeps its own "Court stage" line until it reads the case's start answers too.
-const LABEL_DECLARED: Record<string, string> = { "app/dashboard/page.tsx": "reads a trimmed record; widened in its own change" };
+// None declared: the dashboard's "Court stage" now reads the parts stepOfCase needs and shows StepWords (correction 2).
+const LABEL_DECLARED: Record<string, string> = {};
 const relFiles = files.map((file) => path.relative(ROOT, file).split(path.sep).join("/"));
 const markers = relFiles.filter((rel) => rel !== STEP_PIECE && STEP_MARK.test(withoutComments(fs.readFileSync(path.join(ROOT, rel), "utf8"))));
 check("only StepWords.tsx marks the step on a page (data-fact=\"step\")", markers.length === 0, markers.join(", "));

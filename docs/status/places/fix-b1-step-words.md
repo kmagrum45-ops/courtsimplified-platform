@@ -47,8 +47,12 @@ defend still running") over app/ and src/; grep `data-fact="step"`; grep `caseSt
 
 ## Found, not fixed here (and why)
 
-- app/dashboard/page.tsx:87-98 "Court stage": reads a trimmed record (position, drafts and the title only, a timeout fix,
-  :160-186), so it cannot stand on stepOfCase's step. Declared in test:step-one-owner; its own change widens the read.
+- src/lib/case-system/caseStep.ts caseStepFor: a served defendant whose stage is not yet saved (page 2 saves it) gets no
+  step from stepOfCase (suggestedStageFor with no confirmed stage returns none), so before page 2 the case page says the
+  broad stage ("Responding to a case") while page 2 names the step. Run: stepOfCase on a served start answer with no
+  position = "", with position.confirmedStage "responding" = "defendant:served-defence-period-running". Next PR of this fact.
+- app/dashboard/page.tsx:52 (places table row 135): which cases get a deadline reminder still reads the raw settled stage.
+  Not a wording of the step; listed for the step's next PR.
 - app/builder/_components/StageAnswerPanel.tsx:1530-1539 (places table row 28): page 2's card still orders its own
   suggestion when nothing is chosen, a copy of suggestedStepForCase. Its WORDS now come from StepWords; which step it
   stands on is the same rule only while the copy agrees. Next PR of this fact.
@@ -73,6 +77,10 @@ defend still running") over app/ and src/; grep `data-fact="step"`; grep `caseSt
 - app/cases/[id]/page.tsx (passes the step to StageConfirmation and the overview)
 - app/builder/page.tsx (Civil/Family: the card's shown step to the stage line and overview)
 - app/_components/ChangeAnswer.tsx (the review's label for the step)
+- app/dashboard/page.tsx (correction 2 of 8 Dec 2026: the card's "Court stage" is StepWords on the saved case; the trimmed
+  read adds the checkpoint's sections, intakeData, intakeFacts, intakeAnswers and casePicture, the parts stepOfCase reads.
+  Cost: the 14 Oct trim (run 38525903567) left these out to keep the dashboard fast; they are one copy of the intake and the
+  reading's picture, not the analysis copies that made it slow. Not measured on production data: none exists before A2I.)
 - scripts/verification/verifyStepOneOwner.ts (section 5: the guard; ceiling 71 -> 68)
 - docs/status/places/test-step-own-way-counter.md (rows 72, 78, 80 now CALLS)
 
