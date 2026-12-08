@@ -13,7 +13,9 @@ group. Two inventory rows, three files, none with a caller in app/ or src/:
 
 No fact is stored, worked out or shown by any of them on any page: nothing a person sees changes.
 
-## Every reference (grep of each file name over the repository, node_modules excluded)
+## Every place
+
+Every reference to the three files, found by grep of each file name over the repository (node_modules excluded).
 
 Deleted with the files:
 - scripts/verification/verifyUnderstoodStable.ts (its suite; package.json test:understood-stable; CI step
@@ -42,6 +44,17 @@ Words that describe them, updated:
 
 Left as written (records of past work, not instructions): docs/status/places/*.md of earlier branches,
 docs/status/memory-map.md, scripts/diagnosis/buildInventoryDoc.mjs (the 6 Dec inventory's generator).
+
+## How searched
+
+grep of each file name (`understoodLines`, `libraryChat`, `assembleChatAnswer`) and of their suites' names
+(`understood-stable`, `library-chat`, `verifyLibraryChat`, `verifyUnderstoodStable`, `chatCases`) over *.ts, *.tsx,
+*.mjs, *.json, *.yml and *.md, node_modules excluded; then each import path searched in app/ and src/ for a caller (none).
+
+## Owner
+
+None: the files are deleted, not moved. The live chat is guided-assistant/; the kind of claim on page 2 is
+caseFile/missingFacts.ts (inventory rows 145 and 150, "Existing duplicate" column).
 
 ## Files changed
 
