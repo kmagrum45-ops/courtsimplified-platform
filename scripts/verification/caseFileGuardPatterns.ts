@@ -91,7 +91,6 @@ export const GUARD_PATTERNS: readonly GuardPattern[] = [
   { id: "dt.masterCaseTimeline", fact: "dates", rows: [60], regex: /\bmasterCase\b/ },
   { id: "dt.findDates", fact: "dates", rows: [61, 64], regex: /\bfindDates\(/ },
   { id: "dt.dateMentionsIn", fact: "dates", rows: [62], regex: /\bdateMentionsIn\(/ },
-  { id: "dt.structureStory", fact: "dates", rows: [63], regex: /\bstructureStory\b/ },
   { id: "dt.dateInSentence", fact: "dates", rows: [65], regex: /\bdateInSentence\(|\bfirstWordedDate\(/ },
   { id: "dt.readCaseRecord", fact: "many", rows: [11, 66, 129], regex: /\breadCaseRecord\(/ },
   { id: "dt.triageDates", fact: "dates (family triage)", rows: [67], regex: /\bdateStart\b|\bdateEnd\b/ },

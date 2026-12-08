@@ -1019,14 +1019,6 @@
   },
   {
     "kind": "story-reader",
-    "file": "src/lib/content-library/structureStory.ts",
-    "name": "gapsInStory",
-    "count": 1,
-    "status": "text",
-    "facts": "content gaps"
-  },
-  {
-    "kind": "story-reader",
     "file": "src/lib/security/requestNames.ts",
     "name": "storyNames",
     "count": 1,
