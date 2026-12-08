@@ -1,4 +1,6 @@
 import { answeredInStory, caseFileOfChat } from "./answeredInStory";
+import { sideWordOf } from "../caseFile/side";
+import { readSideOfStory } from "../../../../app/builder/_components/storyAnswers";
 import { type CaseFile, type ChatTurn } from "../caseFile/caseFile";
 import { chatQuestionFor } from "../caseFile/heldAnswer";
 import { sentences as sharedSentences } from "../sentences";
@@ -2094,15 +2096,15 @@ function buildUserFacingAnswer(args: {
   return `${opening}${actorText}${courtText}${stageText}${questionText}`;
 }
 
+/**
+ * The chat's note of who the person is (memory.userRole): the side read through the one story reader (storyAnswers.ts readSideOfStory)
+ * and the owner's word reader (side.ts sideWordOf), never a list of phrases of its own (row 131 family, side finish 2). It is the AI
+ * layer's note of what the person's words said, a suggestion; the person's side is the case file's.
+ */
 function buildUserRole(message: string): string {
-  if (includesAny(message, ["i want to sue", "my claim", "plaintiff", "applicant"])) {
-    return "potential claimant/applicant";
-  }
-
-  if (includesAny(message, ["i was served", "defendant", "respondent", "answer", "defence"])) {
-    return "responding party";
-  }
-
+  const side = readSideOfStory(message, "small-claims").side?.value ?? sideWordOf(message);
+  if (side === "bringing") return "potential claimant/applicant";
+  if (side === "responding") return "responding party";
   return "unknown";
 }
 

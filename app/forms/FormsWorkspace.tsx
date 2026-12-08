@@ -45,6 +45,7 @@ import { assertApprovedUserContent } from "../../src/lib/content-library/outputG
 import { formKey, formsStageNote, leadFormsFirst } from "../../src/lib/content-library/forms/caseFormOrder";
 import { MARRIED_ONLY_FAMILY_FORMS } from "../../src/lib/content-library/nextStepPractical";
 import { situationLine, situationOfCase } from "@/src/lib/case-system/situation/situation";
+import { sideLabelOf } from "@/src/lib/case-system/caseFile/side";
 import { formsStageOf } from "@/src/lib/case-system/forms/formsStage";
 import { FILE_OPEN_FAILED, openAfterCheck, saveFile } from "@/src/lib/case-workspace/fileFetch";
 import { WorkingButton } from "../_components/Working";
@@ -59,7 +60,7 @@ import { filledFormFor } from "@/src/lib/case-system/forms/maps";
 import { formContextOf } from "@/src/lib/case-system/forms/formContext";
 import SideNeeded, { startQuestionHref } from "../_components/SideNeeded";
 import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
-import { bringsTheCase } from "@/src/lib/case-system/caseFile/caseFile";
+import { bringsTheCase, knownSideOf } from "@/src/lib/case-system/caseFile/caseFile";
 import { stepOfCase } from "@/src/lib/case-system/caseStep";
 import { builderHref } from "../cases/_components/CaseHomeContext";
 
@@ -901,7 +902,7 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
                   </h1>
                   {/* The case's top line: the person's situation answers, with Change (step 2). */}
                   {caseId && situationLine(situationOfCase(masterResult), stepOfCase(masterResult, path) || null) ? (
-                    <p data-testid="situation-line" className="mt-3 text-sm font-semibold text-[#16302b]">{situationLine(situationOfCase(masterResult), stepOfCase(masterResult, path) || null)} · <a data-testid="situation-change" href={`/builder?path=${path}&caseId=${encodeURIComponent(caseId)}&situation=change`} className="text-[#2f7d67] underline">Change</a></p>
+                    <p data-testid="situation-line" className="mt-3 text-sm font-semibold text-[#16302b]"><span data-testid="side-line" data-fact="side">{sideLabelOf(filledCtx ? knownSideOf(filledCtx.file) : null, path)}</span> · <span data-testid="situation-line-rest">{situationLine(situationOfCase(masterResult), stepOfCase(masterResult, path) || null)}</span> · <a data-testid="situation-change" href={`/builder?path=${path}&caseId=${encodeURIComponent(caseId)}&situation=change`} className="text-[#2f7d67] underline">Change</a></p>
                   ) : null}
                 </>
               )}

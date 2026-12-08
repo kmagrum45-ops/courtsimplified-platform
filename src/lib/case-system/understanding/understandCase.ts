@@ -172,6 +172,8 @@ export type UnderstandInput = {
 
 const MAX_QUESTIONS = 4;
 const MAX_FACTS = 10;
+/** A fact row the reading labels for the person's side ("Your side", "Role"): dropped at parse, the side is `side` / `suggestedSide`. */
+const SIDE_LABEL = /^\s*(?:your|their|the person'?s)?\s*(?:side|role|position)\s*:?\s*$/i;
 const MAX_POINTS = 12;
 /** At most this many kinds of claim are kept from a reading (H). */
 export const MAX_KINDS = 5;
@@ -210,7 +212,7 @@ Return JSON:
 
 summary: two to four plain sentences restating what the person told you, in the second person ("You lent...", "You were served..."). Only their facts. No law, no rules, no advice, no opinion on their case.
 
-facts: up to ${MAX_FACTS} short label/value pairs of facts they gave or that follow plainly from what they said (who the other party is, by role; their side; dates; amounts; what has been filed or served; where they are). Write "Not given" for an important fact they did not give. No law.
+facts: up to ${MAX_FACTS} short label/value pairs of facts they gave or that follow plainly from what they said (who the other party is, by role; dates; amounts; what has been filed or served; where they are). Write "Not given" for an important fact they did not give. No law.
 
 matters: usually ONE. List more than one only when the law would need separate proceedings in different places (for example, wages owed and a human rights complaint). A procedural event inside one case (default, a motion, a judgment, an appeal) is NOT a separate matter. court:
 - "small-claims": a claim for money or property up to $50,000 in the Small Claims Court, including defamation (libel or slander) claims for money.
@@ -320,7 +322,9 @@ export function parseUnderstanding(raw: string): ParsedUnderstanding | null {
       const value = (item ?? {}) as Record<string, unknown>;
       return { label: str(value.label, 60), value: withoutLaw(str(value.value, 240)) };
     })
-    .filter((fact) => fact.label && fact.value)
+    // The person's side is never a row of the reading's own words (row 115, side finish 2): `side` and `suggestedSide` carry it, in the
+    // owner's words, and a page shows it through sideLabelOf. A row labelled for the side is dropped here, once.
+    .filter((fact) => fact.label && fact.value && !SIDE_LABEL.test(fact.label))
     .slice(0, MAX_FACTS);
   const matters = (Array.isArray(record.matters) ? record.matters : [])
     .map((item) => {

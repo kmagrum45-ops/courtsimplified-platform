@@ -104,8 +104,6 @@ export type CaseFile = Record<SlotFact, Slot> & {
    * reader's picture; never from a person's answer (round 11 (g), 6 Dec 2026).
    */
   sideSuggestion?: SideSuggestion;
-  /** The side in the start answer's own words for a case already going ("I started this case (applicant)"). */
-  sideWords?: string;
   /** The story's words as they are now, for the lines "What we have so far" quotes from it (storyLines.ts); the fact itself is the `story` slot. */
   storyText?: string;
   /**
@@ -370,7 +368,7 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
     situation: checkpoint ? situation : situationOfCase(master),
     confirmedStage: typeof position.confirmedStage === "string" ? position.confirmedStage : null,
     chatRole: object(object(sections.guided).facts).role ?? object(object(master).intakeFacts).role,
-    formWords: [object(sections.civil?.input).yourRole, object(sections.family).yourRole, object(sections["small-claims"]?.input).yourRole, intakeExtra.yourRole, object(intakeExtra.civilInput).yourRole, intakeCopy.yourRole],
+    formWords: [object(sections.civil?.input).yourRole, object(sections.family).yourRole, object(sections["small-claims"]?.input).yourRole, intakeExtra.yourRole, object(intakeExtra.civilInput).yourRole, intakeCopy.yourRole, object(intakeExtra.personAnswers).side],
   });
   if (sideAnswer) give(file, "side", sideAnswer.value, SIDE_SOURCE_QUESTION[sideAnswer.source]);
   if (situation.court) give(file, "court", situation.court, "situation:court");
@@ -598,8 +596,7 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
   const startCourt = situation.court ?? court;
   const startAnswers = startCourt === "small-claims" || startCourt === "civil" || startCourt === "family" ? situationAnswers(startCourt, situation) : null;
   const fromStart = startAnswers?.documents ?? [];
-  // The side as the overview and the review word it (reviewer, 26 Oct: "Bringing the case" here).
-  if (startAnswers?.roleWords) file.sideWords = startAnswers.roleWords;
+  // The side is worded by the one function (sideWords.ts sideLabelOf) wherever a page shows it; no copy of the words is held here.
   const listed = [...fromStart, ...forms.flatMap(([values]) => [values.documents, values.filedDocuments]).flatMap((value) => strings(value))].filter((item) => item !== "nothing" && item !== "not-sure");
   if (listed.length) file.documents = [...new Set(listed)];
   // The person's story sentences only: a home-page answer glued on before 19 Nov 2026 is not part of it (personWords.ts
@@ -1013,7 +1010,6 @@ function applyOne(file: CaseFile, fact: SlotFact, change: { state: "removed" } |
   if (file.unsureDates && DATED.has(fact)) file.unsureDates = file.unsureDates.filter((id) => !slotsOf(id).includes(fact));
   if (fact === "claimKind") { delete file.claimKindQuote; delete file.claimKindPending; }
   if (fact === "filed" && change.state === "removed") delete file.documents;
-  if (fact === "side") delete file.sideWords;
   if (fact === "married" && !(file.married.state === "answered" && file.married.value === true) && file.marriedWhere.source?.kind === "story") file.marriedWhere = { state: "not-asked", confirmed: false };
 }
 
