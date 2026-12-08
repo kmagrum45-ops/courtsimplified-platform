@@ -23,8 +23,13 @@ Shown:
   `data-other-step="fee"` instead of `data-fact="fee"`.
 - app/builder/_components/StageAnswerPanel.tsx:879 and app/cases/[id]/forms/page.tsx:69 -- the person's own step: unchanged
   (no `otherStep`, keep data-fact).
-- app/builder/_flow/CaseTogether.tsx:176, :186 -- page 2's filled forms (9A, and 10A only after the person says yes to a claim
-  of their own): unchanged.
+- app/builder/_flow/CaseTogether.tsx:176 -- page 2's filled form of the person's own step (9A or 7A): unchanged, keeps data-fact.
+- app/builder/_flow/CaseTogether.tsx:188 -- page 2's filled Form 10A (only after the person says yes to a claim of their own):
+  `data-other-step="form"` instead of `data-fact="form"`. Found by the full live run on 7660ca64 (run 47978080971): fee went
+  7 -> 0 but form stayed 8, because the agreement check took this box's "Form 10A, filled in from your case" as page 2's form
+  in stories 5, 10, 12, 13, 14, 17, 24 (the 8th form cell is story 21's case page, a different cause).
+- Readers of the 10A box: tests/browser/acceptance/small-claims-journeys.spec.ts:201 finds it by testid and data-form, not
+  data-fact: unaffected.
 
 ## How searched
 

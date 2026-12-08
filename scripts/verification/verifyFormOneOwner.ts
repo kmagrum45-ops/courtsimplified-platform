@@ -142,7 +142,10 @@ const siteFiles = [...walk("app"), ...walk("src")];
   check(`every fee line of the card carries the fee mark (${feeFacts} of ${feeLines})`, feeLines > 0 && feeFacts >= feeLines);
   check("the mark is data-fact for the person's own step and data-other-step only when the card is another step's", /otherStep \? \{ "data-other-step": fact \} : \{ "data-fact": fact \}/.test(screen));
   const results = read("app/builder/_flow/ResultsBlocks.tsx");
-  check("page 2's filled forms carry data-fact=\"form\"; the own-claim card's forms and its answer fee are another step's", /data-fact="form"/.test(read("app/builder/_flow/CaseTogether.tsx")) && /<NextStepPractical stepId=\{ownClaim\.stepId\}[^>]*\botherStep\b/.test(results) && /own-claim-answer-fee" data-other-step="fee"/.test(results));
+  const together = read("app/builder/_flow/CaseTogether.tsx");
+  check("page 2's filled forms carry data-fact=\"form\"; the own-claim card's forms and its answer fee are another step's", /data-fact="form"/.test(together) && /<NextStepPractical stepId=\{ownClaim\.stepId\}[^>]*\botherStep\b/.test(results) && /own-claim-answer-fee" data-other-step="fee"/.test(results));
+  // The filled Defendant's Claim (Form 10A, shown only after "yes" to a claim of their own) is another step's form too.
+  check("page 2's filled Form 10A is marked another step's form (data-other-step), never data-fact", /data-other-step="form" data-form="small-claims\/10A"/.test(together) && !/data-fact="form" data-form="small-claims\/10A"/.test(together));
 }
 
 // 5. THE COUNT.
