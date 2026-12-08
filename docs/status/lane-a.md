@@ -1,5 +1,39 @@
 # ROUND 21 (7 Dec 2026)
 
+## READY-SC REPORT (8 Dec 2026, evening). Every number from a run named beside it.
+
+Main: 629aa4eb (#704 merged). The full live run on #704's preview (5b961db9, the same site code as main now): run 48122280076.
+- Pages: 324 pages, 0 failing (26 of 26 stories, 28 routes).
+- AGREEMENT: total 0 (DIFFERENT 0, WRONG 0, MISSING 0, ASKED AGAIN 0); not shown 315 of 1512 cells.
+  - By fact: side 0, other party 0, date 0, where 0, office 0, amount 0, kind 0, form 0, fee 0.
+  - By story (agreement.json byStory): every one of the 28 routes is 0 (1-24, 26, 8 and 8b stop-and-review). SAME cells per route 37-48.
+- ASKED TWICE: total 0 in 28 stories.
+  - Counter extension to cards, chat and law replies: DONE. tests/browser/harness/askOnce.ts:32-34 reads the story-reading card ("What we still need to know"), "A few questions the law raises" (sourced-question-current) and every question sentence in a chat reply.
+  - One gap, for stream c+d: page 2's new "Can you give the exact date?" (stage-answer-date-held, data-asks="yes", #701) is not recorded as an ask (askOnce.ts:226 records only stage-answer-date-later).
+- OWN-WAY "N of M" (each fact's guard, run on 5b961db9):
+  - side 0 of 133 (KEPT R6 9, pending the reviewer)
+  - other party 19 of 99
+  - date 0 of 10
+  - where (the step): NO COUNTER (test:step-one-owner prints none)
+  - court office 5 of 30
+  - amount 2 of 13 (its reader: 0 of 23)
+  - kind of claim 14 of 37
+  - form 11 of 26
+  - fee: counted with form (fix-form-fee-one-owner.md); no counter of its own
+- Facts the builder carries: BUILDER CARRIES 7 of 9 (test:ai-context).
+- AI sites not on the builder: 15 of 21 (test:ai-call-sites: 21 sites in 19 files, 3 exempt, unreachable 1, bypass 0).
+- Clean-up counters (stream e; counted on main 36b5e291 against docs/status/engine-inventory.md of 6 Dec):
+  - engine files (*Engine.ts under src/lib): 35 (inventory 35)
+  - files under src/lib/case-system: 394 (inventory 374)
+  - DELETE verdicts left: 12 of 14 rows' files still on main (structureStory.ts gone #681; resolve-stage route gone #692)
+  - duplicates (MERGE INTO rows): 14 of 14 still on main
+- Streams:
+  - (b) AI sites: no open PR; last merged #690 (builder 1) and #692 (resolve-stage route), 7 Dec. 15 of 21 sites still off the builder.
+  - (e) clean-up: no open PR; last merged #678 (inventory, 0 UNKNOWN) 7 Dec and #681 (structureStory.ts) 8 Dec. 12 DELETE rows and 14 MERGE rows left.
+- Today's merges, each with its own full run: #701 dates (agreement 17 -> 9), #702 served day on page 2 (9 -> 6), #703 other-party suggestion (6 -> 0), #704 one sentence one story fact (0; story 12's sentence once on all 8 screens).
+- FOUND, NOT FIXED (owner's call): the paid fixture run 48082374943 shows all three fixtures now run 7 turns, not 9. sc-evidence-available and sc-safety-check are no longer asked, and evidence ends "" against the committed .actual.md of 29 Sep. The .expected.md files still list both questions. This is a change on main, not one of today's PRs.
+- NEXT: the owner's Chrome run on the ten stories.
+
 LATE AFTERNOON 8 DEC (lead). MERGED #700 (other party part 2, #691's three commits re-applied on main) as 337ed75a: 39 of 39 on 1076739d, CLEAN, read the same turn. Its full run 48041306459: 322 pages, 0 failing; ASKED TWICE 0; AGREEMENT 17 = main's, every fact equal. Form 10A's Defendant boxes read the other party (were blank); the forms' other side, saved title, case review, drafts, older PDF fill read otherPartyOf; Small Claims never writes the reading's name as an answer without a click; BUILDER CARRIES 7 of 9 (floor raised); other-party guard OWN-WAY 19 of 99 (main was 65 of 96; 33 R6 reasons for a reviewer). Local: check-oracles, child-support-draft, no-filenames-to-model, stage-resolution fail on main 0e09a72d too.
 OWNER'S DECISIONS 8 DEC (answers to the three questions): (1) a date held to the month reads "March 2026 (day not given yet)" on every page; the exact day is asked once, on page 2; never again once given or declined. (2) Other party not confirmed: the story's name as a suggestion with its source and "Is this right?", the same on page 2, the case page and the Forms page; one confirmation updates every page; form boxes fill only after confirmation. (3) Story 12: one owner for "What was paid"; paid fixture first; never hidden on the page. (4) Then the READY-SC report.
 MERGED #701 (decision 1, dates one wording; the exact day asked on page 2 only, with "I don't know the day" kept) as e1e4f036: 39 of 39. Its full run 48076228529: 334 pages, 0 failing; ASKED TWICE 0; AGREEMENT 9 (from 17): date 11 -> 3, otherParty 6.
