@@ -12,7 +12,7 @@ import { findStage } from "../stage-map/stageMap";
 import { caseDatesFrom } from "../deadlines/deadlineEvents";
 import { computedDeadlinesFor } from "../../content-library/computedDeadline";
 import { limitPassedState } from "../../content-library/nextStepPractical";
-import { caseFileOf, withCaseFileDates } from "./caseFile";
+import { caseFileOf, withCaseFileDates, type CaseFile } from "./caseFile";
 import { readCheckpoint } from "../intakeCheckpoint";
 import { fullDayIn, readCasePosition } from "../casePosition";
 import { stageLineWords } from "../stage-map/timeRanOut";
@@ -54,10 +54,30 @@ export function caseDateAnswers(master: unknown, courtPath: string | null): Reco
   const court = courtPath === "small-claims" || courtPath === "civil" || courtPath === "family" ? courtPath : null;
   const position = readCasePosition(record, court);
   const file = caseFileOf(court ? readCheckpoint(record.intakeCheckpoint, court) : null, record);
-  return withCaseFileDates(position.dateAnswers, file, fullDayIn);
+  return fileDateAnswers(file, position.dateAnswers);
+}
+
+/** The same dates from a case file already in hand (the page's live one), with the step page's dates. */
+function fileDateAnswers(file: CaseFile | null | undefined, dateAnswers: Record<string, string> | null | undefined): Record<string, string> {
+  return file ? withCaseFileDates(dateAnswers ?? {}, file, fullDayIn) : { ...(dateAnswers ?? {}) };
 }
 
 /** Where the case is, for a step, counted from the case's own dates (null: say the step's title). */
 export function caseStageLine(master: unknown, courtPath: string | null, stepId: string | null | undefined, today: string = todayInOntario()): string | null {
-  return stepId ? stageLineWords(stepId, caseDatesFrom(caseDateAnswers(master, courtPath)), today) : null;
+  return countedStageLine(stepId, caseDateAnswers(master, courtPath), today);
+}
+
+/**
+ * The same line from the case file a page already holds (page 1 and page 2's top line, which may run ahead of the saved
+ * case), with the step page's dates: one count with caseStageLine, so the top line and the case header agree (situation.ts
+ * situationLineParts: "where the case's days are to hand the page says the counted line instead"; story 26, 8 Dec 2026).
+ */
+export function fileStageLine(stepId: string | null | undefined, file: CaseFile | null | undefined, savedMaster?: unknown, courtPath?: string | null, today: string = todayInOntario()): string | null {
+  const court = courtPath === "small-claims" || courtPath === "civil" || courtPath === "family" ? courtPath : null;
+  const dateAnswers = savedMaster && court ? readCasePosition(savedMaster as Record<string, unknown>, court).dateAnswers : null;
+  return countedStageLine(stepId, fileDateAnswers(file, dateAnswers), today);
+}
+
+function countedStageLine(stepId: string | null | undefined, answers: Record<string, string>, today: string): string | null {
+  return stepId ? stageLineWords(stepId, caseDatesFrom(answers), today) : null;
 }

@@ -766,13 +766,13 @@ function useSituationBlock(court: IntakeCourt, ownerId: string | null) {
 }
 
 function SituationGate({ court, ownerId, children }: { court: IntakeCourt; ownerId: string | null; children: ReactNode }) {
-  const { setSituation, changing, setChanging, notice, setNotice, known, file, held, incomplete, finderStoryWaiting, switchCourt } = useSituationBlock(court, ownerId);
+  const { recovery, setSituation, changing, setChanging, notice, setNotice, known, file, held, incomplete, finderStoryWaiting, switchCourt } = useSituationBlock(court, ownerId);
   // The Small Claims two pages (site owner, 1 Dec 2026): the situation questions are on page 1 with the story and every other
   // question (SituationInline), never a screen of their own before it; page 2 shows the line, whose Change opens page 1.
   if (court === "small-claims") {
     const onBuilder = typeof window !== "undefined" && window.location.pathname.startsWith("/builder");
     return <>
-      {onBuilder && !incomplete ? <SituationLine situation={held} onChange={() => { const url = new URL(window.location.href); url.pathname = "/"; url.searchParams.delete("step"); url.searchParams.set("situation", "change"); window.location.assign(url.toString()); }} /> : null}
+      {onBuilder && !incomplete ? <SituationLine situation={held} file={file} savedMaster={recovery?.getSavedMaster()} onChange={() => { const url = new URL(window.location.href); url.pathname = "/"; url.searchParams.delete("step"); url.searchParams.set("situation", "change"); window.location.assign(url.toString()); }} /> : null}
       <IntakeSafetyNotice />
       {children}
     </>;
@@ -797,7 +797,7 @@ function SituationGate({ court, ownerId, children }: { court: IntakeCourt; owner
     </div>;
   }
   return <>
-    <SituationLine situation={held} onChange={() => setChanging(true)} />
+    <SituationLine situation={held} file={file} savedMaster={recovery?.getSavedMaster()} onChange={() => setChanging(true)} />
     <SideCrossCheck court={court} situation={known} onChange={() => setChanging(true)} />
     <IntakeSafetyNotice />
     {children}
@@ -821,7 +821,7 @@ export function SituationInline({ court, courtElsewhere = false }: { court: Inta
   }
   // Not while the page says the matter belongs to a tribunal: the line names this court ("You're suing in Small Claims Court").
   return <div id="q-situation">
-    {courtElsewhere ? null : <SituationLine situation={held} onChange={() => setChanging(true)} />}
+    {courtElsewhere ? null : <SituationLine situation={held} file={file} savedMaster={recovery?.getSavedMaster()} onChange={() => setChanging(true)} />}
     <SideCrossCheck court={court} situation={known} onChange={() => setChanging(true)} />
   </div>;
 }

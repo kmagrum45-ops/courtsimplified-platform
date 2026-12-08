@@ -28,6 +28,7 @@ import { NOT_COVERED, stageAfterTimeRanOut } from "../../app/builder/_components
 import { passedOn, stageLineWords, stepWordsWithoutDates, timeRanOutFacts, timeRanOutLine } from "../../src/lib/case-system/stage-map/timeRanOut";
 import type { CaseDates } from "../../src/lib/case-system/deadlines/deadlineEvents";
 import { formatForCourt } from "../../src/lib/case-system/dates";
+import { fileStageLine } from "../../src/lib/case-system/caseFile/stepDeadlines";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -147,6 +148,21 @@ const wired: Array<[string, RegExp]> = [
   ["app/builder/_components/StageAnswerPanel.tsx", /timeRanOutLine\(summary\.timeRanOut \?\? null, passedOn\(today\)\)/],
 ];
 for (const [file, wiring] of wired) check(`${file} says where the case is through the one line`, wiring.test(readFileSync(file, "utf8")));
+// The top line on page 1 and page 2 (SituationLine) counts the step from the case file it holds, with the step page's dates:
+// one count with the case header (stepDeadlines.ts fileStageLine and caseStageLine share countedStageLine; story 26, 8 Dec
+// 2026, page 1 said "They are suing me back — ..." beside "The 20 days end on December 10, 2026" on every other page).
+{
+  // The step page saves the day under its question id (deadlineEvents.ts "served-with-claim".questionId).
+  const answers = { "sc-date-claim-served": "2026-11-02" };
+  // A saved case holds the step page's dates at master_result.position.dateAnswers (casePosition.ts readCasePosition).
+  const counted = fileStageLine(sc, null, { position: { dateAnswers: answers } }, "small-claims", "2026-11-10");
+  check("fileStageLine counts the step from the step page's dates as stageLineWords does", Boolean(counted) && counted === stageLineWords(sc, servedNov2, "2026-11-10"), counted ?? "null");
+  check("a time-stating step with no day held: no count (the top line keeps the step's words)", fileStageLine(sc, null, {}, "small-claims", "2026-11-10") === null);
+  check("caseStageLine and fileStageLine share the one count", /return countedStageLine\(stepId, caseDateAnswers\(master, courtPath\), today\)/.test(readFileSync("src/lib/case-system/caseFile/stepDeadlines.ts", "utf8")) && /return countedStageLine\(stepId, fileDateAnswers\(file, dateAnswers\), today\)/.test(readFileSync("src/lib/case-system/caseFile/stepDeadlines.ts", "utf8")));
+  check("the top line says the counted step where the days are to hand, else the step's words", /fileStageLine\(line\.stepId, file, savedMaster, situation\.court\) \?\? line\.step/.test(readFileSync("app/_components/SituationQuestions.tsx", "utf8")));
+  const callers = readFileSync("app/_components/IntakeRecovery.tsx", "utf8").match(/<SituationLine [^>]*>/g) ?? [];
+  check(`every top line the intake draws is given the case file and the step page's dates (${callers.length})`, callers.length > 0 && callers.every((tag) => /file=\{file\} savedMaster=\{recovery\?\.getSavedMaster\(\)\}/.test(tag)), callers.filter((tag) => !/file=\{file\}/.test(tag)).join(" | "));
+}
 // A step's title shown on a page goes through the line first. The only bare titles left are the confirmedStep objects,
 // which match a sentence to a step and are not shown as where the case is.
 const appFiles: string[] = [];

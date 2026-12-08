@@ -287,7 +287,7 @@ const COURT_LINE: Record<SituationCourt, { bringing: string; responding: string 
  * "settlement conference scheduled" at the start and "a trial is coming up" later, the line kept the conference). Left out
  * (undefined), as on the start questions before any case exists, it is the step the start answers name.
  */
-export function situationLineParts(situation: Situation, chosenStep?: string | null): { head: string; step: string | null } | null {
+export function situationLineParts(situation: Situation, chosenStep?: string | null): { head: string; step: string | null; stepId: string | null } | null {
   const side = sideOf(situation);
   if (!side || !situation.court) return null;
   const parts = [COURT_LINE[situation.court][side]];
@@ -298,7 +298,8 @@ export function situationLineParts(situation: Situation, chosenStep?: string | n
   const step = chosenStep === undefined ? stepFromSituation(situation, situation.court) : chosenStep;
   const stage = step ? findStage(step) : null;
   // The step is worded by its title from the stage map; a step whose title states a time says its question here (stepWordsWithoutDates), since this line has no counted days (5 Dec 2026, option (a)). Where the case's days are to hand the page says the counted line instead.
-  return { head: parts.join(" · "), step: stage ? stepWordsWithoutDates(stage.id) ?? stage.title : null };
+  // stepId: the step worded, so a page holding the case's days counts the same step (stepDeadlines.ts fileStageLine / caseStageLine).
+  return { head: parts.join(" · "), step: stage ? stepWordsWithoutDates(stage.id) ?? stage.title : null, stepId: stage ? stage.id : null };
 }
 
 /** The words round the step in the top line, written once here so no page writes a "now:" of its own. */

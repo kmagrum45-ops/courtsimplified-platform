@@ -15,6 +15,7 @@ import { sideLabelOf } from "../../src/lib/case-system/caseFile/side";
 import { useState } from "react";
 import { situationWithHeld } from "../../src/lib/case-system/caseFile/situationHeld";
 import type { CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
+import { fileStageLine } from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { dateAnswerCheck, formatForCourt, parseAnswerDate, todayInOntario } from "../../src/lib/case-system/dates";
 import {
   answerSituation,
@@ -218,10 +219,15 @@ export function openSituationChange(): void {
   window.dispatchEvent(new Event(SITUATION_CHANGE_EVENT));
 }
 
-/** The top line on every page: the person's own answers, with a Change link. Nothing until complete. */
-export function SituationLine({ situation, onChange, changeHref }: { situation: Situation; onChange?: () => void; changeHref?: string }) {
-  const parts = situationLineParts(situation);
-  if (!parts) return null;
+/**
+ * The top line on every page: the person's own answers, with a Change link. Nothing until complete. With the case file the
+ * page holds and the saved case (the step page's dates), the step is said counted from the case's days where they are to
+ * hand, as the case header says it (stepDeadlines.ts fileStageLine; story 26, 8 Dec 2026), else in the step's words.
+ */
+export function SituationLine({ situation, onChange, changeHref, file, savedMaster }: { situation: Situation; onChange?: () => void; changeHref?: string; file?: CaseFile | null; savedMaster?: unknown }) {
+  const line = situationLineParts(situation);
+  if (!line) return null;
+  const parts = { ...line, step: fileStageLine(line.stepId, file, savedMaster, situation.court) ?? line.step };
   return (
     <p data-testid="situation-line" className="sticky top-0 z-30 mx-auto max-w-6xl bg-white/95 px-6 py-2 text-sm font-semibold text-[#16302b] backdrop-blur">
       {/* The side in the one function's words (data-fact side); the rest of the line says where the person is (data-fact step). */}
