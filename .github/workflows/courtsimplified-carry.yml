@@ -13,13 +13,8 @@ name: CourtSimplified carry end to end
 # and the stale baseline entries.
 
 on:
-  pull_request:
-    branches:
-      - main
-    paths-ignore:
-      - "*.md"
-      - "docs/*.md"
-      - "docs/status/**"
+  # Manual only (site owner, 8 Dec 2026, correction 1): no run on pull_request, push or schedule. Start it with
+  # workflow_dispatch when a run is worth its time and cost; typecheck-and-build is the check every PR waits on.
   workflow_dispatch:
 
 # A new commit on a pull request cancels the older run of this workflow (site owner, 28 Nov 2026). A push to main is its

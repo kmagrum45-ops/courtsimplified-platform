@@ -4,11 +4,12 @@
  * What it checks (a GUARD of CI structure, not a pass of the site):
  *   1. the classifier (scripts/ci/docsOnly.mjs) calls plain documentation docs-only and calls everything else, including the
  *      live stories in docs/acceptance/, the library, scripts, workflows, tests, app/ and src/, not docs-only;
- *   2. each heavy browser workflow (ask once, journey matrix, story pack, acceptance replay, carry) lists, under its
- *      pull_request trigger, exactly the classifier's paths-ignore globs, and keeps its push and schedule triggers untouched;
+ *   2. each heavy browser workflow (ask once, journey matrix, story pack, acceptance replay, carry) is MANUAL ONLY: no
+ *      pull_request, push or schedule trigger, and a workflow_dispatch (site owner, 8 Dec 2026, correction 1; before it,
+ *      each listed the classifier's paths-ignore under pull_request);
  *   3. the CI workflow has no path filter on any trigger (so `typecheck-and-build`, the required check, always reports),
- *      `typecheck-and-build` has no job-level `if`, and the browser regression shards skip only on the `changes` job's
- *      docs_only answer, with the aggregate job accepting "skipped" only then.
+ *      `typecheck-and-build` has no job-level `if`, and the browser regression shards run only when CI is started by hand
+ *      and the change is not docs-only, with the aggregate job accepting "skipped" otherwise.
  *
  * Failure it exists to catch: 5 Dec 2026, #657 changed only documents and checks yet ran 36 jobs and 427 job-minutes of
  * browser, story and matrix runs; the opposite failure is a path filter on the CI workflow, after which a docs-only PR never
@@ -71,13 +72,13 @@ for (const file of ["app/page.tsx", "src/lib/a.ts", "scripts/ci/docsOnly.mjs", "
 
 // 2. The five heavy workflows.
 const HEAVY = ["courtsimplified-ask-once", "courtsimplified-matrix", "courtsimplified-story-pack", "courtsimplified-acceptance-replay", "courtsimplified-carry"];
-const want = [...DOCS_ONLY_IGNORE].sort().join(" | ");
+// Manual only (site owner, 8 Dec 2026, correction 1): none of the five runs on pull_request, push or schedule; each is
+// started by hand (workflow_dispatch). A trigger added back fails here.
 for (const name of HEAVY) {
   const text = read(`.github/workflows/${name}.yml`);
-  const got = pathsIgnoreOf(text);
-  check(`${name}: pull_request paths-ignore equals the classifier's list`, got !== null && [...got].sort().join(" | ") === want, `has: ${got === null ? "no pull_request trigger" : got.join(", ") || "(none)"}; want: ${DOCS_ONLY_IGNORE.join(", ")}`);
-  const push = triggerBlock(text, "push");
-  check(`${name}: its push trigger has no path filter`, push === null || !push.some((line) => /paths(-ignore)?:/.test(line)));
+  const automatic = ["pull_request", "push", "schedule"].filter((key) => triggerBlock(text, key) !== null);
+  check(`${name}: manual only (no pull_request, push or schedule trigger)`, automatic.length === 0, `has: ${automatic.join(", ")}`);
+  check(`${name}: it can be started by hand (workflow_dispatch)`, triggerBlock(text, "workflow_dispatch") !== null);
 }
 
 // 3. The CI workflow.
@@ -100,9 +101,9 @@ const job = (name: string) => {
 const tab = job("typecheck-and-build");
 check("typecheck-and-build exists and has no job-level `if`", tab.length > 0 && !/^ {4}if:/m.test(tab.split("\n    steps:")[0]));
 const shard = job("browser-regression-shard");
-check("browser-regression-shard needs `changes` and skips only when docs_only is true", /needs:\s*changes/.test(shard) && /if:\s*needs\.changes\.outputs\.docs_only != 'true'/.test(shard));
+check("browser-regression-shard needs `changes`, runs only when started by hand, and never for a docs-only change", /needs:\s*changes/.test(shard) && /if:\s*github\.event_name == 'workflow_dispatch' && needs\.changes\.outputs\.docs_only != 'true'/.test(shard));
 const aggregate = job("browser-regression");
-check("browser-regression accepts a skipped shard only when docs_only is true", /needs\.changes\.outputs\.docs_only/.test(aggregate) && /= "skipped"/.test(aggregate) && /= "success"/.test(aggregate));
+check("browser-regression accepts a skipped shard only outside a manual run or for a docs-only change", /github\.event_name \}\}" != "workflow_dispatch"/.test(aggregate) && /needs\.changes\.outputs\.docs_only/.test(aggregate) && /= "skipped"/.test(aggregate) && /= "success"/.test(aggregate));
 check("the `changes` job runs scripts/ci/docsOnly.mjs", /node scripts\/ci\/docsOnly\.mjs/.test(job("changes")));
 
 // Negative control: a workflow with its paths-ignore removed, and one with a path filter on the CI trigger, are caught.
