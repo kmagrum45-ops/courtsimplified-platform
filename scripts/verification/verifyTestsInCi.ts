@@ -8,9 +8,10 @@
  * A test file is a browser spec (tests/browser/*.spec.ts) or a file a `test:` script in package.json runs. It is
  * "in CI" when a workflow that runs by itself (on pull requests, pushes or a schedule) names it (its path or file name,
  * outside comments), or runs a package script that runs it (following `npm run` inside scripts, and reading the runner
- * files under scripts/browser/ those scripts start, such as storyPack.mjs). A manual-only workflow does not count: a
- * test only it runs goes on the list, naming that workflow as the reason. Otherwise it must be on
- * scripts/verification/notInCi.json with a reason. The check fails when:
+ * files under scripts/browser/ those scripts start, such as storyPack.mjs). A manual-only workflow does not count, and
+ * neither does a job whose own `if:` needs a manual start (site owner, 8 Dec 2026, decision 6: "reads the job conditions
+ * and lists manual-only tests separately, never as run by CI"): a test only a manual start runs is printed in the MANUAL
+ * ONLY list. Any other test must be on scripts/verification/notInCi.json with a reason. The check fails when:
  *   1. a test file is in neither (a new test nobody wired up);
  *   2. a listed file is now in CI, or no longer exists (a stale entry: delete it -- a one-line change with an obvious
  *      cause, so the work of wiring a test up is never punished);
@@ -68,15 +69,37 @@ export function testFiles(files: string[], scripts: Record<string, string>): str
   return [...out].sort();
 }
 
-export function inCi(input: Inputs, read: (file: string) => string = () => ""): Set<string> {
-  const ci = input.workflows.filter((w) => runsOnPrOrPush(w.text));
-  const ran = new Set<string>();
-  let text = "";
-  for (const w of ci) {
-    const body = code(w.text);
-    text += "\n" + body;
-    for (const m of body.matchAll(RUNS)) for (const s of closure(m[1], input.scripts)) ran.add(s);
+/**
+ * A workflow's jobs, split by whether they run by themselves (site owner, 8 Dec 2026, decision 6: "test:tests-in-ci reads
+ * the job conditions and lists manual-only tests separately, never as run by CI"). A job whose own `if:` needs a manual
+ * start (`github.event_name == 'workflow_dispatch'`) is manual-only even inside a workflow that runs on every pull request
+ * (the browser-regression shards since #709). Returns the workflow's text with those jobs taken out, and their text.
+ */
+export function splitManualJobs(text: string): { auto: string; manual: string } {
+  const lines = code(text).split("\n");
+  const jobsAt = lines.findIndex((line) => /^jobs:\s*$/.test(line));
+  if (jobsAt < 0) return { auto: lines.join("\n"), manual: "" };
+  const auto: string[] = lines.slice(0, jobsAt + 1);
+  const manual: string[] = [];
+  let job: string[] = [];
+  const flush = () => {
+    if (!job.length) return;
+    const ownIf = job.slice(1).find((line) => /^ {4}if:/.test(line)) ?? "";
+    (/github\.event_name\s*==\s*['"]workflow_dispatch['"]/.test(ownIf) ? manual : auto).push(...job);
+    job = [];
+  };
+  for (const line of lines.slice(jobsAt + 1)) {
+    if (/^ {2}[\w-]+:\s*$/.test(line)) flush();
+    job.push(line);
   }
+  flush();
+  return { auto: auto.join("\n"), manual: manual.join("\n") };
+}
+
+/** The test files the given workflow text runs: named outside comments, by a package script it runs, or by a runner file. */
+function filesRunBy(text: string, input: Inputs, read: (file: string) => string): Set<string> {
+  const ran = new Set<string>();
+  for (const m of text.matchAll(RUNS)) for (const s of closure(m[1], input.scripts)) ran.add(s);
   const commands = [...ran].map((s) => input.scripts[s]).join("\n");
   // A runner a script starts (scripts/browser/*.mjs) names the spec it runs.
   const runners = [...commands.matchAll(FILE)].map((m) => m[1]).filter((f) => f.startsWith("scripts/browser/")).map((f) => code(read(f))).join("\n");
@@ -84,15 +107,30 @@ export function inCi(input: Inputs, read: (file: string) => string = () => ""): 
   return new Set(testFiles(input.files, input.scripts).filter((f) => runText.includes(f) || new RegExp(`(^|[\\s/"'])${basename(f).replace(/[.[\]]/g, "\\$&")}`, "m").test(runText)));
 }
 
+export function inCi(input: Inputs, read: (file: string) => string = () => ""): Set<string> {
+  // Only what runs by itself: a workflow on pull requests, pushes or a schedule, without its manual-only jobs.
+  const text = input.workflows.filter((w) => runsOnPrOrPush(w.text)).map((w) => splitManualJobs(w.text).auto).join("\n");
+  return filesRunBy(text, input, read);
+}
+
+/** The tests only a manual start runs (a manual-only workflow, or a manual-only job): listed apart, never as run by CI. */
+export function manualOnly(input: Inputs, read: (file: string) => string = () => ""): Set<string> {
+  const text = input.workflows.map((w) => (runsOnPrOrPush(w.text) ? splitManualJobs(w.text).manual : code(w.text))).join("\n");
+  const ci = inCi(input, read);
+  return new Set([...filesRunBy(text, input, read)].filter((f) => !ci.has(f)));
+}
+
 export function problems(input: Inputs, read?: (file: string) => string): string[] {
   const tests = testFiles(input.files, input.scripts);
   const ci = inCi(input, read);
+  const manual = manualOnly(input, read);
   const listed = new Map(input.listed.map((e) => [e.file, e.reason]));
   const out: string[] = [];
-  for (const f of tests) if (!ci.has(f) && !listed.has(f)) out.push(`not in CI and not listed: ${f} (add it to a workflow, or to notInCi.json with the reason)`);
+  for (const f of tests) if (!ci.has(f) && !manual.has(f) && !listed.has(f)) out.push(`not in CI and not listed: ${f} (add it to a workflow, or to notInCi.json with the reason)`);
   for (const [f, reason] of listed) {
     if (!input.files.includes(f)) out.push(`listed but no longer exists: ${f} (delete its entry)`);
     else if (ci.has(f)) out.push(`listed but now run by CI: ${f} (delete its entry)`);
+    else if (manual.has(f)) out.push(`listed but run by a manual start, so it is in the MANUAL ONLY list: ${f} (delete its entry)`);
     if (!reason || reason.trim().length < 20) out.push(`listed with no real reason: ${f}`);
   }
   const seen = new Set<string>();
@@ -135,12 +173,20 @@ check("self-test: a listed file that no longer exists fails; an empty reason fai
   assert.ok(found.some((p) => p.includes("no longer exists: tests/browser/gone.spec.ts")), found.join("; "));
   assert.ok(found.some((p) => p.includes("no real reason: tests/browser/gone.spec.ts")), found.join("; "));
 });
-check("self-test: a spec named only in a comment, or only by a manual workflow, is not in CI", () => {
+check("self-test: a spec named only in a comment is not run at all", () => {
   const found = problems(synthetic({
     listed: [synthetic().listed[1]],
-    workflows: [{ name: "ci.yml", text: PR + "  # tests/browser/b.spec.ts is not run here\n" }, { name: "manual.yml", text: "on:\n  workflow_dispatch:\njobs:\n  m:\n    steps:\n      - run: npx playwright test tests/browser/b.spec.ts\n" }],
+    workflows: [{ name: "ci.yml", text: PR + "  # tests/browser/b.spec.ts is not run here\n" }],
   }));
   assert.ok(found.some((p) => p.includes("not in CI and not listed: tests/browser/b.spec.ts")), found.join("; "));
+});
+check("self-test: a spec only a manual workflow runs is manual-only, never in CI (decision 6, 8 Dec 2026)", () => {
+  const input = synthetic({
+    listed: [synthetic().listed[1]],
+    workflows: [{ name: "ci.yml", text: PR }, { name: "manual.yml", text: "on:\n  workflow_dispatch:\njobs:\n  m:\n    steps:\n      - run: npx playwright test tests/browser/b.spec.ts\n" }],
+  });
+  assert.ok(!inCi(input).has("tests/browser/b.spec.ts") && manualOnly(input).has("tests/browser/b.spec.ts"));
+  assert.deepEqual(problems(input), []);
 });
 
 check("self-test: a spec started by a runner file, and a suite run on a schedule, are in CI", () => {
@@ -156,6 +202,19 @@ check("self-test: a spec started by a runner file, and a suite run on a schedule
   assert.deepEqual(found, []);
 });
 
+check("self-test: a spec run only by a job whose if needs a manual start is manual-only, not in CI", () => {
+  const base = synthetic({ listed: [synthetic().listed[1]] });
+  const ci = PR + "  shard:\n    if: github.event_name == 'workflow_dispatch' && needs.changes.outputs.docs_only != 'true'\n    steps:\n      - run: npx playwright test tests/browser/b.spec.ts\n";
+  const input = { ...base, workflows: [{ name: "ci.yml", text: ci }] };
+  assert.ok(!inCi(input).has("tests/browser/b.spec.ts"), "counted as run by CI");
+  assert.ok(manualOnly(input).has("tests/browser/b.spec.ts"), "not in the manual-only list");
+  assert.deepEqual(problems(input), []);
+});
+check("self-test: a file both listed and manual-only fails (one list per test)", () => {
+  const found = problems(synthetic({ workflows: [{ name: "ci.yml", text: PR }, { name: "manual.yml", text: "on:\n  workflow_dispatch:\njobs:\n  m:\n    steps:\n      - run: npx playwright test tests/browser/b.spec.ts\n" }] }));
+  assert.ok(found.some((p) => p.includes("MANUAL ONLY list: tests/browser/b.spec.ts")), found.join("; "));
+});
+
 const repo = repoInputs();
 const readRepo = (file: string) => { try { return readFileSync(file, "utf8"); } catch { return ""; } };
 check(`every test file in the repository is run by CI or listed with its reason (${testFiles(repo.files, repo.scripts).length} test files, ${inCi(repo, readRepo).size} in CI, ${repo.listed.length} listed)`, () => {
@@ -163,5 +222,9 @@ check(`every test file in the repository is run by CI or listed with its reason 
   assert.equal(found.length, 0, found.join("\n"));
 });
 
-console.log(failed ? `\n${failed} check(s) failed.` : "\nEvery test file is run by CI or says why not.");
+// The manual-only tests, listed apart (decision 6): never counted as run by CI.
+const manualList = [...manualOnly(repo, readRepo)].sort();
+console.log(`\nMANUAL ONLY (run only when a workflow or job is started by hand; never counted as run by CI): ${manualList.length}`);
+for (const file of manualList) console.log(`  ${file}`);
+console.log(failed ? `\n${failed} check(s) failed.` : "\nEvery test file is run by CI, run only by hand (listed above), or says why not.");
 process.exit(failed ? 1 : 0);

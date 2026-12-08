@@ -2,19 +2,9 @@
   "about": "Test files no workflow runs by itself, each with the reason (site owner, 6 Nov 2026). Checked by test:tests-in-ci: a test file must be run by CI or listed here; an entry for a file now run by CI, or gone, fails until deleted. Reasons were measured on 6 Nov 2026 (local runs with no OpenAI key); \"owner to decide\" marks a decision not yet taken.",
   "entries": [
     {
-      "file": "scripts/verification/checkConfiguredAiReasoning.integration.ts",
-      "script": "test:ai-real-integration",
-      "reason": "run only by the manual workflow courtsimplified-nightly-ai.yml (it calls the live model, billed; CLAUDE.md s. 7)"
-    },
-    {
       "file": "scripts/verification/runCaseReviews.ts",
       "script": "test:case-reviews",
       "reason": "references the OpenAI client, so it may call the live model (billed); no workflow runs it (CLAUDE.md s. 7: billed runs are started by hand); not run in this audit"
-    },
-    {
-      "file": "scripts/verification/runFixtures.ts",
-      "script": "test:fixtures",
-      "reason": "run only by the manual workflow courtsimplified-story-review.yml (it calls the live model, billed; CLAUDE.md s. 7)"
     },
     {
       "file": "scripts/verification/runGeneratedFixtures.ts",
@@ -407,10 +397,6 @@
       "reason": "no reason recorded; passed locally on this branch (6 Nov 2026, 8 of 8): candidate to add to CI (owner to decide)"
     },
     {
-      "file": "tests/browser/walkthrough.spec.ts",
-      "reason": "run only by the manual workflow courtsimplified-walkthrough.yml (it calls the live model, billed; CLAUDE.md s. 7)"
-    },
-    {
       "file": "tests/browser/ai-spend-limit.spec.ts",
       "reason": "needs its own server started with a fake OpenAI (OPENAI_BASE_URL) and AI_USER_DAILY_USD=0.01; CI's browser job shares one server with no OpenAI key across every spec. The limit's rules are checked in CI by test:ai-spend-limit and test:ai-routes-limited; run this spec locally as its header says."
     },
@@ -470,28 +456,6 @@
     {
       "file": "tests/browser/acceptance/court-office-live.spec.ts",
       "reason": "the live check of the court office's one owner (Round 20): story 5 with the court office answered on page 1, a real staging account and the real AI on a Vercel preview; the office line, the next-step card and Form 9A's court box on page 2, the case page and the Forms tab must show the same words and never 'not recorded'; run by hand on the PR that changes how the court office is read (LIVE_SPEC=court-office scripts/browser/liveRun.sh), never on every pull request; the unit rule runs in CI as test:court-office-one-owner"
-    },
-    {
-      "file": "scripts/browser/storyPack.mjs",
-      "script": "test:story-pack",
-      "reason": "run only by a manual workflow since 8 Dec 2026 (site owner, correction 1: the heavy browser runs are started by hand): courtsimplified-story-pack.yml"
-    },
-    {
-      "file": "tests/browser/acceptance/small-claims-journeys.spec.ts",
-      "reason": "run only by a manual workflow since 8 Dec 2026 (site owner, correction 1: the heavy browser runs are started by hand): courtsimplified-acceptance.yml and courtsimplified-acceptance-replay.yml"
-    },
-    {
-      "file": "tests/browser/ask-once-pages.spec.ts",
-      "reason": "run only by a manual workflow since 8 Dec 2026 (site owner, correction 1: the heavy browser runs are started by hand): courtsimplified-ask-once.yml and courtsimplified-matrix.yml"
-    },
-    {
-      "file": "tests/browser/carry-end-to-end.spec.ts",
-      "script": "test:carry",
-      "reason": "run only by a manual workflow since 8 Dec 2026 (site owner, correction 1: the heavy browser runs are started by hand): courtsimplified-carry.yml"
-    },
-    {
-      "file": "tests/browser/story-pack.spec.ts",
-      "reason": "run only by a manual workflow since 8 Dec 2026 (site owner, correction 1: the heavy browser runs are started by hand): courtsimplified-story-pack.yml"
     }
   ]
 }

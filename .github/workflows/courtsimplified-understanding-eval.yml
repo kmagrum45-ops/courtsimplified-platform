@@ -9,6 +9,7 @@ name: CourtSimplified Front Door Comparison
 # tab), or when a commit is pushed to the branch `understanding-eval-run` --
 # a branch that exists only to start this run, so a normal push never does.
 on:
+  # Manual only (site owner, 8 Dec 2026, decision 5): no run on a push to its branch; started by hand.
   workflow_dispatch:
     inputs:
       ids:
@@ -19,8 +20,6 @@ on:
         description: "old, new, or blank for both"
         required: false
         default: ""
-  push:
-    branches: [understanding-eval-run]
 
 permissions:
   contents: write

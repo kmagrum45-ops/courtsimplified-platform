@@ -71,7 +71,7 @@ for (const file of ["app/page.tsx", "src/lib/a.ts", "scripts/ci/docsOnly.mjs", "
 }
 
 // 2. The five heavy workflows.
-const HEAVY = ["courtsimplified-ask-once", "courtsimplified-matrix", "courtsimplified-story-pack", "courtsimplified-acceptance-replay", "courtsimplified-carry"];
+const HEAVY = ["courtsimplified-ask-once", "courtsimplified-matrix", "courtsimplified-story-pack", "courtsimplified-acceptance-replay", "courtsimplified-carry", "courtsimplified-understanding-eval"];
 // Manual only (site owner, 8 Dec 2026, correction 1): none of the five runs on pull_request, push or schedule; each is
 // started by hand (workflow_dispatch). A trigger added back fails here.
 for (const name of HEAVY) {
