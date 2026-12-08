@@ -145,7 +145,8 @@ check("the AI context builder carries the other party as labels (never the name 
 }
 
 // The places table, counted.
-const placesPath = fs.existsSync("docs/status/places/fix-other-party-part-2.md") ? "docs/status/places/fix-other-party-part-2.md" : "docs/status/places/fix-other-party-one-owner.md";
+// The part-2 table, re-applied on main on 8 Dec 2026 as fix/other-party-part-3 (#691's branch was stacked on #679's).
+const placesPath = fs.existsSync("docs/status/places/fix-other-party-part-3.md") ? "docs/status/places/fix-other-party-part-3.md" : "docs/status/places/fix-other-party-one-owner.md";
 const rows = [...read(placesPath).matchAll(/^\| (\d+) \| ([^|]+?) \| /gm)].map((m) => ({ n: Number(m[1]), state: m[2].trim() }));
 const ownWay = rows.filter((r) => r.state === "OWN-WAY").length;
 const OWN_WAY_CEILING = 19; // shrink-only: lower it when a place moves; the number below is what the table holds.

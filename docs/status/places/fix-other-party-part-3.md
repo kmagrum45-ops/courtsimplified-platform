@@ -1,4 +1,9 @@
-# Places list: fix/other-party-part-2 (the other party, part 2: the 65 remaining rows)
+# Places list: fix/other-party-part-3 (the other party, part 2: the 65 remaining rows)
+
+Re-applied 8 Dec 2026 on main 0e09a72d: the three own commits of fix/other-party-part-2 (#691, closed: its branch was stacked on
+#679's branch, which reached main squashed). Conflicts: docs/VERIFICATION_SUITES.md (regenerated) and
+scripts/verification/aiContextCarries.json (the floor set to the measured BUILDER CARRIES, 7 of 9: main's 6 plus the other party
+this branch wires into the AI builder). The rest of this list is the branch's own, unchanged.
 
 Round 20, stream a2, 7 Dec 2026. Branch fix/other-party-one-owner, from origin/main b93bed9f. The fact is the OTHER PARTY: who the person's case is with
 (name or names, person or company, and the label every screen puts on them). Written from the 4 Dec draft (docs/status/places/fact-other-party.md,
