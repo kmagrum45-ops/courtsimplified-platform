@@ -45,6 +45,7 @@ import { flowCaseFileOf } from "@/src/lib/case-system/flow/flowCaseFile";
 import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
 import CaseFilePanel from "../_components/CaseFilePanel";
 import { caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import StepWords from "@/app/_components/StepWords";
 import { stepFromRecordOnly } from "@/src/lib/case-system/flow/stepFromRecord";
 import { CASE_NEXT_STEP_READY } from "@/src/lib/case-system/copy/flowCopy";
 import {
@@ -294,7 +295,7 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
               <p className="mt-2 text-sm text-[#4f685f]">
                 {/* The person's own answers from before their story (situation.ts), with Change; the older side line only for a case saved before them. */}
                 {situationLineParts(situationOfCase(record.master_result), stepOfCase(record.master_result, home.courtPath) || null)
-                  ? <><span data-testid="side-line" data-fact="side" className="font-semibold text-[#16302b]">{sideLabelOf(sideOf(situationOfCase(record.master_result)), home.courtPath)}</span>{" · "}<span data-testid="situation-line" className="font-semibold text-[#16302b]">{situationLineParts(situationOfCase(record.master_result), stepOfCase(record.master_result, home.courtPath) || null)!.head}{stepOfCase(record.master_result, home.courtPath) ? <>{NOW_LEAD}<span data-fact="step">{caseStageLine(record.master_result, record.court_path, stepOfCase(record.master_result, home.courtPath)) ?? situationLineParts(situationOfCase(record.master_result), stepOfCase(record.master_result, home.courtPath) || null)!.step}</span>{NOW_TAIL}</> : null}</span>{" · "}<Link data-testid="situation-change" href={`${builderHref(record)}${builderHref(record).includes("?") ? "&" : "?"}situation=change`} className="font-semibold text-[#2f7d67] underline">Change</Link>{" · "}</>
+                  ? <><span data-testid="side-line" data-fact="side" className="font-semibold text-[#16302b]">{sideLabelOf(sideOf(situationOfCase(record.master_result)), home.courtPath)}</span>{" · "}<span data-testid="situation-line" className="font-semibold text-[#16302b]">{situationLineParts(situationOfCase(record.master_result), stepOfCase(record.master_result, home.courtPath) || null)!.head}{stepOfCase(record.master_result, home.courtPath) ? <>{NOW_LEAD}<StepWords master={record.master_result} courtPath={home.courtPath} />{NOW_TAIL}</> : null}</span>{" · "}<Link data-testid="situation-change" href={`${builderHref(record)}${builderHref(record).includes("?") ? "&" : "?"}situation=change`} className="font-semibold text-[#2f7d67] underline">Change</Link>{" · "}</>
                   : side ? <><span data-testid="side-line" data-fact="side">{side}</span>{" · "}</> : ""}
                 {record.updated_at ? `Last updated ${formatDate(record.updated_at)}` : ""}
               </p>

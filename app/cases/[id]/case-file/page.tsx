@@ -32,7 +32,8 @@ import type { DecisionDetails } from "@/src/lib/case-workspace/courtDecision";
 import { getStageLabel } from "../../../builder/_components/builderTypes";
 import { readCaseDrafts } from "@/src/lib/case-system/drafts/caseDrafts";
 import { findStage, type StagePathway } from "@/src/lib/case-system/stage-map/stageMap";
-import { caseStageWords } from "@/src/lib/case-system/caseStep";
+import { STEP_LABEL } from "@/src/lib/case-system/caseStep";
+import StepWords from "@/app/_components/StepWords";
 import { COURT_LABELS, authHeaders, caseTitle, formatDate, useCaseHome } from "../../_components/CaseHomeContext";
 import { userStory } from "@/src/lib/case-system/userStory";
 import { answerWords } from "@/src/lib/case-system/caseFile/unsureAnswer";
@@ -186,10 +187,10 @@ export default function CaseFileSection() {
           <p className="mt-1 text-sm text-[#4f685f]">Printed {formatDate(new Date().toISOString())}</p>
         </header>
 
-        <FileSection title="Where the case is">
-          <p>{caseStageWords(caseRecord.master_result, caseRecord.court_path as StagePathway | null) ?? (position.confirmedStage ? getStageLabel(position.confirmedStage) : "Not confirmed yet.")}</p>
-          {/* The step is named once: above when it is the step picked, else here. */}
-          {step && caseStageWords(caseRecord.master_result, caseRecord.court_path as StagePathway | null) !== step.title ? <p className="mt-1">Exact step: {step.userQuestion}</p> : null}
+        {/* The step in its one display piece (StepWords, Round 22 B1): the same label and words as every other page. The
+            "Exact step:" line beside it was a second wording of the same step (the step's question), and is gone. */}
+        <FileSection title={STEP_LABEL}>
+          <p><StepWords master={caseRecord.master_result} courtPath={caseRecord.court_path as StagePathway | null} /></p>
         </FileSection>
 
         <FileSection title="Deadlines worked out from your dates">

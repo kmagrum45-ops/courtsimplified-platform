@@ -178,7 +178,8 @@ function groupOf(stage: { id: string; side: string }): string {
 // (Phase 1: the Deadlines view counted nothing until a step was picked).
 export { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep";
 import { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep";
-import { passedOn, timeRanOutLine, type TimeRanOutFacts } from "@/src/lib/case-system/stage-map/timeRanOut";
+import { countedStepLine, type TimeRanOutFacts } from "@/src/lib/case-system/stage-map/timeRanOut";
+import StepWords from "@/app/_components/StepWords";
 import { isLeaveSentence, withLeaveRulesQuoted } from "@/src/lib/content-library/leaveRuleWords";
 import { ADD_EXACT_DATE, ADD_IT_LATER, DONT_KNOW_EXACT_DAY, HELD_ROUGH_DATE, HELD_ROUGH_DATE_LINE } from "@/src/lib/case-system/copy/askCopy";
 import { FACT_LABEL } from "@/app/_components/ChangeAnswer";
@@ -631,7 +632,7 @@ export function NextStepCard({
   };
   const passed = passedBars({ deadlines: kept }, today);
   // "Where you are" once the step's own time has run out, in the map's words with the engine's date (item 3, 4 Dec 2026).
-  const timeRanOutWords = timeRanOutLine(summary.timeRanOut ?? null, passedOn(today));
+  const timeRanOutWords = countedStepLine(summary.timeRanOut ?? null, today);
   // Once the time to defend has passed, the step's sentence about a notice of intent to defend
   // (Form 18B, delivered within that time) is not shown on this card (Jason, 2026-10-24). On
   // this screen only: the published library and the full answer keep their text.
@@ -672,13 +673,15 @@ export function NextStepCard({
         // The counted deadline has passed: the plain fact and the date it was counted from (timeRanOut.ts; item 3, 4 Dec
         // 2026). The step after it opens from its own line: nothing about what to do next is in this one.
         <>
-          <p data-testid="next-step-time-ran-out" className="mt-1 text-sm text-[#4d675f]">Where you are: <span data-fact="step">{timeRanOutWords ?? ranOut.title}</span></p>
+          {/* The step's one display piece (StepWords, Round 22 B1): the counted line, else the step after the time ran out. */}
+          <p data-testid="next-step-time-ran-out" className="mt-1 text-sm text-[#4d675f]"><StepWords label stepId={timeRanOutWords ? stepId : ranOut.id ?? stepId} countedLine={timeRanOutWords} /></p>
           {onChooseStep && ranOut.id ? <button type="button" onClick={() => onChooseStep(ranOut.id)} className="mt-1 text-sm font-semibold text-[#2f7d67] underline">Open this step</button> : null}
           {/* The map has no step for after this yet: said, not filled (CLAUDE.md s. 2a), on its own line. */}
           {!ranOut.id && timeRanOutWords ? <p data-testid="next-step-not-covered" className="mt-1 text-sm text-[#4d675f]">{NOT_COVERED_LINE}</p> : null}
         </>
       ) : (
-        <p data-testid="next-step-where" className="mt-1 text-sm text-[#4d675f]">Where you are: <span data-fact="step">{timeRanOutWords ?? summary.title}</span></p>
+        // The step's one display piece (StepWords, Round 22 B1): the same words the case page, Forms page and header say.
+        <p data-testid="next-step-where" className="mt-1 text-sm text-[#4d675f]"><StepWords label stepId={stepId} countedLine={timeRanOutWords} /></p>
       )}
       {fromStory.length > 0 ? (
         <p data-testid="next-step-from-story" className="mt-2 text-sm leading-6 text-[#16302b]">

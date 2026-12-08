@@ -229,8 +229,9 @@ export default function CaseOverviewPage() {
             suggestedStage={suggestedStage}
             pathway={courtPath}
             confirmedStage={confirmed}
-            // A case already going: the step the next step follows, the latest chosen.
-            stepWords={situation.where === "going" || situation.where === "served" ? findStage(chosenStep ?? "")?.userQuestion ?? null : null}
+            // The step every page stands on (stepOfCase, the case home's stepId), in the step's one display piece with the
+            // same counted line as "Where you are" in the list above and the header (Round 22 B1).
+            step={homeStepId ? { stepId: homeStepId, countedLine: caseStageLine(master, courtPath, homeStepId) } : null}
             held={stageHeldElsewhere(caseFileOf(readCheckpoint(master.intakeCheckpoint, courtPath), master))}
             onConfirm={(stage) => void confirmStage(stage)}
           />
@@ -403,7 +404,7 @@ export default function CaseOverviewPage() {
               Change your story
             </Link>
           </div>
-          <IntelligenceOverviewPanel analysis={analysis} intake={intake ?? null} confirmedStage={confirmed} stageWords={caseStageWords(master, courtPath)} caseId={caseId} claimKind={claimKindOf(caseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master))} caseFile={caseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master)} recordedMunicipality={courtPath === "family" ? record.city || null : null} />
+          <IntelligenceOverviewPanel analysis={analysis} intake={intake ?? null} confirmedStage={confirmed} step={homeStepId ? { stepId: homeStepId, countedLine: caseStageLine(master, courtPath, homeStepId) } : null} caseId={caseId} claimKind={claimKindOf(caseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master))} caseFile={caseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master)} recordedMunicipality={courtPath === "family" ? record.city || null : null} />
         </section>
       ) : null}
     </div>

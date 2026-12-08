@@ -14,6 +14,7 @@ import { chosenStepIn } from "../../src/lib/case-system/caseStep";
 import { flowCaseFileOf } from "../../src/lib/case-system/flow/flowCaseFile";
 import { caseFileOf, childSupportStartFrom, knownSideOf, respondsToTheCase, claimKindOf, heldServiceWords, kindForAnalysis, unsureDateQuestions, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
 import { stageHeldElsewhere } from "../../src/lib/case-system/caseFile/stageHeld";
+import { fileStageLine } from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { hidesMarriedOnly } from "../../src/lib/case-system/family/marriedOnly";
 import { formAnalysisInput } from "../../src/lib/case-system/caseFile/chatTurnFacts";
 import { withoutUnsureAnswers } from "../../src/lib/case-system/caseFile/unsureAnswer";
@@ -1290,6 +1291,8 @@ function BuilderPageContent() {
   const scV2Results = scV2 && stepParam === "results";
   // The step the results step's card shows (StageAnswerPanel tells it): the own claim's card below leaves out what it says.
   const [scV2ShownStep, setScV2ShownStep] = useState<string | null>(null);
+  // The step Civil and Family's next-step card shows, so the stage line above it says the same step (Round 22 B1).
+  const [cfShownStep, setCfShownStep] = useState<string | null>(null);
   const scV2Stage = scV2Results ? stageRecordedFromAnswers(courtPath, null, "not-sure", situation)?.stage ?? null : null;
   useEffect(() => {
     // The new Small Claims flow never adopts an old analysis: its results step is built from the record (site owner, 27 Nov 2026).
@@ -1485,6 +1488,10 @@ function BuilderPageContent() {
       fullDayIn,
     ),
   };
+  // Civil and Family's step, as their next-step card shows it (its own report, else the latest chosen), with the counted
+  // line from the same days: the stage line and the overview say it in the step's one display piece (Round 22 B1).
+  const cfShown = cfShownStep ?? savedPosition.stepId ?? chosenStepIn(savedPosition, situation, courtPath);
+  const cfStep = cfShown ? { stepId: cfShown, countedLine: fileStageLine(cfShown, builderCaseFile, existingMasterResult, courtPath) } : null;
 
   async function saveConfirmedStage(caseId: string, stage: UniversalStage) {
     // One save at a time with the deadline box's own saves (positionSave.ts);
@@ -2237,8 +2244,10 @@ function BuilderPageContent() {
               pathway={courtPath === "family" ? "family" : courtPath === "civil" ? "civil" : "small-claims"}
               confirmedStage={confirmedStage}
               held={stageHeldElsewhere(caseFileOf(reviewView?.checkpoint ?? null, existingMasterResult))}
-              // A case already going: the step the next step follows, the latest chosen (the step page's, else the start's).
-              stepWords={situation.where === "going" || situation.where === "served" ? findStage(savedPosition.stepId ?? chosenStepIn(savedPosition, situation, courtPath) ?? "")?.userQuestion ?? null : null}
+              // The step the next-step card below shows (its own report, else the latest chosen), in the step's one display
+              // piece with the same counted line (Round 22 B1: "Stage recorded: I have not filed anything yet" sat above
+              // "Where you are: Starting your claim, not issued yet").
+              step={cfStep}
               basis={
                 stageBasis && stageBasis.stage === confirmedStage
                   ? stageBasis.because
@@ -2270,6 +2279,7 @@ function BuilderPageContent() {
                 sideFromRecord={sideIsKnown}
                 caseId={savedCaseId()}
                 initialStepId={savedPosition.stepId ?? chosenStepIn(savedPosition, situation, courtPath)}
+                onStepShown={setCfShownStep}
                 // A day the person said they do not know is never asked again: folded here as "Not answered yet:
                 // add it when you know", with "Add it" (site owner, 31 Oct; caseFile.ts unsureDateQuestions).
                 laterDates={unsureDateQuestions(caseFileOf(reviewView?.checkpoint ?? null, existingMasterResult))}
@@ -2323,7 +2333,7 @@ function BuilderPageContent() {
               </details>
             ) : null}
             {confirmedStage && (
-              <IntelligenceOverviewPanel analysis={analysis} intake={caseData} confirmedStage={confirmedStage} stageWords={findStage(chosenStepIn(savedPosition, situation, courtPath) ?? "")?.title ?? null} caseId={savedCaseId()} claimKind={heldClaimKind} caseFile={builderCaseFile} recordedMunicipality={courtPath === "family" ? confirmedLocation?.city || null : null} />
+              <IntelligenceOverviewPanel analysis={analysis} intake={caseData} confirmedStage={confirmedStage} step={cfStep} caseId={savedCaseId()} claimKind={heldClaimKind} caseFile={builderCaseFile} recordedMunicipality={courtPath === "family" ? confirmedLocation?.city || null : null} />
             )}
             {confirmedStage ? <EvidenceUploadCard caseId={savedCaseId()} /> : null}
             {confirmedStage ? <CaseReviewPanel caseId={savedCaseId()} /> : null}

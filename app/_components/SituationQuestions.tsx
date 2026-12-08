@@ -17,6 +17,7 @@ import { situationWithHeld } from "../../src/lib/case-system/caseFile/situationH
 import type { CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { fileStageLine } from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { dateAnswerCheck, formatForCourt, parseAnswerDate, todayInOntario } from "../../src/lib/case-system/dates";
+import StepWords from "./StepWords";
 import {
   answerSituation,
   courtOfPapers,
@@ -227,11 +228,12 @@ export function openSituationChange(): void {
 export function SituationLine({ situation, onChange, changeHref, file, savedMaster }: { situation: Situation; onChange?: () => void; changeHref?: string; file?: CaseFile | null; savedMaster?: unknown }) {
   const line = situationLineParts(situation);
   if (!line) return null;
-  const parts = { ...line, step: fileStageLine(line.stepId, file, savedMaster, situation.court) ?? line.step };
+  // The step in its one display piece (StepWords, Round 22 B1), counted from the case's days where they are to hand.
+  const parts = { ...line, countedLine: fileStageLine(line.stepId, file, savedMaster, situation.court) };
   return (
     <p data-testid="situation-line" className="sticky top-0 z-30 mx-auto max-w-6xl bg-white/95 px-6 py-2 text-sm font-semibold text-[#16302b] backdrop-blur">
       {/* The side in the one function's words (data-fact side); the rest of the line says where the person is (data-fact step). */}
-      <span data-testid="side-line" data-fact="side">{sideLabelOf(sideOf(situation), situation.court)}</span>{" · "}<span data-testid="situation-line-rest">{parts.head}</span>{parts.step ? <>{NOW_LEAD}<span data-fact="step">{parts.step}</span>{NOW_TAIL}</> : null}{" · "}
+      <span data-testid="side-line" data-fact="side">{sideLabelOf(sideOf(situation), situation.court)}</span>{" · "}<span data-testid="situation-line-rest">{parts.head}</span>{parts.stepId ? <>{NOW_LEAD}<StepWords stepId={parts.stepId} countedLine={parts.countedLine} />{NOW_TAIL}</> : null}{" · "}
       {onChange
         ? <button type="button" data-testid="situation-change" onClick={onChange} className="font-semibold text-[#2f7d67] underline">Change</button>
         : changeHref ? <a data-testid="situation-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</a> : null}

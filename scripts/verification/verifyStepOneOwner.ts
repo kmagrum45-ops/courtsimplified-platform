@@ -99,6 +99,32 @@ check("page 2 and the case page both take the story's step from stepAndQuoteFrom
 const handCombined = files.map((file) => path.relative(ROOT, file).split(path.sep).join("/")).filter((rel) => rel !== "src/lib/case-system/intake/caseReader.ts").filter((rel) => { const source = withoutComments(fs.readFileSync(path.join(ROOT, rel), "utf8")); return /stepAndQuoteFromPicture\(/.test(source) && /stepAndQuoteNamedInStory\(/.test(source); });
 check("no page combines the reading's step and the story's words by hand (stepAndQuoteFromStory is the one rule)", handCombined.length === 0, handCombined.join(", "));
 
+// 5. THE STEP'S ONE DISPLAY PIECE (Round 22 B1, 8 Dec 2026). The owner's Chrome run on #705 saw "Starting your claim, not
+// filed yet", "Starting a case" and "I have not filed anything yet" for one step in every story. Properties: (a) only
+// app/_components/StepWords.tsx marks the step on a page (data-fact="step"), so every place that says where the case is
+// goes through it; (b) no page words a step itself with the owner's parts (stepWordsWithoutDates, the counted line read
+// straight into a page); (c) the four retired labels for this one fact ("Where the case is", "Stage recorded", "Current
+// stage", "Court stage") are not written by any page except the dashboard, DECLARED below with why.
+const STEP_PIECE = "app/_components/StepWords.tsx";
+const STEP_MARK = /data-fact=["']step["']|["']data-fact["']\s*:\s*["']step["']|:\s*["']step["']\s*[,}][^\n]*SNAPSHOT|SNAPSHOT_FACT[^\n]*["']step["']/;
+const OWN_WORDING = /\bstepWordsWithoutDates\(/;
+const STEP_WORDING_OWNERS = new Set(["src/lib/case-system/caseStep.ts", "src/lib/case-system/stage-map/timeRanOut.ts", "src/lib/case-system/situation/situation.ts"]);
+const RETIRED_LABELS = /["'>]\s*(?:Where the case is|Stage recorded|Current stage|Court stage)\s*[:"'<]/;
+// The dashboard reads a trimmed record (only position, drafts and the title: a timeout fix, dashboard/page.tsx:160-170), so
+// it cannot stand on stepOfCase's step; it keeps its own "Court stage" line until it reads the case's start answers too.
+const LABEL_DECLARED: Record<string, string> = { "app/dashboard/page.tsx": "reads a trimmed record; widened in its own change" };
+const relFiles = files.map((file) => path.relative(ROOT, file).split(path.sep).join("/"));
+const markers = relFiles.filter((rel) => rel !== STEP_PIECE && STEP_MARK.test(withoutComments(fs.readFileSync(path.join(ROOT, rel), "utf8"))));
+check("only StepWords.tsx marks the step on a page (data-fact=\"step\")", markers.length === 0, markers.join(", "));
+const ownWording = relFiles.filter((rel) => !STEP_WORDING_OWNERS.has(rel) && OWN_WORDING.test(withoutComments(fs.readFileSync(path.join(ROOT, rel), "utf8"))));
+check("no page words a step itself (stepWordsWithoutDates is read only by the owner)", ownWording.length === 0, ownWording.join(", "));
+const retired = relFiles.filter((rel) => rel.startsWith("app/") && !(rel in LABEL_DECLARED) && RETIRED_LABELS.test(withoutComments(fs.readFileSync(path.join(ROOT, rel), "utf8"))));
+check("no page writes a retired label for the step (Where the case is, Stage recorded, Current stage, Court stage)", retired.length === 0, retired.join(", "));
+const staleDeclared = Object.keys(LABEL_DECLARED).filter((rel) => !RETIRED_LABELS.test(withoutComments(fs.readFileSync(path.join(ROOT, rel), "utf8"))));
+check("every declared label place still writes it (else delete its entry)", staleDeclared.length === 0, staleDeclared.join(", "));
+check("self-test: a page's own step marker is caught", STEP_MARK.test(`<span data-fact="step">{title}</span>`) && STEP_MARK.test(`{ "data-fact": "step" }`));
+check("self-test: a retired label is caught, and the one label is not", RETIRED_LABELS.test(`<dt>Where the case is</dt>`) && RETIRED_LABELS.test(`<p>Stage recorded: <strong>`) && !RETIRED_LABELS.test(`<dt>Where you are</dt>`));
+
 // 4. THE STEP'S OWN-WAY COUNTER (owner's note, 8 Dec 2026, item 3: "the step has no counter: build one"). The places table
 // (docs/status/places/test-step-own-way-counter.md) lists every place the step is stored, worked out or shown, each with its
 // state against today's code. Counted like the other facts' counters: OWN-WAY rows of every row but GONE and NOT-STEP. The
@@ -109,7 +135,7 @@ const stepRows = [...fs.readFileSync(path.join(ROOT, STEP_PLACES), "utf8").match
 const STATES = new Set(["OWNER", "CALLS", "OWN-WAY", "STORE", "NOT-STEP", "GONE"]);
 const stepCounted = stepRows.filter((row) => row.state !== "GONE" && row.state !== "NOT-STEP");
 const stepOwnWay = stepRows.filter((row) => row.state === "OWN-WAY").length;
-const STEP_OWN_WAY_CEILING = 71; // shrink-only: lower it when a place moves; the number below is what the table holds.
+const STEP_OWN_WAY_CEILING = 68; // shrink-only: lower it when a place moves; the number below is what the table holds.
 console.log(`OWN-WAY PLACES: ${stepOwnWay} of ${stepCounted.length} (table rows ${stepRows.length})`);
 check("the step's places table numbers each row once, with a known state", stepRows.length > 0 && new Set(stepRows.map((row) => row.n)).size === stepRows.length && stepRows.every((row) => STATES.has(row.state)), stepRows.filter((row) => !STATES.has(row.state)).map((row) => `${row.n} ${row.state}`).join(", "));
 check(`the step's own-way count may only shrink (ceiling ${STEP_OWN_WAY_CEILING}); lower the ceiling when it drops`, stepOwnWay === STEP_OWN_WAY_CEILING, `table holds ${stepOwnWay}`);

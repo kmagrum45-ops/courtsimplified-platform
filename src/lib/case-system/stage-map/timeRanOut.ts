@@ -126,6 +126,15 @@ export function stepWordsWithoutDates(stageId: string): string | undefined {
 }
 
 export function stageLineWords(stageId: string, dates: CaseDates, today: string): string | null {
-  const line = timeRanOutLine(timeRanOutFacts(stageId, dates), passedOn(today));
+  return countedStepLine(timeRanOutFacts(stageId, dates), today);
+}
+
+/**
+ * The counted line as a step's words, the one form every page shows it in (Round 22 B1, 8 Dec 2026: page 2 said "the 20
+ * days ... have passed" and the case page "The 20 days ... have passed"): from the facts a page holds (the next-step
+ * card's summary.timeRanOut) or the case's days (stageLineWords).
+ */
+export function countedStepLine(facts: TimeRanOutFacts | null, today: string): string | null {
+  const line = timeRanOutLine(facts, passedOn(today));
   return line ? line[0].toUpperCase() + line.slice(1) : null;
 }

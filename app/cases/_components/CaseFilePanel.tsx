@@ -16,8 +16,9 @@ import { claimKindOf, conferenceKind, courtDateIsConference, isUnsureAnswer, slo
 import { OTHER_PARTY_LABEL, otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
 import { sideLabelOf, sideWordOf } from "@/src/lib/case-system/caseFile/side";
 import { factStatus } from "@/src/lib/case-system/caseFile/factStatus";
-import { stepWordsWithoutDates } from "@/src/lib/case-system/stage-map/timeRanOut";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
+import { savedStageWords, STEP_LABEL } from "@/src/lib/case-system/caseStep";
+import StepWords from "@/app/_components/StepWords";
 import { inWords, optionWords } from "@/src/lib/case-system/copy/rawKeys";
 import { caseFileKindWords, heldExtraLines, listedSlotFacts, storyLines } from "@/src/lib/case-system/caseFile/storyLines";
 import { ADD_IT_LATER, AGREEMENT_TERMS_LABEL } from "@/src/lib/case-system/copy/askCopy";
@@ -35,7 +36,7 @@ const LABEL: Record<SlotFact, string> = {
   story: "Your story",
   side: "Your side",
   court: "Court",
-  stage: "Where the case is",
+  stage: STEP_LABEL,
   filed: "Anything filed yet",
   papers: "Papers you received",
   servedDate: "Day you got the papers",
@@ -64,7 +65,6 @@ const LABEL: Record<SlotFact, string> = {
 const STEP_PAGE_DATES = new Set<SlotFact>(["servedDate", "claimAgainstYouServedDate", "whenHappened", "conferenceDate", "courtDate"]);
 
 const COURT: Record<string, string> = { "small-claims": "Small Claims Court", civil: "Superior Court of Justice", family: "Family court" };
-const BROAD: Record<string, string> = { "starting-case": "Starting a case", responding: "Served and responding", "already-started": "The case has started" };
 
 function shownValue(fact: SlotFact, file: CaseFile, stageLine?: (stepId: string) => string | null): string {
   const slot = file[fact];
@@ -78,11 +78,10 @@ function shownValue(fact: SlotFact, file: CaseFile, stageLine?: (stepId: string)
   if (slot.state === "answered" && typeof slot.value === "string") {
     if (fact === "court") return COURT[slot.value] ?? slot.value;
     if (fact === "side") return sideLabelOf(sideWordOf(slot.value), file.area) || slot.value.replace(/-/g, " ");
-    // The step picked, by its own title ("Case conference scheduled"), never its code.
-    // A step whose time to defend or answer is counted is said in its dates, from the same days the page's deadlines are
-    // counted from (stepDeadlines.ts caseStageLine, given by the page; decision 2, 4 Dec 2026: story 17's case page said
-    // "time to defend still running" beside "served November 2, 2026").
-    if (fact === "stage") return stageLine?.(slot.value) ?? findStage(slot.value)?.title ?? BROAD[slot.value] ?? optionWords(slot.value) ?? slot.value.replace(/-/g, " ");
+    // The saved stage in the owner's words (caseStep.ts savedStageWords, Round 22 B1): a step in its one wording, counted
+    // from the page's days; a broad stage in its one label. This page's own table ("Starting a case", "Served and
+    // responding") was a fourth wording of the step and is gone. Shown on the page through StepWords when a step is known.
+    if (fact === "stage") return savedStageWords(slot.value, stageLine?.(slot.value) ?? null) ?? optionWords(slot.value) ?? slot.value.replace(/-/g, " ");
     if (optionWords(slot.value) && fact !== "claimKind") return optionWords(slot.value)!;
   }
   // The kind of claim in the words every screen shows for it (caseFile.ts claimKindOf, site owner 29 Oct).
@@ -93,7 +92,7 @@ function shownValue(fact: SlotFact, file: CaseFile, stageLine?: (stepId: string)
   return slotText(slot, formatForCourt);
 }
 
-export default function CaseFilePanel({ file, court, changeHref, situationHref, stepHref, deadlines = [], stageLine, step = null }: { file: CaseFile; court?: string | null; changeHref: string; situationHref: string; stepHref: string; deadlines?: CountedDeadline[]; stageLine?: (stepId: string) => string | null; /** The step the case page, the header and the next-step card all stand on (caseStep.ts stepOfCase): shown for "Where the case is" while no step is chosen. */ step?: string | null }) {
+export default function CaseFilePanel({ file, court, changeHref, situationHref, stepHref, deadlines = [], stageLine, step = null }: { file: CaseFile; court?: string | null; changeHref: string; situationHref: string; stepHref: string; deadlines?: CountedDeadline[]; stageLine?: (stepId: string) => string | null; /** The step the case page, the header and the next-step card all stand on (caseStep.ts stepOfCase): shown for the step line while no step is chosen. */ step?: string | null }) {
   // Small Claims lists the record only (3 Dec 2026, review causes B2, D1, D4): its story facts are already in the record
   // from the checked reading (flowCaseFile.ts), and the pattern readers here named the other side "Your ex" and showed
   // scraps ("it on sept 14 2025") and a second "Evidence you have". Civil and Family keep them until they move to the
@@ -152,10 +151,12 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
             <div key={fact} className="contents" data-testid="case-file-line" data-fact={group.join(" ")} data-claim={group.includes("amount") ? "own" : undefined} data-state={slot.state} data-question={fact} data-source={question}>
               <dt className="font-semibold text-[#10231f]">{[...group.map((each) => (each === "conferenceDate" ? conferenceKind(file[each]) : null) ?? LABEL[each]), ...extras.filter((line) => line.joinedTo && group.includes(line.joinedTo)).map((line) => line.label), ...(storyJoined.get(fact) ?? [])].join(LABELS_TOGETHER)}</dt>
               <dd>
-                {fact === "stage" && slot.state !== "answered" && step && findStage(step) ? (
-                  // No step chosen yet: the step the header and the next-step card stand on (stepOfCase), worded as they word it, marked a suggestion.
+                {fact === "stage" && step && findStage(step) ? (
+                  // The step the header and the next-step card stand on (stepOfCase), in the step's one display piece
+                  // (StepWords, Round 22 B1): never the saved stage in this page's own words ("Starting a case", "Served and
+                  // responding", Chrome on #705). Marked a suggestion while no step is chosen.
                   <>
-                    <span data-fact="step">{stageLine?.(step) ?? stepWordsWithoutDates(step) ?? findStage(step)!.title}</span>{" "}<span data-testid="step-suggested" className="text-[#4d675f]">(suggested; not right? choose another step)</span>{" "}
+                    <StepWords stepId={step} countedLine={stageLine?.(step) ?? null} />{" "}{slot.state !== "answered" ? <><span data-testid="step-suggested" className="text-[#4d675f]">(suggested; not right? choose another step)</span>{" "}</> : null}
                     <Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">Change</Link>
                   </>
                 ) : status(fact) === "settled" && slot.state === "unsure" && !roughTime(slot.value) ? (

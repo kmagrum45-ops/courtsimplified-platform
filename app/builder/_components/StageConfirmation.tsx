@@ -9,6 +9,8 @@ import type { HeldStage } from "../../../src/lib/case-system/caseFile/stageHeld"
 import { findStage } from "../../../src/lib/case-system/stage-map/stageMap";
 import { ADD_IT_LATER } from "../../../src/lib/case-system/copy/askCopy";
 import { NOT_KNOWN_YET } from "../../../src/lib/case-system/copy/flowCopy";
+import { STEP_LABEL } from "../../../src/lib/case-system/caseStep";
+import StepWords from "../../_components/StepWords";
 
 /**
  * Suggest-then-confirm for the detected case stage.
@@ -74,11 +76,13 @@ export type StageConfirmationProps = {
    */
   basis?: string | null;
   /**
-   * The stage map step the person chose for a case already going (situation.ts), in the
-   * map's own words: shown as the stage recorded, so the card says exactly what the
-   * next step below follows (case 16: "I'm starting it" above a filed case's step).
+   * The step the page stands on (caseStep.ts stepOfCase on a saved case), with its counted line when the case's days count
+   * it: shown in the step's one display piece (StepWords, Round 22 B1), so this card says exactly what the next step below
+   * follows (case 16: "I'm starting it" above a filed case's step) in the words every other page uses. Before 8 Dec 2026
+   * it showed "Stage recorded:" with the start answer's label ("I have not filed anything yet") or the step's question,
+   * a third wording beside "Starting your claim, not filed yet" and "Starting a case" (owner's Chrome run on #705).
    */
-  stepWords?: string | null;
+  step?: { stepId: string | null; countedLine?: string | null } | null;
   /**
    * The stage the case file holds from another place (stageHeld.ts, C9): the person's own stage is shown as recorded,
    * with Change; "I'm not sure" shows the quiet "add it when you know" line. Never asked again.
@@ -92,7 +96,7 @@ export default function StageConfirmation({
   onConfirm,
   confirmedStage,
   basis = null,
-  stepWords = null,
+  step = null,
   held = null,
 }: StageConfirmationProps) {
   // Nothing pre-selected from the suggestion (owner, 31 Oct): the list starts on "Choose one".
@@ -109,12 +113,17 @@ export default function StageConfirmation({
       </section>
     );
   }
-  const heldWords = !confirmedStage && held?.kind === "known" ? stepWords ?? findStage(held.stage)?.userQuestion ?? (STAGE_OPTIONS.some((option) => option.value === held.stage) ? labelFor(held.stage as UniversalStage, pathway) : null) : null;
-  if (heldWords && !changing) {
+  // The step shown: the page's own (stepOfCase), else a step the case file holds; a broad stage with no step is said in
+  // the option's words, under the same label.
+  const shownStep = step?.stepId && findStage(step.stepId) ? step.stepId : held?.kind === "known" && findStage(held.stage) ? held.stage : null;
+  const stepLine = (stage: UniversalStage | null) =>
+    shownStep ? <StepWords label stepId={shownStep} countedLine={shownStep === step?.stepId ? step?.countedLine ?? null : null} /> : stage ? <>{STEP_LABEL}: <strong className="text-[#10231f]">{labelFor(stage, pathway)}</strong></> : null;
+  const heldShown = !confirmedStage && held?.kind === "known" && (shownStep || STAGE_OPTIONS.some((option) => option.value === held.stage));
+  if (heldShown && !changing) {
     return (
       <section data-testid="stage-confirmed" data-held="elsewhere" className="rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm">
         <p className="text-sm text-[#4d675f]">
-          Stage recorded: <strong className="text-[#10231f]">{heldWords}</strong>
+          {stepLine(held?.kind === "known" && STAGE_OPTIONS.some((option) => option.value === held.stage) ? (held.stage as UniversalStage) : null)}
         </p>
         <button type="button" onClick={() => setChanging(true)} className="mt-2 text-sm font-semibold text-[#2f7d67] underline">
           Change this
@@ -130,8 +139,8 @@ export default function StageConfirmation({
         className="rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm"
       >
         <p className="text-sm text-[#4d675f]">
-          Stage recorded: <strong className="text-[#10231f]">{stepWords ?? labelFor(confirmedStage, pathway)}</strong>
-          {basis && basis !== stepWords ? <span data-testid="stage-confirmed-basis"> (from your answer: &ldquo;{basis}&rdquo;)</span> : stepWords ? <span data-testid="stage-confirmed-basis"> (your answer at the start)</span> : null}
+          {stepLine(confirmedStage)}
+          {basis ? <span data-testid="stage-confirmed-basis"> (from your answer: &ldquo;{basis}&rdquo;)</span> : null}
         </p>
         <button
           type="button"

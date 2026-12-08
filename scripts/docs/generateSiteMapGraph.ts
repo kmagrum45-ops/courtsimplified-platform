@@ -65,6 +65,7 @@ const SHARED: [string, string][] = [
   ["src/lib/content-library/nextStepPractical.ts", "The next step's forms, filing and service details."],
   ["src/lib/case-system/casePosition.ts", "The saved position: the step chosen and the step page's date questions."],
   ["src/lib/case-system/caseStep.ts", "Which step a saved case is at."],
+  ["app/_components/StepWords.tsx", "The step's one display piece: \"Where you are\" and its words on every page."],
   ["src/lib/case-system/retrieval/corpusIndex.ts", "The law library: the saved official texts, searched by passage."],
   ["src/lib/case-system/retrieval/checkedAnswer.ts", "The checked answer: a legal statement passes only when official text supports it."],
   ["src/lib/content-library/publishedLibrary.ts", "The published library: the checked blocks a step page shows."],
@@ -78,7 +79,7 @@ const isCheck = (source: string) => source.startsWith("scripts/") || source.star
 /** The facts each screen shows, and the shared pieces that give each one (for the screens table). */
 const FACT_PIECES: [string, string[]][] = [
   ["Side", ["src/lib/case-system/situation/situation.ts", "src/lib/case-system/caseFile/caseFile.ts", "src/lib/case-system/caseRecord.ts"]],
-  ["Stage", ["src/lib/case-system/stage-map/stageMap.ts", "src/lib/case-system/caseStep.ts", "src/lib/case-system/casePosition.ts", "src/lib/case-system/stage-map/stageSequence.ts", "app/builder/_components/builderTypes.ts"]],
+  ["Stage", ["app/_components/StepWords.tsx", "src/lib/case-system/stage-map/stageMap.ts", "src/lib/case-system/caseStep.ts", "src/lib/case-system/casePosition.ts", "src/lib/case-system/stage-map/stageSequence.ts", "app/builder/_components/builderTypes.ts"]],
   ["Claim kind", ["src/lib/case-system/intake/claimKind.ts", "src/lib/case-system/intake/claimTypes.ts"]],
   ["Amount", ["src/lib/case-system/claimAmount.ts", "src/lib/case-system/format/recordedAmount.ts", "src/lib/case-system/amountNotes.ts"]],
   ["Dates", ["src/lib/case-system/dates.ts", "src/lib/case-system/casePosition.ts", "src/lib/case-system/deadlines/holidays.ts", "src/lib/case-system/caseRecord.ts"]],

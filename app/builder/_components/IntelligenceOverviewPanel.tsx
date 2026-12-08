@@ -52,6 +52,8 @@ import { AMOUNT_AGAINST_LABEL, claimsOf } from "../../../src/lib/case-system/cas
 import { partyNames } from "../../../src/lib/case-system/parties/parties";
 import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
 import { hidesMarriedOnly, withoutMarriedOnlyLaw } from "../../../src/lib/case-system/family/marriedOnly";
+import { STEP_LABEL } from "../../../src/lib/case-system/caseStep";
+import StepWords, { stepWordsText } from "../../_components/StepWords";
 
 type Props = {
   analysis: AnalysisResult;
@@ -77,8 +79,8 @@ type Props = {
   caseFile?: CaseFile | null;
   /** The municipality the record holds (the Family card): "What to confirm next" never asks it again (B3). */
   recordedMunicipality?: string | null;
-  /** Where the case is, in words: the step the person picked, by its own title (caseStep.ts caseStageWords). */
-  stageWords?: string | null;
+  /** The step the page stands on, with its counted line: shown in the step's one display piece (StepWords, Round 22 B1). */
+  step?: { stepId: string | null; countedLine?: string | null } | null;
   /** The side in the person's own start answers ("I started this case (applicant)"), for a case already going. */
 };
 
@@ -134,9 +136,11 @@ function SourcedList({ items }: { items: SourcedListItem[] }) {
 const GENERIC_CONFIRM_QUESTION = "What important fact should be confirmed next?";
 
 /** The fact each snapshot row shows, so the agreement check can read every page by fact (the side, the step, the day it happened). */
-const SNAPSHOT_FACT: Record<string, string> = { "Your side": "side", "Current stage": "step", "When it happened": "dates" };
+// The step is not here: it is marked only by its one display piece (StepWords), never by a page's own data-fact="step".
+const SNAPSHOT_FACT: Record<string, string> = { "Your side": "side", "When it happened": "dates" };
 
-export default function IntelligenceOverviewPanel({ analysis: analysisGiven, intake, confirmedStage = null, caseId = null, claimKind = null, caseFile = null, stageWords = null, recordedMunicipality = null }: Props) {
+export default function IntelligenceOverviewPanel({ analysis: analysisGiven, intake, confirmedStage = null, caseId = null, claimKind = null, caseFile = null, step = null, recordedMunicipality = null }: Props) {
+  const stageWords = stepWordsText({ stepId: step?.stepId ?? null, countedLine: step?.countedLine ?? null });
   // The analysis as this person reads it: no married-only provision for someone not married or not sure (marriedOnly.ts).
   const analysis = withoutMarriedOnlyLaw(analysisGiven, hidesMarriedOnly(caseFile));
   // A kind picked from the list here, shown at once: it is written to the case file (the saved position's kind of claim,
@@ -391,7 +395,7 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
     ["Court", analysis.courtPath === "small-claims" ? "Small Claims Court" : analysis.courtPath === "family" ? "Family court" : "Superior Court of Justice"],
     ...(parties ? ([["Parties recorded", parties]] as Array<[string, string]>) : []),
     ...(roleInWords(sideHeld, analysis.courtPath) ? ([["Your side", roleInWords(sideHeld, analysis.courtPath)]] as Array<[string, string]>) : []),
-    ["Current stage", stageWords ?? displayStage(caseStage)],
+    [STEP_LABEL, stageWords ?? displayStage(caseStage)],
     ...(timeline ? ([["When it happened", timeline]] as Array<[string, string]>) : []),
     ...(amount ? ([["Amount", formatRecordedAmount(amount)]] as Array<[string, string]>) : []),
     ...(heldClaims.against ? ([[AMOUNT_AGAINST_LABEL, heldClaims.against.value]] as Array<[string, string]>) : []),
@@ -408,7 +412,9 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
             <div key={label} className="contents">
               <dt className="font-semibold text-[#10231f]">{label}</dt>
               {/* The parties tagged as the other party (#679); side, step and dates through SNAPSHOT_FACT (#683); the two amounts own / against (#684). */}
-              <dd data-fact={label === "Parties recorded" ? "otherParty" : label === "Amount" || label === AMOUNT_AGAINST_LABEL ? "amount" : SNAPSHOT_FACT[label]} data-claim={label === AMOUNT_AGAINST_LABEL ? "against" : label === "Amount" ? "own" : undefined} data-slot={label === "When it happened" ? "happened" : undefined}>{value}</dd>
+              {/* The step in its one display piece (StepWords, Round 22 B1), the same words as page 2 and the case page. */}
+              {label === STEP_LABEL && step?.stepId ? <dd><StepWords stepId={step.stepId} countedLine={step.countedLine ?? null} /></dd> : (
+              <dd data-fact={label === "Parties recorded" ? "otherParty" : label === "Amount" || label === AMOUNT_AGAINST_LABEL ? "amount" : SNAPSHOT_FACT[label]} data-claim={label === AMOUNT_AGAINST_LABEL ? "against" : label === "Amount" ? "own" : undefined} data-slot={label === "When it happened" ? "happened" : undefined}>{value}</dd>)}
               {index === 0 && kind ? (
                 <>
                   <dt className="font-semibold text-[#10231f]">{kind.label}</dt>

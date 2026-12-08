@@ -32,6 +32,7 @@ import { caseStageLine } from "./caseFile/stepDeadlines";
 import { suggestedNoticeStep } from "./claim-types/noticeStep";
 import { readStoredPicture, stepFromPicture } from "./intake/caseReader";
 import { findStage, stagesForPathway, type StagePathway } from "./stage-map/stageMap";
+import { stepWordsWithoutDates } from "./stage-map/timeRanOut";
 import { suggestedStageFor } from "./stage-map/suggestedStep";
 import { broadStageOfStep, sideOf, situationOfCase, stageFromSituation, stepFromSituation, type Situation } from "./situation/situation";
 import { getStageLabel, type UniversalStage } from "../../../app/builder/_components/builderTypes";
@@ -167,16 +168,44 @@ export function caseStageOf(masterResult: unknown, courtPath: StagePathway | str
   return stageFromSituation(situation)?.stage ?? null;
 }
 
+/** The words before the step on every page (Round 22 B1, 8 Dec 2026: "Where you are", "Where the case is", "Stage recorded" and "Current stage" were four labels for one fact). */
+export const STEP_LABEL = "Where you are";
+
 /**
- * Where the case is, in words, for every page that says it: the picked step's own title, else the case's stage. A step
- * whose time to defend or answer is counted is said in its dates instead, from the same days the page's deadlines are
- * counted from (stepDeadlines.ts caseStageLine; decision 2 of 4 Dec 2026: story 17's case page said "time to defend still
- * running" beside "served November 2, 2026", when the 20 days had ended November 23).
+ * THE STEP'S WORDS (Round 22 B1, 8 Dec 2026): the one wording of a step, for every page, heading, card and list that
+ * says it. Its counted line when the case's days count it ("The 20 days to serve and file a defence have passed ..."),
+ * else the step's words without dates (a title that states a time, "time to defend still running", says its question
+ * instead: there are no days to count it from; B6), else its title. The owner's Chrome run of 8 Dec saw three wordings in
+ * every story: "Starting your claim, not filed yet" (page 2's title), "Starting a case" (the case page's own table of broad
+ * stages) and "I have not filed anything yet" (the start answer's label). Rendered by app/_components/StepWords.tsx.
+ */
+export function stepWords(stepId: string | null | undefined, countedLine?: string | null): string | null {
+  if (!stepId || !findStage(stepId)) return null;
+  return countedLine ?? stepWordsWithoutDates(stepId) ?? findStage(stepId)!.title;
+}
+
+/**
+ * A saved stage value in words: a step id in stepWords, a broad stage ("starting-case") in the stage's one label
+ * (getStageLabel, the same fallback caseStageWords uses). The case page's list kept its own table of broad stages
+ * ("Starting a case", "Served and responding"), a fourth wording (Round 22 B1); it reads this instead.
+ */
+export function savedStageWords(value: string, countedLine?: string | null): string | null {
+  const step = stepWords(value, countedLine);
+  if (step) return step;
+  const label = getStageLabel(value as UniversalStage);
+  return label && label !== value ? label : null;
+}
+
+/**
+ * Where the case is, in words, for every page that says it: the step every page stands on (stepOfCase: chosen, else
+ * suggested), in stepWords, counted from the same days the page's deadlines are counted from (stepDeadlines.ts
+ * caseStageLine; decision 2 of 4 Dec 2026: story 17's case page said "time to defend still running" beside "served
+ * November 2, 2026", when the 20 days had ended November 23). With no step at all, the case's broad stage.
  */
 export function caseStageWords(masterResult: unknown, courtPath: StagePathway | null, today?: string): string | null {
-  const step = chosenStepFor(masterResult, courtPath);
-  const title = step ? findStage(step)?.title : undefined;
-  if (title) return caseStageLine(masterResult, courtPath, step, today) ?? title;
+  const step = stepOfCase(masterResult, courtPath);
+  const words = stepWords(step, step ? caseStageLine(masterResult, courtPath, step, today) : null);
+  if (words) return words;
   const stage = caseStageOf(masterResult, courtPath);
   return stage ? getStageLabel(stage) : null;
 }
