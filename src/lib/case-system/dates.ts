@@ -222,9 +222,11 @@ export function findDates(text: string): ParsedDate[] {
     }
   }
 
-  // ---- "March 3, 2026" and "Mar 3 2026" ------------------------------------
+  // ---- "March 3, 2026", "Mar 3 2026", and "november3 2026" ----------------
+  // No space is needed between the month and the day (B0, site owner's live test, 8 Dec 2026: "i started work on
+  // november3 2026" was read as the year only, and page 2 showed "november3 2026 (day not given yet)").
   for (const m of text.matchAll(
-    new RegExp(String.raw`\b(${monthNames})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b`, "gi"),
+    new RegExp(String.raw`\b(${monthNames})\.?\s*(\d{1,2})(?:st|nd|rd|th)?(?:,\s*|\s+)(\d{4})\b`, "gi"),
   )) {
     const month = monthFromName(m[1]);
     const [day, year] = [Number(m[2]), Number(m[3])];
@@ -235,7 +237,7 @@ export function findDates(text: string): ParsedDate[] {
 
   // ---- "3 March 2026" and French "3 mars 2026" -----------------------------
   for (const m of text.matchAll(
-    new RegExp(String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:de\s+|of\s+)?(${monthNames})\.?,?\s+(\d{4})\b`, "gi"),
+    new RegExp(String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s*(?:de\s+|of\s+)?(${monthNames})\.?(?:,\s*|\s+)(\d{4})\b`, "gi"),
   )) {
     const month = monthFromName(m[2]);
     const [day, year] = [Number(m[1]), Number(m[3])];
@@ -498,8 +500,9 @@ export function findDayMonthWithoutYear(text: string): DayMonth[] {
     });
   const out: DayMonth[] = [];
   const patterns: [RegExp, (m: RegExpMatchArray) => [string, string]][] = [
-    [new RegExp(String.raw`\b(${MONTH_NAMES_PATTERN})\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?!\s*,?\s*\d{4})(?![/\-.]\d)(?!\s*(?:weeks?|days?|months?|years?|hours?|wks?|yrs?)\b)`, "gi"), (m) => [m[1], m[2]]],
-    [new RegExp(String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+|de\s+)?(${MONTH_NAMES_PATTERN})\b\.?(?!\s*,?\s*\d{4})`, "gi"), (m) => [m[2], m[1]]],
+    // No space needed between the month and the day ("nov3"), as findDates (B0, 8 Dec 2026).
+    [new RegExp(String.raw`\b(${MONTH_NAMES_PATTERN})\.?\s*(\d{1,2})(?:st|nd|rd|th)?\b(?!\s*,?\s*\d{4})(?![/\-.]\d)(?!\s*(?:weeks?|days?|months?|years?|hours?|wks?|yrs?)\b)`, "gi"), (m) => [m[1], m[2]]],
+    [new RegExp(String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s*(?:of\s+|de\s+)?(${MONTH_NAMES_PATTERN})\b\.?(?!\s*,?\s*\d{4})`, "gi"), (m) => [m[2], m[1]]],
   ];
   for (const [pattern, parts] of patterns) {
     for (const m of text.matchAll(pattern)) {

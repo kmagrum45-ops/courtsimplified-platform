@@ -58,6 +58,12 @@ console.log("");
     // English, long and short, with and without ordinals and commas.
     ["March 3, 2026", "2026-03-03", "day"],
     ["March 3 2026", "2026-03-03", "day"],
+    // No space between the month and the day, as people type (B0, the site owner's live test, 8 Dec 2026: "i started
+    // work on november3 2026" was read as the year only).
+    ["november3 2026", "2026-11-03", "day"],
+    ["nov3,2026", "2026-11-03", "day"],
+    ["3november 2026", "2026-11-03", "day"],
+    ["the 3rd of November 2026", "2026-11-03", "day"],
     ["Mar 3, 2026", "2026-03-03", "day"],
     ["March 3rd, 2026", "2026-03-03", "day"],
     ["3 March 2026", "2026-03-03", "day"],
