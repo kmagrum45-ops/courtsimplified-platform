@@ -131,6 +131,28 @@ function storyWords(story: string, quote: string, value: string): string {
 
 
 /**
+ * ONE SENTENCE, ONE STORY FACT (site owner, 8 Dec 2026, decision 3; places list fix-story-sentence-once.md). The story's facts
+ * with no slot (STATED_EXTRAS) whose words are held, whole, in another such fact's words: the reading read one sentence into
+ * two facts (story 12, every run since 3 Dec: "What was paid: I already paid her $600 in June" and "The facts you disagree
+ * with: I already paid her $600 in June, and the fridge I bought for us cost $900"). The fact holding the larger part keeps the
+ * sentence, so none of the person's words are lost; with the same words, the first in STATED_EXTRAS' order keeps it. Only
+ * facts that apply to this person count (a fact never offered takes nothing away). Returns the facts NOT to offer.
+ */
+export function sentenceHeldElsewhere(read: Partial<Record<string, { value: string | string[]; quote: string }>>, context: ReturnType<typeof contextOfFile>): Set<string> {
+  const normal = (value: string) => value.toLowerCase().replace(/[‘’]/g, "'").replace(/[.,;:!?\s]+/g, " ").trim();
+  const candidates = STATED_EXTRAS.flatMap((fact) => { const found = read[fact]; const said = found ? normal(words(found.value)) : ""; return said && factApplies(fact, context) ? [{ fact, said }] : []; });
+  const dropped = new Set<string>();
+  for (const [index, one] of candidates.entries()) {
+    for (const [other, two] of candidates.entries()) {
+      if (one === two || dropped.has(two.fact) || !two.said.includes(one.said)) continue;
+      // Larger words keep the sentence; the same words, the first in order keeps it.
+      if (two.said.length > one.said.length || other < index) { dropped.add(one.fact); break; }
+    }
+  }
+  return dropped;
+}
+
+/**
  * The record with the story's facts added as stated in the story (offers), where the record holds nothing from the person.
  * `signedIn`: whether the AI reading may be used (never for a guest).
  */
@@ -174,9 +196,12 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   }
   // The facts with no slot: offered until the person answers, says "not sure" or says it is not right (any choice made).
   const extras: NonNullable<CaseFile["storyStated"]> = {};
+  const sharing = sentenceHeldElsewhere(read as Partial<Record<string, { value: string | string[]; quote: string }>>, contextOfFile(record));
   for (const fact of STATED_EXTRAS) {
     const found = (read as Partial<Record<string, { value: string | string[]; quote: string }>>)[fact];
     if (!found || !words(found.value) || extraAnswerOf(record, fact) || record.unknownQuestions?.includes(extraAnswerId(fact)) || input.choices?.[understoodOfferKey(fact)]) continue;
+    // Its words are held, whole, in another story fact's words: the sentence lands in that fact only (sentenceHeldElsewhere).
+    if (sharing.has(fact)) continue;
     // A fact only one side gives (the facts the person being sued disagrees with) is never offered to the other side.
     if (!factApplies(fact, contextOfFile(record))) continue;
     extras[fact] = { value: words(found.value), quote: storyWords(story, found.quote, words(found.value)) };
