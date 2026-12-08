@@ -28,15 +28,14 @@ import SideNeeded, { startQuestionHref } from "./SideNeeded";
 import { locationOf } from "../../src/lib/case-system/intakeStory";
 import {
   detailStatus, detailsToAsk, ownDetailsOfCases, partyName, partyOfOffer, storyPartyOffers, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation, withOwnCarried,
+  withOfferAccepted, withOfferDeclined, withOfferUnsure,
   type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer,
   isCompanyName,
 } from "../../src/lib/case-system/parties/parties";
 import { OFFER_CHOICES } from "../../src/lib/case-system/copy/suggestionCopy";
 import { factStatus } from "../../src/lib/case-system/caseFile/factStatus";
 import { boxView } from "../../src/lib/case-system/caseFile/boxView";
-import { offeredOtherParty, readingFactsOf } from "../../src/lib/case-system/caseFile/storyOffers";
-import { checkedStated } from "../../src/lib/case-system/caseFile/readingStated";
-import { readingOfSections } from "../../src/lib/case-system/flow/storyStated";
+import { namedOtherParty } from "../../src/lib/case-system/parties/otherPartySuggestion";
 
 const LABELS: Record<PartyDetail, string> = {
   companyName: "Company's full legal name", firstName: "First name", secondName: "Second name", lastName: "Last name", fullName: "Name",
@@ -156,33 +155,17 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
     if (JSON.stringify(withOwnCarried(saved, own, givenOf(view?.checkpoint.sections as Record<string, unknown> | undefined))) !== JSON.stringify(saved)) save((current) => current);
   };
 
-  // The other party's name: the answer the case holds (not from this step), else the story reading's (storyOffers.ts).
-  const heldOther = heldOtherName(file);
-  // Small Claims: when the reading names no one (names are hidden from the AI), the story's own words, read with no AI.
-  // The checked reading's other side (signed in only, as every AI reading): checkedStated keeps it only when the story
-  // writes the name (3 Dec 2026: the name reader alone missed or mistook it in 5 of 24 stories).
+  // The other party's name: the answer the case holds (not from this step), else the story's (one owner,
+  // parties/otherPartySuggestion.ts namedOtherParty: the same name page 2, the case page and the Forms page suggest).
   const readingSections = view?.checkpoint.sections as Record<string, unknown> | undefined;
-  const statedOther = recovery?.ownerId ? checkedStated(readingOfSections(readingSections, storyOfFile(file))?.stated ?? [], storyOfFile(file)).kept.find((entry) => entry.fact === "otherParty") ?? null : null;
-  const named = heldOther ? { value: heldOther, quote: heldOther } : offeredOtherParty(storyOfFile(file), readingFactsOf(readingSections, storyOfFile(file)), { court, stated: statedOther });
+  const named = namedOtherParty(file, readingSections, Boolean(recovery?.ownerId), court);
   // What the person gave outside the story too: the city at the start, and an address typed as an answer (findings 2, 3).
   const sections = view?.checkpoint.sections as Record<string, unknown> | undefined;
   const offers = storyPartyOffers(storyOfFile(file), record, named, { location: locationOf((sections ?? {}) as never), answered: answeredInIntake(sections) });
-  const acceptOffer = (offer: PartyOffer) => {
-    const record = latest();
-    const held = partyOfOffer(record, offer);
-    if (held) return update(held.id, (party) => ({ ...party, ...(offer.kind && !party.kind ? { kind: offer.kind } : {}), details: { ...party.details, [offer.detail]: offer.value } }));
-    // A party the story names that is not held yet: added as its own entry, with this detail.
-    const blankOther = record.list.find((party) => party.side === "other" && !partyName(party) && !Object.keys(party.details).length);
-    const added: Party = { id: blankOther?.id ?? newId(), side: "other", ...(offer.kind ? { kind: offer.kind } : {}), details: { [offer.detail]: offer.value }, unsure: [] };
-    if (offer.detail !== "fullName" && offer.detail !== "companyName" && offer.detail !== "firstName" && offer.partyName) added.details[offer.kind === "company" ? "companyName" : "fullName"] = offer.partyName;
-    save((current) => ({ ...current, list: blankOther ? current.list.map((party) => (party.id === blankOther.id ? added : party)) : [...current.list, added] }));
-  };
-  const declineOffer = (offer: PartyOffer) => save((current) => ({ ...current, declined: [...new Set([...current.declined, offer.key])] }));
-  const unsureOffer = (offer: PartyOffer) => {
-    const held = partyOfOffer(record, offer);
-    if (held) unsure(held.id, offer.detail);
-    else declineOffer(offer);
-  };
+  // The three choices' changes are parties.ts's (one owner with the other party's suggestion on the other pages).
+  const acceptOffer = (offer: PartyOffer) => save((current) => withOfferAccepted(current, offer, newId));
+  const declineOffer = (offer: PartyOffer) => save((current) => withOfferDeclined(current, offer));
+  const unsureOffer = (offer: PartyOffer) => save((current) => withOfferUnsure(current, offer));
   const offersFor = (party: Party) => offers.filter((offer) => partyOfOffer(record, offer)?.id === party.id || (!partyOfOffer(record, offer) && party.side === "other" && !partyName(party) && offer.party === "other:1"));
   const unheldOffers = offers.filter((offer) => offer.party !== "you" && !partyOfOffer(record, offer) && offer.party !== "other:1");
 

@@ -18,6 +18,7 @@ import { useFlowRecord } from "./useFlowRecord";
 import ChangeAnswer, { FACT_LABEL } from "../../_components/ChangeAnswer";
 import FilledForm7A from "../../_components/FilledForm7A";
 import FilledForm from "../../_components/FilledForm";
+import OtherPartySuggestion, { useOtherPartySuggestion } from "../../_components/OtherPartySuggestion";
 import { holdOpenEdit, saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
 import { failureWords, useIntakeReviewView } from "../../_components/IntakeRecovery";
 import { writeAnswer } from "../../_components/caseWrite";
@@ -114,6 +115,8 @@ export function WhatWeHave() {
   const [error, setError] = useState("");
   const { confirmedOnce } = useKeepConfirmed(setError);
   const at = { caseId: recovery?.getCaseId() ?? null, flowId: recovery?.flowId ?? null };
+  // The story's name while none is confirmed (site owner, 8 Dec 2026, decision 2): the same suggestion as the case page and the Forms page.
+  const suggested = useOtherPartySuggestion(record);
   return (
     <section data-testid="together-have" className="rounded-2xl border border-[#d8e6df] bg-white p-4">
       <h3 className="font-bold text-[#10231f]">{TOGETHER_HEADINGS.have}</h3>
@@ -131,7 +134,7 @@ export function WhatWeHave() {
           return (
             <div data-testid="flow-review-line" data-fact="otherParty" className="rounded-xl border border-[#e3ede8] p-3">
               <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{other.label}</dt>
-              <dd className="text-[#16302b]">{other.held ? other.words : NOT_KNOWN_YET}</dd>
+              <dd className="text-[#16302b]">{other.held ? other.words : suggested ? <OtherPartySuggestion offer={suggested} /> : NOT_KNOWN_YET}</dd>
               <a data-testid="flow-review-change-otherParty" href={pageOneHref(at, questionOfFormFact("parties", "otherParty"))} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</a>
             </div>
           );

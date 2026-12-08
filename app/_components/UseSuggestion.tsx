@@ -55,6 +55,7 @@ export function UseSuggestion({
   note,
   ask,
   frame,
+  whatAttrs,
 }: {
   /** What the offer is for (its key and fact): the one handler records No and Not sure against it. */
   offer: OfferTarget;
@@ -80,6 +81,8 @@ export function UseSuggestion({
   ask?: ReactNode;
   /** The box the whole offer sits in (its test id, look and data attributes), drawn only with the buttons. */
   frame?: { testId?: string; className?: string; attrs?: Record<string, string> };
+  /** Data attributes on what is offered (the other party's suggested name carries data-fact="otherParty", decision 2 of 8 Dec 2026). */
+  whatAttrs?: Record<string, string>;
 }) {
   const [setAside, setSetAside] = useState<{ key: string; choice: OfferChoice } | null>(null);
   const choices = useOfferChoices();
@@ -96,7 +99,7 @@ export function UseSuggestion({
   const control = (
     <span className="block" data-offer-choices="">
       {ask ? <span data-offer-ask="" className="block">{ask}</span> : null}
-      {what ? <span data-testid={`${testId}-what`} className="block font-semibold">{what}</span> : null}
+      {what ? <span data-testid={`${testId}-what`} className="block font-semibold" {...whatAttrs}>{what}</span> : null}
       {note ? <span className="block text-xs font-normal text-[#4d675f]">{note}</span> : null}
       <span role="group" aria-label="Is this right?" className="mt-1 flex flex-wrap gap-2">
         {/* The site's own held button (Working.tsx): while the use saves it says so and is held (test:working-states). */}

@@ -1,0 +1,59 @@
+/**
+ * THE OTHER PARTY THE STORY NAMES, NOT YET CONFIRMED: ONE SUGGESTION FOR EVERY PAGE (site owner, 8 Dec 2026, decision 2;
+ * places list docs/status/places/fix-other-party-suggestion.md).
+ *
+ * When the person skips page 1's Parties offer and goes straight to their case, every page shows the story's name as a
+ * suggestion, with its source and "Is this right?", in the same words: page 2, the case page and the Forms page
+ * (app/_components/OtherPartySuggestion.tsx draws it). One confirmation anywhere is the same change to the parties record
+ * page 1's offer makes (parties.ts withOfferAccepted / withOfferDeclined / withOfferUnsure), so every page reads it at once.
+ * A suggestion is never a held name: otherParty.ts otherPartyOf, which every form box reads, holds only what was confirmed,
+ * so no box is filled from a suggestion (CLAUDE.md s. 4).
+ *
+ * Live run 48076228529: stories 8 and 8b (stop-and-review) said "Not known yet" on page 2 and nothing on the case page and
+ * the Forms page, while page 1 offered "Name: Jordan Testfield / From your story".
+ *
+ * Pure: no React, no network. States no law.
+ */
+import { heldOtherName, storyOfFile, type CaseFile } from "../caseFile/caseFile";
+import { otherPartyOf } from "../caseFile/otherParty";
+import { offeredOtherParty, readingFactsOf } from "../caseFile/storyOffers";
+import { checkedStated } from "../caseFile/readingStated";
+import { readingOfSections } from "../flow/storyStated";
+import { storyPartyOffers, type Party, type PartiesRecord, type PartyDetail, type PartyOffer } from "./parties";
+
+const object = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
+const NAME_DETAILS: ReadonlySet<PartyDetail> = new Set<PartyDetail>(["fullName", "companyName", "firstName"]);
+
+/**
+ * The other party's name the story gives (page 1 offers it; every other page suggests it): the answer the case holds from
+ * another place, else the checked AI reading's name (signed in only; checkedStated keeps it only when the story writes the
+ * name), else the reading's, else, in Small Claims, the story's own words read with no AI (storyOffers.ts offeredOtherParty).
+ */
+export function namedOtherParty(file: CaseFile, sections: Record<string, unknown> | undefined, signedIn: boolean, court: string | null | undefined = file.area): { value: string; quote: string } | null {
+  const held = heldOtherName(file);
+  if (held) return { value: held, quote: held };
+  const story = storyOfFile(file);
+  const stated = signedIn ? checkedStated(readingOfSections(sections, story)?.stated ?? [], story).kept.find((entry) => entry.fact === "otherParty") ?? null : null;
+  return offeredOtherParty(story, readingFactsOf(sections, story), { court, stated });
+}
+
+/** The parties record a case holds, to change with one choice: its parties (the person first) and the offers turned down. */
+export function partiesRecordOf(file: CaseFile, sections: Record<string, unknown> | undefined): PartiesRecord {
+  const saved = object(object(object(sections).caseFile).parties);
+  const declined = Array.isArray(saved.declined) ? saved.declined.filter((key): key is string => typeof key === "string") : [];
+  const list: Party[] = file.parties.list.map((party) => ({ ...party, details: { ...party.details }, unsure: [...party.unsure] }));
+  if (!list.some((party) => party.you)) list.unshift({ id: "you", you: true, side: "yours", details: {}, unsure: [] });
+  return { version: 1, list, declined };
+}
+
+/**
+ * The other party's name to suggest, or null: only while the case holds no other party's name and the person has not settled
+ * it ("not sure" or removed), and only the name page 1 would offer (storyPartyOffers: never one turned down, never one held).
+ */
+export function otherPartySuggestionOf(file: CaseFile | null | undefined, sections: Record<string, unknown> | undefined, signedIn: boolean, court: string | null | undefined = file?.area): PartyOffer | null {
+  if (!file) return null;
+  const other = otherPartyOf(file);
+  if (other.held || other.settled) return null;
+  const named = namedOtherParty(file, sections, signedIn, court);
+  return storyPartyOffers(storyOfFile(file), partiesRecordOf(file, sections), named).find((offer) => offer.party.startsWith("other") && NAME_DETAILS.has(offer.detail)) ?? null;
+}

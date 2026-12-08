@@ -26,6 +26,7 @@ import { LABELS_TOGETHER } from "@/src/lib/case-system/copy/flowCopy";
 import { sameSentence, togetherBySentence } from "@/src/lib/case-system/flow/oncePerScreen";
 import { asLine } from "@/src/lib/case-system/caseFile/asLine";
 import type { CountedDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import OtherPartySuggestion, { useOtherPartySuggestion } from "@/app/_components/OtherPartySuggestion";
 
 /** A rough time the person gave for a day ("July 2026"): kept and shown, the day still to add. */
 const roughTime = (value: unknown) => typeof value === "string" && Boolean(value.trim()) && !isUnsureAnswer(value);
@@ -97,6 +98,8 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
   // from the checked reading (flowCaseFile.ts), and the pattern readers here named the other side "Your ex" and showed
   // scraps ("it on sept 14 2025") and a second "Evidence you have". Civil and Family keep them until they move to the
   // same record (two-day plan, after Small Claims).
+  // The other party the story names while none is confirmed: the same suggestion as page 2 (site owner, 8 Dec 2026, decision 2).
+  const suggested = useOtherPartySuggestion(otherPartyOf(file).held ? null : file);
   const fromStory = court === "small-claims" ? [] : storyLines(file.storyText ?? "", file, file.side.state === "answered" && file.side.value === "responding");
   // A fact answered "not sure" that the story gives is listed once, in the story's words (from your story).
   const toldInStory = new Set<string>(fromStory.map((line) => (line.fact === "amountAgainst" ? "amount" : line.fact)));
@@ -109,7 +112,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
   const lines = listedSlotFacts(file, toldInStory, (fact) => Boolean(shownValue(fact, file, stageLine)), courtDateIsConference(file));
   // What the case holds with no slot of its own (what was paid, what was tried, the person's own details).
   const extras = heldExtraLines(file);
-  if (!lines.length && !extras.length && !fromStory.length && !deadlines.length) return null;
+  if (!lines.length && !extras.length && !fromStory.length && !deadlines.length && !suggested) return null;
   // Each story sentence once on the page (rule (f), as page 2's togetherBySentence does): facts holding the same sentence
   // share one line with all their labels, and a story line whose sentence is already shown adds its label there (live run
   // of 3 Dec 2026: "Evidence you have" and "What was agreed" both held one story sentence; so did "What was agreed" and
@@ -130,6 +133,12 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
       <h2 id="case-file-heading" className="text-xl font-bold text-[#10231f]">What we have so far</h2>
       <p className="mt-1 text-sm text-[#4f685f]">Your answers, each asked once. Change any of them here.</p>
       <dl className="mt-3 grid grid-cols-[auto,1fr] gap-x-4 gap-y-2 text-sm">
+        {suggested ? (
+          <div className="contents" data-testid="case-file-line" data-question="otherParty" data-state="suggested">
+            <dt className="font-semibold text-[#10231f]">{OTHER_PARTY_LABEL}</dt>
+            <dd><OtherPartySuggestion offer={suggested} /></dd>
+          </div>
+        ) : null}
         {groups.map((group) => {
           const fact = group[0];
           const slot = file[fact];
