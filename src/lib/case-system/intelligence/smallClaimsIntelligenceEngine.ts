@@ -1,4 +1,5 @@
-import { sideToldToAi, sideWordOf } from "../caseFile/side";
+import { sideOfStageAndRole, sideToldToAi } from "../caseFile/side";
+import { readSideOfStory } from "../../../../app/builder/_components/storyAnswers";
 import {
   AnalysisResult,
   StoredCaseData,
@@ -76,6 +77,8 @@ export type SmallClaimsEvidenceFile = {
 };
 
 export type SmallClaimsIntelligenceInput = {
+  /** The person's side held in the case file (the start answer first; caseFile/side.ts), when the caller has it: read before anything else here. */
+  heldSide?: "bringing" | "responding" | null;
   caseStage: UniversalStage;
   issues: SmallClaimsIssue[];
   filedDocuments: SmallClaimsFiledDocument[];
@@ -251,45 +254,26 @@ function filedDocumentLabel(document: SmallClaimsFiledDocument): string {
   return labels[document];
 }
 
-function userIsResponding(input: SmallClaimsIntelligenceInput): boolean {
-  const role = normalizeText(input.yourRole);
-  const facts = normalizeText(
-    [
-      input.facts,
-      input.defenceResponse,
-      input.serviceDetails,
-      input.deadlineDetails,
-      input.goal,
-    ].join(" "),
-  );
+/**
+ * The person's side for this analysis (row 65, side finish 2): the confirmed stage and the chat's role through the one owner
+ * (side.ts sideOfStageAndRole), else what the story says through the one story reader (storyAnswers.ts readSideOfStory). The
+ * engine keeps no phrase list of its own for either side.
+ */
+function sideOfInput(input: SmallClaimsIntelligenceInput, storyText: string): "bringing" | "responding" | null {
+  return input.heldSide ?? sideOfStageAndRole(input.caseStage, input.yourRole) ?? readSideOfStory(storyText, "small-claims").side?.value ?? null;
+}
 
-  if (input.caseStage === "responding") return true;
+function userIsResponding(input: SmallClaimsIntelligenceInput): boolean {
+  if (input.heldSide === "responding" || sideOfStageAndRole(input.caseStage, null) === "responding") return true;
+  // Two signals that are not a reading of the side: the issue the person ticked, and a filed Defence (a filed paper, which ends the "forms to respond" list).
   if (input.issues.includes("defending-claim")) return true;
   if (input.filedDocuments.includes("defence")) return false;
-
-  return (
-    sideWordOf(role) === "responding" ||
-    facts.includes("i was served") ||
-    facts.includes("served with a claim") ||
-    facts.includes("defend the claim") ||
-    facts.includes("defending a claim")
-  );
+  return sideOfInput(input, [input.facts, input.defenceResponse, input.serviceDetails, input.deadlineDetails, input.goal].join(" ")) === "responding";
 }
 
 function userIsPlaintiffStarting(input: SmallClaimsIntelligenceInput): boolean {
   if (userIsResponding(input)) return false;
-
-  const role = normalizeText(input.yourRole);
-  const facts = normalizeText([input.facts, input.goal].join(" "));
-
-  return (
-    input.caseStage === "starting-case" ||
-    sideWordOf(role) === "bringing" ||
-    facts.includes("i want to sue") ||
-    facts.includes("i am suing") ||
-    facts.includes("start a claim") ||
-    facts.includes("file a claim")
-  );
+  return sideOfInput(input, [input.facts, input.goal].join(" ")) === "bringing";
 }
 
 function determineProceduralStage(input: SmallClaimsIntelligenceInput): UniversalStage {
@@ -644,7 +628,7 @@ export async function analyzeSmallClaimsWithBrain(
   const smallClaimsFilingFacts = filingFactsFromDocuments(input.filedDocuments);
   // The plaintiff's own default step only: for someone being sued, "the defendant" is themselves (role audit, 11 Nov).
   const defaultStageReview =
-    sideWordOf(input.yourRole) !== "responding" &&
+    sideOfInput(input, [input.facts, input.goal].join(" ")) !== "responding" &&
     input.filedDocuments.includes("plaintiffs-claim") &&
     input.filedDocuments.includes("affidavit-service") &&
     missingWords(null, ["Has the defendant filed a Defence?"], { filing: smallClaimsFilingFacts }).length > 0;

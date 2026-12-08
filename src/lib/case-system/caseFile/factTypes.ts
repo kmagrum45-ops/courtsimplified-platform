@@ -52,6 +52,7 @@ export const FACT_TYPES: Record<CaseFact, FactType> = {
   claimServed: "yes-no",
   papers: "choice",
   servedDate: "date",
+  claimAgainstYouServedDate: "date",
   serviceMethod: "words",
   amount: "amount",
   otherParty: "name",

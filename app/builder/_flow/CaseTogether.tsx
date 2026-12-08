@@ -23,11 +23,12 @@ import { failureWords, useIntakeReviewView } from "../../_components/IntakeRecov
 import { writeAnswer } from "../../_components/caseWrite";
 import { askedQuestionsOf } from "../../../src/lib/case-system/caseFile/caseFile";
 import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
+import { dateSlotOf } from "../../../src/lib/case-system/caseFile/dateSlots";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "../../../src/lib/case-system/caseFile/amounts";
 import { formContextOfFile } from "../../../src/lib/case-system/forms/formContext";
 import { FORM_9A } from "../../../src/lib/case-system/forms/maps/form9A";
 import { FORM_10A } from "../../../src/lib/case-system/forms/maps/form10A";
-import { evidenceForRecord, flowForm, ownClaimOf } from "../../../src/lib/case-system/results/scResults";
+import { evidenceForRecord, flowFormsOfStep, ownClaimOf } from "../../../src/lib/case-system/results/scResults";
 import { inputRevision, remainingEssentialQuestions, reviewPhase } from "../../../src/lib/case-system/intakeReview";
 import { reviewLines } from "../../../src/lib/case-system/flow/reviewLines";
 import { togetherBySentence } from "../../../src/lib/case-system/flow/oncePerScreen";
@@ -135,7 +136,7 @@ export function WhatWeHave() {
         {togetherBySentence(reviewLines(record).filter((line) => !(line.kind === "extra" && line.fact === "claimAgainst")), (line) => ("notKnown" in line && line.notKnown ? `not-known:${line.fact}` : line.words)).map((group) => { const line = group[0]; return (
           <div key={line.fact} data-testid="flow-review-line" data-fact={group.map((each) => each.fact).join(" ")} data-claim={group.some((each) => each.fact === "amount") ? "own" : undefined} className="rounded-xl border border-[#e3ede8] p-3">
             <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{group.map((each) => (each.kind === "slot" ? FACT_LABEL[each.fact] : each.kind === "answer" ? each.label : UNDERSTOOD_EXTRA_LABELS[each.fact])).join(LABELS_TOGETHER)}</dt>
-            <dd className="text-[#16302b]">{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : line.words}</dd>
+            <dd className="text-[#16302b]"><span {...(line.kind === "slot" && line.fact === "side" ? { "data-fact": "side" } : line.kind === "slot" && dateSlotOf(line.fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(line.fact) } : {})}>{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : line.words}</span></dd>
             {line.kind === "slot" ? <ChangeAnswer fact={line.fact} court="small-claims" current={line.notKnown ? "" : line.value} adding={line.notAnswered} />
               : line.kind === "answer" ? <WordsChange answerId={line.fact} label={line.label} current={line.notKnown ? "" : line.words} testId={line.fact} />
               : <WordsChange answerId={extraAnswerId(line.fact as (typeof STATED_EXTRAS)[number])} label={UNDERSTOOD_EXTRA_LABELS[line.fact as (typeof STATED_EXTRAS)[number]]} current={line.words} testId={line.fact} />}
@@ -159,7 +160,7 @@ export function WhatWeHave() {
 }
 
 /** Your forms: the side's form filled from the record, Form 10A after a yes, and the evidence people often gather. */
-export function TogetherForms() {
+export function TogetherForms({ shownStepId = null }: { shownStepId?: string | null }) {
   const { record, recovery } = useFlowRecord();
   const ctx = useMemo(() => (record ? formContextOfFile(record, askedQuestionsOf(recovery?.getReview().checkpoint)) : null), [record, recovery]);
   const evidence = evidenceForRecord(record);
@@ -171,16 +172,20 @@ export function TogetherForms() {
       <h3 className="font-bold text-[#10231f]">{TOGETHER_HEADINGS.forms}</h3>
       {/* Each form folded, opened on request: its boxes repeat what "What we have" already shows above, so the page says
           each fact once (acceptance rules (f) and (p)); everything in it is one click away. */}
-      <details data-testid="together-form" data-form={flowForm(record)} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
-        <summary className="cursor-pointer font-semibold text-[#2f7d67]">{FORM_SUMMARY(flowForm(record) === "small-claims/9A" ? "Form 9A" : "Form 7A")}</summary>
-        <div className="mt-3">
-          {flowForm(record) === "small-claims/9A"
-            ? <FilledForm map={FORM_9A} ctx={ctx} caseId={recovery?.getCaseId() ?? null} addHref={addHref} testId="filled-form-9a" />
-            : <FilledForm7A ctx={ctx} caseId={recovery?.getCaseId() ?? null} addHref={addHref} />}
-        </div>
-      </details>
+      {flowFormsOfStep(record, shownStepId).map((formId) => (
+        <details key={formId} data-testid="together-form" data-fact="form" data-form={formId} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
+          <summary className="cursor-pointer font-semibold text-[#2f7d67]">{FORM_SUMMARY(formId === "small-claims/9A" ? "Form 9A" : "Form 7A")}</summary>
+          <div className="mt-3">
+            {formId === "small-claims/9A"
+              ? <FilledForm map={FORM_9A} ctx={ctx} caseId={recovery?.getCaseId() ?? null} addHref={addHref} testId="filled-form-9a" />
+              : <FilledForm7A ctx={ctx} caseId={recovery?.getCaseId() ?? null} addHref={addHref} />}
+          </div>
+        </details>
+      ))}
+      {/* The Defendant's Claim is another, optional step's form, not the case's form: data-other-step, never data-fact
+          (fix/own-claim-card-tags; run 47978080971 read page 2's form as 10A in stories 5, 10, 12, 13, 14, 17, 24). */}
       {ownClaimOf(record) === "yes" ? (
-        <details data-testid="together-form" data-form="small-claims/10A" className="rounded-2xl border border-[#d8e6df] bg-white p-4">
+        <details data-testid="together-form" data-other-step="form" data-form="small-claims/10A" className="rounded-2xl border border-[#d8e6df] bg-white p-4">
           <summary className="cursor-pointer font-semibold text-[#2f7d67]">{FORM_SUMMARY("Form 10A")}</summary>
           <div className="mt-3 space-y-2">
             <p data-testid="form-needs-review" data-form="10A" className="text-sm text-[#8a4b12]">{FORM_NEEDS_REVIEW("Form 10A")}</p>

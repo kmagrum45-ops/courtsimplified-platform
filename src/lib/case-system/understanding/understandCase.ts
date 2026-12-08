@@ -45,13 +45,14 @@ import { exclusiveTribunalFor, fixedRegimeFor, lienStepFor, tribunalNoticeView, 
 export { tribunalNoticeView, type TribunalNoticeView } from "../intelligence/fixedRegimes";
 import { isMapOwnedInstruction, isMapOwnedProcedure } from "../procedureOwnership";
 import { homeQuestionsFor } from "../caseFile/factQuestions";
-import { aiSideOf, retrievalSideOf, type Side } from "../caseFile/side";
+import { aiSideOf, retrievalSideOf, sideWordOf, type Side } from "../caseFile/side";
 import { ALL_STAGES, findStage, isSpecialStage, pathwayOf, type StagePathway } from "../stage-map/stageMap";
 import { CLAIM_TYPES } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
 import { readFactsCatalogue } from "../caseFile/readingStated";
 import { adviceCatalogue, isAdviceId, MAX_ADVICE } from "../results/lawAdvice";
 import { todayInOntario } from "../dates";
+import { factLinesForAi, savedCaseContextForAi } from "../caseFile/aiContext/savedCase";
 
 // ------------------------------------------------------------------ types
 
@@ -152,6 +153,8 @@ export type UnderstandResult =
 
 export type UnderstandInput = {
   story: string;
+  /** The nine facts as the one builder words them (aiContext/savedCase.ts factLinesForAi): set when the input is built from the saved case. */
+  caseFacts?: string[];
   city?: string;
   /** Earlier questions the site asked and the person's answers. */
   answers?: { question: string; answer: string }[];
@@ -169,6 +172,8 @@ export type UnderstandInput = {
 
 const MAX_QUESTIONS = 4;
 const MAX_FACTS = 10;
+/** A fact row the reading labels for the person's side ("Your side", "Role"): dropped at parse, the side is `side` / `suggestedSide`. */
+const SIDE_LABEL = /^\s*(?:your|their|the person'?s)?\s*(?:side|role|position)\s*:?\s*$/i;
 const MAX_POINTS = 12;
 /** At most this many kinds of claim are kept from a reading (H). */
 export const MAX_KINDS = 5;
@@ -207,7 +212,7 @@ Return JSON:
 
 summary: two to four plain sentences restating what the person told you, in the second person ("You lent...", "You were served..."). Only their facts. No law, no rules, no advice, no opinion on their case.
 
-facts: up to ${MAX_FACTS} short label/value pairs of facts they gave or that follow plainly from what they said (who the other party is, by role; their side; dates; amounts; what has been filed or served; where they are). Write "Not given" for an important fact they did not give. No law.
+facts: up to ${MAX_FACTS} short label/value pairs of facts they gave or that follow plainly from what they said (who the other party is, by role; dates; amounts; what has been filed or served; where they are). Write "Not given" for an important fact they did not give. No law.
 
 matters: usually ONE. List more than one only when the law would need separate proceedings in different places (for example, wages owed and a human rights complaint). A procedural event inside one case (default, a motion, a judgment, an appeal) is NOT a separate matter. court:
 - "small-claims": a claim for money or property up to $50,000 in the Small Claims Court, including defamation (libel or slander) claims for money.
@@ -317,7 +322,9 @@ export function parseUnderstanding(raw: string): ParsedUnderstanding | null {
       const value = (item ?? {}) as Record<string, unknown>;
       return { label: str(value.label, 60), value: withoutLaw(str(value.value, 240)) };
     })
-    .filter((fact) => fact.label && fact.value)
+    // The person's side is never a row of the reading's own words (row 115, side finish 2): `side` and `suggestedSide` carry it, in the
+    // owner's words, and a page shows it through sideLabelOf. A row labelled for the side is dropped here, once.
+    .filter((fact) => fact.label && fact.value && !SIDE_LABEL.test(fact.label))
     .slice(0, MAX_FACTS);
   const matters = (Array.isArray(record.matters) ? record.matters : [])
     .map((item) => {
@@ -493,15 +500,40 @@ export function storyWithAnswers(input: UnderstandInput): string {
   return [
     input.story.trim(),
     input.city?.trim() ? `I live in ${input.city.trim()}, Ontario.` : "",
-    input.situation?.side ? (input.situation.side === "responding" ? "I am responding to this case: the other side started it." : "I am the one bringing this case.") : "",
-    input.situation?.servedOn ? `I was served on ${input.situation.servedOn}.` : "",
-    // Their own answer at the start, so the reading does not guess it from the story (26 Oct re-test,
-    // cases 19 and 20: "Existing court case: You say you sued him" after "No, nothing yet").
-    input.situation?.filed === false ? "Nothing has been filed with a court yet." : input.situation?.filed === true ? "A court case has already been started." : "",
+    // Built from the saved case (understandInputOfSavedCase): the nine facts from the one builder, each "not known yet" until its
+    // module carries it, in place of the situation lines below.
+    ...(input.caseFacts ? [`WHAT THE SITE'S RECORD OF THEIR CASE HOLDS (their own answers; "not known yet" means the record does not hold it yet, so take it from their words only if they give it):\n${input.caseFacts.join("\n")}`] : [
+      input.situation?.side ? (input.situation.side === "responding" ? "I am responding to this case: the other side started it." : "I am the one bringing this case.") : "",
+      input.situation?.servedOn ? `I was served on ${input.situation.servedOn}.` : "",
+      // Their own answer at the start, so the reading does not guess it from the story (26 Oct re-test,
+      // cases 19 and 20: "Existing court case: You say you sued him" after "No, nothing yet").
+      input.situation?.filed === false ? "Nothing has been filed with a court yet." : input.situation?.filed === true ? "A court case has already been started." : "",
+    ]),
     ...answered.map((item) => `Q: ${item.question.trim()}\nA: ${item.answer.trim()}`),
   ]
     .filter(Boolean)
     .join("\n\n");
+}
+
+/**
+ * The reading's input from the SAVED CASE ONLY (rule R5, 7 Dec 2026): the story, the person's city and home answers, the court and the
+ * nine facts, all read on the server from the row through the one builder (aiContext/savedCase.ts), never from the browser. The side
+ * the builder carries is the person's own and wins over the reading (withSituation); a fact its module does not carry yet is told as
+ * "not known yet". Null when the saved case holds no story to read.
+ */
+export function understandInputOfSavedCase(master: unknown, courtPath?: string | null): UnderstandInput | null {
+  const saved = savedCaseContextForAi(master, courtPath);
+  if (!saved.context.story.trim()) return null;
+  // The builder's side word back to the owner's two values, through the owner (side.ts sideWordOf), never a map of its own.
+  const side = sideWordOf(saved.context.side);
+  return {
+    story: saved.context.story,
+    caseFacts: factLinesForAi(saved.context),
+    ...(saved.city ? { city: saved.city } : {}),
+    ...(saved.homeAnswers.length ? { answers: saved.homeAnswers } : {}),
+    ...(saved.area ? { chosenCourt: saved.area } : {}),
+    ...(side ? { situation: { side } } : {}),
+  };
 }
 
 // ------------------------------------------------------------------ the pipeline

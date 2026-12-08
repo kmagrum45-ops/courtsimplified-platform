@@ -1,3 +1,4 @@
+import { dollarFiguresIn } from "../format/dollarFigures";
 import { findDates } from "../dates";
 import { sentences as sharedSentences } from "../sentences";
 import {
@@ -540,21 +541,16 @@ function inferUserStatedDomains(signals: LegalSignal[]): LegalDomain[] {
 }
 
 function extractMoneyAmounts(text: string): ExtractedMoneyAmount[] {
-  const matches = text.match(/\$[\d,]+(\.\d{1,2})?/g) || [];
-
-  return matches.map((match) => {
-    const amount = Number(match.replace("$", "").replace(/,/g, ""));
-
-    return {
-      id: createId("money"),
-      amount: Number.isFinite(amount) ? amount : undefined,
-      currency: "CAD",
-      rawText: match,
-      label: "damages-claimed",
-      confidence: "medium",
-      sourceText: match,
-    };
-  });
+  // The one reader of dollar figures (format/dollarFigures.ts).
+  return dollarFiguresIn(text).map((figure) => ({
+    id: createId("money"),
+    amount: figure.value,
+    currency: "CAD",
+    rawText: figure.text,
+    label: "damages-claimed",
+    confidence: "medium",
+    sourceText: figure.text,
+  }));
 }
 
 function extractDates(text: string): ExtractedDate[] {

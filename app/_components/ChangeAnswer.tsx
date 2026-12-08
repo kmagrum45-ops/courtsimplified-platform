@@ -42,6 +42,7 @@ export const FACT_LABEL: Record<SlotFact, string> = {
   filed: "Anything filed yet",
   papers: "Papers you received",
   servedDate: "Day you got the papers",
+  claimAgainstYouServedDate: "Day the defendant's claim was served",
   amount: "Amount",
   otherParty: OTHER_PARTY_LABEL,
   children: "Children",
@@ -65,7 +66,7 @@ export const FACT_LABEL: Record<SlotFact, string> = {
 /** Changed with the start questions at the top of the page: they choose the court and its steps. */
 export const CHANGED_AT_THE_START = new Set<SlotFact>(["side", "court", "stage", "papers"]);
 const YES_NO = new Set<SlotFact>(["filed", "children", "married", "defenceFiled"]);
-const DAYS = new Set<SlotFact>(["servedDate", "whenHappened", "conferenceDate", "courtDate"]);
+const DAYS = new Set<SlotFact>(["servedDate", "claimAgainstYouServedDate", "whenHappened", "conferenceDate", "courtDate"]);
 
 type Choices =
   | { kind: "choice"; options: { value: string; label: string }[] }

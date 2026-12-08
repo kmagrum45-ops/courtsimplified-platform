@@ -560,9 +560,17 @@ jobs:
       - name: Other party has one owner -- the record, then the slot; screens read it; a new copy fails
         run: npm run test:other-party-one-owner
 
+      # Round 20 (stream a3): the form and the fee have one owner (practicalFor), drawn once; page 2 fills the step's form; the count only shrinks.
+      - name: Form and fee have one owner -- no second list read out of a step's words, time-ran-out in the owner, page 2 fills the step's form
+        run: npm run test:form-one-owner
+
       # Round 20 (stream a2, 7 Dec 2026): the amount holds two labelled values (own claim, claim against); every screen shows both; prints OWN-WAY PLACES.
       - name: Amount has two labelled values -- own and against, held and shown everywhere the amount is shown
         run: npm run test:amount-one-owner
+
+      # Round 20 (stream a2, 7 Dec 2026): dollar figures have ONE reader (format/dollarFigures.ts); a new reader of its own fails; prints OWN-WAY PLACES.
+      - name: Dollar figures have one reader -- a new pattern of its own fails
+        run: npm run test:amount-one-reader
 
       # Round 20, fact "kind of claim": one owner (caseFile.ts claimKindOf); a new copy of the kind's confirmed state or name fails; the
       # deleted copies stay deleted; prints OWN-WAY PLACES: N of 37 from its places list.

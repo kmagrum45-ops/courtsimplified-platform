@@ -38,10 +38,6 @@ function Line({ line }: { line: PlainLine }) {
   );
 }
 
-const ONLY_WHILE_TIME_RUNS = new Set(["civil-18B"]);
-/** The fee for filing that notice goes with it. */
-const FEES_ONLY_WHILE_TIME_RUNS = new Set(["civ-intent"]);
-
 export default function NextStepPractical({
   stepId,
   court,
@@ -59,7 +55,11 @@ export default function NextStepPractical({
   leaveOut = [],
   courtCity = "",
   courtCityBelongs = false,
+  otherStep = false,
 }: {
+  /** This card shows another, optional step beside the person's own (the own-claim card on page 2): its forms and fees are not
+   *  the case's form and fee, so they are marked data-other-step, never data-fact (fix/own-claim-card-tags). */
+  otherStep?: boolean;
   /** The court city is where the claim belongs (filed in the wrong place), not where it was filed. */
   courtCityBelongs?: boolean;
   /** Small Claims: the city of the court office the claim is filed at (caseFile/courtCity.ts), "" when not known (finding 5). */
@@ -90,13 +90,12 @@ export default function NextStepPractical({
 }) {
   if (court !== "small-claims" && court !== "civil" && court !== "family") return null;
   // The same not-married view the next-step panel shows (nextStepPractical.ts withoutDivorceApplication).
-  const read = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, story, noticeStepId, { deadline, serveBy, today, divisionalOnly, notMarried, sideKnown, courtCity }), notMarried);
+  const read = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, story, noticeStepId, { deadline, serveBy, today, divisionalOnly, notMarried, sideKnown, courtCity, timeRanOut }), notMarried);
   if (!read) return null;
-  const found = withoutLines(read, leaveOut);
-  // Form 18B, the notice of intent to defend, is delivered "within the time for delivering a
-  // statement of defence" (r. 18.02 (1), as the step's own content quotes it): once that time
-  // has passed, it is not offered (item 12, case 11).
-  const view = timeRanOut ? { ...found, forms: found.forms.filter((form) => !ONLY_WHILE_TIME_RUNS.has(`${form.court}-${form.number}`)), fees: found.fees.filter((fee) => !FEES_ONLY_WHILE_TIME_RUNS.has(fee.id)) } : found;
+  // What only fits while the time to defend runs (Form 18B and its fee) is left out inside practicalFor, the one owner (timeRanOut).
+  const view = withoutLines(read, leaveOut);
+  // The case's own form and fee carry data-fact; another step's carry data-other-step (otherStep above).
+  const mark = (fact: "form" | "fee") => (otherStep ? { "data-other-step": fact } : { "data-fact": fact });
   return (
     <div data-testid="next-step-practical" className="mt-3 space-y-3 text-sm leading-6 text-[#16302b]">
       {view.forms.length > 0 ? (
@@ -106,7 +105,7 @@ export default function NextStepPractical({
             {view.forms.map((form) => {
               const official = officialFormFor(form.court, form.number);
               return (
-                <li key={`${form.court}-${form.number}`}>
+                <li key={`${form.court}-${form.number}`} {...mark("form")} data-form={form.number}>
                   <span className="font-semibold">Form {form.number}</span>
                   {official ? ` — ${official.title}` : ""}
                   {official?.pdf ? (
@@ -143,7 +142,7 @@ export default function NextStepPractical({
                 {view.formsIfClaimed.map((form) => {
                   const official = officialFormFor(form.court, form.number);
                   return (
-                    <li key={`${form.court}-${form.number}`}>
+                    <li key={`${form.court}-${form.number}`} {...mark("form")} data-form={form.number} data-only-if-claimed="yes">
                       <span className="font-semibold">Form {form.number}</span>
                       {official ? ` — ${official.title}` : ""}
                       {official?.pdf ? (
@@ -171,7 +170,7 @@ export default function NextStepPractical({
           <ul className="mt-1 space-y-1">
             {view.feeNotesFirst ? view.feeNotes.map((line) => <Line key={line.cite.pinpoint + line.say} line={line} />) : null}
             {view.fees.map((fee) => (
-              <li key={fee.id}>
+              <li key={fee.id} {...mark("fee")} data-fee={fee.id}>
                 {fee.label}: <span className="font-semibold">${fee.amount}</span>
                 <Source cite={fee.cite} />
               </li>
@@ -191,7 +190,7 @@ export default function NextStepPractical({
               <summary className="cursor-pointer font-semibold text-[#2f7d67]">{FEES_IF_CLAIMED_LABEL}</summary>
               <ul className="mt-1 space-y-1">
                 {view.feesIfClaimed.fees.map((fee) => (
-                  <li key={fee.id}>
+                  <li key={fee.id} {...mark("fee")} data-fee={fee.id} data-only-if-claimed="yes">
                     {fee.label}: <span className="font-semibold">${fee.amount}</span>
                     <Source cite={fee.cite} />
                   </li>

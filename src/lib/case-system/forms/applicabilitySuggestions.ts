@@ -15,6 +15,7 @@
  * rules here are keyed on the question's own field path.
  */
 
+import { amountNumber } from "../format/dollarFigures";
 import { sentences as sharedSentences } from "../sentences";
 import type { CaseRecord } from "../caseRecord";
 import { caseStepFor } from "../caseStep";
@@ -130,7 +131,7 @@ function suggest(
   // this case at the start and confirmed it (Chrome milestone test of #550, row 25: asked again on the Forms tab). Kept
   // with the case, not asked again; an amount on record over the Small Claims limit is never answered for them.
   if (last === "eligibilityConfirmed" && /smallClaims/.test(fieldPath) && record.courtPath === "small-claims") {
-    const amount = Number((record.amount ?? "").replace(/[^\d.]/g, ""));
+    const amount = amountNumber(record.amount ?? "") ?? 0;
     if (!(amount > 50_000)) return { value: true, reason: "You chose Small Claims Court for this case.", firm: true };
   }
 

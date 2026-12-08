@@ -1,13 +1,13 @@
 import { refuseUnlessSignedIn } from "@/src/lib/supabase/serverAuth";
 import { withRequestNames } from "@/src/lib/security/requestNames";
 import { NextResponse } from "next/server";
-import { getAuthenticatedUser } from "@/src/lib/supabase/serverAuth";
+import { getAuthenticatedOwnedCase, getAuthenticatedUser } from "@/src/lib/supabase/serverAuth";
 import { aiLimitResponse } from "@/src/lib/security/aiRouteGuard";
 
 import { checkedAnswerView } from "@/src/lib/case-system/retrieval/checkedAnswer";
 import { fileSourceRequests } from "@/src/lib/case-system/retrieval/sourceRequests";
 import { hasConfiguredServerAi } from "@/src/lib/case-system/intelligence/serverAiConfiguration";
-import { understandCase } from "@/src/lib/case-system/understanding/understandCase";
+import { understandCase, understandInputOfSavedCase } from "@/src/lib/case-system/understanding/understandCase";
 import { caseUnderstandingEnabled } from "@/src/lib/content-library/phaseScope";
 import { understandingInputError, isUnderstandingBody } from "@/src/lib/case-system/understanding/understandInput";
 
@@ -18,8 +18,10 @@ import { understandingInputError, isUnderstandingBody } from "@/src/lib/case-sys
  * court-path labels and fixed notes at the front door; /api/classify-court-path
  * stays as the fallback when this is off or unavailable.
  *
- * Not signed-in, like the court-path check it replaces: the front door comes
- * before any account. The site is behind its access password.
+ * Signed in, and only the case's owner: the body names the saved case
+ * ({ caseId }), and the story, city, home answers, court and the nine facts
+ * are read from that saved case through the one builder (rule R5, 7 Dec 2026;
+ * understandCase.ts understandInputOfSavedCase), never from the request.
  */
 
 export const runtime = "nodejs";
@@ -42,18 +44,20 @@ async function postUnlabelled(request: Request) {
     return NextResponse.json({ ok: false, error: "A valid request body is required." }, { status: 400 });
   }
   if (!isUnderstandingBody(body)) return NextResponse.json({ ok: false, error: "A valid request body is required." }, { status: 400 });
-  const inputError = understandingInputError(body.story, body.city ?? "", body.answers ?? []);
-  if (inputError) return NextResponse.json({ ok: false, error: inputError }, { status: 400 });
-  if (!(await getAuthenticatedUser(request))) return NextResponse.json({ ok: false, error: "Sign in to continue.", signInRequired: true }, { status: 401 });
+  const user = await getAuthenticatedUser(request);
+  if (!user) return NextResponse.json({ ok: false, error: "Sign in to continue.", signInRequired: true }, { status: 401 });
   if (!caseUnderstandingEnabled() || !hasConfiguredServerAi()) return NextResponse.json({ ok: true, skipped: "off" });
 
-  const result = await understandCase({
-    story: body.story,
-    ...(body.city ? { city: body.city } : {}),
-    ...(body.chosenCourt ? { chosenCourt: body.chosenCourt } : {}),
-    ...(body.answers ? { answers: body.answers } : {}),
-    ...(body.situation ? { situation: body.situation } : {}),
-  }, { signal: request.signal, intakeOnly: true });
+  // Everything the reading is told comes from the SAVED case, through the one builder (rule R5, 7 Dec 2026): the page saves first and
+  // sends only the case id, so the AI and every page read the same record. The browser's copy of a fact is never read here.
+  const owned = await getAuthenticatedOwnedCase(request, user, body.caseId).catch(() => null);
+  if (!owned) return NextResponse.json({ ok: false, error: "The case could not be found." }, { status: 404 });
+  const input = understandInputOfSavedCase(owned.master_result);
+  if (!input) return NextResponse.json({ ok: true, skipped: "unavailable" });
+  const inputError = understandingInputError(input.story, input.city ?? "", input.answers ?? []);
+  if (inputError) return NextResponse.json({ ok: false, error: inputError }, { status: 400 });
+
+  const result = await understandCase(input, { signal: request.signal, intakeOnly: true });
   if (result.status !== "understood") return NextResponse.json({ ok: true, skipped: "unavailable" });
 
   // Law the library does not hold yet becomes a source request, as on every

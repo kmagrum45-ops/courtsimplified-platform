@@ -56,10 +56,13 @@ if (civilWith8A) {
 }
 const married = (value: boolean) => ({ ...emptyCaseFile(), married: { state: "answered" as const, value, source: { kind: "answer" as const, question: "q" }, confirmed: true } });
 check("B1. one reader: neverMarried is true only for a recorded No", neverMarried(married(false) as never) && !neverMarried(married(true) as never) && !neverMarried(emptyCaseFile()));
-const named = read("app/_components/FormsNamedHere.tsx");
-check("B1. the forms named in a step's text follow the same rule", /notMarried && isDivorceApplication\(/.test(named));
-for (const [file, call] of [["app/builder/_components/StageAnswerPanel.tsx", "heading=\"Forms for this step\" notMarried={notMarried}"], ["app/cases/[id]/forms/page.tsx", "heading=\"Named in your next step\" userWords={userWords} notMarried={notMarried}"], ["app/builder/_components/NextStepsCard.tsx", "notMarried={notMarried}"]] as const) {
-  check(`B1. ${file} passes the record's answer to the forms named in its step`, read(file).includes(call));
+// Round 20 (fact "form"): the forms named in a step's text are not a second list any more (FormsNamedHere is deleted); every step's forms
+// come from practicalFor, which takes the record's answer (notMarried). The property: no page reads forms out of a step's words.
+for (const file of ["app/builder/_components/StageAnswerPanel.tsx", "app/cases/[id]/forms/page.tsx", "app/cases/[id]/page.tsx"] as const) {
+  check(`B1. ${file} lists no forms read out of a step's words (the one list is practicalFor's)`, !/FormsNamedHere|officialFormsNamedIn/.test(read(file)));
+}
+for (const file of ["app/builder/_components/StageAnswerPanel.tsx", "app/cases/[id]/forms/page.tsx"] as const) {
+  check(`B1. ${file} passes the record's answer (notMarried) to the step's forms`, /notMarried/.test(read(file)) && /withoutDivorceApplication\(/.test(read(file)));
 }
 for (const file of ["app/builder/page.tsx", "app/cases/[id]/page.tsx", "app/cases/[id]/forms/page.tsx"]) {
   // Through the one reader (neverMarried), or the one helper over it that also hides married-only content for "not sure"

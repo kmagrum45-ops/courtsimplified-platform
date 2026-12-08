@@ -32,7 +32,7 @@
 
 import type { UniversalStage } from "./builderTypes";
 import { broadStageOfStep, stageFromSituation, stepFromSituation, type Situation } from "@/src/lib/case-system/situation/situation";
-import { retrievalSideOf, sideWordOf } from "@/src/lib/case-system/caseFile/side";
+import { retrievalSideOf, sideOfParts, sideWordOf } from "@/src/lib/case-system/caseFile/side";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 
 /**
@@ -80,9 +80,11 @@ const SERVED_EXTRAS: Record<"civil" | "family", string[]> = {
 };
 
 /** The stage the person's own answers settle, or null when they do not settle one beyond doubt. */
-export function stageFromPersonAnswers(courtPath: string, answers: PersonAnswers | null | undefined): StageFromAnswers | null {
-  // The side the stored word names ("plaintiff", "applicant", ...), read by the one owner (caseFile/side.ts).
-  const side = answers ? sideWordOf(answers.side) : null;
+export function stageFromPersonAnswers(courtPath: string, answers: PersonAnswers | null | undefined, situation: Situation | null = null): StageFromAnswers | null {
+  // The side, from the one owner in its order (caseFile/side.ts sideOfParts): the person's start answer first, then the stored word
+  // ("plaintiff", "applicant", ...). The saved copy (personAnswers.side) is one of the owner's own inputs now (caseFile.ts formWords), not
+  // a second reading.
+  const side = answers ? sideOfParts({ situation, formWords: [answers.side] })?.value ?? null : null;
   if (!answers || !side) return null;
 
   if (courtPath === "small-claims") {
@@ -132,7 +134,7 @@ export function stageRecordedFromAnswers(
   // A step picked at the start wins over the bare "served".
   const fromSituation = situation ? stageOfCaseGoing(courtPath, situation) ?? stageFromSituation(situation) : null;
   if (fromSituation) return fromSituation;
-  const settled = stageFromPersonAnswers(courtPath, answers);
+  const settled = stageFromPersonAnswers(courtPath, answers, situation);
   // The person's own answer settles the stage where the analysis was not sure either
   // (#469 re-test: civil and Family "Nothing filed yet" ended at "I am not sure").
   return settled && (settled.stage === suggested || suggested === "not-sure") ? settled : null;

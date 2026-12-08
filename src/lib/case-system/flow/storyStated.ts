@@ -18,6 +18,7 @@
  * Used only by the new Small Claims flow (behind SC_FLOW_V2): the old screens read the record as before.
  * Pure: no React, no network, no AI call. States no law.
  */
+import { amountNumber } from "../format/dollarFigures";
 import { claimsOfStory } from "../caseFile/amounts";
 import type { CaseFile, Slot, SlotFact } from "../caseFile/caseFile";
 import { slotStatus } from "../caseFile/factStatus";
@@ -29,11 +30,12 @@ import { sentences } from "../sentences";
 import { checkedStated, heldValueOf, readFactIds } from "../caseFile/readingStated";
 import { isAdviceId } from "../results/lawAdvice";
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
+import { stepAsksDateQuestion } from "../caseFile/stepAsks";
 
 /** The facts the Understood step can hold from the story, in the order it shows them. */
 // "defenceFiled" (site owner, 1 Dec 2026, finding 4): a story that says no defence was filed, or the other side was noted in
 // default, is never asked whether a defence was filed.
-export const STATED_FACTS = ["claimKind", "amount", "whenHappened", "wants", "otherParty", "agreementTerms", "evidence", "defenceFiled"] as const satisfies readonly SlotFact[];
+export const STATED_FACTS = ["claimKind", "amount", "whenHappened", "wants", "otherParty", "agreementTerms", "evidence", "defenceFiled", "claimAgainstYouServedDate"] as const satisfies readonly SlotFact[];
 /** Facts with no slot of their own the Understood step also offers from the story (the kitchen story's deposit and demand
  * letter, 26 Nov 2026), held as the person's answer under the fact's own id (caseFile.ts file.answers). */
 // "responseFacts" (3 Dec 2026, story 17): the person being sued's own side ("the money was a gift for my birthday") was
@@ -68,8 +70,7 @@ export function storyReadOf(record: CaseFile | null | undefined): Record<string,
   // amount that is the claim against them is never the person's own amount (story 26: the reading said $1,800, the own claim is $3,000).
   const claims = claimsOfStory(story);
   const amount = merged.amount;
-  const amountNumber = (words: string) => Number(words.replace(/[^\d.]/g, ""));
-  if (claims.own && claims.against && amount && typeof amount.value === "string" && amountNumber(amount.value) === amountNumber(claims.against.value)) merged.amount = { value: claims.own.value, quote: claims.own.quote };
+  if (claims.own && claims.against && amount && typeof amount.value === "string" && (amountNumber(amount.value) ?? Number.NaN) === (amountNumber(claims.against.value) ?? Number.NaN)) merged.amount = { value: claims.own.value, quote: claims.own.quote };
   // The claim against the person, beside their own claim: offered once as a story fact (caseFile/amounts.ts), never asked.
   if (claims.own && claims.against) merged.claimAgainst = { value: claims.against.value, quote: claims.against.quote };
   return merged;
@@ -163,8 +164,11 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   // (READING_ONLY_FACTS; review causes B2, D1 to D3). The other side is the parties record's, by name (the Parties step
   // offers it). The reading's label lines give only the checked total above, nothing else.
   const read = storyReadOf({ ...next, storyText: story }) as Partial<Record<SlotFact, { value: string | string[]; quote: string }>>;
-  for (const fact of ["amount", "whenHappened", "wants", "agreementTerms", "evidence", "defenceFiled"] as const) {
-    const found = read[fact];
+  for (const fact of ["amount", "whenHappened", "wants", "agreementTerms", "evidence", "defenceFiled", "claimAgainstYouServedDate"] as const) {
+    // The story's ONE served day goes to the slot of the document the person's step asks about (the stage map, stepAsks.ts): the day the claim against them
+    // was served when their step counts from it, else the day the case's first papers were served. Offered with its quote, confirmed once.
+    if (fact === "claimAgainstYouServedDate" && !stepAsksDateQuestion(record.stage?.value, "sc-date-defendants-claim-served")) continue;
+    const found = fact === "claimAgainstYouServedDate" ? read.servedDate : read[fact];
     if (!found || !words(found.value) || !open(record[fact]) || saidNo.has(fact)) continue;
     next[fact] = { state: "answered", value: words(found.value), source: { kind: "story", quote: storyWords(story, found.quote, words(found.value)) }, confirmed: false };
   }

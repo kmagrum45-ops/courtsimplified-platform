@@ -923,7 +923,9 @@ for (const id of ["m16-conference-safety", "w5-civil-going-defence"]) {
     await openBuilder(page, story.court, { story: story.story });
     const known = page.getByTestId("guided-form-known");
     await expect(known).toBeVisible({ timeout: 60_000 });
-    await expect(known, "the side in the start answer's words").toContainText(/started this case/);
+    // The side through the one label (sideWords.ts sideLabelOf, #683: the same words on every page), the story's own side.
+    const sideLabel = id === "m16-conference-safety" ? "Bringing the case (applicant)" : "Responding to the case (defendant)";
+    await expect(known, "the side, in the one side label").toContainText(sideLabel);
     await expect(known).not.toContainText(/starting it \(or I want to\)|plan to start/);
     const filedKey = story.court === "family" ? "filedDocuments" : "documents";
     const question = page.getByTestId("guided-form-question");
@@ -969,7 +971,8 @@ test("retest-477 case 16: the review shows the step picked, who started the case
   const review = await page.getByTestId("intake-review").innerText();
   expect(review, "the step picked, in its own words").toContain("Case conference scheduled");
   expect(review, "never the bare word").not.toMatch(/Case stage\s*\n?\s*conference\b/i);
-  expect(review, "who started the case").toContain("I started this case (applicant)");
+  // The side through the one label (sideWords.ts sideLabelOf, #683: the same words on every page).
+  expect(review, "who started the case").toContain("Bringing the case (applicant)");
   expect(review, "never the starting-a-case wording for a case already going").not.toContain("I'm starting it (or I want to)");
   expect(review.match(/What has been filed\s*\n?\s*([^\n]*)/)?.[1] ?? "", "what was filed, as answered").not.toMatch(/Not recorded/);
 });
@@ -989,7 +992,7 @@ test("conference audit case 16 as a respondent: asked what happened since servic
   await answerInReview(page, story);
   const review = await page.getByTestId("intake-review").innerText();
   expect(review, "review: the step picked, in its own words").toContain("Case conference scheduled");
-  expect(review, "review: the responding side, in the form's words").toContain("The other person started it and I was served");
+  expect(review, "review: the responding side, in the one side label (sideLabelOf, #683)").toContain("Responding to the case (respondent)");
   expect(review, "review: never the starting wording").not.toContain("Starting a new case");
   expect(review, "review: never the bare word").not.toMatch(/Case stage\s*\n?\s*conference\b/i);
   await confirmAndContinue(page);

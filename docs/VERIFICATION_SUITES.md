@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-369 documented, 26 without a header.
+371 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -31,6 +31,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:amount-format` | **AN AMOUNT IS SHOWN THE SAME WAY EVERYWHERE (Chrome check of #550, finding 2.6; site owner, 14 Nov 2026).**<br>Chrome's tree story ("I got a quote for $1500") showed "$1,500" on the case page but "$1500" in the chat's offer, the chat's summary, the review and the Plaintiff's Claim draft: the story's raw text reached every screen that did not go through the site's one a |
 | `npm run test:amount-notes` | **The amount the user recorded is set against the court's money limits at**<br>the step where they start their claim -- correctly on each side of each limit, conditionally, and with its provisions. |
 | `npm run test:amount-one-owner` | **THE AMOUNT HOLDS TWO LABELLED VALUES, ONE OWNER (site owner's memory job, round 20, 7 Dec 2026; places list**<br>docs/status/places/fix-amount-one-owner.md). |
+| `npm run test:amount-one-reader` | **DOLLAR FIGURES HAVE ONE READER, AND NO NEW COPY OF IT (site owner's memory job, round 20, 7 Dec 2026; places list**<br>docs/status/places/fix-amount-one-reader.md). |
 | `npm run test:analysis-input-from-record` | **EVERY ROUTE BUILDS ITS ANALYSIS INPUT FROM THE RECORD PLUS THE FORM'S STATE, THE RECORD WINS (site owner, 14 Nov 2026,**<br>item 5 of the decisions on the batch report; batch report item D: the Small Claims form, Family and Civil built the analysis input from their own copies, and the hand-off, page.tsx handleComplete, merged nothing from the record). |
 | `npm run test:analysis-safety` | **No analysis runs without a safety-check result for the story, on every**<br>analyze route, and a failed check is recorded as failed -- never clear. |
 | `npm run test:analysis-time-budget` | **The next-step analysis finishes inside the time the page and the server allow.**<br>What it checks: research's limit plus the main reasoning call's limit (plus a margin for the rest) fit inside how long the page waits (ANALYSIS_TIMEOUT_MS), and the page stops waiting before every area's analysis route reaches its maxDuration; and the reasonin |
@@ -152,6 +153,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:form-count` | **EVERY PAGE GIVES ONE COUNT OF A COURT'S OFFICIAL FORMS, FROM ONE SOURCE, AND THE FORMS TAB SHOWS EACH FORM ONCE**<br>(Chrome check of production c38e69fd, 8 Nov 2026, B5). |
 | `npm run test:form-explanations` | **Every official form is in the guide, explained from the rules that name it,**<br>and the rule quotes are still the regulation's own words. |
 | `npm run test:form-maps` | **EVERY BOX OF EVERY FORM THE SITE FILLS IS MAPPED, AND FILLS FROM THE CASE RECORD (site owner, 14 Nov 2026, rules 2, 4,**<br>5, 8; Chrome forms test on #550: no filled PDF existed, the parties were "not entered", a second defendant was merged). |
+| `npm run test:form-one-owner` | **THE FORM AND THE FEE HAVE ONE OWNER, AND NO NEW COPY OF THEM (round 20, stream a3; places list docs/status/places/fix-form-fee-one-owner.md).**<br>The fact: which official form(s) the person's step takes, and what filing it costs. The one owner is src/lib/content-library/nextStepPractical.ts (STEP_PRACTICAL, FEE_LIST) through practicalFor, drawn by one renderer, app/_components/NextStepPractical.tsx. Thi |
 | `npm run test:forms-by-side` | **NO FORM OF THE OTHER SIDE'S IS LISTED FOR THE PERSON, FOR EVERY KIND OF CLAIM AND BOTH SIDES (site owner, 30 Nov 2026).**<br>Acceptance story 6: the person who filed their claim in the wrong place read "The forms: Form 9A -- Defence" on their next step. The owner's rule: for each kind of claim and each side, no Defence-side form for the person suing and no claim-side form for the pe |
 | `npm run test:forms-from-case-file` | **What reaches a draft form is the person's own case-file facts, under the**<br>right labels, and every fact they gave reaches it (site owner's Chrome re-test, 29 Oct 2026, items A and B). |
 | `npm run test:forms-invariants` | **EVERY FORM, FILLED FROM A FULL CASE RECORD (site owner, 29 Nov 2026): a report over every form map in the repository**<br>(forms/maps: Small Claims 1A, 7A, 8A, 9A, 10A and the Family forms; a Civil map is checked when one exists). Each is filled (forms/formMap.ts fillForm, then pdfValues and printableValues: what is printed on the official PDF) from one full synthetic case record |
