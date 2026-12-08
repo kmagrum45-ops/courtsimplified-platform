@@ -18,6 +18,7 @@
 import { stepWordsWithoutDates } from "../../src/lib/case-system/stage-map/timeRanOut";
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { chosenStepIn, stepOfCase } from "../../src/lib/case-system/caseStep";
 import { broadStageOfStep, situationLine, stepFromSituation, type Situation } from "../../src/lib/case-system/situation/situation";
 import { ALL_STAGES, findStage } from "../../src/lib/case-system/stage-map/stageMap";
@@ -97,6 +98,27 @@ const storyStepReaders = ["app/builder/page.tsx", "app/cases/[id]/page.tsx"].fil
 check("page 2 and the case page both take the story's step from stepAndQuoteFromStory", storyStepReaders.length === 0, storyStepReaders.join(", "));
 const handCombined = files.map((file) => path.relative(ROOT, file).split(path.sep).join("/")).filter((rel) => rel !== "src/lib/case-system/intake/caseReader.ts").filter((rel) => { const source = withoutComments(fs.readFileSync(path.join(ROOT, rel), "utf8")); return /stepAndQuoteFromPicture\(/.test(source) && /stepAndQuoteNamedInStory\(/.test(source); });
 check("no page combines the reading's step and the story's words by hand (stepAndQuoteFromStory is the one rule)", handCombined.length === 0, handCombined.join(", "));
+
+// 4. THE STEP'S OWN-WAY COUNTER (owner's note, 8 Dec 2026, item 3: "the step has no counter: build one"). The places table
+// (docs/status/places/test-step-own-way-counter.md) lists every place the step is stored, worked out or shown, each with its
+// state against today's code. Counted like the other facts' counters: OWN-WAY rows of every row but GONE and NOT-STEP. The
+// ceiling may only shrink (lower it when a place moves to the owner), the count may never rise above origin/main's, and a
+// row naming a file that no longer exists must be marked GONE (a stale table counts nothing true).
+const STEP_PLACES = "docs/status/places/test-step-own-way-counter.md";
+const stepRows = [...fs.readFileSync(path.join(ROOT, STEP_PLACES), "utf8").matchAll(/^\| (\d+) \| ([A-Z-]+) \| ([^|]+?) \|/gm)].map((m) => ({ n: Number(m[1]), state: m[2], where: m[3].trim() }));
+const STATES = new Set(["OWNER", "CALLS", "OWN-WAY", "STORE", "NOT-STEP", "GONE"]);
+const stepCounted = stepRows.filter((row) => row.state !== "GONE" && row.state !== "NOT-STEP");
+const stepOwnWay = stepRows.filter((row) => row.state === "OWN-WAY").length;
+const STEP_OWN_WAY_CEILING = 71; // shrink-only: lower it when a place moves; the number below is what the table holds.
+console.log(`OWN-WAY PLACES: ${stepOwnWay} of ${stepCounted.length} (table rows ${stepRows.length})`);
+check("the step's places table numbers each row once, with a known state", stepRows.length > 0 && new Set(stepRows.map((row) => row.n)).size === stepRows.length && stepRows.every((row) => STATES.has(row.state)), stepRows.filter((row) => !STATES.has(row.state)).map((row) => `${row.n} ${row.state}`).join(", "));
+check(`the step's own-way count may only shrink (ceiling ${STEP_OWN_WAY_CEILING}); lower the ceiling when it drops`, stepOwnWay === STEP_OWN_WAY_CEILING, `table holds ${stepOwnWay}`);
+const fileOfRow = (where: string) => (/^`?((?:app|src)\/[^`:\s,]+\.tsx?)/.exec(where) ?? [])[1];
+const missing = stepRows.filter((row) => row.state !== "GONE" && fileOfRow(row.where) && !fs.existsSync(path.join(ROOT, fileOfRow(row.where)!)));
+check("every row that is not GONE names a file that exists", missing.length === 0, missing.map((row) => `${row.n} ${fileOfRow(row.where)}`).join(", "));
+let stepBehind = "";
+try { stepBehind = execFileSync("git", ["show", `origin/main:${STEP_PLACES}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }); } catch { /* the table is new on this branch */ }
+if (stepBehind) { const was = [...stepBehind.matchAll(/^\| \d+ \| OWN-WAY \| /gm)].length; check(`the step's own-way count is not above origin/main's (${was})`, stepOwnWay <= was); }
 
 if (failed) { console.error(`\n${failed} check(s) failed.`); process.exit(1); }
 console.log("\ntest:step-one-owner OK");
