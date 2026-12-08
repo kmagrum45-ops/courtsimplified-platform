@@ -1,5 +1,10 @@
 # ROUND 21 (7 Dec 2026)
 
+## ROUND 22 (8 Dec 2026, night)
+
+- PART A, THE JUDGE: CALIBRATED on #705's preview (b034ac9a). 38 Chrome findings (comment 7530260014): 33 caught on the first pass, 5 after one fix to the driver or the reader instruction (never the site) and a single-story re-run or re-read, 0 missed. Readers fail 10 of 10 stories, as Chrome. Side-by-side: docs/status/live-run/judge-calibration-705.md. Driver and instruction: branch test/judge-readers (63505d5b), tests/browser/judge/. Cost: 24 story readings (driver faults the real site exposed). 8 staging accounts left (@example.test, listed in the file). Extra findings Chrome did not report are listed there (5 possible real problems, 3 likely false alarms). The readers' false-alarm rate: NOT MEASURED.
+- Open PRs: #706 (B10 safety halt; the judge's run on its preview and the everywhere review are in progress), #708 (B11 fixtures; no site code), #709 (correction 1: the heavy browser workflows manual-only; CI only). #707 parked (Part D). B1 pushed as fix/b1-step-words (1a9d7f3a); its PR waits for a slot.
+
 ## OWNER'S NOTE OF 8 DEC (night): items 1, 2 and 4 answered
 
 1. CHROME PREVIEW: draft PR #705 "Chrome check: READY-SC main 629aa4eb, do not merge", branch preview/chrome-ready-sc-8dec, newest commit b034ac9a (one empty [vercel build] commit on 629aa4eb). Preview: Ready (deployment 8388583336, state success), https://courtsimplified-platform-gls8n6iv1-kmagrum45-2765s-projects.vercel.app. Not merged.
