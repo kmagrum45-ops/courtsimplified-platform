@@ -152,6 +152,7 @@ function main(): void {
   }
 
   verifyCheckBeforeEveryAnalysis();
+  verifyHaltOffersNoWayOn();
 
   console.log(`\n${failures === 0 ? "All checks passed." : `${failures} check(s) FAILED.`}`);
   if (failures) process.exitCode = 1;
@@ -233,6 +234,47 @@ function verifyCheckBeforeEveryAnalysis(): void {
       check(`${file} goes through ensureSafetyChecked, not the bare runClientSafetyCheck`, false);
     }
   }
+}
+
+/**
+ * THE HALT OFFERS NO WAY ON (owner's note, 8 Dec 2026, item 2). The halt's own words say "this intake cannot continue
+ * right now"; page 1 still drew its Continue under them (seen live on the #705 preview). The property: in every screen
+ * that keeps a halt (a `safetyHalt` state), every control that moves the person on -- a button or callback that runs
+ * continueToIntake, handleAnalyze or openIntake, the questions (<CaseQuestions>) and the reading card
+ * (<CaseUnderstandingCard>) -- sits inside a block drawn only when no halt shows: `{safetyHalt ? null : ...}`.
+ * A new way on added anywhere on such a screen, outside that block, fails here. Family keeps no halt (it continues by
+ * the decision recorded in FamilyIntake.tsx), so it is not a halting screen and is not checked.
+ */
+export function wayOnOutsideHalt(text: string): string[] {
+  const gated: Array<[number, number]> = [];
+  const opener = /\{\s*safetyHalt\s*\?\s*null\s*:/g;
+  for (let found = opener.exec(text); found; found = opener.exec(text)) {
+    let depth = 0;
+    for (let at = found.index; at < text.length; at += 1) {
+      if (text[at] === "{") depth += 1;
+      else if (text[at] === "}") { depth -= 1; if (depth === 0) { gated.push([found.index, at]); break; } }
+    }
+  }
+  const wayOn = /\b(?:onClick|onDone|onContinue)=\{[^\n]*?\b(?:continueToIntake|handleAnalyze|openIntake)\b|<CaseQuestions\b|<CaseUnderstandingCard\b/g;
+  const outside: string[] = [];
+  for (let found = wayOn.exec(text); found; found = wayOn.exec(text)) {
+    if (!gated.some(([start, end]) => found!.index > start && found!.index < end)) {
+      outside.push(`line ${text.slice(0, found.index).split("\n").length}: ${found[0].slice(0, 60)}`);
+    }
+  }
+  return outside;
+}
+
+function verifyHaltOffersNoWayOn(): void {
+  const halting = filesUnder("app").filter((file) => /\[\s*safetyHalt\s*,\s*setSafetyHalt\s*\]\s*=\s*useState/.test(read(file)));
+  check("screens that halt on present danger were found", halting.length >= 2, halting.join(", "));
+  for (const file of halting) {
+    const outside = wayOnOutsideHalt(read(file));
+    check(`${file} draws no way on while the halt shows`, outside.length === 0, `Put these inside {safetyHalt ? null : ...}: ${outside.join("; ")}`);
+  }
+  // Self-tests: a Continue outside the block is caught; the same Continue inside it is not.
+  check("self-test: a Continue beside the halt is caught", wayOnOutsideHalt(`{safetyHalt ? <p/> : null}\n<button onClick={continueToIntake}>Continue</button>`).length === 1);
+  check("self-test: a Continue inside the halt block passes", wayOnOutsideHalt(`{safetyHalt ? null : (<>\n<button onClick={continueToIntake}>Continue</button>\n</>)}`).length === 0);
 }
 
 const isDirect = process.argv[1] ? import.meta.url === pathToFileURL(process.argv[1]).href : false;

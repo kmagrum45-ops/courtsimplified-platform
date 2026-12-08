@@ -619,6 +619,10 @@ function HomeLocationGateContent() {
           {safetyHalt ? <div data-testid="home-safety-halt" role="alert" className="mt-5 whitespace-pre-line rounded-2xl border-2 border-[#c2410c] bg-[#fff7ed] p-5 text-[15px] font-semibold leading-7 text-[#7c2d12]">{safetyHalt}</div> : null}
           {safetyNotice && !safetyHalt ? <div data-testid="home-safety-notice" role="note" aria-live="polite" className="mt-5 whitespace-pre-line rounded-2xl border border-[#f0c88a] bg-[#fffaf2] p-4 text-[15px] leading-7 text-[#7a4b12]">{safetyNotice}</div> : null}
           {requestError && <p role="alert" className="mt-4 text-sm text-red-700">{requestError}</p>}
+          {/* THE HALT OFFERS NO WAY ON (owner's note, 8 Dec 2026, item 2): the message above says "this intake cannot continue
+              right now", so while it shows, nothing below that moves the person on is drawn (Continue, the reading card,
+              the court cards, the questions). The story box above stays theirs to edit. test:safety-coverage checks it. */}
+          {safetyHalt ? null : (<>
           {requestError && !understood && (
             <WorkingButton disabled={opening !== null} working={opening === "continue-description"} workingLabel="Opening your intake…" onClick={() => openIntake("continue-description", path, understoodAnswers)} className="mt-3 text-sm font-semibold text-[#2f7d67] underline">
               Continue with my description
@@ -859,6 +863,7 @@ function HomeLocationGateContent() {
           {/* A button that cannot be pressed says why (item 12: a blank city gave no message). */}
           {questionsOpen && readingFallback ? <p data-testid="reading-fallback" data-why={readingFallback} role="status" className="mt-4 rounded-xl border border-[#d9e6df] bg-[#f4f9f6] p-3 text-sm text-[#24463d]">{READING_FALLBACK[readingFallback]}</p> : null}
           {questionsOpen ? <CaseQuestions /> : null}
+          </>)}
           {province === "Ontario" && !checking && !isOntarioReady ? <p data-testid="location-missing" role="status" className="mt-2 text-sm text-[#8a4b12]">{[situationOpen ? "Answer where you are with this" : "", !city.trim() ? "Add your city or municipality" : "", !facts.trim() ? "tell us what happened" : ""].filter(Boolean).join(" and ").replace(/^./, (c) => c.toUpperCase())} to continue.</p> : null}
         </div>}
       </div>

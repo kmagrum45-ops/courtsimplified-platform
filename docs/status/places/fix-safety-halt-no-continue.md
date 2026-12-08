@@ -1,0 +1,57 @@
+# Places: fix/safety-halt-no-continue
+
+## The fact
+
+When the safety check finds immediate danger, the page says "this intake cannot continue right now"
+(IMMEDIATE_DANGER_MESSAGE, src/lib/content-library/crisisMessages.ts:58-61). The page must then offer no way on.
+Owner's note of 8 Dec 2026, item 2: the Continue under that message contradicts it. The 10 Oct direction cited by
+#269 (dd7fedc0) covers only when the safety question is asked; it says nothing about continuing, so the way on is
+removed. contentInventory.ts:495 already records the intended behaviour: "The intake HALTS."
+
+## Where the halt is decided (3)
+
+- app/_components/HomeLocationGate.tsx:373-374 (page 1, every court's first page: ensureSafetyChecked)
+- app/builder/_components/CivilIntake.tsx:734 and :794 (Civil builder intake; :794 is the route's late check)
+- src/lib/case-system/intake/orchestrateIntakeTurn.ts:363 (the older question engine; returns halted with no next
+  question, so there is no way on to remove; the fixture harness drives it)
+
+## Where it is shown, and the ways on beside it
+
+HomeLocationGate.tsx (page 1), halt box at :619. Ways on drawn while it shows, before this change:
+- :857 the read-story button ("Continue" / "Read my story again" / "Continue to ... intake") -- the one the owner saw
+- :628 the reading card (CaseUnderstandingCard, its own Continue)
+- :645 the switch-path suggestion card (its continue choices)
+- :729 the several-matters card (its continue choices)
+- :861 the questions (CaseQuestions, its own next-step button)
+
+CivilIntake.tsx, halt box at :956. Ways on drawn while it shows, before this change:
+- :1357 "Continue without them" (sourced questions loading)
+- :1364 civil-intake-continue ("Continue to your next steps")
+
+Not changed, for the owner (a decision, not a fix):
+- app/builder/_components/FamilyIntake.tsx:930-941: Family never halts (owner's decision of 2026-09-17, recorded at
+  FamilyIntake.tsx:652-670, flagged there for the clinical reviewer). It shows the same IMMEDIATE_DANGER_MESSAGE,
+  whose words say "this intake cannot continue right now", followed by "Your intake below is saved and you can carry
+  on with it whenever you are ready." The words contradict the decision; which one changes is the owner's call.
+- HomeLocationGate.tsx:373 halts on page 1 for every court, Family included, which differs from the 17 Sep Family
+  decision. Since 2 Dec (the two pages). Owner's call.
+
+## How I searched
+
+- grep "IMMEDIATE_DANGER_MESSAGE|immediate-danger|cannot continue right now" over app/ and src/ (24 lines, 11 files).
+- grep "safetyHalt" in each file that sets it (HomeLocationGate 4 lines, CivilIntake 5 lines).
+- Every top-level block rendered after the halt box in HomeLocationGate.tsx:621-862 read for a button that moves on.
+- grep "handleAnalyze" in CivilIntake.tsx for every button that runs it.
+
+## The one owner
+
+The halt is one state per page (safetyHalt). Each page hides every way on while it is set. No new copy of the
+message; no new wording.
+
+## Files changed
+
+- app/_components/HomeLocationGate.tsx
+- app/builder/_components/CivilIntake.tsx
+- scripts/verification/verifySafetyPassCoverage.ts (guard: no way on is drawn while the halt shows)
+
+File count of src/lib/case-system: unchanged (no file there is touched).

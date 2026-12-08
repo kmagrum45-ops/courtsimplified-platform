@@ -1003,6 +1003,9 @@ export default function CivilIntake({ onComplete, caseId, location, initialStory
         {/* In both views once there is a story: in the questions it was hidden (#470 re-test). */}
         {(mode !== "chat" || input.facts.trim()) ? <StoryEditor section="civil" story={input.facts} onSave={saveStoryDraft} ids={{ draft: "civil-story-draft", save: "civil-story-save" }} /> : null}
 
+        {/* THE HALT OFFERS NO WAY ON (owner's note, 8 Dec 2026, item 2): while "this intake cannot continue right now"
+            shows, the questions and their Continue are not drawn. The story stays editable above. test:safety-coverage. */}
+        {safetyHalt ? null : (<>
         {mode === "chat" ? (<>
           <GuidedFormChat
             tribunalCourt="civil"
@@ -1373,6 +1376,7 @@ export default function CivilIntake({ onComplete, caseId, location, initialStory
         <StoryChangedNotice where="button" />
         <ReviewNeededNotice from="civil" />
         </>) : null}
+        </>)}
       </div>
     </section>
   );
