@@ -24,6 +24,8 @@ import { courtCityIn, writesCity } from "./courtCity";
 import type { CaseFact } from "./factsOfQuestion";
 import { sentences } from "../sentences";
 import { fitsFactType } from "./factTypes";
+import type { CaseFile } from "./caseFile";
+import { storyReadOf } from "../flow/storyStated";
 
 /** The facts the reading reads, by registry id, each with its value type (factTypes.ts) and what it means for the model. */
 export const READ_FACTS = {
@@ -84,7 +86,7 @@ export function readFactIds(ids: unknown): ReadFact[] {
 }
 
 /** The applicability answers the reading gives (catalogueConditions.ts): the checked yes/no facts it stated. */
-export function readingAnswersOf(record: { readStated?: Partial<Record<string, { value: string }>>; readUnclear?: string[]; answers?: Record<string, unknown> } | null | undefined): Record<string, boolean> {
+export function readingAnswersOf(record: { readStated?: Partial<Record<string, { value: string }>>; readUnclear?: string[]; answers?: Record<string, unknown>; storyText?: string; savedStory?: string } | null | undefined): Record<string, boolean> {
   const out: Record<string, boolean> = {};
   // The person's own answer on page 1 (or the story's, written as theirs: storyAnswers.ts) comes first (CLAUDE.md s. 4).
   const answered = record?.answers?.[NEWSPAPER_QUESTION];
@@ -92,8 +94,10 @@ export function readingAnswersOf(record: { readStated?: Partial<Record<string, {
     out.publishedInNewspaperOrBroadcast = /^yes$/i.test(answered.trim());
     return out;
   }
-  const said = record?.readStated?.publishedInNewspaperOrBroadcast?.value;
-  if (said && !record?.readUnclear?.includes("publishedInNewspaperOrBroadcast")) out.publishedInNewspaperOrBroadcast = /^yes$/i.test(said);
+  // Through the one owner of what the story states (flow/storyStated.ts storyReadOf), never the reading's facts read here
+  // directly (site owner, 8 Dec 2026, answer 1; test:one-decider source-read).
+  const said = storyReadOf(record as CaseFile | null | undefined)?.publishedInNewspaperOrBroadcast?.value;
+  if (typeof said === "string" && !record?.readUnclear?.includes("publishedInNewspaperOrBroadcast")) out.publishedInNewspaperOrBroadcast = /^yes$/i.test(said);
   return out;
 }
 

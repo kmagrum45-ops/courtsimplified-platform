@@ -335,3 +335,14 @@ Page side (9 Dec 2026): app/_components/PartiesStep.tsx reads the story's person
 (storyReadOf over flowCaseFileOf), writes it once for the first other party when none is chosen (as page 1 writes every
 stated fact), and shows "A person" with its source ("From your story" on page 1, where the story is on the page; the
 story's sentence elsewhere) and a Change that asks the question again. Never in Family (every party is a person there).
+
+## The ten direct readers (owner's answer 1, 8 Dec 2026): moved so far, 9 Dec 2026
+
+Moved through the one owner (flow/storyStated.ts storyReadOf), each entry deleted from
+scripts/verification/oneDeciderAllowed.json (`source-read`, shrink only):
+- src/lib/case-system/caseFile/courtCity.ts rightCourtCityOf (was `.readStated.rightCourtLocation`).
+- src/lib/case-system/caseFile/readingStated.ts readingAnswersOf (was `.readStated.publishedInNewspaperOrBroadcast`).
+- src/lib/case-system/parties/otherPartySuggestion.ts namedOtherParty (was its own checkedStated call for the name).
+Still listed (7): IntelligenceOverviewPanel.tsx, IntakeRecovery.tsx, factQuestions.ts, statedProposals.ts,
+intakeReview.ts, guidedFields.ts, FamilyStatusTriage.tsx. The last four read Civil and Family stories: storyReadOf reads
+Small Claims only, so they need it to take the court (item F).

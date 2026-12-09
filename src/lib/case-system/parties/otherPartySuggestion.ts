@@ -17,8 +17,7 @@
 import { heldOtherName, storyOfFile, type CaseFile } from "../caseFile/caseFile";
 import { otherPartyOf } from "../caseFile/otherParty";
 import { offeredOtherParty, readingFactsOf } from "../caseFile/storyOffers";
-import { checkedStated } from "../caseFile/readingStated";
-import { readingOfSections } from "../flow/storyStated";
+import { readingOfSections, storyReadOf, withStoryStated } from "../flow/storyStated";
 import { storyPartyOffers, type Party, type PartiesRecord, type PartyDetail, type PartyOffer } from "./parties";
 
 const object = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
@@ -33,7 +32,11 @@ export function namedOtherParty(file: CaseFile, sections: Record<string, unknown
   const held = heldOtherName(file);
   if (held) return { value: held, quote: held };
   const story = storyOfFile(file);
-  const stated = signedIn ? checkedStated(readingOfSections(sections, story)?.stated ?? [], story).kept.find((entry) => entry.fact === "otherParty") ?? null : null;
+  // The reading's checked name through the one owner of what the story states (flow/storyStated.ts storyReadOf over the
+  // record withStoryStated builds), never the reading read here directly (site owner, 8 Dec 2026, answer 1;
+  // test:one-decider source-read). otherParty is the reading's only (READING_ONLY_FACTS): no rules reader under it.
+  const read = signedIn ? storyReadOf(withStoryStated(file, { story, reading: readingOfSections(sections, story), signedIn })).otherParty : undefined;
+  const stated = read && typeof read.value === "string" ? { value: read.value, quote: read.quote } : null;
   return offeredOtherParty(story, readingFactsOf(sections, story), { court, stated });
 }
 

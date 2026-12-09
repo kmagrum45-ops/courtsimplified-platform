@@ -1079,30 +1079,12 @@
   },
   {
     "kind": "source-read",
-    "file": "src/lib/case-system/caseFile/courtCity.ts",
-    "name": "source",
-    "count": 1,
-    "status": "second",
-    "moveTo": "src/lib/case-system/flow/storyStated.ts storyReadOf",
-    "why": "reads the reading's kept court office only, with no rules second; to read it through storyReadOf (B0 answer 1)"
-  },
-  {
-    "kind": "source-read",
     "file": "src/lib/case-system/caseFile/factQuestions.ts",
     "name": "source",
     "count": 1,
     "status": "second",
     "moveTo": "src/lib/case-system/flow/storyStated.ts storyReadOf",
     "why": "the home page's fixed questions read the rules' reader with the reading's facts list, beside the owner; next in B0's routing"
-  },
-  {
-    "kind": "source-read",
-    "file": "src/lib/case-system/caseFile/readingStated.ts",
-    "name": "source",
-    "count": 1,
-    "status": "second",
-    "moveTo": "src/lib/case-system/flow/storyStated.ts storyReadOf",
-    "why": "the newspaper or broadcast answer reads the reading's kept facts only, with no rules second; to read through storyReadOf"
   },
   {
     "kind": "source-read",
@@ -1121,14 +1103,5 @@
     "status": "second",
     "moveTo": "src/lib/case-system/flow/storyStated.ts storyReadOf",
     "why": "the older review list reads the rules' reader directly (Civil and Family use it); moves with item F, storyReadOf by court"
-  },
-  {
-    "kind": "source-read",
-    "file": "src/lib/case-system/parties/otherPartySuggestion.ts",
-    "name": "source",
-    "count": 1,
-    "status": "second",
-    "moveTo": "src/lib/case-system/flow/storyStated.ts storyReadOf",
-    "why": "the other party's name suggestion runs its own reading-first order through checkedStated; to read through storyReadOf"
   }
 ]
