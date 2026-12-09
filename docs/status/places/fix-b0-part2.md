@@ -331,3 +331,7 @@ declared in src/lib/case-system/caseFile/factTypes.ts, src/lib/case-system/caseF
 src/lib/case-system/caseFile/factRecord.ts, src/lib/case-system/caseFile/factRegistry.ts and
 src/lib/case-system/caseFile/factsOfQuestion.ts.
 test:reading-stated 19. Still to do: page 1's Parties step shows it from the story with its quote instead of asking.
+Page side (9 Dec 2026): app/_components/PartiesStep.tsx reads the story's person-or-company through the one owner
+(storyReadOf over flowCaseFileOf), writes it once for the first other party when none is chosen (as page 1 writes every
+stated fact), and shows "A person" with its source ("From your story" on page 1, where the story is on the page; the
+story's sentence elsewhere) and a Change that asks the question again. Never in Family (every party is a person there).
