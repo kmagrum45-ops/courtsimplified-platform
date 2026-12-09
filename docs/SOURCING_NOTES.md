@@ -2394,6 +2394,14 @@ permission" (line 99). The same section notes a represented party may file Form 
   fee-waiver exclusion read as older than the ontario.ca page. The site keeps the Toronto split (ontario.ca's words)
   and leads with the court's order of filing methods; the plaintiff's-claim portal and its three exclusions are held
   for the owner (docs/status/needs-review-wording.md).
+- **Site owner's decision, 8 Dec 2026 (#712): the court page's E-Filing Service Portal sentences are out of date and
+  are never restored from it.** ontario.ca says the ServiceOntario Small Claims Court E-Filing Service Portal closed on
+  June 8, 2025. So these two sentences of `scj-filing-for-small-claims` (heading "Plaintiff's claims") stay out of the
+  site, even though the court's page still serves them: "There are two online filing portals: one for plaintiff's
+  claims and one for all other documents." and "Most plaintiff's claims can be filed through the Small Claims Court
+  E-Filing Service Portal . This portal cannot accept your plaintiff's claim if: ...". A re-fetch of the court page
+  that still has them is not a reason to add them back; only a change on ontario.ca is. (needs-review-wording.md
+  section 4, rows 31 and 32.)
 - **Dead end: the Consolidated Notice.** ontario.ca links "Consolidated Notice to the Profession and Public Regarding
   the Small Claims Court" at `https://www.ontariocourts.ca/scj/notices-and-orders-covid-19/suspension-small-claims-ops/`:
   **404**. Also 404: `/scj/notices-and-orders-covid-19/`, `/scj/notices-and-orders-covid-19/notices-no-longer-in-effect/`,

@@ -77,6 +77,8 @@ re-saved; it still has the Toronto and outside-Toronto sections). Why the Toront
 
 ### Shown now
 
+**Rows 26 to 30 approved as written by the site owner, 8 Dec 2026 (#712).**
+
 | # | Where it shows | Exact words | Source | Quote or ours |
 |---|---|---|---|---|
 | 26 | Next-step card, Small Claims, "Where and how to file", first line (every step that files a paper, every city) | You can file Small Claims Court documents online, by mail or in person. | Superior Court of Justice, "Filing for Small Claims Court" (heading of the same name): "You can file Small Claims Court documents in three ways: online, by mail or in person." | ours (the court's sentence, "in three ways" left out) |
@@ -88,8 +90,12 @@ re-saved; it still has the Toronto and outside-Toronto sections). Why the Toront
 ### Held until approved (not shown)
 
 The court's page says these words. The Ministry's page, saved the same day, says the E-Filing Service Portal it names
-closed on June 8, 2025, and that a filer outside Toronto asks for a fee waiver inside Submissions Online. Nothing below is
-shown until you decide which page the site follows.
+closed on June 8, 2025, and that a filer outside Toronto asks for a fee waiver inside Submissions Online.
+
+**Site owner's decision, 8 Dec 2026 (#712): rows 31 and 32 stay out.** The court page's sentences about the E-Filing
+Service Portal are out of date (ontario.ca: closed June 8, 2025), and they are never restored from the court page
+(docs/SOURCING_NOTES.md, "Small Claims filing methods, item B0-H"). Row 33 stays out until the Notice's current address
+is found.
 
 | # | Exact words (the court's page, heading "Plaintiff’s claims") | Quote or ours | Why held |
 |---|---|---|---|
