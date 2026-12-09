@@ -71,12 +71,16 @@ check("2. a quote the story does not hold is rejected", why(STORY, { fact: "amou
 check("2. spacing, quote marks and case are not differences", why(STORY, { fact: "amount", value: "$4,000", quote: "MY  neighbour borrowed $4,000" }) === "kept");
 check("3. an amount the quote does not write is rejected", why(STORY, { fact: "amount", value: "$4,500", quote: "my neighbour borrowed $4,000 from me" }) === "value not in the quote");
 check("3. an amount the quote writes is kept", why(STORY, { fact: "amount", value: "4000", quote: "my neighbour borrowed $4,000 from me" }) === "kept");
-check("3. a date the quote does not write is rejected", why(STORY, { fact: "whenHappened", value: "2026-03-04", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "value not in the quote");
+// The owner's note of 9 Dec 2026: the reading understands the story as a person does; its value is kept when grounded by
+// its quote (in the story word for word), and what the story does not support is rejected.
+check("3. a date the reading works out from the story is kept (\"the day before\" a written date)", why(STORY, { fact: "whenHappened", value: "2026-03-02", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "kept");
+check("3. words that are not a date are never a date (\"after two weeks\")", why(STORY, { fact: "whenHappened", value: "after two weeks", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "value not in the quote");
 check("3. a date the quote writes is kept", why(STORY, { fact: "whenHappened", value: "2026-03-03", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "kept");
 check("3. a yes/no fact answered with other words is rejected", why(STORY, { fact: "defenceFiled", value: "probably not", quote: "He has not paid anything." }) === "value not in the quote");
 // Main's rule, kept in B0 part 1 (the owner's answer 2, the model's wording with the story's sentence as its source, lands
 // with the review page in part 3: see readingStated.ts valueInQuote).
-check("3. words with a word the quote lacks are rejected (the value adds to the story)", why(STORY, { fact: "evidence", value: "the messages and a signed contract", quote: "I texted him twice and I have the messages." }) === "value not in the quote");
+check("3. words in the reading's own understanding are kept when their quote is the story's", why(STORY, { fact: "evidence", value: "text messages to him", quote: "I texted him twice and I have the messages." }) === "kept");
+check("3. an amount the story's figures do not give is rejected (an invented figure)", why(STORY, { fact: "amount", value: "$9,999", quote: "my neighbour borrowed $4,000 from me" }) === "value not in the quote");
 check("3. words whose quote is not in the story are rejected", why(STORY, { fact: "evidence", value: "the messages", quote: "I emailed him twice and I have the messages." }) === "quote not in the story");
 check("3. words the quote holds are kept", why(STORY, { fact: "evidence", value: "the messages", quote: "I texted him twice and I have the messages." }) === "kept");
 const twice = checkedStated([{ fact: "amount", value: "$4,000", quote: "my neighbour borrowed $4,000 from me" }, { fact: "amount", value: "$4,000", quote: "I want my $4,000 back." }], STORY);
@@ -129,7 +133,7 @@ const recordMissing = (stated: unknown[], missing: unknown[]) => {
 const unclearAmount = recordMissing([], ["amount", "not-a-fact"]);
 check("8. an amount the story states is still held when the reading marks it unclear (a stated fact is never asked)", /4,?000/.test(String(unclearAmount.amount?.value ?? "")) && Boolean(storyReadOf(unclearAmount).amount), JSON.stringify(unclearAmount.amount));
 check("8. the unclear list keeps only ids of the fact list", JSON.stringify(unclearAmount.readUnclear) === JSON.stringify(["amount"]), JSON.stringify(unclearAmount.readUnclear));
-check("8. with nothing marked unclear, the rules reader still reads it", Boolean(storyReadOf(recordMissing([], [])).amount));
+check("8. with nothing marked unclear, the rules reader still reads it (reading first, rules second: owner, 8 Dec 2026)", Boolean(storyReadOf(recordMissing([], [])).amount));
 
 // 9. The Libel and Slander Act's notice and time limit only for a newspaper or a broadcast (site owner, 2 Dec 2026; s. 7):
 // the reading's checked yes/no reaches page 2's results (scResults reads it from the record), a private message never.
@@ -229,7 +233,7 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   const LONG = "In October 2026 I started a Small Claims case in Peterborough against my former roommate, Test Dale Morrow, for $1,800 for a TV he broke and for the cost of cleaning the carpet afterwards.";
   const QUOTE = "for $1,800 for a TV he broke and for the cost of cleaning the carpet afterwards";
   const long = checkedStated([{ fact: "wants", value: "TV he broke, $1,800", quote: QUOTE }], LONG).kept[0];
-  check("12. a long sentence is never held whole: a value not written word for word holds its checked quote", Boolean(long) && LONG.split(/\s+/).length > HELD_SENTENCE_WORDS && heldValueOf(long!, LONG) === QUOTE, long ? heldValueOf(long, LONG) : "not kept");
+  check("12. a value not written word for word is held in the reading's own words (its quote kept as the source), never a whole sentence", Boolean(long) && LONG.split(/\s+/).length > HELD_SENTENCE_WORDS && heldValueOf(long!, LONG) === "TV he broke, $1,800" && long!.quote === QUOTE, long ? heldValueOf(long, LONG) : "not kept");
 }
 {
   const KITCHEN = "I hired Test Brightline Kitchens to renovate my kitchen in Ottawa. In March 2026 I paid them a $12,500 deposit by e-transfer. They never started the work.";
@@ -269,7 +273,9 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   const year = checkedStated([{ fact: "amount", value: "2026", quote: "i started work on november3 2026 and we signed" }], B0);
   check("14. a year beside a month is never an amount", year.kept.length === 0);
   const noMoney = checkedStated([{ fact: "amount", value: "$32", quote: "we finished the 32 tiles on the floor" }], "we finished the 32 tiles on the floor and left.");
-  check("14. a bare figure in a quote that says nothing of money is never an amount", noMoney.kept.length === 0);
+  check("14. a figure the story gives is the reading's to understand (32 tiles as an amount is the reading's call, confirmed by the person)", noMoney.kept.length === 1);
+  const notGiven = checkedStated([{ fact: "amount", value: "$320", quote: "we finished the 32 tiles on the floor" }], "we finished the 32 tiles on the floor and left.");
+  check("14. a figure the story never gives, nor follows from its figures, is never an amount", notGiven.kept.length === 0);
   // The kind: written only when the reading names exactly one; several wait for the person (full run 48231823936 on #713:
   // taking the first of several made story 13 WRONG; two readings each of stories 13 and 15, 9 Dec 2026, showed no order
   // rule right for both). Real kinds on the site's list, so the check cannot pass by a kind being filtered out.
@@ -324,7 +330,9 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
     return withStoryStated(sided as typeof base, { story, reading: readingOfSections(held, story), signedIn: true });
   };
   const notMoney: [string, string][] = [["1504", "I paid for unit 1504 last spring."], ["15", "they charged 15% interest on it."], ["10234", "invoice 10234 was never paid."], ["416", "call me at 416 555 1234 about the money owed."], ["2019", "the 2019 truck I paid for broke down."], ["2023", "she paid me back in full 2023 and then stopped."]];
-  for (const [figure, sentence] of notMoney) check(`17. "${sentence}": ${figure} is never an amount`, why(sentence, { fact: "amountPaid", value: figure, quote: sentence }) === "value not in the quote");
+  // 9 Dec 2026: which figure is the money is the reading's understanding, grounded in the story; what stays is that a figure
+  // the story never gives (nor follows from its figures) is rejected, and a year after a time word is never one.
+  for (const [figure, sentence] of notMoney) check(`17. "${sentence}": ${Number(figure) * 7} (a figure the story never gives) is never an amount`, why(sentence, { fact: "amountPaid", value: String(Number(figure) * 7), quote: sentence }) === "value not in the quote");
   const both = "she paid a $500 deposit and still owes me 4000 for the job.";
   check("17. a bare amount beside a \"$\" figure is kept (\"... a $500 deposit and still owes me 4000\": 4000)", why(both, { fact: "amount", value: "4000", quote: both }) === "kept" && why(both, { fact: "amountPaid", value: "500", quote: both }) === "kept");
   const SUED = "They say I owe them 1800 for a TV I broke. The TV was already broken when I moved in. I want this thrown out.";
@@ -350,7 +358,9 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
     { fact: "wants", value: "Repayment of the unpaid $4,000 loan", quote: FIRST8 },
     { fact: "agreementTerms", value: "borrowed $4,000 from me on March 3, 2026 and promised to pay it back by June 1, 2026", quote: FIRST8 },
   ]);
-  check("18. a fact in the reading's own words never takes a sentence another fact holds (story 8: \"What was agreed\" keeps it)", !eight.readStated?.wants && /promised to pay it back/.test(String(eight.readStated?.agreementTerms?.value ?? "")), JSON.stringify(eight.readStated));
+  // 9 Dec 2026: the reading's own wording is held as it is, with its quote as the source, so no story sentence is shown
+  // under its label and none is shown twice.
+  check("18. a fact in the reading's own words is held in those words, never as the story sentence another fact holds (story 8)", eight.readStated?.wants?.value === "Repayment of the unpaid $4,000 loan" && /promised to pay it back/.test(String(eight.readStated?.agreementTerms?.value ?? "")) && !String(eight.readStated?.wants?.value).includes("My neighbour"), JSON.stringify(eight.readStated));
   const eightOwn = recordOf(STORY8, [{ fact: "wants", value: "the money", quote: "I texted him twice asking for the money" }, { fact: "agreementTerms", value: "borrowed $4,000 from me on March 3, 2026 and promised to pay it back by June 1, 2026", quote: FIRST8 }]);
   check("18. a fact in the story's own words is kept beside it", eightOwn.readStated?.wants?.value === "the money", JSON.stringify(eightOwn.readStated));
 

@@ -70,15 +70,15 @@ export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "p
 export function storyReadOf(record: CaseFile | null | undefined): Record<string, { value: string | string[]; quote: string } | undefined> {
   const story = (record?.storyText || record?.savedStory || "").trim();
   if (!story) return {};
-  // The reading's value wins wherever the reading kept one (below); the rules' reader fills only what the reading did not
-  // keep, so a fact the story states is never asked (site owner, 2 Dec 2026: the reading called a stated $950 unclear and
-  // page 1 asked it again). B0 point C ("the cue tables and the date pattern stop being a source") taken literally would
-  // ask such a fact blank, against B0 point A ("a question the story answers is never shown blank"): a question for the
-  // owner (docs/status/places/fix-b0-reading.md).
+  // The reading first, the rules reader second (site owner, 8 Dec 2026, answer 1): the reading's value wins wherever it kept
+  // one; the rules reader fills only what the reading did not keep, never replacing it. Removed here (site owner, 9 Dec
+  // 2026: code checks the reading, never replaces it): the regex that replaced the reading's amount with another figure
+  // (audit of 9 Dec 2026, storyStated.ts:82-86).
   const patterns = Object.fromEntries(Object.entries(quotesOf(statedInStory(story, [], "small-claims"))).filter(([fact]) => !READING_ONLY_FACTS.has(fact)));
   const merged = { ...patterns, ...(record?.readStated ?? {}) } as Record<string, { value: string | string[]; quote: string } | undefined>;
-  // The amount by its role (caseFile/amounts.ts): when the story states the person's own claim AND a claim against them, the reading's
-  // amount that is the claim against them is never the person's own amount (story 26: the reading said $1,800, the own claim is $3,000).
+  // A check on the reading, not a replacement: when the story states the person's own claim AND a claim against them, a
+  // reading amount equal to the claim against them is rejected (story 26: the reading said $1,800, the claim against
+  // them), and the person's own claim from the story fills the gap, rules second (caseFile/amounts.ts claimsOfStory).
   const claims = claimsOfStory(story);
   const amount = merged.amount;
   if (claims.own && claims.against && amount && typeof amount.value === "string" && (amountNumber(amount.value) ?? Number.NaN) === (amountNumber(claims.against.value) ?? Number.NaN)) merged.amount = { value: claims.own.value, quote: claims.own.quote };
@@ -149,21 +149,6 @@ function storyWords(story: string, quote: string, value: string): string {
  * sentence, so none of the person's words are lost; with the same words, the first in STATED_EXTRAS' order keeps it. Only
  * facts that apply to this person count (a fact never offered takes nothing away). Returns the facts NOT to offer.
  */
-/** A words fact whose value the story does not write word for word (the reading's own wording). */
-function modelWorded(entry: { fact: string; value: string }, story: string): boolean {
-  if (READ_FACTS[entry.fact as keyof typeof READ_FACTS]?.type !== "words") return false;
-  const plain = (text: string) => text.toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(/[.,;:!?]+$/, "").trim();
-  return !plain(story).includes(plain(entry.value));
-}
-/** Whether two held words lie in one story sentence (either holds the other, or both are in the same sentence). */
-function sameSentenceOf(story: string, one: string, two: string): boolean {
-  const plain = (text: string) => text.toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(/[.,;:!?]+$/, "").trim();
-  const [a, b] = [plain(one), plain(two)];
-  if (!a || !b || a.split(" ").length < 3 || b.split(" ").length < 3) return false;
-  if (a.includes(b) || b.includes(a)) return true;
-  return sentences(story).map(plain).some((sentence) => sentence.includes(a) && sentence.includes(b));
-}
-
 /** Whether a quote is in the same story sentence as any of the claim's quotes (the amount claimed against the person). */
 function claimSentenceOf(story: string, quote: string, claimQuotes: (string | undefined)[]): boolean {
   const plain = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
@@ -203,14 +188,8 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   // The facts the AI reading stated, kept only when checkedStated finds the quote in the story and the value in the quote
   // (design step 5): they win over the rules reader's; the rules reader reads the rest.
   const checked = reading?.stated?.length ? checkedStated(reading.stated, story).kept : [];
-  // A words fact is held in the story's own sentence (heldValueOf: the same words every reading; rule (r)). One sentence,
-  // one fact (site owner, 8 Dec 2026): a words fact the reading worded in its own terms (kept by the owner's answer 2)
-  // never takes a story sentence another kept fact already holds (full run 48236441612 on #713, story 8: "Repayment of
-  // the unpaid $4,000 loan" was held as the story's whole first sentence, which "What was agreed" already holds, and the
-  // sentence showed twice on six pages). It is then not read, as on main, where its wording was rejected.
-  const held = checked.map((entry) => ({ entry, value: heldValueOf(entry, story) }));
-  const kept = held.filter(({ entry, value }, index) => !(modelWorded(entry, story) && held.some((other, at) => at !== index && sameSentenceOf(story, other.value, value))));
-  if (kept.length) next.readStated = Object.fromEntries(kept.map(({ entry, value }) => [entry.fact, { value, quote: entry.quote }]));
+  // Each fact the reading kept, in its own words with its quote as the source (heldValueOf).
+  if (checked.length) next.readStated = Object.fromEntries(checked.map((entry) => [entry.fact, { value: heldValueOf(entry, story), quote: entry.quote }]));
   // The facts it said are missing or unclear, kept by id. A fact the story states is never asked (owner): the list never
   // removes a value a reader found in the story (a live run showed the reading calling a stated $950 unclear).
   const unclear = readFactIds(reading?.missing);

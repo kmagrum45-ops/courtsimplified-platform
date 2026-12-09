@@ -37,3 +37,288 @@ sentence; the record's one copy (`storyStated`) for the value.
 
 grep `amountPaid|Paid so far|PAID SO FAR` over src/, app/, tests/ and scripts/; grep the callers of `reviewLines(` and
 `heldExtraLines(`; the judge's reports on #713 (story 26 reader) for the words on screen.
+
+## The fact (decision 2): whether the other party is a person or a company
+
+Site owner, 9 Dec 2026: when the story makes it clear (a pronoun such as "she" or "he", or a business name), the reading
+fills it as a fact with its quote; the question is asked only when the story does not say. Story b0 ("she said she is not
+happy ...") got page 1's "Defendant 1: a person or a company?" with nothing filled, because the other party has no name
+and only a named party's offer carries a kind (parties.ts storyPartyOffers, isCompanyName).
+
+Every place (grep `kindToAsk`, `PERSON_OR_COMPANY`, `party.kind`, "a person or a company" over src/ and app/):
+- Asked: app/_components/PartiesStep.tsx:262-268 (shown while `!party.kind` and no named offer carries a kind);
+  copy src/lib/case-system/copy/flowCopy.ts:64 `PERSON_OR_COMPANY`; src/lib/case-system/parties/parties.ts:127 `kindToAsk`.
+- Held: the parties record, `party.kind` (parties.ts:38), set by PartiesStep `setKind` and by withOfferAccepted (:569).
+- Read (new): src/lib/case-system/caseFile/readingStated.ts `READ_FACTS.otherPartyKind` ("person" or "company", checked
+  in code against its quote: a person needs "she", "he", "her", "him" or "his" in the quote; a company a business word or
+  suffix), held through withStoryStated and storyReadOf like every stated fact.
+- Used by: otherParty.ts (`parties[].kind`), the forms' person/company boxes (formContext.ts:45) once held.
+- Judge: tests/browser/judge/stories.ts story b0 gains the expectation "a person", quote "she said she is not happy ...".
+
+## The fact (owner's note of 9 Dec 2026): the reading understands the story as a person does
+
+The audit below (a separate read-only agent, 9 Dec 2026) is the list of every place our code or the reading's
+instructions narrow or override what the model understood: file:line, what it removes, an example, and a category (A law,
+safety or privacy; B grounding in the story's words; S4 the person's own answer wins; C narrowing to remove). What
+this branch removes and keeps is in "Done in this branch" at the end.
+
+
+Worktree: C:/Users/kmagr/cs-b0, branch fix/b0-part2. Read-only. No model call was made.
+
+Categories:
+- **A**: required by law or safety (exclusive tribunals, the $50,000 limit, construction liens before the AI per s. 2a; the danger check; names hidden for privacy). Also listed as A: s. 2a's "procedure only from the map".
+- **B**: quote-grounding (the item points to real words or a real id: the QUOTE is in the story, the id is on the site's list, the reading is of this story).
+- **C**: narrowing not required by law, safety or quote-grounding (instructions forbidding inference, value-in-quote word checks, keyword lists, rules readers that replace or compete with the reading, "exactly one" rules, caps).
+- **S4**: the person's own answer wins over the reading (CLAUDE.md s. 4). Not a narrowing of the reading by a guess of ours. Listed so it is not mistaken for C.
+
+"Verified" means I ran the pure function on the input (npx tsx, scratchpad scripts b0check.ts and b0check2.ts; no network, no model).
+
+### src/lib/case-system/understanding/understandCase.ts
+
+| file:line | what it removes / overrides | example | cat | note |
+|---|---|---|---|---|
+| understandCase.ts:238 | Prompt for `stated`: "Only facts the story actually states, never a guess." | The b0 outcome ("they refuse to pay me the 4000 they owe me" means they want $4,000) was not returned as `wants` | C | The main cause the owner named. It contradicts line 215 ("facts they gave or that follow plainly from what they said") |
+| understandCase.ts:238 | "For an amount, the amount as the story writes it" | It forbids a computed balance: contract 6000 minus deposit 2000 is 4000 when the story never writes 4000 | C | |
+| understandCase.ts:238 | "For a date, YYYY-MM-DD when the story gives the day, otherwise the month and year as the story writes them" | "we signed a contract the day before" (Nov 3) cannot become 2026-11-02 | C | |
+| understandCase.ts:238 | "For words, use the story's own words" | Forbids "2000 deposit paid; 4000 unpaid", "tiles" for "toiles" | C | Pairs with the code check at readingStated.ts:242 |
+| understandCase.ts:238 | "quote the exact words of the story ... copied word for word (a whole sentence or clause)" | | B | Grounding. Keep |
+| understandCase.ts:236 | `kinds`: "only kinds their facts actually describe"; "Use [] for any other court" | A Civil-or-unclear reading returns no kinds | C | Mild |
+| understandCase.ts:240 | `missing`: only ids from the list | | B | Fine. Its output is then mostly ignored (see storyStated.ts:216) |
+| understandCase.ts:505 | Saved-case facts line: "take it from their words only if they give it" | The model is told not to infer a fact the record lacks | C | Mild; same direction as :238 |
+| understandCase.ts:757 (with route.ts:60) | The home reading always runs `intakeOnly`. Its message has no TODAY line, no step map and no law list | The prompt still asks for `advice`; with no list given, validAdvice drops every id. Relative dates ("last week") cannot be placed | C | :758 is dead code (a second `return`) |
+| understandCase.ts:780 | Intake add-on: "Do not generate procedural steps, forms, deadlines, evidence guidance or legal points ... step:null, points:[]" | | A | s. 2a. Risk: "evidence guidance" may make the model drop the `evidence` FACT (not verified) |
+| understandCase.ts:173-179 | Caps: MAX_QUESTIONS 4, MAX_FACTS 10, MAX_POINTS 12, MAX_KINDS 5 | An 11th fact row is cut | C | |
+| understandCase.ts:262 (used :319, :323, :334, :340, :379) | `str()` truncates: summary 1200 chars, fact label 60, fact value 240, title 160, stage 400 | A long summary is cut mid-sentence | C | |
+| understandCase.ts:275-300 (applied :319 summary, :323 fact values, :334 titles, :341 why, :379 stage) | `withoutLaw` drops every sentence matching STATES_LAW: "must", "shall", "deadline", "act", "is/are due", "entitled", "time limit" | Verified: "The remaining $4,000 is due and she refuses to pay." and "She says she must be happy with the tiles first." were both dropped from a summary | C | The purpose is s. 2 (no unsourced law). The regex is far wider than law: it removes the person's own facts |
+| understandCase.ts:176, :327 | A fact row labelled "Your side" / "Role" / "Position" is dropped | | C | Minor: the side is kept as `suggestedSide` |
+| understandCase.ts:304-307, :381 | `modelQuestionsNeverShown`: every question the model wrote is discarded | | C | Owner's decision of 19 Nov; not law, safety or grounding |
+| understandCase.ts:348-349 | Questions under 8 chars or citing law dropped | | C | Moot: all questions are dropped at :381 |
+| understandCase.ts:362 | The whole reading is discarded (`unavailable`) when the summary is empty after withoutLaw and there are no points | In intake mode points are always [], so a summary whose every sentence has "must"/"due"/"act" loses the whole reading, `stated` included | C | Rare, but it fails everything at once |
+| understandCase.ts:365, :400-405 | validStep: the id must be a real, non-special step of the main court's map | | B | Id grounding. In intake mode the step is set to null anyway (:692) |
+| understandCase.ts:366, :471-475 | validKinds: kinds kept only when the main court is small-claims; at most 5 | A reading that says "unclear" or "civil" for a $4,000 claim keeps no kinds | C | The membership filter itself is B |
+| understandCase.ts:367, :446-452 | statedEntries: at most 30 entries; value cut at 400 chars, quote at 600; non-string entries dropped | | C | The shape check is B; the caps are C |
+| understandCase.ts:368 | `missing` capped at 30 | | C | Minor |
+| understandCase.ts:369, :456-459 | validAdvice: kept only for small-claims; ids must be on the list; at most MAX_ADVICE | | C | The membership filter is B |
+| understandCase.ts:370 | `gaps`: at most 8, each 200 chars | | C | Minor; never shown |
+| understandCase.ts:393, :727 | Points stating a step, form or deadline are dropped (isMapOwnedProcedure) | | A | s. 2a |
+| understandCase.ts:418-443 | withFixedRegime: a lien or a claimed amount over $50,000 (keyword reader fixedRegimes.ts) sets the court to civil, clears kinds and advice, and replaces the step with lienStepFor | | A | s. 2a |
+| understandCase.ts:651-666, :677-678 | tribunalFirstUnderstanding: a keyword tribunal match returns before the model is called (no summary, no facts) | | A | s. 2a. Keyword-based (keywordCourtArea) |
+| understandCase.ts:633 (withSituation) | The person's start answer for side replaces the model's side | | S4 | Keep |
+| understandCase.ts:608-615, :646 | withoutFilingStatus: once the person has said whether anything was filed, the reading's fact rows about filing are dropped by regex; only "$" parts survive | "Court filing: Nothing filed" row dropped | S4 | Done by regex (aboutWhetherFiled, :568-577), so other rows that only mention "court" can go too |
+| understandCase.ts:634-643 | Questions about filing, service, stage or side dropped once answered | | S4 | Moot (questions dropped at :381) |
+| understandCase.ts:691 | `questions` replaced by homeQuestionsFor(court, side): the site's fixed list | | C | See factQuestions.ts |
+| understandCase.ts:692 | Intake mode blanks `stage` (the model's plain sentence on where things stand) and `step` | "You have not started a claim yet" is never shown on the home card | C | Step blanking is s. 2a (A). The plain stage sentence is C |
+
+### src/lib/case-system/caseFile/readingStated.ts
+
+| file:line | what it removes / overrides | example | cat | note |
+|---|---|---|---|---|
+| readingStated.ts:29-66 | READ_FACTS: the model may state only these ~22 facts. Anything else has no id and is lost from `stated` | b0: "she said she is not happy with the look of the toiles" has no fact for the person BRINGING the claim (responseFacts, :55, is for the person sued only); no fact for "the work is finished" | C | |
+| readingStated.ts:39 | paymentHistory "means: what has been paid, and what has not" invites a summary, which the words check (:242) then rejects | Verified: "2000 deposit paid; 4000 unpaid" rejected | C | The "means" line and the check contradict each other |
+| readingStated.ts:55 | responseFacts: only for the person being sued | | C | |
+| readingStated.ts:57-58 | courtLocation / rightCourtLocation: only a city | | C | Minor |
+| readingStated.ts:300 | A fact id not on the list is rejected | | B | |
+| readingStated.ts:303 | The quote must be at least 3 words | "4000 owed" as a quote is rejected | B | Strict, but grounding |
+| readingStated.ts:304 | The quote must be in the story word for word (case, spacing and quote marks aside) | A quote with "tiles" for "toiles", or with an added comma, is rejected | B | Keep. Punctuation-strict |
+| readingStated.ts:305, :207-245 | valueInQuote: the VALUE must be in the quote, by type | | C | Per type below |
+| readingStated.ts:211-214 | name: the name must be in the quote word for word, no brackets, not "my ...", fitsFactType | | C | Low harm: an invented name is a real risk. Brackets: a privacy label left unrestored (A) |
+| readingStated.ts:215-226, :157-199 | amount: "$" amount in the quote, or a bare figure with a MONEY_WORDS word within 4 words; a 19xx/20xx figure only within 3 words after a money word; never a date, unit, %, phone | Verified: "she sent 2000 by e-transfer to start" rejected ("sent" is not a money word). A computed 4000 not written in the quote is rejected. "4k" and "four thousand" fail (no 2-digit bare figure) | C | |
+| readingStated.ts:227-235 | date: an ISO value must be a date findDates reads in the quote; a month-year must be written there | "the day before" (2026-11-02) and "last Tuesday" are rejected | C | |
+| readingStated.ts:242-244 | words: every content word (3+ letters, not a stop word) of the value must be in the quote | Verified rejected: wants "payment of the 4000 they owe" ("payment"); wants "the $4,000 owed for the bathroom renovation" ("owed", "bathroom", "renovation"); agreementTerms with "2026-11-02"; responseFacts "tiles" for "toiles" | C | The check the owner named. The comment at :236-241 says the owner's answer 2 (the model's wording allowed) was deferred to part 3 |
+| readingStated.ts:307 | courtLocation must be a saved Small Claims court city that the quote writes (writesCity) | | C | Minor |
+| readingStated.ts:309, :100-155 | yes-no: kept only when keyword lists over the quote show the answer (DEFENCE/FILED/DENY, PERSON_ACTED/TO_CONTRACTOR, MEDIUM/PUT_OUT/OTHER_CHANNEL) | Verified: defenceFiled "No" from "he never responded to the claim" rejected | C | |
+| readingStated.ts:312 | settlementEfforts kept only when the quote has I/we/my/our/me/us | "A demand letter went out on May 2" rejected | C | |
+| readingStated.ts:313 | Only the first entry per fact is kept | Two evidence entries (photos; texts): the second is dropped | C | |
+| readingStated.ts:261-276, :291 | heldValueOf: a words fact's value is REPLACED by the story's words: the value when the story writes it, else the story sentence (25 words or fewer), else the quote | wants "the 4000 they owe me" would show as the whole first sentence "i did some work for a client and they refuse to pay me the 4000 they owe me." | C | |
+| readingStated.ts:82-93 | readingAnswersOf: the newspaper fact is used unless the reading marked it unclear | | — | Not a narrowing: it honours the model. The only place `missing` is read |
+
+### src/lib/case-system/flow/storyStated.ts
+
+| file:line | what it removes / overrides | example | cat | note |
+|---|---|---|---|---|
+| storyStated.ts:73-79 (storyReadOf) | The rules reader (statedInStory) is merged UNDER the reading. Every fact the reading did not keep is filled from regex readers, except READING_ONLY_FACTS (:61) | Verified on a b0 variant ending "i asked her to pay the rest.": the rules reader gives noticeToContractor "Yes" (the contractor asking the client to pay) and settlementEfforts | C | The comment (:73-77) says this was kept on purpose: "a fact the story states is never asked" |
+| storyStated.ts:73-76, :214-217 | The model's `missing`/unclear list is stored as readUnclear and never removes a rules-reader value. It is read only for the newspaper fact (readingStated.ts:91) | The model says the amount is unclear (two amounts); the rules reader's amount is offered anyway | C | The model's judgement of "unclear" is overridden |
+| storyStated.ts:82-86 | claimsOfStory (regex roles) replaces the reading's amount when it equals the regex "against" amount | Story 26: reading $1,800 becomes $3,000 | C | |
+| storyStated.ts:205 | checkedStated (see readingStated.ts) | | B/C | |
+| storyStated.ts:153-165, :211-212 | A model-worded words fact is dropped when another kept fact's held value is in the same story sentence | Story 8: wants "Repayment of the unpaid $4,000 loan" dropped because "What was agreed" holds that sentence | C | |
+| storyStated.ts:222-226 | The reading's facts table (label/value) is used only for a total amount, through AMOUNT_LABELS regex and inTheStory | | C | The table's other rows are not used by the Small Claims flow |
+| storyStated.ts:236 | A slot the person answered, removed or said "No" to is not offered | | S4 | Keep |
+| storyStated.ts:240, :167-173 | For the person being sued, `wants` is dropped when its quote shares a sentence with the claim amount | | C | |
+| storyStated.ts:175-189, :245-250 | sentenceHeldElsewhere: an extra fact whose words lie inside another extra fact's words is not offered | Story 12: "What was paid" dropped inside "The facts you disagree with" | C | |
+| storyStated.ts:252 | factApplies: an extra fact is offered only when the registry says it applies to this side and kind | A reading's responseFacts for the person bringing the claim is never offered | C | |
+| storyStated.ts:253-254 | contractPrice / amountPaid dropped when parseRecordedAmount cannot read the value | | C | Minor |
+| storyStated.ts:266-271 | otherPartyDescribed dropped when any reader (incl. the regex name reader) finds a name, or when the value is not in the story word for word | | C | |
+| storyStated.ts:287-292 | readingOfSections: the whole reading is ignored unless the story starts with the text it was read from | Fixing a typo in the first line drops the reading until it is read again | B | Staleness grounding |
+| storyStated.ts:296-297 | kinds kept only when on the Small Claims list | | B | |
+| storyStated.ts:107-112 | kindChoices: the reading's kinds first; every kind behind "Show all kinds" | | — | Not a narrowing |
+
+### src/lib/case-system/flow/storyAnswers.ts
+
+| file:line | what it removes / overrides | example | cat | note |
+|---|---|---|---|---|
+| storyAnswers.ts:32-36, :50-52 | onlyKindRead: a kind is written only when the reading names exactly one | The reading's best fit is lost when it also lists a second kind; the person is asked | C | The comment (:9-16) records why (stories 13 and 15) |
+| storyAnswers.ts:58-65 | yes/no answers written from storyReadOf, which includes the rules reader | Verified above: noticeToContractor "Yes" from the contractor's own request for payment, written when that question is on page 1's list | C | |
+| storyAnswers.ts:68-70 | Court office written only when courtCityIn finds a saved city | | C | Minor |
+
+### src/lib/case-system/caseFile/factQuestions.ts and the home card
+
+| file:line | what it removes / overrides | example | cat | note |
+|---|---|---|---|---|
+| factQuestions.ts:56-70 | HOME_QUESTIONS: a fixed 2-3 questions per court and side | | C | |
+| factQuestions.ts:86-93 | homeAsks decides from the rules reader (statedInStory), "never the model's reading" (:82) | The model's checked `stated` never stops a home question | C | |
+| factQuestions.ts:100-107 | homeQuestionsFor: with the side unknown, only questions both sides share | | S4 | Side from the person only |
+| app/_components/CaseUnderstandingCard.tsx:128 | The model's facts table is not shown on the home card for Small Claims | | C | |
+| app/_components/CaseUnderstandingCard.tsx:93 | Card questions filtered by homeAsks (rules reader) | | C | |
+| app/_components/CaseUnderstandingCard.tsx:76 | The model's side is shown only as a suggestion while the person has given none | | S4 | |
+
+### src/lib/case-system/intakeReview.ts
+
+| file:line | what it removes / overrides | example | cat | note |
+|---|---|---|---|---|
+| intakeReview.ts:800-820, :851-852 | SMALL_CLAIMS_KIND_CUES keyword table and the owedForWork regex pick a kind | b0: "renovations" leads to "Work or a service you paid for (e.g. a contractor)", the wrong side's kind ("refuse to pay" is not in owedForWork, and "deposit" excludes it) | C | Probably dormant for Small Claims: IntakeReviewPanel is not rendered for small-claims (IntakeRecovery.tsx:703). Reachable through continueNeeds/undecidedStoryOffers (:593, :994) only if a Small Claims checkpoint is in "reviewing" |
+| intakeReview.ts:840 | statedInStory with the strict one-click amount rule | | C | Same review path |
+| intakeReview.ts:845 | sideFromStory (regex) offered as the role | | C | Suggestion only |
+| intakeReview.ts:898-905 | statedInStory: the one rules reader. Callers: storyStated.ts:78, :223; factQuestions.ts:89; statedProposals.ts:57; guidedFields.ts:27; IntakeRecovery.tsx:838; FamilyStatusTriage.tsx:138; IntelligenceOverviewPanel.tsx:260 | | C | It competes with the reading (Small Claims) or replaces it (Civil/Family chat offers, the role at the start, the overview panel) |
+
+### src/lib/case-system/caseFile/storyReader.ts (the rules reader behind statedInStory)
+
+| file:line | what it removes / overrides | example | cat | note |
+|---|---|---|---|---|
+| storyReader.ts:53-65, :182 | whenItHappened: the first date not after a deadline word | | C | Fills whenHappened when the reading kept none |
+| storyReader.ts:75-86, :210 | AGREED/HIRED_TO regex for agreementTerms | b0's "we signed a contract ... for the amount of 6000" does not match AGREED | C | |
+| storyReader.ts:96-109, :212-215 | PAID and SETTLE regex | | C | Excluded from storyReadOf by READING_ONLY_FACTS; still in quotesOf for other callers |
+| storyReader.ts:115-122, :219 | AUDIENCE regex sets publicationAudience, which changes the defamation question's words (missingFacts.ts:244-246) | | C | |
+| storyReader.ts:127-147, :221 | defenceFiledOf regex | | C | |
+| storyReader.ts:135-139, :223 | ASKED_CONTRACTOR regex for noticeToContractor | Verified: "i asked her to pay the rest." gives "Yes" | C | Not role-aware |
+| storyReader.ts:151-159, :225 | completionDateOf (FINISH_BY) | | C | |
+| storyReader.ts:167-174, :227-229 | ownClaimSentenceOf (OWN_MONEY + "$") | | C | |
+| storyReader.ts:184-185 | offeredAmount (storyOffers.ts) | Verified b0: "$4,000" | C | |
+| storyReader.ts:186-187 | goalFromStory: only "I want/need/would like" sentences | b0 has none, so no `wants` from the rules either | C | |
+| storyReader.ts:197-200 | sideFromStory | | C | |
+| storyReader.ts:201-208 | Civil/Family kinds, filed papers, other party by regex | | C | |
+| storyReader.ts:217 | evidenceIn regex | | C | |
+
+### app/builder/_components/storyAnswers.ts (regex readers)
+
+| file:line | what it removes / overrides | example | cat | note |
+|---|---|---|---|---|
+| storyAnswers.ts:187-189 | amountFromStory (claimAmount.ts KINDS roles) | | C | |
+| storyAnswers.ts:193-197 | onlyDollarAmount: "exactly one" amount or none | | C | |
+| storyAnswers.ts:205-208, :216-227 | oneClickQuote / amountOfferFromStory | | C | |
+| storyAnswers.ts:243-279 | goalFromStory | | C | |
+| storyAnswers.ts:240, :251 | HARM words: a goal with harm words is never offered | | A | Safety |
+| storyAnswers.ts:168-178 | readSideOfStory / sideFromStory | | C | |
+| storyAnswers.ts:597 | namesInStory | | A / C | A when it picks names to hide; C as the other-party fallback (storyOffers.ts:129) |
+| storyAnswers.ts:821-828 | courtDateFromStory | | C | |
+| storyAnswers.ts:843-854 | kindsFromStory | | C | |
+| storyAnswers.ts:862-875 | FAMILY_KIND_CUES | "only the words themselves, never a reading of the facts" (:860) | C | |
+| storyAnswers.ts:883-901 | CIVIL_KIND_CUES | | C | |
+
+### src/lib/case-system/caseFile/storyOffers.ts
+
+| file:line | what it removes / overrides | example | cat | note |
+|---|---|---|---|---|
+| storyOffers.ts:49-52 | readingFactsOf: reading ignored unless the story starts with the text it read | | B | Staleness |
+| storyOffers.ts:60-76 | inTheStory: the reading's amount is accepted only when the story writes it with "$" (or "quote/estimate N"), or a sum of such | Verified: reading row "Amount owed: 4000" for b0 is not taken from the reading (no "$"); the regex reader supplies $4,000 instead ("from": "story") | C | |
+| storyOffers.ts:79-83 | AMOUNT_LABELS: the reading's amount row is used only when its LABEL matches a keyword | A row labelled "Balance" or "What they owe" is ignored | C | |
+| storyOffers.ts:93-97 | moneyMentions "against" amount comes before the reading | | C | |
+| storyOffers.ts:105, :107 | One-click and own/against rules skip the reading's row | | C | |
+| storyOffers.ts:126-133 | smallClaimsOtherSideIn: a business, else exactly one person name | Two people named: nothing offered | C | |
+| storyOffers.ts:135-144 | offeredOtherParty order: checked stated name, then label-matched facts, then regex readers | | C | Fallback chain |
+
+### src/lib/case-system/caseFile/amounts.ts
+
+| file:line | what it removes / overrides | example | cat | note |
+|---|---|---|---|---|
+| amounts.ts:32-39 | claimsOfStory: two different amounts in one role means none | | C | Used to override the reading at storyStated.ts:82-86 |
+| amounts.ts:67 | Non-flow file: the claim against the person from the regex | | C | Minor |
+
+### src/lib/case-system/caseFile/understoodOtherParty.ts
+
+| file:line | what it removes / overrides | example | cat | note |
+|---|---|---|---|---|
+| understoodOtherParty.ts:20, :40 | The reading's other-party row is read only when its LABEL matches OTHER_SIDE_LABEL | Verified: label "Homeowner" with "Dana Testfield" gives null | C | |
+| understoodOtherParty.ts:47-52 | Not-a-name words, witness sentences | | C | Defensible |
+| understoodOtherParty.ts:55-56 | A friend or relative only when otherSideIn's regex ties them to the debt | | C | |
+
+### src/lib/case-system/caseFile/storyFacts.ts, storyLines.ts, missingFacts.ts, intake/statedProposals.ts
+
+| file:line | what it removes / overrides | example | cat | note |
+|---|---|---|---|---|
+| storyFacts.ts:60-113 | otherSideIn / businessOtherSideIn / roleOtherSideIn regex | | C / A | A where it picks names to hide (requestNames.ts:27) |
+| storyFacts.ts:263 | evidenceIn regex | | C | |
+| storyLines.ts:34-89 | The case page's "What we have so far" lines come from regex readers only (lostPay, costs, injury, witness, evidence ...), never the reading | | C | Display only, but it is a second reading shown beside the first |
+| storyLines.ts:91 | Safety line (DANGER_WORDS) | | A | |
+| missingFacts.ts:43-58 | storyFormValues: extractNarrativePrefill (an older rules reader) for the form boxes | | C | |
+| missingFacts.ts:121-134 | storyQuoteFor: a Form 7A element found by 2-word overlap | | C | |
+| statedProposals.ts:55-77 | Adds rules-reader offers where the chat AI proposed none | | C | Additive, not overriding |
+
+### Privacy and fixed regimes
+
+| file:line | what it removes / overrides | example | cat | note |
+|---|---|---|---|---|
+| privacy/nameLabels.ts:62-89 | Known names replaced with labels before the model; put back after | | A | |
+| security/requestNames.ts:25-41, :75, :98 | Names from regex readers and party records hidden | | A | |
+| security/requestNames.ts:82-84 (privacy/nameFallback.ts) | Every capitalised run not on the allowlist is hidden as "[name N]" | A business, product or street ("Home Depot") reaches the model as "[name 2]" | A | Over-broad by design (its header says so); it narrows what the model can understand |
+| app/api/case/understand/route.ts:33, :48 | Signed in only: guests get no reading | | A | Privacy rule (guest removal) |
+| intelligence/fixedRegimes.ts:136-144, :189-218 | Construction lien and over-$50,000 by regex | | A | |
+| intelligence/fixedRegimes.ts:245-253 | Exclusive tribunal by keyword (keywordCourtArea) | | A | |
+| intelligence/fixedRegimes.ts:71-76 | lienStepFor replaces the model's step | | A | s. 2a |
+
+### Other AI readers (outside the home reading, same pattern)
+
+| file:line | what it removes / overrides | example | cat | note |
+|---|---|---|---|---|
+| intake/extractIntakeFacts.ts:43-46, :160-163 | Prompt: claimFiled, claimServed, defenceFiled, notedInDefault "only if the story explicitly says"; "Never infer it" | | C | The chat's fact extraction |
+
+### Summary count
+
+Rows by category, counted by script over the tables (a row tagged "A / C" or "B/C" is counted under its first letter; "—" rows are not narrowings):
+
+| Category | Rows |
+|---|---|
+| A (law, safety, privacy, s. 2a) | 14 |
+| B (quote, id or staleness grounding) | 10 |
+| C (narrowing not required) | 96 |
+| S4 (the person's own answer wins) | 6 |
+| Not a narrowing | 2 |
+
+The b0 losses trace to C items: understandCase.ts:238 (the instruction), readingStated.ts:242-244 (the words check), the value checks for amount and date, the fact list and its "means" lines, and the rules reader merged under the reading (storyStated.ts:73-79) with the model's "unclear" list ignored.
+
+## Done in this branch (the reading's understanding), 9 Dec 2026
+
+Removed (category C in the audit above):
+- src/lib/case-system/understanding/understandCase.ts:238 the `stated` instruction "Only facts the story actually states,
+  never a guess", "the amount as the story writes it", the date "as the story writes" it, "the story's own words": now
+  what the story says or plainly means (a balance worked out from its figures, "the day before" as a date, what the
+  person wants when they say they are owed), each with its quote word for word.
+- understandCase.ts intakeUserPrompt: today's date added (relative dates can be placed); the dead second `return` deleted.
+- understandCase.ts parseUnderstanding: a reading whose summary `withoutLaw` empties is no longer thrown away when it
+  states facts.
+- src/lib/case-system/caseFile/readingStated.ts valueInQuote: the value no longer has to be written in its quote (the
+  content-word check on words, the money-word list and bareFigureIsMoney on amounts, the date-as-written check). Kept:
+  the quote in the story word for word (B), a name written in the story (an invented name is never kept), yes/no form
+  and its quote check (a wrong yes/no changes which law is shown: the newspaper notice, the default steps), a court city
+  the quote writes, the person's own act for settlementEfforts, one value per fact. New, grounding: an amount is a figure
+  the story gives or one that follows from them (a difference of two, a total of up to three), never a year or a date's
+  own digits (the owner's "in 2024 she paid me $500" test); a date is a real date.
+- readingStated.ts heldValueOf: a value not written in the story is held in the reading's own words with its quote as
+  the source, no longer replaced by a story sentence (that showed sentences twice and under the wrong label: full runs
+  48236441612, 48240093392).
+- src/lib/case-system/flow/storyStated.ts: the filter that dropped a reading-worded fact sharing a sentence (modelWorded,
+  sameSentenceOf) is deleted; it is not needed once no sentence is substituted.
+- readingStated.ts READ_FACTS.amount: the person's own claim when they are sued back (story 26), in plain words.
+
+Kept, with why:
+- The fixed-by-law rules before the AI (tribunals, the $50,000 limit, liens), the safety check, names hidden from the
+  model (A); the person's own answers winning (S4).
+- storyReadOf, reading first and the rules reader second, filling only what the reading did not keep: the site owner's
+  answer 1 of 8 Dec 2026. Tried and taken back the same day: with the rules reader cut off whenever a reading ran,
+  test:sc-flow-core and test:understood-stable failed (a reading that keeps nothing showed nothing). The story-26 amount
+  rule stays as a check on the reading (an amount equal to the claim against the person is rejected, and the person's
+  own claim fills the gap), not as a replacement.
+- flow/storyAnswers.ts onlyKindRead (a kind written only when the reading names one): stories 13 and 15 (full run
+  48231823936 and two readings each) showed the reading's order cannot choose; it waits for the review page (part 3).
+- The site's fixed question wording (site owner, 19 Nov 2026).
+
+Not yet done here: the ten direct readers (answer 1), decision 2 (person or company from the story).
