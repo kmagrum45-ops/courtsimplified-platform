@@ -346,3 +346,11 @@ scripts/verification/oneDeciderAllowed.json (`source-read`, shrink only):
 Still listed (7): IntelligenceOverviewPanel.tsx, IntakeRecovery.tsx, factQuestions.ts, statedProposals.ts,
 intakeReview.ts, guidedFields.ts, FamilyStatusTriage.tsx. The last four read Civil and Family stories: storyReadOf reads
 Small Claims only, so they need it to take the court (item F).
+Then (site owner's decision of 9 Dec 2026: finish part 2 with the Small Claims readers only):
+- app/builder/_components/IntelligenceOverviewPanel.tsx: Small Claims reads through storyReadOf; Civil and Family keep
+  the rules reader until item F.
+- app/_components/IntakeRecovery.tsx SideCrossCheck: the same.
+- src/lib/case-system/caseFile/factQuestions.ts homeAsks: no Small Claims path to move; the home card shows its
+  questions only for Civil and Family (app/_components/CaseUnderstandingCard.tsx:173), so it moves with item F.
+Left in the guard for item F's own PR (after Small Claims passes the owner's Chrome run): these three files' Civil and
+Family reads, and intakeReview.ts, statedProposals.ts, guidedFields.ts, FamilyStatusTriage.tsx.

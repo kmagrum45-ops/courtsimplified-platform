@@ -1048,7 +1048,7 @@
     "count": 1,
     "status": "second",
     "moveTo": "src/lib/case-system/flow/storyStated.ts storyReadOf",
-    "why": "the side only, from the rules' reader with no reading first; moves to the owner when storyReadOf takes the court (item F)"
+    "why": "the side cross-check reads Small Claims through storyReadOf since B0 part 2 (9 Dec 2026); the read left is the Civil and Family path, which moves with item F"
   },
   {
     "kind": "source-read",
@@ -1066,7 +1066,7 @@
     "count": 1,
     "status": "second",
     "moveTo": "src/lib/case-system/flow/storyStated.ts storyReadOf",
-    "why": "the case page overview reads the rules' reader with no reading first, so it can differ from page 2; next in B0's routing"
+    "why": "Small Claims reads through storyReadOf since B0 part 2 (9 Dec 2026); the read left is the Civil and Family path, which moves with item F"
   },
   {
     "kind": "source-read",
@@ -1084,7 +1084,7 @@
     "count": 1,
     "status": "second",
     "moveTo": "src/lib/case-system/flow/storyStated.ts storyReadOf",
-    "why": "the home page's fixed questions read the rules' reader with the reading's facts list, beside the owner; next in B0's routing"
+    "why": "homeAsks decides the home card questions, which are shown only for Civil and Family (CaseUnderstandingCard.tsx: chosenPath !== small-claims); moves with item F (site owner, 9 Dec 2026)"
   },
   {
     "kind": "source-read",

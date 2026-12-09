@@ -48,6 +48,7 @@ import { NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
 import { answerWords } from "../../../src/lib/case-system/caseFile/unsureAnswer";
 import { missingWords } from "../../../src/lib/case-system/caseFile/heldAnswer";
 import { quotesOf, statedInStory } from "../../../src/lib/case-system/intakeReview";
+import { storyReadOf } from "../../../src/lib/case-system/flow/storyStated";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "../../../src/lib/case-system/caseFile/amounts";
 import { partyNames } from "../../../src/lib/case-system/parties/parties";
 import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
@@ -257,7 +258,10 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
    */
   const isQuestionText = (value: string) => value.trim().endsWith("?");
   // What the story says, by the one story reader: a question in words only is never asked about it (C9).
-  const storyReading = quotesOf(statedInStory(caseFile?.storyText || caseFile?.savedStory || ""));
+  // Small Claims through the one owner of what the story states (storyReadOf: the reading first, the rules second; site
+  // owner, 8 Dec 2026, answer 1). Civil and Family keep the rules reader until item F brings them to the same standard
+  // (site owner, 9 Dec 2026).
+  const storyReading = caseFile?.area === "small-claims" ? storyReadOf(caseFile) : quotesOf(statedInStory(caseFile?.storyText || caseFile?.savedStory || ""));
   const candidateQuestions = [
     ...analysis.missingInformation.filter(isQuestionText),
     ...(analysis.nextBestActions || []).filter(isQuestionText),
