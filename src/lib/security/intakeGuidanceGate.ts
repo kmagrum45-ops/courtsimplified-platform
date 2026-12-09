@@ -4,6 +4,7 @@ import { getAuthenticatedOwnedCase, getAuthenticatedUser } from "../supabase/ser
 import { confirmedIntakeRevision, guidanceIsCurrent, guidanceNeedsUpdate } from "../case-system/intakeReview";
 import { withNameLabelsFor } from "../case-system/privacy/modelNameContext";
 import { bodyNameLabels, mergeNameLabels, savedCaseNameLabels } from "./requestNames";
+import { caseHalted, haltedResponse, SAFETY_HALT_KEY } from "../case-system/intake/dangerWords";
 
 type Owned = { id: string; court_path: string | null; master_result: unknown };
 type Identity = { id: string };
@@ -21,7 +22,8 @@ const refusal = (error: string, status: number) => NextResponse.json({ ok: false
 export function withConfirmedGuidance<T extends Request>(handler: (request: T) => Promise<Response>, options: { court?: string; currentAnalysis?: boolean; requireRevision?: boolean; /** A court whose guidance here needs no saved AI analysis (the new Small Claims flow: its results are built from the record by rules, site owner 27 Nov 2026). The confirmed-intake and revision checks still apply. */ noAnalysisFor?: (court: string | null) => boolean } = {}, overrides: Partial<Dependencies> = {}) {
   const deps: Dependencies = {
     authenticate: getAuthenticatedUser,
-    owned: (request, user, id) => getAuthenticatedOwnedCase(request, user as never, id, { masterKeys: ["workflowStatus", "guidanceInputRevision", "guidanceFactsRevision", "intakeCheckpoint"], intakeIdentityOnly: true }),
+    // The halt marker and the saved check come too (decision 3, 8 Dec 2026): a halted case gets no guidance from any route.
+    owned: (request, user, id) => getAuthenticatedOwnedCase(request, user as never, id, { masterKeys: ["workflowStatus", "guidanceInputRevision", "guidanceFactsRevision", "intakeCheckpoint", SAFETY_HALT_KEY, "safetyCheck"], intakeIdentityOnly: true }),
     names: (request, user, id) => getAuthenticatedOwnedCase(request, user as never, id, { masterKeys: ["intakeData", "intakeCheckpoint"] }),
     ...overrides,
   };
@@ -41,6 +43,9 @@ export function withConfirmedGuidance<T extends Request>(handler: (request: T) =
     if (typeof caseId !== "string" || !UUID.test(caseId) || ids.some(id => id !== caseId)) return refusal("Open your selected case and complete its intake review first.", 409);
     const owned = await deps.owned(request, user, caseId);
     if (!owned || owned.id !== caseId) return refusal("Case not found.", 404);
+    // THE SERVER ENFORCES THE HALT (site owner, 8 Dec 2026, decision 3): while the case has a danger result or the halt
+    // marker, no guidance or analysis route runs, whichever page or button asked (analysisSafetyGate.ts haltedResponse).
+    if (caseHalted(owned.master_result)) return haltedResponse();
     const court = options.court ?? body.courtPath;
     if (court && court !== owned.court_path) return refusal("The selected case belongs to a different court area.", 409);
     const revision = confirmedIntakeRevision(owned.master_result, owned.court_path, caseId);

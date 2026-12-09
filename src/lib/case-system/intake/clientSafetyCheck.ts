@@ -57,6 +57,7 @@ type SafetyCheckResponse = {
 
 const CLEAR: ClientSafetyResult = { classification: "clear", requestsLegalAdvice: false };
 
+
 /**
  * Runs the safety pass over a user's narrative.
  *
@@ -67,6 +68,8 @@ const CLEAR: ClientSafetyResult = { classification: "clear", requestsLegalAdvice
 export async function runClientSafetyCheck(
   storyText: string,
   accessToken?: string | null,
+  /** The case this story is for: on immediate danger the server keeps the halt marker on it (decision 1). */
+  caseId?: string | null,
 ): Promise<ClientSafetyResult> {
   if (!storyText.trim()) return CLEAR;
 
@@ -77,7 +80,7 @@ export async function runClientSafetyCheck(
         "Content-Type": "application/json",
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       },
-      body: JSON.stringify({ storyText }),
+      body: JSON.stringify(caseId ? { storyText, caseId } : { storyText }),
     });
 
     const json: SafetyCheckResponse | null = await response.json().catch(() => null);
@@ -118,12 +121,13 @@ export async function ensureSafetyChecked(
   storyText: string,
   accessToken?: string | null,
   run: typeof runClientSafetyCheck = runClientSafetyCheck,
+  caseId?: string | null,
 ): Promise<EnsuredSafetyResult> {
   let attempts = 1;
-  let result = await run(storyText, accessToken);
+  let result = await run(storyText, accessToken, caseId);
   if (result.failed) {
     attempts = 2;
-    result = await run(storyText, accessToken);
+    result = await run(storyText, accessToken, caseId);
   }
   const status = result.failed ? "failed" : result.classification === "clear" ? "clear" : "concern";
   return { ...result, status, attempts };

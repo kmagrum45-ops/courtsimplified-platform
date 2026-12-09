@@ -1063,6 +1063,8 @@ function BuilderPageContent() {
               // The safety check's record is the analyze route's (analysisSafetyGate.ts), written
               // during this analysis; masterPayload's copy is the one from when the page opened.
               ...(storedMaster.safetyCheck !== undefined ? { safetyCheck: storedMaster.safetyCheck } : {}),
+              // The halt marker is the server's (decision 1, 8 Dec 2026): the record just read keeps it, never the page's copy.
+              ...(storedMaster.safetyHalt !== undefined ? { safetyHalt: storedMaster.safetyHalt } : {}),
               workflowStatus: { ...asRecord(masterPayload.workflowStatus), ...asRecord(storedMaster.workflowStatus) },
               derivedFrom,
               intakeFacts,

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { aiLimitResponse } from "@/src/lib/security/aiRouteGuard";
 
 import { runSafetyPass } from "@/src/lib/case-system/intake/safetyPass";
+import { recordSafetyHalt } from "@/src/lib/case-system/intake/analysisSafetyGate";
 import { hasConfiguredServerAi } from "@/src/lib/case-system/intelligence/serverAiConfiguration";
 import { getAuthenticatedUser } from "@/src/lib/supabase/serverAuth";
 
@@ -21,17 +22,22 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 type SafetyCheckRequestBody = {
   storyText: string;
+  /** The case the story is for: on immediate danger the halt marker is kept on it (decision 1, 8 Dec 2026). */
+  caseId?: string;
 };
+
+const CASE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function isSafetyCheckRequestBody(value: unknown): value is SafetyCheckRequestBody {
   if (!isRecord(value)) return false;
-  const allowedKeys = new Set(["storyText"]);
+  const allowedKeys = new Set(["storyText", "caseId"]);
   if (Object.keys(value).some((key) => !allowedKeys.has(key))) return false;
 
   return (
     typeof value.storyText === "string" &&
     value.storyText.trim().length > 0 &&
-    value.storyText.length <= MAX_STORY_TEXT_LENGTH
+    value.storyText.length <= MAX_STORY_TEXT_LENGTH &&
+    (value.caseId === undefined || (typeof value.caseId === "string" && CASE_ID.test(value.caseId)))
   );
 }
 
@@ -43,6 +49,7 @@ type SafetyCheckRouteDependencies = {
   authenticate: typeof getAuthenticatedUser;
   runSafety: typeof runSafetyPass;
   hasExternalAiKey: () => boolean;
+  recordHalt: typeof recordSafetyHalt;
 };
 
 export function createSafetyCheckPost(overrides: Partial<SafetyCheckRouteDependencies> = {}) {
@@ -50,6 +57,7 @@ export function createSafetyCheckPost(overrides: Partial<SafetyCheckRouteDepende
     authenticate: getAuthenticatedUser,
     runSafety: runSafetyPass,
     hasExternalAiKey: hasConfiguredServerAi,
+    recordHalt: recordSafetyHalt,
     ...overrides,
   };
 
@@ -57,7 +65,8 @@ export function createSafetyCheckPost(overrides: Partial<SafetyCheckRouteDepende
     // Safety classification is available during intake, independently of review.
     // Paid AI still requires a server-verified session. General fixed safety
     // information is available in the intake review panel without classification.
-    if (!await dependencies.authenticate(request)) return errorResponse("Sign in required for the AI safety check.", 401);
+    const user = await dependencies.authenticate(request);
+    if (!user) return errorResponse("Sign in required for the AI safety check.", 401);
     // Per-visitor and daily AI limits (2026-10-14 audit, aiRateLimit.ts).
     const limited = await aiLimitResponse(request, "safety");
     if (limited) { console.error("Safety-check route refused: AI limit reached."); return limited; }
@@ -84,6 +93,13 @@ export function createSafetyCheckPost(overrides: Partial<SafetyCheckRouteDepende
       }
 
       const result = await dependencies.runSafety(body.storyText, apiKey);
+      // Immediate danger: the halt is kept with the case, as its owner, so a refresh, Back or a return shows the safety page
+      // first (decision 1, 8 Dec 2026). The time only; never the words or the kind. A failure to keep it is logged, and the
+      // page still halts now.
+      if (result.classification === "immediate-danger" && body.caseId) {
+        const kept = await dependencies.recordHalt(request, { userId: user.id, caseId: body.caseId }, new Date().toISOString()).catch(() => false);
+        if (!kept) console.error("Safety-check route: the halt marker could not be kept on the case.");
+      }
 
       // `reason` is deliberately never included -- SafetyPassResult marks
       // it "for internal logging only, never shown to any user."

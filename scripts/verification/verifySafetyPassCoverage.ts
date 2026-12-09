@@ -43,6 +43,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { caseHalted as caseHaltedRule } from "../../src/lib/case-system/intake/dangerWords";
 
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
 const INTAKE_DIR = path.join("app", "builder", "_components");
@@ -152,6 +153,8 @@ function main(): void {
   }
 
   verifyCheckBeforeEveryAnalysis();
+  verifyHaltOffersNoWayOn();
+  verifyHaltKeptAndEnforced();
 
   console.log(`\n${failures === 0 ? "All checks passed." : `${failures} check(s) FAILED.`}`);
   if (failures) process.exitCode = 1;
@@ -233,6 +236,119 @@ function verifyCheckBeforeEveryAnalysis(): void {
       check(`${file} goes through ensureSafetyChecked, not the bare runClientSafetyCheck`, false);
     }
   }
+}
+
+/**
+ * THE HALT OFFERS NO WAY ON (owner's note, 8 Dec 2026, item 2). The halt's own words say "this intake cannot continue
+ * right now"; page 1 still drew its Continue under them (seen live on the #705 preview). The property: in every screen
+ * that keeps a halt (a `safetyHalt` state), every control that moves the person on -- a button or callback that runs
+ * continueToIntake, handleAnalyze or openIntake, the questions (<CaseQuestions>) and the reading card
+ * (<CaseUnderstandingCard>) -- sits inside a block drawn only when no halt shows: `{safetyHalt ? null : ...}`.
+ * A new way on added anywhere on such a screen, outside that block, fails here. Family keeps no halt (it continues by
+ * the decision recorded in FamilyIntake.tsx), so it is not a halting screen and is not checked.
+ */
+export function wayOnOutsideHalt(text: string): string[] {
+  const gated: Array<[number, number]> = [];
+  const opener = /\{\s*safetyHalt\s*\?\s*null\s*:/g;
+  for (let found = opener.exec(text); found; found = opener.exec(text)) {
+    let depth = 0;
+    for (let at = found.index; at < text.length; at += 1) {
+      if (text[at] === "{") depth += 1;
+      else if (text[at] === "}") { depth -= 1; if (depth === 0) { gated.push([found.index, at]); break; } }
+    }
+  }
+  const wayOn = /\b(?:onClick|onDone|onContinue)=\{[^\n]*?\b(?:continueToIntake|handleAnalyze|openIntake)\b|<CaseQuestions\b|<CaseUnderstandingCard\b/g;
+  const outside: string[] = [];
+  for (let found = wayOn.exec(text); found; found = wayOn.exec(text)) {
+    if (!gated.some(([start, end]) => found!.index > start && found!.index < end)) {
+      outside.push(`line ${text.slice(0, found.index).split("\n").length}: ${found[0].slice(0, 60)}`);
+    }
+  }
+  return outside;
+}
+
+/** The way-on handlers a screen defines (continueToIntake, openIntake, handleAnalyze) whose first statement (comments
+ * aside) is not `if (safetyHalt) return;`. */
+export function handlerWithoutHaltReturn(text: string): string[] {
+  const out: string[] = [];
+  const def = /(?:async\s+)?function\s+(continueToIntake|openIntake|handleAnalyze)\s*\([^)]*\)[^{]*\{/g;
+  for (let found = def.exec(text); found; found = def.exec(text)) {
+    const body = text.slice(found.index + found[0].length).split("\n").map((line) => line.trim()).filter((line) => line && !line.startsWith("//"));
+    if (!/^if \(safetyHalt\) return;/.test(body[0] ?? "")) out.push(found[1]);
+  }
+  return out;
+}
+
+/**
+ * THE HALT IS KEPT AND ENFORCED (site owner, 8 Dec 2026, decisions 1 to 4). Properties:
+ *  1. caseHalted (clientSafetyCheck.ts) is the one rule: the marker (time only) or a saved immediate-danger result halts;
+ *     distress, clear, a failed check or nothing does not.
+ *  2. The pages show the safety page first for a halted case: the intake screens (IntakeRecovery.tsx, which holds page 1,
+ *     page 2 and the Civil and Family intakes) and every case page (app/cases/[id]/layout.tsx).
+ *  3. The server refuses: the guidance gate (every guidance route), the page 1 reading (which also checks the story again
+ *     before reading it) and each analyze route on its own immediate-danger result.
+ *  4. The safety-check route keeps the marker on the case; the marker carries no words (only `at`).
+ *  5. Page 1 runs the safety pass before the tribunal rule (decision 2).
+ * Fails when any of these places stops reading the rule, or a new analysis door skips the gate.
+ */
+function verifyHaltKeptAndEnforced(): void {
+  const rule = read(path.join("src", "lib", "case-system", "intake", "dangerWords.ts"));
+  check("caseHalted is the one rule and reads the marker and the saved danger result", /export function caseHalted\(/.test(rule) && /SAFETY_HALT_KEY = "safetyHalt"/.test(rule));
+  check("halt rule: the marker halts", caseHaltedForTest({ safetyHalt: { at: "2026-12-08T00:00:00.000Z" } }) === true);
+  check("halt rule: a saved immediate-danger result halts", caseHaltedForTest({ safetyCheck: { status: "concern", classification: "immediate-danger" } }) === true);
+  check("halt rule: distress, clear, failed or nothing do not halt", [{ safetyCheck: { status: "concern", classification: "distress" } }, { safetyCheck: { status: "clear", classification: "clear" } }, { safetyCheck: { status: "failed" } }, {}, null].every((master) => caseHaltedForTest(master) === false));
+  check("halt rule: a marker with words in it is not a marker (the time only)", caseHaltedForTest({ safetyHalt: "danger" }) === false);
+
+  const recovery = read(path.join("app", "_components", "IntakeRecovery.tsx"));
+  check("the intake screens show the safety page first for a halted case (IntakeRecovery.tsx)", /if \(recovery && caseHalted\(recovery\.getSavedMaster\(\)\)\) return <Context\.Provider value=\{recovery\}><SafetyHalt page \/>/.test(recovery));
+  const layout = read(path.join("app", "cases", "[id]", "layout.tsx"));
+  check("every case page shows the safety page first for a halted case (cases/[id]/layout.tsx)", /if \(caseRecord && caseHalted\(caseRecord\.master_result\)\) return <SafetyHalt page \/>/.test(layout));
+
+  const gate = read(path.join("src", "lib", "security", "intakeGuidanceGate.ts"));
+  check("the guidance gate loads the marker and refuses a halted case before any route runs", /SAFETY_HALT_KEY, "safetyCheck"/.test(gate) && /if \(caseHalted\(owned\.master_result\)\) return haltedResponse\(\);/.test(gate));
+  const understand = read(path.join("app", "api", "case", "understand", "route.ts"));
+  const refuses = understand.indexOf("if (caseHalted(owned.master_result)) return haltedResponse();");
+  const rechecks = understand.indexOf("checkStoryBeforeAnalysis(request");
+  const reads = understand.indexOf("await understandCase(");
+  check("the page 1 reading refuses a halted case, then checks the story again, before reading it", refuses > 0 && rechecks > refuses && reads > rechecks && /if \(safety\.classification === "immediate-danger"\) return haltedResponse\(\);/.test(understand));
+  for (const court of ["small-claims", "civil", "family"]) {
+    const route = read(path.join("app", "api", court, "analyze", "route.ts"));
+    check(`the ${court} analyze route runs no analysis on its own immediate-danger result`, /if \(safety\.classification === "immediate-danger"\) return haltedResponse\(\);/.test(route) && /withConfirmedGuidance\(/.test(route));
+  }
+  const safetyRoute = read(path.join("app", "api", "intake", "safety-check", "route.ts"));
+  check("the safety-check route keeps the halt marker on the case on immediate danger", /result\.classification === "immediate-danger" && body\.caseId/.test(safetyRoute) && /recordHalt\(/.test(safetyRoute));
+  const gateFile = read(path.join("src", "lib", "case-system", "intake", "analysisSafetyGate.ts"));
+  check("the marker carries the time only", /\[SAFETY_HALT_KEY\]: \{ at \}/.test(gateFile) && /\[SAFETY_HALT_KEY\]: \{ at: record\.checkedAt \}/.test(gateFile));
+
+  const home = read(path.join("app", "_components", "HomeLocationGate.tsx"));
+  const tribunal = home.indexOf('kind: "out-of-scope", forumName: tribunalFirst.tribunal.name');
+  const checkFirst = home.lastIndexOf("checkSafetyFirst(", tribunal);
+  check("page 1 runs the safety pass before the tribunal rule (decision 2)", tribunal > 0 && checkFirst > 0 && checkFirst > home.indexOf("if (tribunalFirst.held && tribunalFirst.tribunal)"));
+}
+
+function caseHaltedForTest(master: unknown): boolean {
+  return caseHaltedRule(master);
+}
+
+function verifyHaltOffersNoWayOn(): void {
+  const halting = filesUnder("app").filter((file) => /\[\s*safetyHalt\s*,\s*setSafetyHalt\s*\]\s*=\s*useState/.test(read(file)));
+  check("screens that halt on present danger were found", halting.length >= 2, halting.join(", "));
+  for (const file of halting) {
+    const outside = wayOnOutsideHalt(read(file));
+    check(`${file} draws no way on while the halt shows`, outside.length === 0, `Put these inside {safetyHalt ? null : ...}: ${outside.join("; ")}`);
+  }
+  // The handlers themselves (the everywhere review of #706, 8 Dec 2026): a control this scan cannot see -- another
+  // component's button that reaches the handler (Civil's review panel "Show my next step" through runContinue), a retry --
+  // must not get through. Every way-on handler a halting screen defines returns first while the halt is set.
+  for (const file of halting) {
+    const unguarded = handlerWithoutHaltReturn(read(file));
+    check(`${file}: every way-on handler returns while the halt is set`, unguarded.length === 0, `Start these with "if (safetyHalt) return;": ${unguarded.join(", ")}`);
+  }
+  check("self-test: a handler with no halt return is caught", handlerWithoutHaltReturn(`async function handleAnalyze() {\n  if (x) return;\n}`).length === 1);
+  check("self-test: a handler that returns on the halt passes", handlerWithoutHaltReturn(`async function handleAnalyze() {\n  // why\n  if (safetyHalt) return;\n}`).length === 0);
+  // Self-tests: a Continue outside the block is caught; the same Continue inside it is not.
+  check("self-test: a Continue beside the halt is caught", wayOnOutsideHalt(`{safetyHalt ? <p/> : null}\n<button onClick={continueToIntake}>Continue</button>`).length === 1);
+  check("self-test: a Continue inside the halt block passes", wayOnOutsideHalt(`{safetyHalt ? null : (<>\n<button onClick={continueToIntake}>Continue</button>\n</>)}`).length === 0);
 }
 
 const isDirect = process.argv[1] ? import.meta.url === pathToFileURL(process.argv[1]).href : false;
