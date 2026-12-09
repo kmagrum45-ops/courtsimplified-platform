@@ -38,7 +38,7 @@
  *
  * Run: npm run test:reading-stated
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { checkedStated, HELD_SENTENCE_WORDS, heldValueOf, kindShownBy, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue } from "../../src/lib/case-system/caseFile/readingStated";
 import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
@@ -50,7 +50,7 @@ import { COURT_OFFICE_QUESTION, courtOfficeOf } from "../../src/lib/case-system/
 import { fullDayIn } from "../../src/lib/case-system/casePosition";
 import { storyAnswerKey, storyHeldOf } from "../../src/lib/case-system/flow/storyAnswers";
 import { dateWorkedOut, dateWrittenIn } from "../../src/lib/case-system/caseFile/readingStated";
-import { storyPendingNote } from "../../src/lib/case-system/copy/flowCopy";
+import { storyNotesForPage } from "../../src/lib/case-system/flow/storyNotes";
 import { storyReadOf } from "../../src/lib/case-system/caseFile/missingFacts";
 import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
@@ -448,7 +448,33 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("21. a story court office not yet confirmed fills no form box", !courtOfficeOf(pendingCtx.file).held && (pendingCtx.pendingAnswers ?? []).includes(COURT_OFFICE_QUESTION), JSON.stringify(pendingCtx.pendingAnswers));
   check("21. a pending fact is still held, so it is never asked again (page 1)", pendingFile.amount.state === "answered" && !missingFacts(pendingFile, "questions").some((item) => item.field === AMOUNT_Q));
   check("21. page 2 marks it \"from your story, not yet confirmed\" with its quote", reviewLines(pendingFile).some((line) => line.kind === "slot" && line.fact === "amount" && line.pending?.quote === "She owes me $4,000."));
-  check("21. the words say so", storyPendingNote({ quote: "She owes me $4,000." }).includes("from your story, not yet confirmed") && storyPendingNote({ quote: "We signed the day before.", workedOut: true }).startsWith("(worked out from:"));
+  check("21. the words say so", storyNotesForPage().pending({ quote: "She owes me $4,000." }).includes("from your story, not yet confirmed") && storyNotesForPage().pending({ quote: "We signed the day before.", workedOut: true }).startsWith("(worked out from:"));
+  // A story sentence is quoted once on a page (full run 48374682976 on 41db6cb6: story 4's sentence quoted four times on page 2 and the case page).
+  {
+    const FRIDGE = "In May 2026 I paid Testfix Appliance Repair Ltd. $1,850 to fix my fridge.";
+    const page = storyNotesForPage();
+    const shown = [page.pending({ quote: FRIDGE }), page.pending({ quote: FRIDGE }), page.pending({ quote: FRIDGE }), page.pending({ quote: FRIDGE })];
+    check("21. four lines read from one sentence quote it once on the page; the others still say \"from your story, not yet confirmed\"", shown.join(" ").split("Testfix Appliance").length - 1 === 1 && shown.every((note) => note.includes("from your story, not yet confirmed")), JSON.stringify(shown));
+    const later = storyNotesForPage();
+    const parts = [later.pending({ quote: "I paid $1,850. I want my $1,850 back." }), later.pending({ quote: "I want my $1,850 back." }), later.pending({ quote: "I paid $1,850. She never came." })];
+    check("21. a sentence already quoted is dropped from a longer quote, and a new one is still quoted", !parts[1].includes("want my") && parts[2].includes("She never came") && !parts[2].includes("I paid $1,850"), JSON.stringify(parts));
+    const worked = storyNotesForPage();
+    const dated = [worked.pending({ quote: "we signed a contract the day before." }), worked.pending({ quote: "we signed a contract the day before.", workedOut: true })];
+    check("21. a worked-out date whose sentence is already quoted still says \"worked out\"", dated[1].includes("worked out from your story, not yet confirmed"), JSON.stringify(dated));
+    const says = storyNotesForPage();
+    check("21. the story's sentence beside a confirmed figure is quoted once too", says.says("She gave me 2000.") !== null && says.says("She gave me 2000.") === null);
+    check("21. each page starts fresh: a second page quotes the sentence again", storyNotesForPage().pending({ quote: FRIDGE }).includes("Testfix"));
+    // THE GUARD: no page quotes a story sentence its own way. Only the note-maker calls the quoting words (a new copy fails).
+    const OWN_QUOTING = /\b(?:STORY_NOT_CONFIRMED|STORY_SAYS|WORKED_OUT_FROM)\s*\(/;
+    const allowed = new Set(["src/lib/case-system/flow/storyNotes.ts", "src/lib/case-system/copy/flowCopy.ts"]);
+    const sourceFiles = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
+      const full = `${dir}/${name}`;
+      if (name === "node_modules" || name.startsWith(".")) return [];
+      return statSync(full).isDirectory() ? sourceFiles(full) : /\.tsx?$/.test(name) ? [full] : [];
+    });
+    const ownQuoting = [...sourceFiles("app"), ...sourceFiles("src")].filter((file) => !allowed.has(file) && OWN_QUOTING.test(readFileSync(file, "utf8")));
+    check("21. no page quotes a story sentence its own way: only flow/storyNotes.ts calls STORY_NOT_CONFIRMED, STORY_SAYS or WORKED_OUT_FROM", ownQuoting.length === 0, ownQuoting.join(", "));
+  }
   const confirmedFile = caseFileOf(at({ initialAnswers: answersOf, storyHeld: {} }));
   const confirmedCtx = formContextOfFile(confirmedFile, []);
   check("21. once confirmed (\"Yes, this is right\" clears the marks), the amount fills its box", confirmedCtx.amount === 4000, String(confirmedCtx.amount));

@@ -44,7 +44,8 @@ import { WorkingButton } from "@/app/_components/Working";
 import { UseSuggestion } from "@/app/_components/UseSuggestion";
 import { useOfferChoices } from "@/app/_components/offerChoiceSave";
 import { ADD_IT_LATER } from "@/src/lib/case-system/copy/askCopy";
-import { NOT_KNOWN_YET, storyPendingNote } from "@/src/lib/case-system/copy/flowCopy";
+import { NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
+import { storyNotesForPage } from "@/src/lib/case-system/flow/storyNotes";
 import { answerWords } from "../../../src/lib/case-system/caseFile/unsureAnswer";
 import { missingWords } from "../../../src/lib/case-system/caseFile/heldAnswer";
 import { quotesOf, statedInStory } from "../../../src/lib/case-system/intakeReview";
@@ -393,16 +394,18 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
   const timeline = answerWords(whenDay);
 
   const heldClaims = claimsOf(caseFile);
+  // This page's story notes: each sentence of the story quoted once, in the order the lines are shown (flow/storyNotes.ts).
+  const notes = storyNotesForPage();
   const snapshotRows: Array<[string, string]> = [
     ["Court", analysis.courtPath === "small-claims" ? "Small Claims Court" : analysis.courtPath === "family" ? "Family court" : "Superior Court of Justice"],
     ...(parties ? ([["Parties recorded", parties]] as Array<[string, string]>) : []),
     ...(roleInWords(sideHeld, analysis.courtPath) ? ([["Your side", roleInWords(sideHeld, analysis.courtPath)]] as Array<[string, string]>) : []),
     ["Current stage", stageWords ?? displayStage(caseStage)],
     // A value held from the story and not yet confirmed says so, with its quote (site owner, 9 Dec 2026; everywhere review of #715, finding 7).
-    ...(timeline ? ([["When it happened", whenSlot?.storyPending ? `${timeline} ${storyPendingNote(whenSlot.storyPending)}` : timeline]] as Array<[string, string]>) : []),
-    ...(amount ? ([["Amount", caseFile?.amount.storyPending ? `${formatRecordedAmount(amount)} ${storyPendingNote(caseFile.amount.storyPending)}` : formatRecordedAmount(amount)]] as Array<[string, string]>) : []),
-    ...(heldClaims.against ? ([[AMOUNT_AGAINST_LABEL, caseFile?.storyPendingAnswers?.claimAgainst ? `${heldClaims.against.value} ${storyPendingNote(caseFile.storyPendingAnswers.claimAgainst)}` : heldClaims.against.value]] as Array<[string, string]>) : []),
-    ...(outcome ? ([["What you want (your words)", caseFile?.wants.storyPending ? `${outcome} ${storyPendingNote(caseFile.wants.storyPending)}` : outcome]] as Array<[string, string]>) : []),
+    ...(timeline ? ([["When it happened", whenSlot?.storyPending ? `${timeline} ${notes.pending(whenSlot.storyPending)}` : timeline]] as Array<[string, string]>) : []),
+    ...(amount ? ([["Amount", caseFile?.amount.storyPending ? `${formatRecordedAmount(amount)} ${notes.pending(caseFile.amount.storyPending)}` : formatRecordedAmount(amount)]] as Array<[string, string]>) : []),
+    ...(heldClaims.against ? ([[AMOUNT_AGAINST_LABEL, caseFile?.storyPendingAnswers?.claimAgainst ? `${heldClaims.against.value} ${notes.pending(caseFile.storyPendingAnswers.claimAgainst)}` : heldClaims.against.value]] as Array<[string, string]>) : []),
+    ...(outcome ? ([["What you want (your words)", caseFile?.wants.storyPending ? `${outcome} ${notes.pending(caseFile.wants.storyPending)}` : outcome]] as Array<[string, string]>) : []),
   ];
 
   return <section className="rounded-3xl border border-[#d8e6df] bg-[#f8faf8] p-6 md:p-8" data-testid="case-overview">
@@ -421,7 +424,7 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
                   <dt className="font-semibold text-[#10231f]">{kind.label}</dt>
                   <dd data-testid="claim-kind" data-claim-type={kind.claimTypeId ?? "your-answer"} data-claim-kind-held={kind.held ? "yes" : "no"}>
                     {kind.words}
-                    {kind.held && caseFile?.claimKind.storyPending ? <span data-testid="claim-kind-pending" className="text-[#8a4b12]"> {storyPendingNote(caseFile.claimKind.storyPending)}</span> : null}
+                    {kind.held && caseFile?.claimKind.storyPending ? <span data-testid="claim-kind-pending" className="text-[#8a4b12]"> {notes.pending(caseFile.claimKind.storyPending)}</span> : null}
                     {kind.quote ? <span data-testid="claim-kind-quote" className="block text-xs text-[#4d675f]">From your story: &ldquo;{kind.quote}&rdquo;</span> : null}
                     {!kind.held && kind.claimTypeId ? <ClaimKindOffer caseId={caseId} claimTypeId={kind.claimTypeId} words={kind.words} onChosen={setPickedHere} onUnsure={() => setPickedHere("not-sure")} /> : null}
                   </dd>

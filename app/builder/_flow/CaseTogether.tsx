@@ -41,8 +41,9 @@ import { extraAnswerId, type STATED_EXTRAS } from "../../../src/lib/case-system/
 import { pageOneHref, questionOfFormFact } from "../../../src/lib/case-system/flow/pageAddress";
 import {
   BACK_TO_PAGE_ONE, EVIDENCE_GENERAL, FORM_SUMMARY, EVIDENCE_HEADING, FORM_NEEDS_REVIEW, LABELS_TOGETHER, NOT_KNOWN_YET, REVIEW_CHANGE, REVIEW_CHANGE_SAVE,
-  SAVE_FAILED, STORY_CONFIRM_ASK, STORY_CONFIRM_YES, STORY_CONFIRMED, STORY_SAYS, storyPendingNote, TOGETHER_HEADINGS, TOGETHER_INTRO, TOGETHER_NOT_CONFIRMED,
+  SAVE_FAILED, STORY_CONFIRM_ASK, STORY_CONFIRM_YES, STORY_CONFIRMED, TOGETHER_HEADINGS, TOGETHER_INTRO, TOGETHER_NOT_CONFIRMED,
 } from "../../../src/lib/case-system/copy/flowCopy";
+import { storyNotesForPage } from "../../../src/lib/case-system/flow/storyNotes";
 
 /** Whether a slot's answer came from the start questions (its source question "situation:..."). */
 const fromStartAnswers = (slot: { source?: { kind: string; question?: string } } | undefined): boolean => slot?.source?.kind === "answer" && String(slot.source.question ?? "").startsWith("situation:");
@@ -133,6 +134,8 @@ export function WhatWeHave() {
     writeAnswer(recovery, "builder", "storyHeld", {});
     setConfirmedNow(true);
   };
+  // This page's story notes: each sentence of the story quoted once, in the order the lines are shown (flow/storyNotes.ts).
+  const notes = storyNotesForPage();
   return (
     <section data-testid="together-have" className="rounded-2xl border border-[#d8e6df] bg-white p-4">
       <h3 className="font-bold text-[#10231f]">{TOGETHER_HEADINGS.have}</h3>
@@ -158,7 +161,12 @@ export function WhatWeHave() {
         {togetherBySentence(lines, (line) => ("notKnown" in line && line.notKnown ? `not-known:${line.fact}` : line.words)).map((group) => { const line = group[0]; return (
           <div key={line.fact} data-testid="flow-review-line" data-fact={group.map((each) => each.fact).join(" ")} data-claim={group.some((each) => each.fact === "amount") ? "own" : undefined} className="rounded-xl border border-[#e3ede8] p-3">
             <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{group.map((each) => (each.kind === "slot" ? FACT_LABEL[each.fact] : each.label)).join(LABELS_TOGETHER)}</dt>
-            <dd className="text-[#16302b]"><span {...(line.kind === "slot" && line.fact === "side" ? { "data-fact": "side" } : line.kind === "slot" && dateSlotOf(line.fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(line.fact) } : {})}>{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : line.words}</span>{group.find((each) => each.pending)?.pending ? <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {storyPendingNote(group.find((each) => each.pending)!.pending!)}</span> : line.kind === "extra" && line.source ? <span data-testid="flow-review-source" className="text-[#4d675f]"> {STORY_SAYS(line.source)}</span> : null}</dd>
+            <dd className="text-[#16302b]"><span {...(line.kind === "slot" && line.fact === "side" ? { "data-fact": "side" } : line.kind === "slot" && dateSlotOf(line.fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(line.fact) } : {})}>{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : line.words}</span>{(() => {
+              const mark = group.find((each) => each.pending)?.pending;
+              if (mark) return <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(mark)}</span>;
+              const said = line.kind === "extra" && line.source ? notes.says(line.source) : null;
+              return said ? <span data-testid="flow-review-source" className="text-[#4d675f]"> {said}</span> : null;
+            })()}</dd>
             {/* A fact the start answers gave (the day the papers were served: "situation:received") is changed with the start
                 questions on page 1, as the case page changes it there (CaseFilePanel situationHref), never in a second box here. */}
             {line.kind === "slot" && record && fromStartAnswers(record[line.fact]) ? <a data-testid={`flow-review-change-${line.fact}`} href={pageOneHref(at)} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</a>
@@ -173,7 +181,7 @@ export function WhatWeHave() {
           return against ? (
             <div data-testid="flow-review-line" data-fact="amount" data-claim="against" className="rounded-xl border border-[#e3ede8] p-3">
               <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{AMOUNT_AGAINST_LABEL}</dt>
-              <dd className="text-[#16302b]">{against.value}{againstPending ? <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {storyPendingNote(againstPending)}</span> : against.confirmed ? null : <span className="text-[#4d675f]"> (the story says: &ldquo;{against.quote.trim()}&rdquo;; not confirmed yet)</span>}</dd>
+              <dd className="text-[#16302b]">{against.value}{againstPending ? <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(againstPending)}</span> : against.confirmed ? null : <span className="text-[#4d675f]"> (the story says: &ldquo;{against.quote.trim()}&rdquo;; not confirmed yet)</span>}</dd>
               {against.confirmed || againstPending ? <WordsChange answerId={extraAnswerId("claimAgainst")} label={AMOUNT_AGAINST_LABEL} current={against.value} testId="claimAgainst" /> : null}
             </div>
           ) : null;

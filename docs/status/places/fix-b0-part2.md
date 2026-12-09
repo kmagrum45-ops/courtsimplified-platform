@@ -565,3 +565,35 @@ It found:
 - NOT FIXED, older than #715 (listed in docs/status/places/not-fixed.md): story 11's reading knows who heard the words
   (Nick) but not the words; page 1 asks only for the words (PUBLICATION_PARTS.words); answered "not sure", page 2's
   "What was said, and who saw or heard it" shows "Not known yet" and hides the audience the story gave.
+
+## The fact (full run 48374682976 on 41db6cb6): a story sentence is quoted once on a page
+
+On 41db6cb6 the mark survived the real save path for the first time, and every pending line quoted its own sentence: one
+sentence quoted up to four times on page 2 and the case page (story 4: "In May 2026 I paid Testfix Appliance Repair Ltd.
+$1,850 to fix my fridge." under what was agreed, what was paid, the contract price and "Paid by you"). 120 new failing
+pages, all rule (f) duplicates or (p) story once, on four screens: "Your case, together", the case page, and both after a
+reload. The owner's shown-once rule: each sentence is quoted once on a page; a later line read from the same sentence
+says "(from your story, not yet confirmed)" without it.
+
+Every place the note is shown (grep `storyPendingNote`, `STORY_SAYS`, and the words "from your story, not yet
+confirmed"), 11 calls in 5 files:
+- app/builder/_flow/CaseTogether.tsx:161 (each line), :176 (the claim against the person): page 2.
+- app/cases/_components/CaseFilePanel.tsx:180 (slot groups), :196 (the claim against), :202 (the other lines): the case
+  page's "What we have so far".
+- app/cases/[id]/case-file/page.tsx:239 (the amount), :240 (the claim against): the case file.
+- app/builder/_components/IntelligenceOverviewPanel.tsx:402-405 (when, amount, the claim against, what you want), :424
+  (the kind).
+- app/_components/PartiesStep.tsx:286 (the story's sentence beside the person-or-company read from it, page 1): found by
+  the guard below, not by the first search.
+
+The one owner: src/lib/case-system/flow/storyNotes.ts `storyNotesForPage` (new). One is made per page render and called
+in the page's order; each sentence of a quote (the one splitter, sentences.ts) is quoted the first time only.
+`storyPendingNote` is deleted, so no page can quote on its own. Checks: test:reading-stated 21 (four lines from one
+sentence quote it once; a part already quoted is dropped; a worked-out date keeps "worked out"; each shown to fail when
+the note-maker quotes every time), and its GUARD: no file in app/ or src/ but flow/storyNotes.ts calls
+STORY_NOT_CONFIRMED, STORY_SAYS or WORKED_OUT_FROM (a new copy fails).
+
+PROVEN on screen on 41db6cb6 (judge, scratchpad judge-p4r1, page 2): every line read from the story is marked with its
+quote (b0 and C: when it happened, the amount, what you want, the evidence, what was agreed, what was paid), and b0's
+agreed date shows "worked out from". The same capture shows the repeat this section fixes (C: one sentence quoted four
+times).

@@ -16,7 +16,8 @@
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { supabase } from "../../src/lib/supabase/client";
-import { PERSON_OR_COMPANY, STORY_SAYS } from "../../src/lib/case-system/copy/flowCopy";
+import { PERSON_OR_COMPANY } from "../../src/lib/case-system/copy/flowCopy";
+import { storyNotesForPage } from "../../src/lib/case-system/flow/storyNotes";
 import { flowCaseFileOf } from "../../src/lib/case-system/flow/flowCaseFile";
 import { storyReadOf } from "../../src/lib/case-system/flow/storyStated";
 import { FROM_YOUR_STORY } from "../../src/lib/case-system/caseFile/storyOffers";
@@ -256,6 +257,8 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
     );
   };
 
+  // This page's story notes: each sentence of the story quoted once (flow/storyNotes.ts).
+  const notes = storyNotesForPage();
   return (
     <section ref={step} data-testid="parties-step" id="parties" className="space-y-4 rounded-xl border border-[#d8e6df] bg-white p-4">
       <h2 className="text-lg font-semibold text-[#16302b]">{heading}</h2>
@@ -283,7 +286,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
             {personOrCompanyFromStory(party) ? (
               <p className="flex flex-wrap gap-2 text-sm" data-testid="parties-kind-from-story">
                 <span className="font-semibold">{party.kind === "company" ? "A company or business" : "A person"}</span>
-                <span className="text-[#4f685f]">{storyInView ? FROM_YOUR_STORY.replace(/:$/, "") : STORY_SAYS(kindRead!.quote)}</span>
+                <span className="text-[#4f685f]">{storyInView ? FROM_YOUR_STORY.replace(/:$/, "") : notes.says(kindRead!.quote) ?? FROM_YOUR_STORY.replace(/:$/, "")}</span>
                 <button type="button" data-testid="parties-kind-change" className="text-[#2f7d67] underline" onClick={() => setKindAgain((current) => ({ ...current, [party.id]: true }))}>Change</button>
               </p>
             ) : null}
