@@ -162,6 +162,7 @@ export const STORIES: JudgeStory[] = [
       "E5 Form 7A's Claim No. box is blank",
       "E6 The kind of claim is worded the same on every page that names it (page 2, the case page, the Forms page), and it is the first kind of the reading's reply (index.md, \"reading 1 ... kinds in order\")",
       "E7 The other party with no name shows the same way on every page (\"your client (name not given)\"), the name is asked once, and Form 7A's defendant name box stays blank until a name is given (owner, 8 Dec 2026, answer 3)",
+      "E8 Whether the other party is a person or a company is not asked blank: the story makes it clear (\"she said she is not happy ...\"), so it is filled as \"a person\" with that sentence as its source (owner, 9 Dec 2026, decision 2)",
     ],
   },
 ];
