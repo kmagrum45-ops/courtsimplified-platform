@@ -175,6 +175,28 @@ const TIME_BEFORE_YEAR = /\b(?:in|since|during|from|until|till|by|before|after|a
 function isYearAfterTimeWord(quote: string, at: number, figure: string): boolean {
   return /^(?:19|20)\d{2}$/.test(figure) && TIME_BEFORE_YEAR.test(quote.slice(0, at));
 }
+/** Words that name a thing by number, not a sum ("unit 1504", "invoice 10234", "#12", "no. 7"). */
+const NUMBER_NAMES = /(?:\b(?:unit|apt|apartment|suite|room|invoice|inv|order|account|acct|file|model|lot|house|number|no\.?|item|ref|reference|claim)|#)\s*$/i;
+/** A figure inside a phone number ("416 555 1234", "416-555-1234"). */
+const PHONE = /\b\d{3}[\s.-]\d{3}[\s.-]\d{4}\b/g;
+/**
+ * Whether a figure written with no "$" is a sum of money in its quote (everywhere review of #713, 9 Dec 2026: the first
+ * version kept "1504" in "I paid for unit 1504", "15" in "15% interest", "10234" in "invoice 10234 was never paid", "416"
+ * in a phone number and "2019" in "the 2019 truck I paid for"). A money word within four words of it; never part of a
+ * date, a year after a time word, a percentage, a phone number or a thing named by number; a four-digit year (19xx, 20xx)
+ * only right after a money word ("she gave me 2000").
+ */
+function bareFigureIsMoney(quote: string, at: number, figure: string): boolean {
+  const before = quote.slice(0, at);
+  const after = quote.slice(at + figure.length);
+  if (isPartOfDate(quote, at, figure) || isYearAfterTimeWord(quote, at, figure)) return false;
+  if (/^\s*%|^\s*per\s*cent/i.test(after) || NUMBER_NAMES.test(before)) return false;
+  if ([...quote.matchAll(PHONE)].some((phone) => at >= (phone.index ?? 0) && at < (phone.index ?? 0) + phone[0].length)) return false;
+  const wordsBefore = before.trim().split(/\s+/).slice(-4).join(" ");
+  const wordsAfter = after.trim().split(/\s+/).slice(0, 4).join(" ");
+  if (/^(?:19|20)\d{2}$/.test(figure)) return MONEY_WORDS.test(before.trim().split(/\s+/).slice(-3).join(" "));
+  return MONEY_WORDS.test(wordsBefore) || MONEY_WORDS.test(wordsAfter);
+}
 const STOP = new Set(["the", "and", "that", "with", "for", "from", "this", "they", "them", "their", "have", "has", "had", "was", "were", "will", "would", "about", "into", "then", "than", "what", "when", "your", "you", "our", "my", "me", "his", "her", "him", "she", "not", "did", "does"]);
 // A figure is one word whatever its "$" or thousands commas ("$4,000" and "4000" are the same word: B0, 8 Dec 2026, the
 // outcome "the $4,000 they owe" was dropped against the story's "pay me the 4000 they owe me").
@@ -197,10 +219,10 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
     // A figure written with no "$" (B0, the site owner's live test, 8 Dec 2026: "they refuse to pay me the 4000 they owe me"
     // was dropped, and page 1 asked the amount blank): kept when the same quote says it is money paid, owed or charged, and
     // the figure is not part of a date (a year beside a month is never an amount).
-    // A quote that writes its sum with "$" or "dollars" names its money that way: a bare figure beside it is never the sum
-    // ("in 2024 she paid me $500": $500, never 2024; site owner, 8 Dec 2026).
-    if ([...quote.matchAll(AMOUNT)].length) return false;
-    return MONEY_WORDS.test(quote) && [...quote.matchAll(BARE_FIGURE)].some((found) => !isPartOfDate(quote, found.index ?? 0, found[0]) && !isYearAfterTimeWord(quote, found.index ?? 0, found[0]) && cents(found[1]) === wanted);
+    // The figure must itself be money (bareFigureIsMoney: a money word close by, never a year, a unit, an invoice number, a
+    // percentage or a phone number), so "in 2024 she paid me $500" is $500, never 2024 (site owner, 8 Dec 2026), and "she
+    // paid a $500 deposit and still owes me 4000" keeps 4000 (everywhere review of #713, 9 Dec 2026).
+    return [...quote.matchAll(BARE_FIGURE)].some((found) => cents(found[1]) === wanted && bareFigureIsMoney(quote, found.index ?? 0, found[0]));
   }
   if (type === "date") {
     const dates = findDates(quote);

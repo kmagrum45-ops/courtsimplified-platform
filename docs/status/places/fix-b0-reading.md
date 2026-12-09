@@ -173,3 +173,36 @@ take the court: that is F), deleting its entry as it moves.
   showed "Unpaid debt or non-payment for services" on page 2. Whether the live reading ordered them the other way is NOT
   PROVEN (the reading's output is not recorded by the judge, and staging could not be read).
 - E (Form 7A court office), F (Civil and Family page 1): their own PRs.
+
+## The everywhere review of #713 (a separate agent, 9 Dec 2026), and the fixes after it
+
+It ran 46 free suites and proved each finding with pure functions (no AI). Fixed in the commit after it; each case is a
+check in test:reading-stated 17 (and the suites named):
+1. test:stale-copies and test:chrome-545-round failed: app/cases/[id]/case-file/page.tsx called otherPartyOf with an
+   inline object. The page's record now carries the description and the call is `otherPartyOf(file)` again.
+2. The case page's list never showed "your client (name not given)": listedSlotFacts drops a fact still to ask. Now
+   app/cases/_components/CaseFilePanel.tsx shows it in the block that shows the other party's suggestion (one of the two,
+   never both), data-state="described"; the line that never ran is deleted.
+3. The case page's overview had no description: app/cases/[id]/page.tsx gave IntelligenceOverviewPanel caseFileOf; it
+   now gives it flowCaseFileOf, the record page 2's overview already gets.
+4. "name not given" beside a name the rules reader found ("my landlord Jordan Testfield"): the description is held only
+   when no reader finds a name (storyStated.ts, offeredOtherParty, the same reader the suggestion uses).
+5. A sentence as the description ("your it was my boss"): only the reading's own words, written in the story word for
+   word; describedAsYours takes a short noun phrase only (no pronoun, verb or possessive name).
+6. The person being sued got the claim against them as what they want (the relaxed words gate): their outcome is never
+   the sentence that states the claim against them (storyStated.ts claimSentenceOf).
+7. The amount gate kept figures that are not money (unit 1504, 15%, invoice 10234, a phone number, "the 2019 truck",
+   "in full 2023"): readingStated.ts bareFigureIsMoney (a money word within four words; never a percentage, a phone
+   number, a thing named by number, a date part or a year after a time word; a four-digit year only right after a
+   money word).
+8. "a $500 deposit and still owes me 4000" dropped 4000: the blanket "a $ figure rules out a bare one" is gone (7 covers
+   the owner's "in 2024 she paid me $500").
+9. A figure lost to a sentence elsewhere ("2000" in "she gave me 2000 ..."): figures are not in the sentence-sharing
+   test (a figure line shows no sentence).
+Kept as the owner decided (answer 2), listed: a reading that attaches an unrelated quote to a words fact has that quote
+shown under the fact's label. Still possible, listed: a bare figure close to a money word that is not a sum ("I paid
+for the 12 tiles", if the reading gives 12).
+
+Files changed by these fixes: app/cases/[id]/case-file/page.tsx, app/cases/_components/CaseFilePanel.tsx,
+app/cases/[id]/page.tsx, src/lib/case-system/flow/storyStated.ts, src/lib/case-system/caseFile/otherParty.ts,
+src/lib/case-system/caseFile/readingStated.ts, scripts/verification/verifyReadingStated.ts.

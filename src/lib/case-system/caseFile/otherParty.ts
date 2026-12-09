@@ -27,11 +27,14 @@ export const OTHER_PARTY_NO_NAME = "name not given";
  */
 export function describedAsYours(words: string): string | null {
   const plain = words.trim().replace(/[.,;:!?]+$/, "");
-  if (!plain || /[[\]]/.test(plain) || plain.split(/\s+/).length > 5) return null;
+  if (!plain || /[[\]]/.test(plain) || plain.split(/\s+/).length > 4) return null;
   const rest = plain.replace(/^(?:a|an|the|my|our|this|that|your)\s+/i, "");
-  if (!rest || /^[A-Z]/.test(rest)) return null;
+  // A short noun phrase only: never a name (a capital, a possessive like "mike's"), and never a clause (a pronoun or a
+  // verb: "it was my boss" became "your it was my boss"; everywhere review of #713, 9 Dec 2026).
+  if (!rest || /^[A-Z]/.test(rest) || /'s\b|’s\b/i.test(rest) || CLAUSE_WORDS.test(rest)) return null;
   return `your ${rest.toLowerCase()}`;
 }
+const CLAUSE_WORDS = /\b(?:i|me|we|us|you|he|him|she|her|it|they|them|was|were|is|are|be|been|am|did|does|do|had|has|have|said|says|told|owes?|owed|paid|pays?|refused?|won't|wont|didn't|didnt|and|but|who|which|that)\b/i;
 
 /** What the AI is told in place of the name (the same label privacy/nameLabels.ts puts on the first other party). */
 export const OTHER_PARTY_AI_LABEL = "[the other party]";

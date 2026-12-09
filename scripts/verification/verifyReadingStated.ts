@@ -311,6 +311,32 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   const namedOther = otherPartyOf(named);
   check("16. once a name is given, the name shows and the description does not", namedOther.held && namedOther.words === "Jordan Testfield" && namedOther.described === "", JSON.stringify(namedOther));
 
+  // 17. The everywhere review of #713 (a separate agent, 9 Dec 2026): each case it proved wrong in the first version.
+  const recordOf = (story: string, stated: unknown[], side?: "bringing" | "responding") => {
+    const held = { story: { text: story }, home: { readFrom: story, understood: { understanding: { stated, missing: [], kinds: [] } } } };
+    const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000619", courtPath: "small-claims", revision: "r", sections: held } as unknown as Checkpoint);
+    const sided = side ? { ...base, side: { state: "answered" as const, value: side, confirmed: true } } : base;
+    return withStoryStated(sided as typeof base, { story, reading: readingOfSections(held, story), signedIn: true });
+  };
+  const notMoney: [string, string][] = [["1504", "I paid for unit 1504 last spring."], ["15", "they charged 15% interest on it."], ["10234", "invoice 10234 was never paid."], ["416", "call me at 416 555 1234 about the money owed."], ["2019", "the 2019 truck I paid for broke down."], ["2023", "she paid me back in full 2023 and then stopped."]];
+  for (const [figure, sentence] of notMoney) check(`17. "${sentence}": ${figure} is never an amount`, why(sentence, { fact: "amountPaid", value: figure, quote: sentence }) === "value not in the quote");
+  const both = "she paid a $500 deposit and still owes me 4000 for the job.";
+  check("17. a bare amount beside a \"$\" figure is kept (\"... a $500 deposit and still owes me 4000\": 4000)", why(both, { fact: "amount", value: "4000", quote: both }) === "kept" && why(both, { fact: "amountPaid", value: "500", quote: both }) === "kept");
+  const SUED = "They say I owe them 1800 for a TV I broke. The TV was already broken when I moved in. I want this thrown out.";
+  const sued = recordOf(SUED, [{ fact: "amount", value: "1800", quote: "They say I owe them 1800 for a TV I broke." }, { fact: "wants", value: "the money they say I owe", quote: "They say I owe them 1800 for a TV I broke." }], "responding");
+  check("17. the person being sued: what they want is never the sentence that states the claim against them", sued.wants.state !== "answered" || !/1800|owe them/i.test(String(sued.wants.value ?? "")), JSON.stringify(sued.wants));
+  const suedOwn = recordOf(SUED, [{ fact: "wants", value: "I want this thrown out.", quote: "I want this thrown out." }], "responding");
+  check("17. the person being sued keeps their own outcome", suedOwn.wants.state === "answered" && /thrown out/i.test(String(suedOwn.wants.value)), JSON.stringify(suedOwn.wants));
+  const LANDLORD = "i did some work for my landlord Jordan Testfield and he never paid me the 900 he owes me.";
+  const landlord = recordOf(LANDLORD, [{ fact: "otherPartyDescribed", value: "my landlord", quote: "i did some work for my landlord Jordan Testfield" }]);
+  check("17. no \"name not given\" when the story names someone (the rules reader finds Jordan Testfield)", !landlord.otherPartyDescribed && otherPartyOf(landlord).described === "", JSON.stringify(landlord.otherPartyDescribed));
+  const BOSS = "it was my boss. he never paid me the 900 he owes me.";
+  const sentenceAsName = recordOf(BOSS, [{ fact: "otherPartyDescribed", value: "the homeowner", quote: "it was my boss." }]);
+  check("17. a description the story does not write word for word is never held (no sentence put in its place)", !sentenceAsName.otherPartyDescribed, JSON.stringify(sentenceAsName.otherPartyDescribed));
+  check("17. a clause or a possessive name is never a description", describedAsYours("it was my boss") === null && describedAsYours("mike's company") === null && describedAsYours("my contractor") === "your contractor");
+  const paid = figureRecord([{ fact: "paymentHistory", value: "she gave me 2000 to start the job as a deposit", quote: PAID_QUOTE }, { fact: "amountPaid", value: "2000", quote: PAID_QUOTE }]);
+  check("17. a figure is never dropped as a sentence held elsewhere (\"2000\" in \"she gave me 2000 ...\")", paid.storyStated?.amountPaid?.value === "$2,000", JSON.stringify(paid.storyStated));
+
   // Site owner, 8 Dec 2026: a money sentence that names a lone year takes the sum as the figure, never the year.
   const YEAR_STORY = "in 2024 she paid me $500 and then stopped. in 2024 she paid me 500 more and then stopped again.";
   for (const quote of ["in 2024 she paid me $500", "in 2024 she paid me 500 more"]) {

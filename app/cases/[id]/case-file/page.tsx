@@ -89,12 +89,12 @@ export default function CaseFileSection() {
   const drafts = readCaseDrafts(master);
   // The amount and the other party, read from the case file (the one reader "What we have so far" uses): shown when
   // recorded, nothing when not (Chrome check of #545 at 7bce410, 1.6c: no amount line here after three changes).
-  const file = caseFileOfMaster(caseRecord.master_result, courtPath);
+  // Who the other side is when no name is given ("your client (name not given)") comes from the builder the case page
+  // reads (flowCaseFileOf), so this page says it in the same words (B0 answer 3, 8 Dec 2026).
+  const file = { ...caseFileOfMaster(caseRecord.master_result, courtPath), otherPartyDescribed: flowCaseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master, true).otherPartyDescribed };
   // The other party from its one owner (#679); the two amounts from theirs (#684).
   const fileWords = (fact: "amount") => (file[fact].state === "answered" && !file[fact].removed ? slotText(file[fact], formatForCourt) : "");
-  // Who the other side is when no name is given ("your client (name not given)"): from the builder the case page reads
-  // (flowCaseFileOf), so this page says it in the same words (B0 answer 3, 8 Dec 2026).
-  const otherParty = otherPartyOf({ ...file, otherPartyDescribed: flowCaseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master, true).otherPartyDescribed });
+  const otherParty = otherPartyOf(file);
   const claims = claimsOf(file);
   const names = { you: partyNames(file.parties.recorded ? file.parties.list.filter((party) => party.you) : [], { you: record.yourName }).you, others: otherParty.names };
   // The chosen step, or the one the confirmed stage points to (Phase 1).

@@ -24,7 +24,7 @@ import { describedAsYours } from "../caseFile/otherParty";
 import { claimsOfStory } from "../caseFile/amounts";
 import type { CaseFile, Slot, SlotFact } from "../caseFile/caseFile";
 import { slotStatus } from "../caseFile/factStatus";
-import { readingFactsOf, type ReadingFact } from "../caseFile/storyOffers";
+import { offeredOtherParty, readingFactsOf, type ReadingFact } from "../caseFile/storyOffers";
 import { quotesOf, statedInStory } from "../intakeReview";
 import { CLAIM_TYPES, type ClaimType } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
@@ -149,9 +149,19 @@ function storyWords(story: string, quote: string, value: string): string {
  * sentence, so none of the person's words are lost; with the same words, the first in STATED_EXTRAS' order keeps it. Only
  * facts that apply to this person count (a fact never offered takes nothing away). Returns the facts NOT to offer.
  */
+/** Whether a quote is in the same story sentence as any of the claim's quotes (the amount claimed against the person). */
+function claimSentenceOf(story: string, quote: string, claimQuotes: (string | undefined)[]): boolean {
+  const plain = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
+  const sentenceOf = (text: string) => sentences(story).map(plain).find((sentence) => sentence.includes(plain(text).slice(0, 40)));
+  const own = sentenceOf(quote);
+  return Boolean(own) && claimQuotes.some((claim) => Boolean(claim) && sentenceOf(claim!) === own);
+}
+
 export function sentenceHeldElsewhere(read: Partial<Record<string, { value: string | string[]; quote: string }>>, context: ReturnType<typeof contextOfFile>): Set<string> {
   const normal = (value: string) => value.toLowerCase().replace(/[‘’]/g, "'").replace(/[.,;:!?\s]+/g, " ").trim();
-  const candidates = STATED_EXTRAS.flatMap((fact) => { const found = read[fact]; const said = found ? normal(words(found.value)) : ""; return said && factApplies(fact, context) ? [{ fact, said }] : []; });
+  // A figure is not a sentence ("Paid so far: $2,000"): it never shares or loses a sentence (everywhere review of #713:
+  // "2000" was dropped as held in "she gave me 2000 ...", and "500" would match any sentence with "1500" in it).
+  const candidates = STATED_EXTRAS.flatMap((fact) => { const found = read[fact]; const said = found && !FIGURE_EXTRAS.has(fact) ? normal(words(found.value)) : ""; return said && factApplies(fact, context) ? [{ fact, said }] : []; });
   const dropped = new Set<string>();
   for (const [index, one] of candidates.entries()) {
     for (const [other, two] of candidates.entries()) {
@@ -203,6 +213,10 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
     if (fact === "claimAgainstYouServedDate" && !stepAsksDateQuestion(record.stage?.value, "sc-date-defendants-claim-served")) continue;
     const found = fact === "claimAgainstYouServedDate" ? read.servedDate : read[fact];
     if (!found || !words(found.value) || !open(record[fact]) || saidNo.has(fact)) continue;
+    // The person being sued: what they want is never the sentence that states the claim against them (site owner, 8 Dec
+    // 2026, B0 answer 3's rule for "wants"; everywhere review of #713, 9 Dec 2026: "They say I owe them 1800 for a TV I
+    // broke." was shown as what they want once the words gate kept the model's own wording).
+    if (fact === "wants" && contextOfFile(record).side === "responding" && claimSentenceOf(story, found.quote, [read.amount?.quote, claimsOfStory(story).against?.quote])) continue;
     next[fact] = { state: "answered", value: words(found.value), source: { kind: "story", quote: storyWords(story, found.quote, words(found.value)) }, confirmed: false };
   }
   // The facts with no slot: offered until the person answers, says "not sure" or says it is not right (any choice made).
@@ -224,10 +238,16 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   next.storyStated = extras;
   // Who the other side is when the story gives no name ("a client" -> "your client"; B0, site owner's answer 3, 8 Dec
   // 2026). Held on the record only; otherParty.ts otherPartyOf shows it while no name is held, and no form box takes it.
-  // Never beside a name the reading kept (that name is offered as the suggestion instead, otherPartySuggestion.ts).
-  const describedRead = next.readStated?.otherParty ? undefined : (read as Partial<Record<string, { value: string | string[]; quote: string }>>).otherPartyDescribed;
-  const described = describedRead ? describedAsYours(words(describedRead.value)) : null;
-  if (described && describedRead) next.otherPartyDescribed = { value: described, quote: describedRead.quote };
+  // Never when any reader finds a name (the reading's, or the rules reader's: that name is offered as the suggestion
+  // instead, otherPartySuggestion.ts; everywhere review of #713, 9 Dec 2026: "my landlord Jordan Testfield" showed "your
+  // landlord (name not given)" beside the suggestion "Jordan Testfield"). The reading's own words, written in the story
+  // word for word, never a sentence put in their place (heldValueOf substitutes a sentence: "your it was my boss").
+  const describedEntry = checked.find((entry) => entry.fact === "otherPartyDescribed");
+  const keptName = next.readStated?.otherParty;
+  const nameFound = offeredOtherParty(story, reading?.facts ?? [], { court: record.area ?? "small-claims", stated: keptName ? { value: words(keptName.value), quote: keptName.quote } : null });
+  const writtenInStory = describedEntry ? story.toLowerCase().replace(/\s+/g, " ").includes(describedEntry.value.trim().toLowerCase().replace(/\s+/g, " ")) : false;
+  const described = describedEntry && writtenInStory && !nameFound ? describedAsYours(describedEntry.value) : null;
+  if (described && describedEntry) next.otherPartyDescribed = { value: described, quote: describedEntry.quote };
   // The kinds the reading named as fitting the story (H): what the Questions page offers first. Never a kind answer.
   if (reading?.kinds?.length) next.kindsThatFit = [...reading.kinds];
   // The law-list ids the reading picked (site owner, 2 Dec 2026): ids only, checked on page 2 before any is shown.
