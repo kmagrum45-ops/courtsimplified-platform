@@ -617,7 +617,8 @@ component), shown on page 2 (app/builder/page.tsx:2016, :2278) and the case page
 the question's words ("On what day did the thing your claim is about happen", deadlineEvents.ts:384), "Work out your
 dates", `dateQuestions`, `questionStatus(` in the panel.
 
-FIXED in the one component: a date question whose fact is held from the story and not yet confirmed shows the held day,
+FIXED in the one component, through one function (src/lib/case-system/caseFile/factStatus.ts `storyDayWaiting`, beside
+`questionStatus`): a date question whose fact is held from the story and not yet confirmed shows the held day,
 "(from your story, not yet confirmed)" (flow/storyNotes.ts `storyNoteWithoutQuote`: the page quotes the sentence on its
 "When it happened" line already) and that the deadline is counted once it is confirmed (copy: DATE_WAITS_FOR_CONFIRM);
 no box, no count. After "Yes, this is right" the day is confirmed and counted as any held day.
