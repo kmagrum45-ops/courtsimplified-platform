@@ -155,7 +155,7 @@ const lines: PlainLine[] = [
   ...limitNotesFor("civil", "a supplier sued my company"),
   FAMILY_APPEAL_FEE_NOTE,
   FEE_WAIVER,
-  ...COURTS.flatMap((court) => [FILING[court].toronto, FILING[court].elsewhere, ...FILING[court].more]),
+  ...COURTS.flatMap((court) => [...(FILING[court].lead ?? []), FILING[court].toronto, FILING[court].elsewhere, ...FILING[court].more]),
   ...COURTS.flatMap((court) => [
     ...SERVICE[court].originating,
     ...SERVICE[court].special,
@@ -254,6 +254,17 @@ for (const court of COURTS) {
     toronto.includes(FILING[court].toronto) && !toronto.includes(FILING[court].elsewhere) &&
       ottawa.includes(FILING[court].elsewhere) && !ottawa.includes(FILING[court].toronto) &&
       nowhere.includes(FILING[court].toronto) && nowhere.includes(FILING[court].elsewhere),
+  );
+}
+// Site owner's item B0-H (8 Dec 2026): the Small Claims filing lines led with "in person or by mail". They lead with the
+// court's own order of filing methods, quoted from the court's own page, whatever the city.
+{
+  const scStep = steps.find((stage) => pathwayOf(stage) === "small-claims" && STEP_PRACTICAL[stage.id]?.files)?.id ?? "";
+  const firsts = ["Toronto", "Ottawa", ""].map((city) => practicalFor(scStep, "small-claims", city)?.filing[0]);
+  check(
+    "small-claims: the filing lines lead with the court's order (online, by mail or in person), for every city",
+    firsts.every((line) => line?.cite.sourceId === "scj-filing-for-small-claims" && /online, by mail or in person/.test(line.cite.quote) && /online, by mail or in person/.test(line.say)),
+    firsts.map((line) => line?.say ?? "(none)").join(" | "),
   );
 }
 // Walkthrough run 38525903567: "file online through the Justice Services
