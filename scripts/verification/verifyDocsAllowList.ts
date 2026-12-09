@@ -86,6 +86,8 @@ const ALLOWED_FOLDERS = [
   "docs/status/places/",
   "docs/status/live-run/",
   "scripts/verification/fixtures/",
+  // Replaced rules, kept word for word with what replaced them; nothing there is in force (site owner, 9 Dec 2026).
+  "docs/archive/",
 ];
 
 export const MAX_CLAUDE_LINES = 165;

@@ -63,7 +63,10 @@ the same step. Story 17's case page kept saying "time to defend still running" 3
 
 ## 7. Proof, once, at the end
 
-- [ ] One live run per change, desktop and phone, after everything above. Not a loop of runs.
+- [ ] The proof (9 Dec 2026, `docs/PLAN.md` G2 to G2d; replaces "one live run per change"): the judge (the calibrated
+      page readers, a separate agent, story b0 plus the ten Chrome stories; three readings per story when the AI reading
+      changes) on the PR's preview, then one full run on GitHub's machines before merge. The owner's Chrome run is the final
+      test. The tag-based agreement check is never proof. Not a loop of runs.
 - [ ] Every place on the places list is looked at on screen, or listed as "not reached by the live run".
 - [ ] The report gives: the places list with its count, what was fixed, and what was found but not fixed and why. It
       also says which pages were read by eye and which were not. Every claim is PROVEN, with the run, or NOT PROVEN.

@@ -123,9 +123,10 @@ never decide for the user.
   work we want done", the check is wrong. A list that must be maintained is fine; a check that punishes the maintenance is not.
 - **Only a live run counts as a pass:** real AI, real browser, the preview, every page read as a person sees it. Offline green
   is never a pass, and CI checks that do not see what a person sees are removed.
-- **Finish a job completely before the next.** Every change to a job is made for all of it, for Small Claims, Civil, Family and
-  tenancy: find every user by search; move each to the owner or delete it; delete the old versions (the search comes back
-  empty); add a check that blocks a copy; pass the full live run.
+- **Finish a job completely before the next.** Every change to a job is made for all of it, in every court it is for: find
+  every user by search; move each to the owner or delete it; delete the old versions (the search comes back empty); add a
+  check that blocks a copy; pass the full live run. Civil and Family follow Small Claims once it passes the owner's Chrome
+  run (9 Dec 2026; the order is in `docs/PLAN.md`).
 - **Where several files do the same job, keep the best, delete the rest,** and add a check that blocks a second one.
 - **Decide by how the site should work, in the court's own terms.** Ask the owner only for a legal-risk choice or a library
   approval.
@@ -143,7 +144,7 @@ never decide for the user.
 - Intake or content changes run `npm run test:fixtures` before shipping; a behaviour change it produces is explained in the
   relevant `*.expected.md`, never absorbed silently.
 - Document set: only the files listed in `scripts/verification/verifyDocsAllowList.ts` may exist as markdown, and this file
-  stays under 150 lines (`npm run test:docs-allow-list`).
+  stays at most 165 lines (`npm run test:docs-allow-list`).
 
 ## 7. Environment
 
