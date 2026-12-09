@@ -766,3 +766,17 @@ quotes").
 - Nits, not fixed: the person's confirmed story day is also saved with `datesFromStory` (no duplicate fact:
   positionFactWrites skips it); a step changed in the same render as "Yes" would let the older step's count win
   (Yes does not change the step).
+
+## The fifth review (a separate agent, of 1a91052e)
+
+The six date rules hold in every scenario it traced: a waiting day is never kept or counted; after "Yes" the day counts
+once, a service day from its effective day; a day the person changed is theirs; no day is dropped when both effects run;
+the card shows the newest count; ordinary cases behave as before. One older fault, fixed here:
+
+- **A day the person removed ("Remove this answer") was kept from the story again** and counted: the removed slot has no
+  waiting mark, so the step card offered the story's day once more. FIXED (app/builder/_components/StageAnswerPanel.tsx
+  `removedIds`, `heldBackIds`): the story never fills a question whose fact the person removed (the removed-not-refilled
+  rule). Check: test:reading-stated 21 (the story dates leave out waiting and removed days).
+- Nits, not fixed: "Yes" pressed while the step card is still loading counts a story service day from the raw day
+  until the card is reopened; the case-date effect's own count is correct only because the story-date effect's newer one
+  supersedes it, and nothing tests that.

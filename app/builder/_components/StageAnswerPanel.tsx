@@ -1680,15 +1680,20 @@ export default function StageAnswerPanel({
   // A day held from the story and waiting for "Yes, this is right" is never kept or counted here (site owner, 9 Dec 2026:
   // until confirmed it counts no deadline). The everywhere review of 4b1c003b found the story's hints and the picture's
   // dates kept and counted the same day the dates box said was waiting. After "Yes" the mark is gone and the day counts.
-  const waitingIds = file ? [...new Set([...Object.keys(storyHints), ...Object.keys(offeredDates)])].filter((id) => storyDayWaiting(file, id)) : [];
-  const waitingKey = JSON.stringify(waitingIds);
+  const storyDateCandidates = [...new Set([...Object.keys(storyHints), ...Object.keys(offeredDates)])];
+  const waitingIds = file ? storyDateCandidates.filter((id) => storyDayWaiting(file, id)) : [];
+  // A day the person removed ("Remove this answer") is never kept from the story again (fifth review of 1a91052e; the
+  // removed-not-refilled rule): its slot is `removed`, with no waiting mark.
+  const removedIds = file ? storyDateCandidates.filter((id) => factsOfQuestion(id).some((fact) => fact in file && Boolean(file[fact as SlotFact]?.removed))) : [];
+  const heldBackIds = [...waitingIds, ...removedIds];
+  const waitingKey = JSON.stringify(heldBackIds);
   const storyDates = useMemo(() => {
     const out: Record<string, { value: string; basis: string }> = {};
     for (const [id, hint] of Object.entries(storyHints)) {
-      if (hint.value && !hint.yearAssumed && !arrivalOnly[id] && !waitingIds.includes(id)) out[id] = { value: hint.value, basis: hintBasis(hint.quote, storyText) };
+      if (hint.value && !hint.yearAssumed && !arrivalOnly[id] && !heldBackIds.includes(id)) out[id] = { value: hint.value, basis: hintBasis(hint.quote, storyText) };
     }
     for (const [id, offered] of Object.entries(offeredDates)) {
-      if (offered.value && !offered.yearAssumed && !arrivalOnly[id] && !waitingIds.includes(id)) out[id] = { value: offered.value, basis: offered.basis };
+      if (offered.value && !offered.yearAssumed && !arrivalOnly[id] && !heldBackIds.includes(id)) out[id] = { value: offered.value, basis: offered.basis };
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -535,7 +535,8 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     // review of 4b1c003b, finding 2). Its story dates are built in one place, and that place leaves out the waiting days.
     const panel = readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8");
     const storyDatesBlock = panel.slice(panel.indexOf("const storyDates = useMemo("), panel.indexOf("const withStoryDates"));
-    check("21. the step card's story dates leave out every day waiting for \"Yes\" (built from storyDayWaiting)", /storyDayWaiting\(file, id\)/.test(panel.slice(panel.indexOf("const waitingIds"), panel.indexOf("const storyDates = useMemo("))) && (storyDatesBlock.match(/!waitingIds\.includes\(id\)/g) ?? []).length === 2 && (panel.match(/const storyDates = /g) ?? []).length === 1);
+    const heldBackBuild = panel.slice(panel.indexOf("const waitingIds"), panel.indexOf("const storyDates = useMemo("));
+    check("21. the step card's story dates leave out every day waiting for \"Yes\" and every day the person removed (storyDayWaiting, removed slots)", /storyDayWaiting\(file, id\)/.test(heldBackBuild) && /\.removed\)/.test(heldBackBuild) && /const heldBackIds = \[\.\.\.waitingIds, \.\.\.removedIds\]/.test(heldBackBuild) && (storyDatesBlock.match(/!heldBackIds\.includes\(id\)/g) ?? []).length === 2 && (panel.match(/const storyDates = /g) ?? []).length === 1);
   }
   const confirmedFile = caseFileOf(at({ initialAnswers: answersOf, storyHeld: {} }));
   const confirmedCtx = formContextOfFile(confirmedFile, []);
