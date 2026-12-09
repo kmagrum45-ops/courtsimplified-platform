@@ -72,6 +72,8 @@ function shownValue(fact: SlotFact, file: CaseFile, stageLine?: (stepId: string)
   if (fact === "otherParty") {
     const other = otherPartyOf(file);
     if (other.held) return other.words;
+    // No name, and the story says who they are: "your client (name not given)", as page 2 shows it (B0 answer 3).
+    if (other.described) return other.described;
   }
   // What is filed, by name, where the person said (case 16: "the filed application and answer").
   if (fact === "filed" && slot.state === "answered" && slot.value === true && file.documents?.length) return `Yes: ${inWords(file.documents)}`;

@@ -25,6 +25,8 @@ import { DeadlineStandingNote } from "@/app/cases/_components/CaseWorkspace";
 import type { TimelineStanding } from "@/src/lib/case-workspace/timeline";
 import { caseDeadlines } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
+import { flowCaseFileOf } from "@/src/lib/case-system/flow/flowCaseFile";
+import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
 import { slotText } from "@/src/lib/case-system/caseFile/caseFile";
 import { formatForCourt } from "@/src/lib/case-system/dates";
 import type { DecisionDetails } from "@/src/lib/case-workspace/courtDecision";
@@ -90,7 +92,9 @@ export default function CaseFileSection() {
   const file = caseFileOfMaster(caseRecord.master_result, courtPath);
   // The other party from its one owner (#679); the two amounts from theirs (#684).
   const fileWords = (fact: "amount") => (file[fact].state === "answered" && !file[fact].removed ? slotText(file[fact], formatForCourt) : "");
-  const otherParty = otherPartyOf(file);
+  // Who the other side is when no name is given ("your client (name not given)"): from the builder the case page reads
+  // (flowCaseFileOf), so this page says it in the same words (B0 answer 3, 8 Dec 2026).
+  const otherParty = otherPartyOf({ ...file, otherPartyDescribed: flowCaseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master, true).otherPartyDescribed });
   const claims = claimsOf(file);
   const names = { you: partyNames(file.parties.recorded ? file.parties.list.filter((party) => party.you) : [], { you: record.yourName }).you, others: otherParty.names };
   // The chosen step, or the one the confirmed stage points to (Phase 1).
@@ -226,9 +230,9 @@ export default function CaseFileSection() {
               them in civilInput, so reading intakeData alone left them blank. */}
           {/* The parties from the one function (parties.ts partyNames): each party its own name (Chrome milestone test of
               #550, row 21: "Other side" named only the first defendant). */}
-          {names.you || names.others.length ? (
+          {names.you || names.others.length || otherParty.described ? (
             <p className="mb-2" data-testid="case-file-parties" data-fact="otherParty">
-              {[names.you && `You: ${names.you}`, names.others.length && `${otherParty.label}: ${otherParty.words}`].filter(Boolean).join(" · ")}
+              {[names.you && `You: ${names.you}`, (names.others.length || otherParty.described) && `${otherParty.label}: ${otherParty.words || otherParty.described}`].filter(Boolean).join(" · ")}
             </p>
           ) : null}
           {fileWords("amount") ? <p className="mb-2" data-testid="case-file-amount" data-fact="amount" data-claim="own">Amount: {fileWords("amount")}</p> : null}

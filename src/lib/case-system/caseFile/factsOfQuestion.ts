@@ -30,7 +30,9 @@ export type CaseFact =
   // The claim against the person beside their own claim (story 26), offered once from the story, never asked.
   | "claimAgainst"
   // The agreed price and the money paid as figures, offered once from the story, never asked (B0, 8 Dec 2026).
-  | "contractPrice" | "amountPaid";
+  | "contractPrice" | "amountPaid"
+  // Who the other side is when the story gives no name, never asked (B0, 8 Dec 2026).
+  | "otherPartyDescribed";
 
 const FACTS: Record<string, readonly CaseFact[]> = {
   // The situation questions (situation.ts).

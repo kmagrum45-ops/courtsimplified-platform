@@ -83,6 +83,7 @@ export const FACT_TYPES: Record<CaseFact, FactType> = {
   claimAgainst: "amount",
   contractPrice: "amount",
   amountPaid: "amount",
+  otherPartyDescribed: "words",
   admission: "words",
   ownClaimAmount: "amount",
   ownClaimFor: "words",

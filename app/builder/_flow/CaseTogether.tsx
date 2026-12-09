@@ -134,7 +134,7 @@ export function WhatWeHave() {
           return (
             <div data-testid="flow-review-line" data-fact="otherParty" className="rounded-xl border border-[#e3ede8] p-3">
               <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{other.label}</dt>
-              <dd className="text-[#16302b]">{other.held ? other.words : suggested ? <OtherPartySuggestion offer={suggested} /> : NOT_KNOWN_YET}</dd>
+              <dd className="text-[#16302b]">{other.held ? other.words : suggested ? <OtherPartySuggestion offer={suggested} /> : other.described || NOT_KNOWN_YET}</dd>
               <a data-testid="flow-review-change-otherParty" href={pageOneHref(at, questionOfFormFact("parties", "otherParty"))} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</a>
             </div>
           );

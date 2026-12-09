@@ -39,6 +39,8 @@ export const READ_FACTS = {
   paymentHistory: { type: "words", means: "what has been paid, and what has not" },
   // B0, site owner's answer 4 (8 Dec 2026): the paid and agreed figures as figures, each with its quote (story b0: a
   // contract "for the amount of 6000", a deposit "she gave me 2000"); the amount owed is `amount`.
+  // B0, site owner's answer 3 (8 Dec 2026): story b0 names no one ("a client"); every page said "Not known yet".
+  otherPartyDescribed: { type: "words", means: "only when the story gives the other side no name: the story's own words for who they are (for example \"a client\", \"my landlord\"), never a name or a label in square brackets" },
   contractPrice: { type: "amount", means: "the price agreed for the work or goods (the contract price), as a figure" },
   amountPaid: { type: "amount", means: "money already paid toward it (a deposit or part payment), as a figure" },
   settlementEfforts: { type: "words", means: "what the person did to settle or ask for payment before going to court" },

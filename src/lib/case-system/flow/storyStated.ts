@@ -20,6 +20,7 @@
  */
 import { amountNumber } from "../format/dollarFigures";
 import { formatAmount, parseRecordedAmount } from "../format/recordedAmount";
+import { describedAsYours } from "../caseFile/otherParty";
 import { claimsOfStory } from "../caseFile/amounts";
 import type { CaseFile, Slot, SlotFact } from "../caseFile/caseFile";
 import { slotStatus } from "../caseFile/factStatus";
@@ -57,7 +58,7 @@ export const extraAnswerOf = (record: Pick<CaseFile, "answers">, fact: (typeof S
  * dates, what the person wants, their evidence, a defence not filed, telling a contractor first (asked only for a
  * contractor's case) and what was agreed (6 of 7) right, so those stay with it where the checked reading gives nothing.
  */
-export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "paymentHistory", "settlementEfforts", "responseFacts", "contractPrice", "amountPaid"]);
+export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "paymentHistory", "settlementEfforts", "responseFacts", "contractPrice", "amountPaid", "otherPartyDescribed"]);
 
 /**
  * WHAT THE STORY STATES, THE ONE READING FOR EVERY PAGE (3 Dec 2026), read from the case record: the checked AI reading's
@@ -221,6 +222,12 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   }
   // Always set in the flow (even empty): a file with no storyStated is not a flow file (caseFile/amounts.ts claimsOf).
   next.storyStated = extras;
+  // Who the other side is when the story gives no name ("a client" -> "your client"; B0, site owner's answer 3, 8 Dec
+  // 2026). Held on the record only; otherParty.ts otherPartyOf shows it while no name is held, and no form box takes it.
+  // Never beside a name the reading kept (that name is offered as the suggestion instead, otherPartySuggestion.ts).
+  const describedRead = next.readStated?.otherParty ? undefined : (read as Partial<Record<string, { value: string | string[]; quote: string }>>).otherPartyDescribed;
+  const described = describedRead ? describedAsYours(words(describedRead.value)) : null;
+  if (described && describedRead) next.otherPartyDescribed = { value: described, quote: describedRead.quote };
   // The kinds the reading named as fitting the story (H): what the Questions page offers first. Never a kind answer.
   if (reading?.kinds?.length) next.kindsThatFit = [...reading.kinds];
   // The law-list ids the reading picked (site owner, 2 Dec 2026): ids only, checked on page 2 before any is shown.

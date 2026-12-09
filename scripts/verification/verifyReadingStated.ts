@@ -52,6 +52,7 @@ import { scResults } from "../../src/lib/case-system/results/scResults";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
 import { heldExtraLines } from "../../src/lib/case-system/caseFile/storyLines";
 import { UNDERSTOOD_EXTRA_LABELS } from "../../src/lib/case-system/copy/flowCopy";
+import { describedAsYours, otherPartyOf } from "../../src/lib/case-system/caseFile/otherParty";
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -299,6 +300,17 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   check("15. the case page lists the same two lines in the same words", shownOnCasePage.includes("Contract price: $6,000") && shownOnCasePage.includes("Paid so far: $2,000"), JSON.stringify(shownOnCasePage));
   const invented = figureRecord([{ fact: "contractPrice", value: "6500", quote: PRICE_QUOTE }, { fact: "amountPaid", value: "2026", quote: "i started work on november3 2026 and we signed" }]);
   check("15. a figure its quote does not write, or a year, is never held", !invented.storyStated?.contractPrice && !invented.storyStated?.amountPaid, JSON.stringify(invented.storyStated));
+  // 16. B0, the site owner's answer 3 (8 Dec 2026): the other party with no name, in the story's words, the same on every
+  // page (otherPartyOf, which page 2, the case page, the printable case file and the overview read); no form box takes it.
+  check("16. the story's words become the person's own (\"a client\" -> \"your client\", \"my landlord.\" -> \"your landlord\")", describedAsYours("a client") === "your client" && describedAsYours("my landlord.") === "your landlord");
+  check("16. a name, a bracketed label or a sentence is never a description", describedAsYours("Jordan Testfield") === null && describedAsYours("[the other party]") === null && describedAsYours("the woman who hired me for the bathroom job last month") === null);
+  const unnamed = figureRecord([{ fact: "otherPartyDescribed", value: "a client", quote: "i did some work for a client and they refuse to pay me the 4000 they owe me." }]);
+  const unnamedOther = otherPartyOf(unnamed);
+  check("16. no name given: every page's line reads \"your client (name not given)\", and no form box takes it", unnamedOther.described === "your client (name not given)" && !unnamedOther.held && unnamedOther.list.length === 0 && unnamedOther.words === "", JSON.stringify(unnamedOther));
+  const named = { ...unnamed, parties: { ...unnamed.parties, recorded: true, list: [...unnamed.parties.list, { id: "other-1", side: "other" as const, details: { fullName: "Jordan Testfield" }, unsure: [] }] } };
+  const namedOther = otherPartyOf(named);
+  check("16. once a name is given, the name shows and the description does not", namedOther.held && namedOther.words === "Jordan Testfield" && namedOther.described === "", JSON.stringify(namedOther));
+
   // Site owner, 8 Dec 2026: a money sentence that names a lone year takes the sum as the figure, never the year.
   const YEAR_STORY = "in 2024 she paid me $500 and then stopped. in 2024 she paid me 500 more and then stopped again.";
   for (const quote of ["in 2024 she paid me $500", "in 2024 she paid me 500 more"]) {

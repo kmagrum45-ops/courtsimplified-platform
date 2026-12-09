@@ -90,6 +90,32 @@ src/ and app/: no screen shows these figures today (claim-type catalogue text on
   list (reviewLines) and the case page's (heldExtraLines) both show "Contract price: $6,000" and "Paid so far: $2,000";
   a figure the quote does not write, or a year, is never held. The live pages are NOT PROVEN until the judge runs.
 
+## Owner's answer 3 (8 Dec 2026): the other party with no name
+
+The fact: who the case is with when the story gives no name (story b0: "a client"). Every page shows it the same way,
+"your client (name not given)"; the name is asked once (page 1's Parties block, the claim needs it); Form 7A's defendant
+name box stays blank until a name is given. Searched: grep `otherPartyOf(`, `OTHER_PARTY_LABEL`, `otherPartySuggestionOf(`
+and `<OtherPartySuggestion` over app/ and src/ (34 lines), and the words "Not known yet" on the other party's lines.
+
+- Read: src/lib/case-system/caseFile/readingStated.ts `READ_FACTS.otherPartyDescribed` (words; the story's own words for
+  who they are, never a name).
+- Worked out: src/lib/case-system/flow/storyStated.ts `withStoryStated` (held on the record as `otherPartyDescribed`,
+  through storyReadOf, reading only); `describedAsYours` in the owner ("a client" -> "your client").
+- Stored: the record built by flowCaseFileOf (src/lib/case-system/flow/flowCaseFile.ts), field `otherPartyDescribed`
+  (src/lib/case-system/caseFile/caseFile.ts); never saved as the person's answer, never in the parties record.
+- Owner: src/lib/case-system/caseFile/otherParty.ts `otherPartyOf`: `described` ("your client (name not given)") only while
+  no name is held and the person has not settled it; `list` stays empty, so every form box (formContext.ts:45,
+  form10A.ts:93, Form 7A) stays blank.
+- Declared: factMeanings.ts, factRecord.ts, factRegistry.ts, factsOfQuestion.ts, factTypes.ts (as the figures above).
+- Shown (each reads `otherPartyOf`): page 2, app/builder/_flow/CaseTogether.tsx:137; the case page,
+  app/cases/_components/CaseFilePanel.tsx:73; the printable case file, app/cases/[id]/case-file/page.tsx:93 and :231
+  (moved from caseFileOfMaster to flowCaseFileOf, the builder the case page uses, so it reads the same record); the
+  overview's parties line, app/builder/_components/IntelligenceOverviewPanel.tsx:170.
+- Not changed, with why: app/_components/IntakeReviewPanel.tsx:343 (the older review, not used by the Small Claims flow;
+  Civil and Family, item F); caseTitle.ts:53, claimDraftEngine.ts:172, startingDocumentDraft.ts:82, draftFreshness.ts:42,
+  exhibit-book route.ts:158 (court documents and titles: a name or nothing, never a description); aiContext/otherParty.ts:15
+  (the AI gets "[the other party]", never words about them).
+
 ## Owner's answer 1 (8 Dec 2026): one owner per fact decides the source; no page reads either source directly
 
 The owner exists: `storyReadOf` (src/lib/case-system/flow/storyStated.ts:64): the checked reading first (`readStated`,
