@@ -1868,9 +1868,13 @@ export default function StageAnswerPanel({
     if (result?.outcome !== "rendered") return;
     const fill: Record<string, string> = {};
     const bases: Record<string, string> = {};
+    const arriving = arrivingFromCase(dateAnswers);
     for (const question of result.dateQuestions ?? []) {
       const story = storyDates[question.id];
-      if (story && !dateAnswers[question.id] && !rejected[question.id]) {
+      // The story's day fills a question only when the case holds no day for it, or holds that same day: a day the person
+      // changed before "Yes, this is right" is theirs and is never replaced by the story's (fourth review of 2d30e8e3).
+      const caseDay = arriving[question.id];
+      if (story && !dateAnswers[question.id] && (!caseDay || caseDay === story.value) && !rejected[question.id]) {
         fill[question.id] = story.value;
         bases[question.id] = story.basis;
       }
@@ -1893,8 +1897,8 @@ export default function StageAnswerPanel({
     if (Object.keys(keptService).length) setServiceSaved((current) => ({ ...current, ...keptService }));
     // On "Yes, this is right" the effect above brings the case's newly confirmed days in the same render: they are carried
     // here too, and both merge into the current answers, so neither drops the other's days (second review of 13ee1dde). A
-    // story service day still counts from the day service is effective (`counted`, third review of ec808dd4).
-    const arriving = arrivingFromCase(dateAnswers);
+    // story service day still counts from the day service is effective (`counted`, third review of ec808dd4). `arriving`
+    // is computed above.
     const next = { ...arriving, ...dateAnswers, ...counted };
     setDateAnswers((current) => ({ ...arriving, ...current, ...counted }));
     // Only the dates: the step is saved when the person acts on it, never

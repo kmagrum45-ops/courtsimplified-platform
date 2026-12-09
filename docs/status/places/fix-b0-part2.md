@@ -755,3 +755,14 @@ quotes").
   quoted a second time; "Items 1,2,3" and "Items 123" compare equal. A repeated quote, never a lost one.
 - An id that is arrival-only when the card opens and becomes countable after the person picks how it was served is
   shown and offered, not counted on its own (the person's Count my deadline counts it). Older than #715.
+
+## The fourth review (a separate agent, of 2d30e8e3): what was fixed
+
+- **A day the person changed before "Yes, this is right" was replaced by the story's day.** With the skip gone (2d30e8e3),
+  the story-date effect filled the question from the story and its `counted` value won over the person's day arriving
+  from the case. FIXED (app/builder/_components/StageAnswerPanel.tsx): the story's day fills a question only when the
+  case holds no day for it, or holds that same day; otherwise the person's day stands. Shown by the code; no suite
+  renders the panel (NOT PROVEN by a check).
+- Nits, not fixed: the person's confirmed story day is also saved with `datesFromStory` (no duplicate fact:
+  positionFactWrites skips it); a step changed in the same render as "Yes" would let the older step's count win
+  (Yes does not change the step).
