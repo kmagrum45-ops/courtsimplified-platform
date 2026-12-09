@@ -188,24 +188,6 @@ function isYearAfterTimeWord(quote: string, at: number, figure: string): boolean
 const NUMBER_NAMES = /(?:\b(?:unit|apt|apartment|suite|room|invoice|inv|order|account|acct|file|model|lot|house|number|no\.?|item|ref|reference|claim)|#)\s*$/i;
 /** A figure inside a phone number ("416 555 1234", "416-555-1234"). */
 const PHONE = /\b\d{3}[\s.-]\d{3}[\s.-]\d{4}\b/g;
-/**
- * Whether a figure written with no "$" is a sum of money in its quote (everywhere review of #713, 9 Dec 2026: the first
- * version kept "1504" in "I paid for unit 1504", "15" in "15% interest", "10234" in "invoice 10234 was never paid", "416"
- * in a phone number and "2019" in "the 2019 truck I paid for"). A money word within four words of it; never part of a
- * date, a year after a time word, a percentage, a phone number or a thing named by number; a four-digit year (19xx, 20xx)
- * only right after a money word ("she gave me 2000").
- */
-function bareFigureIsMoney(quote: string, at: number, figure: string): boolean {
-  const before = quote.slice(0, at);
-  const after = quote.slice(at + figure.length);
-  if (isPartOfDate(quote, at, figure) || isYearAfterTimeWord(quote, at, figure)) return false;
-  if (/^\s*%|^\s*per\s*cent/i.test(after) || NUMBER_NAMES.test(before)) return false;
-  if ([...quote.matchAll(PHONE)].some((phone) => at >= (phone.index ?? 0) && at < (phone.index ?? 0) + phone[0].length)) return false;
-  const wordsBefore = before.trim().split(/\s+/).slice(-4).join(" ");
-  const wordsAfter = after.trim().split(/\s+/).slice(0, 4).join(" ");
-  if (/^(?:19|20)\d{2}$/.test(figure)) return MONEY_WORDS.test(before.trim().split(/\s+/).slice(-3).join(" "));
-  return MONEY_WORDS.test(wordsBefore) || MONEY_WORDS.test(wordsAfter);
-}
 const STOP = new Set(["the", "and", "that", "with", "for", "from", "this", "they", "them", "their", "have", "has", "had", "was", "were", "will", "would", "about", "into", "then", "than", "what", "when", "your", "you", "our", "my", "me", "his", "her", "him", "she", "not", "did", "does"]);
 // A figure is one word whatever its "$" or thousands commas ("$4,000" and "4000" are the same word: B0, 8 Dec 2026, the
 // outcome "the $4,000 they owe" was dropped against the story's "pay me the 4000 they owe me").
@@ -213,31 +195,57 @@ const plainFigures = (text: string) => text.replace(/\$\s?(?=\d)/g, "").replace(
 const contentWords = (text: string) => plainFigures(normal(text)).replace(/[^a-z0-9$.,' -]/g, " ").split(/[\s,.]+/).filter((word) => word.length >= 3 && !STOP.has(word));
 
 /**
- * Whether an amount points to the story's own figures: a figure the story gives, or one that follows from them (a
- * difference of two, as "6000 ... 2000" makes 4000 owed; a total of up to three, as "$5,000 ..., $450 ... and $18.45").
- * Grounding, not a keyword list (site owner, 9 Dec 2026: every item points to real words in the story). A year or a date's
- * own digits are never a figure here.
+ * The money figures a text writes: "$4,000", "10000 dollars", and a bare figure that is money, never a date's own digits,
+ * a phone number or a thing named by number ("unit 1504", "invoice 10234"), never a year after a time word ("in 2024"), and
+ * a four-digit year-like figure only right after a money word ("she gave me 2000"). Everywhere review of #715, 9 Dec 2026:
+ * without these, "the 2019 truck" and the parts of a phone number were kept as amounts.
  */
-function followsFromFigures(wanted: number, story: string): boolean {
-  const bare = [...story.matchAll(BARE_FIGURE)].filter((found) => !isPartOfDate(story, found.index ?? 0, found[0]) && !isYearAfterTimeWord(story, found.index ?? 0, found[0])).map((found) => cents(found[1]));
-  const written = [...story.matchAll(AMOUNT)].map((found) => cents(found[1] ?? found[2]));
-  const figures = [...new Set([...bare, ...written].filter((each) => Number.isFinite(each) && each > 0))];
-  if (figures.includes(wanted)) return true;
+function moneyFigures(text: string): number[] {
+  const written = [...text.matchAll(AMOUNT)].map((found) => cents(found[1] ?? found[2]));
+  const phones = [...text.matchAll(PHONE)].map((phone) => [phone.index ?? 0, (phone.index ?? 0) + phone[0].length] as const);
+  const bare = [...text.matchAll(BARE_FIGURE)].filter((found) => {
+    const at = found.index ?? 0;
+    const before = text.slice(0, at);
+    if (isPartOfDate(text, at, found[0]) || isYearAfterTimeWord(text, at, found[0]) || NUMBER_NAMES.test(before)) return false;
+    if (/^\s*%|^\s*per\s*cent/i.test(text.slice(at + found[0].length))) return false;
+    if (phones.some(([start, end]) => at >= start && at < end)) return false;
+    if (/^(?:19|20)\d{2}$/.test(found[0])) return MONEY_WORDS.test(before.trim().split(/\s+/).slice(-3).join(" "));
+    return true;
+  }).map((found) => cents(found[1]));
+  return [...new Set([...written, ...bare].filter((each) => Number.isFinite(each) && each > 0))];
+}
+
+/**
+ * Whether an amount points to the story's own figures through its quote: a figure its quote writes, or one that follows
+ * from the story's figures (a difference of two, as "6000 ... 2000" makes 4000 owed; a total of up to three) with at least
+ * one of those figures in its quote. Grounding, not a keyword list (site owner, 9 Dec 2026: every item points to real
+ * words in the story); an amount whose quote is about something else is never kept (everywhere review of #715).
+ */
+function followsFromFigures(wanted: number, quote: string, story: string): boolean {
+  const inQuote = moneyFigures(quote);
+  if (inQuote.includes(wanted)) return true;
+  const figures = moneyFigures(story);
+  const uses = (...parts: number[]) => parts.some((part) => inQuote.includes(part));
   for (const [i, a] of figures.entries()) {
     for (const [j, b] of figures.entries()) {
       if (i === j) continue;
-      if (a - b === wanted || (j > i && a + b === wanted)) return true;
-      for (const [k, c] of figures.entries()) if (k > j && j > i && a + b + c === wanted) return true;
+      if ((a - b === wanted || (j > i && a + b === wanted)) && uses(a, b)) return true;
+      for (const [k, c] of figures.entries()) if (k > j && j > i && a + b + c === wanted && uses(a, b, c)) return true;
     }
   }
   return false;
 }
 
-/** Whether a person-or-company value is shown by its quote: a pronoun for a person, a business word or suffix for a company. */
+/** The ISO day of each full date a text writes. */
+const isoDaysIn = (text: string) => findDates(text).filter((date) => date.precision === "day").flatMap((date) => [date.iso, date.ambiguous?.monthFirst, date.ambiguous?.dayFirst].filter((day): day is string => Boolean(day)));
+const dayNumber = (iso: string) => Math.round(Date.parse(`${iso}T00:00:00Z`) / 86_400_000);
+
+/** Whether a person-or-company value is shown by its quote: a pronoun for a person (never beside a business suffix), a business word or suffix for a company. */
 export function kindShownBy(value: string, quote: string): boolean {
   const kind = value.trim().toLowerCase();
-  if (kind === "person") return /\b(?:she|he|her|him|his|hers|herself|himself)\b/i.test(quote);
-  if (kind === "company") return /\b(?:company|business|store|shop|firm|corporation|corp|inc|ltd|limited|llc|llp|co)\b\.?/i.test(quote);
+  const business = /\b(?:inc|ltd|ltée|corp|llc|llp)\b\.?|\b(?:co|limited|corporation|incorporated)\.(?=\s|$)|\b(?:company|business|store|shop|firm|corporation|limited|incorporated)\b/i;
+  if (kind === "person") return /\b(?:she|he|her|him|his|hers|herself|himself)\b/i.test(quote) && !/\b(?:inc|ltd|corp|llc|llp)\b\.?|\b(?:limited|corporation|incorporated)\b/i.test(quote);
+  if (kind === "company") return business.test(quote);
   return false;
 }
 
@@ -252,37 +260,37 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
   }
   // The reading understands the story as a person does (site owner, 9 Dec 2026): an amount, a date or words may be its own
   // understanding (a balance worked out from the figures, "the day before" as a date, "the $4,000 they owe" as what the
-  // person wants), grounded by its quote, which checkedStated holds to the story word for word. What stays keeps a value
-  // sane: an amount is a positive figure and never a year or a date's own digits in its quote ("in 2024 she paid me $500"
-  // is 500, never 2024: the owner's test of 8 Dec 2026); a date is a real date. The person confirms each once. Removed
-  // here: the value had to be written in its quote (every content word; the money words; the date as written).
+  // person wants), and its quote must support it (everywhere review of #715, 9 Dec 2026): an amount through the figures
+  // its quote writes; a date that is a real day its quote writes or within a month of a day the story writes; words that
+  // share a word or a figure with their quote. The person confirms each once. Removed: the value written word for word.
   if (type === "amount") {
     const wanted = cents(value);
     if (!Number.isFinite(wanted) || wanted <= 0) return false;
-    if ([...quote.matchAll(BARE_FIGURE)].some((found) => cents(found[1]) === wanted && (isPartOfDate(quote, found.index ?? 0, found[0]) || isYearAfterTimeWord(quote, found.index ?? 0, found[0])))) return false;
-    return story ? followsFromFigures(wanted, story) : true;
+    return followsFromFigures(wanted, quote, story || quote);
   }
   if (type === "date") {
     const given = value.trim();
-    return isRealIsoDate(given) || findDates(given).length > 0;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(given)) {
+      if (!isRealIsoDate(given)) return false;
+      if (isoDaysIn(quote).includes(given)) return true;
+      return isoDaysIn(story || quote).some((day) => Math.abs(dayNumber(day) - dayNumber(given)) <= 31);
+    }
+    // A month and year: the story writes that month and year, or a day in it.
+    const month = findDates(given).find((date) => date.precision === "month");
+    if (!month) return false;
+    return findDates(story || quote).some((date) => date.iso.slice(0, 7) === month.iso.slice(0, 7));
   }
-  return contentWords(value).length > 0;
+  // A choice (person or company) is checked by its own rule in checkedStated (kindShownBy).
+  if (type === "choice") return value.trim().length > 0;
+  const words = contentWords(value);
+  if (!words.length || value.trim().split(/\s+/).length > 40) return false;
+  const inQuote = new Set(contentWords(quote));
+  return words.some((word) => inQuote.has(word));
 }
 
 /** Each entry the reading returned, checked against the story; the first kept entry of a fact is the fact's. */
-/**
- * SAME STORY, SAME WORDS (site owner, 2 Dec 2026, item 1, rule (r)): a words fact is shown in the story's own sentence where the
- * reading's quote begins, never the model's own wording of it. Three readings of one story worded the same fact three ways
- * ("signed a contract", "a contract"; "$12,500 deposit by e-transfer", the whole sentence) while quoting the same sentence;
- * the reasoning model takes no temperature, so the words shown come from the story. Null when no sentence holds the quote.
- */
-function sentenceHolding(quote: string, story: string): string | null {
-  const start = normal(quote).split(" ").slice(0, 4).join(" ");
-  if (!start) return null;
-  return sentences(story).map((sentence) => sentence.trim()).find((sentence) => normal(sentence).includes(start)) ?? null;
-}
 
-/** The value a kept entry is held as: a words fact in its story sentence (sentenceHolding), any other as checked. */
+/** The value a kept entry is held as: a words fact as the story writes it when it does, else in the reading's own words. */
 export function heldValueOf(entry: StatedEntry, story: string): string {
   // A court office keeps its checked city: the sentence that names it may name another city too ("filed in Ottawa, but it
   // should have been filed in Kingston"; test:sc-flow-core 13c caught it).

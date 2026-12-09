@@ -126,7 +126,9 @@ export function heldExtraLines(file: CaseFile): HeldExtraLine[] {
     if (!held) return [];
     const value = held.words;
     const joined = held.notKnown ? undefined : joinable.find((each) => each.sentence === sameSentence(value))?.slot;
-    const source = held.notKnown ? null : extraSourceOf(file, fact);
+    // Never a sentence another line already shows (a slot this list joins, or another extra): everywhere review of #715.
+    const found = held.notKnown ? null : extraSourceOf(file, fact);
+    const source = found && !joinable.some((each) => each.sentence === sameSentence(found)) && !STATED_EXTRAS.some((other) => other !== fact && sameSentence(extraHeld(file, other)?.words ?? "") === sameSentence(found)) ? found : null;
     return [{ fact, label: UNDERSTOOD_EXTRA_LABELS[fact], value, ...(joined ? { joinedTo: joined } : {}), ...(source ? { source } : {}) }];
   });
   const you = file.parties.list.find((party) => party.you);

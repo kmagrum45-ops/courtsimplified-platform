@@ -371,6 +371,38 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("19. a quote that does not show it is never kept (\"company\" from \"she said ...\")", why(B0, { fact: "otherPartyKind", value: "company", quote: SHE }) !== "kept");
   check("19. a business word shows a company, and a value that is neither is never kept", kindShownBy("company", "I hired TEST Fakebuild Contracting Inc. to renovate my kitchen") && !kindShownBy("maybe", "she said so"));
 
+  // 20. The everywhere review of #715 (a separate agent, 9 Dec 2026): each value it proved kept wrongly once the word
+  // checks were removed. The quote must support the value (grounding), never by matching the value's own words.
+  check("20. a year is never an amount (\"the 2019 truck I paid for\")", why("the 2019 truck I paid for broke down.", { fact: "amount", value: "2019", quote: "the 2019 truck I paid for broke down." }) !== "kept");
+  check("20. a number naming a thing is never an amount (\"unit 1504\")", why("I paid for unit 1504 last spring.", { fact: "amountPaid", value: "1504", quote: "I paid for unit 1504 last spring." }) !== "kept");
+  const PHONE_STORY = "Call me at 416 555 1234 any time. He owes me money.";
+  check("20. the parts of a phone number never add up to an amount", why(PHONE_STORY, { fact: "amount", value: "2205", quote: "He owes me money." }) !== "kept");
+  check("20. an amount whose quote is about something else is never kept (8000 quoting the tiles sentence)", why(B0, { fact: "amount", value: "8000", quote: "she said she is not happy with the look of the toiles" }) !== "kept");
+  check("20. an amount worked out from the story's figures, one of them in its quote, is kept (6000 - 2000 = 4000)", why(B0, { fact: "amountPaid", value: "4000", quote: "she gave me 2000 to start the job as a deposit" }) === "kept");
+  check("20. an impossible date is never kept (2026-02-30)", why(B0, { fact: "whenHappened", value: "2026-02-30", quote: "i started work on november3 2026" }) !== "kept");
+  check("20. a date far from every date the story writes is never kept (1999-01-01)", why(B0, { fact: "whenHappened", value: "1999-01-01", quote: "she said she is not happy with the look of the toiles" }) !== "kept");
+  check("20. a date the story fixes from another is kept (\"the day before\" November 3: 2026-11-02)", why(B0, { fact: "whenHappened", value: "2026-11-02", quote: "we signed a contract the day before for the amount of 6000 to complete bathroom renovations." }) === "kept");
+  check("20. words that share nothing with their quote are never kept", why(B0, { fact: "wants", value: "punitive damages of $1,000,000 and an apology", quote: "she said she is not happy with the look of the toiles" }) !== "kept");
+  check("20. a words value of more than 40 words is never kept", why(B0, { fact: "wants", value: `${"the money they owe me ".repeat(9)}now`, quote: "they refuse to pay me the 4000 they owe me" }) !== "kept");
+  const SUED_TV = "They say I owe them $1,800 for a TV I broke. I want this thrown out. The TV was already broken.";
+  const suedTv = recordOf(SUED_TV, [{ fact: "amount", value: "1800", quote: "They say I owe them $1,800 for a TV I broke." }, { fact: "wants", value: "to be paid $1,800 for the TV", quote: "The TV was already broken." }], "responding");
+  check("20. the person being sued: an outcome naming the claim's figure is never theirs", suedTv.wants.state !== "answered" || !/1,?800/.test(String(suedTv.wants.value ?? "")), JSON.stringify(suedTv.wants));
+  check("20. a business suffix rules out \"a person\" (\"ABC Renovations Inc. ... he\")", !kindShownBy("person", "I hired ABC Renovations Inc. and he never finished the job"));
+  check("20. \"co-worker\" is not a company", !kindShownBy("company", "My co-worker took my bike and never gave it back"));
+  const PAID_SAME = "I paid my contractor Bob Testbuilder $3,000 as a deposit on May 1, 2026 to redo my kitchen. He never came back.";
+  const FIRST_PAID = "I paid my contractor Bob Testbuilder $3,000 as a deposit on May 1, 2026 to redo my kitchen.";
+  // A contract kind, so "What was agreed" applies and is listed (the reviewer's case).
+  const paidHeld = { story: { text: PAID_SAME }, home: { readFrom: PAID_SAME, understood: { understanding: { stated: [{ fact: "agreementTerms", value: FIRST_PAID, quote: FIRST_PAID }, { fact: "amountPaid", value: "3000", quote: FIRST_PAID }], missing: [], kinds: ["sc-claim-contractor-took-deposit-and-left"] } } } };
+  const paidSame = withStoryStated(caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000620", courtPath: "small-claims", revision: "r", sections: paidHeld } as unknown as Checkpoint), { story: PAID_SAME, reading: readingOfSections(paidHeld, PAID_SAME), signedIn: true });
+  // As page 2 has it after page 1: the story's answers saved (the record rebuilt from them holds the slot as known).
+  const paidSameAfter = { ...paidSame, agreementTerms: { ...paidSame.agreementTerms, confirmed: true }, answers: { ...(paidSame.answers ?? {}), ...storyAnswers(paidSame) } };
+  check("20. (the case above lists \"What was agreed\" with that sentence)", reviewLines(paidSameAfter).some((line) => line.kind === "slot" && line.fact === "agreementTerms"), JSON.stringify(reviewLines(paidSameAfter).map((line) => line.fact)));
+  const twiceOnTwo = (reviewLines(paidSameAfter).find((line) => line.kind === "extra" && line.fact === "amountPaid") as { source?: string } | undefined)?.source;
+  check("20. a figure's sentence is not shown again when another line already shows it (page 2)", !twiceOnTwo, String(twiceOnTwo));
+  const changed = { ...afterPageOne, answers: { ...(afterPageOne.answers ?? {}), amountPaid: "$1,500" } };
+  const changedSource = (reviewLines(changed).find((line) => line.kind === "extra" && line.fact === "amountPaid") as { source?: string } | undefined)?.source;
+  check("20. a figure the person changed shows no story sentence beside it", !changedSource, String(changedSource));
+
   // Site owner, 8 Dec 2026: a money sentence that names a lone year takes the sum as the figure, never the year.
   const YEAR_STORY = "in 2024 she paid me $500 and then stopped. in 2024 she paid me 500 more and then stopped again.";
   for (const quote of ["in 2024 she paid me $500", "in 2024 she paid me 500 more"]) {

@@ -29,7 +29,7 @@ import { quotesOf, statedInStory } from "../intakeReview";
 import { CLAIM_TYPES, type ClaimType } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
 import { sentences } from "../sentences";
-import { checkedStated, heldValueOf, READ_FACTS, readFactIds } from "../caseFile/readingStated";
+import { checkedStated, heldValueOf, readFactIds } from "../caseFile/readingStated";
 import { isAdviceId } from "../results/lawAdvice";
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
 import { stepAsksDateQuestion } from "../caseFile/stepAsks";
@@ -149,6 +149,13 @@ function storyWords(story: string, quote: string, value: string): string {
  * sentence, so none of the person's words are lost; with the same words, the first in STATED_EXTRAS' order keeps it. Only
  * facts that apply to this person count (a fact never offered takes nothing away). Returns the facts NOT to offer.
  */
+/** Whether some words name one of the claim's figures ("to be paid $1,800" names the $1,800 claimed against the person). */
+function namesClaimFigure(text: string, claimValues: (string | string[] | undefined)[]): boolean {
+  const figures = claimValues.map((value) => amountNumber(Array.isArray(value) ? value.join(" ") : value ?? "")).filter((each): each is number => typeof each === "number" && each > 0);
+  const named = [...text.matchAll(/\$?\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/g)].map((found) => amountNumber(found[1])).filter((each): each is number => typeof each === "number");
+  return figures.some((figure) => named.includes(figure));
+}
+
 /** Whether a quote is in the same story sentence as any of the claim's quotes (the amount claimed against the person). */
 function claimSentenceOf(story: string, quote: string, claimQuotes: (string | undefined)[]): boolean {
   const plain = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
@@ -216,7 +223,9 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
     // The person being sued: what they want is never the sentence that states the claim against them (site owner, 8 Dec
     // 2026, B0 answer 3's rule for "wants"; everywhere review of #713, 9 Dec 2026: "They say I owe them 1800 for a TV I
     // broke." was shown as what they want once the words gate kept the model's own wording).
-    if (fact === "wants" && contextOfFile(record).side === "responding" && claimSentenceOf(story, found.quote, [read.amount?.quote, claimsOfStory(story).against?.quote])) continue;
+    // Nor a value naming that claim's figure (everywhere review of #715: "to be paid $1,800 for the TV", quoting another
+    // sentence, was held as the person sued's outcome).
+    if (fact === "wants" && contextOfFile(record).side === "responding" && (claimSentenceOf(story, found.quote, [read.amount?.quote, claimsOfStory(story).against?.quote]) || namesClaimFigure(words(found.value), [read.amount?.value, claimsOfStory(story).against?.value]))) continue;
     next[fact] = { state: "answered", value: words(found.value), source: { kind: "story", quote: storyWords(story, found.quote, words(found.value)) }, confirmed: false };
   }
   // The facts with no slot: offered until the person answers, says "not sure" or says it is not right (any choice made).

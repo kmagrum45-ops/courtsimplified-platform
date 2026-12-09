@@ -183,7 +183,8 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   const kindRead = storyKind && (storyKind.value === "person" || storyKind.value === "company") ? { kind: storyKind.value as PartyKind, quote: storyKind.quote } : null;
   const firstOther = record.list.find((party) => party.side === "other");
   fillKindFromStory.current = () => {
-    if (!kindRead || !firstOther || firstOther.kind || familyCourt || kindFilled.current) return;
+    // Small Claims only (everywhere review of #715: it also ran in Civil, which comes with item F).
+    if (court !== "small-claims" || !kindRead || !firstOther || firstOther.kind || familyCourt || kindFilled.current) return;
     kindFilled.current = true;
     setKind(firstOther.id, kindRead.kind);
   };
@@ -289,8 +290,8 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
             {(!party.kind || kindAgain[party.id]) && !own.some((offer) => offer.kind && (offer.detail === "fullName" || offer.detail === "companyName")) ? (
               <div role="group" aria-label={`Is ${partyName(party) || "this party"} a person or a company?`} className="flex flex-wrap gap-2 text-sm" data-testid="parties-kind">
                 <span className="font-semibold">{PERSON_OR_COMPANY(partyName(party) || `${sideWord(party)} ${number}`)}</span>
-                <button type="button" data-testid="parties-kind-person" className="rounded border px-3 py-1" onClick={() => setKind(party.id, "person")}>A person</button>
-                <button type="button" data-testid="parties-kind-company" className="rounded border px-3 py-1" onClick={() => setKind(party.id, "company")}>A company or business</button>
+                <button type="button" data-testid="parties-kind-person" className="rounded border px-3 py-1" onClick={() => { setKind(party.id, "person"); setKindAgain((current) => ({ ...current, [party.id]: false })); }}>A person</button>
+                <button type="button" data-testid="parties-kind-company" className="rounded border px-3 py-1" onClick={() => { setKind(party.id, "company"); setKindAgain((current) => ({ ...current, [party.id]: false })); }}>A company or business</button>
               </div>
             ) : null}
             {(party.kind === "company" ? (["companyName"] as PartyDetail[]) : party.kind === "person" ? (["firstName", "lastName"] as PartyDetail[]) : []).map((detail) => (asked.includes(detail) || detailStatus(party, detail) !== "ask" ? box(party, detail) : null))}

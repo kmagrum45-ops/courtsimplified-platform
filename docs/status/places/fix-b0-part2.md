@@ -354,3 +354,21 @@ Then (site owner's decision of 9 Dec 2026: finish part 2 with the Small Claims r
   questions only for Civil and Family (app/_components/CaseUnderstandingCard.tsx:173), so it moves with item F.
 Left in the guard for item F's own PR (after Small Claims passes the owner's Chrome run): these three files' Civil and
 Family reads, and intakeReview.ts, statedProposals.ts, guidedFields.ts, FamilyStatusTriage.tsx.
+
+## The everywhere review of #715 (a separate agent, 9 Dec 2026), and the fixes after it
+
+It proved, against main, that loosening the checks let values through that their quotes do not support. Fixed: the quote
+must now support the value (grounding, never a match on the value's own words). In
+src/lib/case-system/caseFile/readingStated.ts: an amount is a money figure its quote writes, or one following from the
+story's money figures with one of them in its quote (moneyFigures: never a date's digits, a phone number, a thing named
+by number such as "unit 1504", a percentage or a year after a time word; a four-digit year-like figure only right after a
+money word); a date is a real day its quote writes or within a month of a day the story writes; a words value shares a
+word or a figure with its quote and is at most 40 words; a business suffix rules out "a person", and "co" alone is no
+longer a company. In src/lib/case-system/flow/storyStated.ts: the person being sued's outcome never names the claim's
+figure. In src/lib/case-system/caseFile/flowAnswers.ts, src/lib/case-system/flow/reviewLines.ts and
+src/lib/case-system/caseFile/storyLines.ts: the amount paid's sentence shows only while the figure is the story's, and
+never when another line already shows that sentence. In app/_components/PartiesStep.tsx: Small Claims only; "Change"
+clears once answered. In src/lib/case-system/parties/parties.ts withOfferAccepted: the kind on the blank party is kept
+when the name offer is accepted. scripts/verification/verifyAgreementTerms.ts check 6 asserts the property (the overview
+reads a story reader), not the old line. Each finding is a check in test:reading-stated 20; 61 free suites and tsc pass.
+Unused code deleted: bareFigureIsMoney, sentenceHolding.

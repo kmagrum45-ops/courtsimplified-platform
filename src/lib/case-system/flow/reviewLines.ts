@@ -62,5 +62,10 @@ export function reviewLines(record: CaseFile | null | undefined): ReviewLine[] {
     return held ? [{ kind: "extra", fact, words: held.words, notKnown: held.notKnown, ...(source ? { source } : {}) }] : [];
   });
   const answers = flowAnswerLines(record).map((line): ReviewLine => ({ kind: "answer", ...line }));
-  return [...slots, ...extras, ...answers];
+  // A figure's source sentence is never shown when another line already shows that sentence (everywhere review of #715,
+  // 9 Dec 2026: "What was agreed: I paid my contractor ..." and "Amount paid: $3,000 (the story says: "I paid my contractor ...")").
+  const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9$]+/g, " ").trim();
+  const shown = new Set([...slots, ...extras, ...answers].map((line) => plain(line.words)));
+  const once = extras.map((line) => (line.kind === "extra" && line.source && shown.has(plain(line.source)) ? { ...line, source: undefined } : line));
+  return [...slots, ...once, ...answers];
 }
