@@ -58,7 +58,7 @@ import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { scResults } from "../../src/lib/case-system/results/scResults";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
 import { heldExtraLines } from "../../src/lib/case-system/caseFile/storyLines";
-import { FROM_STORY_NOT_CONFIRMED, UNDERSTOOD_EXTRA_LABELS } from "../../src/lib/case-system/copy/flowCopy";
+import { FROM_STORY_NOT_CONFIRMED, STORY_NOT_CONFIRMED, STORY_OFFERED, UNDERSTOOD_EXTRA_LABELS } from "../../src/lib/case-system/copy/flowCopy";
 import { caseContextForAi } from "../../src/lib/case-system/caseFile/aiContext";
 import { factLinesForAi } from "../../src/lib/case-system/caseFile/aiContext/savedCase";
 import { researchCaseContext, researchContextLines } from "../../src/lib/case-system/caseFile/aiCaseContext";
@@ -496,13 +496,20 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     check("21. \"I paid $500.\" is quoted after \"I paid $5000 for the roof.\"", vanish("I paid $5000 for the roof.", "I paid $500.", "$500").includes("I paid $500."));
     check("21. \"He refused.\" is quoted after \"She refused to pay.\"", vanish("She refused to pay.", "He refused.").includes("He refused."));
     check("21. a sentence adding a word of its own (\"late\") is quoted", vanish("The contractor finished the work.", "The contractor finished the work late.").includes("work late"));
+    check("21. \"I paid $500.\" is quoted after \"I paid $500,000 for the house.\" (a comma inside a number is no word break)", vanish("I paid $500,000 for the house.", "I paid $500.", "$500").includes("I paid $500."));
+    check("21. \"$4,000\" and \"$4000\" are one figure: the same sentence is not quoted twice", vanish("She owes me $4,000 for the work.", "She owes me $4000 for the work.") === storyNoteWithoutQuote({ quote: "x" }));
+    // The claim against the person, which "Yes, this is right" does not confirm, keeps the site's "(the story says …; not
+    // confirmed yet)" and never promises the Yes path (second review of 13ee1dde).
+    const offeredPage = storyNotesForPage();
+    const offeredNote = offeredPage.offered("She says I owe her $1,000.", "$1,000");
+    check("21. a figure Yes does not confirm is noted \"the story says … not confirmed yet\", quoted once", offeredNote === STORY_OFFERED("She says I owe her $1,000.") && offeredPage.offered("She says I owe her $1,000.") === STORY_OFFERED("") && !offeredNote.includes(STORY_NOT_CONFIRMED("").slice(1, -1)), offeredNote);
     check("21. the same sentence with a comma or not is still the one sentence", vanish("On March 3, 2026 my neighbour borrowed $4,000.", "On March 3 2026 my neighbour borrowed $4,000.") === storyNoteWithoutQuote({ quote: "x" }));
     // The step card under the held lines (judge on 3d153062, story 11): a sentence a held line quotes is not quoted again.
     const REBECCA = "Rebecca did not file a defence; she has been noted in default.";
     check("21. the step card does not quote a sentence a held line above quotes", storyNotesBelowHeldLines({ storyPendingAnswers: { q: { quote: REBECCA } } }).quote(REBECCA) === "" && storyNotesBelowHeldLines({ defendantFiled: { storyPending: { quote: REBECCA } } }).quote(REBECCA) === "");
     check("21. with nothing held, the step card quotes its sentence", storyNotesBelowHeldLines({}).quote(REBECCA) === REBECCA && storyNotesBelowHeldLines(null).quote(REBECCA) === REBECCA);
     // THE GUARD: no page quotes a story sentence its own way. Only the note-maker calls the quoting words (a new copy fails).
-    const OWN_QUOTING = /\b(?:STORY_NOT_CONFIRMED|STORY_SAYS|WORKED_OUT_FROM)\s*\(/;
+    const OWN_QUOTING = /\b(?:STORY_NOT_CONFIRMED|STORY_SAYS|STORY_OFFERED|WORKED_OUT_FROM)\s*\(/;
     const allowed = new Set(["src/lib/case-system/flow/storyNotes.ts", "src/lib/case-system/copy/flowCopy.ts"]);
     const sourceFiles = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
       const full = `${dir}/${name}`;

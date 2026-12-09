@@ -1862,7 +1862,9 @@ export default function StageAnswerPanel({
     const bases: Record<string, string> = {};
     for (const question of result.dateQuestions ?? []) {
       const story = storyDates[question.id];
-      if (story && !dateAnswers[question.id] && !rejected[question.id]) {
+      // A day the case already holds arrives through initialDateAnswers (above) and is counted there, once: on "Yes, this is
+      // right" both effects ran in one render and the later setDateAnswers dropped the other's days (second review of 13ee1dde).
+      if (story && !dateAnswers[question.id] && !initialDateAnswers[question.id] && !rejected[question.id]) {
         fill[question.id] = story.value;
         bases[question.id] = story.basis;
       }

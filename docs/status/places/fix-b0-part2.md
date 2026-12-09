@@ -719,3 +719,20 @@ quotes").
   (only the Small Claims two-page flow writes `storyHeld`). Item F.
 - A month range ("March to April 2026") reads as one date in the one-date rule (src/lib/case-system/caseFile/readingStated.ts):
   the range's last month is kept. A nit; on the later list.
+
+## The second review (a separate agent, of 13ee1dde): what was fixed
+
+1. **A comma inside a number split it into two words** in the note-maker, so "I paid $500." hid inside "I paid $500,000
+   for the house." again. FIXED (src/lib/case-system/flow/storyNotes.ts `comparable`): a comma between digits is dropped
+   first, so "$4,000" and "$4000" are one figure. Check: test:reading-stated 21 (two checks, failing on 13ee1dde).
+2. **"Yes, this is right" set off two effects that overwrote each other** in the step card
+   (app/builder/_components/StageAnswerPanel.tsx): the just-confirmed day arrived through `initialDateAnswers` and was also
+   kept "from your story" by the auto-keep effect, and the later `setDateAnswers` could drop the other's days. FIXED: the
+   auto-keep leaves alone any day `initialDateAnswers` holds; that day is counted once, where it arrives. No suite renders
+   the panel, so this is shown by the code and the live run only (NOT PROVEN by a check).
+3. **The claim against the person said "(from your story, not yet confirmed …)"**, which promises the "Yes" path, but
+   "Yes" does not confirm that line. FIXED: the note-maker's `offered` gives the site's wording from before #715, "(the
+   story says: “…”; not confirmed yet)" (copy: src/lib/case-system/copy/flowCopy.ts `STORY_OFFERED`), quoting only a
+   sentence the page has not shown; app/builder/_flow/CaseTogether.tsx, app/cases/_components/CaseFilePanel.tsx and
+   app/cases/[id]/case-file/page.tsx call it. The guard counts STORY_OFFERED as quoting words; the agreement measure
+   (tests/browser/acceptance/agreement.ts) drops it like the other notes.

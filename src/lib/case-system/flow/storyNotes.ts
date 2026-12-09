@@ -10,13 +10,15 @@
  * story, not yet confirmed" (or "worked out from your story").
  */
 import { sentences } from "../sentences";
-import { STORY_NOT_CONFIRMED, STORY_SAYS, WORKED_OUT_FROM, WORKED_OUT_NOT_CONFIRMED } from "../copy/flowCopy";
+import { STORY_NOT_CONFIRMED, STORY_OFFERED, STORY_SAYS, WORKED_OUT_FROM, WORKED_OUT_NOT_CONFIRMED } from "../copy/flowCopy";
 
 /** A fact held from the story and not yet confirmed (caseFile.ts StoryPending). */
 export type StoryNoteMark = { quote: string; workedOut?: true };
 
 /** Comparable words of a sentence: case, quotes, commas and the like, spaces and its closing stop ignored. */
-const comparable = (text: string) => text.toLowerCase().replace(/[“”"‘’']/g, "").replace(/[.!?]+\s*$/, "").replace(/[,;:()]/g, " ").replace(/\s+/g, " ").trim();
+// A comma inside a number is dropped first ("$500,000" is one word, "$500000"; "$4,000" and "$4000" the same figure), so
+// "i paid $500" never sits inside "i paid $500,000" as whole words (second review of 13ee1dde).
+const comparable = (text: string) => text.toLowerCase().replace(/[“”"‘’']/g, "").replace(/[.!?]+\s*$/, "").replace(/(\d),(?=\d)/g, "$1").replace(/[,;:()]/g, " ").replace(/\s+/g, " ").trim();
 
 /**
  * Whether `words` sits inside `already` as whole words (everywhere review of 4b1c003b: "i paid $500" sat inside "i paid
@@ -43,6 +45,8 @@ export type StoryNotes = {
   seen: (text: string) => void;
   /** Story words a part of the page quotes its own way, BELOW the notes: only the sentences not yet quoted, or "". */
   quote: (text: string) => string;
+  /** The note beside a figure the story offers that "Yes" does not confirm (STORY_OFFERED), quoting only what is not yet quoted. */
+  offered: (quote: string, shown?: string) => string;
 };
 
 /** One page's story notes. Make it once per render; call it in the order the page shows its lines. */
@@ -85,6 +89,10 @@ export function storyNotesForPage(): StoryNotes {
       notYetQuoted(text);
     },
     quote: (text) => notYetQuoted(text),
+    offered: (quote, shown = "") => {
+      notYetQuoted(shown);
+      return STORY_OFFERED(notYetQuoted(quote));
+    },
   };
 }
 

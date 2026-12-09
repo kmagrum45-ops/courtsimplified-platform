@@ -59,6 +59,11 @@ export const AMOUNT_PAID_TO_YOU = "Paid to you";
 export const AMOUNT_PAID_BY_YOU = "Paid by you";
 /** The story's own sentence beside a figure, so who paid whom is clear (site owner, 9 Dec 2026, decision 1). */
 export const STORY_SAYS = (sentence: string) => `(the story says: “${sentence}”)`;
+/**
+ * A figure the story offers that "Yes, this is right" does not confirm (the claim against the person): the site's wording
+ * before #715, kept, since "from your story, not yet confirmed" would promise the Yes path (second review of 13ee1dde).
+ */
+export const STORY_OFFERED = (quote: string) => (quote.trim() ? `(the story says: “${quote.trim()}”; not confirmed yet)` : "(the story says this; not confirmed yet)");
 /** A fact the AI read from the story, not yet the person's (site owner, 9 Dec 2026), on every page that shows it. */
 export const STORY_NOT_CONFIRMED = (quote: string) => (quote.trim() ? `(from your story, not yet confirmed: “${quote.trim()}”)` : "(from your story, not yet confirmed)");
 /** The same, as the AI is told it (its prompt's fact lines and the research's kind line): never "as they gave it". */

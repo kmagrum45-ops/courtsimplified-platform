@@ -18,7 +18,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { STORY_NOT_CONFIRMED, STORY_SAYS, WORKED_OUT_FROM, WORKED_OUT_NOT_CONFIRMED } from "../../../src/lib/case-system/copy/flowCopy";
+import { STORY_NOT_CONFIRMED, STORY_OFFERED, STORY_SAYS, WORKED_OUT_FROM, WORKED_OUT_NOT_CONFIRMED } from "../../../src/lib/case-system/copy/flowCopy";
 
 export const AGREEMENT_FACTS = ["side", "otherParty", "date", "where", "office", "amount", "kind", "form", "fee"] as const;
 export type AgreementFact = (typeof AGREEMENT_FACTS)[number];
@@ -148,7 +148,7 @@ export function roleOfSide(words: string): string {
  * and 85 amount cells WRONG on 61c9dce6 (full run 48382773729) with the right amount on every page. The notes' openings come from
  * the site's own words (copy/flowCopy.ts), so a change of wording changes this too.
  */
-const STORY_NOTE_OPENINGS = [STORY_NOT_CONFIRMED("").slice(0, -1), WORKED_OUT_NOT_CONFIRMED.slice(0, -1), WORKED_OUT_FROM("").split("“")[0], STORY_SAYS("").split("“")[0]];
+const STORY_NOTE_OPENINGS = [STORY_NOT_CONFIRMED("").slice(0, -1), WORKED_OUT_NOT_CONFIRMED.slice(0, -1), WORKED_OUT_FROM("").split("“")[0], STORY_SAYS("").split("“")[0], STORY_OFFERED("").slice(0, -1)];
 export function withoutStoryNote(words: string): string {
   const at = Math.min(...STORY_NOTE_OPENINGS.map((opening) => words.indexOf(opening)).filter((index) => index >= 0));
   if (!Number.isFinite(at)) return words;
