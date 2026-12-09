@@ -5,7 +5,8 @@
  *   1. a fact the reading does not read (a name, or an unknown id) is rejected;
  *   2. a quote that is not in the story word for word is rejected (spacing, quote marks and case aside);
  *   3. a value the quote does not hold is rejected: an amount whose digits are not in the quote; a date the quote does
- *      not write; a yes/no fact answered with anything but Yes or No; words with a content word the quote lacks;
+ *      not write; a yes/no fact answered with anything but Yes or No. A words fact in the model's own wording is kept
+ *      when its quote is the story's (site owner, 8 Dec 2026, B0 answer 2), and what is shown is the story's words;
  *   4. each fact is read once (the first kept entry);
  *   5. PROPERTY over the journeys document's stories (docs/acceptance/small-claims-journeys.md): for each story's own
  *      `stated` amount, an entry quoting the story's sentence and giving the amount is kept; the same entry with the
@@ -33,7 +34,7 @@
  *      the story's amounts do not add up to is never held; a guest's reading gives nothing (ask-once sc-chrome3-s1-fall).
  *
  * WHAT FAILURE THIS CATCHES: a fact on page 1 taken on the model's word: an invented amount or date, a quote the person
- * never wrote, or a value that says more than the story.
+ * never wrote, or a model's wording shown in place of the story's.
  *
  * Run: npm run test:reading-stated
  */
@@ -69,7 +70,16 @@ check("3. an amount the quote writes is kept", why(STORY, { fact: "amount", valu
 check("3. a date the quote does not write is rejected", why(STORY, { fact: "whenHappened", value: "2026-03-04", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "value not in the quote");
 check("3. a date the quote writes is kept", why(STORY, { fact: "whenHappened", value: "2026-03-03", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "kept");
 check("3. a yes/no fact answered with other words is rejected", why(STORY, { fact: "defenceFiled", value: "probably not", quote: "He has not paid anything." }) === "value not in the quote");
-check("3. words with a word the quote lacks are rejected (the value adds to the story)", why(STORY, { fact: "evidence", value: "the messages and a signed contract", quote: "I texted him twice and I have the messages." }) === "value not in the quote");
+// Site owner, 8 Dec 2026 (B0, answer 2): a words fact is kept when its QUOTE is in the story word for word; the model's own
+// wording of the value is allowed, and the story's own words are what is shown (this check said the opposite until then).
+check("3. words in the model's own wording are kept when the quote is the story's", why(STORY, { fact: "evidence", value: "text messages", quote: "I texted him twice and I have the messages." }) === "kept");
+check("3. what is shown for them is the story's words, never the model's", (() => {
+  const entry = { fact: "evidence" as const, value: "text messages", quote: "I texted him twice and I have the messages." };
+  const shown = heldValueOf(entry, STORY);
+  const plain = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
+  return plain(STORY).includes(plain(shown)) && !/text messages/i.test(shown);
+})());
+check("3. words whose quote is not in the story are rejected", why(STORY, { fact: "evidence", value: "the messages", quote: "I emailed him twice and I have the messages." }) === "quote not in the story");
 check("3. words the quote holds are kept", why(STORY, { fact: "evidence", value: "the messages", quote: "I texted him twice and I have the messages." }) === "kept");
 const twice = checkedStated([{ fact: "amount", value: "$4,000", quote: "my neighbour borrowed $4,000 from me" }, { fact: "amount", value: "$4,000", quote: "I want my $4,000 back." }], STORY);
 check("4. each fact is read once", twice.kept.length === 1 && twice.rejected[0]?.why === "fact already read", JSON.stringify(twice));
@@ -103,9 +113,9 @@ const recordWith = (stated: unknown[]) => {
   const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000615", courtPath: "small-claims", revision: "r", sections } as unknown as Checkpoint);
   return withStoryStated(base, { story: DANA, reading: readingOfSections(sections, DANA), signedIn: true });
 };
-const good = recordWith([{ fact: "amount", value: "$2,000", quote: "Dana is now suing me in Small Claims for the other $2,000." }, { fact: "evidence", value: "photos", quote: "She left it unfinished with uneven boards." }]);
+const good = recordWith([{ fact: "amount", value: "$2,000", quote: "Dana is now suing me in Small Claims for the other $2,000." }, { fact: "evidence", value: "photos", quote: "I have photos of the boards she left behind." }]);
 check("7. a checked fact of the reading is the record's (the amount claimed against them, $2,000)", /2,?000/.test(String(good.amount?.value ?? "")) && good.readStated?.amount?.value === "$2,000", JSON.stringify(good.amount));
-check("7. an entry the checks reject is never kept (photos are not in its quote)", !good.readStated?.evidence, JSON.stringify(good.readStated));
+check("7. an entry the checks reject is never kept (its quote is not in the story)", !good.readStated?.evidence, JSON.stringify(good.readStated));
 check("7. page 1's reader reads the same value", JSON.stringify(storyReadOf(good).amount?.value) === JSON.stringify("$2,000"));
 const invented = recordWith([{ fact: "amount", value: "$9,999", quote: "Dana is now suing me in Small Claims for the other $2,000." }]);
 check("7. an invented amount is never the record's: the rules reader's stands", !invented.readStated?.amount && !/9,?999/.test(String(invented.amount?.value ?? "")), JSON.stringify(invented.amount));

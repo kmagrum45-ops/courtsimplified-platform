@@ -194,9 +194,12 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
     if (!findDates(given).length) return false;
     return dates.some((date) => date.precision === "month" && normal(date.source) === normal(given)) || normal(quote).includes(normal(given));
   }
-  const words = contentWords(value);
-  const inQuote = new Set(contentWords(quote));
-  return words.length > 0 && words.every((word) => inQuote.has(word));
+  // A words fact: kept when its quote is in the story word for word (checkedStated checks that first); the model's own
+  // wording of the value is allowed, because the value shown is the story's own sentence or quote (heldValueOf), never the
+  // model's words. Site owner, 8 Dec 2026, answer 2 for B0: story b0's second reading wrote `paymentHistory` as "2000
+  // deposit paid; 4000 unpaid" and was dropped because "paid" is not in the quote. A court office keeps its own city check
+  // (checkedStated, writesCity).
+  return contentWords(value).length > 0;
 }
 
 /** Each entry the reading returned, checked against the story; the first kept entry of a fact is the fact's. */

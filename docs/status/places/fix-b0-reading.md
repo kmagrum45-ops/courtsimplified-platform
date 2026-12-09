@@ -73,10 +73,13 @@ on main for the words on screen.
   without a name. Listed for B0's next PR.
 - Paid and owed figures (deposit $2,000 paid, contract $6,000): the reading states them only inside the words fact
   `paymentHistory`, not as figures. Listed.
-- A words fact the model words in its own terms is dropped: story b0's second reading wrote `paymentHistory` as "2000
-  deposit paid; 4000 unpaid", and "paid" is not in the quote, so it was rejected (the first reading wrote "2000 to start
-  the job as a deposit" and it was kept). The value shown is the story's own sentence either way (heldValueOf), so the
-  gate's word check on a words fact may be stricter than it needs to be. Listed, not changed here.
+- FIXED on this branch (site owner's answer 2, 8 Dec 2026): a words fact the model words in its own terms was dropped
+  (story b0's second reading wrote `paymentHistory` as "2000 deposit paid; 4000 unpaid"; "paid" is not in the quote).
+  readingStated.ts `valueInQuote` now keeps a words fact whose quote is in the story word for word; what is shown is the
+  story's own words, through `heldValueOf` (storyStated.ts:176, the one place a kept words fact reaches the record;
+  otherPartySuggestion.ts:36 reads only `otherParty`, a name fact, unchanged). Risk, listed: a reading that attaches a
+  quote about something else to a fact now has that quote shown under the fact's label; the quote is still the
+  person's own words.
 - Kinds order: both local readings put "sc-claim-homeowner-wont-pay-contractor" first; the judge's run on the preview
   showed "Unpaid debt or non-payment for services" on page 2. Whether the live reading ordered them the other way is NOT
   PROVEN (the reading's output is not recorded by the judge, and staging could not be read).
