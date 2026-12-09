@@ -242,6 +242,12 @@ function followsFromFigures(wanted: number, quote: string, story: string): boole
 const isoDaysIn = (text: string) => findDates(text).filter((date) => date.precision === "day").flatMap((date) => [date.iso, date.ambiguous?.monthFirst, date.ambiguous?.dayFirst].filter((day): day is string => Boolean(day)));
 /** Whether a quote writes this day outright (a date the reading worked out, such as "the day before", is not). */
 export const dateWrittenIn = (quote: string, iso: string): boolean => isoDaysIn(quote).includes(iso);
+/**
+ * Whether a value read from the story carries a day its quote does not write: the value itself as a date, or a full date
+ * inside its words ("A contract signed on November 2, 2026, …" from "we signed a contract the day before"). Shown "worked
+ * out from" (site owner, 9 Dec 2026; story b0's contract date, the reading against its key).
+ */
+export const dateWorkedOut = (value: string, quote: string): boolean => (isRealIsoDate(value) ? [value] : isoDaysIn(value)).some((day) => !dateWrittenIn(quote, day));
 /** Whether two real days are at most `days` apart (the one day counter, deadlines/holidays.ts addDays; test:shared-behaviour). */
 const withinDays = (one: string, other: string, days: number) => other >= addDays(one, -days) && other <= addDays(one, days);
 
@@ -261,8 +267,11 @@ export function namedAsBusiness(name: string): boolean {
   const given = name.replace(/\s*\([^)]*\)\s*$/, "").trim();
   // A name before the ending, never the ending alone ("Ltd"), a title's name ("Mr. Co", "Dr. Lin Co"), or two parties
   // named together ("Bob Testbuilder and Acme Ltd.": a full name before "and"; a firm's "Smith & Jones LLP" is one name).
-  const together = given.split(/\s+and\s+/i);
-  if (/^(?:mr|mrs|ms|miss|dr|prof)\.?\s/i.test(given) || (together.length > 1 && together[0].trim().split(/\s+/).length >= 2)) return false;
+  // A firm's own "and" stays one name: "John Smith and Sons Ltd.", "Smith and Associates LLP".
+  const together = given.split(/\s+and\s+(?!(?:sons|daughters|associates|partners|brothers|bros\.?|company)\b)/i);
+  // A title before "Co" is a person's name ("Mr. Co", "Dr. Lin Co"); before a plain ending it is a business ("Mr. Lube Inc.").
+  const titledCo = /^(?:mr|mrs|ms|miss|dr|prof)\.?\s/i.test(given) && /\sco\.?$/i.test(given);
+  if (titledCo || (together.length > 1 && together[0].trim().split(/\s+/).length >= 2)) return false;
   return /\S\s+(?:inc|incorporated|ltd|limited|ltée|corp|corporation|llp|llc|co)\.?$/i.test(given);
 }
 

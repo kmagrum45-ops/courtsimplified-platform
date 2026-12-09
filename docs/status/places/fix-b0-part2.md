@@ -520,3 +520,48 @@ was shown to fail with its fix taken out) and 15 (story b0's "Paid to you: $2,00
 11. Nits: the blank line in aiContext/savedCase.ts removed. Not fixed: a value changed back to exactly the story's value
     counts as from the story again; src/lib/case-system/caseFile/caseReview.ts reads a pending kind as held (it hides
     "no kind", it shows nothing as the person's).
+
+## The second review of 9 Dec 2026, by another separate agent, on 306415a7
+
+It confirmed items 1, 2, 3, 9 and 10 by running them, item 1 through the real save path with the server's fact record.
+It found:
+1. FIXED. app/api/generate-form/route.ts printed a story court office before "Yes": it reads the office from
+   `confirmedOnly(file)`. Check: test:reading-stated 21 (the generated PDF prints no story amount, office or "what they
+   want" not yet confirmed; once confirmed it does).
+2. FIXED. src/lib/case-system/caseFile/flowAnswers.ts `payerOf`: contractions ("she's paid", "she'll pay"); a third
+   party paying the person ("My insurance paid me $1,000" is "Paid by your insurer"); a paying word with no money after
+   it ("gave me a receipt after I paid $1,000"); "can't", "cannot", "nobody", "neither", "didn't get paid"; "pay" as a
+   noun; "returned ... to me", "e-transferred". The other side by name paying "me" is "Paid to you". Its 48 sentences:
+   42 read as it expected; the other 6 are a named payer paying "me", which the label decides (the other side: "Paid
+   to you"; anyone else: "Paid by" them).
+3. FIXED. app/cases/_components/CaseFilePanel.tsx showed a pending claim against with the held value as its "story
+   says": it shows `storyPendingNote` with the story's sentence.
+4. FIXED. app/builder/_components/IntelligenceOverviewPanel.tsx: "What you want" and the claim against, held from the
+   story, are marked.
+5. FIXED. `namedAsBusiness`: "Mr. Lube Inc.", "Dr. Oetker Ltd.", "John Smith and Sons Ltd." are companies.
+6. FIXED. caseFile.ts `markStoryPending` drops a slot's answer id from `storyPendingAnswers` once the person changed the
+   slot another way (page 2's Change). Check: test:reading-stated 21 (through writeChange).
+7. FIXED for the amount: the AI's amount line is in words ("their own claim: 4000"), never JSON. Not fixed: the AI's
+   other-party line is JSON (aiContext/otherParty.ts, older than #715).
+
+## Found by the full local suite run on the second review's fixes (test:amount-one-reader)
+
+- src/lib/case-system/caseFile/flowAnswers.ts `payerOf` had its own money pattern (MONEY_FIGURE) to tell whether money
+  follows a paying word. FIXED: it asks the one reader, `dollarFiguresIn(following, { bare: true })`
+  (src/lib/case-system/format/dollarFigures.ts), and the copy is deleted. Checks: test:amount-one-reader (its guard
+  found the copy), test:reading-stated 22 (the payer table) still passes.
+
+## The reading against its key, after part 3 (a separate agent, judge readings on 6dfe85da), and what it found
+
+- FIXED. A day worked out inside words was never marked "worked out from" (story b0's "What was agreed": "A signed
+  contract dated November 2, 2026, …" from "we signed a contract the day before"). `storyHeldOf`
+  (src/lib/case-system/flow/storyAnswers.ts) marked `workedOut` only for a value that is a date on its own. Now one
+  function, `dateWorkedOut` (src/lib/case-system/caseFile/readingStated.ts), decides it for a date or for a full date
+  inside words, and `storyHeldOf` calls it. Check: test:reading-stated 21 (shown to fail with the dates-only rule).
+- NOT A NEW FAULT (fixed in 306415a7, after the preview the judge read): on 6dfe85da page 2's slot lines (the other
+  party, the amount, what you want, what was agreed, the evidence, a full date) carried no "from your story, not yet
+  confirmed" mark; the extras did. That is the real save path rebuilding the slots and wiping the mark, which
+  `markStoryPending` (caseFile.ts) fixed. NOT PROVEN on screen until the judge runs on the new preview.
+- NOT FIXED, older than #715 (listed in docs/status/places/not-fixed.md): story 11's reading knows who heard the words
+  (Nick) but not the words; page 1 asks only for the words (PUBLICATION_PARTS.words); answered "not sure", page 2's
+  "What was said, and who saw or heard it" shows "Not known yet" and hides the audience the story gave.

@@ -14,7 +14,7 @@ import { FLOW_QUESTIONS } from "./missingFacts";
 import { AMOUNT_PAID_BY, AMOUNT_PAID_BY_YOU, AMOUNT_PAID_TO_YOU, FLOW_ANSWER_LABELS, NOT_KNOWN_YET, UNDERSTOOD_EXTRA_LABELS } from "../copy/flowCopy";
 import { STATED_EXTRAS, extraAnswerId, storyReadOf } from "../flow/storyStated";
 import { sentences } from "../sentences";
-import { amountNumber } from "../format/dollarFigures";
+import { amountNumber, dollarFiguresIn } from "../format/dollarFigures";
 import { formatForCourt, isRealIsoDate } from "../dates";
 import { formatRecordedAmount } from "../format/recordedAmount";
 import { asLine } from "./asLine";
@@ -75,58 +75,76 @@ export function extraSourceOf(record: CaseFile, fact: (typeof STATED_EXTRAS)[num
  * never the person's own payment. Null when the quote does not say who paid whom ("She paid $500 toward the bill", "$1,200
  * paid", "They never paid me"): the label stays "Amount paid".
  */
-export type Payer = { who: "you" } | { who: "to-you" } | { who: "other"; words: string };
-const PAYING = /\b(?:paid|pays|pay|gave|give|sent|send|transferred|deposited|covered|reimbursed|refunded)\b/gi;
-// Words that make the paying word a promise, a duty or a wish, not a payment: "to pay", "would pay", "supposed to be paid".
-const NOT_A_PAYMENT = /\b(?:to(?:\s+be)?|would|will|should|could|can|must|might|may|shall)\s*$/i;
-// A payment the clause denies: "never paid", "did not pay", "refuses to pay".
-const DENIED = /\b(?:never|not|didn'?t|doesn'?t|don'?t|hasn'?t|haven'?t|hadn'?t|won'?t|wouldn'?t|refuses?|refused)\s*$/i;
-// Words between the payer and the paying word that are not the payer: "she only paid", "the client has paid".
-const BETWEEN = /\s*\b(?:only|also|finally|partly|partially|already|just|eventually|then|later|even|still|actually|ultimately|immediately|originally|initially|recently|has|have|had|did|does|do)\s*$/i;
-const PASSIVE = /\b(?:was|were|been|got|is|are|be)\s*$/i;
+/** `toYou`: the sentence says the named payer paid the person ("My insurer paid me $1,000", "Bob paid me $500"). */
+export type Payer = { who: "you" } | { who: "to-you" } | { who: "other"; words: string; toYou?: true };
+const PAYING = /\b(?:paid|pays|pay|repaid|gave|give|sent|send|e-?transferred|transferred|deposited|covered|reimbursed|refunded|returned)\b/gi;
+// Words that make the paying word a promise, a duty or a wish, not a payment: "to pay", "would pay", "supposed to be
+// paid", "she'll pay", "he'd pay" (with "pay", not "paid": "he'd paid" is "he had paid").
+const NOT_A_PAYMENT = /(?:\b(?:to(?:\s+be)?|would|will|should|could|can|must|might|may|shall)|'ll)\s*$/i;
+// "pay" as a noun: "my pay was cut", "a week's pay".
+const PAY_AS_NOUN = /(?:\b(?:my|your|our|his|her|their|its|the|a|of)|'s)\s*$/i;
+// A payment the clause denies: "never paid", "did not pay", "can't pay", "refuses to pay"; nobody paid.
+const DENIED = /\b(?:never|not|didn'?t|doesn'?t|don'?t|hasn'?t|haven'?t|hadn'?t|won'?t|wouldn'?t|can'?t|cannot|couldn'?t|refuses?|refused)\s*$/i;
+const NOBODY = /^(?:nobody|no one|no-one|neither|none)\b/i;
+// Words between the payer and the paying word that are not the payer: "she only paid", "the client has paid", "she's paid".
+const BETWEEN = /\s*(?:\b(?:only|also|finally|partly|partially|already|just|eventually|then|later|even|still|actually|ultimately|immediately|originally|initially|recently|has|have|had|did|does|do)|'s|'ve|'d)\s*$/i;
+const PASSIVE = /\b(?:was|were|been|got|get|gets|getting|is|are|be)\s*$/i;
 const FIRST_PERSON = /(?:^|\s)(?:i|we|me|us)$/i;
 const OTHER_SIDE_PRONOUN = /(?:^|\s)(?:he|she|they|him|her|them|it|someone|somebody)$/i;
 /** The payer's words from the person's side: "my insurance" is "your insurer" (the site owner's word, 9 Dec 2026). */
 function payerWords(subject: string): string | null {
-  const phrase = subject.match(/\b(?:my|our|his|her|their|its|the|a|an)\s+[\w'&.-]+(?:\s+[\w'&.-]+){0,2}$/i)?.[0]
+  // A short phrase that begins with its own word ("the insurance company of the other driver") is the payer whole.
+  const whole = /^(?:my|our|his|her|their|its|the|a|an)\s/i.test(subject) && subject.split(/\s+/).length <= 7 ? subject : null;
+  const phrase = whole ?? subject.match(/\b(?:my|our|his|her|their|its|the|a|an)\s+[\w'&.-]+(?:\s+[\w'&.-]+){0,2}$/i)?.[0]
     ?? subject.match(/(?:[A-Z][\w'&.-]*\s+){0,2}[A-Z][\w'&.-]*$/)?.[0];
   if (!phrase) return null;
   const words = phrase.replace(/^(?:my|our)\b/i, "your").replace(/^(?:his|her|their|its|the|a|an)\b/i, (word) => word.toLowerCase());
   return words.replace(/^(\w+) insurance(?: company)?$/i, "$1 insurer");
 }
+/** One paying word's reading: who paid, or "none" when it is no payment, or "skip" when it names no payer. */
+function payingWordOf(clause: string, at: number, length: number): Payer | "none" | "skip" {
+  const before = clause.slice(0, at);
+  const word = clause.slice(at, at + length).toLowerCase();
+  if (NOT_A_PAYMENT.test(before) || (/^pay$/.test(word) && /'d\s*$/i.test(before))) return "skip";
+  if (/^pay$/.test(word) && PAY_AS_NOUN.test(before)) return "skip";
+  const after = clause.slice(at + length).trim();
+  const pieces = before.split(/,|\b(?:and|so|then|because|when|after|before|that|which)\b/i).map((piece) => piece.trim());
+  // "I hired them in May and paid them": the paying word shares the clause's own subject.
+  let subject = pieces[pieces.length - 1] || pieces.find((piece) => /[a-z]/i.test(piece)) || "";
+  while (BETWEEN.test(subject)) subject = subject.replace(BETWEEN, "");
+  // "They never paid me", "I didn't get paid", "Nobody paid me": no payment.
+  if (NOBODY.test(subject) || DENIED.test(subject.replace(PASSIVE, "").trim())) return "skip";
+  // "$1,000 was paid by my insurance", "$500 was paid by me", "I was paid $500 by her": the passive's payer is after "by".
+  if (PASSIVE.test(subject)) {
+    if (/\b(?:i|we)\b/i.test(subject)) return { who: "to-you" };
+    const by = after.match(/\bby\s+((?:my|our|his|her|their|its|the|a|an)\s+[\w'&.-]+(?:\s+[\w'&.-]+){0,2}|[\w'&.-]+)/i)?.[1]?.replace(/[.,;:!?]+$/, "");
+    if (!by) return "skip";
+    if (/^(?:me|us)$/i.test(by)) return { who: "you" };
+    subject = by;
+  }
+  // No word before it ("$1,200 paid"): it names no payer.
+  if (!/[a-z]/i.test(subject.replace(/\$?\d[\d,.]*/g, ""))) return "skip";
+  if (FIRST_PERSON.test(subject) || /^(?:i|we)\b/i.test(subject)) return { who: "you" };
+  // "paid me $500", "returned $500 to me" (before the next joining word).
+  const toYou = /^(?:me|us)\b/i.test(after) || /^[^,;]*?\bto\s+(?:me|us)\b/i.test(after.split(/\b(?:after|before|because|when|and|but|so|then|which|that)\b/i)[0]);
+  // "She paid $500 toward the bill": the other side paid, but the sentence does not say whom; "she paid me": to the person.
+  if (OTHER_SIDE_PRONOUN.test(subject)) return toYou ? { who: "to-you" } : "none";
+  // A named payer, a third party or the other side by name: which is the label's to say (amountPaidLabel).
+  const words = payerWords(subject);
+  return words ? { who: "other", words, ...(toYou ? { toYou: true as const } : {}) } : "none";
+}
 export function payerOf(quote: string): Payer | null {
   // The quote's sentences through the one splitter (sentences.ts), each cut at its joining words into clauses.
-  for (const clause of sentences(quote).flatMap((sentence) => sentence.split(/,\s*(?:and|but|then|so)\b|\b(?:and then|but)\b/i))) {
-    for (const found of clause.matchAll(PAYING)) {
-      const at = found.index ?? 0;
-      const before = clause.slice(0, at);
-      if (NOT_A_PAYMENT.test(before)) continue;
-      const after = clause.slice(at + found[0].length).trim();
-      const pieces = before.split(/,|\b(?:and|so|then|because|when|after|before|that|which)\b/i).map((piece) => piece.trim());
-      // "I hired them in May and paid them": the paying word shares the clause's own subject.
-      let subject = pieces[pieces.length - 1] || pieces.find((piece) => /[a-z]/i.test(piece)) || "";
-      while (BETWEEN.test(subject)) subject = subject.replace(BETWEEN, "");
-      // "They never paid me": a clause that denies the payment names no payer.
-      if (DENIED.test(subject.replace(PASSIVE, "").trim())) continue;
-      // "$1,000 was paid by my insurance", "$500 was paid by me", "I was paid $500 by her": the passive's payer is after "by".
-      if (PASSIVE.test(subject)) {
-        if (/\b(?:i|we)\b/i.test(subject)) return { who: "to-you" };
-        const by = after.match(/\bby\s+((?:my|our|his|her|their|its|the|a|an)\s+[\w'&.-]+(?:\s+[\w'&.-]+){0,2}|[\w'&.-]+)/i)?.[1]?.replace(/[.,;:!?]+$/, "");
-        if (!by) continue;
-        if (/^(?:me|us)$/i.test(by)) return { who: "you" };
-        subject = by;
-      }
-      // No word before it ("$1,200 paid"): it names no payer.
-      if (!/[a-z]/i.test(subject.replace(/\$?\d[\d,.]*/g, ""))) continue;
-      if (FIRST_PERSON.test(subject) || /^(?:i|we)\b/i.test(subject)) return { who: "you" };
-      if (/^(?:me|us)\b/i.test(after)) return { who: "to-you" };
-      // "She paid $500 toward the bill": the other side paid, but the sentence does not say whom; never a third party.
-      if (OTHER_SIDE_PRONOUN.test(subject)) return null;
-      const words = payerWords(subject);
-      return words ? { who: "other", words } : null;
-    }
-  }
-  return null;
+  const clauses = sentences(quote).flatMap((sentence) => sentence.split(/,\s*(?:and|but|then|so)\b|\b(?:and then|but)\b/i));
+  // Every paying word, with whether money follows it before the next joining word ("She gave me a receipt after I paid
+  // $1,000": the receipt is not the payment, the $1,000 is).
+  const readings = clauses.flatMap((clause) => [...clause.matchAll(PAYING)].map((found) => {
+    const at = found.index ?? 0;
+    const following = clause.slice(at + found[0].length).split(/\b(?:after|before|because|when|and|but|so|then|which|that|once|until)\b/i)[0];
+    return { reading: payingWordOf(clause, at, found[0].length), money: dollarFiguresIn(following, { bare: true }).length > 0 };
+  })).filter((each) => each.reading !== "skip");
+  const chosen = readings.find((each) => each.money) ?? readings[0];
+  return !chosen || chosen.reading === "none" || chosen.reading === "skip" ? null : chosen.reading;
 }
 
 /**
@@ -151,8 +169,12 @@ export function amountPaidLabel(record: CaseFile): string {
   const isOtherSide = (words: string) => words.toLowerCase().split(/[^a-z0-9'-]+/).some((word) => otherWords.has(word));
   if (payer?.who === "to-you") return AMOUNT_PAID_TO_YOU;
   if (payer?.who === "you") return AMOUNT_PAID_BY_YOU;
-  // The other side named as the payer, with no "me": whom it paid is not clear from the sentence.
-  if (payer?.who === "other" && !isOtherSide(payer.words)) return AMOUNT_PAID_BY(payer.words);
+  if (payer?.who === "other") {
+    // A third party, whether or not it paid the person ("My insurer paid me $1,000"): never the person's own payment.
+    if (!isOtherSide(payer.words)) return AMOUNT_PAID_BY(payer.words);
+    // The other side by name: "Bob paid me $500" is paid to the person; with no "me", whom it paid is not clear.
+    if (payer.toYou) return AMOUNT_PAID_TO_YOU;
+  }
   return UNDERSTOOD_EXTRA_LABELS.amountPaid;
 }
 

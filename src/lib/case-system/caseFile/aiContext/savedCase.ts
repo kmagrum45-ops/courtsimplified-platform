@@ -98,7 +98,6 @@ function factWords(fact: (typeof BUILDER_FACTS)[number]["fact"], context: CaseCo
     }
     case "amount": {
       const { own, ownFromStory, against } = context.amount;
-      if (!ownFromStory && !(against && !against.confirmed)) return wordsOf(context.amount) || NOT_KNOWN;
       const lines = [own ? `their own claim: ${own}${ownFromStory ? ` (${FROM_STORY_NOT_CONFIRMED})` : ""}` : "", against ? `the claim against them: ${against.value}${against.confirmed ? "" : ` (${FROM_STORY_NOT_CONFIRMED})`}` : ""];
       return lines.filter(Boolean).join("; ") || NOT_KNOWN;
     }

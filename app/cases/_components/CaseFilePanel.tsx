@@ -193,7 +193,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
           // The claim against the person, beside their own amount (caseFile/amounts.ts): both held, both shown.
           <div className="contents" data-testid="case-file-line" data-fact="amount" data-claim="against">
             <dt className="font-semibold text-[#10231f]">{AMOUNT_AGAINST_LABEL}</dt>
-            <dd>{claims.against.value}{claims.against.confirmed ? null : <span className="text-[#4f685f]"> (the story says: &ldquo;{claims.against.quote.trim()}&rdquo;; not confirmed yet)</span>}{" "}<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link></dd>
+            <dd>{claims.against.value}{file.storyPendingAnswers?.claimAgainst ? <span data-testid="case-file-pending" className="text-[#8a4b12]"> {storyPendingNote(file.storyPendingAnswers.claimAgainst)}</span> : claims.against.confirmed ? null : <span className="text-[#4f685f]"> (the story says: &ldquo;{claims.against.quote.trim()}&rdquo;; not confirmed yet)</span>}{" "}<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link></dd>
           </div>
         ) : null}
         {extras.filter((line) => line.fact !== "claimAgainst" && (!line.joinedTo || !lines.includes(line.joinedTo))).map((line) => (

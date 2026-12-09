@@ -208,3 +208,11 @@ The Family story's "two children, ages 6 and 9" is in the reading's summary but 
 page lists the children. For item F (Civil and Family to the Small Claims standard): the reading states each child, with
 its quote, and the Family pages list them.
 
+
+## The audience the story gave is hidden when the words are "not sure" (found 9 Dec 2026, #715, the reading against its key)
+
+Story 11 (all three judge readings on 6dfe85da): the reading states who heard the words ("Messages about Mackenzie were
+sent to Nick, your uncle; the exact statements are not given."). Page 1 asks only "What exact words were said or
+written?" (src/lib/case-system/caseFile/missingFacts.ts `publicationWords`, PUBLICATION_PARTS.words). Answered "I'm not
+sure", page 2's "What was said, and who saw or heard it" (src/lib/case-system/caseFile/flowAnswers.ts
+`flowAnswerLines`) shows "Not known yet", and the audience the story gave is not shown. Older than #715; not part of B0.

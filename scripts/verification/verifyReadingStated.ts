@@ -48,8 +48,8 @@ import { caseFileOf, withCaseFileDates } from "../../src/lib/case-system/caseFil
 import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
 import { COURT_OFFICE_QUESTION, courtOfficeOf } from "../../src/lib/case-system/caseFile/courtCity";
 import { fullDayIn } from "../../src/lib/case-system/casePosition";
-import { storyHeldOf } from "../../src/lib/case-system/flow/storyAnswers";
-import { dateWrittenIn } from "../../src/lib/case-system/caseFile/readingStated";
+import { storyAnswerKey, storyHeldOf } from "../../src/lib/case-system/flow/storyAnswers";
+import { dateWorkedOut, dateWrittenIn } from "../../src/lib/case-system/caseFile/readingStated";
 import { storyPendingNote } from "../../src/lib/case-system/copy/flowCopy";
 import { storyReadOf } from "../../src/lib/case-system/caseFile/missingFacts";
 import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
@@ -65,10 +65,11 @@ import { payerOf } from "../../src/lib/case-system/caseFile/flowAnswers";
 import { namedAsBusiness } from "../../src/lib/case-system/caseFile/readingStated";
 import { extraAnswerId } from "../../src/lib/case-system/flow/storyStated";
 import { claimsOf } from "../../src/lib/case-system/caseFile/amounts";
-import { writeAnswer, type CaseWriteRecovery } from "../../app/_components/caseWrite";
+import { writeAnswer, writeChange, type CaseWriteRecovery } from "../../app/_components/caseWrite";
 import { fillForm } from "../../src/lib/case-system/forms/formMap";
 import { FORM_10A } from "../../src/lib/case-system/forms/maps/form10A";
 import { FORM_BOX_WHY } from "../../src/lib/case-system/copy/formBoxCopy";
+import { getCaseValues } from "../../app/api/generate-form/route";
 import { describedAsYours, otherPartyOf } from "../../src/lib/case-system/caseFile/otherParty";
 
 let failed = 0;
@@ -481,12 +482,33 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("21. real save path: \"Yes, this is right\" makes them the person's (the amount fills its box, the date counts)", formContextOfFile(confirmed1, []).amount === 4000 && Object.values(dayQuestions(confirmed1)).includes("2026-11-02"), `${formContextOfFile(confirmed1, []).amount} ${JSON.stringify(dayQuestions(confirmed1))}`);
   const changed1 = realWrite((recovery) => writeAnswer(recovery, "builder", "initialAnswers", { ...realAnswers, [AMOUNT_Q]: "5000" }));
   check("21. real save path: an amount the person changed is theirs at once", formContextOfFile(changed1, []).amount === 5000 && !changed1.amount.storyPending && Boolean(changed1.whenHappened.storyPending), JSON.stringify(changed1.amount));
+  // Page 2's Change (ChangeAnswer.tsx, through writeChange): the slot is theirs, and its answer id is no longer pending
+  // anywhere (second review of #715, finding 6: the id stayed in storyPendingAnswers).
+  const changedOnTwo = realWrite((recovery) => writeChange(recovery, "amount", { state: "answered", value: "5000" }));
+  check("21. real save path: an amount changed with page 2's Change is theirs, and nothing still calls it pending", formContextOfFile(changedOnTwo, []).amount === 5000 && !changedOnTwo.amount.storyPending && !changedOnTwo.storyPendingAnswers?.[AMOUNT_Q] && Boolean(changedOnTwo.storyPendingAnswers?.[WHEN_Q]), JSON.stringify({ amount: changedOnTwo.amount, pending: changedOnTwo.storyPendingAnswers }));
+  // The generated court PDF (app/api/generate-form/route.ts getCaseValues) reads the case file on its own, not through
+  // formContextOfFile: a story amount, office or "what they want" not yet confirmed prints nothing (everywhere reviews of
+  // #715, findings 5 and 1). Fails when the PDF route fills a box from an unconfirmed story value.
+  const pdfStory = "I filed my claim in Toronto. She owes me $4,000 and I want it back.";
+  const pdfMaster = (storyHeld: unknown) => ({ intakeCheckpoint: { version: 1, flowId: "00000000-0000-4000-8000-000000000641", courtPath: "small-claims", revision: "00000000-0000-4000-8000-000000000642", sections: { story: { text: pdfStory }, situation: { started: "me" }, builder: { initialAnswers: { "sc-amount-claimed": "4000", [COURT_OFFICE_QUESTION]: "Toronto", "sc-remedy-sought": "I want it back" }, storyHeld } } }, intakeData: { courtPath: "small-claims", extra: { amountClaimed: "$4,000", goal: "I want it back", courtLocation: "Toronto" } } });
+  const pdfMarks = { "sc-amount-claimed": { value: "4000", quote: "She owes me $4,000 and I want it back." }, [COURT_OFFICE_QUESTION]: { value: "Toronto", quote: "I filed my claim in Toronto." }, "sc-remedy-sought": { value: "I want it back", quote: "She owes me $4,000 and I want it back." } };
+  const pdfPending = getCaseValues(pdfMaster(pdfMarks), "small-claims" as never) as unknown as Record<string, unknown>;
+  check("21. the generated PDF prints no story amount, court office or \"what they want\" not yet confirmed (never an older copy)", pdfPending.amountClaimed === "" && pdfPending.courtLocation === "" && pdfPending.requestedResult === "", JSON.stringify({ amount: pdfPending.amountClaimed, office: pdfPending.courtLocation, wants: pdfPending.requestedResult }));
+  const pdfConfirmed = getCaseValues(pdfMaster({}), "small-claims" as never) as unknown as Record<string, unknown>;
+  check("21. once confirmed, the generated PDF prints them", pdfConfirmed.amountClaimed !== "" && pdfConfirmed.courtLocation === "Toronto" && pdfConfirmed.requestedResult !== "", JSON.stringify({ amount: pdfConfirmed.amountClaimed, office: pdfConfirmed.courtLocation, wants: pdfConfirmed.requestedResult }));
   // A date the reading worked out, not written in its quote.
   const DAY_BEFORE = "I paid Dana a deposit on November 3, 2026, and we signed a contract the day before.";
   const workedRecord = { ...caseFileOf(at({})), storyText: DAY_BEFORE } as ReturnType<typeof caseFileOf>;
   const marks = storyHeldOf(workedRecord, { [WHEN_Q]: "2026-11-02" });
   check("21. a day its quote does not write is marked worked out", marks[WHEN_Q]?.workedOut === true, JSON.stringify(marks));
   check("21. \"the day before\" does not write the day; \"November 2, 2026\" does", !dateWrittenIn("we signed a contract the day before", "2026-11-02") && dateWrittenIn("I signed a contract with Dana on November 2, 2026.", "2026-11-02"));
+  // A day worked out inside words (story b0's "What was agreed", the reading against its key, 9 Dec 2026).
+  const B0_AGREED_QUOTE = "we signed a contract the day before for the amount of 6000 to complete bathroom renovations.";
+  check("21. a day worked out inside words is marked: \"A contract signed on November 2, 2026, …\" from \"the day before\"", dateWorkedOut("A signed contract dated November 2, 2026, for bathroom renovations costing $6,000", B0_AGREED_QUOTE));
+  check("21. words whose day the quote writes, or with no day, are not marked worked out", !dateWorkedOut("A contract signed on November 2, 2026", "I signed a contract with Dana on November 2, 2026.") && !dateWorkedOut("A signed renovation contract", B0_AGREED_QUOTE) && !dateWorkedOut("2026-11-02", "on November 2, 2026"));
+  const agreedKey = storyAnswerKey("agreementTerms");
+  const agreedMarks = storyHeldOf({ ...workedRecord, storyText: B0_AGREED_QUOTE } as typeof workedRecord, { [agreedKey]: "A signed contract dated November 2, 2026, for bathroom renovations costing $6,000" });
+  check("21. the held agreement with a worked-out day carries the mark page 2 shows \"worked out from\"", agreedMarks[agreedKey]?.workedOut === true, JSON.stringify(agreedMarks));
   const workedFile = caseFileOf(at({ initialAnswers: { [WHEN_Q]: "2026-11-02" }, storyHeld: { [WHEN_Q]: { value: "2026-11-02", quote: "we signed a contract the day before", workedOut: true } } }));
   check("21. a worked-out date not confirmed counts no deadline", !Object.values(dayQuestions(workedFile)).includes("2026-11-02") && workedFile.whenHappened.storyPending?.workedOut === true);
   // The property behind every check above: every form context is built in one place, and it and the deadline join read
@@ -534,7 +556,14 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     ["He was supposed to pay me $500 but never did.", "none"], ["He promised to pay me $1,000.", "none"], ["He refuses to pay me the $800.", "none"],
     ["She only paid $1,000 of the $3,000.", "none"], ["She finally paid me $500.", "to-you"], ["The client has paid $1,000.", "other:the client"],
     ["He agreed to pay $1,000 by June, but only paid $300.", "none"], ["The court ordered him to pay $1,000.", "none"], ["$500 was paid by me.", "you"],
-    ["Their insurance paid $1,000.", "other:their insurer"], ["His insurer paid $2,000.", "other:his insurer"], ["I hired Acme Ltd. and paid them $3,000.", "you"]] as const) {
+    ["Their insurance paid $1,000.", "other:their insurer"], ["His insurer paid $2,000.", "other:his insurer"], ["I hired Acme Ltd. and paid them $3,000.", "you"],
+    // The second review of #715 (9 Dec 2026): contractions, a third party paying the person, a non-money "gave me",
+    // "can't" and "nobody", and "pay" as a noun.
+    ["She's paid $500 so far.", "none"], ["They've paid $500.", "none"], ["She'll pay $500.", "none"], ["He's going to pay $300.", "none"],
+    ["My insurance paid me $1,000.", "other:your insurer"], ["My insurer sent me $1,000.", "other:your insurer"],
+    ["She gave me a receipt after I paid $1,000.", "you"], ["He gave me his word and I paid $2,000.", "you"],
+    ["I didn't get paid for the last $2,000 of work.", "none"], ["I can't pay the $3,000 he says I owe.", "none"], ["Nobody paid me.", "none"], ["Neither of us has paid anything.", "none"],
+    ["My pay was cut by $500.", "none"], ["I lost a week's pay, $1,200.", "none"], ["He e-transferred me $400.", "to-you"], ["I was refunded $200 by the store.", "to-you"]] as const) {
     const payer = payerOf(quote);
     const got = payer ? (payer.who === "other" ? `other:${payer.words}` : payer.who) : "none";
     check(`22. item 2: "${quote}" is paid by ${expected}`, got === expected, got);
@@ -585,6 +614,11 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   const pendingOwn = ownBox(ownClaimAt({ "sc-own-claim-amount": { value: "1500", quote: "She owes me $1,500 for the fence I built." } }));
   check("22. finding 10: Form 10A's own-claim amount, from the story and not confirmed, is blank and says to confirm it", pendingOwn?.state === "blank" && (pendingOwn as { why?: string }).why === FORM_BOX_WHY.storyNotConfirmed, JSON.stringify(pendingOwn));
   check("22. finding 10: once confirmed, it fills", ownBox(ownClaimAt({}))?.state === "filled");
+  // The other side by name paying the person ("Bob paid me $500") is paid to the person, never a third party.
+  const namedToYou = paidCase("Bob Testbuilder renovated my kitchen. Bob paid me $500 back in June. He still owes me $2,000.", "Bob paid me $500 back in June.", "500", "31", [{ fact: "otherParty", value: "Bob Testbuilder", quote: "Bob Testbuilder renovated my kitchen." }]);
+  check("22. second review: the other side by name paying \"me\" is \"Paid to you\"", namedToYou.two?.label === "Paid to you", JSON.stringify(namedToYou.two));
+  const insurerToYou = paidCase("Dana backed into my car. My insurance paid me $1,000 for the repair. Dana owes me the $500 deductible.", "My insurance paid me $1,000 for the repair.", "1000", "32", [{ fact: "otherParty", value: "Dana", quote: "Dana backed into my car." }]);
+  check("22. second review: a third party paying \"me\" is still \"Paid by your insurer\" (never the person's own)", insurerToYou.two?.label === "Paid by your insurer", JSON.stringify(insurerToYou.two));
   const withoutPaid = { ...insured, answers: Object.fromEntries(Object.entries(insured.answers ?? {}).filter(([id]) => id !== extraAnswerId("amountPaid"))) };
   check("22. item 2: the payment is never counted toward the person's own amounts (the claims are the same without it)", JSON.stringify(claimsOf(insured)) === JSON.stringify(claimsOf(withoutPaid)) && formContextOfFile(insured, []).amount === formContextOfFile(withoutPaid, []).amount, `${JSON.stringify(claimsOf(insured))} / ${JSON.stringify(claimsOf(withoutPaid))}`);
 
@@ -601,6 +635,7 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   // The everywhere review of #715 (finding 9): an ending alone, a title's name, or two parties named together is not one company.
   for (const name of ["Ltd", "Mr. Co", "Dr. Lin Co", "Bob Testbuilder and Acme Ltd."]) check(`22. finding 9: "${name}" is not read as one company`, !namedAsBusiness(name));
   check("22. finding 9: \"Acme Inc. (the contractor)\" is a company by its name", namedAsBusiness("Acme Inc. (the contractor)"));
+  for (const name of ["Mr. Lube Inc.", "Dr. Oetker Ltd.", "John Smith and Sons Ltd.", "Smith and Wesson Inc."]) check(`22. second review: "${name}" is a company`, namedAsBusiness(name));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

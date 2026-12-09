@@ -401,8 +401,8 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
     // A value held from the story and not yet confirmed says so, with its quote (site owner, 9 Dec 2026; everywhere review of #715, finding 7).
     ...(timeline ? ([["When it happened", whenSlot?.storyPending ? `${timeline} ${storyPendingNote(whenSlot.storyPending)}` : timeline]] as Array<[string, string]>) : []),
     ...(amount ? ([["Amount", caseFile?.amount.storyPending ? `${formatRecordedAmount(amount)} ${storyPendingNote(caseFile.amount.storyPending)}` : formatRecordedAmount(amount)]] as Array<[string, string]>) : []),
-    ...(heldClaims.against ? ([[AMOUNT_AGAINST_LABEL, heldClaims.against.value]] as Array<[string, string]>) : []),
-    ...(outcome ? ([["What you want (your words)", outcome]] as Array<[string, string]>) : []),
+    ...(heldClaims.against ? ([[AMOUNT_AGAINST_LABEL, caseFile?.storyPendingAnswers?.claimAgainst ? `${heldClaims.against.value} ${storyPendingNote(caseFile.storyPendingAnswers.claimAgainst)}` : heldClaims.against.value]] as Array<[string, string]>) : []),
+    ...(outcome ? ([["What you want (your words)", caseFile?.wants.storyPending ? `${outcome} ${storyPendingNote(caseFile.wants.storyPending)}` : outcome]] as Array<[string, string]>) : []),
   ];
 
   return <section className="rounded-3xl border border-[#d8e6df] bg-[#f8faf8] p-6 md:p-8" data-testid="case-overview">

@@ -24,8 +24,7 @@ import { COURT_OFFICE_QUESTION, courtCityIn } from "../caseFile/courtCity";
 import { factsOfQuestion } from "../caseFile/factsOfQuestion";
 import { slotStatus } from "../caseFile/factStatus";
 import { smallClaimsKinds, type StatedFact } from "./storyStated";
-import { dateWrittenIn } from "../caseFile/readingStated";
-import { isRealIsoDate } from "../dates";
+import { dateWorkedOut } from "../caseFile/readingStated";
 
 /** The key each stated fact is kept under (the Questions list's own question; a fact no question asks, its own id). */
 export const storyAnswerKey = (fact: StatedFact | string): string => FLOW_QUESTIONS.find((item) => item.fact === fact)?.question ?? fact;
@@ -96,7 +95,7 @@ export function storyHeldOf(record: CaseFile | null | undefined, added: Readonly
   const out: Record<string, StoryHeldMark> = {};
   for (const [key, value] of Object.entries(added)) {
     const quote = (quotes.get(key) ?? "").trim();
-    out[key] = { value, quote, ...(isRealIsoDate(value) && !dateWrittenIn(quote, value) ? { workedOut: true as const } : {}) };
+    out[key] = { value, quote, ...(dateWorkedOut(value, quote) ? { workedOut: true as const } : {}) };
   }
   return out;
 }

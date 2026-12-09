@@ -1006,14 +1006,20 @@ function heldKindId(slot: Slot): string | null {
 function markStoryPending(file: CaseFile, storyHeld: Record<string, unknown>) {
   for (const [id, pending] of Object.entries(file.storyPendingAnswers ?? {})) {
     const held = object(storyHeld[id]);
-    for (const fact of slotsOf(id)) {
+    const slots = slotsOf(id);
+    let marked = false;
+    for (const fact of slots) {
       const slot = file[fact];
       if (slot.state !== "answered" || slot.source?.kind !== "answer" || slot.source.question !== `review:${id}`) continue;
       const story = emptyCaseFile();
       give(story, fact, held.value, `review:${id}`);
-      if (JSON.stringify(story[fact].value) === JSON.stringify(slot.value)) file[fact] = { ...slot, storyPending: pending };
+      if (JSON.stringify(story[fact].value) === JSON.stringify(slot.value)) { file[fact] = { ...slot, storyPending: pending }; marked = true; }
     }
+    // A slot's answer the person changed another way (page 2's Change, a form) is theirs: its id is not pending either
+    // (second review of #715, finding 6).
+    if (slots.length && !marked) delete file.storyPendingAnswers![id];
   }
+  if (file.storyPendingAnswers && !Object.keys(file.storyPendingAnswers).length) delete file.storyPendingAnswers;
 }
 
 function applyChanges(file: CaseFile, changes: FactChanges, position: Record<string, unknown>) {
