@@ -736,3 +736,22 @@ quotes").
    sentence the page has not shown; app/builder/_flow/CaseTogether.tsx, app/cases/_components/CaseFilePanel.tsx and
    app/cases/[id]/case-file/page.tsx call it. The guard counts STORY_OFFERED as quoting words; the agreement measure
    (tests/browser/acceptance/agreement.ts) drops it like the other notes.
+
+## The third review (a separate agent, of ec808dd4): what was fixed
+
+- **The race fix of ec808dd4 changed a deadline.** Skipping, in the step card's story-date effect, every day the case
+  holds meant that after "Yes, this is right" a story service day was counted from the raw day, not from the day service
+  is effective (5 days later by mail in Small Claims). FIXED differently (app/builder/_components/StageAnswerPanel.tsx):
+  the skip is gone; the story-date effect carries the case's newly arriving days too (`arrivingFromCase`), both effects
+  merge into the current answers, and the service day counts from its effective day (`counted`, last). `load` now keeps
+  only its newest request's answer (`loadSeq`), so an older answer that arrives last cannot count from the raw day. No
+  suite renders the panel: shown by the code and the live run only (NOT PROVEN by a check).
+- A page reverting the claim against the person to "not yet confirmed" would have passed every check. FIXED: test:reading-stated
+  21 fails unless page 2, the case page and the case-file page note an offered claim against with `notes.offered`.
+
+## The third review: found, not fixed (nits)
+
+- "On March 3,2026" (no space after the comma) compares as "march 32026", so the same sentence typed "March 3 2026" is
+  quoted a second time; "Items 1,2,3" and "Items 123" compare equal. A repeated quote, never a lost one.
+- An id that is arrival-only when the card opens and becomes countable after the person picks how it was served is
+  shown and offered, not counted on its own (the person's Count my deadline counts it). Older than #715.

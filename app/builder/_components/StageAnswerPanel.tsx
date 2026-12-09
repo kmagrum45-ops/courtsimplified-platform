@@ -1727,16 +1727,17 @@ export default function StageAnswerPanel({
   // Dates saved to the case after this panel mounted (the guided intake's
   // confirmed dates are saved with the case) are counted when they arrive.
   const initialKey = JSON.stringify(initialDateAnswers);
+  // The case's dates not yet on this card. A saved service date that is the story's arrival day, saved without how it was
+  // served, is not counted from (see arrivalOnly).
+  const arrivingFromCase = (held: Record<string, string>): Record<string, string> =>
+    Object.fromEntries(Object.entries(withoutArrivalDates(initialDateAnswers, arrivalOnly, storyHints, initialService)).filter(([key, value]) => value && !(key in held)));
   useEffect(() => {
-    // A saved service date that is the story's arrival day, saved without how
-    // it was served, is not counted from (see arrivalOnly).
-    const arriving = Object.entries(withoutArrivalDates(initialDateAnswers, arrivalOnly, storyHints, initialService)).filter(
-      ([key, value]) => value && !(key in dateAnswers),
-    );
-    if (!arriving.length) return;
-    const next = { ...Object.fromEntries(arriving), ...dateAnswers };
-    setDateAnswers(next);
-    setDateDraft((current) => ({ ...Object.fromEntries(arriving), ...current }));
+    const arriving = arrivingFromCase(dateAnswers);
+    if (!Object.keys(arriving).length) return;
+    const next = { ...arriving, ...dateAnswers };
+    // Merged into the current answers: the story-date effect below may set them in the same render ("Yes, this is right").
+    setDateAnswers((current) => ({ ...arriving, ...current }));
+    setDateDraft((current) => ({ ...arriving, ...current }));
     if (stageId) void load(stageId, factsForStep(stageId, municipality), next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialKey]);
@@ -1759,12 +1760,16 @@ export default function StageAnswerPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startingStep]);
 
+  const loadSeq = useRef(0);
   async function load(
     id: string,
     facts: Record<string, string> = {},
     answers: Record<string, string> = dateAnswers,
     dropped: Record<string, boolean> = rejected,
   ) {
+    // Only the newest request sets the card: on "Yes, this is right" two loads leave in one render, and an older answer
+    // arriving last would count from the raw day instead of the day service is effective (third review of ec808dd4).
+    const seq = ++loadSeq.current;
     setLoading(true);
     setFailed(false);
     try {
@@ -1775,12 +1780,15 @@ export default function StageAnswerPanel({
         body: JSON.stringify({ caseId, stageId: id, courtPath, confirmedFacts: facts, dateAnswers: withStoryDates(answers, dropped), datesFromStory: storyDateIds(withStoryDates(answers, dropped)) }),
       });
       if (!response.ok) throw new Error(String(response.status));
-      setResult((await response.json()) as Response);
+      const answer = (await response.json()) as Response;
+      if (seq === loadSeq.current) setResult(answer);
     } catch {
-      setResult(null);
-      setFailed(true);
+      if (seq === loadSeq.current) {
+        setResult(null);
+        setFailed(true);
+      }
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }
 
@@ -1862,9 +1870,7 @@ export default function StageAnswerPanel({
     const bases: Record<string, string> = {};
     for (const question of result.dateQuestions ?? []) {
       const story = storyDates[question.id];
-      // A day the case already holds arrives through initialDateAnswers (above) and is counted there, once: on "Yes, this is
-      // right" both effects ran in one render and the later setDateAnswers dropped the other's days (second review of 13ee1dde).
-      if (story && !dateAnswers[question.id] && !initialDateAnswers[question.id] && !rejected[question.id]) {
+      if (story && !dateAnswers[question.id] && !rejected[question.id]) {
         fill[question.id] = story.value;
         bases[question.id] = story.basis;
       }
@@ -1885,8 +1891,12 @@ export default function StageAnswerPanel({
       counted[question.id] = effectiveServiceDate(serviceCourt, storyMethod, fill[question.id]).date;
     }
     if (Object.keys(keptService).length) setServiceSaved((current) => ({ ...current, ...keptService }));
-    const next = { ...dateAnswers, ...counted };
-    setDateAnswers(next);
+    // On "Yes, this is right" the effect above brings the case's newly confirmed days in the same render: they are carried
+    // here too, and both merge into the current answers, so neither drops the other's days (second review of 13ee1dde). A
+    // story service day still counts from the day service is effective (`counted`, third review of ec808dd4).
+    const arriving = arrivingFromCase(dateAnswers);
+    const next = { ...arriving, ...dateAnswers, ...counted };
+    setDateAnswers((current) => ({ ...arriving, ...current, ...counted }));
     // Only the dates: the step is saved when the person acts on it, never
     // because a date was kept (case position stores only what they chose).
     // Queued before onSaved is told, so a page waiting on it waits for it.

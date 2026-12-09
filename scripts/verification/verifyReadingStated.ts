@@ -523,6 +523,14 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     const LITERAL_QUOTING = /\(the story says[:\s]/;
     const literalQuoting = [...sourceFiles("app"), ...sourceFiles("src")].filter((file) => !allowed.has(file) && readFileSync(file, "utf8").split("\n").some((line) => !/^\s*(?:\/\/|\*|\/\*)/.test(line) && LITERAL_QUOTING.test(line)));
     check("21. no page writes \"(the story says …\" itself: the note-maker words it", literalQuoting.length === 0, literalQuoting.join(", "));
+    // The claim against the person, which "Yes" does not confirm, is never noted "not yet confirmed" (which promises the Yes
+    // path): every line that shows an offered claim against calls notes.offered (third review of ec808dd4, 4a).
+    const againstPages = ["app/builder/_flow/CaseTogether.tsx", "app/cases/_components/CaseFilePanel.tsx", "app/cases/[id]/case-file/page.tsx"];
+    const againstWrong = againstPages.filter((file) => {
+      const lines = readFileSync(file, "utf8").split("\n").filter((line) => /against\.confirmed \?/.test(line));
+      return lines.length === 0 || lines.some((line) => !/notes\.offered\(/.test(line.slice(line.indexOf("against.confirmed ?"))));
+    });
+    check("21. the claim against the person, when only offered, is noted by notes.offered on page 2, the case page and the case-file page", againstWrong.length === 0, againstWrong.join(", "));
     // The dates box: a day waiting for "Yes" is never kept or counted from the story's hints or the picture (everywhere
     // review of 4b1c003b, finding 2). Its story dates are built in one place, and that place leaves out the waiting days.
     const panel = readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8");
