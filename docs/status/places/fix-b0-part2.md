@@ -438,9 +438,11 @@ The page read "AMOUNT: paid": the reading's amount value carried words around it
    - The facts the AI is given that can be read from the story and not yet confirmed: the kind, the amount, the court
      office. The side is never written from the story (flow/storyAnswers.ts); the dates are not carried yet
      (aiContext/dates.ts CARRIES false), so the AI is given none.
-   - Fixed: src/lib/case-system/caseFile/aiContext/kindOfClaim.ts (`fromStory`), aiContext/amount.ts (`ownFromStory`),
-     aiContext/courtOffice.ts (`fromStory`), aiContext/savedCase.ts (the fact lines), src/lib/case-system/caseFile/
-     aiCaseContext.ts (`storyKind` and its line); the words once, src/lib/case-system/copy/flowCopy.ts
+   - Fixed: src/lib/case-system/caseFile/aiContext/kindOfClaim.ts (`fromStory`),
+     src/lib/case-system/caseFile/aiContext/amount.ts (`ownFromStory`),
+     src/lib/case-system/caseFile/aiContext/courtOffice.ts (`fromStory`),
+     src/lib/case-system/caseFile/aiContext/savedCase.ts (the fact lines),
+     src/lib/case-system/caseFile/aiCaseContext.ts (`storyKind` and its line); the words once, src/lib/case-system/copy/flowCopy.ts
      `FROM_STORY_NOT_CONFIRMED`.
 2. "Amount paid" carries who paid whom, from its quote, and the owner's decision after the note (9 Dec 2026, site
    wording, not G7): the direction the sentence gives, with the sentence beside it. The other side paid the person: "Paid
