@@ -50,7 +50,7 @@ import { COURT_OFFICE_QUESTION, courtOfficeOf } from "../../src/lib/case-system/
 import { fullDayIn } from "../../src/lib/case-system/casePosition";
 import { storyAnswerKey, storyHeldOf } from "../../src/lib/case-system/flow/storyAnswers";
 import { dateWorkedOut, dateWrittenIn } from "../../src/lib/case-system/caseFile/readingStated";
-import { storyNotesForPage, storyNoteWithoutQuote } from "../../src/lib/case-system/flow/storyNotes";
+import { storyNotesBelowHeldLines, storyNotesForPage, storyNoteWithoutQuote } from "../../src/lib/case-system/flow/storyNotes";
 import { storyDayWaiting } from "../../src/lib/case-system/caseFile/factStatus";
 import { storyReadOf } from "../../src/lib/case-system/caseFile/missingFacts";
 import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
@@ -480,6 +480,20 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     const afterSuggestion = withSuggestion.pending({ quote: "I lent my friend Alex Testwood $3,000 in January 2026. He promised to repay me by April 30, 2026 and hasn't paid." }, "$3,000");
     check("21. a sentence the suggestion above already quotes is not quoted again; the next sentence still is", !afterSuggestion.includes("Alex Testwood") && afterSuggestion.includes("He promised"), afterSuggestion);
     check("21. a short figure shown on its line never hides a longer sentence's quote", storyNotesForPage().pending({ quote: "I want my $12,500 deposit back." }, "$12,500").includes("deposit back"));
+    // A sentence made of pieces the page already quoted (judge on 3d153062, story b0's agreement line).
+    const pieces = storyNotesForPage();
+    pieces.pending({ quote: "i started work on november3 2026" }, "November 3, 2026");
+    pieces.pending({ quote: "we signed a contract the day before for the amount of 6000 to complete bathroom renovations." }, "A signed contract");
+    const whole = pieces.pending({ quote: "i started work on november3 2026 and we signed a contract the day before for the amount of 6000 to complete bathroom renovations.", workedOut: true }, "A contract signed on November 2, 2026, for $6,000");
+    check("21. a sentence made of two pieces already quoted is not quoted again", whole === storyNoteWithoutQuote({ quote: "x", workedOut: true }), whole);
+    const partly = storyNotesForPage();
+    partly.pending({ quote: "i started work on november3 2026" });
+    const more = partly.pending({ quote: "i started work on november3 2026 and the client paid me a deposit of 2000." });
+    check("21. a sentence with more than a joining word beyond the pieces is still quoted", more.includes("deposit of 2000"), more);
+    // The step card under the held lines (judge on 3d153062, story 11): a sentence a held line quotes is not quoted again.
+    const REBECCA = "Rebecca did not file a defence; she has been noted in default.";
+    check("21. the step card does not quote a sentence a held line above quotes", storyNotesBelowHeldLines({ storyPendingAnswers: { q: { quote: REBECCA } } }).quote(REBECCA) === "" && storyNotesBelowHeldLines({ defendantFiled: { storyPending: { quote: REBECCA } } }).quote(REBECCA) === "");
+    check("21. with nothing held, the step card quotes its sentence", storyNotesBelowHeldLines({}).quote(REBECCA) === REBECCA && storyNotesBelowHeldLines(null).quote(REBECCA) === REBECCA);
     // THE GUARD: no page quotes a story sentence its own way. Only the note-maker calls the quoting words (a new copy fails).
     const OWN_QUOTING = /\b(?:STORY_NOT_CONFIRMED|STORY_SAYS|WORKED_OUT_FROM)\s*\(/;
     const allowed = new Set(["src/lib/case-system/flow/storyNotes.ts", "src/lib/case-system/copy/flowCopy.ts"]);

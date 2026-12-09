@@ -216,3 +216,10 @@ sent to Nick, your uncle; the exact statements are not given."). Page 1 asks onl
 written?" (src/lib/case-system/caseFile/missingFacts.ts `publicationWords`, PUBLICATION_PARTS.words). Answered "I'm not
 sure", page 2's "What was said, and who saw or heard it" (src/lib/case-system/caseFile/flowAnswers.ts
 `flowAnswerLines`) shows "Not known yet", and the audience the story gave is not shown. Older than #715; not part of B0.
+
+Story C (judge on 3d153062, page 2): the date line quotes a piece of a sentence ("carpentry work I finished on March 3,
+2026") and the amount line below quotes the whole sentence it came from ("I started a Small Claims case against Test
+Morgan Ellis for $3,000 for carpentry work I finished on March 3, 2026 and was never paid for."), so the piece's words show
+twice. The note-maker (src/lib/case-system/flow/storyNotes.ts) cannot take back a quote already shown, and cutting the
+second quote would change the person's sentence. A fix belongs in the reading (one whole sentence per quote); not part of
+B0, for the owner to decide.

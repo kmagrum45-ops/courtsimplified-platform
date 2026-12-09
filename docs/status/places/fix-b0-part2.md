@@ -656,3 +656,29 @@ story value is not the value").
    yet confirmed ("March 2026 (day not given yet)") is shown as the stated line, not asked again on the step card; the
    day is asked on page 2 only (owner, 8 Dec). Searched: `storyPending` readers in app/ (CaseTogether, CaseFilePanel,
    the case-file page, IntelligenceOverviewPanel, StageAnswerPanel); only the dates box asked a date question.
+
+## Found by the judge on 3d153062, story b0 (the owner's story): a sentence made of pieces already quoted, quoted again
+
+Page 2, the case page and the Forms page: "November 3, 2026" quotes "i started work on november3 2026", "A signed contract"
+quotes "we signed a contract the day before …", then the agreement line ("A contract signed on November 2, 2026 …",
+worked out) quoted "i started work on november3 2026 and we signed a contract the day before …" again: the same words a
+second time, which the full run's rule (f) does not count (no whole sentence is repeated). FIXED in the one note-maker
+(src/lib/case-system/flow/storyNotes.ts `madeOfQuotedPieces`): a sentence made of pieces this page already quoted, with at
+most one joining word left, is quoted already; the line says "(worked out from your story, not yet confirmed)". Only
+pieces of three words or more count. Every page reaches it through `storyNotesForPage` (the 11 calls listed above). Check:
+test:reading-stated 21 ("a sentence made of two pieces already quoted is not quoted again"; "… more than a joining word
+… is still quoted").
+
+## Found by the same judge, story 11: the step card quoted a sentence a held line above already quotes
+
+Page 2 and the case page (Small Claims): "No (from your story, not yet confirmed: “Rebecca did not file a defence; she has
+been noted in default.”)", then under "Your next step" the step card's own "From your story: “Rebecca did not file a
+defence; …”" (app/builder/_components/StageAnswerPanel.tsx, `stage-from-story`, built outside the note-maker). FIXED: the
+card asks the note-maker (src/lib/case-system/flow/storyNotes.ts `storyNotesBelowHeldLines`, which knows every sentence
+the held lines above quote: the case file's `storyPendingAnswers` and each slot's `storyPending`) and says "From your
+story" alone when the sentence is quoted above. Same panel on both pages (app/builder/page.tsx:2002 and :2267,
+app/cases/[id]/page.tsx:281). Searched: `FROM_YOUR_STORY` in app/ and src/: the other quoting places are page 1 with the
+story in view (app/_components/PartiesStep.tsx, app/builder/_flow/CaseQuestions.tsx, app/_components/IntakeReviewPanel.tsx)
+or the suggestion the note-maker learns (`seen`, app/_components/OtherPartySuggestion.tsx). Civil and Family showed no held
+lines on the judge (item F). Check: test:reading-stated 21 ("the step card does not quote a sentence a held line above
+quotes").

@@ -32,16 +32,27 @@ export type StoryNotes = {
    * story: …", OtherPartySuggestion.tsx): never quoted again (full run 48392844788 on 3d153062, stories 8 and 8b).
    */
   seen: (text: string) => void;
+  /** Story words a part of the page quotes its own way, BELOW the notes: only the sentences not yet quoted, or "". */
+  quote: (text: string) => string;
 };
 
 /** One page's story notes. Make it once per render; call it in the order the page shows its lines. */
 export function storyNotesForPage(): StoryNotes {
   const quoted: string[] = [];
+  // A sentence made of pieces this page already quoted, with at most one joining word left ("and"), is quoted already
+  // (judge on 3d153062, story b0: "i started work on november3 2026" and "we signed a contract the day before …" on
+  // their own lines, then the agreement quoted "i started work on november3 2026 and we signed a contract …" again).
+  // Only pieces of three words or more count, so a figure the page shows ("$4,000") never hides a sentence.
+  const madeOfQuotedPieces = (words: string): boolean => {
+    let rest = words;
+    for (const already of quoted) if (already.split(" ").length >= 3) rest = rest.split(already).join(" ");
+    return rest !== words && rest.split(/\s+/).filter((word) => /[a-z0-9]/.test(word)).length <= 1;
+  };
   const notYetQuoted = (quote: string): string => {
     const parts = sentences(quote).map((part) => part.trim()).filter(Boolean);
     const fresh = parts.filter((part) => {
       const words = comparable(part);
-      return words !== "" && !quoted.some((already) => already.includes(words));
+      return words !== "" && !quoted.some((already) => already.includes(words)) && !madeOfQuotedPieces(words);
     });
     quoted.push(...fresh.map(comparable));
     return fresh.join(" ");
@@ -61,7 +72,26 @@ export function storyNotesForPage(): StoryNotes {
     seen: (text) => {
       notYetQuoted(text);
     },
+    quote: (text) => notYetQuoted(text),
   };
+}
+
+/**
+ * The notes of a part shown BELOW a page's held lines (the step card's "From your story" under "Your next step",
+ * StageAnswerPanel, on page 2 and the case page): every fact held from the story and not yet confirmed has its line above,
+ * quoting its sentence, so this part never quotes those sentences again (judge on 3d153062, story 11: "Rebecca did not
+ * file a defence; she has been noted in default." quoted beside "No" and again under the step).
+ */
+export function storyNotesBelowHeldLines(file: object | null | undefined): StoryNotes {
+  const notes = storyNotesForPage();
+  if (!file) return notes;
+  const record = file as { storyPendingAnswers?: Record<string, { quote?: string }> } & Record<string, unknown>;
+  for (const mark of Object.values(record.storyPendingAnswers ?? {})) notes.seen(mark.quote ?? "");
+  for (const value of Object.values(record)) {
+    const mark = value && typeof value === "object" ? (value as { storyPending?: { quote?: string } }).storyPending : undefined;
+    if (mark?.quote) notes.seen(mark.quote);
+  }
+  return notes;
 }
 
 /**

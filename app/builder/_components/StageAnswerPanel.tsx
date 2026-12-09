@@ -185,7 +185,7 @@ import { FACT_LABEL } from "@/app/_components/ChangeAnswer";
 import { useOfferChoices } from "@/app/_components/offerChoiceSave";
 import { exactDayKey } from "@/src/lib/case-system/caseFile/offerChoice";
 import { DATE_WAITS_FOR_CONFIRM, NOT_KNOWN_YET, READING_PROGRESS } from "@/src/lib/case-system/copy/flowCopy";
-import { storyNoteWithoutQuote } from "@/src/lib/case-system/flow/storyNotes";
+import { storyNotesBelowHeldLines, storyNoteWithoutQuote } from "@/src/lib/case-system/flow/storyNotes";
 import { withoutOtherSidesStep } from "@/src/lib/content-library/sideOwnSentences";
 
 export function orderGroupsForReader<T extends { side: string; label: string }>(
@@ -1957,9 +1957,15 @@ export default function StageAnswerPanel({
         </p>
       ) : null}
       {/* The person's own words the case reader placed this step from (cause A): only with that step, and never once changed. */}
-      {storyQuote && stageId && stageId === initialStepId && !choosingStep ? (
-        <p className="mt-1 text-xs text-[#4d675f]" data-testid="stage-from-story">{FROM_YOUR_STORY} &ldquo;{storyQuote}&rdquo;</p>
-      ) : null}
+      {/* A sentence a held line above already quotes is not quoted again (storyNotesBelowHeldLines; judge on 3d153062, story 11). */}
+      {storyQuote && stageId && stageId === initialStepId && !choosingStep ? (() => {
+        const fresh = storyNotesBelowHeldLines(file).quote(storyQuote);
+        return (
+          <p className="mt-1 text-xs text-[#4d675f]" data-testid="stage-from-story">
+            {fresh ? <>{FROM_YOUR_STORY} &ldquo;{fresh}&rdquo;</> : FROM_YOUR_STORY.replace(/:$/, "")}
+          </p>
+        );
+      })() : null}
       <label className={stageId && !choosingStep ? "hidden" : "mt-4 block"}>
         <span className="text-sm font-semibold text-[#16302b]">Where is your case?</span>
         <select
