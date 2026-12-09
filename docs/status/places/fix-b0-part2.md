@@ -322,3 +322,10 @@ Kept, with why:
 - The site's fixed question wording (site owner, 19 Nov 2026).
 
 Not yet done here: the ten direct readers (answer 1), decision 2 (person or company from the story).
+
+## Decision 2, the reading side (9 Dec 2026)
+
+Added: src/lib/case-system/caseFile/readingStated.ts `READ_FACTS.otherPartyKind` ("person" or "company", a choice), checked
+by `kindShownBy` (a pronoun in the quote for a person; a business word or suffix for a company, the owner's own test), and
+declared in src/lib/case-system/caseFile/factTypes.ts, factMeanings.ts, factRecord.ts, factRegistry.ts, factsOfQuestion.ts.
+test:reading-stated 19. Still to do: page 1's Parties step shows it from the story with its quote instead of asking.

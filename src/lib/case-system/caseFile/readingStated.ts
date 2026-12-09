@@ -41,6 +41,9 @@ export const READ_FACTS = {
   paymentHistory: { type: "words", means: "what has been paid, and what has not" },
   // B0, site owner's answer 4 (8 Dec 2026): the paid and agreed figures as figures, each with its quote (story b0: a
   // contract "for the amount of 6000", a deposit "she gave me 2000"); the amount owed is `amount`.
+  // B0 part 2, site owner's decision 2 (9 Dec 2026): when the story makes it clear (a pronoun such as "she" or "he", or a
+  // business name), whether the other side is a person or a company is read, with its quote; page 1 asks only otherwise.
+  otherPartyKind: { type: "choice", means: "whether the other side is \"person\" or \"company\", only when the story makes it clear (a pronoun such as she or he for a person; a business name or a word such as company, store or Inc. for a company); the quote shows it" },
   // B0, site owner's answer 3 (8 Dec 2026): story b0 names no one ("a client"); every page said "Not known yet".
   otherPartyDescribed: { type: "words", means: "only when the story gives the other side no name: the story's own words for who they are (for example \"a client\", \"my landlord\"), never a name or a label in square brackets" },
   contractPrice: { type: "amount", means: "the price agreed for the work or goods (the contract price), as a figure" },
@@ -65,7 +68,7 @@ export const READ_FACTS = {
   // returns, so the model chooses WHO, by label, and code keeps the name only when the story writes it word for word.
   otherParty: { type: "name", means: "who the person's case is against, or who is suing them: their name or the company's name exactly as written in the message (a label in square brackets such as [name 1] is a name: copy it exactly); never a relationship word like 'my ex' or 'my landlord', never a witness, never the person themselves" },
   // (The facts are the registry's, plus one applicability fact the catalogue's conditions read: catalogueConditions.ts.)
-} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "rightCourtLocation", { type: "amount" | "date" | "words" | "yes-no" | "name"; means: string }>>;
+} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "rightCourtLocation", { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
@@ -226,6 +229,14 @@ function followsFromFigures(wanted: number, story: string): boolean {
   return false;
 }
 
+/** Whether a person-or-company value is shown by its quote: a pronoun for a person, a business word or suffix for a company. */
+export function kindShownBy(value: string, quote: string): boolean {
+  const kind = value.trim().toLowerCase();
+  if (kind === "person") return /\b(?:she|he|her|him|his|hers|herself|himself)\b/i.test(quote);
+  if (kind === "company") return /\b(?:company|business|store|shop|firm|corporation|corp|inc|ltd|limited|llc|llp|co)\b\.?/i.test(quote);
+  return false;
+}
+
 /** Whether the value is a sane reading of its quote, by the fact's type (the quote itself is held to the story). */
 function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string, quote: string, story = ""): boolean {
   if (type === "yes-no") return /^(?:yes|no)$/i.test(value.trim());
@@ -323,6 +334,9 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     // What the person did to settle it is the person's own act (recorded reading of story 11: "Rebecca refuses to take it
     // back" held as their effort). The quote says "I" or "we" did it, or "my" or "our" letter.
     if (id === "settlementEfforts" && !FIRST_PERSON.test(said)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
+    // Person or company (decision 2, 9 Dec 2026): "person" or "company", and the quote shows it the way the owner set out (a
+    // pronoun for a person; a business word or suffix for a company).
+    if (id === "otherPartyKind" && !kindShownBy(words, said)) { rejected.push({ fact: id, why: "the quote does not show the answer" }); continue; }
     if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     kept.push({ fact: id as ReadFact, value: words, quote: said });
   }

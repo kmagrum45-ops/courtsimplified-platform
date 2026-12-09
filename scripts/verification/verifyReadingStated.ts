@@ -39,7 +39,7 @@
  * Run: npm run test:reading-stated
  */
 import { readFileSync } from "node:fs";
-import { checkedStated, HELD_SENTENCE_WORDS, heldValueOf, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue } from "../../src/lib/case-system/caseFile/readingStated";
+import { checkedStated, HELD_SENTENCE_WORDS, heldValueOf, kindShownBy, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue } from "../../src/lib/case-system/caseFile/readingStated";
 import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
@@ -363,6 +363,13 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("18. a fact in the reading's own words is held in those words, never as the story sentence another fact holds (story 8)", eight.readStated?.wants?.value === "Repayment of the unpaid $4,000 loan" && /promised to pay it back/.test(String(eight.readStated?.agreementTerms?.value ?? "")) && !String(eight.readStated?.wants?.value).includes("My neighbour"), JSON.stringify(eight.readStated));
   const eightOwn = recordOf(STORY8, [{ fact: "wants", value: "the money", quote: "I texted him twice asking for the money" }, { fact: "agreementTerms", value: "borrowed $4,000 from me on March 3, 2026 and promised to pay it back by June 1, 2026", quote: FIRST8 }]);
   check("18. a fact in the story's own words is kept beside it", eightOwn.readStated?.wants?.value === "the money", JSON.stringify(eightOwn.readStated));
+
+  // 19. Decision 2 (site owner, 9 Dec 2026): whether the other side is a person or a company, read when the story makes it
+  // clear (a pronoun; a business name or word), with its quote; asked only otherwise.
+  const SHE = "she said she is not happy with the look of the toiles but there is nothing wrong with them and she picked them.";
+  check("19. story b0: \"she said ...\" makes the other side a person", why(B0, { fact: "otherPartyKind", value: "person", quote: SHE }) === "kept");
+  check("19. a quote that does not show it is never kept (\"company\" from \"she said ...\")", why(B0, { fact: "otherPartyKind", value: "company", quote: SHE }) !== "kept");
+  check("19. a business word shows a company, and a value that is neither is never kept", kindShownBy("company", "I hired TEST Fakebuild Contracting Inc. to renovate my kitchen") && !kindShownBy("maybe", "she said so"));
 
   // Site owner, 8 Dec 2026: a money sentence that names a lone year takes the sum as the figure, never the year.
   const YEAR_STORY = "in 2024 she paid me $500 and then stopped. in 2024 she paid me 500 more and then stopped again.";
