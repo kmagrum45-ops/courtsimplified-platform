@@ -5,7 +5,8 @@
  *   1. a fact the reading does not read (a name, or an unknown id) is rejected;
  *   2. a quote that is not in the story word for word is rejected (spacing, quote marks and case aside);
  *   3. a value the quote does not hold is rejected: an amount whose digits are not in the quote; a date the quote does
- *      not write; a yes/no fact answered with anything but Yes or No; words with a content word the quote lacks;
+ *      not write; a yes/no fact answered with anything but Yes or No. A words fact in the model's own wording is kept
+ *      when its quote is the story's (site owner, 8 Dec 2026, B0 answer 2), and what is shown is the story's words;
  *   4. each fact is read once (the first kept entry);
  *   5. PROPERTY over the journeys document's stories (docs/acceptance/small-claims-journeys.md): for each story's own
  *      `stated` amount, an entry quoting the story's sentence and giving the amount is kept; the same entry with the
@@ -33,7 +34,7 @@
  *      the story's amounts do not add up to is never held; a guest's reading gives nothing (ask-once sc-chrome3-s1-fall).
  *
  * WHAT FAILURE THIS CATCHES: a fact on page 1 taken on the model's word: an invented amount or date, a quote the person
- * never wrote, or a value that says more than the story.
+ * never wrote, or a model's wording shown in place of the story's.
  *
  * Run: npm run test:reading-stated
  */
@@ -48,6 +49,10 @@ import { storyReadOf } from "../../src/lib/case-system/caseFile/missingFacts";
 import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { scResults } from "../../src/lib/case-system/results/scResults";
+import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
+import { heldExtraLines } from "../../src/lib/case-system/caseFile/storyLines";
+import { UNDERSTOOD_EXTRA_LABELS } from "../../src/lib/case-system/copy/flowCopy";
+import { describedAsYours, otherPartyOf } from "../../src/lib/case-system/caseFile/otherParty";
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -69,7 +74,10 @@ check("3. an amount the quote writes is kept", why(STORY, { fact: "amount", valu
 check("3. a date the quote does not write is rejected", why(STORY, { fact: "whenHappened", value: "2026-03-04", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "value not in the quote");
 check("3. a date the quote writes is kept", why(STORY, { fact: "whenHappened", value: "2026-03-03", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "kept");
 check("3. a yes/no fact answered with other words is rejected", why(STORY, { fact: "defenceFiled", value: "probably not", quote: "He has not paid anything." }) === "value not in the quote");
+// Main's rule, kept in B0 part 1 (the owner's answer 2, the model's wording with the story's sentence as its source, lands
+// with the review page in part 3: see readingStated.ts valueInQuote).
 check("3. words with a word the quote lacks are rejected (the value adds to the story)", why(STORY, { fact: "evidence", value: "the messages and a signed contract", quote: "I texted him twice and I have the messages." }) === "value not in the quote");
+check("3. words whose quote is not in the story are rejected", why(STORY, { fact: "evidence", value: "the messages", quote: "I emailed him twice and I have the messages." }) === "quote not in the story");
 check("3. words the quote holds are kept", why(STORY, { fact: "evidence", value: "the messages", quote: "I texted him twice and I have the messages." }) === "kept");
 const twice = checkedStated([{ fact: "amount", value: "$4,000", quote: "my neighbour borrowed $4,000 from me" }, { fact: "amount", value: "$4,000", quote: "I want my $4,000 back." }], STORY);
 check("4. each fact is read once", twice.kept.length === 1 && twice.rejected[0]?.why === "fact already read", JSON.stringify(twice));
@@ -103,9 +111,9 @@ const recordWith = (stated: unknown[]) => {
   const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000615", courtPath: "small-claims", revision: "r", sections } as unknown as Checkpoint);
   return withStoryStated(base, { story: DANA, reading: readingOfSections(sections, DANA), signedIn: true });
 };
-const good = recordWith([{ fact: "amount", value: "$2,000", quote: "Dana is now suing me in Small Claims for the other $2,000." }, { fact: "evidence", value: "photos", quote: "She left it unfinished with uneven boards." }]);
+const good = recordWith([{ fact: "amount", value: "$2,000", quote: "Dana is now suing me in Small Claims for the other $2,000." }, { fact: "evidence", value: "photos", quote: "I have photos of the boards she left behind." }]);
 check("7. a checked fact of the reading is the record's (the amount claimed against them, $2,000)", /2,?000/.test(String(good.amount?.value ?? "")) && good.readStated?.amount?.value === "$2,000", JSON.stringify(good.amount));
-check("7. an entry the checks reject is never kept (photos are not in its quote)", !good.readStated?.evidence, JSON.stringify(good.readStated));
+check("7. an entry the checks reject is never kept (its quote is not in the story)", !good.readStated?.evidence, JSON.stringify(good.readStated));
 check("7. page 1's reader reads the same value", JSON.stringify(storyReadOf(good).amount?.value) === JSON.stringify("$2,000"));
 const invented = recordWith([{ fact: "amount", value: "$9,999", quote: "Dana is now suing me in Small Claims for the other $2,000." }]);
 check("7. an invented amount is never the record's: the rules reader's stands", !invented.readStated?.amount && !/9,?999/.test(String(invented.amount?.value ?? "")), JSON.stringify(invented.amount));
@@ -244,6 +252,108 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   const madeUp = totalOf("$7,777.77");
   check("13. a total the story's amounts do not add up to is never held", !madeUp.amount?.value && !madeUp.readStated?.amount && !storyReadOf(madeUp).amount, JSON.stringify(madeUp.amount));
   check("13. a guest's reading gives no total", !totalOf("$5,468.45", false).amount?.value);
+}
+
+// 14. B0, the site owner's live test of 8 Dec 2026 (story b0): the reading's values for a story written plainly are kept.
+{
+  const B0 = "i did some work for a client and they refuse to pay me the 4000 they owe me. i started work on november3 2026 and we signed a contract the day before for the amount of 6000 to complete bathroom renovations. she said she is not happy with the look of the toiles but there is nothing wrong with them and she picked them. she gave me 2000 to start the job as a deposit and its been 2 weeks sinse ive finished and she is just answering me now saying she doesnt want to pay because she doesnt like the tiles.";
+  const result = checkedStated([
+    { fact: "amount", value: "$4,000", quote: "they refuse to pay me the 4000 they owe me" },
+    { fact: "whenHappened", value: "2026-11-03", quote: "i started work on november3 2026" },
+    { fact: "wants", value: "the $4,000 they owe", quote: "they refuse to pay me the 4000 they owe me" },
+  ], B0);
+  const kept = Object.fromEntries(result.kept.map((entry) => [entry.fact, entry.value]));
+  check("14. an amount written with no \"$\" is kept when its quote is about money (\"pay me the 4000 they owe me\")", kept.amount === "$4,000", JSON.stringify(result.rejected));
+  check("14. a day written with no space (\"november3 2026\") is kept as that day", kept.whenHappened === "2026-11-03", JSON.stringify(result.rejected));
+  check("14. a figure is one word whatever its \"$\" or commas (\"the $4,000 they owe\" in \"pay me the 4000 they owe me\")", kept.wants === "the $4,000 they owe", JSON.stringify(result.rejected));
+  const year = checkedStated([{ fact: "amount", value: "2026", quote: "i started work on november3 2026 and we signed" }], B0);
+  check("14. a year beside a month is never an amount", year.kept.length === 0);
+  const noMoney = checkedStated([{ fact: "amount", value: "$32", quote: "we finished the 32 tiles on the floor" }], "we finished the 32 tiles on the floor and left.");
+  check("14. a bare figure in a quote that says nothing of money is never an amount", noMoney.kept.length === 0);
+  // The kind: written only when the reading names exactly one; several wait for the person (full run 48231823936 on #713:
+  // taking the first of several made story 13 WRONG; two readings each of stories 13 and 15, 9 Dec 2026, showed no order
+  // rule right for both). Real kinds on the site's list, so the check cannot pass by a kind being filtered out.
+  const kindRecord = (kinds: string[]) => {
+    const sections = { story: { text: B0 }, home: { readFrom: B0, understood: { understanding: { stated: [], missing: [], kinds } } } };
+    return withStoryStated(caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000617", courtPath: "small-claims", revision: "r", sections } as unknown as Checkpoint), { story: B0, reading: readingOfSections(sections, B0), signedIn: true });
+  };
+  const several = storyAnswers(kindRecord(["sc-claim-unpaid-debt-services", "sc-claim-business-to-business-invoice"]));
+  check("14. a reading naming several kinds writes none: page 1 asks, with the reading's kinds offered first", several["sc-orient-dispute-category"] === undefined, JSON.stringify(several));
+  const one = storyAnswers(kindRecord(["sc-claim-homeowner-wont-pay-contractor"]));
+  check("14. a reading naming one kind writes it", one["sc-orient-dispute-category"] === "sc-claim-homeowner-wont-pay-contractor", JSON.stringify(one));
+
+  // 15. B0, the site owner's answer 4 (8 Dec 2026): the paid and agreed figures as figures, each with its quote, on page 2's
+  // list (reviewLines) and the case page's (storyLines), both from the record's one copy (storyStated).
+  const PRICE_QUOTE = "we signed a contract the day before for the amount of 6000 to complete bathroom renovations.";
+  const PAID_QUOTE = "she gave me 2000 to start the job as a deposit";
+  const figureRecord = (stated: unknown[]) => {
+    const held = { story: { text: B0 }, home: { readFrom: B0, understood: { understanding: { stated, missing: [], kinds: [] } } } };
+    return withStoryStated(caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000618", courtPath: "small-claims", revision: "r", sections: held } as unknown as Checkpoint), { story: B0, reading: readingOfSections(held, B0), signedIn: true });
+  };
+  const figures = figureRecord([{ fact: "contractPrice", value: "6000", quote: PRICE_QUOTE }, { fact: "amountPaid", value: "2000", quote: PAID_QUOTE }]);
+  check("15. the contract price and the money paid are held as figures, each with its story quote", figures.storyStated?.contractPrice?.value === "$6,000" && figures.storyStated?.amountPaid?.value === "$2,000" && B0.includes(figures.storyStated?.contractPrice?.quote ?? "@") && B0.includes(figures.storyStated?.amountPaid?.quote ?? "@"), JSON.stringify(figures.storyStated));
+  // Page 1 writes what the story states as the person's answers (storyAnswers); page 2 and the case page list the record.
+  const afterPageOne = { ...figures, answers: { ...(figures.answers ?? {}), ...storyAnswers(figures) } };
+  const shownOnPageTwo = reviewLines(afterPageOne).filter((line) => line.kind === "extra").map((line) => `${UNDERSTOOD_EXTRA_LABELS[(line as { fact: keyof typeof UNDERSTOOD_EXTRA_LABELS }).fact]}: ${(line as { words: string }).words}`);
+  check("15. page 2 lists \"Contract price: $6,000\" and \"Paid so far: $2,000\"", shownOnPageTwo.includes("Contract price: $6,000") && shownOnPageTwo.includes("Paid so far: $2,000"), JSON.stringify(shownOnPageTwo));
+  const shownOnCasePage = heldExtraLines(afterPageOne).map((line) => `${line.label}: ${line.value}`);
+  check("15. the case page lists the same two lines in the same words", shownOnCasePage.includes("Contract price: $6,000") && shownOnCasePage.includes("Paid so far: $2,000"), JSON.stringify(shownOnCasePage));
+  const invented = figureRecord([{ fact: "contractPrice", value: "6500", quote: PRICE_QUOTE }, { fact: "amountPaid", value: "2026", quote: "i started work on november3 2026 and we signed" }]);
+  check("15. a figure its quote does not write, or a year, is never held", !invented.storyStated?.contractPrice && !invented.storyStated?.amountPaid, JSON.stringify(invented.storyStated));
+  // 16. B0, the site owner's answer 3 (8 Dec 2026): the other party with no name, in the story's words, the same on every
+  // page (otherPartyOf, which page 2, the case page, the printable case file and the overview read); no form box takes it.
+  check("16. the story's words become the person's own (\"a client\" -> \"your client\", \"my landlord.\" -> \"your landlord\")", describedAsYours("a client") === "your client" && describedAsYours("my landlord.") === "your landlord");
+  check("16. a name, a bracketed label or a sentence is never a description", describedAsYours("Jordan Testfield") === null && describedAsYours("[the other party]") === null && describedAsYours("the woman who hired me for the bathroom job last month") === null);
+  const unnamed = figureRecord([{ fact: "otherPartyDescribed", value: "a client", quote: "i did some work for a client and they refuse to pay me the 4000 they owe me." }]);
+  const unnamedOther = otherPartyOf(unnamed);
+  check("16. no name given: every page's line reads \"Your client (name not given)\", and no form box takes it", unnamedOther.described === "Your client (name not given)" && !unnamedOther.held && unnamedOther.list.length === 0 && unnamedOther.words === "", JSON.stringify(unnamedOther));
+  const named = { ...unnamed, parties: { ...unnamed.parties, recorded: true, list: [...unnamed.parties.list, { id: "other-1", side: "other" as const, details: { fullName: "Jordan Testfield" }, unsure: [] }] } };
+  const namedOther = otherPartyOf(named);
+  check("16. once a name is given, the name shows and the description does not", namedOther.held && namedOther.words === "Jordan Testfield" && namedOther.described === "", JSON.stringify(namedOther));
+
+  // 17. The everywhere review of #713 (a separate agent, 9 Dec 2026): each case it proved wrong in the first version.
+  const recordOf = (story: string, stated: unknown[], side?: "bringing" | "responding") => {
+    const held = { story: { text: story }, home: { readFrom: story, understood: { understanding: { stated, missing: [], kinds: [] } } } };
+    const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000619", courtPath: "small-claims", revision: "r", sections: held } as unknown as Checkpoint);
+    const sided = side ? { ...base, side: { state: "answered" as const, value: side, confirmed: true } } : base;
+    return withStoryStated(sided as typeof base, { story, reading: readingOfSections(held, story), signedIn: true });
+  };
+  const notMoney: [string, string][] = [["1504", "I paid for unit 1504 last spring."], ["15", "they charged 15% interest on it."], ["10234", "invoice 10234 was never paid."], ["416", "call me at 416 555 1234 about the money owed."], ["2019", "the 2019 truck I paid for broke down."], ["2023", "she paid me back in full 2023 and then stopped."]];
+  for (const [figure, sentence] of notMoney) check(`17. "${sentence}": ${figure} is never an amount`, why(sentence, { fact: "amountPaid", value: figure, quote: sentence }) === "value not in the quote");
+  const both = "she paid a $500 deposit and still owes me 4000 for the job.";
+  check("17. a bare amount beside a \"$\" figure is kept (\"... a $500 deposit and still owes me 4000\": 4000)", why(both, { fact: "amount", value: "4000", quote: both }) === "kept" && why(both, { fact: "amountPaid", value: "500", quote: both }) === "kept");
+  const SUED = "They say I owe them 1800 for a TV I broke. The TV was already broken when I moved in. I want this thrown out.";
+  const sued = recordOf(SUED, [{ fact: "amount", value: "1800", quote: "They say I owe them 1800 for a TV I broke." }, { fact: "wants", value: "the money they say I owe", quote: "They say I owe them 1800 for a TV I broke." }], "responding");
+  check("17. the person being sued: what they want is never the sentence that states the claim against them", sued.wants.state !== "answered" || !/1800|owe them/i.test(String(sued.wants.value ?? "")), JSON.stringify(sued.wants));
+  const suedOwn = recordOf(SUED, [{ fact: "wants", value: "I want this thrown out.", quote: "I want this thrown out." }], "responding");
+  check("17. the person being sued keeps their own outcome", suedOwn.wants.state === "answered" && /thrown out/i.test(String(suedOwn.wants.value)), JSON.stringify(suedOwn.wants));
+  const LANDLORD = "i did some work for my landlord Jordan Testfield and he never paid me the 900 he owes me.";
+  const landlord = recordOf(LANDLORD, [{ fact: "otherPartyDescribed", value: "my landlord", quote: "i did some work for my landlord Jordan Testfield" }]);
+  check("17. no \"name not given\" when the story names someone (the rules reader finds Jordan Testfield)", !landlord.otherPartyDescribed && otherPartyOf(landlord).described === "", JSON.stringify(landlord.otherPartyDescribed));
+  const BOSS = "it was my boss. he never paid me the 900 he owes me.";
+  const sentenceAsName = recordOf(BOSS, [{ fact: "otherPartyDescribed", value: "the homeowner", quote: "it was my boss." }]);
+  check("17. a description the story does not write word for word is never held (no sentence put in its place)", !sentenceAsName.otherPartyDescribed, JSON.stringify(sentenceAsName.otherPartyDescribed));
+  check("17. a clause or a possessive name is never a description", describedAsYours("it was my boss") === null && describedAsYours("mike's company") === null && describedAsYours("my contractor") === "your contractor");
+  const paid = figureRecord([{ fact: "paymentHistory", value: "she gave me 2000 to start the job as a deposit", quote: PAID_QUOTE }, { fact: "amountPaid", value: "2000", quote: PAID_QUOTE }]);
+  check("17. a figure is never dropped as a sentence held elsewhere (\"2000\" in \"she gave me 2000 ...\")", paid.storyStated?.amountPaid?.value === "$2,000", JSON.stringify(paid.storyStated));
+
+  // 18. One sentence, one fact (site owner, 8 Dec 2026), with model wording allowed (answer 2): full run 48236441612,
+  // story 8, the reading's second wording of what the person wants took the whole first sentence "What was agreed" holds.
+  const STORY8 = "My neighbour Jordan Testfield borrowed $4,000 from me on March 3, 2026 and promised to pay it back by June 1, 2026. He has not paid anything. I texted him twice asking for the money and he stopped answering.";
+  const FIRST8 = "My neighbour Jordan Testfield borrowed $4,000 from me on March 3, 2026 and promised to pay it back by June 1, 2026.";
+  const eight = recordOf(STORY8, [
+    { fact: "wants", value: "Repayment of the unpaid $4,000 loan", quote: FIRST8 },
+    { fact: "agreementTerms", value: "borrowed $4,000 from me on March 3, 2026 and promised to pay it back by June 1, 2026", quote: FIRST8 },
+  ]);
+  check("18. a fact in the reading's own words never takes a sentence another fact holds (story 8: \"What was agreed\" keeps it)", !eight.readStated?.wants && /promised to pay it back/.test(String(eight.readStated?.agreementTerms?.value ?? "")), JSON.stringify(eight.readStated));
+  const eightOwn = recordOf(STORY8, [{ fact: "wants", value: "the money", quote: "I texted him twice asking for the money" }, { fact: "agreementTerms", value: "borrowed $4,000 from me on March 3, 2026 and promised to pay it back by June 1, 2026", quote: FIRST8 }]);
+  check("18. a fact in the story's own words is kept beside it", eightOwn.readStated?.wants?.value === "the money", JSON.stringify(eightOwn.readStated));
+
+  // Site owner, 8 Dec 2026: a money sentence that names a lone year takes the sum as the figure, never the year.
+  const YEAR_STORY = "in 2024 she paid me $500 and then stopped. in 2024 she paid me 500 more and then stopped again.";
+  for (const quote of ["in 2024 she paid me $500", "in 2024 she paid me 500 more"]) {
+    check(`15. "${quote}": the figure is 500, never the year 2024`, why(YEAR_STORY, { fact: "amountPaid", value: "500", quote }) === "kept" && why(YEAR_STORY, { fact: "amountPaid", value: "2024", quote }) === "value not in the quote");
+  }
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

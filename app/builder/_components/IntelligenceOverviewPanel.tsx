@@ -167,7 +167,9 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
   // From the parties record, each party its own name (parties.ts partyNames; Chrome milestone test of #550, row 21: the
   // second defendant was missing here); the form's copies only for a case with no record.
   const named = partyNames(caseFile?.parties.recorded ? caseFile.parties.list.filter((party) => party.you) : [], { you: intake?.yourName });
-  const parties = [named.you, ...otherPartyOf(caseFile, intake?.otherParty).names].filter(Boolean).join("; ");
+  // With no name given, who they are in the story's words, as every page shows it (B0 answer 3, 8 Dec 2026).
+  const other = otherPartyOf(caseFile, intake?.otherParty);
+  const parties = [named.you, ...(other.names.length ? other.names : [other.described])].filter(Boolean).join("; ");
   const rawIssueSignals = Array.from(new Set([...(analysis.detectedIssues || []), ...(analysis.legalIssues || []), ...(analysis.detectedClaimTypes || []), ...listField(intake, "issueLabels")].filter(Boolean)));
   // "unknown" is the engines' unclassified domain, not an issue. Dropping it
   // here keeps it out of the list; when it was the only signal the card falls

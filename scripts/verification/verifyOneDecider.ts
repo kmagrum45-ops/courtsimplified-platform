@@ -11,7 +11,12 @@
  *   source-label   a label that says where a value came from ("From your story", "(from your story)", "from your
  *                  answer", "From what you told us", "Suggested from your story"), counted per file;
  *   question-text  a fixed question's words (the Small Claims question bank, the Civil and Family fields) written in a
- *                  file other than the one that owns them.
+ *                  file other than the one that owns them;
+ *   source-read    a direct read of a story source, counted per file: a call of the rules' reader (statedInStory) or the
+ *                  reading's gate (checkedStated), or a read of the reading's kept facts (.readStated). The site owner,
+ *                  8 Dec 2026 (B0 answer 1): one owner per fact decides which source applies (flow/storyStated.ts
+ *                  storyReadOf: the reading first, the rules second); no page reads either source directly. A kind the
+ *                  base list never had is seeded by the change that starts finding it, then may only shrink.
  *   (writers: test:one-writer, the same rule for save points, with its own list that only shrinks.)
  *
  * Each entry says what it is: "one" (the one place for its facts), "part" (a piece of the one place, called only by it),
@@ -37,7 +42,8 @@ import path from "node:path";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import { civilGuidedFields, familyGuidedFields } from "../../app/builder/_components/guidedFields";
 
-export type Kind = "decider" | "story-reader" | "source-label" | "question-text";
+export type Kind = "decider" | "story-reader" | "source-label" | "question-text" | "source-read";
+const KINDS: Kind[] = ["decider", "story-reader", "source-label", "question-text", "source-read"];
 export type Status = "one" | "part" | "rule" | "text" | "second";
 export type Entry = { kind: Kind; file: string; name: string; count: number; status: Status; facts?: string; moveTo?: string; why?: string };
 type Found = { kind: Kind; file: string; name: string; count: number };
@@ -50,6 +56,12 @@ const codeOf = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/
 const DECIDER = /export (?:function|const) (may\w*Ask\w*|mayShow\w*|\w*ToAsk|askable|askOf|mayAsk|heldState|alreadyAsked|notAsked|nextQuestion|pendingFields|isQuestionAlreadyAnswered|without\w*(?:Answered|Asked)|detailStatus|detailsToAsk|homeAsks|selectNextTriageQuestion|questionStatus|factStatus|chatMayAsk)\b/g;
 const READER = /export function (\w+)\(\s*story\b/g;
 const LABEL = /From your story|\(from your story\)|from your story:|from your answer|From what you told us|[Ss]uggested from your story/g;
+/**
+ * A direct read of a story source (site owner, 8 Dec 2026, B0 answer 1: "one owner per fact decides which source applies,
+ * reading first, rules second; no page reads either source directly"): a call of the rules' reader (statedInStory), of the
+ * reading's gate (checkedStated), or a read of the reading's kept facts (.readStated). Their definitions are not reads.
+ */
+const SOURCE_READ = /(?<!function )\b(?:statedInStory|checkedStated)\(|\.readStated\b/g;
 
 function sourceFiles(): string[] {
   const out: string[] = [];
@@ -82,6 +94,8 @@ export function scan(files: Record<string, string>): Found[] {
     for (const match of code.matchAll(READER)) found.push({ kind: "story-reader", file, name: match[1], count: 1 });
     const labels = (code.match(LABEL) ?? []).length;
     if (labels) found.push({ kind: "source-label", file, name: "label", count: labels });
+    const reads = (code.match(SOURCE_READ) ?? []).length;
+    if (reads) found.push({ kind: "source-read", file, name: "source", count: reads });
     for (const word of words) if (file !== word.owner && text.includes(word.text)) found.push({ kind: "question-text", file, name: word.id, count: 1 });
   }
   // One entry per (kind, file, name), counted.
@@ -139,7 +153,11 @@ export function judge(found: Found[], list: Entry[], base: Entry[]) {
   // renamed) in the same file is a shrink, not an addition (6 Dec 2026, the three readers of side became one).
   const fileKindTotal = (entries: Entry[], entry: Entry) => entries.filter((item) => item.kind === entry.kind && item.file === entry.file).reduce((sum, item) => sum + item.count, 0);
   const mergedWithinFile = (entry: Entry) => !baseOf.has(keyOf(entry)) && fileKindTotal(list, entry) <= fileKindTotal(base, entry);
-  const grown = list.filter((entry) => !isTheOneHome(entry, list, base) && !mergedWithinFile(entry) && (entry.count > (baseOf.get(keyOf(entry))?.count ?? 0) || (entry.status === "second" && baseOf.get(keyOf(entry))?.status !== "second" && baseOf.has(keyOf(entry)))));
+  // A kind the base never listed is seeded by the change that starts finding it (8 Dec 2026, "source-read"): its entries
+  // record what the code already holds (the "nothing new" check above holds them to the scan), so they are not growth. Once
+  // the base lists the kind, it may only shrink like every other.
+  const seededKind = (entry: Entry) => !base.some((item) => item.kind === entry.kind);
+  const grown = list.filter((entry) => !seededKind(entry) && !isTheOneHome(entry, list, base) && !mergedWithinFile(entry) && (entry.count > (baseOf.get(keyOf(entry))?.count ?? 0) || (entry.status === "second" && baseOf.get(keyOf(entry))?.status !== "second" && baseOf.has(keyOf(entry)))));
   const malformed = list.filter((entry) => entry.status === "second" ? !entry.moveTo || !entry.why || entry.why.trim().length < 40 : false);
   const seen = new Set<string>();
   const duplicates = list.filter((entry) => { const key = keyOf(entry); if (seen.has(key)) return true; seen.add(key); return false; });
@@ -169,13 +187,13 @@ function main() {
   const { base, from } = baseList(list);
   const verdict = judge(found, list, base);
   const seconds = list.filter((entry) => entry.status === "second");
-  console.log(`One decider: ${found.length} found (${(["decider", "story-reader", "source-label", "question-text"] as Kind[]).map((kind) => `${kind} ${found.filter((item) => item.kind === kind).length}`).join(", ")}); ${list.length} listed, ${seconds.length} of them second copies still to move; compared with ${from}.`);
+  console.log(`One decider: ${found.length} found (${KINDS.map((kind) => `${kind} ${found.filter((item) => item.kind === kind).length}`).join(", ")}); ${list.length} listed, ${seconds.length} of them second copies still to move; compared with ${from}.`);
   check("nothing new decides, reads, labels or words a fact beside the one place", verdict.unlisted.length === 0, verdict.unlisted.map((item) => `${keyOf(item)} (x${item.count}): move it into the one place instead`).join("\n      "));
   check("every entry is still found as often as it says (delete or lower a moved one)", verdict.stale.length === 0, verdict.stale.map((entry) => `${keyOf(entry)} lists ${entry.count}`).join("\n      "));
   check(`the list allows nothing ${from} does not: it may only shrink`, verdict.grown.length === 0, verdict.grown.map(keyOf).join("\n      "));
   const missing = list.flatMap((entry) => { const why = targetMissing(entry, files); return why ? [`${keyOf(entry)}: ${why}`] : []; });
   check("every second copy moves to a place that exists (its file, and the export it names)", missing.length === 0, missing.join("\n      "));
-  const split = (["decider", "story-reader", "source-label", "question-text"] as Kind[]).map((kind) => `${kind} ${seconds.filter((entry) => entry.kind === kind).length}`).join(", ");
+  const split = KINDS.map((kind) => `${kind} ${seconds.filter((entry) => entry.kind === kind).length}`).join(", ");
   console.log(`Second copies: ${SWEEP_SECONDS} -> ${seconds.length} (${split}).`);
   check("every second copy names the one place it moves to and why it has not moved yet; no entry twice", verdict.malformed.length === 0 && verdict.duplicates.length === 0, [...verdict.malformed, ...verdict.duplicates].map(keyOf).join("\n      "));
 
@@ -186,9 +204,18 @@ function main() {
     "const note = `From your story: ${quote}`;",
     `const q = ${JSON.stringify(QUESTION_BANK.find((item) => item.text.length >= 20)!.text)};`,
     "// export function mayAskInAComment(file) is a comment",
+    "const read = quotesOf(statedInStory(story)).amount; const kept = file.readStated?.amount;",
+    "// statedInStory(story) in a comment is not a read",
   ].join("\n") });
-  check("self-test: a planted decider, story reader, label and copied question are each found (the comment is not)", ["decider", "story-reader", "source-label", "question-text"].every((kind) => planted.some((item) => item.kind === kind)) && planted.length === 4, JSON.stringify(planted));
-  check("self-test: the planted ones fail as new", judge([...found, ...planted], list, base).unlisted.length === 4);
+  check("self-test: a planted decider, story reader, label, copied question and direct source read are each found (the comment is not)", KINDS.every((kind) => planted.some((item) => item.kind === kind)) && planted.length === 5 && planted.find((item) => item.kind === "source-read")?.count === 2, JSON.stringify(planted));
+  check("self-test: the planted ones fail as new", judge([...found, ...planted], list, base).unlisted.length === 5);
+  // A kind the base never listed is seeded, not growth; once listed, a new entry of it is growth (8 Dec 2026).
+  {
+    const seeded: Entry = { kind: "source-read", file: "app/__planted__/Read.tsx", name: "source", count: 1, status: "second", moveTo: "src/lib/case-system/flow/storyStated.ts storyReadOf", why: "a planted direct read, seeded with its kind's first list" };
+    const more: Entry = { ...seeded, file: "app/__planted__/More.tsx" };
+    check("self-test: a kind the base never listed is seeded by its first entries, not growth", judge([], [seeded], []).grown.length === 0);
+    check("self-test: once the base lists the kind, a new entry of it is growth", judge([], [seeded, more], [seeded]).grown.length === 1);
+  }
   const added: Entry = { kind: "decider", file: "app/__planted__/Second.tsx", name: "mayAskAgain", count: 1, status: "second", moveTo: "factStatus.ts", why: "a planted entry, added to the list to allow a new second decider" };
   check("self-test: adding an entry to the list fails as growth", judge([...found, ...planted], [...list, added], list).grown.length === 1);
   // The one home, made once (23 Nov 2026): only the single "one" entry, in the file the kind's second copies move to.

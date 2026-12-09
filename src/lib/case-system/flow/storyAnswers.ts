@@ -6,8 +6,14 @@
  * Change (CLAUDE.md s. 4: the person can override every one). A fact not asked of this person (shownOnly: the claim's
  * amount for the person being sued) is not written as theirs.
  *
- * The kind of claim: written only when the reading names exactly one kind that fits (the site owner's rule: "if the reading
- * is unsure of the kind, one question at the top"); several or none leave the kind question at the top of page 1.
+ * The kind of claim: written only when the reading names exactly one kind; when it names several, page 1 asks, with the
+ * reading's kinds offered first (storyStated.ts kindChoices), never blank. B0 part 1 tried "the reading's first kind"
+ * (the site owner's design of 8 Dec 2026, "fills every answer the story gives") and the full run on #713 (48231823936)
+ * made story 13 WRONG on five pages: two readings each, 9 Dec 2026, gave story 13 ["sc-claim-unpaid-debt-services",
+ * "sc-claim-contractor-poor-or-incomplete-work"] (its key, "a homeowner will not pay the contractor", in neither) and
+ * story 15 ["sc-claim-unpaid-debt-services", "sc-claim-business-to-business-invoice"] (key: the first), so no rule over
+ * the reading's order is right for both. A kind read from several waits for the one review page (B0 part 3), where the
+ * person confirms it.
  */
 import type { CaseFile } from "../caseFile/caseFile";
 import { FLOW_QUESTIONS, missingFacts, storyReadOf } from "../caseFile/missingFacts";
@@ -22,7 +28,7 @@ export const storyAnswerKey = (fact: StatedFact | string): string => FLOW_QUESTI
 /** The kind question's key. */
 export const KIND_QUESTION = "sc-orient-dispute-category";
 
-/** The one kind the reading names, when it names exactly one Small Claims kind; else null. */
+/** The one Small Claims kind the reading names (on the site's list); null when it names none or several. */
 export function onlyKindRead(record: CaseFile | null | undefined): string | null {
   const known = new Set(smallClaimsKinds().map((kind) => kind.id));
   const fit = [...new Set((record?.kindsThatFit ?? []).filter((id) => known.has(id)))];

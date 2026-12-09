@@ -18,6 +18,24 @@ import type { CaseFile } from "./caseFile";
 /** The one label every screen puts on the other party's line (the Change dialog, page 2, the case page, the review). */
 export const OTHER_PARTY_LABEL = "The other party";
 
+/** The words beside a description when the story gives no name (site owner, 8 Dec 2026, B0 answer 3). */
+export const OTHER_PARTY_NO_NAME = "name not given";
+
+/**
+ * The story's words for an unnamed other party, as the person's own: "a client" -> "your client", "my landlord" -> "your
+ * landlord". Null for anything that is not a short description (a name, a bracketed label, a sentence).
+ */
+export function describedAsYours(words: string): string | null {
+  const plain = words.trim().replace(/[.,;:!?]+$/, "");
+  if (!plain || /[[\]]/.test(plain) || plain.split(/\s+/).length > 4) return null;
+  const rest = plain.replace(/^(?:a|an|the|my|our|this|that|your)\s+/i, "");
+  // A short noun phrase only: never a name (a capital, a possessive like "mike's"), and never a clause (a pronoun or a
+  // verb: "it was my boss" became "your it was my boss"; everywhere review of #713, 9 Dec 2026).
+  if (!rest || /^[A-Z]/.test(rest) || /'s\b|’s\b/i.test(rest) || CLAUSE_WORDS.test(rest)) return null;
+  return `your ${rest.toLowerCase()}`;
+}
+const CLAUSE_WORDS = /\b(?:i|me|we|us|you|he|him|she|her|it|they|them|was|were|is|are|be|been|am|did|does|do|had|has|have|said|says|told|owes?|owed|paid|pays?|refused?|won't|wont|didn't|didnt|and|but|who|which|that)\b/i;
+
 /** What the AI is told in place of the name (the same label privacy/nameLabels.ts puts on the first other party). */
 export const OTHER_PARTY_AI_LABEL = "[the other party]";
 
@@ -40,9 +58,15 @@ export type HeldOtherParty = {
   source: "record" | "slot" | "older-copy" | "none";
   /** What the AI is given instead of the names: "[the other party]" with the number of parties, never a name. */
   aiLabel: string;
+  /**
+   * Who they are when the case holds no name and the person has not settled it, in the story's words: "your client (name
+   * not given)" (site owner, 8 Dec 2026, B0 answer 3); "" otherwise. Shown on every page's line; never a form box (`list`
+   * stays empty, so every box stays blank until a name is given).
+   */
+  described: string;
 };
 
-const NOBODY: HeldOtherParty = { settled: false, names: [], parties: [], list: [], words: "", label: OTHER_PARTY_LABEL, held: false, source: "none", aiLabel: "" };
+const NOBODY: HeldOtherParty = { settled: false, names: [], parties: [], list: [], words: "", label: OTHER_PARTY_LABEL, held: false, source: "none", aiLabel: "", described: "" };
 
 /** The AI's words for this many other parties ("[the other party]", "[the other party], [other party 2]"), no name in them. */
 export function otherPartyAiLabel(count: number): string {
@@ -53,7 +77,15 @@ export function otherPartyAiLabel(count: number): string {
  * The other party the case holds. `file` is a case file (or any record with its `parties` and `otherParty`); `olderCopy` is
  * the analysis copy an older saved case kept, read only when the case holds nothing and nothing was removed.
  */
-export function otherPartyOf(file: Pick<CaseFile, "parties" | "otherParty"> | null | undefined, olderCopy = ""): HeldOtherParty {
+export function otherPartyOf(file: (Pick<CaseFile, "parties" | "otherParty"> & Partial<Pick<CaseFile, "otherPartyDescribed">>) | null | undefined, olderCopy = ""): HeldOtherParty {
+  const held = heldOtherPartyOf(file, olderCopy);
+  if (held.held || held.settled || !file?.otherPartyDescribed?.value) return held;
+  // A line begins with a capital (the acceptance rule "capital"; full run 48231823936, story 18: "your neighbour (name not
+  // given)" began four pages' lines in lowercase).
+  const words = file.otherPartyDescribed.value;
+  return { ...held, described: `${words.charAt(0).toUpperCase()}${words.slice(1)} (${OTHER_PARTY_NO_NAME})` };
+}
+function heldOtherPartyOf(file: Pick<CaseFile, "parties" | "otherParty"> | null | undefined, olderCopy: string): HeldOtherParty {
   // No case file loaded: only the older copy can say.
   if (!file) return olderCopy.trim() ? build([{ name: olderCopy.trim(), kind: null }], "older-copy") : NOBODY;
   const slot = file.otherParty;
@@ -73,5 +105,5 @@ export function otherPartyOf(file: Pick<CaseFile, "parties" | "otherParty"> | nu
 
 function build(parties: { name: string; kind: PartyKind | null }[], source: HeldOtherParty["source"], list: Party[] = []): HeldOtherParty {
   const names = parties.map((party) => party.name);
-  return { settled: false, names, parties, list, words: names.join("; "), label: OTHER_PARTY_LABEL, held: true, source, aiLabel: otherPartyAiLabel(names.length) };
+  return { settled: false, names, parties, list, words: names.join("; "), label: OTHER_PARTY_LABEL, held: true, source, aiLabel: otherPartyAiLabel(names.length), described: "" };
 }
