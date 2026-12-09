@@ -170,6 +170,18 @@ export const PRACTICAL_SOURCES: CorpusSource[] = [
     why: "The court's own words on serving the claim, including one Affidavit of Service for each party served (owner's library batch 1, 2 Dec 2026).",
   },
   {
+    id: "scj-filing-for-small-claims",
+    title: "Filing for Small Claims Court",
+    citation: "ontariocourts.ca — Superior Court of Justice",
+    url: "https://www.ontariocourts.ca/scj/filing-procedures/filing/filing-for-small-claims/",
+    format: "html",
+    tier: "practical",
+    mustContain: ["online, by mail or in person", "Small Claims Court E-Filing Service Portal"],
+    why:
+      "The court's own words on how Small Claims documents are filed: online, by mail or in person; " +
+      "the two online portals; what the plaintiff's-claim portal cannot accept (site owner's item B0-H, 8 Dec 2026).",
+  },
+  {
     id: "scj-how-to-respond",
     title: "Small Claims Court — How to Respond to a Case",
     citation: "ontariocourts.ca — Superior Court of Justice",

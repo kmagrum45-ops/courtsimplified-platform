@@ -1329,3 +1329,20 @@ Lookout, giving the Dryden courthouse's mailing address), and none mentions the 
 | `court-locations/ontario-ca/7023-woodstock-415-hunter-st.html` | Woodstock (Oxford County) Courthouse | https://www.ontario.ca/locations/courts/7023-woodstock-415-hunter-st/ | 2026-11-15 | ddb7766d7f28f6d731daa9aad4da95b5a471480aafee0fbc6dc2935563471e66 |
 | `court-locations/ontario-ca/5041-wunnumin-lake-gym.html` | Wunnumin Lake Courthouse | https://www.ontario.ca/locations/courts/5041-wunnumin-lake-gym/ | 2026-11-15 | 28e3494157c7d1c7eaccff95d41aaad076cdfac607e6c213593f3fe10d06ea32 |
 <!-- ministry-courthouse-pages:end -->
+
+## How Small Claims documents are filed (`corpus/`, 2026-12-08)
+
+Vendored by `npm run rules:fetch -- --only scj-filing-for-small-claims,ontario-file-small-claims-online` for the site
+owner's item B0-H (8 Dec 2026). Each is the plain text the fetcher extracts from the page as served (`extractText.ts`),
+declared in `scripts/rules/practicalSources.ts`; `corpus/manifest.json` holds the same URL, time and sha256. The
+sha256 below is of the saved `.txt`.
+
+| File | What it is | URL | Downloaded | sha256 |
+|---|---|---|---|---|
+| `corpus/scj-filing-for-small-claims.txt` | Superior Court of Justice, "Filing for Small Claims Court" (Filing & Procedures, Filing). Says documents can be filed "in three ways: online, by mail or in person", names two online portals, and lists when the plaintiff's-claim portal "cannot accept your plaintiff's claim". It does not mention Toronto, and it does not link the Consolidated Notice. New source. | https://www.ontariocourts.ca/scj/filing-procedures/filing/filing-for-small-claims/ | 2026-12-08 | ac5b08365691153fcce0d9bb6f478b24962600841e5848f944f1981fce273b72 |
+| `corpus/ontario-file-small-claims-online.txt` | Ministry of the Attorney General, "File small claims court documents online". Re-vendored; the page reads "Updated: October 01, 2026". The text is the same as the 2026-09-27 copy except that date and a stray "-->" before "Overview". It still has the Toronto (Ontario Courts Public Portal) and outside-Toronto (Submissions Online) sections, and the notice that the E-Filing Service Portal closed on June 8, 2025. | https://www.ontario.ca/page/file-small-claims-court-documents-online | 2026-12-08 | 1c9a7dc1977b8a0c03e629679f1f5e65f629aad4aea768da33646f8eaaca5ecc |
+
+**Not saved: the "Consolidated Notice to the Profession and Public Regarding the Small Claims Court".** The ontario.ca
+page links it at https://www.ontariocourts.ca/scj/notices-and-orders-covid-19/suspension-small-claims-ops/, which
+returned **404 ("Page not found")** on 2026-12-08. The court's filing page does not link it, and it is not in the
+court's site map. See `docs/SOURCING_NOTES.md`, 2026-12-08.

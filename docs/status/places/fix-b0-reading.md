@@ -56,7 +56,8 @@ on main for the words on screen.
   not paid is what they want. One reading each, 8 Dec 2026, run locally (not proof of every reading): story b0 before,
   five facts kept, no "wants"; after, "wants" = "the 4000 they owe me", kept. A person-sued story ("They say I owe them
   1800 ... I want this thrown out."): "wants" = "I want this thrown out.", never the money claimed against them.
-- src/lib/case-system/dates.ts (from #711, fix/b0-dates, which this branch is built on: "november3 2026" read as that day)
+- (src/lib/case-system/dates.ts: no longer changed here. #711 merged it into main on 9 Dec 2026, as 7801c0a2, with the
+  everywhere review's fix: only a full month name is read with no space before the day.)
 
 ## Owner's answer 4 (8 Dec 2026): paid and owed figures, each with its quote
 

@@ -31,6 +31,7 @@ import {
   daysInMonth,
   expandTwoDigitYear,
   findDates,
+  findDayMonthWithoutYear,
   formatForCourt,
   formatTimeForCourt,
   parseDate,
@@ -61,8 +62,8 @@ console.log("");
     // No space between the month and the day, as people type (B0, the site owner's live test, 8 Dec 2026: "i started
     // work on november3 2026" was read as the year only).
     ["november3 2026", "2026-11-03", "day"],
-    ["nov3,2026", "2026-11-03", "day"],
-    ["3november 2026", "2026-11-03", "day"],
+    ["November3, 2026", "2026-11-03", "day"],
+    ["jan 5,2026", "2026-01-05", "day"],
     ["the 3rd of November 2026", "2026-11-03", "day"],
     ["Mar 3, 2026", "2026-03-03", "day"],
     ["March 3rd, 2026", "2026-03-03", "day"],
@@ -108,6 +109,21 @@ console.log("");
 
   if (problems.length === 0) pass(`all ${cases.length} date formats parse with the right precision`);
   else fail("a date format parsed wrongly", problems.join("\n"));
+
+  // A short month name or a day joined to digits is a code, not a date (everywhere review of #711, 9 Dec 2026: each of
+  // these read as a day after the first version of the no-space change). Only a full month name needs no space.
+  const codes: string[] = [];
+  for (const text of ["invoice DEC15 2026", "item 12mar 2026", "s. 31March 2026 applies"]) {
+    const day = findDates(text).find((date) => date.precision === "day");
+    if (day) codes.push(`"${text}" read as the day ${day.iso}`);
+  }
+  for (const text of ["code jun1 and oct2", "Sep2 build", "Form 9A dec3", "2mar", "1may"]) {
+    const found = findDayMonthWithoutYear(text);
+    if (found.length) codes.push(`"${text}" read as a day and month (${found.map((each) => each.source).join(", ")})`);
+  }
+  if (!findDayMonthWithoutYear("i started on november3").length) codes.push(`"i started on november3" was not read as a day and month`);
+  if (codes.length === 0) pass("a code is never a date; a full month name joined to its day still is");
+  else fail("a code read as a date, or a joined full month not read", codes.join("\n"));
 }
 
 // ---------------------------------------------------------------------------

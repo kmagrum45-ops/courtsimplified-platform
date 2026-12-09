@@ -2910,18 +2910,6 @@
       "file": "ontario-file-civil-claim-online.txt"
     },
     {
-      "id": "ontario-file-small-claims-online",
-      "title": "File Small Claims Court documents online",
-      "citation": "ontario.ca",
-      "url": "https://www.ontario.ca/page/file-small-claims-court-documents-online",
-      "retrievedAt": "2026-09-27T00:45:00.026Z",
-      "sha256": "6224f1523d9802dac477e31a1b246f48dbaa735629a1147aba4073855b17e33d",
-      "consolidation": "(none stated)",
-      "characters": 16482,
-      "lines": 223,
-      "file": "ontario-file-small-claims-online.txt"
-    },
-    {
       "id": "ontario-find-mental-health-support",
       "title": "Find mental health support",
       "citation": "ontario.ca",
@@ -3767,6 +3755,30 @@
       "characters": 6112,
       "lines": 244,
       "file": "scj-how-to-start-a-case.txt"
+    },
+    {
+      "id": "ontario-file-small-claims-online",
+      "title": "File Small Claims Court documents online",
+      "citation": "ontario.ca",
+      "url": "https://www.ontario.ca/page/file-small-claims-court-documents-online",
+      "retrievedAt": "2026-12-08T23:14:10.760Z",
+      "sha256": "1c9a7dc1977b8a0c03e629679f1f5e65f629aad4aea768da33646f8eaaca5ecc",
+      "consolidation": "(none stated)",
+      "characters": 16483,
+      "lines": 223,
+      "file": "ontario-file-small-claims-online.txt"
+    },
+    {
+      "id": "scj-filing-for-small-claims",
+      "title": "Filing for Small Claims Court",
+      "citation": "ontariocourts.ca — Superior Court of Justice",
+      "url": "https://www.ontariocourts.ca/scj/filing-procedures/filing/filing-for-small-claims/",
+      "retrievedAt": "2026-12-08T23:14:10.962Z",
+      "sha256": "ac5b08365691153fcce0d9bb6f478b24962600841e5848f944f1981fce273b72",
+      "consolidation": "(none stated)",
+      "characters": 4321,
+      "lines": 264,
+      "file": "scj-filing-for-small-claims.txt"
     }
   ],
   "failures": []

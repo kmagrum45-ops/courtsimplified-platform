@@ -92,7 +92,8 @@ const cite = (sourceId: RuleCitation["sourceId"], pinpoint: string, quote: strin
 export const SOURCE_SAVED_ON: Partial<Record<RuleCitation["sourceId"], string>> = {
   "oreg-332-16-small-claims-fees": "2026-09-30",
   "oreg-293-92-superior-court-fees": "2026-09-30",
-  "ontario-file-small-claims-online": "2026-09-27",
+  "ontario-file-small-claims-online": "2026-12-08",
+  "scj-filing-for-small-claims": "2026-12-08",
   "ontario-file-civil-claim-online": "2026-09-27",
   "ontario-fees-family": "2026-09-30",
   "ontario-fee-waiver": "2026-09-27",
@@ -379,10 +380,30 @@ export const FEE_WAIVER: PlainLine = {
 
 // ---------------------------------------------------------------- filing
 
-export type FilingLines = { toronto: PlainLine; elsewhere: PlainLine; more: PlainLine[] };
+/**
+ * `lead`: shown first, before the portal line for the person's city. Small Claims leads with the court's own order of
+ * filing methods (site owner's item B0-H, 8 Dec 2026: the card led with "in person or by mail").
+ */
+export type FilingLines = { lead?: PlainLine[]; toronto: PlainLine; elsewhere: PlainLine; more: PlainLine[] };
+
+/** The lead lines, then the portal line(s) for the city (both when the city is not known), then the rest. */
+export function filingLinesFor(filing: FilingLines, toronto: boolean | null): PlainLine[] {
+  const portal = toronto === true ? [filing.toronto] : toronto === false ? [filing.elsewhere] : [filing.toronto, filing.elsewhere];
+  return [...(filing.lead ?? []), ...portal, ...filing.more];
+}
 
 export const FILING: Record<PracticalCourt, FilingLines> = {
   "small-claims": {
+    lead: [
+      {
+        say: "You can file Small Claims Court documents online, by mail or in person.",
+        cite: cite(
+          "scj-filing-for-small-claims",
+          "Filing for Small Claims Court",
+          "You can file Small Claims Court documents in three ways: online, by mail or in person.",
+        ),
+      },
+    ],
     toronto: {
       say: "In the Toronto region, file online through the Ontario Courts Public Portal.",
       cite: cite("ontario-file-small-claims-online", "Overview", "Starting October 14, 2025, all online filings for the Toronto region must be submitted using the Ontario Courts Public Portal."),
@@ -1467,8 +1488,7 @@ export function claimAfterNotice(stepId: string, court: PracticalCourt, story = 
   // the $243 fee but not where to file the claim or how to serve the City).
   // The court's own filing lines and service rules, never new words.
   const toronto = inTorontoRegion(city);
-  const filing = FILING[court];
-  const filingLines = [...(toronto === true ? [filing.toronto] : toronto === false ? [filing.elsewhere] : [filing.toronto, filing.elsewhere]), ...filing.more];
+  const filingLines = filingLinesFor(FILING[court], toronto);
   // Only when every notice kept is to a municipality: words that fit no notice keep all of them.
   const municipal = notices.every((rule) => MUNICIPAL_NOTICE_SOURCES.has(rule.sourceId));
   const serving = municipal
@@ -3013,7 +3033,7 @@ export function practicalFor(
   // `deadline`: the person's own filing deadline; `serveBy`: their own serving deadline (personDeadlineOf).
   const iso = (value?: string) => Boolean(value && isRealIsoDate(value));
   const tooClose = iso(timing.deadline) && iso(timing.today) ? tooCloseFilingLine(court, timing.today!, timing.deadline!, Boolean(timing.divisionalOnly)) : null;
-  const portalLines = [...(toronto === true ? [filingLines.toronto] : toronto === false ? [filingLines.elsewhere] : [filingLines.toronto, filingLines.elsewhere]), ...filingLines.more];
+  const portalLines = filingLinesFor(filingLines, toronto);
   const mailTiming = iso(timing.serveBy) && iso(timing.today) && court === "small-claims" && step.serve === "ordinary" ? mailTimingLines(timing.today!, timing.serveBy!) : [];
   return {
     ...(step.fees.some(feeKeptForOtherSide) ? { feesWithheldForSide: true as const } : {}),

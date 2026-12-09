@@ -211,7 +211,15 @@ const ONTARIO_FEES_SMALL_CLAIMS: PrincipleCitation = {
 const ONTARIO_FILE_SMALL_CLAIMS_ONLINE: PrincipleCitation = {
   sourceName: "Ontario.ca — File Small Claims Court documents online",
   officialUrl: "https://www.ontario.ca/page/file-small-claims-court-documents-online",
-  verifiedAt: "2026-09-30",
+  // Re-read 2026-12-08 (vendored copy, item B0-H): the Toronto and outside-Toronto portal sentences are unchanged.
+  verifiedAt: "2026-12-08",
+};
+
+/** The court's own page on how Small Claims documents are filed (vendored as scj-filing-for-small-claims, 2026-12-08). */
+const SCJ_FILING_FOR_SMALL_CLAIMS: PrincipleCitation = {
+  sourceName: "Superior Court of Justice — Filing for Small Claims Court",
+  officialUrl: "https://www.ontariocourts.ca/scj/filing-procedures/filing/filing-for-small-claims/",
+  verifiedAt: "2026-12-08",
 };
 
 const ONTARIO_FEES_FAMILY: PrincipleCitation = {
@@ -283,7 +291,8 @@ export const PRINCIPLES: PrincipleCard[] = [
       // served the defence and filed Form 8B would read this as saying their
       // file was incomplete.
       "The defence is served on every other party and filed with proof of service — an Affidavit of Service (Form 8A), or a lawyer or paralegal's Certificate of Service (Form 8B).",
-      "The Defence can be filed in person, or online: through the Ontario Courts Public Portal for Toronto-region cases (since October 14, 2025), and through the Small Claims Court Submissions Online portal elsewhere.",
+      // Site owner's item B0-H (8 Dec 2026): the court's own order of filing methods, and mail, which this line left out.
+      "Small Claims Court documents, the Defence included, can be filed online, by mail or in person. Online, Toronto-region cases use the Ontario Courts Public Portal (since October 14, 2025), and cases elsewhere use the Small Claims Court Submissions Online portal.",
     ],
     workflowUse: [
       "Use Forms to complete Form 9A before the deadline.",
@@ -293,7 +302,7 @@ export const PRINCIPLES: PrincipleCard[] = [
       "Missing the 20-day deadline.",
       "Filing the Defence without proof of service (Form 8A or 8B).",
     ],
-    citations: [ONTARIO_COURTS_SMALL_CLAIMS_RESPOND, ONTARIO_FILE_SMALL_CLAIMS_ONLINE, OREG_258_98_RULES],
+    citations: [ONTARIO_COURTS_SMALL_CLAIMS_RESPOND, SCJ_FILING_FOR_SMALL_CLAIMS, ONTARIO_FILE_SMALL_CLAIMS_ONLINE, OREG_258_98_RULES],
   },
   {
     courtPath: "Small Claims Court",

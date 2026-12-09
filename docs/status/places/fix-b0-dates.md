@@ -45,3 +45,23 @@ src/ and app/ for every reader.
 - scripts/verification/verifyWorkspaceDates.ts (the property: a month and day with no space are read as that day)
 
 File count of src/lib/case-system: unchanged.
+
+## The everywhere review (a separate agent, 9 Dec 2026), and what changed after it
+
+It ran origin/main's dates.ts and this branch's over 85 inputs (PROVEN, probe files in its temp folder) and the free
+suites that read dates.ts (all PASS). It found that the first version of this change read codes as dates: a short
+month name, or a day, joined to digits ("code jun1 and oct2", "Sep2 build", "Form 9A dec3", "2mar", "1may" as a day
+and month asking for the year; "invoice DEC15 2026", "item 12mar 2026", "s. 31March 2026" as full days a deadline
+could be counted from). Fixed here: only a FULL month name is read with no space before the day ("november3 2026",
+"November3, 2026"); a short name, and a day before a month, need the space as before (dates.ts FULL_MONTHS_JOINED;
+findDates and findDayMonthWithoutYear). "nov3,2026" and "3november 2026" are therefore not read (dropped from the
+suite). test:workspace-dates checks every one of the codes above is never a date, and "november3" still is.
+Improvements it confirmed: "march 3,2026 and march 4, 2026" now finds both dates; "jan 5,2026" is now counted.
+
+Still not read (none a regression; listed for the review page, B0 part 3, with the owner's date rules of 8 Dec 2026):
+"3nov2026", "november 3rd2026"; "Nov-3-2026", "3-Nov-2026", "2026-Nov-03", "November the 3rd, 2026", "3rd day of
+November, 2026", "Nov 3 , 2026" (the year only); "2026 November 3", "Nov 3 '26" (asks the year); French "1er novembre
+2026" (the month only); "Tuesday, November 3rd, 2026" (the weekday counts as a relative date, dates.ts:532);
+"feb30 2026" and "31june 2026" (IMPOSSIBLE_DATE still needs a space, dates.ts:777). A second date reader:
+app/builder/_components/storyAnswers.ts:823 courtDateFromStory has its own pattern (full month names, month first,
+with a space) and keeps the person's casing; it belongs to the ten direct readers' work (B0 part 2).
