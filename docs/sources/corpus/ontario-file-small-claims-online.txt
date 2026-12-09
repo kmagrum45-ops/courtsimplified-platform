@@ -25,7 +25,7 @@ File small claims court documents online | ontario.ca
  Provincial court offices will be closed on Wednesday, September 30, 2026 in honour of the National Day for Truth and Reconciliation.
  The ministry's online filing services will remain available 24 hours a day, 7 days a week, including on September 30, 2026. However, any documents submitted that day through the ministry's online portals or by email, will be marked as filed/issued on the next business day, October 1, 2026.
 
- Overview
+--> Overview
  A Small Claims Court case is a lawsuit between individuals and/or corporations for $50,000 or less .
  If you want to sue for more than $50,000 , you must take your case to the Superior Court of Justice (civil court) .
  Important: Starting October 14, 2025, all online filings for the Toronto region must be submitted using the Ontario Courts Public Portal. The Small Claims Court Submissions Online portal will continue to be available to file court documents online for Small Claims Court cases in other regions outside of Toronto.
@@ -216,7 +216,7 @@ File small claims court documents online | ontario.ca
 
 -->
 
- Updated: September 24, 2026
+ Updated: October 01, 2026
 
  Published: January 25, 2021
 

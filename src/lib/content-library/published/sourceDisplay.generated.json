@@ -1221,7 +1221,7 @@
     "ontario-file-small-claims-online": {
       "name": "ontario.ca, File Small Claims Court documents online",
       "url": "https://www.ontario.ca/page/file-small-claims-court-documents-online",
-      "checkedOn": "2026-09-27"
+      "checkedOn": "2026-12-08"
     },
     "ontario-find-mental-health-support": {
       "name": "ontario.ca, Find mental health support",
@@ -1435,6 +1435,11 @@
       "name": "ontariocourts.ca, Small Claims Court — Default Proceedings",
       "url": "https://www.ontariocourts.ca/scj/areas-of-law/small-claims-court/default-proceedings/",
       "checkedOn": "2026-09-27"
+    },
+    "scj-filing-for-small-claims": {
+      "name": "Superior Court of Justice, Filing for Small Claims Court",
+      "url": "https://www.ontariocourts.ca/scj/filing-procedures/filing/filing-for-small-claims/",
+      "checkedOn": "2026-12-08"
     },
     "scj-how-to-respond": {
       "name": "ontariocourts.ca, Small Claims Court — How to Respond to a Case",
