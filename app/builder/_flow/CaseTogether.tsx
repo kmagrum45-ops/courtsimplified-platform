@@ -183,7 +183,7 @@ export function WhatWeHave() {
           return against ? (
             <div data-testid="flow-review-line" data-fact="amount" data-claim="against" className="rounded-xl border border-[#e3ede8] p-3">
               <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{AMOUNT_AGAINST_LABEL}</dt>
-              <dd className="text-[#16302b]">{against.value}{againstPending ? <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(againstPending, against.value)}</span> : against.confirmed ? null : <span className="text-[#4d675f]"> (the story says: &ldquo;{against.quote.trim()}&rdquo;; not confirmed yet)</span>}</dd>
+              <dd className="text-[#16302b]">{against.value}{againstPending ? <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(againstPending, against.value)}</span> : against.confirmed ? null : <span className="text-[#8a4b12]"> {notes.pending({ quote: against.quote }, against.value)}</span>}</dd>
               {against.confirmed || againstPending ? <WordsChange answerId={extraAnswerId("claimAgainst")} label={AMOUNT_AGAINST_LABEL} current={against.value} testId="claimAgainst" /> : null}
             </div>
           ) : null;

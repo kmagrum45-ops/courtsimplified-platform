@@ -218,7 +218,7 @@ console.log("\nThe day papers arrived is never counted as the day they were mail
   });
   check("choosing 'handed to me' counts from that day again", Object.keys(typedMethod).length === 0);
   const panel = readFileSync(path.join(ROOT, "app/builder/_components/StageAnswerPanel.tsx"), "utf8");
-  check("held-back dates never reach the count", /!arrivalOnly\[id\]\) out\[id\] = \{ value: hint\.value/.test(panel) && /useState<Record<string, string>>\(initialCountable\)/.test(panel));
+  check("held-back dates never reach the count", /!arrivalOnly\[id\](?: && [^)]*\))?\) out\[id\] = \{ value: hint\.value/.test(panel) && /useState<Record<string, string>>\(initialCountable\)/.test(panel));
   check("the person is told why, and what date to look for", /That is the day the papers reached you/.test(panel));
 
   // 2026-10-13, walkthrough run: the story said "september 28" with no year;

@@ -490,6 +490,13 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     partly.pending({ quote: "i started work on november3 2026" });
     const more = partly.pending({ quote: "i started work on november3 2026 and the client paid me a deposit of 2000." });
     check("21. a sentence with more than a joining word beyond the pieces is still quoted", more.includes("deposit of 2000"), more);
+    // A QUOTE NEVER DISAPPEARS (everywhere review of 4b1c003b): a different sentence is quoted even when its letters sit
+    // inside one already quoted, and a sentence that adds one word of its own is quoted.
+    const vanish = (first: string, second: string, shown = "") => { const page = storyNotesForPage(); page.pending({ quote: first }); return page.pending({ quote: second }, shown); };
+    check("21. \"I paid $500.\" is quoted after \"I paid $5000 for the roof.\"", vanish("I paid $5000 for the roof.", "I paid $500.", "$500").includes("I paid $500."));
+    check("21. \"He refused.\" is quoted after \"She refused to pay.\"", vanish("She refused to pay.", "He refused.").includes("He refused."));
+    check("21. a sentence adding a word of its own (\"late\") is quoted", vanish("The contractor finished the work.", "The contractor finished the work late.").includes("work late"));
+    check("21. the same sentence with a comma or not is still the one sentence", vanish("On March 3, 2026 my neighbour borrowed $4,000.", "On March 3 2026 my neighbour borrowed $4,000.") === storyNoteWithoutQuote({ quote: "x" }));
     // The step card under the held lines (judge on 3d153062, story 11): a sentence a held line quotes is not quoted again.
     const REBECCA = "Rebecca did not file a defence; she has been noted in default.";
     check("21. the step card does not quote a sentence a held line above quotes", storyNotesBelowHeldLines({ storyPendingAnswers: { q: { quote: REBECCA } } }).quote(REBECCA) === "" && storyNotesBelowHeldLines({ defendantFiled: { storyPending: { quote: REBECCA } } }).quote(REBECCA) === "");
@@ -504,6 +511,16 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     });
     const ownQuoting = [...sourceFiles("app"), ...sourceFiles("src")].filter((file) => !allowed.has(file) && OWN_QUOTING.test(readFileSync(file, "utf8")));
     check("21. no page quotes a story sentence its own way: only flow/storyNotes.ts calls STORY_NOT_CONFIRMED, STORY_SAYS or WORKED_OUT_FROM", ownQuoting.length === 0, ownQuoting.join(", "));
+    // Nor in its own literal words (everywhere review of 4b1c003b: "(the story says: “…”; not confirmed yet)" written in
+    // CaseTogether and CaseFilePanel). Comments are not the page, so they are left out.
+    const LITERAL_QUOTING = /\(the story says[:\s]/;
+    const literalQuoting = [...sourceFiles("app"), ...sourceFiles("src")].filter((file) => !allowed.has(file) && readFileSync(file, "utf8").split("\n").some((line) => !/^\s*(?:\/\/|\*|\/\*)/.test(line) && LITERAL_QUOTING.test(line)));
+    check("21. no page writes \"(the story says …\" itself: the note-maker words it", literalQuoting.length === 0, literalQuoting.join(", "));
+    // The dates box: a day waiting for "Yes" is never kept or counted from the story's hints or the picture (everywhere
+    // review of 4b1c003b, finding 2). Its story dates are built in one place, and that place leaves out the waiting days.
+    const panel = readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8");
+    const storyDatesBlock = panel.slice(panel.indexOf("const storyDates = useMemo("), panel.indexOf("const withStoryDates"));
+    check("21. the step card's story dates leave out every day waiting for \"Yes\" (built from storyDayWaiting)", /storyDayWaiting\(file, id\)/.test(panel.slice(panel.indexOf("const waitingIds"), panel.indexOf("const storyDates = useMemo("))) && (storyDatesBlock.match(/!waitingIds\.includes\(id\)/g) ?? []).length === 2 && (panel.match(/const storyDates = /g) ?? []).length === 1);
   }
   const confirmedFile = caseFileOf(at({ initialAnswers: answersOf, storyHeld: {} }));
   const confirmedCtx = formContextOfFile(confirmedFile, []);
@@ -573,7 +590,7 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("21. once confirmed it is an ordinary held day (counted, nothing waiting)", storyDayWaiting(dayConfirmed, "case-date-act-or-omission") === null && Object.values(dayQuestions(dayConfirmed)).includes("2026-11-02"));
   const roughFile = caseFileOf(at({ initialAnswers: { [WHEN_Q]: "March 2026" }, storyHeld: { [WHEN_Q]: { value: "March 2026", quote: "In March 2026 I paid them." } } }));
   check("21. a rough time from the story is not a waiting day: its own line asks the exact day once", storyDayWaiting(roughFile, "case-date-act-or-omission") === null);
-  check("21. the dates box note never quotes the sentence again", storyNoteWithoutQuote({ quote: "She said it on sept 14 2025." }) === "(from your story, not yet confirmed)" && storyNoteWithoutQuote({ quote: "we signed a contract the day before", workedOut: true }).startsWith("(worked out from your story"));
+  check("21. the dates box note never quotes the sentence again", !storyNoteWithoutQuote({ quote: "She said it on sept 14 2025." }).includes("sept 14") && !storyNoteWithoutQuote({ quote: "we signed a contract the day before", workedOut: true }).includes("the day before") && storyNoteWithoutQuote({ quote: "we signed a contract the day before", workedOut: true }) !== storyNoteWithoutQuote({ quote: "She said it on sept 14 2025." }));
   // The property behind every check above: every form context is built in one place, and it and the deadline join read
   // only the confirmed file.
   const formContextSource = readFileSync("src/lib/case-system/forms/formContext.ts", "utf8");

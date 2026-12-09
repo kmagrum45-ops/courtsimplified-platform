@@ -239,7 +239,7 @@ export default function CaseFileSection() {
             </p>
           ) : null}
           {fileWords("amount") ? <p className="mb-2" data-testid="case-file-amount" data-fact="amount" data-claim="own">Amount: {fileWords("amount")}{file.amount.storyPending ? ` ${notes.pending(file.amount.storyPending, fileWords("amount"))}` : ""}</p> : null}
-          {claims.against ? <p className="mb-2" data-testid="case-file-amount-against" data-fact="amount" data-claim="against">{AMOUNT_AGAINST_LABEL}: {claims.against.value}{file.storyPendingAnswers?.claimAgainst ? ` ${notes.pending(file.storyPendingAnswers.claimAgainst, claims.against.value)}` : claims.against.confirmed ? "" : " (the story says this; not confirmed)"}</p> : null}
+          {claims.against ? <p className="mb-2" data-testid="case-file-amount-against" data-fact="amount" data-claim="against">{AMOUNT_AGAINST_LABEL}: {claims.against.value}{file.storyPendingAnswers?.claimAgainst ? ` ${notes.pending(file.storyPendingAnswers.claimAgainst, claims.against.value)}` : claims.against.confirmed ? "" : ` ${notes.pending({ quote: claims.against.quote }, claims.against.value)}`}</p> : null}
           <p className="whitespace-pre-line">{userStory(intake) || "Not recorded."}</p>
           {/* "I do not know yet" is never shown as what the person wants (unsureAnswer.ts answerWords). */}
           {answerWords(intake.goal) ? (

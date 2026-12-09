@@ -682,3 +682,40 @@ story in view (app/_components/PartiesStep.tsx, app/builder/_flow/CaseQuestions.
 or the suggestion the note-maker learns (`seen`, app/_components/OtherPartySuggestion.tsx). Civil and Family showed no held
 lines on the judge (item F). Check: test:reading-stated 21 ("the step card does not quote a sentence a held line above
 quotes").
+
+## The everywhere review of 4b1c003b (a separate agent, 9 Dec 2026): what was fixed
+
+1. **A quote could disappear from the page.** The note-maker compared letters, not words: "I paid $500." counted as
+   quoted inside "I paid $5000 for the roof.", "He refused." inside "She refused to pay.", and a sentence adding a word
+   of its own ("… the work late.") counted as made of quoted pieces. FIXED in the one owner
+   (src/lib/case-system/flow/storyNotes.ts `holdsWords`, `JOINING`): whole words only, and only a joining word ("and",
+   "then", "but", "so", "also", "or") may be left between quoted pieces. Check: test:reading-stated 21 ("a quote never
+   disappears", four checks, each failing on 4b1c003b's note-maker and passing now).
+2. **A story day waiting for "Yes" was still kept and counted.** The step card (app/builder/_components/StageAnswerPanel.tsx
+   `storyDates`) kept the story's hints (the case page) and the picture's dates (page 2) for the same day the dates box
+   said was waiting, saved them and counted the deadline from them. FIXED: `storyDates` leaves out every question
+   `storyDayWaiting` (src/lib/case-system/caseFile/factStatus.ts) finds waiting; after "Yes" the mark is gone and the day
+   counts as before. The auto-keep effect, the saved position and the count all read `storyDates`, so none sees the day.
+   Check: test:reading-stated 21 ("the step card's story dates leave out every day waiting for Yes").
+3. **The period line said "Give the date below"** above a box holding a waiting day. FIXED: `askedForDates` leaves out
+   waiting questions (same file).
+4. **The claim against the person quoted its sentence itself**, "(the story says: “…”; not confirmed yet)", in
+   app/builder/_flow/CaseTogether.tsx and app/cases/_components/CaseFilePanel.tsx, and "(the story says this; not
+   confirmed)" in app/cases/[id]/case-file/page.tsx. FIXED: all three ask the page's note-maker (`notes.pending`), so
+   the wording is the same as every other story value and a sentence the page already quotes is not quoted again. The
+   guard now also fails on a literal "(the story says" in app/ or src/ outside comments (test:reading-stated 21).
+5. **The rough month under the step** ("March 2026 (day not given yet)") had no mark while waiting for "Yes". FIXED:
+   `storyNoteWithoutQuote` beside it (StageAnswerPanel.tsx), as the exact-day line has.
+6. The check that pinned the note's wording now asserts the property (no quote in the note) instead.
+
+## The same review: found, not fixed, and why
+
+- The step card's "You wrote: “…” That is the day the papers reached you." and the service-method line
+  (StageAnswerPanel.tsx, the arrival note and the service lines) quote the person's words to explain what they mean for
+  service; without the quote the sentence makes no sense. A day waiting for "Yes" returns before them (the waiting line).
+  They are older than #715.
+- app/builder/_components/IntelligenceOverviewPanel.tsx quotes the kind's sentence itself and has its own note-maker: it
+  shows only with an old analysis (Civil and Family, older Small Claims cases), where no value is held waiting for "Yes"
+  (only the Small Claims two-page flow writes `storyHeld`). Item F.
+- A month range ("March to April 2026") reads as one date in the one-date rule (src/lib/case-system/caseFile/readingStated.ts):
+  the range's last month is kept. A nit; on the later list.

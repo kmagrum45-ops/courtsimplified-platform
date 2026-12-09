@@ -1677,17 +1677,22 @@ export default function StageAnswerPanel({
     [hintsKey, stageId, methodKey, storyText, responding],
   );
   const arrivalKey = JSON.stringify(arrivalOnly);
+  // A day held from the story and waiting for "Yes, this is right" is never kept or counted here (site owner, 9 Dec 2026:
+  // until confirmed it counts no deadline). The everywhere review of 4b1c003b found the story's hints and the picture's
+  // dates kept and counted the same day the dates box said was waiting. After "Yes" the mark is gone and the day counts.
+  const waitingIds = file ? [...new Set([...Object.keys(storyHints), ...Object.keys(offeredDates)])].filter((id) => storyDayWaiting(file, id)) : [];
+  const waitingKey = JSON.stringify(waitingIds);
   const storyDates = useMemo(() => {
     const out: Record<string, { value: string; basis: string }> = {};
     for (const [id, hint] of Object.entries(storyHints)) {
-      if (hint.value && !hint.yearAssumed && !arrivalOnly[id]) out[id] = { value: hint.value, basis: hintBasis(hint.quote, storyText) };
+      if (hint.value && !hint.yearAssumed && !arrivalOnly[id] && !waitingIds.includes(id)) out[id] = { value: hint.value, basis: hintBasis(hint.quote, storyText) };
     }
     for (const [id, offered] of Object.entries(offeredDates)) {
-      if (offered.value && !offered.yearAssumed && !arrivalOnly[id]) out[id] = { value: offered.value, basis: offered.basis };
+      if (offered.value && !offered.yearAssumed && !arrivalOnly[id] && !waitingIds.includes(id)) out[id] = { value: offered.value, basis: offered.basis };
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offeredKey, hintsKey, arrivalKey, storyText]);
+  }, [offeredKey, hintsKey, arrivalKey, storyText, waitingKey]);
   const withStoryDates = (answers: Record<string, string>, dropped: Record<string, boolean> = rejected) => {
     const fromStory: Record<string, string> = {};
     for (const [id, date] of Object.entries(storyDates)) if (!dropped[id]) fromStory[id] = date.value;
@@ -2028,7 +2033,7 @@ export default function StageAnswerPanel({
           answer={result.answer}
           court={courtPath}
           userWords={userWords}
-          askedForDates={(result.dateQuestions ?? []).some((question) => !dateAnswers[question.id] && !(storyDates[question.id] && !rejected[question.id]))}
+          askedForDates={(result.dateQuestions ?? []).some((question) => !dateAnswers[question.id] && !(storyDates[question.id] && !rejected[question.id]) && !waitingIds.includes(question.id))}
           stepId={stageId}
           city={city}
           responding={responding}
@@ -2092,7 +2097,10 @@ export default function StageAnswerPanel({
                   const [before, after] = (asks ? HELD_ROUGH_DATE : HELD_ROUGH_DATE_LINE).replace("{label}", FACT_LABEL[roughFact as SlotFact]).split("{held}");
                   return (
                     <p key={question.id} data-testid="stage-answer-date-held" data-asks={asks ? "yes" : "no"} className="text-sm text-[#16302b]">
-                      {before}<span data-testid="stage-answer-date-rough" data-fact={roughFact}>{rough}</span>{after}{" "}
+                      {before}<span data-testid="stage-answer-date-rough" data-fact={roughFact}>{rough}</span>
+                      {/* Held from the story and waiting for "Yes": marked as on its line above (everywhere review of 4b1c003b). */}
+                      {file && file[roughFact as SlotFact]?.storyPending ? <span className="text-[#8a4b12]"> {storyNoteWithoutQuote(file[roughFact as SlotFact].storyPending!)}</span> : null}
+                      {after}{" "}
                       <button type="button" data-testid="stage-answer-date-change" onClick={() => setOpenedLater((now) => ({ ...now, [question.id]: true }))} className="font-semibold text-[#2f7d67] underline">{ADD_EXACT_DATE}</button>
                       {asks ? (
                         <>

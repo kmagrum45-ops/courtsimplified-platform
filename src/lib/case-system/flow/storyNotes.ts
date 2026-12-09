@@ -15,8 +15,17 @@ import { STORY_NOT_CONFIRMED, STORY_SAYS, WORKED_OUT_FROM, WORKED_OUT_NOT_CONFIR
 /** A fact held from the story and not yet confirmed (caseFile.ts StoryPending). */
 export type StoryNoteMark = { quote: string; workedOut?: true };
 
-/** Comparable words of a sentence: case, quotes, spaces and its closing stop ignored. */
-const comparable = (text: string) => text.toLowerCase().replace(/[“”"‘’']/g, "").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "");
+/** Comparable words of a sentence: case, quotes, commas and the like, spaces and its closing stop ignored. */
+const comparable = (text: string) => text.toLowerCase().replace(/[“”"‘’']/g, "").replace(/[.!?]+\s*$/, "").replace(/[,;:()]/g, " ").replace(/\s+/g, " ").trim();
+
+/**
+ * Whether `words` sits inside `already` as whole words (everywhere review of 4b1c003b: "i paid $500" sat inside "i paid
+ * $5000 for the roof", and "he refused" inside "she refused to pay", by characters, so a different sentence lost its quote).
+ */
+const holdsWords = (already: string, words: string) => ` ${already} `.includes(` ${words} `);
+
+/** The words that may join two quoted pieces of one sentence without adding a fact of their own. */
+const JOINING = new Set(["and", "then", "but", "so", "also", "or"]);
 
 export type StoryNotes = {
   /**
@@ -43,16 +52,19 @@ export function storyNotesForPage(): StoryNotes {
   // (judge on 3d153062, story b0: "i started work on november3 2026" and "we signed a contract the day before …" on
   // their own lines, then the agreement quoted "i started work on november3 2026 and we signed a contract …" again).
   // Only pieces of three words or more count, so a figure the page shows ("$4,000") never hides a sentence.
+  // Anything else left over ("late" in "the contractor finished the work late") is a fact of its own, so the sentence is
+  // quoted (everywhere review of 4b1c003b).
   const madeOfQuotedPieces = (words: string): boolean => {
-    let rest = words;
-    for (const already of quoted) if (already.split(" ").length >= 3) rest = rest.split(already).join(" ");
-    return rest !== words && rest.split(/\s+/).filter((word) => /[a-z0-9]/.test(word)).length <= 1;
+    let rest = ` ${words} `;
+    for (const already of quoted) if (already.split(" ").length >= 3) rest = rest.split(` ${already} `).join("  ");
+    const left = rest.split(/\s+/).filter((word) => /[a-z0-9]/.test(word));
+    return rest.trim() !== words && left.every((word) => JOINING.has(word));
   };
   const notYetQuoted = (quote: string): string => {
     const parts = sentences(quote).map((part) => part.trim()).filter(Boolean);
     const fresh = parts.filter((part) => {
       const words = comparable(part);
-      return words !== "" && !quoted.some((already) => already.includes(words)) && !madeOfQuotedPieces(words);
+      return words !== "" && !quoted.some((already) => holdsWords(already, words)) && !madeOfQuotedPieces(words);
     });
     quoted.push(...fresh.map(comparable));
     return fresh.join(" ");
