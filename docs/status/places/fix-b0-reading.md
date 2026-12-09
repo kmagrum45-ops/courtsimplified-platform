@@ -95,7 +95,7 @@ The owner exists: `storyReadOf` (src/lib/case-system/flow/storyStated.ts:64): th
 :73), the rules' reader (`statedInStory`) for what the reading did not keep (:72). Page 1 (missingFacts.ts), page 2 and
 the case page's list (withStoryStated) read through it.
 
-Places that read a source directly instead (grep `statedInStory(` and `.readStated` over app/ and src/, 8 Dec 2026): 9.
+Places that read a source directly instead (grep `statedInStory(`, `.readStated` and `checkedStated(` over app/ and src/, 8 Dec 2026): 10.
 
 | # | Place | Reads | Court |
 |---|---|---|---|
@@ -108,9 +108,10 @@ Places that read a source directly instead (grep `statedInStory(` and `.readStat
 | 7 | app/builder/_components/FamilyStatusTriage.tsx:138 | the rules' reader | Family (F) |
 | 8 | src/lib/case-system/caseFile/courtCity.ts:49 | the reading only (`rightCourtLocation`), no rules second | Small Claims |
 | 9 | src/lib/case-system/caseFile/readingStated.ts:84 | the reading only (the newspaper or broadcast answer) | Small Claims |
+| 10 | src/lib/case-system/parties/otherPartySuggestion.ts:36 | the reading through checkedStated (the other party's name), then the rules (offeredOtherParty): its own reading-first order | all |
 
 Not guarded: test:one-decider counts story-reader DEFINITIONS (an exported function taking the story first), not callers
-of `statedInStory`, so none of the nine fails a check today. To do: route each through the owner (`storyReadOf` takes the
+of `statedInStory`, so none of the ten fails a check today. To do: route each of the ten through the owner (`storyReadOf` takes the
 record and reads Small Claims only, so Civil and Family need it to take the court: that is F), and extend
 test:one-decider to fail on any caller of `statedInStory` or reader of `.readStated` outside the owner.
 
