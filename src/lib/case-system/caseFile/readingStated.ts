@@ -167,6 +167,12 @@ function isPartOfDate(quote: string, at: number, figure: string): boolean {
     return start >= 0 && at >= start && at + figure.length <= start + date.source.length;
   });
 }
+/** Words that put a four-digit figure in time ("in 2024", "since 2023", "by the end of 2025"): a year, never a sum. */
+const TIME_BEFORE_YEAR = /\b(?:in|since|during|from|until|till|by|before|after|around|of|early|late|mid|spring|summer|fall|autumn|winter|year)\s*$/i;
+/** Whether a bare figure is a year written after a time word (site owner, 8 Dec 2026: "in 2024 she paid me 500"). */
+function isYearAfterTimeWord(quote: string, at: number, figure: string): boolean {
+  return /^(?:19|20)\d{2}$/.test(figure) && TIME_BEFORE_YEAR.test(quote.slice(0, at));
+}
 const STOP = new Set(["the", "and", "that", "with", "for", "from", "this", "they", "them", "their", "have", "has", "had", "was", "were", "will", "would", "about", "into", "then", "than", "what", "when", "your", "you", "our", "my", "me", "his", "her", "him", "she", "not", "did", "does"]);
 // A figure is one word whatever its "$" or thousands commas ("$4,000" and "4000" are the same word: B0, 8 Dec 2026, the
 // outcome "the $4,000 they owe" was dropped against the story's "pay me the 4000 they owe me").
@@ -189,7 +195,10 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
     // A figure written with no "$" (B0, the site owner's live test, 8 Dec 2026: "they refuse to pay me the 4000 they owe me"
     // was dropped, and page 1 asked the amount blank): kept when the same quote says it is money paid, owed or charged, and
     // the figure is not part of a date (a year beside a month is never an amount).
-    return MONEY_WORDS.test(quote) && [...quote.matchAll(BARE_FIGURE)].some((found) => !isPartOfDate(quote, found.index ?? 0, found[0]) && cents(found[1]) === wanted);
+    // A quote that writes its sum with "$" or "dollars" names its money that way: a bare figure beside it is never the sum
+    // ("in 2024 she paid me $500": $500, never 2024; site owner, 8 Dec 2026).
+    if ([...quote.matchAll(AMOUNT)].length) return false;
+    return MONEY_WORDS.test(quote) && [...quote.matchAll(BARE_FIGURE)].some((found) => !isPartOfDate(quote, found.index ?? 0, found[0]) && !isYearAfterTimeWord(quote, found.index ?? 0, found[0]) && cents(found[1]) === wanted);
   }
   if (type === "date") {
     const dates = findDates(quote);

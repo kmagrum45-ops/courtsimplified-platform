@@ -82,9 +82,10 @@ src/ and app/: no screen shows these figures today (claim-type catalogue text on
   storyReadOf like every other stated fact.
 - Found and fixed while proving it: the gate took "2000" in "she gave me 2000 to start the job as a deposit" for a year
   (findDates reads a lone four-digit figure as a year) and dropped the deposit. readingStated.ts `isPartOfDate` now rules
-  a figure out only for a date with a month or a day. Risk, listed: a quote about money that also names a lone year ("in
-  2024 she paid me") could hold that year as a figure if the reading gives it as one; the value is still checked against
-  the quote and shown with its quote.
+  a figure out only for a date with a month or a day. The risk that opened (a lone year taken as the sum) is closed by
+  the site owner's test of 8 Dec 2026: "in 2024 she paid me $500" and "in 2024 she paid me 500 more" both hold 500,
+  never 2024 (test:reading-stated 15). readingStated.ts: a quote that writes its sum with "$" or "dollars" never takes a
+  bare figure; a four-digit figure after a time word (`isYearAfterTimeWord`: "in", "since", "by" ...) is a year.
 - Proof (no model, no browser): test:reading-stated 15: held as "$6,000" and "$2,000" with their story quotes; page 2's
   list (reviewLines) and the case page's (heldExtraLines) both show "Contract price: $6,000" and "Paid so far: $2,000";
   a figure the quote does not write, or a year, is never held. The live pages are NOT PROVEN until the judge runs.

@@ -299,6 +299,11 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   check("15. the case page lists the same two lines in the same words", shownOnCasePage.includes("Contract price: $6,000") && shownOnCasePage.includes("Paid so far: $2,000"), JSON.stringify(shownOnCasePage));
   const invented = figureRecord([{ fact: "contractPrice", value: "6500", quote: PRICE_QUOTE }, { fact: "amountPaid", value: "2026", quote: "i started work on november3 2026 and we signed" }]);
   check("15. a figure its quote does not write, or a year, is never held", !invented.storyStated?.contractPrice && !invented.storyStated?.amountPaid, JSON.stringify(invented.storyStated));
+  // Site owner, 8 Dec 2026: a money sentence that names a lone year takes the sum as the figure, never the year.
+  const YEAR_STORY = "in 2024 she paid me $500 and then stopped. in 2024 she paid me 500 more and then stopped again.";
+  for (const quote of ["in 2024 she paid me $500", "in 2024 she paid me 500 more"]) {
+    check(`15. "${quote}": the figure is 500, never the year 2024`, why(YEAR_STORY, { fact: "amountPaid", value: "500", quote }) === "kept" && why(YEAR_STORY, { fact: "amountPaid", value: "2024", quote }) === "value not in the quote");
+  }
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
