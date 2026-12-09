@@ -27,6 +27,11 @@ export type StoryNotes = {
   pending: (mark: StoryNoteMark, shown?: string) => string;
   /** The story's sentence beside a confirmed figure (STORY_SAYS), or null when this page already shows it. */
   says: (sentence: string, shown?: string) => string | null;
+  /**
+   * Story words another part of the page quotes its own way, ABOVE the notes (the other party's suggestion, "From your
+   * story: …", OtherPartySuggestion.tsx): never quoted again (full run 48392844788 on 3d153062, stories 8 and 8b).
+   */
+  seen: (text: string) => void;
 };
 
 /** One page's story notes. Make it once per render; call it in the order the page shows its lines. */
@@ -52,6 +57,9 @@ export function storyNotesForPage(): StoryNotes {
       notYetQuoted(shown);
       const quote = notYetQuoted(sentence);
       return quote ? STORY_SAYS(quote) : null;
+    },
+    seen: (text) => {
+      notYetQuoted(text);
     },
   };
 }

@@ -268,7 +268,9 @@ export function CaseQuestions() {
               </label>
               {item?.offer && held === undefined ? (
                 <p data-testid={`flow-offer-${field}`} className="mt-2 text-xs text-[#4d675f]">
-                  {FROM_YOUR_STORY} “{item.offer.quote}”{" "}
+                  {/* The story is in its box on this page: "From your story", never quoted under it again, as the parties
+                      step does (PartiesStep storyInView; full run 48392844788, story 10: the whole story quoted twice). */}
+                  {FROM_YOUR_STORY.replace(/:$/, "")}{" "}
                   <button type="button" data-testid={`flow-use-offer-${field}`} onClick={() => type(field, item.offer!.value, true)} className="font-semibold text-[#2f7d67] underline">{USE_STORY_WORDS}</button>
                 </p>
               ) : null}

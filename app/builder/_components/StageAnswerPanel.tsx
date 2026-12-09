@@ -2065,7 +2065,10 @@ export default function StageAnswerPanel({
                   </p>
                 );
               }
-              if ((laterDates.includes(question.id) || questionStatus(file, question.id) === "settled") && !dateAnswers[question.id] && !openedLater[question.id]) {
+              // A rough time held from the story and waiting for "Yes" ("March 2026") takes the rough line too, which asks only
+              // for the exact day, once (full run 48392844788, story 1: the whole question was asked again).
+              const roughWaiting = Boolean(file) && factsOfQuestion(question.id).some((fact) => file && fact in file && Boolean(file[fact as SlotFact].storyPending) && slotText(file[fact as SlotFact], (iso) => iso).endsWith("(day not given yet)"));
+              if ((laterDates.includes(question.id) || questionStatus(file, question.id) === "settled" || roughWaiting) && !dateAnswers[question.id] && !openedLater[question.id]) {
                 // A rough time the record holds for this question's fact ("January 2026") is shown as the record words it,
                 // "January 2026 (day not given yet)", never "Not answered yet" (Chrome, test of #561, 1.13: the case
                 // snapshot on the same page held January 2026).

@@ -133,6 +133,8 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
   });
   // This page's story notes: each sentence of the story quoted once, in the order the lines are shown (flow/storyNotes.ts).
   const notes = storyNotesForPage();
+  // The other party's suggestion, first on the page, quotes its own sentence (OtherPartySuggestion.tsx).
+  if (suggested) notes.seen(suggested.quote);
   return (
     <section aria-labelledby="case-file-heading" data-testid="case-file" className="rounded-3xl border border-[#d8e6df] bg-white p-5">
       <h2 id="case-file-heading" className="text-xl font-bold text-[#10231f]">What we have so far</h2>

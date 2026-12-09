@@ -631,3 +631,28 @@ on 61c9dce6 with the right amount on every page. FIXED in the measure: `withoutS
 comparing; its openings are built from the site's own words (copy/flowCopy.ts), so a wording change follows. A wrong
 amount beside a note is still WRONG. Check: test:acceptance-rules (verifyAgreementTable.ts, "the site's note beside a
 story value is not the value").
+
+## The fact (full run 48392844788 on 3d153062, 13 pages, rule (p)): story words quoted again outside the note-maker
+
+1. Page 2 and the case page, stories 8 and 8b (stop-and-review): the other party's suggestion ("Is this right? Alex
+   Testwood. From your story: “I lent my friend Alex Testwood $3,000 in January 2026.”",
+   app/_components/OtherPartySuggestion.tsx:87) quotes its sentence first on the page, and the amount's note quoted it
+   again. FIXED: the note-maker learns the words other parts of the page quote (`seen`, src/lib/case-system/flow/storyNotes.ts);
+   app/builder/_flow/CaseTogether.tsx and app/cases/_components/CaseFilePanel.tsx pass the suggestion's quote before
+   any note. Check: test:reading-stated 21.
+2. Page 1, story 10 (passed on 0fb93680 and 41db6cb6, failed on 61c9dce6 and 3d153062 with no change to this code: the
+   reading's quote for the own claim was the whole story): the own-claim offer
+   (app/builder/_flow/CaseQuestions.tsx:271, `FROM_YOUR_STORY “quote”`) quoted the story under the story's own box.
+   FIXED as page 1's parties step already does with the story in view (app/_components/PartiesStep.tsx:289,
+   `storyInView`): "From your story" and "Use these words", no quote; the words fill the box for the person to check.
+   Searched: `FROM_YOUR_STORY` and `USE_STORY_WORDS` in app/ (these two places on page 1; the parties' name offers quote
+   through UseSuggestion, which this run did not flag).
+3. ASKED TWICE 1, story 1: the reading gave "When it happened" as "March 2026; refund demand sent on 2026-04-20", two
+   dates in one value. The kept check let it through, the value was held as words, and the dates box asked the day.
+   FIXED in the one check (src/lib/case-system/caseFile/readingStated.ts, the date rule): a date fact holds exactly one
+   date the quote writes; a value with two dates is not kept (the question is asked once, on page 2). Check:
+   test:reading-stated 3 ("two dates in one date fact are never kept as its value"; "the month alone is kept").
+   And in the dates box (app/builder/_components/StageAnswerPanel.tsx, `roughWaiting`): a month-only story value not
+   yet confirmed ("March 2026 (day not given yet)") is shown as the stated line, not asked again on the step card; the
+   day is asked on page 2 only (owner, 8 Dec). Searched: `storyPending` readers in app/ (CaseTogether, CaseFilePanel,
+   the case-file page, IntelligenceOverviewPanel, StageAnswerPanel); only the dates box asked a date question.

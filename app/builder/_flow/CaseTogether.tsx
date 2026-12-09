@@ -150,6 +150,8 @@ export function WhatWeHave() {
             where it is asked, the Parties step on page 1. */}
         {record ? (() => {
           const other = otherPartyOf(record);
+          // The other party's suggestion quotes its own sentence ("From your story: …"): the notes below never quote it again.
+          if (!other.held && suggested) notes.seen(suggested.quote);
           return (
             <div data-testid="flow-review-line" data-fact="otherParty" className="rounded-xl border border-[#e3ede8] p-3">
               <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{other.label}</dt>

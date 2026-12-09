@@ -95,6 +95,10 @@ check("3. an amount the quote writes is kept", why(STORY, { fact: "amount", valu
 check("3. a date the reading works out from the story is kept (\"the day before\" a written date)", why(STORY, { fact: "whenHappened", value: "2026-03-02", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "kept");
 check("3. words that are not a date are never a date (\"after two weeks\")", why(STORY, { fact: "whenHappened", value: "after two weeks", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "value not in the quote");
 check("3. a date the quote writes is kept", why(STORY, { fact: "whenHappened", value: "2026-03-03", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "kept");
+// One date per date fact (full run 48392844788, story 1: "March 2026; refund demand sent on 2026-04-20" asked the day again).
+const KITCHEN = "In March 2026 I paid them a $12,500 deposit by e-transfer. On April 20, 2026 I sent them a demand letter by email.";
+check("3. two dates in one date fact are never kept as its value", why(KITCHEN, { fact: "whenHappened", value: "March 2026; refund demand sent on 2026-04-20", quote: "In March 2026 I paid them a $12,500 deposit by e-transfer." }) !== "kept");
+check("3. the month alone is kept", why(KITCHEN, { fact: "whenHappened", value: "March 2026", quote: "In March 2026 I paid them a $12,500 deposit by e-transfer." }) === "kept");
 check("3. a yes/no fact answered with other words is rejected", why(STORY, { fact: "defenceFiled", value: "probably not", quote: "He has not paid anything." }) === "value not in the quote");
 // Main's rule, kept in B0 part 1 (the owner's answer 2, the model's wording with the story's sentence as its source, lands
 // with the review page in part 3: see readingStated.ts valueInQuote).
@@ -470,6 +474,11 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     const own = storyNotesForPage();
     const ownNote = own.pending({ quote: LETTER }, LETTER);
     check("21. a line that shows the story's own sentence is not followed by the same sentence quoted", !ownNote.includes("demand letter") && ownNote.includes("from your story, not yet confirmed"), ownNote);
+    // Words another part of the page quotes first (the other party's suggestion; full run 48392844788, stories 8 and 8b).
+    const withSuggestion = storyNotesForPage();
+    withSuggestion.seen("I lent my friend Alex Testwood $3,000 in January 2026.");
+    const afterSuggestion = withSuggestion.pending({ quote: "I lent my friend Alex Testwood $3,000 in January 2026. He promised to repay me by April 30, 2026 and hasn't paid." }, "$3,000");
+    check("21. a sentence the suggestion above already quotes is not quoted again; the next sentence still is", !afterSuggestion.includes("Alex Testwood") && afterSuggestion.includes("He promised"), afterSuggestion);
     check("21. a short figure shown on its line never hides a longer sentence's quote", storyNotesForPage().pending({ quote: "I want my $12,500 deposit back." }, "$12,500").includes("deposit back"));
     // THE GUARD: no page quotes a story sentence its own way. Only the note-maker calls the quoting words (a new copy fails).
     const OWN_QUOTING = /\b(?:STORY_NOT_CONFIRMED|STORY_SAYS|WORKED_OUT_FROM)\s*\(/;

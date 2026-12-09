@@ -301,8 +301,12 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
       if (isoDaysIn(quote).includes(given)) return true;
       return isoDaysIn(story || quote).some((day) => withinDays(day, given, 31));
     }
-    // A month and year: the story writes that month and year, or a day in it.
-    const month = findDates(given).find((date) => date.precision === "month");
+    // A month and year: the story writes that month and year, or a day in it. One date only: "March 2026; refund demand
+    // sent on 2026-04-20" is two facts in one date fact (full run 48392844788, story 1: the step's dates box asked the
+    // whole question again); rejected, the rules reader reads the date.
+    const dates = findDates(given);
+    if (dates.length !== 1) return false;
+    const month = dates.find((date) => date.precision === "month");
     if (!month) return false;
     return findDates(story || quote).some((date) => date.iso.slice(0, 7) === month.iso.slice(0, 7));
   }
