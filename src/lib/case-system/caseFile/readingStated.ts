@@ -29,7 +29,11 @@ import { fitsFactType } from "./factTypes";
 export const READ_FACTS = {
   amount: { type: "amount", means: "the amount of money claimed (by the person, or against them if they are being sued)" },
   whenHappened: { type: "date", means: "when the events the claim is about happened" },
-  wants: { type: "words", means: "what the person wants (their outcome)" },
+  // B0 (site owner's live test, 8 Dec 2026, story b0): "they refuse to pay me the 4000 they owe me" is the outcome the person
+  // suing asks for, and the reading returned no "wants" for it (one reading, 8 Dec: five facts kept, none dropped, no
+  // "wants"), so page 1 asked "What outcome are you asking the court to order?" blank. Never for the person being sued: money
+  // the other side says they owe is not what they want.
+  wants: { type: "words", means: "what the person wants (their outcome). For the person bringing the claim, money they say they are owed and not paid is what they want: quote the words that say it is owed" },
   agreementTerms: { type: "words", means: "what was agreed between the parties" },
   evidence: { type: "words", means: "the evidence the person says they have (documents, photos, messages, witnesses)" },
   paymentHistory: { type: "words", means: "what has been paid, and what has not" },

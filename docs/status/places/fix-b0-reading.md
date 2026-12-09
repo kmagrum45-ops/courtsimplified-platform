@@ -50,6 +50,12 @@ on main for the words on screen.
 - src/lib/case-system/caseFile/readingStated.ts (a figure with no "$" kept when its quote is about money, never a date
   part; a figure is one word whatever its "$" or commas, so "the $4,000 they owe" is in "pay me the 4000 they owe me")
 - src/lib/case-system/flow/storyAnswers.ts (the kind: the reading's best-fitting kind, not only when it names one)
+- src/lib/case-system/caseFile/readingStated.ts:32-36 `READ_FACTS.wants` (the outcome): the reading returned no "wants" for
+  story b0, so nothing was dropped by a gate; the fact list given to the model (readFactsCatalogue, understandCase.ts:744
+  and :757, the only readers of this text) now says that, for the person bringing the claim, money they say is owed and
+  not paid is what they want. One reading each, 8 Dec 2026, run locally (not proof of every reading): story b0 before,
+  five facts kept, no "wants"; after, "wants" = "the 4000 they owe me", kept. A person-sued story ("They say I owe them
+  1800 ... I want this thrown out."): "wants" = "I want this thrown out.", never the money claimed against them.
 - src/lib/case-system/dates.ts (from #711, fix/b0-dates, which this branch is built on: "november3 2026" read as that day)
 
 ## Not in this PR (B0, still to do)
@@ -67,4 +73,11 @@ on main for the words on screen.
   without a name. Listed for B0's next PR.
 - Paid and owed figures (deposit $2,000 paid, contract $6,000): the reading states them only inside the words fact
   `paymentHistory`, not as figures. Listed.
+- A words fact the model words in its own terms is dropped: story b0's second reading wrote `paymentHistory` as "2000
+  deposit paid; 4000 unpaid", and "paid" is not in the quote, so it was rejected (the first reading wrote "2000 to start
+  the job as a deposit" and it was kept). The value shown is the story's own sentence either way (heldValueOf), so the
+  gate's word check on a words fact may be stricter than it needs to be. Listed, not changed here.
+- Kinds order: both local readings put "sc-claim-homeowner-wont-pay-contractor" first; the judge's run on the preview
+  showed "Unpaid debt or non-payment for services" on page 2. Whether the live reading ordered them the other way is NOT
+  PROVEN (the reading's output is not recorded by the judge, and staging could not be read).
 - E (Form 7A court office), F (Civil and Family page 1): their own PRs.
