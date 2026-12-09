@@ -18,7 +18,7 @@ process.stdout.write(
     hookSpecificOutput: {
       hookEventName: "UserPromptSubmit",
       additionalContext:
-        `THE PLAN (docs/PLAN.md). One fact at a time, finished completely; stay on the current job; never say good, green or fixed without checking that turn.\n\n${plan}\n\n` +
+        `THE PLAN (docs/PLAN.md). The current work, in its order, each piece finished completely; never say good, green or fixed without checking that turn.\n\n${plan}\n\n` +
         `STATUS FILE: docs/status/lane-a.md (the job in progress, the last PR and preview, the next step, the owner's decisions) lives ONLY on branch status/lane-a: read it with git show origin/status/lane-a:docs/status/lane-a.md at the start of the session and update it on that branch at the end.\n\n` +
         `THE SITE OWNER'S CHECKLIST. Follow it before any change; editing app/ or src/ is blocked until step 3's places list exists.\n\n${checklist}`,
     },
