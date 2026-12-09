@@ -4,6 +4,19 @@ These rules apply to every task and every session. Read order: this file, `docs/
 before touching code. Where the plan or the checklist and this file disagree, this file wins. This file holds standing rules
 only: no history, no status. Changes to it go through a PR that edits it.
 
+## 0. How the work is divided
+
+Site owner's direction, 9 Dec 2026.
+
+- The AI does most of the work: it reads and understands the person's whole story, works out what happened, what they
+  want, their side, the kind of case and what is missing, and talks with them in plain words. Code never does the AI's
+  understanding for it (no keyword lists or narrowing instructions in its place).
+- The site is the source of truth and the organizer: the library holds the law (forms, deadlines, fees, courts, rules,
+  checked against official sources); the case record holds the person's confirmed facts, the same on every page; the site
+  keeps their documents and evidence, counts their deadlines, fills their forms, and keeps them safe.
+- Code checks the AI; it does not replace it: every fact points to the story's own words, every statement of law comes
+  from the library, safety runs first, the case is never graded, and the person confirms once.
+
 ## 1. Secrets: never expose
 
 Never display, echo, print, log or commit a secret: database passwords, API keys (OpenAI, Supabase, Resend, CanLII), service
