@@ -327,5 +327,7 @@ Not yet done here: the ten direct readers (answer 1), decision 2 (person or comp
 
 Added: src/lib/case-system/caseFile/readingStated.ts `READ_FACTS.otherPartyKind` ("person" or "company", a choice), checked
 by `kindShownBy` (a pronoun in the quote for a person; a business word or suffix for a company, the owner's own test), and
-declared in src/lib/case-system/caseFile/factTypes.ts, factMeanings.ts, factRecord.ts, factRegistry.ts, factsOfQuestion.ts.
+declared in src/lib/case-system/caseFile/factTypes.ts, src/lib/case-system/caseFile/factMeanings.ts,
+src/lib/case-system/caseFile/factRecord.ts, src/lib/case-system/caseFile/factRegistry.ts and
+src/lib/case-system/caseFile/factsOfQuestion.ts.
 test:reading-stated 19. Still to do: page 1's Parties step shows it from the story with its quote instead of asking.
