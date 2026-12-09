@@ -178,16 +178,28 @@ async function verifyCourt(court: Court) {
     pass(`${court}: a request with no prior safety result is checked by the route, before the analysis, and recorded`);
   }
 
-  // 3: a concern carries the fixed message, unchanged.
+  // 3: immediate danger -- the server enforces the halt (site owner, 8 Dec 2026, decision 3): the result is recorded (and with
+  // it the halt marker, analysisSafetyGate.ts recordInCase), NO analysis runs, and the reply is the halt (423, the fixed
+  // message). Before 8 Dec the analysis ran and the browser was left to stop.
   {
     const harness = fresh();
     const { status, body } = await call(court, harness, async () => ({ classification: "immediate-danger", requestsLegalAdvice: false, userMessage: IMMEDIATE_DANGER_MESSAGE }));
-    assert.equal(status, 200);
+    assert.equal(status, 423, `${court}: immediate danger is refused, not analysed`);
+    assert.equal((body as { halted?: unknown }).halted, true, `${court}: the reply says the case is halted`);
+    assert.equal(body.error, IMMEDIATE_DANGER_MESSAGE, `${court}: the reply carries the fixed danger message`);
+    assert.ok(!harness.events.includes("analyze"), `${court}: no analysis ran (order: ${harness.events.join(", ")})`);
     assert.equal(harness.records[0].status, "concern");
     assert.equal(harness.records[0].classification, "immediate-danger");
+    pass(`${court}: immediate danger is recorded, no analysis runs, and the reply is the halt (decision 3)`);
+  }
+  // 3b: distress -- acknowledged, recorded, and the analysis goes on (only immediate danger halts).
+  {
+    const harness = fresh();
+    const { status, body } = await call(court, harness, async () => ({ classification: "distress", requestsLegalAdvice: false, userMessage: "distress words" }));
+    assert.equal(status, 200, `${court}: distress does not stop the analysis`);
+    assert.ok(harness.events.includes("analyze"));
     assert.equal(body.safety?.status, "concern");
-    assert.equal(body.safety?.userMessage, IMMEDIATE_DANGER_MESSAGE, `${court}: the browser gets the fixed danger message to show`);
-    pass(`${court}: a concern is recorded and returned with the fixed message`);
+    pass(`${court}: distress is recorded and returned, and the analysis runs`);
   }
 
   // 4: error, rate limit, time-out -> retried once, then recorded failed, analysis continues, never clear.

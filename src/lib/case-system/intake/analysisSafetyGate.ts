@@ -33,6 +33,7 @@ import { createClient } from "@supabase/supabase-js";
 
 import { runSafetyPass, type SafetyClassification, type SafetyPassResult } from "./safetyPass";
 import { updateMasterResult } from "../updateCaseRecord";
+import { SAFETY_HALT_KEY } from "./dangerWords";
 
 export type AnalysisSafetyStatus = "clear" | "concern" | "failed";
 export type AnalysisSafetyFailure = "error" | "rate-limit" | "timeout" | "unavailable";
@@ -111,13 +112,32 @@ function bearerClient(request: Request) {
     : null;
 }
 
-/** Writes safetyCheck onto the case as it is now (updateCaseRecord.ts), as its owner. */
-async function recordInCase(request: Request, ids: { userId: string; caseId: string }, record: AnalysisSafetyRecord): Promise<boolean> {
+/** The one write this file makes to a case (updateCaseRecord.ts), as its owner: the safety record and the halt marker. */
+async function writeSafetyToCase(request: Request, ids: { userId: string; caseId: string }, change: (master: Record<string, unknown>) => Record<string, unknown>): Promise<boolean> {
   const db = bearerClient(request);
   if (!db) return false;
-  const saved = await updateMasterResult(db, ids, (master) => ({ ...master, safetyCheck: record }));
+  const saved = await updateMasterResult(db, ids, change);
   return saved.ok;
 }
+
+/** Writes safetyCheck onto the case as it is now, as its owner. */
+async function recordInCase(request: Request, ids: { userId: string; caseId: string }, record: AnalysisSafetyRecord): Promise<boolean> {
+  // Immediate danger also keeps the halt marker (decision 1, 8 Dec 2026): the time only, never the words or the kind.
+  const halt = record.classification === "immediate-danger" ? { [SAFETY_HALT_KEY]: { at: record.checkedAt } } : {};
+  return writeSafetyToCase(request, ids, (master) => ({ ...master, safetyCheck: record, ...halt }));
+}
+
+/**
+ * Keeps the halt marker on the case, as its owner (the safety-check route, page 1's check: decision 1, 8 Dec 2026). The
+ * marker is the time only; a marker already there is kept as it was.
+ */
+export async function recordSafetyHalt(request: Request, ids: { userId: string; caseId: string }, at: string): Promise<boolean> {
+  return writeSafetyToCase(request, ids, (master) => (master[SAFETY_HALT_KEY] ? master : { ...master, [SAFETY_HALT_KEY]: { at } }));
+}
+
+// The refusal a halted case gets (haltedResponse) lives in clientSafetyCheck.ts beside the rule, so the guidance gate can
+// refuse without importing the AI safety pass (test:ai-call-sites). Re-exported here for the routes that use this file.
+export { haltedResponse, HALTED_REPLY } from "./dangerWords";
 
 const DEFAULTS: AnalysisSafetyDependencies = {
   runSafety: runSafetyPass,

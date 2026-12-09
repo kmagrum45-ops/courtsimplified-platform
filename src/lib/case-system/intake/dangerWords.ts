@@ -1,4 +1,5 @@
 import { sentences } from "../sentences";
+import { IMMEDIATE_DANGER_MESSAGE } from "../../content-library/crisisMessages";
 /**
  * Words that suggest the person may be in danger from someone: threats,
  * violence, harassment, fear for their safety. A screen for whether to ask the
@@ -69,4 +70,36 @@ function sentenceNamesPresentDanger(sentence: string): boolean {
 /** Whether the person's words say THEY are in danger now: the emergency notice's one rule. */
 export function storyNamesPresentDanger(text: string): boolean {
   return sentences(text).some((sentence) => sentenceNamesPresentDanger(sentence));
+}
+
+/**
+ * THE SAFETY HALT, KEPT WITH THE CASE. Here, with the other safety rules that need no network, so a page or route that
+ * reads it sends no work request (test:notice-gate). (site owner, 8 Dec 2026, decision 1: "save only a halt marker with the case (no
+ * words, no category, no story text), so a refresh, Back or return shows the safety page first"). The marker is
+ * `master_result.safetyHalt = { at }`: the time only. The server writes it when a safety check on this case finds immediate
+ * danger (the safety-check route, analysisSafetyGate.ts); nothing clears it. The owner's 10 Oct direction (#269, dd7fedc0)
+ * says when the safety question is asked and nothing about continuing after a halt, so a halted case does not continue.
+ *
+ * caseHalted is the one rule every page and every server route reads: the marker, or a saved check that found immediate
+ * danger (master_result.safetyCheck, analysisSafetyGate.ts), so a case halted before the marker existed halts too.
+ */
+export const SAFETY_HALT_KEY = "safetyHalt";
+export function caseHalted(masterResult: unknown): boolean {
+  const master = masterResult && typeof masterResult === "object" ? (masterResult as Record<string, unknown>) : {};
+  const marker = master[SAFETY_HALT_KEY];
+  if (marker && typeof marker === "object" && typeof (marker as { at?: unknown }).at === "string") return true;
+  const check = master.safetyCheck;
+  return Boolean(check && typeof check === "object" && (check as { classification?: unknown }).classification === "immediate-danger");
+}
+
+/** The words every refused route sends: the halt's own fixed message, never new wording (crisisMessages.ts). */
+export const HALTED_REPLY = { ok: false, halted: true, error: IMMEDIATE_DANGER_MESSAGE } as const;
+
+/**
+ * THE SERVER ENFORCES THE HALT (decision 3, 8 Dec 2026): while the case has a danger result or the halt marker, no analysis
+ * route runs. Every guidance route goes through intakeGuidanceGate.ts, which calls this; the reading on page 1
+ * (/api/case/understand) and the three analyze routes call it too. Status 423 (locked), with the halt's own message.
+ */
+export function haltedResponse(): Response {
+  return Response.json(HALTED_REPLY, { status: 423 });
 }
