@@ -233,12 +233,15 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
     if (!findDates(given).length) return false;
     return dates.some((date) => date.precision === "month" && normal(date.source) === normal(given)) || normal(quote).includes(normal(given));
   }
-  // A words fact: kept when its quote is in the story word for word (checkedStated checks that first); the model's own
-  // wording of the value is allowed, because the value shown is the story's own sentence or quote (heldValueOf), never the
-  // model's words. Site owner, 8 Dec 2026, answer 2 for B0: story b0's second reading wrote `paymentHistory` as "2000
-  // deposit paid; 4000 unpaid" and was dropped because "paid" is not in the quote. A court office keeps its own city check
-  // (checkedStated, writesCity).
-  return contentWords(value).length > 0;
+  // A words fact: every content word of the value is in its quote (main's rule). The site owner's answer 2 of 8 Dec 2026
+  // (the model's own wording allowed, the story's sentence shown as its SOURCE) needs a place to show the source beside
+  // the value: the one review page, B0 part 3. Tried here first, showing the story's sentence in place of the value: the
+  // full runs on #713 then showed a story's first sentence twice (48236441612, story 8; 48240093392, story 8b: "What you
+  // want: I lent my friend Alex Testwood $3,000 in January 2026.", which is not what they want). So part 1 keeps main's
+  // rule, and answer 2 lands with its source in part 3.
+  const words = contentWords(value);
+  const inQuote = new Set(contentWords(quote));
+  return words.length > 0 && words.every((word) => inQuote.has(word));
 }
 
 /** Each entry the reading returned, checked against the story; the first kept entry of a fact is the fact's. */

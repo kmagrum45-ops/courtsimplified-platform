@@ -224,3 +224,18 @@ sentence, part of which "What was agreed" already holds. Main rejected that word
 Fixed in src/lib/case-system/flow/storyStated.ts (withStoryStated, modelWorded, sameSentenceOf): a words fact in the
 reading's own words never takes a story sentence another kept fact holds (one sentence, one fact; site owner, 8 Dec
 2026); it is then not read, as on main. test:reading-stated 18.
+
+## Full run 48240093392 on 72a43abc (9 Dec 2026): the words rule goes back to main's; answer 2 moves to part 3
+
+0 agreement mismatches, 0 asked twice; 8 failing pages in three stories:
+- Story 8b (stop-and-review): page 2 showed "WHAT YOU WANT: I lent my friend Alex Testwood $3,000 in January 2026."
+  (the story's first sentence, not what they want) beside the other party's suggestion quoting the same sentence. Same
+  cause as story 8 in 48236441612: a words fact in the reading's own wording, kept by answer 2 as first built here,
+  shown as the story sentence its quote came from. The owner's answer 2 is "the model's own wording ... allowed. Show
+  the story's sentence as the SOURCE": the value with its source beside it, which only the one review page (B0 part 3)
+  has a place for. So part 1 goes back to main's words rule (readingStated.ts valueInQuote: every content word of the
+  value in its quote), and answer 2 lands in part 3 with the source shown. test:reading-stated 3 and 7 assert main's rule
+  again; the one-sentence check (18) stays.
+- Story 8, page 1: the whole kind list ("Defamation (libel or slander)" among them) was shown, which page 1 does when the
+  reading names no kind (main's behaviour too). Story 10, page 1: a request failed with a 500 (the run does not record
+  which). Both fit the reading failing for those stories in that run; NOT PROVEN, to be seen in the next full run.

@@ -74,15 +74,9 @@ check("3. an amount the quote writes is kept", why(STORY, { fact: "amount", valu
 check("3. a date the quote does not write is rejected", why(STORY, { fact: "whenHappened", value: "2026-03-04", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "value not in the quote");
 check("3. a date the quote writes is kept", why(STORY, { fact: "whenHappened", value: "2026-03-03", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "kept");
 check("3. a yes/no fact answered with other words is rejected", why(STORY, { fact: "defenceFiled", value: "probably not", quote: "He has not paid anything." }) === "value not in the quote");
-// Site owner, 8 Dec 2026 (B0, answer 2): a words fact is kept when its QUOTE is in the story word for word; the model's own
-// wording of the value is allowed, and the story's own words are what is shown (this check said the opposite until then).
-check("3. words in the model's own wording are kept when the quote is the story's", why(STORY, { fact: "evidence", value: "text messages", quote: "I texted him twice and I have the messages." }) === "kept");
-check("3. what is shown for them is the story's words, never the model's", (() => {
-  const entry = { fact: "evidence" as const, value: "text messages", quote: "I texted him twice and I have the messages." };
-  const shown = heldValueOf(entry, STORY);
-  const plain = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
-  return plain(STORY).includes(plain(shown)) && !/text messages/i.test(shown);
-})());
+// Main's rule, kept in B0 part 1 (the owner's answer 2, the model's wording with the story's sentence as its source, lands
+// with the review page in part 3: see readingStated.ts valueInQuote).
+check("3. words with a word the quote lacks are rejected (the value adds to the story)", why(STORY, { fact: "evidence", value: "the messages and a signed contract", quote: "I texted him twice and I have the messages." }) === "value not in the quote");
 check("3. words whose quote is not in the story are rejected", why(STORY, { fact: "evidence", value: "the messages", quote: "I emailed him twice and I have the messages." }) === "quote not in the story");
 check("3. words the quote holds are kept", why(STORY, { fact: "evidence", value: "the messages", quote: "I texted him twice and I have the messages." }) === "kept");
 const twice = checkedStated([{ fact: "amount", value: "$4,000", quote: "my neighbour borrowed $4,000 from me" }, { fact: "amount", value: "$4,000", quote: "I want my $4,000 back." }], STORY);
