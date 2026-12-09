@@ -1,5 +1,8 @@
 # Current job: the full text of the owner's two instructions (saved verbatim, 5 Dec 2026)
 
+> **Replaced on 9 Dec 2026** as the job and the queue by `docs/PLAN.md` "The current work" on `main`. The design rules and
+> the stop conditions (S1 to S6) below still apply where `CLAUDE.md` and `docs/PLAN.md` do not say otherwise.
+
 This file exists so that, after any context compaction or restart, the work can carry on. FIRST ACTION AFTER A RESTART: re-read
 `CLAUDE.md`, `docs/PLAN.md`, `docs/BEFORE_ANY_CHANGE.md` (all on `main`), then this file and `docs/status/lane-a.md` (both on
 branch `status/lane-a`: `git show origin/status/lane-a:docs/status/current-job.md`), find the step you were on, and carry on.

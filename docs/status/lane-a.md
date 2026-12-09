@@ -1,5 +1,11 @@
 # ROUND 21 (7 Dec 2026)
 
+> **Rules in force (9 Dec 2026):** `CLAUDE.md` and `docs/PLAN.md` on `main` ("The current work", the merge gates, "Decisions
+> in force"). This file is a dated log: a rule written below that disagrees with them is history. Marked "replaced on
+> 9 Dec 2026" below: the 2 Dec "complete prompt is the one in force", the 2 Dec autopilot order and exit test, and the 1 Dec
+> rule that page 1 writes the story's values as the person's answers (#610, "stated facts never asked"). The `case-workspace`
+> lines below are history: it is never touched (9 Dec 2026).
+
 ## ROUND 22 (8 Dec 2026, night)
 
 - PART A, THE JUDGE: CALIBRATED on #705's preview (b034ac9a). 38 Chrome findings (comment 7530260014): 33 caught on the first pass, 5 after one fix to the driver or the reader instruction (never the site) and a single-story re-run or re-read, 0 missed. Readers fail 10 of 10 stories, as Chrome. Side-by-side: docs/status/live-run/judge-calibration-705.md. Driver and instruction: branch test/judge-readers (63505d5b), tests/browser/judge/. Cost: 24 story readings (driver faults the real site exposed). 8 staging accounts left (@example.test, listed in the file). Extra findings Chrome did not report are listed there (5 possible real problems, 3 likely false alarms). The readers' false-alarm rate: NOT MEASURED.
@@ -1353,9 +1359,9 @@ Each is a question not settled in CLAUDE.md or an earlier decision. Newest first
   - the one-tab check goes in #622, because main's CI runs with the switch off;
   - #623 and #624 are stacked on #617 and re-target main when it merges.
 
-**2 Dec 2026, afternoon (Toronto): the owner's complete prompt ("Lane A: complete prompt") is the one in force.**
+**2 Dec 2026, afternoon (Toronto): the owner's complete prompt ("Lane A: complete prompt") is the one in force.** *(Replaced on 9 Dec 2026 by `docs/PLAN.md` "The current work".)*
 - **The live preview can be driven (PROVEN):** the saved password opens the gate; full runs today used a real browser and the real AI against Vercel previews.
-- **Merged:** #610 (stated facts never asked; 4cd0e1d1, its live run of kitchen deposit, contractor half done and Rebecca clean). `case-workspace` = main 4cd0e1d1 (PROVEN, ls-remote).
+- **Merged:** #610 (stated facts never asked, *replaced on 9 Dec 2026 by the one review page: what the AI reads is "from your story, not yet confirmed" until confirmed there, `docs/PLAN.md` "Decisions in force"*; 4cd0e1d1, its live run of kitchen deposit, contractor half done and Rebecca clean). `case-workspace` = main 4cd0e1d1 (PROVEN, ls-remote).
 - **Closed, not merged: #612.** The owner's decision says defamation for money is a Small Claims claim (Form 7A, $108, serve within 6 months), and #612 withheld Form 7A.
 - **The answer keys are the owner's (#611):** answer-key.json now follows the Claude Doc "Small Claims answer keys", and the table names every story by the owner's name. **Live run on main 4cd0e1d1 with the owner's keys (PROVEN, docs/status/live-run/main-4cd0e1d1/): 119 pages, 2 failing.**
   - Dana: page 2 never says "check with the court" on the two unverified points. Fixed in #616.
@@ -1443,6 +1449,9 @@ Merged: #596, #595, #601, #597, #602, #599, #605, #606 (me); #592, #593, #594, #
 
 
 ## Autopilot (owner, 2 Dec 2026): decisions I made, and the order of work
+
+*(Replaced on 9 Dec 2026: the order of work is `docs/PLAN.md` "The current work"; the proof is the judge and the owner's
+Chrome run, `docs/PLAN.md` G2 to G2d.)*
 
 **Exit test, all required together:**
 - the replay at 0 failures, with every story in the table;
