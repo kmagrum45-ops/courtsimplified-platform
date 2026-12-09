@@ -29,10 +29,20 @@ import { fitsFactType } from "./factTypes";
 export const READ_FACTS = {
   amount: { type: "amount", means: "the amount of money claimed (by the person, or against them if they are being sued)" },
   whenHappened: { type: "date", means: "when the events the claim is about happened" },
-  wants: { type: "words", means: "what the person wants (their outcome)" },
+  // B0 (site owner's live test, 8 Dec 2026, story b0): "they refuse to pay me the 4000 they owe me" is the outcome the person
+  // suing asks for, and the reading returned no "wants" for it (one reading, 8 Dec: five facts kept, none dropped, no
+  // "wants"), so page 1 asked the outcome question (sc-remedy-sought) blank. Never for the person being sued: money
+  // the other side says they owe is not what they want.
+  wants: { type: "words", means: "what the person wants (their outcome). For the person bringing the claim, money they say they are owed and not paid is what they want: quote the words that say it is owed" },
   agreementTerms: { type: "words", means: "what was agreed between the parties" },
   evidence: { type: "words", means: "the evidence the person says they have (documents, photos, messages, witnesses)" },
   paymentHistory: { type: "words", means: "what has been paid, and what has not" },
+  // B0, site owner's answer 4 (8 Dec 2026): the paid and agreed figures as figures, each with its quote (story b0: a
+  // contract "for the amount of 6000", a deposit "she gave me 2000"); the amount owed is `amount`.
+  // B0, site owner's answer 3 (8 Dec 2026): story b0 names no one ("a client"); every page said "Not known yet".
+  otherPartyDescribed: { type: "words", means: "only when the story gives the other side no name: the story's own words for who they are (for example \"a client\", \"my landlord\"), never a name or a label in square brackets" },
+  contractPrice: { type: "amount", means: "the price agreed for the work or goods (the contract price), as a figure" },
+  amountPaid: { type: "amount", means: "money already paid toward it (a deposit or part payment), as a figure" },
   settlementEfforts: { type: "words", means: "what the person did to settle or ask for payment before going to court" },
   defenceFiled: { type: "yes-no", means: "whether a defence has been filed in the case" },
   noticeToContractor: { type: "yes-no", means: "whether the person told the contractor about the problem and asked them to fix, finish or refund" },
@@ -146,8 +156,52 @@ export function quoteShowsAnswer(fact: string, value: string, quote: string): bo
 /** "$4,000", "$ 4000.50", and "10000 dollars" (acceptance story 3 writes its amount with no "$"). */
 const AMOUNT = /\$\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)|(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*(?:dollars|bucks)\b/gi;
 const cents = (digits: string) => Math.round((amountNumber(digits) ?? Number.NaN) * 100);
+/** Words that make a bare figure money: paid, owed, charged, a deposit or an amount. */
+const MONEY_WORDS = /\b(?:pay|paid|pays|paying|owe|owes|owed|owing|deposit|gave|give|amount|cost|costs|charged?|invoice\w*|bill(?:ed)?|refund\w*|price|fee|loan\w*|lent|borrow\w*)\b/i;
+/** A figure of at least 2 digits, with or without thousands commas, standing alone. */
+const BARE_FIGURE = /(?<![\d$.,])(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d{2,}(?:\.\d{1,2})?)(?![\d,])/g;
+/** Whether a figure is part of a date the quote writes ("november3 2026", "2026-11-03"): never an amount. */
+function isPartOfDate(quote: string, at: number, figure: string): boolean {
+  // A date with a month or a day only: a lone four-digit figure reads as a year ("she gave me 2000 to start the job as a
+  // deposit", story b0), and a year alone cannot be told from a sum; a year beside a month ("november3 2026") is a date.
+  return findDates(quote).filter((date) => date.precision !== "year").some((date) => {
+    const start = quote.indexOf(date.source);
+    return start >= 0 && at >= start && at + figure.length <= start + date.source.length;
+  });
+}
+/** Words that put a four-digit figure in time ("in 2024", "since 2023", "by the end of 2025"): a year, never a sum. */
+const TIME_BEFORE_YEAR = /\b(?:in|since|during|from|until|till|by|before|after|around|of|early|late|mid|spring|summer|fall|autumn|winter|year)\s*$/i;
+/** Whether a bare figure is a year written after a time word (site owner, 8 Dec 2026: "in 2024 she paid me 500"). */
+function isYearAfterTimeWord(quote: string, at: number, figure: string): boolean {
+  return /^(?:19|20)\d{2}$/.test(figure) && TIME_BEFORE_YEAR.test(quote.slice(0, at));
+}
+/** Words that name a thing by number, not a sum ("unit 1504", "invoice 10234", "#12", "no. 7"). */
+const NUMBER_NAMES = /(?:\b(?:unit|apt|apartment|suite|room|invoice|inv|order|account|acct|file|model|lot|house|number|no\.?|item|ref|reference|claim)|#)\s*$/i;
+/** A figure inside a phone number ("416 555 1234", "416-555-1234"). */
+const PHONE = /\b\d{3}[\s.-]\d{3}[\s.-]\d{4}\b/g;
+/**
+ * Whether a figure written with no "$" is a sum of money in its quote (everywhere review of #713, 9 Dec 2026: the first
+ * version kept "1504" in "I paid for unit 1504", "15" in "15% interest", "10234" in "invoice 10234 was never paid", "416"
+ * in a phone number and "2019" in "the 2019 truck I paid for"). A money word within four words of it; never part of a
+ * date, a year after a time word, a percentage, a phone number or a thing named by number; a four-digit year (19xx, 20xx)
+ * only right after a money word ("she gave me 2000").
+ */
+function bareFigureIsMoney(quote: string, at: number, figure: string): boolean {
+  const before = quote.slice(0, at);
+  const after = quote.slice(at + figure.length);
+  if (isPartOfDate(quote, at, figure) || isYearAfterTimeWord(quote, at, figure)) return false;
+  if (/^\s*%|^\s*per\s*cent/i.test(after) || NUMBER_NAMES.test(before)) return false;
+  if ([...quote.matchAll(PHONE)].some((phone) => at >= (phone.index ?? 0) && at < (phone.index ?? 0) + phone[0].length)) return false;
+  const wordsBefore = before.trim().split(/\s+/).slice(-4).join(" ");
+  const wordsAfter = after.trim().split(/\s+/).slice(0, 4).join(" ");
+  if (/^(?:19|20)\d{2}$/.test(figure)) return MONEY_WORDS.test(before.trim().split(/\s+/).slice(-3).join(" "));
+  return MONEY_WORDS.test(wordsBefore) || MONEY_WORDS.test(wordsAfter);
+}
 const STOP = new Set(["the", "and", "that", "with", "for", "from", "this", "they", "them", "their", "have", "has", "had", "was", "were", "will", "would", "about", "into", "then", "than", "what", "when", "your", "you", "our", "my", "me", "his", "her", "him", "she", "not", "did", "does"]);
-const contentWords = (text: string) => normal(text).replace(/[^a-z0-9$.,' -]/g, " ").split(/[\s,.]+/).filter((word) => word.length >= 3 && !STOP.has(word));
+// A figure is one word whatever its "$" or thousands commas ("$4,000" and "4000" are the same word: B0, 8 Dec 2026, the
+// outcome "the $4,000 they owe" was dropped against the story's "pay me the 4000 they owe me").
+const plainFigures = (text: string) => text.replace(/\$\s?(?=\d)/g, "").replace(/(\d{1,3})((?:,\d{3})+)/g, (_match, head: string, rest: string) => head + rest.replace(/,/g, ""));
+const contentWords = (text: string) => plainFigures(normal(text)).replace(/[^a-z0-9$.,' -]/g, " ").split(/[\s,.]+/).filter((word) => word.length >= 3 && !STOP.has(word));
 
 /** Whether the quote holds the value, by the fact's type. */
 function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string, quote: string): boolean {
@@ -160,7 +214,15 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
   }
   if (type === "amount") {
     const wanted = cents(value);
-    return Number.isFinite(wanted) && wanted > 0 && [...quote.matchAll(AMOUNT)].some((found) => cents(found[1] ?? found[2]) === wanted);
+    if (!Number.isFinite(wanted) || wanted <= 0) return false;
+    if ([...quote.matchAll(AMOUNT)].some((found) => cents(found[1] ?? found[2]) === wanted)) return true;
+    // A figure written with no "$" (B0, the site owner's live test, 8 Dec 2026: "they refuse to pay me the 4000 they owe me"
+    // was dropped, and page 1 asked the amount blank): kept when the same quote says it is money paid, owed or charged, and
+    // the figure is not part of a date (a year beside a month is never an amount).
+    // The figure must itself be money (bareFigureIsMoney: a money word close by, never a year, a unit, an invoice number, a
+    // percentage or a phone number), so "in 2024 she paid me $500" is $500, never 2024 (site owner, 8 Dec 2026), and "she
+    // paid a $500 deposit and still owes me 4000" keeps 4000 (everywhere review of #713, 9 Dec 2026).
+    return [...quote.matchAll(BARE_FIGURE)].some((found) => cents(found[1]) === wanted && bareFigureIsMoney(quote, found.index ?? 0, found[0]));
   }
   if (type === "date") {
     const dates = findDates(quote);
@@ -171,6 +233,12 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
     if (!findDates(given).length) return false;
     return dates.some((date) => date.precision === "month" && normal(date.source) === normal(given)) || normal(quote).includes(normal(given));
   }
+  // A words fact: every content word of the value is in its quote (main's rule). The site owner's answer 2 of 8 Dec 2026
+  // (the model's own wording allowed, the story's sentence shown as its SOURCE) needs a place to show the source beside
+  // the value: the one review page, B0 part 3. Tried here first, showing the story's sentence in place of the value: the
+  // full runs on #713 then showed a story's first sentence twice (48236441612, story 8; 48240093392, story 8b: "What you
+  // want: I lent my friend Alex Testwood $3,000 in January 2026.", which is not what they want). So part 1 keeps main's
+  // rule, and answer 2 lands with its source in part 3.
   const words = contentWords(value);
   const inQuote = new Set(contentWords(quote));
   return words.length > 0 && words.every((word) => inQuote.has(word));

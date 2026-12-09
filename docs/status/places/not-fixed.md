@@ -180,3 +180,13 @@ To show one: click it; if it opens that case, add `{ "url": ..., "citation": ...
 ## 12. `test:grounded-analysis` failed three times on "Sale of Goods Act" and passed on retry (round 13, 6 Dec 2026)
 
 Failures in CI of the end-to-end check `end to end: "Sale of Goods Act" does not reach the user` (a bare string over the whole analysis): PR #660's run, and PR #667's runs of 6 Dec (two). Each passed on retry. The cause is NOT PROVEN; the check asserted a word over the whole result, which cannot tell the planted unsourced "what this proves" sentence from a legitimate mention of that Act elsewhere in the analysis. #667 changes the check to the planted field itself (the `requiredProof` of the planted `evidenceIssueLinks`, whole sentence, and any `requiredProof` field naming the Act), with self-tests that the check fails on the planted wrong value and passes on a right one and on a sourced mention elsewhere. If it fails again on this check the cause is in the analysis, not in the check: look at the failing result's `requiredProof` fields first.
+
+## 13. The accuracy eval's "advice-should-i-settle" miss (found 8 Dec 2026; on main, not part of B0)
+
+`npm run eval:accuracy`, run by the paid story-review workflow. Story `advice-should-i-settle` wants no stage ("unknown")
+and gets `both:offer-to-settle` at 0.98, so "overconfident" is 1 against a target of 0 and the eval step fails. The
+same miss in three runs on 8 Dec 2026, on three branches: 48082374943 (fix/story-sentence-once), 48144223816
+(test/fixtures-expected-initial-set), 48188589045 (fix/b0-reading). The site owner's decision of 8 Dec 2026: it is on
+main already, listed here, not part of B0. Not fixed: whether the right answer is "no stage" or the offer-to-settle step
+for a person asking whether to settle is a question for the owner, before the eval's expected answer or the classifier
+changes.

@@ -1154,10 +1154,12 @@ jobs:
   # tests each), because Playwright's --shard splits by test count in file-name order (48 and 28 minutes here) and
   # ignores the order given. Every spec is in exactly one shard: npm run test:browser-shards fails on a spec in neither
   # or in both. The job named browser-regression below passes only when both shards pass.
+  # Manual only (site owner, 8 Dec 2026, correction 1): the shards run only when this workflow is started by hand
+  # (workflow_dispatch), never on a pull request or a push. typecheck-and-build, the required check, still runs on both.
   browser-regression-shard:
     name: browser-regression (${{ matrix.shard }})
     needs: changes
-    if: needs.changes.outputs.docs_only != 'true'
+    if: github.event_name == 'workflow_dispatch' && needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -1329,7 +1331,7 @@ jobs:
       - name: All shards passed (or, for a documentation-only change, skipped)
         run: |
           echo "docs_only: ${{ needs.changes.outputs.docs_only }}; shards: ${{ needs.browser-regression-shard.result }}"
-          if [ "${{ needs.changes.outputs.docs_only }}" = "true" ]; then
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ] || [ "${{ needs.changes.outputs.docs_only }}" = "true" ]; then
             test "${{ needs.browser-regression-shard.result }}" = "skipped"
           else
             test "${{ needs.browser-regression-shard.result }}" = "success"

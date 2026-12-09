@@ -88,7 +88,10 @@ export type CaseFile = Record<SlotFact, Slot> & {
   unknownQuestions?: string[];
   /** The new Small Claims flow only (flow/storyStated.ts): a fact with no slot of its own that the story states, not yet
    * confirmed (what was paid, what was tried to settle it). Never set by caseFileOf. Additive. */
-  storyStated?: Partial<Record<"paymentHistory" | "settlementEfforts" | "completionDate" | "responseFacts" | "claimAgainst", { value: string; quote: string }>>;
+  storyStated?: Partial<Record<"paymentHistory" | "settlementEfforts" | "completionDate" | "responseFacts" | "claimAgainst" | "contractPrice" | "amountPaid", { value: string; quote: string }>>;
+  /** Who the other side is when the story gives no name ("your client"), with its story quote (flow/storyStated.ts, set
+   * only by withStoryStated). Read only through otherParty.ts otherPartyOf; never a name, never saved as an answer. */
+  otherPartyDescribed?: { value: string; quote: string };
   /** The papers the person said are filed, as stored (shown in words with "Anything filed yet"). */
   documents?: string[];
   /**
