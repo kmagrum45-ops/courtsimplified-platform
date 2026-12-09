@@ -1,9 +1,10 @@
 /**
  * Only the listed documents may exist, and CLAUDE.md stays short (site owner, 5 Dec 2026, Part D item 10: "new .md files
- * outside the allow-list fail CI; CLAUDE.md under 150 lines").
+ * outside the allow-list fail CI; CLAUDE.md under 150 lines"). Raised to 165 by the site owner on 9 Dec 2026 to hold section 0,
+ * "How the work is divided", at the top of CLAUDE.md.
  *
  * What it checks: every tracked markdown file is either named in ALLOWED_FILES or sits under one of ALLOWED_FOLDERS; and
- * CLAUDE.md has at most 150 lines.
+ * CLAUDE.md has at most 165 lines.
  *
  * Failure it exists to catch: about 160 markdown files grew up one report, plan and design at a time. Several contradicted each
  * other (an old "who does the applying" test in AGENTS.md against CLAUDE.md; three master plans), and a session obeying the
@@ -87,7 +88,7 @@ const ALLOWED_FOLDERS = [
   "scripts/verification/fixtures/",
 ];
 
-export const MAX_CLAUDE_LINES = 150;
+export const MAX_CLAUDE_LINES = 165;
 
 export function notAllowed(file: string): boolean {
   return !ALLOWED_FILES.has(file) && !ALLOWED_FOLDERS.some((folder) => file.startsWith(folder));
