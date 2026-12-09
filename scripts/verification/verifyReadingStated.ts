@@ -343,6 +343,18 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   const paid = figureRecord([{ fact: "paymentHistory", value: "she gave me 2000 to start the job as a deposit", quote: PAID_QUOTE }, { fact: "amountPaid", value: "2000", quote: PAID_QUOTE }]);
   check("17. a figure is never dropped as a sentence held elsewhere (\"2000\" in \"she gave me 2000 ...\")", paid.storyStated?.amountPaid?.value === "$2,000", JSON.stringify(paid.storyStated));
 
+  // 18. One sentence, one fact (site owner, 8 Dec 2026), with model wording allowed (answer 2): full run 48236441612,
+  // story 8, the reading's second wording of what the person wants took the whole first sentence "What was agreed" holds.
+  const STORY8 = "My neighbour Jordan Testfield borrowed $4,000 from me on March 3, 2026 and promised to pay it back by June 1, 2026. He has not paid anything. I texted him twice asking for the money and he stopped answering.";
+  const FIRST8 = "My neighbour Jordan Testfield borrowed $4,000 from me on March 3, 2026 and promised to pay it back by June 1, 2026.";
+  const eight = recordOf(STORY8, [
+    { fact: "wants", value: "Repayment of the unpaid $4,000 loan", quote: FIRST8 },
+    { fact: "agreementTerms", value: "borrowed $4,000 from me on March 3, 2026 and promised to pay it back by June 1, 2026", quote: FIRST8 },
+  ]);
+  check("18. a fact in the reading's own words never takes a sentence another fact holds (story 8: \"What was agreed\" keeps it)", !eight.readStated?.wants && /promised to pay it back/.test(String(eight.readStated?.agreementTerms?.value ?? "")), JSON.stringify(eight.readStated));
+  const eightOwn = recordOf(STORY8, [{ fact: "wants", value: "the money", quote: "I texted him twice asking for the money" }, { fact: "agreementTerms", value: "borrowed $4,000 from me on March 3, 2026 and promised to pay it back by June 1, 2026", quote: FIRST8 }]);
+  check("18. a fact in the story's own words is kept beside it", eightOwn.readStated?.wants?.value === "the money", JSON.stringify(eightOwn.readStated));
+
   // Site owner, 8 Dec 2026: a money sentence that names a lone year takes the sum as the figure, never the year.
   const YEAR_STORY = "in 2024 she paid me $500 and then stopped. in 2024 she paid me 500 more and then stopped again.";
   for (const quote of ["in 2024 she paid me $500", "in 2024 she paid me 500 more"]) {

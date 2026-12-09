@@ -29,7 +29,7 @@ import { quotesOf, statedInStory } from "../intakeReview";
 import { CLAIM_TYPES, type ClaimType } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
 import { sentences } from "../sentences";
-import { checkedStated, heldValueOf, readFactIds } from "../caseFile/readingStated";
+import { checkedStated, heldValueOf, READ_FACTS, readFactIds } from "../caseFile/readingStated";
 import { isAdviceId } from "../results/lawAdvice";
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
 import { stepAsksDateQuestion } from "../caseFile/stepAsks";
@@ -149,6 +149,21 @@ function storyWords(story: string, quote: string, value: string): string {
  * sentence, so none of the person's words are lost; with the same words, the first in STATED_EXTRAS' order keeps it. Only
  * facts that apply to this person count (a fact never offered takes nothing away). Returns the facts NOT to offer.
  */
+/** A words fact whose value the story does not write word for word (the reading's own wording). */
+function modelWorded(entry: { fact: string; value: string }, story: string): boolean {
+  if (READ_FACTS[entry.fact as keyof typeof READ_FACTS]?.type !== "words") return false;
+  const plain = (text: string) => text.toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(/[.,;:!?]+$/, "").trim();
+  return !plain(story).includes(plain(entry.value));
+}
+/** Whether two held words lie in one story sentence (either holds the other, or both are in the same sentence). */
+function sameSentenceOf(story: string, one: string, two: string): boolean {
+  const plain = (text: string) => text.toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(/[.,;:!?]+$/, "").trim();
+  const [a, b] = [plain(one), plain(two)];
+  if (!a || !b || a.split(" ").length < 3 || b.split(" ").length < 3) return false;
+  if (a.includes(b) || b.includes(a)) return true;
+  return sentences(story).map(plain).some((sentence) => sentence.includes(a) && sentence.includes(b));
+}
+
 /** Whether a quote is in the same story sentence as any of the claim's quotes (the amount claimed against the person). */
 function claimSentenceOf(story: string, quote: string, claimQuotes: (string | undefined)[]): boolean {
   const plain = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
@@ -188,8 +203,14 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   // The facts the AI reading stated, kept only when checkedStated finds the quote in the story and the value in the quote
   // (design step 5): they win over the rules reader's; the rules reader reads the rest.
   const checked = reading?.stated?.length ? checkedStated(reading.stated, story).kept : [];
-  // A words fact is held in the story's own sentence (heldValueOf: the same words every reading; rule (r)).
-  if (checked.length) next.readStated = Object.fromEntries(checked.map((entry) => [entry.fact, { value: heldValueOf(entry, story), quote: entry.quote }]));
+  // A words fact is held in the story's own sentence (heldValueOf: the same words every reading; rule (r)). One sentence,
+  // one fact (site owner, 8 Dec 2026): a words fact the reading worded in its own terms (kept by the owner's answer 2)
+  // never takes a story sentence another kept fact already holds (full run 48236441612 on #713, story 8: "Repayment of
+  // the unpaid $4,000 loan" was held as the story's whole first sentence, which "What was agreed" already holds, and the
+  // sentence showed twice on six pages). It is then not read, as on main, where its wording was rejected.
+  const held = checked.map((entry) => ({ entry, value: heldValueOf(entry, story) }));
+  const kept = held.filter(({ entry, value }, index) => !(modelWorded(entry, story) && held.some((other, at) => at !== index && sameSentenceOf(story, other.value, value))));
+  if (kept.length) next.readStated = Object.fromEntries(kept.map(({ entry, value }) => [entry.fact, { value, quote: entry.quote }]));
   // The facts it said are missing or unclear, kept by id. A fact the story states is never asked (owner): the list never
   // removes a value a reader found in the story (a live run showed the reading calling a stated $950 unclear).
   const unclear = readFactIds(reading?.missing);

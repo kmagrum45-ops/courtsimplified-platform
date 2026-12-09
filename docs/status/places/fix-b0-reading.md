@@ -214,3 +214,13 @@ for the 12 tiles", if the reading gives 12).
 Files changed by these fixes: app/cases/[id]/case-file/page.tsx, app/cases/_components/CaseFilePanel.tsx,
 app/cases/[id]/page.tsx, src/lib/case-system/flow/storyStated.ts, src/lib/case-system/caseFile/otherParty.ts,
 src/lib/case-system/caseFile/readingStated.ts, scripts/verification/verifyReadingStated.ts.
+
+## Full run 48236441612 on 1be94310 (9 Dec 2026): one more finding, fixed
+
+0 agreement mismatches, 0 asked twice; 6 failing pages, all story 8: the story's first sentence shown twice on page 2,
+the case page and the Forms page. Reproduced locally (two readings of story 8): the second worded what the person wants
+as "Repayment of the unpaid $4,000 loan", which the owner's answer 2 keeps; heldValueOf then holds the whole first
+sentence, part of which "What was agreed" already holds. Main rejected that wording, so main never showed it twice.
+Fixed in src/lib/case-system/flow/storyStated.ts (withStoryStated, modelWorded, sameSentenceOf): a words fact in the
+reading's own words never takes a story sentence another kept fact holds (one sentence, one fact; site owner, 8 Dec
+2026); it is then not read, as on main. test:reading-stated 18.
