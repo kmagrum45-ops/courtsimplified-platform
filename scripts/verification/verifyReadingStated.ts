@@ -44,7 +44,7 @@ import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
 import { sentences } from "../../src/lib/case-system/sentences";
-import { caseFileOf, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
+import { caseFileOf, slotText, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
 import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
 import { COURT_OFFICE_QUESTION, courtOfficeOf } from "../../src/lib/case-system/caseFile/courtCity";
 import { fullDayIn } from "../../src/lib/case-system/casePosition";
@@ -274,7 +274,7 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   const totalOf = (line: string, signedIn = true) => withStoryStated({ ...caseFileOf(null), storyText: FALL }, { story: FALL, reading: { facts: [{ label: "Total sought", value: line }] } as never, signedIn });
   const added = totalOf("$5,468.45, including $5,000 for pain and suffering");
   const sentence = "I want to claim $5,000 for pain and suffering, $450 lost wages and $18.45 for medicine.";
-  check("13. a total the story's own amounts add up to is held, in the story's own sentence", added.amount?.value === "$5,468.45" && added.amount?.source?.kind === "story" && (added.amount?.source as { quote?: string } | undefined)?.quote === sentence, JSON.stringify(added.amount));
+  check("13. a total the story's own amounts add up to is held, in the story's own sentence", added.amount?.value === 5468.45 && slotText(added.amount, (iso) => iso) === "$5,468.45" &&added.amount?.source?.kind === "story" && (added.amount?.source as { quote?: string } | undefined)?.quote === sentence, JSON.stringify(added.amount));
   check("13. page 1 reads the same total from the record", storyReadOf(added).amount?.value === "$5,468.45", JSON.stringify(storyReadOf(added).amount));
   const madeUp = totalOf("$7,777.77");
   check("13. a total the story's amounts do not add up to is never held", !madeUp.amount?.value && !madeUp.readStated?.amount && !storyReadOf(madeUp).amount, JSON.stringify(madeUp.amount));
@@ -606,6 +606,10 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("21. once confirmed it is an ordinary held day (counted, nothing waiting)", storyDayWaiting(dayConfirmed, "case-date-act-or-omission") === null && Object.values(dayQuestions(dayConfirmed)).includes("2026-11-02"));
   const roughFile = caseFileOf(at({ initialAnswers: { [WHEN_Q]: "March 2026" }, storyHeld: { [WHEN_Q]: { value: "March 2026", quote: "In March 2026 I paid them." } } }));
   check("21. a rough time from the story is not a waiting day: its own line asks the exact day once", storyDayWaiting(roughFile, "case-date-act-or-omission") === null);
+  // Judge readers on c967e204, story 26: page 1 held the served day in words ("November 20, 2026"), the waiting test read
+  // only "2026-11-20", and the step card asked for the day again. Fails when a full day in words is not seen as waiting.
+  const wordedFile = caseFileOf(at({ initialAnswers: { [WHEN_Q]: "November 2, 2026" }, storyHeld: { [WHEN_Q]: { value: "November 2, 2026", quote: "I signed a contract with Dana on November 2, 2026." } } }));
+  check("21. a story day held in words (\"November 2, 2026\") is waiting too: not asked again, not counted", storyDayWaiting(wordedFile, "case-date-act-or-omission")?.fact === "whenHappened" && !Object.values(dayQuestions(wordedFile)).includes("2026-11-02"), JSON.stringify(wordedFile.whenHappened));
   check("21. the dates box note never quotes the sentence again", !storyNoteWithoutQuote({ quote: "She said it on sept 14 2025." }).includes("sept 14") && !storyNoteWithoutQuote({ quote: "we signed a contract the day before", workedOut: true }).includes("the day before") && storyNoteWithoutQuote({ quote: "we signed a contract the day before", workedOut: true }) !== storyNoteWithoutQuote({ quote: "She said it on sept 14 2025." }));
   // The property behind every check above: every form context is built in one place, and it and the deadline join read
   // only the confirmed file.
@@ -732,6 +736,14 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   for (const name of ["Ltd", "Mr. Co", "Dr. Lin Co", "Bob Testbuilder and Acme Ltd."]) check(`22. finding 9: "${name}" is not read as one company`, !namedAsBusiness(name));
   check("22. finding 9: \"Acme Inc. (the contractor)\" is a company by its name", namedAsBusiness("Acme Inc. (the contractor)"));
   for (const name of ["Mr. Lube Inc.", "Dr. Oetker Ltd.", "John Smith and Sons Ltd.", "Smith and Wesson Inc."]) check(`22. second review: "${name}" is a company`, namedAsBusiness(name));
+  // Judge readers on c967e204 (stories 5, 14, 17, 24): the reading's bare figure ("4200") was held in the amount slot as text
+  // and shown "4200". Fails when a story amount reaches the slot as anything but its number, shown in the one amount format.
+  const MARCO = "Marco sued me for $4,200 after I backed into his car.";
+  for (const figure of ["4200", "$4,200", "4,200"]) {
+    const marcoHeld = { story: { text: MARCO }, home: { readFrom: MARCO, understood: { understanding: { stated: [{ fact: "amount", value: figure, quote: MARCO }], missing: [], kinds: [] } } } };
+    const marco = withStoryStated(caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000624", courtPath: "small-claims", revision: "r", sections: marcoHeld } as unknown as Checkpoint), { story: MARCO, reading: readingOfSections(marcoHeld, MARCO), signedIn: true });
+    check(`22. a story amount read as "${figure}" is held as its number and shown "$4,200"`, marco.amount.value === 4200 && slotText(marco.amount, (iso) => iso) === "$4,200", JSON.stringify(marco.amount));
+  }
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

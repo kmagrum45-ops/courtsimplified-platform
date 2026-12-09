@@ -230,7 +230,11 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
     // Nor a value naming that claim's figure (everywhere review of #715: "to be paid $1,800 for the TV", quoting another
     // sentence, was held as the person sued's outcome).
     if (fact === "wants" && contextOfFile(record).side === "responding" && (claimSentenceOf(story, found.quote, [read.amount?.quote, claimsOfStory(story).against?.quote]) || namesClaimFigure(words(found.value), [read.amount?.value, claimsOfStory(story).against?.value]))) continue;
-    next[fact] = { state: "answered", value: words(found.value), source: { kind: "story", quote: storyWords(story, found.quote, words(found.value)) }, confirmed: false };
+    // An amount is held as its number, as every other amount is (caseFile.ts give, fitsFactType), so every screen writes it
+    // "$4,200" and the money limits read it (judge readers on c967e204: the reading's figure "4200" was held as text and
+    // shown "4200" on page 2, the case page and the forms page).
+    const sum = fact === "amount" ? parseRecordedAmount(words(found.value)) : null;
+    next[fact] = { state: "answered", value: sum ?? words(found.value), source: { kind: "story", quote: storyWords(story, found.quote, words(found.value)) }, confirmed: false };
   }
   // The facts with no slot: offered until the person answers, says "not sure" or says it is not right (any choice made).
   const extras: NonNullable<CaseFile["storyStated"]> = {};

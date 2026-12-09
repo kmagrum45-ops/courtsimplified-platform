@@ -42,9 +42,9 @@ import { CLAIM_TYPES } from "../intake/claimTypes";
 import { kindForSide } from "../intake/roleView";
 import { chatQuestionOf, chatSentencesFor, factOfAskedText, factsOfQuestion } from "./factsOfQuestion";
 import { formatAmount, parseRecordedAmount } from "../format/recordedAmount";
-import { firstWordedDate, isRealIsoDate } from "../dates";
+import { isRealIsoDate } from "../dates";
 import { QUESTION_BANK } from "../intake/questionBank";
-import { chatMayAsk, slotStatus } from "./factStatus";
+import { chatMayAsk, dayOfSlot, readFullDay, slotStatus } from "./factStatus";
 import { partyName, partyNames, readParties, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation, type PartiesHeld } from "../parties/parties";
 import { partiesFromOldShapes } from "./oldParties";
 import { fitsFactType } from "./factTypes";
@@ -213,17 +213,9 @@ export const NEWEST_TYPED_FACTS = new Set<SlotFact>(["amount", "otherParty", "wa
 /** The slots that hold a day. */
 const DATED = new Set<SlotFact>(["whenHappened", "servedDate", "claimAgainstYouServedDate", "conferenceDate", "courtDate"]);
 
-/** The one full day an answer's words give, or null (a day with no year is not one). */
-function readFullDay(text: string): string | null {
-  const worded = firstWordedDate(text);
-  return worded && isRealIsoDate(worded.iso) ? worded.iso : null;
-}
-
-/** The day a slot holds, as an ISO date, whatever form it was given in; null when it holds none. */
-export function dayOfSlot(slot: Slot): string | null {
-  if (typeof slot.value !== "string") return null;
-  return isRealIsoDate(slot.value) ? slot.value : readFullDay(slot.value);
-}
+// The one full day an answer's words give (readFullDay) and the day a slot holds (dayOfSlot) are factStatus.ts's, so the
+// step card's waiting day reads a day the same way the record does (judge readers on c967e204, story 26).
+export { dayOfSlot };
 
 /** The next court date is the conference: the same day in both slots (case 16), listed once. */
 export function courtDateIsConference(file: CaseFile): boolean {

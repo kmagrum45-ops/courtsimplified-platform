@@ -780,3 +780,49 @@ the card shows the newest count; ordinary cases behave as before. One older faul
 - Nits, not fixed: "Yes" pressed while the step card is still loading counts a story service day from the raw day
   until the card is reopened; the case-date effect's own count is correct only because the story-date effect's newer one
   supersedes it, and nothing tests that.
+
+## Judge readers on c967e204: the amount shown "4200", not "$4,200" (stories 5, 14, 17, 24)
+
+**The fact.** The amount the story gives, held in the amount slot and shown on page 2, the case page and the forms page.
+
+**Cause.** This PR's reading prompt (src/lib/case-system/understanding/understandCase.ts, "For an amount, the figure (for
+example "4000")") returns "4200" where main's returned "$4,200". The story's amount reaches the amount slot in
+src/lib/case-system/flow/storyStated.ts (the slot loop, `next[fact] = { state: "answered", value: words(found.value) ...`)
+as the reading's text, without give()'s fitsFactType that holds every other amount as a number. src/lib/case-system/caseFile/caseFile.ts
+slotText formats a number ("$4,200") and shows a string as it is ("4200"). Proven on staging case 44945550 (story 14):
+the slot came only from the reading (`stated` amount "4200"); nothing else held 4200.
+
+**Every place it is stored:** the amount slot (CaseFile.amount), 1. Written as a number by caseFile.ts give() and
+applyOne() (via give), and as text by storyStated.ts (the one place that bypassed give; searched `state: "answered", value`
+in src/: the other direct writers are caseFile.ts 272 (a court day), 550 (married where), 647 (story), 681 (other party), 710
+(wants words) and storyStated.ts for its own non-amount facts).
+
+**Every place it is read as a number:** src/lib/case-system/applicability/catalogueConditions.ts:57 (only a number: the
+text amount was not seen at all), src/lib/case-system/forms/formContext.ts:26 and caseFile.ts:703 (either), slotText
+(number formatted). Shown through slotText on page 2 (src/lib/case-system/flow/reviewLines.ts), the case page
+(app/cases/_components/CaseFilePanel.tsx, app/cases/[id]/case-file/page.tsx) and the asked fields (app/_components/AskedField.tsx,
+app/_components/IntakeReviewPanel.tsx). Searched: `amount.value`, `slotText(`, `claimsOf(`, the words "AMOUNT" in the run's pages.
+
+**The one owner:** src/lib/case-system/format/recordedAmount.ts parseRecordedAmount (the parse) and formatAmount (the
+display). **Fix:** storyStated.ts holds the story's amount as its number (parseRecordedAmount), as give() does; slotText
+then writes it "$4,200" everywhere. Check: test:reading-stated (a story amount "4200" is held as 4200 and shown "$4,200").
+
+## Judge readers on c967e204: story 26's served day asked again while it waits for "Yes"
+
+**The fact.** A full day the story gives, held on page 1 and waiting for "Yes, this is right": the step card shows it as
+held ("from your story, not yet confirmed") and never asks it again.
+
+**Cause.** src/lib/case-system/caseFile/factStatus.ts storyDayWaiting saw a waiting day only when it was written
+"2026-11-20". Page 1 held story 26's served day in words, "November 20, 2026" (staging case 888bacb8: the slot
+claimAgainstYouServedDate holds "November 20, 2026" with its storyPending mark), so the step card
+(app/builder/_components/StageAnswerPanel.tsx, `storyDayWaiting(file, question.id)` at the dates box and in `waitingIds`)
+showed an empty box: "What date was the Defendant's Claim served on you?", on page 2, the case page and after Back.
+
+**Every place a slot's day is read:** src/lib/case-system/caseFile/caseFile.ts dayOfSlot / readFullDay (the record's
+one reader: give() accepts a day in words; recordDrafts.ts and the court-day comparisons use dayOfSlot), and
+factStatus.ts storyDayWaiting (the one place that read only the ISO form). Searched: `isRealIsoDate(slot.value)`,
+`storyPending` with a date test, `dayOfSlot`, `readFullDay`.
+
+**The one owner:** dayOfSlot. **Fix:** readFullDay and dayOfSlot move to factStatus.ts (caseFile.ts already imports it,
+so no import cycle) and caseFile.ts re-exports dayOfSlot for its callers; storyDayWaiting asks dayOfSlot. Check:
+test:reading-stated 21 ("a story day held in words is waiting too").
