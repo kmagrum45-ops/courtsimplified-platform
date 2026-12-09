@@ -72,7 +72,9 @@ src/ and app/: no screen shows these figures today (claim-type catalogue text on
   (:205-213: a figure held as "$6,000", formatAmount).
 - Stored: `record.storyStated` (src/lib/case-system/caseFile/caseFile.ts:91); the person's answer under the fact's own id
   (`extraAnswerId`).
-- Declared: caseFile/factMeanings.ts, factRecord.ts, factRegistry.ts, factsOfQuestion.ts (CaseFact), factTypes.ts.
+- Declared: src/lib/case-system/caseFile/factMeanings.ts, src/lib/case-system/caseFile/factRecord.ts,
+  src/lib/case-system/caseFile/factRegistry.ts, src/lib/case-system/caseFile/factsOfQuestion.ts (CaseFact),
+  src/lib/case-system/caseFile/factTypes.ts.
 - Label: src/lib/case-system/copy/flowCopy.ts `UNDERSTOOD_EXTRA_LABELS` ("Contract price", "Paid so far").
 - Shown: page 2, app/builder/_flow/CaseTogether.tsx:142 (reviewLines.ts:59, every extra); the case page,
   app/cases/_components/CaseFilePanel.tsx:189 (storyLines.ts:124, every extra); page 1's offers, missingFacts.ts:184.
