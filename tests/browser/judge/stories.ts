@@ -160,6 +160,8 @@ export const STORIES: JudgeStory[] = [
       "E3 The case page never says \"Choose the kind of claim ... Add it\" when the story gives the kind",
       "E4 Form 7A's court location name and address boxes are filled once the court office is confirmed (Ottawa)",
       "E5 Form 7A's Claim No. box is blank",
+      "E6 The kind of claim is worded the same on every page that names it (page 2, the case page, the Forms page), and it is the first kind of the reading's reply (index.md, \"reading 1 ... kinds in order\")",
+      "E7 The other party with no name shows the same way on every page (\"your client (name not given)\"), the name is asked once, and Form 7A's defendant name box stays blank until a name is given (owner, 8 Dec 2026, answer 3)",
     ],
   },
 ];

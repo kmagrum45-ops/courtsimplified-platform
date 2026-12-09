@@ -12,7 +12,9 @@
  * network idle and no "Reading your story" line) and the page cut into 1280 x 1000 slices with 100 px overlap (a
  * whole-page screenshot shrinks the words until they cannot be read). <out>/<story>/<nn>-<row>.txt and
  * <nn>-<row>-s<k>.png, an index.md per story naming each row, its address and its files, and debug/ shots of every
- * action. It never reads data-fact or any other tag to judge: the readers read what a person reads.
+ * action. It never reads data-fact or any other tag to judge: the readers read what a person reads. Each reply of the AI
+ * reading (/api/case/understand) is saved as debug/understand-<n>.json, with its kinds in order and its stated facts in
+ * the index's notes (site owner, 8 Dec 2026), so a kind or a fact on a page can be traced to the reading.
  *
  * What failure it exists to catch: none by itself. It is the readers' eyes. A driver that answers differently from
  * the script, or captures a page before it settles, makes the readers judge a page the owner never saw.
@@ -69,6 +71,32 @@ class StoryRun {
   constructor(readonly page: Page, readonly story: JudgeStory) {
     this.dir = path.join(OUT, story.id);
     fs.mkdirSync(path.join(this.dir, "debug"), { recursive: true });
+  }
+  private readings = 0;
+  /**
+   * Each reply of the AI reading (/api/case/understand), saved whole in debug/ (not given to the readers), with its kinds
+   * in order, its stated facts and its missing ids written to the index's notes. Site owner, 8 Dec 2026 (B0 answer 5): the
+   * order of kinds must be visible, so the kind shown on every page can be traced to the reading that chose it.
+   */
+  recordReading(body: string) {
+    this.readings += 1;
+    fs.writeFileSync(path.join(this.dir, "debug", `understand-${this.readings}.json`), body);
+    let parsed: unknown = null;
+    try { parsed = JSON.parse(body); } catch { this.note(`reading ${this.readings}: reply was not JSON (${body.length} characters)`); return; }
+    // The first object holding the key, searched breadth first (the reply nests the reading under its own keys).
+    const found = (key: string): unknown => {
+      const queue: unknown[] = [parsed];
+      while (queue.length) {
+        const item = queue.shift();
+        if (!item || typeof item !== "object") continue;
+        if (key in (item as Record<string, unknown>)) return (item as Record<string, unknown>)[key];
+        queue.push(...Object.values(item as Record<string, unknown>));
+      }
+      return undefined;
+    };
+    const stated = found("stated");
+    const facts = Array.isArray(stated) ? stated.map((entry) => `${(entry as { fact?: string }).fact}=${JSON.stringify((entry as { value?: string }).value)}`).join("; ") : "none";
+    this.note(`reading ${this.readings} (debug/understand-${this.readings}.json): kinds in order ${JSON.stringify(found("kinds") ?? null)}; stated: ${facts}; missing: ${JSON.stringify(found("missing") ?? null)}`);
   }
   note(line: string) {
     this.notes.push(line);
@@ -591,8 +619,16 @@ async function runStory(run: StoryRun) {
   const email = await signUp(page);
   console.log(`signed up a fresh staging account: ${email}`);
   const summary: string[] = [`Preview: ${BASE}`, `Account left on staging: ${email}`, `Started: ${new Date().toISOString()}`, ""];
+  // The reading's replies go to the story being run (B0 answer 5).
+  let current: StoryRun | null = null;
+  page.on("response", (response) => {
+    if (new URL(response.url()).pathname !== "/api/case/understand") return;
+    const run = current;
+    void response.text().then((body) => run?.recordReading(body)).catch((error) => run?.note(`reading reply not read: ${String(error).slice(0, 120)}`));
+  });
   for (const story of STORIES.filter((s) => !ONLY.length || ONLY.includes(s.id))) {
     const run = new StoryRun(page, story);
+    current = run;
     const started = Date.now();
     try {
       await runStory(run);
