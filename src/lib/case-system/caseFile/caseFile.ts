@@ -79,10 +79,21 @@ export type SlotSource = { kind: "answer"; question: string } | { kind: "story";
  * `note`: words kept beside a value, never dropped: beside an amount ("plus my costs"; format/recordedAmount.ts
  * amountWithCostsNote), or a person's whole answer beside the Yes or No it opens with (factTypes.ts).
  */
-export type Slot = { state: SlotState; value?: string | number | boolean | string[]; source?: SlotSource; confirmed: boolean; changed?: true; removed?: true; declined?: true; note?: string };
+/**
+ * `storyPending`: the value is what the AI read from the story, held so it is never asked again, but NOT yet the person's
+ * fact (site owner, 9 Dec 2026): shown as "from your story, not yet confirmed" with its quote, it fills no form box and
+ * counts no deadline (`confirmedOnly`) until the person confirms it on the one review page ("Your case, together").
+ * `workedOut`: a date the reading worked out, not written in its quote ("the day before"). Separate from `confirmed`,
+ * which is the asker's "held, never asked again".
+ */
+export type StoryPending = { quote: string; workedOut?: true };
+export type Slot = { state: SlotState; value?: string | number | boolean | string[]; source?: SlotSource; confirmed: boolean; changed?: true; removed?: true; declined?: true; note?: string; storyPending?: StoryPending };
 /** `answers`: every answer given to a named question (its id and words), for the step page's dates. */
 export type CaseFile = Record<SlotFact, Slot> & {
   answers?: Record<string, string>;
+  /** Page 1's answers (by question id) that are the story's and not yet confirmed, each with its quote (`storyPending`):
+   * kept out of forms and deadlines (confirmedOnly), shown "from your story, not yet confirmed". */
+  storyPendingAnswers?: Record<string, StoryPending>;
   /** Questions answered "I'm not sure" in the review's or the new flow's questions (builder.initialUnknowns), by id: a
    * question whose fact has no slot of its own is settled by this (missingFacts "questions"). Additive. */
   unknownQuestions?: string[];
@@ -498,10 +509,23 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
 
   // 4. The review's answers, and its "I don't know yet".
   const builder = object(sections.builder);
+  // An answer page 1 held from the story (builder.storyHeld, its value as written there) is the story's, not yet the
+  // person's, while it still holds that value (site owner, 9 Dec 2026): confirmed on "Your case, together", which clears
+  // the mark, or changed by the person, whose new value is theirs.
+  const storyHeld = object(builder.storyHeld);
+  const pendingAnswers: Record<string, StoryPending> = {};
   for (const [id, answer] of Object.entries(object(builder.initialAnswers))) {
     if (typeof answer === "string") answers[id] ??= answer;
-    for (const fact of slotsOf(id)) give(file, fact, answer, `review:${id}`);
+    const held = object(storyHeld[id]);
+    const pending: StoryPending | null = typeof answer === "string" && held.value === answer ? { quote: typeof held.quote === "string" ? held.quote : "", ...(held.workedOut === true ? { workedOut: true as const } : {}) } : null;
+    if (pending && answers[id] === answer) pendingAnswers[id] = pending;
+    for (const fact of slotsOf(id)) {
+      give(file, fact, answer, `review:${id}`);
+      const slot = file[fact];
+      if (pending && slot.source?.kind === "answer" && slot.source.question === `review:${id}`) file[fact] = { ...slot, storyPending: pending };
+    }
   }
+  if (Object.keys(pendingAnswers).length) file.storyPendingAnswers = pendingAnswers;
   for (const id of strings(builder.initialUnknowns)) for (const fact of slotsOf(id)) unsure(file, fact, `review:${id}`);
   if (strings(builder.initialUnknowns).length) file.unknownQuestions = [...new Set(strings(builder.initialUnknowns))];
   // Skipped in the questions one at a time (civil, Family).
@@ -1559,11 +1583,33 @@ export function slotDay(slot: Slot, readDay: (text: string) => string | null): s
 }
 
 /**
+ * THE PERSON'S OWN FACTS ONLY (site owner, 9 Dec 2026): the file with every fact the AI read from the story and the person
+ * has not yet confirmed (`storyPending`) taken out, as if not asked, and their answers with it. Every form box
+ * (forms/formContext.ts formContextOfFile) and every deadline (withCaseFileDates) reads this, never the file as held.
+ */
+export function confirmedOnly(file: CaseFile): CaseFile {
+  const pending = SLOT_FACTS.filter((fact) => file[fact]?.storyPending);
+  const pendingIds = Object.keys(file.storyPendingAnswers ?? {});
+  if (!pending.length && !pendingIds.length) return file;
+  const out = { ...file } as CaseFile;
+  for (const fact of pending) out[fact] = { state: "not-asked", confirmed: false };
+  if (file.answers && pendingIds.length) out.answers = Object.fromEntries(Object.entries(file.answers).filter(([id]) => !pendingIds.includes(id)));
+  delete out.storyPendingAnswers;
+  return out;
+}
+
+/** The facts held from the story and not yet confirmed (shown "from your story, not yet confirmed"). */
+export const storyPendingFacts = (file: CaseFile | null | undefined): SlotFact[] => (file ? SLOT_FACTS.filter((fact) => file[fact]?.storyPending) : []);
+
+/**
  * The date answers the case file gives the step page, keyed by date question, under the
  * person's own answers there (`answered`), which win. `readDay` reads one full day from an
  * answer's words (a day with no year gives none: it is asked, never guessed).
  */
-export function withCaseFileDates(answered: Record<string, string>, file: CaseFile, readDay: (text: string) => string | null): Record<string, string> {
+export function withCaseFileDates(answered: Record<string, string>, fileAsHeld: CaseFile, readDay: (text: string) => string | null): Record<string, string> {
+  // Only the person's own facts are counted from: a day the AI read from the story, worked out or written, waits for
+  // their confirmation on "Your case, together" (site owner, 9 Dec 2026).
+  const file = confirmedOnly(fileAsHeld);
   const out = { ...answered };
   for (const [fact, ids] of Object.entries(DATE_QUESTIONS_OF) as [SlotFact, readonly string[]][]) {
     // "The next court date" answers the first day of trial only when its words name a trial (a motion hearing first

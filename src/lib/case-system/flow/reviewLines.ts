@@ -15,13 +15,13 @@
  *   decision 2, confirmed 1 Dec 2026).
  */
 import { sideLabelOf, sideWordOf } from "../caseFile/side";
-import { slotText, SLOT_FACTS, type CaseFile, type SlotFact } from "../caseFile/caseFile";
+import { slotText, SLOT_FACTS, type CaseFile, type SlotFact, type StoryPending } from "../caseFile/caseFile";
 import { asLine } from "../caseFile/asLine";
 import { slotStatus } from "../caseFile/factStatus";
 import { FLOW_QUESTIONS } from "../caseFile/missingFacts";
 import { CLAIM_TYPES } from "../intake/claimTypes";
 import { formatForCourt } from "../dates";
-import { STATED_EXTRAS } from "./storyStated";
+import { extraAnswerId, STATED_EXTRAS } from "./storyStated";
 import { extraHeld, extraSourceOf, flowAnswerLines } from "../caseFile/flowAnswers";
 import { NOT_KNOWN_YET } from "../copy/flowCopy";
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
@@ -34,10 +34,12 @@ export const REVIEWED_FACTS: readonly SlotFact[] = [...FLOW_QUESTIONS.map((item)
 // `notAnswered` stays false for a fact the person settled: "I'm not sure", "I do not know yet" or removed is an answer,
 // shown as NOT_KNOWN_YET with Change (site owner, 29 Nov 2026, finding B: it was shown as "Not answered yet: add it when
 // you know"). An "answer" line is a Questions page answer with no slot of its own (caseFile/flowAnswers.ts, finding A).
-export type ReviewLine =
+/** `pending`: read from the story and not yet the person's (caseFile.ts storyPending; site owner, 9 Dec 2026), with its quote. */
+export type ReviewLine = (
   | { kind: "slot"; fact: SlotFact; words: string; notAnswered: boolean; value: unknown; notKnown?: boolean }
   | { kind: "extra"; fact: (typeof STATED_EXTRAS)[number]; words: string; notKnown?: boolean; /** The story sentence beside it (extraSourceOf). */ source?: string }
-  | { kind: "answer"; fact: string; label: string; words: string; notKnown: boolean };
+  | { kind: "answer"; fact: string; label: string; words: string; notKnown: boolean }
+) & { pending?: StoryPending };
 
 export function reviewLines(record: CaseFile | null | undefined): ReviewLine[] {
   if (!record) return [];
@@ -54,14 +56,15 @@ export function reviewLines(record: CaseFile | null | undefined): ReviewLine[] {
     // "Settled" is also a partial answer ("March 2026 (day not given yet)"): only the "not sure" one reads as not known. A
     // kind of claim said not sure has no name to show: it reads as not known too, never blank (30 Nov 2026, rule (i)).
     if (status === "settled" && (words === "Not sure yet" || !words.trim())) return [{ kind: "slot", fact, words: NOT_KNOWN_YET, notAnswered: false, value: slot?.value, notKnown: true }];
-    return [{ kind: "slot", fact, words, notAnswered: false, value: slot.value }];
+    return [{ kind: "slot", fact, words, notAnswered: false, value: slot.value, ...(slot.storyPending ? { pending: slot.storyPending } : {}) }];
   });
   const extras = STATED_EXTRAS.flatMap((fact): ReviewLine[] => {
     const held = extraHeld(record, fact);
     const source = held && !held.notKnown ? extraSourceOf(record, fact) : null;
-    return held ? [{ kind: "extra", fact, words: held.words, notKnown: held.notKnown, ...(source ? { source } : {}) }] : [];
+    const pending = record.storyPendingAnswers?.[extraAnswerId(fact)];
+    return held ? [{ kind: "extra", fact, words: held.words, notKnown: held.notKnown, ...(source ? { source } : {}), ...(pending ? { pending } : {}) }] : [];
   });
-  const answers = flowAnswerLines(record).map((line): ReviewLine => ({ kind: "answer", ...line }));
+  const answers = flowAnswerLines(record).map((line): ReviewLine => ({ kind: "answer", ...line, ...(record.storyPendingAnswers?.[line.fact] ? { pending: record.storyPendingAnswers[line.fact] } : {}) }));
   // A figure's source sentence is never shown when another line already shows that sentence (everywhere review of #715,
   // 9 Dec 2026: "What was agreed: I paid my contractor ..." and "Amount paid: $3,000 (the story says: "I paid my contractor ...")").
   const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9$]+/g, " ").trim();

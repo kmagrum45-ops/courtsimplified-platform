@@ -238,6 +238,8 @@ function followsFromFigures(wanted: number, quote: string, story: string): boole
 
 /** The ISO day of each full date a text writes. */
 const isoDaysIn = (text: string) => findDates(text).filter((date) => date.precision === "day").flatMap((date) => [date.iso, date.ambiguous?.monthFirst, date.ambiguous?.dayFirst].filter((day): day is string => Boolean(day)));
+/** Whether a quote writes this day outright (a date the reading worked out, such as "the day before", is not). */
+export const dateWrittenIn = (quote: string, iso: string): boolean => isoDaysIn(quote).includes(iso);
 const dayNumber = (iso: string) => Math.round(Date.parse(`${iso}T00:00:00Z`) / 86_400_000);
 
 /** Whether a person-or-company value is shown by its quote: a pronoun for a person (never beside a business suffix), a business word or suffix for a company. */
@@ -295,6 +297,16 @@ export function heldValueOf(entry: StatedEntry, story: string): string {
   // A court office keeps its checked city: the sentence that names it may name another city too ("filed in Ottawa, but it
   // should have been filed in Kingston"; test:sc-flow-core 13c caught it).
   const city = entry.fact === "courtLocation" || entry.fact === "rightCourtLocation";
+  // An amount is held as its figure, never the reading's words around it (full run 48337617486 on 0fb93680, story 9:
+  // the page read "AMOUNT: paid"). The figure is the one valueInQuote checked against the quote (cents).
+  if (READ_FACTS[entry.fact].type === "amount") {
+    const given = entry.value.trim();
+    // A figure alone stays as read ("$2,000", "4000"); words around it are dropped, the figure written as money.
+    if (/^\$?\s?\d[\d,]*(?:\.\d{1,2})?$/.test(given)) return given;
+    const inCents = cents(given);
+    if (!Number.isFinite(inCents) || inCents <= 0) return given;
+    return `$${(inCents / 100).toLocaleString("en-CA", { minimumFractionDigits: inCents % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+  }
   if (READ_FACTS[entry.fact].type !== "words" || city) return entry.value.trim();
   // A long sentence is never held whole: it carries other facts beside this one (live run of 3 Dec 2026, story 17: "My
   // ex-roommate Sam Testlender says I owe him $2,300 from a loan, but the money was a gift ..." under "What was agreed";

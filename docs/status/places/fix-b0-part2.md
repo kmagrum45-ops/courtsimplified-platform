@@ -372,3 +372,58 @@ clears once answered. In src/lib/case-system/parties/parties.ts withOfferAccepte
 when the name offer is accepted. scripts/verification/verifyAgreementTerms.ts check 6 asserts the property (the overview
 reads a story reader), not the old line. Each finding is a check in test:reading-stated 20; 61 free suites and tsc pass.
 Unused code deleted: bareFigureIsMoney, sentenceHolding.
+
+
+## The fact (owner's notes of 9 Dec 2026, #715, part 3): what the AI fills is not the person's fact until they confirm it
+
+From 9 Dec 2026, what the AI reads from the story is shown as "from your story, not yet confirmed" and becomes the
+person's answer only when they confirm it on the one review page ("Your case, together"); this replaces the 1 Dec 2026
+rule that page 1 writes the story's values as the person's answers. Until then it fills no form box and counts no
+deadline. A value the person typed or confirmed is never overwritten. A date the reading works out (not written in its
+quote: "the day before") is shown as "worked out from: '...'". A date written outright is used once confirmed, as any
+other.
+
+Searched: grep `storyAnswers(` (one caller, CaseQuestions.tsx:83); grep `"initialAnswers"` writers (CaseQuestions.tsx,
+CaseTogether.tsx WordsChange, IntakeReviewPanel.tsx); grep `formContextOfFile(`, `formContextOf(` (every form context,
+in app/api/cases/forms/filled/route.ts, app/cases/[id]/drafts/page.tsx, app/forms/FormsWorkspace.tsx,
+CaseTogether.tsx, all through formContextOfFile); grep `withCaseFileDates(`, `caseDateAnswers(`, `fileDateAnswers(`
+(app/builder/page.tsx, app/cases/[id]/page.tsx, stepDeadlines.ts, ownClaimStep.ts, scResults.ts, caseFile.ts: all
+through withCaseFileDates); grep `.confirmed` readers (about 20: the asker's "held" meaning, so the new mark is a
+separate field and `confirmed` is left alone); grep the words "from your story", `STORY_SAYS`, `FROM_YOUR_STORY`
+for every display.
+
+- Stored: the value once, in page 1's answers (`builder.initialAnswers`); the mark in `builder.storyHeld` (new,
+  registered in src/lib/case-system/caseFile/fieldFacts.ts): each answer the story gave, with its value, its quote and
+  whether the date was worked out. Written by app/builder/_flow/CaseQuestions.tsx (with the answers it already wrote).
+- Worked out: src/lib/case-system/flow/storyAnswers.ts `storyHeldOf` (the quote of each story answer, and
+  `workedOut` from src/lib/case-system/caseFile/readingStated.ts `dateWrittenIn`).
+- The one owner: src/lib/case-system/caseFile/caseFile.ts. `caseFileOf` marks a slot `storyPending` (its quote and
+  workedOut) when its answer is the story's and the person has not changed it; `confirmedOnly` gives the file with
+  every pending fact taken out.
+- Never fills a form box: src/lib/case-system/forms/formContext.ts `formContextOfFile` fills from `confirmedOnly`
+  and lists the pending facts; src/lib/case-system/forms/formMap.ts gives such a box the state "pending";
+  app/_components/FilledForm.tsx and app/_components/FilledForm7A.tsx say it waits for the person's confirmation on
+  "Your case, together".
+- Never counts a deadline: src/lib/case-system/caseFile/caseFile.ts `withCaseFileDates` reads `confirmedOnly`.
+- Shown: page 2 app/builder/_flow/CaseTogether.tsx (each pending line with its quote, and the one "Yes, this is right"
+  that clears `builder.storyHeld`); the case page and the Forms page app/cases/_components/CaseFilePanel.tsx (the
+  Forms page through app/cases/_components/CaseFactsPanel.tsx); the words in
+  src/lib/case-system/copy/flowCopy.ts (`STORY_NOT_CONFIRMED`, `WORKED_OUT_FROM`, `YES_THIS_IS_RIGHT`).
+- Given to the AI: src/lib/case-system/caseFile/aiCaseContext.ts and aiContext/ read the slots as before. FOUND, NOT
+  FIXED HERE: a story kind not yet confirmed is described to the AI as "as they gave it" (aiContext/kindOfClaim.ts,
+  aiCaseContext.ts:79), and a story amount as their own (aiContext/amount.ts). The pages and forms are right; the AI's
+  label of the source is not. Its own change, listed in docs/status/places/not-fixed.md.
+- The old rule's comments: src/lib/case-system/flow/storyAnswers.ts header and app/builder/_flow/CaseQuestions.tsx
+  header, rewritten to the new rule.
+- Check: scripts/verification/verifyReadingStated.ts 21 (fails when a form box or a deadline uses a story value not
+  yet confirmed, or a worked-out date).
+- Also changed for it: src/lib/case-system/forms/mapHelpers.ts (the court office boxes say the story's office waits for
+  confirmation), src/lib/case-system/copy/formBoxCopy.ts (`FORM_BOX_WHY.storyNotConfirmed`),
+  src/lib/case-system/flow/reviewLines.ts and src/lib/case-system/caseFile/storyLines.ts (each line carries `pending`,
+  the one mark page 2, the case page and the Forms page show).
+
+## The fact (full run 48337617486 on 0fb93680, story 9): an amount the reading read is held as its figure
+
+The page read "AMOUNT: paid": the reading's amount value carried words around its figure and was held raw.
+- Worked out: src/lib/case-system/caseFile/readingStated.ts `heldValueOf` holds an amount as the figure `valueInQuote`
+  checked (cents), never the words around it. Check: test:reading-stated 21 (story 9's "$1,200 paid" holds 1200).

@@ -190,3 +190,12 @@ same miss in three runs on 8 Dec 2026, on three branches: 48082374943 (fix/story
 main already, listed here, not part of B0. Not fixed: whether the right answer is "no stage" or the offer-to-settle step
 for a person asking whether to settle is a question for the owner, before the eval's expected answer or the classifier
 changes.
+
+## The AI is told a story fact not yet confirmed as the person's own (found 9 Dec 2026, #715 part 3)
+
+Since #715 a fact the AI read from the story is "from your story, not yet confirmed" until the person confirms it on "Your
+case, together" (caseFile.ts `storyPending`); pages, form boxes and deadlines follow that. The AI's case context does not
+yet: a story kind not confirmed is described as "as they gave it" (src/lib/case-system/caseFile/aiContext/kindOfClaim.ts,
+src/lib/case-system/caseFile/aiCaseContext.ts:79) and a story amount as theirs (aiContext/amount.ts). Not fixed in #715
+to keep it to pages, forms and deadlines; the fix is for the context builder to label a `storyPending` fact as read from
+the story and not yet confirmed.

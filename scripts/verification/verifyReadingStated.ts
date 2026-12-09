@@ -44,7 +44,13 @@ import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
 import { sentences } from "../../src/lib/case-system/sentences";
-import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
+import { caseFileOf, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
+import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
+import { COURT_OFFICE_QUESTION, courtOfficeOf } from "../../src/lib/case-system/caseFile/courtCity";
+import { fullDayIn } from "../../src/lib/case-system/casePosition";
+import { storyHeldOf } from "../../src/lib/case-system/flow/storyAnswers";
+import { dateWrittenIn } from "../../src/lib/case-system/caseFile/readingStated";
+import { storyPendingNote } from "../../src/lib/case-system/copy/flowCopy";
 import { storyReadOf } from "../../src/lib/case-system/caseFile/missingFacts";
 import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
@@ -408,6 +414,51 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   for (const quote of ["in 2024 she paid me $500", "in 2024 she paid me 500 more"]) {
     check(`15. "${quote}": the figure is 500, never the year 2024`, why(YEAR_STORY, { fact: "amountPaid", value: "500", quote }) === "kept" && why(YEAR_STORY, { fact: "amountPaid", value: "2024", quote }) === "value not in the quote");
   }
+}
+
+// 21. NOTHING THE AI FILLED IS THE PERSON'S FACT UNTIL THEY CONFIRM IT (site owner, 9 Dec 2026, #715 part 3). Fails when a form
+// box or a deadline uses a value read from the story that the person has not confirmed on "Your case, together", or a date
+// the reading worked out; passes when the confirmed or typed value is used.
+{
+  const AMOUNT_Q = "sc-amount-claimed";
+  const WHEN_Q = "sc-orient-when-happened";
+  const at = (builder: Record<string, unknown>): Checkpoint => ({ version: 1, flowId: "00000000-0000-4000-8000-000000000621", courtPath: "small-claims", revision: "r21", sections: { story: { text: "I signed a contract with Dana on November 2, 2026. She owes me $4,000." }, situation: { started: "me" }, builder } } as unknown as Checkpoint);
+  const written = { [AMOUNT_Q]: { value: "4000", quote: "She owes me $4,000." }, [WHEN_Q]: { value: "2026-11-02", quote: "I signed a contract with Dana on November 2, 2026." }, [COURT_OFFICE_QUESTION]: { value: "Toronto", quote: "I will file in Toronto." } };
+  const answersOf = { [AMOUNT_Q]: "4000", [WHEN_Q]: "2026-11-02", [COURT_OFFICE_QUESTION]: "Toronto" };
+  const dayQuestions = (file: ReturnType<typeof caseFileOf>) => withCaseFileDates({}, file, fullDayIn);
+  const pendingFile = caseFileOf(at({ initialAnswers: answersOf, storyHeld: written }));
+  const pendingCtx = formContextOfFile(pendingFile, []);
+  check("21. a story amount not yet confirmed fills no form box (ctx.amount is null)", pendingCtx.amount === null, String(pendingCtx.amount));
+  check("21. a story date not yet confirmed counts no deadline", !Object.values(dayQuestions(pendingFile)).includes("2026-11-02"), JSON.stringify(dayQuestions(pendingFile)));
+  check("21. a story court office not yet confirmed fills no form box", !courtOfficeOf(pendingCtx.file).held && (pendingCtx.pendingAnswers ?? []).includes(COURT_OFFICE_QUESTION), JSON.stringify(pendingCtx.pendingAnswers));
+  check("21. a pending fact is still held, so it is never asked again (page 1)", pendingFile.amount.state === "answered" && !missingFacts(pendingFile, "questions").some((item) => item.field === AMOUNT_Q));
+  check("21. page 2 marks it \"from your story, not yet confirmed\" with its quote", reviewLines(pendingFile).some((line) => line.kind === "slot" && line.fact === "amount" && line.pending?.quote === "She owes me $4,000."));
+  check("21. the words say so", storyPendingNote({ quote: "She owes me $4,000." }).includes("from your story, not yet confirmed") && storyPendingNote({ quote: "We signed the day before.", workedOut: true }).startsWith("(worked out from:"));
+  const confirmedFile = caseFileOf(at({ initialAnswers: answersOf, storyHeld: {} }));
+  const confirmedCtx = formContextOfFile(confirmedFile, []);
+  check("21. once confirmed (\"Yes, this is right\" clears the marks), the amount fills its box", confirmedCtx.amount === 4000, String(confirmedCtx.amount));
+  check("21. once confirmed, the date counts", Object.values(dayQuestions(confirmedFile)).includes("2026-11-02"), JSON.stringify(dayQuestions(confirmedFile)));
+  check("21. once confirmed, the court office fills its box", courtOfficeOf(confirmedCtx.file).held);
+  const typedFile = caseFileOf(at({ initialAnswers: { ...answersOf, [AMOUNT_Q]: "5000" }, storyHeld: written }));
+  check("21. a value the person changed is theirs at once (the story's mark no longer matches)", formContextOfFile(typedFile, []).amount === 5000 && !typedFile.amount.storyPending);
+  // A date the reading worked out, not written in its quote.
+  const DAY_BEFORE = "I paid Dana a deposit on November 3, 2026, and we signed a contract the day before.";
+  const workedRecord = { ...caseFileOf(at({})), storyText: DAY_BEFORE } as ReturnType<typeof caseFileOf>;
+  const marks = storyHeldOf(workedRecord, { [WHEN_Q]: "2026-11-02" });
+  check("21. a day its quote does not write is marked worked out", marks[WHEN_Q]?.workedOut === true, JSON.stringify(marks));
+  check("21. \"the day before\" does not write the day; \"November 2, 2026\" does", !dateWrittenIn("we signed a contract the day before", "2026-11-02") && dateWrittenIn("I signed a contract with Dana on November 2, 2026.", "2026-11-02"));
+  const workedFile = caseFileOf(at({ initialAnswers: { [WHEN_Q]: "2026-11-02" }, storyHeld: { [WHEN_Q]: { value: "2026-11-02", quote: "we signed a contract the day before", workedOut: true } } }));
+  check("21. a worked-out date not confirmed counts no deadline", !Object.values(dayQuestions(workedFile)).includes("2026-11-02") && workedFile.whenHappened.storyPending?.workedOut === true);
+  // The property behind every check above: every form context is built in one place, and it and the deadline join read
+  // only the confirmed file.
+  const formContextSource = readFileSync("src/lib/case-system/forms/formContext.ts", "utf8");
+  const caseFileSource = readFileSync("src/lib/case-system/caseFile/caseFile.ts", "utf8");
+  const withDates = caseFileSource.slice(caseFileSource.indexOf("export function withCaseFileDates"), caseFileSource.indexOf("export function withCaseFileDates") + 600);
+  check("21. formContextOfFile fills from confirmedOnly", /export function formContextOfFile[\s\S]{0,400}confirmedOnly\(/.test(formContextSource));
+  check("21. withCaseFileDates counts from confirmedOnly", /confirmedOnly\(/.test(withDates));
+  // Full run 48337617486 (0fb93680), story 9: an amount held with the reading's words around it showed "AMOUNT: paid".
+  const SHOP = "I paid $1,200 to the shop and they never fixed it.";
+  check("21. an amount is held as its figure, never the words around it (story 9)", heldValueOf({ fact: "amount", value: "$1,200 paid", quote: SHOP } as never, SHOP) === "$1,200" && heldValueOf({ fact: "amount", value: "$1,234.50 for parts", quote: SHOP } as never, SHOP) === "$1,234.50", `${heldValueOf({ fact: "amount", value: "$1,200 paid", quote: SHOP } as never, SHOP)} / ${heldValueOf({ fact: "amount", value: "$1,234.50 for parts", quote: SHOP } as never, SHOP)}`);
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

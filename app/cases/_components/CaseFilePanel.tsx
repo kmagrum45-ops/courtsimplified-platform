@@ -22,7 +22,7 @@ import { inWords, optionWords } from "@/src/lib/case-system/copy/rawKeys";
 import { caseFileKindWords, heldExtraLines, listedSlotFacts, storyLines } from "@/src/lib/case-system/caseFile/storyLines";
 import { ADD_IT_LATER, AGREEMENT_TERMS_LABEL } from "@/src/lib/case-system/copy/askCopy";
 import { NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
-import { LABELS_TOGETHER, STORY_SAYS } from "@/src/lib/case-system/copy/flowCopy";
+import { LABELS_TOGETHER, STORY_SAYS, storyPendingNote } from "@/src/lib/case-system/copy/flowCopy";
 import { sameSentence, togetherBySentence } from "@/src/lib/case-system/flow/oncePerScreen";
 import { asLine } from "@/src/lib/case-system/caseFile/asLine";
 import type { CountedDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
@@ -176,6 +176,8 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
                 ) : <>
                 {/* A date line carries its slot (dateSlots.ts, #685); the side is tagged on the row above (#683). */}
                 <span {...(dateSlotOf(fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(fact) } : {})}>{asLine(shownValue(fact, file, stageLine))}</span>{" "}
+                {/* Read from the story, not yet the person's (site owner, 9 Dec 2026): confirmed on "Your case, together". */}
+                {group.map((each) => file[each].storyPending).find(Boolean) ? <><span data-testid="case-file-pending" className="text-[#8a4b12]">{storyPendingNote(group.map((each) => file[each].storyPending).find(Boolean)!)}</span>{" "}</> : null}
                 {slot.state === "unsure" && STEP_PAGE_DATES.has(fact) ? (
                   // A rough time given ("July 2026"), the day not known: added on the step page below, where it is folded.
                   <Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">Add it with your next step</Link>
@@ -197,7 +199,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
         {extras.filter((line) => line.fact !== "claimAgainst" && (!line.joinedTo || !lines.includes(line.joinedTo))).map((line) => (
           <div key={line.fact} className="contents" data-testid="case-file-extra-line" data-fact={line.fact}>
             <dt className="font-semibold text-[#10231f]">{line.label}</dt>
-            <dd>{line.value}{line.source ? <span data-testid="case-file-source" className="text-[#4f685f]"> {STORY_SAYS(line.source)}</span> : null}{" "}<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link></dd>
+            <dd>{line.value}{line.pending ? <span data-testid="case-file-pending" className="text-[#8a4b12]"> {storyPendingNote(line.pending)}</span> : line.source ? <span data-testid="case-file-source" className="text-[#4f685f]"> {STORY_SAYS(line.source)}</span> : null}{" "}<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link></dd>
           </div>
         ))}
         {/* The deadlines counted for the step, the same count as the next-step card (stepDeadlines.ts). */}

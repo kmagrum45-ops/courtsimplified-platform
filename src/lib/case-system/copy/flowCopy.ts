@@ -53,6 +53,16 @@ export const FLOW_CONTINUE = "Continue";
 export const UNDERSTOOD_EXTRA_LABELS = { paymentHistory: "What was paid", settlementEfforts: "What you have tried to settle it", completionDate: "When the work was to be finished", responseFacts: "The facts you disagree with", claimAgainst: "The claim against you", contractPrice: "Contract price", amountPaid: "Amount paid" } as const;
 /** The story's own sentence beside a figure, so who paid whom is clear (site owner, 9 Dec 2026, decision 1). */
 export const STORY_SAYS = (sentence: string) => `(the story says: “${sentence}”)`;
+/** A fact the AI read from the story, not yet the person's (site owner, 9 Dec 2026), on every page that shows it. */
+export const STORY_NOT_CONFIRMED = (quote: string) => (quote.trim() ? `(from your story, not yet confirmed: “${quote.trim()}”)` : "(from your story, not yet confirmed)");
+/** A date the reading worked out rather than read (site owner, 9 Dec 2026): "the day before" a written day. */
+export const WORKED_OUT_FROM = (quote: string) => `(worked out from: “${quote.trim()}”; not yet confirmed)`;
+/** The one review page's confirmation of every fact read from the story (site owner, 9 Dec 2026). */
+export const STORY_CONFIRM_ASK = "The lines marked “from your story, not yet confirmed” are what we read in your story. Check each one, change any that is wrong, then confirm them. Until you do, none of them fills your form or counts a deadline.";
+export const STORY_CONFIRM_YES = "Yes, this is right";
+export const STORY_CONFIRMED = "Confirmed. These are now your answers.";
+/** The note beside a fact held from the story: worked out, or read with its quote. */
+export const storyPendingNote = (pending: { quote: string; workedOut?: true }) => (pending.workedOut && pending.quote.trim() ? WORKED_OUT_FROM(pending.quote) : STORY_NOT_CONFIRMED(pending.quote));
 /** The person's own details on "What we have so far" (caseFile/storyLines.ts heldExtraLines). */
 /** The person's own name on "What we have so far" (heldExtraLines; 30 Nov 2026, sizing cause 4). */
 export const OWN_NAME_LABEL = "Your name";
