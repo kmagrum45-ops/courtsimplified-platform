@@ -20,7 +20,7 @@ import { claimKindOf, marriedWhereIn, SLOT_FACTS, type CaseFile, type SlotFact }
 import { factStatus } from "./factStatus";
 import { STATED_EXTRAS } from "../flow/storyStated";
 import { sameSentence } from "../flow/oncePerScreen";
-import { extraHeld, flowAnswerLines } from "./flowAnswers";
+import { extraHeld, extraSourceOf, flowAnswerLines } from "./flowAnswers";
 import { OWN_DETAIL_LABELS, OWN_NAME_LABEL, UNDERSTOOD_EXTRA_LABELS } from "../copy/flowCopy";
 import { partyName } from "../parties/parties";
 
@@ -113,7 +113,7 @@ export function caseFileKindWords(file: CaseFile): string {
  * the sentence shows once (rule (f); 2 Dec 2026: with a words fact held as its story sentence, the evidence and what was tried
  * to settle it both held "I emailed them three times asking them to finish or refund me.").
  */
-export type HeldExtraLine = { fact: string; label: string; value: string; joinedTo?: SlotFact };
+export type HeldExtraLine = { fact: string; label: string; value: string; joinedTo?: SlotFact; /** The story sentence beside it (extraSourceOf). */ source?: string };
 export function heldExtraLines(file: CaseFile): HeldExtraLine[] {
   // The words slots an extra line may join, in this order (the first that holds the same sentence).
   const joinable = (["agreementTerms", "evidence", "wants"] as const).flatMap((slot) => {
@@ -126,7 +126,8 @@ export function heldExtraLines(file: CaseFile): HeldExtraLine[] {
     if (!held) return [];
     const value = held.words;
     const joined = held.notKnown ? undefined : joinable.find((each) => each.sentence === sameSentence(value))?.slot;
-    return [{ fact, label: UNDERSTOOD_EXTRA_LABELS[fact], value, ...(joined ? { joinedTo: joined } : {}) }];
+    const source = held.notKnown ? null : extraSourceOf(file, fact);
+    return [{ fact, label: UNDERSTOOD_EXTRA_LABELS[fact], value, ...(joined ? { joinedTo: joined } : {}), ...(source ? { source } : {}) }];
   });
   const you = file.parties.list.find((party) => party.you);
   // The person's own name first, as the Parties step holds it (a person's name, or a company's), then their details.

@@ -174,7 +174,7 @@ function claimSentenceOf(story: string, quote: string, claimQuotes: (string | un
 
 export function sentenceHeldElsewhere(read: Partial<Record<string, { value: string | string[]; quote: string }>>, context: ReturnType<typeof contextOfFile>): Set<string> {
   const normal = (value: string) => value.toLowerCase().replace(/[‘’]/g, "'").replace(/[.,;:!?\s]+/g, " ").trim();
-  // A figure is not a sentence ("Paid so far: $2,000"): it never shares or loses a sentence (everywhere review of #713:
+  // A figure is not a sentence ("Amount paid: $2,000"): it never shares or loses a sentence (everywhere review of #713:
   // "2000" was dropped as held in "she gave me 2000 ...", and "500" would match any sentence with "1500" in it).
   const candidates = STATED_EXTRAS.flatMap((fact) => { const found = read[fact]; const said = found && !FIGURE_EXTRAS.has(fact) ? normal(words(found.value)) : ""; return said && factApplies(fact, context) ? [{ fact, said }] : []; });
   const dropped = new Set<string>();

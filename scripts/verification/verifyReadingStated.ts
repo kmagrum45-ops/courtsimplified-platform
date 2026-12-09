@@ -295,9 +295,14 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   // Page 1 writes what the story states as the person's answers (storyAnswers); page 2 and the case page list the record.
   const afterPageOne = { ...figures, answers: { ...(figures.answers ?? {}), ...storyAnswers(figures) } };
   const shownOnPageTwo = reviewLines(afterPageOne).filter((line) => line.kind === "extra").map((line) => `${UNDERSTOOD_EXTRA_LABELS[(line as { fact: keyof typeof UNDERSTOOD_EXTRA_LABELS }).fact]}: ${(line as { words: string }).words}`);
-  check("15. page 2 lists \"Contract price: $6,000\" and \"Paid so far: $2,000\"", shownOnPageTwo.includes("Contract price: $6,000") && shownOnPageTwo.includes("Paid so far: $2,000"), JSON.stringify(shownOnPageTwo));
+  check("15. page 2 lists \"Contract price: $6,000\" and \"Amount paid: $2,000\" (site owner, 9 Dec 2026: renamed from \"Paid so far\")", shownOnPageTwo.includes("Contract price: $6,000") && shownOnPageTwo.includes("Amount paid: $2,000"), JSON.stringify(shownOnPageTwo));
+  // Decision 1 (9 Dec 2026): the amount paid shows the story sentence it was read from, so who paid whom is clear.
+  const paidSource = (reviewLines(afterPageOne).find((line) => line.kind === "extra" && line.fact === "amountPaid") as { source?: string } | undefined)?.source;
+  const paidSourceCase = heldExtraLines(afterPageOne).find((line) => line.fact === "amountPaid")?.source;
+  check("15. the amount paid carries its story sentence on page 2 and the case page, the same sentence", Boolean(paidSource) && paidSource === paidSourceCase && /she gave me 2000 to start the job as a deposit/i.test(paidSource ?? ""), JSON.stringify({ paidSource, paidSourceCase }));
+  check("15. a figure with no source rule shows no sentence (the contract price)", !(reviewLines(afterPageOne).find((line) => line.kind === "extra" && line.fact === "contractPrice") as { source?: string } | undefined)?.source);
   const shownOnCasePage = heldExtraLines(afterPageOne).map((line) => `${line.label}: ${line.value}`);
-  check("15. the case page lists the same two lines in the same words", shownOnCasePage.includes("Contract price: $6,000") && shownOnCasePage.includes("Paid so far: $2,000"), JSON.stringify(shownOnCasePage));
+  check("15. the case page lists the same two lines in the same words", shownOnCasePage.includes("Contract price: $6,000") && shownOnCasePage.includes("Amount paid: $2,000"), JSON.stringify(shownOnCasePage));
   const invented = figureRecord([{ fact: "contractPrice", value: "6500", quote: PRICE_QUOTE }, { fact: "amountPaid", value: "2026", quote: "i started work on november3 2026 and we signed" }]);
   check("15. a figure its quote does not write, or a year, is never held", !invented.storyStated?.contractPrice && !invented.storyStated?.amountPaid, JSON.stringify(invented.storyStated));
   // 16. B0, the site owner's answer 3 (8 Dec 2026): the other party with no name, in the story's words, the same on every

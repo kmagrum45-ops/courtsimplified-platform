@@ -22,7 +22,7 @@ import { FLOW_QUESTIONS } from "../caseFile/missingFacts";
 import { CLAIM_TYPES } from "../intake/claimTypes";
 import { formatForCourt } from "../dates";
 import { STATED_EXTRAS } from "./storyStated";
-import { extraHeld, flowAnswerLines } from "../caseFile/flowAnswers";
+import { extraHeld, extraSourceOf, flowAnswerLines } from "../caseFile/flowAnswers";
 import { NOT_KNOWN_YET } from "../copy/flowCopy";
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
 
@@ -36,7 +36,7 @@ export const REVIEWED_FACTS: readonly SlotFact[] = [...FLOW_QUESTIONS.map((item)
 // you know"). An "answer" line is a Questions page answer with no slot of its own (caseFile/flowAnswers.ts, finding A).
 export type ReviewLine =
   | { kind: "slot"; fact: SlotFact; words: string; notAnswered: boolean; value: unknown; notKnown?: boolean }
-  | { kind: "extra"; fact: (typeof STATED_EXTRAS)[number]; words: string; notKnown?: boolean }
+  | { kind: "extra"; fact: (typeof STATED_EXTRAS)[number]; words: string; notKnown?: boolean; /** The story sentence beside it (extraSourceOf). */ source?: string }
   | { kind: "answer"; fact: string; label: string; words: string; notKnown: boolean };
 
 export function reviewLines(record: CaseFile | null | undefined): ReviewLine[] {
@@ -58,7 +58,8 @@ export function reviewLines(record: CaseFile | null | undefined): ReviewLine[] {
   });
   const extras = STATED_EXTRAS.flatMap((fact): ReviewLine[] => {
     const held = extraHeld(record, fact);
-    return held ? [{ kind: "extra", fact, words: held.words, notKnown: held.notKnown }] : [];
+    const source = held && !held.notKnown ? extraSourceOf(record, fact) : null;
+    return held ? [{ kind: "extra", fact, words: held.words, notKnown: held.notKnown, ...(source ? { source } : {}) }] : [];
   });
   const answers = flowAnswerLines(record).map((line): ReviewLine => ({ kind: "answer", ...line }));
   return [...slots, ...extras, ...answers];

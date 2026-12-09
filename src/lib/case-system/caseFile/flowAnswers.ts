@@ -12,7 +12,8 @@
 import { SLOT_FACTS, type CaseFile } from "./caseFile";
 import { FLOW_QUESTIONS } from "./missingFacts";
 import { FLOW_ANSWER_LABELS, NOT_KNOWN_YET } from "../copy/flowCopy";
-import { STATED_EXTRAS, extraAnswerId } from "../flow/storyStated";
+import { STATED_EXTRAS, extraAnswerId, storyReadOf } from "../flow/storyStated";
+import { sentences } from "../sentences";
 import { formatForCourt, isRealIsoDate } from "../dates";
 import { formatRecordedAmount } from "../format/recordedAmount";
 import { asLine } from "./asLine";
@@ -41,6 +42,22 @@ export function extraHeld(record: CaseFile, fact: (typeof STATED_EXTRAS)[number]
   const words = typeof answer === "string" ? answer.trim() : "";
   const notKnown = unsure || !words || NOT_KNOWN_WORDS.test(words);
   return { words: notKnown ? NOT_KNOWN_YET : shownWords(words, id), notKnown };
+}
+
+/** The stated extras shown with the story's own sentence beside them (site owner, 9 Dec 2026, decision 1: "Amount paid"). */
+const WITH_SOURCE: ReadonlySet<string> = new Set(["amountPaid"]);
+/**
+ * The story's sentence a figure was read from, for the extras shown with their source (the amount paid: story 26's
+ * "$3,000" is the deposit the person paid, story b0's "$2,000" the deposit the person received). Read through the one
+ * owner of what the story states (storyReadOf), so it stays after the person's answer is saved. Null when there is none.
+ */
+export function extraSourceOf(record: CaseFile, fact: (typeof STATED_EXTRAS)[number]): string | null {
+  if (!WITH_SOURCE.has(fact)) return null;
+  const story = (record.storyText || record.savedStory || "").trim();
+  const quote = (storyReadOf(record) as Partial<Record<string, { quote: string }>>)[fact]?.quote?.trim();
+  if (!story || !quote) return null;
+  const plain = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
+  return sentences(story).map((sentence) => sentence.trim()).find((sentence) => plain(sentence).includes(plain(quote).slice(0, 40))) ?? null;
 }
 
 /** The Questions page's no-slot answers the record holds, in the page's order. */

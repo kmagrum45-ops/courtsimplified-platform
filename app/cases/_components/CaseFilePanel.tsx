@@ -22,7 +22,7 @@ import { inWords, optionWords } from "@/src/lib/case-system/copy/rawKeys";
 import { caseFileKindWords, heldExtraLines, listedSlotFacts, storyLines } from "@/src/lib/case-system/caseFile/storyLines";
 import { ADD_IT_LATER, AGREEMENT_TERMS_LABEL } from "@/src/lib/case-system/copy/askCopy";
 import { NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
-import { LABELS_TOGETHER } from "@/src/lib/case-system/copy/flowCopy";
+import { LABELS_TOGETHER, STORY_SAYS } from "@/src/lib/case-system/copy/flowCopy";
 import { sameSentence, togetherBySentence } from "@/src/lib/case-system/flow/oncePerScreen";
 import { asLine } from "@/src/lib/case-system/caseFile/asLine";
 import type { CountedDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
@@ -197,7 +197,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
         {extras.filter((line) => line.fact !== "claimAgainst" && (!line.joinedTo || !lines.includes(line.joinedTo))).map((line) => (
           <div key={line.fact} className="contents" data-testid="case-file-extra-line" data-fact={line.fact}>
             <dt className="font-semibold text-[#10231f]">{line.label}</dt>
-            <dd>{line.value}{" "}<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link></dd>
+            <dd>{line.value}{line.source ? <span data-testid="case-file-source" className="text-[#4f685f]"> {STORY_SAYS(line.source)}</span> : null}{" "}<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link></dd>
           </div>
         ))}
         {/* The deadlines counted for the step, the same count as the next-step card (stepDeadlines.ts). */}
