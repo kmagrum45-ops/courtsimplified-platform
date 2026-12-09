@@ -137,10 +137,14 @@ Places that read a source directly instead (grep `statedInStory(`, `.readStated`
 | 9 | src/lib/case-system/caseFile/readingStated.ts:84 | the reading only (the newspaper or broadcast answer) | Small Claims |
 | 10 | src/lib/case-system/parties/otherPartySuggestion.ts:36 | the reading through checkedStated (the other party's name), then the rules (offeredOtherParty): its own reading-first order | all |
 
-Not guarded: test:one-decider counts story-reader DEFINITIONS (an exported function taking the story first), not callers
-of `statedInStory`, so none of the ten fails a check today. To do: route each of the ten through the owner (`storyReadOf` takes the
-record and reads Small Claims only, so Civil and Family need it to take the court: that is F), and extend
-test:one-decider to fail on any caller of `statedInStory` or reader of `.readStated` outside the owner.
+Guarded now (8 Dec 2026): test:one-decider has a new kind, `source-read` (scripts/verification/verifyOneDecider.ts
+SOURCE_READ): every call of `statedInStory(` or `checkedStated(` and every read of `.readStated` in app/ and src/, per
+file. scripts/verification/oneDeciderAllowed.json holds the owner (storyStated.ts, "one", 8 reads) and the ten above as
+second copies moving to `storyStated.ts storyReadOf`, each with why it has not moved. A new direct read anywhere fails
+CI; the list may only shrink. Self-tests: a planted direct read is found and fails; a comment is not a read; a kind the
+base never listed is seeded by its first entries, and once listed a new entry of it is growth. Still to do: route each
+of the ten through the owner (`storyReadOf` takes the record and reads Small Claims only, so Civil and Family need it to
+take the court: that is F), deleting its entry as it moves.
 
 ## Not in this PR (B0, still to do)
 
