@@ -9,7 +9,7 @@
  * The kind of claim: the reading's best-fitting kind (its kinds are best fit first, understandCase.ts). B0, the site owner's
  * design of 8 Dec 2026: "the AI reading ... fills every answer the story gives: kind of claim, dates, amounts ...; page 1
  * asks only what the story does not say". It replaces the rule of 30 Nov ("if the reading is unsure of the kind, one
- * question at the top"): the owner's live test (story b0) got "What kind of dispute is this?" blank. With no kind read,
+ * question at the top"): the owner's live test (story b0) got the kind question asked blank. With no kind read,
  * the kind question stays at the top of page 1.
  */
 import type { CaseFile } from "../caseFile/caseFile";

@@ -116,6 +116,8 @@ const ALL_FACTS: readonly CaseFact[] = [
   "ownClaimAmount", "ownClaimFor", "ownClaimAgainst", "ownClaimConnection",
   // The claim against the person beside their own claim (story 26): offered once from the story (caseFile/amounts.ts).
   "claimAgainst",
+  // The agreed price and the money paid as figures, from the story (B0, site owner's answer 4, 8 Dec 2026).
+  "contractPrice", "amountPaid",
 ];
 
 const homeOf = (fact: CaseFact): FactHome =>

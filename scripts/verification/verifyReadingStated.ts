@@ -49,6 +49,9 @@ import { storyReadOf } from "../../src/lib/case-system/caseFile/missingFacts";
 import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { scResults } from "../../src/lib/case-system/results/scResults";
+import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
+import { heldExtraLines } from "../../src/lib/case-system/caseFile/storyLines";
+import { UNDERSTOOD_EXTRA_LABELS } from "../../src/lib/case-system/copy/flowCopy";
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -277,6 +280,25 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   const record = withStoryStated(caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000617", courtPath: "small-claims", revision: "r", sections } as unknown as Checkpoint), { story: B0, reading: readingOfSections(sections, B0), signedIn: true });
   const answers = storyAnswers(record);
   check("14. page 1 takes the reading's best-fitting kind when it names several", answers["sc-orient-dispute-category"] === (record.kindsThatFit ?? [])[0] && Boolean(answers["sc-orient-dispute-category"]), JSON.stringify({ kinds: record.kindsThatFit, kind: answers["sc-orient-dispute-category"] }));
+
+  // 15. B0, the site owner's answer 4 (8 Dec 2026): the paid and agreed figures as figures, each with its quote, on page 2's
+  // list (reviewLines) and the case page's (storyLines), both from the record's one copy (storyStated).
+  const PRICE_QUOTE = "we signed a contract the day before for the amount of 6000 to complete bathroom renovations.";
+  const PAID_QUOTE = "she gave me 2000 to start the job as a deposit";
+  const figureRecord = (stated: unknown[]) => {
+    const held = { story: { text: B0 }, home: { readFrom: B0, understood: { understanding: { stated, missing: [], kinds: [] } } } };
+    return withStoryStated(caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000618", courtPath: "small-claims", revision: "r", sections: held } as unknown as Checkpoint), { story: B0, reading: readingOfSections(held, B0), signedIn: true });
+  };
+  const figures = figureRecord([{ fact: "contractPrice", value: "6000", quote: PRICE_QUOTE }, { fact: "amountPaid", value: "2000", quote: PAID_QUOTE }]);
+  check("15. the contract price and the money paid are held as figures, each with its story quote", figures.storyStated?.contractPrice?.value === "$6,000" && figures.storyStated?.amountPaid?.value === "$2,000" && B0.includes(figures.storyStated?.contractPrice?.quote ?? "@") && B0.includes(figures.storyStated?.amountPaid?.quote ?? "@"), JSON.stringify(figures.storyStated));
+  // Page 1 writes what the story states as the person's answers (storyAnswers); page 2 and the case page list the record.
+  const afterPageOne = { ...figures, answers: { ...(figures.answers ?? {}), ...storyAnswers(figures) } };
+  const shownOnPageTwo = reviewLines(afterPageOne).filter((line) => line.kind === "extra").map((line) => `${UNDERSTOOD_EXTRA_LABELS[(line as { fact: keyof typeof UNDERSTOOD_EXTRA_LABELS }).fact]}: ${(line as { words: string }).words}`);
+  check("15. page 2 lists \"Contract price: $6,000\" and \"Paid so far: $2,000\"", shownOnPageTwo.includes("Contract price: $6,000") && shownOnPageTwo.includes("Paid so far: $2,000"), JSON.stringify(shownOnPageTwo));
+  const shownOnCasePage = heldExtraLines(afterPageOne).map((line) => `${line.label}: ${line.value}`);
+  check("15. the case page lists the same two lines in the same words", shownOnCasePage.includes("Contract price: $6,000") && shownOnCasePage.includes("Paid so far: $2,000"), JSON.stringify(shownOnCasePage));
+  const invented = figureRecord([{ fact: "contractPrice", value: "6500", quote: PRICE_QUOTE }, { fact: "amountPaid", value: "2026", quote: "i started work on november3 2026 and we signed" }]);
+  check("15. a figure its quote does not write, or a year, is never held", !invented.storyStated?.contractPrice && !invented.storyStated?.amountPaid, JSON.stringify(invented.storyStated));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

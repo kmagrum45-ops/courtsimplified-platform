@@ -58,6 +58,35 @@ on main for the words on screen.
   1800 ... I want this thrown out."): "wants" = "I want this thrown out.", never the money claimed against them.
 - src/lib/case-system/dates.ts (from #711, fix/b0-dates, which this branch is built on: "november3 2026" read as that day)
 
+## Owner's answer 4 (8 Dec 2026): paid and owed figures, each with its quote
+
+The fact: the contract price and the money already paid, as figures (story b0: contract $6,000, deposit $2,000 paid; the
+$4,000 owed is the existing `amount`). Two new facts, `contractPrice` and `amountPaid`, type "amount", read by the AI
+reading only (no rules reader reads them). Searched: grep `claimAgainst` (the one amount-typed stated extra already
+there, the pattern these follow) over src/ and app/, 13 places; grep "contract price", "paid so far", "price agreed" over
+src/ and app/: no screen shows these figures today (claim-type catalogue text only).
+
+- Read (the fact list given to the model): src/lib/case-system/caseFile/readingStated.ts `READ_FACTS` (readFactsCatalogue,
+  understandCase.ts:744 and :757).
+- Worked out: src/lib/case-system/flow/storyStated.ts `STATED_EXTRAS` (:43), `READING_ONLY_FACTS` (:55), `withStoryStated`
+  (:205-213: a figure held as "$6,000", formatAmount).
+- Stored: `record.storyStated` (src/lib/case-system/caseFile/caseFile.ts:91); the person's answer under the fact's own id
+  (`extraAnswerId`).
+- Declared: caseFile/factMeanings.ts, factRecord.ts, factRegistry.ts, factsOfQuestion.ts (CaseFact), factTypes.ts.
+- Label: src/lib/case-system/copy/flowCopy.ts `UNDERSTOOD_EXTRA_LABELS` ("Contract price", "Paid so far").
+- Shown: page 2, app/builder/_flow/CaseTogether.tsx:142 (reviewLines.ts:59, every extra); the case page,
+  app/cases/_components/CaseFilePanel.tsx:189 (storyLines.ts:124, every extra); page 1's offers, missingFacts.ts:184.
+- Owner: the reading (checkedStated: the figure must be written in its quote and not be part of a date), held through
+  storyReadOf like every other stated fact.
+- Found and fixed while proving it: the gate took "2000" in "she gave me 2000 to start the job as a deposit" for a year
+  (findDates reads a lone four-digit figure as a year) and dropped the deposit. readingStated.ts `isPartOfDate` now rules
+  a figure out only for a date with a month or a day. Risk, listed: a quote about money that also names a lone year ("in
+  2024 she paid me") could hold that year as a figure if the reading gives it as one; the value is still checked against
+  the quote and shown with its quote.
+- Proof (no model, no browser): test:reading-stated 15: held as "$6,000" and "$2,000" with their story quotes; page 2's
+  list (reviewLines) and the case page's (heldExtraLines) both show "Contract price: $6,000" and "Paid so far: $2,000";
+  a figure the quote does not write, or a year, is never held. The live pages are NOT PROVEN until the judge runs.
+
 ## Owner's answer 1 (8 Dec 2026): one owner per fact decides the source; no page reads either source directly
 
 The owner exists: `storyReadOf` (src/lib/case-system/flow/storyStated.ts:64): the checked reading first (`readStated`,

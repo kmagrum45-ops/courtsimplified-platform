@@ -49,6 +49,8 @@ export const FACT_MEANINGS: Readonly<Record<CaseFact, string>> = {
   twentyDaysPassed: "whether twenty days have passed since the defendant was served",
   notedInDefault: "for a plaintiff, how and when the defendant was served and whether default was asked for",
   claimAgainst: "the amount the other side claims against the person, shown beside the person's own claim",
+  contractPrice: "the price agreed for the work or goods, as a figure",
+  amountPaid: "money already paid toward it (a deposit or part payment), as a figure",
   responseFacts: "which facts in the claim the person being sued agrees and disagrees with",
   admission: "any part of the claim the person being sued accepts owing",
   completionDate: "the date agreed for the work to be finished",

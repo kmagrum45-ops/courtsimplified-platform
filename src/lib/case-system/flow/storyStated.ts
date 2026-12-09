@@ -19,6 +19,7 @@
  * Pure: no React, no network, no AI call. States no law.
  */
 import { amountNumber } from "../format/dollarFigures";
+import { formatAmount, parseRecordedAmount } from "../format/recordedAmount";
 import { claimsOfStory } from "../caseFile/amounts";
 import type { CaseFile, Slot, SlotFact } from "../caseFile/caseFile";
 import { slotStatus } from "../caseFile/factStatus";
@@ -40,7 +41,11 @@ export const STATED_FACTS = ["claimKind", "amount", "whenHappened", "wants", "ot
  * letter, 26 Nov 2026), held as the person's answer under the fact's own id (caseFile.ts file.answers). */
 // "responseFacts" (3 Dec 2026, story 17): the person being sued's own side ("the money was a gift for my birthday") was
 // filed under "What was agreed" and the question asked cold; offered from the story for the person being sued only.
-export const STATED_EXTRAS = ["paymentHistory", "settlementEfforts", "completionDate", "responseFacts", "claimAgainst"] as const;
+// "contractPrice", "amountPaid" (B0, site owner's answer 4, 8 Dec 2026): the agreed price and the money paid as figures,
+// each with its quote (story b0: contract $6,000, deposit $2,000 paid); held as "$6,000" (withStoryStated).
+export const STATED_EXTRAS = ["paymentHistory", "settlementEfforts", "completionDate", "responseFacts", "claimAgainst", "contractPrice", "amountPaid"] as const;
+/** The stated extras that are figures, held as money ("$6,000"), never as the words the reading wrote ("6000"). */
+const FIGURE_EXTRAS: ReadonlySet<string> = new Set(["contractPrice", "amountPaid"]);
 /** The id an extra's answer is kept under: its question's when a question asks it, else the fact's own. */
 export const extraAnswerId = (fact: (typeof STATED_EXTRAS)[number]) => (fact === "completionDate" ? "sc-contractor-completion-date" : fact === "responseFacts" ? "sc-defendant-response-facts" : fact);
 export const extraAnswerOf = (record: Pick<CaseFile, "answers">, fact: (typeof STATED_EXTRAS)[number]) => record.answers?.[extraAnswerId(fact)]?.trim() ?? "";
@@ -52,7 +57,7 @@ export const extraAnswerOf = (record: Pick<CaseFile, "answers">, fact: (typeof S
  * dates, what the person wants, their evidence, a defence not filed, telling a contractor first (asked only for a
  * contractor's case) and what was agreed (6 of 7) right, so those stay with it where the checked reading gives nothing.
  */
-export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "paymentHistory", "settlementEfforts", "responseFacts"]);
+export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "paymentHistory", "settlementEfforts", "responseFacts", "contractPrice", "amountPaid"]);
 
 /**
  * WHAT THE STORY STATES, THE ONE READING FOR EVERY PAGE (3 Dec 2026), read from the case record: the checked AI reading's
@@ -209,7 +214,10 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
     if (sharing.has(fact)) continue;
     // A fact only one side gives (the facts the person being sued disagrees with) is never offered to the other side.
     if (!factApplies(fact, contextOfFile(record))) continue;
-    extras[fact] = { value: words(found.value), quote: storyWords(story, found.quote, words(found.value)) };
+    const figure = FIGURE_EXTRAS.has(fact) ? parseRecordedAmount(words(found.value)) : null;
+    if (FIGURE_EXTRAS.has(fact) && figure === null) continue;
+    const value = figure !== null ? formatAmount(figure) : words(found.value);
+    extras[fact] = { value, quote: figure !== null ? found.quote : storyWords(story, found.quote, value) };
   }
   // Always set in the flow (even empty): a file with no storyStated is not a flow file (caseFile/amounts.ts claimsOf).
   next.storyStated = extras;

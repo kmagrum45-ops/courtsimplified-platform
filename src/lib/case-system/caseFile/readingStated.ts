@@ -31,12 +31,16 @@ export const READ_FACTS = {
   whenHappened: { type: "date", means: "when the events the claim is about happened" },
   // B0 (site owner's live test, 8 Dec 2026, story b0): "they refuse to pay me the 4000 they owe me" is the outcome the person
   // suing asks for, and the reading returned no "wants" for it (one reading, 8 Dec: five facts kept, none dropped, no
-  // "wants"), so page 1 asked "What outcome are you asking the court to order?" blank. Never for the person being sued: money
+  // "wants"), so page 1 asked the outcome question (sc-remedy-sought) blank. Never for the person being sued: money
   // the other side says they owe is not what they want.
   wants: { type: "words", means: "what the person wants (their outcome). For the person bringing the claim, money they say they are owed and not paid is what they want: quote the words that say it is owed" },
   agreementTerms: { type: "words", means: "what was agreed between the parties" },
   evidence: { type: "words", means: "the evidence the person says they have (documents, photos, messages, witnesses)" },
   paymentHistory: { type: "words", means: "what has been paid, and what has not" },
+  // B0, site owner's answer 4 (8 Dec 2026): the paid and agreed figures as figures, each with its quote (story b0: a
+  // contract "for the amount of 6000", a deposit "she gave me 2000"); the amount owed is `amount`.
+  contractPrice: { type: "amount", means: "the price agreed for the work or goods (the contract price), as a figure" },
+  amountPaid: { type: "amount", means: "money already paid toward it (a deposit or part payment), as a figure" },
   settlementEfforts: { type: "words", means: "what the person did to settle or ask for payment before going to court" },
   defenceFiled: { type: "yes-no", means: "whether a defence has been filed in the case" },
   noticeToContractor: { type: "yes-no", means: "whether the person told the contractor about the problem and asked them to fix, finish or refund" },
@@ -156,7 +160,9 @@ const MONEY_WORDS = /\b(?:pay|paid|pays|paying|owe|owes|owed|owing|deposit|gave|
 const BARE_FIGURE = /(?<![\d$.,])(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d{2,}(?:\.\d{1,2})?)(?![\d,])/g;
 /** Whether a figure is part of a date the quote writes ("november3 2026", "2026-11-03"): never an amount. */
 function isPartOfDate(quote: string, at: number, figure: string): boolean {
-  return findDates(quote).some((date) => {
+  // A date with a month or a day only: a lone four-digit figure reads as a year ("she gave me 2000 to start the job as a
+  // deposit", story b0), and a year alone cannot be told from a sum; a year beside a month ("november3 2026") is a date.
+  return findDates(quote).filter((date) => date.precision !== "year").some((date) => {
     const start = quote.indexOf(date.source);
     return start >= 0 && at >= start && at + figure.length <= start + date.source.length;
   });

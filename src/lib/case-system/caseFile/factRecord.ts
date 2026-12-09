@@ -54,6 +54,8 @@ export const FACT_IDS = [
   "ownClaimAmount", "ownClaimFor", "ownClaimAgainst", "ownClaimConnection",
   // The claim against the person beside their own claim, offered once from the story (caseFile/amounts.ts).
   "claimAgainst",
+  // The agreed price and the money paid as figures, from the story (B0, site owner's answer 4, 8 Dec 2026).
+  "contractPrice", "amountPaid",
 ] as const;
 export type FactId = (typeof FACT_IDS)[number];
 // FACT_IDS and factsOfQuestion's CaseFact are the same set: a fact added to one and not the other fails to compile.
