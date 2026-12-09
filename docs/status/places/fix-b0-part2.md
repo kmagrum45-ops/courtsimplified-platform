@@ -20,6 +20,8 @@ Searched: grep `amountPaid`, `Paid so far`, `UNDERSTOOD_EXTRA_LABELS` and `extra
   "$2,000" and the reading's quote in `record.storyStated.amountPaid`); the person's answer under its own id.
 - The source sentence, worked out once: src/lib/case-system/caseFile/flowAnswers.ts `extraSourceOf` (new; the story
   sentence holding the figure's quote), read by both lists below.
+- Carried: src/lib/case-system/flow/reviewLines.ts (page 2's extra lines gain `source`) and
+  src/lib/case-system/caseFile/storyLines.ts heldExtraLines (the case page's, the same `source`).
 - Shown: page 2, app/builder/_flow/CaseTogether.tsx:142-151 (reviewLines.ts:59, every extra); the case page,
   app/cases/_components/CaseFilePanel.tsx:197 (storyLines.ts:124 heldExtraLines, every extra).
 - Words beside the figure: src/lib/case-system/copy/flowCopy.ts `STORY_SAYS` (new), the same form as the claim against
