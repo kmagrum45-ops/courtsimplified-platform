@@ -80,7 +80,10 @@ export function otherPartyAiLabel(count: number): string {
 export function otherPartyOf(file: (Pick<CaseFile, "parties" | "otherParty"> & Partial<Pick<CaseFile, "otherPartyDescribed">>) | null | undefined, olderCopy = ""): HeldOtherParty {
   const held = heldOtherPartyOf(file, olderCopy);
   if (held.held || held.settled || !file?.otherPartyDescribed?.value) return held;
-  return { ...held, described: `${file.otherPartyDescribed.value} (${OTHER_PARTY_NO_NAME})` };
+  // A line begins with a capital (the acceptance rule "capital"; full run 48231823936, story 18: "your neighbour (name not
+  // given)" began four pages' lines in lowercase).
+  const words = file.otherPartyDescribed.value;
+  return { ...held, described: `${words.charAt(0).toUpperCase()}${words.slice(1)} (${OTHER_PARTY_NO_NAME})` };
 }
 function heldOtherPartyOf(file: Pick<CaseFile, "parties" | "otherParty"> | null | undefined, olderCopy: string): HeldOtherParty {
   // No case file loaded: only the older copy can say.

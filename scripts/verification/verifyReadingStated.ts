@@ -276,11 +276,17 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   check("14. a year beside a month is never an amount", year.kept.length === 0);
   const noMoney = checkedStated([{ fact: "amount", value: "$32", quote: "we finished the 32 tiles on the floor" }], "we finished the 32 tiles on the floor and left.");
   check("14. a bare figure in a quote that says nothing of money is never an amount", noMoney.kept.length === 0);
-  // The kind: the reading's best fit, when it names several (B0: "What kind of dispute is this?" was asked blank).
-  const sections = { story: { text: B0 }, home: { readFrom: B0, understood: { understanding: { stated: [], missing: [], kinds: ["sc-claim-unpaid-debt-services", "sc-claim-contract-breach"] } } } };
-  const record = withStoryStated(caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000617", courtPath: "small-claims", revision: "r", sections } as unknown as Checkpoint), { story: B0, reading: readingOfSections(sections, B0), signedIn: true });
-  const answers = storyAnswers(record);
-  check("14. page 1 takes the reading's best-fitting kind when it names several", answers["sc-orient-dispute-category"] === (record.kindsThatFit ?? [])[0] && Boolean(answers["sc-orient-dispute-category"]), JSON.stringify({ kinds: record.kindsThatFit, kind: answers["sc-orient-dispute-category"] }));
+  // The kind: written only when the reading names exactly one; several wait for the person (full run 48231823936 on #713:
+  // taking the first of several made story 13 WRONG; two readings each of stories 13 and 15, 9 Dec 2026, showed no order
+  // rule right for both). Real kinds on the site's list, so the check cannot pass by a kind being filtered out.
+  const kindRecord = (kinds: string[]) => {
+    const sections = { story: { text: B0 }, home: { readFrom: B0, understood: { understanding: { stated: [], missing: [], kinds } } } };
+    return withStoryStated(caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000617", courtPath: "small-claims", revision: "r", sections } as unknown as Checkpoint), { story: B0, reading: readingOfSections(sections, B0), signedIn: true });
+  };
+  const several = storyAnswers(kindRecord(["sc-claim-unpaid-debt-services", "sc-claim-business-to-business-invoice"]));
+  check("14. a reading naming several kinds writes none: page 1 asks, with the reading's kinds offered first", several["sc-orient-dispute-category"] === undefined, JSON.stringify(several));
+  const one = storyAnswers(kindRecord(["sc-claim-homeowner-wont-pay-contractor"]));
+  check("14. a reading naming one kind writes it", one["sc-orient-dispute-category"] === "sc-claim-homeowner-wont-pay-contractor", JSON.stringify(one));
 
   // 15. B0, the site owner's answer 4 (8 Dec 2026): the paid and agreed figures as figures, each with its quote, on page 2's
   // list (reviewLines) and the case page's (storyLines), both from the record's one copy (storyStated).
@@ -306,7 +312,7 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   check("16. a name, a bracketed label or a sentence is never a description", describedAsYours("Jordan Testfield") === null && describedAsYours("[the other party]") === null && describedAsYours("the woman who hired me for the bathroom job last month") === null);
   const unnamed = figureRecord([{ fact: "otherPartyDescribed", value: "a client", quote: "i did some work for a client and they refuse to pay me the 4000 they owe me." }]);
   const unnamedOther = otherPartyOf(unnamed);
-  check("16. no name given: every page's line reads \"your client (name not given)\", and no form box takes it", unnamedOther.described === "your client (name not given)" && !unnamedOther.held && unnamedOther.list.length === 0 && unnamedOther.words === "", JSON.stringify(unnamedOther));
+  check("16. no name given: every page's line reads \"Your client (name not given)\", and no form box takes it", unnamedOther.described === "Your client (name not given)" && !unnamedOther.held && unnamedOther.list.length === 0 && unnamedOther.words === "", JSON.stringify(unnamedOther));
   const named = { ...unnamed, parties: { ...unnamed.parties, recorded: true, list: [...unnamed.parties.list, { id: "other-1", side: "other" as const, details: { fullName: "Jordan Testfield" }, unsure: [] }] } };
   const namedOther = otherPartyOf(named);
   check("16. once a name is given, the name shows and the description does not", namedOther.held && namedOther.words === "Jordan Testfield" && namedOther.described === "", JSON.stringify(namedOther));

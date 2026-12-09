@@ -49,7 +49,15 @@ on main for the words on screen.
 
 - src/lib/case-system/caseFile/readingStated.ts (a figure with no "$" kept when its quote is about money, never a date
   part; a figure is one word whatever its "$" or commas, so "the $4,000 they owe" is in "pay me the 4000 they owe me")
-- src/lib/case-system/flow/storyAnswers.ts (the kind: the reading's best-fitting kind, not only when it names one)
+- src/lib/case-system/flow/storyAnswers.ts (the kind: TRIED and taken back, 9 Dec 2026. "The reading's first kind" made
+  story 13 WRONG on five pages in full run 48231823936; two readings each gave story 13 ["sc-claim-unpaid-debt-services",
+  "sc-claim-contractor-poor-or-incomplete-work"] (its key, "a homeowner will not pay the contractor", in neither) and
+  story 15 ["sc-claim-unpaid-debt-services", "sc-claim-business-to-business-invoice"] (key: the first), so no order
+  rule is right for both. Back to main's rule: one kind read is written; several, page 1 asks with the reading's kinds
+  offered first. Story b0's kind (two kinds read) is asked on page 1 until the review page, B0 part 3, where the person
+  confirms it. Only the header comment differs from main.)
+- src/lib/case-system/caseFile/otherParty.ts (also: the description begins with a capital, "Your client (name not
+  given)": full run 48231823936, story 18, "your neighbour (name not given)" began lines in lowercase on six pages)
 - src/lib/case-system/caseFile/readingStated.ts:32-36 `READ_FACTS.wants` (the outcome): the reading returned no "wants" for
   story b0, so nothing was dropped by a gate; the fact list given to the model (readFactsCatalogue, understandCase.ts:744
   and :757, the only readers of this text) now says that, for the person bringing the claim, money they say is owed and
