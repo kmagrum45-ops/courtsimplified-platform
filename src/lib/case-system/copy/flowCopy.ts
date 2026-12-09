@@ -71,6 +71,8 @@ export const STORY_CONFIRM_YES = "Yes, this is right";
 export const STORY_CONFIRMED = "Confirmed. These are now your answers.";
 /** A worked-out date whose sentence is already quoted on the page (flow/storyNotes.ts: each sentence quoted once). */
 export const WORKED_OUT_NOT_CONFIRMED = "(worked out from your story, not yet confirmed)";
+/** The step's dates box beside a day read from the story and not yet confirmed: never asked again, counted once confirmed. */
+export const DATE_WAITS_FOR_CONFIRM = "Once you confirm it under “Your case, together”, we count your deadline from it.";
 /** The person's own details on "What we have so far" (caseFile/storyLines.ts heldExtraLines). */
 /** The person's own name on "What we have so far" (heldExtraLines; 30 Nov 2026, sizing cause 4). */
 export const OWN_NAME_LABEL = "Your name";

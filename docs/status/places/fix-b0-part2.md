@@ -597,3 +597,36 @@ PROVEN on screen on 41db6cb6 (judge, scratchpad judge-p4r1, page 2): every line 
 quote (b0 and C: when it happened, the amount, what you want, the evidence, what was agreed, what was paid), and b0's
 agreed date shows "worked out from". The same capture shows the repeat this section fixes (C: one sentence quoted four
 times).
+
+Found by the judge on 61c9dce6 (story 1, page 2) and FIXED: a fact held in the story's own sentence (the evidence line
+"On April 20, 2026 I sent them a demand letter by email …") was followed by the same sentence quoted. The note-maker now
+takes the words the line shows (`pending(mark, shown)`, `says(sentence, shown)`), and every call above passes them; a
+sentence the line already shows is not quoted again. Check: test:reading-stated 21 (fails when the shown words are
+ignored); a short figure on its line never hides a longer sentence's quote.
+
+## The fact (full run 48382773729 on 61c9dce6, ASKED TWICE 0 -> 8): a story date waiting for "Yes" is asked again
+
+Stories 3, 7, 8, 8-stop-and-review, 9, 16 and 19: the story gives the day it happened; page 2 shows it "from your story,
+not yet confirmed", and the step's "Work out your dates" below asks "On what day did the thing your claim is about
+happen?" with an empty box (page 2 and the case page). The box counts from the case file's dates without the unconfirmed
+ones (withCaseFileDates over confirmedOnly, the part 3 rule), so a held story date looked missing and was asked.
+Both rules hold: it is never asked twice, and it counts no deadline until confirmed.
+
+Every place the step's date questions are asked: app/builder/_components/StageAnswerPanel.tsx (the dates box, one
+component), shown on page 2 (app/builder/page.tsx:2016, :2278) and the case page (app/cases/[id]/page.tsx:292). Searched:
+the question's words ("On what day did the thing your claim is about happen", deadlineEvents.ts:384), "Work out your
+dates", `dateQuestions`, `questionStatus(` in the panel.
+
+FIXED in the one component: a date question whose fact is held from the story and not yet confirmed shows the held day,
+"(from your story, not yet confirmed)" (flow/storyNotes.ts `storyNoteWithoutQuote`: the page quotes the sentence on its
+"When it happened" line already) and that the deadline is counted once it is confirmed (copy: DATE_WAITS_FOR_CONFIRM);
+no box, no count. After "Yes, this is right" the day is confirmed and counted as any held day.
+
+## Found by the same run: 85 right amounts counted WRONG by the agreement reader (a fault in the measure, not the pages)
+
+tests/browser/acceptance/agreement.ts `normalize` read every "$" figure in a cell, so "$12,500 (from your story, not yet
+confirmed: “I want my $12,500 deposit back …”)" became "$12,500+$12,500" against the key's $12,500: 85 amount cells WRONG
+on 61c9dce6 with the right amount on every page. FIXED in the measure: `withoutStoryNote` drops the site's note before
+comparing; its openings are built from the site's own words (copy/flowCopy.ts), so a wording change follows. A wrong
+amount beside a note is still WRONG. Check: test:acceptance-rules (verifyAgreementTable.ts, "the site's note beside a
+story value is not the value").

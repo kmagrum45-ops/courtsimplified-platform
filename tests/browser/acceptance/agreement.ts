@@ -18,6 +18,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { STORY_NOT_CONFIRMED, STORY_SAYS, WORKED_OUT_FROM, WORKED_OUT_NOT_CONFIRMED } from "../../../src/lib/case-system/copy/flowCopy";
 
 export const AGREEMENT_FACTS = ["side", "otherParty", "date", "where", "office", "amount", "kind", "form", "fee"] as const;
 export type AgreementFact = (typeof AGREEMENT_FACTS)[number];
@@ -141,8 +142,23 @@ export function roleOfSide(words: string): string {
   return /plaintiff|started this case|suing|bringing|claimant/i.test(words) ? "bringing" : /defendant|being sued|responding|served/i.test(words) ? "responding" : "";
 }
 
+/**
+ * The site's note beside a value read from the story is not the value: "$12,500 (from your story, not yet confirmed: “I want my
+ * $12,500 deposit back …”)" shows the amount $12,500 once. Read with its note, the quote's own figures made it "$12,500+$12,500"
+ * and 85 amount cells WRONG on 61c9dce6 (full run 48382773729) with the right amount on every page. The notes' openings come from
+ * the site's own words (copy/flowCopy.ts), so a change of wording changes this too.
+ */
+const STORY_NOTE_OPENINGS = [STORY_NOT_CONFIRMED("").slice(0, -1), WORKED_OUT_NOT_CONFIRMED.slice(0, -1), WORKED_OUT_FROM("").split("“")[0], STORY_SAYS("").split("“")[0]];
+export function withoutStoryNote(words: string): string {
+  const at = Math.min(...STORY_NOTE_OPENINGS.map((opening) => words.indexOf(opening)).filter((index) => index >= 0));
+  if (!Number.isFinite(at)) return words;
+  const close = words.lastIndexOf(")");
+  return close > at ? `${words.slice(0, at)}${words.slice(close + 1)}`.replace(/\s+/g, " ").trim() : words.slice(0, at).trim();
+}
+
 /** The comparison form of words, by fact: amounts by their digits, dates by their day, sides by their role, the rest by their letters. */
-export function normalize(fact: AgreementFact, words: string): string {
+export function normalize(fact: AgreementFact, rawWords: string): string {
+  const words = withoutStoryNote(rawWords);
   if (isUnknown(words)) return "unknown";
   if (fact === "amount" || fact === "fee") { const money = moneyOf(words); return money.length ? money.sort().join("+") : squash(words).toLowerCase(); }
   if (fact === "date") return isoOfDate(words) ?? squash(words).toLowerCase().replace(/[.,]/g, "");

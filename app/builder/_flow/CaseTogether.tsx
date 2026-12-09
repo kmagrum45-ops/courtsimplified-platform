@@ -163,8 +163,8 @@ export function WhatWeHave() {
             <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{group.map((each) => (each.kind === "slot" ? FACT_LABEL[each.fact] : each.label)).join(LABELS_TOGETHER)}</dt>
             <dd className="text-[#16302b]"><span {...(line.kind === "slot" && line.fact === "side" ? { "data-fact": "side" } : line.kind === "slot" && dateSlotOf(line.fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(line.fact) } : {})}>{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : line.words}</span>{(() => {
               const mark = group.find((each) => each.pending)?.pending;
-              if (mark) return <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(mark)}</span>;
-              const said = line.kind === "extra" && line.source ? notes.says(line.source) : null;
+              if (mark) return <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(mark, line.kind === "slot" && line.notAnswered ? "" : line.words)}</span>;
+              const said = line.kind === "extra" && line.source ? notes.says(line.source, line.words) : null;
               return said ? <span data-testid="flow-review-source" className="text-[#4d675f]"> {said}</span> : null;
             })()}</dd>
             {/* A fact the start answers gave (the day the papers were served: "situation:received") is changed with the start
@@ -181,7 +181,7 @@ export function WhatWeHave() {
           return against ? (
             <div data-testid="flow-review-line" data-fact="amount" data-claim="against" className="rounded-xl border border-[#e3ede8] p-3">
               <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{AMOUNT_AGAINST_LABEL}</dt>
-              <dd className="text-[#16302b]">{against.value}{againstPending ? <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(againstPending)}</span> : against.confirmed ? null : <span className="text-[#4d675f]"> (the story says: &ldquo;{against.quote.trim()}&rdquo;; not confirmed yet)</span>}</dd>
+              <dd className="text-[#16302b]">{against.value}{againstPending ? <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(againstPending, against.value)}</span> : against.confirmed ? null : <span className="text-[#4d675f]"> (the story says: &ldquo;{against.quote.trim()}&rdquo;; not confirmed yet)</span>}</dd>
               {against.confirmed || againstPending ? <WordsChange answerId={extraAnswerId("claimAgainst")} label={AMOUNT_AGAINST_LABEL} current={against.value} testId="claimAgainst" /> : null}
             </div>
           ) : null;

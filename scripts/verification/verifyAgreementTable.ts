@@ -48,6 +48,14 @@ check("normalisation: the same amount, day and side in other words are one value
   assert.equal(roleOfSide("Prospective plaintiff"), roleOfSide("Bringing the case"));
   assert.notEqual(normalize("amount", "$1,800"), normalize("amount", "$3,000"));
 });
+check("the site's note beside a story value is not the value (61c9dce6: 85 right amounts read WRONG through their quote)", () => {
+  assert.equal(normalize("amount", "$12,500 (from your story, not yet confirmed: “I want my $12,500 deposit back, plus interest.”)"), normalize("amount", "$12,500"));
+  assert.equal(normalize("amount", "$1,850 (from your story, not yet confirmed)"), normalize("amount", "$1,850"));
+  assert.equal(normalize("date", "November 2, 2026 (worked out from: “we signed a contract the day before”; not yet confirmed)"), normalize("date", "November 2, 2026"));
+  assert.equal(normalize("amount", "$2,000 (the story says: “She paid me $3,000 less.”)"), normalize("amount", "$2,000"));
+  // A wrong amount is still wrong with a note beside it.
+  assert.notEqual(normalize("amount", "$1,800 (from your story, not yet confirmed: “I want $3,000.”)"), normalize("amount", "$3,000"));
+});
 const pagesOf = (cells: Record<string, Record<string, string>>) => Object.fromEntries(AGREEMENT_STEPS.map((step) => [step, Object.fromEntries(Object.entries(cells[step] ?? {}).map(([fact, words]) => [fact, { "": words }]))])) as Parameters<typeof classify>[0];
 check("SAME, DIFFERENT with both wordings, and not shown", () => {
   const table = classify(pagesOf({ "Page 2": { amount: "$3,000" }, "Case page": { amount: "$1800.00" }, "After refresh": { amount: "$1,800" } }), {}, { given: {} });

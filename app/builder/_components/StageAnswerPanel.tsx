@@ -5,7 +5,7 @@ import { sideWordsOf } from "@/src/lib/case-system/parties/parties";
 import { periodUnit } from "../../../src/lib/content-library/periodWords";
 import { limitationWhat } from "../../../src/lib/case-system/results/scResults";
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
-import { questionStatus } from "../../../src/lib/case-system/caseFile/factStatus";
+import { questionStatus, storyDayWaiting } from "../../../src/lib/case-system/caseFile/factStatus";
 import { slotText, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
 import { courtCityOf, rightCourtCityOf, WRONG_PLACE_STEP } from "../../../src/lib/case-system/caseFile/courtCity";
 import { factsOfQuestion } from "../../../src/lib/case-system/caseFile/factsOfQuestion";
@@ -184,7 +184,8 @@ import { ADD_EXACT_DATE, ADD_IT_LATER, DONT_KNOW_EXACT_DAY, HELD_ROUGH_DATE, HEL
 import { FACT_LABEL } from "@/app/_components/ChangeAnswer";
 import { useOfferChoices } from "@/app/_components/offerChoiceSave";
 import { exactDayKey } from "@/src/lib/case-system/caseFile/offerChoice";
-import { NOT_KNOWN_YET, READING_PROGRESS } from "@/src/lib/case-system/copy/flowCopy";
+import { DATE_WAITS_FOR_CONFIRM, NOT_KNOWN_YET, READING_PROGRESS } from "@/src/lib/case-system/copy/flowCopy";
+import { storyNoteWithoutQuote } from "@/src/lib/case-system/flow/storyNotes";
 import { withoutOtherSidesStep } from "@/src/lib/content-library/sideOwnSentences";
 
 export function orderGroupsForReader<T extends { side: string; label: string }>(
@@ -2052,6 +2053,18 @@ export default function StageAnswerPanel({
           </p>
           <div className="mt-3 space-y-4">
             {result.dateQuestions!.map((question) => {
+              // A day held from the story and not yet confirmed (site owner, 9 Dec 2026): shown as held, never asked again,
+              // and counted only once it is confirmed under "Your case, together" (full run 48382773729: asked twice on page
+              // 2 and the case page). Its line above quotes the sentence, so the note here does not (flow/storyNotes.ts).
+              const waiting = !dateAnswers[question.id] ? storyDayWaiting(file, question.id) : null;
+              if (waiting?.slot.storyPending) {
+                return (
+                  <p key={question.id} data-testid="stage-answer-date-pending" data-fact={waiting.fact} className="text-sm text-[#16302b]">
+                    <span className="font-semibold">{shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span>{" "}
+                    {slotText(waiting.slot, formatIso)} <span className="text-[#8a4b12]">{storyNoteWithoutQuote(waiting.slot.storyPending)}</span> {DATE_WAITS_FOR_CONFIRM}
+                  </p>
+                );
+              }
               if ((laterDates.includes(question.id) || questionStatus(file, question.id) === "settled") && !dateAnswers[question.id] && !openedLater[question.id]) {
                 // A rough time the record holds for this question's fact ("January 2026") is shown as the record words it,
                 // "January 2026 (day not given yet)", never "Not answered yet" (Chrome, test of #561, 1.13: the case

@@ -180,7 +180,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
                 {/* A date line carries its slot (dateSlots.ts, #685); the side is tagged on the row above (#683). */}
                 <span {...(dateSlotOf(fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(fact) } : {})}>{asLine(shownValue(fact, file, stageLine))}</span>{" "}
                 {/* Read from the story, not yet the person's (site owner, 9 Dec 2026): confirmed on "Your case, together". */}
-                {group.map((each) => file[each].storyPending).find(Boolean) ? <><span data-testid="case-file-pending" className="text-[#8a4b12]">{notes.pending(group.map((each) => file[each].storyPending).find(Boolean)!)}</span>{" "}</> : null}
+                {group.map((each) => file[each].storyPending).find(Boolean) ? <><span data-testid="case-file-pending" className="text-[#8a4b12]">{notes.pending(group.map((each) => file[each].storyPending).find(Boolean)!, asLine(shownValue(fact, file, stageLine)))}</span>{" "}</> : null}
                 {slot.state === "unsure" && STEP_PAGE_DATES.has(fact) ? (
                   // A rough time given ("July 2026"), the day not known: added on the step page below, where it is folded.
                   <Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">Add it with your next step</Link>
@@ -196,13 +196,13 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
           // The claim against the person, beside their own amount (caseFile/amounts.ts): both held, both shown.
           <div className="contents" data-testid="case-file-line" data-fact="amount" data-claim="against">
             <dt className="font-semibold text-[#10231f]">{AMOUNT_AGAINST_LABEL}</dt>
-            <dd>{claims.against.value}{file.storyPendingAnswers?.claimAgainst ? <span data-testid="case-file-pending" className="text-[#8a4b12]"> {notes.pending(file.storyPendingAnswers.claimAgainst)}</span> : claims.against.confirmed ? null : <span className="text-[#4f685f]"> (the story says: &ldquo;{claims.against.quote.trim()}&rdquo;; not confirmed yet)</span>}{" "}<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link></dd>
+            <dd>{claims.against.value}{file.storyPendingAnswers?.claimAgainst ? <span data-testid="case-file-pending" className="text-[#8a4b12]"> {notes.pending(file.storyPendingAnswers.claimAgainst, claims.against.value)}</span> : claims.against.confirmed ? null : <span className="text-[#4f685f]"> (the story says: &ldquo;{claims.against.quote.trim()}&rdquo;; not confirmed yet)</span>}{" "}<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link></dd>
           </div>
         ) : null}
         {extras.filter((line) => line.fact !== "claimAgainst" && (!line.joinedTo || !lines.includes(line.joinedTo))).map((line) => (
           <div key={line.fact} className="contents" data-testid="case-file-extra-line" data-fact={line.fact}>
             <dt className="font-semibold text-[#10231f]">{line.label}</dt>
-            <dd>{line.value}{line.pending ? <span data-testid="case-file-pending" className="text-[#8a4b12]"> {notes.pending(line.pending)}</span> : (() => { const said = line.source ? notes.says(line.source) : null; return said ? <span data-testid="case-file-source" className="text-[#4f685f]"> {said}</span> : null; })()}{" "}<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link></dd>
+            <dd>{line.value}{line.pending ? <span data-testid="case-file-pending" className="text-[#8a4b12]"> {notes.pending(line.pending, line.value)}</span> : (() => { const said = line.source ? notes.says(line.source, line.value) : null; return said ? <span data-testid="case-file-source" className="text-[#4f685f]"> {said}</span> : null; })()}{" "}<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link></dd>
           </div>
         ))}
         {/* The deadlines counted for the step, the same count as the next-step card (stepDeadlines.ts). */}

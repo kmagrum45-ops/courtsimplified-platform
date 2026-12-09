@@ -19,10 +19,14 @@ export type StoryNoteMark = { quote: string; workedOut?: true };
 const comparable = (text: string) => text.toLowerCase().replace(/[“”"‘’']/g, "").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "");
 
 export type StoryNotes = {
-  /** The note beside a fact held from the story, quoting only the sentences this page has not quoted yet. */
-  pending: (mark: StoryNoteMark) => string;
-  /** The story's sentence beside a confirmed figure (STORY_SAYS), or null when this page already quoted it. */
-  says: (sentence: string) => string | null;
+  /**
+   * The note beside a fact held from the story, quoting only the sentences this page has not shown yet. `shown`: the words
+   * the line itself shows, which are on the page too (a fact held in the story's own sentence, story 1's "On April 20,
+   * 2026 I sent them a demand letter …", is never quoted again beside itself: judge on 61c9dce6).
+   */
+  pending: (mark: StoryNoteMark, shown?: string) => string;
+  /** The story's sentence beside a confirmed figure (STORY_SAYS), or null when this page already shows it. */
+  says: (sentence: string, shown?: string) => string | null;
 };
 
 /** One page's story notes. Make it once per render; call it in the order the page shows its lines. */
@@ -38,14 +42,24 @@ export function storyNotesForPage(): StoryNotes {
     return fresh.join(" ");
   };
   return {
-    pending: (mark) => {
+    pending: (mark, shown = "") => {
+      notYetQuoted(shown);
       const quote = notYetQuoted(mark.quote);
       if (mark.workedOut && mark.quote.trim()) return quote ? WORKED_OUT_FROM(quote) : WORKED_OUT_NOT_CONFIRMED;
       return STORY_NOT_CONFIRMED(quote);
     },
-    says: (sentence) => {
+    says: (sentence, shown = "") => {
+      notYetQuoted(shown);
       const quote = notYetQuoted(sentence);
       return quote ? STORY_SAYS(quote) : null;
     },
   };
+}
+
+/**
+ * The note for a fact a page shows a second time, in a part of the page that is not its line (the step's dates box under
+ * "When it happened"): marked, never quoted again, since its line quotes the sentence (rules (f) and (p)).
+ */
+export function storyNoteWithoutQuote(mark: StoryNoteMark): string {
+  return mark.workedOut && mark.quote.trim() ? WORKED_OUT_NOT_CONFIRMED : STORY_NOT_CONFIRMED("");
 }

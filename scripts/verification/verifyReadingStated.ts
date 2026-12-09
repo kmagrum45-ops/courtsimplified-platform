@@ -50,7 +50,8 @@ import { COURT_OFFICE_QUESTION, courtOfficeOf } from "../../src/lib/case-system/
 import { fullDayIn } from "../../src/lib/case-system/casePosition";
 import { storyAnswerKey, storyHeldOf } from "../../src/lib/case-system/flow/storyAnswers";
 import { dateWorkedOut, dateWrittenIn } from "../../src/lib/case-system/caseFile/readingStated";
-import { storyNotesForPage } from "../../src/lib/case-system/flow/storyNotes";
+import { storyNotesForPage, storyNoteWithoutQuote } from "../../src/lib/case-system/flow/storyNotes";
+import { storyDayWaiting } from "../../src/lib/case-system/caseFile/factStatus";
 import { storyReadOf } from "../../src/lib/case-system/caseFile/missingFacts";
 import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
@@ -464,6 +465,12 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     const says = storyNotesForPage();
     check("21. the story's sentence beside a confirmed figure is quoted once too", says.says("She gave me 2000.") !== null && says.says("She gave me 2000.") === null);
     check("21. each page starts fresh: a second page quotes the sentence again", storyNotesForPage().pending({ quote: FRIDGE }).includes("Testfix"));
+    // A fact held in the story's own sentence is never quoted again beside itself (judge on 61c9dce6, story 1's evidence line).
+    const LETTER = "On April 20, 2026 I sent them a demand letter by email asking for the deposit back within 14 days, and they never replied.";
+    const own = storyNotesForPage();
+    const ownNote = own.pending({ quote: LETTER }, LETTER);
+    check("21. a line that shows the story's own sentence is not followed by the same sentence quoted", !ownNote.includes("demand letter") && ownNote.includes("from your story, not yet confirmed"), ownNote);
+    check("21. a short figure shown on its line never hides a longer sentence's quote", storyNotesForPage().pending({ quote: "I want my $12,500 deposit back." }, "$12,500").includes("deposit back"));
     // THE GUARD: no page quotes a story sentence its own way. Only the note-maker calls the quoting words (a new copy fails).
     const OWN_QUOTING = /\b(?:STORY_NOT_CONFIRMED|STORY_SAYS|WORKED_OUT_FROM)\s*\(/;
     const allowed = new Set(["src/lib/case-system/flow/storyNotes.ts", "src/lib/case-system/copy/flowCopy.ts"]);
@@ -537,6 +544,13 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("21. the held agreement with a worked-out day carries the mark page 2 shows \"worked out from\"", agreedMarks[agreedKey]?.workedOut === true, JSON.stringify(agreedMarks));
   const workedFile = caseFileOf(at({ initialAnswers: { [WHEN_Q]: "2026-11-02" }, storyHeld: { [WHEN_Q]: { value: "2026-11-02", quote: "we signed a contract the day before", workedOut: true } } }));
   check("21. a worked-out date not confirmed counts no deadline", !Object.values(dayQuestions(workedFile)).includes("2026-11-02") && workedFile.whenHappened.storyPending?.workedOut === true);
+  // Never asked twice (full run 48382773729: the step's dates box asked the day the story gave, on page 2 and the case page).
+  check("21. the step's dates box holds a story day waiting for \"Yes\": not asked, shown as held", storyDayWaiting(workedFile, "case-date-act-or-omission")?.fact === "whenHappened");
+  const dayConfirmed = caseFileOf(at({ initialAnswers: { [WHEN_Q]: "2026-11-02" }, storyHeld: {} }));
+  check("21. once confirmed it is an ordinary held day (counted, nothing waiting)", storyDayWaiting(dayConfirmed, "case-date-act-or-omission") === null && Object.values(dayQuestions(dayConfirmed)).includes("2026-11-02"));
+  const roughFile = caseFileOf(at({ initialAnswers: { [WHEN_Q]: "March 2026" }, storyHeld: { [WHEN_Q]: { value: "March 2026", quote: "In March 2026 I paid them." } } }));
+  check("21. a rough time from the story is not a waiting day: its own line asks the exact day once", storyDayWaiting(roughFile, "case-date-act-or-omission") === null);
+  check("21. the dates box note never quotes the sentence again", storyNoteWithoutQuote({ quote: "She said it on sept 14 2025." }) === "(from your story, not yet confirmed)" && storyNoteWithoutQuote({ quote: "we signed a contract the day before", workedOut: true }).startsWith("(worked out from your story"));
   // The property behind every check above: every form context is built in one place, and it and the deadline join read
   // only the confirmed file.
   const formContextSource = readFileSync("src/lib/case-system/forms/formContext.ts", "utf8");

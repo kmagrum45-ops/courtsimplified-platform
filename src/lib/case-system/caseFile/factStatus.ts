@@ -17,6 +17,7 @@
  */
 import { factOfAskedText, factsOfQuestion } from "./factsOfQuestion";
 import type { CaseFile, Slot, SlotFact } from "./caseFile";
+import { isRealIsoDate } from "../dates";
 
 export type FactStatus = "known" | "offer" | "ask" | "settled";
 /** The story reader's values, by fact (statedInStory). */
@@ -130,4 +131,20 @@ export function mayAskWords(file: CaseFile | null | undefined, words: string, op
 export function settledNotSure(file: CaseFile | null | undefined, fact: SlotFact): boolean {
   const slot = file?.[fact];
   return Boolean(slot && !slot.removed && slot.state === "unsure" && factStatus(file, fact) === "settled");
+}
+
+/**
+ * The full day a date question's fact holds from the story, not yet confirmed (site owner, 9 Dec 2026): the step's dates
+ * box shows it as held and never asks it again, and counts no deadline from it until it is confirmed (full run
+ * 48382773729: asked twice on page 2 and the case page). A rough time ("March 2026") is not one: it keeps its own line,
+ * which asks for the exact day once. Null when the question is answered, or holds nothing from the story.
+ */
+export function storyDayWaiting(file: CaseFile | null | undefined, questionId: string): { fact: SlotFact; slot: Slot } | null {
+  if (!file) return null;
+  for (const fact of factsOfQuestion(questionId)) {
+    if (!(fact in file)) continue;
+    const slot = file[fact as SlotFact];
+    if (slot?.storyPending && !slot.removed && typeof slot.value === "string" && isRealIsoDate(slot.value)) return { fact: fact as SlotFact, slot };
+  }
+  return null;
 }
