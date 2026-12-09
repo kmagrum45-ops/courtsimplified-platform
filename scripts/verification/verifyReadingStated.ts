@@ -65,6 +65,10 @@ import { payerOf } from "../../src/lib/case-system/caseFile/flowAnswers";
 import { namedAsBusiness } from "../../src/lib/case-system/caseFile/readingStated";
 import { extraAnswerId } from "../../src/lib/case-system/flow/storyStated";
 import { claimsOf } from "../../src/lib/case-system/caseFile/amounts";
+import { writeAnswer, type CaseWriteRecovery } from "../../app/_components/caseWrite";
+import { fillForm } from "../../src/lib/case-system/forms/formMap";
+import { FORM_10A } from "../../src/lib/case-system/forms/maps/form10A";
+import { FORM_BOX_WHY } from "../../src/lib/case-system/copy/formBoxCopy";
 import { describedAsYours, otherPartyOf } from "../../src/lib/case-system/caseFile/otherParty";
 
 let failed = 0;
@@ -451,6 +455,32 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("21. once confirmed, the court office fills its box", courtOfficeOf(confirmedCtx.file).held);
   const typedFile = caseFileOf(at({ initialAnswers: { ...answersOf, [AMOUNT_Q]: "5000" }, storyHeld: written }));
   check("21. a value the person changed is theirs at once (the story's mark no longer matches)", formContextOfFile(typedFile, []).amount === 5000 && !typedFile.amount.storyPending);
+  // THE REAL SAVE PATH (everywhere review of #715, 9 Dec 2026, finding 1): page 1 writes through the one writer
+  // (app/_components/caseWrite.ts writeAnswer), which also puts each slot fact in the change record; the record is
+  // applied after page 1's answers and rebuilt every slot without its mark, so the story amount filled the form box and
+  // the story date counted a deadline. Fails when a record applied after page 1's answers takes the mark away.
+  const realMarks = { ...written, "sc-orient-dispute-category": { value: "sc-claim-homeowner-wont-pay-contractor", quote: "I did some work for a client and they refuse to pay me." } };
+  const realAnswers = { ...answersOf, "sc-orient-dispute-category": "sc-claim-homeowner-wont-pay-contractor" };
+  const realWrite = (then?: (recovery: CaseWriteRecovery) => void) => {
+    const checkpoint = at({});
+    const sections = checkpoint.sections as unknown as Record<string, Record<string, unknown>>;
+    const recovery: CaseWriteRecovery = { read: (section, key) => sections[section]?.[key], put: (section, key, value) => { sections[section] = { ...(sections[section] ?? {}), [key]: value }; }, getReview: () => ({ checkpoint }), getSavedMaster: () => null };
+    // CaseQuestions.tsx's order: the marks (not the person's touch), then the answers.
+    writeAnswer(recovery, "builder", "storyHeld", realMarks, { touched: false });
+    writeAnswer(recovery, "builder", "initialAnswers", { ...realAnswers });
+    then?.(recovery);
+    return caseFileOf(checkpoint);
+  };
+  const written1 = realWrite();
+  const written1Ctx = formContextOfFile(written1, []);
+  check("21. real save path: the story amount fills no form box", written1Ctx.amount === null && Boolean(written1.amount.storyPending), JSON.stringify(written1.amount));
+  check("21. real save path: the story date counts no deadline", !Object.values(dayQuestions(written1)).includes("2026-11-02") && Boolean(written1.whenHappened.storyPending), JSON.stringify(dayQuestions(written1)));
+  check("21. real save path: the story kind is marked, and the AI is told so", Boolean(written1.claimKind.storyPending) && factLinesForAi(caseContextForAi(written1)).some((line) => /kind of claim/i.test(line) && line.includes(FROM_STORY_NOT_CONFIRMED)));
+  check("21. real save path: page 2 marks the amount, the date and the kind", ["amount", "whenHappened", "claimKind"].every((fact) => reviewLines(written1).some((line) => line.fact === fact && line.pending)), JSON.stringify(reviewLines(written1).filter((line) => line.pending).map((line) => line.fact)));
+  const confirmed1 = realWrite((recovery) => writeAnswer(recovery, "builder", "storyHeld", {}));
+  check("21. real save path: \"Yes, this is right\" makes them the person's (the amount fills its box, the date counts)", formContextOfFile(confirmed1, []).amount === 4000 && Object.values(dayQuestions(confirmed1)).includes("2026-11-02"), `${formContextOfFile(confirmed1, []).amount} ${JSON.stringify(dayQuestions(confirmed1))}`);
+  const changed1 = realWrite((recovery) => writeAnswer(recovery, "builder", "initialAnswers", { ...realAnswers, [AMOUNT_Q]: "5000" }));
+  check("21. real save path: an amount the person changed is theirs at once", formContextOfFile(changed1, []).amount === 5000 && !changed1.amount.storyPending && Boolean(changed1.whenHappened.storyPending), JSON.stringify(changed1.amount));
   // A date the reading worked out, not written in its quote.
   const DAY_BEFORE = "I paid Dana a deposit on November 3, 2026, and we signed a contract the day before.";
   const workedRecord = { ...caseFileOf(at({})), storyText: DAY_BEFORE } as ReturnType<typeof caseFileOf>;
@@ -497,7 +527,14 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
 
   // Item 2: who paid whom, from the quote. A third party's payment is labelled by its payer on page 2 and the case page,
   // and never counts as the person's own. Fails when "My insurance paid $1,000" shows as "Amount paid".
-  for (const [quote, expected] of [["My insurance paid $1,000 for the repair.", "other:your insurer"], ["I paid my contractor $3,000.", "you"], ["She gave me 2000.", "to-you"], ["She paid $500 toward the bill.", "none"], ["$1,000 was paid by my insurance.", "other:your insurer"], ["I hired them in May and paid them $5,000.", "you"], ["They never paid me the $800.", "none"]] as const) {
+  for (const [quote, expected] of [["My insurance paid $1,000 for the repair.", "other:your insurer"], ["I paid my contractor $3,000.", "you"], ["She gave me 2000.", "to-you"], ["She paid $500 toward the bill.", "none"], ["$1,000 was paid by my insurance.", "other:your insurer"], ["I hired them in May and paid them $5,000.", "you"], ["They never paid me the $800.", "none"],
+    // The everywhere review of #715 (9 Dec 2026, finding 8): a promise, a duty or a refusal is no payment; a word between
+    // the payer and the paying word is not the payer; "by me" is the person; "his"/"their" are written small.
+    ["I asked him to pay me back and he sent $200.", "none"], ["We agreed he would pay me $2,000 a month.", "none"], ["I was supposed to be paid $2,000.", "none"],
+    ["He was supposed to pay me $500 but never did.", "none"], ["He promised to pay me $1,000.", "none"], ["He refuses to pay me the $800.", "none"],
+    ["She only paid $1,000 of the $3,000.", "none"], ["She finally paid me $500.", "to-you"], ["The client has paid $1,000.", "other:the client"],
+    ["He agreed to pay $1,000 by June, but only paid $300.", "none"], ["The court ordered him to pay $1,000.", "none"], ["$500 was paid by me.", "you"],
+    ["Their insurance paid $1,000.", "other:their insurer"], ["His insurer paid $2,000.", "other:his insurer"], ["I hired Acme Ltd. and paid them $3,000.", "you"]] as const) {
     const payer = payerOf(quote);
     const got = payer ? (payer.who === "other" ? `other:${payer.words}` : payer.who) : "none";
     check(`22. item 2: "${quote}" is paid by ${expected}`, got === expected, got);
@@ -514,8 +551,8 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   // The site owner's decision of 9 Dec 2026 (#715): the direction the sentence gives, with the sentence beside it, on page 2
   // and the case page (the Forms page shows the case page's lines) through the one display piece (flowAnswers.ts
   // extraLabelOf). Fails when any of the four shows another label, or loses its sentence.
-  const paidCase = (story: string, quote: string, figure: string, id: string) => {
-    const held = { story: { text: story }, home: { readFrom: story, understood: { understanding: { stated: [{ fact: "amountPaid", value: figure, quote }], missing: [], kinds: [] } } } };
+  const paidCase = (story: string, quote: string, figure: string, id: string, more: unknown[] = []) => {
+    const held = { story: { text: story }, home: { readFrom: story, understood: { understanding: { stated: [{ fact: "amountPaid", value: figure, quote }, ...more], missing: [], kinds: [] } } } };
     const read = withStoryStated(caseFileOf({ version: 1, flowId: `00000000-0000-4000-8000-0000000006${id}`, courtPath: "small-claims", revision: "r", sections: held } as unknown as Checkpoint), { story, reading: readingOfSections(held, story), signedIn: true });
     const record = { ...read, answers: { ...(read.answers ?? {}), ...storyAnswers(read) } };
     const two = reviewLines(record).find((line) => line.kind === "extra" && line.fact === "amountPaid") as { label?: string; words?: string; source?: string } | undefined;
@@ -535,6 +572,19 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     check(`22. decision: ${name}: page 2 shows "${label}: ${words}" with the sentence`, two?.label === label && two?.words === words && two?.source === quote, JSON.stringify(two));
     check(`22. decision: ${name}: the case page shows the same label, and the sentence beside it or on the line that already shows it`, casePage?.label === label && casePage?.value === words && (casePage?.source === quote || (!casePage?.source && shownByASlot)), JSON.stringify(casePage));
   }
+  // The other side is known through the one owner of the other party (everywhere review of #715, finding 8): a payer
+  // named as the other party is never a third party; a described other side ("a client") never makes "your insurer" theirs.
+  const namedPayer = paidCase("Bob Testbuilder renovated my kitchen. Bob paid $1,000 for the tiles himself. He owes me $2,000.", "Bob paid $1,000 for the tiles himself.", "1000", "28", [{ fact: "otherParty", value: "Bob Testbuilder", quote: "Bob Testbuilder renovated my kitchen." }]);
+  check("22. finding 8: a payer who is the other party named is not a third party (\"Amount paid\")", namedPayer.two?.label === "Amount paid", JSON.stringify(namedPayer.two));
+  const describedSide = paidCase("I did some work for a client. My insurance paid $1,000 for the damage. The client owes me $2,000.", "My insurance paid $1,000 for the damage.", "1000", "29", [{ fact: "otherPartyDescribed", value: "a client", quote: "I did some work for a client." }]);
+  check("22. finding 8: a described other side never makes \"your insurer\" the other side", describedSide.two?.label === "Paid by your insurer", JSON.stringify(describedSide.two));
+  // A box read from a page 1 answer with no slot (Form 10A's own claim) waits for confirmation, never "Missing" (everywhere
+  // review of #715, finding 10).
+  const ownClaimAt = (storyHeld: unknown) => caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000630", courtPath: "small-claims", revision: "r", sections: { story: { text: "Dana sued me. She owes me $1,500 for the fence I built." }, situation: { started: "them", record: { where: "served", court: "small-claims" } }, builder: { initialAnswers: { "sc-own-claim-amount": "1500", "sc-own-claim-for": "the fence I built" }, storyHeld } } } as unknown as Checkpoint);
+  const ownBox = (file: ReturnType<typeof caseFileOf>) => fillForm(FORM_10A, formContextOfFile(file, [])).find((box) => box.box === "Principal amount claimed (in dollars)");
+  const pendingOwn = ownBox(ownClaimAt({ "sc-own-claim-amount": { value: "1500", quote: "She owes me $1,500 for the fence I built." } }));
+  check("22. finding 10: Form 10A's own-claim amount, from the story and not confirmed, is blank and says to confirm it", pendingOwn?.state === "blank" && (pendingOwn as { why?: string }).why === FORM_BOX_WHY.storyNotConfirmed, JSON.stringify(pendingOwn));
+  check("22. finding 10: once confirmed, it fills", ownBox(ownClaimAt({}))?.state === "filled");
   const withoutPaid = { ...insured, answers: Object.fromEntries(Object.entries(insured.answers ?? {}).filter(([id]) => id !== extraAnswerId("amountPaid"))) };
   check("22. item 2: the payment is never counted toward the person's own amounts (the claims are the same without it)", JSON.stringify(claimsOf(insured)) === JSON.stringify(claimsOf(withoutPaid)) && formContextOfFile(insured, []).amount === formContextOfFile(withoutPaid, []).amount, `${JSON.stringify(claimsOf(insured))} / ${JSON.stringify(claimsOf(withoutPaid))}`);
 
@@ -548,6 +598,9 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("22. item 3: \"TEST Fakebuild Contracting Inc.\" is read as a company, with its quote", roofKind?.value === "company" && roofKind.quote === ROOF_QUOTE, JSON.stringify(roofKind));
   for (const name of ["Acme Ltd.", "Northway Limited", "Bluewater Corp", "Bluewater Corporation", "Smith & Jones LLP", "Ridge Co.", "Ridge Incorporated"]) check(`22. item 3: "${name}" has a business ending`, namedAsBusiness(name));
   for (const name of ["Dana Smith", "Coco", "Lindsay Corpus", "Marco"]) check(`22. item 3: "${name}" has none`, !namedAsBusiness(name));
+  // The everywhere review of #715 (finding 9): an ending alone, a title's name, or two parties named together is not one company.
+  for (const name of ["Ltd", "Mr. Co", "Dr. Lin Co", "Bob Testbuilder and Acme Ltd."]) check(`22. finding 9: "${name}" is not read as one company`, !namedAsBusiness(name));
+  check("22. finding 9: \"Acme Inc. (the contractor)\" is a company by its name", namedAsBusiness("Acme Inc. (the contractor)"));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

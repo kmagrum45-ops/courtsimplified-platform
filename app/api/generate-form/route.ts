@@ -542,7 +542,9 @@ export function getCaseValues(masterResult: unknown, courtType: CourtPath): Case
    * are the row's own name keys searched.
    */
   const file = caseFileOfMaster(masterResult, courtType);
-  const heldAmount = heldWordsOf(file, "amount");
+  // An amount held from the story and not yet confirmed fills no box (site owner, 9 Dec 2026; caseFile.ts storyPending):
+  // blank, never an older copy beside it (everywhere review of #715, finding 5).
+  const heldAmount = file.amount.storyPending ? ({ held: true, words: "" } as const) : heldWordsOf(file, "amount");
   const otherPartyName = safe(
     // The one owner (caseFile/otherParty.ts, through otherPartyOfMaster): the record, the case file's answer, an older copy only when none is held.
     otherPartyHeldOfMaster(masterResult, courtType, file).settled
@@ -587,7 +589,7 @@ export function getCaseValues(masterResult: unknown, courtType: CourtPath): Case
       arrayText(allSources, ["evidence", "exhibits", "evidenceItems"]),
   );
 
-  const heldWants = file.wants.changed ? heldWordsOf(file, "wants") : ({ held: false } as const);
+  const heldWants = file.wants.storyPending ? ({ held: true, words: "" } as const) : file.wants.changed ? heldWordsOf(file, "wants") : ({ held: false } as const);
   const requestedResult = safe(
     heldWants.held ? heldWants.words : data.goal ||
       extra.goal ||

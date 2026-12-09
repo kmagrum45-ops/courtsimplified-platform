@@ -19,6 +19,7 @@ import { formatForCourt, isRealIsoDate } from "../dates";
 import { formatRecordedAmount } from "../format/recordedAmount";
 import { asLine } from "./asLine";
 import { COURT_OFFICE_QUESTION, courtOfficeOf } from "./courtCity";
+import { otherPartyOf } from "./otherParty";
 
 /** An answer as every screen writes it: a full date in the one date format ("April 15, 2026", never "2026-04-15"), and a
  *  plain amount in the one amount format (full review of 3 Dec 2026, I). Anything else is the person's own words. */
@@ -75,35 +76,55 @@ export function extraSourceOf(record: CaseFile, fact: (typeof STATED_EXTRAS)[num
  * paid", "They never paid me"): the label stays "Amount paid".
  */
 export type Payer = { who: "you" } | { who: "to-you" } | { who: "other"; words: string };
-const PAYING = /\b(?:paid|pays|pay|gave|give|sent|send|transferred|deposited|covered|reimbursed|refunded)\b/i;
+const PAYING = /\b(?:paid|pays|pay|gave|give|sent|send|transferred|deposited|covered|reimbursed|refunded)\b/gi;
+// Words that make the paying word a promise, a duty or a wish, not a payment: "to pay", "would pay", "supposed to be paid".
+const NOT_A_PAYMENT = /\b(?:to(?:\s+be)?|would|will|should|could|can|must|might|may|shall)\s*$/i;
+// A payment the clause denies: "never paid", "did not pay", "refuses to pay".
+const DENIED = /\b(?:never|not|didn'?t|doesn'?t|don'?t|hasn'?t|haven'?t|hadn'?t|won'?t|wouldn'?t|refuses?|refused)\s*$/i;
+// Words between the payer and the paying word that are not the payer: "she only paid", "the client has paid".
+const BETWEEN = /\s*\b(?:only|also|finally|partly|partially|already|just|eventually|then|later|even|still|actually|ultimately|immediately|originally|initially|recently|has|have|had|did|does|do)\s*$/i;
+const PASSIVE = /\b(?:was|were|been|got|is|are|be)\s*$/i;
+const FIRST_PERSON = /(?:^|\s)(?:i|we|me|us)$/i;
+const OTHER_SIDE_PRONOUN = /(?:^|\s)(?:he|she|they|him|her|them|it|someone|somebody)$/i;
+/** The payer's words from the person's side: "my insurance" is "your insurer" (the site owner's word, 9 Dec 2026). */
+function payerWords(subject: string): string | null {
+  const phrase = subject.match(/\b(?:my|our|his|her|their|its|the|a|an)\s+[\w'&.-]+(?:\s+[\w'&.-]+){0,2}$/i)?.[0]
+    ?? subject.match(/(?:[A-Z][\w'&.-]*\s+){0,2}[A-Z][\w'&.-]*$/)?.[0];
+  if (!phrase) return null;
+  const words = phrase.replace(/^(?:my|our)\b/i, "your").replace(/^(?:his|her|their|its|the|a|an)\b/i, (word) => word.toLowerCase());
+  return words.replace(/^(\w+) insurance(?: company)?$/i, "$1 insurer");
+}
 export function payerOf(quote: string): Payer | null {
-  for (const clause of quote.split(/[.;!?]|,\s*(?:and|but|then|so)\b|\b(?:and then|but)\b/i)) {
-    const at = clause.search(PAYING);
-    if (at < 0) continue;
-    const pieces = clause.slice(0, at).split(/,|\b(?:and|so|then|because|when|after|before|that|which)\b/i).map((piece) => piece.trim());
-    // "I hired them in May and paid them": the paying word shares the clause's own subject.
-    let subject = pieces[pieces.length - 1] || pieces.find((piece) => /[a-z]/i.test(piece)) || "";
-    const after = clause.slice(at).replace(PAYING, "").trim();
-    // "$1,000 was paid by my insurance", "I was paid $500 by her": the passive names its payer after "by".
-    const passive = /\b(?:was|were|been|got|is|are)\s*$/i.test(subject);
-    const by = after.match(/\bby\s+((?:my|our|his|her|their|the|a|an)\s+[\w'-]+(?:\s+[\w'-]+){0,2}|[\w'-]+)/i)?.[1];
-    // "They never paid me": a clause that denies the payment names no payer.
-    if (/\b(?:never|not|didn'?t|hasn'?t|haven'?t|won'?t|refused\s+to)\s*$/i.test(subject.replace(/\b(?:was|were|been|got|is|are)\s*$/i, "").trim())) continue;
-    if (passive) {
-      if (/\b(?:i|we)\b/i.test(subject)) return { who: "to-you" };
-      if (!by) continue;
-      subject = by;
+  // The quote's sentences through the one splitter (sentences.ts), each cut at its joining words into clauses.
+  for (const clause of sentences(quote).flatMap((sentence) => sentence.split(/,\s*(?:and|but|then|so)\b|\b(?:and then|but)\b/i))) {
+    for (const found of clause.matchAll(PAYING)) {
+      const at = found.index ?? 0;
+      const before = clause.slice(0, at);
+      if (NOT_A_PAYMENT.test(before)) continue;
+      const after = clause.slice(at + found[0].length).trim();
+      const pieces = before.split(/,|\b(?:and|so|then|because|when|after|before|that|which)\b/i).map((piece) => piece.trim());
+      // "I hired them in May and paid them": the paying word shares the clause's own subject.
+      let subject = pieces[pieces.length - 1] || pieces.find((piece) => /[a-z]/i.test(piece)) || "";
+      while (BETWEEN.test(subject)) subject = subject.replace(BETWEEN, "");
+      // "They never paid me": a clause that denies the payment names no payer.
+      if (DENIED.test(subject.replace(PASSIVE, "").trim())) continue;
+      // "$1,000 was paid by my insurance", "$500 was paid by me", "I was paid $500 by her": the passive's payer is after "by".
+      if (PASSIVE.test(subject)) {
+        if (/\b(?:i|we)\b/i.test(subject)) return { who: "to-you" };
+        const by = after.match(/\bby\s+((?:my|our|his|her|their|its|the|a|an)\s+[\w'&.-]+(?:\s+[\w'&.-]+){0,2}|[\w'&.-]+)/i)?.[1]?.replace(/[.,;:!?]+$/, "");
+        if (!by) continue;
+        if (/^(?:me|us)$/i.test(by)) return { who: "you" };
+        subject = by;
+      }
+      // No word before it ("$1,200 paid"): it names no payer.
+      if (!/[a-z]/i.test(subject.replace(/\$?\d[\d,.]*/g, ""))) continue;
+      if (FIRST_PERSON.test(subject) || /^(?:i|we)\b/i.test(subject)) return { who: "you" };
+      if (/^(?:me|us)\b/i.test(after)) return { who: "to-you" };
+      // "She paid $500 toward the bill": the other side paid, but the sentence does not say whom; never a third party.
+      if (OTHER_SIDE_PRONOUN.test(subject)) return null;
+      const words = payerWords(subject);
+      return words ? { who: "other", words } : null;
     }
-    // No word before it ("$1,200 paid"): it names no payer.
-    if (!/[a-z]/i.test(subject.replace(/\$?\d[\d,.]*/g, ""))) continue;
-    if (/\b(?:i|we)\b/i.test(subject)) return { who: "you" };
-    if (/^(?:me|us)\b/i.test(after)) return { who: "to-you" };
-    // "She paid $500 toward the bill": the other side paid, but the sentence does not say whom; never a third party.
-    if (/(?:^|\s)(?:he|she|they|him|her|them|it)$/i.test(subject)) return null;
-    const phrase = subject.match(/\b(?:my|our|his|her|their|the|a|an)\s+[\w'-]+(?:\s+[\w'-]+){0,2}$/i)?.[0] ?? subject.split(/\s+/).slice(-3).join(" ");
-    const words = phrase.replace(/^(?:my|our)\b/i, "your").replace(/^(?:the|a|an)\b/i, (word) => word.toLowerCase());
-    // The site owner's own words for the example (9 Dec 2026): "My insurance paid $1,000" is "Paid by your insurer".
-    return { who: "other", words: /^your insurance(?: company)?$/i.test(words) ? "your insurer" : words };
   }
   return null;
 }
@@ -119,9 +140,15 @@ export function amountPaidLabel(record: CaseFile): string {
   const read = (storyReadOf(record) as Partial<Record<string, { quote: string }>>).amountPaid;
   const payer = source && read?.quote ? payerOf(read.quote) : null;
   // The other party named ("Dana paid $500", "Fakebuild Inc. refunded $300") is the other side, never a third party.
-  const other = (storyReadOf(record) as Partial<Record<string, { value: unknown }>>).otherParty?.value;
-  const otherName = (Array.isArray(other) ? other.join(" ") : typeof other === "string" ? other : "").toLowerCase();
-  const isOtherSide = (words: string) => Boolean(otherName) && words.toLowerCase().split(/\s+/).some((word) => word.length > 2 && otherName.includes(word));
+  // Through the one owner of the other party (otherParty.ts otherPartyOf: the parties record, a name typed only on the
+  // Parties step included, or the story's words for them), and the story's own reading of them.
+  const held = otherPartyOf(record);
+  const readOther = (storyReadOf(record) as Partial<Record<string, { value: unknown }>>).otherParty?.value;
+  const otherName = [...held.names, held.described, Array.isArray(readOther) ? readOther.join(" ") : typeof readOther === "string" ? readOther : ""].join(" ").toLowerCase();
+  // A word of their own names them ("Bob", "client"), never a word every phrase has ("your", "the", "name not given").
+  const plainWords = new Set(["your", "his", "her", "their", "its", "the", "and", "name", "not", "given", "company", "inc", "ltd"]);
+  const otherWords = new Set(otherName.split(/[^a-z0-9'-]+/).filter((word) => word.length > 2 && !plainWords.has(word)));
+  const isOtherSide = (words: string) => words.toLowerCase().split(/[^a-z0-9'-]+/).some((word) => otherWords.has(word));
   if (payer?.who === "to-you") return AMOUNT_PAID_TO_YOU;
   if (payer?.who === "you") return AMOUNT_PAID_BY_YOU;
   // The other side named as the payer, with no "me": whom it paid is not clear from the sentence.

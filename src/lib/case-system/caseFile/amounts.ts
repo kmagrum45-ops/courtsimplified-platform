@@ -53,19 +53,20 @@ export type HeldClaims = {
 
 /**
  * What the case holds for the amount, as the two labelled values every screen shows. `own` is the amount slot's words. `against` is the
- * claim against the person: their confirmed answer, else the story's figure offered once (record.storyStated, set by the flow), else -- for
+ * claim against the person: their confirmed answer (page 1 held from the story and not yet confirmed on "Your case, together" is
+ * not confirmed: caseFile.ts storyPendingAnswers, everywhere review of #715, finding 2), else the story's figure offered once (record.storyStated, set by the flow), else -- for
  * a case file that is not the flow's (no storyStated) -- the story's figure. Null when the story states none, when the person said "No, that
  * is not right" or "not sure" (the flow offers it no more), or when it is the amount the slot already holds (the person being sued: their one
  * amount is the claim against them).
  */
-export function claimsOf(file: Pick<CaseFile, "amount" | "storyText" | "answers" | "storyStated"> | null | undefined): HeldClaims {
+export function claimsOf(file: Pick<CaseFile, "amount" | "storyText" | "answers" | "storyStated" | "storyPendingAnswers"> | null | undefined): HeldClaims {
   if (!file) return { own: "", against: null };
   const slot = file.amount;
   const own = slot.state === "answered" && !slot.removed && (typeof slot.value === "string" || typeof slot.value === "number") ? String(slot.value).trim() : "";
   const held = file.answers?.claimAgainst?.trim();
   const offered = file.storyStated?.claimAgainst;
   const fromStory = file.storyStated === undefined ? claimsOfStory(file.storyText ?? "").against : null;
-  const against: HeldClaims["against"] = held && !/^(?:not known yet|not sure)/i.test(held) ? { value: held, quote: held, confirmed: true } : offered ? { ...offered, confirmed: false } : fromStory ? { ...fromStory, confirmed: false } : null;
+  const against: HeldClaims["against"] = held && !/^(?:not known yet|not sure)/i.test(held) ? { value: held, quote: held, confirmed: !file.storyPendingAnswers?.claimAgainst } : offered ? { ...offered, confirmed: false } : fromStory ? { ...fromStory, confirmed: false } : null;
   if (!against || !own || digits(own) === digits(against.value)) return { own, against: null };
   return { own, against };
 }

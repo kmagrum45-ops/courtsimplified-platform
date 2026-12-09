@@ -38,6 +38,7 @@ import { caseStageWords } from "@/src/lib/case-system/caseStep";
 import { COURT_LABELS, authHeaders, caseTitle, formatDate, useCaseHome } from "../../_components/CaseHomeContext";
 import { userStory } from "@/src/lib/case-system/userStory";
 import { answerWords } from "@/src/lib/case-system/caseFile/unsureAnswer";
+import { storyPendingNote } from "@/src/lib/case-system/copy/flowCopy";
 
 type EventRow = {
   id: string;
@@ -235,8 +236,8 @@ export default function CaseFileSection() {
               {[names.you && `You: ${names.you}`, (names.others.length || otherParty.described) && `${otherParty.label}: ${otherParty.words || otherParty.described}`].filter(Boolean).join(" · ")}
             </p>
           ) : null}
-          {fileWords("amount") ? <p className="mb-2" data-testid="case-file-amount" data-fact="amount" data-claim="own">Amount: {fileWords("amount")}</p> : null}
-          {claims.against ? <p className="mb-2" data-testid="case-file-amount-against" data-fact="amount" data-claim="against">{AMOUNT_AGAINST_LABEL}: {claims.against.value}{claims.against.confirmed ? "" : " (the story says this; not confirmed)"}</p> : null}
+          {fileWords("amount") ? <p className="mb-2" data-testid="case-file-amount" data-fact="amount" data-claim="own">Amount: {fileWords("amount")}{file.amount.storyPending ? ` ${storyPendingNote(file.amount.storyPending)}` : ""}</p> : null}
+          {claims.against ? <p className="mb-2" data-testid="case-file-amount-against" data-fact="amount" data-claim="against">{AMOUNT_AGAINST_LABEL}: {claims.against.value}{file.storyPendingAnswers?.claimAgainst ? ` ${storyPendingNote(file.storyPendingAnswers.claimAgainst)}` : claims.against.confirmed ? "" : " (the story says this; not confirmed)"}</p> : null}
           <p className="whitespace-pre-line">{userStory(intake) || "Not recorded."}</p>
           {/* "I do not know yet" is never shown as what the person wants (unsureAnswer.ts answerWords). */}
           {answerWords(intake.goal) ? (

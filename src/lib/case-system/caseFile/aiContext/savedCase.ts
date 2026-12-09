@@ -69,7 +69,6 @@ function wordsOf(value: unknown): string {
 
 const NOT_KNOWN = "not known yet";
 
-
 /** How the prompt words each of the owner's two sides (keyed by side.ts `Side`, so no side is worked out here). */
 const SIDE_IN_PROMPT: Record<Side, string> = {
   bringing: "bringing the case",

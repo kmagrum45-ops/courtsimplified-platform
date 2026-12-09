@@ -20,6 +20,7 @@
  */
 import { amountNumber } from "../format/dollarFigures";
 import { formatAmount } from "../format/recordedAmount";
+import { addDays } from "../deadlines/holidays";
 import { findDates, isRealIsoDate } from "../dates";
 import { courtCityIn, writesCity } from "./courtCity";
 import type { CaseFact } from "./factsOfQuestion";
@@ -241,7 +242,8 @@ function followsFromFigures(wanted: number, quote: string, story: string): boole
 const isoDaysIn = (text: string) => findDates(text).filter((date) => date.precision === "day").flatMap((date) => [date.iso, date.ambiguous?.monthFirst, date.ambiguous?.dayFirst].filter((day): day is string => Boolean(day)));
 /** Whether a quote writes this day outright (a date the reading worked out, such as "the day before", is not). */
 export const dateWrittenIn = (quote: string, iso: string): boolean => isoDaysIn(quote).includes(iso);
-const dayNumber = (iso: string) => Math.round(Date.parse(`${iso}T00:00:00Z`) / 86_400_000);
+/** Whether two real days are at most `days` apart (the one day counter, deadlines/holidays.ts addDays; test:shared-behaviour). */
+const withinDays = (one: string, other: string, days: number) => other >= addDays(one, -days) && other <= addDays(one, days);
 
 /** Whether a person-or-company value is shown by its quote: a pronoun for a person (never beside a business suffix), a business word or suffix for a company. */
 export function kindShownBy(value: string, quote: string): boolean {
@@ -255,7 +257,13 @@ export function kindShownBy(value: string, quote: string): boolean {
 /** Whether a party's name ends with a business ending (Inc., Ltd., Limited, Corp., Corporation, LLP, Co.): a company by its
  *  own name (site owner, 9 Dec 2026; story 1's "TEST Fakebuild Contracting Inc." was never read as a company). */
 export function namedAsBusiness(name: string): boolean {
-  return /\b(?:inc|incorporated|ltd|limited|ltée|corp|corporation|llp|llc|co)\.?\s*$/i.test(name.trim());
+  // The name itself, without a note after it ("Acme Inc. (the contractor)").
+  const given = name.replace(/\s*\([^)]*\)\s*$/, "").trim();
+  // A name before the ending, never the ending alone ("Ltd"), a title's name ("Mr. Co", "Dr. Lin Co"), or two parties
+  // named together ("Bob Testbuilder and Acme Ltd.": a full name before "and"; a firm's "Smith & Jones LLP" is one name).
+  const together = given.split(/\s+and\s+/i);
+  if (/^(?:mr|mrs|ms|miss|dr|prof)\.?\s/i.test(given) || (together.length > 1 && together[0].trim().split(/\s+/).length >= 2)) return false;
+  return /\S\s+(?:inc|incorporated|ltd|limited|ltée|corp|corporation|llp|llc|co)\.?$/i.test(given);
 }
 
 /** Whether the value is a sane reading of its quote, by the fact's type (the quote itself is held to the story). */
@@ -279,10 +287,10 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
   }
   if (type === "date") {
     const given = value.trim();
-    if (/^\d{4}-\d{2}-\d{2}$/.test(given)) {
-      if (!isRealIsoDate(given)) return false;
+    // A full day (an impossible one, "2026-02-30", is no day and no month: it is never kept).
+    if (isRealIsoDate(given)) {
       if (isoDaysIn(quote).includes(given)) return true;
-      return isoDaysIn(story || quote).some((day) => Math.abs(dayNumber(day) - dayNumber(given)) <= 31);
+      return isoDaysIn(story || quote).some((day) => withinDays(day, given, 31));
     }
     // A month and year: the story writes that month and year, or a day in it.
     const month = findDates(given).find((date) => date.precision === "month");

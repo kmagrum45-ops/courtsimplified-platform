@@ -135,7 +135,10 @@ export function fillForm(map: FormMapDefinition, ctx: FormContext): BoxResult[] 
     if (present(value)) return { box, state: "filled", fact: entry.fact, value };
     // The story gives it and the person has not confirmed it yet (site owner, 9 Dec 2026): blank, and the box says where
     // to confirm it, never "Missing".
-    if (ctx.pending?.includes(entry.fact.split("|")[0].trim() as SlotFact)) return { box, state: "blank", why: FORM_BOX_WHY.storyNotConfirmed, needsWording: false };
+    // A box read from a page 1 answer with no slot of its own (Form 10A's own claim: answers["sc-own-claim-amount"]) waits
+    // the same way (everywhere review of #715, finding 10).
+    const answerIds = [...entry.fact.matchAll(/answers\["([^"]+)"\]/g)].map((found) => found[1]);
+    if (ctx.pending?.includes(entry.fact.split("|")[0].trim() as SlotFact) || answerIds.some((id) => ctx.pendingAnswers?.includes(id))) return { box, state: "blank", why: FORM_BOX_WHY.storyNotConfirmed, needsWording: false };
     // Said "not sure" by the person: blank on the official form and not counted as missing, as an optional box is (site
     // owner, 29 Nov 2026: the fact matrix and test:forms-invariants; it was shown as Missing).
     return { box, state: entry.optional || saidNotSure(entry.fact, ctx) ? "not-given" : "missing", fact: entry.fact, what: entry.missing.what, addAt: entry.missing.addAt };

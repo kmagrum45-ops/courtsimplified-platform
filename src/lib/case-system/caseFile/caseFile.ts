@@ -519,12 +519,10 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
     const held = object(storyHeld[id]);
     const pending: StoryPending | null = typeof answer === "string" && held.value === answer ? { quote: typeof held.quote === "string" ? held.quote : "", ...(held.workedOut === true ? { workedOut: true as const } : {}) } : null;
     if (pending && answers[id] === answer) pendingAnswers[id] = pending;
-    for (const fact of slotsOf(id)) {
-      give(file, fact, answer, `review:${id}`);
-      const slot = file[fact];
-      if (pending && slot.source?.kind === "answer" && slot.source.question === `review:${id}`) file[fact] = { ...slot, storyPending: pending };
-    }
+    for (const fact of slotsOf(id)) give(file, fact, answer, `review:${id}`);
   }
+  // The slots are marked last of all (markStoryPending, after the change and fact records): page 1's write of the same
+  // answers is also in the change record, which rebuilds each slot (everywhere review of #715, 9 Dec 2026, finding 1).
   if (Object.keys(pendingAnswers).length) file.storyPendingAnswers = pendingAnswers;
   for (const id of strings(builder.initialUnknowns)) for (const fact of slotsOf(id)) unsure(file, fact, `review:${id}`);
   if (strings(builder.initialUnknowns).length) file.unknownQuestions = [...new Set(strings(builder.initialUnknowns))];
@@ -668,6 +666,9 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
   // 11. THIS TAB'S UNSENT EDITS made against the saved answer it shows (G2(b)): the person's newest word, over that
   // saved answer. One made against an older view, or waiting on "Not saved yet", is not (the saved answer shows).
   applyPendingOverRecords(file, changesOf(sections), sections);
+  // 11a. WHAT THE STORY GAVE AND THE PERSON HAS NOT CONFIRMED (site owner, 9 Dec 2026), marked on the slots as they now
+  // stand: after every record above, so the mark is never rebuilt away.
+  markStoryPending(file, storyHeld);
   // A suggestion waiting for an answer is never one the person turned down or removed.
   if (file.claimKindPending && file.claimKindRemoved?.includes(file.claimKindPending.claimTypeId)) delete file.claimKindPending;
   // 11b. THE PARTIES, from the case record; an older case's from what it holds (read only). With a record, the other party
@@ -995,6 +996,24 @@ function heldKindId(slot: Slot): string | null {
   if (slot.state !== "answered" || typeof slot.value !== "string") return null;
   if (isKindOfClaim(slot.value)) return slot.value;
   return DISPUTE_KIND[slot.value] ?? DISPUTE_KIND[DISPUTE_CATEGORY_WORDS[slot.value] ?? ""] ?? null;
+}
+
+/**
+ * Marks each slot page 1 holds from the story, still at the story's value, `storyPending` (its quote; whether the date was
+ * worked out). Read from the slot as it finally stands: its answer is page 1's question for it (`review:<id>`) and its
+ * value is the one the story gave, as that question writes it. A value the person changed is theirs and is not marked.
+ */
+function markStoryPending(file: CaseFile, storyHeld: Record<string, unknown>) {
+  for (const [id, pending] of Object.entries(file.storyPendingAnswers ?? {})) {
+    const held = object(storyHeld[id]);
+    for (const fact of slotsOf(id)) {
+      const slot = file[fact];
+      if (slot.state !== "answered" || slot.source?.kind !== "answer" || slot.source.question !== `review:${id}`) continue;
+      const story = emptyCaseFile();
+      give(story, fact, held.value, `review:${id}`);
+      if (JSON.stringify(story[fact].value) === JSON.stringify(slot.value)) file[fact] = { ...slot, storyPending: pending };
+    }
+  }
 }
 
 function applyChanges(file: CaseFile, changes: FactChanges, position: Record<string, unknown>) {

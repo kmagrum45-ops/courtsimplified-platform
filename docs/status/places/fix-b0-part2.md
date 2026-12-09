@@ -470,3 +470,53 @@ The page read "AMOUNT: paid": the reading's amount value carried words around it
 Check: test:reading-stated 22 (each of items 1 to 3, and the decision's four cases on page 2 and the case page; each
 was shown to fail with its fix taken out) and 15 (story b0's "Paid to you: $2,000" on both lists).
 
+
+## Found by CI on 6dfe85da (test:shared-behaviour): no second sentence splitter or date reader
+
+- src/lib/case-system/caseFile/flowAnswers.ts `payerOf` cut its quote at full stops itself: it now reads the quote's
+  sentences through src/lib/case-system/sentences.ts and only cuts each at its joining words.
+- src/lib/case-system/caseFile/readingStated.ts read a day with the JavaScript parser (`Date.parse`, the 31-day window
+  for a date the story gives nearby) and checked a date by its shape: it now counts days with
+  src/lib/case-system/deadlines/holidays.ts `addDays` and checks a day with src/lib/case-system/dates.ts
+  `isRealIsoDate`. The same answers: an impossible day ("2026-02-30") is still never kept.
+- test:reading-stated, test:sc-flow-core, test:ui-faults and test:shared-behaviour pass.
+
+## The everywhere review of 9 Dec 2026, by a separate agent, on 93bcc909 and 3f8608db: what it found
+
+1. FIXED. The mark was lost in the real app: page 1 writes its answers through the one writer
+   (app/_components/caseWrite.ts writeAnswer), which also records each slot fact in the change record; that record (and
+   the server's fact record) is applied after page 1's answers and rebuilt every slot without its mark, so the story
+   amount filled the form box and the story date counted a deadline. src/lib/case-system/caseFile/caseFile.ts
+   `markStoryPending` now marks the slots last, after every record. Check: test:reading-stated 21 "real save path"
+   (through writeAnswer; fails with the mark put back where it was: 13 checks).
+2. FIXED. The claim against the person held from the story read as confirmed: src/lib/case-system/caseFile/amounts.ts
+   `claimsOf` (confirmed only when not pending); page 2 app/builder/_flow/CaseTogether.tsx marks it, lets the person
+   change it, and its "Yes, this is right" counts it.
+3. FIXED. src/lib/case-system/caseRecord.ts `caseFactsText` (the checked answer, app/api/assistant/law/route.ts, and the
+   strategy, app/api/case/strategy/route.ts) said a story kind was "the person's own answer": the amount and the kind
+   held from the story are "from the story, not yet confirmed" (`amountFromStory`, `claimKindFromStory`).
+4. FOUND, NOT FIXED: the owner's decision. The step card counts deadlines from story dates before "Yes, this is right"
+   (app/cases/[id]/page.tsx storyHintsForDates; app/cases/_components/StageAnswerPanel.tsx datesFromStory saved to
+   position.dateAnswers; src/lib/case-system/stage-map/stepDeadlines.ts caseDateAnswers adds them;
+   app/api/workspace/organisation/route.ts). Older than #715, shown as "Based on the date in your story". The 9 Dec
+   rule says no unconfirmed value counts a deadline; changing it changes what the step card shows, so it is asked.
+5. FIXED. app/api/generate-form/route.ts printed the amount (and what they want) as held: a pending one is blank.
+6. FOUND, NOT FIXED: the owner's decision. app/_components/PartiesStep.tsx fills person-or-company from the story
+   (decision 2 of 8 Dec 2026, with its quote) into the parties record, which fills Form 7A's company box, without
+   "Yes, this is right"; #715's business ending widens it. Decision 2 and the 9 Dec rule disagree here: asked.
+7. FIXED. app/cases/[id]/case-file/page.tsx (the amount, the claim against) and
+   app/builder/_components/IntelligenceOverviewPanel.tsx (when it happened, the amount, the kind) show a pending value
+   with "from your story, not yet confirmed" and its quote (flowCopy.ts `storyPendingNote`). Not fixed: the case-file
+   page's older words for an offered claim against, "(the story says this; not confirmed)", are not in copy/.
+8. FIXED. src/lib/case-system/caseFile/flowAnswers.ts `payerOf`: a promise, a duty or a refusal ("to pay", "would pay",
+   "refuses to pay", "supposed to be paid") is no payment; "only", "finally", "has" are not the payer; "by me" is the
+   person; "his"/"their" written small; "Ltd." no longer cuts a sentence (the one splitter); the other side through
+   otherParty.ts `otherPartyOf` (a name typed on the Parties step), never a word every phrase has ("your"). Checks:
+   test:reading-stated 22 (15 more sentences; the named payer; the described other side).
+9. FIXED. src/lib/case-system/caseFile/readingStated.ts `namedAsBusiness`: "Ltd" alone, "Mr. Co", "Dr. Lin Co", and
+   "Bob Testbuilder and Acme Ltd." are not one company; "Acme Inc. (the contractor)" is.
+10. FIXED. src/lib/case-system/forms/formMap.ts: a box read from a page 1 answer with no slot (Form 10A's own claim)
+    waits for confirmation, never "Missing".
+11. Nits: the blank line in aiContext/savedCase.ts removed. Not fixed: a value changed back to exactly the story's value
+    counts as from the story again; src/lib/case-system/caseFile/caseReview.ts reads a pending kind as held (it hides
+    "no kind", it shows nothing as the person's).
