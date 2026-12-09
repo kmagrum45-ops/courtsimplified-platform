@@ -51,10 +51,18 @@ export const KIND_NOT_CHOSEN = "not chosen yet";
 export const FLOW_CONTINUE = "Continue";
 /** The Understood step's lines for facts with no slot of their own (flow/storyStated.ts STATED_EXTRAS). */
 export const UNDERSTOOD_EXTRA_LABELS = { paymentHistory: "What was paid", settlementEfforts: "What you have tried to settle it", completionDate: "When the work was to be finished", responseFacts: "The facts you disagree with", claimAgainst: "The claim against you", contractPrice: "Contract price", amountPaid: "Amount paid" } as const;
+/** The amount paid by who paid, read from its sentence (site owner, 9 Dec 2026, item 2 and the decision after it). A third
+ *  party: "Paid by your insurer: $1,000"; a third party's payment is never the person's. */
+export const AMOUNT_PAID_BY = (who: string) => `Paid by ${who}`;
+/** The other side paid the person (story b0), and the person paid (story 26): site owner's decision of 9 Dec 2026, #715. */
+export const AMOUNT_PAID_TO_YOU = "Paid to you";
+export const AMOUNT_PAID_BY_YOU = "Paid by you";
 /** The story's own sentence beside a figure, so who paid whom is clear (site owner, 9 Dec 2026, decision 1). */
 export const STORY_SAYS = (sentence: string) => `(the story says: “${sentence}”)`;
 /** A fact the AI read from the story, not yet the person's (site owner, 9 Dec 2026), on every page that shows it. */
 export const STORY_NOT_CONFIRMED = (quote: string) => (quote.trim() ? `(from your story, not yet confirmed: “${quote.trim()}”)` : "(from your story, not yet confirmed)");
+/** The same, as the AI is told it (its prompt's fact lines and the research's kind line): never "as they gave it". */
+export const FROM_STORY_NOT_CONFIRMED = "from the story, not yet confirmed";
 /** A date the reading worked out rather than read (site owner, 9 Dec 2026): "the day before" a written day. */
 export const WORKED_OUT_FROM = (quote: string) => `(worked out from: “${quote.trim()}”; not yet confirmed)`;
 /** The one review page's confirmation of every fact read from the story (site owner, 9 Dec 2026). */

@@ -18,6 +18,7 @@ import { heldLocation } from "../caseFile";
 import { areaOfMaster, caseFileOfMaster } from "../caseFileOfMaster";
 import { sideWordOf, type Side } from "../side";
 import { BUILDER_FACTS, caseContextForAi, type CaseContextForAi } from "./index";
+import { FROM_STORY_NOT_CONFIRMED } from "../../copy/flowCopy";
 
 export type HomeAnswerForAi = { question: string; answer: string };
 
@@ -68,6 +69,7 @@ function wordsOf(value: unknown): string {
 
 const NOT_KNOWN = "not known yet";
 
+
 /** How the prompt words each of the owner's two sides (keyed by side.ts `Side`, so no side is worked out here). */
 const SIDE_IN_PROMPT: Record<Side, string> = {
   bringing: "bringing the case",
@@ -85,12 +87,22 @@ function factWords(fact: (typeof BUILDER_FACTS)[number]["fact"], context: CaseCo
     }
     case "kind of claim":
       // Only the kind the person gave or confirmed; a suggestion the site made is not a fact of their case.
-      return context.kindOfClaim.confirmed?.words.trim() ? `${context.kindOfClaim.confirmed.words.trim()} (their own answer)` : NOT_KNOWN;
+      if (context.kindOfClaim.confirmed?.words.trim()) return `${context.kindOfClaim.confirmed.words.trim()} (their own answer)`;
+      return context.kindOfClaim.fromStory?.words.trim() ? `${context.kindOfClaim.fromStory.words.trim()} (${FROM_STORY_NOT_CONFIRMED})` : NOT_KNOWN;
     case "dates": return wordsOf(context.dates) || NOT_KNOWN;
     case "step": return wordsOf(context.step) || NOT_KNOWN;
     case "other party": return wordsOf(context.otherParty) || NOT_KNOWN;
-    case "court office": return wordsOf(context.courtOffice) || NOT_KNOWN;
-    case "amount": return wordsOf(context.amount) || NOT_KNOWN;
+    case "court office": {
+      const office = context.courtOffice;
+      if (office && !office.notKnown && office.fromStory) return `${office.words} (${FROM_STORY_NOT_CONFIRMED})`;
+      return wordsOf(office) || NOT_KNOWN;
+    }
+    case "amount": {
+      const { own, ownFromStory, against } = context.amount;
+      if (!ownFromStory && !(against && !against.confirmed)) return wordsOf(context.amount) || NOT_KNOWN;
+      const lines = [own ? `their own claim: ${own}${ownFromStory ? ` (${FROM_STORY_NOT_CONFIRMED})` : ""}` : "", against ? `the claim against them: ${against.value}${against.confirmed ? "" : ` (${FROM_STORY_NOT_CONFIRMED})`}` : ""];
+      return lines.filter(Boolean).join("; ") || NOT_KNOWN;
+    }
     case "form": return wordsOf(context.form) || NOT_KNOWN;
     case "fee": return wordsOf(context.fee) || NOT_KNOWN;
   }

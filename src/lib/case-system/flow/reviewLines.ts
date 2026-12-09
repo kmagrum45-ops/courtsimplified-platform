@@ -22,7 +22,7 @@ import { FLOW_QUESTIONS } from "../caseFile/missingFacts";
 import { CLAIM_TYPES } from "../intake/claimTypes";
 import { formatForCourt } from "../dates";
 import { extraAnswerId, STATED_EXTRAS } from "./storyStated";
-import { extraHeld, extraSourceOf, flowAnswerLines } from "../caseFile/flowAnswers";
+import { extraHeld, extraLabelOf, extraSourceOf, flowAnswerLines } from "../caseFile/flowAnswers";
 import { NOT_KNOWN_YET } from "../copy/flowCopy";
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
 
@@ -37,7 +37,7 @@ export const REVIEWED_FACTS: readonly SlotFact[] = [...FLOW_QUESTIONS.map((item)
 /** `pending`: read from the story and not yet the person's (caseFile.ts storyPending; site owner, 9 Dec 2026), with its quote. */
 export type ReviewLine = (
   | { kind: "slot"; fact: SlotFact; words: string; notAnswered: boolean; value: unknown; notKnown?: boolean }
-  | { kind: "extra"; fact: (typeof STATED_EXTRAS)[number]; words: string; notKnown?: boolean; /** The story sentence beside it (extraSourceOf). */ source?: string }
+  | { kind: "extra"; fact: (typeof STATED_EXTRAS)[number]; /** Its label on every screen (flowAnswers.ts extraLabelOf: who paid, from the quote). */ label: string; words: string; notKnown?: boolean; /** The story sentence beside it (extraSourceOf). */ source?: string }
   | { kind: "answer"; fact: string; label: string; words: string; notKnown: boolean }
 ) & { pending?: StoryPending };
 
@@ -62,7 +62,7 @@ export function reviewLines(record: CaseFile | null | undefined): ReviewLine[] {
     const held = extraHeld(record, fact);
     const source = held && !held.notKnown ? extraSourceOf(record, fact) : null;
     const pending = record.storyPendingAnswers?.[extraAnswerId(fact)];
-    return held ? [{ kind: "extra", fact, words: held.words, notKnown: held.notKnown, ...(source ? { source } : {}), ...(pending ? { pending } : {}) }] : [];
+    return held ? [{ kind: "extra", fact, label: extraLabelOf(record, fact), words: held.words, notKnown: held.notKnown, ...(source ? { source } : {}), ...(pending ? { pending } : {}) }] : [];
   });
   const answers = flowAnswerLines(record).map((line): ReviewLine => ({ kind: "answer", ...line, ...(record.storyPendingAnswers?.[line.fact] ? { pending: record.storyPendingAnswers[line.fact] } : {}) }));
   // A figure's source sentence is never shown when another line already shows that sentence (everywhere review of #715,

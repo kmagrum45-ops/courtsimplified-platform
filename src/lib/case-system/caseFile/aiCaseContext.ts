@@ -12,6 +12,7 @@
 import { claimKindOf, type CaseFile, type ClaimKindSource } from "./caseFile";
 import { inWords } from "../copy/rawKeys";
 import { kindOfClaimForAi } from "./aiContext/kindOfClaim";
+import { FROM_STORY_NOT_CONFIRMED } from "../copy/flowCopy";
 
 /**
  * WHAT THE ANALYSIS'S AI RESEARCH IS TOLD BEYOND THE STORY (site owner, 31 Oct, Chrome check item 4).
@@ -24,6 +25,8 @@ import { kindOfClaimForAi } from "./aiContext/kindOfClaim";
  *     where it came from;
  *   - suggestedKind: only while no kind is held, a kind the site suggested, sent marked as a
  *     suggestion the person has not confirmed;
+ *   - storyKind: a kind read from the story and held, not yet confirmed by the person (caseFile.ts storyPending; site
+ *     owner, 9 Dec 2026), sent as "from the story, not yet confirmed", never as theirs;
  *   - never a kind the person turned down (not even as one to leave out: the research needs none).
  * Only words: no story (the analysis sends its own account), no names. Built in the browser from the
  * case file, sent with the analysis request, checked by the route (parseResearchCaseContext).
@@ -31,6 +34,7 @@ import { kindOfClaimForAi } from "./aiContext/kindOfClaim";
 export type ResearchCaseContext = {
   kind?: { words: string; source: ClaimKindSource };
   suggestedKind?: { words: string };
+  storyKind?: { words: string };
 };
 
 const MAX_CONTEXT_WORDS = 300;
@@ -42,7 +46,7 @@ export function researchCaseContext(file: CaseFile): ResearchCaseContext {
   const context = kindOfClaimForAi(file);
   // A list answer (civil, Family issues) in its labels; a one-line answer given in the review as a code too.
   const words = held.state === "answered" && held.source && held.words?.trim() ? inWords(held.words.trim().split(/,\s*/)).slice(0, MAX_CONTEXT_WORDS) : "";
-  if (words && held.source && !(held.claimTypeId && context.removed.includes(held.claimTypeId))) return { kind: { words, source: held.source } };
+  if (words && held.source && !(held.claimTypeId && context.removed.includes(held.claimTypeId))) return context.fromStory ? { storyKind: { words } } : { kind: { words, source: held.source } };
   if (context.openSuggestion && !context.removed.includes(context.openSuggestion.claimTypeId)) return { suggestedKind: { words: context.openSuggestion.words.slice(0, MAX_CONTEXT_WORDS) } };
   return {};
 }
@@ -55,7 +59,7 @@ export function parseResearchCaseContext(value: unknown): ResearchCaseContext | 
   if (value === undefined) return null;
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const record = value as Record<string, unknown>;
-  if (Object.keys(record).some((key) => key !== "kind" && key !== "suggestedKind")) return false;
+  if (Object.keys(record).some((key) => key !== "kind" && key !== "suggestedKind" && key !== "storyKind")) return false;
   const text = (item: unknown) => typeof item === "string" && item.trim().length > 0 && item.length <= MAX_CONTEXT_WORDS;
   const out: ResearchCaseContext = {};
   if (record.kind !== undefined) {
@@ -70,6 +74,11 @@ export function parseResearchCaseContext(value: unknown): ResearchCaseContext | 
     // A suggestion is offered only while no kind is held.
     if (!out.kind) out.suggestedKind = { words: suggested.words as string };
   }
+  if (record.storyKind !== undefined) {
+    const story = record.storyKind as Record<string, unknown> | null;
+    if (!story || typeof story !== "object" || Object.keys(story).some((key) => key !== "words") || !text(story.words)) return false;
+    if (!out.kind) out.storyKind = { words: story.words as string };
+  }
   return out;
 }
 
@@ -78,6 +87,7 @@ export function researchContextLines(context: ResearchCaseContext | undefined): 
   if (!context) return [];
   const how: Record<ClaimKindSource, string> = { "person-said": "as they gave it", confirmed: "as they confirmed it", "route-implied": "as they picked it" };
   if (context.kind) return [`The kind of case, ${how[context.kind.source]}: ${context.kind.words}.`];
+  if (context.storyKind) return [`The kind of case, ${FROM_STORY_NOT_CONFIRMED}: ${context.storyKind.words}.`];
   if (context.suggestedKind) return [`A kind of case the site suggested from their account (a suggestion they have not confirmed, not a fact): ${context.suggestedKind.words}.`];
   return [];
 }

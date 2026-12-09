@@ -11,7 +11,7 @@
  */
 import { SLOT_FACTS, type CaseFile } from "./caseFile";
 import { FLOW_QUESTIONS } from "./missingFacts";
-import { FLOW_ANSWER_LABELS, NOT_KNOWN_YET } from "../copy/flowCopy";
+import { AMOUNT_PAID_BY, AMOUNT_PAID_BY_YOU, AMOUNT_PAID_TO_YOU, FLOW_ANSWER_LABELS, NOT_KNOWN_YET, UNDERSTOOD_EXTRA_LABELS } from "../copy/flowCopy";
 import { STATED_EXTRAS, extraAnswerId, storyReadOf } from "../flow/storyStated";
 import { sentences } from "../sentences";
 import { amountNumber } from "../format/dollarFigures";
@@ -65,6 +65,72 @@ export function extraSourceOf(record: CaseFile, fact: (typeof STATED_EXTRAS)[num
   const plain = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
   return sentences(story).map((sentence) => sentence.trim()).find((sentence) => plain(sentence).includes(plain(quote).slice(0, 40))) ?? null;
 }
+
+/**
+ * WHO PAID WHOM, FROM THE QUOTE (site owner, 9 Dec 2026, item 2: story 14's "My insurance paid $1,000" was shown as money the
+ * person paid; and the decision after it). The clause of the quote that holds the paying word: its subject is the payer.
+ * "I" or "we": the person paid ("Paid by you"). Someone paying "me" or "us", or "I was paid": paid to the person ("Paid to
+ * you"). A named payer: a third party, in the story's own words from the person's side ("my insurance" -> "your insurer"),
+ * never the person's own payment. Null when the quote does not say who paid whom ("She paid $500 toward the bill", "$1,200
+ * paid", "They never paid me"): the label stays "Amount paid".
+ */
+export type Payer = { who: "you" } | { who: "to-you" } | { who: "other"; words: string };
+const PAYING = /\b(?:paid|pays|pay|gave|give|sent|send|transferred|deposited|covered|reimbursed|refunded)\b/i;
+export function payerOf(quote: string): Payer | null {
+  for (const clause of quote.split(/[.;!?]|,\s*(?:and|but|then|so)\b|\b(?:and then|but)\b/i)) {
+    const at = clause.search(PAYING);
+    if (at < 0) continue;
+    const pieces = clause.slice(0, at).split(/,|\b(?:and|so|then|because|when|after|before|that|which)\b/i).map((piece) => piece.trim());
+    // "I hired them in May and paid them": the paying word shares the clause's own subject.
+    let subject = pieces[pieces.length - 1] || pieces.find((piece) => /[a-z]/i.test(piece)) || "";
+    const after = clause.slice(at).replace(PAYING, "").trim();
+    // "$1,000 was paid by my insurance", "I was paid $500 by her": the passive names its payer after "by".
+    const passive = /\b(?:was|were|been|got|is|are)\s*$/i.test(subject);
+    const by = after.match(/\bby\s+((?:my|our|his|her|their|the|a|an)\s+[\w'-]+(?:\s+[\w'-]+){0,2}|[\w'-]+)/i)?.[1];
+    // "They never paid me": a clause that denies the payment names no payer.
+    if (/\b(?:never|not|didn'?t|hasn'?t|haven'?t|won'?t|refused\s+to)\s*$/i.test(subject.replace(/\b(?:was|were|been|got|is|are)\s*$/i, "").trim())) continue;
+    if (passive) {
+      if (/\b(?:i|we)\b/i.test(subject)) return { who: "to-you" };
+      if (!by) continue;
+      subject = by;
+    }
+    // No word before it ("$1,200 paid"): it names no payer.
+    if (!/[a-z]/i.test(subject.replace(/\$?\d[\d,.]*/g, ""))) continue;
+    if (/\b(?:i|we)\b/i.test(subject)) return { who: "you" };
+    if (/^(?:me|us)\b/i.test(after)) return { who: "to-you" };
+    // "She paid $500 toward the bill": the other side paid, but the sentence does not say whom; never a third party.
+    if (/(?:^|\s)(?:he|she|they|him|her|them|it)$/i.test(subject)) return null;
+    const phrase = subject.match(/\b(?:my|our|his|her|their|the|a|an)\s+[\w'-]+(?:\s+[\w'-]+){0,2}$/i)?.[0] ?? subject.split(/\s+/).slice(-3).join(" ");
+    const words = phrase.replace(/^(?:my|our)\b/i, "your").replace(/^(?:the|a|an)\b/i, (word) => word.toLowerCase());
+    // The site owner's own words for the example (9 Dec 2026): "My insurance paid $1,000" is "Paid by your insurer".
+    return { who: "other", words: /^your insurance(?: company)?$/i.test(words) ? "your insurer" : words };
+  }
+  return null;
+}
+
+/**
+ * The amount paid's label, by the direction its sentence gives (site owner's decision of 9 Dec 2026, #715), always with the
+ * sentence beside it: the other side paid the person, "Paid to you" (story b0); the person paid, "Paid by you" (story 26);
+ * a third party paid, "Paid by your insurer" (the payer the sentence names; never the person's own payment); the
+ * direction not clear from the sentence, "Amount paid". With no sentence shown (the person changed the figure), "Amount paid".
+ */
+export function amountPaidLabel(record: CaseFile): string {
+  const source = extraSourceOf(record, "amountPaid");
+  const read = (storyReadOf(record) as Partial<Record<string, { quote: string }>>).amountPaid;
+  const payer = source && read?.quote ? payerOf(read.quote) : null;
+  // The other party named ("Dana paid $500", "Fakebuild Inc. refunded $300") is the other side, never a third party.
+  const other = (storyReadOf(record) as Partial<Record<string, { value: unknown }>>).otherParty?.value;
+  const otherName = (Array.isArray(other) ? other.join(" ") : typeof other === "string" ? other : "").toLowerCase();
+  const isOtherSide = (words: string) => Boolean(otherName) && words.toLowerCase().split(/\s+/).some((word) => word.length > 2 && otherName.includes(word));
+  if (payer?.who === "to-you") return AMOUNT_PAID_TO_YOU;
+  if (payer?.who === "you") return AMOUNT_PAID_BY_YOU;
+  // The other side named as the payer, with no "me": whom it paid is not clear from the sentence.
+  if (payer?.who === "other" && !isOtherSide(payer.words)) return AMOUNT_PAID_BY(payer.words);
+  return UNDERSTOOD_EXTRA_LABELS.amountPaid;
+}
+
+/** A stated extra's label on every screen (the one place: page 2, the case page and the Forms page). */
+export const extraLabelOf = (record: CaseFile, fact: (typeof STATED_EXTRAS)[number]): string => (fact === "amountPaid" ? amountPaidLabel(record) : UNDERSTOOD_EXTRA_LABELS[fact]);
 
 /** The Questions page's no-slot answers the record holds, in the page's order. */
 export function flowAnswerLines(record: CaseFile | null | undefined): FlowAnswerLine[] {

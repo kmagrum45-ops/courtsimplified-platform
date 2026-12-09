@@ -29,7 +29,7 @@ import { quotesOf, statedInStory } from "../intakeReview";
 import { CLAIM_TYPES, type ClaimType } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
 import { sentences } from "../sentences";
-import { checkedStated, heldValueOf, readFactIds } from "../caseFile/readingStated";
+import { checkedStated, heldValueOf, namedAsBusiness, readFactIds } from "../caseFile/readingStated";
 import { isAdviceId } from "../results/lawAdvice";
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
 import { stepAsksDateQuestion } from "../caseFile/stepAsks";
@@ -84,6 +84,10 @@ export function storyReadOf(record: CaseFile | null | undefined): Record<string,
   if (claims.own && claims.against && amount && typeof amount.value === "string" && (amountNumber(amount.value) ?? Number.NaN) === (amountNumber(claims.against.value) ?? Number.NaN)) merged.amount = { value: claims.own.value, quote: claims.own.quote };
   // The claim against the person, beside their own claim: offered once as a story fact (caseFile/amounts.ts), never asked.
   if (claims.own && claims.against) merged.claimAgainst = { value: claims.against.value, quote: claims.against.quote };
+  // A name with a business ending is a company by its own name, with the name's quote, when the reading left the kind
+  // open (site owner, 9 Dec 2026, item 3: story 1's "TEST Fakebuild Contracting Inc." in all three readings).
+  const named = merged.otherParty;
+  if (!merged.otherPartyKind && named && typeof named.value === "string" && namedAsBusiness(named.value)) merged.otherPartyKind = { value: "company", quote: named.quote };
   return merged;
 }
 export type StatedFact = (typeof STATED_FACTS)[number] | (typeof STATED_EXTRAS)[number];

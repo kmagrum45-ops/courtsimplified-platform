@@ -19,6 +19,7 @@
  * shown to the person. Pure. States no law. No model call.
  */
 import { amountNumber } from "../format/dollarFigures";
+import { formatAmount } from "../format/recordedAmount";
 import { findDates, isRealIsoDate } from "../dates";
 import { courtCityIn, writesCity } from "./courtCity";
 import type { CaseFact } from "./factsOfQuestion";
@@ -251,6 +252,12 @@ export function kindShownBy(value: string, quote: string): boolean {
   return false;
 }
 
+/** Whether a party's name ends with a business ending (Inc., Ltd., Limited, Corp., Corporation, LLP, Co.): a company by its
+ *  own name (site owner, 9 Dec 2026; story 1's "TEST Fakebuild Contracting Inc." was never read as a company). */
+export function namedAsBusiness(name: string): boolean {
+  return /\b(?:inc|incorporated|ltd|limited|ltée|corp|corporation|llp|llc|co)\.?\s*$/i.test(name.trim());
+}
+
 /** Whether the value is a sane reading of its quote, by the fact's type (the quote itself is held to the story). */
 function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string, quote: string, story = ""): boolean {
   if (type === "yes-no") return /^(?:yes|no)$/i.test(value.trim());
@@ -305,7 +312,8 @@ export function heldValueOf(entry: StatedEntry, story: string): string {
     if (/^\$?\s?\d[\d,]*(?:\.\d{1,2})?$/.test(given)) return given;
     const inCents = cents(given);
     if (!Number.isFinite(inCents) || inCents <= 0) return given;
-    return `$${(inCents / 100).toLocaleString("en-CA", { minimumFractionDigits: inCents % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+    // Written the one way every screen writes an amount (recordedAmount.ts formatAmount; test:ui-faults (g)).
+    return formatAmount(inCents / 100);
   }
   if (READ_FACTS[entry.fact].type !== "words" || city) return entry.value.trim();
   // A long sentence is never held whole: it carries other facts beside this one (live run of 3 Dec 2026, story 17: "My

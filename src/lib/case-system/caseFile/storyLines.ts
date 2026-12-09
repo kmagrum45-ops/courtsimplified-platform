@@ -20,8 +20,8 @@ import { claimKindOf, marriedWhereIn, SLOT_FACTS, type CaseFile, type SlotFact, 
 import { factStatus } from "./factStatus";
 import { extraAnswerId, STATED_EXTRAS } from "../flow/storyStated";
 import { sameSentence } from "../flow/oncePerScreen";
-import { extraHeld, extraSourceOf, flowAnswerLines } from "./flowAnswers";
-import { OWN_DETAIL_LABELS, OWN_NAME_LABEL, UNDERSTOOD_EXTRA_LABELS } from "../copy/flowCopy";
+import { extraHeld, extraLabelOf, extraSourceOf, flowAnswerLines } from "./flowAnswers";
+import { OWN_DETAIL_LABELS, OWN_NAME_LABEL } from "../copy/flowCopy";
 import { partyName } from "../parties/parties";
 
 export type StoryLine = { fact: "otherParty" | "marriedWhere" | "amountAgainst" | "amount" | "safety" | "injury" | "property" | "complaint" | "witness" | "lostPay" | "costs" | "evidence" | "lastPayment" | "acknowledged" | "otherSideSays"; label: string; value: string; quote: string };
@@ -130,7 +130,7 @@ export function heldExtraLines(file: CaseFile): HeldExtraLine[] {
     const found = held.notKnown ? null : extraSourceOf(file, fact);
     const source = found && !joinable.some((each) => each.sentence === sameSentence(found)) && !STATED_EXTRAS.some((other) => other !== fact && sameSentence(extraHeld(file, other)?.words ?? "") === sameSentence(found)) ? found : null;
     const pending = file.storyPendingAnswers?.[extraAnswerId(fact)];
-    return [{ fact, label: UNDERSTOOD_EXTRA_LABELS[fact], value, ...(joined ? { joinedTo: joined } : {}), ...(source ? { source } : {}), ...(pending ? { pending } : {}) }];
+    return [{ fact, label: extraLabelOf(file, fact), value, ...(joined ? { joinedTo: joined } : {}), ...(source ? { source } : {}), ...(pending ? { pending } : {}) }];
   });
   const you = file.parties.list.find((party) => party.you);
   // The person's own name first, as the Parties step holds it (a person's name, or a company's), then their details.

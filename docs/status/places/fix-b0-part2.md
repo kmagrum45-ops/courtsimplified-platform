@@ -401,18 +401,16 @@ for every display.
   workedOut) when its answer is the story's and the person has not changed it; `confirmedOnly` gives the file with
   every pending fact taken out.
 - Never fills a form box: src/lib/case-system/forms/formContext.ts `formContextOfFile` fills from `confirmedOnly`
-  and lists the pending facts; src/lib/case-system/forms/formMap.ts gives such a box the state "pending";
-  app/_components/FilledForm.tsx and app/_components/FilledForm7A.tsx say it waits for the person's confirmation on
-  "Your case, together".
+  and lists the pending facts; src/lib/case-system/forms/formMap.ts leaves such a box blank with the reason
+  `FORM_BOX_WHY.storyNotConfirmed` (it waits for the person's confirmation on "Your case, together"), which
+  app/_components/FilledForm.tsx and app/_components/FilledForm7A.tsx show as for any blank box.
 - Never counts a deadline: src/lib/case-system/caseFile/caseFile.ts `withCaseFileDates` reads `confirmedOnly`.
 - Shown: page 2 app/builder/_flow/CaseTogether.tsx (each pending line with its quote, and the one "Yes, this is right"
   that clears `builder.storyHeld`); the case page and the Forms page app/cases/_components/CaseFilePanel.tsx (the
   Forms page through app/cases/_components/CaseFactsPanel.tsx); the words in
-  src/lib/case-system/copy/flowCopy.ts (`STORY_NOT_CONFIRMED`, `WORKED_OUT_FROM`, `YES_THIS_IS_RIGHT`).
-- Given to the AI: src/lib/case-system/caseFile/aiCaseContext.ts and aiContext/ read the slots as before. FOUND, NOT
-  FIXED HERE: a story kind not yet confirmed is described to the AI as "as they gave it" (aiContext/kindOfClaim.ts,
-  aiCaseContext.ts:79), and a story amount as their own (aiContext/amount.ts). The pages and forms are right; the AI's
-  label of the source is not. Its own change, listed in docs/status/places/not-fixed.md.
+  src/lib/case-system/copy/flowCopy.ts (`STORY_NOT_CONFIRMED`, `WORKED_OUT_FROM`, `STORY_CONFIRM_YES`, `storyPendingNote`).
+- Given to the AI: found not fixed at first, then fixed in #715 by the owner's note of 9 Dec 2026 (item 1, the section
+  after next).
 - The old rule's comments: src/lib/case-system/flow/storyAnswers.ts header and app/builder/_flow/CaseQuestions.tsx
   header, rewritten to the new rule.
 - Check: scripts/verification/verifyReadingStated.ts 21 (fails when a form box or a deadline uses a story value not
@@ -427,3 +425,46 @@ for every display.
 The page read "AMOUNT: paid": the reading's amount value carried words around its figure and was held raw.
 - Worked out: src/lib/case-system/caseFile/readingStated.ts `heldValueOf` holds an amount as the figure `valueInQuote`
   checked (cents), never the words around it. Check: test:reading-stated 21 (story 9's "$1,200 paid" holds 1200).
+
+## The fact (owner's note of 9 Dec 2026, on the reading against its key, items 1 to 4)
+
+1. The AI is told what the pages say: a story value not yet confirmed is "from the story, not yet confirmed", never "their
+   own answer" or "as they gave it".
+   - Searched: grep `caseContextForAi(`, `factLinesForAi(`, `savedCaseContextForAi(`, `researchCaseContext(`,
+     `researchContextLines(`, `kindOfClaimForAi(` (every AI case context: the prompt's fact lines in
+     understanding/understandCase.ts through aiContext/savedCase.ts; the research's kind line in
+     retrieval/storyRetrieval.ts, sent by app/builder/_components/CivilIntake.tsx and FamilyIntake.tsx through
+     aiCaseContext.ts; intake/caseReaderModel.ts uses only the story); grep "as they gave it", "their own answer".
+   - The facts the AI is given that can be read from the story and not yet confirmed: the kind, the amount, the court
+     office. The side is never written from the story (flow/storyAnswers.ts); the dates are not carried yet
+     (aiContext/dates.ts CARRIES false), so the AI is given none.
+   - Fixed: src/lib/case-system/caseFile/aiContext/kindOfClaim.ts (`fromStory`), aiContext/amount.ts (`ownFromStory`),
+     aiContext/courtOffice.ts (`fromStory`), aiContext/savedCase.ts (the fact lines), src/lib/case-system/caseFile/
+     aiCaseContext.ts (`storyKind` and its line); the words once, src/lib/case-system/copy/flowCopy.ts
+     `FROM_STORY_NOT_CONFIRMED`.
+2. "Amount paid" carries who paid whom, from its quote, and the owner's decision after the note (9 Dec 2026, site
+   wording, not G7): the direction the sentence gives, with the sentence beside it. The other side paid the person: "Paid
+   to you: $2,000" (story b0). The person paid: "Paid by you: $3,000" (story 26). A third party paid: "Paid by your
+   insurer: $1,000" (or the payer the sentence names), never counted toward the person's own payments. Not clear from the
+   sentence ("She paid $500 toward the bill"): "Amount paid", with the sentence.
+   - Owner: src/lib/case-system/caseFile/flowAnswers.ts `payerOf` (the clause that holds the paying word: its subject, a
+     passive's "by ...", a denied payment names none) and `extraLabelOf` / `amountPaidLabel` (the label every screen
+     shows). The other party named as the payer with no "me" is "Amount paid" (whom it paid is not said). "My insurance"
+     and "my insurance company" are "your insurer", the owner's word in the note.
+   - Found: a sentence is never shown twice (the everywhere review of #715). When "What was agreed" already shows the
+     same sentence on the case page (story 26), the figure's line has the label and no sentence of its own; the sentence
+     is on that line. Asked of the owner.
+   - Shown: page 2 (src/lib/case-system/flow/reviewLines.ts `label`, app/builder/_flow/CaseTogether.tsx), the case page
+     and the Forms page (src/lib/case-system/caseFile/storyLines.ts heldExtraLines, CaseFilePanel.tsx). The words:
+     flowCopy.ts `AMOUNT_PAID_BY`, `AMOUNT_PAID_TO_YOU`, `AMOUNT_PAID_BY_YOU`.
+   - Never counted: grep `amountPaid` and `extraAnswerId("amountPaid")` in src and app: read for display only
+     (flowAnswers.ts, reviewLines.ts, storyLines.ts) and declared in the fact lists; no sum, no form box, no deadline.
+3. A party named with a business ending (Inc., Incorporated, Ltd., Limited, Ltée, Corp., Corporation, LLP, LLC, Co.) is
+   read as a company, with its quote: src/lib/case-system/caseFile/readingStated.ts `namedAsBusiness`, used by
+   src/lib/case-system/flow/storyStated.ts storyReadOf (the one owner of what the story states) when the reading gave
+   no person-or-company of its own.
+4. Family's children: listed for item F in docs/status/places/not-fixed.md.
+
+Check: test:reading-stated 22 (each of items 1 to 3, and the decision's four cases on page 2 and the case page; each
+was shown to fail with its fix taken out) and 15 (story b0's "Paid to you: $2,000" on both lists).
+
