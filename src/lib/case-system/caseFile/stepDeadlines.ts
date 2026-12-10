@@ -111,7 +111,11 @@ export function ifRightDeadline(stepId: string | null | undefined, file: CaseFil
     .map((entry) => {
       const deadline = stage.deadlines.find((item) => item.id === entry.id);
       const from = deadline ? countFromDate(deadline, dates).from : undefined;
-      return from && outright.has(from) ? { day: from, deadline: entry.date, daysAway: daysBetween(today, entry.date), passed: entry.passed } : null;
+      const daysAway = daysBetween(today, entry.date);
+      // A statutory counted day gone by whose time may still run to the next open day (limitPassedState's runsTo) is neither
+      // "N days" away nor passed: no sentence for it (review of f35262c9: "(-1 days)").
+      if (daysAway < 0 && !entry.passed) return null;
+      return from && outright.has(from) ? { day: from, deadline: entry.date, daysAway, passed: entry.passed } : null;
     })
     .filter((entry): entry is IfRightDeadline => entry !== null);
   const coming = found.filter((entry) => !entry.passed).sort((a, b) => a.daysAway - b.daysAway);

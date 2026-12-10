@@ -47,3 +47,16 @@ factStatus.ts 140-165, StageAnswerPanel.tsx 1670-1700 and 2080-2105, IntakeRecov
 
 The count: stepDeadlines.ts ifRightDeadline (the deadline engine's computedDeadlinesFor over withCaseFileDates). The words:
 flowCopy.ts IF_STORY_DATE_RIGHT. The look and link: IfRightDeadline.tsx.
+
+## The separate review of f35262c9 (four found, four fixed)
+
+1. A statutory counted day on a weekend, gone by while its time may still run to the next open day (limitPassedState's
+   runsTo), said "(-1 days)" (civil before-filing:notice-municipality, March 4 to March 14, on March 15). Now no sentence for it
+   (stepDeadlines.ts ifRightDeadline). test:if-right-deadline check 7 (PROPERTY over every step's deadlines, 2110 sentences)
+   failed without the fix and passes with it.
+2. The step card linked a Civil or Family case to the Small Claims builder. Now one address: src/lib/case-system/flow/pageAddress.ts
+   NEW togetherHref(at, court), used by StageAnswerPanel.tsx, app/cases/[id]/layout.tsx and app/cases/[id]/case-file/page.tsx.
+3. The Overview could show no sentence (a day held as a page 1 answer with no slot, or no dates box: the header leaves it to
+   the card). Now the card says it once below its dates box when no dates row did (StageAnswerPanel.tsx, after the dates box).
+   test:if-right-deadline check 8 (PROPERTY over every step's deadlines, slot and answer-only days): one count.
+4. The suite was not in CI: added to .github/workflows/courtsimplified-ci.yml after test:reading-stated.

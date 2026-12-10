@@ -13,7 +13,11 @@
  *   4. a day the reading worked out ("the day before") gives no sentence: it waits with no deadline until confirmed;
  *   5. once the person confirms the day (no mark) there is no conditional sentence: the deadline is the real one;
  *   6. PROPERTY: for any outright day, the sentence's deadline is the one the confirmed count gives once that same day is
- *      confirmed (one count, never a second): checked over a spread of days.
+ *      confirmed (one count, never a second): checked over a spread of days;
+ *   7. PROPERTY over every step of the map in every court, each deadline's date question held outright (a slot's day or a
+ *      page 1 answer with no slot): the distance agrees with "passed", never "(-1 days)" (a statutory counted day gone by whose
+ *      time may still run to the next open day gives no sentence);
+ *   8. PROPERTY over the same: the sentence's deadline is the one confirming that day counts.
  *
  * WHAT FAILURE THIS CATCHES: a page that says no deadline at all for a day the story writes outright (the owner's decision),
  * one that counts the unconfirmed day as the real deadline, one that gives a deadline from a worked-out day, or a sentence
@@ -27,6 +31,8 @@ import { fullDayIn } from "../../src/lib/case-system/casePosition";
 import { formatForCourt } from "../../src/lib/case-system/dates";
 import { IF_STORY_DATE_RIGHT, IF_STORY_DATE_WHEN } from "../../src/lib/case-system/copy/flowCopy";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
+import { ALL_STAGES, pathwayOf } from "../../src/lib/case-system/stage-map/stageMap";
+import { DEADLINE_EVENTS } from "../../src/lib/case-system/deadlines/deadlineEvents";
 
 let failed = 0;
 function check(name: string, ok: boolean, detail = ""): void {
@@ -86,6 +92,38 @@ for (const value of ["2026-11-20", "November 20, 2026"]) {
     return !found || found.day !== day || !real.includes(found.deadline);
   });
   check(`6. PROPERTY: over ${days.length} days the conditional deadline is the one confirming the day counts`, differ.length === 0, differ.join(", "));
+}
+
+// 7 and 8. PROPERTY over every step of the map, every court: each deadline's own date question held from the story outright
+// (a slot's day or a page 1 answer with no slot). 7: a sentence's distance agrees with "passed" (never "(-1 days)": a
+// statutory counted day gone by whose time may still run to the next open day gives no sentence; review of f35262c9).
+// 8: a sentence's deadline is one the confirmed count gives once that same day is confirmed (one count, in every court).
+{
+  const addDays = (iso: string, n: number) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const disagree: string[] = [];
+  const notOneCount: string[] = [];
+  let sentences = 0;
+  for (const stage of ALL_STAGES) {
+    const court = pathwayOf(stage);
+    for (const deadline of stage.deadlines) {
+      const question = (DEADLINE_EVENTS as Record<string, { questionId?: string } | undefined>)[deadline.countFromEvent as string]?.questionId;
+      if (!question) continue;
+      for (const day of ["2026-03-04", "2026-11-20"]) {
+        const held = (mark: boolean) => caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000727", courtPath: court, revision: "r27", sections: { story: { text: "x" }, situation: { started: "me" }, builder: { initialAnswers: { [question]: day }, ...(mark ? { storyHeld: { [question]: { value: day, quote: "x" } } } : {}) } } } as unknown as Checkpoint);
+        for (const after of [0, 5, 11, 40, 400]) {
+          const today = addDays(day, after);
+          const found = ifRightDeadline(stage.id, held(true), {}, today);
+          if (!found) continue;
+          sentences += 1;
+          if (found.passed !== found.daysAway < 0) disagree.push(`${stage.id} ${deadline.id} from ${day} on ${today}: ${JSON.stringify(found)}`);
+          const real = countedStepDeadlines(stage.id, withCaseFileDates({}, held(false), fullDayIn), today).map((entry) => entry.date);
+          if (!real.includes(found.deadline)) notOneCount.push(`${stage.id} ${deadline.id} from ${day}: ${found.deadline} vs ${real.join(",")}`);
+        }
+      }
+    }
+  }
+  check(`7. PROPERTY: over every step's deadlines (${sentences} sentences), the distance agrees with "passed"`, sentences > 0 && disagree.length === 0, disagree.slice(0, 5).join("\n      "));
+  check("8. PROPERTY: over every step's deadlines, the sentence's deadline is the one confirming the day counts", sentences > 0 && notOneCount.length === 0, notOneCount.slice(0, 5).join("\n      "));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

@@ -24,7 +24,7 @@ import { DecisionAttribution, DecisionCaution } from "@/app/cases/_components/Co
 import { DeadlineStandingNote } from "@/app/cases/_components/CaseWorkspace";
 import type { TimelineStanding } from "@/src/lib/case-workspace/timeline";
 import { caseDeadlines, caseIfRightDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
-import { pageTwoHref } from "@/src/lib/case-system/flow/pageAddress";
+import { togetherHref } from "@/src/lib/case-system/flow/pageAddress";
 import IfRightDeadlineLine from "@/app/_components/IfRightDeadline";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 import { flowCaseFileOf } from "@/src/lib/case-system/flow/flowCaseFile";
@@ -37,7 +37,7 @@ import { getStageLabel } from "../../../builder/_components/builderTypes";
 import { readCaseDrafts } from "@/src/lib/case-system/drafts/caseDrafts";
 import { findStage, type StagePathway } from "@/src/lib/case-system/stage-map/stageMap";
 import { caseStageWords } from "@/src/lib/case-system/caseStep";
-import { COURT_LABELS, authHeaders, builderHref, caseTitle, formatDate, useCaseHome } from "../../_components/CaseHomeContext";
+import { COURT_LABELS, authHeaders, caseTitle, formatDate, useCaseHome } from "../../_components/CaseHomeContext";
 import { userStory } from "@/src/lib/case-system/userStory";
 import { answerWords } from "@/src/lib/case-system/caseFile/unsureAnswer";
 import { storyNotesForPage } from "@/src/lib/case-system/flow/storyNotes";
@@ -222,7 +222,7 @@ export default function CaseFileSection() {
           ) : ifRight ? (
             // A day the story writes outright, not yet confirmed: the deadline it would give, as conditional (site owner,
             // 9 Dec 2026, decision 1 after #715), never "None yet. Give the dates" for a day the case already holds.
-            <IfRightDeadlineLine found={ifRight} href={caseRecord.court_path === "small-claims" ? pageTwoHref({ caseId: caseRecord.id, flowId: null }) : builderHref(caseRecord)} className="text-[#8a4b12]" />
+            <IfRightDeadlineLine found={ifRight} href={togetherHref({ caseId: caseRecord.id, flowId: null }, caseRecord.court_path)} className="text-[#8a4b12]" />
           ) : deadlines === null ? (
             // Still being counted: "None yet" here was read as the dates being
             // lost (walkthrough 2026-10-13, R5, captured while "Preparing…").

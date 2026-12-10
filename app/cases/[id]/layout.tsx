@@ -45,7 +45,7 @@ import { flowCaseFileOf } from "@/src/lib/case-system/flow/flowCaseFile";
 import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
 import CaseFilePanel from "../_components/CaseFilePanel";
 import { caseIfRightDeadline, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
-import { pageTwoHref } from "@/src/lib/case-system/flow/pageAddress";
+import { togetherHref } from "@/src/lib/case-system/flow/pageAddress";
 import IfRightDeadlineLine from "@/app/_components/IfRightDeadline";
 import { stepFromRecordOnly } from "@/src/lib/case-system/flow/stepFromRecord";
 import { CASE_NEXT_STEP_READY } from "@/src/lib/case-system/copy/flowCopy";
@@ -311,7 +311,7 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
               {pathname !== base && !pathname?.startsWith(`${base}/case-file`) ? (
                 <IfRightDeadlineLine
                   found={caseIfRightDeadline(record.master_result, record.court_path, stepOfCase(record.master_result, home.courtPath) || null)}
-                  href={record.court_path === "small-claims" ? pageTwoHref({ caseId: record.id, flowId: null }) : builderHref(record)}
+                  href={togetherHref({ caseId: record.id, flowId: null }, record.court_path)}
                   className="mt-2 text-sm font-semibold text-[#8a4b12]"
                 />
               ) : null}
