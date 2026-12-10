@@ -757,9 +757,12 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
     run.add(`T${run.journey.id}-drafts`, "Drafts page", "(D) every draft kind opens", [`the drafts page showed no "Start a draft" button${CRASH.test(body) ? ` (crashed: "${body.match(CRASH)?.[0]}")` : ""}`]);
     return;
   }
+  // Chronology and the affidavit outline wait for the case's timeline (disabled until it loads): every kind is waited for,
+  // and one still not pressable is a failure, never skipped (the first live run of #723 passed with two kinds unpressed).
+  await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-testid="draft-start"]')).every((button) => !(button as HTMLButtonElement).disabled), undefined, { timeout: 30_000 }).catch(() => {});
   const titles = (await page.getByTestId("draft-start").evaluateAll((buttons) => buttons.map((b) => ({ title: (b.querySelector("p")?.textContent ?? "").trim(), disabled: (b as HTMLButtonElement).disabled })))).filter((b) => b.title);
   for (const { title, disabled } of titles) {
-    if (disabled) continue;
+    if (disabled) { problems.push(`${title}: its start button stayed disabled`); continue; }
     if (!(await list())) { problems.push(`${title}: the drafts page did not come back`); continue; }
     await page.getByTestId("draft-start").filter({ hasText: title }).first().click({ timeout: 30_000 }).catch((error: Error) => problems.push(`${title}: the start button did not press (${error.message.split("\n")[0].slice(0, 120)})`));
     await opened(`start "${title}"`);

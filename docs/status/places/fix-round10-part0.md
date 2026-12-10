@@ -203,7 +203,6 @@ Places:
   - What the box says: `app/_components/ChangeAnswer.tsx`, with the words in `src/lib/case-system/copy/askCopy.ts` (`CHANGE_DONT_KNOW_KEEPS`, `CHANGE_NOT_READABLE`, `CHANGE_NOT_SAVED`), refusing by `src/lib/case-system/caseFile/pendingFacts.ts readable`.
   - `app/_components/NotSavedYet.tsx` shows the words.
   - The checks: `scripts/verification/verifyDeadlineDateKeepsWhen.ts` (section 5) and `scripts/verification/verifyChangePath.ts` (section 6).
-- **The round's status:** `docs/status/round-10dec.md`.
 
 ## How searched
 
