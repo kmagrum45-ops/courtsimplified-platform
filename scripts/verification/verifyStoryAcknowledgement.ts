@@ -56,7 +56,7 @@ const FALL = "I slipped on the ice outside the library. The city is liable for m
 // 1
 check("1 a phrase from the story fills the gap, \"my\" said as \"your\"", acknowledgementText({ phrase: "my kitchen renovation" }, STORY) === ACKNOWLEDGEMENT_WITH_PHRASE("your kitchen renovation"), String(acknowledgementText({ phrase: "my kitchen renovation" }, STORY)));
 check("1 a \"my\" inside the phrase is said as \"your\" too", phraseSaidBack("the damage to my car", CRASH) === "the damage to your car", String(phraseRefusal("the damage to my car", CRASH)));
-check("1 the story's own capital at the start is lowered (mid-sentence)", phraseSaidBack("the crash", CRASH.replace("The crash", "The crash")) === "the crash");
+check("1 the story's own capital at the start is lowered (mid-sentence)", phraseSaidBack("the water damage", "The water damage ruined the floor.") === "the water damage");
 check("1 with no phrase the sentence reads \"this\"", acknowledgementText({ phrase: null }, STORY) === ACKNOWLEDGEMENT_PLAIN && ACKNOWLEDGEMENT_PLAIN === ACKNOWLEDGEMENT_WITH_PHRASE("this"));
 check("1 a refused phrase gives \"this\", never the phrase", acknowledgementText({ phrase: "the crash was not my fault" }, CRASH) === ACKNOWLEDGEMENT_PLAIN);
 check("1 no acknowledgement kept: nothing shown", acknowledgementText(undefined, STORY) === null && acknowledgementText("a string", STORY) === null);
@@ -85,6 +85,33 @@ const refused: [string, string, string][] = [
   ["seven words", "the other driver ran the red light", CRASH],
   ["a lawyer", "a lawyer friend", "I asked a lawyer friend."],
   ["a claim", "my claim against him", "This is my claim against him."],
+  // The second review of #722: each got past a list of refused words; none is a thing word, so none passes now.
+  ["law: unlawful", "the unlawful eviction", "It was the unlawful eviction in May."],
+  ["law: constructive dismissal", "my constructive dismissal", "This is about my constructive dismissal."],
+  ["a verdict: fraud", "the fraud", "I lost money in the fraud."],
+  ["a verdict: stole", "the money he stole", "I want the money he stole."],
+  ["a court: verdict", "the verdict", "We got the verdict last week."],
+  ["a court: ruling, possessive", "the judge's ruling", "I don't agree with the judge's ruling."],
+  ["a court: curly possessive", "the judge’s ruling", "I don't agree with the judge’s ruling."],
+  ["a court: hyphen", "the court-ordered sale", "My home was in the court-ordered sale."],
+  ["a court: small-claims", "the small-claims", "He went to the small-claims."],
+  ["a court: counterclaim", "the counterclaim", "I got the counterclaim yesterday."],
+  ["Family: custody", "the custody", "This is about the custody of our son."],
+  ["a deadline in words", "the twenty days to reply", "I have the twenty days to reply."],
+  ["a number in words", "the three months of rent", "He owes the three months of rent."],
+  ["a percent", "the forty percent", "They kept the forty percent."],
+  ["a lowercase name", "my landlord dana", "my landlord dana kept my deposit."],
+  ["uncertainty: confusion", "the confusion", "Sorry for the confusion."],
+  ["the person's own wrongdoing", "my mistake", "It was my mistake, I admit."],
+  ["the person's own conduct (sued)", "my drunk driving", "They say my drunk driving caused it."],
+  ["Family: an affair", "my affair", "He found out about my affair."],
+  ["the other side's car (denied)", "the damage to her car", "I did not cause the damage to her car."],
+  ["an assault", "the assault", "I deny the assault."],
+  ["Family: abuse", "his abuse", "I left because of his abuse."],
+  ["Family: lies", "her lies", "I am tired of her lies."],
+  ["nonsense: a verb", "the other driver ran", CRASH],
+  ["ends on a link", "the damage to", CRASH],
+  ["a word cut at a hyphen", "my ex", "my ex-husband moved out."],
 ];
 for (const [label, phrase, story] of refused) {
   check(`2 refused: ${label}`, phraseRefusal(phrase, story) !== null && phraseSaidBack(phrase, story) === null, `kept: ${phrase}`);
@@ -111,6 +138,14 @@ for (const story of [STORY, CRASH, DEPOSIT, FALL]) {
       const storyWords = new Set(story.toLowerCase().match(/[\p{L}']+/gu) ?? []);
       const foreign = (gap ?? "").split(" ").filter((word) => word !== "your" && !storyWords.has(word.toLowerCase()));
       if (gap !== said || foreign.length || NEVER_PROBE.test(said)) bad.push(`${phrase} -> ${gap} (${foreign.join(",")})`);
+      // Allowed by what it may say: any word after the opener swapped for a word of fault, law or a person is refused.
+      const parts = phrase.split(" ");
+      for (let at = 1; at < parts.length; at += 1) {
+        for (const swap of ["assault", "lawsuit", "dana", "twenty", "unlawful"]) {
+          const swapped = [...parts.slice(0, at), swap, ...parts.slice(at + 1)].join(" ");
+          if (phraseSaidBack(swapped, `${story} ${swapped}.`) !== null) bad.push(`swap kept: ${swapped}`);
+        }
+      }
     }
   }
 }
@@ -143,6 +178,10 @@ check("5 a first reading with none keeps none (never the new one's)", keptAcknow
 check("5 a first phrase that no longer passes gives \"this\", never the new one's", keptAcknowledgement(newer, { understanding: { acknowledgement: { phrase: "the back porch" } }, story: STORY }, STORY).acknowledgement?.phrase === null);
 check("5 a new story gets the new reading's own", keptAcknowledgement(newer, { understanding: kitchen, story: "Another story." }, STORY).acknowledgement?.phrase === "the invoice");
 check("5 the first reading of a story gets its own", keptAcknowledgement(newer, null, STORY).acknowledgement?.phrase === "the invoice");
+check("5 the same story added to (page 1's rule) keeps the first one's phrase", keptAcknowledgement(newer, { understanding: kitchen, story: STORY }, `${STORY} Update: still nothing from her.`).acknowledgement?.phrase === "my kitchen renovation");
+let threw = "";
+try { keptAcknowledgement(newer, { understanding: undefined, story: STORY }, STORY); } catch (error) { threw = String(error); }
+check("5 a saved reading with no understanding does not throw (keeps none)", threw === "" && keptAcknowledgement(newer, { understanding: null, story: STORY }, STORY).acknowledgement === undefined, threw);
 
 // 6
 const sections = (acknowledgement: unknown, readFrom = STORY) => ({ home: { readFrom, understood: { understanding: { acknowledgement } } } });
