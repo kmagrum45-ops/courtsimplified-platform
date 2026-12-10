@@ -743,6 +743,9 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     const marcoHeld = { story: { text: MARCO }, home: { readFrom: MARCO, understood: { understanding: { stated: [{ fact: "amount", value: figure, quote: MARCO }], missing: [], kinds: [] } } } };
     const marco = withStoryStated(caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000624", courtPath: "small-claims", revision: "r", sections: marcoHeld } as unknown as Checkpoint), { story: MARCO, reading: readingOfSections(marcoHeld, MARCO), signedIn: true });
     check(`22. a story amount read as "${figure}" is held as its number and shown "$4,200"`, marco.amount.value === 4200 && slotText(marco.amount, (iso) => iso) === "$4,200", JSON.stringify(marco.amount));
+    // Review of 333ba3df: the offer page 1 writes as its answer read the number raw ("4200", "Answered: 4200").
+    const offer = missingFacts(marco, "reading").find((item) => item.field === "amount");
+    check(`22. the story's amount read as "${figure}" is offered as "$4,200"`, offer?.value === "$4,200", JSON.stringify(offer));
   }
 }
 

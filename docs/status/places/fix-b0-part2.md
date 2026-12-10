@@ -826,3 +826,11 @@ factStatus.ts storyDayWaiting (the one place that read only the ISO form). Searc
 **The one owner:** dayOfSlot. **Fix:** readFullDay and dayOfSlot move to factStatus.ts (caseFile.ts already imports it,
 so no import cycle) and caseFile.ts re-exports dayOfSlot for its callers; storyDayWaiting asks dayOfSlot. Check:
 test:reading-stated 21 ("a story day held in words is waiting too").
+
+**Review of 333ba3df (a separate agent): one more place, fixed.** src/lib/case-system/caseFile/missingFacts.ts
+understoodOffers wrote the story's offer with `String(slot.value)`; with the amount held as its number, the offer, and
+page 1's answer written from it (src/lib/case-system/flow/storyAnswers.ts), read "4200", and
+app/_components/IntakeReviewPanel.tsx showed "Answered: 4200". The offer now takes heldWordsOf (the same file's one
+held-words reader: "$4,200"). Check: test:reading-stated 22 ("offered as "$4,200""), fails before the fix. Not fixed (a
+nit): an amount the reading gives in words around a figure falls back to the words in storyStated.ts; checkedStated
+already reduces such readings to the figure, so it is not reached.

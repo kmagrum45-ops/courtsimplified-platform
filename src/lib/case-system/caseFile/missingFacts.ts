@@ -177,7 +177,9 @@ function understoodOffers(record: CaseFile | null | undefined): MissingFact[] {
   const slots: MissingFact[] = STATED_FACTS.flatMap((fact) => {
     const slot = record[fact];
     if (slotStatus(slot) !== "offer" || slot?.declined || slot?.source?.kind !== "story") return [];
-    const value = Array.isArray(slot.value) ? slot.value.join(", ") : String(slot.value ?? "");
+    // An amount in the one amount format (heldWordsOf): the story's amount is held as its number (review of 333ba3df: the
+    // offer wrote "4200" as page 1's answer and the review panel showed "Answered: 4200").
+    const value = Array.isArray(slot.value) ? slot.value.join(", ") : heldWordsOf(record, fact);
     return value.trim() ? [{ field: fact, facts: [fact], status: "offer" as const, value, quote: slot.source.quote, ...(factApplies(fact, context) ? {} : { shownOnly: true }) }] : [];
   });
   // The facts with no slot the story states (what was paid, what was tried to settle it), after the slots.
