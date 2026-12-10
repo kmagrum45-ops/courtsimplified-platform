@@ -130,7 +130,7 @@ jobs:
         run: |
           [ -f server.log ] || { echo "no server.log"; exit 0; }
           echo "server.log: $(wc -l < server.log) lines"
-          grep -inE "error|warn|timed? ?out|abort|ECONN|ETIMEDOUT|socket|fetch failed|unhandled|limit|refused|halt|safety|understand" server.log | cut -c1-400 | tail -300 || echo "no error lines"
+          grep -inE "error|warn|timed? ?out|abort|ECONN|ETIMEDOUT|socket|fetch failed|unhandled|limit|refused|halt|safety|understand|timing" server.log | cut -c1-400 | tail -1500 || echo "no error lines"
 
       # The same report the laptop's live run writes (tests/browser/acceptance/liveTable.ts): table.md (one row per story and page), the
       # asked-twice count (asked-twice.md), the agreement check with MISSING (agreement.md, agreement.json) and summary.md, whose
