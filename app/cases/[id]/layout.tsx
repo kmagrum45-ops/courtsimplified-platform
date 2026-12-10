@@ -332,8 +332,10 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <nav aria-label="Case sections" className="-mb-2 mt-6 overflow-x-auto">
-            <ul className="flex min-w-max gap-1 border-b border-[#e3efe9]">
+          {/* On a phone the names wrap onto a second line, never past the screen's edge (site owner, 9 Dec 2026, decision 4: "Forms"
+              and "Drafts" were cut off on 224 phone pages when the row scrolled sideways). */}
+          <nav aria-label="Case sections" className="-mb-2 mt-6">
+            <ul className="flex flex-wrap gap-x-1 border-b border-[#e3efe9]">
               {SECTIONS.map((section) => {
                 const href = `${base}${section.href}`;
                 const active = section.href === "" ? pathname === base : pathname?.startsWith(href);
@@ -343,7 +345,7 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
                       href={href}
                       aria-current={active ? "page" : undefined}
                       data-testid={`case-tab-${section.href.replace("/", "") || "overview"}`}
-                      className={`inline-block border-b-2 px-4 py-3 text-sm font-semibold transition ${
+                      className={`inline-block whitespace-nowrap border-b-2 px-3 py-3 text-sm font-semibold transition sm:px-4 ${
                         active
                           ? "border-[#2f7d67] text-[#10231f]"
                           : "border-transparent text-[#4f685f] hover:border-[#bcd9cd] hover:text-[#10231f]"
