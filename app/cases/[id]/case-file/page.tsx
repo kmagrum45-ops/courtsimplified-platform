@@ -23,7 +23,9 @@ import { recordedDateAnswers } from "@/src/lib/case-system/caseRecord";
 import { DecisionAttribution, DecisionCaution } from "@/app/cases/_components/CourtDecisionPanel";
 import { DeadlineStandingNote } from "@/app/cases/_components/CaseWorkspace";
 import type { TimelineStanding } from "@/src/lib/case-workspace/timeline";
-import { caseDeadlines } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import { caseDeadlines, caseIfRightDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import { pageTwoHref } from "@/src/lib/case-system/flow/pageAddress";
+import IfRightDeadlineLine from "@/app/_components/IfRightDeadline";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 import { flowCaseFileOf } from "@/src/lib/case-system/flow/flowCaseFile";
 import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
@@ -35,7 +37,7 @@ import { getStageLabel } from "../../../builder/_components/builderTypes";
 import { readCaseDrafts } from "@/src/lib/case-system/drafts/caseDrafts";
 import { findStage, type StagePathway } from "@/src/lib/case-system/stage-map/stageMap";
 import { caseStageWords } from "@/src/lib/case-system/caseStep";
-import { COURT_LABELS, authHeaders, caseTitle, formatDate, useCaseHome } from "../../_components/CaseHomeContext";
+import { COURT_LABELS, authHeaders, builderHref, caseTitle, formatDate, useCaseHome } from "../../_components/CaseHomeContext";
 import { userStory } from "@/src/lib/case-system/userStory";
 import { answerWords } from "@/src/lib/case-system/caseFile/unsureAnswer";
 import { storyNotesForPage } from "@/src/lib/case-system/flow/storyNotes";
@@ -111,6 +113,8 @@ export default function CaseFileSection() {
   // The deadlines themselves: the one source the case page shows too (stepDeadlines.ts caseDeadlines; Chrome check of
   // #544, F4: the next-step card said 3 March 2028, this page "None yet"). The count is the card's; nothing is counted here.
   const counted = caseDeadlines(master, courtPath, stepId || null);
+  // With nothing counted, a day the story writes outright says the deadline it would give (stepDeadlines.ts ifRightDeadline).
+  const ifRight = counted.length ? null : caseIfRightDeadline(master, courtPath, stepId || null);
   // Civil and family: the step's deadline section counted from the dates the
   // user gave on the Overview (page review, 2026-10-06: the printed file said
   // deadlines were only shown as periods, even after a date was given).
@@ -215,6 +219,10 @@ export default function CaseFileSection() {
             </ul>
           ) : stepDeadline ? (
             <p className="whitespace-pre-line">{stepDeadline}</p>
+          ) : ifRight ? (
+            // A day the story writes outright, not yet confirmed: the deadline it would give, as conditional (site owner,
+            // 9 Dec 2026, decision 1 after #715), never "None yet. Give the dates" for a day the case already holds.
+            <IfRightDeadlineLine found={ifRight} href={caseRecord.court_path === "small-claims" ? pageTwoHref({ caseId: caseRecord.id, flowId: null }) : builderHref(caseRecord)} className="text-[#8a4b12]" />
           ) : deadlines === null ? (
             // Still being counted: "None yet" here was read as the dates being
             // lost (walkthrough 2026-10-13, R5, captured while "Preparing…").

@@ -18,8 +18,11 @@ import { keepFinderHandoff, takeFinderHandoff, withoutStarted } from "../../src/
 import { onSideChange } from "../../src/lib/case-system/sideChange";
 import { BASIS_SECTION, discardedFields, discardStale, onStoryChange, reaffirmAnswers, storyAnswersOutdated, STORY_TEXT_FIELD, tagAnswers } from "../../src/lib/case-system/storyBasis";
 import { migrateStory, storyOf, STORY_INPUT_KEYS, STORY_SECTION, type CaseLocation } from "../../src/lib/case-system/intakeStory";
-import { answerSituation, courtOfPapers, nextSituationQuestion, sideContradiction, situationFromRaw, situationSection, SITUATION_FIELD, SITUATION_SECTION, withKnownCourt, type Situation } from "../../src/lib/case-system/situation/situation";
+import { answerSituation, courtOfPapers, nextSituationQuestion, sideContradiction, situationFromRaw, situationSection, SITUATION_FIELD, SITUATION_SECTION, situationLineParts, withKnownCourt, type Situation } from "../../src/lib/case-system/situation/situation";
 import SituationQuestions, { SITUATION_CHANGE_EVENT, SituationLine } from "./SituationQuestions";
+import IfRightDeadlineLine from "./IfRightDeadline";
+import { fileIfRightDeadline } from "../../src/lib/case-system/caseFile/stepDeadlines";
+import { pageTwoHref } from "../../src/lib/case-system/flow/pageAddress";
 import SafetyNotice from "./SafetyNotice";
 import FirstUseAcknowledgement from "./FirstUseAcknowledgement";
 import { savedStepOf } from "../../src/lib/case-system/savedStep";
@@ -830,6 +833,9 @@ export function SituationInline({ court, courtElsewhere = false }: { court: Inta
   // Not while the page says the matter belongs to a tribunal: the line names this court ("You're suing in Small Claims Court").
   return <div id="q-situation">
     {courtElsewhere ? null : <SituationLine situation={held} file={file} savedMaster={recovery?.getSavedMaster()} onChange={() => setChanging(true)} />}
+    {/* A day the story writes outright, not yet confirmed: the deadline it would give, as conditional, under the top line
+        (site owner, 9 Dec 2026, decision 1 after #715). The count is the case header's (stepDeadlines.ts fileIfRightDeadline). */}
+    {courtElsewhere ? null : <IfRightDeadlineLine found={fileIfRightDeadline(situationLineParts(held)?.stepId, file, recovery?.getSavedMaster(), court)} href={pageTwoHref({ caseId: recovery?.getCaseId() ?? null, flowId: recovery?.flowId ?? null })} className="mt-2 text-sm font-semibold text-[#8a4b12]" />}
     <SideCrossCheck court={court} situation={known} onChange={() => setChanging(true)} />
   </div>;
 }

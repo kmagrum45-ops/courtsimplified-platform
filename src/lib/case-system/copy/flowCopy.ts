@@ -78,6 +78,16 @@ export const STORY_CONFIRMED = "Confirmed. These are now your answers.";
 export const WORKED_OUT_NOT_CONFIRMED = "(worked out from your story, not yet confirmed)";
 /** The step's dates box beside a day read from the story and not yet confirmed: never asked again, counted once confirmed. */
 export const DATE_WAITS_FOR_CONFIRM = "Once you confirm it under “Your case, together”, we count your deadline from it.";
+/**
+ * A day the story writes outright, not yet confirmed (site owner, 9 Dec 2026, decision 1 after #715): the deadline counted as
+ * if it is right, said as conditional, on every page. `when` is IF_STORY_DATE_WHEN's. The link's words follow it
+ * (IF_STORY_DATE_CONFIRM_LEAD, then STORY_DATE_RIGHT_LINK linked to page 2, then "."). A passed day says "was ... and has passed".
+ */
+export const IF_STORY_DATE_RIGHT = (day: string, deadline: string, when: string, passed: boolean): string =>
+  passed ? `If ${day} is right, your deadline was ${deadline}, and it has passed.` : `If ${day} is right, your deadline is ${deadline} (${when}).`;
+export const IF_STORY_DATE_WHEN = (daysAway: number): string => (daysAway === 0 ? "today" : daysAway === 1 ? "tomorrow" : `${daysAway} days`);
+export const IF_STORY_DATE_CONFIRM_LEAD = "Confirm it on";
+export const STORY_DATE_RIGHT_LINK = "Your case, together";
 /** The person's own details on "What we have so far" (caseFile/storyLines.ts heldExtraLines). */
 /** The person's own name on "What we have so far" (heldExtraLines; 30 Nov 2026, sizing cause 4). */
 export const OWN_NAME_LABEL = "Your name";

@@ -44,7 +44,9 @@ import { caseGuidanceReady, confirmedIntakeRevision, guidanceNeedsUpdate, savedC
 import { flowCaseFileOf } from "@/src/lib/case-system/flow/flowCaseFile";
 import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
 import CaseFilePanel from "../_components/CaseFilePanel";
-import { caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import { caseIfRightDeadline, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import { pageTwoHref } from "@/src/lib/case-system/flow/pageAddress";
+import IfRightDeadlineLine from "@/app/_components/IfRightDeadline";
 import { stepFromRecordOnly } from "@/src/lib/case-system/flow/stepFromRecord";
 import { CASE_NEXT_STEP_READY } from "@/src/lib/case-system/copy/flowCopy";
 import SafetyHalt from "@/app/_components/SafetyHalt";
@@ -303,6 +305,16 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
                   : side ? <><span data-testid="side-line" data-fact="side">{side}</span>{" · "}</> : ""}
                 {record.updated_at ? `Last updated ${formatDate(record.updated_at)}` : ""}
               </p>
+              {/* A day the story writes outright, not yet confirmed: the deadline it would give, as conditional (site owner, 9 Dec
+                  2026, decision 1 after #715). Not on the Overview, whose step card says it, nor the case file page, whose
+                  Deadlines section says it: once per screen. */}
+              {pathname !== base && !pathname?.startsWith(`${base}/case-file`) ? (
+                <IfRightDeadlineLine
+                  found={caseIfRightDeadline(record.master_result, record.court_path, stepOfCase(record.master_result, home.courtPath) || null)}
+                  href={record.court_path === "small-claims" ? pageTwoHref({ caseId: record.id, flowId: null }) : builderHref(record)}
+                  className="mt-2 text-sm font-semibold text-[#8a4b12]"
+                />
+              ) : null}
             </div>
             <div className="flex flex-wrap gap-2">
               <Link

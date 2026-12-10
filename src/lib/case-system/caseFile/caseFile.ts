@@ -1615,6 +1615,26 @@ export function confirmedOnly(file: CaseFile): CaseFile {
   return out;
 }
 
+/**
+ * THE FILE AS IT WOULD BE IF THE STORY'S OUTRIGHT DAYS ARE RIGHT (site owner, 9 Dec 2026, decision 1 after #715): each fact
+ * the story writes outright, not yet confirmed, kept as if confirmed (its mark taken off); a day the reading worked out
+ * ("the day before") stays pending, so confirmedOnly still takes it out. Read only to say "If <date> is right, your deadline
+ * is <deadline>" (stepDeadlines.ts ifRightDeadline); never by a form box, and never as the deadline itself.
+ */
+export function withOutrightStoryDays(file: CaseFile): CaseFile {
+  const out = { ...file } as CaseFile;
+  for (const fact of SLOT_FACTS) {
+    const slot = file[fact];
+    if (slot?.storyPending && !slot.storyPending.workedOut) {
+      const kept: Slot = { ...slot };
+      delete kept.storyPending;
+      out[fact] = kept;
+    }
+  }
+  if (file.storyPendingAnswers) out.storyPendingAnswers = Object.fromEntries(Object.entries(file.storyPendingAnswers).filter(([, mark]) => mark.workedOut));
+  return out;
+}
+
 /** The facts held from the story and not yet confirmed (shown "from your story, not yet confirmed"). */
 export const storyPendingFacts = (file: CaseFile | null | undefined): SlotFact[] => (file ? SLOT_FACTS.filter((fact) => file[fact]?.storyPending) : []);
 
