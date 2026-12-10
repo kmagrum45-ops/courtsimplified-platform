@@ -204,7 +204,7 @@ export type Route = "chat" | "stop-and-review";
  * The story runs the spec makes, in groups that share an account: one copy, read by the spec (which runs them) and by the
  * report (reevaluate.ts, which fails any run that saved no screens). Every story by the chat, 8 and 8b together; then the
  * stop-and-review route, which in the new flow follows story 8 in the same account (site owner, 29 Nov 2026, Chrome on #580
- * (L)), so rule (k) checks the account's details are not asked again there too. The old flow keeps its own account.
+ * (L)), so rule (k) checks nothing from story 8's case reaches it there too. The old flow keeps its own account.
  */
 export function storyGroups<J extends { id: string }>(chosen: J[], flow: "v2" | "old", routes?: string): { journeys: J[]; route: Route }[] {
   const groups: { journeys: J[]; route: Route }[] = [];
@@ -335,7 +335,6 @@ export type SavedScreen = { step: string; screen: string; text: string; bodyWith
   /** The review's and the case page's lines, by fact (rule (i) by fact). */ lines?: FactLine[];
   /** Every element that names its fact (data-fact): the agreement check reads each fact's words from these first. */ facts?: { fact: string; testid?: string; claim?: string; slot?: string; text: string }[];
   /** Captured only for the agreement check and the counter (the forms page, after Back, the case file page): the page rules do not apply to it. */ agreementOnly?: boolean;
-  /** What the person's own party asks on this screen: "kind: …", "box: …", "offer: …" (rule (k)). */ ownAsks?: string[];
   /** The person confirmed or typed the other side's name on page 1 (rule (y) applies only then). */ otherPartyGiven?: boolean;
   /** At phone size (LIVE_VIEWPORT=phone): how far the page runs past the screen, and what is cut off at its edge. */ phone?: { overflowPx: number; cutOff: string[] };
   /** The save band's height when it shows no words (item 1, 4 Dec 2026); 0 when it shows words or takes no room. */ emptyBandPx?: number;
@@ -457,11 +456,19 @@ export function answersShownProblems(given: Given[], lines: FactLine[], review =
   });
 }
 
-/** Rule (k), a second case in the same account (site owner, 29 Nov 2026, Chrome on #580 (D)): the person's own details
- *  come from the account and are asked zero times; a held detail offered with Yes / No counts as asked. */
-/** Rule (k): the person's own details are asked zero times in a second case. Not "a person or a company?": a new case
- *  starts blank and asks it each time (site owner, 3 Dec 2026, replacing that part of rule (k); #640). */
-export const ownAsksProblems = (asks: string[]): string[] => asks.filter((ask) => !/^kind:/.test(ask)).map((ask) => `asks the person's own details again: ${ask.slice(0, 100)}`);
+/** The person's own details story 8 types where a screen asks them (made up; rule (i) checks they are kept). */
+export const OWN_TEST_DETAILS: Record<string, string> = { firstName: "Testplaintiff", lastName: "Acceptance", street: "100 Test Street", city: "Ottawa", province: "ON", postalCode: "K1A 0A1", phone: "613-555-0100", email: "acceptance.plaintiff@example.test" };
+
+/**
+ * Rule (k), a second case in the same account: a new case never takes anything from another case (site owner, 10 Dec 2026,
+ * round 0.2; replaces the rule of 29 Nov and 3 Dec that carried the person's own details into it). Story 8b never types the
+ * own details story 8 typed, so any of them on a story 8b screen came from story 8's case. The city and province are left
+ * out: a story may name the same city in its own words.
+ */
+export function carriedFromCaseProblems(firstCase: Record<string, string>, second: SavedScreen[]): string[] {
+  const values = Object.entries(firstCase).filter(([detail]) => detail !== "city" && detail !== "province").map(([, value]) => value);
+  return [...new Set(second.flatMap((screen) => values.filter((value) => shows(screen.text, value) || (screen.fieldValues ?? []).some((field) => shows(field, value))).map((value) => `"${value}" from story 8's case is on "${screen.screen}"`)))];
+}
 
 /** Rule (r) (site owner, 29 Nov 2026, Chrome on #580 (E)): every run of the same story shows the same labels. */
 export function labelsStableProblems(runs: string[][]): string[] {
@@ -495,13 +502,6 @@ export function offeredValue(row: string): { what: string; value: string } {
   return colon > 0 ? { what: first.slice(0, colon).trim(), value: (first.slice(colon + 1).trim() || line[1] || "").trim() } : { what: first.slice(0, 60), value: line[1] ?? first };
 }
 
-/** Rule (k): what a later case in the same account asks of the person's own details, that the first case also asked. */
-export function ownDetailsAgain(first: SavedScreen[], second: SavedScreen[]): string[] {
-  const asks = (screens: SavedScreen[]) => [...new Set(screens.flatMap((s) => [...s.questions.map(askedPart), ...s.emptyFields]).filter((q) => OWN_DETAILS.test(q)).map((q) => q.replace(/\s+/g, " ").slice(0, 100)))];
-  const before = asks(first);
-  // Only what the first case asked counts as "again"; a detail first asked in the second case is not a repeat.
-  return asks(second).filter((q) => before.some((b) => OWN_KIND(b) === OWN_KIND(q))).map((q) => `asks again: "${q}"`);
-}
 const OWN_KIND = (q: string) => (/mail/i.test(q) ? "email" : /phone/i.test(q) ? "phone" : /address|street|city|province|postal/i.test(q) ? "address" : /name/i.test(q) ? "name" : q);
 export function ownDetailsAsked(screens: SavedScreen[]): string[] {
   return [...new Set(screens.flatMap((s) => [...s.questions.map(askedPart), ...s.emptyFields]).filter((q) => OWN_DETAILS.test(q)).map(OWN_KIND))];

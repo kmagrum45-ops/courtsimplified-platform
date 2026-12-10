@@ -54,7 +54,7 @@
  * Failure it exists to catch: the new flow asking again what the story said or the person confirmed (Jason's live test),
  * asking about court papers that do not exist, or a guest's story read with the AI.
  */
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { caseFileOf, type CaseFile, type SlotFact } from "../../src/lib/case-system/caseFile/caseFile";
 import { missingFacts, FLOW_QUESTIONS } from "../../src/lib/case-system/caseFile/missingFacts";
@@ -73,7 +73,7 @@ import { elementMapForKind } from "../../src/lib/case-system/flow/elementMapForK
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
 import { NOT_KNOWN_YET } from "../../src/lib/case-system/copy/flowCopy";
 import { formatForCourt, isRealIsoDate } from "../../src/lib/case-system/dates";
-import { ownDetailsOfCases, storyPartyOffers, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
+import { accountEmailToOffer, ACCOUNT_OFFER_KEY, storyPartyOffers, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
 import * as partiesModule from "../../src/lib/case-system/parties/parties";
 import { evidenceForRecord } from "../../src/lib/case-system/results/scResults";
 import { heldExtraLines } from "../../src/lib/case-system/caseFile/storyLines";
@@ -493,39 +493,24 @@ for (const story of ACCEPTANCE) {
 }
 check("14 the case page draws them", /heldExtraLines\(file\)/.test(readFileSync(path.join(ROOT, "app/cases/_components/CaseFilePanel.tsx"), "utf8")));
 
-// 15. The person's own details from another case of theirs.
+// 15. A new case never takes anything from another case (site owner, 10 Dec 2026, round 0.2; replaces rule (k) of 30 Nov,
+// under which the Parties step filled the person's empty details from their five newest other cases and the owner's T2 case
+// showed T1's name and street, an older case's postal code and phone, and its own city). The account's own email is offered
+// alone, "From your account: is this you?", with Yes / No, and is written only on Yes.
 {
-  const other = { version: 1, declined: [], list: [{ id: "you", you: true, side: "yours", kind: "person", details: { firstName: "Sam", lastName: "Testperson", street: "100 Test Street", postalCode: "K1A 0A1", phone: "613-555-0100", email: "a@example.test" }, unsure: [] }, { id: "o", side: "other", details: { fullName: "Jordan Testfield", street: "9 Other Road", phone: "613-555-0199" }, unsure: [] }] };
-  const older = { ...other, list: [{ ...other.list[0], details: { street: "1 Old Street", city: "Ottawa" } }] };
-  const own = ownDetailsOfCases([other, "not a record", null, older]);
-  check("15 the newest case's value wins, an older one fills what it lacks", own.street === "100 Test Street" && own.city === "Ottawa", JSON.stringify(own));
-  check("15 never the other side's details", !JSON.stringify(own).includes("9 Other Road") && !JSON.stringify(own).includes("0199") && !JSON.stringify(own).includes("Jordan"));
-  const here: PartiesRecord = { version: 1, declined: [], list: [{ id: "you", you: true, side: "yours", kind: "person", details: { email: "new@example.test" }, unsure: ["phone"] }] };
+  check("15 parties.ts keeps no carry from other cases", !("ownDetailsOfCases" in partiesModule) && !("withOwnCarried" in partiesModule), Object.keys(partiesModule).join(", "));
+  const here: PartiesRecord = { version: 1, declined: [], list: [{ id: "you", you: true, side: "yours", kind: "person", details: {}, unsure: [] }, { id: "o", side: "other", details: {}, unsure: [] }] };
   const before = JSON.stringify(here);
-  // Carried, never offered (site owner, 30 Nov 2026, acceptance rule (k)): the person's own details from their other cases
-  // are held in their own entry, with Change, and saved with this case; never offered with Yes / No, never another party's,
-  // never over a detail this case holds or the person said they are not sure of. "A person or a company?" is never carried
-  // (site owner, 3 Dec 2026).
-  const carryFn = (partiesModule as { withOwnCarried?: typeof partiesModule.withOwnCarried }).withOwnCarried;
-  check("15 the person's own details from another case are carried into their entry (withOwnCarried)", typeof carryFn === "function");
-  if (carryFn) {
-    const carried = carryFn(here.list, { details: own });
-    const you = carried.find((party) => party.you)!;
-    check("15 the name, address and postal code are held in the person's own entry", you.details.firstName === "Sam" && you.details.lastName === "Testperson" && you.details.street === "100 Test Street" && you.details.postalCode === "K1A 0A1", JSON.stringify(you.details));
-    check("15 not over a detail this case holds or the person is not sure about", you.details.email === "new@example.test" && !you.details.phone && you.unsure.includes("phone"), JSON.stringify(you));
-    // "A person or a company?" is never carried (site owner, 3 Dec 2026): another case saying "company" (or "person") leaves
-    // a new case's own entry with no kind, so it is asked; a kind this case holds is kept.
-    const fromCompany = carryFn([{ id: "you", you: true, side: "yours", details: {}, unsure: [] } as never], { details: {}, kind: "company" } as never);
-    check("15 \"a person or a company?\" is never carried from another case, and a kind this case holds is kept", fromCompany[0].kind === undefined && carryFn(here.list, { details: {}, kind: "company" } as never)[0].kind === "person", JSON.stringify(fromCompany[0]));
-    const withOther = carryFn([...here.list, { id: "o1", side: "other", details: {}, unsure: [] } as never], { details: own });
-    check("15 never into another party's entry", JSON.stringify(withOther.find((party) => !party.you)?.details) === "{}");
-    check("15 the city given at the start wins over another case's", carryFn([{ id: "you", you: true, side: "yours", details: {}, unsure: [] } as never], { details: { city: "Ottawa" } }, { location: { city: "Kingston" } })[0].details.city !== "Ottawa");
-    check("15 nothing is changed in place", JSON.stringify(here) === before);
-  }
-  const offers = storyPartyOffers("I lent my friend $3,000.", here, null, { ownDetails: own } as never);
-  check("15 nothing from another case is offered with Yes / No", offers.every((offer) => (offer.from as string) !== "account" && !Object.values(own).includes(offer.value)), offers.filter((offer) => (offer.from as string) === "account").map((offer) => offer.detail).join(", "));
+  check("15 the account's email is offered while this case's entry has none", accountEmailToOffer(here, " a@example.test ") === "a@example.test");
+  check("15 offering it changes nothing in the case", JSON.stringify(here) === before);
+  check("15 never over an email this case holds", accountEmailToOffer({ ...here, list: [{ ...here.list[0], details: { email: "new@example.test" } }] }, "a@example.test") === null);
+  check("15 never after \"not sure\"", accountEmailToOffer({ ...here, list: [{ ...here.list[0], unsure: ["email"] }] }, "a@example.test") === null);
+  check("15 never again after No", accountEmailToOffer({ ...here, declined: [ACCOUNT_OFFER_KEY] }, "a@example.test") === null);
+  check("15 nothing without an account email", accountEmailToOffer(here, null) === null && accountEmailToOffer(here, "  ") === null);
+  check("15 nothing for a case with no entry of the person's own", accountEmailToOffer({ ...here, list: [here.list[1]] }, "a@example.test") === null);
   const page = readFileSync(path.join(ROOT, "app/_components/PartiesStep.tsx"), "utf8");
-  check("15 the Parties step carries them and saves them with this case, and never reads another case's kind", /withOwnCarried\(/.test(page) && !/\bownKind/.test(page) && !/\bkind:\s*own/.test(page));
+  check("15 the Parties step reads no other case", !/\.from\(\s*["']cases["']\s*\)/.test(page) && !/ownDetailsOfCases|withOwnCarried/.test(page));
+  check("15 the Parties step offers the account's email with Yes / No and the account note", /accountEmailToOffer\(/.test(page) && /FROM_YOUR_ACCOUNT/.test(page) && /parties-account-yes/.test(page) && /parties-account-no/.test(page));
 }
 
 // 16. The Forms step's evidence list by the catalogue's conditions.
@@ -596,8 +581,12 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   check("21 one rule says when the next step is built from the record: Small Claims with the new flow on, nothing else", Boolean(stepFromRecordOnly) && stepFromRecordOnly!("small-claims", true) && !stepFromRecordOnly!("small-claims", false) && !stepFromRecordOnly!("civil", true) && !stepFromRecordOnly!("family", true));
   const layout = readFileSync(path.join(ROOT, "app/cases/[id]/layout.tsx"), "utf8");
   check("21 the Case page's confirmed screen says the step is ready when it is built from the record, from the shared copy", /stepFromRecordOnly\(caseRecord\.court_path\)\s*\?[^:]*CASE_NEXT_STEP_READY/.test(layout));
-  const route = readFileSync(path.join(ROOT, "app/api/case/stage-answer/route.ts"), "utf8");
-  check("21 the stage-answer route reads the same rule", /noAnalysisFor: (?:\(court\) => )?stepFromRecordOnly/.test(route) && !/SC_FLOW_V2 && court === "small-claims"/.test(route));
+  // Every guidance route reads the same rule through the gate, which decides it once (caseConfirmation.ts needsSavedAnalysis;
+  // round 0.3, 10 Dec 2026): no route names a court of its own.
+  const confirmation = readFileSync(path.join(ROOT, "src/lib/case-system/caseConfirmation.ts"), "utf8");
+  const gate = readFileSync(path.join(ROOT, "src/lib/security/intakeGuidanceGate.ts"), "utf8");
+  const routesNamingACourt = readdirSync(path.join(ROOT, "app/api"), { recursive: true }).map(String).filter((file) => file.endsWith("route.ts")).filter((file) => /withConfirmedGuidance\([^;]*noAnalysisFor/.test(readFileSync(path.join(ROOT, "app/api", file), "utf8")));
+  check("21 the guidance gate reads the same rule, once, for every route", /=> !stepFromRecordOnly\(court\)/.test(confirmation) && /needsSavedAnalysis\(owned\.court_path\)/.test(gate) && routesNamingACourt.length === 0, routesNamingACourt.join(", "));
 }
 
 // 24. The person's own name is on "What we have so far" with their other details (site owner, 30 Nov 2026, sizing cause 4:

@@ -4,7 +4,8 @@
  * The new Small Claims flow (SC_FLOW_V2) builds its results step from the case record, by rules, with no analysis
  * (app/builder/page.tsx scV2Results). So the revision marker the older flow saved with its analysis is
  * never written, and anything that reads that marker as "the next step was made" must ask this rule first:
- *   - the stage-answer route, which needs no analysis for these cases (intakeGuidanceGate.ts noAnalysisFor);
+ *   - every guidance route, which needs no saved analysis for these cases (caseConfirmation.ts needsSavedAnalysis, read by
+ *     intakeGuidanceGate.ts; round 0.3, 10 Dec 2026: decided once there, never per route);
  *   - the Case page's confirmed screen, which said "Your next step has not been shown yet" after it was shown.
  * One rule, read by both. `on` is the switch's value, a parameter so a test can read both states.
  */

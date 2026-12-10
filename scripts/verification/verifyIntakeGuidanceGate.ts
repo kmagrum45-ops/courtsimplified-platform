@@ -14,6 +14,10 @@ import { NextRequest } from "next/server";
 import { withConfirmedGuidance } from "../../src/lib/security/intakeGuidanceGate";
 import { guidanceIsCurrent, intakeRecordView, remainingEssentialQuestions, transitionReview } from "../../src/lib/case-system/intakeReview";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
+import { caseConfirmation, needsSavedAnalysis } from "../../src/lib/case-system/caseConfirmation";
+import { CONFIRM_ON_TOGETHER_FIRST } from "../../src/lib/case-system/copy/flowCopy";
+import { ownedCaseColumns } from "../../src/lib/supabase/serverAuth";
+import { caseHalted, SAFETY_HALT_KEY } from "../../src/lib/case-system/intake/dangerWords";
 import { POST as smallClaimsPost } from "../../app/api/small-claims/analyze/route";
 import { POST as familyPost } from "../../app/api/family/analyze/route";
 import { POST as civilPost } from "../../app/api/civil/analyze/route";
@@ -24,6 +28,16 @@ const revision = "22222222-2222-4222-8222-222222222222";
 const newer = "33333333-3333-4333-8333-333333333333";
 const owner = "44444444-4444-4444-8444-444444444444";
 async function main() {
+  // The gate's own read of the case carries the halt marker, the saved check and the one confirmation's sources (round 0.3:
+  // the identity-only read it used dropped them, so the server halt of 8 Dec never reached this gate).
+  {
+    const gateSource = readFileSync("src/lib/security/intakeGuidanceGate.ts", "utf8");
+    const ownedRead = /owned: \(request, user, id\) => getAuthenticatedOwnedCase\(([^)]*)\)/.exec(gateSource)?.[1] ?? "";
+    assert(ownedRead && !/masterKeys|intakeIdentityOnly/.test(ownedRead), `the gate reads the whole saved case (${ownedRead})`);
+    assert(ownedCaseColumns(undefined).split(",").includes("master_result"), "a read with no keys selects the whole master_result");
+    assert.equal(caseHalted({ [SAFETY_HALT_KEY]: { at: "2026-12-10T00:00:00Z" } }), true, "a whole case carrying the halt marker is halted");
+    console.log("PASS the gate's read of the case carries the halt and everything the confirmation reads");
+  }
   for (const court of ["small-claims", "family", "civil"] as const) {
     const cp: Checkpoint = { version: 1, flowId: id, courtPath: court, revision, inputRevision: revision, sections: { story: { text: "Synthetic facts for initial intake", location: { city: "Toronto", province: "Ontario" } }, builder: {} } };
     assert.throws(() => transitionReview(transitionReview({}, cp, "review", revision, "now"), cp, "confirm", revision, "now"), /initial questions/);
@@ -50,8 +64,11 @@ async function main() {
     assert.equal(allowed.status, 200);
     assert.match(allowed.headers.get("cache-control") ?? "", /no-store/);
     assert(guidanceIsCurrent(master, court, id));
+    // A court whose guidance is a saved AI analysis never reveals one made for another revision. Small Claims never needs
+    // one: its next step is built from the record (round 0.3: eleven routes refused every Small Claims case for want of it).
+    const analysed = needsSavedAnalysis(court);
     master.guidanceInputRevision = newer;
-    assert.equal((await guarded(request())).status, 409, "new confirmation cannot reveal guidance from another revision");
+    assert.equal((await guarded(request())).status, analysed ? 409 : 200, analysed ? "new confirmation cannot reveal guidance from another revision" : "Small Claims needs no saved analysis");
     master.guidanceInputRevision = revision;
     mutateDuringWork = true;
     assert.equal((await guarded(request())).status, 409, "late guidance is discarded after material edits");
@@ -63,20 +80,33 @@ async function main() {
     assert.deepEqual(safe.evidence, { retained: true });
     assert(master.analysis, "withholding guidance never destroys the saved record");
     console.log(`PASS ${court}: server confirmation, ownership, revision leases, legacy and stale guidance`);
-    // The new Small Claims flow (27 Nov 2026): a court named in noAnalysisFor needs no saved analysis, but still a confirmed
-    // intake at this revision; any other court keeps needing the analysis.
+    // "Yes, this is right" is the one confirmation (site owner, 10 Dec 2026, round 0.3). Small Claims: a fact read from the
+    // story and still waiting on that Yes refuses, in the page's own words; the Yes (builder.storyHeld cleared) lets it
+    // through, with no saved analysis. Civil and Family: their review's Confirm, and their saved analysis, as before.
     mutateDuringWork = false;
     cp.inputRevision = revision;
-    master.guidanceInputRevision = newer;
-    const noAnalysis = withConfirmedGuidance(handler, { court, currentAnalysis: true, noAnalysisFor: (each) => each === court }, deps);
-    const otherCourt = withConfirmedGuidance(handler, { court, currentAnalysis: true, noAnalysisFor: (each) => each !== court }, deps);
-    assert.equal((await otherCourt(request())).status, 409, "a court not named still needs a current analysis");
-    assert.equal((await noAnalysis(request())).status, 200, "the court named needs no saved analysis");
-    master.workflowStatus = transitionReview({}, cp, "review", revision, "now");
-    assert.equal((await noAnalysis(request())).status, 409, "the court named still needs a confirmed intake");
-    master.workflowStatus = workflow;
-    master.guidanceInputRevision = revision;
-    console.log(`PASS ${court}: a court with no analysis needed still needs its confirmed intake`);
+    if (!analysed) {
+      const SERVED_Q = "sc-date-defendants-claim-served";
+      const answersBefore = cp.sections.builder.initialAnswers;
+      cp.sections.builder.initialAnswers = { ...((answersBefore as Record<string, string>) ?? {}), [SERVED_Q]: "2026-11-20" };
+      cp.sections.builder.storyHeld = { [SERVED_Q]: { value: "2026-11-20", quote: "On November 20, 2026 I was served." } };
+      assert.equal(caseConfirmation(master, court, id).waiting, "yes", "a story fact not yet confirmed waits on the Yes");
+      const waiting = await guarded(request());
+      assert.equal(waiting.status, 409, "a story fact waiting on \"Yes, this is right\" refuses guidance");
+      assert.equal(((await waiting.json()) as { error?: string }).error, CONFIRM_ON_TOGETHER_FIRST, "the refusal names the one confirmation");
+      cp.sections.builder.storyHeld = {};
+      assert.equal((await guarded(request())).status, 200, "after \"Yes, this is right\" the guidance route answers");
+      master.workflowStatus = transitionReview({}, cp, "review", revision, "now");
+      assert.equal((await guarded(request())).status, 409, "page 1 not finished still refuses");
+      master.workflowStatus = workflow;
+      cp.sections.builder.initialAnswers = answersBefore;
+      delete cp.sections.builder.storyHeld;
+    } else {
+      master.guidanceInputRevision = newer;
+      assert.equal((await guarded(request())).status, 409, `${court} still needs its saved analysis`);
+      master.guidanceInputRevision = revision;
+    }
+    console.log(`PASS ${court}: the one confirmation, and a saved analysis only where the court has one`);
   }
   for (const [name, post] of [["small-claims", smallClaimsPost], ["family", familyPost], ["civil", civilPost], ["stage-answer", stagePost], ["safety-check", safetyPost]] as const) {
     const response = await post(new Request(`http://localhost/api/${name}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ input: {}, caseId: id, intakeCompleted: true }) }) as never);

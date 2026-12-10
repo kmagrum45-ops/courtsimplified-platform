@@ -1,4 +1,3 @@
-import { stepFromRecordOnly } from "@/src/lib/case-system/flow/stepFromRecord";
 import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
 import { readCaseRecord } from "@/src/lib/case-system/caseRecord";
 import { updateMasterResult } from "@/src/lib/case-system/updateCaseRecord";
@@ -228,6 +227,6 @@ async function patchGuidance(request: Request) {
   return NextResponse.json({ courtPath: updated.area, formApplicability: asRecord(updated.masterResult.formApplicability) || {}, applicabilityQuestions: updated.applicabilityQuestions, suggestedApplicability: suggestionsFor(updated), recommendations: updated.recommendations, stageSupport: updated.stageSupport });
 }
 
-export const GET = withConfirmedGuidance(getGuidance, { currentAnalysis: true, noAnalysisFor: stepFromRecordOnly });
+export const GET = withConfirmedGuidance(getGuidance, { currentAnalysis: true });
 
-export const PATCH = withConfirmedGuidance(patchGuidance, { currentAnalysis: true, noAnalysisFor: stepFromRecordOnly });
+export const PATCH = withConfirmedGuidance(patchGuidance, { currentAnalysis: true });

@@ -305,44 +305,25 @@ export type GivenElsewhere = {
   answered?: readonly { question: string; answer: string }[];
 };
 
-// The name too (site owner, 29 Nov 2026, Chrome on #580 (D): a second case asked "First name" and "Last name" again).
-const OWN_CARRIED: readonly PartyDetail[] = ["firstName", "secondName", "lastName", "street", "city", "province", "postalCode", "phone", "email"];
 /**
- * The person's own address, phone and email from their other cases' parties records, newest first (story 8b asked again
- * for what story 8 saved in the same account, 28 Nov 2026). Only the party marked as the person; a record not well
- * formed is left out.
- */
-export function ownDetailsOfCases(records: readonly unknown[]): Partial<Record<PartyDetail, string>> {
-  const own: Partial<Record<PartyDetail, string>> = {};
-  for (const raw of records) {
-    const you = readParties(raw)?.list.find((party) => party.you);
-    for (const detail of OWN_CARRIED) { const value = clean(you?.details[detail]); if (value && !own[detail]) own[detail] = value; }
-  }
-  return own;
-}
-
-/**
- * THE PERSON'S OWN DETAILS, CARRIED FROM THEIR OTHER CASES (site owner, 30 Nov 2026; acceptance rule (k), story 8b: a
- * second case on the same account offered the first and last name and the address again). Filled into the person's own
- * entry as theirs, shown as held with Change and saved with this case (so its forms have them), never offered with Yes /
- * No. Not over a detail this case holds or the person said they are not sure of; never another party's entry; the city
- * and province given at the start of this case win (withStartLocation).
+ * A NEW CASE NEVER TAKES ANYTHING FROM ANOTHER CASE (site owner, 10 Dec 2026, round 0.2; replaces rule (k) of 30 Nov 2026).
+ * The person's own details used to be carried from their other cases, one detail at a time from the newest case that had
+ * it: the owner's second test case showed the first test's name and street with an older case's postal code and phone.
+ * Nothing is read from another case now.
  *
- * "A person or a company?" is NEVER carried (site owner, 3 Dec 2026, replacing that part of rule (k)): a new case starts
- * blank and asks it each time (Round 3, A3: story 4 answered it with story 3's "A person", shown nowhere).
+ * What the ACCOUNT holds is offered instead, as one set with its own words ("From your account: is this you?"), Yes / No,
+ * never mixed with what the story gives. The account holds one such detail: the sign-in email (no profile is kept). A
+ * case edit never changes the account: nothing here writes it.
  */
-export function withOwnCarried(list: readonly Party[], own: { details: Partial<Record<PartyDetail, string>> }, given: Pick<GivenElsewhere, "location"> = {}): Party[] {
-  return list.map((party) => {
-    if (!party.you) return party;
-    const fill: Partial<Record<PartyDetail, string>> = {};
-    for (const detail of OWN_CARRIED) {
-      const value = clean(own.details[detail]);
-      if (!value || clean(party.details[detail]) || party.unsure.includes(detail)) continue;
-      if ((detail === "city" || detail === "province") && given.location?.city) continue;
-      fill[detail] = value;
-    }
-    return Object.keys(fill).length ? { ...party, details: { ...party.details, ...fill } } : party;
-  });
+export const ACCOUNT_OFFER_KEY = "account:email";
+
+/** The account's email to offer to the person's own entry, or null: not when the entry holds an email, the person said
+ *  they are not sure of it, or said No to this offer. */
+export function accountEmailToOffer(record: PartiesRecord, accountEmail: string | null | undefined): string | null {
+  const you = record.list.find((party) => party.you);
+  const email = clean(accountEmail);
+  if (!you || !email || clean(you.details.email) || you.unsure.includes("email") || record.declined.includes(ACCOUNT_OFFER_KEY)) return null;
+  return email;
 }
 
 /** A question about the other side (the store, the business, the landlord...), not about the person themself. */
@@ -486,7 +467,7 @@ function elsewhereOffers(record: PartiesRecord, given: GivenElsewhere, namedOthe
   if (answeredProvince) {
     offers.push(...offersOf("you", [{ detail: "province", value: answeredProvince.value, quote: `You answered “${answeredProvince.answer}”` }]).map((offer) => ({ ...offer, from: "answer" as const })));
   }
-  // The person's own details from their other cases are carried, never offered (withOwnCarried; 30 Nov 2026, rule (k)).
+  // Nothing from the person's other cases (accountEmailToOffer; site owner, 10 Dec 2026, round 0.2).
   const firstOther = record.list.find((party) => party.side === "other");
   for (const { question, answer } of given.answered ?? []) {
     const address = addressIn(answer);

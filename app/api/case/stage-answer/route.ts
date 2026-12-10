@@ -1,4 +1,3 @@
-import { stepFromRecordOnly } from "@/src/lib/case-system/flow/stepFromRecord";
 import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
 /**
  * The published "what happens next" answer for a stage THE USER CHOSE.
@@ -200,4 +199,4 @@ function nextStepSummary(stageId: string, dates: ReturnType<typeof caseDatesFrom
 export function createStageAnswerPost() { return postGuidance; }
 // The new Small Claims flow has no AI analysis: its next-step card is the library's, at the stage the person's own
 // answers settle, so only the confirmed intake is required there (site owner, 27 Nov 2026).
-export const POST = withConfirmedGuidance(createStageAnswerPost(), { currentAnalysis: true, noAnalysisFor: stepFromRecordOnly });
+export const POST = withConfirmedGuidance(createStageAnswerPost(), { currentAnalysis: true });

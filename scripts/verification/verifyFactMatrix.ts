@@ -29,7 +29,8 @@ import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
 import { fillForm } from "../../src/lib/case-system/forms/formMap";
 import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
 import { flowForm } from "../../src/lib/case-system/results/scResults";
-import { ownDetailsOfCases, withOwnCarried } from "../../src/lib/case-system/parties/parties";
+import { accountEmailToOffer } from "../../src/lib/case-system/parties/parties";
+import * as partiesModule from "../../src/lib/case-system/parties/parties";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
 import { heldExtraLines, listedSlotFacts } from "../../src/lib/case-system/caseFile/storyLines";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
@@ -146,21 +147,22 @@ for (const journey of journeysOf(readFileSync(DOC, "utf8"))) {
   }
 }
 
-// 8. A second case in the same account: every detail of the person's own that the first case held comes from the account
-// (parties.ts ownDetailsOfCases), the name included (Chrome on #580 (D)); "a person or a company?" never (site owner,
-// 3 Dec 2026: a new case starts blank and asks it).
+// 8. A second case in the same account takes nothing from the first (site owner, 10 Dec 2026, round 0.2, replacing rule (k)
+// of 30 Nov): parties.ts keeps no carry from other cases. The account's own email is offered alone ("From your account: is
+// this you?"), only while this case's entry has no email, no "not sure" and no "No" to it, and never written without a Yes.
 {
-  const KIND = "person";
-  const OWN = { firstName: "Testa", lastName: "Plaintiffson", street: "100 Test Street", city: "Ottawa", province: "ON", postalCode: "K2P 0Z9", phone: "613-555-0142", email: "testa@example.test" };
-  const first = { version: 1, list: [{ id: "p1", side: "yours", you: true, kind: KIND, details: OWN, unsure: [] }], declined: [] };
-  const carried = ownDetailsOfCases([first]) as Record<string, string | undefined>;
-  for (const [detail, value] of Object.entries(OWN)) {
-    cells += 1;
-    if (carried[detail] !== value) failing.push({ side: "second case", kind: "", field: `you:${detail}`, facts: [`you:${detail}`], state: "from another case", screen: "Second case in the account", problem: `not carried from the account (${carried[detail] === undefined ? "absent" : "differs"})` });
-  }
-  cells += 1;
-  const second = withOwnCarried([{ id: "you", you: true, side: "yours", details: {}, unsure: [] } as never], { details: carried as never });
-  if (second[0].kind !== undefined) failing.push({ side: "second case", kind: "", field: "you:kind", facts: ["you:kind"], state: "from another case", screen: "Second case in the account", problem: `"a person or a company?" carried from another case (${second[0].kind}); a new case asks it` });
+  const cell = (field: string, problem: string | null) => { cells += 1; if (problem) failing.push({ side: "second case", kind: "", field, facts: [field], state: "from another case", screen: "Second case in the account", problem }); };
+  const carryLeft = ["ownDetailsOfCases", "withOwnCarried"].filter((name) => name in partiesModule);
+  cell("you:*", carryLeft.length ? `parties.ts still carries details from other cases: ${carryLeft.join(", ")}` : null);
+  const entry = (details: Record<string, string>, unsure: string[] = [], declined: string[] = []) =>
+    ({ version: 1, list: [{ id: "you", side: "yours", you: true, details, unsure }, { id: "o", side: "other", details: {}, unsure: [] }], declined }) as never;
+  const blank = entry({});
+  const before = JSON.stringify(blank);
+  cell("you:email", accountEmailToOffer(blank, "testa@example.test") === "testa@example.test" ? null : "the account's email is not offered on an entry with none");
+  cell("you:email", JSON.stringify(blank) === before ? null : "offering the account's email changed the case (written without a Yes)");
+  cell("you:email", accountEmailToOffer(entry({ email: "own@example.test" }), "testa@example.test") === null ? null : "offered over the email this case holds");
+  cell("you:email", accountEmailToOffer(entry({}, ["email"]), "testa@example.test") === null ? null : "offered after the person said they are not sure");
+  cell("you:email", accountEmailToOffer(entry({}, [], [partiesModule.ACCOUNT_OFFER_KEY]), "testa@example.test") === null ? null : "offered again after No");
 }
 
 // 9. The person being sued's own claim (site owner, 1 Dec 2026, correction to decision 2): until they say yes, nothing

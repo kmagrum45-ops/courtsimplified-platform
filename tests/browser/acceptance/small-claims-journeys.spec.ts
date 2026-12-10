@@ -33,7 +33,7 @@ import { autoAnswerSituation, HOME_NOTICE_BY_SPEC, startAnswersOf } from "../har
 import { recordInitialUnknowns, tickIfAsked } from "../harness/intakeReview";
 import { chooseOffers } from "../harness/offers";
 import { factsAskedTwice, factsOfAsk, recordAsks } from "../harness/askOnce";
-import { answerKey, answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, NOT_SURE, offeredValue, ownAsksProblems, ownDetailsAgain, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
+import { answerKey, answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, NOT_SURE, offeredValue, carriedFromCaseProblems, OWN_TEST_DETAILS, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
 
 /** Phone size (owner, 2 Dec 2026, item 5: "Run every story at a phone screen size as well as desktop"): LIVE_VIEWPORT=phone. */
 const PHONE = process.env.LIVE_VIEWPORT === "phone";
@@ -50,7 +50,6 @@ const PAGE_TWO = "Next step: Your case, together";
 /** Which Small Claims screens the site under test shows (the same switch its build reads). */
 const FLOW = process.env.NEXT_PUBLIC_SC_FLOW_V2 === "on" ? "v2" : "old";
 /** Made-up details for the person's own boxes (rule (k)), by the Parties step's detail name. Never real. */
-const OWN_TEST_DETAILS: Record<string, string> = { firstName: "Testplaintiff", lastName: "Acceptance", street: "100 Test Street", city: "Ottawa", province: "ON", postalCode: "K1A 0A1", phone: "613-555-0100", email: "acceptance.plaintiff@example.test" };
 
 /**
  * THE FORM AND THE FEE, as a page shows them (Round 20, fact "form"/"fee"): the forms and fees of the next-step card, read from the
@@ -177,14 +176,6 @@ class Run {
       // display: contents, so its text is read from textContent when it has no box.
       const textOf = (e: Element) => (e as HTMLElement).innerText?.trim() || (e.textContent ?? "").trim();
       const lines = [...document.querySelectorAll("[data-testid=flow-review-line], [data-testid=case-file-line], [data-testid=case-file-extra-line], [data-testid=case-file-story-line]")].map((e) => ({ fact: e.getAttribute("data-fact") ?? "", text: textOf(e) }));
-      // What the person's own party asks here (rule (k), Chrome on #580 (D)): the person-or-company choice, an empty box, and
-      // a held detail offered with Yes / No.
-      const own = document.querySelector("[data-testid=parties-party][data-party=you]");
-      const ownAsks = own ? [
-        ...[...own.querySelectorAll("[data-testid=parties-kind]")].map((e) => `kind: ${textOf(e).split("\n")[0]}`),
-        ...[...own.querySelectorAll("[data-testid=parties-detail-ask]")].map((e) => `box: ${textOf(e).split("\n")[0]}`),
-        ...[...own.querySelectorAll("[data-testid=parties-offer-yes]")].map((e) => `offer: ${textOf(e.parentElement?.parentElement ?? e).split("\n")[0]}`),
-      ] : [];
       // At phone size: how far the page runs past the screen's width, and each button, box or link cut off at its edge.
       const width = document.documentElement.clientWidth;
       const overflowPx = Math.max(0, document.documentElement.scrollWidth - width);
@@ -199,9 +190,9 @@ class Run {
       const facts = [...document.querySelectorAll("[data-fact]")].map((e) => ({ fact: e.getAttribute("data-fact") ?? "", testid: e.getAttribute("data-testid") ?? undefined, claim: e.getAttribute("data-claim") ?? undefined, slot: e.getAttribute("data-slot") ?? undefined, text: textOf(e).slice(0, 400) })).filter((e) => e.fact && e.text);
       const cards = [...document.querySelectorAll('article[data-catalogue-form]')].map((e) => (e as HTMLElement).innerText ?? "").filter((t) => t.trim().length > 0);
       const ownClaimForms = [...document.querySelectorAll('[data-testid="forms-tab-filled"][data-form="small-claims/10A"], [data-testid="together-form"][data-form="small-claims/10A"][open]')].map((e) => (e as HTMLElement).innerText ?? "").filter((t) => t.trim().length > 0);
-      return { body, footer, emptyFields, fieldValues, lines, facts, ownAsks, overflowPx, cutOff, emptyBandPx, cards, ownClaimForms };
-    }).catch(() => ({ body: "", footer: "", emptyFields: [] as string[], fieldValues: [] as string[], cards: [] as string[], ownClaimForms: [] as string[], lines: [] as { fact: string; text: string }[], facts: [] as { fact: string; testid?: string; claim?: string; slot?: string; text: string }[], ownAsks: [] as string[], overflowPx: 0, cutOff: [] as string[], emptyBandPx: 0 }));
-    const saved: SavedScreen = { step, screen, cards: read.cards, ownClaimForms: read.ownClaimForms, text: read.body, bodyWithoutFooter: read.footer && read.body.includes(read.footer) ? read.body.replace(read.footer, "") : read.body, questions, emptyFields: read.emptyFields, console: this.console.splice(0), fieldValues: read.fieldValues, flow: FLOW, lines: read.lines, facts: read.facts, ownAsks: read.ownAsks, otherPartyGiven: this.given.some((g) => g.what === "The other party"), emptyBandPx: read.emptyBandPx, ...(captureOnly ? { agreementOnly: true } : {}), capturedOn: todayInOntario(), ...(PHONE ? { phone: { overflowPx: read.overflowPx, cutOff: read.cutOff } } : {}) };
+      return { body, footer, emptyFields, fieldValues, lines, facts, overflowPx, cutOff, emptyBandPx, cards, ownClaimForms };
+    }).catch(() => ({ body: "", footer: "", emptyFields: [] as string[], fieldValues: [] as string[], cards: [] as string[], ownClaimForms: [] as string[], lines: [] as { fact: string; text: string }[], facts: [] as { fact: string; testid?: string; claim?: string; slot?: string; text: string }[], overflowPx: 0, cutOff: [] as string[], emptyBandPx: 0 }));
+    const saved: SavedScreen = { step, screen, cards: read.cards, ownClaimForms: read.ownClaimForms, text: read.body, bodyWithoutFooter: read.footer && read.body.includes(read.footer) ? read.body.replace(read.footer, "") : read.body, questions, emptyFields: read.emptyFields, console: this.console.splice(0), fieldValues: read.fieldValues, flow: FLOW, lines: read.lines, facts: read.facts, otherPartyGiven: this.given.some((g) => g.what === "The other party"), emptyBandPx: read.emptyBandPx, ...(captureOnly ? { agreementOnly: true } : {}), capturedOn: todayInOntario(), ...(PHONE ? { phone: { overflowPx: read.overflowPx, cutOff: read.cutOff } } : {}) };
     this.screens.push(saved);
     this.marks.push({ screen, at: Date.now() * 1000 });
     // A page captured only for the agreement check (agreement.ts) and the counter has no rule rows of its own.
@@ -728,6 +719,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   await page.goto(`/cases/${caseId}/case-file`);
   await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
   await run.screen("Case file page", [], true);
+  await draftsOpen(page, run, caseId);
   await page.goto(overviewUrl);
   if (await visible(page, v2 ? "sc-results" : "completed-case-overview", 120_000)) {
     const back = await page.getByTestId("statement-of-claim-surface").first().getByTestId("form7a-still-to-add").allInnerTexts().catch(() => []);
@@ -739,6 +731,53 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
       run.add(reloadedOverview.step, "Next step after a reload", "(h) checklist kept after a reload", pressed === "true" ? [] : [`"I have this" was pressed on ${pressedKey} and is not shown pressed after the reload`]);
     }
   }
+}
+
+/**
+ * (D) Every kind of draft opens (owner's Chrome tests, 10 Dec 2026, round 0.1: every draft crashed on create and on open,
+ * "Cannot access 'ep' before initialization"). Each "Start a draft" button the page offers this case is pressed, its editor
+ * must open with no crash, and then each saved draft is opened again from "Your drafts". No AI is called: drafts are built
+ * in the browser from the case.
+ */
+const CRASH = /Application error|client-side exception|Cannot access '[^']*' before initialization|Something went wrong/i;
+async function draftsOpen(page: Page, run: Run, caseId: string) {
+  const problems: string[] = [];
+  const list = async () => {
+    await page.goto(`/cases/${caseId}/drafts`);
+    return page.getByTestId("draft-start").first().waitFor({ state: "visible", timeout: 60_000 }).then(() => true, () => false);
+  };
+  const opened = async (what: string) => {
+    const editor = await page.getByTestId("draft-editor").first().waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false);
+    const body = await page.locator("body").innerText().catch(() => "");
+    const crash = body.match(CRASH)?.[0];
+    if (crash || !editor) problems.push(`${what}: ${crash ? `crashed ("${crash}")` : "the draft did not open"}`);
+  };
+  if (!(await list())) {
+    const body = await page.locator("body").innerText().catch(() => "");
+    run.add(`T${run.journey.id}-drafts`, "Drafts page", "(D) every draft kind opens", [`the drafts page showed no "Start a draft" button${CRASH.test(body) ? ` (crashed: "${body.match(CRASH)?.[0]}")` : ""}`]);
+    return;
+  }
+  const titles = (await page.getByTestId("draft-start").evaluateAll((buttons) => buttons.map((b) => ({ title: (b.querySelector("p")?.textContent ?? "").trim(), disabled: (b as HTMLButtonElement).disabled })))).filter((b) => b.title);
+  for (const { title, disabled } of titles) {
+    if (disabled) continue;
+    if (!(await list())) { problems.push(`${title}: the drafts page did not come back`); continue; }
+    await page.getByTestId("draft-start").filter({ hasText: title }).first().click({ timeout: 30_000 }).catch((error: Error) => problems.push(`${title}: the start button did not press (${error.message.split("\n")[0].slice(0, 120)})`));
+    await opened(`start "${title}"`);
+  }
+  // Each saved draft, opened again from the list (the crash was on open as well as on create).
+  if (await list()) {
+    const saved = await page.getByTestId("case-draft").count();
+    for (let i = 0; i < saved; i += 1) {
+      if (i > 0 && !(await list())) break;
+      await page.getByTestId("case-draft").nth(i).click({ timeout: 30_000 }).catch(() => {});
+      await opened(`open saved draft ${i + 1} of ${saved}`);
+    }
+    const started = titles.filter((b) => !b.disabled).length;
+    if (saved < started) problems.push(`${started} drafts started, ${saved} on "Your drafts"`);
+  }
+  await list();
+  const shown = await run.screen("Drafts: each kind opened", [], true);
+  run.add(shown.step, "Drafts: each kind opened", "(D) every draft kind opens", problems);
 }
 
 /** The stated facts a page may not ask again once the story has given them (the Parties offer of the other party is how the name is taken, so it is not one). */
@@ -813,9 +852,8 @@ for (let repeat = 1; repeat <= REPEAT; repeat += 1) for (const { journeys: group
       }
       if (runs.length === 2) {
         const [first, second] = runs;
-        second.add(`T${second.journey.id}-k`, `Same account as story ${first.journey.id}`, "(k) account details once", ownDetailsAgain(first.screens, second.screens));
-        // Zero times in the second case, offers included (Chrome on #580 (D)).
-        second.add(`T${second.journey.id}-k0`, `Same account as story ${first.journey.id}`, "(k) own details asked zero times", ownAsksProblems([...new Set(second.screens.flatMap((s) => s.ownAsks ?? []))]));
+        // A new case never takes anything from another case (site owner, 10 Dec 2026, round 0.2).
+        second.add(`T${second.journey.id}-k`, `Same account as story ${first.journey.id}`, "(k) nothing from another case", carriedFromCaseProblems(OWN_TEST_DETAILS, second.screens));
         second.seen = { ...second.seen, ...{ firstAsked: ownDetailsAsked(first.screens) } } as Run["seen"];
       }
     } finally {

@@ -205,6 +205,10 @@ export default function CaseDraftsSection() {
   }
 
   const intake = (master.intakeData ?? {}) as IntakeStory;
+  // Above its first use: an open draft is rebuilt from the case while it is drawn (freshOf, below), before the early return
+  // for an open draft. Declared after that return, it was read before it existed, and every draft crashed on open and on
+  // create ("Cannot access 'ep' before initialization"; owner's Chrome tests, 10 Dec 2026, round 0.1).
+  const now = () => new Date();
   // The parties and facts every draft reads, from the case record (site owner, 14 Nov 2026, rule 7; recordDrafts.ts).
   const recordCtx = formContextOf(courtPath === "small-claims" || courtPath === "civil" || courtPath === "family" ? readCheckpoint(master.intakeCheckpoint, courtPath, caseId) : null, master);
   const recordGiven = (entries: TimelineEntry[]) => ({ timeline: entries, intake: intake as Record<string, unknown>, now: now() });
@@ -283,8 +287,6 @@ export default function CaseDraftsSection() {
       />
     );
   }
-
-  const now = () => new Date();
 
   return (
     <div className="space-y-6">
@@ -433,6 +435,7 @@ function StartOption({
   return (
     <button
       type="button"
+      data-testid="draft-start"
       disabled={disabled}
       onClick={onClick}
       className="rounded-2xl border border-[#d8e6df] bg-[#f8fcfa] p-4 text-left transition hover:border-[#2f7d67] disabled:opacity-60"

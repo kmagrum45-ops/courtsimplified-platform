@@ -14,6 +14,10 @@
  */
 export const OFFER_CHOICES = { yes: "Yes", no: "No, that's not right", unsure: "I'm not sure" } as const;
 
+/** The note on a detail the person's ACCOUNT holds, offered to their own entry as one set, never from another case (site
+ *  owner, 10 Dec 2026, round 0.2; parties.ts accountEmailToOffer). */
+export const FROM_YOUR_ACCOUNT = "From your account: is this you?";
+
 /** The Yes control's accessible name: "Yes: <what is offered>", or "Yes" when nothing more is shown. */
 export function suggestionLabel(what?: string | null): string {
   const shown = (what ?? "").trim();

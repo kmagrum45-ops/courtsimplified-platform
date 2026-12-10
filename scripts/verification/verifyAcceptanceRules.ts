@@ -36,7 +36,7 @@ import path from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { RESULTS_NO_KIND } from "../../src/lib/case-system/copy/flowCopy";
 import { STEP_PRACTICAL } from "../../src/lib/content-library/nextStepPractical";
-import { stageLineProblems, isoOfWords, loadingAboveContent, feeAlone, lowercaseLines, suedSpokenToAsSuing, answerKeyRows, askedPart, ASKS, keyFor, cardsOn, checklistOrKindLine, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, ownDetailsAgain, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, answersShownProblems, ownAsksProblems, labelsStableProblems, type SavedScreen } from "../../tests/browser/acceptance/rules";
+import { stageLineProblems, isoOfWords, loadingAboveContent, feeAlone, lowercaseLines, suedSpokenToAsSuing, answerKeyRows, askedPart, ASKS, keyFor, cardsOn, checklistOrKindLine, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, carriedFromCaseProblems, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, answersShownProblems, labelsStableProblems, type SavedScreen } from "../../tests/browser/acceptance/rules";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -106,8 +106,16 @@ check("(l) the same item off the list passes", prefilledProblems(nineJ, ["An agr
 check("(l) an item missing from the checklist altogether is flagged, never passed", prefilledProblems(nineJ, [], "Preparing your Plaintiff's Claim").length === 1);
 check("story 9 states the contract price, not an amount claimed", Boolean(nineJ.stated.contractPrice) && !nineJ.stated.amount);
 const screenOf = (questions: string[], emptyFields: string[] = []): SavedScreen => ({ step: "T", screen: "s", text: "", bodyWithoutFooter: "", questions, emptyFields, console: [] });
-check("(k) the second case asking your name again is flagged", ownDetailsAgain([screenOf([], ["Your full name"])], [screenOf(["What is your full name?"])]).length === 1);
-check("(k) a detail the first case never asked is not \"again\"", ownDetailsAgain([screenOf([])], [screenOf(["What is your email?"])]).length === 0);
+// (k) A new case never takes anything from another case (site owner, 10 Dec 2026, round 0.2): story 8's own details on a
+// story 8b screen, in its text or a box, fail; the second case asking them is expected now; a shared city is not a carry.
+{
+  const first = { firstName: "Testplaintiff", street: "100 Test Street", city: "Ottawa", postalCode: "K1A 0A1" };
+  const onScreen = (text: string, fieldValues: string[] = []): SavedScreen => ({ ...screenOf([]), text, fieldValues });
+  check("(k) the first case's street on the second case's screen fails", carriedFromCaseProblems(first, [onScreen("You: 100 Test Street")]).length === 1);
+  check("(k) the first case's postal code held in a box fails", carriedFromCaseProblems(first, [onScreen("", ["K1A 0A1"])]).length === 1);
+  check("(k) the second case asking the person's own name passes", carriedFromCaseProblems(first, [{ ...screenOf(["What is your full name?"], ["First name"]) }]).length === 0);
+  check("(k) the same city named in the second case's own story is not a carry", carriedFromCaseProblems(first, [onScreen("I live in Ottawa.")]).length === 0);
+}
 check("(i) an answer missing from a screen is flagged; one shown is not", keptProblems([{ what: "Amount", value: "$4,000", where: "chat-yes" }], "Amount: $4,000.00").length === 0 && keptProblems([{ what: "I have this: x", value: "The screenshots and the emails I kept", where: "checklist-have" }], "nothing here").length === 1);
 check("(i) a \"from your story\" row's value is read without its buttons", offeredValue("Amount: $4,000\nYes\nNo\nI'm not sure").value === "$4,000");
 
@@ -283,12 +291,6 @@ check("(b) old flow: a card offering a stated amount still fails", bRow({ ...v2(
   check("(b) C: story 7 \"What did she say?\" still fails (the story says it)", asksStated("7", "What did she say?"));
   check("(b) C: story 9 \"did you tell the original contractor about the problem and give them a chance to respond?\" fails", asksStated("9", "Before hiring anyone else to fix or finish the work, did you tell the original contractor about the problem and give them a chance to respond?"));
   check("(b) C: a question the story does not answer still passes", !asksStated("9", "What outcome are you asking the court to order?"));
-  // (D) Rule (k): in a second case of the same account, the person's own details are asked zero times, offers included.
-  // "A person or a company?" is asked in each new case (site owner, 3 Dec 2026, #640): not a repeat of the person's details.
-  check("(k) D: empty first and last name for the person, in the second case, fail; \"a person or a company?\" is asked each case and does not",
-    ownAsksProblems(["kind: Plaintiff 1: a person or a company?", "box: First name", "box: Last name"]).length === 2 && ownAsksProblems(["kind: Plaintiff 1: a person or a company?"]).length === 0);
-  check("(k) D: an own-details offer from another case (Yes / No) counts as asked", ownAsksProblems(["offer: Street address: 100 Test Street, Unit 4"]).length === 1);
-  check("(k) D: nothing asked passes", ownAsksProblems([]).length === 0);
   // (E) Rule (r): the labels of "Here is what we understood" are the same on every run of the same story.
   const run1 = "Here is what we understood\nKIND OF CLAIM\nPersonal loan\nAMOUNT\n$3,000\nWHEN IT HAPPENED\nJanuary 2026\nWhat we still need to know";
   const run2 = "Here is what we understood\nAMOUNT\n$3,000\nWHEN IT HAPPENED\nJanuary 2026\nWhat we still need to know";

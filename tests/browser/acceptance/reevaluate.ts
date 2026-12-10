@@ -18,7 +18,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { answersShownProblems, DOC, expectedRuns, journeysOf, missingRuns, keptProblems, labelsStableProblems, ownAsksProblems, ownDetailsAgain, prefilledProblems, QUICK_SECONDS, screenRows, understoodLabels, type Given, type Row, type SavedScreen } from "./rules";
+import { answersShownProblems, DOC, expectedRuns, journeysOf, missingRuns, keptProblems, labelsStableProblems, carriedFromCaseProblems, OWN_TEST_DETAILS, prefilledProblems, QUICK_SECONDS, screenRows, understoodLabels, type Given, type Row, type SavedScreen } from "./rules";
 
 const EXPECT_ALL = "--expect-every-story";
 const expectAll = process.argv.includes(EXPECT_ALL);
@@ -75,9 +75,8 @@ for (const one of all.sort((a, b) => a.key.localeCompare(b.key, "en", { numeric:
   }
   if (journey.id === "8b") {
     const eight = all.find((o) => o.folder === one.folder && o.journey === "8" && o.route === one.route);
-    if (eight) row("T8b-k", "Same account as story 8", "(k) account details once", ownDetailsAgain(eight.screens, screens));
-    // Zero times in the second case, offers included (Chrome on #580 (D)); on both routes (L).
-    if (eight) row("T8b-k0", "Same account as story 8", "(k) own details asked zero times", ownAsksProblems([...new Set(screens.flatMap((s) => s.ownAsks ?? []))]));
+    // A new case never takes anything from another case (site owner, 10 Dec 2026, round 0.2); on both routes (L).
+    if (eight) row("T8b-k", "Same account as story 8", "(k) nothing from another case", carriedFromCaseProblems(OWN_TEST_DETAILS, screens));
   }
   // (r): every run of the same story (any route, any folder) shows the same "Here is what we understood" labels on the
   // builder (Chrome on #580 (E): story 8b's KIND OF CLAIM on run 1 only). Checked once per story, on its first run. It
