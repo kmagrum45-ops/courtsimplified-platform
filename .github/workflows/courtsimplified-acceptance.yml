@@ -54,6 +54,12 @@ jobs:
     env:
       NODE_OPTIONS: --max-old-space-size=8192
       NEXT_TELEMETRY_DISABLED: 1
+      # Test runs count AI calls in their own server's memory, never in a database (aiRateLimit.ts), as every other workflow
+      # does. Without it (until 10 Dec 2026) a target=build run's every story reached the site from localhost, so all of them,
+      # in every run on any runner, were ONE visitor in staging's shared count: 30 readings an hour, used up part-way through
+      # back-to-back runs. The rest then got the limit words in place of page 1 ("page 1's questions never showed under the
+      # story", 24 to 48 failing pages a run). A preview run is not affected: Vercel sees each runner's own address.
+      AI_RATE_LIMITS: local
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
@@ -121,6 +127,16 @@ jobs:
         run: |
           echo "Commit: $GITHUB_SHA; target: ${{ inputs.target }} ${{ inputs.preview_url }}"
           npx playwright test tests/browser/acceptance/small-claims-journeys.spec.ts --reporter=line --workers="${{ inputs.workers || '4' }}" --output acceptance-results
+
+      # The built site's own log, its error lines only, printed here (never uploaded: the job log hides every secret, an artifact
+      # does not). Added 10 Dec 2026, when runs on main failed at the home page's reading and nothing showed why (it was the
+      # shared visitor count; see AI_RATE_LIMITS above).
+      - name: The site's log (target=build)
+        if: always() && inputs.target != 'preview'
+        run: |
+          [ -f server.log ] || { echo "no server.log"; exit 0; }
+          echo "server.log: $(wc -l < server.log) lines"
+          grep -inE "error|warn|timed? ?out|abort|ECONN|ETIMEDOUT|socket|fetch failed|unhandled|limit|refused|halt|safety|understand|timing" server.log | cut -c1-400 | tail -1500 || echo "no error lines"
 
       # The same report the laptop's live run writes (tests/browser/acceptance/liveTable.ts): table.md (one row per story and page), the
       # asked-twice count (asked-twice.md), the agreement check with MISSING (agreement.md, agreement.json) and summary.md, whose
