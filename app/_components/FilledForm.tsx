@@ -71,10 +71,12 @@ export function useFilledFormDownload(caseId: string | null) {
 
 type Extra = { form: string; copy: number; label: string; fileName: string; testId: string };
 
-export default function FilledForm({ map, ctx, caseId, addHref, extra = [], testId }: {
+export default function FilledForm({ map, ctx, caseId, flowId = null, addHref, extra = [], testId }: {
   map: FormMapDefinition;
   ctx: FormContext;
   caseId: string | null;
+  /** The flow's id, for a link to "Your case, together" before the case is saved (pageAddress.ts: never a link without the case). */
+  flowId?: string | null;
   /** Where an "Add" link goes: the place, and the fact the box reads (its own question, on the two pages). */
   addHref: (place: AddPlace, fact: string) => string;
   /** More downloads that belong with this form (Form 1A copies with Form 7A). */
@@ -95,7 +97,7 @@ export default function FilledForm({ map, ctx, caseId, addHref, extra = [], test
       {result.state === "filled" ? <span data-testid="form-box-value">{typeof result.value === "boolean" ? (result.value ? "Ticked" : "Not ticked") : result.value}</span>
         : result.state === "missing" ? <span className="text-[#8a4b12]">Missing: {result.what}. <a data-testid="form-box-add" href={addHref(result.addAt, result.fact)} className="font-semibold underline">{addWords(result.addAt, result.fact)}</a></span>
         : result.state === "not-given" ? <a data-testid="form-box-add" href={addHref(result.addAt, result.fact)} className="underline">{addWords(result.addAt, result.fact)}</a>
-        : <span className="text-[#4d675f]">Left blank: {withTogetherLink(result.why, togetherHref({ caseId, flowId: null }, ctx.file.area), "form-box-together-link")}</span>}
+        : <span className="text-[#4d675f]">Left blank: {withTogetherLink(result.why, togetherHref({ caseId, flowId }, map.court), "form-box-together-link")}</span>}
     </li>
   );
 

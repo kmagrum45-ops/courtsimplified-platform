@@ -22,7 +22,9 @@
  *      formBoxCopy): drawn through TogetherLink.tsx withTogetherLink, the name is a link to the address given, and the rest of
  *      the words are kept; with no address (a dashboard card, itself a link) it is bold, never a link inside a link;
  *  10. no page draws such a string without withTogetherLink: every app/ file that names one of those copy ids passes it
- *      through withTogetherLink, and a form box's blank reason (which may be one) is drawn through it (FilledForm.tsx).
+ *      through withTogetherLink, and a form box's blank reason (which may be one) is drawn through it (FilledForm.tsx);
+ *  11. PROPERTY: the link's address keeps the case or the flow in every court (never a link without the case), and no page
+ *      on the two pages builds it with the flow's id thrown away.
  *
  * WHAT FAILURE THIS CATCHES: a page that says no deadline at all for a day the story writes outright (the owner's decision),
  * one that counts the unconfirmed day as the real deadline, one that gives a deadline from a worked-out day, or a sentence
@@ -45,6 +47,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { togetherHref } from "../../src/lib/case-system/flow/pageAddress";
 
 let failed = 0;
 function check(name: string, ok: boolean, detail = ""): void {
@@ -150,8 +153,9 @@ for (const value of ["2026-11-20", "November 20, 2026"]) {
   }
   const linked = instructions.filter(({ words }) => {
     const html = renderToStaticMarkup(createElement("p", null, withTogetherLink(words, "/builder?step=results")));
-    const text = html.replace(/<[^>]+>/g, "");
-    return /<a [^>]*href="\/builder\?step=results"[^>]*>Your case, together<\/a>/.test(html) && text.replace(/[“”]/g, "") === words.replace(/[“”]/g, "").replace(/&/g, "&amp;");
+    // The words as a person reads them: tags dropped and React's escaping undone (an apostrophe is "&#x27;").
+    const text = html.replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'").replace(/&quot;/g, "\"").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+    return /<a [^>]*href="\/builder\?step=results"[^>]*>Your case, together<\/a>/.test(html) && text.replace(/[“”]/g, "") === words.replace(/[“”]/g, "");
   });
   check(`9. PROPERTY: each of the ${instructions.length} instruction(s) naming the page is drawn with the name linked, its words kept`, instructions.length > 0 && linked.length === instructions.length, instructions.filter((item) => !linked.includes(item)).map((item) => item.id).join(", "));
   const noLink = renderToStaticMarkup(createElement("p", null, withTogetherLink(instructions[0]?.words ?? NAME, null)));
@@ -161,14 +165,27 @@ for (const value of ["2026-11-20", "November 20, 2026"]) {
   const ids = instructions.filter((item) => !item.id.startsWith("FORM_BOX_WHY.")).map((item) => item.id);
   const unlinked: string[] = [];
   for (const file of walk("app")) {
-    const lines = readFileSync(file, "utf8").split("\n");
-    lines.forEach((line, index) => {
-      if (/^\s*(import|\/\/|\*|\/\*)/.test(line)) return;
-      for (const id of ids) if (new RegExp(`\\b${id}\\b`).test(line) && !line.includes(`withTogetherLink(${id}`)) unlinked.push(`${file}:${index + 1} ${id}`);
-    });
+    // The code as it runs: comments (block, JSX and line) and whole import statements (one line or many) taken out.
+    const code = readFileSync(file, "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/^\s*\/\/.*$/gm, "")
+      .replace(/^\s*import\b[\s\S]*?\bfrom\s*["'][^"']+["'];?/gm, "");
+    for (const id of ids) {
+      for (const found of code.matchAll(new RegExp(`\\b${id}\\b`, "g"))) {
+        if (!code.slice(0, found.index).endsWith("withTogetherLink(")) unlinked.push(`${file} ${id}`);
+      }
+    }
   }
   check("10. no page draws an instruction naming the page without withTogetherLink", unlinked.length === 0, unlinked.join("\n      "));
   check("10. a form box's blank reason is drawn through withTogetherLink", /withTogetherLink\(result\.why\b/.test(readFileSync("app/_components/FilledForm.tsx", "utf8")));
+
+  // 11. The link never drops the case (pageAddress.ts: a link without it opens "Opening your cases..." with no case): with only
+  // the flow's id (page 2 before the case is saved) it keeps the flow, in every court; and no page on the two pages builds it
+  // with the flow's id thrown away (review of 6bfafcef).
+  const courts = ["small-claims", "civil", "family"] as const;
+  check("11. PROPERTY: the address keeps the case or the flow, in every court", courts.every((court) => togetherHref({ caseId: null, flowId: "flow-1" }, court).includes("intake=flow-1") && togetherHref({ caseId: "case-1", flowId: null }, court).includes("caseId=case-1") && togetherHref({ caseId: null, flowId: null }, court) !== togetherHref({ caseId: "case-1", flowId: null }, court)), courts.map((court) => togetherHref({ caseId: null, flowId: "flow-1" }, court)).join(" "));
+  const dropsFlow = [...walk("app/builder"), ...walk("app/_components")].filter((file) => /togetherHref\(\{[^}]*flowId: null/.test(readFileSync(file, "utf8")));
+  check("11. no page on the two pages builds the link with the flow's id thrown away", dropsFlow.length === 0, dropsFlow.join(", "));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

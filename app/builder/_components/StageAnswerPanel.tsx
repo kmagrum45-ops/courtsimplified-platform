@@ -1410,6 +1410,7 @@ export default function StageAnswerPanel({
   responding = false,
   sideFromRecord = false,
   caseId = null,
+  flowId = null,
   initialStepId = null,
   initialDateAnswers: givenDateAnswers = {},
   initialService: givenService = {},
@@ -1448,6 +1449,8 @@ export default function StageAnswerPanel({
    * the same step. Without one, nothing is saved.
    */
   caseId?: string | null;
+  /** The flow's id, for a link to "Your case, together" before the case is saved (pageAddress.ts: never a link without the case). */
+  flowId?: string | null;
   /** The step this user picked before, from the case. Wins over the suggestion. */
   initialStepId?: string | null;
   initialDateAnswers?: Record<string, string>;
@@ -1692,7 +1695,7 @@ export default function StageAnswerPanel({
   const ifRightSaid = new Set<string>();
   // "Your case, together" for this case's court: page 2 for Small Claims, the builder's own for Civil and Family (review of
   // f35262c9: a civil card linked to the Small Claims builder).
-  const ifRightHref = togetherHref({ caseId, flowId: null }, courtPath);
+  const ifRightHref = togetherHref({ caseId, flowId }, courtPath);
   // A day the person removed ("Remove this answer") is never kept from the story again (fifth review of 1a91052e; the
   // removed-not-refilled rule): its slot is `removed`, with no waiting mark.
   const removedIds = file ? storyDateCandidates.filter((id) => factsOfQuestion(id).some((fact) => fact in file && Boolean(file[fact as SlotFact]?.removed))) : [];

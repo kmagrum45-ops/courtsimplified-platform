@@ -38,3 +38,16 @@ grep `Your case, together` (plain and with curly quotes) in app/ and src/, `DATE
 ## Owner
 
 The address: pageAddress.ts togetherHref. The link: TogetherLink.tsx withTogetherLink. The words: flowCopy.ts and formBoxCopy.ts.
+
+## The separate review of 6bfafcef (one bug, one weak source, two fragile checks; all fixed)
+
+1. Page 2 before the case is saved: the form box's link and the step card's link (ifRightHref, from #717) were built with the
+   flow's id thrown away, so they opened "Opening your cases..." with no case. Now FilledForm.tsx and FilledForm7A.tsx take
+   `flowId` (CaseTogether.tsx:221-233 pass recovery.flowId) and StageAnswerPanel.tsx takes `flowId` (app/builder/page.tsx, its
+   two StageAnswerPanel places, pass recovery.flowId). test:if-right-deadline check 11 (shown red with the old FilledForm line).
+2. The form box's court came from ctx.file.area (may be undefined: a Family case would link to Small Claims page 2). Now the
+   form's own court, map.court.
+3. Check 9 compared rendered words escaping only "&": now React's escaping is undone in full (an apostrophe in a future string
+   no longer fails it wrongly).
+4. Check 10 skipped only one-line imports and line comments: now it reads the code with every comment and every import
+   statement (one line or many) taken out, and still fails on the real regression (shown red).

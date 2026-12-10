@@ -218,8 +218,8 @@ export function TogetherForms({ shownStepId = null }: { shownStepId?: string | n
           <summary className="cursor-pointer font-semibold text-[#2f7d67]">{FORM_SUMMARY(formId === "small-claims/9A" ? "Form 9A" : "Form 7A")}</summary>
           <div className="mt-3">
             {formId === "small-claims/9A"
-              ? <FilledForm map={FORM_9A} ctx={ctx} caseId={recovery?.getCaseId() ?? null} addHref={addHref} testId="filled-form-9a" />
-              : <FilledForm7A ctx={ctx} caseId={recovery?.getCaseId() ?? null} addHref={addHref} />}
+              ? <FilledForm map={FORM_9A} ctx={ctx} caseId={recovery?.getCaseId() ?? null} flowId={recovery?.flowId ?? null} addHref={addHref} testId="filled-form-9a" />
+              : <FilledForm7A ctx={ctx} caseId={recovery?.getCaseId() ?? null} flowId={recovery?.flowId ?? null} addHref={addHref} />}
           </div>
         </details>
       ))}
@@ -230,7 +230,7 @@ export function TogetherForms({ shownStepId = null }: { shownStepId?: string | n
           <summary className="cursor-pointer font-semibold text-[#2f7d67]">{FORM_SUMMARY("Form 10A")}</summary>
           <div className="mt-3 space-y-2">
             <p data-testid="form-needs-review" data-form="10A" className="text-sm text-[#8a4b12]">{FORM_NEEDS_REVIEW("Form 10A")}</p>
-            <FilledForm map={FORM_10A} ctx={ctx} caseId={recovery?.getCaseId() ?? null} addHref={addHref} testId="filled-form-10a" />
+            <FilledForm map={FORM_10A} ctx={ctx} caseId={recovery?.getCaseId() ?? null} flowId={recovery?.flowId ?? null} addHref={addHref} testId="filled-form-10a" />
           </div>
         </details>
       ) : null}

@@ -2007,6 +2007,7 @@ function BuilderPageContent() {
                     responding={respondingSide}
                     sideFromRecord={sideIsKnown}
                     caseId={savedCaseId()}
+                    flowId={recovery?.flowId ?? null}
                     initialStepId={savedPosition.stepId ?? (scV2FromStory.step || chosenStepIn(savedPosition, situation, courtPath))}
                     storyQuote={savedPosition.stepId ? undefined : scV2FromStory.quote || undefined}
                     // Its dates too ("He was served on October 28, 2026"), offered with their words and counted by the panel.
@@ -2271,6 +2272,7 @@ function BuilderPageContent() {
                 responding={respondingSide}
                 sideFromRecord={sideIsKnown}
                 caseId={savedCaseId()}
+                flowId={recovery?.flowId ?? null}
                 initialStepId={savedPosition.stepId ?? chosenStepIn(savedPosition, situation, courtPath)}
                 // A day the person said they do not know is never asked again: folded here as "Not answered yet:
                 // add it when you know", with "Add it" (site owner, 31 Oct; caseFile.ts unsureDateQuestions).
