@@ -34,10 +34,10 @@ import { writeChange } from "./caseWrite";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import { CIVIL_ISSUE_OPTIONS, FAMILY_ISSUE_OPTIONS } from "../builder/_components/guidedFields";
 import { dateAnswerCheck } from "../../src/lib/case-system/dates";
-import { ADD_IT_LATER, AGREEMENT_TERMS_LABEL, CHANGE_DONT_KNOW_KEEPS, CHANGE_NOT_READABLE_AMOUNT, CHANGE_NOT_READABLE_DATE, CHANGE_NOT_READABLE_NAME, CHANGE_NOT_READABLE_OTHER, CHANGE_NOT_READABLE_PLACE, CHANGE_NOT_SAVED } from "../../src/lib/case-system/copy/askCopy";
+import { ADD_IT_LATER, AGREEMENT_TERMS_LABEL, CHANGE_DONT_KNOW_KEEPS, CHANGE_NOT_READABLE_AMOUNT, CHANGE_NOT_READABLE_DATE, CHANGE_NOT_READABLE_NAME, CHANGE_NOT_READABLE_OTHER, CHANGE_NOT_READABLE_PLACE, CHANGE_NOT_READABLE_YES_NO, CHANGE_NOT_SAVED } from "../../src/lib/case-system/copy/askCopy";
 
 /** What "Change" says for an answer it cannot save as written, by the kind of answer the fact holds (factTypes.ts). */
-const CHANGE_NOT_READABLE: Record<string, string> = { amount: CHANGE_NOT_READABLE_AMOUNT, name: CHANGE_NOT_READABLE_NAME, place: CHANGE_NOT_READABLE_PLACE, date: CHANGE_NOT_READABLE_DATE };
+const CHANGE_NOT_READABLE: Record<string, string> = { amount: CHANGE_NOT_READABLE_AMOUNT, name: CHANGE_NOT_READABLE_NAME, place: CHANGE_NOT_READABLE_PLACE, date: CHANGE_NOT_READABLE_DATE, "yes-no": CHANGE_NOT_READABLE_YES_NO };
 
 /** Each fact's name, as "What we have so far" and the review show it. */
 export const FACT_LABEL: Record<SlotFact, string> = {

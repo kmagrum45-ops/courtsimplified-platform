@@ -64,7 +64,7 @@ export function withConfirmedGuidance<T extends Request>(handler: (request: T) =
     // Confirmed, but an answer was added after the next steps were made: they are made again, nothing is re-confirmed.
     if (revision && needsAnalysis && (!expected || expected === revision) && guidanceNeedsUpdate(owned.master_result, owned.court_path, caseId)) return refusal(NEEDS_UPDATE, 409);
     // Small Claims, confirmed, with answers this tab has not saved yet: said as that, never "confirm".
-    if (revision && expected && expected !== revision && stepFromRecordOnly(owned.court_path)) return refusal(ANSWERS_CHANGED_TRY_AGAIN, 409);
+    if (revision && stepFromRecordOnly(owned.court_path) && ((expected && expected !== revision) || (options.requireRevision && !expected))) return refusal(ANSWERS_CHANGED_TRY_AGAIN, 409);
     if (!revision || (options.requireRevision && !expected) || (expected && expected !== revision) || (needsAnalysis && !guidanceIsCurrent(owned.master_result, owned.court_path, caseId))) return refusal(notConfirmed(owned.court_path), 409);
     // Names never go to the model: every model call this route makes labels the case's names
     // and puts them back in its reply (privacy/modelNameContext.ts, site owner 2026-10-25).

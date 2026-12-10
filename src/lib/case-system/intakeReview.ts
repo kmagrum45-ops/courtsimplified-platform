@@ -452,8 +452,15 @@ export function confirmedIntakeRevision(master: unknown, court?: string | null, 
   const checkpoint = readCheckpoint(stored, area, caseId);
   if (!checkpoint) return null;
   const workflow = object(record.workflowStatus);
-  const confirmed = reviewPhase(workflow, checkpoint) === "user-confirmed" || (stepFromRecordOnly(area) && object(workflow.intakeReview).changedAfterConfirm === true);
+  // Small Claims stays confirmed after a change only while page 1 is still finished: a story changed and the questions started
+  // again leave page 1 to answer, and nothing opens on the old confirmation (the second review of #723).
+  const confirmed = reviewPhase(workflow, checkpoint) === "user-confirmed" || (stepFromRecordOnly(area) && object(workflow.intakeReview).changedAfterConfirm === true && pageOneFinished(checkpoint, master));
   return confirmed ? inputRevision(checkpoint) : null;
+}
+
+/** Page 1 holds everything it asks: the story and city, every essential question answered (or "I do not know yet"), answers made for this story. */
+function pageOneFinished(checkpoint: Checkpoint, master: unknown): boolean {
+  return canReview(checkpoint) && !storyAnswersOutdated(checkpoint) && remainingEssentialQuestions(checkpoint, master).length === 0;
 }
 
 /** Whether a guidance route needs a saved AI analysis made for the confirmed answers: never where the next step is built from the record. */

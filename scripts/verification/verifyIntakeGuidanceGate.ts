@@ -115,6 +115,12 @@ async function main() {
       master.workflowStatus = reconcileReview(workflow, before, after);
       assert.equal(confirmedIntakeRevision(master, court, id), analysed ? null : newer, analysed ? `${court}: a change after Confirm asks to confirm again` : "Small Claims: a change after the confirmation keeps it, at the newest answers");
       if (!analysed) assert.equal((await withConfirmedGuidance(handler, { court }, deps)(request(id, newer))).status, 200, "Small Claims: a route answers after a change, with no review again");
+      // A change that leaves page 1 unfinished (the story emptied, the questions started again) is no longer confirmed, in
+      // every court: nothing opens on the old confirmation (the second review of #723).
+      const unfinished: Checkpoint = { ...cp, inputRevision: newer, sections: { ...cp.sections, story: { text: "", location: { city: "", province: "Ontario" } } } };
+      master.intakeCheckpoint = unfinished;
+      master.workflowStatus = reconcileReview(workflow, before, unfinished);
+      assert.equal(confirmedIntakeRevision(master, court, id), null, `${court}: a change that leaves page 1 unfinished is not confirmed`);
       master.intakeCheckpoint = cp;
       master.workflowStatus = workflow;
     }

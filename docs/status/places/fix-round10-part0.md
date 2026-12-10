@@ -102,7 +102,9 @@ Also changed, because they assert rule (k):
 - Page 2 already treated such a case as confirmed once (`confirmedOnce = phase === "user-confirmed" || changedAfterConfirm`). The server did not.
 
 **The one owner:** `src/lib/case-system/intakeReview.ts confirmedIntakeRevision`, which every gate, the case pages' layout (`caseGuidanceReady`) and the routes already read.
-- Small Claims is confirmed once page 1 is finished, and stays confirmed when an answer changes after it (`changedAfterConfirm`).
+- Small Claims is confirmed once page 1 is finished, and stays confirmed when an answer changes after it (`changedAfterConfirm`), but only while page 1 is still finished (`pageOneFinished`: story and city, every essential question, answers made for this story).
+  - The second review of #723 found the case: a story changed after the Yes, then "Start the questions again".
+  - Without that condition, the case pages opened with page 1 unfinished. `test:intake-guidance-gate` checks this, and fails without the condition.
 - Its only confirmation the person sees is "Yes, this is right".
   - A fact still waiting on that Yes fills no form box and counts no deadline. The case file keeps it out (`storyPendingAnswers`; check 21).
   - The case pages open before the Yes (owner, 9 Dec).
@@ -119,8 +121,11 @@ Also changed, because they assert rule (k):
 - `withConfirmedGuidance`, before the work and again after it.
 - Small Claims refusals:
   - page 1 not finished: `flowCopy.ts CONFIRM_ON_TOGETHER_FIRST`;
-  - the answers changed while the route ran, or this tab has not saved them yet: `ANSWERS_CHANGED_TRY_AGAIN`, never "confirm again".
-- `app/cases/[id]/layout.tsx` (`caseGuidanceReady`), so the "review and confirm your information again" screen is never reached in Small Claims.
+  - the answers changed while the route ran, or this tab has not saved them yet, or sent no revision: `ANSWERS_CHANGED_TRY_AGAIN`, never "confirm again".
+- "Every gate reads it" is met through the case file: a fact waiting on the Yes fills no form box (`formContext.ts`, `generate-form`) and counts no deadline (`stepDeadlines`). No gate refuses for it, so the case pages open before the Yes (9 Dec).
+- `app/cases/[id]/layout.tsx` (`caseGuidanceReady`).
+  - In Small Claims, the case pages' gate no longer shows the old review's screens ("Please review and confirm your information again", "Review your initial information").
+  - A case whose page 1 is not finished says that instead, with the way back: `flowCopy.ts QUESTIONS_NOT_FINISHED_HEADING`, `QUESTIONS_NOT_FINISHED`, `CONTINUE_QUESTIONS`.
 
 **Deleted:**
 

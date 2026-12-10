@@ -37,6 +37,7 @@ export const CHANGE_NOT_READABLE_AMOUNT = "This was not saved: write one amount 
 export const CHANGE_NOT_READABLE_NAME = "This was not saved: write a name here, for example a person’s or a business’s name.";
 export const CHANGE_NOT_READABLE_PLACE = "This was not saved: write a place here, for example a city.";
 export const CHANGE_NOT_READABLE_DATE = "This was not saved: write a day or a time, for example October 12, 2026, or July 2026.";
+export const CHANGE_NOT_READABLE_YES_NO = "This was not saved: answer Yes or No.";
 export const CHANGE_NOT_READABLE_OTHER = "This was not saved: please write it another way.";
 /** A change the server held back because a newer answer was saved elsewhere: the choice is in the note at the top (NotSavedYet). */
 export const CHANGE_NOT_SAVED = "Not saved yet: a newer answer was saved from another tab or device. Choose which to keep in the note at the top of the page.";
