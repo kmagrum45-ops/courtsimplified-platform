@@ -263,6 +263,9 @@ jobs:
       - name: Vercel skips only builds that cannot change the site
         run: npm run test:vercel-ignore
 
+      - name: No name is used before its line inside a function or component (the drafts crash, 10 Dec 2026)
+        run: npm run test:no-use-before-define
+
       - name: Fees as of a date; the Small Claims fee list checked again after each fee change (O. Reg. 332/16 s. 4)
         run: npm run test:fees-as-of
 
