@@ -219,7 +219,7 @@ Return JSON:
  "points": [{"text": string, "cites": [string]}]
 }
 
-acknowledgementPhrase: the site will say to the person "${ACKNOWLEDGEMENT_WITH_PHRASE("___")}" Fill the blank with 2 to 6 words copied exactly, word for word, from their story, naming the THING the dispute is about (their home or a part of it, a vehicle, work on a home, a deposit, rent, a loan, an invoice, belongings, a pet), starting with "my", "our", "the", "a" or "an" (for example "my kitchen renovation", "the water damage", "the damage to my car", "my deposit"). Never a person, a name, a number, a date or an amount, never what anyone did or felt, never a word about law, courts, claims or fault. Write "" when the story names no such thing (for example most family stories).
+acknowledgementPhrase: the site will say to the person "${ACKNOWLEDGEMENT_WITH_PHRASE("___")}" Fill the blank with 2 to 6 words copied exactly, word for word, from their story, naming the work or money the dispute is about (a renovation, repairs, construction, an installation, a deposit, rent, a loan, an invoice, a bill, a payment, a refund, tuition), starting with "my", "our", "the", "a" or "an", ending on that word (for example "my kitchen renovation", "the roof repairs", "the car repair", "my security deposit", "the loan"). Never a person, a name, an event (a flood, damage, an accident), an animal, a job, a number, a date or an amount, never what anyone did or felt, never a word about law, courts, claims or fault. Write "" when the story names no such thing (for example most family stories).
 
 summary: two to four plain sentences restating what the person told you, in the second person ("You lent...", "You were served..."). Only their facts. No law, no rules, no advice, no opinion on their case.
 

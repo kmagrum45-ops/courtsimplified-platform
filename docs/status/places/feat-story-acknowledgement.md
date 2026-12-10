@@ -21,8 +21,8 @@ Count: 2 stored, 9 worked out, 2 shown.
   The sentence: src/lib/case-system/copy/acknowledgementCopy.ts:10 and :11 (the one copy).
 - Worked out: understandCase.ts:205 and :222 (the prompt asks for `acknowledgementPhrase`, its sentence from the copy file),
   understandCase.ts:389 (the model's phrase read), understandCase.ts:714 (checked against the story: acknowledgementOf);
-  src/lib/case-system/understanding/acknowledgement.ts:74 (phraseRefusal), :99 (phraseSaidBack), :108 (acknowledgementOf),
-  :113 (acknowledgementText), :127 (keptAcknowledgement), :145 (withoutAcknowledgement), :156 (acknowledgementOfSections);
+  src/lib/case-system/understanding/acknowledgement.ts:75 (phraseRefusal), :100 (phraseSaidBack), :109 (acknowledgementOf),
+  :114 (acknowledgementText), :128 (keptAcknowledgement), :146 (withoutAcknowledgement), :157 (acknowledgementOfSections);
   app/_components/HomeLocationGate.tsx:432 (every reading set through keptAcknowledgement) and :348 (a reading carried to a
   new Small Claims case goes without it).
 - Shown: app/_components/CaseUnderstandingCard.tsx:75 and :130 (Civil and Family); app/builder/_flow/CaseQuestions.tsx:210
@@ -42,9 +42,13 @@ Fixed from the separate review of #722 (10 Dec 2026):
 1. Law, deadlines, courts, promises, verdicts, sums and uncertainty in a free sentence: the AI writes no sentence now. Its
    phrase is allowed by what it may say (second review of #722, which got "the unlawful eviction", "his abuse", "my
    mistake", "the twenty days", "your landlord dana" and "the judge's ruling" past a list of refused words): after "my",
-   "our", "the", "a" or "an", only plain names of things (THING_WORDS: a home and its parts, a vehicle, work on a home,
-   money paid or held, belongings, a pet) and a few link words, ending on a thing, word for word in the story, never
-   cutting a word at a hyphen or apostrophe. No person, act, feeling, number or word of law or fault can be said.
+   "our", "the", "a" or "an", the phrase ENDS on a matter word (MATTER_WORDS: a renovation, repairs, construction, an
+   installation, a deposit, rent, a loan, an invoice, a bill, a payment, a refund, tuition), with only a part of a home
+   or a vehicle before it (THING_WORDS: "your kitchen renovation", "the car repair"), word for word in the story, never
+   cutting a word at a hyphen or apostrophe. The third review found that even things hurt or leaned ("the flood" or
+   "the damage" said to the person accused of causing it, "your dog" after a pet's death, "your job", "a car" alone):
+   no event, animal, job, wage, activity or bare thing is a matter word. No person, act, feeling, number or word of law
+   or fault can be said.
 2. Shown twice (the Civil card, then page 1 after "Continue with Small Claims"): the carried reading has no acknowledgement
    (HomeLocationGate.tsx:348, withoutAcknowledgement).
 3. Changed on a re-reading: the server and page 1 both check against the story only, and a newer reading of the same story
@@ -59,8 +63,8 @@ Not shown anywhere else: no question, page 2, the case pages or the forms read i
 page 1, the home page's keep and carry). voiceLayer.ts stays without a model call (test:fixture-harness-guards, check 7).
 
 Not covered (said in the PR):
-- Most Family stories, and any story that names no thing of the list, read "this" (of the eleven judge stories, 7 can
-  give a phrase: "the deposit", "the apartment", "a car repair", "the money", "the job"...).
+- Most Family stories, and any story that names no thing of the list, read "this" (of the eleven judge stories, 5 can
+  give a phrase: 1, 26 and b0 "the deposit"/"a deposit", 17 "a loan", 24 "a car repair").
 - The same story chosen again under a second court from the menu starts a new case, which gets its own reading and so
   its own acknowledgement.
 - A Small Claims story whose reading points to another court, and that the person then continues in Civil or Family, is

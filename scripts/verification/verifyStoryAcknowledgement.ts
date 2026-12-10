@@ -55,8 +55,8 @@ const FALL = "I slipped on the ice outside the library. The city is liable for m
 
 // 1
 check("1 a phrase from the story fills the gap, \"my\" said as \"your\"", acknowledgementText({ phrase: "my kitchen renovation" }, STORY) === ACKNOWLEDGEMENT_WITH_PHRASE("your kitchen renovation"), String(acknowledgementText({ phrase: "my kitchen renovation" }, STORY)));
-check("1 a \"my\" inside the phrase is said as \"your\" too", phraseSaidBack("the damage to my car", CRASH) === "the damage to your car", String(phraseRefusal("the damage to my car", CRASH)));
-check("1 the story's own capital at the start is lowered (mid-sentence)", phraseSaidBack("the water damage", "The water damage ruined the floor.") === "the water damage");
+check("1 \"our\" is said as \"your\" too", phraseSaidBack("our roof repairs", "We paid for our roof repairs in May.") === "your roof repairs", String(phraseRefusal("our roof repairs", "We paid for our roof repairs in May.")));
+check("1 the story's own capital at the start is lowered (mid-sentence)", phraseSaidBack("the security deposit", "The security deposit was never returned.") === "the security deposit");
 check("1 with no phrase the sentence reads \"this\"", acknowledgementText({ phrase: null }, STORY) === ACKNOWLEDGEMENT_PLAIN && ACKNOWLEDGEMENT_PLAIN === ACKNOWLEDGEMENT_WITH_PHRASE("this"));
 check("1 a refused phrase gives \"this\", never the phrase", acknowledgementText({ phrase: "the crash was not my fault" }, CRASH) === ACKNOWLEDGEMENT_PLAIN);
 check("1 no acknowledgement kept: nothing shown", acknowledgementText(undefined, STORY) === null && acknowledgementText("a string", STORY) === null);
@@ -112,6 +112,17 @@ const refused: [string, string, string][] = [
   ["nonsense: a verb", "the other driver ran", CRASH],
   ["ends on a link", "the damage to", CRASH],
   ["a word cut at a hyphen", "my ex", "my ex-husband moved out."],
+  // The third review of #722: words of things that still hurt or leaned; a phrase ends on a matter word now.
+  ["an event, said to the person accused of it", "the flood", "My tenant says the flood came from my unit."],
+  ["damage, said to the person accused of it", "the water damage", "I'm being sued for the water damage."],
+  ["damage to a car", "the damage to my car", CRASH],
+  ["a leak", "the leak", "I'm being sued over the leak."],
+  ["a pet after its death", "my dog", "My dog was put down after it was hit by a car."],
+  ["a job after losing it", "my job", "I lost my job in May."],
+  ["wages", "my wages", "They never paid my wages."],
+  ["a bare thing", "a car", "I sold him a car."],
+  ["an activity", "the moving", "He broke my sofa during the moving."],
+  ["a thing word after the matter", "the repairs to my car", "He did the repairs to my car."],
 ];
 for (const [label, phrase, story] of refused) {
   check(`2 refused: ${label}`, phraseRefusal(phrase, story) !== null && phraseSaidBack(phrase, story) === null, `kept: ${phrase}`);
@@ -125,7 +136,8 @@ const sentenceGap = (sentence: string) => {
 const NEVER_PROBE = /\b(?:court|claim|case|sue|owe|owed|owes|fault|liable|deadline|limit|sure|know|dollars?|thousand|law\w*)\b/i;
 let windows = 0, kept = 0;
 const bad: string[] = [];
-for (const story of [STORY, CRASH, DEPOSIT, FALL]) {
+const RENO = "We paid the security deposit and the first invoice for our roof repairs and the basement renovation, then a loan payment.";
+for (const story of [STORY, CRASH, DEPOSIT, FALL, RENO]) {
   const words = story.replace(/[.,]/g, "").split(/\s+/);
   for (let start = 0; start < words.length; start += 1) {
     for (let length = MIN_PHRASE_WORDS; length <= MAX_PHRASE_WORDS && start + length <= words.length; length += 1) {

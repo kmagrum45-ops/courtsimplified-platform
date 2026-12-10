@@ -37,39 +37,40 @@ const OPENERS = new Set(["my", "our", "the", "a", "an"]);
 const SAID_AS_YOUR = new Set(["my", "our"]);
 
 /**
- * THE ONLY WORDS A PHRASE MAY HOLD after its opener: plain names of things (a home and its parts, a vehicle, work on a
- * home, money paid or held, belongings, a pet), and "of", "to", "on", "for", "and", "my", "our" between them. Allowed by
- * what it may say, never by what it may not: the review of #722 got law ("the unlawful eviction"), a verdict ("his
- * abuse", "my mistake"), a number ("the twenty days"), a lowercase name ("your landlord dana"), uncertainty ("the
- * confusion"), a possessive or hyphen ("the judge's ruling", "the court-ordered sale") and nonsense ("the other driver
- * ran") past a list of refused words, twice. No person, no feeling, no act, no number, no word of law, courts, fault or
- * what is owed is here, so none can be said. A story about anything else reads "this".
+ * THE ONLY WORDS A PHRASE MAY HOLD after its opener, allowed by what it may say, never by what it may not. Two reviews of
+ * #722 got law ("the unlawful eviction"), a verdict ("his abuse", "my mistake"), a number ("the twenty days"), a
+ * lowercase name ("your landlord dana"), uncertainty ("the confusion"), a possessive or hyphen ("the judge's ruling") and
+ * nonsense ("the other driver ran") past a list of refused words. A third found that even a list of things hurt or leaned:
+ * "the flood" or "the damage" said to the person accused of causing it, "your dog" after a pet's death, "your job" after
+ * losing it, "a car" alone.
+ *
+ * So a phrase ENDS on a MATTER word: the work or money the dispute is about (a renovation, repairs, a deposit, rent, a
+ * loan, an invoice, a payment, a refund), never an event, a person, an animal, a job or a bare thing. Before it may stand
+ * only THING words naming what the matter is of (a part of a home, a vehicle: "your kitchen renovation", "the car
+ * repair", "the security deposit") or another matter word. No event, feeling, act, number, name, or word of law, courts
+ * or fault is on either list, so none can be said. A story about anything else reads "this".
  */
-const THING_WORDS = new Set(`
-kitchen bathroom basement attic roof deck patio porch fence driveway garage yard garden house home apartment condo unit
-cottage cabin building room rooms floor floors flooring wall walls window windows door doors stairs ceiling foundation
-plumbing wiring furnace heating boiler pipes pool shed
-car truck van vehicle motorcycle bike boat trailer
-renovation renovations reno repair repairs work project job construction painting landscaping cleaning moving installation
-deposit rent rental loan invoice invoices bill bills payment payments money cheque wages paycheque tuition refund
-furniture sofa couch fridge appliance appliances phone laptop computer equipment tools jewellery ring watch
-wedding delivery package parcel purchase tickets trip flight vacation storage
-dog cat pet puppy kitten horse
-damage leak flood water mould mold
+const MATTER_WORDS = new Set(`
+renovation renovations reno repair repairs construction installation deposit rent loan invoice invoices bill bills payment
+payments refund tuition cheque
 `.trim().split(/\s+/));
-const LINK_WORDS = new Set(["of", "to", "on", "for", "and", "my", "our"]);
+const THING_WORDS = new Set(`
+kitchen bathroom basement attic roof deck patio porch fence driveway garage house home apartment condo cottage cabin floor
+floors flooring window windows door doors stairs foundation plumbing furnace pool shed car truck van vehicle motorcycle
+boat trailer security
+`.trim().split(/\s+/));
 
 const LETTERS_ONLY = /^[\p{L}'’\- ]+$/u;
 const norm = (text: string) => text.replace(/’/g, "'").replace(/\s+/g, " ").trim();
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const trimmed = (raw: string) => norm(raw).replace(/[.,;:!]+$/, "");
 
-export type PhraseRefusal = "empty" | "not-letters" | "length" | "opener" | "not-a-thing-word" | "ends-on-a-link" | "not-in-story" | "a-name";
+export type PhraseRefusal = "empty" | "not-letters" | "length" | "opener" | "not-a-thing-word" | "not-a-matter" | "not-in-story" | "a-name";
 
 /**
  * Why the phrase may not fill the sentence, or null when it may. It must be 2 to 6 words of letters, start with my, our,
- * the, a or an, hold after that only THING_WORDS and LINK_WORDS and end on a thing, appear word for word in the person's
- * story, and hold no capitalised word after its first. Pure.
+ * the, a or an, hold after that only THING_WORDS and MATTER_WORDS and end on a matter word, appear word for word in the
+ * person's story, and hold no capitalised word after its first. Pure.
  */
 export function phraseRefusal(raw: string, story: string): PhraseRefusal | null {
   const phrase = trimmed(raw);
@@ -79,8 +80,8 @@ export function phraseRefusal(raw: string, story: string): PhraseRefusal | null 
   if (words.length < MIN_PHRASE_WORDS || words.length > MAX_PHRASE_WORDS) return "length";
   const lower = words.map((word) => word.toLowerCase());
   if (!OPENERS.has(lower[0])) return "opener";
-  if (lower.slice(1).some((word) => !THING_WORDS.has(word) && !LINK_WORDS.has(word))) return "not-a-thing-word";
-  if (!THING_WORDS.has(lower[lower.length - 1])) return "ends-on-a-link";
+  if (lower.slice(1).some((word) => !THING_WORDS.has(word) && !MATTER_WORDS.has(word))) return "not-a-thing-word";
+  if (!MATTER_WORDS.has(lower[lower.length - 1])) return "not-a-matter";
   const found = storySlice(phrase, story);
   if (!found) return "not-in-story";
   if (found.split(" ").slice(1).some((word) => /^\p{Lu}/u.test(word))) return "a-name";
