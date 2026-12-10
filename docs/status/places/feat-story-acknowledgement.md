@@ -11,6 +11,16 @@ safety check finds danger the safety page shows instead.
 
 ## Every place
 
+Count: 1 stored, 4 worked out, 2 shown.
+- Stored: src/lib/case-system/understanding/understandCase.ts:81 (`acknowledgement?` on CaseUnderstanding).
+- Worked out: understandCase.ts:221 (the prompt's rule), understandCase.ts:325 (acknowledgementDraftOf, the law check),
+  understandCase.ts:335 (personWordsOf), understandCase.ts:726 (checked with the person's words and side);
+  src/lib/case-system/understanding/acknowledgement.ts:116 (acknowledgementRefusal), :144 (checkedAcknowledgement), :156
+  (keptAcknowledgement), :176 (acknowledgementOfSections); app/_components/HomeLocationGate.tsx:430 (every reading set
+  through keptAcknowledgement).
+- Shown: app/_components/CaseUnderstandingCard.tsx:125 (Civil and Family); app/builder/_flow/CaseQuestions.tsx:211 and :218
+  (Small Claims page 1). Safety: HomeLocationGate.tsx:662 (`safetyHalt ? null`).
+
 Stored: with the reading, as `acknowledgement` on CaseUnderstanding (the saved reading, sections.home.understood.understanding,
 holds it as it holds the summary). Nothing else stores it.
 
