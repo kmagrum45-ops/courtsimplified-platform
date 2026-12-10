@@ -214,6 +214,11 @@ Places:
   - What the box says: `app/_components/ChangeAnswer.tsx`, with the words in `src/lib/case-system/copy/askCopy.ts` (`CHANGE_DONT_KNOW_KEEPS`, `CHANGE_NOT_READABLE`, `CHANGE_NOT_SAVED`), refusing by `src/lib/case-system/caseFile/pendingFacts.ts readable`.
   - `app/_components/NotSavedYet.tsx` shows the words.
   - The checks: `scripts/verification/verifyDeadlineDateKeepsWhen.ts` (section 5) and `scripts/verification/verifyChangePath.ts` (section 6).
+- **Checks changed because their subject moved:**
+  - `scripts/verification/caseFileGuardAllowed.json`: two row-124 entries ("review confirmed", `fl.reviewFlags`) are deleted, for `intakeGuidanceGate.ts` and `serverAuth.ts`. Those files no longer read the review flags.
+  - `scripts/verification/verifySafetyPassCoverage.ts`: the gate's halt check now reads that the gate loads the whole case (0.3), not only the key names in its source.
+  - `scripts/verification/verifySuggestionsOffered.ts`: declares the one Yes/No-only offer, `YES_NO_ONLY` (0.2).
+  - `tests/browser/acceptance/reevaluate.ts`: re-checks the new rule (k) offline (0.2).
 
 ## How searched
 
