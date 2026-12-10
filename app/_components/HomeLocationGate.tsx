@@ -14,6 +14,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { IntakeRequest } from "./intakeRequest";
 import { understandingInputError } from "../../src/lib/case-system/understanding/understandInput";
 import { understandRequestBody } from "../../src/lib/case-system/understanding/understandRequest";
+import { keptAcknowledgement, withoutAcknowledgement } from "../../src/lib/case-system/understanding/acknowledgement";
 import { supabase } from "../../src/lib/supabase/client";
 import {
   type BuilderDraftCourtPath,
@@ -338,11 +339,13 @@ function HomeLocationGateContent() {
         // The Small Claims two pages read the story's reading on its Understood step: it travels with the story
         // to the new case, as it does on the same case (only the reading of this story: readIsCurrent).
         const carryReading = chosenPath === "small-claims" && readIsCurrent && storedUnderstood ? true : false;
+        // Without its acknowledgement: the card here already said it (Civil and Family), so page 1 does not say it again
+        // (acknowledgement.ts withoutAcknowledgement; review of #722, finding 2).
         const situation = situationFromRaw(recovery?.read(SITUATION_SECTION, SITUATION_FIELD));
         const carried = withKnownCourt({ ...situation, court: chosenPath, courtFrom: courtOfPapers(situation) === chosenPath ? "papers" : "asked" }, chosenPath);
         const next = { version: 2 as const, ownerId: recovery?.ownerId ?? userId, caseId: null, serverRevision: null,
           checkpoint: { version: 1 as const, flowId, courtPath: chosenPath, revision: crypto.randomUUID(),
-            sections: { [STORY_SECTION]: { text: story, location: { province: "Ontario", city: city.trim() } }, ...situationSection(carried), ...(acceptedOtherParty || answers.length || carryReading ? { home: { ...(acceptedOtherParty ? { otherParty: acceptedOtherParty } : {}), ...(answers.length ? { understoodAnswers: answers } : {}), ...(carryReading ? { understood: storedUnderstood, readFrom } : {}) } } : {}) } } };
+            sections: { [STORY_SECTION]: { text: story, location: { province: "Ontario", city: city.trim() } }, ...situationSection(carried), ...(acceptedOtherParty || answers.length || carryReading ? { home: { ...(acceptedOtherParty ? { otherParty: acceptedOtherParty } : {}), ...(answers.length ? { understoodAnswers: answers } : {}), ...(carryReading && storedUnderstood ? { understood: { ...storedUnderstood, understanding: withoutAcknowledgement(storedUnderstood.understanding) }, readFrom } : {}) } } : {}) } } };
         if (!writeIntakeSession(sessionStorage, next)) throw new Error("Your text could not be retained. Please copy it before leaving and retry.");
         router.push(`/builder?path=${chosenPath}&intake=${flowId}`);
       }
@@ -424,8 +427,11 @@ function HomeLocationGateContent() {
       if (limited) { setRequestError(`${limited} Your answers are still here.`); return true; }
       if (!response.ok || !result.understanding || !result.answer) throw new Error("Your update could not be processed. Your answers are still here; please try again.");
       setReadingFallback("");
-      setUnderstood({ understanding: result.understanding, answer: result.answer });
-      lastReadingRef.current = { understanding: result.understanding, answer: result.answer };
+      // A newer reading of the same story keeps the first one's acknowledgement (acknowledgement.ts keptAcknowledgement): the
+      // person is acknowledged once per story, never again after each answer or "Check again" (site owner, 9 Dec 2026).
+      const understanding = keptAcknowledgement(result.understanding, storedUnderstood && readFrom ? { understanding: storedUnderstood.understanding, story: readFrom } : null, facts.trim());
+      setUnderstood({ understanding, answer: result.answer });
+      lastReadingRef.current = { understanding, answer: result.answer };
       setReadFrom(facts.trim());
       setUnderstoodAnswers(answers);
       draftAnswersRef.current = [];

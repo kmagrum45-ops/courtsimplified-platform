@@ -13,6 +13,7 @@ import { UseSuggestion } from "./UseSuggestion";
 import { factStatus } from "@/src/lib/case-system/caseFile/factStatus";
 import { allHomeQuestionWords, homeAsks } from "@/src/lib/case-system/caseFile/factQuestions";
 import { cardAnswers } from "@/src/lib/case-system/understanding/understandRequest";
+import { acknowledgementText } from "@/src/lib/case-system/understanding/acknowledgement";
 
 /** A question of the site's own: it has an id and its words are the fixed words (never the model's). */
 const SITE_WORDS = allHomeQuestionWords();
@@ -71,6 +72,9 @@ export default function CaseUnderstandingCard({
   file?: CaseFile | null;
 }) {
   const { understanding } = result;
+  // The phrase only for the person bringing the case, by their own side, never the guess: the case file's side now first (a
+  // side changed after the reading wins over the one saved with it; review of 76500536), then this reading's.
+  const acknowledgement = acknowledgementText(understanding.acknowledgement, story ?? "", (file ? knownSideOf(file) : null) ?? understanding.side);
   // The reading's guess at the person's side is only ever shown as a suggestion with its source, and only while the person has not
   // given their side (their start answer, in the case file or in this reading): nothing on the site follows it (side.ts SideSuggestion).
   const sideSuggestion = understanding.side == null && !(file && knownSideOf(file)) ? suggestionFromAi(understanding.suggestedSide, "story-reading") : null;
@@ -119,6 +123,15 @@ export default function CaseUnderstandingCard({
     >
       <section>
         <h2 className="text-lg font-bold text-[#10231f]">Here is what we understood</h2>
+        {/* The reading's acknowledgement of the story (site owner, 9 and 10 Dec 2026): the site's own sentence with the
+            story's phrase, checked again against the story (understanding/acknowledgement.ts). Here for Civil and Family;
+            Small Claims moves straight on to page 1, which shows it (CaseQuestions.tsx), so it is said once. The safety
+            halt hides this whole card (HomeLocationGate.tsx). */}
+        {acknowledgement && chosenPath !== "small-claims" ? (
+          <p className="mt-2 text-[15px] leading-7 text-[#16302b]" data-testid="case-understanding-acknowledgement">
+            {acknowledgement}
+          </p>
+        ) : null}
         {understanding.summary ? (
           <p className="mt-2 text-sm leading-6 text-[#24463d]" data-testid="case-understanding-summary">
             {understanding.summary}

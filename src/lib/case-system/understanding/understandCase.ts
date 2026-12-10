@@ -39,6 +39,8 @@
  */
 
 import { sentences as sharedSentences } from "../sentences";
+import { acknowledgementOf, type StoryAcknowledgement } from "./acknowledgement";
+import { ACKNOWLEDGEMENT_WITH_PHRASE } from "../copy/acknowledgementCopy";
 import { checkedAnswer, type CheckedAnswer, type CheckedAnswerDeps } from "../retrieval/checkedAnswer";
 import type { RetrievalCourt } from "../retrieval/storyRetrieval";
 import { exclusiveTribunalFor, fixedRegimeFor, lienStepFor, tribunalNoticeView, type ExclusiveTribunal, type FixedRegimeId, type TribunalNoticeView } from "../intelligence/fixedRegimes";
@@ -72,6 +74,12 @@ export type UnderstoodQuestion = { id?: string; question: string; why?: string }
 export type CaseUnderstanding = {
   /** The person's own facts, restated plainly in the second person. No law. */
   summary: string;
+  /**
+   * The acknowledgement shown once at the top of the reading (site owner, 9 Dec 2026; design of 10 Dec 2026): the site's own
+   * sentence (copy/acknowledgementCopy.ts) with at most a short phrase copied word for word from the story, checked by
+   * acknowledgement.ts (null: the sentence reads "this"). Absent when a carried or newer reading must not say it again.
+   */
+  acknowledgement?: StoryAcknowledgement;
   /** Key facts as label/value pairs ("Your side": "Bringing the claim"). No law. */
   facts: { label: string; value: string }[];
   /** Usually one. More only when the law would need separate proceedings. */
@@ -194,6 +202,7 @@ Think it through carefully before you write. Read past typos and shorthand ("sue
 
 Return JSON:
 {
+ "acknowledgementPhrase": string,
  "summary": string,
  "facts": [{"label": string, "value": string}],
  "matters": [{"title": string, "court": "small-claims"|"civil"|"family"|"tribunal"|"outside-ontario"|"unclear", "forum": string}],
@@ -209,6 +218,8 @@ Return JSON:
  "gaps": [string],
  "points": [{"text": string, "cites": [string]}]
 }
+
+acknowledgementPhrase: the site will say to the person "${ACKNOWLEDGEMENT_WITH_PHRASE("___")}" Fill the blank with 2 to 6 words copied exactly, word for word, from their story, naming the work or money the person themselves wants paid, returned or done (never money already paid and not in dispute: a contractor owed the balance is not "dealing with a deposit" the client paid) (a renovation, repairs, construction, an installation, a deposit, rent, a loan, an invoice, a bill, a payment, a refund, tuition), starting with "my", "our", "the", "a" or "an", ending on that word (for example "my kitchen renovation", "the roof repairs", "the car repair", "my security deposit", "the loan"). Never a person, a name, an event (a flood, damage, an accident), an animal, a job, a number, a date or an amount, never what anyone did or felt, never a word about law, courts, claims or fault. Write "" when the story names no such thing (for example most family stories).
 
 summary: two to four plain sentences restating what the person told you, in the second person ("You lent...", "You were served..."). Only their facts. No law, no rules, no advice, no opinion on their case.
 
@@ -299,7 +310,12 @@ export function withoutLaw(text: string): string {
     .trim();
 }
 
-export type ParsedUnderstanding = { understanding: CaseUnderstanding; points: { text: string; cites: string[] }[] };
+export type ParsedUnderstanding = {
+  understanding: CaseUnderstanding;
+  points: { text: string; cites: string[] }[];
+  /** The model's acknowledgement phrase, not yet checked against the story (understandCase does that: acknowledgement.ts). */
+  acknowledgementPhraseDraft?: string;
+};
 
 /** The model's questions, dropped: none reaches a screen (site owner, 19 Nov 2026). Kept as a call so the reason is in one place. */
 function modelQuestionsNeverShown(_questions: UnderstoodQuestion[]): UnderstoodQuestion[] {
@@ -370,7 +386,9 @@ export function parseUnderstanding(raw: string): ParsedUnderstanding | null {
   const missing = Array.isArray(record.missing) ? [...new Set(record.missing.filter((id): id is string => typeof id === "string"))].slice(0, 30) : [];
   const advice = validAdvice(record.advice, allMatters[0].court);
   const gaps = Array.isArray(record.gaps) ? record.gaps.filter((gap): gap is string => typeof gap === "string" && gap.trim().length > 0).map((gap) => gap.trim().slice(0, 200)).slice(0, 8) : [];
+  const acknowledgementPhraseDraft = str(record.acknowledgementPhrase, 120);
   return {
+    ...(acknowledgementPhraseDraft ? { acknowledgementPhraseDraft } : {}),
     understanding: {
       summary,
       facts,
@@ -690,7 +708,11 @@ export async function understandCase(input: UnderstandInput, deps: UnderstandDep
     // The questions are the site's own, by court and side, in fixed words (factQuestions.ts): the model's are never shown
     // (site owner, 19 Nov 2026). Not under a tribunal notice (a former tenancy keeps them: a boundary, not a redirect), nor
     // for a court outside the three.
-    const understanding = { ...situated, questions: tribunal && !tribunal.ended ? [] : homeQuestionsFor(input.chosenCourt ?? situated.mainCourt, situated.side), tribunal };
+    // The acknowledgement: the site's own sentence, with the model's phrase only when it passes against the story
+    // (acknowledgement.ts; site owner, 9 and 10 Dec 2026). The story only, never the answers: page 1 checks it again
+    // against the story, and the two checks must agree (review of #722, finding 3).
+    const acknowledgement = acknowledgementOf(parsed.acknowledgementPhraseDraft, input.story);
+    const understanding = { ...situated, acknowledgement, questions: tribunal && !tribunal.ended ? [] : homeQuestionsFor(input.chosenCourt ?? situated.mainCourt, situated.side), tribunal };
     if (deps.intakeOnly) return { status: "understood", understanding: { ...understanding, stage: "", step: null }, answer: NO_CHECKED_ANSWER, drafted: [] };
 
     // The reasoning step's points become the draft the checker works on. The

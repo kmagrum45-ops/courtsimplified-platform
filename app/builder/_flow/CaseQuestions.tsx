@@ -38,6 +38,8 @@ import { inputRevision, remainingEssentialQuestions, reviewPhase } from "../../.
 import { nextSituationQuestion, situationFromRaw, SITUATION_FIELD, SITUATION_SECTION, withKnownCourt } from "../../../src/lib/case-system/situation/situation";
 import { situationWithHeld } from "../../../src/lib/case-system/caseFile/situationHeld";
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
+import { acknowledgementOfSections } from "../../../src/lib/case-system/understanding/acknowledgement";
+import { knownSideOf } from "../../../src/lib/case-system/caseFile/caseFile";
 import { OFFER_CHOICES } from "../../../src/lib/case-system/copy/suggestionCopy";
 import {
   ANSWER_SAVED, REVIEW_CHANGE, ANSWER_UNSURE_SAVED, ANSWER_UNSURE_SAVED_CHOICE, CASE_QUESTIONS_HEADING, CASE_QUESTIONS_INTRO, DATE_BOX_EXAMPLE, FLOW_YES_NO, KINDS_SHOW_ALL,
@@ -206,10 +208,14 @@ export function CaseQuestions() {
     }
   };
 
+  const acknowledgement = view && record ? acknowledgementOfSections((view.checkpoint as { sections?: Record<string, unknown> }).sections, record.storyText ?? "", knownSideOf(record)) : null;
   const box = "mt-2 w-full rounded-xl border border-[#d8e6df] px-3 py-2";
   return (
     <section data-testid="case-questions" className="mt-6 space-y-4">
       <h2 ref={headingRef} tabIndex={-1} data-testid="case-questions-heading" className="text-2xl font-bold text-[#10231f] outline-none">{CASE_QUESTIONS_HEADING}</h2>
+      {/* The reading's acknowledgement of the story, once, at the top of the first page after the reading (site owner, 9 Dec
+          2026): the site's own sentence with the saved reading's phrase, checked again against the story (understanding/acknowledgement.ts). */}
+      {acknowledgement ? <p data-testid="case-questions-acknowledgement" className="text-[15px] leading-7 text-[#16302b]">{acknowledgement}</p> : null}
       <p className="text-sm text-[#4d675f]">{CASE_QUESTIONS_INTRO}</p>
       <div id="q-parties"><PartiesStep heading="The parties" storyInView /></div>
       <ol className="space-y-4">
