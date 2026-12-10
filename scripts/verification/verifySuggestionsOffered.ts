@@ -195,8 +195,16 @@ check("every offer passes its target (offer=...) to the one control", noTarget.l
 const byScreen = offers.filter((offer) => /recordedBy: "screen"/.test(offer.props));
 const byScreenUndeclared = byScreen.filter((offer) => !declaredFor(RECORDED_BY_SCREEN, offer));
 check("an offer kept by its own screen is declared, with why (RECORDED_BY_SCREEN)", byScreenUndeclared.length === 0, byScreenUndeclared.map((offer) => `${offer.file}: ${offer.id}`).join(", "));
-const byScreenWithout = byScreen.filter((offer) => !(/onNo=/.test(offer.props) && /onUnsure=/.test(offer.props)));
-check("an offer kept by its own screen records both its No and its Not sure there (onNo and onUnsure)", byScreenWithout.length === 0, byScreenWithout.map((offer) => `${offer.file}: ${offer.id}`).join(", "));
+// Yes and No only, each declared with why: the account's details (site owner, 10 Dec 2026, round 0.2: "From your account: is
+// this you?" Yes/No), newer than the three choices of 14 Nov and naming this offer.
+const YES_NO_ONLY: Record<string, string> = {
+  "parties-account-yes": "the account's email on the Parties step: the round of 10 Dec 2026 (0.2) asks for Yes / No",
+};
+const yesNoOnly = offers.filter((offer) => /\byesNoOnly\b/.test(offer.props));
+const yesNoUndeclared = yesNoOnly.filter((offer) => !declaredFor(YES_NO_ONLY, offer));
+check("an offer with Yes and No only is declared, with why (YES_NO_ONLY)", yesNoUndeclared.length === 0, yesNoUndeclared.map((offer) => `${offer.file}: ${offer.id}`).join(", "));
+const byScreenWithout = byScreen.filter((offer) => !(/onNo=/.test(offer.props) && (/onUnsure=/.test(offer.props) || /\byesNoOnly\b/.test(offer.props))));
+check("an offer kept by its own screen records both its No and its Not sure there (onNo and onUnsure; onNo alone for a declared Yes/No offer)", byScreenWithout.length === 0, byScreenWithout.map((offer) => `${offer.file}: ${offer.id}`).join(", "));
 const noFact = offers.filter((offer) => /fact: null/.test(offer.props));
 const noFactUndeclared = noFact.filter((offer) => !declaredFor(NO_FACT, offer));
 check("an offer that fills no case-file fact is declared, with why (NO_FACT)", noFactUndeclared.length === 0, noFactUndeclared.map((offer) => `${offer.file}: ${offer.id}`).join(", "));

@@ -100,5 +100,20 @@ for (const court of ["small-claims", "civil", "family"] as const) {
   check(`${court}: 5c. control: "I do not know yet" never replaces the day (site owner, 19 Nov 2026)`, dontKnow.state === "answered" && dontKnow.value === "2026-11-13", JSON.stringify(dontKnow));
 }
 
+// 5d. A rough time saved from a page-1 question is that question's own answer, as a day saved there is (the PR #723 review):
+// after "Start the questions again" (the question's box holds nothing), its numbered copy is not brought back.
+{
+  const fromQuestion = (boxHolds: boolean) => {
+    const master = masterFor("small-claims");
+    (master.intakeCheckpoint.sections.builder as unknown as { initialAnswers: Record<string, string> }).initialAnswers = boxHolds ? { "sc-orient-when-happened": "July 2026" } : {};
+    (master.intakeCheckpoint.sections[CASE_FILE_SECTION] as { facts: Record<string, unknown> }).facts = { whenHappened: { state: "unsure", value: "July 2026", source: "person", at: "2026-12-10T10:00:00.000Z", seq: 4, question: "review:sc-orient-when-happened" } };
+    return caseFileOfMaster(master, "small-claims").whenHappened;
+  };
+  const cleared = fromQuestion(false);
+  check(`small-claims: 5d. a rough time saved from page 1's question is not brought back after the questions start again`, cleared.value !== "July 2026", JSON.stringify(cleared));
+  const kept = fromQuestion(true);
+  check(`small-claims: 5d. control: while the question holds it, it is shown`, slotText(kept, (iso) => iso) === "July 2026 (day not given yet)", JSON.stringify(kept));
+}
+
 console.log(failures ? `\n${failures} check(s) failed.` : "\nA day given on the step page to work out a deadline never replaces \"When it happened\"; a rough time typed through Change is kept.");
 process.exit(failures ? 1 : 0);

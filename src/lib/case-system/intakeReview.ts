@@ -430,15 +430,34 @@ export const inputRevision = (checkpoint: Checkpoint) => checkpoint.inputRevisio
 export const factsRevision = (checkpoint: Checkpoint) => checkpoint.factsRevision ?? inputRevision(checkpoint);
 /** The facts version the stored guidance was built from (older guidance: its input revision). */
 export const guidanceFactsRevision = (master: unknown): unknown => object(master).guidanceFactsRevision ?? object(master).guidanceInputRevision;
-/** Shared UI/API policy. Legacy booleans never establish explicit confirmation. */
+/**
+ * THE ONE CONFIRMATION every gate, page and route reads (site owner, 10 Dec 2026, round 0.3: "'Yes, this is right' is the only
+ * confirmation; every gate reads it; delete the old one"). Legacy booleans never establish explicit confirmation.
+ *
+ * Civil and Family: their review's Confirm, until an answer changes after it ("review and confirm again").
+ *
+ * Small Claims: confirmed once page 1 is finished, and it stays confirmed when an answer changes after it. Its only confirmation
+ * the person sees is "Yes, this is right" on page 2, which makes the story's facts their answers; a fact still waiting on that
+ * Yes fills no form box and counts no deadline (the case file's storyPendingAnswers; check 21), and the case pages open before
+ * it (owner, 9 Dec 2026). So no Small Claims gate asks for page 1's review again: the owner's Chrome test of 10 Dec saw "Check my
+ * case file" and the Exhibit book ask to "Answer the initial questions, review your information and confirm it" after the Yes,
+ * because the Yes changed answers and this read then said "not confirmed" until page 2 re-stamped it (CaseTogether.tsx
+ * useKeepConfirmed), which it did only while page 2 stayed open.
+ */
 export function confirmedIntakeRevision(master: unknown, court?: string | null, caseId?: string): string | null {
   const record = object(master);
   const stored = object(record.intakeCheckpoint);
   const area = court ?? stored.courtPath;
   if (area !== "small-claims" && area !== "family" && area !== "civil") return null;
   const checkpoint = readCheckpoint(stored, area, caseId);
-  return checkpoint && reviewPhase(object(record.workflowStatus), checkpoint) === "user-confirmed" ? inputRevision(checkpoint) : null;
+  if (!checkpoint) return null;
+  const workflow = object(record.workflowStatus);
+  const confirmed = reviewPhase(workflow, checkpoint) === "user-confirmed" || (stepFromRecordOnly(area) && object(workflow.intakeReview).changedAfterConfirm === true);
+  return confirmed ? inputRevision(checkpoint) : null;
 }
+
+/** Whether a guidance route needs a saved AI analysis made for the confirmed answers: never where the next step is built from the record. */
+export const needsSavedAnalysis = (court: string | null | undefined): boolean => !stepFromRecordOnly(court);
 
 /** A confirmed revision cannot reveal analysis produced for earlier facts. */
 export function guidanceIsCurrent(master: unknown, court?: string | null, caseId?: string): boolean {
@@ -458,8 +477,7 @@ export function guidanceIsCurrent(master: unknown, court?: string | null, caseId
  * and latest answers.
  */
 export function caseGuidanceReady(master: unknown, court?: string | null, caseId?: string): boolean {
-  if (stepFromRecordOnly(court)) return Boolean(confirmedIntakeRevision(master, court, caseId));
-  return guidanceIsCurrent(master, court, caseId);
+  return needsSavedAnalysis(court) ? guidanceIsCurrent(master, court, caseId) : Boolean(confirmedIntakeRevision(master, court, caseId));
 }
 
 /**

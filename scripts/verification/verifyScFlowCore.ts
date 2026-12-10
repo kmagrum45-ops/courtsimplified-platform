@@ -581,9 +581,9 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   check("21 one rule says when the next step is built from the record: Small Claims with the new flow on, nothing else", Boolean(stepFromRecordOnly) && stepFromRecordOnly!("small-claims", true) && !stepFromRecordOnly!("small-claims", false) && !stepFromRecordOnly!("civil", true) && !stepFromRecordOnly!("family", true));
   const layout = readFileSync(path.join(ROOT, "app/cases/[id]/layout.tsx"), "utf8");
   check("21 the Case page's confirmed screen says the step is ready when it is built from the record, from the shared copy", /stepFromRecordOnly\(caseRecord\.court_path\)\s*\?[^:]*CASE_NEXT_STEP_READY/.test(layout));
-  // Every guidance route reads the same rule through the gate, which decides it once (caseConfirmation.ts needsSavedAnalysis;
+  // Every guidance route reads the same rule through the gate, which decides it once (intakeReview.ts needsSavedAnalysis;
   // round 0.3, 10 Dec 2026): no route names a court of its own.
-  const confirmation = readFileSync(path.join(ROOT, "src/lib/case-system/caseConfirmation.ts"), "utf8");
+  const confirmation = readFileSync(path.join(ROOT, "src/lib/case-system/intakeReview.ts"), "utf8");
   const gate = readFileSync(path.join(ROOT, "src/lib/security/intakeGuidanceGate.ts"), "utf8");
   const routesNamingACourt = readdirSync(path.join(ROOT, "app/api"), { recursive: true }).map(String).filter((file) => file.endsWith("route.ts")).filter((file) => /withConfirmedGuidance\([^;]*noAnalysisFor/.test(readFileSync(path.join(ROOT, "app/api", file), "utf8")));
   check("21 the guidance gate reads the same rule, once, for every route", /=> !stepFromRecordOnly\(court\)/.test(confirmation) && /needsSavedAnalysis\(owned\.court_path\)/.test(gate) && routesNamingACourt.length === 0, routesNamingACourt.join(", "));

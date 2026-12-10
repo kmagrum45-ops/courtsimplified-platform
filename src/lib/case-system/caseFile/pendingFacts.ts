@@ -19,8 +19,12 @@
 import { CASE_FILE_SECTION, changesOf, CHANGE_QUESTION, emptyCaseFile, give, type FactChange, type FactChanges, type SlotFact } from "./caseFile";
 import type { FactConflict, FactRecords, FactWrite } from "./factRecord";
 
-/** Whether the case file reads an answer from this value (the server refuses a whole send holding one it cannot). */
-function readable(fact: SlotFact, value: unknown): boolean {
+/**
+ * Whether the case file reads an answer from this value (the server refuses a whole send holding one it cannot). The one
+ * test: what is not sent here is refused where it is typed too ("Change", ChangeAnswer.tsx), so a save is never dropped
+ * with no word (round 0.4, 10 Dec 2026; the PR #723 review: "about five hundred" as the amount closed the box and was never sent).
+ */
+export function readable(fact: SlotFact, value: unknown): boolean {
   const file = emptyCaseFile();
   give(file, fact, value, CHANGE_QUESTION);
   return file[fact].state === "answered" || file[fact].state === "unsure";

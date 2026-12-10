@@ -248,8 +248,8 @@ export default function CaseDraftsSection() {
     if (draft.kind === "chronology") return chronologyOfRecord(recordCtx, given);
     if (draft.kind === "your-story") return yourStoryOfRecord(recordCtx, given);
     if (draft.kind === "affidavit-outline") return affidavitOutlineOfRecord(recordCtx, given);
-    if (draft.kind === "starting-document") return courtPath === "small-claims" ? claimDraftOfRecord(recordCtx, given) : startingDocumentDraft(courtPath, master.intakeData as StartingDocumentIntake, new Date(), fileNow);
-    if (draft.kind === "responding-document") return respondingDocumentDraft(courtPath, master.intakeData as RespondingDocumentIntake, new Date(), { you: partyNames(fileNow.parties.recorded ? fileNow.parties.list : []).you, others: otherPartyOf(fileNow, (master.intakeData as RespondingDocumentIntake).otherParty).names });
+    if (draft.kind === "starting-document") return courtPath === "small-claims" ? claimDraftOfRecord(recordCtx, given) : startingDocumentDraft(courtPath, master.intakeData as StartingDocumentIntake | undefined, new Date(), fileNow);
+    if (draft.kind === "responding-document") return respondingDocumentDraft(courtPath, master.intakeData as RespondingDocumentIntake | undefined, new Date(), { you: partyNames(fileNow.parties.recorded ? fileNow.parties.list : []).you, others: otherPartyOf(fileNow, (master.intakeData as RespondingDocumentIntake | undefined)?.otherParty).names });
     return null;
   };
   /**
@@ -367,7 +367,7 @@ export default function CaseDraftsSection() {
               description="The document that starts your case, laid out from your answers, to compare with the official form."
               onClick={() => {
                 // Small Claims: from the case record (rule 7); civil and Family still from the saved intake.
-                const draft = courtPath === "small-claims" ? claimDraftOfRecord(recordCtx, recordGiven(timeline ?? [])) : startingDocumentDraft(courtPath, master.intakeData as StartingDocumentIntake, now(), caseFileOfMaster(master, courtPath));
+                const draft = courtPath === "small-claims" ? claimDraftOfRecord(recordCtx, recordGiven(timeline ?? [])) : startingDocumentDraft(courtPath, master.intakeData as StartingDocumentIntake | undefined, now(), caseFileOfMaster(master, courtPath));
                 if (draft) void create(draft);
               }}
             />
@@ -378,7 +378,7 @@ export default function CaseDraftsSection() {
               description="Your response to the case, laid out from your answers, to compare with the official form."
               onClick={() => {
                 const held = caseFileOfMaster(master, courtPath);
-                const draft = respondingDocumentDraft(courtPath, master.intakeData as RespondingDocumentIntake, now(), { you: partyNames(held.parties.recorded ? held.parties.list : []).you, others: otherPartyOf(held, (master.intakeData as RespondingDocumentIntake).otherParty).names });
+                const draft = respondingDocumentDraft(courtPath, master.intakeData as RespondingDocumentIntake | undefined, now(), { you: partyNames(held.parties.recorded ? held.parties.list : []).you, others: otherPartyOf(held, (master.intakeData as RespondingDocumentIntake | undefined)?.otherParty).names });
                 if (draft) void create(draft);
               }}
             />

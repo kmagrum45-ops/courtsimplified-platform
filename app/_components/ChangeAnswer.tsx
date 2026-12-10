@@ -26,14 +26,18 @@ import { useIntakeRecovery } from "./IntakeRecovery";
 import { holdOpenEdit } from "./openEdits";
 import { OTHER_PARTY_LABEL } from "../../src/lib/case-system/caseFile/otherParty";
 import { CASE_FILE_SECTION, caseFileOf, type CaseFile, type ChangeInput, type SlotFact } from "../../src/lib/case-system/caseFile/caseFile";
-import { notSavedYet } from "../../src/lib/case-system/caseFile/pendingFacts";
+import { notSavedYet, readable } from "../../src/lib/case-system/caseFile/pendingFacts";
+import { factTypeOf } from "../../src/lib/case-system/caseFile/factTypes";
 import { isUnsureAnswer } from "../../src/lib/case-system/caseFile/unsureAnswer";
 import { notMarriedOf, withoutMarriedOnly } from "../../src/lib/case-system/family/marriedOnly";
 import { writeChange } from "./caseWrite";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import { CIVIL_ISSUE_OPTIONS, FAMILY_ISSUE_OPTIONS } from "../builder/_components/guidedFields";
 import { dateAnswerCheck } from "../../src/lib/case-system/dates";
-import { ADD_IT_LATER, AGREEMENT_TERMS_LABEL, CHANGE_DONT_KNOW_KEEPS, CHANGE_NOT_SAVED } from "../../src/lib/case-system/copy/askCopy";
+import { ADD_IT_LATER, AGREEMENT_TERMS_LABEL, CHANGE_DONT_KNOW_KEEPS, CHANGE_NOT_READABLE_AMOUNT, CHANGE_NOT_READABLE_DATE, CHANGE_NOT_READABLE_NAME, CHANGE_NOT_READABLE_OTHER, CHANGE_NOT_READABLE_PLACE, CHANGE_NOT_SAVED } from "../../src/lib/case-system/copy/askCopy";
+
+/** What "Change" says for an answer it cannot save as written, by the kind of answer the fact holds (factTypes.ts). */
+const CHANGE_NOT_READABLE: Record<string, string> = { amount: CHANGE_NOT_READABLE_AMOUNT, name: CHANGE_NOT_READABLE_NAME, place: CHANGE_NOT_READABLE_PLACE, date: CHANGE_NOT_READABLE_DATE };
 
 /** Each fact's name, as "What we have so far" and the review show it. */
 export const FACT_LABEL: Record<SlotFact, string> = {
@@ -140,7 +144,10 @@ export default function ChangeAnswer({ fact, court, startOpen = false, current, 
     if (!words) return "empty";
     // "I don't know" never replaces a held answer (caseFile.ts applyOne; factRecord.ts normalised): said here, not dropped
     // with the box closed (site owner, 10 Dec 2026, round 0.4). Removing an answer is "Remove this answer".
-    const more = !adding && isUnsureAnswer(words) ? CHANGE_DONT_KNOW_KEEPS : choices.day ? dateAnswerCheck(label, words, { dateQuestion: true, oneDate: true }) : null;
+    // An answer the case file cannot read for this fact is never sent (pendingFacts.ts readable, the same test): said here.
+    const more = !adding && isUnsureAnswer(words) ? CHANGE_DONT_KNOW_KEEPS
+      : (choices.day ? dateAnswerCheck(label, words, { dateQuestion: true, oneDate: true }) : null)
+        ?? (isUnsureAnswer(words) || readable(fact, words) ? null : CHANGE_NOT_READABLE[factTypeOf(fact) ?? ""] ?? CHANGE_NOT_READABLE_OTHER);
     setNote(more ?? "");
     if (more) return "blocked";
     save({ state: "answered", value: words });

@@ -151,8 +151,9 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   const give = (id: string, detail: PartyDetail, value: string) => update(id, (party) => ({ ...party, details: { ...party.details, [detail]: value.trim() }, unsure: party.unsure.filter((item) => item !== detail), heldElsewhere: party.heldElsewhere?.filter((item) => item !== detail) }));
   const unsure = (id: string, detail: PartyDetail) => update(id, (party) => ({ ...party, unsure: [...new Set([...party.unsure, detail])] }));
   const setKind = (id: string, kind: PartyKind) => update(id, (party) => ({ ...party, kind }));
-  // The account's email, offered once to the person's own entry (round 0.2): Yes saves it as typed here, No is kept in
-  // `declined` so it is never offered again, "I'm not sure" marks the email as not asked again.
+  // The account's email, offered once to the person's own entry (round 0.2), Yes or No only: Yes saves it as typed here, No
+  // is kept in `declined` so it is never offered again. Never beside a suggestion from the story ("never mixed with story
+  // values"): it waits until the person's own entry has none left (the PR #723 review).
   const emailOffer = accountEmailToOffer(record, accountEmail);
 
   // The other party's name: the answer the case holds (not from this step), else the story's (one owner,
@@ -291,9 +292,9 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
             ) : null}
             {(party.kind === "company" ? (["companyName"] as PartyDetail[]) : party.kind === "person" ? (["firstName", "lastName"] as PartyDetail[]) : []).map((detail) => (asked.includes(detail) || detailStatus(party, detail) !== "ask" ? box(party, detail) : null))}
             {(["street", "city", "province", "postalCode"] as PartyDetail[]).map((detail) => box(party, detail))}
-            {party.you && emailOffer ? (
-              <UseSuggestion key={ACCOUNT_OFFER_KEY} offer={{ key: ACCOUNT_OFFER_KEY, fact: null, recordedBy: "screen" }} testId="parties-account-yes" noTestId="parties-account-no" unsureTestId="parties-account-unsure" what={`${LABELS.email}: ${emailOffer}`} note={FROM_YOUR_ACCOUNT}
-                onUse={() => give(party.id, "email", emailOffer)} onNo={() => save((current) => ({ ...current, declined: [...new Set([...current.declined, ACCOUNT_OFFER_KEY])] }))} onUnsure={() => unsure(party.id, "email")} />
+            {party.you && emailOffer && own.length === 0 ? (
+              <UseSuggestion key={ACCOUNT_OFFER_KEY} offer={{ key: ACCOUNT_OFFER_KEY, fact: null, recordedBy: "screen" }} testId="parties-account-yes" noTestId="parties-account-no" yesNoOnly what={`${LABELS.email}: ${emailOffer}`} note={FROM_YOUR_ACCOUNT}
+                onUse={() => give(party.id, "email", emailOffer)} onNo={() => save((current) => ({ ...current, declined: [...new Set([...current.declined, ACCOUNT_OFFER_KEY])] }))} />
             ) : null}
             {party.you ? (["phone", "email"] as PartyDetail[]).map((detail) => box(party, detail)) : null}
             {optionalOpen

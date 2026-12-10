@@ -43,13 +43,15 @@ const part = (heading: string, lines: string[]): DraftSection => ({
 
 export function startingDocumentDraft(
   courtPath: string | null | undefined,
-  intake: StartingDocumentIntake,
+  /** The saved intake; a case without one is read as empty, never thrown on (as respondingDocumentDraft; rule (D), #723). */
+  given: StartingDocumentIntake | null | undefined,
   now: Date,
   /** The case file: the draft takes its answers from the record (claimDraftEngine.ts heldWords). */
   file?: CaseFile | null,
 ): CaseDraft | null {
   const spec = courtPath ? STARTING_DOCUMENT[courtPath] : undefined;
   if (!spec) return null;
+  const intake: StartingDocumentIntake = given ?? {};
   const stamp = now.toISOString();
 
   if (courtPath === "small-claims") {

@@ -56,7 +56,7 @@ import { readFileSync } from "node:fs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { inputRevision, applyFactRevisions, existingFactChanged, factsRevision, guidanceIsCurrent, guidanceNeedsUpdate, remainingEssentialQuestions, renewsInputRevision, reviewPhase, transitionReview } from "../../src/lib/case-system/intakeReview";
 import { withConfirmedGuidance } from "../../src/lib/security/intakeGuidanceGate";
-import { needsSavedAnalysis } from "../../src/lib/case-system/caseConfirmation";
+import { needsSavedAnalysis } from "../../src/lib/case-system/intakeReview";
 import { saveCheckpoint, type Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { readCasePosition } from "../../src/lib/case-system/casePosition";
 import { countedStepDeadlines } from "../../src/lib/case-system/caseFile/stepDeadlines";
@@ -145,7 +145,7 @@ async function main() {
       let reached = false;
       const gate = withConfirmedGuidance(async () => { reached = true; return new Response("{}"); }, { currentAnalysis: true }, { authenticate: async () => ({ id: OWNER }), owned: async () => ({ id: FLOW, court_path: route.court, master_result: saved }), names: async () => null } as never);
       const response = await gate(new Request("http://localhost/api/x", { method: "POST", headers: { "content-type": "application/json", "x-courtsimplified-case-id": FLOW, "x-courtsimplified-input-revision": REVISION }, body: JSON.stringify({ caseId: FLOW }) }) as never);
-      // Only where the court's guidance is a saved analysis (caseConfirmation.ts needsSavedAnalysis; round 0.3, 10 Dec 2026):
+      // Only where the court's guidance is a saved analysis (intakeReview.ts needsSavedAnalysis; round 0.3, 10 Dec 2026):
       // a Small Claims route builds its answer from the record as it is now, so nothing made before the answer can be served.
       if (needsSavedAnalysis(route.court)) {
         assert.equal(reached, false, "guidance was served from next steps made before the latest answer");

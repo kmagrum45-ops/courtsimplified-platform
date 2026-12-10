@@ -35,6 +35,13 @@ rebuild reads `now`, which was declared for the list branch only.
 
 Owner: the page. The fix moves `now` above its first use, `recordGiven`.
 
+**Found by the new live check (rule (D)), on #723's preview, story 5.** "Defence (Form 9A)" did nothing when pressed: "3 drafts started, 2 on Your drafts".
+- Cause: `src/lib/case-system/drafts/respondingDocumentDraft.ts` read `intake.extra`. A case started on the Small Claims pages has no saved `master.intakeData`, so the click handler threw, with no crash page because a click's error is not drawn. A probe shows it: `respondingDocumentDraft("small-claims", undefined, …)` threw "Cannot read properties of undefined (reading 'extra')".
+- The drafts page also read `(master.intakeData as …).otherParty` at both call sites (`drafts/page.tsx:252`, `:381`).
+- The same unguarded read was in `startingDocumentDraft.ts` (the civil and Family starting document).
+- Fix: both builders read a missing intake as empty, and the call sites guard the read. `test:responding-draft` checks both.
+- Left for Part 4 (forms): whether the Small Claims Defence draft should be built from the case record, as the claim draft is (`claimDraftOfRecord`), instead of the old saved intake.
+
 ### 0.2 The person's own details from other cases
 
 Stored:
@@ -66,6 +73,10 @@ The account: the only detail it holds is the sign-in email. No profile table is 
 `profile|user_metadata|accountDetails` in app/ and src/. So the email is offered once, as "From your account: is this
 you?", Yes or No, and never mixed with values from the story.
 
+The account offer is Yes / No only, with no "I'm not sure" (`app/_components/UseSuggestion.tsx yesNoOnly`, used only there; the round names this offer, and is newer than the three choices of 14 Nov). It waits until the person's own entry shows no suggestion from the story, so the two sets never show together (`PartiesStep.tsx`, `own.length === 0`). Both were found by the PR #723 review.
+
+Not changed: cases saved before this PR may already hold details the old code carried in. None is deleted: the owner's rule is "never delete data without yes", and there are no real cases before A2I.
+
 Also changed, because they assert rule (k):
 - `scripts/verification/verifyFactMatrix.ts:150-162`;
 - `scripts/verification/verifyScFlowCore.ts:500-528`;
@@ -83,17 +94,33 @@ Also changed, because they assert rule (k):
 - So those routes refused every Small Claims case, whatever the person pressed. They are: assistant/law, case/review ("Check my case file"), case/strategy, cases/chat, generate-form, guided-assistant, rules/procedures, documents/analyse, documents/decision-help, exhibit-book, export.
 - The old suite asserted that refusal for Small Claims (`verifyIntakeGuidanceGate.ts`, `verifyConfirmationRule.ts`).
 
-**The one owner:** `src/lib/case-system/caseConfirmation.ts`.
+**A second cause (the PR #723 review, then proven by code).**
+- In Small Claims the Yes itself changes answers: it turns the story's facts into the person's answers.
+- Any change after the confirmation cancels it (`intakeReview.ts reconcileReview`). `confirmedIntakeRevision` then reads "not confirmed".
+- Page 2 re-stamps it (`CaseTogether.tsx useKeepConfirmed`), but only while page 2 stays open.
+- Until then, every gate refused, and the case pages showed "Please review and confirm your information again" (`app/cases/[id]/layout.tsx`).
+- Page 2 already treated such a case as confirmed once (`confirmedOnce = phase === "user-confirmed" || changedAfterConfirm`). The server did not.
 
-- `caseConfirmation` decides the confirmation:
-  - Small Claims: page 1 finished, and no fact read from the story still waiting on "Yes, this is right" (`storyPendingAnswers`, which that Yes clears).
-  - Civil and Family: their review's Confirm.
-- `needsSavedAnalysis` decides once, by court, whether a saved analysis is needed. It is never needed for Small Claims.
+**The one owner:** `src/lib/case-system/intakeReview.ts confirmedIntakeRevision`, which every gate, the case pages' layout (`caseGuidanceReady`) and the routes already read.
+- Small Claims is confirmed once page 1 is finished, and stays confirmed when an answer changes after it (`changedAfterConfirm`).
+- Its only confirmation the person sees is "Yes, this is right".
+  - A fact still waiting on that Yes fills no form box and counts no deadline. The case file keeps it out (`storyPendingAnswers`; check 21).
+  - The case pages open before the Yes (owner, 9 Dec).
+- Civil and Family keep their review's Confirm, asked again after a change.
+- `needsSavedAnalysis` (same file) decides once, by court, whether a saved analysis is needed: never for Small Claims. `caseGuidanceReady` reads it too.
+
+**Tried first and taken back:** a refusal while a story fact waited on the Yes (`caseConfirmation.ts`).
+- The live run on #723's preview showed that it broke page 2. Its next step read "We could not load this just now" (`/api/case/stage-answer`, 409), on stories 1, 5 and T2.
+- The review found that the case pages fetched quietly empty before the Yes.
+- The file is deleted. It was only a copy of `confirmedIntakeRevision` once that refusal went.
 
 **What reads it:**
 
 - `withConfirmedGuidance`, before the work and again after it.
-- The refusal for Small Claims is `flowCopy.ts CONFIRM_ON_TOGETHER_FIRST`.
+- Small Claims refusals:
+  - page 1 not finished: `flowCopy.ts CONFIRM_ON_TOGETHER_FIRST`;
+  - the answers changed while the route ran, or this tab has not saved them yet: `ANSWERS_CHANGED_TRY_AGAIN`, never "confirm again".
+- `app/cases/[id]/layout.tsx` (`caseGuidanceReady`), so the "review and confirm your information again" screen is never reached in Small Claims.
 
 **Deleted:**
 
@@ -104,15 +131,19 @@ Also changed, because they assert rule (k):
 
 - That identity-only read ignored the gate's `masterKeys`. So the halt marker and the saved check (decision 3, 8 Dec) were never loaded by the gate, and `caseHalted` there always read false.
 - `test:safety-pass-coverage` checked only that the key names were in the gate's source text.
-- The gate now reads `GATE_KEYS`, and `test:intake-guidance-gate` checks that the select carries the halt and that it comes back.
+- The gate now reads the whole case, and `test:intake-guidance-gate` checks that its read carries the halt.
 
 **Kept, and why:**
 
-- The review's own confirm (`intakeReview.ts transitionReview`, `confirmedIntakeRevision`, `reviewPhase`) stays.
+- The review's own confirm (`intakeReview.ts transitionReview`, `reviewPhase`) stays.
   - It is Civil's and Family's only confirmation.
-  - For Small Claims it is the revision stamp page 1 writes automatically ("Show me my case", `CaseQuestions.tsx:199`; again after a page-2 edit, `CaseTogether.tsx useKeepConfirmed`). The later checks compare against it.
-  - Deleting it for Small Claims means rewriting the revision checks for that court. That is not one small PR, so it is reported, not done.
-- The case pages' own gate (`caseGuidanceReady`, `app/cases/[id]/layout.tsx:255`, dashboard) still opens a Small Claims case once page 1 is finished. This is because the owner's decision of 9 Dec has every case page show "If <date> is right…" while a story date waits on that Yes.
+  - For Small Claims it is the stamp page 1 writes by itself ("Show me my case", `CaseQuestions.tsx:199`). Nobody presses it as a confirmation.
+- `CaseTogether.tsx useKeepConfirmed` still re-stamps after a page-2 edit. The gates no longer depend on it.
+  - Deleting it would leave `reviewPhase` at "changed" for page 1's review, which says "You changed an answer, so please review and confirm again".
+  - That is the next piece of the old confirmation to remove for Small Claims, reported rather than done here.
+- Still worded for the old review, not reached by a Small Claims case once page 1 is finished:
+  - `app/forms/FormsWorkspace.tsx:885`: "Confirm your initial information before receiving case-specific forms guidance".
+  - `app/dashboard/page.tsx:119`: "Complete initial intake and review".
 - `app/forms/FormsWorkspace.tsx:524` still reads `guidanceIsCurrent`, so for Small Claims it never loads its own recommendations. That filler is deleted in 4.4.
 
 **How searched:**
@@ -144,6 +175,9 @@ Places:
   - Typed "I don't know" over a held answer is refused in the box. The box stays open and shows `askCopy.ts CHANGE_DONT_KNOW_KEEPS`, which points to "Remove this answer".
   - A change the server held back, because a newer save came from another tab, is said beside the answer: `role="alert"`, `CHANGE_NOT_SAVED`. It also shows at the top (`NotSavedYet`).
 - `app/_components/NotSavedYet.tsx words()`: a held-back saved answer that is a rough time shows its words, not "not sure".
+- Found by the PR #723 review:
+  - A typed answer the case file cannot read for the fact (for example "about five hundred" as the amount, or "the landlord" as a name) was never sent (`pendingFacts.ts pendingWrites`, `readable`), and the box closed silently. "Change" now refuses by the same test (`readable`, exported, the one test) and says what to write (`askCopy.ts CHANGE_NOT_READABLE`). Checked by `test:change-path` section 6.
+  - `caseFile.ts applyFactRecords`: a rough time saved from a page-1 question was not counted as that place's answer (`fromPlace`), so it came back after "Start the questions again". Checked by `test:deadline-date-keeps-when` 5d, which fails without the fix.
 - Every other way a save can be refused already says so:
   - A refused request: `IntakeRecovery.tsx`, `sendFacts` → `failure`.
   - A dated answer the date check refuses: `dateAnswerCheck`, shown as the box's note.
@@ -151,22 +185,24 @@ Places:
 ## Owner
 
 - **0.1:** the drafts page itself (`app/cases/[id]/drafts/page.tsx`): `now` is declared above its first use.
+  - The draft builders read a missing saved intake as empty: `src/lib/case-system/drafts/respondingDocumentDraft.ts` and `src/lib/case-system/drafts/startingDocumentDraft.ts`. Checked by `scripts/verification/verifyRespondingDraft.ts`.
 - **0.2:** `src/lib/case-system/parties/parties.ts`.
   - `accountEmailToOffer` is the only thing a new case takes from outside itself: the account's own email, offered with Yes / No.
   - The words are `src/lib/case-system/copy/suggestionCopy.ts FROM_YOUR_ACCOUNT`.
-  - `app/_components/PartiesStep.tsx` draws the offer and reads no other case.
-- **0.3:** `src/lib/case-system/caseConfirmation.ts` (`caseConfirmation`, `needsSavedAnalysis`), read by
-  `src/lib/security/intakeGuidanceGate.ts`.
-  - The refusal's words are `src/lib/case-system/copy/flowCopy.ts CONFIRM_ON_TOGETHER_FIRST`.
+  - `app/_components/PartiesStep.tsx` draws the offer and reads no other case. `app/_components/UseSuggestion.tsx` gives it Yes / No only (`yesNoOnly`).
+- **0.3:** `src/lib/case-system/intakeReview.ts` (`confirmedIntakeRevision`, `needsSavedAnalysis`, `caseGuidanceReady`), read by
+  `src/lib/security/intakeGuidanceGate.ts` and `app/cases/[id]/layout.tsx`. `src/lib/case-system/caseConfirmation.ts` is deleted.
+  - The refusals' words are `src/lib/case-system/copy/flowCopy.ts` (`CONFIRM_ON_TOGETHER_FIRST`, `ANSWERS_CHANGED_TRY_AGAIN`).
+  - The checks: `scripts/verification/verifyIntakeGuidanceGate.ts`, `verifyConfirmationRule.ts`, `verifyScFlowCore.ts` (check 21).
   - The gate reads the whole case through `src/lib/supabase/serverAuth.ts getAuthenticatedOwnedCase`, whose identity-only read is deleted.
   - The route files changed only to drop `noAnalysisFor`: `app/api/case/read/route.ts`, `app/api/case/stage-answer/route.ts`,
     `app/api/cases/events/route.ts`, `app/api/cases/form-applicability/route.ts` and `app/api/workspace/organisation/route.ts`.
   - `src/lib/case-system/flow/stepFromRecord.ts` changed in its comment only.
 - **0.4:**
   - What a write keeps: `src/lib/case-system/caseFile/factRecord.ts normalised` (the server) and `src/lib/case-system/caseFile/caseFile.ts applyFactRecords` (the reading back).
-  - What the box says: `app/_components/ChangeAnswer.tsx`, with the words in `src/lib/case-system/copy/askCopy.ts` (`CHANGE_DONT_KNOW_KEEPS`, `CHANGE_NOT_SAVED`).
+  - What the box says: `app/_components/ChangeAnswer.tsx`, with the words in `src/lib/case-system/copy/askCopy.ts` (`CHANGE_DONT_KNOW_KEEPS`, `CHANGE_NOT_READABLE`, `CHANGE_NOT_SAVED`), refusing by `src/lib/case-system/caseFile/pendingFacts.ts readable`.
   - `app/_components/NotSavedYet.tsx` shows the words.
-  - The check: `scripts/verification/verifyDeadlineDateKeepsWhen.ts`, section 5.
+  - The checks: `scripts/verification/verifyDeadlineDateKeepsWhen.ts` (section 5) and `scripts/verification/verifyChangePath.ts` (section 6).
 - **The round's status:** `docs/status/round-10dec.md`.
 
 ## How searched

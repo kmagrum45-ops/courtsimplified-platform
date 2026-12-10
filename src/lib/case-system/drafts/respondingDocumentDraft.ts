@@ -54,13 +54,18 @@ const text = (value: unknown) => (typeof value === "string" ? value.trim() : "")
 
 export function respondingDocumentDraft(
   courtPath: string | null | undefined,
-  intake: RespondingDocumentIntake,
+  /**
+   * The saved intake, which a case started on the Small Claims pages does not have: read as empty, never thrown on (story 5's
+   * live run of #723: "Defence (Form 9A)" did nothing when pressed, its click stopped on `intake.extra`; rule (D)).
+   */
+  given: RespondingDocumentIntake | null | undefined,
   now: Date,
   /** The parties from the Parties record (parties.ts partyNames); the form's copies only for a case with none. */
   names?: { you: string; others: string[] },
 ): CaseDraft | null {
   const spec = courtPath ? RESPONDING_DOCUMENT[courtPath] : undefined;
   if (!spec) return null;
+  const intake: RespondingDocumentIntake = given ?? {};
   const words = sideWordsOf(courtPath);
   const extra = (intake.extra ?? {}) as Record<string, unknown>;
   const response = text(extra.defenceResponse);
