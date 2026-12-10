@@ -221,7 +221,7 @@ export default function CaseFileSection() {
             <p className="whitespace-pre-line">{stepDeadline}</p>
           ) : ifRight ? (
             // A day the story writes outright, not yet confirmed: the deadline it would give, as conditional (site owner,
-            // 9 Dec 2026, decision 1 after #715), never "None yet. Give the dates" for a day the case already holds.
+            // 9 Dec 2026, decision 1 after #715), never the empty-deadlines line below for a day the case already holds.
             <IfRightDeadlineLine found={ifRight} href={togetherHref({ caseId: caseRecord.id, flowId: null }, caseRecord.court_path)} className="text-[#8a4b12]" />
           ) : deadlines === null ? (
             // Still being counted: "None yet" here was read as the dates being
