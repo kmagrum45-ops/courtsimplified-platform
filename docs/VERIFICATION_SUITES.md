@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-373 documented, 26 without a header.
+374 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -222,6 +222,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:no-prediction-chips` | **NO CHIP OR SUGGESTED QUESTION ASKS FOR A PREDICTION OR A GRADE (site owner, 11 Nov 2026: the assistant chip "What**<br>would a judge likely be concerned about?" asks for a prediction about a judge, which CLAUDE.md s. 3 forbids). |
 | `npm run test:no-stale-intake` | **Nothing from an earlier session is shown before the user opens a case.**<br>2026-09-28: a signed-in user opened the Small Claims intake and found an old test story already filled in. Earlier fixes had scoped browser storage per user and cleared it for anonymous visitors, but the builder deliberately RESTORED the signed-in user's own l |
 | `npm run test:no-store` | **Every OpenAI request carries `store: false`, and no call site can bypass it.**<br>COSTS NOTHING. Reads source off disk and calls the factory with a fake key. No network, no model call. |
+| `npm run test:no-use-before-define` | **NO NAME IS USED BEFORE ITS OWN LINE INSIDE A FUNCTION OR COMPONENT (owner, 10 Dec 2026, after the drafts crash).**<br>The crash: `app/cases/[id]/drafts/page.tsx` declared `const now` at line 287; #550 (21 Nov 2026) added a helper at line 210 that calls `now()`, and the page called that helper while drawing a draft, before line 287 had run. JavaScript refuses ("Cannot access ' |
 | `npm run test:no-words-in-logs` | **verifyNoWordsInLogs — no server code logs an error's message or a request or response body (site owner, 16 Nov 2026:**<br>"fix every one that could write the person's words, names, addresses or document titles to a log so it records only the error's name and a safe code"). |
 | `npm run test:not-married-everywhere` | **NOT MARRIED: MARRIED-ONLY TOPICS ARE HIDDEN EVERYWHERE, NOT ONLY IN THE TOPIC LIST (Chrome check of #550, 7.2; site**<br>owner, 14 Nov 2026, 6d). |
 | `npm run test:not-sure-goal-review` | **THE GOAL SAID "NOT SURE" IN THE SMALL CLAIMS GUIDED CHAT IS NEVER ASKED AGAIN IN THE REVIEW**<br>(founder, 1 Nov; strict check, NOT a carry-list entry). |
