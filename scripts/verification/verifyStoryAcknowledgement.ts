@@ -239,7 +239,9 @@ const page1 = code(readFileSync("app/builder/_flow/CaseQuestions.tsx", "utf8"));
 check("8 page 1 draws it once", (page1.match(/\{acknowledgement\}/g) ?? []).length === 1);
 // The side comes from its one owner (caseFile.ts knownSideOf, or the reading's own `side`), never the model's suggestion.
 check("8 page 1 gives the case file's side", /acknowledgementOfSections\([^;]*knownSideOf\(record\)\)/.test(page1));
-check("8 the card gives the person's own side, never the suggested one", /acknowledgementText\(understanding\.acknowledgement, story \?\? "", understanding\.side \?\? \(file \? knownSideOf\(file\) : null\)\)/.test(card) && !/acknowledgementText\([^;]*suggestedSide/.test(card));
+// A property, not today's expression: the card's call reads the case file's side through its owner and never the guess.
+const cardCall = card.match(/acknowledgementText\([^;]*\);/)?.[0] ?? "";
+check("8 the card gives the person's own side (the case file's, through knownSideOf), never the suggested one", /knownSideOf\(file\)/.test(cardCall) && !/suggestedSide|suggestionFromAi/.test(cardCall), cardCall);
 const home = code(readFileSync("app/_components/HomeLocationGate.tsx", "utf8"));
 check("8 the home page keeps the first per story (every reading it sets passes keptAcknowledgement)", (home.match(/setUnderstood\(\{ understanding/g) ?? []).length === 1 && /const understanding = keptAcknowledgement\(result\.understanding/.test(home));
 check("8 the home page carries a reading to a new case without its acknowledgement", /understood: \{ \.\.\.storedUnderstood, understanding: withoutAcknowledgement\(storedUnderstood\.understanding\) \}/.test(home) && !/understood: storedUnderstood[,\s}]/.test(home));

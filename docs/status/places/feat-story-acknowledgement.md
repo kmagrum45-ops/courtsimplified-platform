@@ -26,9 +26,10 @@ Count: 2 stored, 9 worked out, 1 side owner read, 2 shown.
   (acknowledgementOfSections, with the person's side); app/_components/HomeLocationGate.tsx:432 (every reading set through
   keptAcknowledgement) and :348 (a reading carried to a new Small Claims case goes without it).
 - The side it is said to: the case file's one reader, src/lib/case-system/caseFile/caseFile.ts:1150 (knownSideOf), given by
-  CaseQuestions.tsx:211; on the card the reading's own `side` (the person's start answers) or knownSideOf, at
-  CaseUnderstandingCard.tsx:76. Never `suggestedSide` (the model's guess).
-- Shown: app/_components/CaseUnderstandingCard.tsx:76 and :131 (Civil and Family); app/builder/_flow/CaseQuestions.tsx:211
+  CaseQuestions.tsx:211; on the card knownSideOf first, then the reading's own `side` (the person's start answers when it
+  was read), at CaseUnderstandingCard.tsx:77: a side changed after the reading wins over the one saved with it (separate
+  review of 76500536). Never `suggestedSide` (the model's guess).
+- Shown: app/_components/CaseUnderstandingCard.tsx:77 and :132 (Civil and Family); app/builder/_flow/CaseQuestions.tsx:211
   and :218 (Small Claims page 1). Safety: HomeLocationGate.tsx:664 (`safetyHalt ? null`), IntakeRecovery.tsx:704 (a saved
   halt shows only the safety page, so page 1 is not drawn), app/api/case/understand/route.ts (no reading of a halted case).
 
@@ -71,6 +72,9 @@ Fixed from the judge's readers on #722 (10 Dec 2026, three readings of the eleve
    (the client's $2,000, already paid). The reading's prompt now asks for what the person themselves wants paid, returned
    or done, never money already paid and not in dispute. A prompt is not a guarantee: the judge's three readings are the
    proof (code cannot tell which money is in dispute).
+- Said plainly (separate review of 76500536): on the Civil and Family card the side is usually not known yet at the first
+  reading (their start questions come after the card, in the builder), so most people there read "this"; the phrase shows
+  when they come back to the home page after answering. Small Claims asks the side before the story, so page 1 knows it.
 
 Not shown anywhere else: no question, page 2, the case pages or the forms read it (grep `acknowledgement`: only the card,
 page 1, the home page's keep and carry). voiceLayer.ts stays without a model call (test:fixture-harness-guards, check 7).
