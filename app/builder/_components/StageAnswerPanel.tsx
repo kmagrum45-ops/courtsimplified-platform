@@ -1717,9 +1717,12 @@ export default function StageAnswerPanel({
     for (const [id, date] of Object.entries(storyDates)) if (!dropped[id]) fromStory[id] = date.value;
     return { ...fromStory, ...answers };
   };
+  // The story's full dates kept with the case as soon as they are shown (see "A full date the person wrote in their story"
+  // below, where they are kept).
+  const [keptFromStory, setKeptFromStory] = useState<Record<string, string>>({});
   // The dates the deadline is counted from that came from the story, not from the person (B6): kept from it on this page,
   // or the story's own date unchanged. The card then says "Based on the date in your story".
-  const storyDateIds = (sent: Record<string, string>) => Object.keys(sent).filter((qid) => Boolean(keptFromStory[qid]) || (Boolean(storyDates[qid]) && storyDates[qid].value === sent[qid]));
+  const storyDateIds =(sent: Record<string, string>) => Object.keys(sent).filter((qid) => Boolean(keptFromStory[qid]) || (Boolean(storyDates[qid]) && storyDates[qid].value === sent[qid]));
   /** The person chooses a step: from "Where is your case?", or the card's "Open this step" (whenTimeRunsOut). */
   function chooseStep(id: string) {
     setStageId(id);
@@ -1879,9 +1882,9 @@ export default function StageAnswerPanel({
    * flagged the waiting prompt as asking again on 8 cases, including after
    * every reload, because nothing was saved until the click. The quote it
    * came from stays on screen with "Change", and a date with no year is still
-   * asked (yearAssumed never reaches storyDates).
+   * asked (yearAssumed never reaches storyDates). keptFromStory is declared
+   * above storyDateIds, which reads it.
    */
-  const [keptFromStory, setKeptFromStory] = useState<Record<string, string>>({});
   const autoKeptFor = useRef("");
   useEffect(() => {
     if (result?.outcome !== "rendered") return;

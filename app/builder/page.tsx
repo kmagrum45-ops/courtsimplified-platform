@@ -775,6 +775,8 @@ function BuilderPageContent() {
   useEffect(() => {
     masterCaseIdRef.current = masterCaseId;
   }, [masterCaseId]);
+  /** The stage and dates already sent to the saved case (the catch-up effect below "WHAT WAS DECIDED ON THIS PAGE"). */
+  const sentPositionRef = useRef("");
 
   useEffect(() => {
     async function saveMasterCase() {
@@ -1488,6 +1490,14 @@ function BuilderPageContent() {
     ),
   };
 
+  /**
+   * Every run of position saves on this page takes numbers; a retry is
+   * dropped, or sent without its stage, once a newer save has started
+   * (positionSave.ts): a newer catch-up supersedes all of an older one, a
+   * newer stage save only the stage.
+   */
+  const saveGenerationsRef = useRef<PositionGenerations>({ stage: 0, catchUp: 0 });
+
   async function saveConfirmedStage(caseId: string, stage: UniversalStage) {
     // One save at a time with the deadline box's own saves (positionSave.ts);
     // tried once more if it fails, so the case page does not ask again.
@@ -1505,14 +1515,6 @@ function BuilderPageContent() {
     );
   }
 
-  /**
-   * Every run of position saves on this page takes numbers; a retry is
-   * dropped, or sent without its stage, once a newer save has started
-   * (positionSave.ts): a newer catch-up supersedes all of an older one, a
-   * newer stage save only the stage.
-   */
-  const saveGenerationsRef = useRef<PositionGenerations>({ stage: 0, catchUp: 0 });
-
 
   /*
    * WHAT WAS DECIDED ON THIS PAGE REACHES THE CASE, WHENEVER THE CASE EXISTS
@@ -1523,8 +1525,8 @@ function BuilderPageContent() {
    * was kept only on this page, because there was no saved case id to send it
    * to yet. Once the case is saved, anything not yet on it is sent now. Only
    * what the person chose here is sent (/api/cases/position validates it).
+   * sentPositionRef is declared above the case save's effect, which resets it.
    */
-  const sentPositionRef = useRef("");
   useEffect(() => {
     if (!canonicalIntakeSaved) return;
     const caseId = savedCaseId();

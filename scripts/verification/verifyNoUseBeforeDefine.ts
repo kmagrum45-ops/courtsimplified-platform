@@ -8,13 +8,11 @@
  *
  * What it asserts, with no network:
  *   1. PROPERTY: in app/ and src/, no `const`, `let` or class declared inside a function, component or block is referred
- *      to at a point in the file before its declaration, except the uses in KNOWN below, each read by hand and found to
- *      run only after the declaration (an event handler, an effect, an async callback), each with why. A use is known by
- *      its file, its name and the function it sits in, and counted: a new use of a known name, in another function or a
- *      second time in the same one, fails.
- *   2. KNOWN only shrinks: an entry the scan no longer finds fails until it is deleted (a one-line change with an
- *      obvious cause, the pattern of test:reachability). Adding an entry is not refused by this suite; it shows in the
- *      diff, with its reason, for the review.
+ *      to at a point in the file before its declaration. None, with no list of exceptions: the seven found on 10 Dec
+ *      2026 ran only after their line (handlers, effects, a save request), and each was fixed by moving its declaration
+ *      above its first use (owner, 10 Dec 2026: "why are we not getting rid of the old stuff"). Declaring a name above
+ *      the code that uses it is always possible, so a new one is fixed the same way, never listed.
+ *   2. (No list to keep.)
  *   3. The scan finds the crash itself: the drafts page as it was before #723 (a copy committed beside this suite, the
  *      same text as main at 2ca701b2; CI checks out one commit, so history cannot be read), at `now`; and a small
  *      made-up component with the same shape. The copy must be non-empty and parse.
@@ -44,21 +42,6 @@ let failed = 0;
 const check = (name: string, ok: boolean, detail = "") => {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok || !detail ? "" : `\n      ${detail}`}`);
   if (!ok) failed += 1;
-};
-
-/**
- * Read by hand on 10 Dec 2026 (the reviews of #723 and #724): each use runs only after its declaration.
- * Key: "<file> <name> in <the function the use sits in>"; `uses`: how many such uses there are.
- */
-const KNOWN: Record<string, { uses: number; why: string }> = {
-  "app/builder/page.tsx sentPositionRef in buildAndWrite": { uses: 1, why: "buildAndWrite is saveMasterCase's write, and saveMasterCase is defined and called only inside a useEffect, which runs after the component body" },
-  "app/builder/page.tsx saveGenerationsRef in saveConfirmedStage": { uses: 1, why: "saveConfirmedStage is called only from two child components' props (MotionToChangeRoute onChoose, StageConfirmation onConfirm), which run after the parent's body" },
-  "app/builder/_components/CivilIntake.tsx sourced in saveStoryDraft": { uses: 1, why: "saveStoryDraft is only StoryEditor's onSave: it runs when the person presses Save" },
-  "app/builder/_components/EventCandidateSurface.tsx setDraft in chooseType": { uses: 1, why: "chooseType is called only from a select's onChange and a suggestion's onUse" },
-  "app/builder/_components/StageAnswerPanel.tsx keptFromStory in storyDateIds": { uses: 1, why: "storyDateIds is called only inside load's save request, after an await; load runs from effects and handlers, never while drawing" },
-  "app/_components/IntakeRecovery.tsx remember in sendFacts": { uses: 1, why: "inside the provider's useEffect, after an await; sendFacts is called only from flush, which is first called after remember's line and handed out only later" },
-  "app/_components/IntakeRecovery.tsx remember in work": { uses: 1, why: "work runs inside flush after an await; flush is first called after remember's line and handed out only later" },
-  "app/_components/PartiesStep.tsx familyYourName in withHeld": { uses: 1, why: "withHeld's first call, while drawing, is two lines below familyYourName's own; the most fragile entry: a call to withHeld moved above it would crash" },
 };
 
 type Hit = { file: string; name: string; line: number; declared: number; within: string };
@@ -134,7 +117,7 @@ const hitsOf = (results: ESLint.LintResult[]): Hit[] =>
         return { file: path.relative(process.cwd(), result.filePath).replace(/\\/g, "/"), name, line: m.line, declared: Number(declared), within };
       }),
   );
-const keyOf = (hit: Hit) => `${hit.file} ${hit.name} in ${hit.within}`;
+
 
 async function main() {
   // 3. The scan finds the crash it exists for, on a committed copy of the page before the fix.
@@ -163,24 +146,15 @@ async function main() {
     JSON.stringify(madeUpHits),
   );
 
-  // 1, 2 and 4. The site's own code.
+  // 1 and 4. The site's own code.
   const results = await eslint.lintFiles(["app/**/*.{ts,tsx}", "src/**/*.{ts,tsx}"]);
   check(`every file in app/ and src/ is read (${results.length} files)`, results.length > 500 && unparsed(results).length === 0, unparsed(results).slice(0, 10).join("\n      "));
   const hits = hitsOf(results);
-  const count = new Map<string, number>();
-  for (const hit of hits) count.set(keyOf(hit), (count.get(keyOf(hit)) ?? 0) + 1);
-  const unknown = hits.filter((hit) => !KNOWN[keyOf(hit)]);
-  const more = [...count].filter(([key, n]) => KNOWN[key] && n > KNOWN[key].uses).map(([key, n]) => `${key}: ${n} uses, ${KNOWN[key].uses} known`);
   check(
-    "no const, let or class inside a function or component is used before its line (except the uses in KNOWN)",
-    unknown.length === 0 && more.length === 0,
-    [...unknown.map((h) => `${h.file}:${h.line} ${h.name}, in ${h.within} (declared at line ${h.declared})`), ...more].join("\n      "),
+    "no const, let or class inside a function or component is used before its line (move the declaration above its first use)",
+    hits.length === 0,
+    hits.map((h) => `${h.file}:${h.line} ${h.name}, in ${h.within} (declared at line ${h.declared})`).join("\n      "),
   );
-  const gone = Object.keys(KNOWN).filter((key) => !count.has(key));
-  check("every KNOWN entry is still found (delete an entry the code no longer needs)", gone.length === 0, gone.join(", "));
-  const noReason = Object.entries(KNOWN).filter(([, entry]) => entry.why.trim().length < 20).map(([key]) => key);
-  check("every KNOWN entry says why it is safe", noReason.length === 0, noReason.join(", "));
-  console.log(`\n${hits.length} found, ${Object.values(KNOWN).reduce((n, entry) => n + entry.uses, 0)} known.`);
 
   if (failed) {
     console.log(`\n${failed} check(s) failed.`);

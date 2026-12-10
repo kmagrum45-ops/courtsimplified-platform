@@ -180,6 +180,15 @@ export default function EventCandidateSurface({
     };
   }, [load]);
 
+  const draftFor = (candidate: ResolvedCandidate): Draft =>
+    drafts[candidate.fingerprint] ?? emptyDraft(candidate, confirmedStep);
+
+  const setDraft = (candidate: ResolvedCandidate, patch: Partial<Draft>) =>
+    setDrafts((current) => ({
+      ...current,
+      [candidate.fingerprint]: { ...draftFor(candidate), ...patch },
+    }));
+
   /** The person chooses a kind of step (the list, or the suggestion): the date the case holds for it fills an empty date. */
   const chooseType = (candidate: ResolvedCandidate, draft: Draft, eventType: CaseEventType) => {
     const known = recordedDates[EVENT_TO_DATE_QUESTION[eventType] ?? ""];
@@ -190,14 +199,6 @@ export default function EventCandidateSurface({
         : { eventType, suggestedType: undefined, suggestedBasis: undefined },
     );
   };
-  const draftFor = (candidate: ResolvedCandidate): Draft =>
-    drafts[candidate.fingerprint] ?? emptyDraft(candidate, confirmedStep);
-
-  const setDraft = (candidate: ResolvedCandidate, patch: Partial<Draft>) =>
-    setDrafts((current) => ({
-      ...current,
-      [candidate.fingerprint]: { ...draftFor(candidate), ...patch },
-    }));
 
   async function confirm(candidate: ResolvedCandidate) {
     // Anything typed in an open box is saved first (openEdits.ts, the one path for every Confirm).

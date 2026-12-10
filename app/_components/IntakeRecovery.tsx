@@ -350,6 +350,16 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
         // a failed save, or no case created yet). Default values a form writes are not.
         const cache = () => writeIntakeSession(sessionStorage, { version: 2, ownerId, caseId, serverRevision, checkpoint: snapshot, ...(!ownerId ? { workflowStatus } : { pending: dirty || !caseId }) });
         const failure = (message: string) => { if (current()) { setFailed(true); setNotice(message); } };
+        /**
+         * The facts as they stood at each recent input revision, so a refused Confirm can say which
+         * answers changed after the tick, by name only (Charter re-test 27 Oct: the first Confirm
+         * bounced with "Your initial facts changed" and no test reproduced it).
+         */
+        const factsAt = new Map<string, string>();
+        const remember = (checkpoint: Checkpoint) => {
+          factsAt.set(inputRevision(checkpoint), materialInitialFacts(checkpoint));
+          while (factsAt.size > 12) factsAt.delete(factsAt.keys().next().value as string);
+        };
         // G2(b): this tab's unsent edits go to the server, which numbers each one it accepts (POST /api/cases/facts).
         const sendFacts = async (token: string | undefined) => {
           const sending = snapshot.sections[CASE_FILE_SECTION]?.changes;
@@ -433,16 +443,6 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
         };
         const continueHandlers = new Map<ContinueKey, () => void>();
         let pendingContinue: ContinueKey | null = null;
-        /**
-         * The facts as they stood at each recent input revision, so a refused Confirm can say which
-         * answers changed after the tick, by name only (Charter re-test 27 Oct: the first Confirm
-         * bounced with "Your initial facts changed" and no test reproduced it).
-         */
-        const factsAt = new Map<string, string>();
-        const remember = (checkpoint: Checkpoint) => {
-          factsAt.set(inputRevision(checkpoint), materialInitialFacts(checkpoint));
-          while (factsAt.size > 12) factsAt.delete(factsAt.keys().next().value as string);
-        };
         const changedSince = (expected: string): string[] => {
           const before = factsAt.get(expected);
           if (!before) return ["(the earlier answers are no longer held)"];
