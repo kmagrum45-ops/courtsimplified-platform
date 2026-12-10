@@ -21,17 +21,19 @@
  *
  * Restates the person's own answers; states no law.
  */
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useIntakeRecovery } from "./IntakeRecovery";
 import { holdOpenEdit } from "./openEdits";
 import { OTHER_PARTY_LABEL } from "../../src/lib/case-system/caseFile/otherParty";
-import { caseFileOf, type CaseFile, type ChangeInput, type SlotFact } from "../../src/lib/case-system/caseFile/caseFile";
+import { CASE_FILE_SECTION, caseFileOf, type CaseFile, type ChangeInput, type SlotFact } from "../../src/lib/case-system/caseFile/caseFile";
+import { notSavedYet } from "../../src/lib/case-system/caseFile/pendingFacts";
+import { isUnsureAnswer } from "../../src/lib/case-system/caseFile/unsureAnswer";
 import { notMarriedOf, withoutMarriedOnly } from "../../src/lib/case-system/family/marriedOnly";
 import { writeChange } from "./caseWrite";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import { CIVIL_ISSUE_OPTIONS, FAMILY_ISSUE_OPTIONS } from "../builder/_components/guidedFields";
 import { dateAnswerCheck } from "../../src/lib/case-system/dates";
-import { ADD_IT_LATER, AGREEMENT_TERMS_LABEL } from "../../src/lib/case-system/copy/askCopy";
+import { ADD_IT_LATER, AGREEMENT_TERMS_LABEL, CHANGE_DONT_KNOW_KEEPS, CHANGE_NOT_SAVED } from "../../src/lib/case-system/copy/askCopy";
 
 /** Each fact's name, as "What we have so far" and the review show it. */
 export const FACT_LABEL: Record<SlotFact, string> = {
@@ -136,7 +138,9 @@ export default function ChangeAnswer({ fact, court, startOpen = false, current, 
     if (choices.kind !== "text") return "empty";
     const words = typed.trim();
     if (!words) return "empty";
-    const more = choices.day ? dateAnswerCheck(label, words, { dateQuestion: true, oneDate: true }) : null;
+    // "I don't know" never replaces a held answer (caseFile.ts applyOne; factRecord.ts normalised): said here, not dropped
+    // with the box closed (site owner, 10 Dec 2026, round 0.4). Removing an answer is "Remove this answer".
+    const more = !adding && isUnsureAnswer(words) ? CHANGE_DONT_KNOW_KEEPS : choices.day ? dateAnswerCheck(label, words, { dateQuestion: true, oneDate: true }) : null;
     setNote(more ?? "");
     if (more) return "blocked";
     save({ state: "answered", value: words });
@@ -144,9 +148,16 @@ export default function ChangeAnswer({ fact, court, startOpen = false, current, 
   };
   // Held while open, so a Confirm pressed with typing still here saves it first (re-held each render: the latest typing).
   useEffect(() => (open && recovery ? holdOpenEdit(editId, { label: label ?? fact, flush: saveUnsent }) : undefined));
+  // A change the server held back (pendingFacts.ts, "held"): said beside this answer too, not only in the note at the top.
+  const changes = useSyncExternalStore(
+    (listener) => recovery?.subscribe(listener) ?? (() => {}),
+    () => recovery?.read(CASE_FILE_SECTION, "changes"),
+    () => undefined,
+  );
+  const heldBack = notSavedYet(changes).some((waiting) => waiting.fact === fact);
   if (!recovery || !choices) return null;
   const saveTyped = () => { saveUnsent(); };
-  if (!open) return <span data-testid="change-answer" data-fact={fact}>{" "}<button type="button" data-testid="change-answer-open" onClick={() => setOpen(true)} className="font-semibold text-[#2f7d67] underline">{adding ? ADD_IT_LATER : "Change"}</button></span>;
+  if (!open) return <span data-testid="change-answer" data-fact={fact}>{" "}<button type="button" data-testid="change-answer-open" onClick={() => setOpen(true)} className="font-semibold text-[#2f7d67] underline">{adding ? ADD_IT_LATER : "Change"}</button>{heldBack ? <span role="alert" data-testid="change-answer-not-saved" className="mt-1 block text-sm text-[#8a4b12]">{CHANGE_NOT_SAVED}</span> : null}</span>;
   return (
     <span ref={box} data-testid="change-answer" data-fact={fact} data-open="true" className="mt-2 block rounded-xl border border-[#d8e6df] p-3">
       <span className="block font-semibold">{adding ? "Add" : "Change"}: {label}</span>

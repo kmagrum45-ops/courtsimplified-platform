@@ -32,6 +32,7 @@ import { SLOT_FACTS, type SlotFact } from "./slotFacts";
 import { otherPartyOf } from "./otherParty";
 import type { CaseFact } from "./factsOfQuestion";
 import { fitsFactType } from "./factTypes";
+import { isUnsureAnswer } from "./unsureAnswer";
 import { readCheckpoint, type IntakeCourt } from "../intakeCheckpoint";
 import { caseTitleFromIntake } from "../caseTitle";
 
@@ -167,7 +168,11 @@ function normalised(write: FactWrite): { state: FactState; value?: FactValue } |
   give(file, write.fact, write.value, write.question ?? "fact");
   const slot = file[write.fact];
   if (slot.state === "answered" && slot.value !== undefined) return { state: "answered", value: slot.value };
-  if (slot.state === "unsure") return { state: "unsure" };
+  // A rough time ("July 2026") is held as "unsure" WITH its words, as the case file shows it ("July 2026 (day not given
+  // yet)"): the words are kept. Dropping them lost every rough time typed, or replaced it with nothing, and against an
+  // answered day the rule below kept the old day with no message (owner's T2, 10 Dec 2026, round 0.4).
+  // Words that only say "I don't know" ("I do not know yet") are not kept: they are "not sure", which never replaces an answer.
+  if (slot.state === "unsure") return { state: "unsure", ...(typeof slot.value === "string" && slot.value.trim() && !isUnsureAnswer(slot.value) ? { value: slot.value } : {}) };
   return null;
 }
 
@@ -197,7 +202,8 @@ export function applyFactWrites(master: Record<string, unknown>, court: IntakeCo
     if (!kept) return { ok: false, reject: `no-value:${write.fact}` };
     // "Not sure" never overwrites an answer, forced or not; only "removed" removes one (site owner, 19 Nov 2026; Chrome
     // pass 3 re-recording: "I do not know yet" settled the date S1's story gave). The answer stands, unchanged.
-    if (held?.state === "answered" && kept.state === "unsure") { saved.push({ fact: write.fact, seq: held.seq, at: held.at }); continue; }
+    // A rough time the person typed ("July 2026": unsure with words) is their answer, not "not sure", and replaces the day.
+    if (held?.state === "answered" && kept.state === "unsure" && kept.value === undefined) { saved.push({ fact: write.fact, seq: held.seq, at: held.at }); continue; }
     if (held && !write.force && (write.seenSeq ?? 0) < held.seq) {
       // The same answer the record already holds (a resend after a timeout, two saves racing): already saved, so it is
       // neither a conflict nor numbered again (found on the real save path, 5 Nov: "Not saved yet" for an identical answer).

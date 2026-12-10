@@ -123,10 +123,30 @@ Also changed, because they assert rule (k):
 
 ### 0.4 A refused save says nothing
 
-Being traced. Places so far:
-- `app/_components/ChangeAnswer.tsx:118-123` `save`: closes the box whatever happens to the write.
-- `:139` `dateAnswerCheck`, which shows its note at `:169`.
-- `app/_components/caseWrite.ts:66` `writeChange`: returns nothing.
+**Cause, proven.**
+- **Live:** on the preview of 971ba59a (the T2 story), "When it happened" showed "July 2026 (day not given yet)".
+  - After Change → Save, it showed "Not known yet".
+  - The server answered 200. No alert was shown.
+- **In code:**
+  - A rough time is held as state "unsure" with its words.
+  - `src/lib/case-system/caseFile/factRecord.ts normalised` dropped the words.
+  - `src/lib/case-system/caseFile/caseFile.ts applyFactRecords` applied "unsure" with no value.
+  - The rule "not sure never overwrites an answer" (`factRecord.ts applyFactWrites`) then kept a day held before it, unchanged and with no word said. That was the owner's case: November 13 stayed.
+- **Unit:** `test:deadline-date-keeps-when` section 5, in all three courts.
+  - Before the fix, 5a and 5b fail.
+  - The 5c control passes either way.
+
+Places:
+- `factRecord.ts normalised`: an "unsure" write keeps its words, unless they are only "I don't know".
+- `factRecord.ts applyFactWrites`: only a bare "not sure", with no words, leaves an answer standing.
+- `caseFile.ts applyFactRecords`: an "unsure" record with words reads as those words (the rough-time wording follows).
+- `app/_components/ChangeAnswer.tsx`, the only caller of `caseWrite.ts writeChange`:
+  - Typed "I don't know" over a held answer is refused in the box. The box stays open and shows `askCopy.ts CHANGE_DONT_KNOW_KEEPS`, which points to "Remove this answer".
+  - A change the server held back, because a newer save came from another tab, is said beside the answer: `role="alert"`, `CHANGE_NOT_SAVED`. It also shows at the top (`NotSavedYet`).
+- `app/_components/NotSavedYet.tsx words()`: a held-back saved answer that is a rough time shows its words, not "not sure".
+- Every other way a save can be refused already says so:
+  - A refused request: `IntakeRecovery.tsx`, `sendFacts` → `failure`.
+  - A dated answer the date check refuses: `dateAnswerCheck`, shown as the box's note.
 
 ## Owner
 
@@ -142,7 +162,12 @@ Being traced. Places so far:
   - The route files changed only to drop `noAnalysisFor`: `app/api/case/read/route.ts`, `app/api/case/stage-answer/route.ts`,
     `app/api/cases/events/route.ts`, `app/api/cases/form-applicability/route.ts` and `app/api/workspace/organisation/route.ts`.
   - `src/lib/case-system/flow/stepFromRecord.ts` changed in its comment only.
-- **0.4:** being traced (above).
+- **0.4:**
+  - What a write keeps: `src/lib/case-system/caseFile/factRecord.ts normalised` (the server) and `src/lib/case-system/caseFile/caseFile.ts applyFactRecords` (the reading back).
+  - What the box says: `app/_components/ChangeAnswer.tsx`, with the words in `src/lib/case-system/copy/askCopy.ts` (`CHANGE_DONT_KNOW_KEEPS`, `CHANGE_NOT_SAVED`).
+  - `app/_components/NotSavedYet.tsx` shows the words.
+  - The check: `scripts/verification/verifyDeadlineDateKeepsWhen.ts`, section 5.
+- **The round's status:** `docs/status/round-10dec.md`.
 
 ## How searched
 
@@ -163,4 +188,7 @@ Being traced. Places so far:
   grep `autoComplete=` (the party boxes carry none).
 - 0.3: grep `confirmedIntakeRevision|reviewPhase|user-confirmed|withConfirmedGuidance(`; grep the words "Answer the
   initial questions, review your information".
-- 0.4: read `ChangeAnswer.tsx` and `caseWrite.ts writeChange`.
+- 0.4:
+  - Read `ChangeAnswer.tsx`, `caseWrite.ts writeChange`, `IntakeRecovery.tsx sendFacts` and `factRecord.ts applyFactWrites`.
+  - grep `writeChange(` (one caller) and `<NotSavedYet` (drawn once, in `IntakeRecovery.tsx`).
+  - Reproduced live with a one-off browser step, not committed.

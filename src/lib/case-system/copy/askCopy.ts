@@ -28,6 +28,13 @@ export const QUESTIONS_PAGE_HEADING = "What we still need to know";
 /** The control beside NOT_KNOWN_YET. */
 export const ADD_IT_LATER = "Add it";
 /**
+ * A save "Change" refuses, said where it was pressed (site owner, 10 Dec 2026, round 0.4: "show a message whenever a save is
+ * refused"). "I don't know" never replaces an answer (19 Nov 2026); removing one is its own control.
+ */
+export const CHANGE_DONT_KNOW_KEEPS = "“I don’t know” does not replace an answer. To take this answer away, use “Remove this answer”.";
+/** A change the server held back because a newer answer was saved elsewhere: the choice is in the note at the top (NotSavedYet). */
+export const CHANGE_NOT_SAVED = "Not saved yet: a newer answer was saved from another tab or device. Choose which to keep in the note at the top of the page.";
+/**
  * Said where married-only topics are left out because the person answered "I'm not sure" to whether they were married
  * (site owner, 14 Nov 2026, decision A: the owner's own words).
  */

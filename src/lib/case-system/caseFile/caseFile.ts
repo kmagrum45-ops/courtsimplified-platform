@@ -1107,7 +1107,11 @@ function applyFactRecords(file: CaseFile, sections: Record<string, unknown>) {
     if (fromPlace && placeHolds(sections, question) === false) continue;
     // A day the step page saved to work out a deadline never replaces "When it happened" the person gave elsewhere.
     if (STEP_DATE_NEVER_REPLACES.has(fact) && fromCasePosition(question) && givenElsewhere(fact, file[fact])) continue;
-    applyOne(file, fact, entry.state === "answered" ? { state: "answered", value: Array.isArray(value) ? strings(value) : value } : { state: entry.state as "removed" | "unsure" }, question, !fromPlace);
+    // A record of "unsure" with words (a rough time, "July 2026") is read from its words, which the case file holds as unsure
+    // with them ("July 2026 (day not given yet)"); applied as bare "unsure", the words were lost (round 0.4, 10 Dec 2026).
+    // Words that only say "I don't know" are no rough time: "not sure" as before (slotText's same test).
+    const words = entry.state === "unsure" && typeof value === "string" && !blank(value) && !isUnsureAnswer(value) ? value : null;
+    applyOne(file, fact, entry.state === "answered" || words ? { state: "answered", value: words ?? (Array.isArray(value) ? strings(value) : value) } : { state: entry.state as "removed" | "unsure" }, question, !fromPlace);
   }
   if (records.length) file.changedFacts = [...new Set([...(file.changedFacts ?? []), ...records.map(([fact]) => fact)])];
 }

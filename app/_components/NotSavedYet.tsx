@@ -20,7 +20,8 @@ import { inWords } from "../../src/lib/case-system/copy/rawKeys";
 /** An answer in words through the shared readers (a list by its labels, typed "I do not know yet" never as the answer), a removal said as such. */
 function words(state: string, value: unknown): string {
   if (state === "removed") return "removed";
-  if (state === "unsure") return "not sure";
+  // A rough time is held as "not sure" with its words ("July 2026", factRecord.ts normalised): those words are shown.
+  if (state === "unsure") return answerWords(value) || "not sure";
   if (Array.isArray(value)) return inWords(value.map(String));
   if (typeof value === "string") return answerWords(value) || "not sure";
   return value === undefined || value === null ? "" : String(value);
