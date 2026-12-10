@@ -4,7 +4,6 @@ import { createClient } from "@supabase/supabase-js";
 import { updateMasterResult } from "@/src/lib/case-system/updateCaseRecord";
 import { NextResponse } from "next/server";
 
-import { stepFromRecordOnly } from "@/src/lib/case-system/flow/stepFromRecord";
 import { UUID_PATTERN } from "@/src/lib/case-system/events/caseEventRequest";
 import { caseWordsOfSavedCase, readCase } from "@/src/lib/case-system/intake/caseReaderModel";
 import type { CasePicture } from "@/src/lib/case-system/intake/caseReader";
@@ -119,4 +118,4 @@ export function createCaseReadPost(overrides: Partial<Dependencies> = {}) {
 }
 
 // Small Claims builds its step from the record with no analysis (stepFromRecord.ts), as the stage-answer route does.
-export const POST = withConfirmedGuidance(createCaseReadPost(), { currentAnalysis: true, noAnalysisFor: stepFromRecordOnly });
+export const POST = withConfirmedGuidance(createCaseReadPost(), { currentAnalysis: true });

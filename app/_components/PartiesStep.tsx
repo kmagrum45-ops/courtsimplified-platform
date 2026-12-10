@@ -30,12 +30,12 @@ import { partyLabelsOf } from "../../src/lib/case-system/parties/partyLabels";
 import SideNeeded, { startQuestionHref } from "./SideNeeded";
 import { locationOf } from "../../src/lib/case-system/intakeStory";
 import {
-  detailStatus, detailsToAsk, ownDetailsOfCases, partyName, partyOfOffer, storyPartyOffers, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation, withOwnCarried,
+  accountEmailToOffer, ACCOUNT_OFFER_KEY, detailStatus, detailsToAsk, partyName, partyOfOffer, storyPartyOffers, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation,
   withOfferAccepted, withOfferDeclined, withOfferUnsure,
   type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer,
   isCompanyName,
 } from "../../src/lib/case-system/parties/parties";
-import { OFFER_CHOICES } from "../../src/lib/case-system/copy/suggestionCopy";
+import { FROM_YOUR_ACCOUNT, OFFER_CHOICES } from "../../src/lib/case-system/copy/suggestionCopy";
 import { factStatus } from "../../src/lib/case-system/caseFile/factStatus";
 import { boxView } from "../../src/lib/case-system/caseFile/boxView";
 import { namedOtherParty } from "../../src/lib/case-system/parties/otherPartySuggestion";
@@ -80,25 +80,18 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   // remade its entry each time (a box typed in lost its words) and a change to it could find no party.
   const placeholder = useRef(newId());
   const [error, setError] = useState("");
-  // The person's own details saved in another case of theirs: carried into their own entry, held with Change and saved
-  // with this case, never offered or asked again (site owner, 30 Nov 2026, rule (k); parties.ts withOwnCarried). "A person
-  // or a company?" is never carried: each case asks it (site owner, 3 Dec 2026). Only the parties records are read, under the person's own sign-in; a failed read leaves
-  // the boxes asked as before.
-  const [own, setOwn] = useState<{ details: Partial<Record<PartyDetail, string>> }>({ details: {} });
+  // A new case never takes anything from another case (site owner, 10 Dec 2026, round 0.2; replaces rule (k)). The ACCOUNT's
+  // sign-in email, the one detail it holds, is offered once to the person's own entry with Yes / No (parties.ts
+  // accountEmailToOffer); never saved without their Yes, and nothing here changes the account.
+  const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const ownerId = recovery?.ownerId ?? null;
   const thisCase = recovery?.getCaseId() ?? null;
   useEffect(() => {
     if (!ownerId) return;
     let active = true;
-    void Promise.resolve(supabase.from("cases").select("id,parties:master_result->intakeCheckpoint->sections->caseFile->parties").eq("user_id", ownerId).order("updated_at", { ascending: false }).limit(5))
-      .then(({ data }) => { if (!active) return; const records = ((data ?? []) as { id: string; parties: unknown }[]).filter((row) => row.id !== thisCase).map((row) => row.parties); setOwn({ details: ownDetailsOfCases(records) }); })
-      .catch(() => {});
+    void supabase.auth.getUser().then(({ data }) => { if (active) setAccountEmail(data.user?.email ?? null); }).catch(() => {});
     return () => { active = false; };
-  }, [ownerId, thisCase]);
-  // What was carried is saved with this case once it is read (so this case's forms have it): set below, once the save path
-  // exists, and called when the other cases' details arrive.
-  const saveCarried = useRef<(() => void) | null>(null);
-  useEffect(() => { if (Object.keys(own.details).length) saveCarried.current?.(); }, [own]);
+  }, [ownerId]);
   // Person or company from the story (site owner, 9 Dec 2026, decision 2): written once, as page 1 writes every stated
   // fact (flow/storyAnswers.ts); "Change" asks the question again.
   const fillKindFromStory = useRef<(() => void) | null>(null);
@@ -130,7 +123,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   // The person's own city and province from the home page (C9): shown as held in their entry, never asked again here.
   const givenOf = (sections: Record<string, unknown> | undefined) => ({ location: locationOf((sections ?? {}) as never), answered: answeredInIntake(sections) });
   const recordOf = (list: readonly Party[], declined: readonly string[], placeholderId?: string): PartiesRecord => { const held = startingRecord(list, declined, placeholderId); return { ...held, list: held.list.map(asPerson) }; };
-  const withHeld = (held: PartiesRecord, sections: Record<string, unknown> | undefined, otherName: string): PartiesRecord => ({ ...held, list: withNameParts(withHeldYourName(withHeldOtherName(withOwnCarried(withStartLocation(held.list, givenOf(sections)), own, givenOf(sections)), otherName), familyYourName(sections))) });
+  const withHeld = (held: PartiesRecord, sections: Record<string, unknown> | undefined, otherName: string): PartiesRecord => ({ ...held, list: withNameParts(withHeldYourName(withHeldOtherName(withStartLocation(held.list, givenOf(sections)), otherName), familyYourName(sections))) });
   // The person's own name typed in the Family form (C9): held in their own entry, never asked again here.
   const familyYourName = (sections: Record<string, unknown> | undefined) => { const name = (sections?.family as Record<string, unknown> | undefined)?.yourName; return typeof name === "string" ? name : null; };
   const placeholderId = placeholder.current;
@@ -158,11 +151,10 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   const give = (id: string, detail: PartyDetail, value: string) => update(id, (party) => ({ ...party, details: { ...party.details, [detail]: value.trim() }, unsure: party.unsure.filter((item) => item !== detail), heldElsewhere: party.heldElsewhere?.filter((item) => item !== detail) }));
   const unsure = (id: string, detail: PartyDetail) => update(id, (party) => ({ ...party, unsure: [...new Set([...party.unsure, detail])] }));
   const setKind = (id: string, kind: PartyKind) => update(id, (party) => ({ ...party, kind }));
-  // The carried details are in the held record (withHeld); saved when the record this case holds lacks them.
-  saveCarried.current = () => {
-    const saved = file.parties.list;
-    if (JSON.stringify(withOwnCarried(saved, own, givenOf(view?.checkpoint.sections as Record<string, unknown> | undefined))) !== JSON.stringify(saved)) save((current) => current);
-  };
+  // The account's email, offered once to the person's own entry (round 0.2), Yes or No only: Yes saves it as typed here, No
+  // is kept in `declined` so it is never offered again. Never beside a suggestion from the story ("never mixed with story
+  // values"): it waits until the person's own entry has none left (the PR #723 review).
+  const emailOffer = accountEmailToOffer(record, accountEmail);
 
   // The other party's name: the answer the case holds (not from this step), else the story's (one owner,
   // parties/otherPartySuggestion.ts namedOtherParty: the same name page 2, the case page and the Forms page suggest).
@@ -195,6 +187,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
     const key = `${party.id}:${detail}`;
     const status = detailStatus(party, detail);
     // The story gives this detail: it is offered (Yes / No / Not sure), not asked as an empty box beside the offer.
+    if (status === "ask" && party.you && detail === "email" && emailOffer) return null;
     if (status === "ask" && offersFor(party).some((offer) => offer.detail === detail || ((detail === "firstName" || detail === "lastName" || detail === "companyName") && (offer.detail === "fullName" || offer.detail === "companyName")))) return null;
     // A box the person is editing stays that box while the focus is in its entry, typed or emptied (an emptied name part
     // turned into an empty question at once, asking for a name the case still held by its other part: carry runs of
@@ -299,6 +292,10 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
             ) : null}
             {(party.kind === "company" ? (["companyName"] as PartyDetail[]) : party.kind === "person" ? (["firstName", "lastName"] as PartyDetail[]) : []).map((detail) => (asked.includes(detail) || detailStatus(party, detail) !== "ask" ? box(party, detail) : null))}
             {(["street", "city", "province", "postalCode"] as PartyDetail[]).map((detail) => box(party, detail))}
+            {party.you && emailOffer && own.length === 0 ? (
+              <UseSuggestion key={ACCOUNT_OFFER_KEY} offer={{ key: ACCOUNT_OFFER_KEY, fact: null, recordedBy: "screen" }} testId="parties-account-yes" noTestId="parties-account-no" yesNoOnly what={`${LABELS.email}: ${emailOffer}`} note={FROM_YOUR_ACCOUNT}
+                onUse={() => give(party.id, "email", emailOffer)} onNo={() => save((current) => ({ ...current, declined: [...new Set([...current.declined, ACCOUNT_OFFER_KEY])] }))} />
+            ) : null}
             {party.you ? (["phone", "email"] as PartyDetail[]).map((detail) => box(party, detail)) : null}
             {optionalOpen
               ? OPTIONAL.filter((detail) => !(party.you && (detail === "phone" || detail === "email")) && !(party.kind === "company" && detail === "secondName")).map((detail) => box(party, detail, true))

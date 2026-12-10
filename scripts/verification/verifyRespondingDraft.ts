@@ -24,6 +24,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { respondingDocumentDraft, respondingDocumentTitle } from "../../src/lib/case-system/drafts/respondingDocumentDraft";
+import { startingDocumentDraft } from "../../src/lib/case-system/drafts/startingDocumentDraft";
 import { DRAFT_KIND_LABELS } from "../../src/lib/case-system/drafts/caseDrafts";
 
 let failures = 0;
@@ -66,6 +67,19 @@ check("its kind is one the drafts store accepts", Boolean(draft && draft.kind in
 const empty = respondingDocumentDraft("family", {}, new Date());
 check("what is not given says so, and nothing is invented", Boolean(empty) && (empty?.sections ?? []).every((section) => /Not entered|No .* entered/.test(section.text) || /Respondent \(you\): Not entered/.test(section.text)));
 check("an unknown court gets no draft", respondingDocumentDraft("tribunal", intake, new Date()) === null);
+// A case started on the Small Claims pages holds no saved intake: its Defence draft still opens (live run of #723, story 5:
+// "Defence (Form 9A)" did nothing when pressed, the click stopped on the missing intake; rule (D)).
+let noIntake: ReturnType<typeof respondingDocumentDraft> = null;
+let thrown = "";
+try { noIntake = respondingDocumentDraft("small-claims", undefined, new Date(), { you: "Sam Example", others: ["Rapid Tow Ltd."] }); } catch (error) { thrown = (error as Error).message; }
+check("a case with no saved intake still gets its draft (nothing thrown)", !thrown && Boolean(noIntake) && (noIntake?.sections ?? []).some((section) => section.text.includes("Sam Example")), thrown);
+// The starting document the same, in each court that has one.
+const startingThrown: string[] = [];
+for (const court of ["small-claims", "civil", "family"]) {
+  try { startingDocumentDraft(court, undefined, new Date()); } catch (error) { startingThrown.push(`${court}: ${(error as Error).message}`); }
+}
+check("a case with no saved intake still gets its starting document (nothing thrown, every court)", startingThrown.length === 0, startingThrown.join("; "));
+check("the drafts page never reads the saved intake's fields without a guard", !/\(master\.intakeData as RespondingDocumentIntake\)\./.test(read("app/cases/[id]/drafts/page.tsx")));
 
 const page = read("app/builder/page.tsx");
 // Asserts the property, not today's wording (CLAUDE.md section 5): every

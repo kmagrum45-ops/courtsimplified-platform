@@ -205,6 +205,10 @@ export default function CaseDraftsSection() {
   }
 
   const intake = (master.intakeData ?? {}) as IntakeStory;
+  // Above its first use: an open draft is rebuilt from the case while it is drawn (freshOf, below), before the early return
+  // for an open draft. Declared after that return, it was read before it existed, and every draft crashed on open and on
+  // create ("Cannot access 'ep' before initialization"; owner's Chrome tests, 10 Dec 2026, round 0.1).
+  const now = () => new Date();
   // The parties and facts every draft reads, from the case record (site owner, 14 Nov 2026, rule 7; recordDrafts.ts).
   const recordCtx = formContextOf(courtPath === "small-claims" || courtPath === "civil" || courtPath === "family" ? readCheckpoint(master.intakeCheckpoint, courtPath, caseId) : null, master);
   const recordGiven = (entries: TimelineEntry[]) => ({ timeline: entries, intake: intake as Record<string, unknown>, now: now() });
@@ -244,8 +248,8 @@ export default function CaseDraftsSection() {
     if (draft.kind === "chronology") return chronologyOfRecord(recordCtx, given);
     if (draft.kind === "your-story") return yourStoryOfRecord(recordCtx, given);
     if (draft.kind === "affidavit-outline") return affidavitOutlineOfRecord(recordCtx, given);
-    if (draft.kind === "starting-document") return courtPath === "small-claims" ? claimDraftOfRecord(recordCtx, given) : startingDocumentDraft(courtPath, master.intakeData as StartingDocumentIntake, new Date(), fileNow);
-    if (draft.kind === "responding-document") return respondingDocumentDraft(courtPath, master.intakeData as RespondingDocumentIntake, new Date(), { you: partyNames(fileNow.parties.recorded ? fileNow.parties.list : []).you, others: otherPartyOf(fileNow, (master.intakeData as RespondingDocumentIntake).otherParty).names });
+    if (draft.kind === "starting-document") return courtPath === "small-claims" ? claimDraftOfRecord(recordCtx, given) : startingDocumentDraft(courtPath, master.intakeData as StartingDocumentIntake | undefined, new Date(), fileNow);
+    if (draft.kind === "responding-document") return respondingDocumentDraft(courtPath, master.intakeData as RespondingDocumentIntake | undefined, new Date(), { you: partyNames(fileNow.parties.recorded ? fileNow.parties.list : []).you, others: otherPartyOf(fileNow, (master.intakeData as RespondingDocumentIntake | undefined)?.otherParty).names });
     return null;
   };
   /**
@@ -283,8 +287,6 @@ export default function CaseDraftsSection() {
       />
     );
   }
-
-  const now = () => new Date();
 
   return (
     <div className="space-y-6">
@@ -365,7 +367,7 @@ export default function CaseDraftsSection() {
               description="The document that starts your case, laid out from your answers, to compare with the official form."
               onClick={() => {
                 // Small Claims: from the case record (rule 7); civil and Family still from the saved intake.
-                const draft = courtPath === "small-claims" ? claimDraftOfRecord(recordCtx, recordGiven(timeline ?? [])) : startingDocumentDraft(courtPath, master.intakeData as StartingDocumentIntake, now(), caseFileOfMaster(master, courtPath));
+                const draft = courtPath === "small-claims" ? claimDraftOfRecord(recordCtx, recordGiven(timeline ?? [])) : startingDocumentDraft(courtPath, master.intakeData as StartingDocumentIntake | undefined, now(), caseFileOfMaster(master, courtPath));
                 if (draft) void create(draft);
               }}
             />
@@ -376,7 +378,7 @@ export default function CaseDraftsSection() {
               description="Your response to the case, laid out from your answers, to compare with the official form."
               onClick={() => {
                 const held = caseFileOfMaster(master, courtPath);
-                const draft = respondingDocumentDraft(courtPath, master.intakeData as RespondingDocumentIntake, now(), { you: partyNames(held.parties.recorded ? held.parties.list : []).you, others: otherPartyOf(held, (master.intakeData as RespondingDocumentIntake).otherParty).names });
+                const draft = respondingDocumentDraft(courtPath, master.intakeData as RespondingDocumentIntake | undefined, now(), { you: partyNames(held.parties.recorded ? held.parties.list : []).you, others: otherPartyOf(held, (master.intakeData as RespondingDocumentIntake | undefined)?.otherParty).names });
                 if (draft) void create(draft);
               }}
             />
@@ -433,6 +435,7 @@ function StartOption({
   return (
     <button
       type="button"
+      data-testid="draft-start"
       disabled={disabled}
       onClick={onClick}
       className="rounded-2xl border border-[#d8e6df] bg-[#f8fcfa] p-4 text-left transition hover:border-[#2f7d67] disabled:opacity-60"

@@ -74,6 +74,14 @@ export const WORKED_OUT_FROM = (quote: string) => `(worked out from: “${quote.
 export const STORY_CONFIRM_ASK = "The lines marked “from your story, not yet confirmed” are what we read in your story. Check each one, change any that is wrong, then confirm them. Until you do, none of them fills your form or counts a deadline.";
 export const STORY_CONFIRM_YES = "Yes, this is right";
 export const STORY_CONFIRMED = "Confirmed. These are now your answers.";
+/** A guidance route's refusal while a Small Claims case has not reached page 2 yet (intakeReview.ts confirmedIntakeRevision; site owner, 10 Dec 2026, round 0.3). */
+export const CONFIRM_ON_TOGETHER_FIRST = `Check your case on “Your case, together” first, and press “${STORY_CONFIRM_YES}” if it asks you to.`;
+/** A guidance route's refusal when the Small Claims answers changed while it ran, or are not saved yet in this tab: never "confirm again" (round 0.3). */
+export const ANSWERS_CHANGED_TRY_AGAIN = "Your answers changed while this was loading. Please try again.";
+/** The case pages of a Small Claims case whose questions (page 1) are not finished: no review to confirm, the questions to finish (round 0.3). */
+export const QUESTIONS_NOT_FINISHED_HEADING = "Finish your questions first";
+export const QUESTIONS_NOT_FINISHED = "Some of your questions are not answered yet. Answer them, and your case pages open again.";
+export const CONTINUE_QUESTIONS = "Continue your questions";
 /** A worked-out date whose sentence is already quoted on the page (flow/storyNotes.ts: each sentence quoted once). */
 export const WORKED_OUT_NOT_CONFIRMED = "(worked out from your story, not yet confirmed)";
 /** The step's dates box beside a day read from the story and not yet confirmed: never asked again, counted once confirmed. */

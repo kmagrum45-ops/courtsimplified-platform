@@ -4002,14 +4002,6 @@
     "scanFound": true
   },
   {
-    "row": 124,
-    "fact": "review confirmed",
-    "pattern": "fl.reviewFlags",
-    "file": "src/lib/security/intakeGuidanceGate.ts",
-    "reason": "Found by the guard's scan beside inventory row 124 (the same store or reader, in a file the inventory did not name): review confirmed :: checkpoint review phase / confirmedIntakeRevision / inputRevision (intakeReview.ts) + master_result.guidanceInputRevision/guidanceFactsRevision (builder/page.tsx:956-957) + workflo",
-    "scanFound": true
-  },
-  {
     "row": 105,
     "fact": "other party",
     "pattern": "op.otherSideIn",
@@ -4031,14 +4023,6 @@
     "pattern": "co.courtCopies",
     "file": "src/lib/supabase/serverAuth.ts",
     "reason": "Found by the guard's scan beside inventory row 121 (the same store or reader, in a file the inventory did not name): court :: checkpoint courtPath vs situation.court vs cases.court_path vs intakeData.courtPath vs master.courtPath; caseFile :145 falls back to courtPath (bypass 3)",
-    "scanFound": true
-  },
-  {
-    "row": 124,
-    "fact": "review confirmed",
-    "pattern": "fl.reviewFlags",
-    "file": "src/lib/supabase/serverAuth.ts",
-    "reason": "Found by the guard's scan beside inventory row 124 (the same store or reader, in a file the inventory did not name): review confirmed :: checkpoint review phase / confirmedIntakeRevision / inputRevision (intakeReview.ts) + master_result.guidanceInputRevision/guidanceFactsRevision (builder/page.tsx:956-957) + workflo",
     "scanFound": true
   }
 ]

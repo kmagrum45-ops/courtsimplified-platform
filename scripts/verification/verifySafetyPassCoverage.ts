@@ -305,7 +305,10 @@ function verifyHaltKeptAndEnforced(): void {
   check("every case page shows the safety page first for a halted case (cases/[id]/layout.tsx)", /if \(caseRecord && caseHalted\(caseRecord\.master_result\)\) return <SafetyHalt page \/>/.test(layout));
 
   const gate = read(path.join("src", "lib", "security", "intakeGuidanceGate.ts"));
-  check("the guidance gate loads the marker and refuses a halted case before any route runs", /SAFETY_HALT_KEY, "safetyCheck"/.test(gate) && /if \(caseHalted\(owned\.master_result\)\) return haltedResponse\(\);/.test(gate));
+  // The marker is loaded: the gate reads the whole saved case, no part of it (round 0.3, 10 Dec 2026: the identity-only read it
+  // used dropped the marker while the key names stood in its source, which is all this check used to read).
+  const ownedRead = /owned: \(request, user, id\) => getAuthenticatedOwnedCase\(([^)]*)\)/.exec(gate)?.[1] ?? "";
+  check("the guidance gate loads the marker and refuses a halted case before any route runs", Boolean(ownedRead) && !/masterKeys|intakeIdentityOnly/.test(ownedRead) && /if \(caseHalted\(owned\.master_result\)\) return haltedResponse\(\);/.test(gate), ownedRead);
   const understand = read(path.join("app", "api", "case", "understand", "route.ts"));
   const refuses = understand.indexOf("if (caseHalted(owned.master_result)) return haltedResponse();");
   const rechecks = understand.indexOf("checkStoryBeforeAnalysis(request");

@@ -1100,14 +1100,19 @@ function applyFactRecords(file: CaseFile, sections: Record<string, unknown>) {
   for (const [fact, entry] of records) {
     const value = entry.value as string | number | boolean | string[];
     const question = typeof entry.question === "string" && entry.question ? entry.question : FACT_RECORD_QUESTION;
-    // An answer saved from a place (G2: "review:...", "civil:...", "position:...") is that place's own answer, not a change.
-    const fromPlace = entry.state === "answered" && question !== CHANGE_QUESTION && question !== FACT_RECORD_QUESTION;
+    // A record of "unsure" with words (a rough time, "July 2026") is read from its words, which the case file holds as unsure
+    // with them ("July 2026 (day not given yet)"); applied as bare "unsure", the words were lost (round 0.4, 10 Dec 2026).
+    // Words that only say "I don't know" are no rough time: "not sure" as before (slotText's same test).
+    const words = entry.state === "unsure" && typeof value === "string" && !blank(value) && !isUnsureAnswer(value) ? value : null;
+    // An answer saved from a place (G2: "review:...", "civil:...", "position:...") is that place's own answer, not a change;
+    // a rough time saved there too, so it follows the same rules as that place's day (the PR #723 review).
+    const fromPlace = (entry.state === "answered" || words !== null) && question !== CHANGE_QUESTION && question !== FACT_RECORD_QUESTION;
     // That place's answer set aside since (a story change, "Start the questions again": the fresh sections hold nothing
     // there) is not brought back by its numbered copy. A box the person emptied records a removal instead (newer, no place).
     if (fromPlace && placeHolds(sections, question) === false) continue;
     // A day the step page saved to work out a deadline never replaces "When it happened" the person gave elsewhere.
     if (STEP_DATE_NEVER_REPLACES.has(fact) && fromCasePosition(question) && givenElsewhere(fact, file[fact])) continue;
-    applyOne(file, fact, entry.state === "answered" ? { state: "answered", value: Array.isArray(value) ? strings(value) : value } : { state: entry.state as "removed" | "unsure" }, question, !fromPlace);
+    applyOne(file, fact, entry.state === "answered" || words ? { state: "answered", value: words ?? (Array.isArray(value) ? strings(value) : value) } : { state: entry.state as "removed" | "unsure" }, question, !fromPlace);
   }
   if (records.length) file.changedFacts = [...new Set([...(file.changedFacts ?? []), ...records.map(([fact]) => fact)])];
 }

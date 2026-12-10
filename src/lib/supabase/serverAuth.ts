@@ -92,7 +92,7 @@ export async function getAuthenticatedOwnedCase(
   request: Request,
   user: User,
   caseId: string,
-  options: { masterKeys?: readonly string[]; intakeIdentityOnly?: boolean } = {},
+  options: { masterKeys?: readonly string[] } = {},
 ): Promise<AuthenticatedOwnedCase | null> {
   const accessToken = readBearerToken(request);
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -109,9 +109,7 @@ export async function getAuthenticatedOwnedCase(
     });
     const { data, error } = await supabase
       .from("cases")
-      .select(options.intakeIdentityOnly
-        ? "id,court_path,mr_workflowStatus:master_result->workflowStatus,mr_guidanceInputRevision:master_result->guidanceInputRevision,mr_guidanceFactsRevision:master_result->guidanceFactsRevision,intakeFlow:master_result->intakeCheckpoint->>flowId,intakeCourt:master_result->intakeCheckpoint->>courtPath,intakeVersion:master_result->intakeCheckpoint->>version,intakeRevision:master_result->intakeCheckpoint->>revision,inputRevision:master_result->intakeCheckpoint->>inputRevision,factsRevision:master_result->intakeCheckpoint->>factsRevision"
-        : ownedCaseColumns(options.masterKeys))
+      .select(ownedCaseColumns(options.masterKeys))
       .eq("id", caseId)
       .eq("user_id", user.id)
       .maybeSingle();
@@ -120,9 +118,7 @@ export async function getAuthenticatedOwnedCase(
       ? {
           id: row.id as string,
           court_path: (row.court_path as string | null) || null,
-          master_result: options.intakeIdentityOnly
-            ? { ...masterFromPaths(row, ["workflowStatus", "guidanceInputRevision", "guidanceFactsRevision"]), intakeCheckpoint: { version: Number(row.intakeVersion), flowId: row.intakeFlow, courtPath: row.intakeCourt, revision: row.intakeRevision, ...(row.inputRevision ? { inputRevision: row.inputRevision } : {}), ...(row.factsRevision ? { factsRevision: row.factsRevision } : {}), sections: {} } }
-            : options.masterKeys ? masterFromPaths(row, options.masterKeys) : row.master_result || {},
+          master_result: options.masterKeys ? masterFromPaths(row, options.masterKeys) : row.master_result || {},
         }
       : null;
   } catch {

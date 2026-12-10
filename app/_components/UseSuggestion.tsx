@@ -56,6 +56,7 @@ export function UseSuggestion({
   ask,
   frame,
   whatAttrs,
+  yesNoOnly = false,
 }: {
   /** What the offer is for (its key and fact): the one handler records No and Not sure against it. */
   offer: OfferTarget;
@@ -83,6 +84,11 @@ export function UseSuggestion({
   frame?: { testId?: string; className?: string; attrs?: Record<string, string> };
   /** Data attributes on what is offered (the other party's suggested name carries data-fact="otherParty", decision 2 of 8 Dec 2026). */
   whatAttrs?: Record<string, string>;
+  /**
+   * Yes and No only: the account's details, "From your account: is this you?" Yes/No (site owner, 10 Dec 2026, round 0.2,
+   * which names this offer; newer than the three choices of 14 Nov). The only such offer: PartiesStep.tsx's account offer.
+   */
+  yesNoOnly?: boolean;
 }) {
   const [setAside, setSetAside] = useState<{ key: string; choice: OfferChoice } | null>(null);
   const choices = useOfferChoices();
@@ -120,9 +126,11 @@ export function UseSuggestion({
         <button type="button" data-testid={noTestId ?? `${testId}-no`} aria-pressed={keeps ? pressed === "no" : undefined} disabled={disabled || working} onClick={() => choose("no")} className={`${OTHER} ${PRESSED}`}>
           {OFFER_CHOICES.no}
         </button>
-        <button type="button" data-testid={unsureTestId ?? `${testId}-unsure`} aria-pressed={keeps ? pressed === "unsure" : undefined} disabled={disabled || working} onClick={() => choose("unsure")} className={`${OTHER} ${PRESSED}`}>
-          {OFFER_CHOICES.unsure}
-        </button>
+        {yesNoOnly ? null : (
+          <button type="button" data-testid={unsureTestId ?? `${testId}-unsure`} aria-pressed={keeps ? pressed === "unsure" : undefined} disabled={disabled || working} onClick={() => choose("unsure")} className={`${OTHER} ${PRESSED}`}>
+            {OFFER_CHOICES.unsure}
+          </button>
+        )}
       </span>
     </span>
   );

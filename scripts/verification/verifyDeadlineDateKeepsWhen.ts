@@ -23,7 +23,8 @@
 import { positionFactWrites } from "../../src/lib/case-system/caseFile/factSave";
 import { applyFactWrites } from "../../src/lib/case-system/caseFile/factRecord";
 import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
-import { CASE_FILE_SECTION } from "../../src/lib/case-system/caseFile/caseFile";
+import { CASE_FILE_SECTION, slotText, withChange } from "../../src/lib/case-system/caseFile/caseFile";
+import { pendingWrites } from "../../src/lib/case-system/caseFile/pendingFacts";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -73,5 +74,46 @@ for (const court of ["small-claims", "civil", "family"] as const) {
   check(`${court}: 3. control: the day served given on the step page is still recorded as the day served`, served.state === "answered" && served.value === "2026-10-28", JSON.stringify(served));
 }
 
-console.log(failures ? `\n${failures} check(s) failed.` : "\nA day given on the step page to work out a deadline never replaces \"When it happened\".");
+// 5. A rough time typed through "Change" ("July 2026") is saved and shown (owner's T2, 10 Dec 2026, round 0.4). The server
+// kept it as bare "not sure", so the words were lost: over an answered day the day stayed with no message (T2: November 13
+// kept), over nothing the line read "Not known yet" (the preview run of 971ba59a). On the real path: the tab's write
+// (withChange -> pendingWrites), the server's save (applyFactWrites), what every screen reads (caseFileOfMaster).
+for (const court of ["small-claims", "civil", "family"] as const) {
+  const withDay = (day: string | null) => {
+    const master = masterFor(court);
+    const facts = (master.intakeCheckpoint.sections[CASE_FILE_SECTION] as { facts: Record<string, unknown> }).facts;
+    if (day) facts.whenHappened = { state: "answered", value: day, source: "person", at: "2026-11-10T10:00:00.000Z", seq: 3 };
+    else delete facts.whenHappened;
+    return master;
+  };
+  const changeTo = (master: ReturnType<typeof masterFor>, typed: string) => {
+    const writes = pendingWrites(withChange(undefined, "whenHappened", { state: "answered", value: typed }, new Date("2026-12-10T12:00:00.000Z"), 3));
+    const applied = applyFactWrites(master, court, CASE, writes, new Date("2026-12-10T12:00:01.000Z"));
+    if (!applied.ok) throw new Error(`${court}: the save refused: ${applied.reject}`);
+    return caseFileOfMaster(applied.master, court).whenHappened;
+  };
+  const overDay = changeTo(withDay("2026-11-13"), "July 2026");
+  check(`${court}: 5a. "July 2026" typed through Change replaces November 13 and is shown as typed`, overDay.value === "July 2026" && slotText(overDay, (iso) => iso) === "July 2026 (day not given yet)", JSON.stringify(overDay));
+  const overNothing = changeTo(withDay(null), "July 2026");
+  check(`${court}: 5b. "July 2026" typed with nothing held before is shown, never "Not known yet"`, slotText(overNothing, (iso) => iso) === "July 2026 (day not given yet)", JSON.stringify(overNothing));
+  const dontKnow = changeTo(withDay("2026-11-13"), "I do not know yet");
+  check(`${court}: 5c. control: "I do not know yet" never replaces the day (site owner, 19 Nov 2026)`, dontKnow.state === "answered" && dontKnow.value === "2026-11-13", JSON.stringify(dontKnow));
+}
+
+// 5d. A rough time saved from a page-1 question is that question's own answer, as a day saved there is (the PR #723 review):
+// after "Start the questions again" (the question's box holds nothing), its numbered copy is not brought back.
+{
+  const fromQuestion = (boxHolds: boolean) => {
+    const master = masterFor("small-claims");
+    (master.intakeCheckpoint.sections.builder as unknown as { initialAnswers: Record<string, string> }).initialAnswers = boxHolds ? { "sc-orient-when-happened": "July 2026" } : {};
+    (master.intakeCheckpoint.sections[CASE_FILE_SECTION] as { facts: Record<string, unknown> }).facts = { whenHappened: { state: "unsure", value: "July 2026", source: "person", at: "2026-12-10T10:00:00.000Z", seq: 4, question: "review:sc-orient-when-happened" } };
+    return caseFileOfMaster(master, "small-claims").whenHappened;
+  };
+  const cleared = fromQuestion(false);
+  check(`small-claims: 5d. a rough time saved from page 1's question is not brought back after the questions start again`, cleared.value !== "July 2026", JSON.stringify(cleared));
+  const kept = fromQuestion(true);
+  check(`small-claims: 5d. control: while the question holds it, it is shown`, slotText(kept, (iso) => iso) === "July 2026 (day not given yet)", JSON.stringify(kept));
+}
+
+console.log(failures ? `\n${failures} check(s) failed.` : "\nA day given on the step page to work out a deadline never replaces \"When it happened\"; a rough time typed through Change is kept.");
 process.exit(failures ? 1 : 0);

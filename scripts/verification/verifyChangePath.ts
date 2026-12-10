@@ -52,6 +52,8 @@ import IntelligenceOverviewPanel from "../../app/builder/_components/Intelligenc
 import CaseFilePanel from "../../app/cases/_components/CaseFilePanel";
 import { inWords } from "../../src/lib/case-system/copy/rawKeys";
 import { withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
+import { pendingWrites, readable } from "../../src/lib/case-system/caseFile/pendingFacts";
+import { readFileSync } from "node:fs";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -271,6 +273,16 @@ for (const item of FACTS) {
 // The day the defendant's claim was served is given by the start answers (papers: Form 10A) and changed with them at the top of the page, like the papers.
 // The story is changed with its own story box (StoryEditor, storyBasis.ts), never through the change path
 // (ChangeAnswer.tsx changeChoices returns null for it), like the start answers (founder, 1 Nov: story is a fact).
+// 6. A save "Change" cannot make is said where it was pressed, never dropped with the box closed (site owner, 10 Dec 2026, round
+// 0.4: "show a message whenever a save is refused"; the PR #723 review: "about five hundred" as the amount closed the box and
+// was never sent). The one test of what is sent (pendingFacts.ts readable) is the one "Change" refuses by.
+{
+  const unreadable = pendingWrites(caseFileModule.withChange(undefined, "amount", { state: "answered", value: "about five hundred" }, new Date("2026-12-10T12:00:00.000Z")));
+  check("6. an amount the case file cannot read is not sent", unreadable.length === 0 && !readable("amount", "about five hundred") && readable("amount", "$500"), JSON.stringify(unreadable));
+  const source = readFileSync("app/_components/ChangeAnswer.tsx", "utf8");
+  check("6. \"Change\" refuses by the same test and says so (CHANGE_NOT_READABLE), and says a held-back change (CHANGE_NOT_SAVED)", /readable\(fact, words\)/.test(source) && /CHANGE_NOT_READABLE/.test(source) && /CHANGE_NOT_SAVED/.test(source) && /CHANGE_DONT_KNOW_KEEPS/.test(source));
+}
+
 check("every slot fact is covered by a change test", SLOT_FACTS.filter((fact) => !["side", "court", "stage", "papers", "story", "claimAgainstYouServedDate"].includes(fact)).every((fact) => FACTS.some((item) => item.fact === fact)), SLOT_FACTS.filter((fact) => !FACTS.some((item) => item.fact === fact)).join(", "));
 
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll change-path checks passed");

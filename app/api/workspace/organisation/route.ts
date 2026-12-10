@@ -35,7 +35,6 @@ import { caseStepFor } from "@/src/lib/case-system/caseStep";
 import { decisionAttribution } from "@/src/lib/case-workspace/courtDecision";
 import { COURT_DECISION_TYPE, DECISION_COLUMNS, decisionDetailsFor } from "@/src/lib/case-workspace/courtDecisionStore";
 import { NextRequest, NextResponse } from "next/server";
-import { stepFromRecordOnly } from "@/src/lib/case-system/flow/stepFromRecord";
 import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
 
 import { createClient } from "@supabase/supabase-js";
@@ -543,5 +542,5 @@ async function getOrganisation(req: NextRequest) {
 // Document tables and counts remain factual and available during intake.
 // The timeline view can include computed procedural information.
 export const GET = (request: NextRequest) => new URL(request.url).searchParams.get("view") === "timeline"
-  ? withConfirmedGuidance(getOrganisation, { currentAnalysis: true, noAnalysisFor: stepFromRecordOnly })(request)
+  ? withConfirmedGuidance(getOrganisation, { currentAnalysis: true })(request)
   : getOrganisation(request);

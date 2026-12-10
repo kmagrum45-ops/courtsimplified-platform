@@ -38,7 +38,7 @@ Each numbered step is one screen, read **as the person sees it** (the visible te
 | **(h) Buttons work** | On the Form 7A checklist, "I have this" (with words typed) or "I don't have this" does not take the item off the list. |
 | **(i) Kept** | An answer given (a value confirmed with Yes, "I don't know yet", "I have this" with its words, "I don't have this", or an outcome the person typed) is missing from the review summary, from the case page, or from either after a page reload. |
 | **(j) One notice** | "not a law firm", "How AI is used here" or the yellow "built by people who have represented themselves" notice appears more than once on a screen's body (the footer is not counted). |
-| **(k) Account details once** | Stories 8 and 8b run one after the other in the SAME signed-in account. The second case asks the plaintiff's own name, address, phone or email again. |
+| **(k) Nothing from another case** | Stories 8 and 8b run one after the other in the SAME signed-in account. Any of the own details story 8 typed (name, street, postal code, phone, email) shows on a story 8b screen, in its text or a box. A new case never takes anything from another case; only the account's own email may be offered, alone, "From your account: is this you?" (site owner, 10 Dec 2026, round 0.2; replaces "account details once"). |
 | **(l) Checklist prefilled** | For a story with a `notStillToAdd` list, one of those Form 7A checklist items is listed as "still to add", or counts in "N of M". |
 | **(n) Not answered yet** | "Not answered yet" (or "add it when you know") shows for a fact the same screen shows as answered or read from the story (I2c). "I don't know yet" is not an answer. |
 | **(o) box names** | An official form's own box names ("What happened? Where? When?") are not questions; only prompts the site writes count (site owner, 28 Nov 2026). |
@@ -86,7 +86,7 @@ Stories 8 and 8b are followed one after the other without signing out, in the sa
 
 A story with an `answers` block answers those questions in its own words instead of "I do not know yet": `outcome`
 is typed wherever the outcome is asked (home card or chat), and `ownDetails` fills the person's own boxes on the
-review with made-up test values. Rule (i) then checks they are kept; rule (k) checks story 8b does not ask them again.
+review with made-up test values. Rule (i) then checks they are kept; rule (k) checks none of them reaches story 8b's case.
 
 **The kind of claim (site owner, 28 Nov 2026).** Most stories confirm it as a person would: Yes where "Here is what we
 understood" offers it (stories 1, 3 and 7), else `kind` in the `answers` block, picked by its name in the list. Stories 2 and 6
