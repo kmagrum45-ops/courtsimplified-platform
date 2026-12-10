@@ -463,11 +463,14 @@ export const OWN_TEST_DETAILS: Record<string, string> = { firstName: "Testplaint
  * Rule (k), a second case in the same account: a new case never takes anything from another case (site owner, 10 Dec 2026,
  * round 0.2; replaces the rule of 29 Nov and 3 Dec that carried the person's own details into it). Story 8b never types the
  * own details story 8 typed, so any of them on a story 8b screen came from story 8's case. The city and province are left
- * out: a story may name the same city in its own words.
+ * out: a story may name the same city in its own words. The last name is looked for in the boxes only: in a page's text it
+ * is a plain word the page may print for its own reason ("Acceptance": Form 14B's title "Acceptance of Offer to Settle" is on
+ * every Forms page; phone run of #723), and the first name, in the text whenever the whole name is, is enough there.
  */
 export function carriedFromCaseProblems(firstCase: Record<string, string>, second: SavedScreen[]): string[] {
-  const values = Object.entries(firstCase).filter(([detail]) => detail !== "city" && detail !== "province").map(([, value]) => value);
-  return [...new Set(second.flatMap((screen) => values.filter((value) => shows(screen.text, value) || (screen.fieldValues ?? []).some((field) => shows(field, value))).map((value) => `"${value}" from story 8's case is on "${screen.screen}"`)))];
+  const values = Object.entries(firstCase).filter(([detail]) => detail !== "city" && detail !== "province");
+  const inText = new Set(values.filter(([detail]) => detail !== "lastName").map(([, value]) => value));
+  return [...new Set(second.flatMap((screen) => values.map(([, value]) => value).filter((value) => (inText.has(value) && shows(screen.text, value)) || (screen.fieldValues ?? []).some((field) => shows(field, value))).map((value) => `"${value}" from story 8's case is on "${screen.screen}"`)))];
 }
 
 /** Rule (r) (site owner, 29 Nov 2026, Chrome on #580 (E)): every run of the same story shows the same labels. */

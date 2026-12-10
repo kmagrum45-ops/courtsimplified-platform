@@ -109,12 +109,16 @@ const screenOf = (questions: string[], emptyFields: string[] = []): SavedScreen 
 // (k) A new case never takes anything from another case (site owner, 10 Dec 2026, round 0.2): story 8's own details on a
 // story 8b screen, in its text or a box, fail; the second case asking them is expected now; a shared city is not a carry.
 {
-  const first = { firstName: "Testplaintiff", street: "100 Test Street", city: "Ottawa", postalCode: "K1A 0A1" };
+  const first = { firstName: "Testplaintiff", lastName: "Acceptance", street: "100 Test Street", city: "Ottawa", postalCode: "K1A 0A1" };
   const onScreen = (text: string, fieldValues: string[] = []): SavedScreen => ({ ...screenOf([]), text, fieldValues });
   check("(k) the first case's street on the second case's screen fails", carriedFromCaseProblems(first, [onScreen("You: 100 Test Street")]).length === 1);
   check("(k) the first case's postal code held in a box fails", carriedFromCaseProblems(first, [onScreen("", ["K1A 0A1"])]).length === 1);
   check("(k) the second case asking the person's own name passes", carriedFromCaseProblems(first, [{ ...screenOf(["What is your full name?"], ["First name"]) }]).length === 0);
   check("(k) the same city named in the second case's own story is not a carry", carriedFromCaseProblems(first, [onScreen("I live in Ottawa.")]).length === 0);
+  // Phone run of #723: Form 14B's title on the Forms page is not the last name "Acceptance" carried over.
+  check("(k) a form title holding the last name as a word is not a carry", carriedFromCaseProblems(first, [onScreen("FORM 14B\nAcceptance of Offer to Settle")]).length === 0);
+  check("(k) the last name held in a box fails", carriedFromCaseProblems(first, [onScreen("", ["Acceptance"])]).length === 1);
+  check("(k) the whole name in the text fails", carriedFromCaseProblems(first, [onScreen("You: Testplaintiff Acceptance")]).length === 1);
 }
 check("(i) an answer missing from a screen is flagged; one shown is not", keptProblems([{ what: "Amount", value: "$4,000", where: "chat-yes" }], "Amount: $4,000.00").length === 0 && keptProblems([{ what: "I have this: x", value: "The screenshots and the emails I kept", where: "checklist-have" }], "nothing here").length === 1);
 check("(i) a \"from your story\" row's value is read without its buttons", offeredValue("Amount: $4,000\nYes\nNo\nI'm not sure").value === "$4,000");

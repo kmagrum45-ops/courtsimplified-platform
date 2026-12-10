@@ -83,7 +83,13 @@ Also changed, because they assert rule (k):
 - `tests/browser/acceptance/rules.ts:43,200-207,460-498`;
 - `tests/browser/acceptance/small-claims-journeys.spec.ts:816-818`;
 - `docs/acceptance/small-claims-journeys.md:41,85-89`;
-- `SITE_MAP.md:388`.
+- `SITE_MAP.md:388`;
+- `scripts/verification/verifyAcceptanceRules.ts:109-121`.
+
+Found by the phone run on a717f052's preview: rule (k) failed story 8b for "Acceptance", story 8's last name, on the Forms
+page. That word was Form 14B's title, "Acceptance of Offer to Settle", which is on every Forms page, not a carried detail.
+The last name is now looked for in boxes only. The first name stands for the whole name in a page's text
+(`rules.ts carriedFromCaseProblems`). Re-checked offline on that run's saved screens: 6416 rows, 0 failing.
 
 ### 0.3 The confirmation the gates read
 
