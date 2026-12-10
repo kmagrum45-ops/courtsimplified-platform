@@ -39,6 +39,7 @@
  */
 
 import { sentences as sharedSentences } from "../sentences";
+import { checkedAcknowledgement } from "./acknowledgement";
 import { checkedAnswer, type CheckedAnswer, type CheckedAnswerDeps } from "../retrieval/checkedAnswer";
 import type { RetrievalCourt } from "../retrieval/storyRetrieval";
 import { exclusiveTribunalFor, fixedRegimeFor, lienStepFor, tribunalNoticeView, type ExclusiveTribunal, type FixedRegimeId, type TribunalNoticeView } from "../intelligence/fixedRegimes";
@@ -72,6 +73,11 @@ export type UnderstoodQuestion = { id?: string; question: string; why?: string }
 export type CaseUnderstanding = {
   /** The person's own facts, restated plainly in the second person. No law. */
   summary: string;
+  /**
+   * One or two sentences acknowledging what the person told us, about their own story, shown once at the top of the reading
+   * (site owner, 9 Dec 2026). Kept only when acknowledgement.ts checkedAcknowledgement and the law check pass; absent otherwise.
+   */
+  acknowledgement?: string;
   /** Key facts as label/value pairs ("Your side": "Bringing the claim"). No law. */
   facts: { label: string; value: string }[];
   /** Usually one. More only when the law would need separate proceedings. */
@@ -194,6 +200,7 @@ Think it through carefully before you write. Read past typos and shorthand ("sue
 
 Return JSON:
 {
+ "acknowledgement": string,
  "summary": string,
  "facts": [{"label": string, "value": string}],
  "matters": [{"title": string, "court": "small-claims"|"civil"|"family"|"tribunal"|"outside-ontario"|"unclear", "forum": string}],
@@ -209,6 +216,8 @@ Return JSON:
  "gaps": [string],
  "points": [{"text": string, "cites": [string]}]
 }
+
+acknowledgement: one or two short sentences (three at most, under 40 words in all) to the person, the way a kind, experienced lawyer would open a first meeting: say you are sorry this happened, name one or two specifics from their own story (what happened to them, how long they have been waiting), and say you will get their case organized together. Plain and warm. Never: any law, rule, court, form or deadline; the words "must" or "due"; any promise or prediction of how it will turn out; any view on whether they are right, are owed anything or have a good case; any name, number or date their story does not give; anything about what they are unsure of, did not say or do not know; "thank you for sharing"; a question. Say "your case", not "your claim", unless they are the one bringing the claim.
 
 summary: two to four plain sentences restating what the person told you, in the second person ("You lent...", "You were served..."). Only their facts. No law, no rules, no advice, no opinion on their case.
 
@@ -306,7 +315,18 @@ function modelQuestionsNeverShown(_questions: UnderstoodQuestion[]): UnderstoodQ
   return [];
 }
 
-export function parseUnderstanding(raw: string): ParsedUnderstanding | null {
+/**
+ * The reading's acknowledgement as it may be shown, or undefined: the checks of acknowledgement.ts, and no sentence that states
+ * law (the same law check as the summary). Without the story nothing can be checked against it, so nothing is kept.
+ */
+function acknowledgementOf(raw: unknown, story: string | undefined): string | undefined {
+  if (!story) return undefined;
+  const said = checkedAcknowledgement(str(raw, 600), story);
+  return said && sharedSentences(said).every((sentence) => !statesLaw(sentence)) ? said : undefined;
+}
+
+/** The model's reply, parsed and screened. `story` is the story the reading read: the acknowledgement is checked against it. */
+export function parseUnderstanding(raw: string, story?: string): ParsedUnderstanding | null {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -370,8 +390,10 @@ export function parseUnderstanding(raw: string): ParsedUnderstanding | null {
   const missing = Array.isArray(record.missing) ? [...new Set(record.missing.filter((id): id is string => typeof id === "string"))].slice(0, 30) : [];
   const advice = validAdvice(record.advice, allMatters[0].court);
   const gaps = Array.isArray(record.gaps) ? record.gaps.filter((gap): gap is string => typeof gap === "string" && gap.trim().length > 0).map((gap) => gap.trim().slice(0, 200)).slice(0, 8) : [];
+  const acknowledgement = acknowledgementOf(record.acknowledgement, story);
   return {
     understanding: {
+      ...(acknowledgement ? { acknowledgement } : {}),
       summary,
       facts,
       matters: allMatters,
@@ -682,7 +704,7 @@ export async function understandCase(input: UnderstandInput, deps: UnderstandDep
 
     const raw = await within(deps.reason ? deps.reason(story, input.chosenCourt) : reasonWithModel(story, input.chosenCourt, deps.signal, deps.understandMs, deps.intakeOnly), deps.understandMs ?? UNDERSTAND_TIME_MS, "");
     deps.signal?.throwIfAborted();
-    const parsed = raw ? parseUnderstanding(raw) : null;
+    const parsed = raw ? parseUnderstanding(raw, story) : null;
     if (!parsed) return { status: "unavailable" };
     const { points } = parsed;
     // The person's side first, so the lien step is chosen from it and never from the model's reading (a suggestion).

@@ -1029,6 +1029,8 @@ jobs:
         run: npm run test:reading-stated
       - name: An outright story date not yet confirmed says "If <date> is right, your deadline is <deadline>" (one count)
         run: npm run test:if-right-deadline
+      - name: The reading's acknowledgement of the story is checked (no law, promise, judging, uncertainty or new name) and shown once
+        run: npm run test:story-acknowledgement
       - name: A decision's date in Sources is the day its text was saved from the court's own site, or no date
         run: npm run test:decision-saves
       - name: The law for this case is the AI's ids, checked by rules (map, deadline, form, fee)

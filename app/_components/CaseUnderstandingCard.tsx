@@ -119,6 +119,13 @@ export default function CaseUnderstandingCard({
     >
       <section>
         <h2 className="text-lg font-bold text-[#10231f]">Here is what we understood</h2>
+        {/* The reading's acknowledgement of the story (site owner, 9 Dec 2026): here once, nowhere else; checked by
+            understanding/acknowledgement.ts. The safety halt hides this whole card (HomeLocationGate.tsx). */}
+        {understanding.acknowledgement ? (
+          <p className="mt-2 text-[15px] leading-7 text-[#16302b]" data-testid="case-understanding-acknowledgement">
+            {understanding.acknowledgement}
+          </p>
+        ) : null}
         {understanding.summary ? (
           <p className="mt-2 text-sm leading-6 text-[#24463d]" data-testid="case-understanding-summary">
             {understanding.summary}
