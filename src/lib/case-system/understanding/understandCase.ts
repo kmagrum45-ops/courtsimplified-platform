@@ -75,7 +75,8 @@ export type CaseUnderstanding = {
   summary: string;
   /**
    * One or two sentences acknowledging what the person told us, about their own story, shown once at the top of the reading
-   * (site owner, 9 Dec 2026). Kept only when acknowledgement.ts checkedAcknowledgement and the law check pass; absent otherwise.
+   * (site owner, 9 Dec 2026). Kept only when the law check and acknowledgement.ts checkedAcknowledgement (the person's own words
+   * and side) pass; absent otherwise.
    */
   acknowledgement?: string;
   /** Key facts as label/value pairs ("Your side": "Bringing the claim"). No law. */
@@ -217,7 +218,7 @@ Return JSON:
  "points": [{"text": string, "cites": [string]}]
 }
 
-acknowledgement: one or two short sentences (three at most, under 40 words in all) to the person, the way a kind, experienced lawyer would open a first meeting: say you are sorry this happened, name one or two specifics from their own story (what happened to them, how long they have been waiting), and say you will get their case organized together. Plain and warm. Never: any law, rule, court, form or deadline; the words "must" or "due"; any promise or prediction of how it will turn out; any view on whether they are right, are owed anything or have a good case; any name, number or date their story does not give; anything about what they are unsure of, did not say or do not know; "thank you for sharing"; a question. Say "your case", not "your claim", unless they are the one bringing the claim.
+acknowledgement: one or two short sentences (three at most, under 40 words in all) to the person, the way a kind, experienced lawyer would open a first meeting: say you are sorry this happened, name one or two specifics from their own story (what happened to them, how long they have been waiting), and that you will get their case organized together ("Let's get your case organized."). Use their own words and plain ones. Never: any law, rule, court, form or deadline; the words "must", "can", "should", "will", "has to" or "due"; any promise or prediction of how it will turn out; any view on whether they are right, are owed anything or have a good case; any sum of money; who did what wrong or what the other side should do (say how it is for them instead); any name, number or date their story does not give; anything about what they are unsure of, did not say or do not know; "thank you for sharing"; a question. Say "your case", not "your claim", unless they are the one bringing the claim.
 
 summary: two to four plain sentences restating what the person told you, in the second person ("You lent...", "You were served..."). Only their facts. No law, no rules, no advice, no opinion on their case.
 
@@ -308,25 +309,34 @@ export function withoutLaw(text: string): string {
     .trim();
 }
 
-export type ParsedUnderstanding = { understanding: CaseUnderstanding; points: { text: string; cites: string[] }[] };
+export type ParsedUnderstanding = {
+  understanding: CaseUnderstanding;
+  points: { text: string; cites: string[] }[];
+  /** The model's acknowledgement with no sentence of law, not yet checked against the person's words and side (understandCase does that). */
+  acknowledgementDraft?: string;
+};
 
 /** The model's questions, dropped: none reaches a screen (site owner, 19 Nov 2026). Kept as a call so the reason is in one place. */
 function modelQuestionsNeverShown(_questions: UnderstoodQuestion[]): UnderstoodQuestion[] {
   return [];
 }
 
-/**
- * The reading's acknowledgement as it may be shown, or undefined: the checks of acknowledgement.ts, and no sentence that states
- * law (the same law check as the summary). Without the story nothing can be checked against it, so nothing is kept.
- */
-function acknowledgementOf(raw: unknown, story: string | undefined): string | undefined {
-  if (!story) return undefined;
-  const said = checkedAcknowledgement(str(raw, 600), story);
+/** The model's acknowledgement, when no sentence of it states law (the same law check as the summary). */
+function acknowledgementDraftOf(raw: unknown): string | undefined {
+  const said = str(raw, 600);
   return said && sharedSentences(said).every((sentence) => !statesLaw(sentence)) ? said : undefined;
 }
 
-/** The model's reply, parsed and screened. `story` is the story the reading read: the acknowledgement is checked against it. */
-export function parseUnderstanding(raw: string, story?: string): ParsedUnderstanding | null {
+/**
+ * The words the person wrote: their story and their answers, never the site's own text (storyWithAnswers adds the city,
+ * the record's lines and "Q:" lines). The acknowledgement may use only these and its own few words (acknowledgement.ts).
+ * Not the city: page 1 checks the saved acknowledgement again against the story, which may not name it.
+ */
+export function personWordsOf(input: UnderstandInput): string {
+  return [input.story, ...(input.answers ?? []).map((item) => item.answer)].join("\n");
+}
+
+export function parseUnderstanding(raw: string): ParsedUnderstanding | null {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -390,10 +400,10 @@ export function parseUnderstanding(raw: string, story?: string): ParsedUnderstan
   const missing = Array.isArray(record.missing) ? [...new Set(record.missing.filter((id): id is string => typeof id === "string"))].slice(0, 30) : [];
   const advice = validAdvice(record.advice, allMatters[0].court);
   const gaps = Array.isArray(record.gaps) ? record.gaps.filter((gap): gap is string => typeof gap === "string" && gap.trim().length > 0).map((gap) => gap.trim().slice(0, 200)).slice(0, 8) : [];
-  const acknowledgement = acknowledgementOf(record.acknowledgement, story);
+  const acknowledgementDraft = acknowledgementDraftOf(record.acknowledgement);
   return {
+    ...(acknowledgementDraft ? { acknowledgementDraft } : {}),
     understanding: {
-      ...(acknowledgement ? { acknowledgement } : {}),
       summary,
       facts,
       matters: allMatters,
@@ -704,7 +714,7 @@ export async function understandCase(input: UnderstandInput, deps: UnderstandDep
 
     const raw = await within(deps.reason ? deps.reason(story, input.chosenCourt) : reasonWithModel(story, input.chosenCourt, deps.signal, deps.understandMs, deps.intakeOnly), deps.understandMs ?? UNDERSTAND_TIME_MS, "");
     deps.signal?.throwIfAborted();
-    const parsed = raw ? parseUnderstanding(raw, story) : null;
+    const parsed = raw ? parseUnderstanding(raw) : null;
     if (!parsed) return { status: "unavailable" };
     const { points } = parsed;
     // The person's side first, so the lien step is chosen from it and never from the model's reading (a suggestion).
@@ -712,7 +722,9 @@ export async function understandCase(input: UnderstandInput, deps: UnderstandDep
     // The questions are the site's own, by court and side, in fixed words (factQuestions.ts): the model's are never shown
     // (site owner, 19 Nov 2026). Not under a tribunal notice (a former tenancy keeps them: a boundary, not a redirect), nor
     // for a court outside the three.
-    const understanding = { ...situated, questions: tribunal && !tribunal.ended ? [] : homeQuestionsFor(input.chosenCourt ?? situated.mainCourt, situated.side), tribunal };
+    // The acknowledgement, checked against the person's own words and their own side (acknowledgement.ts; 9 Dec 2026).
+    const acknowledgement = parsed.acknowledgementDraft ? checkedAcknowledgement(parsed.acknowledgementDraft, personWordsOf(input), situated.side) : null;
+    const understanding = { ...situated, ...(acknowledgement ? { acknowledgement } : {}), questions: tribunal && !tribunal.ended ? [] : homeQuestionsFor(input.chosenCourt ?? situated.mainCourt, situated.side), tribunal };
     if (deps.intakeOnly) return { status: "understood", understanding: { ...understanding, stage: "", step: null }, answer: NO_CHECKED_ANSWER, drafted: [] };
 
     // The reasoning step's points become the draft the checker works on. The

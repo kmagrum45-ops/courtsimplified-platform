@@ -16,18 +16,33 @@ holds it as it holds the summary). Nothing else stores it.
 
 Worked out:
 - src/lib/case-system/understanding/understandCase.ts: UNDERSTAND_SYSTEM_PROMPT gains the field and its rule;
-  parseUnderstanding(raw, story) keeps it only when src/lib/case-system/understanding/acknowledgement.ts
-  checkedAcknowledgement passes; understandCase passes the story it read.
-- src/lib/case-system/understanding/acknowledgement.ts (new): the one check (words, sentences, law, outcome, judging,
-  uncertainty, names, brackets).
+  parseUnderstanding keeps a draft with no sentence of law (`acknowledgementDraft`); understandCase checks it against the
+  person's own words (`personWordsOf`: story, city, answers; never the site's text) and their own side.
+- src/lib/case-system/understanding/acknowledgement.ts (new), the one owner: checkedAcknowledgement (every word the person's
+  own or one of a few plain words; never modals, court words, owe, sure, know...), keptAcknowledgement (once per story),
+  acknowledgementOfSections (page 1's read of the saved reading, checked again).
+- app/_components/HomeLocationGate.tsx: the one place a reading is set (`setUnderstood`), now through keptAcknowledgement, so
+  an update or "Check again" on the same story keeps the first acknowledgement.
 
-Shown: app/_components/CaseUnderstandingCard.tsx, under its heading "Here is what we understood", above the summary. The one
-place the reading is shown (grep `understanding.summary`: only this card). The card is not drawn while the safety halt shows
-(app/_components/HomeLocationGate.tsx:654 `safetyHalt ? null`), and the server route returns no reading on immediate danger
-(app/api/case/understand/route.ts haltedResponse), so the safety page shows instead.
+Shown (2 places, one per court):
+- Civil and Family: app/_components/CaseUnderstandingCard.tsx, under its heading "Here is what we understood". Not for Small
+  Claims: there the home page goes straight on to page 1 once the reading agrees (HomeLocationGate.tsx, `goToIntake` after
+  `understandStory`), so the card is gone at once (the review of this PR).
+- Small Claims: page 1, app/builder/_flow/CaseQuestions.tsx, under its heading, from the saved reading of this story,
+  checked again with the case file's side (caseFile.ts knownSideOf), so a side changed on page 1 is followed.
+- The card is not drawn while the safety halt shows (HomeLocationGate.tsx `safetyHalt ? null`), and the server route
+  returns no reading on immediate danger (app/api/case/understand/route.ts haltedResponse), so the safety page shows instead.
 
-Not shown anywhere else: no question, page 1, page 2, the case pages or the forms read it. voiceLayer.ts stays without a
+Not shown anywhere else: no question, page 2, the case pages or the forms read it (grep `understanding.summary`: only the
+card; `home.understood` free text is marked AI copy in fieldFacts.ts and shown nowhere else). voiceLayer.ts stays without a
 model call (test:fixture-harness-guards).
+
+Not covered (said in the PR):
+- The acknowledgement may restate the person's own account in their words ("your landlord kept your deposit"), as the
+  summary does and as the owner's example does ("not being paid"); sums of money, "has ... to pay" and words of fault are
+  refused, but a sentence built from the person's own words can still lean their way.
+- A Small Claims story whose reading points to another court and that the person then continues in Civil or
+Family is not acknowledged (the card hides it for a Small Claims choice; the civil builder does not show it).
 
 Checked: scripts/verification/verifyStoryAcknowledgement.ts (new, `test:story-acknowledgement`), package.json,
 .github/workflows/courtsimplified-ci.yml, docs/VERIFICATION_SUITES.md (generated). Map: SITE_MAP.md.
@@ -35,8 +50,8 @@ Checked: scripts/verification/verifyStoryAcknowledgement.ts (new, `test:story-ac
 ## How searched
 
 grep `understanding.summary`, `Here is what we understood`, `FLOW_STEP_HEADINGS`, `CaseUnderstandingCard`, `parseUnderstanding(`,
-`SESSION 48`, `validateVoiceLayerOutput`, `safetyHalt`.
+`setUnderstood(`, `readingOfSections`, `CASE_QUESTIONS_HEADING`, `SESSION 48`, `validateVoiceLayerOutput`, `safetyHalt`.
 
 ## Owner
 
-src/lib/case-system/understanding/acknowledgement.ts checkedAcknowledgement (the check); understandCase.ts (the field).
+src/lib/case-system/understanding/acknowledgement.ts (the check, once per story, page 1's read); understandCase.ts (the field).

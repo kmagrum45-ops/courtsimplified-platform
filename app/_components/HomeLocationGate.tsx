@@ -14,6 +14,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { IntakeRequest } from "./intakeRequest";
 import { understandingInputError } from "../../src/lib/case-system/understanding/understandInput";
 import { understandRequestBody } from "../../src/lib/case-system/understanding/understandRequest";
+import { keptAcknowledgement } from "../../src/lib/case-system/understanding/acknowledgement";
 import { supabase } from "../../src/lib/supabase/client";
 import {
   type BuilderDraftCourtPath,
@@ -424,8 +425,11 @@ function HomeLocationGateContent() {
       if (limited) { setRequestError(`${limited} Your answers are still here.`); return true; }
       if (!response.ok || !result.understanding || !result.answer) throw new Error("Your update could not be processed. Your answers are still here; please try again.");
       setReadingFallback("");
-      setUnderstood({ understanding: result.understanding, answer: result.answer });
-      lastReadingRef.current = { understanding: result.understanding, answer: result.answer };
+      // A newer reading of the same story keeps the first one's acknowledgement (acknowledgement.ts keptAcknowledgement): the
+      // person is acknowledged once per story, never again after each answer or "Check again" (site owner, 9 Dec 2026).
+      const understanding = keptAcknowledgement(result.understanding, storedUnderstood && readFrom ? { understanding: storedUnderstood.understanding, story: readFrom } : null, facts.trim());
+      setUnderstood({ understanding, answer: result.answer });
+      lastReadingRef.current = { understanding, answer: result.answer };
       setReadFrom(facts.trim());
       setUnderstoodAnswers(answers);
       draftAnswersRef.current = [];

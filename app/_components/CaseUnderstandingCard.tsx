@@ -119,9 +119,10 @@ export default function CaseUnderstandingCard({
     >
       <section>
         <h2 className="text-lg font-bold text-[#10231f]">Here is what we understood</h2>
-        {/* The reading's acknowledgement of the story (site owner, 9 Dec 2026): here once, nowhere else; checked by
-            understanding/acknowledgement.ts. The safety halt hides this whole card (HomeLocationGate.tsx). */}
-        {understanding.acknowledgement ? (
+        {/* The reading's acknowledgement of the story (site owner, 9 Dec 2026), checked by understanding/acknowledgement.ts:
+            here for Civil and Family; Small Claims moves straight on to page 1, which shows it (CaseQuestions.tsx), so it is
+            said once. The safety halt hides this whole card (HomeLocationGate.tsx). */}
+        {understanding.acknowledgement && chosenPath !== "small-claims" ? (
           <p className="mt-2 text-[15px] leading-7 text-[#16302b]" data-testid="case-understanding-acknowledgement">
             {understanding.acknowledgement}
           </p>
