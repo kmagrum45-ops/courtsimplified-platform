@@ -122,6 +122,16 @@ jobs:
           echo "Commit: $GITHUB_SHA; target: ${{ inputs.target }} ${{ inputs.preview_url }}"
           npx playwright test tests/browser/acceptance/small-claims-journeys.spec.ts --reporter=line --workers="${{ inputs.workers || '4' }}" --output acceptance-results
 
+      # The built site's own log, its error lines only, printed here (never uploaded: the job log hides every secret, an artifact
+      # does not). Added 10 Dec 2026: three runs on main stalled at the home page's reading ("page 1's questions never showed")
+      # for 20 to 40 minutes at a time, and nothing showed why.
+      - name: The site's log (target=build)
+        if: always() && inputs.target != 'preview'
+        run: |
+          [ -f server.log ] || { echo "no server.log"; exit 0; }
+          echo "server.log: $(wc -l < server.log) lines"
+          grep -inE "error|warn|timed? ?out|abort|ECONN|ETIMEDOUT|socket|fetch failed|unhandled|limit|refused|halt|safety|understand" server.log | cut -c1-400 | tail -300 || echo "no error lines"
+
       # The same report the laptop's live run writes (tests/browser/acceptance/liveTable.ts): table.md (one row per story and page), the
       # asked-twice count (asked-twice.md), the agreement check with MISSING (agreement.md, agreement.json) and summary.md, whose
       # "AGREEMENT CELLS: total N (...)" and "ASKED TWICE: total N" lines are pasted into a PR.
