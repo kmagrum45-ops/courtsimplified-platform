@@ -27,6 +27,17 @@ export function pageTwoHref(at: CaseAddress): string {
 }
 
 /**
+ * "Your case, together" for a case in its own court (site owner, 9 Dec 2026, decision 1 after #715: the conditional deadline's
+ * link): page 2 for Small Claims; for Civil and Family, the builder under that court (the case page's builderHref address).
+ * The one address every "If <date> is right" sentence links to (app/_components/IfRightDeadline.tsx).
+ */
+export function togetherHref(at: CaseAddress, court: string | null | undefined): string {
+  if (court !== "civil" && court !== "family") return pageTwoHref(at);
+  const id = which(at);
+  return `/builder?${id ? `${id}&` : ""}path=${court}`;
+}
+
+/**
  * The page 1 question a form box's missing fact names (forms/formMap.ts: each box carries the fact it reads). An answer's
  * own question (answers["sc-own-claim-for"]) is that question; the claim's amount is the amount question; the parties and
  * the story have their own places on page 1 (q-parties, q-story). Until 1 Dec 2026 a box only knew one of three places, so

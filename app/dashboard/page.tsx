@@ -27,7 +27,9 @@ import { resetIntakeInBrowser } from "../../src/lib/case-system/storage/resetInt
 import { readCasePosition, settledStage } from "../../src/lib/case-system/casePosition";
 import { readCaseDrafts } from "../../src/lib/case-system/drafts/caseDrafts";
 import { getStageLabel } from "../builder/_components/builderTypes";
-import { caseStageWords } from "@/src/lib/case-system/caseStep";
+import { caseStageWords, stepOfCase } from "@/src/lib/case-system/caseStep";
+import { caseIfRightDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import IfRightDeadlineLine from "@/app/_components/IfRightDeadline";
 import type { StagePathway } from "@/src/lib/case-system/stage-map/stageMap";
 import { COURT_LABELS, caseTitle, formatDate, type CaseRecord } from "../cases/_components/CaseHomeContext";
 import { nextCountedDate, ontarioToday, reminderLine, type CountedDateReminder } from "../../src/lib/case-workspace/upcomingDeadline";
@@ -124,6 +126,14 @@ function CaseCard({ record, highlighted, reminder }: { record: CaseRecord; highl
         >
           {!caseGuidanceReady(record.master_result, record.court_path, record.id) && "Urgent procedural warning — previously recorded date; verify it: "}{reminderLine(reminder)}
         </p>
+      ) : caseGuidanceReady(record.master_result, record.court_path, record.id) ? (
+        // A day the story writes outright, not yet confirmed: the deadline it would give, as conditional (site owner, 9 Dec
+        // 2026, decision 1 after #715). The card is itself a link, so the page name is not one here.
+        <IfRightDeadlineLine
+          found={caseIfRightDeadline(record.master_result, record.court_path, stepOfCase(record.master_result, record.court_path as StagePathway | null) || null)}
+          href={null}
+          className="mt-3 rounded-2xl bg-[#fdf3e3] px-3 py-2 text-sm text-[#7a5418]"
+        />
       ) : null}
       <p className="mt-3 text-xs text-[#4f685f]">
         {record.updated_at ? `Updated ${formatDate(record.updated_at)}` : ""}

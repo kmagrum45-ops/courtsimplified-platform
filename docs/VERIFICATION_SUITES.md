@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-371 documented, 26 without a header.
+372 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -170,6 +170,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:historical-law` | **test:historical-law -- the "law as it read on a past date" shelf**<br>(scripts/retrieval/historicalSources.ts, 2026-10-09). |
 | `npm run test:home-answers-held` | **AN ANSWER GIVEN TO THE HOME PAGE'S QUESTIONS IS NEVER ASKED AGAIN (Chrome check of #550, 5b, 5c, 5d; site owner,**<br>14 Nov 2026: "a fact already given or marked 'I'm not sure' is never asked again, and every page reads the record"). |
 | `npm run test:home-asks-unstated` | **A FIXED HOME QUESTION IS ASKED ONLY WHEN NEITHER THE CASE RECORD NOR THE STORY GIVES ITS ANSWER (site owner, 19 Nov 2026,**<br>Chrome pass 3 re-recording on #550). |
+| `npm run test:if-right-deadline` | **"IF <DATE> IS RIGHT, YOUR DEADLINE IS <DEADLINE>" (site owner, 9 Dec 2026, decision 1 after #715; stepDeadlines.ts**<br>ifRightDeadline, flowCopy.ts IF_STORY_DATE_RIGHT). |
 | `npm run test:in-flight-edit-kept` | **AN ANSWER CHANGED AGAIN WHILE ITS PREVIOUS SAVE IS STILL ON THE WAY IS KEPT, NOT TREATED AS ANOTHER TAB'S OLDER VIEW**<br>(read-only investigation, 9 Nov 2026: the carry test's occasional "typed 9350 in Change, pressed Confirm, every screen shows $9,100", 4 runs in 16 on a1ca8efe and on 7bce4102). |
 | `npm run test:intake-guidance-gate` | **Phase 4: the same confirmation/revision policy governs HTTP and presentation.**<br>Synthetic owned cases exercise collecting, review, legacy, forged proofs, cross-case/court/account refusal, late responses and stale generated guidance. Actual unauthenticated endpoints are called too: no network, AI or real data. /api/intake/classify-claim-ty |
 | `npm run test:intake-requests` | **Synthetic request failures only. No network, credentials, or case writes.**<br>Synthetic request failures only. No network, credentials, or case writes. |

@@ -5,7 +5,10 @@ import { sideWordsOf } from "@/src/lib/case-system/parties/parties";
 import { periodUnit } from "../../../src/lib/content-library/periodWords";
 import { limitationWhat } from "../../../src/lib/case-system/results/scResults";
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
-import { questionStatus, storyDayWaiting } from "../../../src/lib/case-system/caseFile/factStatus";
+import { dayOfSlot, questionStatus, storyDayWaiting } from "../../../src/lib/case-system/caseFile/factStatus";
+import { ifRightDeadline } from "../../../src/lib/case-system/caseFile/stepDeadlines";
+import { togetherHref } from "../../../src/lib/case-system/flow/pageAddress";
+import IfRightDeadlineLine from "../../_components/IfRightDeadline";
 import { slotText, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
 import { courtCityOf, rightCourtCityOf, WRONG_PLACE_STEP } from "../../../src/lib/case-system/caseFile/courtCity";
 import { factsOfQuestion } from "../../../src/lib/case-system/caseFile/factsOfQuestion";
@@ -1682,6 +1685,13 @@ export default function StageAnswerPanel({
   // dates kept and counted the same day the dates box said was waiting. After "Yes" the mark is gone and the day counts.
   const storyDateCandidates = [...new Set([...Object.keys(storyHints), ...Object.keys(offeredDates)])];
   const waitingIds = file ? storyDateCandidates.filter((id) => storyDayWaiting(file, id)) : [];
+  // The deadline such a day would give, said as conditional on the dates box (stepDeadlines.ts ifRightDeadline; site owner,
+  // 9 Dec 2026, decision 1 after #715): the same count as the card's, over the person's dates with the story's outright days.
+  const ifRight = ifRightDeadline(stageId, file, dateAnswers);
+  const ifRightSaid = new Set<string>();
+  // "Your case, together" for this case's court: page 2 for Small Claims, the builder's own for Civil and Family (review of
+  // f35262c9: a civil card linked to the Small Claims builder).
+  const ifRightHref = togetherHref({ caseId, flowId: null }, courtPath);
   // A day the person removed ("Remove this answer") is never kept from the story again (fifth review of 1a91052e; the
   // removed-not-refilled rule): its slot is `removed`, with no waiting mark.
   const removedIds = file ? storyDateCandidates.filter((id) => factsOfQuestion(id).some((fact) => fact in file && Boolean(file[fact as SlotFact]?.removed))) : [];
@@ -2090,10 +2100,15 @@ export default function StageAnswerPanel({
               // 2 and the case page). Its line above quotes the sentence, so the note here does not (flow/storyNotes.ts).
               const waiting = !dateAnswers[question.id] ? storyDayWaiting(file, question.id) : null;
               if (waiting?.slot.storyPending) {
+                // A day the story writes outright says the deadline it would give, as conditional, once on the card (site
+                // owner, 9 Dec 2026, decision 1 after #715); a worked-out day still says only that it waits.
+                const saysIfRight = Boolean(ifRight && !waiting.slot.storyPending.workedOut && dayOfSlot(waiting.slot) === ifRight.day && !ifRightSaid.has(ifRight.day));
+                if (saysIfRight && ifRight) ifRightSaid.add(ifRight.day);
                 return (
                   <p key={question.id} data-testid="stage-answer-date-pending" data-fact={waiting.fact} className="text-sm text-[#16302b]">
                     <span className="font-semibold">{shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span>{" "}
-                    {slotText(waiting.slot, formatIso)} <span className="text-[#8a4b12]">{storyNoteWithoutQuote(waiting.slot.storyPending)}</span> {DATE_WAITS_FOR_CONFIRM}
+                    {slotText(waiting.slot, formatIso)} <span className="text-[#8a4b12]">{storyNoteWithoutQuote(waiting.slot.storyPending)}</span>{" "}
+                    {saysIfRight ? <IfRightDeadlineLine found={ifRight} href={ifRightHref} inline /> : DATE_WAITS_FOR_CONFIRM}
                   </p>
                 );
               }
@@ -2406,6 +2421,11 @@ export default function StageAnswerPanel({
           </div>
         </div>
       )}
+      {/* The sentence once on the card even where no dates row says it (a day held as a page 1 answer, or no dates box):
+          the Overview's header leaves it to the card (review of f35262c9). Evaluated after the dates rows above. */}
+      {result?.outcome === "rendered" && ifRight && !ifRightSaid.size ? (
+        <IfRightDeadlineLine found={ifRight} href={ifRightHref} className="mt-4 text-sm font-semibold text-[#8a4b12]" />
+      ) : null}
 
       {result?.outcome === "rendered" && amountNote ? (
         <div data-testid="stage-answer-amount" className="mt-5 rounded-2xl border border-[#d8e6df] bg-[#f8fcfa] p-4">
