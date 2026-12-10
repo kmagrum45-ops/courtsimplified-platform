@@ -5,7 +5,7 @@ import { sideWordsOf } from "@/src/lib/case-system/parties/parties";
 import { periodUnit } from "../../../src/lib/content-library/periodWords";
 import { limitationWhat } from "../../../src/lib/case-system/results/scResults";
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
-import { questionStatus } from "../../../src/lib/case-system/caseFile/factStatus";
+import { questionStatus, storyDayWaiting } from "../../../src/lib/case-system/caseFile/factStatus";
 import { slotText, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
 import { courtCityOf, rightCourtCityOf, WRONG_PLACE_STEP } from "../../../src/lib/case-system/caseFile/courtCity";
 import { factsOfQuestion } from "../../../src/lib/case-system/caseFile/factsOfQuestion";
@@ -184,7 +184,8 @@ import { ADD_EXACT_DATE, ADD_IT_LATER, DONT_KNOW_EXACT_DAY, HELD_ROUGH_DATE, HEL
 import { FACT_LABEL } from "@/app/_components/ChangeAnswer";
 import { useOfferChoices } from "@/app/_components/offerChoiceSave";
 import { exactDayKey } from "@/src/lib/case-system/caseFile/offerChoice";
-import { NOT_KNOWN_YET, READING_PROGRESS } from "@/src/lib/case-system/copy/flowCopy";
+import { DATE_WAITS_FOR_CONFIRM, NOT_KNOWN_YET, READING_PROGRESS } from "@/src/lib/case-system/copy/flowCopy";
+import { storyNotesBelowHeldLines, storyNoteWithoutQuote } from "@/src/lib/case-system/flow/storyNotes";
 import { withoutOtherSidesStep } from "@/src/lib/content-library/sideOwnSentences";
 
 export function orderGroupsForReader<T extends { side: string; label: string }>(
@@ -1676,17 +1677,27 @@ export default function StageAnswerPanel({
     [hintsKey, stageId, methodKey, storyText, responding],
   );
   const arrivalKey = JSON.stringify(arrivalOnly);
+  // A day held from the story and waiting for "Yes, this is right" is never kept or counted here (site owner, 9 Dec 2026:
+  // until confirmed it counts no deadline). The everywhere review of 4b1c003b found the story's hints and the picture's
+  // dates kept and counted the same day the dates box said was waiting. After "Yes" the mark is gone and the day counts.
+  const storyDateCandidates = [...new Set([...Object.keys(storyHints), ...Object.keys(offeredDates)])];
+  const waitingIds = file ? storyDateCandidates.filter((id) => storyDayWaiting(file, id)) : [];
+  // A day the person removed ("Remove this answer") is never kept from the story again (fifth review of 1a91052e; the
+  // removed-not-refilled rule): its slot is `removed`, with no waiting mark.
+  const removedIds = file ? storyDateCandidates.filter((id) => factsOfQuestion(id).some((fact) => fact in file && Boolean(file[fact as SlotFact]?.removed))) : [];
+  const heldBackIds = [...waitingIds, ...removedIds];
+  const waitingKey = JSON.stringify(heldBackIds);
   const storyDates = useMemo(() => {
     const out: Record<string, { value: string; basis: string }> = {};
     for (const [id, hint] of Object.entries(storyHints)) {
-      if (hint.value && !hint.yearAssumed && !arrivalOnly[id]) out[id] = { value: hint.value, basis: hintBasis(hint.quote, storyText) };
+      if (hint.value && !hint.yearAssumed && !arrivalOnly[id] && !heldBackIds.includes(id)) out[id] = { value: hint.value, basis: hintBasis(hint.quote, storyText) };
     }
     for (const [id, offered] of Object.entries(offeredDates)) {
-      if (offered.value && !offered.yearAssumed && !arrivalOnly[id]) out[id] = { value: offered.value, basis: offered.basis };
+      if (offered.value && !offered.yearAssumed && !arrivalOnly[id] && !heldBackIds.includes(id)) out[id] = { value: offered.value, basis: offered.basis };
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offeredKey, hintsKey, arrivalKey, storyText]);
+  }, [offeredKey, hintsKey, arrivalKey, storyText, waitingKey]);
   const withStoryDates = (answers: Record<string, string>, dropped: Record<string, boolean> = rejected) => {
     const fromStory: Record<string, string> = {};
     for (const [id, date] of Object.entries(storyDates)) if (!dropped[id]) fromStory[id] = date.value;
@@ -1721,16 +1732,17 @@ export default function StageAnswerPanel({
   // Dates saved to the case after this panel mounted (the guided intake's
   // confirmed dates are saved with the case) are counted when they arrive.
   const initialKey = JSON.stringify(initialDateAnswers);
+  // The case's dates not yet on this card. A saved service date that is the story's arrival day, saved without how it was
+  // served, is not counted from (see arrivalOnly).
+  const arrivingFromCase = (held: Record<string, string>): Record<string, string> =>
+    Object.fromEntries(Object.entries(withoutArrivalDates(initialDateAnswers, arrivalOnly, storyHints, initialService)).filter(([key, value]) => value && !(key in held)));
   useEffect(() => {
-    // A saved service date that is the story's arrival day, saved without how
-    // it was served, is not counted from (see arrivalOnly).
-    const arriving = Object.entries(withoutArrivalDates(initialDateAnswers, arrivalOnly, storyHints, initialService)).filter(
-      ([key, value]) => value && !(key in dateAnswers),
-    );
-    if (!arriving.length) return;
-    const next = { ...Object.fromEntries(arriving), ...dateAnswers };
-    setDateAnswers(next);
-    setDateDraft((current) => ({ ...Object.fromEntries(arriving), ...current }));
+    const arriving = arrivingFromCase(dateAnswers);
+    if (!Object.keys(arriving).length) return;
+    const next = { ...arriving, ...dateAnswers };
+    // Merged into the current answers: the story-date effect below may set them in the same render ("Yes, this is right").
+    setDateAnswers((current) => ({ ...arriving, ...current }));
+    setDateDraft((current) => ({ ...arriving, ...current }));
     if (stageId) void load(stageId, factsForStep(stageId, municipality), next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialKey]);
@@ -1753,12 +1765,16 @@ export default function StageAnswerPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startingStep]);
 
+  const loadSeq = useRef(0);
   async function load(
     id: string,
     facts: Record<string, string> = {},
     answers: Record<string, string> = dateAnswers,
     dropped: Record<string, boolean> = rejected,
   ) {
+    // Only the newest request sets the card: on "Yes, this is right" two loads leave in one render, and an older answer
+    // arriving last would count from the raw day instead of the day service is effective (third review of ec808dd4).
+    const seq = ++loadSeq.current;
     setLoading(true);
     setFailed(false);
     try {
@@ -1769,12 +1785,15 @@ export default function StageAnswerPanel({
         body: JSON.stringify({ caseId, stageId: id, courtPath, confirmedFacts: facts, dateAnswers: withStoryDates(answers, dropped), datesFromStory: storyDateIds(withStoryDates(answers, dropped)) }),
       });
       if (!response.ok) throw new Error(String(response.status));
-      setResult((await response.json()) as Response);
+      const answer = (await response.json()) as Response;
+      if (seq === loadSeq.current) setResult(answer);
     } catch {
-      setResult(null);
-      setFailed(true);
+      if (seq === loadSeq.current) {
+        setResult(null);
+        setFailed(true);
+      }
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }
 
@@ -1854,9 +1873,13 @@ export default function StageAnswerPanel({
     if (result?.outcome !== "rendered") return;
     const fill: Record<string, string> = {};
     const bases: Record<string, string> = {};
+    const arriving = arrivingFromCase(dateAnswers);
     for (const question of result.dateQuestions ?? []) {
       const story = storyDates[question.id];
-      if (story && !dateAnswers[question.id] && !rejected[question.id]) {
+      // The story's day fills a question only when the case holds no day for it, or holds that same day: a day the person
+      // changed before "Yes, this is right" is theirs and is never replaced by the story's (fourth review of 2d30e8e3).
+      const caseDay = arriving[question.id];
+      if (story && !dateAnswers[question.id] && (!caseDay || caseDay === story.value) && !rejected[question.id]) {
         fill[question.id] = story.value;
         bases[question.id] = story.basis;
       }
@@ -1877,8 +1900,12 @@ export default function StageAnswerPanel({
       counted[question.id] = effectiveServiceDate(serviceCourt, storyMethod, fill[question.id]).date;
     }
     if (Object.keys(keptService).length) setServiceSaved((current) => ({ ...current, ...keptService }));
-    const next = { ...dateAnswers, ...counted };
-    setDateAnswers(next);
+    // On "Yes, this is right" the effect above brings the case's newly confirmed days in the same render: they are carried
+    // here too, and both merge into the current answers, so neither drops the other's days (second review of 13ee1dde). A
+    // story service day still counts from the day service is effective (`counted`, third review of ec808dd4). `arriving`
+    // is computed above.
+    const next = { ...arriving, ...dateAnswers, ...counted };
+    setDateAnswers((current) => ({ ...arriving, ...current, ...counted }));
     // Only the dates: the step is saved when the person acts on it, never
     // because a date was kept (case position stores only what they chose).
     // Queued before onSaved is told, so a page waiting on it waits for it.
@@ -1956,9 +1983,15 @@ export default function StageAnswerPanel({
         </p>
       ) : null}
       {/* The person's own words the case reader placed this step from (cause A): only with that step, and never once changed. */}
-      {storyQuote && stageId && stageId === initialStepId && !choosingStep ? (
-        <p className="mt-1 text-xs text-[#4d675f]" data-testid="stage-from-story">{FROM_YOUR_STORY} &ldquo;{storyQuote}&rdquo;</p>
-      ) : null}
+      {/* A sentence a held line above already quotes is not quoted again (storyNotesBelowHeldLines; judge on 3d153062, story 11). */}
+      {storyQuote && stageId && stageId === initialStepId && !choosingStep ? (() => {
+        const fresh = storyNotesBelowHeldLines(file).quote(storyQuote);
+        return (
+          <p className="mt-1 text-xs text-[#4d675f]" data-testid="stage-from-story">
+            {fresh ? <>{FROM_YOUR_STORY} &ldquo;{fresh}&rdquo;</> : FROM_YOUR_STORY.replace(/:$/, "")}
+          </p>
+        );
+      })() : null}
       <label className={stageId && !choosingStep ? "hidden" : "mt-4 block"}>
         <span className="text-sm font-semibold text-[#16302b]">Where is your case?</span>
         <select
@@ -2021,7 +2054,7 @@ export default function StageAnswerPanel({
           answer={result.answer}
           court={courtPath}
           userWords={userWords}
-          askedForDates={(result.dateQuestions ?? []).some((question) => !dateAnswers[question.id] && !(storyDates[question.id] && !rejected[question.id]))}
+          askedForDates={(result.dateQuestions ?? []).some((question) => !dateAnswers[question.id] && !(storyDates[question.id] && !rejected[question.id]) && !waitingIds.includes(question.id))}
           stepId={stageId}
           city={city}
           responding={responding}
@@ -2052,7 +2085,22 @@ export default function StageAnswerPanel({
           </p>
           <div className="mt-3 space-y-4">
             {result.dateQuestions!.map((question) => {
-              if ((laterDates.includes(question.id) || questionStatus(file, question.id) === "settled") && !dateAnswers[question.id] && !openedLater[question.id]) {
+              // A day held from the story and not yet confirmed (site owner, 9 Dec 2026): shown as held, never asked again,
+              // and counted only once it is confirmed under "Your case, together" (full run 48382773729: asked twice on page
+              // 2 and the case page). Its line above quotes the sentence, so the note here does not (flow/storyNotes.ts).
+              const waiting = !dateAnswers[question.id] ? storyDayWaiting(file, question.id) : null;
+              if (waiting?.slot.storyPending) {
+                return (
+                  <p key={question.id} data-testid="stage-answer-date-pending" data-fact={waiting.fact} className="text-sm text-[#16302b]">
+                    <span className="font-semibold">{shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span>{" "}
+                    {slotText(waiting.slot, formatIso)} <span className="text-[#8a4b12]">{storyNoteWithoutQuote(waiting.slot.storyPending)}</span> {DATE_WAITS_FOR_CONFIRM}
+                  </p>
+                );
+              }
+              // A rough time held from the story and waiting for "Yes" ("March 2026") takes the rough line too, which asks only
+              // for the exact day, once (full run 48392844788, story 1: the whole question was asked again).
+              const roughWaiting = Boolean(file) && factsOfQuestion(question.id).some((fact) => file && fact in file && Boolean(file[fact as SlotFact].storyPending) && slotText(file[fact as SlotFact], (iso) => iso).endsWith("(day not given yet)"));
+              if ((laterDates.includes(question.id) || questionStatus(file, question.id) === "settled" || roughWaiting) && !dateAnswers[question.id] && !openedLater[question.id]) {
                 // A rough time the record holds for this question's fact ("January 2026") is shown as the record words it,
                 // "January 2026 (day not given yet)", never "Not answered yet" (Chrome, test of #561, 1.13: the case
                 // snapshot on the same page held January 2026).
@@ -2070,7 +2118,10 @@ export default function StageAnswerPanel({
                   const [before, after] = (asks ? HELD_ROUGH_DATE : HELD_ROUGH_DATE_LINE).replace("{label}", FACT_LABEL[roughFact as SlotFact]).split("{held}");
                   return (
                     <p key={question.id} data-testid="stage-answer-date-held" data-asks={asks ? "yes" : "no"} className="text-sm text-[#16302b]">
-                      {before}<span data-testid="stage-answer-date-rough" data-fact={roughFact}>{rough}</span>{after}{" "}
+                      {before}<span data-testid="stage-answer-date-rough" data-fact={roughFact}>{rough}</span>
+                      {/* Held from the story and waiting for "Yes": marked as on its line above (everywhere review of 4b1c003b). */}
+                      {file && file[roughFact as SlotFact]?.storyPending ? <span className="text-[#8a4b12]"> {storyNoteWithoutQuote(file[roughFact as SlotFact].storyPending!)}</span> : null}
+                      {after}{" "}
                       <button type="button" data-testid="stage-answer-date-change" onClick={() => setOpenedLater((now) => ({ ...now, [question.id]: true }))} className="font-semibold text-[#2f7d67] underline">{ADD_EXACT_DATE}</button>
                       {asks ? (
                         <>

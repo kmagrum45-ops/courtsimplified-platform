@@ -2,6 +2,8 @@
 
 import IntakeReviewPanel from "./IntakeReviewPanel";
 import { continueNeeds, quotesOf, statedInStory } from "../../src/lib/case-system/intakeReview";
+import { storyReadOf } from "../../src/lib/case-system/flow/storyStated";
+import type { CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { markReviewNeeded } from "./reviewNeeded";
 import { blockedMessage, flushOpenEdits } from "./openEdits";
 import { applyFactRevisions, factsRevision, guidanceIsCurrent, inputRevision, reconcileReview, materialInitialFacts, reviewPhase, transitionReview } from "../../src/lib/case-system/intakeReview";
@@ -840,8 +842,9 @@ export function SituationInline({ court, courtElsewhere = false }: { court: Inta
 function SideCrossCheck({ court, situation, onChange }: { court: IntakeCourt; situation: Situation; onChange: () => void }) {
   const [story] = useStory();
   const [kept, setKept] = useIntakeState<string>(SITUATION_SECTION, "keptAgainst", "");
-  // The one story reader (intakeReview.ts statedInStory): the role the story states, with its words.
-  const role = quotesOf(statedInStory(story, [], court)).side;
+  // The role the story states, with its words: in Small Claims through the one owner of what the story states
+  // (storyReadOf; site owner, 8 Dec 2026, answer 1); Civil and Family keep the rules reader until item F (9 Dec 2026).
+  const role = court === "small-claims" ? storyReadOf({ storyText: story } as CaseFile).side : quotesOf(statedInStory(story, [], court)).side;
   const reading = role && typeof role.value === "string" ? { value: role.value, quote: role.quote } : null;
   const storySide = reading ? sideWordOf(reading.value) : null;
   const contradiction = sideContradiction(situation, storySide);

@@ -15,6 +15,7 @@ import {
 import { caseFileOfMaster, heldWordsOf, otherPartyHeldOfMaster, otherPartyOfMaster } from "../../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { stillNeeded } from "../../../src/lib/case-system/caseFile/factStatus";
 import { courtOfficeOf } from "../../../src/lib/case-system/caseFile/courtCity";
+import { confirmedOnly } from "../../../src/lib/case-system/caseFile/caseFile";
 import { knownSideOf, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
 import { safeError } from "@/src/lib/logging/safeLog";
 import { partyBoxOf, partyBoxValue, type PartyDetails } from "../../../src/lib/case-system/forms/pdfPartyBoxes";
@@ -542,7 +543,9 @@ export function getCaseValues(masterResult: unknown, courtType: CourtPath): Case
    * are the row's own name keys searched.
    */
   const file = caseFileOfMaster(masterResult, courtType);
-  const heldAmount = heldWordsOf(file, "amount");
+  // An amount held from the story and not yet confirmed fills no box (site owner, 9 Dec 2026; caseFile.ts storyPending):
+  // blank, never an older copy beside it (everywhere review of #715, finding 5).
+  const heldAmount = file.amount.storyPending ? ({ held: true, words: "" } as const) : heldWordsOf(file, "amount");
   const otherPartyName = safe(
     // The one owner (caseFile/otherParty.ts, through otherPartyOfMaster): the record, the case file's answer, an older copy only when none is held.
     otherPartyHeldOfMaster(masterResult, courtType, file).settled
@@ -587,7 +590,7 @@ export function getCaseValues(masterResult: unknown, courtType: CourtPath): Case
       arrayText(allSources, ["evidence", "exhibits", "evidenceItems"]),
   );
 
-  const heldWants = file.wants.changed ? heldWordsOf(file, "wants") : ({ held: false } as const);
+  const heldWants = file.wants.storyPending ? ({ held: true, words: "" } as const) : file.wants.changed ? heldWordsOf(file, "wants") : ({ held: false } as const);
   const requestedResult = safe(
     heldWants.held ? heldWants.words : data.goal ||
       extra.goal ||
@@ -638,7 +641,9 @@ export function getCaseValues(masterResult: unknown, courtType: CourtPath): Case
     // that printed the person's home town as the court (places list fix-court-office-one-owner, row 4).
     courtLocation: safe(
       courtType === "small-claims"
-        ? courtOfficeOf(file).words
+        // Read from the confirmed file: an office the story gives and the person has not confirmed fills no box (site owner,
+        // 9 Dec 2026; second review of #715, finding 1).
+        ? courtOfficeOf(confirmedOnly(file)).words
         : extra.courtLocation ||
             extra.court ||
             deepPick(allSources, ["courtLocation", "court"]),

@@ -18,6 +18,7 @@ import { SLOT_FACTS, type CaseFile, type SlotFact } from "../caseFile/caseFile";
 import { slotStatus } from "../caseFile/factStatus";
 import type { Party } from "../parties/parties";
 import { fitValue } from "./textFit";
+import { FORM_BOX_WHY } from "../copy/formBoxCopy";
 
 /** The one place each missing thing is added, as the screens link to it. */
 export type AddPlace = "parties" | "amount" | "story";
@@ -41,6 +42,10 @@ export type FormContext = {
   reasons: string;
   /** Form 1A only: the parties on this copy (three to a copy), each with its side and its number on that side. */
   additional?: AdditionalParty[];
+  /** The facts the story gives that the person has not confirmed yet (caseFile.ts storyPendingFacts): their boxes say so. */
+  pending?: SlotFact[];
+  /** The same for answers with no slot of their own (the court office, by question id). */
+  pendingAnswers?: string[];
 };
 
 /** A party after the first on its side: its own entry on Form 1A ("Defendant No. 2"). */
@@ -128,6 +133,12 @@ export function fillForm(map: FormMapDefinition, ctx: FormContext): BoxResult[] 
       return { box, state: "filled", fact: entry.fact, value: fit?.fits ? fit.value : value.trim() };
     }
     if (present(value)) return { box, state: "filled", fact: entry.fact, value };
+    // The story gives it and the person has not confirmed it yet (site owner, 9 Dec 2026): blank, and the box says where
+    // to confirm it, never "Missing".
+    // A box read from a page 1 answer with no slot of its own (Form 10A's own claim: answers["sc-own-claim-amount"]) waits
+    // the same way (everywhere review of #715, finding 10).
+    const answerIds = [...entry.fact.matchAll(/answers\["([^"]+)"\]/g)].map((found) => found[1]);
+    if (ctx.pending?.includes(entry.fact.split("|")[0].trim() as SlotFact) || answerIds.some((id) => ctx.pendingAnswers?.includes(id))) return { box, state: "blank", why: FORM_BOX_WHY.storyNotConfirmed, needsWording: false };
     // Said "not sure" by the person: blank on the official form and not counted as missing, as an optional box is (site
     // owner, 29 Nov 2026: the fact matrix and test:forms-invariants; it was shown as Missing).
     return { box, state: entry.optional || saidNotSure(entry.fact, ctx) ? "not-given" : "missing", fact: entry.fact, what: entry.missing.what, addAt: entry.missing.addAt };

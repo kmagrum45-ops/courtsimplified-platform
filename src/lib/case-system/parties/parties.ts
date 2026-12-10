@@ -564,7 +564,9 @@ export function withOfferAccepted(record: PartiesRecord, offer: PartyOffer, newI
   const held = partyOfOffer(record, offer);
   if (held) return { ...record, list: record.list.map((party) => (party.id === held.id ? { ...party, ...(offer.kind && !party.kind ? { kind: offer.kind } : {}), details: { ...party.details, [offer.detail]: offer.value } } : party)) };
   const blankOther = record.list.find((party) => party.side === "other" && !partyName(party) && !Object.keys(party.details).length);
-  const added: Party = { id: blankOther?.id ?? newId(), side: "other", ...(offer.kind ? { kind: offer.kind } : {}), details: { [offer.detail]: offer.value }, unsure: [] };
+  // The kind already held on the blank party (person or company from the story, PartiesStep) is kept when the offer
+  // carries none (everywhere review of #715, 9 Dec 2026: accepting the name offer lost it).
+  const added: Party = { id: blankOther?.id ?? newId(), side: "other", ...(offer.kind ? { kind: offer.kind } : blankOther?.kind ? { kind: blankOther.kind } : {}), details: { [offer.detail]: offer.value }, unsure: [] };
   if (offer.detail !== "fullName" && offer.detail !== "companyName" && offer.detail !== "firstName" && offer.partyName) added.details[offer.kind === "company" ? "companyName" : "fullName"] = offer.partyName;
   return { ...record, list: blankOther ? record.list.map((party) => (party.id === blankOther.id ? added : party)) : [...record.list, added] };
 }

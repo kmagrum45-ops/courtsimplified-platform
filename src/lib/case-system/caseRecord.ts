@@ -20,6 +20,7 @@
  * are.
  */
 
+import { FROM_STORY_NOT_CONFIRMED } from "./copy/flowCopy";
 import { caseFileOfMaster, claimKindOfMaster, heldWordsOf, otherPartyOfMaster } from "./caseFile/caseFileOfMaster";
 import { partyNames } from "./parties/parties";
 import { bringsTheCase, changedWords, respondsToTheCase, sideSourceOf, type CaseFile, type ClaimKindHeld } from "./caseFile/caseFile";
@@ -53,6 +54,10 @@ export type CaseRecord = {
   amountAgainst: string;
   /** Whether the person confirmed the claim against them (amounts.ts claimsOf). */
   amountAgainstConfirmed: boolean;
+  /** The amount and the kind held from the story and not yet confirmed on "Your case, together" (caseFile.ts storyPending;
+   *  site owner, 9 Dec 2026): the AI is told so, never that they are the person's own (everywhere review of #715, finding 3). */
+  amountFromStory: boolean;
+  claimKindFromStory: boolean;
   /** The kind of claim the case file holds (caseFile.ts claimKindOf): the person's, never a proposal. */
   claimTypeId: string | null;
   /** The same, with its words, its source, and any proposal the site made that the person has not ticked. */
@@ -140,6 +145,8 @@ export function readCaseRecord(masterResult: unknown, courtPathColumn?: string |
     amount: latest("amount", recordedAmountOf(intake)),
     amountAgainst: claimsOf(changedFile).against?.value ?? "",
     amountAgainstConfirmed: claimsOf(changedFile).against?.confirmed ?? false,
+    amountFromStory: Boolean(changedFile.amount.storyPending),
+    claimKindFromStory: Boolean(changedFile.claimKind.storyPending),
     // The kind of claim from the case file, as every screen reads it (site owner, 29 Oct).
     claimTypeId: claimKind.claimTypeId,
     claimKind,
@@ -228,14 +235,14 @@ export function caseFactsText(record: CaseRecord, describe: { stepTitle?: (stepI
   for (const [id, fact] of Object.entries(record.dates)) {
     lines.push(`${describe.dateQuestion?.(id) ?? id}: ${fact.value} (${from(fact.source)})`);
   }
-  if (record.amount) lines.push(`${record.amountAgainst ? "Amount (their own claim)" : "Amount"}: ${record.amount} (from their intake)`);
+  if (record.amount) lines.push(`${record.amountAgainst ? "Amount (their own claim)" : "Amount"}: ${record.amount} (${record.amountFromStory ? FROM_STORY_NOT_CONFIRMED : "from their intake"})`);
   // The claim against them, labelled: never taken for their own amount (caseFile/amounts.ts).
-  if (record.amountAgainst) lines.push(`The claim against them: ${record.amountAgainst} (${record.amountAgainstConfirmed ? "confirmed by the person" : "from their story, not yet confirmed"})`);
+  if (record.amountAgainst) lines.push(`The claim against them: ${record.amountAgainst} (${record.amountAgainstConfirmed ? "confirmed by the person" : FROM_STORY_NOT_CONFIRMED})`);
   // The kind of claim the case file holds, in the words every screen shows (it was never sent: the
   // law lookup guessed one). Only the person's own: a kind the site proposed and they have not
   // ticked is not a fact of their case (site owner, 29 Oct).
   const kind = record.claimKind?.state === "answered" ? record.claimKind.words : null;
-  if (kind) lines.push(`Kind of claim: ${kind} (${record.claimKind.source === "confirmed" ? "suggested from their story and confirmed by the person" : "the person's own answer"})`);
+  if (kind) lines.push(`Kind of claim: ${kind} (${record.claimKindFromStory ? FROM_STORY_NOT_CONFIRMED : record.claimKind.source === "confirmed" ? "suggested from their story and confirmed by the person" : "the person's own answer"})`);
   // Names never go to the model (privacy/modelPayloadNames.ts): only that one is recorded. This
   // text is sent to the checked answer by /api/assistant/law; it carried the other party's name
   // until 2026-10-25 (found writing the site map).

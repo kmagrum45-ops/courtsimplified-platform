@@ -38,20 +38,39 @@
  *
  * Run: npm run test:reading-stated
  */
-import { readFileSync } from "node:fs";
-import { checkedStated, HELD_SENTENCE_WORDS, heldValueOf, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue } from "../../src/lib/case-system/caseFile/readingStated";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { checkedStated, HELD_SENTENCE_WORDS, heldValueOf, kindShownBy, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue } from "../../src/lib/case-system/caseFile/readingStated";
 import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
 import { sentences } from "../../src/lib/case-system/sentences";
-import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
+import { caseFileOf, slotText, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
+import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
+import { COURT_OFFICE_QUESTION, courtOfficeOf } from "../../src/lib/case-system/caseFile/courtCity";
+import { fullDayIn } from "../../src/lib/case-system/casePosition";
+import { storyAnswerKey, storyHeldOf } from "../../src/lib/case-system/flow/storyAnswers";
+import { dateWorkedOut, dateWrittenIn } from "../../src/lib/case-system/caseFile/readingStated";
+import { storyNotesBelowHeldLines, storyNotesForPage, storyNoteWithoutQuote } from "../../src/lib/case-system/flow/storyNotes";
+import { storyDayWaiting } from "../../src/lib/case-system/caseFile/factStatus";
 import { storyReadOf } from "../../src/lib/case-system/caseFile/missingFacts";
 import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { scResults } from "../../src/lib/case-system/results/scResults";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
 import { heldExtraLines } from "../../src/lib/case-system/caseFile/storyLines";
-import { UNDERSTOOD_EXTRA_LABELS } from "../../src/lib/case-system/copy/flowCopy";
+import { FROM_STORY_NOT_CONFIRMED, STORY_NOT_CONFIRMED, STORY_OFFERED, UNDERSTOOD_EXTRA_LABELS } from "../../src/lib/case-system/copy/flowCopy";
+import { caseContextForAi } from "../../src/lib/case-system/caseFile/aiContext";
+import { factLinesForAi } from "../../src/lib/case-system/caseFile/aiContext/savedCase";
+import { researchCaseContext, researchContextLines } from "../../src/lib/case-system/caseFile/aiCaseContext";
+import { payerOf } from "../../src/lib/case-system/caseFile/flowAnswers";
+import { namedAsBusiness } from "../../src/lib/case-system/caseFile/readingStated";
+import { extraAnswerId } from "../../src/lib/case-system/flow/storyStated";
+import { claimsOf } from "../../src/lib/case-system/caseFile/amounts";
+import { writeAnswer, writeChange, type CaseWriteRecovery } from "../../app/_components/caseWrite";
+import { fillForm } from "../../src/lib/case-system/forms/formMap";
+import { FORM_10A } from "../../src/lib/case-system/forms/maps/form10A";
+import { FORM_BOX_WHY } from "../../src/lib/case-system/copy/formBoxCopy";
+import { getCaseValues } from "../../app/api/generate-form/route";
 import { describedAsYours, otherPartyOf } from "../../src/lib/case-system/caseFile/otherParty";
 
 let failed = 0;
@@ -71,12 +90,20 @@ check("2. a quote the story does not hold is rejected", why(STORY, { fact: "amou
 check("2. spacing, quote marks and case are not differences", why(STORY, { fact: "amount", value: "$4,000", quote: "MY  neighbour borrowed $4,000" }) === "kept");
 check("3. an amount the quote does not write is rejected", why(STORY, { fact: "amount", value: "$4,500", quote: "my neighbour borrowed $4,000 from me" }) === "value not in the quote");
 check("3. an amount the quote writes is kept", why(STORY, { fact: "amount", value: "4000", quote: "my neighbour borrowed $4,000 from me" }) === "kept");
-check("3. a date the quote does not write is rejected", why(STORY, { fact: "whenHappened", value: "2026-03-04", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "value not in the quote");
+// The owner's note of 9 Dec 2026: the reading understands the story as a person does; its value is kept when grounded by
+// its quote (in the story word for word), and what the story does not support is rejected.
+check("3. a date the reading works out from the story is kept (\"the day before\" a written date)", why(STORY, { fact: "whenHappened", value: "2026-03-02", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "kept");
+check("3. words that are not a date are never a date (\"after two weeks\")", why(STORY, { fact: "whenHappened", value: "after two weeks", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "value not in the quote");
 check("3. a date the quote writes is kept", why(STORY, { fact: "whenHappened", value: "2026-03-03", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "kept");
+// One date per date fact (full run 48392844788, story 1: "March 2026; refund demand sent on 2026-04-20" asked the day again).
+const KITCHEN = "In March 2026 I paid them a $12,500 deposit by e-transfer. On April 20, 2026 I sent them a demand letter by email.";
+check("3. two dates in one date fact are never kept as its value", why(KITCHEN, { fact: "whenHappened", value: "March 2026; refund demand sent on 2026-04-20", quote: "In March 2026 I paid them a $12,500 deposit by e-transfer." }) !== "kept");
+check("3. the month alone is kept", why(KITCHEN, { fact: "whenHappened", value: "March 2026", quote: "In March 2026 I paid them a $12,500 deposit by e-transfer." }) === "kept");
 check("3. a yes/no fact answered with other words is rejected", why(STORY, { fact: "defenceFiled", value: "probably not", quote: "He has not paid anything." }) === "value not in the quote");
 // Main's rule, kept in B0 part 1 (the owner's answer 2, the model's wording with the story's sentence as its source, lands
 // with the review page in part 3: see readingStated.ts valueInQuote).
-check("3. words with a word the quote lacks are rejected (the value adds to the story)", why(STORY, { fact: "evidence", value: "the messages and a signed contract", quote: "I texted him twice and I have the messages." }) === "value not in the quote");
+check("3. words in the reading's own understanding are kept when their quote is the story's", why(STORY, { fact: "evidence", value: "text messages to him", quote: "I texted him twice and I have the messages." }) === "kept");
+check("3. an amount the story's figures do not give is rejected (an invented figure)", why(STORY, { fact: "amount", value: "$9,999", quote: "my neighbour borrowed $4,000 from me" }) === "value not in the quote");
 check("3. words whose quote is not in the story are rejected", why(STORY, { fact: "evidence", value: "the messages", quote: "I emailed him twice and I have the messages." }) === "quote not in the story");
 check("3. words the quote holds are kept", why(STORY, { fact: "evidence", value: "the messages", quote: "I texted him twice and I have the messages." }) === "kept");
 const twice = checkedStated([{ fact: "amount", value: "$4,000", quote: "my neighbour borrowed $4,000 from me" }, { fact: "amount", value: "$4,000", quote: "I want my $4,000 back." }], STORY);
@@ -129,7 +156,7 @@ const recordMissing = (stated: unknown[], missing: unknown[]) => {
 const unclearAmount = recordMissing([], ["amount", "not-a-fact"]);
 check("8. an amount the story states is still held when the reading marks it unclear (a stated fact is never asked)", /4,?000/.test(String(unclearAmount.amount?.value ?? "")) && Boolean(storyReadOf(unclearAmount).amount), JSON.stringify(unclearAmount.amount));
 check("8. the unclear list keeps only ids of the fact list", JSON.stringify(unclearAmount.readUnclear) === JSON.stringify(["amount"]), JSON.stringify(unclearAmount.readUnclear));
-check("8. with nothing marked unclear, the rules reader still reads it", Boolean(storyReadOf(recordMissing([], [])).amount));
+check("8. with nothing marked unclear, the rules reader still reads it (reading first, rules second: owner, 8 Dec 2026)", Boolean(storyReadOf(recordMissing([], [])).amount));
 
 // 9. The Libel and Slander Act's notice and time limit only for a newspaper or a broadcast (site owner, 2 Dec 2026; s. 7):
 // the reading's checked yes/no reaches page 2's results (scResults reads it from the record), a private message never.
@@ -229,7 +256,7 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   const LONG = "In October 2026 I started a Small Claims case in Peterborough against my former roommate, Test Dale Morrow, for $1,800 for a TV he broke and for the cost of cleaning the carpet afterwards.";
   const QUOTE = "for $1,800 for a TV he broke and for the cost of cleaning the carpet afterwards";
   const long = checkedStated([{ fact: "wants", value: "TV he broke, $1,800", quote: QUOTE }], LONG).kept[0];
-  check("12. a long sentence is never held whole: a value not written word for word holds its checked quote", Boolean(long) && LONG.split(/\s+/).length > HELD_SENTENCE_WORDS && heldValueOf(long!, LONG) === QUOTE, long ? heldValueOf(long, LONG) : "not kept");
+  check("12. a value not written word for word is held in the reading's own words (its quote kept as the source), never a whole sentence", Boolean(long) && LONG.split(/\s+/).length > HELD_SENTENCE_WORDS && heldValueOf(long!, LONG) === "TV he broke, $1,800" && long!.quote === QUOTE, long ? heldValueOf(long, LONG) : "not kept");
 }
 {
   const KITCHEN = "I hired Test Brightline Kitchens to renovate my kitchen in Ottawa. In March 2026 I paid them a $12,500 deposit by e-transfer. They never started the work.";
@@ -247,7 +274,7 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   const totalOf = (line: string, signedIn = true) => withStoryStated({ ...caseFileOf(null), storyText: FALL }, { story: FALL, reading: { facts: [{ label: "Total sought", value: line }] } as never, signedIn });
   const added = totalOf("$5,468.45, including $5,000 for pain and suffering");
   const sentence = "I want to claim $5,000 for pain and suffering, $450 lost wages and $18.45 for medicine.";
-  check("13. a total the story's own amounts add up to is held, in the story's own sentence", added.amount?.value === "$5,468.45" && added.amount?.source?.kind === "story" && (added.amount?.source as { quote?: string } | undefined)?.quote === sentence, JSON.stringify(added.amount));
+  check("13. a total the story's own amounts add up to is held, in the story's own sentence", added.amount?.value === 5468.45 && slotText(added.amount, (iso) => iso) === "$5,468.45" &&added.amount?.source?.kind === "story" && (added.amount?.source as { quote?: string } | undefined)?.quote === sentence, JSON.stringify(added.amount));
   check("13. page 1 reads the same total from the record", storyReadOf(added).amount?.value === "$5,468.45", JSON.stringify(storyReadOf(added).amount));
   const madeUp = totalOf("$7,777.77");
   check("13. a total the story's amounts do not add up to is never held", !madeUp.amount?.value && !madeUp.readStated?.amount && !storyReadOf(madeUp).amount, JSON.stringify(madeUp.amount));
@@ -269,7 +296,9 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   const year = checkedStated([{ fact: "amount", value: "2026", quote: "i started work on november3 2026 and we signed" }], B0);
   check("14. a year beside a month is never an amount", year.kept.length === 0);
   const noMoney = checkedStated([{ fact: "amount", value: "$32", quote: "we finished the 32 tiles on the floor" }], "we finished the 32 tiles on the floor and left.");
-  check("14. a bare figure in a quote that says nothing of money is never an amount", noMoney.kept.length === 0);
+  check("14. a figure the story gives is the reading's to understand (32 tiles as an amount is the reading's call, confirmed by the person)", noMoney.kept.length === 1);
+  const notGiven = checkedStated([{ fact: "amount", value: "$320", quote: "we finished the 32 tiles on the floor" }], "we finished the 32 tiles on the floor and left.");
+  check("14. a figure the story never gives, nor follows from its figures, is never an amount", notGiven.kept.length === 0);
   // The kind: written only when the reading names exactly one; several wait for the person (full run 48231823936 on #713:
   // taking the first of several made story 13 WRONG; two readings each of stories 13 and 15, 9 Dec 2026, showed no order
   // rule right for both). Real kinds on the site's list, so the check cannot pass by a kind being filtered out.
@@ -294,10 +323,18 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
   check("15. the contract price and the money paid are held as figures, each with its story quote", figures.storyStated?.contractPrice?.value === "$6,000" && figures.storyStated?.amountPaid?.value === "$2,000" && B0.includes(figures.storyStated?.contractPrice?.quote ?? "@") && B0.includes(figures.storyStated?.amountPaid?.quote ?? "@"), JSON.stringify(figures.storyStated));
   // Page 1 writes what the story states as the person's answers (storyAnswers); page 2 and the case page list the record.
   const afterPageOne = { ...figures, answers: { ...(figures.answers ?? {}), ...storyAnswers(figures) } };
-  const shownOnPageTwo = reviewLines(afterPageOne).filter((line) => line.kind === "extra").map((line) => `${UNDERSTOOD_EXTRA_LABELS[(line as { fact: keyof typeof UNDERSTOOD_EXTRA_LABELS }).fact]}: ${(line as { words: string }).words}`);
-  check("15. page 2 lists \"Contract price: $6,000\" and \"Paid so far: $2,000\"", shownOnPageTwo.includes("Contract price: $6,000") && shownOnPageTwo.includes("Paid so far: $2,000"), JSON.stringify(shownOnPageTwo));
+  // The label each line shows (story b0's deposit, paid to the person: "Paid to you", the site owner's decision of 9 Dec 2026).
+  const shownOnPageTwo = reviewLines(afterPageOne).flatMap((line) => (line.kind === "extra" ? [`${line.label}: ${line.words}`] : []));
+  check("15. page 2 lists \"Contract price: $6,000\" and \"Paid to you: $2,000\"", shownOnPageTwo.includes("Contract price: $6,000") && shownOnPageTwo.includes("Paid to you: $2,000"), JSON.stringify(shownOnPageTwo));
+  // Decision 1 (9 Dec 2026): the amount paid shows the story sentence it was read from, so who paid whom is clear.
+  const paidSource = (reviewLines(afterPageOne).find((line) => line.kind === "extra" && line.fact === "amountPaid") as { source?: string } | undefined)?.source;
+  const paidSourceCase = heldExtraLines(afterPageOne).find((line) => line.fact === "amountPaid")?.source;
+  check("15. the amount paid carries its story sentence on page 2 and the case page, the same sentence", Boolean(paidSource) && paidSource === paidSourceCase && /she gave me 2000 to start the job as a deposit/i.test(paidSource ?? ""), JSON.stringify({ paidSource, paidSourceCase }));
+  const b0Paid = reviewLines(afterPageOne).find((line) => line.kind === "extra" && line.fact === "amountPaid") as { label?: string } | undefined;
+  check("22. decision: story b0's own story shows \"Paid to you\" (the other side paid the person)", b0Paid?.label === "Paid to you", JSON.stringify(b0Paid));
+  check("15. a figure with no source rule shows no sentence (the contract price)", !(reviewLines(afterPageOne).find((line) => line.kind === "extra" && line.fact === "contractPrice") as { source?: string } | undefined)?.source);
   const shownOnCasePage = heldExtraLines(afterPageOne).map((line) => `${line.label}: ${line.value}`);
-  check("15. the case page lists the same two lines in the same words", shownOnCasePage.includes("Contract price: $6,000") && shownOnCasePage.includes("Paid so far: $2,000"), JSON.stringify(shownOnCasePage));
+  check("15. the case page lists the same two lines in the same words", shownOnCasePage.includes("Contract price: $6,000") && shownOnCasePage.includes("Paid to you: $2,000"), JSON.stringify(shownOnCasePage));
   const invented = figureRecord([{ fact: "contractPrice", value: "6500", quote: PRICE_QUOTE }, { fact: "amountPaid", value: "2026", quote: "i started work on november3 2026 and we signed" }]);
   check("15. a figure its quote does not write, or a year, is never held", !invented.storyStated?.contractPrice && !invented.storyStated?.amountPaid, JSON.stringify(invented.storyStated));
   // 16. B0, the site owner's answer 3 (8 Dec 2026): the other party with no name, in the story's words, the same on every
@@ -319,7 +356,9 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
     return withStoryStated(sided as typeof base, { story, reading: readingOfSections(held, story), signedIn: true });
   };
   const notMoney: [string, string][] = [["1504", "I paid for unit 1504 last spring."], ["15", "they charged 15% interest on it."], ["10234", "invoice 10234 was never paid."], ["416", "call me at 416 555 1234 about the money owed."], ["2019", "the 2019 truck I paid for broke down."], ["2023", "she paid me back in full 2023 and then stopped."]];
-  for (const [figure, sentence] of notMoney) check(`17. "${sentence}": ${figure} is never an amount`, why(sentence, { fact: "amountPaid", value: figure, quote: sentence }) === "value not in the quote");
+  // 9 Dec 2026: which figure is the money is the reading's understanding, grounded in the story; what stays is that a figure
+  // the story never gives (nor follows from its figures) is rejected, and a year after a time word is never one.
+  for (const [figure, sentence] of notMoney) check(`17. "${sentence}": ${Number(figure) * 7} (a figure the story never gives) is never an amount`, why(sentence, { fact: "amountPaid", value: String(Number(figure) * 7), quote: sentence }) === "value not in the quote");
   const both = "she paid a $500 deposit and still owes me 4000 for the job.";
   check("17. a bare amount beside a \"$\" figure is kept (\"... a $500 deposit and still owes me 4000\": 4000)", why(both, { fact: "amount", value: "4000", quote: both }) === "kept" && why(both, { fact: "amountPaid", value: "500", quote: both }) === "kept");
   const SUED = "They say I owe them 1800 for a TV I broke. The TV was already broken when I moved in. I want this thrown out.";
@@ -345,14 +384,368 @@ check("8. with nothing marked unclear, the rules reader still reads it", Boolean
     { fact: "wants", value: "Repayment of the unpaid $4,000 loan", quote: FIRST8 },
     { fact: "agreementTerms", value: "borrowed $4,000 from me on March 3, 2026 and promised to pay it back by June 1, 2026", quote: FIRST8 },
   ]);
-  check("18. a fact in the reading's own words never takes a sentence another fact holds (story 8: \"What was agreed\" keeps it)", !eight.readStated?.wants && /promised to pay it back/.test(String(eight.readStated?.agreementTerms?.value ?? "")), JSON.stringify(eight.readStated));
+  // 9 Dec 2026: the reading's own wording is held as it is, with its quote as the source, so no story sentence is shown
+  // under its label and none is shown twice.
+  check("18. a fact in the reading's own words is held in those words, never as the story sentence another fact holds (story 8)", eight.readStated?.wants?.value === "Repayment of the unpaid $4,000 loan" && /promised to pay it back/.test(String(eight.readStated?.agreementTerms?.value ?? "")) && !String(eight.readStated?.wants?.value).includes("My neighbour"), JSON.stringify(eight.readStated));
   const eightOwn = recordOf(STORY8, [{ fact: "wants", value: "the money", quote: "I texted him twice asking for the money" }, { fact: "agreementTerms", value: "borrowed $4,000 from me on March 3, 2026 and promised to pay it back by June 1, 2026", quote: FIRST8 }]);
   check("18. a fact in the story's own words is kept beside it", eightOwn.readStated?.wants?.value === "the money", JSON.stringify(eightOwn.readStated));
+
+  // 19. Decision 2 (site owner, 9 Dec 2026): whether the other side is a person or a company, read when the story makes it
+  // clear (a pronoun; a business name or word), with its quote; asked only otherwise.
+  const SHE = "she said she is not happy with the look of the toiles but there is nothing wrong with them and she picked them.";
+  check("19. story b0: \"she said ...\" makes the other side a person", why(B0, { fact: "otherPartyKind", value: "person", quote: SHE }) === "kept");
+  check("19. a quote that does not show it is never kept (\"company\" from \"she said ...\")", why(B0, { fact: "otherPartyKind", value: "company", quote: SHE }) !== "kept");
+  check("19. a business word shows a company, and a value that is neither is never kept", kindShownBy("company", "I hired TEST Fakebuild Contracting Inc. to renovate my kitchen") && !kindShownBy("maybe", "she said so"));
+
+  // 20. The everywhere review of #715 (a separate agent, 9 Dec 2026): each value it proved kept wrongly once the word
+  // checks were removed. The quote must support the value (grounding), never by matching the value's own words.
+  check("20. a year is never an amount (\"the 2019 truck I paid for\")", why("the 2019 truck I paid for broke down.", { fact: "amount", value: "2019", quote: "the 2019 truck I paid for broke down." }) !== "kept");
+  check("20. a number naming a thing is never an amount (\"unit 1504\")", why("I paid for unit 1504 last spring.", { fact: "amountPaid", value: "1504", quote: "I paid for unit 1504 last spring." }) !== "kept");
+  const PHONE_STORY = "Call me at 416 555 1234 any time. He owes me money.";
+  check("20. the parts of a phone number never add up to an amount", why(PHONE_STORY, { fact: "amount", value: "2205", quote: "He owes me money." }) !== "kept");
+  check("20. an amount whose quote is about something else is never kept (8000 quoting the tiles sentence)", why(B0, { fact: "amount", value: "8000", quote: "she said she is not happy with the look of the toiles" }) !== "kept");
+  check("20. an amount worked out from the story's figures, one of them in its quote, is kept (6000 - 2000 = 4000)", why(B0, { fact: "amountPaid", value: "4000", quote: "she gave me 2000 to start the job as a deposit" }) === "kept");
+  check("20. an impossible date is never kept (2026-02-30)", why(B0, { fact: "whenHappened", value: "2026-02-30", quote: "i started work on november3 2026" }) !== "kept");
+  check("20. a date far from every date the story writes is never kept (1999-01-01)", why(B0, { fact: "whenHappened", value: "1999-01-01", quote: "she said she is not happy with the look of the toiles" }) !== "kept");
+  check("20. a date the story fixes from another is kept (\"the day before\" November 3: 2026-11-02)", why(B0, { fact: "whenHappened", value: "2026-11-02", quote: "we signed a contract the day before for the amount of 6000 to complete bathroom renovations." }) === "kept");
+  check("20. words that share nothing with their quote are never kept", why(B0, { fact: "wants", value: "punitive damages of $1,000,000 and an apology", quote: "she said she is not happy with the look of the toiles" }) !== "kept");
+  check("20. a words value of more than 40 words is never kept", why(B0, { fact: "wants", value: `${"the money they owe me ".repeat(9)}now`, quote: "they refuse to pay me the 4000 they owe me" }) !== "kept");
+  const SUED_TV = "They say I owe them $1,800 for a TV I broke. I want this thrown out. The TV was already broken.";
+  const suedTv = recordOf(SUED_TV, [{ fact: "amount", value: "1800", quote: "They say I owe them $1,800 for a TV I broke." }, { fact: "wants", value: "to be paid $1,800 for the TV", quote: "The TV was already broken." }], "responding");
+  check("20. the person being sued: an outcome naming the claim's figure is never theirs", suedTv.wants.state !== "answered" || !/1,?800/.test(String(suedTv.wants.value ?? "")), JSON.stringify(suedTv.wants));
+  check("20. a business suffix rules out \"a person\" (\"ABC Renovations Inc. ... he\")", !kindShownBy("person", "I hired ABC Renovations Inc. and he never finished the job"));
+  check("20. \"co-worker\" is not a company", !kindShownBy("company", "My co-worker took my bike and never gave it back"));
+  const PAID_SAME = "I paid my contractor Bob Testbuilder $3,000 as a deposit on May 1, 2026 to redo my kitchen. He never came back.";
+  const FIRST_PAID = "I paid my contractor Bob Testbuilder $3,000 as a deposit on May 1, 2026 to redo my kitchen.";
+  // A contract kind, so "What was agreed" applies and is listed (the reviewer's case).
+  const paidHeld = { story: { text: PAID_SAME }, home: { readFrom: PAID_SAME, understood: { understanding: { stated: [{ fact: "agreementTerms", value: FIRST_PAID, quote: FIRST_PAID }, { fact: "amountPaid", value: "3000", quote: FIRST_PAID }], missing: [], kinds: ["sc-claim-contractor-took-deposit-and-left"] } } } };
+  const paidSame = withStoryStated(caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000620", courtPath: "small-claims", revision: "r", sections: paidHeld } as unknown as Checkpoint), { story: PAID_SAME, reading: readingOfSections(paidHeld, PAID_SAME), signedIn: true });
+  // As page 2 has it after page 1: the story's answers saved (the record rebuilt from them holds the slot as known).
+  const paidSameAfter = { ...paidSame, agreementTerms: { ...paidSame.agreementTerms, confirmed: true }, answers: { ...(paidSame.answers ?? {}), ...storyAnswers(paidSame) } };
+  check("20. (the case above lists \"What was agreed\" with that sentence)", reviewLines(paidSameAfter).some((line) => line.kind === "slot" && line.fact === "agreementTerms"), JSON.stringify(reviewLines(paidSameAfter).map((line) => line.fact)));
+  const twiceOnTwo = (reviewLines(paidSameAfter).find((line) => line.kind === "extra" && line.fact === "amountPaid") as { source?: string } | undefined)?.source;
+  check("20. a figure's sentence is not shown again when another line already shows it (page 2)", !twiceOnTwo, String(twiceOnTwo));
+  const changed = { ...afterPageOne, answers: { ...(afterPageOne.answers ?? {}), amountPaid: "$1,500" } };
+  const changedSource = (reviewLines(changed).find((line) => line.kind === "extra" && line.fact === "amountPaid") as { source?: string } | undefined)?.source;
+  check("20. a figure the person changed shows no story sentence beside it", !changedSource, String(changedSource));
 
   // Site owner, 8 Dec 2026: a money sentence that names a lone year takes the sum as the figure, never the year.
   const YEAR_STORY = "in 2024 she paid me $500 and then stopped. in 2024 she paid me 500 more and then stopped again.";
   for (const quote of ["in 2024 she paid me $500", "in 2024 she paid me 500 more"]) {
     check(`15. "${quote}": the figure is 500, never the year 2024`, why(YEAR_STORY, { fact: "amountPaid", value: "500", quote }) === "kept" && why(YEAR_STORY, { fact: "amountPaid", value: "2024", quote }) === "value not in the quote");
+  }
+}
+
+// 21. NOTHING THE AI FILLED IS THE PERSON'S FACT UNTIL THEY CONFIRM IT (site owner, 9 Dec 2026, #715 part 3). Fails when a form
+// box or a deadline uses a value read from the story that the person has not confirmed on "Your case, together", or a date
+// the reading worked out; passes when the confirmed or typed value is used.
+{
+  const AMOUNT_Q = "sc-amount-claimed";
+  const WHEN_Q = "sc-orient-when-happened";
+  const at = (builder: Record<string, unknown>): Checkpoint => ({ version: 1, flowId: "00000000-0000-4000-8000-000000000621", courtPath: "small-claims", revision: "r21", sections: { story: { text: "I signed a contract with Dana on November 2, 2026. She owes me $4,000." }, situation: { started: "me" }, builder } } as unknown as Checkpoint);
+  const written = { [AMOUNT_Q]: { value: "4000", quote: "She owes me $4,000." }, [WHEN_Q]: { value: "2026-11-02", quote: "I signed a contract with Dana on November 2, 2026." }, [COURT_OFFICE_QUESTION]: { value: "Toronto", quote: "I will file in Toronto." } };
+  const answersOf = { [AMOUNT_Q]: "4000", [WHEN_Q]: "2026-11-02", [COURT_OFFICE_QUESTION]: "Toronto" };
+  const dayQuestions = (file: ReturnType<typeof caseFileOf>) => withCaseFileDates({}, file, fullDayIn);
+  const pendingFile = caseFileOf(at({ initialAnswers: answersOf, storyHeld: written }));
+  const pendingCtx = formContextOfFile(pendingFile, []);
+  check("21. a story amount not yet confirmed fills no form box (ctx.amount is null)", pendingCtx.amount === null, String(pendingCtx.amount));
+  check("21. a story date not yet confirmed counts no deadline", !Object.values(dayQuestions(pendingFile)).includes("2026-11-02"), JSON.stringify(dayQuestions(pendingFile)));
+  check("21. a story court office not yet confirmed fills no form box", !courtOfficeOf(pendingCtx.file).held && (pendingCtx.pendingAnswers ?? []).includes(COURT_OFFICE_QUESTION), JSON.stringify(pendingCtx.pendingAnswers));
+  check("21. a pending fact is still held, so it is never asked again (page 1)", pendingFile.amount.state === "answered" && !missingFacts(pendingFile, "questions").some((item) => item.field === AMOUNT_Q));
+  check("21. page 2 marks it \"from your story, not yet confirmed\" with its quote", reviewLines(pendingFile).some((line) => line.kind === "slot" && line.fact === "amount" && line.pending?.quote === "She owes me $4,000."));
+  check("21. the words say so", storyNotesForPage().pending({ quote: "She owes me $4,000." }).includes("from your story, not yet confirmed") && storyNotesForPage().pending({ quote: "We signed the day before.", workedOut: true }).startsWith("(worked out from:"));
+  // A story sentence is quoted once on a page (full run 48374682976 on 41db6cb6: story 4's sentence quoted four times on page 2 and the case page).
+  {
+    const FRIDGE = "In May 2026 I paid Testfix Appliance Repair Ltd. $1,850 to fix my fridge.";
+    const page = storyNotesForPage();
+    const shown = [page.pending({ quote: FRIDGE }), page.pending({ quote: FRIDGE }), page.pending({ quote: FRIDGE }), page.pending({ quote: FRIDGE })];
+    check("21. four lines read from one sentence quote it once on the page; the others still say \"from your story, not yet confirmed\"", shown.join(" ").split("Testfix Appliance").length - 1 === 1 && shown.every((note) => note.includes("from your story, not yet confirmed")), JSON.stringify(shown));
+    const later = storyNotesForPage();
+    const parts = [later.pending({ quote: "I paid $1,850. I want my $1,850 back." }), later.pending({ quote: "I want my $1,850 back." }), later.pending({ quote: "I paid $1,850. She never came." })];
+    check("21. a sentence already quoted is dropped from a longer quote, and a new one is still quoted", !parts[1].includes("want my") && parts[2].includes("She never came") && !parts[2].includes("I paid $1,850"), JSON.stringify(parts));
+    const worked = storyNotesForPage();
+    const dated = [worked.pending({ quote: "we signed a contract the day before." }), worked.pending({ quote: "we signed a contract the day before.", workedOut: true })];
+    check("21. a worked-out date whose sentence is already quoted still says \"worked out\"", dated[1].includes("worked out from your story, not yet confirmed"), JSON.stringify(dated));
+    const says = storyNotesForPage();
+    check("21. the story's sentence beside a confirmed figure is quoted once too", says.says("She gave me 2000.") !== null && says.says("She gave me 2000.") === null);
+    check("21. each page starts fresh: a second page quotes the sentence again", storyNotesForPage().pending({ quote: FRIDGE }).includes("Testfix"));
+    // A fact held in the story's own sentence is never quoted again beside itself (judge on 61c9dce6, story 1's evidence line).
+    const LETTER = "On April 20, 2026 I sent them a demand letter by email asking for the deposit back within 14 days, and they never replied.";
+    const own = storyNotesForPage();
+    const ownNote = own.pending({ quote: LETTER }, LETTER);
+    check("21. a line that shows the story's own sentence is not followed by the same sentence quoted", !ownNote.includes("demand letter") && ownNote.includes("from your story, not yet confirmed"), ownNote);
+    // Words another part of the page quotes first (the other party's suggestion; full run 48392844788, stories 8 and 8b).
+    const withSuggestion = storyNotesForPage();
+    withSuggestion.seen("I lent my friend Alex Testwood $3,000 in January 2026.");
+    const afterSuggestion = withSuggestion.pending({ quote: "I lent my friend Alex Testwood $3,000 in January 2026. He promised to repay me by April 30, 2026 and hasn't paid." }, "$3,000");
+    check("21. a sentence the suggestion above already quotes is not quoted again; the next sentence still is", !afterSuggestion.includes("Alex Testwood") && afterSuggestion.includes("He promised"), afterSuggestion);
+    check("21. a short figure shown on its line never hides a longer sentence's quote", storyNotesForPage().pending({ quote: "I want my $12,500 deposit back." }, "$12,500").includes("deposit back"));
+    // A sentence made of pieces the page already quoted (judge on 3d153062, story b0's agreement line).
+    const pieces = storyNotesForPage();
+    pieces.pending({ quote: "i started work on november3 2026" }, "November 3, 2026");
+    pieces.pending({ quote: "we signed a contract the day before for the amount of 6000 to complete bathroom renovations." }, "A signed contract");
+    const whole = pieces.pending({ quote: "i started work on november3 2026 and we signed a contract the day before for the amount of 6000 to complete bathroom renovations.", workedOut: true }, "A contract signed on November 2, 2026, for $6,000");
+    check("21. a sentence made of two pieces already quoted is not quoted again", whole === storyNoteWithoutQuote({ quote: "x", workedOut: true }), whole);
+    const partly = storyNotesForPage();
+    partly.pending({ quote: "i started work on november3 2026" });
+    const more = partly.pending({ quote: "i started work on november3 2026 and the client paid me a deposit of 2000." });
+    check("21. a sentence with more than a joining word beyond the pieces is still quoted", more.includes("deposit of 2000"), more);
+    // A QUOTE NEVER DISAPPEARS (everywhere review of 4b1c003b): a different sentence is quoted even when its letters sit
+    // inside one already quoted, and a sentence that adds one word of its own is quoted.
+    const vanish = (first: string, second: string, shown = "") => { const page = storyNotesForPage(); page.pending({ quote: first }); return page.pending({ quote: second }, shown); };
+    check("21. \"I paid $500.\" is quoted after \"I paid $5000 for the roof.\"", vanish("I paid $5000 for the roof.", "I paid $500.", "$500").includes("I paid $500."));
+    check("21. \"He refused.\" is quoted after \"She refused to pay.\"", vanish("She refused to pay.", "He refused.").includes("He refused."));
+    check("21. a sentence adding a word of its own (\"late\") is quoted", vanish("The contractor finished the work.", "The contractor finished the work late.").includes("work late"));
+    check("21. \"I paid $500.\" is quoted after \"I paid $500,000 for the house.\" (a comma inside a number is no word break)", vanish("I paid $500,000 for the house.", "I paid $500.", "$500").includes("I paid $500."));
+    check("21. \"$4,000\" and \"$4000\" are one figure: the same sentence is not quoted twice", vanish("She owes me $4,000 for the work.", "She owes me $4000 for the work.") === storyNoteWithoutQuote({ quote: "x" }));
+    // The claim against the person, which "Yes, this is right" does not confirm, keeps the site's "(the story says …; not
+    // confirmed yet)" and never promises the Yes path (second review of 13ee1dde).
+    const offeredPage = storyNotesForPage();
+    const offeredNote = offeredPage.offered("She says I owe her $1,000.", "$1,000");
+    check("21. a figure Yes does not confirm is noted \"the story says … not confirmed yet\", quoted once", offeredNote === STORY_OFFERED("She says I owe her $1,000.") && offeredPage.offered("She says I owe her $1,000.") === STORY_OFFERED("") && !offeredNote.includes(STORY_NOT_CONFIRMED("").slice(1, -1)), offeredNote);
+    check("21. the same sentence with a comma or not is still the one sentence", vanish("On March 3, 2026 my neighbour borrowed $4,000.", "On March 3 2026 my neighbour borrowed $4,000.") === storyNoteWithoutQuote({ quote: "x" }));
+    // The step card under the held lines (judge on 3d153062, story 11): a sentence a held line quotes is not quoted again.
+    const REBECCA = "Rebecca did not file a defence; she has been noted in default.";
+    check("21. the step card does not quote a sentence a held line above quotes", storyNotesBelowHeldLines({ storyPendingAnswers: { q: { quote: REBECCA } } }).quote(REBECCA) === "" && storyNotesBelowHeldLines({ defendantFiled: { storyPending: { quote: REBECCA } } }).quote(REBECCA) === "");
+    check("21. with nothing held, the step card quotes its sentence", storyNotesBelowHeldLines({}).quote(REBECCA) === REBECCA && storyNotesBelowHeldLines(null).quote(REBECCA) === REBECCA);
+    // THE GUARD: no page quotes a story sentence its own way. Only the note-maker calls the quoting words (a new copy fails).
+    const OWN_QUOTING = /\b(?:STORY_NOT_CONFIRMED|STORY_SAYS|STORY_OFFERED|WORKED_OUT_FROM)\s*\(/;
+    const allowed = new Set(["src/lib/case-system/flow/storyNotes.ts", "src/lib/case-system/copy/flowCopy.ts"]);
+    const sourceFiles = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
+      const full = `${dir}/${name}`;
+      if (name === "node_modules" || name.startsWith(".")) return [];
+      return statSync(full).isDirectory() ? sourceFiles(full) : /\.tsx?$/.test(name) ? [full] : [];
+    });
+    const ownQuoting = [...sourceFiles("app"), ...sourceFiles("src")].filter((file) => !allowed.has(file) && OWN_QUOTING.test(readFileSync(file, "utf8")));
+    check("21. no page quotes a story sentence its own way: only flow/storyNotes.ts calls STORY_NOT_CONFIRMED, STORY_SAYS or WORKED_OUT_FROM", ownQuoting.length === 0, ownQuoting.join(", "));
+    // Nor in its own literal words (everywhere review of 4b1c003b: "(the story says: “…”; not confirmed yet)" written in
+    // CaseTogether and CaseFilePanel). Comments are not the page, so they are left out.
+    const LITERAL_QUOTING = /\(the story says[:\s]/;
+    const literalQuoting = [...sourceFiles("app"), ...sourceFiles("src")].filter((file) => !allowed.has(file) && readFileSync(file, "utf8").split("\n").some((line) => !/^\s*(?:\/\/|\*|\/\*)/.test(line) && LITERAL_QUOTING.test(line)));
+    check("21. no page writes \"(the story says …\" itself: the note-maker words it", literalQuoting.length === 0, literalQuoting.join(", "));
+    // The claim against the person, which "Yes" does not confirm, is never noted "not yet confirmed" (which promises the Yes
+    // path): every line that shows an offered claim against calls notes.offered (third review of ec808dd4, 4a).
+    const againstPages = ["app/builder/_flow/CaseTogether.tsx", "app/cases/_components/CaseFilePanel.tsx", "app/cases/[id]/case-file/page.tsx"];
+    const againstWrong = againstPages.filter((file) => {
+      const lines = readFileSync(file, "utf8").split("\n").filter((line) => /against\.confirmed \?/.test(line));
+      return lines.length === 0 || lines.some((line) => !/notes\.offered\(/.test(line.slice(line.indexOf("against.confirmed ?"))));
+    });
+    check("21. the claim against the person, when only offered, is noted by notes.offered on page 2, the case page and the case-file page", againstWrong.length === 0, againstWrong.join(", "));
+    // The dates box: a day waiting for "Yes" is never kept or counted from the story's hints or the picture (everywhere
+    // review of 4b1c003b, finding 2). Its story dates are built in one place, and that place leaves out the waiting days.
+    const panel = readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8");
+    const storyDatesBlock = panel.slice(panel.indexOf("const storyDates = useMemo("), panel.indexOf("const withStoryDates"));
+    const heldBackBuild = panel.slice(panel.indexOf("const waitingIds"), panel.indexOf("const storyDates = useMemo("));
+    check("21. the step card's story dates leave out every day waiting for \"Yes\" and every day the person removed (storyDayWaiting, removed slots)", /storyDayWaiting\(file, id\)/.test(heldBackBuild) && /\.removed\)/.test(heldBackBuild) && /const heldBackIds = \[\.\.\.waitingIds, \.\.\.removedIds\]/.test(heldBackBuild) && (storyDatesBlock.match(/!heldBackIds\.includes\(id\)/g) ?? []).length === 2 && (panel.match(/const storyDates = /g) ?? []).length === 1);
+  }
+  const confirmedFile = caseFileOf(at({ initialAnswers: answersOf, storyHeld: {} }));
+  const confirmedCtx = formContextOfFile(confirmedFile, []);
+  check("21. once confirmed (\"Yes, this is right\" clears the marks), the amount fills its box", confirmedCtx.amount === 4000, String(confirmedCtx.amount));
+  check("21. once confirmed, the date counts", Object.values(dayQuestions(confirmedFile)).includes("2026-11-02"), JSON.stringify(dayQuestions(confirmedFile)));
+  check("21. once confirmed, the court office fills its box", courtOfficeOf(confirmedCtx.file).held);
+  const typedFile = caseFileOf(at({ initialAnswers: { ...answersOf, [AMOUNT_Q]: "5000" }, storyHeld: written }));
+  check("21. a value the person changed is theirs at once (the story's mark no longer matches)", formContextOfFile(typedFile, []).amount === 5000 && !typedFile.amount.storyPending);
+  // THE REAL SAVE PATH (everywhere review of #715, 9 Dec 2026, finding 1): page 1 writes through the one writer
+  // (app/_components/caseWrite.ts writeAnswer), which also puts each slot fact in the change record; the record is
+  // applied after page 1's answers and rebuilt every slot without its mark, so the story amount filled the form box and
+  // the story date counted a deadline. Fails when a record applied after page 1's answers takes the mark away.
+  const realMarks = { ...written, "sc-orient-dispute-category": { value: "sc-claim-homeowner-wont-pay-contractor", quote: "I did some work for a client and they refuse to pay me." } };
+  const realAnswers = { ...answersOf, "sc-orient-dispute-category": "sc-claim-homeowner-wont-pay-contractor" };
+  const realWrite = (then?: (recovery: CaseWriteRecovery) => void) => {
+    const checkpoint = at({});
+    const sections = checkpoint.sections as unknown as Record<string, Record<string, unknown>>;
+    const recovery: CaseWriteRecovery = { read: (section, key) => sections[section]?.[key], put: (section, key, value) => { sections[section] = { ...(sections[section] ?? {}), [key]: value }; }, getReview: () => ({ checkpoint }), getSavedMaster: () => null };
+    // CaseQuestions.tsx's order: the marks (not the person's touch), then the answers.
+    writeAnswer(recovery, "builder", "storyHeld", realMarks, { touched: false });
+    writeAnswer(recovery, "builder", "initialAnswers", { ...realAnswers });
+    then?.(recovery);
+    return caseFileOf(checkpoint);
+  };
+  const written1 = realWrite();
+  const written1Ctx = formContextOfFile(written1, []);
+  check("21. real save path: the story amount fills no form box", written1Ctx.amount === null && Boolean(written1.amount.storyPending), JSON.stringify(written1.amount));
+  check("21. real save path: the story date counts no deadline", !Object.values(dayQuestions(written1)).includes("2026-11-02") && Boolean(written1.whenHappened.storyPending), JSON.stringify(dayQuestions(written1)));
+  check("21. real save path: the story kind is marked, and the AI is told so", Boolean(written1.claimKind.storyPending) && factLinesForAi(caseContextForAi(written1)).some((line) => /kind of claim/i.test(line) && line.includes(FROM_STORY_NOT_CONFIRMED)));
+  check("21. real save path: page 2 marks the amount, the date and the kind", ["amount", "whenHappened", "claimKind"].every((fact) => reviewLines(written1).some((line) => line.fact === fact && line.pending)), JSON.stringify(reviewLines(written1).filter((line) => line.pending).map((line) => line.fact)));
+  const confirmed1 = realWrite((recovery) => writeAnswer(recovery, "builder", "storyHeld", {}));
+  check("21. real save path: \"Yes, this is right\" makes them the person's (the amount fills its box, the date counts)", formContextOfFile(confirmed1, []).amount === 4000 && Object.values(dayQuestions(confirmed1)).includes("2026-11-02"), `${formContextOfFile(confirmed1, []).amount} ${JSON.stringify(dayQuestions(confirmed1))}`);
+  const changed1 = realWrite((recovery) => writeAnswer(recovery, "builder", "initialAnswers", { ...realAnswers, [AMOUNT_Q]: "5000" }));
+  check("21. real save path: an amount the person changed is theirs at once", formContextOfFile(changed1, []).amount === 5000 && !changed1.amount.storyPending && Boolean(changed1.whenHappened.storyPending), JSON.stringify(changed1.amount));
+  // Page 2's Change (ChangeAnswer.tsx, through writeChange): the slot is theirs, and its answer id is no longer pending
+  // anywhere (second review of #715, finding 6: the id stayed in storyPendingAnswers).
+  const changedOnTwo = realWrite((recovery) => writeChange(recovery, "amount", { state: "answered", value: "5000" }));
+  check("21. real save path: an amount changed with page 2's Change is theirs, and nothing still calls it pending", formContextOfFile(changedOnTwo, []).amount === 5000 && !changedOnTwo.amount.storyPending && !changedOnTwo.storyPendingAnswers?.[AMOUNT_Q] && Boolean(changedOnTwo.storyPendingAnswers?.[WHEN_Q]), JSON.stringify({ amount: changedOnTwo.amount, pending: changedOnTwo.storyPendingAnswers }));
+  // The generated court PDF (app/api/generate-form/route.ts getCaseValues) reads the case file on its own, not through
+  // formContextOfFile: a story amount, office or "what they want" not yet confirmed prints nothing (everywhere reviews of
+  // #715, findings 5 and 1). Fails when the PDF route fills a box from an unconfirmed story value.
+  const pdfStory = "I filed my claim in Toronto. She owes me $4,000 and I want it back.";
+  const pdfMaster = (storyHeld: unknown) => ({ intakeCheckpoint: { version: 1, flowId: "00000000-0000-4000-8000-000000000641", courtPath: "small-claims", revision: "00000000-0000-4000-8000-000000000642", sections: { story: { text: pdfStory }, situation: { started: "me" }, builder: { initialAnswers: { "sc-amount-claimed": "4000", [COURT_OFFICE_QUESTION]: "Toronto", "sc-remedy-sought": "I want it back" }, storyHeld } } }, intakeData: { courtPath: "small-claims", extra: { amountClaimed: "$4,000", goal: "I want it back", courtLocation: "Toronto" } } });
+  const pdfMarks = { "sc-amount-claimed": { value: "4000", quote: "She owes me $4,000 and I want it back." }, [COURT_OFFICE_QUESTION]: { value: "Toronto", quote: "I filed my claim in Toronto." }, "sc-remedy-sought": { value: "I want it back", quote: "She owes me $4,000 and I want it back." } };
+  const pdfPending = getCaseValues(pdfMaster(pdfMarks), "small-claims" as never) as unknown as Record<string, unknown>;
+  check("21. the generated PDF prints no story amount, court office or \"what they want\" not yet confirmed (never an older copy)", pdfPending.amountClaimed === "" && pdfPending.courtLocation === "" && pdfPending.requestedResult === "", JSON.stringify({ amount: pdfPending.amountClaimed, office: pdfPending.courtLocation, wants: pdfPending.requestedResult }));
+  const pdfConfirmed = getCaseValues(pdfMaster({}), "small-claims" as never) as unknown as Record<string, unknown>;
+  check("21. once confirmed, the generated PDF prints them", pdfConfirmed.amountClaimed !== "" && pdfConfirmed.courtLocation === "Toronto" && pdfConfirmed.requestedResult !== "", JSON.stringify({ amount: pdfConfirmed.amountClaimed, office: pdfConfirmed.courtLocation, wants: pdfConfirmed.requestedResult }));
+  // A date the reading worked out, not written in its quote.
+  const DAY_BEFORE = "I paid Dana a deposit on November 3, 2026, and we signed a contract the day before.";
+  const workedRecord = { ...caseFileOf(at({})), storyText: DAY_BEFORE } as ReturnType<typeof caseFileOf>;
+  const marks = storyHeldOf(workedRecord, { [WHEN_Q]: "2026-11-02" });
+  check("21. a day its quote does not write is marked worked out", marks[WHEN_Q]?.workedOut === true, JSON.stringify(marks));
+  check("21. \"the day before\" does not write the day; \"November 2, 2026\" does", !dateWrittenIn("we signed a contract the day before", "2026-11-02") && dateWrittenIn("I signed a contract with Dana on November 2, 2026.", "2026-11-02"));
+  // A day worked out inside words (story b0's "What was agreed", the reading against its key, 9 Dec 2026).
+  const B0_AGREED_QUOTE = "we signed a contract the day before for the amount of 6000 to complete bathroom renovations.";
+  check("21. a day worked out inside words is marked: \"A contract signed on November 2, 2026, …\" from \"the day before\"", dateWorkedOut("A signed contract dated November 2, 2026, for bathroom renovations costing $6,000", B0_AGREED_QUOTE));
+  check("21. words whose day the quote writes, or with no day, are not marked worked out", !dateWorkedOut("A contract signed on November 2, 2026", "I signed a contract with Dana on November 2, 2026.") && !dateWorkedOut("A signed renovation contract", B0_AGREED_QUOTE) && !dateWorkedOut("2026-11-02", "on November 2, 2026"));
+  const agreedKey = storyAnswerKey("agreementTerms");
+  const agreedMarks = storyHeldOf({ ...workedRecord, storyText: B0_AGREED_QUOTE } as typeof workedRecord, { [agreedKey]: "A signed contract dated November 2, 2026, for bathroom renovations costing $6,000" });
+  check("21. the held agreement with a worked-out day carries the mark page 2 shows \"worked out from\"", agreedMarks[agreedKey]?.workedOut === true, JSON.stringify(agreedMarks));
+  const workedFile = caseFileOf(at({ initialAnswers: { [WHEN_Q]: "2026-11-02" }, storyHeld: { [WHEN_Q]: { value: "2026-11-02", quote: "we signed a contract the day before", workedOut: true } } }));
+  check("21. a worked-out date not confirmed counts no deadline", !Object.values(dayQuestions(workedFile)).includes("2026-11-02") && workedFile.whenHappened.storyPending?.workedOut === true);
+  // Never asked twice (full run 48382773729: the step's dates box asked the day the story gave, on page 2 and the case page).
+  check("21. the step's dates box holds a story day waiting for \"Yes\": not asked, shown as held", storyDayWaiting(workedFile, "case-date-act-or-omission")?.fact === "whenHappened");
+  const dayConfirmed = caseFileOf(at({ initialAnswers: { [WHEN_Q]: "2026-11-02" }, storyHeld: {} }));
+  check("21. once confirmed it is an ordinary held day (counted, nothing waiting)", storyDayWaiting(dayConfirmed, "case-date-act-or-omission") === null && Object.values(dayQuestions(dayConfirmed)).includes("2026-11-02"));
+  const roughFile = caseFileOf(at({ initialAnswers: { [WHEN_Q]: "March 2026" }, storyHeld: { [WHEN_Q]: { value: "March 2026", quote: "In March 2026 I paid them." } } }));
+  check("21. a rough time from the story is not a waiting day: its own line asks the exact day once", storyDayWaiting(roughFile, "case-date-act-or-omission") === null);
+  // Judge readers on c967e204, story 26: page 1 held the served day in words ("November 20, 2026"), the waiting test read
+  // only "2026-11-20", and the step card asked for the day again. Fails when a full day in words is not seen as waiting.
+  const wordedFile = caseFileOf(at({ initialAnswers: { [WHEN_Q]: "November 2, 2026" }, storyHeld: { [WHEN_Q]: { value: "November 2, 2026", quote: "I signed a contract with Dana on November 2, 2026." } } }));
+  check("21. a story day held in words (\"November 2, 2026\") is waiting too: not asked again, not counted", storyDayWaiting(wordedFile, "case-date-act-or-omission")?.fact === "whenHappened" && !Object.values(dayQuestions(wordedFile)).includes("2026-11-02"), JSON.stringify(wordedFile.whenHappened));
+  check("21. the dates box note never quotes the sentence again", !storyNoteWithoutQuote({ quote: "She said it on sept 14 2025." }).includes("sept 14") && !storyNoteWithoutQuote({ quote: "we signed a contract the day before", workedOut: true }).includes("the day before") && storyNoteWithoutQuote({ quote: "we signed a contract the day before", workedOut: true }) !== storyNoteWithoutQuote({ quote: "She said it on sept 14 2025." }));
+  // The property behind every check above: every form context is built in one place, and it and the deadline join read
+  // only the confirmed file.
+  const formContextSource = readFileSync("src/lib/case-system/forms/formContext.ts", "utf8");
+  const caseFileSource = readFileSync("src/lib/case-system/caseFile/caseFile.ts", "utf8");
+  const withDates = caseFileSource.slice(caseFileSource.indexOf("export function withCaseFileDates"), caseFileSource.indexOf("export function withCaseFileDates") + 600);
+  check("21. formContextOfFile fills from confirmedOnly", /export function formContextOfFile[\s\S]{0,400}confirmedOnly\(/.test(formContextSource));
+  check("21. withCaseFileDates counts from confirmedOnly", /confirmedOnly\(/.test(withDates));
+  // Full run 48337617486 (0fb93680), story 9: an amount held with the reading's words around it showed "AMOUNT: paid".
+  const SHOP = "I paid $1,200 to the shop and they never fixed it.";
+  check("21. an amount is held as its figure, never the words around it (story 9)", heldValueOf({ fact: "amount", value: "$1,200 paid", quote: SHOP } as never, SHOP) === "$1,200" && heldValueOf({ fact: "amount", value: "$1,234.50 for parts", quote: SHOP } as never, SHOP) === "$1,234.50", `${heldValueOf({ fact: "amount", value: "$1,200 paid", quote: SHOP } as never, SHOP)} / ${heldValueOf({ fact: "amount", value: "$1,234.50 for parts", quote: SHOP } as never, SHOP)}`);
+
+  // 22. THE SITE OWNER'S NOTE OF 9 DEC 2026 ON THE READING AGAINST ITS KEY, items 1 to 3.
+  // Item 1: the AI is told what the pages say. A story value not yet confirmed is "from the story, not yet confirmed" in
+  // the prompt's fact lines and the research's kind line, never "their own answer" or "as they gave it"; once the person
+  // confirms, it is theirs. Fails when an AI context labels a pending story value as the person's.
+  const KIND_Q = "sc-orient-dispute-category";
+  const KIND_ID = "sc-claim-homeowner-wont-pay-contractor";
+  const kindWritten = { ...written, [KIND_Q]: { value: KIND_ID, quote: "I did some work for a client and they refuse to pay me." } };
+  const kindAnswers = { ...answersOf, [KIND_Q]: KIND_ID };
+  const aiPendingFile = caseFileOf(at({ initialAnswers: kindAnswers, storyHeld: kindWritten }));
+  const aiConfirmedFile = caseFileOf(at({ initialAnswers: kindAnswers, storyHeld: {} }));
+  const linesOf = (file: ReturnType<typeof caseFileOf>) => factLinesForAi(caseContextForAi(file));
+  const pendingLines = linesOf(aiPendingFile);
+  const pendingKind = pendingLines.find((line) => /kind of claim/i.test(line)) ?? "";
+  const pendingAmount = pendingLines.find((line) => /amount/i.test(line)) ?? "";
+  const pendingOffice = pendingLines.find((line) => /court office/i.test(line)) ?? "";
+  check("22. item 1: the AI's kind line marks a pending kind \"from the story, not yet confirmed\"", pendingKind.includes(FROM_STORY_NOT_CONFIRMED) && !/their own answer|as they gave it/i.test(pendingKind), pendingKind);
+  check("22. item 1: the AI's amount line marks a pending amount \"from the story, not yet confirmed\"", pendingAmount.includes(FROM_STORY_NOT_CONFIRMED), pendingAmount);
+  check("22. item 1: the AI's court office line marks a pending office \"from the story, not yet confirmed\"", pendingOffice.includes(FROM_STORY_NOT_CONFIRMED), pendingOffice);
+  check("22. item 1: no AI fact line calls a pending value the person's", !pendingLines.some((line) => /their own answer|as they gave it|as they confirmed it/i.test(line)), JSON.stringify(pendingLines));
+  const pendingResearch = researchContextLines(researchCaseContext(aiPendingFile)).join(" ");
+  check("22. item 1: the research's kind line says the same", pendingResearch.includes(FROM_STORY_NOT_CONFIRMED) && !/as they gave it|as they confirmed it/i.test(pendingResearch), pendingResearch);
+  const confirmedLines = linesOf(aiConfirmedFile);
+  check("22. item 1: once confirmed, the kind is the person's own answer and nothing says \"not yet confirmed\"", confirmedLines.some((line) => /kind of claim/i.test(line) && /their own answer/.test(line)) && !confirmedLines.some((line) => line.includes(FROM_STORY_NOT_CONFIRMED)), JSON.stringify(confirmedLines));
+  check("22. item 1: once confirmed, the research's kind line is the person's", /as they gave it|as they confirmed it/.test(researchContextLines(researchCaseContext(aiConfirmedFile)).join(" ")));
+
+  // Item 2: who paid whom, from the quote. A third party's payment is labelled by its payer on page 2 and the case page,
+  // and never counts as the person's own. Fails when "My insurance paid $1,000" shows as "Amount paid".
+  for (const [quote, expected] of [["My insurance paid $1,000 for the repair.", "other:your insurer"], ["I paid my contractor $3,000.", "you"], ["She gave me 2000.", "to-you"], ["She paid $500 toward the bill.", "none"], ["$1,000 was paid by my insurance.", "other:your insurer"], ["I hired them in May and paid them $5,000.", "you"], ["They never paid me the $800.", "none"],
+    // The everywhere review of #715 (9 Dec 2026, finding 8): a promise, a duty or a refusal is no payment; a word between
+    // the payer and the paying word is not the payer; "by me" is the person; "his"/"their" are written small.
+    ["I asked him to pay me back and he sent $200.", "none"], ["We agreed he would pay me $2,000 a month.", "none"], ["I was supposed to be paid $2,000.", "none"],
+    ["He was supposed to pay me $500 but never did.", "none"], ["He promised to pay me $1,000.", "none"], ["He refuses to pay me the $800.", "none"],
+    ["She only paid $1,000 of the $3,000.", "none"], ["She finally paid me $500.", "to-you"], ["The client has paid $1,000.", "other:the client"],
+    ["He agreed to pay $1,000 by June, but only paid $300.", "none"], ["The court ordered him to pay $1,000.", "none"], ["$500 was paid by me.", "you"],
+    ["Their insurance paid $1,000.", "other:their insurer"], ["His insurer paid $2,000.", "other:his insurer"], ["I hired Acme Ltd. and paid them $3,000.", "you"],
+    // The second review of #715 (9 Dec 2026): contractions, a third party paying the person, a non-money "gave me",
+    // "can't" and "nobody", and "pay" as a noun.
+    ["She's paid $500 so far.", "none"], ["They've paid $500.", "none"], ["She'll pay $500.", "none"], ["He's going to pay $300.", "none"],
+    ["My insurance paid me $1,000.", "other:your insurer"], ["My insurer sent me $1,000.", "other:your insurer"],
+    ["She gave me a receipt after I paid $1,000.", "you"], ["He gave me his word and I paid $2,000.", "you"],
+    ["I didn't get paid for the last $2,000 of work.", "none"], ["I can't pay the $3,000 he says I owe.", "none"], ["Nobody paid me.", "none"], ["Neither of us has paid anything.", "none"],
+    ["My pay was cut by $500.", "none"], ["I lost a week's pay, $1,200.", "none"], ["He e-transferred me $400.", "to-you"], ["I was refunded $200 by the store.", "to-you"]] as const) {
+    const payer = payerOf(quote);
+    const got = payer ? (payer.who === "other" ? `other:${payer.words}` : payer.who) : "none";
+    check(`22. item 2: "${quote}" is paid by ${expected}`, got === expected, got);
+  }
+  const INSURED = "Dana backed into my car on May 3, 2026. My insurance paid $1,000 for the repair. Dana owes me the $500 deductible.";
+  const INSURED_PAID = "My insurance paid $1,000 for the repair.";
+  const insuredHeld = { story: { text: INSURED }, home: { readFrom: INSURED, understood: { understanding: { stated: [{ fact: "amountPaid", value: "1000", quote: INSURED_PAID }, { fact: "amount", value: "500", quote: "Dana owes me the $500 deductible." }], missing: [], kinds: [] } } } };
+  const insuredRead = withStoryStated(caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000622", courtPath: "small-claims", revision: "r", sections: insuredHeld } as unknown as Checkpoint), { story: INSURED, reading: readingOfSections(insuredHeld, INSURED), signedIn: true });
+  const insured = { ...insuredRead, answers: { ...(insuredRead.answers ?? {}), ...storyAnswers(insuredRead) } };
+  const insuredReview = reviewLines(insured).find((line) => line.kind === "extra" && line.fact === "amountPaid") as { label?: string; words?: string; source?: string } | undefined;
+  const insuredCase = heldExtraLines(insured).find((line) => line.fact === "amountPaid");
+  check("22. item 2: page 2 shows \"Paid by your insurer: $1,000\" with its quote", insuredReview?.label === "Paid by your insurer" && insuredReview?.words === "$1,000" && insuredReview?.source === INSURED_PAID, JSON.stringify(insuredReview));
+  check("22. item 2: the case page shows the same label", insuredCase?.label === "Paid by your insurer", JSON.stringify(insuredCase));
+  // The site owner's decision of 9 Dec 2026 (#715): the direction the sentence gives, with the sentence beside it, on page 2
+  // and the case page (the Forms page shows the case page's lines) through the one display piece (flowAnswers.ts
+  // extraLabelOf). Fails when any of the four shows another label, or loses its sentence.
+  const paidCase = (story: string, quote: string, figure: string, id: string, more: unknown[] = []) => {
+    const held = { story: { text: story }, home: { readFrom: story, understood: { understanding: { stated: [{ fact: "amountPaid", value: figure, quote }, ...more], missing: [], kinds: [] } } } };
+    const read = withStoryStated(caseFileOf({ version: 1, flowId: `00000000-0000-4000-8000-0000000006${id}`, courtPath: "small-claims", revision: "r", sections: held } as unknown as Checkpoint), { story, reading: readingOfSections(held, story), signedIn: true });
+    const record = { ...read, answers: { ...(read.answers ?? {}), ...storyAnswers(read) } };
+    const two = reviewLines(record).find((line) => line.kind === "extra" && line.fact === "amountPaid") as { label?: string; words?: string; source?: string } | undefined;
+    const casePage = heldExtraLines(record).find((line) => line.fact === "amountPaid");
+    // A sentence is never shown twice (everywhere review of #715): when "What was agreed" (or evidence, or what they want)
+    // already shows it on the case page, it is there and not beside the figure again.
+    const shownByASlot = (["agreementTerms", "evidence", "wants"] as const).some((slot) => record[slot]?.state === "answered" && String(record[slot]?.value ?? "").trim() === quote);
+    return { two, casePage, shownByASlot };
+  };
+  for (const [name, story, quote, figure, label, words, id] of [
+    ["the other side paid the person (story b0)", "I renovated a bathroom for a client. She gave me 2000 to start the job as a deposit. She owes me 4000.", "She gave me 2000 to start the job as a deposit.", "2000", "Paid to you", "$2,000", "24"],
+    ["the person paid the other side (story 26)", "I paid my contractor Bob Testbuilder $3,000 as a deposit on May 1, 2026 to redo my kitchen. He never came back.", "I paid my contractor Bob Testbuilder $3,000 as a deposit on May 1, 2026 to redo my kitchen.", "3000", "Paid by you", "$3,000", "25"],
+    ["a third party paid", "Dana backed into my car on May 3, 2026. My insurance paid $1,000 for the repair. Dana owes me the $500 deductible.", "My insurance paid $1,000 for the repair.", "1000", "Paid by your insurer", "$1,000", "26"],
+    ["the direction is not clear from the sentence", "I fixed the fence for my neighbour. She paid $500 toward the bill. The rest is still owing.", "She paid $500 toward the bill.", "500", "Amount paid", "$500", "27"],
+  ] as const) {
+    const { two, casePage, shownByASlot } = paidCase(story, quote, figure, id);
+    check(`22. decision: ${name}: page 2 shows "${label}: ${words}" with the sentence`, two?.label === label && two?.words === words && two?.source === quote, JSON.stringify(two));
+    check(`22. decision: ${name}: the case page shows the same label, and the sentence beside it or on the line that already shows it`, casePage?.label === label && casePage?.value === words && (casePage?.source === quote || (!casePage?.source && shownByASlot)), JSON.stringify(casePage));
+  }
+  // The other side is known through the one owner of the other party (everywhere review of #715, finding 8): a payer
+  // named as the other party is never a third party; a described other side ("a client") never makes "your insurer" theirs.
+  const namedPayer = paidCase("Bob Testbuilder renovated my kitchen. Bob paid $1,000 for the tiles himself. He owes me $2,000.", "Bob paid $1,000 for the tiles himself.", "1000", "28", [{ fact: "otherParty", value: "Bob Testbuilder", quote: "Bob Testbuilder renovated my kitchen." }]);
+  check("22. finding 8: a payer who is the other party named is not a third party (\"Amount paid\")", namedPayer.two?.label === "Amount paid", JSON.stringify(namedPayer.two));
+  const describedSide = paidCase("I did some work for a client. My insurance paid $1,000 for the damage. The client owes me $2,000.", "My insurance paid $1,000 for the damage.", "1000", "29", [{ fact: "otherPartyDescribed", value: "a client", quote: "I did some work for a client." }]);
+  check("22. finding 8: a described other side never makes \"your insurer\" the other side", describedSide.two?.label === "Paid by your insurer", JSON.stringify(describedSide.two));
+  // A box read from a page 1 answer with no slot (Form 10A's own claim) waits for confirmation, never "Missing" (everywhere
+  // review of #715, finding 10).
+  const ownClaimAt = (storyHeld: unknown) => caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000630", courtPath: "small-claims", revision: "r", sections: { story: { text: "Dana sued me. She owes me $1,500 for the fence I built." }, situation: { started: "them", record: { where: "served", court: "small-claims" } }, builder: { initialAnswers: { "sc-own-claim-amount": "1500", "sc-own-claim-for": "the fence I built" }, storyHeld } } } as unknown as Checkpoint);
+  const ownBox = (file: ReturnType<typeof caseFileOf>) => fillForm(FORM_10A, formContextOfFile(file, [])).find((box) => box.box === "Principal amount claimed (in dollars)");
+  const pendingOwn = ownBox(ownClaimAt({ "sc-own-claim-amount": { value: "1500", quote: "She owes me $1,500 for the fence I built." } }));
+  check("22. finding 10: Form 10A's own-claim amount, from the story and not confirmed, is blank and says to confirm it", pendingOwn?.state === "blank" && (pendingOwn as { why?: string }).why === FORM_BOX_WHY.storyNotConfirmed, JSON.stringify(pendingOwn));
+  check("22. finding 10: once confirmed, it fills", ownBox(ownClaimAt({}))?.state === "filled");
+  // The other side by name paying the person ("Bob paid me $500") is paid to the person, never a third party.
+  const namedToYou = paidCase("Bob Testbuilder renovated my kitchen. Bob paid me $500 back in June. He still owes me $2,000.", "Bob paid me $500 back in June.", "500", "31", [{ fact: "otherParty", value: "Bob Testbuilder", quote: "Bob Testbuilder renovated my kitchen." }]);
+  check("22. second review: the other side by name paying \"me\" is \"Paid to you\"", namedToYou.two?.label === "Paid to you", JSON.stringify(namedToYou.two));
+  const insurerToYou = paidCase("Dana backed into my car. My insurance paid me $1,000 for the repair. Dana owes me the $500 deductible.", "My insurance paid me $1,000 for the repair.", "1000", "32", [{ fact: "otherParty", value: "Dana", quote: "Dana backed into my car." }]);
+  check("22. second review: a third party paying \"me\" is still \"Paid by your insurer\" (never the person's own)", insurerToYou.two?.label === "Paid by your insurer", JSON.stringify(insurerToYou.two));
+  const withoutPaid = { ...insured, answers: Object.fromEntries(Object.entries(insured.answers ?? {}).filter(([id]) => id !== extraAnswerId("amountPaid"))) };
+  check("22. item 2: the payment is never counted toward the person's own amounts (the claims are the same without it)", JSON.stringify(claimsOf(insured)) === JSON.stringify(claimsOf(withoutPaid)) && formContextOfFile(insured, []).amount === formContextOfFile(withoutPaid, []).amount, `${JSON.stringify(claimsOf(insured))} / ${JSON.stringify(claimsOf(withoutPaid))}`);
+
+  // Item 3: a party named with a business ending is read as a company, with its quote. Fails when story 1's
+  // "TEST Fakebuild Contracting Inc." is read as a person, or as a company with no quote.
+  const ROOF_QUOTE = "I hired TEST Fakebuild Contracting Inc. to fix my roof.";
+  const ROOF = `${ROOF_QUOTE} They took a $2,000 deposit and never came.`;
+  const roofHeld = { story: { text: ROOF }, home: { readFrom: ROOF, understood: { understanding: { stated: [{ fact: "otherParty", value: "TEST Fakebuild Contracting Inc.", quote: ROOF_QUOTE }], missing: [], kinds: [] } } } };
+  const roof = withStoryStated(caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000623", courtPath: "small-claims", revision: "r", sections: roofHeld } as unknown as Checkpoint), { story: ROOF, reading: readingOfSections(roofHeld, ROOF), signedIn: true });
+  const roofKind = (storyReadOf(roof) as Partial<Record<string, { value: unknown; quote: string }>>).otherPartyKind;
+  check("22. item 3: \"TEST Fakebuild Contracting Inc.\" is read as a company, with its quote", roofKind?.value === "company" && roofKind.quote === ROOF_QUOTE, JSON.stringify(roofKind));
+  for (const name of ["Acme Ltd.", "Northway Limited", "Bluewater Corp", "Bluewater Corporation", "Smith & Jones LLP", "Ridge Co.", "Ridge Incorporated"]) check(`22. item 3: "${name}" has a business ending`, namedAsBusiness(name));
+  for (const name of ["Dana Smith", "Coco", "Lindsay Corpus", "Marco"]) check(`22. item 3: "${name}" has none`, !namedAsBusiness(name));
+  // The everywhere review of #715 (finding 9): an ending alone, a title's name, or two parties named together is not one company.
+  for (const name of ["Ltd", "Mr. Co", "Dr. Lin Co", "Bob Testbuilder and Acme Ltd."]) check(`22. finding 9: "${name}" is not read as one company`, !namedAsBusiness(name));
+  check("22. finding 9: \"Acme Inc. (the contractor)\" is a company by its name", namedAsBusiness("Acme Inc. (the contractor)"));
+  for (const name of ["Mr. Lube Inc.", "Dr. Oetker Ltd.", "John Smith and Sons Ltd.", "Smith and Wesson Inc."]) check(`22. second review: "${name}" is a company`, namedAsBusiness(name));
+  // Judge readers on c967e204 (stories 5, 14, 17, 24): the reading's bare figure ("4200") was held in the amount slot as text
+  // and shown "4200". Fails when a story amount reaches the slot as anything but its number, shown in the one amount format.
+  const MARCO = "Marco sued me for $4,200 after I backed into his car.";
+  for (const figure of ["4200", "$4,200", "4,200"]) {
+    const marcoHeld = { story: { text: MARCO }, home: { readFrom: MARCO, understood: { understanding: { stated: [{ fact: "amount", value: figure, quote: MARCO }], missing: [], kinds: [] } } } };
+    const marco = withStoryStated(caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000624", courtPath: "small-claims", revision: "r", sections: marcoHeld } as unknown as Checkpoint), { story: MARCO, reading: readingOfSections(marcoHeld, MARCO), signedIn: true });
+    check(`22. a story amount read as "${figure}" is held as its number and shown "$4,200"`, marco.amount.value === 4200 && slotText(marco.amount, (iso) => iso) === "$4,200", JSON.stringify(marco.amount));
+    // Review of 333ba3df: the offer page 1 writes as its answer read the number raw ("4200", "Answered: 4200").
+    const offer = missingFacts(marco, "reading").find((item) => item.field === "amount");
+    check(`22. the story's amount read as "${figure}" is offered as "$4,200"`, offer?.value === "$4,200", JSON.stringify(offer));
   }
 }
 

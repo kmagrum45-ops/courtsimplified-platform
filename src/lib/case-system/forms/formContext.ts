@@ -5,7 +5,7 @@
  *
  * Pure. States no law.
  */
-import { askedQuestionsOf, caseFileOf, knownSideOf, storyOfFile, type CaseFile } from "../caseFile/caseFile";
+import { askedQuestionsOf, caseFileOf, confirmedOnly, knownSideOf, storyOfFile, storyPendingFacts, type CaseFile } from "../caseFile/caseFile";
 import { parseRecordedAmount } from "../format/recordedAmount";
 import { partiesByRole, storyWithoutPartyDetails, type Party } from "../parties/parties";
 import { otherPartyOf } from "../caseFile/otherParty";
@@ -37,7 +37,12 @@ export function formContextOf(checkpoint: Checkpoint | null, master?: unknown): 
 }
 
 /** The same, from a case file already read (a screen that holds one), with the questions the case recorded as asked. */
-export function formContextOfFile(file: CaseFile, asked: readonly string[]): FormContext {
+export function formContextOfFile(fileAsHeld: CaseFile, asked: readonly string[]): FormContext {
+  // A form box is filled only from the person's own facts: what the AI read from the story waits for their confirmation
+  // on "Your case, together" (site owner, 9 Dec 2026); its box says so (formMap.ts, state "pending").
+  const file = confirmedOnly(fileAsHeld);
+  const pending = storyPendingFacts(fileAsHeld);
+  const pendingAnswers = Object.keys(fileAsHeld.storyPendingAnswers ?? {});
   // The side the case file holds (side.ts, the one owner's order). Not known: nobody is the plaintiff by default; the
   // parties stay as "yours" and "others", and no form is filled (round 11, rows 109 and 111).
   const side = knownSideOf(file);
@@ -45,5 +50,5 @@ export function formContextOfFile(file: CaseFile, asked: readonly string[]): For
   const theirs = otherPartyOf(file).list;
   const mine = { plaintiffs: partiesByRole(file.parties.list, true).plaintiffs, defendants: theirs };
   const sides = side ? (side === "bringing" ? { plaintiffs: mine.plaintiffs, defendants: theirs } : { plaintiffs: theirs, defendants: mine.plaintiffs }) : { plaintiffs: [] as Party[], defendants: [] as Party[] };
-  return { file, sideKnown: side !== null, plaintiffs: sides.plaintiffs, defendants: sides.defendants, yours: mine.plaintiffs, others: mine.defendants, amount: heldAmount(file), reasons: reasonsOf(file, asked) };
+  return { file, sideKnown: side !== null, plaintiffs: sides.plaintiffs, defendants: sides.defendants, yours: mine.plaintiffs, others: mine.defendants, amount: heldAmount(file), reasons: reasonsOf(file, asked), ...(pending.length ? { pending } : {}), ...(pendingAnswers.length ? { pendingAnswers } : {}) };
 }

@@ -8,6 +8,10 @@
  *     does not know, with their own name and address (the parties);
  *   - Your forms: Form 7A, or 9A for the person being sued, and 10A after their yes, filled from the record; a box still
  *     missing links to the question on page 1 it names (pageAddress.ts), never My cases.
+ * The one review page (site owner, 9 Dec 2026): every fact read from the story shows here, none folded, marked "from your
+ * story, not yet confirmed" with its quote (a worked-out date "worked out from"), each with Change; one "Yes, this is
+ * right" below them all makes them the person's answers (it clears builder.storyHeld). Until then none fills a form box
+ * or counts a deadline (caseFile.ts confirmedOnly). A value the person typed or confirmed is never overwritten.
  * An edit here keeps the case confirmed: the person is changing their own confirmed case on its own page, so once the edit
  * is saved and nothing Confirm needs is open, the review and confirm transitions run again (otherwise the case page would
  * send them to a review that no longer exists). A save that fails says what failed. Layout only: what to show comes from
@@ -37,8 +41,9 @@ import { extraAnswerId, type STATED_EXTRAS } from "../../../src/lib/case-system/
 import { pageOneHref, questionOfFormFact } from "../../../src/lib/case-system/flow/pageAddress";
 import {
   BACK_TO_PAGE_ONE, EVIDENCE_GENERAL, FORM_SUMMARY, EVIDENCE_HEADING, FORM_NEEDS_REVIEW, LABELS_TOGETHER, NOT_KNOWN_YET, REVIEW_CHANGE, REVIEW_CHANGE_SAVE,
-  SAVE_FAILED, TOGETHER_HEADINGS, TOGETHER_INTRO, TOGETHER_NOT_CONFIRMED, UNDERSTOOD_EXTRA_LABELS,
+  SAVE_FAILED, STORY_CONFIRM_ASK, STORY_CONFIRM_YES, STORY_CONFIRMED, TOGETHER_HEADINGS, TOGETHER_INTRO, TOGETHER_NOT_CONFIRMED,
 } from "../../../src/lib/case-system/copy/flowCopy";
+import { storyNotesForPage } from "../../../src/lib/case-system/flow/storyNotes";
 
 /** Whether a slot's answer came from the start questions (its source question "situation:..."). */
 const fromStartAnswers = (slot: { source?: { kind: string; question?: string } } | undefined): boolean => slot?.source?.kind === "answer" && String(slot.source.question ?? "").startsWith("situation:");
@@ -117,6 +122,20 @@ export function WhatWeHave() {
   const at = { caseId: recovery?.getCaseId() ?? null, flowId: recovery?.flowId ?? null };
   // The story's name while none is confirmed (site owner, 8 Dec 2026, decision 2): the same suggestion as the case page and the Forms page.
   const suggested = useOtherPartySuggestion(record);
+  const lines = reviewLines(record).filter((line) => !(line.kind === "extra" && line.fact === "claimAgainst"));
+  // The claim against the person is listed below its own way (claimsOf); held from the story, it waits for the same "Yes".
+  const againstPending = record?.storyPendingAnswers?.[extraAnswerId("claimAgainst")];
+  const waiting = lines.some((line) => line.pending) || Boolean(againstPending && claimsOf(record).against);
+  const [confirmedNow, setConfirmedNow] = useState(false);
+  // The one "Yes, this is right": every fact read from the story becomes the person's answer (the marks cleared; the values
+  // already held stay as they are). An edit still open is saved first, so its new value is the one confirmed.
+  const confirmStory = () => {
+    if (!recovery || !saveOpenEditsBeforeConfirm(setError)) return;
+    writeAnswer(recovery, "builder", "storyHeld", {});
+    setConfirmedNow(true);
+  };
+  // This page's story notes: each sentence of the story quoted once, in the order the lines are shown (flow/storyNotes.ts).
+  const notes = storyNotesForPage();
   return (
     <section data-testid="together-have" className="rounded-2xl border border-[#d8e6df] bg-white p-4">
       <h3 className="font-bold text-[#10231f]">{TOGETHER_HEADINGS.have}</h3>
@@ -131,6 +150,8 @@ export function WhatWeHave() {
             where it is asked, the Parties step on page 1. */}
         {record ? (() => {
           const other = otherPartyOf(record);
+          // The other party's suggestion quotes its own sentence ("From your story: …"): the notes below never quote it again.
+          if (!other.held && suggested) notes.seen(suggested.quote);
           return (
             <div data-testid="flow-review-line" data-fact="otherParty" className="rounded-xl border border-[#e3ede8] p-3">
               <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{other.label}</dt>
@@ -139,16 +160,21 @@ export function WhatWeHave() {
             </div>
           );
         })() : null}
-        {togetherBySentence(reviewLines(record).filter((line) => !(line.kind === "extra" && line.fact === "claimAgainst")), (line) => ("notKnown" in line && line.notKnown ? `not-known:${line.fact}` : line.words)).map((group) => { const line = group[0]; return (
+        {togetherBySentence(lines, (line) => ("notKnown" in line && line.notKnown ? `not-known:${line.fact}` : line.words)).map((group) => { const line = group[0]; return (
           <div key={line.fact} data-testid="flow-review-line" data-fact={group.map((each) => each.fact).join(" ")} data-claim={group.some((each) => each.fact === "amount") ? "own" : undefined} className="rounded-xl border border-[#e3ede8] p-3">
-            <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{group.map((each) => (each.kind === "slot" ? FACT_LABEL[each.fact] : each.kind === "answer" ? each.label : UNDERSTOOD_EXTRA_LABELS[each.fact])).join(LABELS_TOGETHER)}</dt>
-            <dd className="text-[#16302b]"><span {...(line.kind === "slot" && line.fact === "side" ? { "data-fact": "side" } : line.kind === "slot" && dateSlotOf(line.fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(line.fact) } : {})}>{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : line.words}</span></dd>
+            <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{group.map((each) => (each.kind === "slot" ? FACT_LABEL[each.fact] : each.label)).join(LABELS_TOGETHER)}</dt>
+            <dd className="text-[#16302b]"><span {...(line.kind === "slot" && line.fact === "side" ? { "data-fact": "side" } : line.kind === "slot" && dateSlotOf(line.fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(line.fact) } : {})}>{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : line.words}</span>{(() => {
+              const mark = group.find((each) => each.pending)?.pending;
+              if (mark) return <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(mark, line.kind === "slot" && line.notAnswered ? "" : line.words)}</span>;
+              const said = line.kind === "extra" && line.source ? notes.says(line.source, line.words) : null;
+              return said ? <span data-testid="flow-review-source" className="text-[#4d675f]"> {said}</span> : null;
+            })()}</dd>
             {/* A fact the start answers gave (the day the papers were served: "situation:received") is changed with the start
                 questions on page 1, as the case page changes it there (CaseFilePanel situationHref), never in a second box here. */}
             {line.kind === "slot" && record && fromStartAnswers(record[line.fact]) ? <a data-testid={`flow-review-change-${line.fact}`} href={pageOneHref(at)} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</a>
               : line.kind === "slot" ? <ChangeAnswer fact={line.fact} court="small-claims" current={line.notKnown ? "" : line.value} adding={line.notAnswered} />
               : line.kind === "answer" ? <WordsChange answerId={line.fact} label={line.label} current={line.notKnown ? "" : line.words} testId={line.fact} />
-              : <WordsChange answerId={extraAnswerId(line.fact as (typeof STATED_EXTRAS)[number])} label={UNDERSTOOD_EXTRA_LABELS[line.fact as (typeof STATED_EXTRAS)[number]]} current={line.words} testId={line.fact} />}
+              : <WordsChange answerId={extraAnswerId(line.fact as (typeof STATED_EXTRAS)[number])} label={line.label} current={line.words} testId={line.fact} />}
           </div>
         ); })}
         {record ? (() => {
@@ -157,12 +183,18 @@ export function WhatWeHave() {
           return against ? (
             <div data-testid="flow-review-line" data-fact="amount" data-claim="against" className="rounded-xl border border-[#e3ede8] p-3">
               <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{AMOUNT_AGAINST_LABEL}</dt>
-              <dd className="text-[#16302b]">{against.value}{against.confirmed ? null : <span className="text-[#4d675f]"> (the story says: &ldquo;{against.quote.trim()}&rdquo;; not confirmed yet)</span>}</dd>
-              {against.confirmed ? <WordsChange answerId={extraAnswerId("claimAgainst")} label={AMOUNT_AGAINST_LABEL} current={against.value} testId="claimAgainst" /> : null}
+              <dd className="text-[#16302b]">{against.value}{againstPending ? <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(againstPending, against.value)}</span> : against.confirmed ? null : <span className="text-[#4d675f]"> {notes.offered(against.quote, against.value)}</span>}</dd>
+              {against.confirmed || againstPending ? <WordsChange answerId={extraAnswerId("claimAgainst")} label={AMOUNT_AGAINST_LABEL} current={against.value} testId="claimAgainst" /> : null}
             </div>
           ) : null;
         })() : null}
       </dl>
+      {waiting ? (
+        <div data-testid="story-confirm" className="mt-3 rounded-xl border border-[#f0c88a] bg-[#fffaf2] p-3">
+          <p className="text-sm text-[#7a4b12]">{STORY_CONFIRM_ASK}</p>
+          <button type="button" data-testid="story-confirm-yes" onClick={confirmStory} className="mt-2 rounded-xl bg-[#2f7d67] px-4 py-2 text-sm font-semibold text-white">{STORY_CONFIRM_YES}</button>
+        </div>
+      ) : confirmedNow ? <p role="status" data-testid="story-confirmed" className="mt-3 text-sm text-[#2f7d67]">{STORY_CONFIRMED}</p> : null}
       {error ? <p role="alert" data-testid="together-save-error" className="mt-2 text-sm text-red-800">{error}</p> : null}
     </section>
   );

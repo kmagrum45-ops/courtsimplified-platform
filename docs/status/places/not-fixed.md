@@ -190,3 +190,36 @@ same miss in three runs on 8 Dec 2026, on three branches: 48082374943 (fix/story
 main already, listed here, not part of B0. Not fixed: whether the right answer is "no stage" or the offer-to-settle step
 for a person asking whether to settle is a question for the owner, before the eval's expected answer or the classifier
 changes.
+
+## The AI is told a story fact not yet confirmed as the person's own (found 9 Dec 2026, #715 part 3): FIXED in #715
+
+Fixed in #715 by the owner's note of 9 Dec 2026 (item 1): see docs/status/places/fix-b0-part2.md. Kept as found:
+
+Since #715 a fact the AI read from the story is "from your story, not yet confirmed" until the person confirms it on "Your
+case, together" (caseFile.ts `storyPending`); pages, form boxes and deadlines follow that. The AI's case context does not
+yet: a story kind not confirmed is described as "as they gave it" (src/lib/case-system/caseFile/aiContext/kindOfClaim.ts,
+src/lib/case-system/caseFile/aiCaseContext.ts:79) and a story amount as theirs (aiContext/amount.ts). Not fixed in #715
+to keep it to pages, forms and deadlines; the fix is for the context builder to label a `storyPending` fact as read from
+the story and not yet confirmed.
+
+## Family's children are not listed (owner's note of 9 Dec 2026, item 4; for item F)
+
+The Family story's "two children, ages 6 and 9" is in the reading's summary but not among the facts it states, so no
+page lists the children. For item F (Civil and Family to the Small Claims standard): the reading states each child, with
+its quote, and the Family pages list them.
+
+
+## The audience the story gave is hidden when the words are "not sure" (found 9 Dec 2026, #715, the reading against its key)
+
+Story 11 (all three judge readings on 6dfe85da): the reading states who heard the words ("Messages about Mackenzie were
+sent to Nick, your uncle; the exact statements are not given."). Page 1 asks only "What exact words were said or
+written?" (src/lib/case-system/caseFile/missingFacts.ts `publicationWords`, PUBLICATION_PARTS.words). Answered "I'm not
+sure", page 2's "What was said, and who saw or heard it" (src/lib/case-system/caseFile/flowAnswers.ts
+`flowAnswerLines`) shows "Not known yet", and the audience the story gave is not shown. Older than #715; not part of B0.
+
+Story C (judge on 3d153062, page 2): the date line quotes a piece of a sentence ("carpentry work I finished on March 3,
+2026") and the amount line below quotes the whole sentence it came from ("I started a Small Claims case against Test
+Morgan Ellis for $3,000 for carpentry work I finished on March 3, 2026 and was never paid for."), so the piece's words show
+twice. The note-maker (src/lib/case-system/flow/storyNotes.ts) cannot take back a quote already shown, and cutting the
+second quote would change the person's sentence. A fix belongs in the reading (one whole sentence per quote); not part of
+B0, for the owner to decide.

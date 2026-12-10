@@ -42,9 +42,9 @@ import { CLAIM_TYPES } from "../intake/claimTypes";
 import { kindForSide } from "../intake/roleView";
 import { chatQuestionOf, chatSentencesFor, factOfAskedText, factsOfQuestion } from "./factsOfQuestion";
 import { formatAmount, parseRecordedAmount } from "../format/recordedAmount";
-import { firstWordedDate, isRealIsoDate } from "../dates";
+import { isRealIsoDate } from "../dates";
 import { QUESTION_BANK } from "../intake/questionBank";
-import { chatMayAsk, slotStatus } from "./factStatus";
+import { chatMayAsk, dayOfSlot, readFullDay, slotStatus } from "./factStatus";
 import { partyName, partyNames, readParties, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation, type PartiesHeld } from "../parties/parties";
 import { partiesFromOldShapes } from "./oldParties";
 import { fitsFactType } from "./factTypes";
@@ -79,10 +79,21 @@ export type SlotSource = { kind: "answer"; question: string } | { kind: "story";
  * `note`: words kept beside a value, never dropped: beside an amount ("plus my costs"; format/recordedAmount.ts
  * amountWithCostsNote), or a person's whole answer beside the Yes or No it opens with (factTypes.ts).
  */
-export type Slot = { state: SlotState; value?: string | number | boolean | string[]; source?: SlotSource; confirmed: boolean; changed?: true; removed?: true; declined?: true; note?: string };
+/**
+ * `storyPending`: the value is what the AI read from the story, held so it is never asked again, but NOT yet the person's
+ * fact (site owner, 9 Dec 2026): shown as "from your story, not yet confirmed" with its quote, it fills no form box and
+ * counts no deadline (`confirmedOnly`) until the person confirms it on the one review page ("Your case, together").
+ * `workedOut`: a date the reading worked out, not written in its quote ("the day before"). Separate from `confirmed`,
+ * which is the asker's "held, never asked again".
+ */
+export type StoryPending = { quote: string; workedOut?: true };
+export type Slot = { state: SlotState; value?: string | number | boolean | string[]; source?: SlotSource; confirmed: boolean; changed?: true; removed?: true; declined?: true; note?: string; storyPending?: StoryPending };
 /** `answers`: every answer given to a named question (its id and words), for the step page's dates. */
 export type CaseFile = Record<SlotFact, Slot> & {
   answers?: Record<string, string>;
+  /** Page 1's answers (by question id) that are the story's and not yet confirmed, each with its quote (`storyPending`):
+   * kept out of forms and deadlines (confirmedOnly), shown "from your story, not yet confirmed". */
+  storyPendingAnswers?: Record<string, StoryPending>;
   /** Questions answered "I'm not sure" in the review's or the new flow's questions (builder.initialUnknowns), by id: a
    * question whose fact has no slot of its own is settled by this (missingFacts "questions"). Additive. */
   unknownQuestions?: string[];
@@ -202,17 +213,9 @@ export const NEWEST_TYPED_FACTS = new Set<SlotFact>(["amount", "otherParty", "wa
 /** The slots that hold a day. */
 const DATED = new Set<SlotFact>(["whenHappened", "servedDate", "claimAgainstYouServedDate", "conferenceDate", "courtDate"]);
 
-/** The one full day an answer's words give, or null (a day with no year is not one). */
-function readFullDay(text: string): string | null {
-  const worded = firstWordedDate(text);
-  return worded && isRealIsoDate(worded.iso) ? worded.iso : null;
-}
-
-/** The day a slot holds, as an ISO date, whatever form it was given in; null when it holds none. */
-export function dayOfSlot(slot: Slot): string | null {
-  if (typeof slot.value !== "string") return null;
-  return isRealIsoDate(slot.value) ? slot.value : readFullDay(slot.value);
-}
+// The one full day an answer's words give (readFullDay) and the day a slot holds (dayOfSlot) are factStatus.ts's, so the
+// step card's waiting day reads a day the same way the record does (judge readers on c967e204, story 26).
+export { dayOfSlot };
 
 /** The next court date is the conference: the same day in both slots (case 16), listed once. */
 export function courtDateIsConference(file: CaseFile): boolean {
@@ -498,10 +501,21 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
 
   // 4. The review's answers, and its "I don't know yet".
   const builder = object(sections.builder);
+  // An answer page 1 held from the story (builder.storyHeld, its value as written there) is the story's, not yet the
+  // person's, while it still holds that value (site owner, 9 Dec 2026): confirmed on "Your case, together", which clears
+  // the mark, or changed by the person, whose new value is theirs.
+  const storyHeld = object(builder.storyHeld);
+  const pendingAnswers: Record<string, StoryPending> = {};
   for (const [id, answer] of Object.entries(object(builder.initialAnswers))) {
     if (typeof answer === "string") answers[id] ??= answer;
+    const held = object(storyHeld[id]);
+    const pending: StoryPending | null = typeof answer === "string" && held.value === answer ? { quote: typeof held.quote === "string" ? held.quote : "", ...(held.workedOut === true ? { workedOut: true as const } : {}) } : null;
+    if (pending && answers[id] === answer) pendingAnswers[id] = pending;
     for (const fact of slotsOf(id)) give(file, fact, answer, `review:${id}`);
   }
+  // The slots are marked last of all (markStoryPending, after the change and fact records): page 1's write of the same
+  // answers is also in the change record, which rebuilds each slot (everywhere review of #715, 9 Dec 2026, finding 1).
+  if (Object.keys(pendingAnswers).length) file.storyPendingAnswers = pendingAnswers;
   for (const id of strings(builder.initialUnknowns)) for (const fact of slotsOf(id)) unsure(file, fact, `review:${id}`);
   if (strings(builder.initialUnknowns).length) file.unknownQuestions = [...new Set(strings(builder.initialUnknowns))];
   // Skipped in the questions one at a time (civil, Family).
@@ -644,6 +658,9 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
   // 11. THIS TAB'S UNSENT EDITS made against the saved answer it shows (G2(b)): the person's newest word, over that
   // saved answer. One made against an older view, or waiting on "Not saved yet", is not (the saved answer shows).
   applyPendingOverRecords(file, changesOf(sections), sections);
+  // 11a. WHAT THE STORY GAVE AND THE PERSON HAS NOT CONFIRMED (site owner, 9 Dec 2026), marked on the slots as they now
+  // stand: after every record above, so the mark is never rebuilt away.
+  markStoryPending(file, storyHeld);
   // A suggestion waiting for an answer is never one the person turned down or removed.
   if (file.claimKindPending && file.claimKindRemoved?.includes(file.claimKindPending.claimTypeId)) delete file.claimKindPending;
   // 11b. THE PARTIES, from the case record; an older case's from what it holds (read only). With a record, the other party
@@ -971,6 +988,30 @@ function heldKindId(slot: Slot): string | null {
   if (slot.state !== "answered" || typeof slot.value !== "string") return null;
   if (isKindOfClaim(slot.value)) return slot.value;
   return DISPUTE_KIND[slot.value] ?? DISPUTE_KIND[DISPUTE_CATEGORY_WORDS[slot.value] ?? ""] ?? null;
+}
+
+/**
+ * Marks each slot page 1 holds from the story, still at the story's value, `storyPending` (its quote; whether the date was
+ * worked out). Read from the slot as it finally stands: its answer is page 1's question for it (`review:<id>`) and its
+ * value is the one the story gave, as that question writes it. A value the person changed is theirs and is not marked.
+ */
+function markStoryPending(file: CaseFile, storyHeld: Record<string, unknown>) {
+  for (const [id, pending] of Object.entries(file.storyPendingAnswers ?? {})) {
+    const held = object(storyHeld[id]);
+    const slots = slotsOf(id);
+    let marked = false;
+    for (const fact of slots) {
+      const slot = file[fact];
+      if (slot.state !== "answered" || slot.source?.kind !== "answer" || slot.source.question !== `review:${id}`) continue;
+      const story = emptyCaseFile();
+      give(story, fact, held.value, `review:${id}`);
+      if (JSON.stringify(story[fact].value) === JSON.stringify(slot.value)) { file[fact] = { ...slot, storyPending: pending }; marked = true; }
+    }
+    // A slot's answer the person changed another way (page 2's Change, a form) is theirs: its id is not pending either
+    // (second review of #715, finding 6).
+    if (slots.length && !marked) delete file.storyPendingAnswers![id];
+  }
+  if (file.storyPendingAnswers && !Object.keys(file.storyPendingAnswers).length) delete file.storyPendingAnswers;
 }
 
 function applyChanges(file: CaseFile, changes: FactChanges, position: Record<string, unknown>) {
@@ -1559,11 +1600,33 @@ export function slotDay(slot: Slot, readDay: (text: string) => string | null): s
 }
 
 /**
+ * THE PERSON'S OWN FACTS ONLY (site owner, 9 Dec 2026): the file with every fact the AI read from the story and the person
+ * has not yet confirmed (`storyPending`) taken out, as if not asked, and their answers with it. Every form box
+ * (forms/formContext.ts formContextOfFile) and every deadline (withCaseFileDates) reads this, never the file as held.
+ */
+export function confirmedOnly(file: CaseFile): CaseFile {
+  const pending = SLOT_FACTS.filter((fact) => file[fact]?.storyPending);
+  const pendingIds = Object.keys(file.storyPendingAnswers ?? {});
+  if (!pending.length && !pendingIds.length) return file;
+  const out = { ...file } as CaseFile;
+  for (const fact of pending) out[fact] = { state: "not-asked", confirmed: false };
+  if (file.answers && pendingIds.length) out.answers = Object.fromEntries(Object.entries(file.answers).filter(([id]) => !pendingIds.includes(id)));
+  delete out.storyPendingAnswers;
+  return out;
+}
+
+/** The facts held from the story and not yet confirmed (shown "from your story, not yet confirmed"). */
+export const storyPendingFacts = (file: CaseFile | null | undefined): SlotFact[] => (file ? SLOT_FACTS.filter((fact) => file[fact]?.storyPending) : []);
+
+/**
  * The date answers the case file gives the step page, keyed by date question, under the
  * person's own answers there (`answered`), which win. `readDay` reads one full day from an
  * answer's words (a day with no year gives none: it is asked, never guessed).
  */
-export function withCaseFileDates(answered: Record<string, string>, file: CaseFile, readDay: (text: string) => string | null): Record<string, string> {
+export function withCaseFileDates(answered: Record<string, string>, fileAsHeld: CaseFile, readDay: (text: string) => string | null): Record<string, string> {
+  // Only the person's own facts are counted from: a day the AI read from the story, worked out or written, waits for
+  // their confirmation on "Your case, together" (site owner, 9 Dec 2026).
+  const file = confirmedOnly(fileAsHeld);
   const out = { ...answered };
   for (const [fact, ids] of Object.entries(DATE_QUESTIONS_OF) as [SlotFact, readonly string[]][]) {
     // "The next court date" answers the first day of trial only when its words name a trial (a motion hearing first

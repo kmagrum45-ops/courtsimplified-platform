@@ -29,7 +29,7 @@ import { quotesOf, statedInStory } from "../intakeReview";
 import { CLAIM_TYPES, type ClaimType } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
 import { sentences } from "../sentences";
-import { checkedStated, heldValueOf, READ_FACTS, readFactIds } from "../caseFile/readingStated";
+import { checkedStated, heldValueOf, namedAsBusiness, readFactIds } from "../caseFile/readingStated";
 import { isAdviceId } from "../results/lawAdvice";
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
 import { stepAsksDateQuestion } from "../caseFile/stepAsks";
@@ -70,20 +70,24 @@ export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "p
 export function storyReadOf(record: CaseFile | null | undefined): Record<string, { value: string | string[]; quote: string } | undefined> {
   const story = (record?.storyText || record?.savedStory || "").trim();
   if (!story) return {};
-  // The reading's value wins wherever the reading kept one (below); the rules' reader fills only what the reading did not
-  // keep, so a fact the story states is never asked (site owner, 2 Dec 2026: the reading called a stated $950 unclear and
-  // page 1 asked it again). B0 point C ("the cue tables and the date pattern stop being a source") taken literally would
-  // ask such a fact blank, against B0 point A ("a question the story answers is never shown blank"): a question for the
-  // owner (docs/status/places/fix-b0-reading.md).
+  // The reading first, the rules reader second (site owner, 8 Dec 2026, answer 1): the reading's value wins wherever it kept
+  // one; the rules reader fills only what the reading did not keep, never replacing it. Removed here (site owner, 9 Dec
+  // 2026: code checks the reading, never replaces it): the regex that replaced the reading's amount with another figure
+  // (audit of 9 Dec 2026, storyStated.ts:82-86).
   const patterns = Object.fromEntries(Object.entries(quotesOf(statedInStory(story, [], "small-claims"))).filter(([fact]) => !READING_ONLY_FACTS.has(fact)));
   const merged = { ...patterns, ...(record?.readStated ?? {}) } as Record<string, { value: string | string[]; quote: string } | undefined>;
-  // The amount by its role (caseFile/amounts.ts): when the story states the person's own claim AND a claim against them, the reading's
-  // amount that is the claim against them is never the person's own amount (story 26: the reading said $1,800, the own claim is $3,000).
+  // A check on the reading, not a replacement: when the story states the person's own claim AND a claim against them, a
+  // reading amount equal to the claim against them is rejected (story 26: the reading said $1,800, the claim against
+  // them), and the person's own claim from the story fills the gap, rules second (caseFile/amounts.ts claimsOfStory).
   const claims = claimsOfStory(story);
   const amount = merged.amount;
   if (claims.own && claims.against && amount && typeof amount.value === "string" && (amountNumber(amount.value) ?? Number.NaN) === (amountNumber(claims.against.value) ?? Number.NaN)) merged.amount = { value: claims.own.value, quote: claims.own.quote };
   // The claim against the person, beside their own claim: offered once as a story fact (caseFile/amounts.ts), never asked.
   if (claims.own && claims.against) merged.claimAgainst = { value: claims.against.value, quote: claims.against.quote };
+  // A name with a business ending is a company by its own name, with the name's quote, when the reading left the kind
+  // open (site owner, 9 Dec 2026, item 3: story 1's "TEST Fakebuild Contracting Inc." in all three readings).
+  const named = merged.otherParty;
+  if (!merged.otherPartyKind && named && typeof named.value === "string" && namedAsBusiness(named.value)) merged.otherPartyKind = { value: "company", quote: named.quote };
   return merged;
 }
 export type StatedFact = (typeof STATED_FACTS)[number] | (typeof STATED_EXTRAS)[number];
@@ -149,19 +153,11 @@ function storyWords(story: string, quote: string, value: string): string {
  * sentence, so none of the person's words are lost; with the same words, the first in STATED_EXTRAS' order keeps it. Only
  * facts that apply to this person count (a fact never offered takes nothing away). Returns the facts NOT to offer.
  */
-/** A words fact whose value the story does not write word for word (the reading's own wording). */
-function modelWorded(entry: { fact: string; value: string }, story: string): boolean {
-  if (READ_FACTS[entry.fact as keyof typeof READ_FACTS]?.type !== "words") return false;
-  const plain = (text: string) => text.toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(/[.,;:!?]+$/, "").trim();
-  return !plain(story).includes(plain(entry.value));
-}
-/** Whether two held words lie in one story sentence (either holds the other, or both are in the same sentence). */
-function sameSentenceOf(story: string, one: string, two: string): boolean {
-  const plain = (text: string) => text.toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(/[.,;:!?]+$/, "").trim();
-  const [a, b] = [plain(one), plain(two)];
-  if (!a || !b || a.split(" ").length < 3 || b.split(" ").length < 3) return false;
-  if (a.includes(b) || b.includes(a)) return true;
-  return sentences(story).map(plain).some((sentence) => sentence.includes(a) && sentence.includes(b));
+/** Whether some words name one of the claim's figures ("to be paid $1,800" names the $1,800 claimed against the person). */
+function namesClaimFigure(text: string, claimValues: (string | string[] | undefined)[]): boolean {
+  const figures = claimValues.map((value) => amountNumber(Array.isArray(value) ? value.join(" ") : value ?? "")).filter((each): each is number => typeof each === "number" && each > 0);
+  const named = [...text.matchAll(/\$?\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/g)].map((found) => amountNumber(found[1])).filter((each): each is number => typeof each === "number");
+  return figures.some((figure) => named.includes(figure));
 }
 
 /** Whether a quote is in the same story sentence as any of the claim's quotes (the amount claimed against the person). */
@@ -174,7 +170,7 @@ function claimSentenceOf(story: string, quote: string, claimQuotes: (string | un
 
 export function sentenceHeldElsewhere(read: Partial<Record<string, { value: string | string[]; quote: string }>>, context: ReturnType<typeof contextOfFile>): Set<string> {
   const normal = (value: string) => value.toLowerCase().replace(/[‘’]/g, "'").replace(/[.,;:!?\s]+/g, " ").trim();
-  // A figure is not a sentence ("Paid so far: $2,000"): it never shares or loses a sentence (everywhere review of #713:
+  // A figure is not a sentence ("Amount paid: $2,000"): it never shares or loses a sentence (everywhere review of #713:
   // "2000" was dropped as held in "she gave me 2000 ...", and "500" would match any sentence with "1500" in it).
   const candidates = STATED_EXTRAS.flatMap((fact) => { const found = read[fact]; const said = found && !FIGURE_EXTRAS.has(fact) ? normal(words(found.value)) : ""; return said && factApplies(fact, context) ? [{ fact, said }] : []; });
   const dropped = new Set<string>();
@@ -203,14 +199,8 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   // The facts the AI reading stated, kept only when checkedStated finds the quote in the story and the value in the quote
   // (design step 5): they win over the rules reader's; the rules reader reads the rest.
   const checked = reading?.stated?.length ? checkedStated(reading.stated, story).kept : [];
-  // A words fact is held in the story's own sentence (heldValueOf: the same words every reading; rule (r)). One sentence,
-  // one fact (site owner, 8 Dec 2026): a words fact the reading worded in its own terms (kept by the owner's answer 2)
-  // never takes a story sentence another kept fact already holds (full run 48236441612 on #713, story 8: "Repayment of
-  // the unpaid $4,000 loan" was held as the story's whole first sentence, which "What was agreed" already holds, and the
-  // sentence showed twice on six pages). It is then not read, as on main, where its wording was rejected.
-  const held = checked.map((entry) => ({ entry, value: heldValueOf(entry, story) }));
-  const kept = held.filter(({ entry, value }, index) => !(modelWorded(entry, story) && held.some((other, at) => at !== index && sameSentenceOf(story, other.value, value))));
-  if (kept.length) next.readStated = Object.fromEntries(kept.map(({ entry, value }) => [entry.fact, { value, quote: entry.quote }]));
+  // Each fact the reading kept, in its own words with its quote as the source (heldValueOf).
+  if (checked.length) next.readStated = Object.fromEntries(checked.map((entry) => [entry.fact, { value: heldValueOf(entry, story), quote: entry.quote }]));
   // The facts it said are missing or unclear, kept by id. A fact the story states is never asked (owner): the list never
   // removes a value a reader found in the story (a live run showed the reading calling a stated $950 unclear).
   const unclear = readFactIds(reading?.missing);
@@ -237,8 +227,14 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
     // The person being sued: what they want is never the sentence that states the claim against them (site owner, 8 Dec
     // 2026, B0 answer 3's rule for "wants"; everywhere review of #713, 9 Dec 2026: "They say I owe them 1800 for a TV I
     // broke." was shown as what they want once the words gate kept the model's own wording).
-    if (fact === "wants" && contextOfFile(record).side === "responding" && claimSentenceOf(story, found.quote, [read.amount?.quote, claimsOfStory(story).against?.quote])) continue;
-    next[fact] = { state: "answered", value: words(found.value), source: { kind: "story", quote: storyWords(story, found.quote, words(found.value)) }, confirmed: false };
+    // Nor a value naming that claim's figure (everywhere review of #715: "to be paid $1,800 for the TV", quoting another
+    // sentence, was held as the person sued's outcome).
+    if (fact === "wants" && contextOfFile(record).side === "responding" && (claimSentenceOf(story, found.quote, [read.amount?.quote, claimsOfStory(story).against?.quote]) || namesClaimFigure(words(found.value), [read.amount?.value, claimsOfStory(story).against?.value]))) continue;
+    // An amount is held as its number, as every other amount is (caseFile.ts give, fitsFactType), so every screen writes it
+    // "$4,200" and the money limits read it (judge readers on c967e204: the reading's figure "4200" was held as text and
+    // shown "4200" on page 2, the case page and the forms page).
+    const sum = fact === "amount" ? parseRecordedAmount(words(found.value)) : null;
+    next[fact] = { state: "answered", value: sum ?? words(found.value), source: { kind: "story", quote: storyWords(story, found.quote, words(found.value)) }, confirmed: false };
   }
   // The facts with no slot: offered until the person answers, says "not sure" or says it is not right (any choice made).
   const extras: NonNullable<CaseFile["storyStated"]> = {};

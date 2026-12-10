@@ -15,6 +15,7 @@
 import { COURT_LOCATIONS } from "../../content-library/courts/courtLocations";
 import { isUnsureAnswer } from "./unsureAnswer";
 import type { CaseFile } from "./caseFile";
+import { storyReadOf } from "../flow/storyStated";
 
 /** The Questions page's question for the court office (its answer is the one source). */
 export const COURT_OFFICE_QUESTION = "sc-court-office";
@@ -45,9 +46,11 @@ export const WRONG_PLACE_STEP = "both:filed-in-wrong-place";
 
 /** Where the claim belongs, when the story says it was filed in the wrong place: the city the AI reading stated
  *  (rightCourtLocation, kept by readingStated.ts only as a saved court city written in its quote), or "". */
-export function rightCourtCityOf(file: { readStated?: Partial<Record<string, { value: string }>> } | null | undefined): string {
-  const said = file?.readStated?.rightCourtLocation?.value;
-  return said ? courtCityIn(said) ?? "" : "";
+export function rightCourtCityOf(file: { readStated?: Partial<Record<string, { value: string }>>; storyText?: string; savedStory?: string } | null | undefined): string {
+  // Through the one owner of what the story states (flow/storyStated.ts storyReadOf: the reading first, the rules second),
+  // never the reading's facts read here directly (site owner, 8 Dec 2026, answer 1; test:one-decider source-read).
+  const said = storyReadOf(file as CaseFile | null | undefined)?.rightCourtLocation?.value;
+  return typeof said === "string" ? courtCityIn(said) ?? "" : "";
 }
 
 /** Whether some words write this city as a whole word (anywhere: a sentence may name two cities). */

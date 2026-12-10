@@ -10,8 +10,10 @@
  * is against), and a question answered on this visit stays where it was, with its answer, so nothing jumps away while the
  * person types.
  *
- * What the story states is held as the person's answers as soon as it is read (flow/storyAnswers.ts), so it is never asked
- * here; page 2 lists each one with Change. "Show me my case" confirms the case (the recovery's review then confirm
+ * What the story states is held as soon as it is read (flow/storyAnswers.ts), so it is never asked here, and marked as the
+ * story's, not yet the person's (site owner, 9 Dec 2026, replacing the 1 Dec rule that it was written as their answer):
+ * page 2, "Your case, together", shows each one "from your story, not yet confirmed" with its quote and Change, and its one
+ * "Yes, this is right" makes them the person's. Until then none fills a form box or counts a deadline. "Show me my case" confirms the case (the recovery's review then confirm
  * transitions) and opens page 2; it waits only for what Confirm itself requires (intakeReview.ts
  * remainingEssentialQuestions, each of which "I'm not sure" answers) and, after a yes to the person's own claim, the
  * questions that yes opens here, and says which. A failed save says what failed.
@@ -29,7 +31,7 @@ import { FLOW_QUESTIONS, missingFacts } from "../../../src/lib/case-system/caseF
 import { kindChoices, smallClaimsKinds } from "../../../src/lib/case-system/flow/storyStated";
 import { QUESTION_BANK } from "../../../src/lib/case-system/intake/questionBank";
 import { elementMapForKind } from "../../../src/lib/case-system/flow/elementMapForKind";
-import { KIND_QUESTION, storyAnswers } from "../../../src/lib/case-system/flow/storyAnswers";
+import { KIND_QUESTION, storyAnswers, storyHeldOf } from "../../../src/lib/case-system/flow/storyAnswers";
 import { pageTwoHref, questionAnchor } from "../../../src/lib/case-system/flow/pageAddress";
 import { OWN_CLAIM_ANSWER, ownClaimOf } from "../../../src/lib/case-system/results/scResults";
 import { inputRevision, remainingEssentialQuestions, reviewPhase } from "../../../src/lib/case-system/intakeReview";
@@ -79,12 +81,19 @@ export function CaseQuestions() {
     headingRef.current?.focus({ preventScroll: true });
   }, []);
 
-  // What the story states, held as the person's answers once read (never asked below); page 2 lists each with Change.
-  const fromStory = useMemo(() => (recovery && record ? storyAnswers(record, objectOf(recovery.read("builder", "initialAnswers"))) : {}), [recovery, record]);
+  // What the story states, held once read (never asked below) and marked as the story's until the person confirms it on
+  // page 2 (builder.storyHeld; site owner, 9 Dec 2026). Only keys not held are added: a typed or confirmed value stays.
+  const fromStory = useMemo(() => {
+    if (!recovery || !record) return { answers: {}, marks: {} };
+    const answers = storyAnswers(record, objectOf(recovery.read("builder", "initialAnswers")));
+    return { answers, marks: storyHeldOf(record, answers) };
+  }, [recovery, record]);
   const fromStoryKey = JSON.stringify(fromStory);
   useEffect(() => {
-    if (!recovery || fromStoryKey === "{}") return;
-    writeAnswer(recovery, "builder", "initialAnswers", { ...objectOf(recovery.read("builder", "initialAnswers")), ...(JSON.parse(fromStoryKey) as Record<string, string>) });
+    const { answers, marks } = JSON.parse(fromStoryKey) as { answers: Record<string, string>; marks: Record<string, unknown> };
+    if (!recovery || !Object.keys(answers).length) return;
+    writeAnswer(recovery, "builder", "storyHeld", { ...(objectOf(recovery.read("builder", "storyHeld")) as Record<string, unknown>), ...marks }, { touched: false });
+    writeAnswer(recovery, "builder", "initialAnswers", { ...objectOf(recovery.read("builder", "initialAnswers")), ...answers });
   }, [recovery, fromStoryKey]);
 
   // The element map, built once the kind is known, and saved with the case (site owner, 27 Nov 2026, decision 1).
@@ -259,7 +268,9 @@ export function CaseQuestions() {
               </label>
               {item?.offer && held === undefined ? (
                 <p data-testid={`flow-offer-${field}`} className="mt-2 text-xs text-[#4d675f]">
-                  {FROM_YOUR_STORY} “{item.offer.quote}”{" "}
+                  {/* The story is in its box on this page: "From your story", never quoted under it again, as the parties
+                      step does (PartiesStep storyInView; full run 48392844788, story 10: the whole story quoted twice). */}
+                  {FROM_YOUR_STORY.replace(/:$/, "")}{" "}
                   <button type="button" data-testid={`flow-use-offer-${field}`} onClick={() => type(field, item.offer!.value, true)} className="font-semibold text-[#2f7d67] underline">{USE_STORY_WORDS}</button>
                 </p>
               ) : null}

@@ -45,9 +45,11 @@ import { UseSuggestion } from "@/app/_components/UseSuggestion";
 import { useOfferChoices } from "@/app/_components/offerChoiceSave";
 import { ADD_IT_LATER } from "@/src/lib/case-system/copy/askCopy";
 import { NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
+import { storyNotesForPage } from "@/src/lib/case-system/flow/storyNotes";
 import { answerWords } from "../../../src/lib/case-system/caseFile/unsureAnswer";
 import { missingWords } from "../../../src/lib/case-system/caseFile/heldAnswer";
 import { quotesOf, statedInStory } from "../../../src/lib/case-system/intakeReview";
+import { storyReadOf } from "../../../src/lib/case-system/flow/storyStated";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "../../../src/lib/case-system/caseFile/amounts";
 import { partyNames } from "../../../src/lib/case-system/parties/parties";
 import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
@@ -257,7 +259,10 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
    */
   const isQuestionText = (value: string) => value.trim().endsWith("?");
   // What the story says, by the one story reader: a question in words only is never asked about it (C9).
-  const storyReading = quotesOf(statedInStory(caseFile?.storyText || caseFile?.savedStory || ""));
+  // Small Claims through the one owner of what the story states (storyReadOf: the reading first, the rules second; site
+  // owner, 8 Dec 2026, answer 1). Civil and Family keep the rules reader until item F brings them to the same standard
+  // (site owner, 9 Dec 2026).
+  const storyReading = caseFile?.area === "small-claims" ? storyReadOf(caseFile) : quotesOf(statedInStory(caseFile?.storyText || caseFile?.savedStory || ""));
   const candidateQuestions = [
     ...analysis.missingInformation.filter(isQuestionText),
     ...(analysis.nextBestActions || []).filter(isQuestionText),
@@ -389,15 +394,18 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
   const timeline = answerWords(whenDay);
 
   const heldClaims = claimsOf(caseFile);
+  // This page's story notes: each sentence of the story quoted once, in the order the lines are shown (flow/storyNotes.ts).
+  const notes = storyNotesForPage();
   const snapshotRows: Array<[string, string]> = [
     ["Court", analysis.courtPath === "small-claims" ? "Small Claims Court" : analysis.courtPath === "family" ? "Family court" : "Superior Court of Justice"],
     ...(parties ? ([["Parties recorded", parties]] as Array<[string, string]>) : []),
     ...(roleInWords(sideHeld, analysis.courtPath) ? ([["Your side", roleInWords(sideHeld, analysis.courtPath)]] as Array<[string, string]>) : []),
     ["Current stage", stageWords ?? displayStage(caseStage)],
-    ...(timeline ? ([["When it happened", timeline]] as Array<[string, string]>) : []),
-    ...(amount ? ([["Amount", formatRecordedAmount(amount)]] as Array<[string, string]>) : []),
-    ...(heldClaims.against ? ([[AMOUNT_AGAINST_LABEL, heldClaims.against.value]] as Array<[string, string]>) : []),
-    ...(outcome ? ([["What you want (your words)", outcome]] as Array<[string, string]>) : []),
+    // A value held from the story and not yet confirmed says so, with its quote (site owner, 9 Dec 2026; everywhere review of #715, finding 7).
+    ...(timeline ? ([["When it happened", whenSlot?.storyPending ? `${timeline} ${notes.pending(whenSlot.storyPending, timeline)}` : timeline]] as Array<[string, string]>) : []),
+    ...(amount ? ([["Amount", caseFile?.amount.storyPending ? `${formatRecordedAmount(amount)} ${notes.pending(caseFile.amount.storyPending, formatRecordedAmount(amount))}` : formatRecordedAmount(amount)]] as Array<[string, string]>) : []),
+    ...(heldClaims.against ? ([[AMOUNT_AGAINST_LABEL, caseFile?.storyPendingAnswers?.claimAgainst ? `${heldClaims.against.value} ${notes.pending(caseFile.storyPendingAnswers.claimAgainst, heldClaims.against.value)}` : heldClaims.against.value]] as Array<[string, string]>) : []),
+    ...(outcome ? ([["What you want (your words)", caseFile?.wants.storyPending ? `${outcome} ${notes.pending(caseFile.wants.storyPending, outcome)}` : outcome]] as Array<[string, string]>) : []),
   ];
 
   return <section className="rounded-3xl border border-[#d8e6df] bg-[#f8faf8] p-6 md:p-8" data-testid="case-overview">
@@ -416,6 +424,7 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
                   <dt className="font-semibold text-[#10231f]">{kind.label}</dt>
                   <dd data-testid="claim-kind" data-claim-type={kind.claimTypeId ?? "your-answer"} data-claim-kind-held={kind.held ? "yes" : "no"}>
                     {kind.words}
+                    {kind.held && caseFile?.claimKind.storyPending ? <span data-testid="claim-kind-pending" className="text-[#8a4b12]"> {notes.pending(caseFile.claimKind.storyPending, kind.words)}</span> : null}
                     {kind.quote ? <span data-testid="claim-kind-quote" className="block text-xs text-[#4d675f]">From your story: &ldquo;{kind.quote}&rdquo;</span> : null}
                     {!kind.held && kind.claimTypeId ? <ClaimKindOffer caseId={caseId} claimTypeId={kind.claimTypeId} words={kind.words} onChosen={setPickedHere} onUnsure={() => setPickedHere("not-sure")} /> : null}
                   </dd>

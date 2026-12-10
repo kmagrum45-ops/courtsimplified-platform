@@ -10,6 +10,7 @@
  * Plain product words: none states law, a deadline or what any box means in law. Pure.
  */
 export const FORM_BOX_WHY = {
+  storyNotConfirmed: "Your story gives this, but you have not confirmed it yet. Confirm it on “Your case, together” and it fills in here.",
   claimNumberNotHeld: "The claim number is not held in the case record yet. Fill it in by hand.",
   courtOfficeNotHeld: "The court office is not held in the case record yet. Fill it in by hand.",
   courtDetailsFromClaim: "Copy the court office's address and phone number from the claim.",

@@ -1048,7 +1048,7 @@
     "count": 1,
     "status": "second",
     "moveTo": "src/lib/case-system/flow/storyStated.ts storyReadOf",
-    "why": "the side only, from the rules' reader with no reading first; moves to the owner when storyReadOf takes the court (item F)"
+    "why": "the side cross-check reads Small Claims through storyReadOf since B0 part 2 (9 Dec 2026); the read left is the Civil and Family path, which moves with item F"
   },
   {
     "kind": "source-read",
@@ -1066,7 +1066,7 @@
     "count": 1,
     "status": "second",
     "moveTo": "src/lib/case-system/flow/storyStated.ts storyReadOf",
-    "why": "the case page overview reads the rules' reader with no reading first, so it can differ from page 2; next in B0's routing"
+    "why": "Small Claims reads through storyReadOf since B0 part 2 (9 Dec 2026); the read left is the Civil and Family path, which moves with item F"
   },
   {
     "kind": "source-read",
@@ -1079,30 +1079,12 @@
   },
   {
     "kind": "source-read",
-    "file": "src/lib/case-system/caseFile/courtCity.ts",
-    "name": "source",
-    "count": 1,
-    "status": "second",
-    "moveTo": "src/lib/case-system/flow/storyStated.ts storyReadOf",
-    "why": "reads the reading's kept court office only, with no rules second; to read it through storyReadOf (B0 answer 1)"
-  },
-  {
-    "kind": "source-read",
     "file": "src/lib/case-system/caseFile/factQuestions.ts",
     "name": "source",
     "count": 1,
     "status": "second",
     "moveTo": "src/lib/case-system/flow/storyStated.ts storyReadOf",
-    "why": "the home page's fixed questions read the rules' reader with the reading's facts list, beside the owner; next in B0's routing"
-  },
-  {
-    "kind": "source-read",
-    "file": "src/lib/case-system/caseFile/readingStated.ts",
-    "name": "source",
-    "count": 1,
-    "status": "second",
-    "moveTo": "src/lib/case-system/flow/storyStated.ts storyReadOf",
-    "why": "the newspaper or broadcast answer reads the reading's kept facts only, with no rules second; to read through storyReadOf"
+    "why": "homeAsks decides the home card questions, which are shown only for Civil and Family (CaseUnderstandingCard.tsx: chosenPath !== small-claims); moves with item F (site owner, 9 Dec 2026)"
   },
   {
     "kind": "source-read",
@@ -1121,14 +1103,5 @@
     "status": "second",
     "moveTo": "src/lib/case-system/flow/storyStated.ts storyReadOf",
     "why": "the older review list reads the rules' reader directly (Civil and Family use it); moves with item F, storyReadOf by court"
-  },
-  {
-    "kind": "source-read",
-    "file": "src/lib/case-system/parties/otherPartySuggestion.ts",
-    "name": "source",
-    "count": 1,
-    "status": "second",
-    "moveTo": "src/lib/case-system/flow/storyStated.ts storyReadOf",
-    "why": "the other party's name suggestion runs its own reading-first order through checkedStated; to read through storyReadOf"
   }
 ]

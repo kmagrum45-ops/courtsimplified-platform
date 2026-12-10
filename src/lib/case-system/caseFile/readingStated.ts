@@ -19,15 +19,21 @@
  * shown to the person. Pure. States no law. No model call.
  */
 import { amountNumber } from "../format/dollarFigures";
+import { formatAmount } from "../format/recordedAmount";
+import { addDays } from "../deadlines/holidays";
 import { findDates, isRealIsoDate } from "../dates";
 import { courtCityIn, writesCity } from "./courtCity";
 import type { CaseFact } from "./factsOfQuestion";
 import { sentences } from "../sentences";
 import { fitsFactType } from "./factTypes";
+import type { CaseFile } from "./caseFile";
+import { storyReadOf } from "../flow/storyStated";
 
 /** The facts the reading reads, by registry id, each with its value type (factTypes.ts) and what it means for the model. */
 export const READ_FACTS = {
-  amount: { type: "amount", means: "the amount of money claimed (by the person, or against them if they are being sued)" },
+  // Story 26 (the person sued AND sued back): the person's own claim, never the claim against them, when they bring one
+  // (the code that replaced the reading's amount with a regex figure is gone, 9 Dec 2026).
+  amount: { type: "amount", means: "the amount of money the person claims from the other side; for a person who is only being sued, the amount claimed against them. When the person brings a claim and is also sued back, their own claim" },
   whenHappened: { type: "date", means: "when the events the claim is about happened" },
   // B0 (site owner's live test, 8 Dec 2026, story b0): "they refuse to pay me the 4000 they owe me" is the outcome the person
   // suing asks for, and the reading returned no "wants" for it (one reading, 8 Dec: five facts kept, none dropped, no
@@ -39,6 +45,9 @@ export const READ_FACTS = {
   paymentHistory: { type: "words", means: "what has been paid, and what has not" },
   // B0, site owner's answer 4 (8 Dec 2026): the paid and agreed figures as figures, each with its quote (story b0: a
   // contract "for the amount of 6000", a deposit "she gave me 2000"); the amount owed is `amount`.
+  // B0 part 2, site owner's decision 2 (9 Dec 2026): when the story makes it clear (a pronoun such as "she" or "he", or a
+  // business name), whether the other side is a person or a company is read, with its quote; page 1 asks only otherwise.
+  otherPartyKind: { type: "choice", means: "whether the other side is \"person\" or \"company\", only when the story makes it clear (a pronoun such as she or he for a person; a business name or a word such as company, store or Inc. for a company); the quote shows it" },
   // B0, site owner's answer 3 (8 Dec 2026): story b0 names no one ("a client"); every page said "Not known yet".
   otherPartyDescribed: { type: "words", means: "only when the story gives the other side no name: the story's own words for who they are (for example \"a client\", \"my landlord\"), never a name or a label in square brackets" },
   contractPrice: { type: "amount", means: "the price agreed for the work or goods (the contract price), as a figure" },
@@ -63,7 +72,7 @@ export const READ_FACTS = {
   // returns, so the model chooses WHO, by label, and code keeps the name only when the story writes it word for word.
   otherParty: { type: "name", means: "who the person's case is against, or who is suing them: their name or the company's name exactly as written in the message (a label in square brackets such as [name 1] is a name: copy it exactly); never a relationship word like 'my ex' or 'my landlord', never a witness, never the person themselves" },
   // (The facts are the registry's, plus one applicability fact the catalogue's conditions read: catalogueConditions.ts.)
-} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "rightCourtLocation", { type: "amount" | "date" | "words" | "yes-no" | "name"; means: string }>>;
+} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "rightCourtLocation", { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
@@ -79,7 +88,7 @@ export function readFactIds(ids: unknown): ReadFact[] {
 }
 
 /** The applicability answers the reading gives (catalogueConditions.ts): the checked yes/no facts it stated. */
-export function readingAnswersOf(record: { readStated?: Partial<Record<string, { value: string }>>; readUnclear?: string[]; answers?: Record<string, unknown> } | null | undefined): Record<string, boolean> {
+export function readingAnswersOf(record: { readStated?: Partial<Record<string, { value: string }>>; readUnclear?: string[]; answers?: Record<string, unknown>; storyText?: string; savedStory?: string } | null | undefined): Record<string, boolean> {
   const out: Record<string, boolean> = {};
   // The person's own answer on page 1 (or the story's, written as theirs: storyAnswers.ts) comes first (CLAUDE.md s. 4).
   const answered = record?.answers?.[NEWSPAPER_QUESTION];
@@ -87,8 +96,10 @@ export function readingAnswersOf(record: { readStated?: Partial<Record<string, {
     out.publishedInNewspaperOrBroadcast = /^yes$/i.test(answered.trim());
     return out;
   }
-  const said = record?.readStated?.publishedInNewspaperOrBroadcast?.value;
-  if (said && !record?.readUnclear?.includes("publishedInNewspaperOrBroadcast")) out.publishedInNewspaperOrBroadcast = /^yes$/i.test(said);
+  // Through the one owner of what the story states (flow/storyStated.ts storyReadOf), never the reading's facts read here
+  // directly (site owner, 8 Dec 2026, answer 1; test:one-decider source-read).
+  const said = storyReadOf(record as CaseFile | null | undefined)?.publishedInNewspaperOrBroadcast?.value;
+  if (typeof said === "string" && !record?.readUnclear?.includes("publishedInNewspaperOrBroadcast")) out.publishedInNewspaperOrBroadcast = /^yes$/i.test(said);
   return out;
 }
 
@@ -179,32 +190,93 @@ function isYearAfterTimeWord(quote: string, at: number, figure: string): boolean
 const NUMBER_NAMES = /(?:\b(?:unit|apt|apartment|suite|room|invoice|inv|order|account|acct|file|model|lot|house|number|no\.?|item|ref|reference|claim)|#)\s*$/i;
 /** A figure inside a phone number ("416 555 1234", "416-555-1234"). */
 const PHONE = /\b\d{3}[\s.-]\d{3}[\s.-]\d{4}\b/g;
-/**
- * Whether a figure written with no "$" is a sum of money in its quote (everywhere review of #713, 9 Dec 2026: the first
- * version kept "1504" in "I paid for unit 1504", "15" in "15% interest", "10234" in "invoice 10234 was never paid", "416"
- * in a phone number and "2019" in "the 2019 truck I paid for"). A money word within four words of it; never part of a
- * date, a year after a time word, a percentage, a phone number or a thing named by number; a four-digit year (19xx, 20xx)
- * only right after a money word ("she gave me 2000").
- */
-function bareFigureIsMoney(quote: string, at: number, figure: string): boolean {
-  const before = quote.slice(0, at);
-  const after = quote.slice(at + figure.length);
-  if (isPartOfDate(quote, at, figure) || isYearAfterTimeWord(quote, at, figure)) return false;
-  if (/^\s*%|^\s*per\s*cent/i.test(after) || NUMBER_NAMES.test(before)) return false;
-  if ([...quote.matchAll(PHONE)].some((phone) => at >= (phone.index ?? 0) && at < (phone.index ?? 0) + phone[0].length)) return false;
-  const wordsBefore = before.trim().split(/\s+/).slice(-4).join(" ");
-  const wordsAfter = after.trim().split(/\s+/).slice(0, 4).join(" ");
-  if (/^(?:19|20)\d{2}$/.test(figure)) return MONEY_WORDS.test(before.trim().split(/\s+/).slice(-3).join(" "));
-  return MONEY_WORDS.test(wordsBefore) || MONEY_WORDS.test(wordsAfter);
-}
 const STOP = new Set(["the", "and", "that", "with", "for", "from", "this", "they", "them", "their", "have", "has", "had", "was", "were", "will", "would", "about", "into", "then", "than", "what", "when", "your", "you", "our", "my", "me", "his", "her", "him", "she", "not", "did", "does"]);
 // A figure is one word whatever its "$" or thousands commas ("$4,000" and "4000" are the same word: B0, 8 Dec 2026, the
 // outcome "the $4,000 they owe" was dropped against the story's "pay me the 4000 they owe me").
 const plainFigures = (text: string) => text.replace(/\$\s?(?=\d)/g, "").replace(/(\d{1,3})((?:,\d{3})+)/g, (_match, head: string, rest: string) => head + rest.replace(/,/g, ""));
 const contentWords = (text: string) => plainFigures(normal(text)).replace(/[^a-z0-9$.,' -]/g, " ").split(/[\s,.]+/).filter((word) => word.length >= 3 && !STOP.has(word));
 
-/** Whether the quote holds the value, by the fact's type. */
-function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string, quote: string): boolean {
+/**
+ * The money figures a text writes: "$4,000", "10000 dollars", and a bare figure that is money, never a date's own digits,
+ * a phone number or a thing named by number ("unit 1504", "invoice 10234"), never a year after a time word ("in 2024"), and
+ * a four-digit year-like figure only right after a money word ("she gave me 2000"). Everywhere review of #715, 9 Dec 2026:
+ * without these, "the 2019 truck" and the parts of a phone number were kept as amounts.
+ */
+function moneyFigures(text: string): number[] {
+  const written = [...text.matchAll(AMOUNT)].map((found) => cents(found[1] ?? found[2]));
+  const phones = [...text.matchAll(PHONE)].map((phone) => [phone.index ?? 0, (phone.index ?? 0) + phone[0].length] as const);
+  const bare = [...text.matchAll(BARE_FIGURE)].filter((found) => {
+    const at = found.index ?? 0;
+    const before = text.slice(0, at);
+    if (isPartOfDate(text, at, found[0]) || isYearAfterTimeWord(text, at, found[0]) || NUMBER_NAMES.test(before)) return false;
+    if (/^\s*%|^\s*per\s*cent/i.test(text.slice(at + found[0].length))) return false;
+    if (phones.some(([start, end]) => at >= start && at < end)) return false;
+    if (/^(?:19|20)\d{2}$/.test(found[0])) return MONEY_WORDS.test(before.trim().split(/\s+/).slice(-3).join(" "));
+    return true;
+  }).map((found) => cents(found[1]));
+  return [...new Set([...written, ...bare].filter((each) => Number.isFinite(each) && each > 0))];
+}
+
+/**
+ * Whether an amount points to the story's own figures through its quote: a figure its quote writes, or one that follows
+ * from the story's figures (a difference of two, as "6000 ... 2000" makes 4000 owed; a total of up to three) with at least
+ * one of those figures in its quote. Grounding, not a keyword list (site owner, 9 Dec 2026: every item points to real
+ * words in the story); an amount whose quote is about something else is never kept (everywhere review of #715).
+ */
+function followsFromFigures(wanted: number, quote: string, story: string): boolean {
+  const inQuote = moneyFigures(quote);
+  if (inQuote.includes(wanted)) return true;
+  const figures = moneyFigures(story);
+  const uses = (...parts: number[]) => parts.some((part) => inQuote.includes(part));
+  for (const [i, a] of figures.entries()) {
+    for (const [j, b] of figures.entries()) {
+      if (i === j) continue;
+      if ((a - b === wanted || (j > i && a + b === wanted)) && uses(a, b)) return true;
+      for (const [k, c] of figures.entries()) if (k > j && j > i && a + b + c === wanted && uses(a, b, c)) return true;
+    }
+  }
+  return false;
+}
+
+/** The ISO day of each full date a text writes. */
+const isoDaysIn = (text: string) => findDates(text).filter((date) => date.precision === "day").flatMap((date) => [date.iso, date.ambiguous?.monthFirst, date.ambiguous?.dayFirst].filter((day): day is string => Boolean(day)));
+/** Whether a quote writes this day outright (a date the reading worked out, such as "the day before", is not). */
+export const dateWrittenIn = (quote: string, iso: string): boolean => isoDaysIn(quote).includes(iso);
+/**
+ * Whether a value read from the story carries a day its quote does not write: the value itself as a date, or a full date
+ * inside its words ("A contract signed on November 2, 2026, …" from "we signed a contract the day before"). Shown "worked
+ * out from" (site owner, 9 Dec 2026; story b0's contract date, the reading against its key).
+ */
+export const dateWorkedOut = (value: string, quote: string): boolean => (isRealIsoDate(value) ? [value] : isoDaysIn(value)).some((day) => !dateWrittenIn(quote, day));
+/** Whether two real days are at most `days` apart (the one day counter, deadlines/holidays.ts addDays; test:shared-behaviour). */
+const withinDays = (one: string, other: string, days: number) => other >= addDays(one, -days) && other <= addDays(one, days);
+
+/** Whether a person-or-company value is shown by its quote: a pronoun for a person (never beside a business suffix), a business word or suffix for a company. */
+export function kindShownBy(value: string, quote: string): boolean {
+  const kind = value.trim().toLowerCase();
+  const business = /\b(?:inc|ltd|ltée|corp|llc|llp)\b\.?|\b(?:co|limited|corporation|incorporated)\.(?=\s|$)|\b(?:company|business|store|shop|firm|corporation|limited|incorporated)\b/i;
+  if (kind === "person") return /\b(?:she|he|her|him|his|hers|herself|himself)\b/i.test(quote) && !/\b(?:inc|ltd|corp|llc|llp)\b\.?|\b(?:limited|corporation|incorporated)\b/i.test(quote);
+  if (kind === "company") return business.test(quote);
+  return false;
+}
+
+/** Whether a party's name ends with a business ending (Inc., Ltd., Limited, Corp., Corporation, LLP, Co.): a company by its
+ *  own name (site owner, 9 Dec 2026; story 1's "TEST Fakebuild Contracting Inc." was never read as a company). */
+export function namedAsBusiness(name: string): boolean {
+  // The name itself, without a note after it ("Acme Inc. (the contractor)").
+  const given = name.replace(/\s*\([^)]*\)\s*$/, "").trim();
+  // A name before the ending, never the ending alone ("Ltd"), a title's name ("Mr. Co", "Dr. Lin Co"), or two parties
+  // named together ("Bob Testbuilder and Acme Ltd.": a full name before "and"; a firm's "Smith & Jones LLP" is one name).
+  // A firm's own "and" stays one name: "John Smith and Sons Ltd.", "Smith and Associates LLP".
+  const together = given.split(/\s+and\s+(?!(?:sons|daughters|associates|partners|brothers|bros\.?|company)\b)/i);
+  // A title before "Co" is a person's name ("Mr. Co", "Dr. Lin Co"); before a plain ending it is a business ("Mr. Lube Inc.").
+  const titledCo = /^(?:mr|mrs|ms|miss|dr|prof)\.?\s/i.test(given) && /\sco\.?$/i.test(given);
+  if (titledCo || (together.length > 1 && together[0].trim().split(/\s+/).length >= 2)) return false;
+  return /\S\s+(?:inc|incorporated|ltd|limited|ltée|corp|corporation|llp|llc|co)\.?$/i.test(given);
+}
+
+/** Whether the value is a sane reading of its quote, by the fact's type (the quote itself is held to the story). */
+function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string, quote: string, story = ""): boolean {
   if (type === "yes-no") return /^(?:yes|no)$/i.test(value.trim());
   // A name: written in the quote word for word, a name by its type (never a place, a relation word or a bracketed label
   // left unrestored), and never the person's own words about themselves.
@@ -212,56 +284,58 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
     const name = value.trim();
     return name.length >= 2 && !/[[\]]/.test(name) && !/^(?:my|our|the|his|her|their)\b/i.test(name) && normal(quote).includes(normal(name)) && fitsFactType("otherParty", name).ok;
   }
+  // The reading understands the story as a person does (site owner, 9 Dec 2026): an amount, a date or words may be its own
+  // understanding (a balance worked out from the figures, "the day before" as a date, "the $4,000 they owe" as what the
+  // person wants), and its quote must support it (everywhere review of #715, 9 Dec 2026): an amount through the figures
+  // its quote writes; a date that is a real day its quote writes or within a month of a day the story writes; words that
+  // share a word or a figure with their quote. The person confirms each once. Removed: the value written word for word.
   if (type === "amount") {
     const wanted = cents(value);
     if (!Number.isFinite(wanted) || wanted <= 0) return false;
-    if ([...quote.matchAll(AMOUNT)].some((found) => cents(found[1] ?? found[2]) === wanted)) return true;
-    // A figure written with no "$" (B0, the site owner's live test, 8 Dec 2026: "they refuse to pay me the 4000 they owe me"
-    // was dropped, and page 1 asked the amount blank): kept when the same quote says it is money paid, owed or charged, and
-    // the figure is not part of a date (a year beside a month is never an amount).
-    // The figure must itself be money (bareFigureIsMoney: a money word close by, never a year, a unit, an invoice number, a
-    // percentage or a phone number), so "in 2024 she paid me $500" is $500, never 2024 (site owner, 8 Dec 2026), and "she
-    // paid a $500 deposit and still owes me 4000" keeps 4000 (everywhere review of #713, 9 Dec 2026).
-    return [...quote.matchAll(BARE_FIGURE)].some((found) => cents(found[1]) === wanted && bareFigureIsMoney(quote, found.index ?? 0, found[0]));
+    return followsFromFigures(wanted, quote, story || quote);
   }
   if (type === "date") {
-    const dates = findDates(quote);
     const given = value.trim();
-    if (isRealIsoDate(given)) return dates.some((date) => date.iso === given || date.ambiguous?.monthFirst === given || date.ambiguous?.dayFirst === given);
-    // A month and year as written ("January 2026"): the quote writes the same month and year. Never words that are not a
-    // date at all (recorded reading of story 9: "after two weeks" held as when it happened).
-    if (!findDates(given).length) return false;
-    return dates.some((date) => date.precision === "month" && normal(date.source) === normal(given)) || normal(quote).includes(normal(given));
+    // A full day (an impossible one, "2026-02-30", is no day and no month: it is never kept).
+    if (isRealIsoDate(given)) {
+      if (isoDaysIn(quote).includes(given)) return true;
+      return isoDaysIn(story || quote).some((day) => withinDays(day, given, 31));
+    }
+    // A month and year: the story writes that month and year, or a day in it. One date only: "March 2026; refund demand
+    // sent on 2026-04-20" is two facts in one date fact (full run 48392844788, story 1: the step's dates box asked the
+    // whole question again); rejected, the rules reader reads the date.
+    const dates = findDates(given);
+    if (dates.length !== 1) return false;
+    const month = dates.find((date) => date.precision === "month");
+    if (!month) return false;
+    return findDates(story || quote).some((date) => date.iso.slice(0, 7) === month.iso.slice(0, 7));
   }
-  // A words fact: every content word of the value is in its quote (main's rule). The site owner's answer 2 of 8 Dec 2026
-  // (the model's own wording allowed, the story's sentence shown as its SOURCE) needs a place to show the source beside
-  // the value: the one review page, B0 part 3. Tried here first, showing the story's sentence in place of the value: the
-  // full runs on #713 then showed a story's first sentence twice (48236441612, story 8; 48240093392, story 8b: "What you
-  // want: I lent my friend Alex Testwood $3,000 in January 2026.", which is not what they want). So part 1 keeps main's
-  // rule, and answer 2 lands with its source in part 3.
+  // A choice (person or company) is checked by its own rule in checkedStated (kindShownBy).
+  if (type === "choice") return value.trim().length > 0;
   const words = contentWords(value);
+  if (!words.length || value.trim().split(/\s+/).length > 40) return false;
   const inQuote = new Set(contentWords(quote));
-  return words.length > 0 && words.every((word) => inQuote.has(word));
+  return words.some((word) => inQuote.has(word));
 }
 
 /** Each entry the reading returned, checked against the story; the first kept entry of a fact is the fact's. */
-/**
- * SAME STORY, SAME WORDS (site owner, 2 Dec 2026, item 1, rule (r)): a words fact is shown in the story's own sentence where the
- * reading's quote begins, never the model's own wording of it. Three readings of one story worded the same fact three ways
- * ("signed a contract", "a contract"; "$12,500 deposit by e-transfer", the whole sentence) while quoting the same sentence;
- * the reasoning model takes no temperature, so the words shown come from the story. Null when no sentence holds the quote.
- */
-function sentenceHolding(quote: string, story: string): string | null {
-  const start = normal(quote).split(" ").slice(0, 4).join(" ");
-  if (!start) return null;
-  return sentences(story).map((sentence) => sentence.trim()).find((sentence) => normal(sentence).includes(start)) ?? null;
-}
 
-/** The value a kept entry is held as: a words fact in its story sentence (sentenceHolding), any other as checked. */
+/** The value a kept entry is held as: a words fact as the story writes it when it does, else in the reading's own words. */
 export function heldValueOf(entry: StatedEntry, story: string): string {
   // A court office keeps its checked city: the sentence that names it may name another city too ("filed in Ottawa, but it
   // should have been filed in Kingston"; test:sc-flow-core 13c caught it).
   const city = entry.fact === "courtLocation" || entry.fact === "rightCourtLocation";
+  // An amount is held as its figure, never the reading's words around it (full run 48337617486 on 0fb93680, story 9:
+  // the page read "AMOUNT: paid"). The figure is the one valueInQuote checked against the quote (cents).
+  if (READ_FACTS[entry.fact].type === "amount") {
+    const given = entry.value.trim();
+    // A figure alone stays as read ("$2,000", "4000"); words around it are dropped, the figure written as money.
+    if (/^\$?\s?\d[\d,]*(?:\.\d{1,2})?$/.test(given)) return given;
+    const inCents = cents(given);
+    if (!Number.isFinite(inCents) || inCents <= 0) return given;
+    // Written the one way every screen writes an amount (recordedAmount.ts formatAmount; test:ui-faults (g)).
+    return formatAmount(inCents / 100);
+  }
   if (READ_FACTS[entry.fact].type !== "words" || city) return entry.value.trim();
   // A long sentence is never held whole: it carries other facts beside this one (live run of 3 Dec 2026, story 17: "My
   // ex-roommate Sam Testlender says I owe him $2,300 from a loan, but the money was a gift ..." under "What was agreed";
@@ -271,8 +345,11 @@ export function heldValueOf(entry: StatedEntry, story: string): string {
   // word ("$1,800 for a TV he broke", "$6,000 up front"); else the sentence when short; else the quote, checked against the
   // story (checkedStated). The person's own words every time, never the model's.
   if (normal(story).includes(normal(entry.value)) && entry.value.trim().split(/\s+/).length >= 2) return exactSpan(story, entry.value);
-  const sentence = sentenceHolding(entry.quote, story);
-  return sentence && sentence.split(/\s+/).length <= HELD_SENTENCE_WORDS ? sentence : entry.quote;
+  // The reading's own words otherwise (site owner, 9 Dec 2026: the reading understands the story as a person does; answer
+  // 2 of 8 Dec: its wording allowed, the story's words as the SOURCE, kept in the entry's quote). Putting a story sentence
+  // in its place showed a story's first sentence twice and under the wrong label (full runs 48236441612 and 48240093392,
+  // stories 8 and 8b: "What you want: I lent my friend Alex Testwood $3,000 in January 2026.").
+  return entry.value.trim();
 }
 
 /** The story's own spelling of words it holds (spacing, quote marks and case aside): the person's text, not the model's copy. */
@@ -302,7 +379,7 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     const said = typeof quote === "string" ? quote.trim() : "";
     if (!words || said.split(/\s+/).length < 3) { rejected.push({ fact: id, why: "no words" }); continue; }
     if (!whole.includes(normal(said))) { rejected.push({ fact: id, why: "quote not in the story" }); continue; }
-    if (!valueInQuote(READ_FACTS[id as ReadFact].type, words, said)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
+    if (!valueInQuote(READ_FACTS[id as ReadFact].type, words, said, story)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
     // A court office only as a saved Small Claims court city the quote writes (courtCity.ts).
     if ((id === "courtLocation" || id === "rightCourtLocation") && !writesCity(said, courtCityIn(words) ?? "")) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
     // A yes/no answer only when the quote's own words show it (a "Yes" or a "No" the words do not show is never kept).
@@ -310,6 +387,9 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     // What the person did to settle it is the person's own act (recorded reading of story 11: "Rebecca refuses to take it
     // back" held as their effort). The quote says "I" or "we" did it, or "my" or "our" letter.
     if (id === "settlementEfforts" && !FIRST_PERSON.test(said)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
+    // Person or company (decision 2, 9 Dec 2026): "person" or "company", and the quote shows it the way the owner set out (a
+    // pronoun for a person; a business word or suffix for a company).
+    if (id === "otherPartyKind" && !kindShownBy(words, said)) { rejected.push({ fact: id, why: "the quote does not show the answer" }); continue; }
     if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     kept.push({ fact: id as ReadFact, value: words, quote: said });
   }

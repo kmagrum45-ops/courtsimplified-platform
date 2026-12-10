@@ -85,9 +85,10 @@ for (const story of STATED) check(`5. the story says what was agreed: not asked 
 const NOT_STATED = ["My contractor left my roof half done in May 2026.", "I never agreed to pay extra, but he billed me $900 more.", "We have a court order about parenting time."];
 for (const story of NOT_STATED) check(`5. the story does not say what was agreed: still asked ("${story.slice(0, 40)}...")`, !agreementTermsIn(story) && mayAskWords(storyFile(story), TERMS_QUESTION, { wordsOnly: { storySays: says(story) } }));
 
-// 6. The overview reads the one function.
+// 6. The overview reads the one function: in Small Claims through the one owner of what the story states (storyReadOf,
+// B0 part 2, 9 Dec 2026), elsewhere the one story reader until item F. The property: a story reader, never its own copy.
 const overview = fs.readFileSync("app/builder/_components/IntelligenceOverviewPanel.tsx", "utf8");
-check("6. \"What to confirm next\" asks in words only, with the one story reader's reading (never what the story says)", /missingWords\(caseFile, candidateQuestions, \{[^}]*responding: respondingFromRecord\(caseFile \?\? undefined\), wordsOnly: \{ storySays: storyReading \} \}\)/.test(overview) && /const storyReading = quotesOf\(statedInStory\(/.test(overview));
+check("6. \"What to confirm next\" asks in words only, with the one story reader's reading (never what the story says)", /missingWords\(caseFile, candidateQuestions, \{[^}]*responding: respondingFromRecord\(caseFile \?\? undefined\), wordsOnly: \{ storySays: storyReading \} \}\)/.test(overview) && /const storyReading = [^\n]*(?:storyReadOf\(caseFile\)|quotesOf\(statedInStory\()/.test(overview));
 // What was agreed is read, never offered: it is not one of the facts the story offers (STORY_STATED_FACTS).
 check("6. what was agreed is never offered from the story (not a stated fact)", !("agreementTerms" in statedInStory(STATED[0])));
 

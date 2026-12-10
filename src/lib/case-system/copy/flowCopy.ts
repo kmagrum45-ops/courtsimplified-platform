@@ -50,7 +50,34 @@ export const FLOW_ANSWER_LABELS: Readonly<Record<string, string>> = {
 export const KIND_NOT_CHOSEN = "not chosen yet";
 export const FLOW_CONTINUE = "Continue";
 /** The Understood step's lines for facts with no slot of their own (flow/storyStated.ts STATED_EXTRAS). */
-export const UNDERSTOOD_EXTRA_LABELS = { paymentHistory: "What was paid", settlementEfforts: "What you have tried to settle it", completionDate: "When the work was to be finished", responseFacts: "The facts you disagree with", claimAgainst: "The claim against you", contractPrice: "Contract price", amountPaid: "Paid so far" } as const;
+export const UNDERSTOOD_EXTRA_LABELS = { paymentHistory: "What was paid", settlementEfforts: "What you have tried to settle it", completionDate: "When the work was to be finished", responseFacts: "The facts you disagree with", claimAgainst: "The claim against you", contractPrice: "Contract price", amountPaid: "Amount paid" } as const;
+/** The amount paid by who paid, read from its sentence (site owner, 9 Dec 2026, item 2 and the decision after it). A third
+ *  party: "Paid by your insurer: $1,000"; a third party's payment is never the person's. */
+export const AMOUNT_PAID_BY = (who: string) => `Paid by ${who}`;
+/** The other side paid the person (story b0), and the person paid (story 26): site owner's decision of 9 Dec 2026, #715. */
+export const AMOUNT_PAID_TO_YOU = "Paid to you";
+export const AMOUNT_PAID_BY_YOU = "Paid by you";
+/** The story's own sentence beside a figure, so who paid whom is clear (site owner, 9 Dec 2026, decision 1). */
+export const STORY_SAYS = (sentence: string) => `(the story says: “${sentence}”)`;
+/**
+ * A figure the story offers that "Yes, this is right" does not confirm (the claim against the person): the site's wording
+ * before #715, kept, since "from your story, not yet confirmed" would promise the Yes path (second review of 13ee1dde).
+ */
+export const STORY_OFFERED = (quote: string) => (quote.trim() ? `(the story says: “${quote.trim()}”; not confirmed yet)` : "(the story says this; not confirmed yet)");
+/** A fact the AI read from the story, not yet the person's (site owner, 9 Dec 2026), on every page that shows it. */
+export const STORY_NOT_CONFIRMED = (quote: string) => (quote.trim() ? `(from your story, not yet confirmed: “${quote.trim()}”)` : "(from your story, not yet confirmed)");
+/** The same, as the AI is told it (its prompt's fact lines and the research's kind line): never "as they gave it". */
+export const FROM_STORY_NOT_CONFIRMED = "from the story, not yet confirmed";
+/** A date the reading worked out rather than read (site owner, 9 Dec 2026): "the day before" a written day. */
+export const WORKED_OUT_FROM = (quote: string) => `(worked out from: “${quote.trim()}”; not yet confirmed)`;
+/** The one review page's confirmation of every fact read from the story (site owner, 9 Dec 2026). */
+export const STORY_CONFIRM_ASK = "The lines marked “from your story, not yet confirmed” are what we read in your story. Check each one, change any that is wrong, then confirm them. Until you do, none of them fills your form or counts a deadline.";
+export const STORY_CONFIRM_YES = "Yes, this is right";
+export const STORY_CONFIRMED = "Confirmed. These are now your answers.";
+/** A worked-out date whose sentence is already quoted on the page (flow/storyNotes.ts: each sentence quoted once). */
+export const WORKED_OUT_NOT_CONFIRMED = "(worked out from your story, not yet confirmed)";
+/** The step's dates box beside a day read from the story and not yet confirmed: never asked again, counted once confirmed. */
+export const DATE_WAITS_FOR_CONFIRM = "Once you confirm it under “Your case, together”, we count your deadline from it.";
 /** The person's own details on "What we have so far" (caseFile/storyLines.ts heldExtraLines). */
 /** The person's own name on "What we have so far" (heldExtraLines; 30 Nov 2026, sizing cause 4). */
 export const OWN_NAME_LABEL = "Your name";

@@ -17,6 +17,7 @@
  */
 import { factOfAskedText, factsOfQuestion } from "./factsOfQuestion";
 import type { CaseFile, Slot, SlotFact } from "./caseFile";
+import { firstWordedDate, isRealIsoDate } from "../dates";
 
 export type FactStatus = "known" | "offer" | "ask" | "settled";
 /** The story reader's values, by fact (statedInStory). */
@@ -130,4 +131,34 @@ export function mayAskWords(file: CaseFile | null | undefined, words: string, op
 export function settledNotSure(file: CaseFile | null | undefined, fact: SlotFact): boolean {
   const slot = file?.[fact];
   return Boolean(slot && !slot.removed && slot.state === "unsure" && factStatus(file, fact) === "settled");
+}
+
+/** The one full day an answer's words give, or null (a day with no year is not one). */
+export function readFullDay(text: string): string | null {
+  const worded = firstWordedDate(text);
+  return worded && isRealIsoDate(worded.iso) ? worded.iso : null;
+}
+
+/** The day a slot holds, as an ISO date, whatever form it was given in; null when it holds none. */
+export function dayOfSlot(slot: Slot): string | null {
+  if (typeof slot.value !== "string") return null;
+  return isRealIsoDate(slot.value) ? slot.value : readFullDay(slot.value);
+}
+
+/**
+ * The full day a date question's fact holds from the story, not yet confirmed (site owner, 9 Dec 2026): the step's dates
+ * box shows it as held and never asks it again, and counts no deadline from it until it is confirmed (full run
+ * 48382773729: asked twice on page 2 and the case page). A rough time ("March 2026") is not one: it keeps its own line,
+ * which asks for the exact day once. Null when the question is answered, or holds nothing from the story.
+ */
+export function storyDayWaiting(file: CaseFile | null | undefined, questionId: string): { fact: SlotFact; slot: Slot } | null {
+  if (!file) return null;
+  for (const fact of factsOfQuestion(questionId)) {
+    if (!(fact in file)) continue;
+    const slot = file[fact as SlotFact];
+    // A full day in any form the record holds it ("2026-11-20" or "November 20, 2026"): judge readers on c967e204, story 26,
+    // where page 1 held the served day in words and the step card asked for it again.
+    if (slot?.storyPending && !slot.removed && dayOfSlot(slot)) return { fact: fact as SlotFact, slot };
+  }
+  return null;
 }

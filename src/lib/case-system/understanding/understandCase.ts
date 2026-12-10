@@ -235,7 +235,7 @@ step: the id of the step in the site's step map, from the list in the message, t
 
 kinds: when the main matter is in the Small Claims Court, the ids of up to ${MAX_KINDS} kinds of claim from the list in the message that fit what happened, best fit first. Choose only from that list, and only kinds their facts actually describe. Use [] for any other court, or when none fits.
 
-stated: every fact from the site's fact list in the message that the story itself states: "fact" is its id from that list, "value" its value, and "quote" the exact words of the story it comes from, copied word for word (a whole sentence or clause). Only facts the story actually states, never a guess. For a yes/no fact, value is "Yes" or "No". For an amount, the amount as the story writes it. For a date, YYYY-MM-DD when the story gives the day, otherwise the month and year as the story writes them. For words, use the story's own words. Use [] when the story states none.
+stated: every fact from the site's fact list in the message that the story gives, read as a careful person reading it would understand it: what it says outright, and what it plainly means (an amount still owed worked out from the figures it gives; a date fixed by "the day before" or "last Tuesday" from the dates it gives and today's date; what the person wants when they say they are owed money and not paid). "fact" is its id from that list, "value" its value in plain words, and "quote" the exact words of the story it comes from, copied word for word (a whole sentence or clause), so the person can see where it came from. Never a fact the story does not support. For a yes/no fact, value is "Yes" or "No". For an amount, the figure (for example "4000"). For a date, YYYY-MM-DD when the day can be known, otherwise the month and year. Use [] when the story gives none.
 
 missing: the ids from the site's fact list that matter to this person's matter and that the story does not state, or states unclearly (for example, two amounts and it is not clear which one is claimed, or a date that could be either of two events). A fact you put in "stated" is not also in "missing" unless what the story says about it is unclear. Only ids from that list.
 
@@ -359,7 +359,9 @@ export function parseUnderstanding(raw: string): ParsedUnderstanding | null {
     .filter((point) => point.text.length >= 10)
     .slice(0, MAX_POINTS);
 
-  if (!summary && points.length === 0) return null;
+  // A reading with no summary left (withoutLaw drops a sentence with "due" or "must": "The remaining $4,000 is due and she
+  // refuses to pay.") is still a reading when it states facts: its `stated` facts are kept (audit of 9 Dec 2026).
+  if (!summary && points.length === 0 && !(Array.isArray(record.stated) && record.stated.length)) return null;
   const suggestedSide = aiSideOf(record.side);
   const allMatters = matters.length ? matters : [{ title: "Your matter", court: "unclear" as const }];
   const step = validStep(str(record.step, 160), allMatters[0].court);
@@ -754,8 +756,10 @@ function reasonUserPrompt(story: string, chosenCourt?: RetrievalCourt | null): s
  * Claims kinds of claim to choose "kinds" from (site owner, 30 Nov 2026, H). No step map: the intake returns no step.
  */
 function intakeUserPrompt(story: string, chosenCourt?: RetrievalCourt | null): string {
-  return `INITIAL INTAKE. THEIR WORDS:\n${story}\nTheir provisional court choice: ${chosenCourt ?? "unknown"}\n\nTHE SITE'S SMALL CLAIMS KINDS OF CLAIM (choose "kinds" from this list):\n${kindCatalogue()}\n\nTHE SITE'S FACT LIST ("stated" facts, by id):\n${readFactsCatalogue()}`;
-  return `INITIAL INTAKE. THEIR WORDS:\n${story}\nTheir provisional court choice: ${chosenCourt ?? "unknown"}\n\nTHE SITE'S SMALL CLAIMS KINDS OF CLAIM (choose "kinds" from this list):\n${kindCatalogue()}\n\nTHE SITE'S CHECKED LAW LIST FOR SMALL CLAIMS (choose "advice" from this list):\n${adviceCatalogue()}`;
+  // Today's date, so a date the story fixes from another ("the day before", "last Tuesday") can be worked out (owner's
+  // note of 9 Dec 2026: the reading understands the story as a person does; the intake message had no date). The second
+  // return that followed here could never run and is deleted.
+  return `INITIAL INTAKE. TODAY: ${todayInOntario()}\nTHEIR WORDS:\n${story}\nTheir provisional court choice: ${chosenCourt ?? "unknown"}\n\nTHE SITE'S SMALL CLAIMS KINDS OF CLAIM (choose "kinds" from this list):\n${kindCatalogue()}\n\nTHE SITE'S FACT LIST ("stated" facts, by id):\n${readFactsCatalogue()}`;
 }
 
 /**

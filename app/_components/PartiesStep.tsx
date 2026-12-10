@@ -17,6 +17,9 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { supabase } from "../../src/lib/supabase/client";
 import { PERSON_OR_COMPANY } from "../../src/lib/case-system/copy/flowCopy";
+import { storyNotesForPage } from "../../src/lib/case-system/flow/storyNotes";
+import { flowCaseFileOf } from "../../src/lib/case-system/flow/flowCaseFile";
+import { storyReadOf } from "../../src/lib/case-system/flow/storyStated";
 import { FROM_YOUR_STORY } from "../../src/lib/case-system/caseFile/storyOffers";
 import { afterPointer } from "./afterPointer";
 import { useIntakeRecovery } from "./IntakeRecovery";
@@ -96,6 +99,12 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   // exists, and called when the other cases' details arrive.
   const saveCarried = useRef<(() => void) | null>(null);
   useEffect(() => { if (Object.keys(own.details).length) saveCarried.current?.(); }, [own]);
+  // Person or company from the story (site owner, 9 Dec 2026, decision 2): written once, as page 1 writes every stated
+  // fact (flow/storyAnswers.ts); "Change" asks the question again.
+  const fillKindFromStory = useRef<(() => void) | null>(null);
+  const kindFilled = useRef(false);
+  const [kindAgain, setKindAgain] = useState<Record<string, boolean>>({});
+  useEffect(() => { fillKindFromStory.current?.(); });
   const [showOptional, setShowOptional] = useState<Record<string, boolean>>({});
   // A box typed in stays a box while the focus is still in its party's entry, showing what was saved: it became one line
   // the moment it was left, so the boxes below moved up under the next click and typing landed in the wrong box (Chrome
@@ -168,6 +177,19 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   const unsureOffer = (offer: PartyOffer) => save((current) => withOfferUnsure(current, offer));
   const offersFor = (party: Party) => offers.filter((offer) => partyOfOffer(record, offer)?.id === party.id || (!partyOfOffer(record, offer) && party.side === "other" && !partyName(party) && offer.party === "other:1"));
   const unheldOffers = offers.filter((offer) => offer.party !== "you" && !partyOfOffer(record, offer) && offer.party !== "other:1");
+  // Whether the other side is a person or a company, as the reading read it from the story with its quote (decision 2),
+  // through the one owner of what the story states (storyReadOf). Only for the first other party, never in Family (every
+  // party there is a person), and only while the person has not chosen.
+  const storyKind = (storyReadOf(flowCaseFileOf(view!.checkpoint, recovery.getSavedMaster() ?? undefined, Boolean(recovery.ownerId))) as Partial<Record<string, { value: string | string[]; quote: string }>>).otherPartyKind;
+  const kindRead = storyKind && (storyKind.value === "person" || storyKind.value === "company") ? { kind: storyKind.value as PartyKind, quote: storyKind.quote } : null;
+  const firstOther = record.list.find((party) => party.side === "other");
+  fillKindFromStory.current = () => {
+    // Small Claims only (everywhere review of #715: it also ran in Civil, which comes with item F).
+    if (court !== "small-claims" || !kindRead || !firstOther || firstOther.kind || familyCourt || kindFilled.current) return;
+    kindFilled.current = true;
+    setKind(firstOther.id, kindRead.kind);
+  };
+  const personOrCompanyFromStory = (party: Party) => Boolean(kindRead && firstOther && party.id === firstOther.id && party.kind === kindRead.kind && !kindAgain[party.id]);
 
   const box = (party: Party, detail: PartyDetail, optional = false) => {
     const key = `${party.id}:${detail}`;
@@ -235,6 +257,8 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
     );
   };
 
+  // This page's story notes: each sentence of the story quoted once (flow/storyNotes.ts).
+  const notes = storyNotesForPage();
   return (
     <section ref={step} data-testid="parties-step" id="parties" className="space-y-4 rounded-xl border border-[#d8e6df] bg-white p-4">
       <h2 className="text-lg font-semibold text-[#16302b]">{heading}</h2>
@@ -259,11 +283,18 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
             ))}
             {/* Not asked while the story's name for this party is offered with its kind ("Inc." is a company): the offer
                 settles it on Yes, and after "No" this is asked (one asker; the question logs of #563: asked beside the offer). */}
-            {!party.kind && !own.some((offer) => offer.kind && (offer.detail === "fullName" || offer.detail === "companyName")) ? (
+            {personOrCompanyFromStory(party) ? (
+              <p className="flex flex-wrap gap-2 text-sm" data-testid="parties-kind-from-story">
+                <span className="font-semibold">{party.kind === "company" ? "A company or business" : "A person"}</span>
+                <span className="text-[#4f685f]">{storyInView ? FROM_YOUR_STORY.replace(/:$/, "") : notes.says(kindRead!.quote) ?? FROM_YOUR_STORY.replace(/:$/, "")}</span>
+                <button type="button" data-testid="parties-kind-change" className="text-[#2f7d67] underline" onClick={() => setKindAgain((current) => ({ ...current, [party.id]: true }))}>Change</button>
+              </p>
+            ) : null}
+            {(!party.kind || kindAgain[party.id]) && !own.some((offer) => offer.kind && (offer.detail === "fullName" || offer.detail === "companyName")) ? (
               <div role="group" aria-label={`Is ${partyName(party) || "this party"} a person or a company?`} className="flex flex-wrap gap-2 text-sm" data-testid="parties-kind">
                 <span className="font-semibold">{PERSON_OR_COMPANY(partyName(party) || `${sideWord(party)} ${number}`)}</span>
-                <button type="button" data-testid="parties-kind-person" className="rounded border px-3 py-1" onClick={() => setKind(party.id, "person")}>A person</button>
-                <button type="button" data-testid="parties-kind-company" className="rounded border px-3 py-1" onClick={() => setKind(party.id, "company")}>A company or business</button>
+                <button type="button" data-testid="parties-kind-person" className="rounded border px-3 py-1" onClick={() => { setKind(party.id, "person"); setKindAgain((current) => ({ ...current, [party.id]: false })); }}>A person</button>
+                <button type="button" data-testid="parties-kind-company" className="rounded border px-3 py-1" onClick={() => { setKind(party.id, "company"); setKindAgain((current) => ({ ...current, [party.id]: false })); }}>A company or business</button>
               </div>
             ) : null}
             {(party.kind === "company" ? (["companyName"] as PartyDetail[]) : party.kind === "person" ? (["firstName", "lastName"] as PartyDetail[]) : []).map((detail) => (asked.includes(detail) || detailStatus(party, detail) !== "ask" ? box(party, detail) : null))}

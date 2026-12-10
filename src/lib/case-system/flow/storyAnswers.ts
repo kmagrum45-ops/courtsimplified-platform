@@ -1,10 +1,13 @@
 /**
- * WHAT THE STORY STATES, HELD AS ANSWERS (site owner, 1 Dec 2026: two pages; "stated facts are never asked", no "is this
- * right?" step). Page 1 reads the story once; each fact it states (missingFacts "reading": the rules' and, signed in, the
- * reading's) is written as the person's answer under the same key the Understood step's "Yes, all of this is right" wrote,
- * so the questions below never ask it and the forms fill from it. Page 2 lists each one, marked as from the story, with
- * Change (CLAUDE.md s. 4: the person can override every one). A fact not asked of this person (shownOnly: the claim's
- * amount for the person being sued) is not written as theirs.
+ * WHAT THE STORY STATES, HELD UNTIL THE PERSON CONFIRMS IT (site owner, 9 Dec 2026, replacing the 1 Dec 2026 rule that page
+ * 1 writes the story's values as the person's answers; docs/PLAN.md "Decisions in force"). Page 1 reads the story once;
+ * each fact it states (missingFacts "reading": the rules' and, signed in, the reading's) is held under the question's key
+ * so page 1 never asks it, and marked as the story's (builder.storyHeld: its value, its quote, and whether a date was
+ * worked out rather than written). While marked it is "from your story, not yet confirmed": it fills no form box and
+ * counts no deadline (caseFile.ts confirmedOnly). It becomes the person's answer on the one review page, "Your case,
+ * together": its "Yes, this is right" clears the marks, and a Change makes that value theirs. A value the person typed
+ * or confirmed is never overwritten (only keys not held are added). A fact not asked of this person (shownOnly: the
+ * claim's amount for the person being sued) is not held as theirs.
  *
  * The kind of claim: written only when the reading names exactly one kind; when it names several, page 1 asks, with the
  * reading's kinds offered first (storyStated.ts kindChoices), never blank. B0 part 1 tried "the reading's first kind"
@@ -21,6 +24,7 @@ import { COURT_OFFICE_QUESTION, courtCityIn } from "../caseFile/courtCity";
 import { factsOfQuestion } from "../caseFile/factsOfQuestion";
 import { slotStatus } from "../caseFile/factStatus";
 import { smallClaimsKinds, type StatedFact } from "./storyStated";
+import { dateWorkedOut } from "../caseFile/readingStated";
 
 /** The key each stated fact is kept under (the Questions list's own question; a fact no question asks, its own id). */
 export const storyAnswerKey = (fact: StatedFact | string): string => FLOW_QUESTIONS.find((item) => item.fact === fact)?.question ?? fact;
@@ -68,6 +72,31 @@ export function storyAnswers(record: CaseFile | null | undefined, held: Readonly
   const office = story ? storyReadOf(record)[factsOfQuestion(COURT_OFFICE_QUESTION)[0] ?? ""] : undefined;
   const city = office ? courtCityIn(Array.isArray(office.value) ? office.value.join(" ") : office.value) : null;
   if (city && held[COURT_OFFICE_QUESTION] === undefined && missingFacts(record, "questions").some((item) => item.field === COURT_OFFICE_QUESTION)) out[COURT_OFFICE_QUESTION] = city;
+  return out;
+}
+
+/** The mark on one answer held from the story (builder.storyHeld): the value as held, its quote, a worked-out date. */
+export type StoryHeldMark = { value: string; quote: string; workedOut?: true };
+
+/**
+ * The marks for the answers storyAnswers adds: each one's quote (the reading's, the kind's, or the yes/no or office
+ * fact's), and `workedOut` for a day its quote does not write ("we signed a contract the day before": site owner,
+ * 9 Dec 2026, shown "worked out from" and never counted from until confirmed).
+ */
+export function storyHeldOf(record: CaseFile | null | undefined, added: Readonly<Record<string, string>>): Record<string, StoryHeldMark> {
+  if (!record) return {};
+  const quotes = new Map<string, string>();
+  for (const item of missingFacts(record, "reading")) if (item.quote) quotes.set(storyAnswerKey(item.field), item.quote);
+  const read = (record.storyText || record.savedStory || "").trim() ? (storyReadOf(record) as Partial<Record<string, { quote: string }>>) : {};
+  quotes.set(NOTICE_QUESTION, read.noticeToContractor?.quote ?? "");
+  quotes.set(storyAnswerKey("publishedInNewspaperOrBroadcast"), read.publishedInNewspaperOrBroadcast?.quote ?? "");
+  quotes.set(COURT_OFFICE_QUESTION, read[factsOfQuestion(COURT_OFFICE_QUESTION)[0] ?? ""]?.quote ?? "");
+  quotes.set(KIND_QUESTION, record.claimKindQuote ?? "");
+  const out: Record<string, StoryHeldMark> = {};
+  for (const [key, value] of Object.entries(added)) {
+    const quote = (quotes.get(key) ?? "").trim();
+    out[key] = { value, quote, ...(dateWorkedOut(value, quote) ? { workedOut: true as const } : {}) };
+  }
   return out;
 }
 
