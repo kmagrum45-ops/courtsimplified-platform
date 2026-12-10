@@ -1,67 +1,75 @@
-# Places list: feat/story-acknowledgement (one or two human sentences about the story, once, on the reading)
+# Places list: feat/story-acknowledgement (the person acknowledged once, on the reading)
 
 ## The fact
 
 The acknowledgement. Site owner, 9 Dec 2026, "LIST FOR AFTER #715": the one AI reading (the same call, no new one) also
-returns one or two sentences acknowledging what the person told us, specific to their story (owner's example: "I'm sorry
-this happened. Doing the work and not being paid is stressful, especially after two weeks of waiting. Let's get your claim
-organized."). Shown once, at the top of "Here is what we understood"; never before a question, never repeated. No law, no
-promise of an outcome, no judging the case (CLAUDE.md s. 3), no name the story does not give, under about 40 words. When the
-safety check finds danger the safety page shows instead.
+acknowledges what the person told us. Shown once, at the top of "Here is what we understood"; never before a question,
+never repeated. No law, no promise of an outcome, no judging the case (CLAUDE.md s. 3), no name the story does not give.
+When the safety check finds danger the safety page shows instead.
+
+Design chosen by the site owner on 10 Dec 2026, after the separate review of #722 got a free AI sentence past a word check
+("You have two years from the accident", "Let's take him to Small Claims together", "Let's get your deposit returned", "The
+crash was not your fault"): the sentence is the site's own, "I’m sorry you’re dealing with ___. We’ll go through it
+together, one step at a time." The reading fills the gap with a 2-to-6-word phrase copied word for word from the story
+("my kitchen renovation", said as "your kitchen renovation"); with none that passes, "this".
 
 ## Every place
 
-Count: 1 stored, 4 worked out, 2 shown.
-- Stored: src/lib/case-system/understanding/understandCase.ts:81 (`acknowledgement?` on CaseUnderstanding).
-- Worked out: understandCase.ts:221 (the prompt's rule), understandCase.ts:325 (acknowledgementDraftOf, the law check),
-  understandCase.ts:335 (personWordsOf), understandCase.ts:726 (checked with the person's words and side);
-  src/lib/case-system/understanding/acknowledgement.ts:116 (acknowledgementRefusal), :144 (checkedAcknowledgement), :156
-  (keptAcknowledgement), :176 (acknowledgementOfSections); app/_components/HomeLocationGate.tsx:430 (every reading set
-  through keptAcknowledgement).
-- Shown: app/_components/CaseUnderstandingCard.tsx:125 (Civil and Family); app/builder/_flow/CaseQuestions.tsx:211 and :218
-  (Small Claims page 1). Safety: HomeLocationGate.tsx:662 (`safetyHalt ? null`).
+Count: 2 stored, 9 worked out, 2 shown.
+- Stored: src/lib/case-system/understanding/understandCase.ts:82 (`acknowledgement?: StoryAcknowledgement` on
+  CaseUnderstanding, `{ phrase }`); the saved reading, sections.home.understood.understanding, holds it with the summary.
+  The sentence: src/lib/case-system/copy/acknowledgementCopy.ts:10 and :11 (the one copy).
+- Worked out: understandCase.ts:205 and :222 (the prompt asks for `acknowledgementPhrase`, its sentence from the copy file),
+  understandCase.ts:389 (the model's phrase read), understandCase.ts:714 (checked against the story: acknowledgementOf);
+  src/lib/case-system/understanding/acknowledgement.ts:67 (phraseRefusal), :90 (phraseSaidBack), :97 (acknowledgementOf),
+  :102 (acknowledgementText), :115 (keptAcknowledgement), :133 (withoutAcknowledgement), :146 (acknowledgementOfSections);
+  app/_components/HomeLocationGate.tsx:432 (every reading set through keptAcknowledgement) and :348 (a reading carried to a
+  new Small Claims case goes without it).
+- Shown: app/_components/CaseUnderstandingCard.tsx:75 and :130 (Civil and Family); app/builder/_flow/CaseQuestions.tsx:210
+  and :217 (Small Claims page 1). Safety: HomeLocationGate.tsx:664 (`safetyHalt ? null`), IntakeRecovery.tsx:704 (a saved
+  halt shows only the safety page, so page 1 is not drawn), app/api/case/understand/route.ts (no reading of a halted case).
 
-Stored: with the reading, as `acknowledgement` on CaseUnderstanding (the saved reading, sections.home.understood.understanding,
-holds it as it holds the summary). Nothing else stores it.
-
-Worked out:
-- src/lib/case-system/understanding/understandCase.ts: UNDERSTAND_SYSTEM_PROMPT gains the field and its rule;
-  parseUnderstanding keeps a draft with no sentence of law (`acknowledgementDraft`); understandCase checks it against the
-  person's own words (`personWordsOf`: story, city, answers; never the site's text) and their own side.
-- src/lib/case-system/understanding/acknowledgement.ts (new), the one owner: checkedAcknowledgement (every word the person's
-  own or one of a few plain words; never modals, court words, owe, sure, know...), keptAcknowledgement (once per story),
-  acknowledgementOfSections (page 1's read of the saved reading, checked again).
-- app/_components/HomeLocationGate.tsx: the one place a reading is set (`setUnderstood`), now through keptAcknowledgement, so
-  an update or "Check again" on the same story keeps the first acknowledgement.
+The one owner: src/lib/case-system/understanding/acknowledgement.ts (the phrase check, the sentence a page shows, once per
+story, carried without it, page 1's read). The words: copy/acknowledgementCopy.ts only (test:story-acknowledgement check 7).
 
 Shown (2 places, one per court):
-- Civil and Family: app/_components/CaseUnderstandingCard.tsx, under its heading "Here is what we understood". Not for Small
-  Claims: there the home page goes straight on to page 1 once the reading agrees (HomeLocationGate.tsx, `goToIntake` after
-  `understandStory`), so the card is gone at once (the review of this PR).
-- Small Claims: page 1, app/builder/_flow/CaseQuestions.tsx, under its heading, from the saved reading of this story,
-  checked again with the case file's side (caseFile.ts knownSideOf), so a side changed on page 1 is followed.
-- The card is not drawn while the safety halt shows (HomeLocationGate.tsx `safetyHalt ? null`), and the server route
-  returns no reading on immediate danger (app/api/case/understand/route.ts haltedResponse), so the safety page shows instead.
+- Civil and Family: CaseUnderstandingCard.tsx, under "Here is what we understood". Not for Small Claims: there the home
+  page goes straight on to page 1 once the reading agrees, so the card is gone at once.
+- Small Claims: page 1, CaseQuestions.tsx, under its heading, from the saved reading of this story (readFrom, the same rule
+  as storyStated.ts readingOfSections), its phrase checked again against the story.
 
-Not shown anywhere else: no question, page 2, the case pages or the forms read it (grep `understanding.summary`: only the
-card; `home.understood` free text is marked AI copy in fieldFacts.ts and shown nowhere else). voiceLayer.ts stays without a
-model call (test:fixture-harness-guards).
+Fixed from the separate review of #722 (10 Dec 2026):
+1. Law, deadlines, courts, promises, verdicts, sums and uncertainty in a free sentence: the AI writes no sentence now; its
+   phrase is refused with any word of law, courts, claims, fault, money or not knowing, any capitalised word after the
+   first (a name, a court), any digit, any first-person word but "my"/"our", and anything not word for word in the story.
+2. Shown twice (the Civil card, then page 1 after "Continue with Small Claims"): the carried reading has no acknowledgement
+   (HomeLocationGate.tsx:348, withoutAcknowledgement).
+3. Changed on a re-reading: the server and page 1 both check against the story only, and a newer reading of the same story
+   keeps exactly the first one's phrase ("this" if it no longer passes, nothing if it had none), never the new one's.
+4. Stale on page 1 after the story is added to: the phrase is checked again against the current story; the sentence
+   says only that the person is dealing with it, nothing of its state.
+- First word capitalised from a lowercase name: the phrase is never a sentence's start, and its first word is lowered.
+
+Not shown anywhere else: no question, page 2, the case pages or the forms read it (grep `acknowledgement`: only the card,
+page 1, the home page's keep and carry). voiceLayer.ts stays without a model call (test:fixture-harness-guards, check 7).
 
 Not covered (said in the PR):
-- The acknowledgement may restate the person's own account in their words ("your landlord kept your deposit"), as the
-  summary does and as the owner's example does ("not being paid"); sums of money, "has ... to pay" and words of fault are
-  refused, but a sentence built from the person's own words can still lean their way.
-- A Small Claims story whose reading points to another court and that the person then continues in Civil or
-Family is not acknowledged (the card hides it for a Small Claims choice; the civil builder does not show it).
+- The phrase is the person's own words, and can name what happened in their terms ("the money he stole"); words of fault,
+  law and money are refused, but a phrase from their story can still lean their way. It is never a statement of law.
+- A Small Claims story whose reading points to another court, and that the person then continues in Civil or Family, is
+  not acknowledged (the card hides it for a Small Claims choice; the civil builder does not show it).
 
-Checked: scripts/verification/verifyStoryAcknowledgement.ts (new, `test:story-acknowledgement`), package.json,
+Checked: scripts/verification/verifyStoryAcknowledgement.ts (`test:story-acknowledgement`), package.json,
 .github/workflows/courtsimplified-ci.yml, docs/VERIFICATION_SUITES.md (generated). Map: SITE_MAP.md.
 
 ## How searched
 
-grep `understanding.summary`, `Here is what we understood`, `FLOW_STEP_HEADINGS`, `CaseUnderstandingCard`, `parseUnderstanding(`,
-`setUnderstood(`, `readingOfSections`, `CASE_QUESTIONS_HEADING`, `SESSION 48`, `validateVoiceLayerOutput`, `safetyHalt`.
+grep `acknowledgement`, `understanding.summary`, `Here is what we understood`, `CaseUnderstandingCard`, `parseUnderstanding(`,
+`setUnderstood(`, `carryReading`, `understood: storedUnderstood`, `readingOfSections`, `CASE_QUESTIONS_HEADING`,
+`SESSION 48`, `safetyHalt`, `caseHalted`, and the words "sorry you’re dealing with" and "one step at a time" across app/ and
+src/ (only the copy file writes the sentence; assistantBlocks.ts has an older, unrelated "sorry you're dealing with that").
 
 ## Owner
 
-src/lib/case-system/understanding/acknowledgement.ts (the check, once per story, page 1's read); understandCase.ts (the field).
+src/lib/case-system/understanding/acknowledgement.ts (the check and every read); copy/acknowledgementCopy.ts (the words);
+understandCase.ts (the field).

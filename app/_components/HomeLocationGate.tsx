@@ -14,7 +14,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { IntakeRequest } from "./intakeRequest";
 import { understandingInputError } from "../../src/lib/case-system/understanding/understandInput";
 import { understandRequestBody } from "../../src/lib/case-system/understanding/understandRequest";
-import { keptAcknowledgement } from "../../src/lib/case-system/understanding/acknowledgement";
+import { keptAcknowledgement, withoutAcknowledgement } from "../../src/lib/case-system/understanding/acknowledgement";
 import { supabase } from "../../src/lib/supabase/client";
 import {
   type BuilderDraftCourtPath,
@@ -339,11 +339,13 @@ function HomeLocationGateContent() {
         // The Small Claims two pages read the story's reading on its Understood step: it travels with the story
         // to the new case, as it does on the same case (only the reading of this story: readIsCurrent).
         const carryReading = chosenPath === "small-claims" && readIsCurrent && storedUnderstood ? true : false;
+        // Without its acknowledgement: the card here already said it (Civil and Family), so page 1 does not say it again
+        // (acknowledgement.ts withoutAcknowledgement; review of #722, finding 2).
         const situation = situationFromRaw(recovery?.read(SITUATION_SECTION, SITUATION_FIELD));
         const carried = withKnownCourt({ ...situation, court: chosenPath, courtFrom: courtOfPapers(situation) === chosenPath ? "papers" : "asked" }, chosenPath);
         const next = { version: 2 as const, ownerId: recovery?.ownerId ?? userId, caseId: null, serverRevision: null,
           checkpoint: { version: 1 as const, flowId, courtPath: chosenPath, revision: crypto.randomUUID(),
-            sections: { [STORY_SECTION]: { text: story, location: { province: "Ontario", city: city.trim() } }, ...situationSection(carried), ...(acceptedOtherParty || answers.length || carryReading ? { home: { ...(acceptedOtherParty ? { otherParty: acceptedOtherParty } : {}), ...(answers.length ? { understoodAnswers: answers } : {}), ...(carryReading ? { understood: storedUnderstood, readFrom } : {}) } } : {}) } } };
+            sections: { [STORY_SECTION]: { text: story, location: { province: "Ontario", city: city.trim() } }, ...situationSection(carried), ...(acceptedOtherParty || answers.length || carryReading ? { home: { ...(acceptedOtherParty ? { otherParty: acceptedOtherParty } : {}), ...(answers.length ? { understoodAnswers: answers } : {}), ...(carryReading && storedUnderstood ? { understood: { ...storedUnderstood, understanding: withoutAcknowledgement(storedUnderstood.understanding) }, readFrom } : {}) } } : {}) } } };
         if (!writeIntakeSession(sessionStorage, next)) throw new Error("Your text could not be retained. Please copy it before leaving and retry.");
         router.push(`/builder?path=${chosenPath}&intake=${flowId}`);
       }
