@@ -9,6 +9,7 @@ import { dayOfSlot, questionStatus, storyDayWaiting } from "../../../src/lib/cas
 import { ifRightDeadline } from "../../../src/lib/case-system/caseFile/stepDeadlines";
 import { togetherHref } from "../../../src/lib/case-system/flow/pageAddress";
 import IfRightDeadlineLine from "../../_components/IfRightDeadline";
+import { withTogetherLink } from "../../_components/TogetherLink";
 import { slotText, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
 import { courtCityOf, rightCourtCityOf, WRONG_PLACE_STEP } from "../../../src/lib/case-system/caseFile/courtCity";
 import { factsOfQuestion } from "../../../src/lib/case-system/caseFile/factsOfQuestion";
@@ -2108,7 +2109,7 @@ export default function StageAnswerPanel({
                   <p key={question.id} data-testid="stage-answer-date-pending" data-fact={waiting.fact} className="text-sm text-[#16302b]">
                     <span className="font-semibold">{shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span>{" "}
                     {slotText(waiting.slot, formatIso)} <span className="text-[#8a4b12]">{storyNoteWithoutQuote(waiting.slot.storyPending)}</span>{" "}
-                    {saysIfRight ? <IfRightDeadlineLine found={ifRight} href={ifRightHref} inline /> : DATE_WAITS_FOR_CONFIRM}
+                    {saysIfRight ? <IfRightDeadlineLine found={ifRight} href={ifRightHref} inline /> : withTogetherLink(DATE_WAITS_FOR_CONFIRM, ifRightHref, "date-waits-together-link")}
                   </p>
                 );
               }

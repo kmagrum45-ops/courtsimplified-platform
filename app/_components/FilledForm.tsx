@@ -19,6 +19,8 @@ import { useState } from "react";
 import { ADD_ON_PAGE_ONE } from "../../src/lib/case-system/copy/flowCopy";
 import { WorkingButton } from "./Working";
 import SideNeeded, { startQuestionHref } from "./SideNeeded";
+import { withTogetherLink } from "./TogetherLink";
+import { togetherHref } from "../../src/lib/case-system/flow/pageAddress";
 import { useIntakeRecovery } from "./IntakeRecovery";
 import { fillForm, type AddPlace, type BoxResult, type FormContext, type FormMapDefinition } from "../../src/lib/case-system/forms/formMap";
 import { OPTIONAL_BOXES_EMPTY, OPTIONAL_BOXES_INTRO } from "../../src/lib/case-system/copy/flowCopy";
@@ -93,7 +95,7 @@ export default function FilledForm({ map, ctx, caseId, addHref, extra = [], test
       {result.state === "filled" ? <span data-testid="form-box-value">{typeof result.value === "boolean" ? (result.value ? "Ticked" : "Not ticked") : result.value}</span>
         : result.state === "missing" ? <span className="text-[#8a4b12]">Missing: {result.what}. <a data-testid="form-box-add" href={addHref(result.addAt, result.fact)} className="font-semibold underline">{addWords(result.addAt, result.fact)}</a></span>
         : result.state === "not-given" ? <a data-testid="form-box-add" href={addHref(result.addAt, result.fact)} className="underline">{addWords(result.addAt, result.fact)}</a>
-        : <span className="text-[#4d675f]">Left blank: {result.why}</span>}
+        : <span className="text-[#4d675f]">Left blank: {withTogetherLink(result.why, togetherHref({ caseId, flowId: null }, ctx.file.area), "form-box-together-link")}</span>}
     </li>
   );
 

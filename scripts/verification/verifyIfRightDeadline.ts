@@ -17,7 +17,12 @@
  *   7. PROPERTY over every step of the map in every court, each deadline's date question held outright (a slot's day or a
  *      page 1 answer with no slot): the distance agrees with "passed", never "(-1 days)" (a statutory counted day gone by whose
  *      time may still run to the next open day gives no sentence);
- *   8. PROPERTY over the same: the sentence's deadline is the one confirming that day counts.
+ *   8. PROPERTY over the same: the sentence's deadline is the one confirming that day counts;
+ *   9. (decision 2, 9 Dec 2026) PROPERTY over every copy string that names “Your case, together” in an instruction (flowCopy,
+ *      formBoxCopy): drawn through TogetherLink.tsx withTogetherLink, the name is a link to the address given, and the rest of
+ *      the words are kept; with no address (a dashboard card, itself a link) it is bold, never a link inside a link;
+ *  10. no page draws such a string without withTogetherLink: every app/ file that names one of those copy ids passes it
+ *      through withTogetherLink, and a form box's blank reason (which may be one) is drawn through it (FilledForm.tsx).
  *
  * WHAT FAILURE THIS CATCHES: a page that says no deadline at all for a day the story writes outright (the owner's decision),
  * one that counts the unconfirmed day as the real deadline, one that gives a deadline from a worked-out day, or a sentence
@@ -33,6 +38,13 @@ import { IF_STORY_DATE_RIGHT, IF_STORY_DATE_WHEN } from "../../src/lib/case-syst
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { ALL_STAGES, pathwayOf } from "../../src/lib/case-system/stage-map/stageMap";
 import { DEADLINE_EVENTS } from "../../src/lib/case-system/deadlines/deadlineEvents";
+import * as flowCopy from "../../src/lib/case-system/copy/flowCopy";
+import { FORM_BOX_WHY } from "../../src/lib/case-system/copy/formBoxCopy";
+import { withTogetherLink } from "../../app/_components/TogetherLink";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 let failed = 0;
 function check(name: string, ok: boolean, detail = ""): void {
@@ -124,6 +136,39 @@ for (const value of ["2026-11-20", "November 20, 2026"]) {
   }
   check(`7. PROPERTY: over every step's deadlines (${sentences} sentences), the distance agrees with "passed"`, sentences > 0 && disagree.length === 0, disagree.slice(0, 5).join("\n      "));
   check("8. PROPERTY: over every step's deadlines, the sentence's deadline is the one confirming the day counts", sentences > 0 && notOneCount.length === 0, notOneCount.slice(0, 5).join("\n      "));
+}
+
+// 9 and 10. "Your case, together" in an instruction is a link to it (decision 2).
+{
+  const NAME = "Your case, together";
+  const instructions: { id: string; words: string }[] = [];
+  for (const [id, value] of Object.entries(flowCopy)) {
+    if (typeof value === "string" && value.includes(NAME) && value !== NAME) instructions.push({ id, words: value });
+  }
+  for (const [key, value] of Object.entries(FORM_BOX_WHY)) {
+    if (typeof value === "string" && value.includes(NAME)) instructions.push({ id: `FORM_BOX_WHY.${key}`, words: value });
+  }
+  const linked = instructions.filter(({ words }) => {
+    const html = renderToStaticMarkup(createElement("p", null, withTogetherLink(words, "/builder?step=results")));
+    const text = html.replace(/<[^>]+>/g, "");
+    return /<a [^>]*href="\/builder\?step=results"[^>]*>Your case, together<\/a>/.test(html) && text.replace(/[“”]/g, "") === words.replace(/[“”]/g, "").replace(/&/g, "&amp;");
+  });
+  check(`9. PROPERTY: each of the ${instructions.length} instruction(s) naming the page is drawn with the name linked, its words kept`, instructions.length > 0 && linked.length === instructions.length, instructions.filter((item) => !linked.includes(item)).map((item) => item.id).join(", "));
+  const noLink = renderToStaticMarkup(createElement("p", null, withTogetherLink(instructions[0]?.words ?? NAME, null)));
+  check("9. with no address (inside a link) the name is bold and never a link", !noLink.includes("<a ") && noLink.includes(`<span class="font-semibold">${NAME}</span>`), noLink);
+
+  const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(join(dir, entry.name)) : /\.tsx?$/.test(entry.name) ? [join(dir, entry.name)] : []));
+  const ids = instructions.filter((item) => !item.id.startsWith("FORM_BOX_WHY.")).map((item) => item.id);
+  const unlinked: string[] = [];
+  for (const file of walk("app")) {
+    const lines = readFileSync(file, "utf8").split("\n");
+    lines.forEach((line, index) => {
+      if (/^\s*(import|\/\/|\*|\/\*)/.test(line)) return;
+      for (const id of ids) if (new RegExp(`\\b${id}\\b`).test(line) && !line.includes(`withTogetherLink(${id}`)) unlinked.push(`${file}:${index + 1} ${id}`);
+    });
+  }
+  check("10. no page draws an instruction naming the page without withTogetherLink", unlinked.length === 0, unlinked.join("\n      "));
+  check("10. a form box's blank reason is drawn through withTogetherLink", /withTogetherLink\(result\.why\b/.test(readFileSync("app/_components/FilledForm.tsx", "utf8")));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
