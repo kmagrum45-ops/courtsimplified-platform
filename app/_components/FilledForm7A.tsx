@@ -12,7 +12,7 @@ import { FORM_1A, additionalParties, form1ACopies } from "../../src/lib/case-sys
 import type { AddPlace, FormContext } from "../../src/lib/case-system/forms/formMap";
 import { partyName } from "../../src/lib/case-system/parties/parties";
 
-export default function FilledForm7A({ ctx, caseId, addHref }: { ctx: FormContext; caseId: string | null; addHref: (place: AddPlace, fact: string) => string }) {
+export default function FilledForm7A({ ctx, caseId, flowId = null, addHref }: { ctx: FormContext; caseId: string | null; flowId?: string | null; addHref: (place: AddPlace, fact: string) => string }) {
   const copies = form1ACopies(additionalParties(ctx.plaintiffs, ctx.defendants));
   const extra = copies.map((copy, index) => ({
     form: FORM_1A.id,
@@ -21,5 +21,5 @@ export default function FilledForm7A({ ctx, caseId, addHref }: { ctx: FormContex
     testId: "filled-form-1a-download",
     label: `Download filled Form 1A${copies.length > 1 ? ` (${index + 1} of ${copies.length})` : ""}: ${copy.map((entry) => partyName(entry.party) || `${entry.side} ${entry.number}`).join(", ")}`,
   }));
-  return <FilledForm map={FORM_7A} ctx={ctx} caseId={caseId} addHref={addHref} extra={extra} testId="filled-form-7a" />;
+  return <FilledForm map={FORM_7A} ctx={ctx} caseId={caseId} flowId={flowId} addHref={addHref} extra={extra} testId="filled-form-7a" />;
 }
