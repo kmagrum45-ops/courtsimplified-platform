@@ -23,6 +23,7 @@
  * Pure: no AI, no network. States no law.
  */
 import { ACKNOWLEDGEMENT_PLAIN, ACKNOWLEDGEMENT_WITH_PHRASE } from "../copy/acknowledgementCopy";
+import type { Side } from "../caseFile/side";
 
 /** What the reading keeps: the phrase as the model copied it from the story, or null for "this". */
 export type StoryAcknowledgement = { phrase: string | null };
@@ -110,11 +111,19 @@ export function acknowledgementOf(raw: unknown, story: string): StoryAcknowledge
   return { phrase: typeof raw === "string" && phraseSaidBack(raw, story) !== null ? trimmed(raw) : null };
 }
 
-/** The sentence a page shows for a kept acknowledgement, checked again against the story; null when there is none. Pure. */
-export function acknowledgementText(acknowledgement: unknown, story: string): string | null {
+/**
+ * The sentence a page shows for a kept acknowledgement, checked again against the story; null when there is none. Pure.
+ *
+ * The phrase is said only to the person BRINGING the case (`side`, their own answer: caseFile.ts knownSideOf, or the
+ * reading's `side`, never the model's suggestion). To the person sued, or before the side is known, it reads "this": what
+ * their story names is what the other side claims, in the other side's words ("I’m sorry you’re dealing with a loan." to a
+ * person who says the money was a gift; "a car repair" to one who says they never agreed to it). Found by the judge's
+ * readers on #722, stories 17 and 24.
+ */
+export function acknowledgementText(acknowledgement: unknown, story: string, side: Side | null): string | null {
   if (!acknowledgement || typeof acknowledgement !== "object" || Array.isArray(acknowledgement)) return null;
   const phrase = (acknowledgement as { phrase?: unknown }).phrase;
-  const said = typeof phrase === "string" ? phraseSaidBack(phrase, story) : null;
+  const said = side === "bringing" && typeof phrase === "string" ? phraseSaidBack(phrase, story) : null;
   return said ? ACKNOWLEDGEMENT_WITH_PHRASE(said) : ACKNOWLEDGEMENT_PLAIN;
 }
 
@@ -154,9 +163,9 @@ export function withoutAcknowledgement<T extends { acknowledgement?: unknown }>(
  * flow/storyStated.ts readingOfSections: home.readFrom is the story the person wrote), checked again against the story.
  * Null otherwise.
  */
-export function acknowledgementOfSections(sections: Record<string, unknown> | undefined, story: string): string | null {
+export function acknowledgementOfSections(sections: Record<string, unknown> | undefined, story: string, side: Side | null): string | null {
   const home = objectOf(objectOf(sections).home);
   const readFrom = typeof home.readFrom === "string" ? home.readFrom.trim() : "";
   if (!readFrom || !story.trim().startsWith(readFrom)) return null;
-  return acknowledgementText(objectOf(objectOf(home.understood).understanding).acknowledgement, story);
+  return acknowledgementText(objectOf(objectOf(home.understood).understanding).acknowledgement, story, side);
 }

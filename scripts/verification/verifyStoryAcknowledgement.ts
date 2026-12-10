@@ -6,7 +6,8 @@
  *
  * What it asserts, with no browser, model, database or network:
  *   1. the sentence is the site's own: a phrase copied from the story fills its one gap ("my" said as "your"); with none,
- *      it reads "this";
+ *      it reads "this"; the phrase only for the person BRINGING the case (to the person sued, or before the side is known,
+ *      "this": what their story names is the other side's claim, "a loan" to a person who says it was a gift, judge on #722);
  *   2. refused: every sentence the review of #722 got past the old word check, as the phrase that would carry it (a
  *      deadline, a court, a verdict, fault, a sum, uncertainty said back), and a name, a phrase not in the story, a phrase
  *      about the person themselves, the wrong length or opener;
@@ -54,12 +55,19 @@ const DEPOSIT = "I moved out of my apartment in August. My landlord Dana kept my
 const FALL = "I slipped on the ice outside the library. The city is liable for my fall, I think. My wrongful dismissal is a separate thing. He still has five thousand of mine and 4500 for the kitchen.";
 
 // 1
-check("1 a phrase from the story fills the gap, \"my\" said as \"your\"", acknowledgementText({ phrase: "my kitchen renovation" }, STORY) === ACKNOWLEDGEMENT_WITH_PHRASE("your kitchen renovation"), String(acknowledgementText({ phrase: "my kitchen renovation" }, STORY)));
+check("1 a phrase from the story fills the gap, \"my\" said as \"your\"", acknowledgementText({ phrase: "my kitchen renovation" }, STORY, "bringing") === ACKNOWLEDGEMENT_WITH_PHRASE("your kitchen renovation"), String(acknowledgementText({ phrase: "my kitchen renovation" }, STORY, "bringing")));
 check("1 \"our\" is said as \"your\" too", phraseSaidBack("our roof repairs", "We paid for our roof repairs in May.") === "your roof repairs", String(phraseRefusal("our roof repairs", "We paid for our roof repairs in May.")));
 check("1 the story's own capital at the start is lowered (mid-sentence)", phraseSaidBack("the security deposit", "The security deposit was never returned.") === "the security deposit");
-check("1 with no phrase the sentence reads \"this\"", acknowledgementText({ phrase: null }, STORY) === ACKNOWLEDGEMENT_PLAIN && ACKNOWLEDGEMENT_PLAIN === ACKNOWLEDGEMENT_WITH_PHRASE("this"));
-check("1 a refused phrase gives \"this\", never the phrase", acknowledgementText({ phrase: "the crash was not my fault" }, CRASH) === ACKNOWLEDGEMENT_PLAIN);
-check("1 no acknowledgement kept: nothing shown", acknowledgementText(undefined, STORY) === null && acknowledgementText("a string", STORY) === null);
+check("1 with no phrase the sentence reads \"this\"", acknowledgementText({ phrase: null }, STORY, "bringing") === ACKNOWLEDGEMENT_PLAIN && ACKNOWLEDGEMENT_PLAIN === ACKNOWLEDGEMENT_WITH_PHRASE("this"));
+check("1 a refused phrase gives \"this\", never the phrase", acknowledgementText({ phrase: "the crash was not my fault" }, CRASH, "bringing") === ACKNOWLEDGEMENT_PLAIN);
+check("1 no acknowledgement kept: nothing shown", acknowledgementText(undefined, STORY, "bringing") === null && acknowledgementText("a string", STORY, "bringing") === null);
+// The judge's readers on #722 (stories 17 and 24): to the person sued, what the story names is what the other side claims, in
+// the other side's words ("a loan" to a person who says the money was a gift). The phrase is said only to the person bringing it.
+const GIFT = "I got served with a Plaintiff's Claim on Nov. 2, 2026. My ex-roommate Sam Testlender says I owe him $2,300 from a loan, but the money was a gift for my birthday.";
+const REPAIR = "I was served on November 20, 2026 with a claim from Test Morgan Hale for $3,200 for a car repair I never agreed to.";
+check("1 the phrase passes for these stories (so the side is what refuses it below)", phraseSaidBack("a loan", GIFT) === "a loan" && phraseSaidBack("a car repair", REPAIR) === "a car repair");
+check("1 to the person sued it reads \"this\" (story 17's \"a loan\", story 24's \"a car repair\")", acknowledgementText({ phrase: "a loan" }, GIFT, "responding") === ACKNOWLEDGEMENT_PLAIN && acknowledgementText({ phrase: "a car repair" }, REPAIR, "responding") === ACKNOWLEDGEMENT_PLAIN);
+check("1 before the side is known it reads \"this\"", acknowledgementText({ phrase: "my kitchen renovation" }, STORY, null) === ACKNOWLEDGEMENT_PLAIN);
 
 // 2
 const refused: [string, string, string][] = [
@@ -146,7 +154,7 @@ for (const story of [STORY, CRASH, DEPOSIT, FALL, RENO]) {
       const said = phraseSaidBack(phrase, story);
       if (said === null) continue;
       kept += 1;
-      const gap = sentenceGap(acknowledgementText({ phrase }, story) ?? "");
+      const gap = sentenceGap(acknowledgementText({ phrase }, story, "bringing") ?? "");
       const storyWords = new Set(story.toLowerCase().match(/[\p{L}']+/gu) ?? []);
       const foreign = (gap ?? "").split(" ").filter((word) => word !== "your" && !storyWords.has(word.toLowerCase()));
       if (gap !== said || foreign.length || NEVER_PROBE.test(said)) bad.push(`${phrase} -> ${gap} (${foreign.join(",")})`);
@@ -197,14 +205,17 @@ check("5 a saved reading with no understanding does not throw (keeps none)", thr
 
 // 6
 const sections = (acknowledgement: unknown, readFrom = STORY) => ({ home: { readFrom, understood: { understanding: { acknowledgement } } } });
-check("6 page 1 shows the saved reading's for this story", acknowledgementOfSections(sections({ phrase: "my kitchen renovation" }), STORY) === ACKNOWLEDGEMENT_WITH_PHRASE("your kitchen renovation"));
-check("6 page 1 shows none for another story's reading", acknowledgementOfSections(sections({ phrase: "my kitchen renovation" }, "Another story entirely."), STORY) === null);
-check("6 page 1 shows none when the reading carries none", acknowledgementOfSections(sections(undefined), STORY) === null);
-check("6 page 1 checks the saved phrase again (a refused one reads \"this\")", acknowledgementOfSections(sections({ phrase: "still owes me" }), STORY) === ACKNOWLEDGEMENT_PLAIN);
+check("6 page 1 shows the saved reading's for this story", acknowledgementOfSections(sections({ phrase: "my kitchen renovation" }), STORY, "bringing") === ACKNOWLEDGEMENT_WITH_PHRASE("your kitchen renovation"));
+check("6 page 1 shows none for another story's reading", acknowledgementOfSections(sections({ phrase: "my kitchen renovation" }, "Another story entirely."), STORY, "bringing") === null);
+check("6 page 1 shows none when the reading carries none", acknowledgementOfSections(sections(undefined), STORY, "bringing") === null);
+check("6 page 1 checks the saved phrase again (a refused one reads \"this\")", acknowledgementOfSections(sections({ phrase: "still owes me" }), STORY, "bringing") === ACKNOWLEDGEMENT_PLAIN);
+check("6 page 1 says \"this\" to the person sued (the side from the case file)", acknowledgementOfSections(sections({ phrase: "a loan" }, GIFT), GIFT, "responding") === ACKNOWLEDGEMENT_PLAIN);
 check("6 a carried reading has none", !("acknowledgement" in withoutAcknowledgement(kitchen)) && withoutAcknowledgement(kitchen).mainCourt === "small-claims");
 
 // 7
 check("7 the reading's prompt asks for the phrase", /"acknowledgementPhrase": string/.test(UNDERSTAND_SYSTEM_PROMPT) && /\nacknowledgementPhrase: /.test(UNDERSTAND_SYSTEM_PROMPT));
+// Story b0 (judge on #722): a contractor owed the balance was told "I'm sorry you're dealing with a deposit." (the client paid it).
+check("7 the prompt asks for what the person wants paid, returned or done, never money already paid", /wants paid, returned or done/.test(UNDERSTAND_SYSTEM_PROMPT) && /never money already paid/.test(UNDERSTAND_SYSTEM_PROMPT));
 const ackSource = readFileSync("src/lib/case-system/understanding/acknowledgement.ts", "utf8");
 check("7 acknowledgement.ts makes no model call", !/from\s+["'][^"']*(?:openai|openaiClient|aiModels)["']/.test(ackSource) && !/\bimport\(\s*["'][^"']*openai/.test(ackSource));
 const voiceSource = readFileSync("src/lib/case-system/intake/voiceLayer.ts", "utf8");
@@ -226,6 +237,9 @@ const card = code(readFileSync("app/_components/CaseUnderstandingCard.tsx", "utf
 check("8 the card draws it once, and not for Small Claims (page 1 does)", (card.match(/\{acknowledgement\}/g) ?? []).length === 1 && /acknowledgement && chosenPath !== "small-claims"/.test(card));
 const page1 = code(readFileSync("app/builder/_flow/CaseQuestions.tsx", "utf8"));
 check("8 page 1 draws it once", (page1.match(/\{acknowledgement\}/g) ?? []).length === 1);
+// The side comes from its one owner (caseFile.ts knownSideOf, or the reading's own `side`), never the model's suggestion.
+check("8 page 1 gives the case file's side", /acknowledgementOfSections\([^;]*knownSideOf\(record\)\)/.test(page1));
+check("8 the card gives the person's own side, never the suggested one", /acknowledgementText\(understanding\.acknowledgement, story \?\? "", understanding\.side \?\? \(file \? knownSideOf\(file\) : null\)\)/.test(card) && !/acknowledgementText\([^;]*suggestedSide/.test(card));
 const home = code(readFileSync("app/_components/HomeLocationGate.tsx", "utf8"));
 check("8 the home page keeps the first per story (every reading it sets passes keptAcknowledgement)", (home.match(/setUnderstood\(\{ understanding/g) ?? []).length === 1 && /const understanding = keptAcknowledgement\(result\.understanding/.test(home));
 check("8 the home page carries a reading to a new case without its acknowledgement", /understood: \{ \.\.\.storedUnderstood, understanding: withoutAcknowledgement\(storedUnderstood\.understanding\) \}/.test(home) && !/understood: storedUnderstood[,\s}]/.test(home));

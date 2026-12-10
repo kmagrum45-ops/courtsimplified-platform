@@ -72,7 +72,8 @@ export default function CaseUnderstandingCard({
   file?: CaseFile | null;
 }) {
   const { understanding } = result;
-  const acknowledgement = acknowledgementText(understanding.acknowledgement, story ?? "");
+  // The phrase only for the person bringing the case, by their own side (this reading's, or the case file's), never the guess.
+  const acknowledgement = acknowledgementText(understanding.acknowledgement, story ?? "", understanding.side ?? (file ? knownSideOf(file) : null));
   // The reading's guess at the person's side is only ever shown as a suggestion with its source, and only while the person has not
   // given their side (their start answer, in the case file or in this reading): nothing on the site follows it (side.ts SideSuggestion).
   const sideSuggestion = understanding.side == null && !(file && knownSideOf(file)) ? suggestionFromAi(understanding.suggestedSide, "story-reading") : null;

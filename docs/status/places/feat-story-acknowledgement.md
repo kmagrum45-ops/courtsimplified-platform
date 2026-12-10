@@ -15,18 +15,21 @@ together, one step at a time." The reading fills the gap with a 2-to-6-word phra
 
 ## Every place
 
-Count: 2 stored, 9 worked out, 2 shown.
+Count: 2 stored, 9 worked out, 1 side owner read, 2 shown.
 - Stored: src/lib/case-system/understanding/understandCase.ts:82 (`acknowledgement?: StoryAcknowledgement` on
   CaseUnderstanding, `{ phrase }`); the saved reading, sections.home.understood.understanding, holds it with the summary.
   The sentence: src/lib/case-system/copy/acknowledgementCopy.ts:10 and :11 (the one copy).
 - Worked out: understandCase.ts:205 and :222 (the prompt asks for `acknowledgementPhrase`, its sentence from the copy file),
   understandCase.ts:389 (the model's phrase read), understandCase.ts:714 (checked against the story: acknowledgementOf);
-  src/lib/case-system/understanding/acknowledgement.ts:75 (phraseRefusal), :100 (phraseSaidBack), :109 (acknowledgementOf),
-  :114 (acknowledgementText), :128 (keptAcknowledgement), :146 (withoutAcknowledgement), :157 (acknowledgementOfSections);
-  app/_components/HomeLocationGate.tsx:432 (every reading set through keptAcknowledgement) and :348 (a reading carried to a
-  new Small Claims case goes without it).
-- Shown: app/_components/CaseUnderstandingCard.tsx:75 and :130 (Civil and Family); app/builder/_flow/CaseQuestions.tsx:210
-  and :217 (Small Claims page 1). Safety: HomeLocationGate.tsx:664 (`safetyHalt ? null`), IntakeRecovery.tsx:704 (a saved
+  src/lib/case-system/understanding/acknowledgement.ts:76 (phraseRefusal), :101 (phraseSaidBack), :110 (acknowledgementOf),
+  :123 (acknowledgementText, with the person's side), :137 (keptAcknowledgement), :155 (withoutAcknowledgement), :166
+  (acknowledgementOfSections, with the person's side); app/_components/HomeLocationGate.tsx:432 (every reading set through
+  keptAcknowledgement) and :348 (a reading carried to a new Small Claims case goes without it).
+- The side it is said to: the case file's one reader, src/lib/case-system/caseFile/caseFile.ts:1150 (knownSideOf), given by
+  CaseQuestions.tsx:211; on the card the reading's own `side` (the person's start answers) or knownSideOf, at
+  CaseUnderstandingCard.tsx:76. Never `suggestedSide` (the model's guess).
+- Shown: app/_components/CaseUnderstandingCard.tsx:76 and :131 (Civil and Family); app/builder/_flow/CaseQuestions.tsx:211
+  and :218 (Small Claims page 1). Safety: HomeLocationGate.tsx:664 (`safetyHalt ? null`), IntakeRecovery.tsx:704 (a saved
   halt shows only the safety page, so page 1 is not drawn), app/api/case/understand/route.ts (no reading of a halted case).
 
 The one owner: src/lib/case-system/understanding/acknowledgement.ts (the phrase check, the sentence a page shows, once per
@@ -59,12 +62,22 @@ Fixed from the separate review of #722 (10 Dec 2026):
    says only that the person is dealing with it, nothing of its state.
 - First word capitalised from a lowercase name: the phrase is never a sentence's start, and its first word is lowered.
 
+Fixed from the judge's readers on #722 (10 Dec 2026, three readings of the eleven stories):
+5. Said to the person sued in the other side's words: story 17 (sued over money they say was a birthday gift) read "I’m
+   sorry you’re dealing with a loan."; story 24 (sued over "a car repair I never agreed to") read "... a car repair." The
+   phrase is now said only to the person bringing the case, by their own side (knownSideOf, or the reading's `side`);
+   to the person sued, or before the side is known, "this".
+6. The wrong money named: story b0 (a contractor owed the $4,000 balance) read "I’m sorry you’re dealing with a deposit."
+   (the client's $2,000, already paid). The reading's prompt now asks for what the person themselves wants paid, returned
+   or done, never money already paid and not in dispute. A prompt is not a guarantee: the judge's three readings are the
+   proof (code cannot tell which money is in dispute).
+
 Not shown anywhere else: no question, page 2, the case pages or the forms read it (grep `acknowledgement`: only the card,
 page 1, the home page's keep and carry). voiceLayer.ts stays without a model call (test:fixture-harness-guards, check 7).
 
 Not covered (said in the PR):
-- Most Family stories, and any story that names no thing of the list, read "this" (of the eleven judge stories, 5 can
-  give a phrase: 1, 26 and b0 "the deposit"/"a deposit", 17 "a loan", 24 "a car repair").
+- Most Family stories, any story that names no thing of the list, and every person sued read "this" (of the eleven judge
+  stories, only 1 and 26, "the deposit", and b0 can give a phrase; 17 and 24 are people sued).
 - The same story chosen again under a second court from the menu starts a new case, which gets its own reading and so
   its own acknowledgement.
 - A Small Claims story whose reading points to another court, and that the person then continues in Civil or Family, is
