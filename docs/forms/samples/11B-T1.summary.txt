@@ -1,0 +1,45 @@
+small-claims/11B filled from story T1. Closest: T1, the person suing one defendant. plaintiff:defence-period-expired-no-defence and plaintiff:defendant-noted-in-default list Form 11B (r. 11.02 (1)).
+
+Boxes: 76; filled 13; blank or missing 63.
+
+Filled:
+- "Additional plaintiff(s) listed on attached Form 1A": false
+- "Last name, or name of company - plaintiff": "Moreau"
+- "First name - plaintiff": "TEST Alex"
+- "City/Town - plaintiff": "Hamilton"
+- "Province - plaintiff": "ON"
+- "Additional defendant(s) listed on attached Form 1A": false
+- "Last name, or name of company - Defendant": "Pell"
+- "First name - Defendant": "TEST Jordan"
+- "Address (street number, apt., unit) - Defendant": "88 Barton Street East"
+- "City/Town - Defendant": "Hamilton"
+- "Province - Defendant": "ON"
+- "Last name or name of company - Defendant 1": "Pell"
+- "First name - Defendant 1": "TEST Jordan"
+
+Blank, by reason:
+- The claim number is not held in the case record yet. Fill it in by hand. (2): "Claim Number, page 1", "Claim Number, page 2"
+- The court office is not held in the case record yet. Fill it in by hand. (3): "Name of Small Claims Court", "Small Claims Court Address", "Small Claims Court Phone number"
+- Not given: the plaintiff's second name (1): "Second name - plaintiff"
+- Missing: the plaintiff's street address (added at: parties) (1): "Address (street number, apt., unit) - plaintiff"
+- Missing: the plaintiff's postal code (added at: parties) (1): "Postal code - plaintiff"
+- Missing: the plaintiff's phone number (added at: parties) (1): "Phone number - plaintiff"
+- Missing: the plaintiff's email address (added at: parties) (1): "Email address - plaintiff"
+- Not given: the plaintiff's representative (1): "Plaintiff's Representative"
+- Not given: the representative's Law Society of Ontario number (2): "Law Society of Ontario Number - Plaintiff's Representative", "Law Society of Ontario Number - Defendant's Representative"
+- Not given: the representative's street address (2): "Address (street number, apt., unit) - Plaintiff's Representative", "Address (street number, apt., unit) - Defendant's Representative"
+- Not given: the representative's city or town (2): "City/Town - Plaintiff's Representative", "City/Town - Defendant's Representative"
+- Not given: the representative's province (2): "Province - Plaintiff's Representative", "Province - Defendant's Representative"
+- Not given: the representative's phone number (2): "Phone Number - Plaintiff's Representative", "Phone number - Defendant's Representative"
+- Not given: the representative's postal code (2): "Postal code - Plaintiff's Representative", "Postal code - Defendant's Representative"
+- Not given: the representative's email address (2): "Email address - Plaintiff's Representative", "Email address - Defendant's Representative"
+- Not given: other names the plaintiff is known by (1): "Also known as - plaintiff"
+- Not given: the defendant's second name (2): "Second name - Defendant", "Second name - Defendant 1"
+- Missing: the defendant's postal code (added at: parties) (1): "Postal code - Defendant"
+- Not given: the defendant's phone number (1): "Phone number - Defendant"
+- Not given: the defendant's email address (1): "Email address - Defendant"
+- Not given: the defendant's representative (1): "Defendant's Representative"
+- Not given: other names the defendant is known by (2): "Also known as - Defendant", "Also known as - Defendant 1"
+- Fill in by hand. (6): "You have been noted in default according to Rule 11.01", "You have defaulted in your payment according to Rule 9.03(2)(b), pursuant to", "Debt (0.00)", "Costs (0.00)", "TOTAL (0.00)", "percentage 2"
+- Fill in by hand if it applies. (20): "Name of document", "Date (day and month)", "year (yy)", "Last name, or name of company - Defendant 2", "First name - Defendant 2", "Second name - Defendant 2", "Also known as - Defendant 2", "Last name, or name of company - Defendant 3", "First name - Defendant 3", "Second name - Defendant 3", "Also known as - Defendant 3", "Additional defendant(s) listed on attached page (list in same format)", "sum (0.00)", "percentage 1", "start date (day and month)", "start date - year (yy)", "end date (day and month)", "end date - year (yy)", "number of days", "Pre-judgment interest (0.00)"
+- For the court office. (3): "Date (day and month) of clerk signature", "Year (yy) of clerk signature", "Signature of clerk"

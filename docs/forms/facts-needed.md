@@ -278,6 +278,29 @@ the story, and a check fails if a story word reaches them (`verifyFormMapsMore.t
 card offers the Form 1A copies (`app/_components/FilledForm7A.tsx:16`). On 9A's or 15A's card the tick points to a
 Form 1A the card does not give.
 
+## (g) Forms 9B, 11A, 11B and 18A (mapped 11 Dec 2026)
+
+The maps (`src/lib/case-system/forms/maps/form9B.ts`, `form11A.ts`, `form11B.ts`, `form18A.ts`) fill the court office,
+the parties by side, and the person's own name where the form asks it (9B "My name is", 18A "Name of party"); 11B also
+Plaintiff No. 1 and Defendant No. 1 in full, and the defendant judgment is given against when the record holds only one.
+Every other box is blank until the record holds its fact. The questions use the forms' own words and state no law.
+`witnesses[]` (section (f)) also serves 18A's "Name of witness".
+
+| Fact | Type | Forms | Question (the form's own words) | Where | Not sure? |
+|---|---|---|---|---|---|
+| `clerkRequest` | which of 9B's requests: note defendant(s) in default (and which), assessment hearing, terms of payment hearing, trial, accept payment into court (amount, and the order, settlement, offer or legislation it is under, with its date), other (own words) | 9B page 1 ticks and page 2 "Other" | "What are you asking the clerk to do?" (a choice of 9B's own list: "(Check appropriate box(es))") | The step that lists 9B (noted in default, assessment, trial, terms of payment) | No: it is the person's choice; "not decided yet" leaves the boxes blank. **(needs checked wording):** when each request may be made is law (r. 11.01 (1), 11.03 (2) (b), 9.03 (3), 16.01 (1) (b)) |
+| `defaults.notedInDefault[]` | which defendants the clerk noted in default | 9B "note defendant(s)"; 11B "DEFAULT JUDGMENT IS GIVEN against" when more than one defendant | "Which defendants did the clerk note in default?" | Plaintiff steps after noting in default | Yes ("I'm not sure": the boxes stay blank) |
+| `jurisdiction.basis` | where the event took place / where the defendant lives or carries on business / the court nearest to that place | 11A paragraph 3 | Not asked: sworn evidence, the person ticks it when they swear it. The record may hold where things happened, but a sworn tick is never filled from it | Not collected | — |
+| `affidavit.deponent` (section (f)) | the plaintiff or the plaintiff's representative, full name, municipality and province | 11A "My name is", "I live in", paragraph 1 | "Who will swear or affirm this affidavit?" | Same as section (f) | No |
+| `default.notice` | noted in default (r. 11.01), or defaulted in payment under a document (its name and date) | 11B page 2 "NOTICE TO THE DEFENDANT(S)" ("Check one box only.") | "Was the defendant noted in default, or did they miss a payment under an agreement or order? If a payment, under which document, and its date?" | Plaintiff steps after noting in default | No |
+| `default.paymentsSinceIssued` | money, or none | 11B "DEBT (principal amount claimed minus any payments received since the plaintiff's claim was issued)" | "Have you received any payments since your claim was issued? If so, how much in total?" The debt is worked out from it and the amount claimed, and shown for the person to confirm | Plaintiff step before 11B | Yes ("not sure": the debt box stays blank) |
+| `default.interest`, `default.costs` | the sum, rate and dates of pre-judgment interest; costs to date; the post-judgment rate | 11B (B), (C), TOTAL, post-judgment rate | Not asked until checked wording exists: the rates and what costs may be claimed are law (Courts of Justice Act s. 128 "Prejudgment interest" and s. 129 "Postjudgment interest", `docs/sources/corpus/cja-courts-of-justice-act.txt`; Small Claims rule 19, "Costs") **(needs checked wording)** | — | — |
+| `trial.notice` | date, time, by videoconference (details) or in person (court address) | 18A "at the trial of this action on …" | "What date, time and place (or video details) does your notice of trial give?" | Trial-date-set step, either side | Yes ("I don't have it yet") |
+| `summons.documents` | the person's own words, per witness | 18A "YOU ARE ALSO REQUIRED TO PRODUCE AT THE TRIAL" | "Should this witness bring any documents or other things? (Identify and describe particular documents and other things required)" | Trial-date-set step | Yes (blank: nothing is required) |
+
+**Not the person's:** 11B's clerk's date and signature and 18A's (the clerk issues the summons and signs it): "For the
+court office."
+
 ## French in a narrow auto-sized box: one box measured smaller than pdf.js draws it (found 10 Dec 2026)
 
 Not a fact to collect: a defect found while mapping Form 15A, for the owner of `src/lib/case-system/forms/textFit.ts`.
@@ -290,7 +313,9 @@ Not a fact to collect: a defect found while mapping Form 15A, for the owner of `
   right edge at 10.22pt"). MuPDF clips at the edge, so it reads "œuvr"; pdf.js reads its own text back whole, so the
   pdf.js half of the check passes. "Gagné" and "€" in the same box draw inside it. So pdf.js measures "œ" narrower than
   `helveticaWidths.json` does when it picks the size.
-- **Effect today: none on a filled form.** Form 15A's map never fills "Year (yy)" (written by hand on the day). No other
-  form's narrow auto-sized box failed.
+- **Effect today: none on a filled form.** Form 15A's map never fills "Year (yy)" (written by hand on the day).
+- **Same failure on Form 18A (11 Dec 2026):** "Year (yy)" and "Year (yy) - Signature of clerk" read "œuvre" back as
+  "œuvr" in MuPDF. The map never fills either (the trial year is filled by hand; the clerk's is the court office's).
+  No other form mapped so far (9B, 11A, 11B included) fails.
 - **To close it** (outside Lane B's area): make `fitBox` size an automatic box the way pdf.js does for "œ", or refuse a
   value with "œ" in an automatic box narrower than its text at the box's height. Then this MuPDF check passes on 15A.

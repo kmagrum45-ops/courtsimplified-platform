@@ -83,6 +83,10 @@ export const SAMPLES: { form: string; story: StoryId; why: string }[] = [
   { form: "small-claims/13A", story: "T2", why: "T2 reaches it: defendant:awaiting-settlement-conference lists Form 13A (r. 13.03 (2))." },
   { form: "small-claims/15A", story: "T1", why: "No test story reaches a motion. Closest: T1, the person suing, whose later steps (service failed, noted in default, assessment of damages) list Form 15A." },
   { form: "small-claims/15B", story: "T2", why: "No test story reaches a motion. Closest: T2, the person sued, who would answer the other side's motion with Form 15B (both:responding-to-a-motion)." },
+  { form: "small-claims/9B", story: "T1", why: "Closest: T1, the person suing. Its later steps list Form 9B (plaintiff:served-awaiting-defence, plaintiff:defence-period-expired-no-defence: noting the defendant in default, r. 11.01 (1) (a))." },
+  { form: "small-claims/11A", story: "T1", why: "Closest: T1, the person suing. plaintiff:defence-period-expired-no-defence lists Form 11A (r. 11.01 (3), when every defendant was served outside the court's territorial division)." },
+  { form: "small-claims/11B", story: "T1", why: "Closest: T1, the person suing one defendant. plaintiff:defence-period-expired-no-defence and plaintiff:defendant-noted-in-default list Form 11B (r. 11.02 (1))." },
+  { form: "small-claims/18A", story: "T2", why: "Closest: T2, the person sued. defendant:trial-date-set lists Form 18A (r. 18.03 (1); served r. 8.01 (7))." },
 ];
 
 /** Each page of a PDF as a PNG (pdf.js draws the boxes' saved appearances, as a viewer shows the filled form). */
