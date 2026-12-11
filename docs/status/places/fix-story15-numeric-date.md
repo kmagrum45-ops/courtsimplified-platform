@@ -90,3 +90,27 @@ with no year, "10/06", whose year would be a guess).
   reading, so the model can settle it to one. The owner's rule is to show it "from your story, not yet confirmed" with
   both readings offered; that needs a two-choice offer on the step card and page 2, and is the next PR. Part 2 (dates
   held by their moment) rewrites `whenItHappened`'s "first date" rule.
+
+## The separate review (11 Dec 2026): what it found, and what was done
+
+A separate agent checked 22 story readers. Fixed here:
+
+10. `app/builder/_components/storyAnswers.ts:823` `courtDateFromStory` read month words only: "We have a trial on
+    01/14/2027" was asked. It now reads a day in numbers through `firstStoryDay` (one reading only) and says it with the
+    month in words ("Trial on January 14, 2027"); "03/04/2027" is not read.
+11. `src/lib/case-system/caseFile/storyFacts.ts:229` `complaintIn` (its date and its outcome's date) and `:292`
+    `lastPaymentIn`: a day in numbers is kept only when `firstStoryDay` reads it; a year alone ("in 2019") as before.
+12. `src/lib/case-system/caseFile/storyReader.ts:53` `whenItHappened`: a two-reading first date ("paid the deposit on
+    03/04/2026 ... walked off on 03/20/2026") was skipped and the later day taken as when it happened. Now it stops
+    there and nothing is held: the date is asked.
+13. The live check: page 1 holds the story's date without showing it, so "March 15, 2026" is checked on page 2's step
+    card (with page 2's AI case picture, `/api/case/read`, forced to fail too), and page 1 must show questions.
+
+Found, not fixed here:
+
+- A story day counted before the person confirms it, on the step card (`StageAnswerPanel.tsx`, the auto-keep for a date
+  question with no case-file slot) and the municipal notice (`content-library/municipalNoticeFirst.ts:107`): both are
+  removed by #733 (check 21), which merges first; this branch is rebased on it and they are checked again then.
+- `firstStoryDay` also reads dotted numbers and two-digit years ("1.15.25" as 2025-01-15), as the shared reader always
+  has; such a day is offered, not counted, until confirmed.
+- The AI reading's check (`readingStated.ts:242 isoDaysIn`) accepts either reading of a two-reading date: the next PR.

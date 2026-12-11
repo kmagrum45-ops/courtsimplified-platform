@@ -50,17 +50,19 @@ const DEADLINE_BEFORE = /\b(?:due|deadline|payable|by|until|before|no later than
  * is (in numbers too, when only one part can be the month: "03/15/2026", dates.ts oneReadingDay, story 15), a month and
  * year ("August 2026") as it is. A day and month with no year is not offered: its year would be a guess
  * (it took another date's year before), so the person types it and is asked for the year. Moved here from intakeReview.ts.
+ * A day in numbers with two readings ("03/04/2026") is not read either, and never skipped for a later date: the date is
+ * asked (story 15 review, 11 Dec 2026: "paid the deposit on 03/04/2026 ... walked off on 03/20/2026" was read as March 20).
  */
 function whenItHappened(story: string): string | null {
   const notDeadline = (index: number) => !DEADLINE_BEFORE.test(story.slice(Math.max(0, index - 30), index));
   const mentions = [
-    ...findDates(story).filter((date) => (date.precision === "day" ? oneReadingDay(date) : date.precision === "month" && !dayWrittenBefore(story, date))).map((date) => ({ index: story.indexOf(date.source), date })),
+    ...findDates(story).filter((date) => (date.precision === "day" ? true : date.precision === "month" && !dayWrittenBefore(story, date))).map((date) => ({ index: story.indexOf(date.source), date })),
     ...findDayMonthWithoutYear(story).filter((date) => !date.numeric).map((date) => ({ index: date.index, date: null })),
   ].filter((mention) => mention.index >= 0).sort((a, b) => a.index - b.index);
   // The day the person was served is its own fact, never when the dispute happened (servedWords.ts; Chrome check of #547, G3a).
   const chosen = mentions.find((mention) => notDeadline(mention.index) && !servedDateAt(story, mention.index));
   if (!chosen || !chosen.date) return null;
-  if (chosen.date.precision === "day") return chosen.date.iso;
+  if (chosen.date.precision === "day") return oneReadingDay(chosen.date) ? chosen.date.iso : null;
   const [year, month] = chosen.date.iso.split("-").map(Number);
   return `${MONTH_WORDS_EN[month - 1]} ${year}`;
 }

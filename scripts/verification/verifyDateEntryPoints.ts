@@ -38,7 +38,8 @@ import { existingFamilyOrderQuote } from "../../src/lib/case-system/familyStoryR
 import { parseUserDate } from "../../src/lib/case-system/deadlines/deadlineEvents";
 import { storyDatesOf, suggestedDatesFromAnswers, dateInSentence } from "../../src/lib/case-system/casePosition";
 import { datesFromPicture, validateCasePicture } from "../../src/lib/case-system/intake/caseReader";
-import { servedDateFromStory } from "../../app/builder/_components/storyAnswers";
+import { courtDateFromStory, servedDateFromStory } from "../../app/builder/_components/storyAnswers";
+import { complaintIn, lastPaymentIn } from "../../src/lib/case-system/caseFile/storyFacts";
 import { suggestInitialAnswers } from "../../src/lib/case-system/intakeReview";
 import { dayOf } from "../../app/builder/_components/proposalCard";
 import { extractNarrativePrefill } from "../../src/lib/case-system/intelligence/narrativePrefill";
@@ -207,6 +208,20 @@ check("the story's date is quoted from the whole sentence, past \"Ltd.\"", ltdQu
   check("case reader: an all-numbers date with two readings is not settled by the model", read("I was served on 10/06/2026", 10, 6, 2026) === null && read("I was served on 10/06/2026", 6, 10, 2026) === null);
   // One reading only (story 15, site owner 11 Dec 2026): the model's day is the one the person wrote; the other is not.
   check("case reader: an all-numbers date with one reading is the person's day", read("I sent the invoice on 03/15/2026", 3, 15, 2026)?.date === "2026-03-15" && read("I sent the invoice on 03/15/2026", 15, 3, 2026) === null);
+
+  // Story 15's review (11 Dec 2026): every story reader with its own date words reads a one-reading day in numbers through
+  // the shared reader, and a two-reading one nowhere; a two-reading first date is never skipped for a later one.
+  const whenOf = (text: string) => suggestInitialAnswers({ courtPath: "small-claims", sections: { story: { text } } } as never)["sc-orient-when-happened"];
+  check("when it happened: a two-reading first date is not skipped for a later date (asked instead)", whenOf("I paid the deposit on 03/04/2026. The contractor walked off on 03/20/2026.") === undefined && whenOf("I paid the deposit on 03/04/2026. The contractor walked off on March 20, 2026.") === undefined, String(whenOf("I paid the deposit on 03/04/2026. The contractor walked off on 03/20/2026.")));
+  check("when it happened: a one-reading first date in numbers is read", whenOf("I paid the deposit on 03/15/2026. The contractor walked off on March 20, 2026.") === "2026-03-15");
+  check("court date: a one-reading day in numbers is read, the month in words", courtDateFromStory("We have a trial on 01/14/2027.")?.value === "Trial on January 14, 2027", JSON.stringify(courtDateFromStory("We have a trial on 01/14/2027.")));
+  check("court date: a two-reading day in numbers is not", courtDateFromStory("We have a trial on 03/04/2027.") === null);
+  check("court date: a day in words is read as before", courtDateFromStory("We have a case conference on November 16, 2026.")?.value === "Case conference on November 16, 2026");
+  const complaint = complaintIn("I made a complaint to the city on 03/15/2026 and it was dismissed on 04/20/2026.")?.value ?? "";
+  check("complaint: one-reading days in numbers are kept", complaint.includes("03/15/2026") && complaint.includes("04/20/2026"), complaint);
+  const twoReadings = complaintIn("I made a complaint to the city on 03/04/2026 and it was dismissed.")?.value ?? "";
+  check("complaint: a two-reading day in numbers is left out", !twoReadings.includes("03/04/2026") && /dismissed/.test(twoReadings), twoReadings);
+  check("last payment: a year alone and a one-reading day in numbers are kept, a two-reading one is not", lastPaymentIn("My last payment was in 2019.")?.value === "2019" && lastPaymentIn("My last payment was on 03/15/2026.")?.value === "03/15/2026" && lastPaymentIn("My last payment was on 03/04/2026.") === null);
   check("case reader: a day that does not exist is not offered", read("I was served on February 30 2026", 2, 30, 2026) === null);
   check("case reader: a day the person never wrote is not read from an amount", read("In October 2026 I paid $6", 10, 6, 2026) === null);
   check("case reader: a full date written is offered with its year", read("I was served on October 6, 2026", 10, 6, 2026)?.date === "2026-10-06");
