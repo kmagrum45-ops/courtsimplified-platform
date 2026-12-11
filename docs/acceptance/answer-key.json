@@ -94,6 +94,9 @@
     },
     "owner-t2": {
       "ownerRule": "T2 person being sued, partway through (London patio): TEST Dana Ruiz (works as Ruiz Landscaping) sued by TEST Grace Whitfield for $12,000, served personally Nov 13 2026, claim issued Nov 6, defence filed Dec 2, settlement conference Feb 9 2027 1:30 p.m. ... 1.2 Key dates: ... it must list every date the case holds (issued Nov 6, served Nov 13, defence filed Dec 2, settlement conference Feb 9 2027 at 1:30 p.m.). Hold the conference time and show it. ... 3.2 Stage: once a stage is past, its help is hidden (T2 had filed her defence and disputes the whole claim, but saw the 20 days to respond, being noted in default, papers not received (r. 8.10), and paying in instalments (r. 9.03)). (site owner, round of 10 Dec 2026)"
+    },
+    "owner-b1": {
+      "ownerRule": "TESTS (live only: real AI, preview, browser): run T1 and T2 end to end on the preview, plus story 1 and the baseball story (\"my neighbor son … shatter my car window … 400 … july 13 2026\", Ottawa). (site owner, round of 10 Dec 2026)"
     }
   },
   "groups": {
@@ -907,6 +910,28 @@
           "amount": "$12,000",
           "servedDate": "November 13, 2026",
           "whenHappened": "July 2026"
+        }
+      }
+    },
+    "B1": {
+      "name": "baseball through the car window",
+      "groups": [
+        "plaintiff"
+      ],
+      "note": "From the site owner's round of 10 Dec 2026 (added 10 Dec 2026): the person suing, nothing filed yet, so the owner-approved plaintiff group, plus only what the round's words give (the $400 and July 13, 2026). The round gives no expectation beyond them.",
+      "show": [
+        {
+          "label": "the $400 claimed",
+          "pattern": "\\$400\\b",
+          "source": "owner-b1"
+        }
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). The values are the owner's round of 10 Dec 2026.",
+        "page1": {
+          "side": "bringing",
+          "amount": "$400",
+          "whenHappened": "July 13, 2026"
         }
       }
     }

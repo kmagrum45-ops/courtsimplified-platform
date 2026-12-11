@@ -46,9 +46,9 @@ jobs:
             grep: "Small Claims story 8 \\("
           # Stories 10 to 19 (two pages, 1 Dec 2026; the five stories not in the answer keys, 2 Dec 2026). Every story of the
           # journeys document is in exactly one shard (test:replay-every-story checks it; #607's first replay left two out).
-          # Stories T1 and T2 (round of 10 Dec 2026) too; until their reading is recorded they fail by name, never call the AI.
+          # Stories T1, T2 and B1 (round of 10 Dec 2026) too; until their reading is recorded they fail by name, never call the AI.
           - shard: 4
-            grep: "Small Claims story (?:[12][0-9]|T[0-9]) \\("
+            grep: "Small Claims story (?:[12][0-9]|[TB][0-9]) \\("
     env:
       NODE_OPTIONS: --max-old-space-size=8192
       NEXT_TELEMETRY_DISABLED: 1

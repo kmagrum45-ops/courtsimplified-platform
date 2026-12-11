@@ -135,6 +135,12 @@ check("the person's own defence: \"I have not filed my defence yet.\" reads No",
 check("the other side's: \"She filed her defence in May.\" still reads Yes", defence("She filed her defence in May.") === "Yes");
 check("the other side's: \"Rebecca did not file a defence.\" still reads No", defence("Rebecca did not file a defence.") === "No");
 check("a defence only being written is no answer", defence("I am writing my defence but I am not sure what to say.") === undefined);
+// Review of #726: the person suing's defence to a counterclaim is not the defendant's Defence, and a question or an "if"
+// says nothing either way. Each is asked, never held.
+for (const sentence of ["He sued me back, and I filed my defence to his claim on May 3.", "I filed my defence to the counterclaim last week.", "I have not filed my defence to the defendant's claim yet.", "Should I have filed my defence earlier?", "If I had filed my defence on time this would be over."]) {
+  check(`not read either way: "${sentence}"`, defence(sentence) === undefined, String(defence(sentence)));
+}
+check("the defendant's own \"defence to her claim\" still reads Yes", defence("I filed my defence to her claim on December 2, 2026.") === "Yes");
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nOne story reader: every check passed.");

@@ -140,8 +140,14 @@ function noticeToContractorOf(story: string): StoryValue | null {
   return sentence ? { value: "Yes", quote: sentence } : null;
 }
 
+// A sentence that cannot say whether THE defendant's Defence was filed is not read, either way, and the question is asked
+// (review of #726): one about a defence to a counterclaim or Defendant's Claim, which the person suing files ("He sued me
+// back, and I filed my defence to his claim"), and a question or an "if" ("Should I have filed my defence earlier?", "If I
+// had filed my defence on time ..."). Written without role words (test:side-one-owner: this reads no side): "back" catches
+// "sued me back", "<someone>'s claim" catches "the defendant's claim"; a sentence it catches is asked, never held.
+const NOT_THE_DEFENCE = /\b(?:counter-?claim|cross-?claim|\w+['’]s claim|back|if|whether|should|would|could)\b|\?/i;
 function defenceFiledOf(story: string): StoryValue | null {
-  const all = sentences(story).map((line) => line.trim());
+  const all = sentences(story).map((line) => line.trim()).filter((line) => !NOT_THE_DEFENCE.test(line));
   const no = all.find((line) => NO_DEFENCE.test(line));
   if (no) return { value: "No", quote: no };
   const yes = all.find((line) => A_DEFENCE.test(line) && !/\b(?:not|never|n't)\b/i.test(line));

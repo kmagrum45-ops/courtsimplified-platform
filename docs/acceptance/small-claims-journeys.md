@@ -426,6 +426,20 @@ Page 2's key is in docs/acceptance/answer-key.json.
   "claimedAgainst": "12,000" }
 ```
 
+### Story B1: the baseball through the car window, Ottawa (site owner's Chrome test, 10 Dec 2026)
+
+The owner's round of 10 Dec 2026 names this story by its words only: "my neighbor son … shatter my car window … 400 …
+july 13 2026", in Ottawa, the person suing, nothing filed. The full wording is not in the round, so this text is ours,
+built around the owner's own words and spelling; the owner may replace it. It has no page 2 key yet: the journeys
+document's rules apply, and what the story states is never asked.
+
+```json
+{ "id": "B1", "name": "baseball through the car window", "city": "Ottawa", "start": "nothing-filed",
+  "story": "my neighbor son was playing baseball in his backyard and hit the ball over the fence and shatter my car window. it was parked in my driveway. it cost me $400 to replace the window. this happened on july 13 2026. I asked my neighbor to pay for it and he said no. I want the $400 back.",
+  "stated": {"amount": "\\$?400", "whenHappened": "[Jj]uly 13,? 2026"},
+  "neverShown": ["You're being sued", "Defendant (you)"] }
+```
+
 ## The PASS/FAIL table
 
 One row per screen, per story. The run writes it to `table.md`; the Chrome tester fills the same columns by hand.

@@ -23,7 +23,11 @@ which reads `readStoryFacts`), or the answer to `sc-defence-filed` / `sc-defenda
 
 Read from the story (no AI): `src/lib/case-system/caseFile/storyReader.ts:127-146` `NO_DEFENCE`, `A_DEFENCE`,
 `defenceFiledOf`, called only from `readStoryFacts` (`storyReader.ts:221`). Changed here: both patterns also read the
-person's own defence (`I`/`we`, `my`/`our`).
+person's own defence (`I`/`we`, `my`/`our`). The review of #726 found that this also read the person suing's defence to a
+counterclaim ("I filed my defence to the counterclaim") and first-person questions and "if"s ("Should I have filed my
+defence earlier?") as the defendant's Defence. `NOT_THE_DEFENCE` now leaves such a sentence unread, either way, so the
+question is asked. It is written without role words, because `test:side-one-owner` counts role-word patterns per file and
+this pattern reads no side.
 
 Read with AI: `src/lib/case-system/intake/extractIntakeFacts.ts:45,162` already says the narrator may be the defendant
 ("I haven't filed my defence yet" is false). Unchanged.
@@ -31,7 +35,9 @@ Read with AI: `src/lib/case-system/intake/extractIntakeFacts.ts:45,162` already 
 Asked: `src/lib/case-system/intake/questionBank.ts` `sc-defence-filed`, `sc-defendant-defence-filed`, through
 `caseFile/missingFacts.ts:214`. Unchanged: they stop being asked because the fact is now given.
 
-Acceptance: `docs/acceptance/small-claims-journeys.md` (T1, T2), `docs/acceptance/answer-key.json` (T1, T2 keys), and
+Acceptance: `docs/acceptance/small-claims-journeys.md` (T1, T2, and B1, the round's baseball story: the round gives only
+its words "my neighbor son … shatter my car window … 400 … july 13 2026", so the full text is ours, built around them),
+`docs/acceptance/answer-key.json` (T1, T2 and B1 keys; B1's holds only the $400 and the date), and
 `tests/browser/harness/situation.ts` (the start `served:<papers>:<day>[:<step>]`, so T2 starts partway through). The
 replay's fourth shard in `.github/workflows/courtsimplified-acceptance-replay.yml` also selects T1 and T2, so every story
 is in exactly one shard (`test:replay-every-story` check 5); with no recorded reading yet they fail by name, never call
