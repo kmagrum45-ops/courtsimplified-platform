@@ -9,8 +9,9 @@
  * Site owner, 26 Nov 2026:
  *   - The "Plaintiff" boxes are the person's own details, filled only when the case record says the person is the
  *     defendant. Whether anyone else on their side joins the claim is not held, so the Form 1A tick stays blank.
- *   - The "Defendant" boxes stay blank unless the record says who the claim is against. It does not yet, so they are
- *     blank and the fact is listed (neededFacts).
+ *   - The "Defendant" boxes stay blank unless the record says who the claim is against. (Changed 7 Dec 2026, a3's
+ *     finding: they now hold the case's other party, read from caseFile/otherParty.ts; anyone else the claim is
+ *     against is the person's to add, and the additional-defendants box stays blank. See the comment at that entry.)
  *   - Boxes the record does not hold (the claim number, the court office) are blank, each with the fact it needs.
  * Site owner, 1 Dec 2026 (correction to decision 2): the person's own claim's amount and what it is for are asked once
  * after their yes (sc-own-claim-amount, sc-own-claim-for), and fill the amount and reasons boxes, as typed.
