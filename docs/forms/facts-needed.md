@@ -252,3 +252,45 @@ the record holds its fact (site owner, 26 Nov 2026: leave unheld boxes blank and
 - **The claim number** and **the court office** the claim is filed at (as for Form 9A, section (a)).
 - Not facts but wording: the interest boxes (date, which Act or agreement, the rate), as on Form 7A
   (`wording-needed.md` section 11).
+
+## (f) Forms 13A, 15A and 15B (mapped 10 Dec 2026)
+
+The maps (`src/lib/case-system/forms/maps/form13A.ts`, `form15A.ts`, `form15B.ts`) fill only the court office, the
+parties by side, and, on 13A, the person's own name and contact details. Every other box is blank until the record
+holds its fact. The questions use the forms' own words and state no law.
+
+| Fact | Type | Forms | Question (the form's own words) | Where | Not sure? |
+|---|---|---|---|---|---|
+| `witnesses[]` | list: name, address, phone number, email address | 13A rows 1 to 5 (more on an attached sheet, as the form says) | "Who are your proposed witnesses? For each: name, address, phone number and email address." (13A: "The following is my list of proposed witnesses in this case") | Settlement conference step, either side | Yes: "I'm not sure yet" (the rows stay blank). Names are sent to no model (`test:parties-never-to-ai` must cover the list first). |
+| `personsWithKnowledge[]` | the same four details | 13A "other persons" rows 1 and 2 | "Who else knows about the matters in dispute? For each: name, address, phone number and email address." (13A: "my list of other persons with knowledge of the matter in dispute in this case") | Same step | Yes |
+| `motion.hearing` | date and time, as given by the court office | 15A Part A "on … , 20 … , at (Time)" | "What date and time did the court office give for the motion?" (15A's instructions: "The clerk of the court will provide a hearing date and time. Put the date and time on the form.") | Motion step, after the person has the date | Yes ("I don't have it yet") |
+| `motion.attending` | by video conference (details), by telephone conference (details), or in person (court address and courtroom) | 15A Part A | "How will the motion be heard: by video conference, by teleconference, or in person, and with what details?" (15A's own three choices) | Motion step | Yes |
+| `motion.kind` and `motion.order` | Part A (a hearing) or Part B (in writing); the order asked for, from the form's own list or "other" in the person's words | 15A pages 2 and 3 | "Which order are you asking for?" (a choice of 15A's own list) | Motion step | No: it is the person's choice; "not decided yet" leaves the boxes blank. **(needs checked wording):** which orders may be asked in writing is law (r. 15.02, 11.03 (2)) |
+| `affidavit.deponent` | full name, municipality and province | 15A affidavit; 15B "My name is", "I live in" | "Who will swear or affirm this affidavit?" | Motion step | No |
+| `affidavit.purpose` | the person's own words | 15B "I make this affidavit in relation to" | "What is this affidavit for?" (15B: "Specify why the affidavit is being filed with the court") | Motion step | No |
+
+**Never a fact to collect:** the affidavit's own facts (15A "Affidavit in support of motion", 15B "Set out the facts in
+numbered paragraphs"). They are sworn evidence: the person writes them from what they know. They are not filled from
+the story, and a check fails if a story word reaches them (`verifyFormMapsMore.ts` check 13).
+
+**Found while mapping (10 Dec 2026), for the screens' owner (not Lane B's to fix):** Forms 9A and 15A tick
+"Additional plaintiff(s) / defendant(s) listed on attached Form 1A" when a side has more than one party. Only the 7A
+card offers the Form 1A copies (`app/_components/FilledForm7A.tsx:16`). On 9A's or 15A's card the tick points to a
+Form 1A the card does not give.
+
+## French in a narrow auto-sized box: one box measured smaller than pdf.js draws it (found 10 Dec 2026)
+
+Not a fact to collect: a defect found while mapping Form 15A, for the owner of `src/lib/case-system/forms/textFit.ts`.
+
+- **What.** `test:form-maps` (`verifyFormCharacters.ts` check 3) run with MuPDF (`MUPDF_MODULE` set, as on this
+  machine) fails one value on Form 15A: "Year (yy)" given "œuvre" reads back in MuPDF as "œuvr". CI runs without MuPDF,
+  so this part is skipped there, and CI passes.
+- **Why, measured.** The box is 23.9pt wide with an automatic font size. `fitValue` says "œuvre" fits at 6.53pt. pdf.js
+  draws it at 10.22pt, and its last letter ends 8pt past the right edge (`pdfDrawnText` `cutOff`: "runs 8pt past the
+  right edge at 10.22pt"). MuPDF clips at the edge, so it reads "œuvr"; pdf.js reads its own text back whole, so the
+  pdf.js half of the check passes. "Gagné" and "€" in the same box draw inside it. So pdf.js measures "œ" narrower than
+  `helveticaWidths.json` does when it picks the size.
+- **Effect today: none on a filled form.** Form 15A's map never fills "Year (yy)" (written by hand on the day). No other
+  form's narrow auto-sized box failed.
+- **To close it** (outside Lane B's area): make `fitBox` size an automatic box the way pdf.js does for "œ", or refuse a
+  value with "œ" in an automatic box narrower than its text at the box's height. Then this MuPDF check passes on 15A.

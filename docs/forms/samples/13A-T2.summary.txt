@@ -1,0 +1,16 @@
+small-claims/13A filled from story T2. T2 reaches it: defendant:awaiting-settlement-conference lists Form 13A (r. 13.03 (2)).
+
+Boxes: 40; filled 3; blank or missing 37.
+
+Filled:
+- "Plaintiff(s)": "TEST Grace Whitfield"
+- "Defendant(s)": "TEST Dana Ruiz"
+- "Name of party/representative": "TEST Dana Ruiz"
+
+Blank, by reason:
+- The claim number is not held in the case record yet. Fill it in by hand. (2): "Claim Number, page 1", "Claim Number, page 2"
+- The court office is not held in the case record yet. Fill it in by hand. (3): "Name of Small Claims Court", "Small Claims Court Address", "Small Claims Court Phone number"
+- Fill in by hand. (28): "Name of Witness 1", "Address - Witness 1", "Phone Number - Witness 1", "Email Address - Witness 1", "Name of Witness 2", "Address - Witness 2", "Phone Number - Witness 2", "Email Address - Witness 2", "Name of Witness 3", "Address - Witness 3", "Phone Number - Witness 3", "Email Address - Witness 3", "Name of Witness 4", "Address - Witness 4", "Phone Number - Witness 4", "Email Address - Witness 4", "Name of Witness 5", "Address - Witness 5", "Phone Number - Witness 5", "Email Address - Witness 5", "Name of Person 1", "Address - Person 1", "Phone Number - Person 1", "Email Address - Person 1", "Name of Person 2", "Address - Person 2", "Phone Number - Person 2", "Email Address - Person 2"
+- Written by hand on the day you sign. (2): "Date (day and month) of signature", "Year (yy) of signature"
+- Signed by hand. (1): "Signature of party or representative"
+- Missing: your name and street address (added at: parties) (1): "Name, address, email address and phone number of party or representative"

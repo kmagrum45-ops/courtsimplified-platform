@@ -96,6 +96,81 @@
    }
   ]
  },
+ "docs/sources/forms/scr-13a-jan21-en-fil.pdf": {
+  "sha256": "825ff0d4fd3369272599a2d6c3ef9020f645a61d93380b6bbaeec072b35b993a",
+  "fonts": [
+   {
+    "object": 126,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "61 0 R"
+   },
+   {
+    "object": 232,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "61 0 R"
+   }
+  ]
+ },
+ "docs/sources/forms/scr-15a-aug22-en-fil.pdf": {
+  "sha256": "ece8a6c4328631a754bcf604dc50ffd43e122f85ccd7b83fed5e4eb03b8eb353",
+  "fonts": [
+   {
+    "object": 270,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "184 0 R"
+   },
+   {
+    "object": 363,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "184 0 R"
+   },
+   {
+    "object": 545,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "184 0 R"
+   },
+   {
+    "object": 677,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "184 0 R"
+   },
+   {
+    "object": 794,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "184 0 R"
+   }
+  ]
+ },
+ "docs/sources/forms/scr-15b-jan21-en-fil.pdf": {
+  "sha256": "76326bbc3a9732bb1900cfc604f0e1b0a5604960732c408819badecfe9436c68",
+  "fonts": [
+   {
+    "object": 169,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "66 0 R"
+   },
+   {
+    "object": 258,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "66 0 R"
+   },
+   {
+    "object": 325,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "66 0 R"
+   }
+  ]
+ },
  "docs/sources/forms/flr-8-jun25-en.pdf": {
   "sha256": "3a91056a1a947218af57f49b6d6e984435152736092e779ed2515eb4e2b8936a",
   "fonts": [

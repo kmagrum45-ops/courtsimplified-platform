@@ -230,3 +230,69 @@ and "Build the book" stays unavailable until the index loads. Tested in `verifyP
   a statement of law. The new ones: `claimNumberNotHeld`, `courtOfficeNotHeld`, `othersOnYourSideNotHeld`,
   `onlyWhenYouAreTheDefendant`, `againstWhomNotHeld`, `ownClaimReasonsNotHeld`, `ownClaimAmountNotHeld`,
   `pagesAttachedByHand`. The rest repeat Form 7A's words.
+
+## 12. Forms 13A, 15A and 15B: the library's descriptions (added 10 Dec 2026)
+
+**Status: needs review. Nothing below is shown until approved;** the library keeps its current text
+(`src/lib/content-library/forms/formSummaries.json`) until then. Each description was checked against the rule quoted
+from `docs/sources/corpus/oreg-258-98-small-claims-rules.txt`, for: what the form is for, when it is used, the
+deadline, who files and who serves.
+
+### 13A, List of Proposed Witnesses: incomplete (on whom it is served, where it is filed, the blank from the clerk)
+
+- **Current:** "A list of the witnesses a party plans to call and other people who know about the matters in dispute.
+  Each party serves and files it at least 14 days before the date of the settlement conference."
+- **Draft:** "A list of the witnesses a party plans to call and of other people who know about the matters in dispute.
+  The clerk sends a blank one to each party with the notice of settlement conference. Each party serves it on every
+  other party and files it with the court at least 14 days before the date of the settlement conference."
+- **Sources:**
+  - r. 13.01 (2): "The clerk shall fix a time, date and place for the settlement conference and serve a notice of
+    settlement conference, together with a list of proposed witnesses (Form 13A), on the parties."
+  - r. 13.03 (2): "At least 14 days before the date of the settlement conference, each party shall serve on every other
+    party and file with the court, ... (b) a list of proposed witnesses (Form 13A) and of other persons with knowledge
+    of the matters in dispute in the action."
+  - The ontario.ca guide (`docs/sources/corpus/guide-getting-ready-for-court.txt:75`): "The clerk will send each party a
+    blank List of Proposed Witnesses [Form 13A] together with the Notice of Settlement Conference".
+  - The form itself (page 2): "NOTE: EACH PARTY MUST SERVE THIS LIST on all other parties and file it with the court at
+    least fourteen (14) days before the settlement conference [R. 13.03(2)(b)]."
+
+### 15A, Notice of Motion and Supporting Affidavit: incomplete (no hearing date, deadlines, or who is served)
+
+- **Current:** "The form used to bring a motion, combining the notice of motion and a supporting affidavit (sworn
+  statement). A plaintiff may also use it to ask for a motion in writing for an assessment of damages."
+- **Draft:** "The form used to bring a motion, combining the notice of motion and a supporting affidavit (sworn
+  statement). The party bringing the motion gets a hearing date from the clerk before serving it. It is served on every
+  party who has filed a claim and on any defendant who has not been noted in default at least seven days before the
+  hearing date, and filed, with proof of service, at least three days before the hearing date. A motion made after
+  judgment has been signed is served on all parties, including those noted in default. A plaintiff may also use it to
+  ask for a motion in writing for an assessment of damages."
+- **Sources:**
+  - r. 15.01 (1): "A motion shall be made by a notice of motion and supporting affidavit (Form 15A)."
+  - r. 15.01 (2): "The moving party shall obtain a hearing date from the clerk before serving the notice of motion and
+    supporting affidavit under subrule (3)."
+  - r. 15.01 (3): "The notice of motion and supporting affidavit, (a) shall be served on every party who has filed a
+    claim and any defendant who has not been noted in default, at least seven days before the hearing date; and (b)
+    shall be filed, with proof of service, at least three days before the hearing date."
+  - r. 15.01 (6): "A motion that is made after judgment has been signed shall be served on all parties, including those
+    who have been noted in default."
+  - r. 11.03 (2) (a) (unchanged sentence): "file a notice of motion and supporting affidavit (Form 15A) requesting a
+    motion in writing for an assessment of damages".
+
+### 15B, Affidavit: checked, no change proposed
+
+- **Current:** "A general affidavit form for use where the rules permit or require an affidavit and no other form is
+  specified. A responding affidavit on a motion is served on every party who filed a claim or defence and filed, with
+  proof of service, at least two days before the hearing date."
+- Matches r. 1.06 (5) ("If these rules permit or require the use of an affidavit, Form 15B may be used for the purpose
+  unless another form is specified.") and r. 15.01 (4) ("A party who prepares an affidavit (Form 15B) in response to the
+  moving party's notice of motion and supporting affidavit shall serve it on every party who has filed a claim or
+  defence and file it, with proof of service, at least two days before the hearing date.").
+
+### The reasons beside the blank boxes of 13A, 15A and 15B
+
+No new words. Every blank box reuses an existing reason from `FORM_BOX_WHY` (`claimNumberNotHeld`,
+`courtOfficeNotHeld`, `fillByHand`, `fillByHandIfItApplies`, `pagesAttachedByHand`, `writtenOnTheDay`,
+`signedByHand`). One product-words suggestion (not law), for whoever owns `formBoxCopy.ts`: the sworn boxes (15A's
+"Affidavit in support of motion", 15B's "Set out the facts in numbered paragraphs") say only "Fill in by hand." A
+reason of their own, such as "Write the facts yourself, from what you know. This is sworn evidence, so it is not filled
+from your story.", would tell the person why.
