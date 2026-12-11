@@ -36,8 +36,8 @@
  * read the provision itself. A wrong explanation shown with confidence is
  * worse than none.
  *
- * Behind its own switch (phaseScope.plainExplanationsEnabled,
- * PLAIN_EXPLANATIONS=off) and the analysis-text switch. Asserted by
+ * Behind its own switch (phaseScope.plainExplanationsEnabled, the
+ * plainExplanations switch) and the analysis-text switch. Asserted by
  * `npm run test:corpus-retrieval` (section "plain explanations").
  */
 

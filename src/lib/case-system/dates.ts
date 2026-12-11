@@ -26,7 +26,7 @@
  * *** WHAT IS DELIBERATELY NOT HERE ***
  *
  * No model call. Dates are found deterministically so that organising a case works
- * with `AI_DOCUMENT_ANALYSIS_ENABLED` off, which is its state in production.
+ * with the documentAnalysis switch (policy/switches.ts) off.
  */
 
 export type DatePrecision = "day" | "month" | "year";

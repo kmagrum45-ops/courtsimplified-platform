@@ -7,6 +7,7 @@ import { buildStrategy } from "@/src/lib/case-system/retrieval/strategy";
 import { fileSourceRequests } from "@/src/lib/case-system/retrieval/sourceRequests";
 import { hasConfiguredServerAi } from "@/src/lib/case-system/intelligence/serverAiConfiguration";
 import { strategyEnabled } from "@/src/lib/content-library/phaseScope";
+import type { SwitchViewer } from "@/src/lib/case-system/policy/switches";
 import { getAuthenticatedOwnedCase, getAuthenticatedUser } from "@/src/lib/supabase/serverAuth";
 import { caseFactsText, readCaseRecord } from "@/src/lib/case-system/caseRecord";
 import { userStory } from "@/src/lib/case-system/userStory";
@@ -15,8 +16,10 @@ import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 
 /**
  * POST /api/case/strategy (2026-10-08): the person's matter from every seat
- * (retrieval/strategy.ts). Signed-in only, behind STRATEGY=on (off on the live
- * site until A2I approval), on the person's click, never automatically. Each
+ * (retrieval/strategy.ts). Signed-in only, behind the strategy switch
+ * (policy/switches.ts; CLAUDE.md s. 3 keeps it off for real users until A2I
+ * approval, and test:a2i-scope keeps the password gate while it is on), decided
+ * with the signed-in viewer, on the person's click, never automatically. Each
  * section is a checked answer; nothing grades the case.
  */
 // Four thorough checked answers side by side; Vercel's Fluid-compute limit.
@@ -53,7 +56,8 @@ type Dependencies = {
   authenticate: typeof getAuthenticatedUser;
   build: typeof buildStrategy;
   fileRequests: typeof fileSourceRequests;
-  enabled: () => boolean;
+  /** The strategy switch for this viewer (null: a guest). */
+  enabled: (viewer: SwitchViewer) => boolean;
   hasAi: () => boolean;
   loadCase: (request: NextRequest, user: { id: string }, caseId: string) => Promise<SavedCase | null>;
 };
@@ -63,7 +67,7 @@ export function createStrategyPost(overrides: Partial<Dependencies> = {}) {
     authenticate: getAuthenticatedUser,
     build: buildStrategy,
     fileRequests: fileSourceRequests,
-    enabled: () => strategyEnabled(),
+    enabled: (viewer) => strategyEnabled(undefined, viewer),
     hasAi: hasConfiguredServerAi,
     loadCase: async (request, user, caseId) => {
       const owned = (await getAuthenticatedOwnedCase(request, user as never, caseId).catch(() => null)) as { master_result?: unknown; court_path?: string | null } | null;
@@ -79,7 +83,9 @@ export function createStrategyPost(overrides: Partial<Dependencies> = {}) {
     ...overrides,
   };
   return async function strategyPost(request: NextRequest) {
-    if (!deps.enabled()) return NextResponse.json({ ok: true, sections: [], skipped: "off" });
+    // The signed-in user first, so "owner" is decided for this viewer (a guest: off). The token is all it reads.
+    const user = await deps.authenticate(request).catch(() => null);
+    if (!deps.enabled(user)) return NextResponse.json({ ok: true, sections: [], skipped: "off" });
     let body: unknown;
     try {
       body = await request.json();
@@ -87,7 +93,6 @@ export function createStrategyPost(overrides: Partial<Dependencies> = {}) {
       return NextResponse.json({ ok: false, error: "A valid request body is required." }, { status: 400 });
     }
     if (!isBody(body)) return NextResponse.json({ ok: false, error: "A story, a court and a side are required." }, { status: 400 });
-    const user = await deps.authenticate(request).catch(() => null);
     if (!user) return NextResponse.json({ ok: true, sections: [], skipped: "signed-out" });
     if (!deps.hasAi()) return NextResponse.json({ ok: true, sections: [], skipped: "no-ai" });
     const saved = body.caseId ? await deps.loadCase(request, user as { id: string }, body.caseId).catch(() => null) : null;

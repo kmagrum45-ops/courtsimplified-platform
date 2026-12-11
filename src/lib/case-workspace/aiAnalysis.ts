@@ -1,15 +1,15 @@
 /**
- * Document analysis by a model: built, wired, tested. ON while the owner's live-testing
- * switch (policy/a2iScope.ts OWNER_LIVE_TESTING) is on -- site owner, 2026-10-12, no real
- * users and no saved cases. Turning that switch off before real users restores the
- * two-key gate below, which stays OFF until ZDR is confirmed in writing.
+ * Document analysis by a model: built, wired, tested. It follows the documentAnalysis
+ * switch in policy/switches.ts (site owner, 11 Dec 2026: every switch in one file, all
+ * "everyone" while building and testing). Before 11 Dec it was on through the owner's
+ * live-testing switch (site owner, 2026-10-12, no real users and no saved cases).
  *
  * ############################################################################
- * ##  THE FLAG IS FALSE EVERYWHERE, INCLUDING STAGING, AND STAYS FALSE      ##
- * ##  UNTIL OPENAI'S ZERO DATA RETENTION AND MODIFIED ABUSE MONITORING      ##
- * ##  CONFIRMATION IS IN WRITING AND RECORDED IN `ZDR_CONFIRMED_AT` BELOW.  ##
- * ##                                                                        ##
- * ##  AS OF 2026-09-27 THAT REQUEST HAS NOT BEEN SENT.                      ##
+ * ##  `ZDR_CONFIRMED_AT` BELOW IS STILL NULL: OPENAI HAS NOT CONFIRMED IN    ##
+ * ##  WRITING THAT ZERO DATA RETENTION AND MODIFIED ABUSE MONITORING COVER   ##
+ * ##  UPLOADED DOCUMENTS. IT IS A RECORDED FACT, NOT A GATE: THE SWITCH'S    ##
+ * ##  REASON SAYS SO. SET THE SWITCH TO "off" BEFORE REAL USERS UNLESS IT    ##
+ * ##  HAS BEEN CONFIRMED BY THEN.                                            ##
  * ############################################################################
  *
  * *** WHY THIS IS NOT THE USUAL "FEATURE FLAG OFF BY DEFAULT" ***
@@ -26,26 +26,19 @@
  *
  * So the ordinary reason to flip a flag — "the feature works now" — is not sufficient
  * here, and would not be sufficient even after a green run in staging. The feature
- * working is not the blocker. That is why the gate below is not a single boolean.
+ * working is not the blocker.
  *
- * *** THE TWO-KEY GATE ***
+ * *** THE SWITCH (11 Dec 2026; it was a two-key gate) ***
  *
- * `documentAnalysisEnabled()` requires BOTH:
- *
- *   1. `AI_DOCUMENT_ANALYSIS_ENABLED === "true"` in the environment, and
- *   2. `ZDR_CONFIRMED_AT` to be a recorded date in this file.
- *
- * The second cannot be set from an environment variable, a dashboard or a deploy. It
- * is a source change, so turning this on requires a commit, a review and a diff that
- * says what was confirmed and when — which is exactly the conversation that must
- * happen before any document reaches a model.
- *
- * Somebody who sets the env var and finds it does not work will read this comment.
- * That is the point of the design.
+ * `documentAnalysisEnabled()` is the documentAnalysis switch in policy/switches.ts, and
+ * nothing else. The switch is a source line, never an environment variable, so turning it
+ * on or off is a commit and a diff. Until 11 Dec 2026 it needed BOTH an environment
+ * variable and `ZDR_CONFIRMED_AT`; the owner's live-testing override had bypassed that
+ * since 2026-10-12, and the owner moved every switch into the one file.
  *
  * *** WHAT IS TESTED, AND WHAT IS HONESTLY NOT ***
  *
- * `test:workspace-ai-flag` proves the OFF path: with the flag false, no document text
+ * `test:workspace-ai-flag` proves the OFF path: with the switch off, no document text
  * and no file name reaches any model call, the route refuses, and the payload builder
  * cannot be talked into producing one.
  *
@@ -55,7 +48,7 @@
  * hold, the schema rejects anything that grades a case. The payload builder is a pure
  * function precisely so that can be tested without a flag and without a network.
  */
-import { OWNER_LIVE_TESTING } from "../case-system/policy/a2iScope";
+import { featureOn, type SwitchStates, type SwitchViewer } from "../case-system/policy/switches";
 import { isRealIsoDate } from "../case-system/dates";
 
 /**
@@ -71,8 +64,8 @@ import { isRealIsoDate } from "../case-system/dates";
  *   2. Say whether it covers images as well as text. ACCURACY_ENGINE records
  *      model-based reading of document IMAGES as deliberately not built for this same
  *      reason, and the two questions have the same answer only if OpenAI says so.
- *   3. Leave `AI_DOCUMENT_ANALYSIS_ENABLED` off in production until the site owner
- *      says otherwise. This constant unblocks the flag; it is not the decision.
+ *   3. Update the documentAnalysis switch's reason in policy/switches.ts. The switch is
+ *      the decision; this constant is the record.
  */
 export const ZDR_CONFIRMED_AT: string | null = null;
 
@@ -83,33 +76,13 @@ export const ANALYSIS_DISABLED_REASON =
   "and that confirmation has been recorded.";
 
 /**
- * The only thing that may decide whether a document reaches a model.
- *
- * Both conditions, always, in this one function. A caller that checks
- * `process.env.AI_DOCUMENT_ANALYSIS_ENABLED` directly has bypassed the ZDR key, so
- * `test:workspace-ai-flag` asserts nothing outside this file reads that variable.
+ * The only thing that may decide whether a document reaches a model: the documentAnalysis
+ * switch (policy/switches.ts). `states` overrides it (tests); `viewer` is the signed-in
+ * user, for the "owner" state. `test:a2i-scope` fails if any code reads a feature from the
+ * environment, this one included.
  */
-export function documentAnalysisEnabled(
-  /*
-   * A plain record rather than NodeJS.ProcessEnv, so a check can drive it with one key.
-   * ProcessEnv requires NODE_ENV, which would force every test case to carry a value
-   * irrelevant to what it is testing.
-   */
-  env: Record<string, string | undefined> = process.env,
-  /*
-   * The owner's live-testing switch (policy/a2iScope.ts). Site owner, 2026-10-12:
-   * "i want everything on, there are no saved cases and we are just testing plus
-   * nobody knows about or is useing the site". While it is on, analysis runs for
-   * testing even though ZDR_CONFIRMED_AT is still null (that stays an honest record:
-   * no confirmation yet). AI_DOCUMENT_ANALYSIS_ENABLED=false still turns it off.
-   * Turning OWNER_LIVE_TESTING off before real users restores the two-key gate.
-   */
-  ownerTesting: boolean = OWNER_LIVE_TESTING.enabled,
-): boolean {
-  if (env.AI_DOCUMENT_ANALYSIS_ENABLED === "false") return false;
-  if (ownerTesting) return true;
-  if (ZDR_CONFIRMED_AT === null) return false;
-  return env.AI_DOCUMENT_ANALYSIS_ENABLED === "true";
+export function documentAnalysisEnabled(states?: SwitchStates, viewer?: SwitchViewer): boolean {
+  return featureOn("documentAnalysis", { states, viewer });
 }
 
 // ---------------------------------------------------------------------------

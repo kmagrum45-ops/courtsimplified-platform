@@ -1,9 +1,11 @@
 /**
- * Case strategy stays switched off, sourced, and never grades a case.
+ * Case strategy follows its one switch, is sourced, and never grades a case.
  *
  * WHAT IT CATCHES (retrieval/strategy.ts, /api/case/strategy, 2026-10-08):
- *   - strategy answering on the live site: on unless STRATEGY=off (site owner,
- *     2026-10-12), and the page hides it only with NEXT_PUBLIC_STRATEGY=off;
+ *   - the strategy switch (policy/switches.ts; one switch since 11 Dec 2026 for
+ *     the route, the panel and "What the other side may raise") not turning
+ *     strategy off, or strategy staying on with checked answers off; and the
+ *     panel asking anything but that switch;
  *   - the route answering someone not signed in, or a malformed request;
  *   - a seat missing (what must be proven, the other side, the court, the
  *     steps), or a seat's question that does not forbid grading the case;
@@ -29,6 +31,7 @@ import { statementRejection, type CheckedAnswer } from "../../src/lib/case-syste
 import type { Passage } from "../../src/lib/case-system/retrieval/corpusIndex";
 import { buildStrategy, strategyQuestions } from "../../src/lib/case-system/retrieval/strategy";
 import { strategyEnabled } from "../../src/lib/content-library/phaseScope";
+import { ALL_EVERYONE } from "./switchStatesForTests";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 let failures = 0;
@@ -40,12 +43,19 @@ function check(name: string, ok: boolean, detail = "") {
 const STORY = "I did renovation work on a client's kitchen in Ottawa and they have not paid the final $6,000 invoice.";
 
 async function main() {
-  console.log("\n1. Off unless switched on");
-  check("on by default", strategyEnabled({}));
-  check("off with STRATEGY=off", !strategyEnabled({ STRATEGY: "off" }));
-  check("off when checked answers are off", !strategyEnabled({ STRATEGY: "on", CHECKED_ANSWERS: "off" }));
+  console.log("\n1. Its switch");
+  check("on when it and every switch it needs is \"everyone\"", strategyEnabled(ALL_EVERYONE));
+  check("off with the strategy switch \"off\"", !strategyEnabled({ ...ALL_EVERYONE, strategy: "off" }));
+  check("off when checked answers are off", !strategyEnabled({ ...ALL_EVERYONE, checkedAnswers: "off" }));
   const panel = readFileSync(path.join(ROOT, "app/_components/StrategyPanel.tsx"), "utf8");
-  check("the page hides it only with NEXT_PUBLIC_STRATEGY=off", panel.includes('process.env.NEXT_PUBLIC_STRATEGY === "off"'));
+  // Shown only once the switch is on for this visitor (useFeatureOn: "owner" waits for the server), on the panel and on
+  // the card around it (review, 11 Dec 2026: the card had shown to every visitor while "owner").
+  const card = readFileSync(path.join(ROOT, "app/builder/_components/IntelligenceOverviewPanel.tsx"), "utf8");
+  check(
+    "the page shows it, and its card, only when the strategy switch is on for this visitor",
+    panel.includes('const strategyOn = useFeatureOn("strategy");') && panel.includes("if (!strategyOn) return null;") && !/process\.env/.test(panel) &&
+      card.includes('const strategyOn = useFeatureOn("strategy");') && card.includes("{strategyOn && intake?.facts ? ("),
+  );
 
   console.log("\n2. Every seat, each forbidding any grading");
   for (const side of ["plaintiff", "defendant"] as const) {

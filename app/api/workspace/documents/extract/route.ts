@@ -27,7 +27,7 @@
  * This route reads the most sensitive bytes in the product. It calls no model,
  * imports no model client, and sends nothing anywhere. Extraction is local parsing
  * and a regex scan. The AI work in Part 4 reads `workspace_document_text` behind
- * `AI_DOCUMENT_ANALYSIS_ENABLED`; it does not live here.
+ * the documentAnalysis switch (policy/switches.ts); it does not live here.
  */
 
 import { NextRequest, NextResponse } from "next/server";

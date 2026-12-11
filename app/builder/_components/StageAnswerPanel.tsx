@@ -1468,7 +1468,7 @@ export default function StageAnswerPanel({
   storyText?: string;
   /**
    * The case reader's checked reading of everything they wrote
-   * (intake/caseReader.ts), when CASE_READER is on. Its step and dates come
+   * (intake/caseReader.ts), when the caseReader switch is on. Its step and dates come
    * first; without it, the phrase lists below are the fallback.
    */
   picture?: CasePicture | null;

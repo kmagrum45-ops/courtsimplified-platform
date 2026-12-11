@@ -1,6 +1,7 @@
 import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
 import { NextResponse } from "next/server";
-import { FORM_COMPLETION_PAUSED, FORM_COMPLETION_PAUSED_MESSAGE } from "../../../src/lib/content-library/phaseScope";
+import { FORM_COMPLETION_PAUSED_MESSAGE } from "../../../src/lib/content-library/phaseScope";
+import { featureOnForRequest } from "../../../src/lib/case-system/policy/switchViewer";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { UnprintableText, printableValues, unprintableMessage } from "../../../src/lib/case-system/forms/printableText";
 import { createClient } from "@supabase/supabase-js";
@@ -1078,9 +1079,9 @@ function buildFailureMessage(
 }
 
 async function postGuidance(req: Request) {
-  // Paused: see FORM_COMPLETION_PAUSED in phaseScope.ts. Refuses before the
-  // request is read, so no case data is touched.
-  if (FORM_COMPLETION_PAUSED) {
+  // Paused: the formCompletion switch (policy/switches.ts), decided for this request's signed-in viewer
+  // (switchViewer.ts: "off" before anything is read). Refuses before the request body is read.
+  if (!(await featureOnForRequest("formCompletion", req))) {
     return NextResponse.json({ error: FORM_COMPLETION_PAUSED_MESSAGE, paused: true }, { status: 503 });
   }
 

@@ -1,15 +1,17 @@
 /**
- * What CourtSimplified is allowed to do for a user, one switch per kind of
+ * What CourtSimplified is allowed to do for a user, one record per kind of
  * help, in the order the A2I Stage 1 application asked to discuss them.
  *
  * WHY ONE REGISTRY (2026-09-28). The site owner's goal is for the platform to
  * do as much of what a lawyer does as the Law Society's Access to Innovation
  * program allows, and to widen that step by step as A2I approves more. The
- * application submitted on 2026-09-28 lists the steps. Building each step
- * behind a switch means an approval becomes a one-line change here, and a
- * withdrawal is the same line back -- the application promised both ("each
- * feature stays switched off until A2I approves it, and can be switched off
- * again immediately").
+ * application submitted on 2026-09-28 lists the steps.
+ *
+ * ON OR OFF IS NOT DECIDED HERE (site owner, 11 Dec 2026). Each capability's
+ * state ("everyone", "owner" or "off") is in the one switch file,
+ * policy/switches.ts, under the same name; isInScope(key) is featureOn(key).
+ * This file keeps what each capability is: its tier, its description, and the
+ * A2I approval once there is one.
  *
  * TWO TIERS.
  *   - "information": the platform explains the law generally, organises the
@@ -18,13 +20,16 @@
  *   - "needs-a2i-approval": the platform applies the law to the user's facts
  *     or prepares a court document for them. Legal services under Law Society
  *     Act s. 1(6) on the face of the words (REGULATORY_POSITION.md 6.3-6.5).
- *     Built only behind this switch; OFF until A2I approves that specific
- *     capability in writing.
  *
- * Turning a "needs-a2i-approval" switch on is a regulatory decision, not a
- * code one. Record the approval (date, who, scope) in the `approval` field in
- * the same commit, and verifyA2iScope.ts refuses an enabled switch without one.
+ * A "needs-a2i-approval" capability that is on with no recorded approval is
+ * on for testing only: scopeIsPreviewOnly() says so, every screen showing it
+ * carries the testing notice (ScopePreviewNotice), and verifyA2iScope.ts fails
+ * if the site password gate is removed while any such capability is on.
+ * When A2I approves one, record the approval (date, who, scope) in its
+ * `approval` field. That is a regulatory record, never a code decision.
  */
+
+import { featureOn, type SwitchOptions } from "./switches";
 
 export type ScopeTier = "information" | "needs-a2i-approval";
 
@@ -41,8 +46,7 @@ export type ScopeCapability = {
   id: string;
   title: string;
   tier: ScopeTier;
-  enabled: boolean;
-  /** Required whenever a needs-a2i-approval capability is enabled. */
+  /** A2I's written approval, once there is one (needs-a2i-approval capabilities only). */
   approval?: ScopeApproval;
   /** What it does, in plain words. */
   description: string;
@@ -54,7 +58,6 @@ export const A2I_SCOPE = {
     id: "case-review-gaps",
     title: "Case review: gaps and things to check",
     tier: "information",
-    enabled: true,
     description:
       "Reads the user's confirmed case and points out what is missing, unclear or inconsistent in " +
       "their own record -- a document they mention but have not added, a date given only roughly, two " +
@@ -66,7 +69,6 @@ export const A2I_SCOPE = {
     id: "claim-element-mapping",
     title: "Case review: which kinds of claim the facts may raise",
     tier: "needs-a2i-approval",
-    enabled: false,
     description:
       "Application step 1. Maps the user's confirmed facts to the kinds of claim or legal concepts they " +
       "may raise and to what a person bringing that claim generally has to show. Applies law to facts.",
@@ -76,7 +78,6 @@ export const A2I_SCOPE = {
     id: "wording-help",
     title: "Help with wording",
     tier: "needs-a2i-approval",
-    enabled: false,
     description:
       "Application step 2. Drafts concise text for the reasons section of the user's court form from " +
       "their confirmed facts; the user reviews, edits and files it. Drafting a document for a proceeding.",
@@ -86,17 +87,15 @@ export const A2I_SCOPE = {
     id: "form-completion",
     title: "Completing court forms",
     tier: "needs-a2i-approval",
-    enabled: false,
     description:
-      "Application step 3. Completes the court form from the user's confirmed facts. Built and switched " +
-      "off; see COURT_DOCUMENT_DRAFTING_ENABLED.",
+      "Application step 3. Completes the court form from the user's confirmed facts. Behind the " +
+      "formCompletion switch (policy/switches.ts); see COURT_DOCUMENT_DRAFTING_ENABLED.",
   },
   /** Itemise the amount claimed from the user's documents. */
   amountItemization: {
     id: "amount-itemization",
     title: "Itemizing the amount claimed",
     tier: "needs-a2i-approval",
-    enabled: false,
     description:
       "Application step 4. Builds the amount claimed line by line from the user's own receipts, quotes " +
       "and invoices, showing the arithmetic and the document behind each line.",
@@ -106,7 +105,6 @@ export const A2I_SCOPE = {
     id: "case-specific-deadlines",
     title: "Case-specific procedural answers",
     tier: "needs-a2i-approval",
-    enabled: false,
     description:
       "Application step 5. Answers procedural questions about the user's own case, such as which " +
       "deadline applies at their stage, calculated from the rule and dates they confirm.",
@@ -123,7 +121,6 @@ export const A2I_SCOPE = {
     id: "answer-legal-questions",
     title: "Answering legal questions about the user's matter",
     tier: "needs-a2i-approval",
-    enabled: false,
     description:
       "Lets the intake carry on with a question about what the law is or what applies to the user, " +
       "instead of turning it aside as legal advice. A request to judge the case -- whether they have " +
@@ -134,80 +131,28 @@ export const A2I_SCOPE = {
 export type ScopeKey = keyof typeof A2I_SCOPE;
 
 /**
- * TESTING PREVIEW (2026-09-28, at the site owner's request).
- *
- * The site owner wants to build and test every step on his wish list now, and
- * switch each one on for real users only when A2I approves it. So an
- * unapproved capability can be turned on for TESTING ONLY, never in
- * production:
- *
- *   - NEXT_PUBLIC_CS_SCOPE_PREVIEW must be exactly "on", AND
- *   - the deployment must not be Vercel production (neither VERCEL_ENV nor
- *     NEXT_PUBLIC_VERCEL_ENV is "production").
- *
- * Set the variable on Vercel's Preview and Development environments and in
- * .env.local -- never on Production. Even if it were set on Production, the
- * second condition keeps everything off there. Staging holds no user data
- * (CLAUDE.md section 6), so nothing previewed reaches a real user. Screens
- * showing a previewed capability must say so (scopeIsPreviewOnly()).
- *
- * The references are written out literally so Next.js inlines the public
- * variables into client code; a dynamic lookup would read undefined there.
+ * Whether a capability may be used for real users: an "information" capability
+ * always may; a "needs-a2i-approval" one only with a recorded A2I approval.
+ * Whether it is ON is the switch file's question, not this one's.
  */
-/**
- * OWNER LIVE TESTING (2026-09-30, the site owner's decision).
- *
- * "Put everything on live. My goal is to build as intended through everything
- * so it can go through live testing. If I want something switched off later
- * for any reason, I will do it then." -- site owner, 2026-09-30.
- *
- * While this is enabled, every approval-tier capability is on EVERYWHERE,
- * production included, exactly as the testing preview turns them on in
- * staging -- and still reported as preview-only, so every screen that shows
- * one carries the testing notice (ScopePreviewNotice). It is NOT an A2I
- * approval and must never be recorded as one: `approval` stays empty until the
- * Law Society approves a capability in writing.
- *
- * It is safe only while the whole site sits behind the password gate
- * (middleware.ts, which fails closed), so nobody but invited testers reaches
- * it. verifyA2iScope fails if the gate is removed while this is on. Before
- * real users are admitted, set `enabled: false` -- one line.
- */
-export const OWNER_LIVE_TESTING = {
-  enabled: true,
-  decidedOn: "2026-09-30",
-  decidedBy: "site owner",
-  reason:
-    "Live testing of the full intended product behind the site password, before any real users; " +
-    "the owner will switch features off individually as needed.",
-} as const;
-
-export function scopePreviewActive(): boolean {
-  if (OWNER_LIVE_TESTING.enabled) return true;
-  if (process.env.NEXT_PUBLIC_CS_SCOPE_PREVIEW !== "on") return false;
-  if (process.env.VERCEL_ENV === "production") return false;
-  if (process.env.NEXT_PUBLIC_VERCEL_ENV === "production") return false;
-  return true;
-}
-
 function approvedForRealUsers(capability: ScopeCapability): boolean {
-  if (!capability.enabled) return false;
-  // Belt and braces: an approval-tier switch with no recorded approval is off,
-  // whatever `enabled` says. The suite fails loudly on this too.
-  if (capability.tier === "needs-a2i-approval" && !capability.approval) return false;
+  if (capability.tier === "needs-a2i-approval") {
+    return Boolean(capability.approval?.approvedOn && capability.approval.reference && capability.approval.conditions);
+  }
   return true;
 }
 
-/** The one question every feature asks. */
-export function isInScope(key: ScopeKey): boolean {
-  const capability: ScopeCapability = A2I_SCOPE[key];
-  if (approvedForRealUsers(capability)) return true;
-  return capability.tier === "needs-a2i-approval" && scopePreviewActive();
+/** The one question every feature asks: the capability's switch in policy/switches.ts. */
+export function isInScope(key: ScopeKey, opts?: SwitchOptions): boolean {
+  return featureOn(key, opts);
 }
 
-/** True when a capability is on only because of the testing preview. */
-export function scopeIsPreviewOnly(key: ScopeKey): boolean {
-  return isInScope(key) && !approvedForRealUsers(A2I_SCOPE[key]);
+/**
+ * True when a capability is on but has no A2I approval yet: on for testing
+ * only, so a screen showing it carries the testing notice (ScopePreviewNotice).
+ */
+export function scopeIsPreviewOnly(key: ScopeKey, opts?: SwitchOptions): boolean {
+  return isInScope(key, opts) && !approvedForRealUsers(A2I_SCOPE[key]);
 }
 
 export function listScope(): ScopeCapability[] {

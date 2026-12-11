@@ -38,7 +38,7 @@
  *     from it until the official text is fetched, verified and indexed.
  *
  * Never throws; on any failure the analysis runs on plain retrieval as
- * before. Behind phaseScope.researchStepEnabled (RESEARCH_STEP=off).
+ * before. Behind phaseScope.researchStepEnabled (the researchStep switch).
  * Asserted by `npm run test:research-step`.
  */
 

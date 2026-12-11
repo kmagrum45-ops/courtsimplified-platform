@@ -52,6 +52,7 @@ import {
 } from "../../src/lib/case-system/retrieval/sourcedQuestions";
 import { sourcedQuestionsEnabled } from "../../src/lib/content-library/phaseScope";
 import { readSourcedAnswers, withSourcedAnswerList } from "../../app/builder/_components/sourcedAnswers";
+import { ALL_EVERYONE } from "./switchStatesForTests";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const read = (relative: string) => readFileSync(path.join(ROOT, relative), "utf8");
@@ -239,16 +240,16 @@ async function main() {
 
 function wiring() {
   console.log("\n5. Switches and wiring");
-  check("on by default", sourcedQuestionsEnabled({}));
-  check("SOURCED_QUESTIONS=off turns it off", !sourcedQuestionsEnabled({ SOURCED_QUESTIONS: "off" }));
-  check("off when model text to users is off", !sourcedQuestionsEnabled({ AI_ANALYSIS_TEXT_TO_USERS: "off" }));
-  check("off when the research step is off", !sourcedQuestionsEnabled({ RESEARCH_STEP: "off" }));
+  check("on when it and every switch it needs is \"everyone\"", sourcedQuestionsEnabled(ALL_EVERYONE));
+  check("the sourcedQuestions switch \"off\" turns it off", !sourcedQuestionsEnabled({ ...ALL_EVERYONE, sourcedQuestions: "off" }));
+  check("off when model text to users is off", !sourcedQuestionsEnabled({ ...ALL_EVERYONE, aiTextToUsers: "off" }));
+  check("off when the research step is off", !sourcedQuestionsEnabled({ ...ALL_EVERYONE, researchStep: "off" }));
   const module = read("src/lib/case-system/retrieval/sourcedQuestions.ts");
   check("every model call declares structured output", (module.match(/chat\.completions\.create\(/g) ?? []).length === 1 && module.includes('response_format: { type: "json_object" }'));
   check("model calls are audited", module.includes("withAiCallContext("));
   check("declared as a model call site", read("scripts/verification/verifyOutputGuard.ts").includes('"src/lib/case-system/retrieval/sourcedQuestions.ts"'));
   const routeSource = read("app/api/intake/sourced-questions/route.ts");
-  check("the route obeys the switch", routeSource.includes("sourcedQuestionsEnabled()"));
+  check("the route obeys the switch, for the signed-in viewer", routeSource.includes("sourcedQuestionsEnabled(undefined, viewer)") && routeSource.includes("deps.enabled(user)"));
   // A route that reads the index must have it packaged with it on Vercel
   // (next.config outputFileTracingIncludes); this one was missing before
   // release and would have found no index in production.

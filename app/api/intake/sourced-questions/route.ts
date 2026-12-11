@@ -12,6 +12,7 @@ import {
 import { fileSourceRequests } from "@/src/lib/case-system/retrieval/sourceRequests";
 import { hasConfiguredServerAi } from "@/src/lib/case-system/intelligence/serverAiConfiguration";
 import { sourcedQuestionsEnabled } from "@/src/lib/content-library/phaseScope";
+import type { SwitchViewer } from "@/src/lib/case-system/policy/switches";
 import { getAuthenticatedUser } from "@/src/lib/supabase/serverAuth";
 
 /**
@@ -77,7 +78,8 @@ type Dependencies = {
   questions: typeof questionsFromPassages;
   index: typeof loadCorpusIndex;
   fileRequests: typeof fileSourceRequests;
-  enabled: () => boolean;
+  /** The sourcedQuestions switch for this viewer (null: a guest). */
+  enabled: (viewer: SwitchViewer) => boolean;
   hasAi: () => boolean;
 };
 
@@ -88,7 +90,7 @@ export function createSourcedQuestionsPost(overrides: Partial<Dependencies> = {}
     questions: questionsFromPassages,
     index: loadCorpusIndex,
     fileRequests: fileSourceRequests,
-    enabled: () => sourcedQuestionsEnabled(),
+    enabled: (viewer) => sourcedQuestionsEnabled(undefined, viewer),
     hasAi: hasConfiguredServerAi,
     ...overrides,
   };
@@ -102,8 +104,10 @@ export function createSourcedQuestionsPost(overrides: Partial<Dependencies> = {}
     if (!isSourcedQuestionsBody(body)) {
       return NextResponse.json({ ok: false, error: "A valid request body is required." }, { status: 400 });
     }
-    if (!deps.enabled() || !deps.hasAi()) return NextResponse.json({ ok: true, questions: [], skipped: "off" });
-    if (!(await deps.authenticate(request))) return NextResponse.json({ ok: true, questions: [], skipped: "sign-in" });
+    // The signed-in user first, so "owner" is decided for this viewer (a guest: off). The token is all it reads.
+    const user = await deps.authenticate(request).catch(() => null);
+    if (!deps.enabled(user) || !deps.hasAi()) return NextResponse.json({ ok: true, questions: [], skipped: "off" });
+    if (!user) return NextResponse.json({ ok: true, questions: [], skipped: "sign-in" });
 
     const input = {
       story: body.story,

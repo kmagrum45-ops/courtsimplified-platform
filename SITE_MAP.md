@@ -309,7 +309,7 @@ The rule (CLAUDE.md s. 2a): the AI reads the story and picks a step id. Code own
 - Read by: `caseStep.ts`, `StageAnswerPanel.tsx` (it also re-exports it, :153), `app/builder/page.tsx`.
 
 **`src/lib/case-system/intake/caseReader.ts`** (317 lines; the model call is in `caseReaderModel.ts`)
-- Owns: the case "picture" from the AI reading. It holds a fixed list of procedural events (`CASE_EVENTS` :43), each backed by a quote from the person. `stepFromPicture` maps events to a step through a code table. The reader never names a rule or a form. It runs only when `CASE_READER=on`.
+- Owns: the case "picture" from the AI reading. It holds a fixed list of procedural events (`CASE_EVENTS` :43), each backed by a quote from the person. `stepFromPicture` maps events to a step through a code table. The reader never names a rule or a form. It runs when the `caseReader` switch is on (`src/lib/case-system/policy/switches.ts`).
 - Reads: `stageMap.ts`, `casePosition.ts`, `dates.ts`.
 - Read by: `caseStep.ts`, `app/api/case/read/route.ts`, `app/builder/page.tsx`, `StageAnswerPanel.tsx`, `app/cases/[id]/page.tsx`.
 
@@ -607,8 +607,8 @@ to look up.
 **`retrieval/checkedAnswer.ts` (+ `checkedAnswerText.ts`)**
 - OWNS: the draft, quote and code-check steps for each statement; the time limit
   (`ANSWER_TIME_MS`); the "second look"; the "could not confirm" list.
-- Switch: `checkedAnswersEnabled` (`src/lib/content-library/phaseScope.ts`; env `CHECKED_ANSWERS=off`
-  turns it off).
+- Switch: `checkedAnswersEnabled` (`src/lib/content-library/phaseScope.ts`), the `checkedAnswers` switch in
+  `src/lib/case-system/policy/switches.ts` (see "Feature switches").
 
 **`retrieval/citationCheck.ts`**
 - OWNS: making each citation name exactly what its quote comes from: the subsection a quote sits in
@@ -689,8 +689,8 @@ to look up.
   is exactly a library item (or a system message).
 - READ BY: 18 files, including `app/claims/[id]/page.tsx`, `app/guides/[id]/page.tsx`,
   `app/glossary/page.tsx`, `app/forms/FormsWorkspace.tsx`, `stageAnswerView.ts`.
-- Licensee approval is required only when `CONTENT_REQUIRE_APPROVED=true`
-  (`src/lib/content-library/licenseeReview.ts:126`).
+- Licensee approval is required only when the `licenseeApprovedOnly` switch is on
+  (`src/lib/content-library/licenseeReview.ts` `REQUIRE_APPROVED_CONTENT`; "off" while there are 0 approvals).
 
 **`scripts/content/catalogueVerification.ts`, `fingerprintBatch.ts`**
 - OWN: the format of the catalogue verification log, and the fingerprint of each entry's text.
@@ -769,7 +769,7 @@ checked-answer engine or the published pipeline blocks.
     - Form summaries: `forms/formSummaries.json`.
   - The `claimTypes.ts` header still says "DRAFT wording ... pending lawyer/paralegal review".
   - The output guard checks only that a string is a library item. Approval is not required unless
-    `CONTENT_REQUIRE_APPROVED=true` (`src/lib/content-library/licenseeReview.ts:126-127`).
+    the `licenseeApprovedOnly` switch is on (`src/lib/content-library/licenseeReview.ts` `REQUIRE_APPROVED_CONTENT`).
 - **Guided assistant strings.** The entries at `src/lib/content-library/assistantBlocks.ts:238`
   ("Legal explanations — these state law. Each needs a real citation") are hand-written templates.
   `test:assistant-blocks` guards them; the pipeline does not.
@@ -811,11 +811,11 @@ checked-answer engine or the published pipeline blocks.
    `/api/assistant/law`, `/api/intake/guided-turn` and `/api/intake/depth-turn` do NOT call it. They rely on sign-in instead. The rate-limit header says it is for routes needing no sign-in (`aiRateLimit.ts:1-10`).
 8a. **Daily spending limit for AI help (every call, 10 Nov).** Every model call, signed in or not, goes through `aiSpendGate` (`src/lib/security/aiSpendLimit.ts`), which `forceNoStore` puts in front of every client method (chat create, chat parse, responses, embeddings). It reads who is asking from the request (the verified bearer token, the salted address hash) and checks four limits in dollars, each per Toronto day unless named: a signed-in person $4 (`AI_USER_DAILY_USD`) and $1.50 an hour (`AI_USER_HOURLY_USD`), an address $6 across every account (`AI_IP_DAILY_USD`), the whole site $10 (`AI_SITE_DAILY_USD`; site owner, 10 Nov). A call is priced from the price table keyed by model (`src/lib/security/aiPrices.ts`: the model the response names, its input, cached-input and output tokens, the long-context rates over 272K input tokens; `AI_PRICE_INPUT_PER_M` / `AI_PRICE_OUTPUT_PER_M` override only the short-context input and output rates) and counted in memory and in `ai_rate_limits`. A counted call to a model the table cannot price (or a long request to one with no long-context rate) is refused before it is made and logged in `server_errors`. A refused call is never made: the client throws `AiLimitReached`, the route falls back as when the AI is down, and a cookie makes `AiLimitNotice` (shared layout) show the owner's words on every screen. The guest limits in point 8 still apply in front of their routes. Harness accounts and terminal scripts are exempt outside production only. Checked by `test:ai-spend-limit`, `test:ai-price-table` and `test:ai-routes-limited`.
 9. **Confirmation gate.** `withConfirmedGuidance` (`src/lib/security/intakeGuidanceGate.ts`) wraps guided-assistant, assistant/law, depth-turn, sourced-questions, case/strategy and cases/chat. Before running, it requires sign-in, an owned case, a matching court path and a confirmed intake revision. After running, it re-checks, so a late answer is thrown away if the intake changed in another tab. Requests over 1,000,000 bytes are refused.
-10. **Switches** (`src/lib/content-library/phaseScope.ts`):
-    - `ASSISTANT_LAW=off` turns off the law lookup (`assistantLawEnabled`, `:267`). It also needs `APPLIED_LAW` and the research step.
-    - `CHECKED_ANSWERS=off` (`:282`) turns off checked answers. They also need `AI_ANALYSIS_TEXT_TO_USERS` and `APPLIED_LAW`.
-    - `STRATEGY=off` plus `NEXT_PUBLIC_STRATEGY=off` (`:298-301`; `app/_components/StrategyPanel.tsx:23`) hide strategy. The default is ON.
-    - `AI_DOCUMENT_ANALYSIS_ENABLED` controls document analysis (`src/lib/case-workspace/aiAnalysis.ts:104-112`).
+10. **Switches** (all in `src/lib/case-system/policy/switches.ts`, read through the helpers in `src/lib/content-library/phaseScope.ts`; see "Feature switches"):
+    - `assistantLaw` turns the law lookup on or off (`assistantLawEnabled`). It also needs `appliedLaw` and `researchStep`.
+    - `checkedAnswers` turns checked answers on or off. They also need `aiTextToUsers` and `appliedLaw`.
+    - `strategy` is one switch for the route, the strategy panel (`app/_components/StrategyPanel.tsx`, `notSwitchedOff`) and "What the other side may raise" for the person suing (`results/scResults.ts`, `shownWithoutServer`). It needs `checkedAnswers`.
+    - `documentAnalysis` controls document analysis (`src/lib/case-workspace/aiAnalysis.ts` `documentAnalysisEnabled`).
     - `PRACTICAL_GUIDANCE`: I found no reference to it anywhere in `src/` or `app/` (unsure whether it exists yet).
     - With no AI key, the law route answers `skipped: "off"`.
 11. **"Never grade the case" guards.**
@@ -892,6 +892,41 @@ checked-answer engine or the published pipeline blocks.
 - **B4: side comes from the client.** The law route takes `side` from the request (`route.ts:158`). The client fills it from `sideOf(situation)` or from `record.yourRole`/`record.role`, and renames it "defendant"/"plaintiff" for every court, Family too, a third word for the side (`CourtAssistantChat.tsx:939`), not from `readCaseRecord().side`. `caseData` at `page.tsx:2772` has no top-level `yourRole`/`role`/`facts`, so the fallback and the client `story` (`:942`) are always empty (unsure; inferred from the prop shape).
 - **B5: amount and court routing from chat text.** `extractClaimAmount` reads a dollar figure from the latest message (`CourtAssistantChat.tsx:232, 843`). `buildCourtPathGuidance` then compares it with the $50,000 limit and shows "proceed through a Superior Court of Justice civil action" (`:436-442`). The recorded amount (`recordedAmountOf`) is not used. This is a client-side legal statement with no source attached (unsure whether a citation is added nearby).
 - **B6: location.** `knownLocation()` (`CourtAssistantChat.tsx:56-72`) and the orchestrator's `yourCity` path (`guidedAssistantOrchestrator.ts:445-447`) read raw intake keys instead of `record.city`. The route passes `caseData: intake` (`route.ts:132`), so the orchestrator's `["caseData","intake",...]` paths never match (unsure; inferred).
+
+## Feature switches
+
+**`src/lib/case-system/policy/switches.ts` (site owner, 11 Dec 2026: every feature switch in one file).**
+- OWNS: every feature switch (`FEATURE_SWITCHES`), each with a state ("everyone", "owner" or "off"), the reason (who
+  decided, when, why), what it turns on, and the switches it needs; and the one rule, `featureOn(name, { states, viewer })`:
+  "everyone" on, "off" off, "owner" on only for an account in `OWNER_ACCOUNTS` (a server-only env var of emails, set by
+  the owner on Vercel, never in the repository), then every switch it needs must be on too.
+- Pages use `notSwitchedOff` (ask a route unless the switch is "off"; the route decides "owner" with the signed-in viewer),
+  `shownWithoutServer` (a display no route decides: on only for "everyone"), and `useFeatureOn`
+  (`app/_components/useFeatureOn.ts`: "everyone" at once, "off" never, "owner" only once `GET /api/switches` says so
+  for the signed-in viewer; the "Case strategy (beta)" card).
+- Routes decide with the signed-in viewer: the routes built from injected dependencies (case/strategy, case/read,
+  assistant/law, intake/sourced-questions) authenticate first and pass the user; the rest call
+  `policy/switchViewer.ts` `featureOnForRequest` ("off" answers before reading anything; a guest is off for "owner").
+- Two marks per switch: `viewerAtEveryRead` (only such a switch may be "owner"; a module-level constant, a deep
+  `isInScope` or a client display has no viewer, where "owner" would read as off for the owner too) and `realUsersNeed`
+  ("a2i-approval", "zdr": while such a switch is on and the need is unmet, the password gate must stay).
+- READ BY: the helpers in `src/lib/content-library/phaseScope.ts` (`aiAnalysisTextToUsers`, `appliedLawEnabled`, ...
+  `caseReaderEnabled`, `FORM_COMPLETION_PAUSED`, `AVAILABLE_PATHWAYS`), `policy/a2iScope.ts` (`isInScope` is
+  `featureOn`; the A2I records keep tier and approval only), `policy/courtDocumentDrafting.ts`,
+  `case-workspace/aiAnalysis.ts` (`documentAnalysisEnabled`), `content-library/licenseeReview.ts`
+  (`REQUIRE_APPROVED_CONTENT`), `results/scResults.ts`, `policy/switchViewer.ts`, `app/api/switches/route.ts`,
+  `useFeatureOn.ts` (`StrategyPanel.tsx`, `IntelligenceOverviewPanel.tsx`), the routes above,
+  `HomeLocationGate.tsx`, `app/builder/page.tsx` (the case reader), `SourcedQuestions.tsx` (`AI_WRITTEN_QUESTIONS`).
+- No feature is read from the environment: the env keeps secrets, keys, platform facts and AI settings only.
+  `npm run test:a2i-scope` fails on any other environment read, in any form, under `app/`, `src/` and the root files
+  Next.js loads (`middleware.ts`, `instrumentation.ts`, `next.config.*`).
+- NOT switches, whatever the file says: the safety check and halt, the "[NEEDS LICENSEE REVIEW" placeholders (always
+  hidden, `outputGuard.ts`), the grounding checks, and the ban on grading a case (CLAUDE.md s. 4).
+- `npm run test:a2i-scope` refuses "owner" for a switch without `viewerAtEveryRead`, and finds any read of a
+  `viewerAtEveryRead` switch that passes no viewer; `npm run test:switch-owner-routes` runs the routes with a synthetic
+  owner list.
+- Test runs build the file as committed; `courtsimplified-acceptance.yml` with `switches=all-off` sets every switch "off"
+  first (`scripts/ci/switchesAllOff.mjs`).
 
 ## Keeping this map current
 

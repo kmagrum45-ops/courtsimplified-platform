@@ -14,8 +14,9 @@
  * plant a marker in EVERY free-text field the model can return, run the
  * analysis, and search everything it hands back (the analysis, the saved
  * payload, the master-result and dashboard patches). With
- * aiAnalysisTextToUsers() off (AI_ANALYSIS_TEXT_TO_USERS=off; the switch is
- * ON by default since 2026-09-29), no marker may appear anywhere. A new model
+ * aiAnalysisTextToUsers() off (the aiTextToUsers switch in policy/switches.ts
+ * set "off", through the test seam switchStatesForTests.ts), no marker may
+ * appear anywhere. A new model
  * field that some future builder copies into the output fails this, with no
  * list to keep up to date.
  *
@@ -31,7 +32,7 @@
  * ALSO: what users get instead is the sourced catalogue, not placeholders --
  * the confirmed claim type's elements by name, each with its official
  * sourceUrl, and reviewed depth questions for the elements not yet recorded.
- * And the switch cannot be turned on in production, and the analyze route
+ * And the analyze route
  * accepts the catalogue fields only when they name real catalogue entries.
  *
  * Uses the test seam COURTSIMPLIFIED_TEST_PLANTED_COGNITION in
@@ -46,6 +47,7 @@ import { mapGuidedIntakeToSmallClaimsInput } from "./fixtures/guidedIntakeToSmal
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { aiAnalysisTextToUsers } from "../../src/lib/content-library/phaseScope";
 import { isSmallClaimsInput } from "../../app/api/small-claims/analyze/route";
+import { withSwitchStates } from "./switchStatesForTests";
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = "") {
@@ -119,16 +121,16 @@ function input() {
 async function run(switchOn: boolean) {
   process.env.COURTSIMPLIFIED_TEST_PLANTED_COGNITION = JSON.stringify(planted);
   delete process.env.VERCEL_ENV;
-  if (switchOn) delete process.env.AI_ANALYSIS_TEXT_TO_USERS;
-  else process.env.AI_ANALYSIS_TEXT_TO_USERS = "off";
-  const out = await analyzeSmallClaimsWithBrain(input(), { allowExternalCognition: true });
+  const out = await withSwitchStates({ aiTextToUsers: switchOn ? "everyone" : "off" }, () =>
+    analyzeSmallClaimsWithBrain(input(), { allowExternalCognition: true }),
+  );
   return JSON.stringify(out);
 }
 
 (async () => {
   // --- The switch
-  check("switch: on by default, including production", aiAnalysisTextToUsers({}) === true && aiAnalysisTextToUsers({ VERCEL_ENV: "production" }) === true);
-  check("switch: AI_ANALYSIS_TEXT_TO_USERS=off turns it off", aiAnalysisTextToUsers({ AI_ANALYSIS_TEXT_TO_USERS: "off" }) === false);
+  check("switch: on when \"everyone\"", aiAnalysisTextToUsers({ aiTextToUsers: "everyone" }) === true);
+  check("switch: the aiTextToUsers switch \"off\" turns it off", aiAnalysisTextToUsers({ aiTextToUsers: "off" }) === false);
 
   // --- Off: no model sentence anywhere in what comes back
   const off = await run(false);
@@ -168,7 +170,6 @@ async function run(switchOn: boolean) {
   check("route: rejects states without a claim type", !isSmallClaimsInput({ ...plain, elementStates: {} }));
 
   delete process.env.COURTSIMPLIFIED_TEST_PLANTED_COGNITION;
-  delete process.env.AI_ANALYSIS_TEXT_TO_USERS;
   console.log(failures ? `\n${failures} failure(s).` : "\nAll checks passed.");
   if (failures) process.exitCode = 1;
 })().catch((error) => {

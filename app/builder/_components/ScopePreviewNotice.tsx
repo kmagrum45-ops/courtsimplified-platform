@@ -2,9 +2,12 @@ import { scopeIsPreviewOnly, type ScopeKey } from "../../../src/lib/case-system/
 import { TESTING_NOTICE_TEXT } from "../../../src/lib/case-system/policy/testingNotice";
 
 /**
- * Shown wherever a capability is on only because of the testing preview or
- * the owner's live-testing decision (a2iScope.ts) -- i.e. it has no Law
- * Society (A2I) approval yet. Renders nothing for an approved capability.
+ * Shown wherever a capability is on only because its switch (policy/switches.ts)
+ * turned it on for building and testing (a2iScope.ts scopeIsPreviewOnly) -- i.e.
+ * it has no Law Society (A2I) approval yet. Renders nothing for an approved
+ * capability. Read in the browser with no viewer, so it shows only for a switch
+ * that is "everyone"; it is used for formCompletion, which cannot be "owner"
+ * (no viewerAtEveryRead in switches.ts).
  * Its words are the one shared copy, TESTING_NOTICE_TEXT (testingNotice.ts).
  */
 export default function ScopePreviewNotice({ scope }: { scope: ScopeKey }) {

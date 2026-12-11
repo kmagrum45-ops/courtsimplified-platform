@@ -145,6 +145,16 @@ Re-read each PR's checks before saying anything about it. Merging is governed by
 - **Full runs on GitHub's machines, on the site built there, at most two at once (9 Dec 2026; target=build from 11 Dec):**
   `gh workflow run courtsimplified-acceptance.yml --ref <branch> -f target=build -f workers=4`, then the same with
   `-f viewport=phone`, and `-f live_spec=other-courts`; after a merge, the same on `--ref main`.
+- **Switches (site owner, 11 Dec 2026).** Every run (desktop, phone, preview) builds the one switch file,
+  `src/lib/case-system/policy/switches.ts`, as committed, so every run tests what it turns on (everything, today). One
+  short run shows the plain site still works with every switch off (`scripts/ci/switchesAllOff.mjs` rewrites the file
+  in the run's checkout before the build; target=build only):
+  `gh workflow run courtsimplified-acceptance.yml --ref <branch> -f target=build -f switches=all-off -f stories=1,T1,B1 -f workers=1`.
+  What it judges: every page loads, the flow reaches the Forms tab and a reload, with no error and no blank page. The
+  acceptance rules that need a switched-off feature fail there by design (the first all-off run, 48872973878 on #743:
+  the amount asked when the AI reading is off, no counted limitation, "Suggested step"). Found by it, not yet fixed:
+  with form filling off, page 2 still shows the filled Form 7A (FilledForm7A/FilledForm read no switch) while the Forms
+  tab shows the paused notice without naming the step's form and fee.
 - **The short preview check before merge** (the hosted site behaves the same), on the commit with `[vercel build]`:
   `gh workflow run courtsimplified-acceptance.yml --ref <branch> -f target=preview -f preview_url=<url>
   -f preview_commit=<sha> -f stories=T1,T2,B1,1 -f workers=4`, and the same with `-f live_spec=other-courts -f stories=family` (one Family or Civil case). On this machine only the fast loop: a single story or the judge's driver

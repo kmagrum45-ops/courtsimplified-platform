@@ -1,16 +1,20 @@
 /**
- * No document text and no file name can reach a model while document analysis is off —
- * and it is off, and stays off.
+ * No document text and no file name can reach a model while document analysis is off.
  *
  * WHAT THIS CATCHES:
  *
- *   1. The flag becoming a single boolean somebody can set from an environment
- *      variable. It requires BOTH the env var and `ZDR_CONFIRMED_AT`, which is a source
- *      constant — so turning this on needs a commit and a diff, which is the
- *      conversation that must happen before any document reaches a processor.
+ *   1. documentAnalysisEnabled() deciding anything but the documentAnalysis switch in
+ *      policy/switches.ts (site owner, 11 Dec 2026: every switch in one file, a source
+ *      line, never an environment variable): "off" must close it, "owner" must open it
+ *      only for a listed account, and the switch's reason must keep the recorded fact
+ *      that ZDR_CONFIRMED_AT is still null. (Until 11 Dec it was a two-key gate of an
+ *      env var and ZDR_CONFIRMED_AT, bypassed since 2026-10-12 by owner live testing.)
  *
- *   2. Any code outside aiAnalysis.ts reading AI_DOCUMENT_ANALYSIS_ENABLED directly.
- *      That bypasses the ZDR key, and it is the obvious shortcut.
+ *   1b. Document analysis on (for everyone or the owner) while ZDR_CONFIRMED_AT is null
+ *      and the site's password gate is gone (review, 11 Dec 2026: allowed only behind
+ *      the gate; test:a2i-scope part e holds the same rule for every switch).
+ *
+ *   2. Any code reading the retired AI_DOCUMENT_ANALYSIS_ENABLED variable at all.
  *
  *   3. A file name reaching a payload. `restraining-order-application.pdf` is a
  *      disclosure independent of the document's contents, and it is the most tempting
@@ -51,6 +55,8 @@ import {
   subjectLineGate,
   validateAnalysis,
 } from "../../src/lib/case-workspace/aiAnalysis";
+import { FEATURE_SWITCHES, notSwitchedOff } from "../../src/lib/case-system/policy/switches";
+import { passwordGateFailsClosed } from "./verifyA2iScope";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 
@@ -67,7 +73,7 @@ console.log("WORKSPACE AI FLAG — the door is shut");
 console.log("");
 
 // ---------------------------------------------------------------------------
-// 1. The flag is off, and cannot be turned on from the environment alone
+// 1. The switch decides, and only the switch
 // ---------------------------------------------------------------------------
 
 {
@@ -75,7 +81,7 @@ console.log("");
 
   if (ZDR_CONFIRMED_AT !== null) {
     problems.push(
-      `ZDR_CONFIRMED_AT is set to "${ZDR_CONFIRMED_AT}". That unblocks the flag, so it ` +
+      `ZDR_CONFIRMED_AT is set to "${ZDR_CONFIRMED_AT}". It is the record behind the documentAnalysis switch's reason, so it ` +
         `must only be set once OpenAI's zero-data-retention and modified-abuse-monitoring ` +
         `confirmation for UPLOADED DOCUMENTS is in writing and recorded in ` +
         `DATA_FLOW_INVENTORY §3.2. If that has happened, update this check deliberately.`,
@@ -83,37 +89,25 @@ console.log("");
   }
 
   /*
-   * *** THE TWO-KEY PROPERTY ***
+   * *** THE SWITCH ***
    *
-   * Driven with the env var set to every truthy spelling somebody might reach for. All
-   * of them must still be false, because the second key is missing.
+   * Each state, given directly (the states override), and "owner" with an owner list set
+   * for the check and put back afterwards.
    */
-  for (const value of ["true", "TRUE", "1", "yes", "on"]) {
-    if (documentAnalysisEnabled({ AI_DOCUMENT_ANALYSIS_ENABLED: value }, false)) {
-      problems.push(
-        `setting AI_DOCUMENT_ANALYSIS_ENABLED="${value}" turned analysis ON with no ` +
-          `recorded ZDR confirmation. The environment alone must never be enough.`,
-      );
-    }
+  if (documentAnalysisEnabled({ documentAnalysis: "off" })) problems.push('the documentAnalysis switch "off" does not turn analysis off');
+  if (!documentAnalysisEnabled({ documentAnalysis: "everyone" })) problems.push('the documentAnalysis switch "everyone" does not turn analysis on');
+  const ownersBefore = process.env.OWNER_ACCOUNTS;
+  process.env.OWNER_ACCOUNTS = "owner.check@example.invalid";
+  try {
+    if (documentAnalysisEnabled({ documentAnalysis: "owner" })) problems.push('"owner" turns analysis on with no signed-in viewer');
+    if (documentAnalysisEnabled({ documentAnalysis: "owner" }, { email: "someone.else@example.invalid" })) problems.push('"owner" turns analysis on for an account not on the owner list');
+    if (!documentAnalysisEnabled({ documentAnalysis: "owner" }, { email: "Owner.Check@example.invalid" })) problems.push('"owner" does not turn analysis on for a listed account');
+  } finally {
+    if (ownersBefore === undefined) delete process.env.OWNER_ACCOUNTS;
+    else process.env.OWNER_ACCOUNTS = ownersBefore;
   }
-
-  if (documentAnalysisEnabled({}, false)) {
-    problems.push("analysis is on with no environment variable at all");
-  }
-
-  /*
-   * The owner's live-testing switch (site owner, 2026-10-12) turns analysis on for
-   * testing while ZDR_CONFIRMED_AT stays an honest null; AI_DOCUMENT_ANALYSIS_ENABLED=false
-   * still turns it off. With the switch off, the two-key gate above is what applies.
-   */
-  if (!documentAnalysisEnabled({}, true)) {
-    problems.push("the owner's live-testing switch does not turn analysis on");
-  }
-  if (documentAnalysisEnabled({ AI_DOCUMENT_ANALYSIS_ENABLED: "false" }, true)) {
-    problems.push("AI_DOCUMENT_ANALYSIS_ENABLED=false does not turn analysis off during testing");
-  }
-  if (documentAnalysisEnabled({}, false)) {
-    problems.push("analysis is ON with the live-testing switch off and no confirmation");
+  if (ZDR_CONFIRMED_AT === null && !/ZDR_CONFIRMED_AT/.test(FEATURE_SWITCHES.documentAnalysis.reason)) {
+    problems.push("the documentAnalysis switch's reason no longer records that ZDR_CONFIRMED_AT is null");
   }
 
   if (!/zero data retention/i.test(ANALYSIS_DISABLED_REASON)) {
@@ -122,16 +116,44 @@ console.log("");
 
   if (problems.length === 0) {
     pass(
-      "analysis is off, and no spelling of the environment variable turns it on while " +
-        "ZDR_CONFIRMED_AT is null",
+      "the documentAnalysis switch alone decides (off, owner, everyone), and its reason records " +
+        "that ZDR_CONFIRMED_AT is null",
     );
   } else {
-    fail("the flag can be turned on without the confirmation", problems.join("\n"));
+    fail("document analysis does not follow its switch", problems.join("\n"));
   }
 }
 
 // ---------------------------------------------------------------------------
-// 2. Nothing outside aiAnalysis.ts reads the environment variable
+// 1b. Analysis on without ZDR only behind the password gate
+// ---------------------------------------------------------------------------
+
+/**
+ * Why document analysis may not be on as things stand: it is on (for everyone or the owner) while ZDR_CONFIRMED_AT is
+ * null and the site's password gate is gone. [] when it may.
+ */
+function zdrGateProblems(on: boolean, zdrConfirmedAt: string | null, middlewareSource: string): string[] {
+  if (!on || zdrConfirmedAt !== null) return [];
+  return passwordGateFailsClosed(middlewareSource)
+    ? []
+    : ["document analysis is on while ZDR_CONFIRMED_AT is null and the password gate is gone: uploaded documents would reach OpenAI from real users with no written zero-data-retention confirmation"];
+}
+
+{
+  const middleware = readFileSync(path.join(ROOT, "middleware.ts"), "utf8");
+  const selfTests =
+    zdrGateProblems(true, null, "export function middleware() {}").length === 1 &&
+    zdrGateProblems(true, null, "cookie cs_site_access; SITE_ACCESS_PASSWORD; Fails closed").length === 0 &&
+    zdrGateProblems(false, null, "export function middleware() {}").length === 0 &&
+    zdrGateProblems(true, "2027-01-01", "export function middleware() {}").length === 0;
+  const problems = zdrGateProblems(notSwitchedOff("documentAnalysis"), ZDR_CONFIRMED_AT, middleware);
+  if (!selfTests) fail("self-test: the ZDR gate rule does not catch analysis on, ZDR null and no password gate");
+  else if (problems.length) fail("document analysis is on without ZDR and without the password gate", problems.join("\n"));
+  else pass("document analysis on with ZDR_CONFIRMED_AT null only while the password gate fails closed (self-tests: a gateless middleware is caught)");
+}
+
+// ---------------------------------------------------------------------------
+// 2. Nothing reads the retired environment variable
 // ---------------------------------------------------------------------------
 
 {
@@ -145,7 +167,8 @@ console.log("");
    * This repository has been caught by that twice.
    */
   const problems: string[] = [];
-  const allowed = path.join("src", "lib", "case-workspace", "aiAnalysis.ts");
+  // The guard that lists every retired feature variable by name (test:a2i-scope).
+  const allowed = path.join("scripts", "verification", "verifyA2iScope.ts");
 
   const walk = (directory: string, files: string[] = []): string[] => {
     for (const entry of readdirSync(directory)) {
@@ -178,16 +201,15 @@ console.log("");
       const code = stripComments(readFileSync(file, "utf8"));
       if (/AI_DOCUMENT_ANALYSIS_ENABLED/.test(code)) {
         problems.push(
-          `${relative} reads AI_DOCUMENT_ANALYSIS_ENABLED directly — that bypasses ` +
-            `ZDR_CONFIRMED_AT and turns the two-key gate into one. Call ` +
-            `documentAnalysisEnabled() instead.`,
+          `${relative} reads AI_DOCUMENT_ANALYSIS_ENABLED, retired on 11 Dec 2026. Call ` +
+            `documentAnalysisEnabled() (the documentAnalysis switch) instead.`,
         );
       }
     }
   }
 
   if (problems.length === 0) {
-    pass("only aiAnalysis.ts reads the environment variable; everything else goes through the gate");
+    pass("nothing reads the retired environment variable; everything goes through documentAnalysisEnabled()");
   } else {
     fail("the two-key gate is bypassed", problems.join("\n"));
   }
@@ -518,6 +540,29 @@ console.log("");
 // 6. The route refuses before it touches anything
 // ---------------------------------------------------------------------------
 
+/**
+ * The analyse route's POST, in order: "off" is refused before anything about the request is read (notSwitchedOff, before
+ * authentication); "owner" is decided with the signed-in viewer (switchViewerOf reads the bearer token only) before the
+ * confirmed-guidance gate (which reads the case) and before any document text. [] when the order holds.
+ */
+function routeOrderProblems(body: string): string[] {
+  const problems: string[] = [];
+  const offAt = body.indexOf('notSwitchedOff("documentAnalysis")');
+  const viewerGateAt = body.search(/documentAnalysisEnabled\(\s*undefined\s*,\s*[^)]*switchViewerOf\(|documentAnalysisEnabled\(\s*undefined\s*,\s*viewer\b/);
+  const authAt = body.search(/getAuthenticatedUser|switchViewerOf/);
+  const guidanceAt = body.indexOf("confirmedPost(");
+  const readAt = body.indexOf("workspace_document_text");
+  if (offAt < 0) problems.push('the route never refuses "off" with notSwitchedOff("documentAnalysis")');
+  if (viewerGateAt < 0) problems.push("the route never decides the switch with the signed-in viewer (documentAnalysisEnabled(undefined, viewer))");
+  if (offAt >= 0 && authAt >= 0 && offAt > authAt) problems.push('"off" is checked AFTER authentication, so a refusal has already done work');
+  for (const [label, at] of [["the confirmed-guidance gate (which reads the case)", guidanceAt], ["the document text is read", readAt]] as const) {
+    if (at < 0) continue;
+    if (offAt >= 0 && offAt > at) problems.push(`"off" is checked AFTER ${label}`);
+    if (viewerGateAt >= 0 && viewerGateAt > at) problems.push(`the switch is decided AFTER ${label}: a refusal that has already loaded the case has touched what it exists not to touch`);
+  }
+  return problems;
+}
+
 {
   const problems: string[] = [];
 
@@ -545,26 +590,17 @@ console.log("");
      * *** THE ORDER MATTERS AND IS ASSERTED ***
      *
      * A refusal that happens after a database read is a refusal that already touched the
-     * document. The flag check must come before authentication, the case lookup and any
-     * read — so its position in the function body is compared with theirs.
+     * document. "off" must be refused before authentication; "owner" is decided with the
+     * signed-in viewer (the bearer token only) before the confirmed-guidance gate reads the
+     * case and before any document text is read — so the positions in the function body
+     * are compared (routeOrderProblems above).
      */
-    const gateAt = body.indexOf("documentAnalysisEnabled()");
-    const authAt = body.indexOf("getAuthenticatedUser");
-    const readAt = body.indexOf("workspace_document_text");
-
-    if (gateAt < 0) {
-      problems.push("the route never calls documentAnalysisEnabled()");
-    } else {
-      if (authAt >= 0 && gateAt > authAt) {
-        problems.push("the flag is checked AFTER authentication, so a refusal has already done work");
-      }
-      if (readAt >= 0 && gateAt > readAt) {
-        problems.push(
-          "the flag is checked AFTER the document text is read — a refusal that has already " +
-            "loaded the document has touched exactly what it exists not to touch",
-        );
-      }
-    }
+    problems.push(...routeOrderProblems(body));
+    // The order rule, proven able to fail: a gate after the guidance gate, and an "off" check after authentication.
+    const lateGate = `export async function POST(req) {\n  const done = await confirmedPost(req);\n  if (!notSwitchedOff("documentAnalysis") || !documentAnalysisEnabled(undefined, await switchViewerOf(req))) return refuse();\n}`;
+    const lateOff = `export async function POST(req) {\n  const viewer = await switchViewerOf(req);\n  if (!notSwitchedOff("documentAnalysis") || !documentAnalysisEnabled(undefined, viewer)) return refuse();\n  return confirmedPost(req);\n}`;
+    if (routeOrderProblems(lateGate).length === 0) problems.push("self-test: a gate after the guidance gate was not caught");
+    if (routeOrderProblems(lateOff).length === 0) problems.push('self-test: an "off" check after authentication was not caught');
 
     // It must not reach for the env var itself.
     if (/process\.env\.AI_DOCUMENT_ANALYSIS_ENABLED/.test(body)) {
@@ -580,7 +616,7 @@ console.log("");
   }
 
   if (problems.length === 0) {
-    pass("the route checks the flag before authentication and before any document is read");
+    pass("the route refuses \"off\" before authentication, and decides \"owner\" with the viewer before the case or any document is read (self-tests: both wrong orders are caught)");
   } else {
     fail("the route does work before refusing", problems.join("\n"));
   }

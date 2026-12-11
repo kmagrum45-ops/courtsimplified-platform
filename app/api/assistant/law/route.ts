@@ -9,6 +9,7 @@ import { researchQuestion } from "@/src/lib/case-system/retrieval/researchQuesti
 import { fileSourceRequests } from "@/src/lib/case-system/retrieval/sourceRequests";
 import { hasConfiguredServerAi } from "@/src/lib/case-system/intelligence/serverAiConfiguration";
 import { assistantLawEnabled, checkedAnswersEnabled, plainExplanationsEnabled } from "@/src/lib/content-library/phaseScope";
+import type { SwitchViewer } from "@/src/lib/case-system/policy/switches";
 import { getAuthenticatedOwnedCase, getAuthenticatedUser } from "@/src/lib/supabase/serverAuth";
 import { caseFactsText, readCaseRecord } from "@/src/lib/case-system/caseRecord";
 import { allDateQuestions } from "@/src/lib/case-system/casePosition";
@@ -87,9 +88,11 @@ type Dependencies = {
   research: typeof researchQuestion;
   /** 2026-10-07: the checked answer (retrieval/checkedAnswer.ts). */
   answer: typeof checkedAnswer;
-  answerEnabled: () => boolean;
+  /** The checkedAnswers switch for this viewer. */
+  answerEnabled: (viewer: SwitchViewer) => boolean;
   fileRequests: typeof fileSourceRequests;
-  enabled: () => boolean;
+  /** The assistantLaw switch for this viewer (null: a guest). */
+  enabled: (viewer: SwitchViewer) => boolean;
   hasAi: () => boolean;
   /**
    * 2026-10-08 (master plan Phase 1): the person's saved case, so the answer
@@ -105,9 +108,9 @@ export function createAssistantLawPost(overrides: Partial<Dependencies> = {}) {
     authenticate: getAuthenticatedUser,
     research: researchQuestion,
     answer: checkedAnswer,
-    answerEnabled: () => checkedAnswersEnabled(),
+    answerEnabled: (viewer) => checkedAnswersEnabled(undefined, viewer),
     fileRequests: fileSourceRequests,
-    enabled: () => assistantLawEnabled(),
+    enabled: (viewer) => assistantLawEnabled(undefined, viewer),
     hasAi: hasConfiguredServerAi,
     loadCase: async (request, user, caseId) => {
       const owned = (await getAuthenticatedOwnedCase(request, user as never, caseId).catch(() => null)) as
@@ -136,8 +139,9 @@ export function createAssistantLawPost(overrides: Partial<Dependencies> = {}) {
       return NextResponse.json({ ok: false, error: "A valid request body is required." }, { status: 400 });
     }
     if (!isBody(body)) return NextResponse.json({ ok: false, error: "A valid request body is required." }, { status: 400 });
-    if (!deps.enabled() || !deps.hasAi()) return NextResponse.json({ ok: true, findings: [], skipped: "off" });
-    const user = await deps.authenticate(request);
+    // The signed-in user first, so "owner" is decided for this viewer (a guest: off). The token is all it reads.
+    const user = await deps.authenticate(request).catch(() => null);
+    if (!deps.enabled(user) || !deps.hasAi()) return NextResponse.json({ ok: true, findings: [], skipped: "off" });
     if (!user) return NextResponse.json({ ok: true, findings: [], skipped: "sign-in" });
     // The saved case, when there is one: its story replaces the request's, and
     // what it records is added under its own heading.
@@ -158,7 +162,7 @@ export function createAssistantLawPost(overrides: Partial<Dependencies> = {}) {
       ...(side ? { side } : {}),
     };
     const started = Date.now();
-    if (deps.answerEnabled()) {
+    if (deps.answerEnabled(user)) {
       const answer = await deps.answer(input, { timeoutMs: ANSWER_TIME_MS }).catch(() => null);
       if (answer?.missingLaw.length) await deps.fileRequests(answer.missingLaw, { courtPath: body.courtPath });
       if (answer && (answer.status === "answered" || answer.status === "outside-scope" || answer.declinedToJudge)) {
@@ -174,7 +178,7 @@ export function createAssistantLawPost(overrides: Partial<Dependencies> = {}) {
     }
     return NextResponse.json({
       ok: true,
-      findings: findingsView(result, plainExplanationsEnabled()),
+      findings: findingsView(result, plainExplanationsEnabled(undefined, user)),
       ...(result.skipped ? { skipped: result.skipped } : {}),
     });
   };

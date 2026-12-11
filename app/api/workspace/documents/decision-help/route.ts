@@ -7,8 +7,8 @@ import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
  * Plain-language help with a court decision the person uploaded to their own
  * case: what the decision is about, and passages from it that may relate to
  * their situation. Runs only when the person clicks for it, and only when
- * document analysis is switched on (documentAnalysisEnabled: OpenAI Zero Data
- * Retention confirmed AND AI_DOCUMENT_ANALYSIS_ENABLED=true). Otherwise it
+ * document analysis is switched on (documentAnalysisEnabled: the documentAnalysis
+ * switch in policy/switches.ts; OpenAI Zero Data Retention is not confirmed yet). Otherwise it
  * answers { enabled: false } and no model is called.
  *
  * What it will never show (courtDecision.ts checkedDecisionHelp):
@@ -31,6 +31,8 @@ import { createClient } from "@supabase/supabase-js";
 
 import { readCaseRecord } from "@/src/lib/case-system/caseRecord";
 import { documentAnalysisEnabled } from "@/src/lib/case-workspace/aiAnalysis";
+import { notSwitchedOff } from "@/src/lib/case-system/policy/switches";
+import { switchViewerOf } from "@/src/lib/case-system/policy/switchViewer";
 import { COURT_DECISION_TYPE } from "@/src/lib/case-workspace/courtDecision";
 import { askDecisionHelp } from "@/src/lib/case-workspace/decisionHelp";
 import { extractDocumentText } from "@/src/lib/case-workspace/extractText";
@@ -128,8 +130,9 @@ async function postGuidance(req: NextRequest) {
 const confirmedPost = withConfirmedGuidance(postGuidance, {"currentAnalysis":true});
 
 async function postUnlabelled(req: NextRequest) {
-  // The ZDR switch refuses before the guidance gate authenticates or reads the case.
-  if (!documentAnalysisEnabled()) return NextResponse.json({ enabled: false });
+  // The documentAnalysis switch refuses before the guidance gate reads the case: "off" before anything about the request
+  // is read; "owner" after reading only the bearer token, to know whether this viewer is an owner account (switchViewer.ts).
+  if (!notSwitchedOff("documentAnalysis") || !documentAnalysisEnabled(undefined, await switchViewerOf(req))) return NextResponse.json({ enabled: false });
   return confirmedPost(req);
 }
 

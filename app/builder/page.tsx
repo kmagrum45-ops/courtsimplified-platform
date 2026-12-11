@@ -120,6 +120,7 @@ import { openCaseFromAddress } from "../../src/lib/case-system/openCase";
 import { userStory } from "@/src/lib/case-system/userStory";
 import { canonicalJson } from "@/src/lib/case-system/canonicalJson";
 import { PROVINCE_HINT, PROVINCE_LABEL, PROVINCE_ONLY } from "../../src/lib/case-system/copy/storyGuidance";
+import { notSwitchedOff } from "../../src/lib/case-system/policy/switches";
 /** The UniversalStage codes, for validating a resolved stage before use. */
 const STAGE_CODES = [
   "starting-case",
@@ -417,7 +418,7 @@ function BuilderPageContent() {
     setStartedModes({ ...startedModes, [visibleMode]: true });
   }
   /** What the panel saved this visit, so Back then Forward shows it (page review, 2026-10-07). */
-  // The case reader's checked reading of what the person wrote (CASE_READER).
+  // The case reader's checked reading of what the person wrote (the caseReader switch).
   const [casePicture, setCasePicture] = useState<CasePicture | null>(null);
   // A press of "Try saving again" re-runs the case save below.
   const [saveAttempt, setSaveAttempt] = useState(0);
@@ -1114,9 +1115,9 @@ function BuilderPageContent() {
       setSavingMaster(false);
 
       // With the case saved, the case reader reads everything the person
-      // wrote on it (master plan Phase 3). Off unless switched on; when it is
-      // off or fails, nothing changes.
-      if (process.env.NEXT_PUBLIC_CASE_READER !== "off" && user && activeId) {
+      // wrote on it (master plan Phase 3). Asked unless the caseReader switch
+      // (policy/switches.ts) is "off"; when it is off or fails, nothing changes.
+      if (notSwitchedOff("caseReader") && user && activeId) {
         // Awaited, so the reading's write is done before any next case save.
         /*
          * THE PICTURE IS WRITTEN HERE, IN THE CASE'S QUEUE (2026-10-14). The

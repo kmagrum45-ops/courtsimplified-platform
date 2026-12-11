@@ -3,8 +3,9 @@
  * every seat in the courtroom — their own counsel, the other side's counsel,
  * and the judge — plus the procedural tools and timing. Plan: docs/STRATEGY_PLAN.md.
  *
- * BEHIND ITS OWN SWITCH, OFF ON THE LIVE SITE (strategyEnabled, phaseScope.ts)
- * until the Law Society's A2I approval covers it.
+ * BEHIND ITS OWN SWITCH (strategyEnabled, phaseScope.ts: the strategy switch in
+ * policy/switches.ts), to be off for real users until the Law Society's A2I
+ * approval covers it ("everyone" while building and testing, 11 Dec 2026).
  *
  * NEVER GRADES THE CASE. It never says how strong a case is or how likely it is
  * to succeed, in any wording (site owner, 2026-10-08: "It should never tell

@@ -67,6 +67,7 @@ import {
   withRetrievedItems,
 } from "../../src/lib/case-system/intelligence/groundedCognition";
 import { appliedLawEnabled } from "../../src/lib/content-library/phaseScope";
+import { ALL_EVERYONE } from "./switchStatesForTests";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const CORPUS = path.join(ROOT, "docs", "sources", "corpus");
@@ -565,7 +566,7 @@ async function main() {
   check("a citation with a verified quote counts, wherever it sits in the response", cited.has(passage.id));
   check("a citation whose quote fails does not", !cited.has(result.items[1].id));
   check("an id outside the pack does not", !cited.has("corpus:not-in-pack:1"));
-  check("the applied-law switch is on unless APPLIED_LAW=off", appliedLawEnabled({}) && !appliedLawEnabled({ APPLIED_LAW: "off" }));
+  check("the applied-law switch is on when \"everyone\" and off when \"off\"", appliedLawEnabled(ALL_EVERYONE) && !appliedLawEnabled({ ...ALL_EVERYONE, appliedLaw: "off" }));
 
   // ---------------------------------------------------------------- 7. wiring
   console.log("\n7. Wiring");

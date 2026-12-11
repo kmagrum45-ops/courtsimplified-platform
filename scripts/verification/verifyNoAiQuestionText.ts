@@ -12,8 +12,8 @@
  *      through the real assembly (understandCase, the model's output replayed): every question it gives has an id and
  *      fixed site words (questions/factQuestions.ts), none is the model's;
  *   2. the same story read three times gives the same questions, in the same order, worded identically;
- *   3. build checks: the law follow-up questions are off (SourcedQuestions.tsx AI_WRITTEN_QUESTIONS is the literal
- *      false), the home card shows only a site question by id (isSiteQuestion, mayShowQuestion), the fixed Civil and
+ *   3. build checks: the law follow-up questions are off (SourcedQuestions.tsx AI_WRITTEN_QUESTIONS is the
+ *      aiWrittenQuestions switch in policy/switches.ts, and that switch is off: owner, 19 Nov 2026, confirmed 11 Dec), the home card shows only a site question by id (isSiteQuestion, mayShowQuestion), the fixed Civil and
  *      Family words are the questions' own words, and the case file reads a home answer by its id;
  *   4. planted controls: a model-worded question, and two readings that differ, each fail the checks above.
  *
@@ -25,6 +25,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { understandCase } from "../../src/lib/case-system/understanding/understandCase";
+import { featureOn } from "../../src/lib/case-system/policy/switches";
 
 let failed = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -90,7 +91,13 @@ async function main() {
 
   // 3. Build checks.
   const sourced = readFileSync("app/builder/_components/SourcedQuestions.tsx", "utf8");
-  check("3a. the law follow-up questions (the model's words) are off", /export const AI_WRITTEN_QUESTIONS = false;/.test(sourced) && /if \(!AI_WRITTEN_QUESTIONS\) return;/.test(sourced) && /questions: AI_WRITTEN_QUESTIONS \? questions : \[\]/.test(sourced));
+  check(
+    "3a. the law follow-up questions (the model's words) are off: the aiWrittenQuestions switch is off and the screen follows it",
+    !featureOn("aiWrittenQuestions") &&
+      /export const AI_WRITTEN_QUESTIONS: boolean = featureOn\("aiWrittenQuestions"\);/.test(sourced) &&
+      /if \(!AI_WRITTEN_QUESTIONS\) return;/.test(sourced) &&
+      /questions: AI_WRITTEN_QUESTIONS \? questions : \[\]/.test(sourced),
+  );
   const card = readFileSync("app/_components/CaseUnderstandingCard.tsx", "utf8");
   check("3b. the home card asks only a site question, by id", /isSiteQuestion\(item\) && homeAsks\(file, item\.id!, story/.test(card) && !/mayAskWords/.test(card));
   if (words.size) {

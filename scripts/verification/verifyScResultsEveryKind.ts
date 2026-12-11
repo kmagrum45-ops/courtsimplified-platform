@@ -16,8 +16,9 @@
  *      1 Dec 2026, finding 7), with a self-test;
  *   7. every source is a public link or a decision's citation with its checked date, never a repository file path, and
  *      every decision a shown line cites is listed (review of 3 Dec 2026, G1-G3);
- *   8. "What the other side may raise" never shows to the person suing while the strategy switch is off (CLAUDE.md s. 3;
- *      site owner, 3 Dec 2026), and does with it on, so the check can see it.
+ *   8. "What the other side may raise" never shows to the person suing while the strategy switch (policy/switches.ts) is
+ *      "off" or "owner" (this display asks no server, so it cannot know the owner list), or a switch it needs is off
+ *      (CLAUDE.md s. 3; site owner, 3 Dec 2026), and does with every switch "everyone", so the check can see it.
  *
  * Failure it exists to catch: catalogue text that repeats, or shows a raw value, on a kind no acceptance story reaches.
  */
@@ -35,6 +36,8 @@ import { findStage, stagesForPathway } from "../../src/lib/case-system/stage-map
 import { sourceName } from "../../src/lib/case-system/stage-map/citations";
 import { OWN_CLAIM_STEP, ownClaimStep } from "../../src/lib/case-system/results/ownClaimStep";
 import { OWN_CLAIM_CHECK_WITH_COURT } from "../../src/lib/case-system/copy/flowCopy";
+import { ALL_EVERYONE, withSwitchStatesSync } from "./switchStatesForTests";
+import type { SwitchStates } from "../../src/lib/case-system/policy/switches";
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -109,11 +112,9 @@ for (const [side, situation] of Object.entries(SIDES)) {
 // the strategy switch is off; the person being sued keeps "What you may be able to raise".
 {
   const read = (kind: string, situation: object) => scResults(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: { ...situation, courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": kind } } } } as unknown as Checkpoint));
-  const before = process.env.NEXT_PUBLIC_STRATEGY;
-  const suingWith = (value: string | undefined) => { if (value === undefined) delete process.env.NEXT_PUBLIC_STRATEGY; else process.env.NEXT_PUBLIC_STRATEGY = value; return kinds.filter((type) => read(type.id, SIDES.suing).considerations.length > 0).length; };
-  const off = [undefined, "off"].map(suingWith), on = suingWith("on");
-  if (before === undefined) delete process.env.NEXT_PUBLIC_STRATEGY; else process.env.NEXT_PUBLIC_STRATEGY = before;
-  check("the person suing: no kind shows what the other side may raise while the strategy switch is not on", off.every((count) => count === 0), JSON.stringify(off));
+  const suingWith = (states: SwitchStates) => withSwitchStatesSync(states, () => kinds.filter((type) => read(type.id, SIDES.suing).considerations.length > 0).length);
+  const off = [{ ...ALL_EVERYONE, strategy: "off" }, { ...ALL_EVERYONE, strategy: "owner" }, { ...ALL_EVERYONE, checkedAnswers: "off" }].map((states) => suingWith(states as SwitchStates)), on = suingWith(ALL_EVERYONE);
+  check("the person suing: no kind shows what the other side may raise while the strategy switch, or one it needs, is not \"everyone\"", off.every((count) => count === 0), JSON.stringify(off));
   check("the person suing: with the switch on, the kinds show it again (the check can see it)", on > 0, String(on));
   check("the person being sued: some kinds still show what they may be able to raise", kinds.some((type) => read(type.id, SIDES["being sued"]).considerations.length > 0));
 }

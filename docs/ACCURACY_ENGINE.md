@@ -1502,11 +1502,11 @@ comments first. There is no case where reading the comments is what you wanted.
 - Not built yet: persisting "done / not relevant" (screen-only today), and a server-side case-file
   assembler that also reads `case_events` and the workspace tables. The review reads
   `master_result.intakeData` only.
-- **Testing preview.** Setting `NEXT_PUBLIC_CS_SCOPE_PREVIEW=on` turns every approval-tier capability
-  on for testing, on any deployment that is not Vercel production (both `VERCEL_ENV` and
-  `NEXT_PUBLIC_VERCEL_ENV` are checked). Set it on Vercel Preview/Development and in `.env.local`,
-  never Production. Previewed screens show `ScopePreviewNotice`. `test:a2i-scope` asserts the
-  preview never applies in production.
+- **Testing preview.** (Superseded 11 Dec 2026: `NEXT_PUBLIC_CS_SCOPE_PREVIEW` and
+  `OWNER_LIVE_TESTING` are gone; each capability's state is in `policy/switches.ts`.) An
+  approval-tier capability that is on with no recorded A2I approval is preview-only, and its screens
+  show `ScopePreviewNotice`. `test:a2i-scope` asserts that, and that the password gate stays while
+  any such capability is on.
 - **CI on main, 2026-09-28.** Releasing case-workspace to main surfaced six stale source checks
   (fixed to assert properties) and four read-only catalogue checks refused by the
   20260915090000 anon-read change (they now read with the service key when present). The safety
@@ -1750,9 +1750,11 @@ go through live testing"): `AVAILABLE_PATHWAYS` is all three,
 Those capabilities are still reported as preview-only, so each screen shows the
 testing notice, and none is recorded as A2I-approved. This is safe only behind
 the site password (middleware.ts); `test:a2i-scope` fails if the gate goes
-while live testing is on. **Before real users are admitted**, set
-`OWNER_LIVE_TESTING.enabled` to false and decide each pathway and capability
-again -- the A2I application describes phase 1 as Small Claims only.
+while live testing is on. **Before real users are admitted**, decide each
+pathway and capability again -- the A2I application describes phase 1 as Small
+Claims only. (Since 11 Dec 2026 `OWNER_LIVE_TESTING`, `FORM_COMPLETION_PAUSED`'s
+literal and `AVAILABLE_PATHWAYS`' literal are gone: each is a switch in
+`policy/switches.ts`, with its state, reason and what it turns on.)
 
 ## 2026-10-01: all 35 stage answers authored, reviewed and published (run-13)
 
