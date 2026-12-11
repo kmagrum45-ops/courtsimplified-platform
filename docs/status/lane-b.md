@@ -10,10 +10,12 @@ Lane B builds only the form maps and their explanations (owner's brief, 10 Dec 2
   20M, 20P, 20R. Then samples for the nine forms mapped before 10 Dec, then Family, then Civil.
 - **Merged:** #729 (13A, 15A, 15B), `781f288078ac0504fe7d7fdc06e8fc310cccffcb`; #730 (9B, 11A, 11B, 18A),
   `ec71bcd16992b8daa7db330ba05b75020b76f5a3`; #731 (14A to 14D), `0bb32899170cd33e2f367bef12a0cf19026e51fa`; all 11 Dec 2026.
-- **In CI:** nothing.
+- **Waiting for the owner to merge:** #735, the approved wording (13A, 15A, 11B, 18A, 14A, 14B, 14C) as each form's
+  `details`, with the first sentence as its `summary` (owner's 50-word decision, 11 Dec). CI running.
 - **Next:** 1B, 1C, 11.2A, 11.3A (then the 20-series).
-- **Waiting for the owner:** the wording drafts in `docs/forms/wording-needed.md` s. 12 (13A, 15A), s. 13 (11B, 18A)
-  and s. 14 (14A, 14B, 14C). Until each is approved, the library's text stays as it is.
+- **Owner decisions, 11 Dec:** wording s. 12 to 14 approved; costs consequences (r. 14.07) never in any form
+  description; every future draft gives a summary sentence (50 words) and the details (150 words); no Vercel preview
+  checks on Lane B PRs (gates: typecheck-and-build, test:form-maps, the samples).
 
 ---
 
