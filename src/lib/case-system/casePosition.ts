@@ -755,7 +755,10 @@ export const SERVED_LINE = "I was served with the court papers on: ";
  * storyReadOf's rules reader win made a marriage date and a complaint date the day the limitation counts from (review of
  * #728), so nothing here changes a date until the owner decides.
  */
-export function storyDatesOf(story: string | null | undefined, now: Date = new Date(), timeline?: string | null): Record<string, StoryHint> {
+// `timeline` is required (null when the caller has none, as the municipal notice): a page that left it out would lose a
+// family respondent's service day, kept only in the Timeline (review of #728, 11 Dec 2026). The compiler holds every
+// caller to it.
+export function storyDatesOf(story: string | null | undefined, timeline: string | null | undefined, now: Date = new Date()): Record<string, StoryHint> {
   return storyHintsForDates(storyWithTimeline(story, timeline), now);
 }
 

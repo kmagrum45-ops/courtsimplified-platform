@@ -305,7 +305,7 @@ export default function CaseOverviewPage() {
               onSaved={() => void positionSavesSettled(caseId).then(reload)}
               suggestedDates={suggestedDates}
               // The story's dates from the one function (casePosition.ts storyDatesOf), with the Timeline (owner, 10 Dec 2026).
-              storyHints={storyDatesOf(record.story, undefined, intake?.timeline)}
+              storyHints={storyDatesOf(record.story, intake?.timeline)}
               // The same words and notice step the case layout reads for the
               // step (caseStep.ts), so every tab names the step shown here.
               storyText={stepStoryText(master, courtPath)}

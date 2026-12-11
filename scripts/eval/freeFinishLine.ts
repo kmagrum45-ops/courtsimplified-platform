@@ -61,7 +61,7 @@ export function scoreCase(persona: Persona): CaseScore {
     suggestedStageFor(court, persona.confirmStage, responding, persona.story);
   const practical = step ? practicalFor(step, court as PracticalCourt, persona.city, responding) : null;
   const questions = dateQuestionsForStep(step);
-  const hints = storyDatesOf(persona.story, TODAY);
+  const hints = storyDatesOf(persona.story, null, TODAY);
   // A date without a year is offered with "which year?" -- one click, by the
   // site owner's rule never to count from a guessed year (2026-10-08). It
   // counts here as counted; `oneClick` says how many needed that click.

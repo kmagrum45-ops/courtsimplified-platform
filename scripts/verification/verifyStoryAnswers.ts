@@ -384,7 +384,7 @@ console.log("\n4. The chat offers what the story says, and asks a respondent the
   check("the day is kept in the Timeline the person already has", timeline.startsWith("We separated in 2024.") && servedDateOf(timeline) === "October 6, 2026", timeline);
   check("answering again replaces the line, never doubles it", servedDateOf(withServedDate(timeline, "October 7, 2026")) === "October 7, 2026" && withServedDate(timeline, "October 7, 2026").split("\n").length === 2);
   check("clearing it removes the line", servedDateOf(withServedDate(timeline, "")) === "" && withServedDate(timeline, "") === "We separated in 2024.");
-  const hints = storyDatesOf([respondentStory, timeline].join("\n"));
+  const hints = storyDatesOf([respondentStory, timeline].join("\n"), null);
   check(
     "the step page reads it as the day the application was served",
     hints["case-date-served-with-application"]?.value === "2026-10-06",
@@ -396,7 +396,7 @@ console.log("\n4. The chat offers what the story says, and asks a respondent the
   check("any other answer is not kept in the Timeline", familyTimelineAnswer("goal", "joint custody", "x") === null);
   check("a served line the person indented is still read", servedDateOf(`  ${SERVED_LINE}October 6, 2026`) === "October 6, 2026");
   // The one function for the story's dates reads the Timeline with the story; a page passes its Timeline in (10 Dec 2026).
-  check("what the step page reads for dates includes the Timeline", storyDatesOf("", undefined, timeline)["case-date-served-with-application"]?.value === "2026-10-06" && Object.keys(storyDatesOf("my story", undefined, undefined)).length === 0);
+  check("what the step page reads for dates includes the Timeline", storyDatesOf("", timeline)["case-date-served-with-application"]?.value === "2026-10-06" && Object.keys(storyDatesOf("my story", undefined)).length === 0);
   // Where they are used: imports only (CLAUDE.md s. 5: a check asserts a property, not code text).
   const importsFrom = (file: string, name: string, from: RegExp) =>
     new RegExp(`import\\s*\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from\\s*"${from.source}"`).test(read(file));
@@ -406,11 +406,11 @@ console.log("\n4. The chat offers what the story says, and asks a respondent the
   }
 
   // The person's own answer wins over the story, and a motion elsewhere does not drop it (review items 7, 8).
-  const conflict = storyDatesOf("i was served on september 20 2026.", undefined, withServedDate("", "September 22, 2026"));
+  const conflict = storyDatesOf("i was served on september 20 2026.", withServedDate("", "September 22, 2026"));
   check("the chat's service date wins over a different date in the story", conflict["case-date-served-with-application"]?.value === "2026-09-22", JSON.stringify(conflict["case-date-served-with-application"]));
-  const motion = storyDatesOf("my ex brought a motion last year. now i am served with an application.", undefined, withServedDate("", "September 22, 2026"));
+  const motion = storyDatesOf("my ex brought a motion last year. now i am served with an application.", withServedDate("", "September 22, 2026"));
   check("a story that mentions a motion keeps the chat's service date", motion["case-date-served-with-application"]?.value === "2026-09-22", JSON.stringify(motion["case-date-served-with-application"]));
-  const vague = storyDatesOf("i was served on september 20 2026.", undefined, withServedDate("", "last monday"));
+  const vague = storyDatesOf("i was served on september 20 2026.", withServedDate("", "last monday"));
   check("an answer with no usable date is quoted, and no story date is filled in its place", vague["case-date-served-with-application"]?.value === null, JSON.stringify(vague["case-date-served-with-application"]));
 
   const role = field(civil, "yourRole");

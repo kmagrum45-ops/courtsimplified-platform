@@ -104,7 +104,7 @@ export function municipalNoticeFirst(
   const today = options.today ?? todayInOntario(now);
 
   // The one function for the story's dates, over the same words the notice reads.
-  const hint = storyDatesOf(words, now)["sc-date-injury"];
+  const hint = storyDatesOf(words, null, now)["sc-date-injury"];
   const injury = hint?.value ? { date: hint.value, quote: hint.quote, yearAssumed: Boolean(hint.yearAssumed) } : null;
   let counted: MunicipalNoticeFirst["counted"] = null;
   if (injury) {

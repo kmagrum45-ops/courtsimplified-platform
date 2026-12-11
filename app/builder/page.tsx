@@ -2301,7 +2301,7 @@ function BuilderPageContent() {
                   }));
                 }}
                 // The story's dates from the one function (casePosition.ts storyDatesOf), with the Timeline (owner, 10 Dec 2026).
-                storyHints={storyDatesOf(userStory(caseData), undefined, caseData?.timeline)}
+                storyHints={storyDatesOf(userStory(caseData), caseData?.timeline)}
                 storyText={[userStory(caseData), caseData?.goal, caseData?.urgent].filter(Boolean).join("\n")}
                 userWords={userWordsOf(caseData)}
                 recordedAmount={recordedAmountOf(caseData)}

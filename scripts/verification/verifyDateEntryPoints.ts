@@ -132,7 +132,7 @@ for (const [phrase, kind, iso, dayMonth] of ROWS) {
   const fromAnswer = suggestedDatesFromAnswers([{ questionId: "sc-date-claim-served", answerText: phrase }], NOW)["sc-date-claim-served"];
   check(`${at}: the Small Claims guided answer offers ${JSON.stringify(offerExpected)}`, JSON.stringify(fromAnswer ? { value: fromAnswer.value, yearAssumed: Boolean(fromAnswer.yearAssumed) } : null) === JSON.stringify(offerExpected), JSON.stringify(fromAnswer ?? null));
   const story = `I was served with the plaintiff's claim on ${phrase}.`;
-  const hint = storyDatesOf(story, NOW)["sc-date-claim-served"];
+  const hint = storyDatesOf(story, null, NOW)["sc-date-claim-served"];
   check(`${at}: the story's date (results and case pages) offers the same`, JSON.stringify(hint?.value ? { value: hint.value, yearAssumed: Boolean(hint.yearAssumed) } : null) === JSON.stringify(offerExpected), JSON.stringify(hint ?? null));
   if (dayMonth && kind === "noYear") {
     const picture = datesFromPicture({ dates: [{ questionId: "sc-date-claim-served", month: dayMonth[0], day: dayMonth[1], quote: phrase }] } as never, NOW)["sc-date-claim-served"];
@@ -187,7 +187,7 @@ for (const [text, expected] of SENTENCES) {
   const got = sentences(text);
   check(`sentences: ${JSON.stringify(text)}`, JSON.stringify(got) === JSON.stringify(expected), JSON.stringify(got));
 }
-const ltdQuote = storyDatesOf("I was served by Test Roofing Ltd. on October 6, 2026. I disagree.", NOW)["sc-date-claim-served"];
+const ltdQuote = storyDatesOf("I was served by Test Roofing Ltd. on October 6, 2026. I disagree.", null, NOW)["sc-date-claim-served"];
 check("the story's date is quoted from the whole sentence, past \"Ltd.\"", ltdQuote?.quote === "I was served by Test Roofing Ltd. on October 6, 2026." && ltdQuote.value === "2026-10-06", JSON.stringify(ltdQuote));
 
 // Gate D (the independent reviewer, step 1): each place it found, held to the same rule.
