@@ -221,8 +221,18 @@ function checkAfterIntakeQuestions(): void {
   // fresh session the builder is gated on the same value that hides the
   // intake section, whatever it is called. The triage is deliberately NOT
   // (its dismissal-never-expires rule): once shown it stays.
-  const hides = /<section hidden=\{(\w+)\}[^>]*>\s*<div className="mb-6">\s*<p[^>]*>\s*Structured intake/.exec(builder);
+  // The intake section is the section whose contents hold the "Structured intake" heading, wherever inside it (11 Dec
+  // 2026: since the two pages the heading sits inside `{scV2 ? null : <div …>}`, and the old pattern, which wanted that div
+  // straight after the section tag, failed on main though the section was still hidden by `resultsVisible`).
+  const intakeSection = (code: string) => /<section hidden=\{(\w+)\}[^>]*>((?:(?!<\/section>)[\s\S])*?)Structured intake/.exec(code);
+  const hides = intakeSection(builder);
   check("the intake section is hidden by a named value", hides !== null);
+  check(
+    "self-test: the heading as the first child or inside a condition is found; one in another section is not",
+    intakeSection(`<section hidden={a}><div className="mb-6"><p>Structured intake</p></div></section>`)?.[1] === "a"
+      && intakeSection(`<section hidden={b} className="x">{flag ? null : <div><p>\n Structured intake</p></div>}</section>`)?.[1] === "b"
+      && intakeSection(`<section hidden={c}><p>Other</p></section><section><p>Structured intake</p></section>`) === null,
+  );
   if (hides) {
     const builderGate = (guardingConditions(builder, "ChildSupportIntake") ?? []).join(" && ");
     check(
