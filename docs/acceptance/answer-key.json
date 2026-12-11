@@ -862,13 +862,8 @@
     "T2": {
       "name": "London patio, sued, partway through",
       "groups": [],
-      "note": "From the site owner's round of 10 Dec 2026 (added 10 Dec 2026): the person being sued, defence already filed, at the settlement conference. Not the owner-approved \"served\" group: its 20 days to defend and Form 9A to file belong to a stage this person is past (round item 3.2).",
+      "note": "From the site owner's round of 10 Dec 2026 (added 10 Dec 2026): the person being sued, defence already filed, at the settlement conference. Not the owner-approved \"served\" group: its 20 days to defend and Form 9A to file belong to a stage this person is past (round item 3.2). The issue date, November 6, 2026, is not shown from the story: it is on document C1, and page 1 asks it or reads it once documents are read (site owner, 10 Dec 2026, answers for #726).",
       "show": [
-        {
-          "label": "the claim issued November 6, 2026",
-          "pattern": "November 6, 2026",
-          "source": "owner-t2"
-        },
         {
           "label": "the defence filed December 2, 2026",
           "pattern": "December 2, 2026",

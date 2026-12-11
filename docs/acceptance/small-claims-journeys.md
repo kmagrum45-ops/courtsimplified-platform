@@ -395,14 +395,14 @@ back", the form to answer is Form 9A and the fee is $77. The story is made up.
 From the owner's round of 10 Dec 2026: TEST Alex Moreau v. TEST Jordan Pell, $4,500 ($4,350 transmission + $150 tow); the
 story names Jordan's address "88 Barton Street East in Hamilton". The owner's documents A1 to A5: the bill of sale (August
 15, 2026), the texts (August 10 to September 10), the transmission failure (September 5), the invoice and tow receipt, the
-demand letter (September 20). The owner typed the story in Chrome and its exact words are not in the round, so this text is
-written from those facts; the owner may replace it. The round expects: every page counts the limitation from the earliest
+demand letter (September 20). The story is the owner's own words from the Chrome run (site owner, 10 Dec 2026). The
+round expects: every page counts the limitation from the earliest
 date, so its last day is August 15, 2028 (items 1.1 and 1.6); the other party's address is held from the story (2.1); Form
 7A's reasons work out $4,350 + $150 = $4,500 (4.7). Page 2's key is in docs/acceptance/answer-key.json.
 
 ```json
 { "id": "T1", "name": "Hamilton used car", "city": "Hamilton", "start": "nothing-filed",
-  "story": "I'm TEST Alex Moreau. On August 15, 2026 I bought a used 2017 Honda Civic for $9,800 from TEST Jordan Pell, who lives at 88 Barton Street East in Hamilton. Before I bought it he told me by text, and wrote in the bill of sale, that the car had never been in an accident and the transmission was in good working order. On September 5, 2026 the transmission failed on the highway and I paid $150 to have the car towed. The mechanic found an old frame repair from an accident, and replacing the transmission cost $4,350. On September 20, 2026 I sent him a demand letter asking for $4,500, and he told me not to contact him again. I want the $4,500 back.",
+  "story": "I bought a used 2017 Honda Civic from a guy named Jordan Pell on August 15 2026 for $9,800. His online ad and the bill of sale both said it was never in an accident and the transmission was fine, and when I texted him before buying he said \"nope never\". On September 5 the transmission died on the 403 and I had to get it towed, that was $150. Bayview Auto replaced the transmission for $4,350 on September 9 and the mechanic found an old frame repair from an accident. Jordan says sold as is and told me not to contact him again. I sent him a demand letter on September 20 asking for $4,500 by September 30 and he never paid. I want my $4,500. I live in Hamilton and he lives at 88 Barton Street East in Hamilton.",
   "stated": {"amount": "\\$?4,500", "otherParty": "Jordan Pell", "demand": "demand letter", "evidence": "bill of sale"},
   "neverShown": ["You're being sued", "Defendant (you)"] }
 ```
@@ -412,16 +412,17 @@ date, so its last day is August 15, 2028 (items 1.1 and 1.6); the other party's 
 From the owner's round of 10 Dec 2026: TEST Dana Ruiz, who works as Ruiz Landscaping, sued by TEST Grace Whitfield for
 $12,000; the claim issued November 6, 2026; served personally November 13, 2026; the defence filed December 2, 2026; the
 settlement conference February 9, 2027 at 1:30 p.m.; the story says "if anyone owes her it's Stoneline". The owner's
-documents C1 to C7. As for T1, the story's exact words are not in the round, so this text is ours. At the start she picks
-"Settlement conference scheduled". The round expects: every date the case holds is listed, the conference with its time
+documents C1 to C7. The story is the owner's own words from the Chrome run (site owner, 10 Dec 2026). The issue date,
+November 6, is on document C1, not in the story: page 1 asks it, or reads it once documents are read (Part 2.2). At the
+start she picks "Settlement conference scheduled". The round expects: every date the case holds is listed, the conference with its time
 (1.2); "when it happened" is the patio (July 2026), not the service date (1.5); the business name and Stoneline are held
 from the story (2.1); a stage already past shows none of its help (3.2); a claim against someone else is offered (3.7).
 Page 2's key is in docs/acceptance/answer-key.json.
 
 ```json
 { "id": "T2", "name": "London patio, sued, partway through", "city": "London", "start": "served:small-claims-7A:2026-11-13:defendant:awaiting-settlement-conference",
-  "story": "My name is TEST Dana Ruiz and I work as TEST Ruiz Landscaping. In July 2026 I built a concrete patio for TEST Grace Whitfield at her house in London. She asked me in writing to skip the second gravel layer to save money, even though I advised against it. By the end of September 2026 the patio had cracked. She sued me in Small Claims for $12,000. The claim was issued on November 6, 2026 and I was served personally on November 13, 2026. I filed my defence on December 2, 2026, and the settlement conference is on February 9, 2027 at 1:30 p.m. The gravel base and the pour were done by my subcontractor, TEST Stoneline Concrete Ltd., so if anyone owes her it's Stoneline.",
-  "stated": {"otherParty": "Grace Whitfield", "servedDate": "November 13,? 2026", "defenceFiled": "filed my defence", "whenHappened": "July 2026"},
+  "story": "I run a small landscaping business, Ruiz Landscaping, it's just me. I was handed a plaintiff's claim in person on November 13 2026. Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September. I told her in writing not to skip the second gravel layer and she emailed me to confirm to skip it anyway. The gravel base and the concrete were done by my subcontractor Stoneline Concrete Ltd., who gave a two year warranty on their work. I filed my defence on December 2. Now I got a notice of settlement conference for February 9 2027 at 1:30. I think if anyone owes her it's Stoneline, not me. What do I do now?",
+  "stated": {"otherParty": "Grace Whitfield", "servedDate": "November 13,? 2026", "defenceFiled": "filed my defence", "whenHappened": "in July"},
   "neverShown": ["Preparing your Plaintiff's Claim"],
   "claimedAgainst": "12,000" }
 ```
@@ -429,14 +430,14 @@ Page 2's key is in docs/acceptance/answer-key.json.
 ### Story B1: the baseball through the car window, Ottawa (site owner's Chrome test, 10 Dec 2026)
 
 The owner's round of 10 Dec 2026 names this story by its words only: "my neighbor son … shatter my car window … 400 …
-july 13 2026", in Ottawa, the person suing, nothing filed. The full wording is not in the round, so this text is ours,
-built around the owner's own words and spelling; the owner may replace it. Its key in docs/acceptance/answer-key.json
+july 13 2026", in Ottawa, the person suing, nothing filed. The story is the owner's own words and spelling from the
+Chrome run (site owner, 10 Dec 2026). Its key in docs/acceptance/answer-key.json
 holds only what the round's words give: the $400 shown, and the $400 and July 13, 2026 as page 1's facts. Otherwise the
 journeys document's rules apply, and what the story states is never asked.
 
 ```json
 { "id": "B1", "name": "baseball through the car window", "city": "Ottawa", "start": "nothing-filed",
-  "story": "my neighbor son was playing baseball in his backyard and hit the ball over the fence and shatter my car window. it was parked in my driveway. it cost me $400 to replace the window. this happened on july 13 2026. I asked my neighbor to pay for it and he said no. I want the $400 back.",
+  "story": "my neighbor son was playing baseball in hi backyard and he hit the ball and it shatter my car window. i got an estimate and it will cost 400. this happened on july 13 2026. i want him to cover the cost of the window which is 400",
   "stated": {"amount": "\\$?400", "whenHappened": "[Jj]uly 13,? 2026"},
   "neverShown": ["You're being sued", "Defendant (you)"] }
 ```
