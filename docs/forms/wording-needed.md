@@ -551,8 +551,10 @@ No new words. Every blank box reuses an existing reason from `FORM_BOX_WHY` (`cl
 
 ## 16. Forms 20C, 20D, 20E and 20P: the library's descriptions (added 11 Dec 2026)
 
-**Status: needs review. Nothing below is shown until approved;** the library keeps its current text
-(`src/lib/content-library/forms/formSummaries.json`) until then. Each draft gives a summary (one sentence, at most 50
+**Status: APPROVED by the site owner, 11 Dec 2026** (reviewing Lane B report 6: "APPROVED word for word"; every rule
+quote checked against the saved rules), and in the library as approved: each form's summary and
+details below are its `summary` and `details` in `src/lib/content-library/forms/formSummaries.json`, word for word.
+Recorded in `docs/status/needs-review-wording.md` s. 7. *Before approval:* Each draft gives a summary (one sentence, at most 50
 words) and details (at most 150 words), checked as in section 15, against rule 20 and r. 8.01 (8) quoted from
 `docs/sources/corpus/oreg-258-98-small-claims-rules.txt`. No costs consequences.
 
@@ -677,8 +679,10 @@ No new words. Every blank box reuses an existing reason from `FORM_BOX_WHY` (`cl
 
 ## 17. Forms 20H, 20I, 20L, 20M and 20R: the library's descriptions (added 11 Dec 2026)
 
-**Status: needs review. Nothing below is shown until approved;** the library keeps its current text
-(`src/lib/content-library/forms/formSummaries.json`) until then. Each draft gives a summary (one sentence, at most 50
+**Status: APPROVED by the site owner, 11 Dec 2026** (reviewing Lane B report 6: "APPROVED word for word"; every rule
+quote checked against the saved rules, and 20R against its printed form), and in the library as approved: each form's summary and
+details below are its `summary` and `details` in `src/lib/content-library/forms/formSummaries.json`, word for word.
+Recorded in `docs/status/needs-review-wording.md` s. 7. *Before approval:* Each draft gives a summary (one sentence, at most 50
 words) and details (at most 150 words), checked as in section 15, against rules 8.01, 9.03, 20.02, 20.08 and 20.10
 quoted from `docs/sources/corpus/oreg-258-98-small-claims-rules.txt`, and for 20R the form's own printed words. No
 costs consequences.
@@ -762,8 +766,8 @@ costs consequences.
 - **Rule index (owner, 11 Dec 2026):** "(Form 13B)" stays. r. 20.02 (4) governs Form 20L: it is about "the notice of
   default of payment" that r. 20.02 (3) names as Form 20L. The index links a provision that names a form by its title,
   in a rule where an earlier subrule names the form's number, to that form too, quoted whole and checked word for word
-  (branch `forms/rule-index-whole-provision`). With that link, r. 20.02 (4) is one of 20L's rules and its "13" passes
-  `test:form-explanations`. Until that index merges, these details stay a draft and are not put in the library.
+  (branch `forms/rule-index-whole-provision`). With that link (merged in #740), r. 20.02 (4) is one of 20L's rules and its "13"
+  passes `test:form-explanations`. Approved with "(Form 13B)" (owner, 11 Dec 2026).
 - **Sources:**
   - r. 20.02 (3): "The creditor may serve the debtor with a notice of default of payment (Form 20L) in accordance with
     subrule 8.01 (14) and file a copy of it, together with an affidavit of default of payment (Form 20M), if the debtor
