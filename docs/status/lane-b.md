@@ -5,23 +5,211 @@ Lane B builds only the form maps and their explanations (owner's brief, 10 Dec 2
 
 ## Now
 
-- **Job:** building Small Claims maps in the order people reach them. Done and merged: 13A, 15A, 15B, 9B, 11A, 11B, 18A,
-  14A, 14B, 14C, 14D, 1B, 1C, 11.2A, 11.3A, 20C, 20D, 20E, 20P. In CI: 20H, 20I, 20L, 20M, 20R (#739). Then samples
-  for the nine forms mapped before 10 Dec, then Family, then Civil.
-- **Merged:** #729, #730, #731, #736, #737 (20C, 20D, 20E, 20P; `d9a79c62`), #735 (the approved wording of 11 Dec as
-  each form's `details`; `3559b577`, merged by Lane B when green, owner's rule of 11 Dec); all 11 Dec 2026.
-- **In CI:** #739 (20H, 20I, 20L, 20M, 20R and `maps/signerBoxes.ts`). Its s. 17 descriptions are drafts in
-  `docs/forms/wording-needed.md` only; `formSummaries.json` is untouched.
-- **Next, in the owner's order (11 Dec):** #739 when green, then the whole-provision rule index with title links
-  (branch `forms/rule-index-whole-provision`, built and checked locally), then the s. 15 wording (branch
-  `forms/approved-wording-s15`, rebuilt on the index).
-- **Rule index (owner, 11 Dec):** quotes the whole provision; a provision that names a form by its title, in a rule
-  where an earlier subrule names the form's number, is linked too (r. 20.02 (4) and 20L). Title links fill only the
-  places number links leave (at most three quotes a form): 79 links on 56 forms. 20L keeps "(Form 13B)".
-- **Owner decisions, 11 Dec:** wording s. 12 to 15 approved; costs consequences (r. 14.07) never in any form
-  description; every draft gives a summary (50 words) and details (150 words); no Vercel previews on Lane B PRs;
-  a PR whose wording the owner approved word for word merges when green.
-- **Waiting for an owner decision:** wording s. 16 (20C, 20D, 20E, 20P) and s. 17 (20H, 20I, 20L, 20M, 20R).
+- **Job:** Small Claims maps done and merged through 20R: 13A, 15A, 15B, 9B, 11A, 11B, 18A, 14A to 14D, 1B, 1C, 11.2A,
+  11.3A, 20C, 20D, 20E, 20P, 20H, 20I, 20L, 20M, 20R. Next: samples for the nine forms mapped before 10 Dec, then
+  Family, then Civil.
+- **Merged 11 Dec 2026:** #729, #730, #731, #736, #737, #735 (`3559b577`), #739 (`0e411457`), #740 (rule index,
+  `ca31be5d`), #741 (s. 15 wording, `8b199805`). Nothing of Lane B's is open.
+- **Owner decisions, 11 Dec:** wording s. 12 to 15 approved; the index quotes whole provisions and links a rule that
+  names a form by its title where an earlier subrule names its number; costs consequences never in a form
+  description; summary 50 words and details 150; no Vercel previews on Lane B PRs; approved wording merges when green.
+- **Waiting for an owner decision:** wording s. 16 (20C, 20D, 20E, 20P) and s. 17 (20H, 20I, 20L, 20M, 20R; Report 6
+  quotes it in full with each rule whole).
+
+---
+
+# Report 6: Forms 20H, 20I, 20L, 20M and 20R (#739), the rule index (#740), the s. 15 wording (#741), 11 Dec 2026
+
+- **#735** (the approved wording of 11 Dec as each form's details): merged, `3559b5779768c26c1b1778cf27dae17758a45c35`.
+- **#739** (20H, 20I, 20L, 20M, 20R): merged, `0e411457a2edc91f6b2447af6ec368234a78f856`. Checks green: typecheck-and-build
+  (runs `test:form-maps`, 23m36s), changes, browser-regression.
+- **#740** (rule index: whole provisions, and title links): merged, `ca31be5d5a548ed09b01df18217bb7f4ea197c30`. Checks
+  green (typecheck-and-build 23m50s).
+- **#741** (s. 15 wording, 1B, 1C, 11.2A, 11.3A, approved word for word): merged, `8b1998052459517fe5878bde3252f300b2ca5afb`. Checks green (typecheck-and-build 19m59s). The library now holds the approved summary and details for 1B (30 words / 100), 1C (29 / 109), 11.2A (37 / 148), 11.3A (31 / 90).
+
+## Boxes filled and blank (#739)
+
+| Form | Sample | Boxes | Filled | Blank, and why |
+|---|---|---|---|---|
+| 20H Notice of Examination | `docs/forms/samples/20H-T1.pdf` | 27 | 4: creditors, debtors, "The creditor (…) has obtained a judgment against (…)" | 23. Claim number (2), court office (3): not held. Person to be examined and address, judgment date and court, total due and its date (8): by hand. Creditor's address (1): **missing** (T1 has no street). Hearing, clerk's date and signature (9): the court office's |
+| 20I Financial Information Form | `docs/forms/samples/20I-T2.pdf` | 61 | 1: the debtor's name beside the signature (never for a company) | 60. Employers, income, expenses, debts, assets (59): by hand, from the debtor's own records, never from the story. Signature (1) |
+| 20L Notice of Default of Payment | `docs/forms/samples/20L-T1.pdf` | 19 | 4: plaintiffs/creditors, defendants/debtors, "TO:", "you defaulted in your payment(s) to" | 15. Claim number (2), court office (3): not held. Order or proposal and its date (6): by hand. Date (2): on the day. Signature (1). Name, address and phone of who signs (1): **missing** (no street address) |
+| 20M Affidavit of Default of Payment | `docs/forms/samples/20M-T1.pdf` | 81 | 2: plaintiffs/creditors, defendants/debtors (heading only) | 79. Claim number (3), court office (3): not held. Who swears it and the sums (27): by hand (sworn). Default under a proposal or an order (17): by hand if it applies. Swearing blocks (23): on the day. Signatures (6) |
+| 20R Notice of Termination of Garnishment | `docs/forms/samples/20R-T1.pdf` | 21 | 6: creditors, debtors, the debtor's name and address, who signs | 15. Claim number (1), court office (3): not held. Garnishment number and date, garnishee, court location (5): by hand. Debtor's second name and other names (2): optional. Date (2): on the day. Signature (1). Address and phone of who signs (1): **missing** |
+
+## Facts added (`docs/forms/facts-needed.md`, section (k))
+
+`examination.person` (20H: who is examined, and where they live or carry on business); `judgment.date`,
+`judgment.court` (as in (j)); `judgment.totalDue`, `judgment.totalDueDate` (20H, from Form 20P); `paymentDefault.under`,
+`paymentDefault.date` (20L: an order for periodic payment or a proposal in the defence, and its date);
+`garnishment.number`, `garnishment.date`, `garnishee`, `garnishment.court` (20R). Never filled by the site: 20M below its
+heading, 20I beyond the debtor's name, 20H's hearing and the clerk's part.
+
+## The rule index (#740): what the title links add
+
+The rule: a provision that names a form by its title, in a rule where an earlier subrule names the form's number, is
+linked to that form too, quoted whole and checked word for word. Title links fill only the places the number links
+leave, so a form still has at most three quotes on the forms guide (the guide was built for three; uncapped it would
+be 357 links on 87 forms, Civil 60A alone 30). No number link changed. 79 title links on 56 forms:
+
+- **Small Claims (5):** 14A r. 14.01.1 (3); 20B r. 20.05 (2); 20G r. 20.08 (16); 20H r. 8.01 (11); **20L r. 20.02 (4)**.
+- **Civil (52 links, 36 forms):** 2.2G r. 2.2.07 (4); 7B r. 7.03.1 (3), (9); 11A r. 11.02 (2); 18B r. 18.02 (2);
+  30C r. 30.04 (2), (3); 34A r. 34.04 (2), (3); 34B r. 34.04 (5), (6); 34D r. 34.07 (3); 38A r. 38.07 (2), (3);
+  42A r. 42.01 (2); 49D r. 49.12 (2), (3); 51A r. 51.02 (2); 53A r. 53.04 (2), (3); 55F r. 55.06 (9); 60C r. 60.10 (2);
+  60D r. 60.04 (2); 60E r. 60.07 (8.1), (9.1); 60H r. 60.08 (6.1), (6.2); 60I.1 r. 60.08 (15.2); 61E r. 61.07 (1.1), (2);
+  63A r. 63.03 (5), (5.1); 63B r. 63.03 (5.2); 64A r. 64.03 (7); 64E r. 64.03 (15), (16); 64L r. 64.04 (11);
+  74.45 r. 74.18 (8.2); 74.46.1 r. 74.18 (9), (11.1); 74.49.4 r. 74.18 (11.7); 74.1C r. 74.1.03 (2);
+  74.1F r. 74.1.05 (2), (3); 75.1 r. 75.03 (2), (3); 75.3 r. 75.03 (5); 75.4 r. 75.03 (6); 75.10 r. 75.07 (4);
+  75.13 r. 75.08 (3), (4); 76C r. 76.09 (3).
+- **Family (22 links, 15 forms):** 4 r. 4 (11); 17E r. 17 (21); 22 r. 22 (3), (4); 28 r. 5 (7.1); 29A r. 29 (2), (3);
+  29B r. 29 (2), (3); 29D r. 29 (15), (16); 30 r. 30 (2), (5); 32.1 r. 32.1 (3); 34J r. 34 (12), (13); 37 r. 37 (4);
+  37C r. 37 (14); 38 r. 38 (6), (7); 43 r. 43 (8); 43C r. 43 (19).
+
+`test:form-explanations` checks each title link: the quote contains the form's title words, does not name the form's
+number, and an earlier provision of the same rule names the number; a negative control for each, and a check that 20L
+has r. 20.02 (4). With the index, 20L's details keep "(Form 13B)" and pass.
+
+## Wording waiting for the owner: s. 17 (20H, 20I, 20L, 20M, 20R), in full, with each rule quoted whole
+
+Each draft is checked as `test:form-explanations` checks it: summary at most 50 words, details at most 150, every number
+in the form's rule quotes (with the merged index), no "you" or advice word. No costs consequences. Rules are quoted
+whole from `docs/sources/corpus/oreg-258-98-small-claims-rules.txt` (O. Reg. 258/98).
+
+### 20H, Notice of Examination
+
+- **Summary (32 words):** "Issued by the clerk, at the creditor's request, when there is default under an order for the
+  payment or recovery of money, directed to the debtor or another person to be examined."
+- **Details (150 words):** "Issued by the clerk, at the creditor's request, when there is default under an order for the
+  payment or recovery of money, directed to the debtor or another person to be examined. The request is accompanied by
+  an affidavit for enforcement request (Form 20P) and, if the order was made in another territorial jurisdiction, a
+  certificate of judgment (Form 20A). The creditor serves it on the debtor or person to be examined personally or by an
+  alternative to personal service, together with a blank financial information form (Form 20I) if the person to be
+  examined is the debtor and the debtor is an individual. The person served must be prepared to answer questions about
+  matters such as the reason for nonpayment, the debtor's income and property, and the debts owed to and by the debtor.
+  An officer or director of a corporate debtor may be examined on the debtor's behalf."
+- **Rules:**
+  - r. 20.10 (1): "If there is default under an order for the payment or recovery of money, the clerk of a court in the
+    territorial division in which the debtor or other person to be examined resides or carries on business shall, at
+    the creditor's request, issue a notice of examination (Form 20H) directed to the debtor or other person."
+  - r. 20.10 (2): "The creditor's request shall be accompanied by, (a) an affidavit for enforcement request (Form 20P)
+    setting out, (i) the date of the order and the amount awarded, (ii) the territorial division in which the order was
+    made, (iii) the rate of postjudgment interest payable, (iv) the total amount of any payments received since the
+    order was granted, and (v) the amount owing, including postjudgment interest; and (b) a certificate of judgment
+    (Form 20A), if the order was made in another territorial jurisdiction."
+  - r. 8.01 (10): "A notice of examination (Form 20H) shall be served by the creditor on the debtor or person to be
+    examined personally as provided in rule 8.02 or by an alternative to personal service as provided in rule 8.03."
+  - r. 8.01 (11): "If the person to be examined is the debtor and the debtor is an individual, the creditor shall serve
+    the notice of examination on the debtor together with a blank financial information form (Form 20I)."
+  - r. 20.10 (4): "The debtor, any other persons to be examined and any witnesses whose evidence the court considers
+    necessary may be examined in relation to, (a) the reason for nonpayment; (b) the debtor's income and property; (c)
+    the debts owed to and by the debtor; (d) the disposal the debtor has made of any property either before or after
+    the order was made; (e) the debtor's present, past and future means to satisfy the order; (f) whether the debtor
+    intends to obey the order or has any reason for not doing so; and (g) any other matter pertinent to the enforcement
+    of the order."
+  - r. 20.10 (4.1): "A person who is served with a notice of examination shall, (a) inform himself or herself about the
+    matters mentioned in subrule (4) and be prepared to answer questions about them; and (b) in the case of an
+    examination of a debtor who is an individual, complete a financial information form (Form 20I) and, (i) serve it on
+    the creditor requesting the examination, but not file it with the court, and (ii) provide a copy of it to the judge
+    presiding at the examination hearing."
+  - r. 20.10 (5): "An officer or director of a corporate debtor, or, in the case of a debtor that is a partnership or
+    sole proprietorship, the sole proprietor or any partner, may be examined on the debtor's behalf in relation to the
+    matters set out in subrule (4)."
+- **Note for the checker:** the details say "an officer or director of a corporate debtor" and leave out r. 20.10 (5)'s
+  partnership and sole proprietorship words, for the 150-word limit.
+
+### 20I, Financial Information Form
+
+- **Summary (30 words):** "A financial information form that a debtor who is an individual completes for an examination,
+  serving it on the creditor requesting the examination but not filing it with the court."
+- **Details (120 words):** "A financial information form that a debtor who is an individual completes for an examination,
+  serving it on the creditor requesting the examination but not filing it with the court. The debtor also provides a
+  copy of it to the judge presiding at the examination hearing, and brings to the hearing the documents necessary to
+  support the information in it. The creditor serves a blank copy on the debtor together with the notice of
+  examination (Form 20H). The clerk also serves it on a defendant who is an individual together with the notice of a
+  terms of payment hearing; the defendant completes it and serves it on the creditor before the hearing, but does not
+  file it with the court."
+- **Rules:**
+  - r. 20.10 (4.1): as quoted for 20H.
+  - r. 20.10 (4.2): "A debtor required under clause (4.1) (b) to complete a financial information form (Form 20I) shall
+    bring such documents to the examination hearing as are necessary to support the information that he or she
+    provides in the financial information form."
+  - r. 8.01 (11): as quoted for 20H.
+  - r. 9.03 (3): "The plaintiff may dispute the proposal within 20 days after service of the defence by filing with the
+    clerk and serving on the defendant a request to clerk (Form 9B) for a terms of payment hearing before a referee or
+    other person appointed by the court."
+  - r. 9.03 (4.2): "The clerk shall serve a financial information form (Form 20I) on the defendant, together with the
+    notice of hearing, if the defendant is an individual."
+  - r. 9.03 (4.3): "Where a defendant receives a financial information form under subrule (4.2), he or she shall
+    complete it and serve it on the creditor before the hearing, but shall not file it with the court."
+
+### 20L, Notice of Default of Payment
+
+- **Summary (46 words):** "Served on the debtor by the creditor when the debtor fails to make payments under an order for
+  periodic payment, or on the defendant by the plaintiff when the defendant fails to make payment in accordance with a
+  proposal of terms of payment in the defence."
+- **Details (147 words):** "Served on the debtor by the creditor when the debtor fails to make payments under an order for
+  periodic payment, or on the defendant by the plaintiff when the defendant fails to make payment in accordance with a
+  proposal of terms of payment in the defence. For an order for periodic payment, the creditor files a copy of it
+  together with an affidavit of default of payment (Form 20M), and the order terminates on the day that is 15 days
+  after the debtor is served, unless a consent (Form 13B) in which the creditor waives the default is filed within the
+  15-day period. For a proposal the plaintiff did not dispute, the clerk signs judgment for the unpaid balance of the
+  undisputed amount once the plaintiff files an affidavit of default of payment swearing, among other things, that 15
+  days have passed since the notice was served."
+- **Rules:**
+  - r. 20.02 (3): "The creditor may serve the debtor with a notice of default of payment (Form 20L) in accordance with
+    subrule 8.01 (14) and file a copy of it, together with an affidavit of default of payment (Form 20M), if the debtor
+    fails to make payments under an order for periodic payment."
+  - r. 20.02 (4) (linked to 20L by its title, #740): "An order for periodic payment terminates on the day that is 15 days
+    after the creditor serves the debtor with the notice of default of payment, unless a consent (Form 13B) in which the
+    creditor waives the default is filed within the 15-day period."
+  - r. 9.03 (2): "If the plaintiff does not dispute the proposal within the 20-day period referred to in subrule (3), (a)
+    the defendant shall make payment in accordance with the proposal as if it were a court order; (b) the plaintiff may
+    serve a notice of default of payment (Form 20L) on the defendant if the defendant fails to make payment in
+    accordance with the proposal; and (c) the clerk shall sign judgment for the unpaid balance of the undisputed amount
+    on the filing of an affidavit of default of payment (Form 20M) by the plaintiff swearing, (i) that the defendant
+    failed to make payment in accordance with the proposal, (ii) to the amount paid by the defendant and the unpaid
+    balance, and (iii) that 15 days have passed since the defendant was served with a notice of default of payment."
+
+### 20M, Affidavit of Default of Payment
+
+- **Summary (37 words):** "A sworn affidavit of default of payment, filed by a plaintiff or creditor when payments are not
+  made in accordance with a proposal of terms of payment in the defence, or under an order for periodic payment."
+- **Details (132 words):** "A sworn affidavit of default of payment, filed by a plaintiff or creditor when payments are not
+  made in accordance with a proposal of terms of payment in the defence, or under an order for periodic payment. For a
+  proposal the plaintiff did not dispute, the clerk signs judgment for the unpaid balance of the undisputed amount on
+  its filing, with the plaintiff swearing that the defendant failed to make payment in accordance with the proposal, to
+  the amount paid by the defendant and the unpaid balance, and that 15 days have passed since the defendant was served
+  with a notice of default of payment (Form 20L). For an order for periodic payment, the creditor files it together
+  with a copy of the notice of default of payment served on the debtor."
+- **Rules:** r. 9.03 (2) and r. 20.02 (3), as quoted for 20L.
+
+### 20R, Notice of Termination of Garnishment
+
+- **Summary (26 words):** "Served by the creditor on the garnishee and on the clerk immediately once the amount owing under
+  an order that is enforced by garnishment is paid."
+- **Details (73 words):** "Served by the creditor on the garnishee and on the clerk immediately once the amount owing under an
+  order that is enforced by garnishment is paid. It names the garnishee, the court location whose clerk receives it,
+  the date of the notice of garnishment or notice of renewal of garnishment being ended, and the debtor, and tells the
+  garnishee that the garnishment is terminated and not to make any further payments under it."
+- **Rules:**
+  - r. 20.08 (20.2): "Once the amount owing under an order that is enforced by garnishment is paid, the creditor shall
+    immediately serve a notice of termination of garnishment (Form 20R) on the garnishee and on the clerk."
+  - Form 20R (RSCC-20R-E (2019/05), `docs/sources/forms/rscc-20r-e-0519.pdf`), its printed words: "TO (Name of
+    garnishee) AND TO the clerk of the (Name of court location) Small Claims Court: The Notice of Garnishment/Notice of
+    Renewal of Garnishment dated … served on you with respect to the debt of (the debtor) is terminated and you are not
+    to make any further payments under it."
+- **Note for the checker:** the second sentence of the details comes from the form's printed words, not a rule.
+
+## Samples
+
+`docs/forms/samples/20H-T1.pdf` (3 pages; page 3 is the court's instructions), `20I-T2.pdf` (2), `20L-T1.pdf` (2),
+`20M-T1.pdf` (3), `20R-T1.pdf` (1), each with a PNG per page and a row in `docs/forms/samples/INDEX.md`. TEST names only.
+
+## Found, for others
+
+- Lane A (repeated): no step lists Form 1C; the forms guide does not show the `details` field yet (now set for 1B, 1C,
+  11.2A, 11.3A and the seven of #735); the Form 1A tick; the textFit defect on tiny year boxes ("œuvre" with MuPDF,
+  15A, 18A, 20C, 20D, 20E, 20H, 20L; CI runs without MuPDF and passes).
 
 ---
 
