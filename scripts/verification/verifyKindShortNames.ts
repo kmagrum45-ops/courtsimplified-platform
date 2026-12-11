@@ -1,0 +1,129 @@
+/**
+ * THE KIND OF CLAIM IS SHOWN BY THE PART THE STORY NAMES (site owner, 10 Dec 2026, round 3.5; places list
+ * docs/status/places/feat-kind-short-names.md).
+ *
+ * What it checks, as properties:
+ *  1. The text store (copy/kindNames.ts) is the approved draft (docs/status/kind-short-names-approved-10dec.md): every row
+ *     of the draft is in the store with the same parts, every store entry is a row, every id is a library kind, each has
+ *     two parts or more, and a neutral name exists only for a kind in the store.
+ *  2. The reading's value (kindPart.ts kindPartOf): a combined kind and its own part numbers are kept; an unknown kind, a
+ *     side-chosen kind, a number out of range or words instead of numbers are not.
+ *  3. Code checks the reading (readingStated.ts checkedStated): a kindPart whose quote is in the story and whose value is
+ *     valid is kept; a quote not in the story, or an invalid value, is rejected.
+ *  4. The one owner (kindShown.ts kindShownName): the part the reading named; two parts joined; every part named is the
+ *     library name; a part read for ANOTHER kind is not used; no part read is the library name while no neutral name is
+ *     approved; a side-chosen kind by the side the case holds, the library name while the side is not known.
+ *  5. The screens read the owner: the review line (flow/reviewLines.ts) and the Case file's confirmed kind
+ *     (storyLines.ts caseFileKindWords) show the part's name for the same case; claimKindOf's words do too.
+ *  6. (A new copy of the name is caught by test:kind-of-claim-one-owner, which names kindShown.ts as the name's owner.)
+ *  7. Both reading prompts carry THE COMBINED KINDS list (understandCase.ts), one line per kind read from the story.
+ *
+ * Failure it exists to catch: a kind name that mentions things the story never said ("Damage by a drone, ball or sports
+ * equipment" for a baseball through a window), or one screen showing the short name while another shows the library name.
+ *
+ * Run: npm run test:kind-short-names
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { KIND_NEUTRAL_NAMES, KIND_PARTS } from "../../src/lib/case-system/copy/kindNames";
+import { kindPartOf, kindPartsCatalogue } from "../../src/lib/case-system/caseFile/kindPart";
+import { kindShownName, partForSide } from "../../src/lib/case-system/caseFile/kindShown";
+import { checkedStated } from "../../src/lib/case-system/caseFile/readingStated";
+import { claimKindOf, emptyCaseFile, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
+import { caseFileKindWords } from "../../src/lib/case-system/caseFile/storyLines";
+import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
+import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
+import { LIBRARY_MATTER_TYPES } from "../../src/lib/content-library/claimLibrary";
+import { CLAIM_TYPE_PROFILES } from "../../src/lib/case-system/claim-types/catalogue";
+
+const ROOT = path.resolve(__dirname, "../..");
+let failures = 0;
+const check = (ok: boolean, what: string) => {
+  if (!ok) failures += 1;
+  console.log(`${ok ? "PASS" : "FAIL"} ${what}`);
+};
+
+// 1. The store is the approved draft.
+const draft = fs.readFileSync(path.join(ROOT, "docs/status/kind-short-names-approved-10dec.md"), "utf8");
+const rows = new Map<string, string[]>();
+for (const line of draft.split("\n")) {
+  const match = line.match(/^\| ((?:sc|civil|family)-[a-z0-9-]+) \| [^|]+ \| ([^|]+) \|$/);
+  if (!match) continue;
+  const cell = match[2].trim().replace(/\s*\((?:side|by who the other party is|NOTE:[^)]*)\)\s*$/, "");
+  rows.set(match[1], cell.split(" · ").map((part) => part.trim()));
+}
+const library = new Map(CLAIM_TYPES.map((claimType) => [claimType.id, claimType.name]));
+check(rows.size === 122, `the approved draft has 122 split kinds (found ${rows.size})`);
+const notInStore = [...rows.keys()].filter((id) => JSON.stringify(KIND_PARTS[id]?.parts) !== JSON.stringify(rows.get(id)));
+check(notInStore.length === 0, `every approved row is in the store with its parts (${notInStore.join(", ") || "all"})`);
+const notInDraft = Object.keys(KIND_PARTS).filter((id) => !rows.has(id));
+check(notInDraft.length === 0, `every store entry is an approved row (${notInDraft.join(", ") || "all"})`);
+const anywhere = new Set([...LIBRARY_MATTER_TYPES.map((claimType) => claimType.id), ...CLAIM_TYPE_PROFILES.map((profile) => profile.id)]);
+const notKinds = Object.keys(KIND_PARTS).filter((id) => !anywhere.has(id));
+check(notKinds.length === 0, `every store id is a library kind or a claim-type profile (${notKinds.join(", ") || "all"})`);
+const held = Object.keys(KIND_PARTS).filter((id) => library.has(id)).length;
+console.log(`     combined kinds a case can hold: ${held} of ${Object.keys(KIND_PARTS).length} (the rest are Civil and Family library pages and claim-type profiles)`);
+check(Object.values(KIND_PARTS).every((entry) => entry.parts.length >= 2), "every combined kind has two parts or more");
+check(Object.keys(KIND_NEUTRAL_NAMES).every((id) => id in KIND_PARTS), "a neutral name exists only for a combined kind");
+const bySide = Object.entries(KIND_PARTS).filter(([, entry]) => entry.bySide).map(([id]) => id).sort();
+check(JSON.stringify(bySide) === JSON.stringify(["civil-claim-construction-lien", "family-matter-relocation"]), `side-chosen kinds are the lien and relocation (${bySide.join(", ")})`);
+
+// 2. The reading's value.
+const DRONE = "sc-claim-drone-ball-or-sports-equipment";
+const NANNY = "sc-claim-caregiver-or-domestic-worker-unpaid";
+check(JSON.stringify(kindPartOf(`${DRONE}: 2`)) === JSON.stringify({ kind: DRONE, parts: [2] }), "a kind and its part number are kept");
+check(JSON.stringify(kindPartOf(`${NANNY}: 3, 1`)) === JSON.stringify({ kind: NANNY, parts: [1, 3] }), "two part numbers are kept, in order");
+check(kindPartOf("sc-claim-not-a-kind: 1") === null, "an unknown kind is not kept");
+check(kindPartOf("civil-claim-construction-lien: 1") === null, "a side-chosen kind is never read from the story");
+check(kindPartOf(`${DRONE}: 3`) === null && kindPartOf(`${DRONE}: 0`) === null, "a part number out of range is not kept");
+check(kindPartOf(`${DRONE}: ball`) === null && kindPartOf(DRONE) === null, "words instead of numbers are not kept");
+
+// 3. Code checks the reading.
+const STORY = "My neighbour's son hit a baseball through my front window on June 3, 2026. The glass cost $640 to replace.";
+const QUOTE = "hit a baseball through my front window";
+const kept = checkedStated([{ fact: "kindPart", value: `${DRONE}: 2`, quote: QUOTE }], STORY);
+check(kept.kept.length === 1 && kept.kept[0].fact === "kindPart", "a valid kindPart with its quote in the story is kept");
+const notQuoted = checkedStated([{ fact: "kindPart", value: `${DRONE}: 2`, quote: "flew a drone into my window" }], STORY);
+check(notQuoted.kept.length === 0 && notQuoted.rejected[0]?.why === "quote not in the story", "a quote not in the story is rejected");
+const badValue = checkedStated([{ fact: "kindPart", value: `${DRONE}: 5`, quote: QUOTE }], STORY);
+check(badValue.kept.length === 0, "an invalid kindPart value is rejected");
+
+// 4. The one owner.
+const fileOf = (kind: string, extra: Partial<CaseFile> = {}): CaseFile => ({
+  ...emptyCaseFile(),
+  storyText: STORY,
+  claimKind: { state: "answered", value: kind, confirmed: true, source: { kind: "answer", question: "claim-kind" } },
+  ...extra,
+}) as CaseFile;
+const read = (value: string) => ({ readStated: { kindPart: { value, quote: QUOTE } } }) as Partial<CaseFile>;
+const sided = (value: "bringing" | "responding") => ({ side: { state: "answered", value, source: { kind: "answer", question: "side" } } }) as unknown as Partial<CaseFile>;
+check(kindShownName(fileOf(DRONE, read(`${DRONE}: 2`)), DRONE) === "Damage by a ball or sports equipment", "the part the reading named is the name");
+check(kindShownName(fileOf(NANNY, read(`${NANNY}: 1, 2`)), NANNY) === "A nanny unpaid or a caregiver unpaid", "two parts are joined");
+check(kindShownName(fileOf(NANNY, read(`${NANNY}: 1, 2, 3`)), NANNY) === library.get(NANNY), "every part named is the library name");
+check(kindShownName(fileOf(NANNY, read(`${DRONE}: 2`)), NANNY) === library.get(NANNY), "a part read for another kind is not used");
+check(kindShownName(fileOf(DRONE), DRONE) === (KIND_NEUTRAL_NAMES[DRONE] ?? library.get(DRONE)), "no part read: the approved neutral name, else the library name");
+const LIEN = KIND_PARTS["civil-claim-construction-lien"];
+check(partForSide(LIEN, fileOf(DRONE, sided("bringing"))) === "Enforcing a construction lien", "a side-chosen kind, the person bringing the case: the first part");
+check(partForSide(LIEN, fileOf(DRONE, sided("responding"))) === "Fighting a construction lien", "a side-chosen kind, the person responding: the second part");
+check(partForSide(LIEN, fileOf(DRONE)) === null, "a side-chosen kind, side not known: no part (the library name is shown)");
+const WHOLE = "sc-claim-dog-bite-animal-injury";
+check(!library.has(WHOLE) || kindShownName(fileOf(WHOLE), WHOLE) === library.get(WHOLE), "a kind kept whole keeps its library name");
+check(kindShownName(null, "sc-claim-not-a-kind") === null, "an unknown id has no name");
+
+// 5. The screens read the owner.
+const ball = fileOf(DRONE, read(`${DRONE}: 2`));
+const reviewWords = reviewLines(ball).find((line) => line.kind === "slot" && line.fact === "claimKind")?.words ?? "";
+check(reviewWords === "Damage by a ball or sports equipment", `the review page's kind line shows the part ("${reviewWords}")`);
+check(caseFileKindWords(ball) === "Damage by a ball or sports equipment", `the Case file's confirmed kind shows the part ("${caseFileKindWords(ball)}")`);
+check(claimKindOf(ball).words === "Damage by a ball or sports equipment", `claimKindOf's words show the part ("${claimKindOf(ball).words}")`);
+
+// 6. The guard against a new copy of the name is test:kind-of-claim-one-owner (kindShown.ts is its name owner).
+
+// 7. Both reading prompts carry the combined kinds.
+const prompts = fs.readFileSync(path.join(ROOT, "src/lib/case-system/understanding/understandCase.ts"), "utf8");
+check((prompts.match(/kindPartsCatalogue\(\)/g) ?? []).length === 2, "both reading prompts carry THE COMBINED KINDS list");
+const catalogueLines = kindPartsCatalogue().split("\n").length;
+check(catalogueLines === Object.entries(KIND_PARTS).filter(([id, entry]) => library.has(id) && !entry.bySide).length, `one catalogue line per kind read from the story (${catalogueLines})`);
+
+console.log(failures ? `\n${failures} failed` : "\nAll passed");
+process.exit(failures ? 1 : 0);

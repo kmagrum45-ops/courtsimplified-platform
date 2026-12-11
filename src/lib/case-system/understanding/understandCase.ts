@@ -52,6 +52,7 @@ import { ALL_STAGES, findStage, isSpecialStage, pathwayOf, type StagePathway } f
 import { CLAIM_TYPES } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
 import { readFactsCatalogue } from "../caseFile/readingStated";
+import { kindPartsCatalogue } from "../caseFile/kindPart";
 import { adviceCatalogue, isAdviceId, MAX_ADVICE } from "../results/lawAdvice";
 import { todayInOntario } from "../dates";
 import { factLinesForAi, savedCaseContextForAi } from "../caseFile/aiContext/savedCase";
@@ -765,6 +766,7 @@ function reasonUserPrompt(story: string, chosenCourt?: RetrievalCourt | null): s
     `TODAY: ${todayInOntario()}`,
     `THE SITE'S STEP MAP (choose "step" from the list for your main court):\n${stepCatalogue()}`,
     `THE SITE'S SMALL CLAIMS KINDS OF CLAIM (choose "kinds" from this list):\n${kindCatalogue()}`,
+    `THE COMBINED KINDS (for the "kindPart" fact):\n${kindPartsCatalogue()}`,
     `THE SITE'S FACT LIST ("stated" facts, by id):\n${readFactsCatalogue()}`,
     `THE SITE'S CHECKED LAW LIST FOR SMALL CLAIMS (choose "advice" from this list):\n${adviceCatalogue()}`,
     `THEIR WORDS:\n${story}`,
@@ -781,7 +783,7 @@ function intakeUserPrompt(story: string, chosenCourt?: RetrievalCourt | null): s
   // Today's date, so a date the story fixes from another ("the day before", "last Tuesday") can be worked out (owner's
   // note of 9 Dec 2026: the reading understands the story as a person does; the intake message had no date). The second
   // return that followed here could never run and is deleted.
-  return `INITIAL INTAKE. TODAY: ${todayInOntario()}\nTHEIR WORDS:\n${story}\nTheir provisional court choice: ${chosenCourt ?? "unknown"}\n\nTHE SITE'S SMALL CLAIMS KINDS OF CLAIM (choose "kinds" from this list):\n${kindCatalogue()}\n\nTHE SITE'S FACT LIST ("stated" facts, by id):\n${readFactsCatalogue()}`;
+  return `INITIAL INTAKE. TODAY: ${todayInOntario()}\nTHEIR WORDS:\n${story}\nTheir provisional court choice: ${chosenCourt ?? "unknown"}\n\nTHE SITE'S SMALL CLAIMS KINDS OF CLAIM (choose "kinds" from this list):\n${kindCatalogue()}\n\nTHE COMBINED KINDS (for the "kindPart" fact):\n${kindPartsCatalogue()}\n\nTHE SITE'S FACT LIST ("stated" facts, by id):\n${readFactsCatalogue()}`;
 }
 
 /**

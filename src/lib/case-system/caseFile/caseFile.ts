@@ -40,7 +40,7 @@ import { userStory } from "../userStory";
 import { situationAnswers, situationOf, situationOfCase, firstPageOf, stepFromSituation, SERVED_DATE_QUESTION, JUST_SERVED, nothingFiled, somethingFiled } from "../situation/situation";
 import { isKindOfClaim, kindFromStory, storyQuoteFor, wordsInStory } from "../intake/claimKind";
 import { CLAIM_TYPES } from "../intake/claimTypes";
-import { kindForSide } from "../intake/roleView";
+import { kindShownName } from "./kindShown";
 import { chatQuestionOf, chatSentencesFor, factOfAskedText, factsOfQuestion } from "./factsOfQuestion";
 import { formatAmount, parseRecordedAmount } from "../format/recordedAmount";
 import { isRealIsoDate } from "../dates";
@@ -1293,9 +1293,10 @@ const kindName = (id: string) => CLAIM_TYPES.find((claimType) => claimType.id ==
 /**
  * The kind's name as this person reads it: for a person being sued, the name of the view their side is shown
  * (roleView.ts kindForSide: the defendant-side kind, or the generic view for a person who has been served), never the
- * name written for the person suing ("A homeowner will not pay the contractor"; site owner, 14 Nov 2026).
+ * name written for the person suing ("A homeowner will not pay the contractor"; site owner, 14 Nov 2026). A combined kind
+ * by the part the story names (kindShown.ts kindShownName, the one owner of the shown name; site owner, 10 Dec 2026).
  */
-const kindNameForSide = (file: CaseFile, id: string) => kindName(kindForSide(id, respondsToTheCase(file)).kindId ?? id) ?? kindName(id);
+const kindNameForSide = (file: CaseFile, id: string) => kindShownName(file, id) ?? kindName(id);
 
 /**
  * THE KIND OF CLAIM, AS THE CASE FILE HOLDS IT: every screen, card, checklist and AI prompt that

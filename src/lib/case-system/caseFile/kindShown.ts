@@ -1,0 +1,50 @@
+/**
+ * THE KIND OF CLAIM'S SHOWN NAME, THE ONE OWNER (site owner, 10 Dec 2026, round 3.5). Every screen that shows the kind the
+ * case holds reads it here: the Case file and the Overview (caseFile.ts claimKindOf), the confirmed kind on the Case file
+ * (storyLines.ts caseFileKindWords), the review page (flow/reviewLines.ts) and the Overview's chosen kind
+ * (IntelligenceOverviewPanel.tsx). Lists to choose a kind from keep every kind's full library name.
+ *
+ * In order: the kind as this side reads it (roleView.ts kindForSide); a combined kind (copy/kindNames.ts) by the part the
+ * AI reading named, read through storyReadOf (the one reading) and checked by kindPart.ts and readingStated.ts; a
+ * side-chosen kind by the person's side; else the approved neutral name; else the library name, unchanged. Display only:
+ * the kind id and the library entry are never changed.
+ */
+import { CLAIM_TYPES } from "../intake/claimTypes";
+import { kindForSide } from "../intake/roleView";
+import { KIND_NEUTRAL_NAMES, KIND_PARTS, type KindParts } from "../copy/kindNames";
+import { storyReadOf } from "../flow/storyStated";
+import { kindPartOf } from "./kindPart";
+import { bringsTheCase, respondsToTheCase, type CaseFile } from "./caseFile";
+
+const libraryName = (id: string) => CLAIM_TYPES.find((claimType) => claimType.id === id)?.name ?? null;
+
+/** A side-chosen kind by the side the case holds: the first part for the person bringing the case, the second for the
+ * person responding; null while the side is not known. */
+export function partForSide(entry: KindParts, file: CaseFile | null | undefined): string | null {
+  if (!file) return null;
+  return respondsToTheCase(file) ? entry.parts[1] ?? null : bringsTheCase(file) ? entry.parts[0] ?? null : null;
+}
+
+/** Several named parts in one line: "A nanny unpaid or a caregiver unpaid"; every part named is the library name. */
+function partsLine(names: string[], all: number, library: string): string {
+  if (names.length >= all) return library;
+  return names.map((name, index) => (index === 0 ? name : name.charAt(0).toLowerCase() + name.slice(1))).join(" or ");
+}
+
+/**
+ * The name shown for a kind this case holds or is offered. `asSide` false keeps the kind the person picked (a confirmed
+ * kind is shown by its own name, never the other side's view: storyLines.ts caseFileKindWords). Null for an unknown id.
+ */
+export function kindShownName(file: CaseFile | null | undefined, kindId: string, asSide = true): string | null {
+  const responding = file ? respondsToTheCase(file) : false;
+  const sideId = asSide ? kindForSide(kindId, responding).kindId ?? kindId : kindId;
+  const shownId = libraryName(sideId) ? sideId : kindId;
+  const library = libraryName(shownId);
+  if (!library) return null;
+  const entry = KIND_PARTS[shownId];
+  if (!entry) return library;
+  if (entry.bySide) return partForSide(entry, file) ?? library;
+  const read = kindPartOf(storyReadOf(file ?? null).kindPart?.value);
+  if (read && read.kind === shownId) return partsLine(read.parts.map((part) => entry.parts[part - 1]), entry.parts.length, library);
+  return KIND_NEUTRAL_NAMES[shownId] ?? library;
+}

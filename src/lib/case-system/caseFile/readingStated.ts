@@ -28,6 +28,7 @@ import { sentences } from "../sentences";
 import { fitsFactType } from "./factTypes";
 import type { CaseFile } from "./caseFile";
 import { storyReadOf } from "../flow/storyStated";
+import { kindPartOf } from "./kindPart";
 
 /** The facts the reading reads, by registry id, each with its value type (factTypes.ts) and what it means for the model. */
 export const READ_FACTS = {
@@ -71,8 +72,11 @@ export const READ_FACTS = {
   // "Nick", a witness, for Rebecca in 11). Names reach the model only as labels ("[name 1]") and are put back in what it
   // returns, so the model chooses WHO, by label, and code keeps the name only when the story writes it word for word.
   otherParty: { type: "name", means: "who the person's case is against, or who is suing them: their name or the company's name exactly as written in the message (a label in square brackets such as [name 1] is a name: copy it exactly); never a relationship word like 'my ex' or 'my landlord', never a witness, never the person themselves" },
+  // The part of a combined kind the story names (site owner, 10 Dec 2026, round 3.5): shown by caseFile/kindShown.ts as the
+  // kind's name ("Damage by a ball or sports equipment", never drones for a baseball). Checked by kindPart.ts kindPartOf.
+  kindPart: { type: "choice", means: "only when the kind of claim that fits is one of THE COMBINED KINDS in the message (for a person being sued, a \"Being sued\" kind) and the story names which of its parts it is: the kind id, a colon and the part number or numbers from that list (for example \"sc-claim-drone-ball-or-sports-equipment: 2\"); the quote is the story's words naming it" },
   // (The facts are the registry's, plus one applicability fact the catalogue's conditions read: catalogueConditions.ts.)
-} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "rightCourtLocation", { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
+} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "rightCourtLocation" | "kindPart", { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
@@ -414,6 +418,8 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     // Person or company (decision 2, 9 Dec 2026): "person" or "company", and the quote shows it the way the owner set out (a
     // pronoun for a person; a business word or suffix for a company).
     if (id === "otherPartyKind" && !kindShownBy(words, said)) { rejected.push({ fact: id, why: "the quote does not show the answer" }); continue; }
+    // The part of a combined kind: a combined kind read from the story, with its own part numbers (kindPart.ts).
+    if (id === "kindPart" && !kindPartOf(words)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
     if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     kept.push({ fact: id as ReadFact, value: words, quote: said });
   }

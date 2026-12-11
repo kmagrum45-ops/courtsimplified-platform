@@ -313,6 +313,9 @@ export const TYPES_GAPS_6: ClaimType[] = [
   },
   // -------------------------------------------------------------------------
   {
+    // The id is historical: this kind is about lawyers and licensed paralegals only (its name and content). It is kept
+    // because saved cases hold it (site owner, 10 Dec 2026); immigration consultants are on the later list, as their own
+    // kind once their law is saved. Shown as "A lawyer's fee" or "A paralegal's fee" (copy/kindNames.ts).
     id: "sc-claim-immigration-consultant-or-paralegal-fee",
     name: "A lawyer's or paralegal's fee",
     broughtBy:
