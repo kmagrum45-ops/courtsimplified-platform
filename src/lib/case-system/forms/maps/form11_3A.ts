@@ -16,18 +16,16 @@
  * Pure. States no law.
  */
 import { partyName, type Party } from "../../parties/parties";
-import type { FormContext, FormMapDefinition } from "../formMap";
-import { addressLine } from "../formContext";
+import type { FormMapDefinition } from "../formMap";
 import { blank, courtOfficeDetailBox, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
-import { signerBlank } from "./offerBoxes";
+import { ownNameBox, ownAddressPhoneBox } from "./signerBoxes";
 
 const P = "form1[0].page1[0].body[0].";
 const CLAIM_NUMBER = "the claim number (court file number)";
 const WHICH_DEFENDANTS = "which defendants who did not file a defence the claim is discontinued against (the plaintiff's decision): each one's last name or company name, and first, second and third names";
 
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
-const you = (ctx: FormContext): Party | undefined => ctx.yours.find((party) => party.you);
 const defendantBlock = (n: number) => ["lastName", "firstName", "secondName", "knownas"].map((box) => `${P}pg1[0].defendantList[0].def${n}[0].${box}[0]`);
 
 export const FORM_11_3A: FormMapDefinition = {
@@ -55,16 +53,7 @@ export const FORM_11_3A: FormMapDefinition = {
     // ---- The foot: the date, the signature, and the name, address and phone of the party (or by hand, a representative)
     ...each([`${P}pg1[0].Day[0]`, `${P}pg1[0].year[0]`], blank(FORM_BOX_WHY.writtenOnTheDay)),
     [`${P}pg1[0].sig1[0]`]: blank(FORM_BOX_WHY.signedByHand),
-    [`${P}pg1[0].secondName[0]`]: {
-      kind: "fill", fact: "the person's own name (parties: you)",
-      read: (ctx) => { const person = you(ctx); return person ? partyName(person) || null : null; },
-      missing: { what: "your name", addAt: "parties" }, blankWhen: signerBlank,
-    },
-    [`${P}pg1[0].addr[0].addrlines[0]`]: {
-      kind: "fill", fact: "the person's own street address and phone (parties: you)",
-      // Only a whole address: a city alone would read as the person's full address on the form (as on Form 13A).
-      read: (ctx) => { const person = you(ctx); if (!person || !(person.details.street ?? "").trim()) return null; return [addressLine(person), (person.details.phone ?? "").trim()].filter(Boolean).join(", "); },
-      missing: { what: "your street address", addAt: "parties" }, blankWhen: signerBlank,
-    },
+    [`${P}pg1[0].secondName[0]`]: ownNameBox(),
+    [`${P}pg1[0].addr[0].addrlines[0]`]: ownAddressPhoneBox,
   },
 };

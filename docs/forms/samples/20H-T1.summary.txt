@@ -1,0 +1,16 @@
+small-claims/20H filled from story T1. Closest: T1, the person suing one defendant, once judgment is given and unpaid. plaintiff:default-judgment-signed, plaintiff:judgment-in-my-favour-unpaid and plaintiff:debtor-examination list Form 20H (r. 20.10 (1)).
+
+Boxes: 27; filled 4; blank or missing 23.
+
+Filled:
+- "Creditor(s)": "TEST Alex Moreau"
+- "Debtor(s)": "TEST Jordan Pell"
+- "Name of creditor": "TEST Alex Moreau"
+- "Name of debtor": "TEST Jordan Pell"
+
+Blank, by reason:
+- The claim number is not held in the case record yet. Fill it in by hand. (2): "Claim Number, page 1", "Claim Number, page 2"
+- The court office is not held in the case record yet. Fill it in by hand. (3): "Name of Small Claims Court", "Small Claims Court Address", "Small Claims Court Phone number"
+- Fill in by hand. (8): "Name of person to be examined", "Address of person to be examined", "Date (day and month) - judgement obtained", "Year (yy) - judgement obtained", "Name of court where judgment was made", "Total (0.00)", "Date (day and month)", "Year (yy)"
+- Missing: the creditor's street address (added at: parties) (1): "Address of creditor"
+- For the court office. (9): "Date (day and month) - examination hearing", "Year (yy) - examination hearing", "Time - examination hearing", "by videoconference", "in person", "Videoconference details or address of court location and courtroom number, as applicable", "Date (day and month) - Signature of clerk", "Year (yy) - Signature of clerk", "Signature of clerk"

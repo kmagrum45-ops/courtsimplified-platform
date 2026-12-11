@@ -15,9 +15,10 @@
  * Pure. States no law.
  */
 import { partyName, type Party } from "../../parties/parties";
-import type { FormContext, FormMapDefinition } from "../formMap";
+import type { FormMapDefinition } from "../formMap";
 import { blank, courtOfficeDetailBox, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
+import { ownNameBox } from "./signerBoxes";
 
 const CLAIM_NUMBER = "the claim number (court file number)";
 const REQUEST = "what the person asks the clerk to do: the person's own choice, ticked by hand";
@@ -31,9 +32,6 @@ const claimNumber = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
 
 /** The person using the site: the party the record marks as them. */
-const you = (ctx: FormContext): Party | undefined => ctx.yours.find((party) => party.you);
-const hasRepresentative = (ctx: FormContext) => Boolean((you(ctx)?.details.repName ?? "").trim());
-const signerBlank = (ctx: FormContext): string | null => (!ctx.sideKnown || hasRepresentative(ctx) ? FORM_BOX_WHY.fillByHand : null);
 
 export const FORM_9B: FormMapDefinition = {
   id: "small-claims/9B",
@@ -56,11 +54,7 @@ export const FORM_9B: FormMapDefinition = {
     // "TO THE CLERK OF THE (Name of Small Claims Court location) SMALL CLAIMS COURT"
     [`${P}Between[0].nameOfsmallclaims[0]`]: courtOfficeNameBox(FORM_BOX_WHY.courtOfficeNotHeld),
     // "My name is (Name of party/representative)"
-    [`${P}Between[0].requestingParty[0]`]: {
-      kind: "fill", fact: "the person's own name (parties: you)",
-      read: (ctx) => { const person = you(ctx); return person ? partyName(person) || null : null; },
-      missing: { what: "your name", addAt: "parties" }, blankWhen: signerBlank,
-    },
+    [`${P}Between[0].requestingParty[0]`]: ownNameBox(),
 
     // ---- Page 1: the requests, one tick box each (positions: note in default; assessment hearing; terms of payment
     // hearing; trial; accept payment into court, then its three grounds and the legislation line)

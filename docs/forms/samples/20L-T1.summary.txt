@@ -1,0 +1,17 @@
+small-claims/20L filled from story T1. Closest: T1, the person suing one defendant, if the defendant proposes terms of payment and then misses a payment. plaintiff:defence-filed lists Form 20L (r. 9.03 (2), 20.02 (3)).
+
+Boxes: 19; filled 4; blank or missing 15.
+
+Filled:
+- "Plaintiff(s)/Creditor(s)": "TEST Alex Moreau"
+- "Defendant(s)/Debtor(s)": "TEST Jordan Pell"
+- "Name of defendant(s)/debtor(s)": "TEST Jordan Pell"
+- "Name of plaintiff(s)/creditor(s)": "TEST Alex Moreau"
+
+Blank, by reason:
+- The claim number is not held in the case record yet. Fill it in by hand. (2): "Claim Number", "Claim Number - page 2"
+- The court office is not held in the case record yet. Fill it in by hand. (3): "Small Claims Court", "Address of Small Claims Court", "Phone number of Small Claims Court"
+- Fill in by hand. (6): "under an order for periodic payment", "Date of order - day and month", "Date of order - year (00)", "under a proposal of terms of payment", "Date of proposal - day and month", "Date of proposal - year (00)"
+- Written by hand on the day you sign. (2): "Date of signature - day and month", "Date of signature - year (00)"
+- Signed by hand. (1): "Signature of plaintiffcreditor or representative"
+- Missing: your name and street address (added at: parties) (1): "Name, address and phone number of plaintiff/creditor or representative"

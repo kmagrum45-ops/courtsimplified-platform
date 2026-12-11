@@ -673,3 +673,148 @@ words) and details (at most 150 words), checked as in section 15, against rule 2
 
 No new words. Every blank box reuses an existing reason from `FORM_BOX_WHY` (`claimNumberNotHeld`,
 `courtOfficeNotHeld`, `fillByHand`, `fillByHandIfItApplies`, `writtenOnTheDay`, `signedByHand`, `forTheCourtOffice`).
+
+## 17. Forms 20H, 20I, 20L, 20M and 20R: the library's descriptions (added 11 Dec 2026)
+
+**Status: needs review. Nothing below is shown until approved;** the library keeps its current text
+(`src/lib/content-library/forms/formSummaries.json`) until then. Each draft gives a summary (one sentence, at most 50
+words) and details (at most 150 words), checked as in section 15, against rules 8.01, 9.03, 20.02, 20.08 and 20.10
+quoted from `docs/sources/corpus/oreg-258-98-small-claims-rules.txt`, and for 20R the form's own printed words. No
+costs consequences.
+
+### 20H, Notice of Examination: incomplete (what goes with the request, the financial information form, what is asked, who may be examined)
+
+- **Current:** "Issued by the clerk at a creditor's request, when there is default under an order to pay money, directed
+  to the debtor or another person to be examined. The creditor serves it personally or by an alternative to personal
+  service."
+- **Summary (draft, 32 words):** "Issued by the clerk, at the creditor's request, when there is default under an order
+  for the payment or recovery of money, directed to the debtor or another person to be examined."
+- **Details (draft, 150 words):** "Issued by the clerk, at the creditor's request, when there is default under an order
+  for the payment or recovery of money, directed to the debtor or another person to be examined. The request is
+  accompanied by an affidavit for enforcement request (Form 20P) and, if the order was made in another territorial
+  jurisdiction, a certificate of judgment (Form 20A). The creditor serves it on the debtor or person to be examined
+  personally or by an alternative to personal service, together with a blank financial information form (Form 20I) if
+  the person to be examined is the debtor and the debtor is an individual. The person served must be prepared to
+  answer questions about matters such as the reason for nonpayment, the debtor's income and property, and the debts
+  owed to and by the debtor. An officer or director of a corporate debtor may be examined on the debtor's behalf."
+- **Sources:**
+  - r. 20.10 (1): "If there is default under an order for the payment or recovery of money, the clerk of a court in
+    the territorial division in which the debtor or other person to be examined resides or carries on business shall,
+    at the creditor's request, issue a notice of examination (Form 20H) directed to the debtor or other person."
+  - r. 20.10 (2): "The creditor's request shall be accompanied by, (a) an affidavit for enforcement request (Form 20P)
+    setting out, … and (b) a certificate of judgment (Form 20A), if the order was made in another territorial
+    jurisdiction."
+  - r. 8.01 (10): "A notice of examination (Form 20H) shall be served by the creditor on the debtor or person to be
+    examined personally as provided in rule 8.02 or by an alternative to personal service as provided in rule 8.03."
+  - r. 8.01 (11): "If the person to be examined is the debtor and the debtor is an individual, the creditor shall serve
+    the notice of examination on the debtor together with a blank financial information form (Form 20I)."
+  - r. 20.10 (4): "The debtor, any other persons to be examined and any witnesses whose evidence the court considers
+    necessary may be examined in relation to, (a) the reason for nonpayment; (b) the debtor's income and property;
+    (c) the debts owed to and by the debtor; …"; r. 20.10 (4.1) (a): a person served "shall, (a) inform himself or
+    herself about the matters mentioned in subrule (4) and be prepared to answer questions about them".
+  - r. 20.10 (5): "An officer or director of a corporate debtor, … may be examined on the debtor's behalf in relation to
+    the matters set out in subrule (4)."
+
+### 20I, Financial Information Form: incomplete (the supporting documents, and the terms of payment hearing)
+
+- **Current:** "A form an individual debtor completes for an examination, serving it on the creditor but not filing it
+  with the court, and giving a copy to the judge. The clerk also serves it on an individual defendant with a notice of
+  hearing."
+- **Summary (draft, 30 words):** "A financial information form that a debtor who is an individual completes for an
+  examination, serving it on the creditor requesting the examination but not filing it with the court."
+- **Details (draft, 120 words):** "A financial information form that a debtor who is an individual completes for an
+  examination, serving it on the creditor requesting the examination but not filing it with the court. The debtor also
+  provides a copy of it to the judge presiding at the examination hearing, and brings to the hearing the documents
+  necessary to support the information in it. The creditor serves a blank copy on the debtor together with the notice
+  of examination (Form 20H). The clerk also serves it on a defendant who is an individual together with the notice of
+  a terms of payment hearing; the defendant completes it and serves it on the creditor before the hearing, but does
+  not file it with the court."
+- **Sources:**
+  - r. 20.10 (4.1) (b): "in the case of an examination of a debtor who is an individual, complete a financial
+    information form (Form 20I) and, (i) serve it on the creditor requesting the examination, but not file it with the
+    court, and (ii) provide a copy of it to the judge presiding at the examination hearing."
+  - r. 20.10 (4.2): "A debtor required under clause (4.1) (b) to complete a financial information form (Form 20I) shall
+    bring such documents to the examination hearing as are necessary to support the information that he or she
+    provides in the financial information form."
+  - r. 8.01 (11): as for 20H.
+  - r. 9.03 (3): "… a request to clerk (Form 9B) for a terms of payment hearing …"; r. 9.03 (4.2): "The clerk shall
+    serve a financial information form (Form 20I) on the defendant, together with the notice of hearing, if the
+    defendant is an individual."; r. 9.03 (4.3): "Where a defendant receives a financial information form under
+    subrule (4.2), he or she shall complete it and serve it on the creditor before the hearing, but shall not file it
+    with the court."
+
+### 20L, Notice of Default of Payment: incomplete (what follows a default under each)
+
+- **Current:** "Served by a creditor or plaintiff on a debtor or defendant who fails to make payments as required under
+  a payment proposal or an order for periodic payment."
+- **Summary (draft, 46 words):** "Served on the debtor by the creditor when the debtor fails to make payments under an
+  order for periodic payment, or on the defendant by the plaintiff when the defendant fails to make payment in
+  accordance with a proposal of terms of payment in the defence."
+- **Details (draft, 147 words):** "Served on the debtor by the creditor when the debtor fails to make payments under an
+  order for periodic payment, or on the defendant by the plaintiff when the defendant fails to make payment in
+  accordance with a proposal of terms of payment in the defence. For an order for periodic payment, the creditor files
+  a copy of it together with an affidavit of default of payment (Form 20M), and the order terminates on the day that
+  is 15 days after the debtor is served, unless a consent (Form 13B) in which the creditor waives the default is filed
+  within the 15-day period. For a proposal the plaintiff did not dispute, the clerk signs judgment for the unpaid
+  balance of the undisputed amount once the plaintiff files an affidavit of default of payment swearing, among other
+  things, that 15 days have passed since the notice was served."
+- **Rule index (owner, 11 Dec 2026):** "(Form 13B)" stays. r. 20.02 (4) governs Form 20L: it is about "the notice of
+  default of payment" that r. 20.02 (3) names as Form 20L. The index links a provision that names a form by its title,
+  in a rule where an earlier subrule names the form's number, to that form too, quoted whole and checked word for word
+  (branch `forms/rule-index-whole-provision`). With that link, r. 20.02 (4) is one of 20L's rules and its "13" passes
+  `test:form-explanations`. Until that index merges, these details stay a draft and are not put in the library.
+- **Sources:**
+  - r. 20.02 (3): "The creditor may serve the debtor with a notice of default of payment (Form 20L) in accordance with
+    subrule 8.01 (14) and file a copy of it, together with an affidavit of default of payment (Form 20M), if the debtor
+    fails to make payments under an order for periodic payment."
+  - r. 20.02 (4): "An order for periodic payment terminates on the day that is 15 days after the creditor serves the
+    debtor with the notice of default of payment, unless a consent (Form 13B) in which the creditor waives the default
+    is filed within the 15-day period."
+  - r. 9.03 (2): "If the plaintiff does not dispute the proposal within the 20-day period referred to in subrule (3),
+    (a) the defendant shall make payment in accordance with the proposal as if it were a court order; (b) the plaintiff
+    may serve a notice of default of payment (Form 20L) on the defendant if the defendant fails to make payment in
+    accordance with the proposal; and (c) the clerk shall sign judgment for the unpaid balance of the undisputed amount
+    on the filing of an affidavit of default of payment (Form 20M) by the plaintiff swearing, (i) that the defendant
+    failed to make payment in accordance with the proposal, (ii) to the amount paid by the defendant and the unpaid
+    balance, and (iii) that 15 days have passed since the defendant was served with a notice of default of payment."
+
+### 20M, Affidavit of Default of Payment: incomplete (what the plaintiff swears, and what the creditor files it with)
+
+- **Current:** "A sworn statement filed when payments were not made as required under a payment proposal or an order for
+  periodic payment. For a proposal, it states the amount paid and the unpaid balance."
+- **Summary (draft, 37 words):** "A sworn affidavit of default of payment, filed by a plaintiff or creditor when payments
+  are not made in accordance with a proposal of terms of payment in the defence, or under an order for periodic
+  payment."
+- **Details (draft, 132 words):** "A sworn affidavit of default of payment, filed by a plaintiff or creditor when payments
+  are not made in accordance with a proposal of terms of payment in the defence, or under an order for periodic
+  payment. For a proposal the plaintiff did not dispute, the clerk signs judgment for the unpaid balance of the
+  undisputed amount on its filing, with the plaintiff swearing that the defendant failed to make payment in accordance
+  with the proposal, to the amount paid by the defendant and the unpaid balance, and that 15 days have passed since the
+  defendant was served with a notice of default of payment (Form 20L). For an order for periodic payment, the creditor
+  files it together with a copy of the notice of default of payment served on the debtor."
+- **Sources:** r. 9.03 (2) and r. 20.02 (3), as quoted for 20L.
+
+### 20R, Notice of Termination of Garnishment: incomplete (what it says)
+
+- **Current:** "Served by a creditor on the garnishee and the clerk once the amount owing under an order enforced by
+  garnishment is paid."
+- **Summary (draft, 26 words):** "Served by the creditor on the garnishee and on the clerk immediately once the amount
+  owing under an order that is enforced by garnishment is paid."
+- **Details (draft, 73 words):** "Served by the creditor on the garnishee and on the clerk immediately once the amount
+  owing under an order that is enforced by garnishment is paid. It names the garnishee, the court location whose clerk
+  receives it, the date of the notice of garnishment or notice of renewal of garnishment being ended, and the debtor,
+  and tells the garnishee that the garnishment is terminated and not to make any further payments under it."
+- **Sources:**
+  - r. 20.08 (20.2): "Once the amount owing under an order that is enforced by garnishment is paid, the creditor shall
+    immediately serve a notice of termination of garnishment (Form 20R) on the garnishee and on the clerk."
+  - Form 20R (RSCC-20R-E (2019/05), `docs/sources/forms/rscc-20r-e-0519.pdf`), its printed words: "TO (Name of
+    garnishee) AND TO the clerk of the (Name of court location) Small Claims Court: The Notice of Garnishment/Notice of
+    Renewal of Garnishment dated … served on you with respect to the debt of (the debtor) is terminated and you are not
+    to make any further payments under it."
+
+### The reasons beside the blank boxes of 20H, 20I, 20L, 20M and 20R
+
+No new words. Every blank box reuses an existing reason from `FORM_BOX_WHY` (`claimNumberNotHeld`,
+`courtOfficeNotHeld`, `fillByHand`, `fillByHandIfItApplies`, `writtenOnTheDay`, `signedByHand`, `forTheCourtOffice`),
+and 20I's name box for a company reuses "Not used for a company." (the words Form 11B's debtor boxes already show,
+`enforcementBoxes.ts`).

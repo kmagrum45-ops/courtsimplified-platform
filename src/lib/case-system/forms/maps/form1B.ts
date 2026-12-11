@@ -15,10 +15,10 @@
  * Pure. States no law.
  */
 import { partyName, type Party } from "../../parties/parties";
-import type { BoxEntry, FormContext, FormMapDefinition } from "../formMap";
+import type { BoxEntry, FormMapDefinition } from "../formMap";
 import { blank, courtOfficeDetailBox, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
-import { signerBlank } from "./offerBoxes";
+import { ownNameBox, signerBlank } from "./signerBoxes";
 import { knownSideOf } from "../../caseFile/caseFile";
 import { sideWordsOf } from "../../caseFile/sideWords";
 
@@ -31,7 +31,6 @@ const REASONS = "why the request is being made, in the person's own words";
 
 const claimNumber = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
-const you = (ctx: FormContext): Party | undefined => ctx.yours.find((party) => party.you);
 
 /** "I am a … in this case": the person's side in the court's own word, from the side's one owner (caseFile/side.ts order,
  *  read by knownSideOf; words from sideWordsOf), lower case as the form prints its hint. Shared with Form 1C. */
@@ -63,11 +62,7 @@ export const FORM_1B: FormMapDefinition = {
     "Name of Small Claims Court location": courtOfficeNameBox(FORM_BOX_WHY.courtOfficeNotHeld),
 
     // ---- Page 1: "My name is … I am a … in this case", when the person makes the request themselves
-    "Name of requesting person": {
-      kind: "fill", fact: "the person's own name (parties: you)",
-      read: (ctx) => { const person = you(ctx); return person ? partyName(person) || null : null; },
-      missing: { what: "your name", addAt: "parties" }, blankWhen: signerBlank,
-    },
+    "Name of requesting person": ownNameBox(),
     "Indicate plaintiff, defendant, or representative": SIDE_WORD_BOX,
 
     // ---- Page 1: the hearing, and whose attendance is to change and how

@@ -17,10 +17,10 @@
  *
  * Pure. States no law.
  */
-import { partyName, type Party } from "../../parties/parties";
 import type { FormContext, FormMapDefinition } from "../formMap";
 import { blank, courtOfficeDetailBox, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
+import { ownNameBox, partyBlank } from "./signerBoxes";
 import { partyBoxes } from "../partyBoxes";
 
 const CLAIM_NUMBER = "the claim number (court file number)";
@@ -37,7 +37,6 @@ const CONSENTING = "each consenting party's name, the date and their signature, 
 const claimNumber = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
 const plaintiff = (ctx: FormContext) => ctx.plaintiffs[0];
 const defendant = (ctx: FormContext) => ctx.defendants[0];
-const you = (ctx: FormContext): Party | undefined => ctx.yours.find((party) => party.you);
 
 export const FORM_11_2A: FormMapDefinition = {
   id: "small-claims/11.2A",
@@ -69,11 +68,7 @@ export const FORM_11_2A: FormMapDefinition = {
     }, defendant, "defendants[0]", "the defendant", false),
 
     // ---- Page 2: "THIS REQUEST IS FILED BY (Name of party)", and the three statements
-    "Name of party": {
-      kind: "fill", fact: "the person's own name (parties: you)",
-      read: (ctx) => { const person = you(ctx); return person ? partyName(person) || null : null; },
-      missing: { what: "your name", addAt: "parties" }, blankWhen: (ctx) => (ctx.sideKnown ? null : FORM_BOX_WHY.fillByHand),
-    },
+    "Name of party": ownNameBox(partyBlank),
     ...each([
       "Each party has received a copy of this form", "No party that would be affected by the order is under disability",
       "This form has been signed and consented to by all parties, including any parties to be added, deleted or substituted",

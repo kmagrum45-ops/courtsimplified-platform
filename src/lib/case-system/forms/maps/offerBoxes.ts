@@ -13,19 +13,16 @@
  * Pure. States no law.
  */
 import { partyName, type Party } from "../../parties/parties";
-import type { BoxEntry, FormContext } from "../formMap";
-import { addressLine } from "../formContext";
+import type { BoxEntry } from "../formMap";
 import { blank, courtOfficeDetailBox, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
+import { ownNameBox, ownAddressPhoneBox, signerBlank } from "./signerBoxes";
 
 export const OFFER_P = "form1[0].page1[0].body[0].";
 const CLAIM_NUMBER = "the claim number (court file number)";
 const REPRESENTED = "the party or parties the representative acts for, if a representative signs";
 
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
-const you = (ctx: FormContext): Party | undefined => ctx.yours.find((party) => party.you);
-const hasRepresentative = (ctx: FormContext) => Boolean((you(ctx)?.details.repName ?? "").trim());
-export const signerBlank = (ctx: FormContext): string | null => (!ctx.sideKnown || hasRepresentative(ctx) ? FORM_BOX_WHY.fillByHand : null);
 
 /** The heading, "My name is" and "1. In this action, I am the" (Plaintiff(s) / Defendant / representative of). */
 export function offerHeadingBoxes(representativeTick: string): Record<string, BoxEntry> {
@@ -37,11 +34,7 @@ export function offerHeadingBoxes(representativeTick: string): Record<string, Bo
     [`${P}Between[0].plaintiff[0]`]: { kind: "fill", fact: "plaintiffs[*] names", read: (ctx) => names(ctx.plaintiffs), missing: { what: "the name of each plaintiff", addAt: "parties" } },
     [`${P}Between[0].defendants[0]`]: { kind: "fill", fact: "defendants[*] names", read: (ctx) => names(ctx.defendants), missing: { what: "the name of each defendant", addAt: "parties" } },
     // "My name is (Full name)"
-    [`${P}Between[0].nameOfsmallclaims[0]`]: {
-      kind: "fill", fact: "the person's own name (parties: you)",
-      read: (ctx) => { const person = you(ctx); return person ? partyName(person) || null : null; },
-      missing: { what: "your name", addAt: "parties" }, blankWhen: signerBlank,
-    },
+    [`${P}Between[0].nameOfsmallclaims[0]`]: ownNameBox(),
     // "1. In this action, I am the" Plaintiff(s) / Defendant: the person's own side, when they sign themselves.
     [`${P}#subform[2].#subform[3].settlement1[0]`]: { kind: "fill", fact: "the person's side: plaintiff", read: (ctx) => ctx.plaintiffs.some((party) => party.you), missing: { what: "", addAt: "parties" }, blankWhen: signerBlank },
     [`${P}#subform[2].#subform[3].settlement2[0]`]: { kind: "fill", fact: "the person's side: defendant", read: (ctx) => ctx.defendants.some((party) => party.you), missing: { what: "", addAt: "parties" }, blankWhen: signerBlank },
@@ -55,16 +48,7 @@ export function offerFootBoxes(foot: string): Record<string, BoxEntry> {
   return {
     ...each([`${F}TextField1[0]`, `${F}year[0]`], blank(FORM_BOX_WHY.writtenOnTheDay)),
     [`${F}nameOfsmallclaims[0]`]: blank(FORM_BOX_WHY.signedByHand),
-    [`${F}con[0]`]: {
-      kind: "fill", fact: "the person's own name (parties: you)",
-      read: (ctx) => { const person = you(ctx); return person ? partyName(person) || null : null; },
-      missing: { what: "your name", addAt: "parties" }, blankWhen: signerBlank,
-    },
-    [`${F}#subform[${foot === "#subform[4]." ? 5 : 2}].address[0].address1[0]`]: {
-      kind: "fill", fact: "the person's own street address and phone (parties: you)",
-      // Only a whole address: a city alone would read as the person's full address on the form (as on Form 13A).
-      read: (ctx) => { const person = you(ctx); if (!person || !(person.details.street ?? "").trim()) return null; return [addressLine(person), (person.details.phone ?? "").trim()].filter(Boolean).join(", "); },
-      missing: { what: "your street address", addAt: "parties" }, blankWhen: signerBlank,
-    },
+    [`${F}con[0]`]: ownNameBox(),
+    [`${F}#subform[${foot === "#subform[4]." ? 5 : 2}].address[0].address1[0]`]: ownAddressPhoneBox,
   };
 }

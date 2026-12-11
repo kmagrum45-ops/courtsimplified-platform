@@ -12,6 +12,7 @@
  */
 import { partyName, type Party } from "../../parties/parties";
 import type { BoxEntry, FormContext } from "../formMap";
+import { addressLine } from "../formContext";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { partyBoxes, type PartyBoxNames } from "../partyBoxes";
 
@@ -20,7 +21,9 @@ const debtor = (ctx: FormContext): Party | undefined => ctx.defendants[0];
 const company = (ctx: FormContext) => debtor(ctx)?.kind === "company";
 /** More than one defendant held: which of them the order is against is not held. */
 export const moreThanOneDefendant = (ctx: FormContext): string | null => (ctx.defendants.length > 1 ? FORM_BOX_WHY.fillByHand : null);
-const notForCompany = (ctx: FormContext): string | null => moreThanOneDefendant(ctx) ?? (company(ctx) ? "Not used for a company." : null);
+/** The reason beside a box that names a person (a first or second name), or asks for an individual's money, when the party is a company. */
+export const NOT_FOR_COMPANY = "Not used for a company.";
+const notForCompany = (ctx: FormContext): string | null => moreThanOneDefendant(ctx) ?? (company(ctx) ? NOT_FOR_COMPANY : null);
 
 /** The "listed on attached Form 1A" tick for the person's own side: ticked with more than one plaintiff. */
 export const morePlaintiffsTick: BoxEntry = { kind: "fill", fact: "parties: more than one plaintiff", read: (ctx) => ctx.plaintiffs.length > 1, missing: { what: "", addAt: "parties" } };
@@ -68,4 +71,10 @@ export function onlyDebtorNameBoxes(names: { last: string; first: string; second
 export const onlyNameOf = (pick: (ctx: FormContext) => readonly Party[]) => (ctx: FormContext): string | null => {
   const parties = pick(ctx);
   return parties.length === 1 ? partyName(parties[0]) || null : null;
+};
+
+/** That party's address on one line, when the side holds exactly one party and a street (a city alone is not an address). */
+export const onlyAddressOf = (pick: (ctx: FormContext) => readonly Party[]) => (ctx: FormContext): string | null => {
+  const parties = pick(ctx);
+  return parties.length === 1 && text(parties[0].details.street) ? addressLine(parties[0]) || null : null;
 };

@@ -364,6 +364,27 @@ is an affidavit: only its heading is filled.
 the sums); the garnishment number and the clerk's date and signature (the court office's); the date and amount of each
 payment on 20E's payment notice (the garnishee's).
 
+## (k) Forms 20H, 20I, 20L, 20M and 20R (mapped 11 Dec 2026)
+
+The maps (`src/lib/case-system/forms/maps/form20H.ts`, `form20I.ts`, `form20L.ts`, `form20M.ts`, `form20R.ts`, with
+the person's own boxes in `signerBoxes.ts` and the creditor and debtor rules in `enforcementBoxes.ts`) fill the court
+office; the creditors and debtors by name; the one creditor's name and address and the one debtor's name and address
+where the form names them in a sentence (only when the record holds one on that side); and who signs (only when the
+person signs themselves). Form 20I is the debtor's: only their name beside the signature is filled, and never a
+company's. Form 20M is an affidavit: only its heading is filled.
+
+| Fact | Type | Forms | Question (the form's own words) | Where | Not sure? |
+|---|---|---|---|---|---|
+| `examination.person` | name and address | 20H "TO: (Name of person to be examined) of (Address of person to be examined)" | "Who is to be examined: the debtor, or another person (for a company, an officer or director)? Where do they live or carry on business?" | The examination step, the person suing | No |
+| `judgment.date`, `judgment.court` | as in (j) | 20H "has obtained a judgment against … on … , 20 …, in the (Name of court where judgment was made) Small Claims Court" | As in (j) | As in (j) | No |
+| `judgment.totalDue`, `judgment.totalDueDate` | amount; date | 20H "the total due on the judgment is $ (Total)" "costs to this date" (both must match the supporting affidavit, Form 20P) | "What is the total due, and to what date is it counted (as in your Form 20P)?" | The examination step | Yes (blank: written by hand from Form 20P) |
+| `paymentDefault.under`, `paymentDefault.date` | a choice (an order for periodic payment, or a proposal of terms of payment in the Defence); a date | 20L "under an order for periodic payment, dated … , 20 …" / "under a proposal of terms of payment in the Defence (Form 9A) dated … , 20 …" | "Were the missed payments under a court order for payment by instalments, or under the payment terms proposed in the defence? What is its date?" | The default-of-payment step, the person suing | No |
+| `garnishment.number`, `garnishment.date`, `garnishee`, `garnishment.court` | the clerk's number; a date; as in (j) | 20R "Garnishment No."; "TO (Name of garnishee) AND TO the clerk of the (Name of court location) Small Claims Court: The Notice of Garnishment/Notice of Renewal of Garnishment dated … , 20 …" | "Which garnishment is being ended: its number and date, the garnishee, and the court location that issued it?" | The garnishment step | No |
+
+**Never filled by the site:** 20M below its heading (sworn evidence: who swears it, the default, the payments and the
+sums); everything on 20I but the debtor's name (their employers, income, expenses, debts and assets: from their own
+records, never asked or stored); 20H's hearing and the clerk's date and signature (the court office's).
+
 ## Form 20D: one-line boxes flagged multi-line are refused at 8pt (found 11 Dec 2026)
 
 Not a fact to collect: a defect found while mapping Form 20D, for the owner of `src/lib/case-system/forms/textFit.ts`.

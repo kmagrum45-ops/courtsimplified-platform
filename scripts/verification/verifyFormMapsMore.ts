@@ -54,6 +54,13 @@
  *      against is not held), with a negative control; no box of the four holds the amount claimed (the sums are the
  *      judgment's, not the claim's); 20P fills nothing below its heading (sworn evidence); with the side not known, none
  *      of the four places a party.
+ *   18. Forms 20H (Notice of Examination), 20I (Financial Information Form), 20L (Notice of Default of Payment), 20M
+ *      (Affidavit of Default of Payment) and 20R (Notice of Termination of Garnishment), added 11 Dec 2026 (Lane B): each
+ *      is in check 2's table (20I for the person who is sued, the rest for the creditor); with two plaintiffs and two
+ *      defendants held, no box names the one creditor or the one debtor, with a negative control; with a representative
+ *      recorded, 20L's and 20R's signer boxes are left to fill by hand, with a negative control; 20I is offered only to
+ *      the side that responds, fills only the debtor's name and never a company's; 20M fills nothing below its heading
+ *      (sworn evidence); no box of the five holds the amount claimed; with the side not known, none places a party.
  *
  * WHAT FAILURE THIS CATCHES: a saved official form with no map, a box filled from anything but the record, a party on the
  * wrong side of a form, or a map whose box names drifted from the PDF.
@@ -85,6 +92,11 @@ import { FORM_20C } from "../../src/lib/case-system/forms/maps/form20C";
 import { FORM_20D } from "../../src/lib/case-system/forms/maps/form20D";
 import { FORM_20E } from "../../src/lib/case-system/forms/maps/form20E";
 import { FORM_20P } from "../../src/lib/case-system/forms/maps/form20P";
+import { FORM_20H } from "../../src/lib/case-system/forms/maps/form20H";
+import { FORM_20I } from "../../src/lib/case-system/forms/maps/form20I";
+import { FORM_20L } from "../../src/lib/case-system/forms/maps/form20L";
+import { FORM_20M } from "../../src/lib/case-system/forms/maps/form20M";
+import { FORM_20R } from "../../src/lib/case-system/forms/maps/form20R";
 import { FORM_1A, additionalParties, form1ACopies } from "../../src/lib/case-system/forms/maps/form1A";
 import { FAMILY_FORM_8 } from "../../src/lib/case-system/forms/maps/familyForm8";
 import { FAMILY_FORM_10 } from "../../src/lib/case-system/forms/maps/familyForm10";
@@ -324,6 +336,29 @@ const printable = (pdfFile: string, table: Record<string, BoxValue>): Record<str
 const EXPECTED_20D: Record<string, BoxValue> = printable("docs/sources/forms/scr-20d-may25-en-fil.pdf", { ...CREDITOR((part) => `${part} - creditor`), ...DEBTOR((part) => `${part} - debtor`), ...DEBTOR_REP("Law Society of Ontario number"), ...WRIT_PAGE_2 });
 const EXPECTED_20E: Record<string, BoxValue> = { ...CREDITOR((part) => `${part} - creditor`), ...DEBTOR((part) => `${part} - debtor`), "Name of Creditor": "Test Avery Defendant", "Name of Debtor": "Example Renovations Inc." };
 const EXPECTED_20P: Record<string, BoxValue> = { "Plaintiff(s)/Creditor(s)": "Test Avery Defendant", "Defendant(s)/Debtor(s)": "Example Renovations Inc." };
+/**
+ * Forms 20H, 20L, 20M and 20R for the same creditor, and 20I for the person who is sued (the debtor completes it) (Lane
+ * B, 11 Dec 2026). Who is to be examined, the judgment's date and court, the sums, the order or proposal defaulted on, the
+ * garnishment being ended, the debtor's money on 20I and every sworn box of 20M stay empty.
+ */
+const OWN_ADDRESS = "7 Sample Crescent, Kingston ON, K7L 1A1";
+const EXPECTED_20H: Record<string, BoxValue> = {
+  "Creditor(s)": "Test Avery Defendant", "Debtor(s)": "Example Renovations Inc.",
+  "Name of creditor": "Test Avery Defendant", "Address of creditor": OWN_ADDRESS, "Name of debtor": "Example Renovations Inc.",
+};
+const EXPECTED_20I: Record<string, BoxValue> = { "form1[0].page1[0].body[0].page2[0].name[0]": "Test Avery Defendant" };
+const EXPECTED_20L: Record<string, BoxValue> = {
+  "Plaintiff(s)/Creditor(s)": "Test Avery Defendant", "Defendant(s)/Debtor(s)": "Example Renovations Inc.",
+  "Name of defendant(s)/debtor(s)": "Example Renovations Inc.", "Name of plaintiff(s)/creditor(s)": "Test Avery Defendant",
+  "Name, address and phone number of plaintiff/creditor or representative": `Test Avery Defendant\n${OWN_ADDRESS}, 613-555-0142`,
+};
+const EXPECTED_20M: Record<string, BoxValue> = { ...EXPECTED_20P };
+const R20 = "form1[0].page1[0].body[0].#subform[2].";
+const EXPECTED_20R: Record<string, BoxValue> = {
+  [`${R20}between[0].plaintiff[0]`]: "Test Avery Defendant", [`${R20}between[0].defendants[0]`]: "Example Renovations Inc.",
+  [`${R20}sub1[0].debtor[0].lastName[0]`]: "Example Renovations Inc.", [`${R20}sub1[0].debtor[0].address[0]`]: "50 Example Road, Ottawa ON, K2P 0A5",
+  [`${R20}end[0].secondName[0]`]: "Test Avery Defendant", [`${R20}end[0].addr[0].addrlines[0]`]: `${OWN_ADDRESS}, 613-555-0142`,
+};
 const EXPECTED_F8: Record<string, BoxValue> = {
   "Applicant(s) - Full legal name": "Test Person", "Applicant(s) - Address": "21 Example Avenue, Sudbury ON, P3A 1A1", "Applicant(s) - Phone & fax": "705-555-0101", "Applicant(s) - Email": "test.person@example.com",
   "Respondent(s) - Full legal name": "Test Rae Other", "Respondent(s) - Address": "44 Example Drive, Sudbury ON, P3B 2B2", "Respondent(s) - Phone & fax": "705-555-0144",
@@ -379,6 +414,11 @@ const CASES: { map: FormMapDefinition; record: Checkpoint; expected: Record<stri
   { map: FORM_20D, record: STARTER, expected: EXPECTED_20D, label: "Small Claims 20D, the same creditor" },
   { map: FORM_20E, record: STARTER, expected: EXPECTED_20E, label: "Small Claims 20E, the same creditor" },
   { map: FORM_20P, record: STARTER, expected: EXPECTED_20P, label: "Small Claims 20P, the same creditor" },
+  { map: FORM_20H, record: STARTER, expected: EXPECTED_20H, label: "Small Claims 20H, the same creditor" },
+  { map: FORM_20L, record: STARTER, expected: EXPECTED_20L, label: "Small Claims 20L, the same creditor" },
+  { map: FORM_20M, record: STARTER, expected: EXPECTED_20M, label: "Small Claims 20M, the same creditor" },
+  { map: FORM_20R, record: STARTER, expected: EXPECTED_20R, label: "Small Claims 20R, the same creditor" },
+  { map: FORM_20I, record: DEFENCE, expected: EXPECTED_20I, label: "Small Claims 20I, the person who is sued (the debtor)" },
   { map: FAMILY_FORM_8, record: FAMILY_APPLICANT, expected: EXPECTED_F8, label: "Family 8, the person applying (married, children)" },
   { map: FAMILY_FORM_10, record: FAMILY_RESPONDENT, expected: EXPECTED_F10, label: "Family 10, the person answering" },
   { map: FAMILY_FORM_13, record: FAMILY_RESPONDENT, expected: EXPECTED_F13, label: "Family 13, the person answering" },
@@ -786,6 +826,58 @@ async function main() {
       const values = pdfValues(fillForm(map, formContextOf(unknown)));
       for (const name of ["Example Renovations Inc.", "Test Avery Defendant", "Defendant", "Sample Crescent"]) assert.ok(!Object.values(values).some((value) => typeof value === "string" && value.includes(name)), `${map.id} holds ${name} with the side not known`);
       assert.ok(!Object.values(values).some((value) => value === true), `${map.id} ticks a box with the side not known`);
+    }
+  });
+
+  // 18. Forms 20H, 20I, 20L, 20M and 20R (Lane B, 11 Dec 2026).
+  const TWO_EACH = checkpoint("small-claims", { situation: { record: { where: "starting", court: "small-claims", filed: "nothing" } }, caseFile: { parties: DEFENCE_PARTIES } });
+  const ONLY_ONE: { map: FormMapDefinition; boxes: string[] }[] = [
+    { map: FORM_20H, boxes: ["Name of creditor", "Address of creditor", "Name of debtor"] },
+    { map: FORM_20L, boxes: ["Name of defendant(s)/debtor(s)"] },
+    { map: FORM_20R, boxes: [`${R20}sub1[0].debtor[0].lastName[0]`, `${R20}sub1[0].debtor[0].address[0]`] },
+  ];
+  await check("18. 20H, 20L, 20R with two plaintiffs and two defendants held: no box names the one creditor or the one debtor (which of them is not held)", () => {
+    const ctx = formContextOf(TWO_EACH);
+    assert.deepEqual([ctx.plaintiffs.length, ctx.defendants.length], [2, 2]);
+    for (const { map, boxes } of ONLY_ONE) { const values = pdfValues(fillForm(map, ctx)); for (const box of boxes) assert.ok(!(box in values), `${map.id} ${box} holds ${String(values[box])}`); }
+  });
+  await check("18. negative control: with one of each, the same boxes fill", () => {
+    for (const { map, boxes } of ONLY_ONE) { const values = pdfValues(fillForm(map, formContextOf(STARTER))); for (const box of boxes) assert.ok(box in values, `${map.id} ${box} is empty`); }
+  });
+  const SIGNER_20: { map: FormMapDefinition; boxes: string[] }[] = [
+    { map: FORM_20L, boxes: ["Name, address and phone number of plaintiff/creditor or representative"] },
+    { map: FORM_20R, boxes: [`${R20}end[0].secondName[0]`, `${R20}end[0].addr[0].addrlines[0]`] },
+  ];
+  await check("18. 20L and 20R: with a representative recorded for the person, who signs is left to fill by hand (their choice)", () => {
+    for (const { map, boxes } of SIGNER_20) { const values = pdfValues(fillForm(map, formContextOf(starterWithRep))); for (const box of boxes) assert.ok(!(box in values), `${map.id} ${box} holds ${String(values[box])}`); }
+  });
+  await check("18. negative control: without the representative, the same boxes fill", () => {
+    for (const { map, boxes } of SIGNER_20) { const values = pdfValues(fillForm(map, formContextOf(STARTER))); for (const box of boxes) assert.ok(box in values, `${map.id} ${box} is empty`); }
+  });
+  await check("18. 20I is the debtor's: offered only to the side that responds, it fills only the debtor's name, and never a company's", () => {
+    assert.equal(filledFormFor("small-claims", "20I", true), null);
+    assert.equal(filledFormFor("small-claims", "20I", false), FORM_20I);
+    assert.deepEqual(Object.keys(pdfValues(fillForm(FORM_20I, formContextOf(DEFENCE)))), ["form1[0].page1[0].body[0].page2[0].name[0]"]);
+    const asCompany = { ...DEFENCE, sections: { ...DEFENCE.sections, caseFile: { parties: { ...DEFENCE_PARTIES, list: DEFENCE_PARTIES.list.map((party) => (party.you ? { ...party, kind: "company", details: { companyName: "Test Company Ltd." } } : party)) } } } } as Checkpoint;
+    assert.deepEqual(pdfValues(fillForm(FORM_20I, formContextOf(asCompany))), {});
+  });
+  await check("18. 20M fills nothing below its heading (sworn evidence)", () => {
+    const filled = Object.keys(pdfValues(fillForm(FORM_20M, formContextOf(STARTER))));
+    assert.deepEqual(filled.sort(), ["Defendant(s)/Debtor(s)", "Plaintiff(s)/Creditor(s)"]);
+  });
+  await check("18. 20H, 20I, 20L, 20M, 20R: no box holds the amount claimed (the sums are the judgment's or the debtor's)", () => {
+    for (const [map, record] of [[FORM_20H, STARTER], [FORM_20L, STARTER], [FORM_20M, STARTER], [FORM_20R, STARTER], [FORM_20I, DEFENCE]] as const) {
+      for (const value of Object.values(pdfValues(fillForm(map, formContextOf(record))))) assert.ok(typeof value !== "string" || !/3,?200/.test(value), `${map.id}: a box holds the amount: ${value}`);
+    }
+  });
+  await check("18. 20H, 20I, 20L, 20M, 20R with the side not known: no party and not the person's name is filled, and nothing is ticked", () => {
+    for (const record of [STARTER, DEFENCE]) {
+      const unknown = { ...record, sections: { ...record.sections, situation: { record: { court: "small-claims" } } } } as Checkpoint;
+      for (const map of [FORM_20H, FORM_20I, FORM_20L, FORM_20M, FORM_20R]) {
+        const values = pdfValues(fillForm(map, formContextOf(unknown)));
+        for (const name of ["Example Renovations Inc.", "Test Avery Defendant", "Defendant", "Sample Crescent"]) assert.ok(!Object.values(values).some((value) => typeof value === "string" && value.includes(name)), `${map.id} holds ${name} with the side not known`);
+        assert.ok(!Object.values(values).some((value) => value === true), `${map.id} ticks a box with the side not known`);
+      }
     }
   });
 

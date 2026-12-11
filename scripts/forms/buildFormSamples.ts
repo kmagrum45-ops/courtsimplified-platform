@@ -104,6 +104,11 @@ export const SAMPLES: { form: string; story: StoryId; why: string }[] = [
   { form: "small-claims/20D", story: "T1", why: "Closest: T1, the person suing one defendant, once judgment is given and unpaid. plaintiff:default-judgment-signed and plaintiff:judgment-in-my-favour-unpaid list Form 20D (r. 20.07 (1))." },
   { form: "small-claims/20E", story: "T1", why: "Closest: T1, the person suing one defendant, once judgment is given and unpaid. plaintiff:default-judgment-signed and plaintiff:judgment-in-my-favour-unpaid list Form 20E (r. 20.08 (4))." },
   { form: "small-claims/20P", story: "T1", why: "Closest: T1, the person suing one defendant, once judgment is given and unpaid. plaintiff:default-judgment-signed and plaintiff:judgment-in-my-favour-unpaid list Form 20P (r. 20.06 (1))." },
+  { form: "small-claims/20H", story: "T1", why: "Closest: T1, the person suing one defendant, once judgment is given and unpaid. plaintiff:default-judgment-signed, plaintiff:judgment-in-my-favour-unpaid and plaintiff:debtor-examination list Form 20H (r. 20.10 (1))." },
+  { form: "small-claims/20I", story: "T2", why: "Closest: T2, the person sued (an individual), if judgment is given against them and they are examined. defendant:judgment-against-me lists Form 20I (r. 20.10 (4.1))." },
+  { form: "small-claims/20L", story: "T1", why: "Closest: T1, the person suing one defendant, if the defendant proposes terms of payment and then misses a payment. plaintiff:defence-filed lists Form 20L (r. 9.03 (2), 20.02 (3))." },
+  { form: "small-claims/20M", story: "T1", why: "Closest: T1, as for 20L. plaintiff:defence-filed lists Form 20M (r. 9.03 (2), 20.02 (3))." },
+  { form: "small-claims/20R", story: "T1", why: "Closest: T1, the person suing one defendant, once a garnishment has been paid in full. plaintiff:judgment-in-my-favour-unpaid lists Form 20R (r. 20.08 (20.2))." },
 ];
 
 /** Each page of a PDF as a PNG (pdf.js draws the boxes' saved appearances, as a viewer shows the filled form). */

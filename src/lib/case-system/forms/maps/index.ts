@@ -27,12 +27,17 @@ import { FORM_20C } from "./form20C";
 import { FORM_20D } from "./form20D";
 import { FORM_20E } from "./form20E";
 import { FORM_20P } from "./form20P";
+import { FORM_20H } from "./form20H";
+import { FORM_20I } from "./form20I";
+import { FORM_20L } from "./form20L";
+import { FORM_20M } from "./form20M";
+import { FORM_20R } from "./form20R";
 import { FAMILY_FORM_8 } from "./familyForm8";
 import { FAMILY_FORM_10 } from "./familyForm10";
 import { FAMILY_FORM_13 } from "./familyForm13";
 import { FAMILY_FORM_13_1 } from "./familyForm13_1";
 
-export const FORM_MAPS: readonly FormMapDefinition[] = [FORM_7A, FORM_1A, FORM_9A, FORM_10A, FORM_8A, FORM_13A, FORM_15A, FORM_15B, FORM_9B, FORM_11A, FORM_11B, FORM_18A, FORM_14A, FORM_14B, FORM_14C, FORM_14D, FORM_1B, FORM_1C, FORM_11_2A, FORM_11_3A, FORM_20C, FORM_20D, FORM_20E, FORM_20P, FAMILY_FORM_8, FAMILY_FORM_10, FAMILY_FORM_13, FAMILY_FORM_13_1];
+export const FORM_MAPS: readonly FormMapDefinition[] = [FORM_7A, FORM_1A, FORM_9A, FORM_10A, FORM_8A, FORM_13A, FORM_15A, FORM_15B, FORM_9B, FORM_11A, FORM_11B, FORM_18A, FORM_14A, FORM_14B, FORM_14C, FORM_14D, FORM_1B, FORM_1C, FORM_11_2A, FORM_11_3A, FORM_20C, FORM_20D, FORM_20E, FORM_20P, FORM_20H, FORM_20I, FORM_20L, FORM_20M, FORM_20R, FAMILY_FORM_8, FAMILY_FORM_10, FAMILY_FORM_13, FAMILY_FORM_13_1];
 
 /** Every box left blank because the case record does not hold its fact yet, by form: the request to the record's owners. */
 export function neededFacts(maps: readonly FormMapDefinition[] = FORM_MAPS): { form: string; box: string; fact: string }[] {
@@ -74,6 +79,11 @@ export const FILED_BY: Readonly<Record<string, "starts" | "responds" | "either" 
   "small-claims/20D": "starts",
   "small-claims/20E": "starts",
   "small-claims/20P": "starts",
+  "small-claims/20H": "starts",
+  "small-claims/20I": "responds",
+  "small-claims/20L": "starts",
+  "small-claims/20M": "starts",
+  "small-claims/20R": "starts",
   "family/8": "starts",
   "family/10": "responds",
   "family/13": "either",
