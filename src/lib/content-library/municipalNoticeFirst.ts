@@ -16,7 +16,8 @@
  * deadline:civil:municipal-notice-10-days outside Toronto), with its quote
  * (checked against the saved text by test:stage-map). The last day is counted
  * by the deadline engine from the injury date in the story (the same reading
- * the next-step card uses, storyHintsForDates), and its standing today --
+ * the next-step card uses: the one story-date reader, caseFile/storyDates.ts
+ * storyDatesOf), and its standing today --
  * passed, or run on past a closed day under Legislation Act s. 89 (2) -- in
  * the card's own words (deadlineStandingFor, todayInOntario). The rule's own
  * "is not a bar" exceptions are quoted (s. 42 (7) and (8)), with the card's
@@ -26,7 +27,7 @@
  * Pure and client-safe. Asserted by `npm run test:municipal-notice-first`.
  */
 
-import { storyHintsForDates } from "../case-system/casePosition";
+import { storyDatesOf } from "../case-system/caseFile/storyDates";
 import type { RuleCitation } from "../case-system/stage-map/citations";
 import { S_TORONTO_42_6_NOTICE } from "../case-system/stage-map/citations";
 import { findStage, type StageDeadline } from "../case-system/stage-map/stageMap";
@@ -102,7 +103,9 @@ export function municipalNoticeFirst(
   const now = options.now ?? new Date();
   const today = options.today ?? todayInOntario(now);
 
-  const hint = storyHintsForDates(words, now)["sc-date-injury"];
+  // The one story-date reader, over the same words the notice reads (the review page's story; the Civil form's words while
+  // the person is still typing, before any case file exists).
+  const hint = storyDatesOf({ storyText: words }, null, now)["sc-date-injury"];
   const injury = hint?.value ? { date: hint.value, quote: hint.quote, yearAssumed: Boolean(hint.yearAssumed) } : null;
   let counted: MunicipalNoticeFirst["counted"] = null;
   if (injury) {

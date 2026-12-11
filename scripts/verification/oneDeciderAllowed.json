@@ -754,10 +754,9 @@
     "file": "src/lib/case-system/casePosition.ts",
     "name": "storyHintsForDates",
     "count": 1,
-    "status": "second",
-    "facts": "whenHappened and other dates",
-    "moveTo": "src/lib/case-system/intakeReview.ts statedInStory",
-    "why": "Moving it changes what a screen asks or shows, so it needs its own failing-first change and a re-record of the readings it touches; listed in the Rule 0 sweep of 19 Nov 2026 to move after this push."
+    "status": "part",
+    "facts": "the dates of the step page's date questions; where storyReadOf holds the moment's date, that date wins (site owner, 10 Dec 2026)",
+    "calledBy": ["src/lib/case-system/caseFile/storyDates.ts"]
   },
   {
     "kind": "story-reader",

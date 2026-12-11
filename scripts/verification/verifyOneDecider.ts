@@ -27,7 +27,8 @@
  * the one place instead); an entry is not found as often as it says (it moved or was deleted: lower or delete the entry);
  * the list allows anything origin/main's list does not (it may only shrink); an entry is malformed (a "second" with no
  * one place or no reason); a second copy names a place that does not exist ("<file>" or "<file> <export>", checked on
- * disk). Every run prints the second copies left against the sweep's 59. Planted self-tests show each failure is caught.
+ * disk); a "part" that names its only callers (calledBy) is called anywhere else (10 Dec 2026). Every run prints the second
+ * copies left against the sweep's 59. Planted self-tests show each failure is caught.
  *
  * What it misses (say so): a decider or reader not named or shaped as above (e.g. narrativePrefill.ts reads several
  * facts from an object, not a `story` parameter); a label built from pieces. Each miss found becomes a pattern here.
@@ -45,7 +46,7 @@ import { civilGuidedFields, familyGuidedFields } from "../../app/builder/_compon
 export type Kind = "decider" | "story-reader" | "source-label" | "question-text" | "source-read";
 const KINDS: Kind[] = ["decider", "story-reader", "source-label", "question-text", "source-read"];
 export type Status = "one" | "part" | "rule" | "text" | "second";
-export type Entry = { kind: Kind; file: string; name: string; count: number; status: Status; facts?: string; moveTo?: string; why?: string };
+export type Entry = { kind: Kind; file: string; name: string; count: number; status: Status; facts?: string; moveTo?: string; why?: string; /** A part's only callers (strayCallers). */ calledBy?: string[] };
 type Found = { kind: Kind; file: string; name: string; count: number };
 
 const ROOT = path.resolve(__dirname, "../..");
@@ -115,6 +116,17 @@ export const keyOf = (item: { kind: string; file: string; name: string }) => `${
  * is in app/ or src/, and the name is exported from it (site owner, 20 Nov 2026: CI fails when an entry names a target that
  * does not exist). A target "not built yet" is not a place; name the file and export that will hold it.
  */
+/**
+ * The files that call a "part" by name other than its own file and the one place it says calls it (`calledBy`). A part is
+ * "a piece of the one place, called only by it": a page calling it directly is a second reader again (site owner, 10 Dec
+ * 2026: storyHintsForDates, called only by storyStated.ts storyDatesOf). Comments are not calls.
+ */
+export function strayCallers(entry: Entry, files: Record<string, string>): string[] {
+  if (entry.status !== "part" || !entry.calledBy?.length) return [];
+  const call = new RegExp(`\\b${entry.name}\\s*\\(`);
+  return Object.entries(files).filter(([file, text]) => file !== entry.file && !entry.calledBy!.includes(file) && call.test(codeOf(text))).map(([file]) => file);
+}
+
 export function targetMissing(entry: Entry, files: Record<string, string>): string | null {
   if (entry.status !== "second") return null;
   const parts = /^(\S+\.tsx?)(?: (\w+))?$/.exec(entry.moveTo ?? "");
@@ -196,6 +208,14 @@ function main() {
   const split = KINDS.map((kind) => `${kind} ${seconds.filter((entry) => entry.kind === kind).length}`).join(", ");
   console.log(`Second copies: ${SWEEP_SECONDS} -> ${seconds.length} (${split}).`);
   check("every second copy names the one place it moves to and why it has not moved yet; no entry twice", verdict.malformed.length === 0 && verdict.duplicates.length === 0, [...verdict.malformed, ...verdict.duplicates].map(keyOf).join("\n      "));
+  const strays = list.flatMap((entry) => strayCallers(entry, files).map((file) => `${keyOf(entry)} is called in ${file}, not only by ${entry.calledBy!.join(", ")}`));
+  check("a part is called only by the one place it names (no page reads it directly)", strays.length === 0, strays.join("\n      "));
+  {
+    const part: Entry = { kind: "story-reader", file: "src/__planted__/part.ts", name: "plantedDates", count: 1, status: "part", calledBy: ["src/__planted__/owner.ts"] };
+    const planted = { "src/__planted__/part.ts": "export function plantedDates(story: string) { return {}; }", "src/__planted__/owner.ts": "plantedDates(story);", "app/__planted__/Page.tsx": "// plantedDates(story) in a comment\nconst x = 1;" };
+    check("self-test: a part called only by its owner passes; a page calling it directly fails (a comment is not a call)",
+      strayCallers(part, planted).length === 0 && strayCallers(part, { ...planted, "app/__planted__/Page.tsx": "const hints = plantedDates(story);" }).join() === "app/__planted__/Page.tsx");
+  }
 
   // Planted: each kind of new second place is caught, and a grown list fails.
   const planted = scan({ "app/__planted__/Second.tsx": [

@@ -1535,7 +1535,7 @@ export function slotText(slot: Slot, formatDay: (iso: string) => string): string
  * that moment is their answer there, never asked again (when it happened, the day they
  * were served, the conference or court date).
  */
-const DATE_QUESTIONS_OF: Partial<Record<SlotFact, readonly string[]>> = {
+export const DATE_QUESTIONS_OF: Partial<Record<SlotFact, readonly string[]>> = {
   whenHappened: ["case-date-act-or-omission"],
   servedDate: [],
   claimAgainstYouServedDate: ["sc-date-defendants-claim-served"],

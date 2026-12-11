@@ -13,7 +13,7 @@
  */
 
 import type { GuidedChoice, GuidedField, GuidedValues } from "./GuidedFormChat";
-import { SERVED_LINE, storyHintsForDates } from "../../../src/lib/case-system/casePosition";
+import { SERVED_LINE } from "../../../src/lib/case-system/casePosition";
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
 import { MARRIED_TRIAGE_QUESTION } from "../../../src/lib/case-system/family/statusTriage";
 import { factStatus } from "../../../src/lib/case-system/caseFile/factStatus";
@@ -65,8 +65,9 @@ const has = (values: GuidedValues, key: string, ...wanted: string[]) => {
  * ended "That's everything we need for now" without asking when a served
  * parent was served, the day their time to answer counts from). It is kept
  * as one line of the family form's own Timeline, because the timeline is
- * what the step page already reads for dates (storyHintsForDates on
- * app/builder/page.tsx and app/cases/[id]/page.tsx), so the date reaches the
+ * what the step page already reads for dates (the one story-date reader,
+ * caseFile/storyDates.ts storyDatesOf, on app/builder/page.tsx and
+ * app/cases/[id]/page.tsx), so the date reaches the
  * deadline count with no new place to store it. The person sees the line in
  * their Timeline and can change it there.
  */

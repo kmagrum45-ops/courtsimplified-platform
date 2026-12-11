@@ -96,6 +96,7 @@ import {
   type ReadingChoice,
 } from "../../app/builder/_components/motionToChange";
 import { SERVED_LINE, storyHintsForDates, storyWithTimeline } from "../../src/lib/case-system/casePosition";
+import { storyDatesOf } from "../../src/lib/case-system/caseFile/storyDates";
 import { HELD_BACK_PERSONAS } from "../../tests/browser/walkthrough/heldBackPersonas";
 import { PERSONAS } from "../../tests/browser/walkthrough/personas";
 
@@ -400,9 +401,37 @@ console.log("\n4. The chat offers what the story says, and asks a respondent the
   const importsFrom = (file: string, name: string, from: RegExp) =>
     new RegExp(`import\\s*\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from\\s*"${from.source}"`).test(read(file));
   check("the family form uses the Timeline reducer", importsFrom("app/builder/_components/FamilyIntake.tsx", "familyTimelineAnswer", /\.\/guidedFields/) && importsFrom("app/builder/_components/FamilyIntake.tsx", "familyTimelineValues", /\.\/guidedFields/));
+  // One reader for the story's dates (site owner, 10 Dec 2026): both step pages read them through storyDatesOf
+  // (caseFile/storyDates.ts), which reads the Timeline with the story; no page calls the per-question part itself
+  // (test:one-decider's strayCallers).
   for (const page of ["app/builder/page.tsx", "app/cases/[id]/page.tsx"]) {
-    check(`${page} reads dates from the story with the Timeline`, importsFrom(page, "storyWithTimeline", /[^"]*casePosition/));
+    check(`${page} reads the story's dates through the one reader (storyDatesOf)`, importsFrom(page, "storyDatesOf", /[^"]*caseFile\/storyDates/));
   }
+  check(
+    "the one reader reads the Timeline with the story: the chat's service day is the application's",
+    storyDatesOf({ storyText: respondentStory }, timeline)["case-date-served-with-application"]?.value === "2026-10-06",
+    JSON.stringify(storyDatesOf({ storyText: respondentStory }, timeline)["case-date-served-with-application"]),
+  );
+  // The case's own date for a moment wins on the step page (T1, measured 10 Dec 2026: page 2 offered the demand letter's
+  // September 20 for the purchase day the Overview showed, August 15).
+  const bought = "I bought a used car from Jordan Pell on August 15 2026 for $9,800. The transmission died on September 5. I sent him a demand letter on September 20 asking for $4,500 and he never paid.";
+  const boughtDates = storyDatesOf({ storyText: bought }, null, new Date("2026-12-10T12:00:00"));
+  check("the step page's day it happened is the case's own (storyReadOf's), not another date in the story",
+    boughtDates["case-date-act-or-omission"]?.value === "2026-08-15" && /August 15 2026/.test(boughtDates["case-date-act-or-omission"]?.quote ?? ""),
+    JSON.stringify(boughtDates["case-date-act-or-omission"]));
+  // The checked AI reading wins over the rules reader, as storyReadOf (owner, 8 Dec 2026); a month with no day fills nothing.
+  const patio = "Grace Whitfield is suing me. I built her patio in July 2026 and it cracked by the end of September. I was handed a plaintiff's claim in person on November 13 2026.";
+  const readJuly = storyDatesOf({ storyText: patio, readStated: { whenHappened: { value: "July 2026", quote: "in July 2026" } } }, null, new Date("2026-12-10T12:00:00"));
+  check("the reading's month for the moment is shown with its sentence and fills no day",
+    readJuly["case-date-act-or-omission"]?.value === null && /patio in July 2026/.test(readJuly["case-date-act-or-omission"]?.quote ?? ""),
+    JSON.stringify(readJuly["case-date-act-or-omission"]));
+  const readDay = storyDatesOf({ storyText: bought, readStated: { whenHappened: { value: "2026-09-05", quote: "The transmission died on September 5" } } }, null, new Date("2026-12-10T12:00:00"));
+  check("the reading's full date for the moment is the step page's, quoted from its sentence",
+    readDay["case-date-act-or-omission"]?.value === "2026-09-05" && readDay["case-date-act-or-omission"]?.quote === "The transmission died on September 5.",
+    JSON.stringify(readDay["case-date-act-or-omission"]));
+  // Every other date question is still read, by the per-question part (a conference here).
+  check("a moment the case does not hold (a conference) is still read from the story",
+    storyDatesOf({ storyText: "Now there is a case conference on November 20, 2026." })["case-date-case-conference-date"]?.value === "2026-11-20");
 
   // The person's own answer wins over the story, and a motion elsewhere does not drop it (review items 7, 8).
   const conflict = storyHintsForDates(storyWithTimeline("i was served on september 20 2026.", withServedDate("", "September 22, 2026")));

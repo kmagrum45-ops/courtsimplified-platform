@@ -108,6 +108,39 @@ const VENDORED = readFileSync(
   "utf8",
 );
 
+/**
+ * The own keys of every `master_result: { ... }` object literal in a source file: the object is matched brace to brace,
+ * with comments and string contents blanked first, and only its top-level entries are read (a key of a nested object is
+ * not the object's own). A spread (`...x`) is not a key.
+ */
+function masterResultKeys(source: string): string[][] {
+  // Blank comments and the inside of strings and template literals, keeping every other character in place.
+  const code = source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g, (match) => (match.startsWith("/") ? " ".repeat(match.length) : `${match[0]}${" ".repeat(Math.max(0, match.length - 2))}${match[match.length - 1]}`));
+  const out: string[][] = [];
+  for (const found of code.matchAll(/master_result\s*:\s*\{/g)) {
+    const start = (found.index ?? 0) + found[0].length;
+    let depth = 1;
+    let entry = "";
+    const keys: string[] = [];
+    const take = () => {
+      const key = /^\s*([A-Za-z_$][\w$]*)\s*(?::|,|$)/.exec(entry)?.[1];
+      if (key) keys.push(key);
+      entry = "";
+    };
+    for (let at = start; at < code.length && depth > 0; at += 1) {
+      const ch = code[at];
+      if (ch === "{" || ch === "(" || ch === "[") depth += 1;
+      if (ch === "}" || ch === ")" || ch === "]") depth -= 1;
+      if (depth === 0) break;
+      if (depth === 1 && ch === ",") take();
+      else entry += ch;
+    }
+    take();
+    out.push(keys);
+  }
+  return out;
+}
+
 function row(over: Partial<CaseEventRow> & Pick<CaseEventRow, "id" | "event_type">): CaseEventRow {
   return {
     case_id: "case-1",
@@ -736,11 +769,20 @@ function main(): void {
   // deriveCaseStageWithEvents reads intakeFacts, nothing wrote it, and every
   // case handed it {} — so the stage came entirely from events and a user who
   // told intake they had filed saw "Not enough recorded to say".
+  // The property, not the layout (10 Dec 2026): the check read up to 800 characters after "master_result: {", so comments
+  // added inside the object pushed `intakeFacts,` past the window and it failed on main while the site still wrote the key.
+  // Now: the whole master_result object written at the save site (matched brace to brace, comments and strings left out)
+  // has intakeFacts as one of its own keys, however long the object grows.
+  const savedKeys = masterResultKeys(BUILDER_SRC);
   check(
     "the analysis save site writes intakeFacts",
-    // The payload may nest objects (workflowStatus); look through the block, not to its first "}".
-    /master_result: \{[\s\S]{0,800}?\bintakeFacts\b/.test(BUILDER_SRC),
-    "without it deriveCaseStageWithEvents gets {} for the intake half",
+    savedKeys.some((keys) => keys.includes("intakeFacts")),
+    `master_result keys found: ${JSON.stringify(savedKeys)}; without intakeFacts deriveCaseStageWithEvents gets {} for the intake half`,
+  );
+  check(
+    "self-test: a key far into the object is found; a key only in a comment, a string or a nested object is not",
+    masterResultKeys(`x({ master_result: {\n${"// a long comment\n".repeat(80)}  workflowStatus: { intakeFacts: 1 },\n  intakeFacts,\n} })`).some((keys) => keys.includes("intakeFacts"))
+      && !masterResultKeys(`x({ master_result: {\n  // intakeFacts,\n  note: "intakeFacts,",\n  workflowStatus: { intakeFacts: 1 },\n} })`).some((keys) => keys.includes("intakeFacts")),
   );
   check(
     "intakeFacts records only TRUE, never false",
