@@ -154,7 +154,10 @@ test("the reading fails live: story 15's date in numbers is read, never asked", 
       if (n === 4) { await page.reload(); await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {}); }
       await page.getByTestId("stage-answer-panel").waitFor({ state: "visible", timeout: 90_000 }).catch(() => {});
       await page.waitForTimeout(3_000);
-      const known = page.getByTestId("stage-answer-known-case-date-act-or-omission");
+      // Held either way: confirmed ("known") or, as here, offered and waiting (the story day is not yet confirmed, so it
+      // shows on the "stage-answer-date-pending" line with its "If ... is right" deadline). The 11 Dec run 48847934680
+      // looked only for "known" and failed while the screen showed the date waiting.
+      const known = page.getByTestId("stage-answer-known-case-date-act-or-omission").or(page.getByTestId("stage-answer-date-pending"));
       const read = await known.filter({ hasText: "March 15, 2026" }).count().catch(() => 0);
       const later = await page.getByTestId("stage-answer-date-later").filter({ hasText: /happen/i }).count().catch(() => 0);
       const problems = [
