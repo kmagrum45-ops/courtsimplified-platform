@@ -1,0 +1,16 @@
+small-claims/11.3A filled from story T1. Closest: T1, the person suing. plaintiff:wants-to-discontinue lists Form 11.3A (r. 11.3.01 (1)).
+
+Boxes: 24; filled 3; blank or missing 21.
+
+Filled:
+- "form1[0].page1[0].body[0].pg1[0].plaintiff[0]": "TEST Alex Moreau"
+- "form1[0].page1[0].body[0].pg1[0].defendants[0]": "TEST Jordan Pell"
+- "form1[0].page1[0].body[0].pg1[0].secondName[0]": "TEST Alex Moreau"
+
+Blank, by reason:
+- The claim number is not held in the case record yet. Fill it in by hand. (1): "form1[0].page1[0].body[0].sub[0].ClimeNumber[0].claimNumber[0]"
+- The court office is not held in the case record yet. Fill it in by hand. (3): "form1[0].page1[0].body[0].sub[0].Address[0].smallClaims[0]", "form1[0].page1[0].body[0].sub[0].Address[0].addr[0].adress2[0]", "form1[0].page1[0].body[0].sub[0].Address[0].phoneNumber[0]"
+- Fill in by hand. (13): "form1[0].page1[0].body[0].pg1[0].defendantList[0].def1[0].lastName[0]", "form1[0].page1[0].body[0].pg1[0].defendantList[0].def1[0].firstName[0]", "form1[0].page1[0].body[0].pg1[0].defendantList[0].def1[0].secondName[0]", "form1[0].page1[0].body[0].pg1[0].defendantList[0].def1[0].knownas[0]", "form1[0].page1[0].body[0].pg1[0].defendantList[0].def2[0].lastName[0]", "form1[0].page1[0].body[0].pg1[0].defendantList[0].def2[0].firstName[0]", "form1[0].page1[0].body[0].pg1[0].defendantList[0].def2[0].secondName[0]", "form1[0].page1[0].body[0].pg1[0].defendantList[0].def2[0].knownas[0]", "form1[0].page1[0].body[0].pg1[0].defendantList[0].def3[0].lastName[0]", "form1[0].page1[0].body[0].pg1[0].defendantList[0].def3[0].firstName[0]", "form1[0].page1[0].body[0].pg1[0].defendantList[0].def3[0].secondName[0]", "form1[0].page1[0].body[0].pg1[0].defendantList[0].def3[0].knownas[0]", "form1[0].page1[0].body[0].pg1[0].ck4[0]"
+- Written by hand on the day you sign. (2): "form1[0].page1[0].body[0].pg1[0].Day[0]", "form1[0].page1[0].body[0].pg1[0].year[0]"
+- Signed by hand. (1): "form1[0].page1[0].body[0].pg1[0].sig1[0]"
+- Missing: your street address (added at: parties) (1): "form1[0].page1[0].body[0].pg1[0].addr[0].addrlines[0]"

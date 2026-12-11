@@ -417,3 +417,114 @@ behind its switch, so these drafts do not mention them. Say if you want them in 
 
 No new words. Every blank box reuses an existing reason from `FORM_BOX_WHY` (`claimNumberNotHeld`,
 `courtOfficeNotHeld`, `fillByHand`, `fillByHandIfItApplies`, `writtenOnTheDay`, `signedByHand`).
+
+## 15. Forms 1B, 1C, 11.2A and 11.3A: the library's descriptions (added 11 Dec 2026)
+
+**Status: needs review. Nothing below is shown until approved;** the library keeps its current text
+(`src/lib/content-library/forms/formSummaries.json`) until then. Each draft gives both fields the owner set on 11 Dec
+2026: a **summary** (one sentence, at most 50 words, on lists and cards) and **details** (the why and when, at most 150
+words, on "Read more" and the form's step card). Checked as `test:form-explanations` checks them (words, numbers in the
+sources, no advice or grading word) with a scratch copy of its rules, against the rules quoted from
+`docs/sources/corpus/oreg-258-98-small-claims-rules.txt`. No costs consequences (owner, 11 Dec 2026).
+
+### 1B, Request to Change Attendance Method: incomplete (the telephone limit, the objection, what the court may do)
+
+- **Current:** "Used by a party to ask to change how the party, their representative or a witness attends a step. The
+  request sets out the party's reasons and is served and filed, with proof of service, at least 30 days before the
+  hearing date."
+- **Summary (draft, 30 words):** "Used by a party to ask to change the method by which the party, their representative
+  or a witness for the party attends a step, setting out the party's reasons."
+- **Details (draft, 100 words):** "Used by a party to ask to change the method by which the party, their representative
+  or a witness for the party attends a step, setting out the party's reasons. It is served on every other party and
+  filed, with proof of service, at least 30 days before the hearing date. Attendance by telephone conference is
+  permitted only for a terms of payment hearing, settlement conference, motion or trial management conference. Another
+  party may object in Form 1C. The court may grant or reject the request, or direct that the step be conducted by a
+  different method permitted for it."
+- **Sources:**
+  - r. 1.07 (4): "A party may request a change in the method by which the party, the party's representative, or a
+    witness for the party, is to attend a step, by serving on every other party and filing, with proof of service, a
+    request in Form 1B setting out the party's reasons at least 30 days before the hearing date."
+  - r. 1.07 (1), para. 3: "By telephone conference, but only in the case of a terms of payment hearing, settlement
+    conference, motion or trial management conference."
+  - r. 1.07 (5): "A party may object to a request under subrule (4) by serving on every other party and filing, with
+    proof of service, an objection in Form 1C no later than seven days after being served with the request."
+  - r. 1.07 (6): "The court may make an order, (a) granting or rejecting the request; or (b) directing that the step be
+    conducted by a different method permitted for the step under subrule (1)."
+
+### 1C, Objection to Request to Change Attendance Method: incomplete (what the court considers)
+
+- **Current:** "Used by a party to object to a request to change how someone attends a step. It is served and filed,
+  with proof of service, no later than seven days after being served with the request."
+- **Summary (draft, 29 words):** "Used by a party to object to another party's request, in Form 1B, to change the
+  method by which a party, their representative or a witness attends a step."
+- **Details (draft, 109 words):** "Used by a party to object to another party's request, in Form 1B, to change the
+  method by which a party, their representative or a witness attends a step. It is served on every other party and
+  filed, with proof of service, no later than seven days after being served with the request. In deciding the request,
+  the court considers any objection filed, the availability of telephone conference or video conference facilities,
+  the effect of a hearing method on the court's ability to make findings, and whether a party, representative or
+  witness is unable to attend by a method of attendance because of infirmity, illness or any other reason."
+- **Sources:**
+  - r. 1.07 (5), quoted under 1B.
+  - r. 1.07 (7): "In making an order under subrule (6), the court shall consider, (a) the availability of telephone
+    conference or video conference facilities; (b) the effect of a hearing method on the court's ability to make
+    findings; (c) whether a party, representative or witness is unable to attend by a method of attendance because of
+    infirmity, illness or any other reason; and (d) any objections filed under subrule (5)."
+
+### 11.2A, Request for Clerk's Order on Consent: incomplete (the full list of relief, and what the request states)
+
+- **Current:** "Asks the clerk for an order on consent granting certain kinds of relief listed in the rules, such as
+  setting aside a noting in default or dismissing an action. The request is signed by all parties. If refused, the
+  clerk serves the request on all parties with reasons."
+- **Summary (draft, 37 words):** "Used to ask the clerk for an order, on the consent of all parties, granting relief of
+  a kind the rules list, such as setting aside a noting in default or default judgment, or dismissing an action."
+- **Details (draft, 148 words):** "Used to ask the clerk for an order, on the consent of all parties, granting relief the
+  rules list: amending a claim or defence, or adding, deleting or substituting a party, less than 30 days before the
+  originally scheduled trial date; setting aside the noting in default or default judgment against a party and any
+  specified step to enforce the judgment not yet completed; restoring to the list a matter dismissed under rule 11.1;
+  noting that payment has been made in full satisfaction of a judgment or terms of settlement; or dismissing an action.
+  The request is signed by all parties, including any party to be added, deleted or substituted, and states that each
+  party has received a copy and that no party who would be affected by the order is under disability. If the clerk
+  refuses, the clerk serves the request, with reasons, on all the parties."
+- **One thing to decide:** `test:form-explanations` checks every number against the rule index's quote for the form,
+  and the index quotes r. 11.2.01 (1) only up to "1." (`formRuleIndex.json`, built by
+  `scripts/forms/buildFormRuleIndex.ts`). So "30" and "11.1", both in the rule, would fail the check as the index
+  stands. Either the index quotes the whole of r. 11.2.01 (1) (outside Lane B's area), or the details leave out the
+  30-day condition and the rule number. Say which.
+- **Sources:**
+  - r. 11.2.01 (1): "The clerk shall, on the filing of a request for clerk's order on consent (Form 11.2A), make an
+    order granting the relief sought, including costs, if the following conditions are satisfied: 1. The relief sought
+    is, i. amending a claim or defence less than 30 days before the originally scheduled trial date, ii. adding,
+    deleting or substituting a party less than 30 days before the originally scheduled trial date, iii. setting aside
+    the noting in default or default judgment against a party and any specified step to enforce the judgment that has
+    not yet been completed, iv. restoring a matter that was dismissed under rule 11.1 to the list, v. noting that
+    payment has been made in full satisfaction of a judgment or terms of settlement, or vi. dismissing an action. 2. The
+    request is signed by all parties (including any party to be added, deleted or substituted) and states, i. that each
+    party has received a copy of the request, and ii. that no party that would be affected by the order is under
+    disability."
+  - r. 11.2.01 (3): "Where the clerk refuses to make an order, the clerk shall serve a copy of the request for clerk's
+    order on consent (Form 11.2A), with reasons for the refusal, on all the parties."
+
+### 11.3A, Notice of Discontinued Claim: incomplete (a person under disability, and a later action)
+
+- **Current:** "Used by a plaintiff to discontinue (drop) their claim against a defendant who did not file a defence in
+  time. The plaintiff serves it on all defendants who were served with the claim and files it with proof of service."
+- **Summary (draft, 31 words):** "Used by a plaintiff to discontinue their claim against a defendant who did not file a
+  defence to all or part of the claim with the clerk within the prescribed time."
+- **Details (draft, 90 words):** "Used by a plaintiff to discontinue their claim against a defendant who did not file a
+  defence to all or part of the claim with the clerk within the prescribed time. It is served on all defendants who
+  were served with the claim, and filed with proof of service. A claim may not be discontinued by or against a person
+  under disability, except with leave of the court. The discontinuance is not a defence to a later action on the
+  matter, unless an order granting leave to discontinue provides otherwise."
+- **Sources:**
+  - r. 11.3.01 (1): "A plaintiff may discontinue his or her claim against a defendant who fails to file a defence to all
+    or part of the claim with the clerk within the prescribed time by, (a) serving a notice of discontinued claim (Form
+    11.3A) on all defendants who were served with the claim; and (b) filing the notice with proof of service."
+  - r. 11.3.01 (2): "A claim may not be discontinued by or against a person under disability, except with leave of the
+    court."
+  - r. 11.3.02: "The discontinuance of a claim is not a defence to a subsequent action on the matter, unless an order
+    granting leave to discontinue provides otherwise."
+
+### The reasons beside the blank boxes of 1B, 1C, 11.2A and 11.3A
+
+No new words. Every blank box reuses an existing reason from `FORM_BOX_WHY` (`claimNumberNotHeld`,
+`courtOfficeNotHeld`, `fillByHand`, `fillByHandIfItApplies`, `writtenOnTheDay`, `signedByHand`, `forTheCourtOffice`).

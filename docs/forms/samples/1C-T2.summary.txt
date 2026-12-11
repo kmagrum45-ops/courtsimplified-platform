@@ -1,0 +1,16 @@
+small-claims/1C filled from story T2. No step lists Form 1C yet. Closest: T2, the person sued, who would object to the other side's Form 1B (r. 1.07 (5)).
+
+Boxes: 20; filled 4; blank or missing 16.
+
+Filled:
+- "Plaintiff(s)": "TEST Grace Whitfield"
+- "Defendant(s)": "TEST Dana Ruiz"
+- "Name of requesting person": "TEST Dana Ruiz"
+- "Indicate plaintiff, defendant, or representative": "defendant"
+
+Blank, by reason:
+- The claim number is not held in the case record yet. Fill it in by hand. (1): "Claim Number, page 1"
+- The court office is not held in the case record yet. Fill it in by hand. (3): "Small Claims Court", "Small Claim's Court's Address", "Small Claim's Court's Phone Number"
+- Fill in by hand. (9): "Hearing type", "Date of hearing (day and month)", "Date of hearing, year (yy)", "Name of party", "Name of each person who is the subject of the request", "in person", "by video conference", "by telephone conference", "Reason(s) for objection"
+- Written by hand on the day you sign. (2): "Date (day and month) of Signature", "year (yy) of Signature"
+- Signed by hand. (1): "Signature of party or representative"

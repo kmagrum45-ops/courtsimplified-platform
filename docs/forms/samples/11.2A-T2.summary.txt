@@ -1,0 +1,46 @@
+small-claims/11.2A filled from story T2. Closest: T2, the person sued. defendant:noted-in-default and defendant:default-judgment-against-me list Form 11.2A (r. 11.2.01 (1)).
+
+Boxes: 133; filled 9; blank or missing 124.
+
+Filled:
+- "Additional plaintiff(s) listed on attached Form 1A": false
+- "Last name or name of company - Plaintiff": "Whitfield"
+- "First name - Plaintiff": "TEST Grace"
+- "Additional defendant(s) listed on attached Form 1A": false
+- "Last name or name of company - Defendant": "Ruiz"
+- "First name - Defendant": "TEST Dana"
+- "City/Town  - Defendant": "London"
+- "Province - Defendant": "ON"
+- "Name of party": "TEST Dana Ruiz"
+
+Blank, by reason:
+- The claim number is not held in the case record yet. Fill it in by hand. (4): "Claim Number, page 1", "Claim Number, page 2", "Claim Number, page 3", "Claim Number, page 4"
+- The court office is not held in the case record yet. Fill it in by hand. (3): "Name of Small Claims Court", "Small Claims Court Address", "Small Claims Court Phone number"
+- Not given: the plaintiff's second name (1): "Second name - Plaintiff"
+- Missing: the plaintiff's street address (added at: parties) (1): "Address (street number, apt., unit) - Plaintiff"
+- Missing: the plaintiff's city or town (added at: parties) (1): "City/Town - Plaintiff"
+- Missing: the plaintiff's province (added at: parties) (1): "Province - Plaintiff"
+- Missing: the plaintiff's postal code (added at: parties) (1): "Postal code - Plaintiff"
+- Not given: the plaintiff's phone number (1): "Phone number - Plaintiff"
+- Not given: the plaintiff's email address (1): "Email address - Plaintiff"
+- Not given: the plaintiff's representative (1): "Plaintiff's Representative"
+- Not given: the representative's Law Society of Ontario number (2): "Law Society of Ontario Number - Plaintiff's Representative", "Law Society of Ontario Number - Defendant's Representative"
+- Not given: the representative's street address (2): "Address (street number, apt., unit) - Plaintiff's Representative", "Address (street number, apt., unit) - Defendant's Representative"
+- Not given: the representative's city or town (2): "City/Town - Plaintiff's Representative", "City/Town - Defendant's Representative"
+- Not given: the representative's province (2): "Province - Plaintiff's Representative", "Province - Defendant's Representative"
+- Not given: the representative's phone number (2): "Phone number - Plaintiff's Representative", "Phone number - Defendant's Representative"
+- Not given: the representative's postal code (2): "Postal code - Plaintiff's Representative", "Postal code - Defendant's Representative"
+- Not given: the representative's email address (2): "Email address - Plaintiff's Representative", "Email address - Defendant's Representative"
+- Not given: other names the plaintiff is known by (1): "Also known as - Plaintiff"
+- Not given: the defendant's second name (1): "Second name - Defendant"
+- Missing: the defendant's street address (added at: parties) (1): "Address (street number, apt., unit) - Defendant"
+- Missing: the defendant's postal code (added at: parties) (1): "Postal code  - Defendant"
+- Not given: the defendant's phone number (1): "Phone number - Defendant"
+- Not given: the defendant's email address (1): "Email address - Defendant"
+- Not given: the defendant's representative (1): "Defendant's Representative"
+- Not given: other names the defendant is known by (1): "Also known as - Defendant"
+- Fill in by hand. (25): "Each party has received a copy of this form", "No party that would be affected by the order is under disability", "This form has been signed and consented to by all parties, including any parties to be added, deleted or substituted", "set aside the noting in default of", "set aside Default Judgment against", "restore to the list the following matter that was dismissed under Rule 11.1: (Specify)", "cancel the examination hearing regarding", "with respect to the following step(s) taken to enforce the default judgment that are not yet completed", "note that payment has been made in full satisfaction of an order or terms of settlement", "dismiss the", "costs in the amount of $", "amend a Plaintiffs Claim issued on", "amend a Defence filed on", "amend a Defendants Claim issued on", "add", "delete", "substitute", "Name of party consenting 1", "Name of witness 1", "Name of party consenting 2", "Name of witness 2", "Name of party consenting 3", "Name of witness 3", "Name of party consenting 4", "Name of witness 4"
+- Fill in by hand if it applies. (40): "Name of defendant(s)", "Name of defendant(s) 2", "Matter that was dismissed under Rule 11.1", "Name of person to be examined", "withdraw the Writ of Seizure and Sale of Land issued against:", "Name of debtor(s)", "Name of county/region in which the sheriff (enforcement office) is located", "Provide instructions about what is to be done with any proceeds held or property seized by the sheriff", "withdraw the Writ of Seizure and Sale of Personal Property issued against:", "Name of debtor(s) 2", "Small Claims Court location", "Provide instructions about what is to be done with any proceeds held by the clerk of the court or property that has been seized by the bailiff", "terminate the Notice of Garnishment or Notice of Renewal of Garnishment issued against", "Name of debtor(s) 3", "Name of garnishee", "Provide instructions about what is to be done with any money held by the clerk of the court", "Plaintiffs Claim", "Defendant's Claim", "Amount (0.00)", "Name of party(ies)", "Name of party(ies) (continued)", "Name of party(ies) 2", "Date (day and month) issued - Plaintiff's Claim", "year (yy) - Plaintiff's claim", "Date (day and month) - Defence filed", "year (yy) - Defence filed", "Date (day and month) issued - Defendant's Claim", "year (yy) issued - Defendant's claim", "Name of party 2", "Plaintiffs Claim 2", "Defendants Claim 2", "defendant", "Plaintiff", "Name of party 3", "Plaintiffs Claim 3", "Defendants Claim 3", "Name of party 4", "Name of party 5", "Plaintiffs Claim 4", "Defendants Claim 4"
+- Written by hand on the day you sign. (8): "Date (day and month) of signature 1", "year of signature (yy) 1", "Date (day and month) of signature 2", "year of signature (yy) 2", "Date (day and month) of signature 3", "year of signature (yy) 3", "Date (day and month) of signature 4", "year of signature (yy) 4"
+- Signed by hand. (8): "Signature of party consenting 1", "Signature of witness 1", "Signature of party consenting 2", "Signature of witness 2", "Signature of party consenting 3", "Signature of witness 3", "Signature of party consenting 4", "Signature of witness 4"
+- For the court office. (6): "order to go as asked (clerk of the court will complete this section)", "order refused because", "Order refused because (clerk of the court will complete this section)", "Date (day and month) of clerk's signature", "year (yy) of clerk's signature", "Signature of clerk"

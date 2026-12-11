@@ -1,0 +1,18 @@
+small-claims/1B filled from story T1. Closest: T1, the person suing. plaintiff:awaiting-settlement-conference lists Form 1B (r. 1.07 (4)).
+
+Boxes: 38; filled 4; blank or missing 34.
+
+Filled:
+- "Plaintiff(s)": "TEST Alex Moreau"
+- "Defendant(s)": "TEST Jordan Pell"
+- "Name of requesting person": "TEST Alex Moreau"
+- "Indicate plaintiff, defendant, or representative": "plaintiff"
+
+Blank, by reason:
+- The claim number is not held in the case record yet. Fill it in by hand. (2): "Claim Number, page 1", "Claim number, page 2"
+- The court office is not held in the case record yet. Fill it in by hand. (4): "Name of Small Claims Court", "Address of Small Claims Court", "Phone Number of Small Claims Court", "Name of Small Claims Court location"
+- Fill in by hand. (4): "Hearing type", "Date of hearing (day and month)", "year (yy)", "Explain why this request is being made"
+- Fill in by hand if it applies. (17): "I request permission to attend the hearing", "in person", "by video conference", "by telephone conference", "I request permission for", "Name of person 1", "Indicate plaintiff, defendant, or representative (person 1)", "in person (person 1)", "by video conference (person 1)", "by telephone conference (person 1)", "I request permission for 2", "Name of person 2", "Indicate plaintiff, defendant, or representative (person 2)", "in person (person 2)", "by video conference (person 2)", "by telephone conference (person 2)", "All parties have consented to this request"
+- Written by hand on the day you sign. (2): "Date (day and month) - Party or representative", "year (yy) - Party or representative"
+- Signed by hand. (1): "Signature of party or representative"
+- For the court office. (4): "DISPOSITION: (The judge will complete this section.) Order to go as follows:", "Date (day and month) - Judge", "year (yy) - Judge", "Signature of judge"
