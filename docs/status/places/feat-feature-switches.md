@@ -55,7 +55,14 @@ Read (unchanged callers, which keep calling the same names): `app/api/assistant/
 `src/lib/content-library/outputGuard.ts:31`, `:129`; `src/lib/case-system/intelligence/courtSimplifiedBrain.ts:2583`-`:2650`.
 
 Stale comments corrected (no behaviour): `app/cases/_components/CaseWorkspace.tsx:25`, `src/lib/case-system/dates.ts:29`
-(both say document analysis is off).
+(both say document analysis is off); and comments naming a retired env var: `app/api/case/read/route.ts:20`,
+`app/api/workspace/documents/decision-help/route.ts:11`, `app/api/workspace/documents/extract/route.ts:30`,
+`app/builder/_components/StageAnswerPanel.tsx:1471`, `app/builder/page.tsx:421`,
+`src/lib/case-system/intake/caseReader.ts:27`, `src/lib/case-system/retrieval/explainProvision.ts:40`,
+`src/lib/case-system/retrieval/researchStory.ts:41`, `src/lib/case-system/retrieval/sourcedQuestions.ts:40`,
+`src/lib/case-system/retrieval/strategy.ts:6` (found by `git grep` of every retired name after the change; the
+migration `supabase/migrations/20260927130000_workspace_analysis_audit.sql:5`, `:53` also names one and is NOT edited:
+the migration ledger stores its hash).
 
 Site files this branch changes:
 - `src/lib/case-system/policy/switches.ts` (new: the one file);

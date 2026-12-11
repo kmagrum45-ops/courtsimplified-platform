@@ -418,7 +418,7 @@ function BuilderPageContent() {
     setStartedModes({ ...startedModes, [visibleMode]: true });
   }
   /** What the panel saved this visit, so Back then Forward shows it (page review, 2026-10-07). */
-  // The case reader's checked reading of what the person wrote (CASE_READER).
+  // The case reader's checked reading of what the person wrote (the caseReader switch).
   const [casePicture, setCasePicture] = useState<CasePicture | null>(null);
   // A press of "Try saving again" re-runs the case save below.
   const [saveAttempt, setSaveAttempt] = useState(0);

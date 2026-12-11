@@ -24,8 +24,8 @@
  *   - Nothing is applied: the step is suggested, the dates are offered, and
  *     the person confirms (CLAUDE.md s. 4). Nothing grades the case (s. 3).
  *
- * Behind its own switch (CASE_READER=on), off until it has been tested on
- * the walkthrough. With the switch off, or when the call fails, the site
+ * Behind its own switch (caseReader in policy/switches.ts; "everyone" since
+ * 11 Dec 2026). With the switch off, or when the call fails, the site
  * behaves exactly as before (the phrase lists stay as the fallback).
  *
  * Pure (no network): the types, the check, and the mapping to steps and date

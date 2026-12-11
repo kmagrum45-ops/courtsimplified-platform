@@ -17,7 +17,7 @@ import { getAuthenticatedOwnedCase, getAuthenticatedUser } from "@/src/lib/supab
  * own saved case and stores the checked picture on it (master_result.
  * casePicture), so every page offers the step and dates their words describe.
  *
- * Off unless CASE_READER=on. Signed in, and only the case's owner. The words
+ * Behind the caseReader switch (policy/switches.ts). Signed in, and only the case's owner. The words
  * read are the saved case's, never the request's. Nothing here decides
  * anything: the picture only feeds suggestions the person confirms.
  */

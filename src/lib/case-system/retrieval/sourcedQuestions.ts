@@ -37,7 +37,7 @@
  * Nothing here says whether anyone has a case (CLAUDE.md s. 2).
  *
  * Never throws; any failure is "no questions" and the intake goes on as
- * before. Behind phaseScope.sourcedQuestionsEnabled (SOURCED_QUESTIONS=off).
+ * before. Behind phaseScope.sourcedQuestionsEnabled (the sourcedQuestions switch).
  * Asserted by `npm run test:sourced-questions`.
  */
 

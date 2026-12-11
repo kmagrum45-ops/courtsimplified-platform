@@ -7,8 +7,8 @@ import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
  * Plain-language help with a court decision the person uploaded to their own
  * case: what the decision is about, and passages from it that may relate to
  * their situation. Runs only when the person clicks for it, and only when
- * document analysis is switched on (documentAnalysisEnabled: OpenAI Zero Data
- * Retention confirmed AND AI_DOCUMENT_ANALYSIS_ENABLED=true). Otherwise it
+ * document analysis is switched on (documentAnalysisEnabled: the documentAnalysis
+ * switch in policy/switches.ts; OpenAI Zero Data Retention is not confirmed yet). Otherwise it
  * answers { enabled: false } and no model is called.
  *
  * What it will never show (courtDecision.ts checkedDecisionHelp):

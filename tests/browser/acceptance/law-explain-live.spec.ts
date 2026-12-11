@@ -7,7 +7,7 @@
  *   - a session, a body with no id: 400;
  *   - a session, a malformed id: 400;
  *   - a session, a valid passage id: 200 (an explanation, or { ok: false, reason }) or 503 when plain explanations are switched
- *     off on that preview (PLAIN_EXPLANATIONS or the A2I switch); anything else, including a 500, fails.
+ *     off on that preview (the plainExplanations switch or the A2I switch); anything else, including a 500, fails.
  * One row per case in <output>/law-explain.md (the liveRun.sh LIVE_SPEC table). It uses a real staging account (a bearer token),
  * deleted at the end, and never prints a token.
  *
