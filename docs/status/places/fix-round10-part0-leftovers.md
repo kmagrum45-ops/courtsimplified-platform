@@ -66,7 +66,19 @@ a change made anywhere else showed it on main too. Fixed at the read: the column
 to one column list, `DASHBOARD_CASE_COLUMNS` in `app/dashboard/page.tsx` (where the case-file guard lists what it
 reads), which now reads the whole intake checkpoint; `app/dashboard/dashboardCases.ts` `dashboardRecordOf` builds the
 record from that list alone, naming no fact, so the list is the one place that says what My cases reads. The whole
-checkpoint (`caseFileOf` reads only the checkpoint and `position`, already read). `test:intake-guidance-gate` builds
+checkpoint. `caseFileOf` also reads `intakeData`, `intakeAnswers`, `intakeFacts.role`, `casePicture.side` and the story
+from the whole case (the second review, L2): a Small Claims case whose side or kind of claim is held only in
+`intakeData` (saved by the old analysis path, before 2 Dec 2026) could still read "not confirmed" on My cases after a
+change. Not read here: `intakeData` holds the old analysis and is large, and there are no real cases (owner: old-format
+reading may be dropped).
+
+What else the cards now show (the second review, L1): with the real checkpoint, the stage line reads the situation
+answers too, so it gives the case page's words. Civil and Family served with no step picked: main "Court stage: not
+confirmed yet", now "Court stage: Responding to a case". Small Claims with a step: main "Court stage: Served with a claim,
+time to defend still running" (the stale line of the 4 Dec failure), now the case page's counted line, for example
+"Court stage: You were served on December 1, 2026. The 20 days end on December 21, 2026." No new wording: each is the
+case page's own line. `test:intake-guidance-gate` now compares the card (stage words, if-right deadline, drafts) with the
+full case; with `position` dropped from the columns it fails. `test:intake-guidance-gate` builds
 this record from a full case through those columns and asks for the case page's answer; with the old partial
 checkpoint put back it fails ("small-claims: My cases reads a change after Confirm as the case page does").
 - `app/forms/FormsWorkspace.tsx:885` "Confirm your initial information before receiving case-specific forms guidance"
@@ -100,6 +112,9 @@ Found by the review and not changed, with why:
   (a next-step card reading "could not load").
 - L2. `confirmedFacts`, `changeConfirmed` and `intakeCompleted` are not refreshed for Small Claims after the first
   change; nothing reads them for Small Claims (`intakeIsConfirmed`'s comment says so).
+- Second review, L3 (same as L1 above, rated a little higher): page 2 "Change" of a line that moves the step, while the
+  next-step card reloads, can show "We could not load this just now" (409 from stage-answer). Looked for in the live
+  run; fixed before merge if seen.
 
 ## Owner
 

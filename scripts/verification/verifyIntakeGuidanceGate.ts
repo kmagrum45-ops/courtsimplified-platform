@@ -14,6 +14,9 @@ import { NextRequest } from "next/server";
 import { withConfirmedGuidance } from "../../src/lib/security/intakeGuidanceGate";
 import { caseGuidanceReady, confirmedIntakeRevision, guidanceIsCurrent, intakeRecordView, needsSavedAnalysis, reconcileReview, remainingEssentialQuestions, transitionReview } from "../../src/lib/case-system/intakeReview";
 import { dashboardRecordOf } from "../../app/dashboard/dashboardCases";
+import { caseStageWords, stepOfCase } from "../../src/lib/case-system/caseStep";
+import { caseIfRightDeadline } from "../../src/lib/case-system/caseFile/stepDeadlines";
+import { readCaseDrafts } from "../../src/lib/case-system/drafts/caseDrafts";
 
 /**
  * The record My cases builds for a saved case: each column of the page's DASHBOARD_CASE_COLUMNS (read from its source: a
@@ -142,6 +145,15 @@ async function main() {
       // My cases reads only some columns of each case (dashboardCases.ts) and must give the case page's answer (the review
       // of the round 0.3 leftovers, B1: with the checkpoint's ids alone, this case read "not confirmed" on My cases).
       assert.equal(caseGuidanceReady(asDashboardSees(master, court, id), court, id), caseGuidanceReady(master, court, id), `${court}: My cases reads a change after Confirm as the case page does`);
+      // And what its card shows: the stage words, the if-right deadline and the drafts, from a case with a confirmed stage
+      // (the second review of the leftovers PR, L4: a column dropped from the list left the confirmation alone and passed).
+      {
+        const pathway = court as Parameters<typeof caseStageWords>[1];
+        const card = (record: Record<string, unknown>) => JSON.stringify({ stage: caseStageWords(record, pathway, "2026-12-10"), ifRight: caseIfRightDeadline(record, court, stepOfCase(record, pathway) || null, "2026-12-10"), drafts: readCaseDrafts(record).length });
+        const withStage = { ...master, position: { confirmedStage: "trial" } };
+        assert(caseStageWords(withStage, pathway, "2026-12-10"), `${court}: the card test's case has stage words to compare`);
+        assert.equal(card(asDashboardSees(withStage, court, id)), card(withStage), `${court}: My cases' card shows what the full case gives`);
+      }
       // A change that leaves page 1 unfinished (the story emptied, the questions started again) is no longer confirmed, in
       // every court: nothing opens on the old confirmation (the second review of #723).
       const unfinished: Checkpoint = { ...cp, inputRevision: newer, sections: { ...cp.sections, story: { text: "", location: { city: "", province: "Ontario" } } } };
