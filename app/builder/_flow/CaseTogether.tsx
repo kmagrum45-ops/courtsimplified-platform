@@ -26,7 +26,9 @@ import OtherPartySuggestion, { useOtherPartySuggestion } from "../../_components
 import { holdOpenEdit, saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
 import { useIntakeConfirmed } from "../../_components/IntakeRecovery";
 import { writeAnswer } from "../../_components/caseWrite";
-import { askedQuestionsOf } from "../../../src/lib/case-system/caseFile/caseFile";
+import { askedQuestionsOf, type CaseFile } from "../../../src/lib/case-system/caseFile/caseFile";
+import { formatForCourt, isRealIsoDate } from "../../../src/lib/case-system/dates";
+import { fullDayIn } from "../../../src/lib/case-system/casePosition";
 import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
 import { dateSlotOf } from "../../../src/lib/case-system/caseFile/dateSlots";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "../../../src/lib/case-system/caseFile/amounts";
@@ -34,13 +36,13 @@ import { formContextOfFile } from "../../../src/lib/case-system/forms/formContex
 import { FORM_9A } from "../../../src/lib/case-system/forms/maps/form9A";
 import { FORM_10A } from "../../../src/lib/case-system/forms/maps/form10A";
 import { evidenceForRecord, flowFormsOfStep, ownClaimOf } from "../../../src/lib/case-system/results/scResults";
-import { reviewLines } from "../../../src/lib/case-system/flow/reviewLines";
+import { reviewLines, type ReviewLine } from "../../../src/lib/case-system/flow/reviewLines";
 import { togetherBySentence } from "../../../src/lib/case-system/flow/oncePerScreen";
 import { extraAnswerId, type STATED_EXTRAS } from "../../../src/lib/case-system/flow/storyStated";
 import { pageOneHref, questionOfFormFact } from "../../../src/lib/case-system/flow/pageAddress";
 import {
   BACK_TO_PAGE_ONE, EVIDENCE_GENERAL, FORM_SUMMARY, EVIDENCE_HEADING, FORM_NEEDS_REVIEW, LABELS_TOGETHER, NOT_KNOWN_YET, REVIEW_CHANGE, REVIEW_CHANGE_SAVE,
-  STORY_CONFIRM_ASK, STORY_CONFIRM_YES, STORY_CONFIRMED, TOGETHER_HEADINGS, TOGETHER_INTRO, TOGETHER_NOT_CONFIRMED,
+  STORY_CONFIRM_ASK, STORY_CONFIRM_YES, STORY_CONFIRMED, TOGETHER_HEADINGS, TOGETHER_INTRO, TOGETHER_NOT_CONFIRMED, TWO_READINGS_CHOOSE,
 } from "../../../src/lib/case-system/copy/flowCopy";
 import { storyNotesForPage } from "../../../src/lib/case-system/flow/storyNotes";
 
@@ -48,6 +50,47 @@ import { storyNotesForPage } from "../../../src/lib/case-system/flow/storyNotes"
 const fromStartAnswers = (slot: { source?: { kind: string; question?: string } } | undefined): boolean => slot?.source?.kind === "answer" && String(slot.source.question ?? "").startsWith("situation:");
 
 const objectOf = (value: unknown): Record<string, string> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, string>) : {});
+
+/** The page 1 question id whose held answer a review line shows: the slot's source (`review:<id>`), or the answer's own id. */
+function heldAnswerIdOf(record: CaseFile | null | undefined, line: ReviewLine | undefined): string | null {
+  if (!record || !line) return null;
+  if (line.kind === "slot") {
+    const source = record[line.fact]?.source;
+    const question = source?.kind === "answer" ? String(source.question ?? "") : "";
+    return question.startsWith("review:") ? question.slice("review:".length) : null;
+  }
+  return line.kind === "answer" ? line.fact : extraAnswerId(line.fact as (typeof STATED_EXTRAS)[number]);
+}
+
+/**
+ * A day the story writes in numbers with two readings ("03/04/2026"): both days offered, the person chooses (site owner,
+ * 11 Dec 2026, story 15). The choice is their answer, through the one writer, and the story's mark comes off that answer.
+ */
+function TwoReadings({ answerId, held, other }: { answerId: string; held: string; other: string }) {
+  const { recovery } = useFlowRecord();
+  const heldDay = isRealIsoDate(held) ? held : fullDayIn(held);
+  if (!heldDay) return null;
+  const choose = (day: string) => {
+    if (!recovery) return;
+    const marks = { ...objectOf(recovery.read("builder", "storyHeld")) } as Record<string, unknown>;
+    delete marks[answerId];
+    writeAnswer(recovery, "builder", "storyHeld", marks);
+    writeAnswer(recovery, "builder", "initialAnswers", { ...objectOf(recovery.read("builder", "initialAnswers")), [answerId]: day });
+  };
+  return (
+    <span data-testid="flow-review-two-readings" className="mt-2 block">
+      <span className="block text-sm text-[#16302b]">{TWO_READINGS_CHOOSE}</span>
+      <span className="mt-1 flex flex-wrap gap-2">
+        {[heldDay, other].map((day) => (
+          <button key={day} type="button" data-testid="flow-review-two-readings-choice" data-day={day} onClick={() => choose(day)}
+            className="rounded-full border border-[#2f7d67] px-3 py-1 text-sm font-semibold text-[#2f7d67] hover:bg-[#eef7f3]">
+            {formatForCourt(day, "day")}
+          </button>
+        ))}
+      </span>
+    </span>
+  );
+}
 
 /** "Change" on an answer with no slot of its own: its words in a box, saved under its own id through the one writer. A
  * "not known yet" line opens empty. Emptied: nothing is saved. */
@@ -95,13 +138,16 @@ export function WhatWeHave() {
   const lines = reviewLines(record).filter((line) => !(line.kind === "extra" && line.fact === "claimAgainst"));
   // The claim against the person is listed below its own way (claimsOf); held from the story, it waits for the same "Yes".
   const againstPending = record?.storyPendingAnswers?.[extraAnswerId("claimAgainst")];
-  const waiting = lines.some((line) => line.pending) || Boolean(againstPending && claimsOf(record).against);
+  // A day with two readings waits for the person's choice, never for "Yes" (site owner, 11 Dec 2026, story 15).
+  const waiting = lines.some((line) => line.pending && !line.pending.otherReading) || Boolean(againstPending && claimsOf(record).against);
   const [storyConfirmedNow, setStoryConfirmedNow] = useState(false);
   // The one "Yes, this is right": every fact read from the story becomes the person's answer (the marks cleared; the values
-  // already held stay as they are). An edit still open is saved first, so its new value is the one confirmed.
+  // already held stay as they are). An edit still open is saved first, so its new value is the one confirmed. A day with
+  // two readings keeps its mark: "Yes" never chooses between them (CLAUDE.md s. 4).
   const confirmStory = () => {
     if (!recovery || !saveOpenEditsBeforeConfirm(setError)) return;
-    writeAnswer(recovery, "builder", "storyHeld", {});
+    const held = objectOf(recovery.read("builder", "storyHeld")) as unknown as Record<string, { otherReading?: unknown }>;
+    writeAnswer(recovery, "builder", "storyHeld", Object.fromEntries(Object.entries(held).filter(([, mark]) => typeof mark?.otherReading === "string")));
     setStoryConfirmedNow(true);
   };
   // This page's story notes: each sentence of the story quoted once, in the order the lines are shown (flow/storyNotes.ts).
@@ -135,6 +181,13 @@ export function WhatWeHave() {
             <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{group.map((each) => (each.kind === "slot" ? FACT_LABEL[each.fact] : each.label)).join(LABELS_TOGETHER)}</dt>
             <dd className="text-[#16302b]"><span {...(line.kind === "slot" && line.fact === "side" ? { "data-fact": "side" } : line.kind === "slot" && dateSlotOf(line.fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(line.fact) } : {})}>{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : line.words}</span>{(() => {
               const mark = group.find((each) => each.pending)?.pending;
+              const heldId = heldAnswerIdOf(record, group.find((each) => each.pending));
+              if (mark?.otherReading && heldId && record) return (
+                <>
+                  <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(mark, line.kind === "slot" && line.notAnswered ? "" : line.words)}</span>
+                  <TwoReadings answerId={heldId} held={record.answers?.[heldId] ?? ""} other={mark.otherReading} />
+                </>
+              );
               if (mark) return <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(mark, line.kind === "slot" && line.notAnswered ? "" : line.words)}</span>;
               const said = line.kind === "extra" && line.source ? notes.says(line.source, line.words) : null;
               return said ? <span data-testid="flow-review-source" className="text-[#4d675f]"> {said}</span> : null;

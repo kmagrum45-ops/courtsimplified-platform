@@ -32,7 +32,8 @@
  *
  * Run: npm run test:if-right-deadline
  */
-import { caseFileOf, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
+import { caseFileOf, slotText, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
+import { otherReadingOf } from "../../src/lib/case-system/caseFile/readingStated";
 import { countedStepDeadlines, ifRightDeadline } from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { fullDayIn } from "../../src/lib/case-system/casePosition";
 import { formatForCourt } from "../../src/lib/case-system/dates";
@@ -234,6 +235,31 @@ for (const value of ["2026-11-20", "November 20, 2026"]) {
   const notice = readFileSync("app/builder/_components/MunicipalNoticeFirst.tsx", "utf8");
   check("14. the municipal notice says its story injury day through IF_STORY_INJURY_DAY_RIGHT", /IF_STORY_INJURY_DAY_RIGHT\(injuryDateWords\(notice\.injury\)/.test(notice));
   check("14. the words: \"If March 3, 2026 is right (your story says: “…”), here is the count:\"", flowCopy.IF_STORY_INJURY_DAY_RIGHT("March 3, 2026", " I fell on March 3. ") === "If March 3, 2026 is right (your story says: “I fell on March 3.”), here is the count:");
+}
+
+// 15. A day written in numbers with two readings (site owner, 11 Dec 2026, story 15: "A date with two possible readings
+//     (03/04/2026) is shown 'from your story, not yet confirmed' with both readings offered"). Both days are shown, neither
+//     says a conditional deadline, "Yes" never chooses, and the person's choice counts the real one.
+{
+  const TWO = "They served me with their own claim on 11/10/2026.";
+  check("15. otherReadingOf: the other reading of a two-reading day", otherReadingOf("2026-11-10", TWO) === "2026-10-11" && otherReadingOf("2026-10-11", TWO) === "2026-11-10", `${otherReadingOf("2026-11-10", TWO)} ${otherReadingOf("2026-10-11", TWO)}`);
+  check("15. otherReadingOf: a day held in words has the same other reading", otherReadingOf("November 10, 2026", TWO) === "2026-10-11");
+  check("15. otherReadingOf: none for a one-reading day (11/20/2026), a day in words, or a value that is neither reading", otherReadingOf("2026-11-20", "on 11/20/2026") === null && otherReadingOf("2026-11-20", QUOTE) === null && otherReadingOf("2026-11-12", TWO) === null);
+  const twoQuoteAt = (builder: Record<string, unknown>): Checkpoint => ({ version: 1, flowId: "00000000-0000-4000-8000-000000000727", courtPath: "small-claims", revision: "r27", sections: { story: { text: `I sued my contractor. ${TWO}` }, situation: { started: "me" }, builder } } as unknown as Checkpoint);
+  const held = caseFileOf(twoQuoteAt({ initialAnswers: { [SERVED_Q]: "2026-11-10" }, storyHeld: { [SERVED_Q]: { value: "2026-11-10", quote: TWO, otherReading: otherReadingOf("2026-11-10", TWO) } } }));
+  const slot = held.claimAgainstYouServedDate;
+  check("15. the held day carries its other reading on the slot", slot.storyPending?.otherReading === "2026-10-11", JSON.stringify(slot.storyPending));
+  check("15. every page's words for it show both days, neither chosen", slotText(slot, formatForCourt) === "November 10, 2026 or October 11, 2026", slotText(slot, formatForCourt));
+  check("15. no conditional deadline from either reading", ifRightDeadline(STEP, held, {}, "2026-11-12") === null, JSON.stringify(ifRightDeadline(STEP, held, {}, "2026-11-12")));
+  check("15. and no real one", confirmedCount(held, "2026-11-12").length === 0, JSON.stringify(confirmedCount(held, "2026-11-12")));
+  const chosen = caseFileOf(twoQuoteAt({ initialAnswers: { [SERVED_Q]: "2026-10-11" }, storyHeld: {} }));
+  // The same count as any confirmed October 11 (the one count; a weekend end moves it, so no date is pinned here).
+  const chosenCount = JSON.stringify(confirmedCount(chosen, "2026-10-12"));
+  check("15. the person's choice (October 11, 2026) is theirs and counts the real deadline", !chosen.claimAgainstYouServedDate.storyPending && chosenCount !== "[]" && chosenCount === JSON.stringify(confirmedCount(fileOf("2026-10-11", null), "2026-10-12")), chosenCount);
+  // "Yes, this is right" keeps every mark with two readings (it never chooses for the person; CLAUDE.md s. 4).
+  const together = readFileSync("app/builder/_flow/CaseTogether.tsx", "utf8");
+  const confirm = together.slice(together.indexOf("const confirmStory = () => {"), together.indexOf("setStoryConfirmedNow(true);"));
+  check("15. \"Yes, this is right\" keeps the marks with two readings", /writeAnswer\(recovery, "builder", "storyHeld", Object\.fromEntries\([^;]*otherReading/.test(confirm) && !/"storyHeld", \{\}\)/.test(confirm), confirm);
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

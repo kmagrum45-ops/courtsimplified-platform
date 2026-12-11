@@ -14,7 +14,7 @@ import { computedDeadlinesFor, countFromDate, type ComputedDeadline } from "../.
 import { keptForNotices, limitPassedState } from "../../content-library/nextStepPractical";
 import { userWordsOf } from "../../content-library/forms/formsInText";
 import { readCaseRecord } from "../caseRecord";
-import { caseFileOf, storyPendingFacts, withCaseFileDates, withOutrightStoryDays, type CaseFile } from "./caseFile";
+import { caseFileOf, outrightStoryDay, storyPendingFacts, withCaseFileDates, withOutrightStoryDays, type CaseFile } from "./caseFile";
 import { dayOfSlot } from "./factStatus";
 import { readCheckpoint } from "../intakeCheckpoint";
 import { fullDayIn, readCasePosition } from "../casePosition";
@@ -145,12 +145,12 @@ export function ifRightDeadline(stepId: string | null | undefined, file: CaseFil
   if (!stage || !file) return null;
   const outright = new Set<string>();
   for (const fact of storyPendingFacts(file)) {
-    const day = file[fact].storyPending?.workedOut || file[fact].removed ? null : dayOfSlot(file[fact]);
+    const day = !outrightStoryDay(file[fact].storyPending) || file[fact].removed ? null : dayOfSlot(file[fact]);
     if (day) outright.add(day);
   }
   for (const [id, mark] of Object.entries(file.storyPendingAnswers ?? {})) {
     const words = file.answers?.[id];
-    const day = mark.workedOut || !words ? null : isRealIsoDate(words) ? words : fullDayIn(words);
+    const day = !outrightStoryDay(mark) || !words ? null : isRealIsoDate(words) ? words : fullDayIn(words);
     if (day) outright.add(day);
   }
   if (!outright.size) return null;

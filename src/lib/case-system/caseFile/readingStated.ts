@@ -248,6 +248,24 @@ export const dateWrittenIn = (quote: string, iso: string): boolean => isoDaysIn(
  * out from" (site owner, 9 Dec 2026; story b0's contract date, the reading against its key).
  */
 export const dateWorkedOut = (value: string, quote: string): boolean => (isRealIsoDate(value) ? [value] : isoDaysIn(value)).some((day) => !dateWrittenIn(quote, day));
+/**
+ * The other day a held date can be, when its quote writes it in numbers with two possible readings ("03/04/2026": March 4
+ * or April 3) and the value is one of them; otherwise null. Both are offered and neither is chosen for the person (site
+ * owner, 11 Dec 2026, story 15: "shown 'from your story, not yet confirmed' with both readings offered").
+ */
+export function otherReadingOf(value: string, quote: string): string | null {
+  // The value as a day: an ISO day, or the one full day its words write ("March 4, 2026").
+  const days = isRealIsoDate(value.trim()) ? [value.trim()] : findDates(value).filter((date) => date.precision === "day" && !date.ambiguous).map((date) => date.iso);
+  if (days.length !== 1) return null;
+  const given = days[0];
+  for (const date of findDates(quote)) {
+    const both = date.precision === "day" ? date.ambiguous : undefined;
+    if (!both || both.monthFirst === both.dayFirst) continue;
+    if (both.monthFirst === given) return both.dayFirst;
+    if (both.dayFirst === given) return both.monthFirst;
+  }
+  return null;
+}
 /** Whether two real days are at most `days` apart (the one day counter, deadlines/holidays.ts addDays; test:shared-behaviour). */
 const withinDays = (one: string, other: string, days: number) => other >= addDays(one, -days) && other <= addDays(one, days);
 

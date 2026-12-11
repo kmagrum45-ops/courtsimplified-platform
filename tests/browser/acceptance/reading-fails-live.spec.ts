@@ -19,6 +19,13 @@
  * with one reading (dates.ts oneReadingDay) is read, so page 1 asks no question for "when it happened", and page 2's step
  * card shows March 15, 2026 from the story (not "Not known yet"); after a reload, the same. <output>/reading-fails-story15.md.
  *
+ * TWO READINGS (site owner, 11 Dec 2026: "A date with two possible readings (03/04/2026) is shown 'from your story, not yet
+ * confirmed' with both readings offered"): story 15 with "03/04/2026", read by the real AI reading. On page 2, March 4 is
+ * never shown without April 3 (or the other way), and neither says "If <day> is right". When the reading held the date,
+ * page 2 offers exactly the two days, "Yes, this is right" leaves them offered, and choosing April 3 makes it the answer
+ * (March 4 gone, after a reload too). When the reading did not hold it, the property alone is checked.
+ * <output>/reading-two-readings.md.
+ *
  * WHAT FAILURE THIS CATCHES: a person whose reading failed left on page 1 with "Your update did not finish ... try again",
  * or with nothing at all (the time-out path returned with no questions), and a story lost on reload.
  *
@@ -172,4 +179,87 @@ test("the reading fails live: story 15's date in numbers is read, never asked", 
     await deleteHarnessUser(userId).catch(() => {});
   }
   expect(failed, "story 15 with the reading failed: its date in numbers is read, never asked").toEqual([]);
+});
+
+// Story 15 with a date of two readings ("03/04/2026": March 4 or April 3), read by the real AI reading. Held or not, no page
+// shows one reading without the other, and neither says "If <day> is right"; held, page 2 offers both and the choice holds.
+test("the reading live: a story date with two readings is offered both ways, never chosen", async ({ page }, info) => {
+  test.setTimeout(600_000);
+  const outDir = info.outputPath("");
+  fs.mkdirSync(outDir, { recursive: true });
+  const rows: string[] = [];
+  const failed: string[] = [];
+  const story = STORY15.story.replace("03/15/2026", "03/04/2026");
+  const userId = await authenticateRealTestUser(page, { realCases: true });
+  // One reading shown alone, or a conditional deadline from either: the property on every page.
+  const oneReadingAlone = async (): Promise<string[]> => {
+    const text = (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ");
+    const march = text.includes("March 4, 2026");
+    const april = text.includes("April 3, 2026");
+    return [
+      ...(march !== april ? [`one reading shown without the other (${march ? "March 4" : "April 3"}, 2026)`] : []),
+      ...(/If (?:March 4|April 3), 2026 is right/.test(text) ? ["a conditional deadline from one of the two readings"] : []),
+    ];
+  };
+  try {
+    expect(story).toContain("03/04/2026");
+    await page.goto("/?path=small-claims");
+    await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
+    await page.getByLabel("City or municipality").fill(STORY15.city);
+    await page.getByLabel(STORY_LABEL, { exact: true }).fill(story);
+    await page.getByTestId("read-story").click();
+    const notice = page.getByTestId("home-notice");
+    if (await notice.waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false)) {
+      await notice.getByTestId("acknowledgement-checkbox").check();
+      await notice.getByTestId("acknowledgement-continue").click();
+    }
+    await page.getByTestId("flow-question").first().waitFor({ state: "visible", timeout: 180_000 }).catch(() => {});
+    for (let round = 0; round < 30; round += 1) {
+      if (!(await page.getByTestId("show-my-case-confirm").isDisabled().catch(() => false))) break;
+      const id = await page.locator("[data-testid=flow-question]:not(:has([data-testid^=answer-saved-])):not(:has([data-testid^=answer-unsure-]))").first().getAttribute("data-question-id").catch(() => null);
+      if (!id) break;
+      await page.getByTestId(id === "defendantsClaim" ? "own-claim-unsure" : `flow-unsure-${id}`).click().catch(() => {});
+      await page.waitForTimeout(400);
+    }
+    await page.getByTestId("show-my-case-confirm").click({ timeout: 60_000 });
+    await expect(page.getByTestId("together-heading")).toBeVisible({ timeout: 180_000 });
+    await page.getByTestId("stage-answer-panel").waitFor({ state: "visible", timeout: 90_000 }).catch(() => {});
+    await page.waitForTimeout(3_000);
+    const offered = page.getByTestId("flow-review-two-readings");
+    const held = (await offered.count().catch(() => 0)) > 0;
+    const first = [...(await oneReadingAlone())];
+    if (held && (await offered.getByTestId("flow-review-two-readings-choice").count()) !== 2) first.push("page 2 does not offer exactly two days");
+    await shot(page, outDir, "two-readings", 1, `Page 2 (${held ? "the reading held the date: both offered" : "the reading did not hold the date"})`, first, rows);
+    failed.push(...first);
+    if (held) {
+      // "Yes, this is right" never chooses: the two days are still offered after it.
+      const yes = page.getByTestId("story-confirm-yes");
+      if (await yes.isVisible().catch(() => false)) {
+        await yes.click();
+        await page.waitForTimeout(2_000);
+        const afterYes = (await offered.count().catch(() => 0)) > 0 ? [] : ["\"Yes, this is right\" chose a reading"];
+        await shot(page, outDir, "two-readings", 2, "Page 2 after \"Yes, this is right\"", afterYes, rows);
+        failed.push(...afterYes);
+      }
+      // The person chooses April 3, 2026: it is theirs, the other reading is gone, after a reload too.
+      await offered.locator('[data-day="2026-04-03"]').click();
+      await page.waitForTimeout(3_000);
+      await page.reload();
+      await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+      await expect(page.getByTestId("together-heading")).toBeVisible({ timeout: 180_000 });
+      await page.waitForTimeout(3_000);
+      const text = (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ");
+      const chosen = [
+        ...((await offered.count().catch(() => 0)) ? ["the two days are still offered after the choice"] : []),
+        ...(text.includes("April 3, 2026") ? [] : ["the chosen day, April 3, 2026, is not shown"]),
+        ...(text.includes("March 4, 2026") ? ["the reading not chosen, March 4, 2026, is still shown"] : []),
+      ];
+      await shot(page, outDir, "two-readings", 3, "Page 2 after choosing April 3, 2026, and a reload", chosen, rows);
+      failed.push(...chosen);
+    }
+  } finally {
+    fs.writeFileSync(path.join(outDir, "reading-two-readings.md"), rows.join("\n") + "\n");
+    await deleteHarnessUser(userId).catch(() => {});
+  }
+  expect(failed, "a story date with two readings: both offered, never chosen for the person").toEqual([]);
 });

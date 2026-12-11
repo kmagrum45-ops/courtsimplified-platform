@@ -10,7 +10,7 @@ import { ifRightDeadline } from "../../../src/lib/case-system/caseFile/stepDeadl
 import { togetherHref } from "../../../src/lib/case-system/flow/pageAddress";
 import IfRightDeadlineLine from "../../_components/IfRightDeadline";
 import { withTogetherLink } from "../../_components/TogetherLink";
-import { slotText, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
+import { outrightStoryDay, slotText, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
 import { courtCityOf, rightCourtCityOf, WRONG_PLACE_STEP } from "../../../src/lib/case-system/caseFile/courtCity";
 import { factsOfQuestion } from "../../../src/lib/case-system/caseFile/factsOfQuestion";
 import { parseRecordedAmount } from "../../../src/lib/case-system/format/recordedAmount";
@@ -2046,8 +2046,8 @@ export default function StageAnswerPanel({
               const waiting = !dateAnswers[question.id] ? storyDayWaiting(file, question.id) : null;
               if (waiting?.slot.storyPending) {
                 // A day the story writes outright says the deadline it would give, as conditional, once on the card (site
-                // owner, 9 Dec 2026, decision 1 after #715); a worked-out day still says only that it waits.
-                const saysIfRight = Boolean(ifRight && !waiting.slot.storyPending.workedOut && dayOfSlot(waiting.slot) === ifRight.day && !ifRightSaid.has(ifRight.day));
+                // owner, 9 Dec 2026, decision 1 after #715); a worked-out day, or one of two readings, still says only that it waits.
+                const saysIfRight = Boolean(ifRight && outrightStoryDay(waiting.slot.storyPending) && dayOfSlot(waiting.slot) === ifRight.day && !ifRightSaid.has(ifRight.day));
                 if (saysIfRight && ifRight) ifRightSaid.add(ifRight.day);
                 return (
                   <p key={question.id} data-testid="stage-answer-date-pending" data-fact={waiting.fact} className="text-sm text-[#16302b]">
