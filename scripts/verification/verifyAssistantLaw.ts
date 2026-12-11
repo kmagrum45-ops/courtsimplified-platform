@@ -31,6 +31,7 @@ import { findingsView } from "../../src/lib/case-system/retrieval/findingsView";
 import { parseQuestionIssues, questionPrompt, researchQuestion } from "../../src/lib/case-system/retrieval/researchQuestion";
 import { readingPrompt, type ResearchResult } from "../../src/lib/case-system/retrieval/researchStory";
 import { assistantLawEnabled } from "../../src/lib/content-library/phaseScope";
+import { ALL_EVERYONE } from "./switchStatesForTests";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const read = (relative: string) => readFileSync(path.join(ROOT, relative), "utf8");
@@ -245,10 +246,10 @@ async function routeAndWiring(stubResult: ResearchResult | null) {
   check("the Court Assistant sends its saved case", read("app/builder/_components/CourtAssistantChat.tsx").includes("? { caseId } : {}"));
 
   console.log("\n4. Switches and wiring");
-  check("on by default", assistantLawEnabled({}));
-  check("ASSISTANT_LAW=off turns it off", !assistantLawEnabled({ ASSISTANT_LAW: "off" }));
-  check("off when provisions are not shown (APPLIED_LAW=off)", !assistantLawEnabled({ APPLIED_LAW: "off" }));
-  check("off when the research step is off", !assistantLawEnabled({ RESEARCH_STEP: "off" }));
+  check("on when it and every switch it needs is \"everyone\"", assistantLawEnabled(ALL_EVERYONE));
+  check("the assistantLaw switch \"off\" turns it off", !assistantLawEnabled({ ...ALL_EVERYONE, assistantLaw: "off" }));
+  check("off when provisions are not shown (appliedLaw off)", !assistantLawEnabled({ ...ALL_EVERYONE, appliedLaw: "off" }));
+  check("off when the research step is off", !assistantLawEnabled({ ...ALL_EVERYONE, researchStep: "off" }));
   const module = read("src/lib/case-system/retrieval/researchQuestion.ts");
   check("its model call declares structured output and is audited", (module.match(/chat\.completions\.create\(/g) ?? []).length === 1 && module.includes('response_format: { type: "json_object" }') && module.includes("withAiCallContext("));
   check("declared as a model call site", read("scripts/verification/verifyOutputGuard.ts").includes('"src/lib/case-system/retrieval/researchQuestion.ts"'));

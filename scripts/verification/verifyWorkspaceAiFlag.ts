@@ -1,16 +1,16 @@
 /**
- * No document text and no file name can reach a model while document analysis is off —
- * and it is off, and stays off.
+ * No document text and no file name can reach a model while document analysis is off.
  *
  * WHAT THIS CATCHES:
  *
- *   1. The flag becoming a single boolean somebody can set from an environment
- *      variable. It requires BOTH the env var and `ZDR_CONFIRMED_AT`, which is a source
- *      constant — so turning this on needs a commit and a diff, which is the
- *      conversation that must happen before any document reaches a processor.
+ *   1. documentAnalysisEnabled() deciding anything but the documentAnalysis switch in
+ *      policy/switches.ts (site owner, 11 Dec 2026: every switch in one file, a source
+ *      line, never an environment variable): "off" must close it, "owner" must open it
+ *      only for a listed account, and the switch's reason must keep the recorded fact
+ *      that ZDR_CONFIRMED_AT is still null. (Until 11 Dec it was a two-key gate of an
+ *      env var and ZDR_CONFIRMED_AT, bypassed since 2026-10-12 by owner live testing.)
  *
- *   2. Any code outside aiAnalysis.ts reading AI_DOCUMENT_ANALYSIS_ENABLED directly.
- *      That bypasses the ZDR key, and it is the obvious shortcut.
+ *   2. Any code reading the retired AI_DOCUMENT_ANALYSIS_ENABLED variable at all.
  *
  *   3. A file name reaching a payload. `restraining-order-application.pdf` is a
  *      disclosure independent of the document's contents, and it is the most tempting
@@ -51,6 +51,7 @@ import {
   subjectLineGate,
   validateAnalysis,
 } from "../../src/lib/case-workspace/aiAnalysis";
+import { FEATURE_SWITCHES } from "../../src/lib/case-system/policy/switches";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 
@@ -67,7 +68,7 @@ console.log("WORKSPACE AI FLAG — the door is shut");
 console.log("");
 
 // ---------------------------------------------------------------------------
-// 1. The flag is off, and cannot be turned on from the environment alone
+// 1. The switch decides, and only the switch
 // ---------------------------------------------------------------------------
 
 {
@@ -75,7 +76,7 @@ console.log("");
 
   if (ZDR_CONFIRMED_AT !== null) {
     problems.push(
-      `ZDR_CONFIRMED_AT is set to "${ZDR_CONFIRMED_AT}". That unblocks the flag, so it ` +
+      `ZDR_CONFIRMED_AT is set to "${ZDR_CONFIRMED_AT}". It is the record behind the documentAnalysis switch's reason, so it ` +
         `must only be set once OpenAI's zero-data-retention and modified-abuse-monitoring ` +
         `confirmation for UPLOADED DOCUMENTS is in writing and recorded in ` +
         `DATA_FLOW_INVENTORY §3.2. If that has happened, update this check deliberately.`,
@@ -83,37 +84,25 @@ console.log("");
   }
 
   /*
-   * *** THE TWO-KEY PROPERTY ***
+   * *** THE SWITCH ***
    *
-   * Driven with the env var set to every truthy spelling somebody might reach for. All
-   * of them must still be false, because the second key is missing.
+   * Each state, given directly (the states override), and "owner" with an owner list set
+   * for the check and put back afterwards.
    */
-  for (const value of ["true", "TRUE", "1", "yes", "on"]) {
-    if (documentAnalysisEnabled({ AI_DOCUMENT_ANALYSIS_ENABLED: value }, false)) {
-      problems.push(
-        `setting AI_DOCUMENT_ANALYSIS_ENABLED="${value}" turned analysis ON with no ` +
-          `recorded ZDR confirmation. The environment alone must never be enough.`,
-      );
-    }
+  if (documentAnalysisEnabled({ documentAnalysis: "off" })) problems.push('the documentAnalysis switch "off" does not turn analysis off');
+  if (!documentAnalysisEnabled({ documentAnalysis: "everyone" })) problems.push('the documentAnalysis switch "everyone" does not turn analysis on');
+  const ownersBefore = process.env.OWNER_ACCOUNTS;
+  process.env.OWNER_ACCOUNTS = "owner.check@example.invalid";
+  try {
+    if (documentAnalysisEnabled({ documentAnalysis: "owner" })) problems.push('"owner" turns analysis on with no signed-in viewer');
+    if (documentAnalysisEnabled({ documentAnalysis: "owner" }, { email: "someone.else@example.invalid" })) problems.push('"owner" turns analysis on for an account not on the owner list');
+    if (!documentAnalysisEnabled({ documentAnalysis: "owner" }, { email: "Owner.Check@example.invalid" })) problems.push('"owner" does not turn analysis on for a listed account');
+  } finally {
+    if (ownersBefore === undefined) delete process.env.OWNER_ACCOUNTS;
+    else process.env.OWNER_ACCOUNTS = ownersBefore;
   }
-
-  if (documentAnalysisEnabled({}, false)) {
-    problems.push("analysis is on with no environment variable at all");
-  }
-
-  /*
-   * The owner's live-testing switch (site owner, 2026-10-12) turns analysis on for
-   * testing while ZDR_CONFIRMED_AT stays an honest null; AI_DOCUMENT_ANALYSIS_ENABLED=false
-   * still turns it off. With the switch off, the two-key gate above is what applies.
-   */
-  if (!documentAnalysisEnabled({}, true)) {
-    problems.push("the owner's live-testing switch does not turn analysis on");
-  }
-  if (documentAnalysisEnabled({ AI_DOCUMENT_ANALYSIS_ENABLED: "false" }, true)) {
-    problems.push("AI_DOCUMENT_ANALYSIS_ENABLED=false does not turn analysis off during testing");
-  }
-  if (documentAnalysisEnabled({}, false)) {
-    problems.push("analysis is ON with the live-testing switch off and no confirmation");
+  if (ZDR_CONFIRMED_AT === null && !/ZDR_CONFIRMED_AT/.test(FEATURE_SWITCHES.documentAnalysis.reason)) {
+    problems.push("the documentAnalysis switch's reason no longer records that ZDR_CONFIRMED_AT is null");
   }
 
   if (!/zero data retention/i.test(ANALYSIS_DISABLED_REASON)) {
@@ -122,16 +111,16 @@ console.log("");
 
   if (problems.length === 0) {
     pass(
-      "analysis is off, and no spelling of the environment variable turns it on while " +
-        "ZDR_CONFIRMED_AT is null",
+      "the documentAnalysis switch alone decides (off, owner, everyone), and its reason records " +
+        "that ZDR_CONFIRMED_AT is null",
     );
   } else {
-    fail("the flag can be turned on without the confirmation", problems.join("\n"));
+    fail("document analysis does not follow its switch", problems.join("\n"));
   }
 }
 
 // ---------------------------------------------------------------------------
-// 2. Nothing outside aiAnalysis.ts reads the environment variable
+// 2. Nothing reads the retired environment variable
 // ---------------------------------------------------------------------------
 
 {
@@ -145,7 +134,8 @@ console.log("");
    * This repository has been caught by that twice.
    */
   const problems: string[] = [];
-  const allowed = path.join("src", "lib", "case-workspace", "aiAnalysis.ts");
+  // The guard that lists every retired feature variable by name (test:a2i-scope).
+  const allowed = path.join("scripts", "verification", "verifyA2iScope.ts");
 
   const walk = (directory: string, files: string[] = []): string[] => {
     for (const entry of readdirSync(directory)) {
@@ -178,16 +168,15 @@ console.log("");
       const code = stripComments(readFileSync(file, "utf8"));
       if (/AI_DOCUMENT_ANALYSIS_ENABLED/.test(code)) {
         problems.push(
-          `${relative} reads AI_DOCUMENT_ANALYSIS_ENABLED directly — that bypasses ` +
-            `ZDR_CONFIRMED_AT and turns the two-key gate into one. Call ` +
-            `documentAnalysisEnabled() instead.`,
+          `${relative} reads AI_DOCUMENT_ANALYSIS_ENABLED, retired on 11 Dec 2026. Call ` +
+            `documentAnalysisEnabled() (the documentAnalysis switch) instead.`,
         );
       }
     }
   }
 
   if (problems.length === 0) {
-    pass("only aiAnalysis.ts reads the environment variable; everything else goes through the gate");
+    pass("nothing reads the retired environment variable; everything goes through documentAnalysisEnabled()");
   } else {
     fail("the two-key gate is bypassed", problems.join("\n"));
   }

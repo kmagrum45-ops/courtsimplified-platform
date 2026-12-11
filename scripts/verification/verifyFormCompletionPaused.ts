@@ -15,9 +15,13 @@
  *   4. the builder's claim-draft buttons (Form 7A / 14A / 8) are hidden and
  *      the functions behind them refuse while paused.
  *
- * Asserts the PROPERTY, not the flag's value: if the flag is later turned off
- * on purpose, this suite reports that and passes -- re-enabling is a decision,
- * not a regression. What it fails on is the flag being on while a door is open.
+ * Since 11 Dec 2026 the pause is the formCompletion switch in
+ * policy/switches.ts "off" (FORM_COMPLETION_PAUSED = !featureOn("formCompletion"),
+ * one switch with court-document drafting). The doors below are source checks,
+ * so they are asserted WHATEVER the switch says today: the all-off test run
+ * (scripts/ci/switchesAllOff.mjs) relies on them closing. Re-enabling is a
+ * decision, not a regression; what this fails on is a door that the pause would
+ * not close, or the pause no longer following the switch.
  *
  * Reads source off disk. No network, no model, no database.
  *
@@ -28,6 +32,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { FORM_COMPLETION_PAUSED } from "../../src/lib/content-library/phaseScope";
+import { COURT_DOCUMENT_DRAFTING_ENABLED } from "../../src/lib/case-system/policy/courtDocumentDrafting";
+import { featureOn } from "../../src/lib/case-system/policy/switches";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
@@ -38,15 +44,25 @@ function check(label: string, ok: boolean, detail = "") {
   if (!ok) failures += 1;
 }
 
-if (!FORM_COMPLETION_PAUSED) {
-  console.log("FORM_COMPLETION_PAUSED is false: form completion has been deliberately re-enabled. Nothing to assert.");
-} else {
-  // 1. The route: the pause check is the first statement in POST.
+// 0. The pause is the formCompletion switch, and so is court-document drafting.
+check("the pause follows the formCompletion switch (paused exactly when it is off)", FORM_COMPLETION_PAUSED === !featureOn("formCompletion"));
+check("court-document drafting follows the same switch", COURT_DOCUMENT_DRAFTING_ENABLED === featureOn("formCompletion"));
+check(
+  "the pause is defined from the switch, not a literal",
+  /export const FORM_COMPLETION_PAUSED: boolean = !featureOn\("formCompletion"\);/.test(read("src/lib/content-library/phaseScope.ts")),
+);
+console.log(`(today the switch is ${featureOn("formCompletion") ? "on: form completion is open" : "off: form completion is paused"}; the doors are checked either way)`);
+{
+  // 1. The route: the pause check is the first statement of the handler. Since the route was wrapped in the
+  //    confirmed-guidance gate (export const POST = withConfirmedGuidance(postGuidance, ...)), the handler is the wrapped
+  //    function, and the gate (sign-in, the saved case) runs before it: found 11 Dec 2026, when this suite ran again.
   const route = read("app/api/generate-form/route.ts");
-  const post = route.slice(route.indexOf("export async function POST("));
+  const wrapped = route.match(/export const POST = \w+\((\w+)/)?.[1];
+  const handlerAt = wrapped ? route.indexOf(`function ${wrapped}(`) : route.indexOf("export async function POST(");
+  const post = handlerAt < 0 ? "" : route.slice(handlerAt);
   const body = post.slice(post.indexOf("{") + 1).replace(/^\s*(\/\/[^\n]*\n\s*)*/, "");
   check(
-    "route: POST refuses before doing anything else while paused",
+    `route: the POST handler (${wrapped ?? "POST"}) refuses before doing anything else while paused`,
     body.startsWith("if (FORM_COMPLETION_PAUSED)"),
     body.slice(0, 80),
   );
@@ -71,11 +87,11 @@ if (!FORM_COMPLETION_PAUSED) {
   //    Property: every JSX line that invokes a draft function is inside a
   //    condition that tests the pause, AND each draft function itself returns
   //    early while paused, so a new caller cannot reopen the door.
-  const DRAFT_FNS = ["createSmallClaimsClaimDraft", "createCourtAreaWorkingDraft"];
+  // Every draft function the builder has (createSmallClaimsClaimDraft went with the old Small Claims screens on 2 Dec 2026).
+  const DRAFT_FNS = [...builder.matchAll(/function (create\w*Draft)\(/g)].map((match) => match[1]);
+  check("builder: the draft functions are found", DRAFT_FNS.length > 0, "no function create...Draft( in app/builder/page.tsx");
   for (const fn of DRAFT_FNS) {
     const def = builder.indexOf(`function ${fn}(`);
-    check(`builder: ${fn} exists`, def !== -1);
-    if (def === -1) continue;
     const head = builder.slice(builder.indexOf(") {", def) + 3, builder.indexOf(") {", def) + 200).trimStart();
     check(`builder: ${fn} returns immediately while paused`, head.startsWith("if (FORM_COMPLETION_PAUSED) return;"), head.slice(0, 60));
     const lines = builder.split("\n");

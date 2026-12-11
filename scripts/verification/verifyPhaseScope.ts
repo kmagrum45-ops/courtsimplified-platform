@@ -45,6 +45,7 @@ import {
 } from "../../src/lib/content-library/phaseScope";
 import { NEXT_STEP_BLOCKS, isPlaceholder } from "../../src/lib/content-library/nextSteps";
 import { REFERRAL_RESOURCES } from "../../src/lib/content-library/referralResources";
+import { featureOn } from "../../src/lib/case-system/policy/switches";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 
@@ -72,6 +73,14 @@ const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
     pass(`open pathways: ${AVAILABLE_PATHWAYS.join(", ")}`);
   } else {
     fail(`AVAILABLE_PATHWAYS names an unknown pathway: ${JSON.stringify(AVAILABLE_PATHWAYS)}`);
+  }
+  // Family and Civil open and close with their switches in policy/switches.ts (site owner, 11 Dec 2026).
+  const followsSwitches =
+    isPathwayAvailable("family") === featureOn("familyCourt") && isPathwayAvailable("civil") === featureOn("civilCourt");
+  if (followsSwitches) {
+    pass("Family and Civil are open exactly when the familyCourt and civilCourt switches are on");
+  } else {
+    fail("an open pathway does not follow its switch (familyCourt / civilCourt in policy/switches.ts)");
   }
 
   // THE PROPERTY: an open pathway has real next steps at every stage. This is

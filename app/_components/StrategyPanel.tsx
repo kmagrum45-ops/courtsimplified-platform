@@ -6,11 +6,13 @@ import { useState } from "react";
 import CheckedAnswerPanel from "./CheckedAnswerPanel";
 import type { CheckedAnswerView } from "@/src/lib/case-system/intelligence/intelligenceTypes";
 import { supabase } from "@/src/lib/supabase/client";
+import { mayAskServer } from "@/src/lib/case-system/policy/switches";
 
 /**
  * Case strategy (2026-10-08; retrieval/strategy.ts, /api/case/strategy). Shown
- * only when NEXT_PUBLIC_STRATEGY=on, and the route answers only when STRATEGY=on:
- * off for real users until the Law Society's A2I approval covers it. Runs on
+ * unless the strategy switch (policy/switches.ts) is "off"; the route then
+ * decides with the signed-in viewer (CLAUDE.md s. 3: its switch stays off for
+ * real users until the Law Society's A2I approval covers it). Runs on
  * the person's click, never on its own. Every statement is a checked answer;
  * the fixed lines here are written in code and grade nothing.
  */
@@ -22,7 +24,7 @@ export const STRATEGY_INTRO =
 export default function StrategyPanel({ story, courtPath, side, caseId = null }: { story: string; courtPath: string; side: string; caseId?: string | null }) {
   const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [sections, setSections] = useState<Section[]>([]);
-  if (process.env.NEXT_PUBLIC_STRATEGY === "off") return null;
+  if (!mayAskServer("strategy")) return null;
   if (!story || story.trim().length < 20 || !["small-claims", "civil", "family"].includes(courtPath)) return null;
   // A side that is not known stays unknown: it is never sent as the plaintiff. A saved case gives the route its own side;
   // without one, the strategy waits until the side is answered.

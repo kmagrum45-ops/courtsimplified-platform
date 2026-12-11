@@ -39,6 +39,7 @@ import { caseWordsFrom } from "../../src/lib/case-system/intake/caseReaderModel"
 import { findStage } from "../../src/lib/case-system/stage-map/stageMap";
 import { stepAndQuoteNamedInStory } from "../../src/lib/case-system/stage-map/suggestedStep";
 import { caseReaderEnabled } from "../../src/lib/content-library/phaseScope";
+import { ALL_EVERYONE } from "./switchStatesForTests";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 let failures = 0;
@@ -124,7 +125,8 @@ async function main() {
   check("a stored picture is re-checked for shape", readStoredPicture({ events: "x" }) === null && readStoredPicture(picture)?.events.length === picture.events.length);
 
   console.log("\n5. The route");
-  check("on unless CASE_READER=off", caseReaderEnabled({}) && !caseReaderEnabled({ CASE_READER: "off" }));
+  check("on when every switch is \"everyone\", off with the caseReader switch \"off\"", caseReaderEnabled(ALL_EVERYONE) && !caseReaderEnabled({ ...ALL_EVERYONE, caseReader: "off" }));
+  check("off when model text to users is off (aiTextToUsers \"off\")", !caseReaderEnabled({ ...ALL_EVERYONE, aiTextToUsers: "off" }));
   let readWords = "";
   let savedPicture = null as Record<string, unknown> | null;
   const route = (overrides: Parameters<typeof createCaseReadPost>[0] = {}) =>
@@ -173,7 +175,7 @@ async function main() {
   check("the panel offers the reader's dates", /datesFromPicture\(picture\)/.test(panel));
   const builder = readFileSync(path.join(ROOT, "app/builder/page.tsx"), "utf8");
   check("the builder's re-save keeps the picture", /"intakeAnswers", "casePicture"\]/.test(builder));
-  check("the builder asks for a reading unless switched off", /NEXT_PUBLIC_CASE_READER !== "off"/.test(builder));
+  check("the builder asks for a reading unless the caseReader switch is off", /mayAskServer\("caseReader"\)/.test(builder));
   // One save at a time (walkthrough 2026-10-09: overlapping saves of the same
   // case timed out in the database and stopped five runs).
   check(

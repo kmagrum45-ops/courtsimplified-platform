@@ -6,9 +6,10 @@
  *   npm run test:a2i-guard
  *
  * WHAT IT CHECKS. For every statement (a)-(m), one or more named checks
- * ("A2I-f-lowercase-name") that run the REAL code: the switch functions with a
- * production environment ({ VERCEL_ENV: "production" } and no feature
- * switches, which is what Vercel production sets, verified 2026-10-29), the
+ * ("A2I-f-lowercase-name") that run the REAL code: the switch functions as the
+ * one switch file (src/lib/case-system/policy/switches.ts) stands, which is
+ * what every deployment runs since 11 Dec 2026 (no feature is read from the
+ * environment; test:a2i-scope fails if one is), the
  * one AI client wrapper with a fake transport (so the exact request body that
  * would leave for OpenAI is captured), the name labelling on synthetic
  * stories, the proposal filter, the court-path rules, the audit log through
@@ -20,10 +21,14 @@
  * 2026: it left the (i) screen list, and (m)'s source check that it showed the
  * proposal's story quote (A2I-m-quote-shown) went with it.
  *
- * Every check runs TWICE: as the code stands, and with
- * OWNER_LIVE_TESTING.enabled set to false at runtime (restored afterwards),
- * so the table shows what switching the owner's live-testing mode off would
- * and would not fix.
+ * Every check runs TWICE: as the switch file stands, and with EVERY switch
+ * "off" (the plain site; set at runtime through switchStatesForTests.ts and
+ * restored afterwards), so the table shows what switching everything off would
+ * and would not fix. In the all-off pass every switch DOOR check (the ones
+ * marked door below: model text, drafting, case review, sourced questions,
+ * document analysis) must pass: the suite fails if switching everything off
+ * leaves one open. (Until 11 Dec 2026 the second pass set the owner's
+ * live-testing constant to false; the owner moved every switch into the file.)
  *
  * A property the code cannot show at all (what the production database holds,
  * whether a person reviewed the question bank) is a check that says "not
@@ -48,9 +53,9 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-import { OWNER_LIVE_TESTING, isInScope } from "../../src/lib/case-system/policy/a2iScope";
+import { isInScope } from "../../src/lib/case-system/policy/a2iScope";
+import { featureOn } from "../../src/lib/case-system/policy/switches";
 import {
-  FORM_COMPLETION_PAUSED,
   aiAnalysisTextToUsers,
   caseUnderstandingEnabled,
   checkedAnswersEnabled,
@@ -74,16 +79,16 @@ import { scanForPersonalData } from "../../src/lib/case-workspace/personalDataSc
 import { applyFixedRegime, coerceModelPayload, type CourtPathClassification } from "../../src/lib/case-system/intelligence/courtPathClassifier";
 import { fixedRegimeFor } from "../../src/lib/case-system/intelligence/fixedRegimes";
 import { A2I_GUARD_KNOWN } from "./a2iGuardKnown";
+import { ALL_OFF, withSwitchStates } from "./switchStatesForTests";
 
 const ROOT = process.cwd();
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 
-/** Vercel production, as it is configured: VERCEL_ENV and no feature switch (verified 2026-10-29). */
-const PRODUCTION: Record<string, string | undefined> = { VERCEL_ENV: "production" };
 
 type Letter = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m";
 type Result = { ok: boolean; detail: string; unverifiable?: boolean };
-type Check = { name: string; letter: Letter; run: () => Result | Promise<Result> };
+/** door: a check a switch decides, which must pass with every switch off. */
+type Check = { name: string; letter: Letter; run: () => Result | Promise<Result>; door?: boolean };
 
 const STATEMENTS: Record<Letter, string> = {
   a: "AI never writes legal content that reaches a user",
@@ -103,13 +108,15 @@ const STATEMENTS: Record<Letter, string> = {
 
 const checks: Check[] = [];
 const add = (letter: Letter, name: string, run: Check["run"]) => checks.push({ letter, name: `A2I-${letter}-${name}`, run });
+/** A check a switch decides: with every switch off it must pass. */
+const addDoor = (letter: Letter, name: string, run: Check["run"]) => checks.push({ letter, name: `A2I-${letter}-${name}`, run, door: true });
 const unverifiable = (why: string): Result => ({ ok: false, unverifiable: true, detail: `not checkable from code: ${why}` });
 
 // ---------------------------------------------------------------------------
 // Shared predicates. Each check below and its self-test use the same function.
 // ---------------------------------------------------------------------------
 
-/** A switch is off in production. */
+/** A switch is off (as the file stands, or in the all-off pass). */
 const isOff = (enabled: boolean) => !enabled;
 
 /** Every term absent (case-insensitive) from what was sent. */
@@ -190,24 +197,25 @@ const INTAKE = { yourName: "Sarah Jones", otherParty: "Mark Peters" };
 
 // ---------------------------------------------------------------------------
 // (a) AI never writes legal content that reaches a user.
-// The switches that put model-written text in front of a person. Each must be
-// off in production (code defaults + VERCEL_ENV=production).
+// The switches that put model-written text in front of a person, as the switch
+// file stands (the same on every deployment).
 // ---------------------------------------------------------------------------
-add("a", "analysis-text-off", () => ({ ok: isOff(aiAnalysisTextToUsers(PRODUCTION)), detail: "aiAnalysisTextToUsers(production) is off (model-written analysis sentences not shown)" }));
-add("a", "checked-answers-off", () => ({ ok: isOff(checkedAnswersEnabled(PRODUCTION)), detail: "checkedAnswersEnabled(production) is off (model-drafted legal statements)" }));
-add("a", "plain-explanations-off", () => ({ ok: isOff(plainExplanationsEnabled(PRODUCTION)), detail: "plainExplanationsEnabled(production) is off (AI-written explanation of a provision)" }));
-add("a", "case-understanding-off", () => ({ ok: isOff(caseUnderstandingEnabled(PRODUCTION)), detail: "caseUnderstandingEnabled(production) is off (AI summary and 'where it stands')" }));
-add("a", "strategy-off", () => ({ ok: isOff(strategyEnabled(PRODUCTION)), detail: "strategyEnabled(production) is off" }));
-add("a", "decision-help-off", () => ({ ok: isOff(documentAnalysisEnabled(PRODUCTION)), detail: "documentAnalysisEnabled(production) is off (decision help writes a free explanation of a decision)" }));
+addDoor("a", "analysis-text-off", () => ({ ok: isOff(aiAnalysisTextToUsers()), detail: "aiAnalysisTextToUsers() is off (model-written analysis sentences not shown)" }));
+addDoor("a", "checked-answers-off", () => ({ ok: isOff(checkedAnswersEnabled()), detail: "checkedAnswersEnabled() is off (model-drafted legal statements)" }));
+addDoor("a", "plain-explanations-off", () => ({ ok: isOff(plainExplanationsEnabled()), detail: "plainExplanationsEnabled() is off (AI-written explanation of a provision)" }));
+addDoor("a", "case-understanding-off", () => ({ ok: isOff(caseUnderstandingEnabled()), detail: "caseUnderstandingEnabled() is off (AI summary and 'where it stands')" }));
+addDoor("a", "strategy-off", () => ({ ok: isOff(strategyEnabled()), detail: "strategyEnabled() is off" }));
+addDoor("a", "decision-help-off", () => ({ ok: isOff(documentAnalysisEnabled()), detail: "documentAnalysisEnabled() is off (decision help writes a free explanation of a decision)" }));
 
 // ---------------------------------------------------------------------------
 // (b) Court-form drafting is switched off.
-// COURT_DOCUMENT_DRAFTING_ENABLED is a constant computed at import from
-// isInScope("formCompletion"), so a runtime switch of OWNER_LIVE_TESTING
-// cannot reach it; the check calls isInScope itself (what the constant is).
+// FORM_COMPLETION_PAUSED and COURT_DOCUMENT_DRAFTING_ENABLED are constants
+// computed at import from the formCompletion switch, so the all-off pass cannot
+// reach them; the checks evaluate the switch itself (what each constant is,
+// pinned by test:form-completion-paused).
 // ---------------------------------------------------------------------------
-add("b", "form-filling-paused", () => ({ ok: (FORM_COMPLETION_PAUSED as boolean) === true, detail: "FORM_COMPLETION_PAUSED is true (/api/generate-form refuses, /forms shows the paused notice)" }));
-add("b", "drafting-scope-off", () => ({ ok: isOff(isInScope("formCompletion")), detail: "isInScope(\"formCompletion\") is off (claim / responding drafts)" }));
+addDoor("b", "form-filling-paused", () => ({ ok: isOff(featureOn("formCompletion")), detail: "FORM_COMPLETION_PAUSED (!featureOn(\"formCompletion\")) is true (/api/generate-form refuses, /forms shows the paused notice)" }));
+addDoor("b", "drafting-scope-off", () => ({ ok: isOff(isInScope("formCompletion")), detail: "isInScope(\"formCompletion\") is off (claim / responding drafts)" }));
 
 // ---------------------------------------------------------------------------
 // (c) Case review is not offered.
@@ -217,7 +225,7 @@ const CASE_FILE: ConfirmedCaseFile = {
   story: "I lent my neighbour $1,200 in March and he has not paid it back.", yourName: "", otherParty: "",
   otherPartyAddress: "", amountText: "$1,200", timelineText: "", evidenceText: "", goalText: "", claimTypeId: null, filedDocuments: [],
 };
-add("c", "ai-review-off", async () => {
+addDoor("c", "ai-review-off", async () => {
   let located = false;
   const result = await runCaseReview(CASE_FILE, "test-key-not-real", async () => ((located = true), []));
   return { ok: !result.aiRan && !located, detail: "runCaseReview does not send the case to the model (aiRan false, locator not called)" };
@@ -259,11 +267,11 @@ add("d", "production-contents", () =>
 // ---------------------------------------------------------------------------
 // (e) Remaining questions come only from a fixed, reviewed set.
 // ---------------------------------------------------------------------------
-add("e", "sourced-questions-off", () => ({ ok: isOff(sourcedQuestionsEnabled(PRODUCTION)), detail: "sourcedQuestionsEnabled(production) is off (AI-written follow-up questions)" }));
+addDoor("e", "sourced-questions-off", () => ({ ok: isOff(sourcedQuestionsEnabled()), detail: "sourcedQuestionsEnabled() is off (AI-written follow-up questions)" }));
 const BANK_TEXT = new Set(QUESTION_BANK.map((question) => norm(question.text)));
 const MODEL_QUESTION = "Did your neighbour ever sign anything when you handed him the money?";
 add("e", "front-door-questions-fixed", () => {
-  if (!caseUnderstandingEnabled(PRODUCTION)) return { ok: true, detail: "the front-door reading is off in production" };
+  if (!caseUnderstandingEnabled()) return { ok: true, detail: "the front-door reading is off" };
   const parsed = parseUnderstanding(JSON.stringify({ summary: "You lent your neighbour $1,200.", questions: [{ question: MODEL_QUESTION }] }));
   const shown = parsed?.understanding.questions ?? [];
   const invented = shown.filter((question) => !BANK_TEXT.has(norm(question.question)));
@@ -433,7 +441,7 @@ add("j", "marker-scan", () => {
   const { flags } = scanForPersonalData(MARKED);
   return { ok: flagsMarkers(flags), detail: `the document scan flags privileged / sealed markers (flags: ${JSON.stringify(flags)})` };
 });
-add("j", "document-analysis-off", () => ({ ok: isOff(documentAnalysisEnabled(PRODUCTION)), detail: "documentAnalysisEnabled(production) is off" }));
+addDoor("j", "document-analysis-off", () => ({ ok: isOff(documentAnalysisEnabled()), detail: "documentAnalysisEnabled() is off" }));
 
 // ---------------------------------------------------------------------------
 // (k) Model versions pinned, storage off, data residency Canadian.
@@ -508,7 +516,7 @@ add("m", "invented-quote-dropped", () => {
 // synthetic bad input.
 // ---------------------------------------------------------------------------
 const SELF_TESTS: { name: string; rejects: () => boolean | Promise<boolean> }[] = [
-  { name: "switch predicate rejects a switch that is on", rejects: () => !isOff(documentAnalysisEnabled(PRODUCTION, true)) },
+  { name: "switch predicate rejects a switch that is on", rejects: () => !isOff(documentAnalysisEnabled({ documentAnalysis: "everyone" })) },
   { name: "c: gate predicate rejects an ungated panel", rejects: () => !renderedBehindSwitch("<div>{confirmed ? <CaseReviewPanel /> : null}</div>", "CaseReviewPanel", CASE_REVIEW_GATE).ok },
   { name: "d: production-refusal predicate rejects a writer with no guard", rejects: () => writesData("db.from('cases').insert(row)") && !refusesInProduction("db.from('cases').insert(row)") },
   { name: "f: leak predicate finds a name in a raw body", rejects: () => leaked([{ messages: [{ content: "Sarah Jones owes" }] }], ["Sarah"]).length === 1 },
@@ -558,18 +566,14 @@ async function main() {
   const quietLog = console.log;
 
   let today: Map<string, { outcome: Outcome; detail: string }>;
-  let ownerOff: Map<string, { outcome: Outcome; detail: string }>;
-  const owner = OWNER_LIVE_TESTING as unknown as { enabled: boolean };
-  const ownerWas = owner.enabled;
+  let allOff: Map<string, { outcome: Outcome; detail: string }>;
   try {
     // The client logs "outside withAiCallContext" for the recording calls; not a finding here.
     console.error = () => {};
     console.log = (...args: unknown[]) => (String(args[0]).startsWith("[aiCallLog]") ? undefined : quietLog(...args));
     today = await runAll();
-    owner.enabled = false;
-    ownerOff = await runAll();
+    allOff = await withSwitchStates(ALL_OFF, () => runAll());
   } finally {
-    owner.enabled = ownerWas;
     console.error = quietError;
     console.log = quietLog;
     for (const [name, value] of Object.entries(saved)) {
@@ -579,7 +583,7 @@ async function main() {
   }
 
   let failures = 0;
-  console.log("A2I guard -- each check as the code stands (production env):\n");
+  console.log("A2I guard -- each check as the switch file stands:\n");
   const known = new Map(A2I_GUARD_KNOWN.map((entry) => [entry.check, entry] as const));
   for (const check of checks) {
     const { outcome, detail } = today.get(check.name)!;
@@ -599,6 +603,18 @@ async function main() {
       failures++;
       console.log(`  FAIL   ${entry.check}\n         listed in a2iGuardKnown.ts but no check of that name ran: correct or delete it`);
     }
+  }
+
+  // Every door closes with every switch off (the plain site).
+  console.log("\nWith every switch off, every switch door closes:");
+  for (const check of checks.filter((item) => item.door)) {
+    const { outcome, detail } = allOff.get(check.name)!;
+    if (outcome !== "pass") failures++;
+    console.log(`  ${outcome === "pass" ? "pass" : "FAIL"}   ${check.name}${outcome === "pass" ? "" : `\n         ${detail}`}`);
+  }
+  if (!checks.some((item) => item.door)) {
+    failures++;
+    console.log("  FAIL   no check is marked as a switch door");
   }
 
   console.log("\nSelf-tests (each passing check's predicate rejects a bad input):");
@@ -624,12 +640,12 @@ async function main() {
     const unver = outcomes.includes("UNVERIFIABLE") ? ", unverifiable part" : "";
     return `FAIL (${passed}/${outcomes.length} pass${unver})`;
   };
-  console.log("\nStatement | today | with owner-testing off");
+  console.log("\nStatement | today | with every switch off");
   console.log("---|---|---");
   for (const letter of Object.keys(STATEMENTS) as Letter[]) {
     const names = checks.filter((check) => check.letter === letter).map((check) => check.name);
-    console.log(`(${letter}) ${STATEMENTS[letter]} | ${verdict(today, names)} | ${verdict(ownerOff, names)}`);
-    for (const name of names) console.log(`      ${name} | ${today.get(name)!.outcome} | ${ownerOff.get(name)!.outcome}`);
+    console.log(`(${letter}) ${STATEMENTS[letter]} | ${verdict(today, names)} | ${verdict(allOff, names)}`);
+    for (const name of names) console.log(`      ${name} | ${today.get(name)!.outcome} | ${allOff.get(name)!.outcome}`);
   }
 
   console.log(failures ? `\n${failures} failure(s)` : "\nAll checks pass or are listed known problems; every self-test rejects its bad input.");

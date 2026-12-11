@@ -37,6 +37,7 @@ import { bringsTheCase, respondsToTheCase } from "../caseFile/caseFile";
 import { practicalFor } from "../../content-library/nextStepPractical";
 import { filledFormFor } from "../forms/maps";
 import { sourceDisplayFor } from "../../content-library/sourceDisplay";
+import { shownWithoutServer, type SwitchStates } from "../policy/switches";
 
 export type SourcedLine = { key: string; name: string; text: string; sourceUrl: string | null; verifiedAt: string | null; alsoCites?: string[] };
 /**
@@ -76,10 +77,12 @@ export function sourcesOf(lines: readonly SourcedLine[]): ResultSource[] {
 }
 /**
  * "What the other side may raise" is opposing argument: on the page of the person suing only inside the strategy
- * feature's switch (CLAUDE.md s. 3; site owner, 3 Dec 2026). Off unless NEXT_PUBLIC_STRATEGY is "on", as s. 3 reads the
- * switch ("only while its switch is on"). The person being sued keeps "What you may be able to raise".
+ * feature's switch (CLAUDE.md s. 3; site owner, 3 Dec 2026): the strategy switch in policy/switches.ts, the same one
+ * switch as the strategy panel (site owner, 11 Dec 2026). Shown only when it, and every switch it needs, is "everyone":
+ * this display asks no server, so it cannot know the owner list. The person being sued keeps "What you may be able to
+ * raise". `states` overrides the switches (tests).
  */
-export const otherSideShownToPersonSuing = (): boolean => process.env.NEXT_PUBLIC_STRATEGY === "on";
+export const otherSideShownToPersonSuing = (states?: SwitchStates): boolean => shownWithoutServer("strategy", states);
 /** A checklist line: its element, and what the person recorded with the checklist's buttons, read from the saved case. */
 export type ElementLine = SourcedLine & { elementId: string; recorded: "have" | "dont" | null };
 export type ScResults = {

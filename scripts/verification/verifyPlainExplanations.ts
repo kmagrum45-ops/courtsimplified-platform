@@ -43,6 +43,7 @@ import {
 } from "../../src/lib/case-system/retrieval/explainProvision";
 import { loadCorpusIndex, readPassage } from "../../src/lib/case-system/retrieval/corpusIndex";
 import { plainExplanationsEnabled } from "../../src/lib/content-library/phaseScope";
+import { ALL_EVERYONE } from "./switchStatesForTests";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const read = (relative: string) => readFileSync(path.join(ROOT, relative), "utf8");
@@ -198,9 +199,9 @@ async function main() {
   }
 
   console.log("\n5. Switches and wiring");
-  check("on by default", plainExplanationsEnabled({}));
-  check("PLAIN_EXPLANATIONS=off turns it off", !plainExplanationsEnabled({ PLAIN_EXPLANATIONS: "off" }));
-  check("AI_ANALYSIS_TEXT_TO_USERS=off turns it off too", !plainExplanationsEnabled({ AI_ANALYSIS_TEXT_TO_USERS: "off" }));
+  check("on when it and every switch it needs is \"everyone\"", plainExplanationsEnabled(ALL_EVERYONE));
+  check("the plainExplanations switch \"off\" turns it off", !plainExplanationsEnabled({ ...ALL_EVERYONE, plainExplanations: "off" }));
+  check("aiTextToUsers \"off\" turns it off too", !plainExplanationsEnabled({ ...ALL_EVERYONE, aiTextToUsers: "off" }));
 
   const route = read("app/api/law/explain/route.ts");
   check("the route checks the switch", route.includes("plainExplanationsEnabled()"));

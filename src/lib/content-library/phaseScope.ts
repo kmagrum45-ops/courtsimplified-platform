@@ -39,6 +39,8 @@
  * different things in two places is two gates.
  */
 
+import { featureOn, type SwitchStates, type SwitchViewer } from "../case-system/policy/switches";
+
 /*
  * *** OFFICIAL-FORM COMPLETION AND CLAIM DRAFTING ARE PAUSED ***
  *
@@ -55,16 +57,27 @@
  */
 /*
  * UNPAUSED 2026-09-30 by the site owner for live testing ("Put everything on
- * live"). Set back to true to pause again; verifyFormCompletionPaused asserts
- * the paused behaviour whenever it is true.
+ * live"). Since 11 Dec 2026 it follows the formCompletion switch in
+ * policy/switches.ts (one switch with the court-document drafting it used to
+ * sit beside); verifyFormCompletionPaused asserts the paused behaviour
+ * whenever it is true. Evaluated once when the module loads, with no viewer:
+ * "owner" reads as paused here.
  */
-export const FORM_COMPLETION_PAUSED = false;
+export const FORM_COMPLETION_PAUSED: boolean = !featureOn("formCompletion");
 
 export const FORM_COMPLETION_PAUSED_MESSAGE =
   "Filling in official court forms is not available right now. You can find every Ontario court form, " +
   "free, on the Ontario Court Forms website, and complete it yourself.";
 
 export const OFFICIAL_COURT_FORMS_URL = "https://ontariocourtforms.on.ca/en/";
+
+/*
+ * EVERY SWITCH BELOW READS policy/switches.ts (site owner, 11 Dec 2026), never
+ * the environment. Each helper keeps its name; `states` overrides a switch's
+ * state (tests), and `viewer` is the signed-in user, for a switch set to
+ * "owner". What each one needs (e.g. strategy needs checkedAnswers) is the
+ * switch's `needs` list there.
+ */
 
 /**
  * Whether sentences the AI wrote about a user's case are shown to them.
@@ -73,8 +86,8 @@ export const OFFICIAL_COURT_FORMS_URL = "https://ontariocourtforms.on.ca/en/";
  * no users yet and is being built the way it will run -- the full AI analysis
  * (risks, next actions, follow-up questions, element explanations) is live.
  *
- * The code-written alternative is kept, not deleted: set
- * AI_ANALYSIS_TEXT_TO_USERS=off (in Vercel or .env.local) and every sentence
+ * The code-written alternative is kept, not deleted: set the aiTextToUsers
+ * switch to "off" (policy/switches.ts) and every sentence
  * comes from buildCodeWrittenCognition in courtSimplifiedBrain.ts instead --
  * the sourced claim-type catalogue and the fact-specific engines, with the
  * model making structured choices only. That is the configuration the LSO A2I
@@ -83,10 +96,8 @@ export const OFFICIAL_COURT_FORMS_URL = "https://ontariocourtforms.on.ca/en/";
  *
  * Asserted by `npm run test:no-model-text-to-users`.
  */
-export function aiAnalysisTextToUsers(
-  env: Record<string, string | undefined> = typeof process !== "undefined" ? process.env : {},
-): boolean {
-  return env.AI_ANALYSIS_TEXT_TO_USERS !== "off";
+export function aiAnalysisTextToUsers(states?: SwitchStates, viewer?: SwitchViewer): boolean {
+  return featureOn("aiTextToUsers", { states, viewer });
 }
 
 /**
@@ -97,26 +108,35 @@ export function aiAnalysisTextToUsers(
  * the official link -- applying the law to the user's situation, which
  * CLAUDE.md section 2 ("guide like a lawyer") allows, never a view on the
  * outcome. Its own switch, per that section, so it can be turned off for real
- * users until the A2I approval covers it: APPLIED_LAW=off.
+ * users until the A2I approval covers it: the appliedLaw switch.
  */
-export function appliedLawEnabled(
-  env: Record<string, string | undefined> = typeof process !== "undefined" ? process.env : {},
-): boolean {
-  return env.APPLIED_LAW !== "off";
+export function appliedLawEnabled(states?: SwitchStates, viewer?: SwitchViewer): boolean {
+  return featureOn("appliedLaw", { states, viewer });
 }
+
+/** Every pathway the product has a route for, available or not. */
+export type KnownPathway = "small-claims" | "family" | "civil";
 
 /** Pathways a user can actually complete today. */
 /*
  * All three since 2026-09-30 (site owner: "Put everything on live"), now that
- * the civil and family libraries and next steps are written and verified. To
- * close a pathway again, remove it here; every gate reads this list.
+ * the civil and family libraries and next steps are written and verified.
+ * Since 11 Dec 2026 Family and Civil follow the familyCourt and civilCourt
+ * switches in policy/switches.ts; Small Claims is always open. Every gate
+ * reads this list. Evaluated once when the module loads, with no viewer.
  */
-export const AVAILABLE_PATHWAYS = ["small-claims", "family", "civil"] as const;
+export const AVAILABLE_PATHWAYS: readonly KnownPathway[] = [
+  "small-claims",
+  ...(featureOn("familyCourt") ? (["family"] as const) : []),
+  ...(featureOn("civilCourt") ? (["civil"] as const) : []),
+];
 
-export type AvailablePathway = (typeof AVAILABLE_PATHWAYS)[number];
-
-/** Every pathway the product has a route for, available or not. */
-export type KnownPathway = "small-claims" | "family" | "civil";
+/*
+ * Was `(typeof AVAILABLE_PATHWAYS)[number]` while the list was a literal; with
+ * the list worked out from the switches it is every known pathway. Nothing
+ * imports it today.
+ */
+export type AvailablePathway = KnownPathway;
 
 /*
  * Returns a plain boolean, NOT a type predicate, and that is deliberate.
@@ -202,12 +222,10 @@ export function allPathwayUnavailableMessages(): string[] {
  * call and code have checked it against the provision
  * (retrieval/explainProvision.ts). Its own switch, per CLAUDE.md section 2,
  * so it can be turned off for real users until the A2I approval covers it:
- * PLAIN_EXPLANATIONS=off. It also honours aiAnalysisTextToUsers.
+ * the plainExplanations switch. It also needs aiTextToUsers.
  */
-export function plainExplanationsEnabled(
-  env: Record<string, string | undefined> = typeof process !== "undefined" ? process.env : {},
-): boolean {
-  return env.PLAIN_EXPLANATIONS !== "off" && aiAnalysisTextToUsers(env);
+export function plainExplanationsEnabled(states?: SwitchStates, viewer?: SwitchViewer): boolean {
+  return featureOn("plainExplanations", { states, viewer });
 }
 
 /**
@@ -215,7 +233,7 @@ export function plainExplanationsEnabled(
  * the full analysis took about 112 s and an outside tester gave up waiting).
  *
  * Site owner, 2026-10-12: "i want everything on" -- "full" is the default again;
- * set ANALYSIS_DEPTH=fast for the quicker, cheaper analysis.
+ * set the fullAnalysis switch to "off" for the quicker, cheaper analysis.
  * "fast": one meaning search over the library and one analysis
  * call -- tens of seconds, a fraction of the cost. The checked answer and the
  * multi-round research are still available on demand in the Court Assistant
@@ -223,10 +241,8 @@ export function plainExplanationsEnabled(
  * "full": the research step and the checked story answer run inside the
  * analysis too (the default).
  */
-export function deepIntakeAnalysis(
-  env: Record<string, string | undefined> = typeof process !== "undefined" ? process.env : {},
-): boolean {
-  return env.ANALYSIS_DEPTH !== "fast";
+export function deepIntakeAnalysis(states?: SwitchStates, viewer?: SwitchViewer): boolean {
+  return featureOn("fullAnalysis", { states, viewer });
 }
 
 /**
@@ -235,12 +251,10 @@ export function deepIntakeAnalysis(
  * has for each, and names what it lacks; code checks every quote. What the
  * person sees from it ("What we looked into") is the questions and the
  * provisions' own words. Its own switch, per CLAUDE.md section 2:
- * RESEARCH_STEP=off returns the analysis to single-pass retrieval.
+ * the researchStep switch; off returns the analysis to single-pass retrieval.
  */
-export function researchStepEnabled(
-  env: Record<string, string | undefined> = typeof process !== "undefined" ? process.env : {},
-): boolean {
-  return env.RESEARCH_STEP !== "off";
+export function researchStepEnabled(states?: SwitchStates, viewer?: SwitchViewer): boolean {
+  return featureOn("researchStep", { states, viewer });
 }
 
 /**
@@ -248,57 +262,50 @@ export function researchStepEnabled(
  * (retrieval/sourcedQuestions.ts), for any kind of case, each tied to a
  * quoted provision and checked by code and a second model call. Chosen by
  * the site owner 2026-10-05. Its own switch, per CLAUDE.md section 2:
- * SOURCED_QUESTIONS=off. Model-written text to users, so it also follows
- * AI_ANALYSIS_TEXT_TO_USERS, and it needs the research step.
+ * the sourcedQuestions switch. Model-written text to users, so it also needs
+ * aiTextToUsers, and it needs the research step.
  */
-export function sourcedQuestionsEnabled(
-  env: Record<string, string | undefined> = typeof process !== "undefined" ? process.env : {},
-): boolean {
-  return env.SOURCED_QUESTIONS !== "off" && aiAnalysisTextToUsers(env) && researchStepEnabled(env);
+export function sourcedQuestionsEnabled(states?: SwitchStates, viewer?: SwitchViewer): boolean {
+  return featureOn("sourcedQuestions", { states, viewer });
 }
 
 /**
  * "The law on your question" in the Court Assistant
  * (retrieval/researchQuestion.ts, /api/assistant/law): each question the
  * person asks is researched and answered with the provisions' own words and
- * verified quotes. Its own switch: ASSISTANT_LAW=off. It shows provisions,
- * so it also follows APPLIED_LAW, and it needs the research step.
+ * verified quotes. Its own switch: assistantLaw. It shows provisions,
+ * so it also needs appliedLaw, and it needs the research step.
  */
-export function assistantLawEnabled(
-  env: Record<string, string | undefined> = typeof process !== "undefined" ? process.env : {},
-): boolean {
-  return env.ASSISTANT_LAW !== "off" && appliedLawEnabled(env) && researchStepEnabled(env);
+export function assistantLawEnabled(states?: SwitchStates, viewer?: SwitchViewer): boolean {
+  return featureOn("assistantLaw", { states, viewer });
 }
 
 /**
  * Checked answers (retrieval/checkedAnswer.ts, 2026-10-07): the site answers
  * the person's question, or their story, in plain words, and shows a statement
  * only after code has confirmed the official words that support it. Its own
- * switch, like every advice-giving feature (CLAUDE.md s. 2): CHECKED_ANSWERS=off
- * turns it off. Also off when model text is not shown to users
- * (AI_ANALYSIS_TEXT_TO_USERS=off) or provisions are not shown (APPLIED_LAW=off),
+ * switch, like every advice-giving feature (CLAUDE.md s. 2): checkedAnswers.
+ * Also off when model text is not shown to users (aiTextToUsers off) or
+ * provisions are not shown (appliedLaw off),
  * since every statement is shown with its provision.
  */
-export function checkedAnswersEnabled(
-  env: Record<string, string | undefined> = typeof process !== "undefined" ? process.env : {},
-): boolean {
-  return env.CHECKED_ANSWERS !== "off" && aiAnalysisTextToUsers(env) && appliedLawEnabled(env);
+export function checkedAnswersEnabled(states?: SwitchStates, viewer?: SwitchViewer): boolean {
+  return featureOn("checkedAnswers", { states, viewer });
 }
 
 /**
  * Case strategy (retrieval/strategy.ts, 2026-10-08): the matter from every seat
  * -- what must be proven, what the law gives the other side and the answer to
  * each, what the court must decide, and the procedural tools and timing.
- * ON unless STRATEGY=off (site owner, 2026-10-12: "turn anything off, to
- * on"; earlier it was off until the Law Society's A2I approval covers it --
- * set STRATEGY=off and NEXT_PUBLIC_STRATEGY=off to hide it from real users).
+ * Its switch is strategy (site owner, 2026-10-12: "turn anything off, to
+ * on"; earlier it was off until the Law Society's A2I approval covers it).
+ * Since 11 Dec 2026 the one switch also decides the strategy panel and "What
+ * the other side may raise" for the person suing (results/scResults.ts).
  * Needs checked answers, since every statement in it is one. It never
  * grades the case.
  */
-export function strategyEnabled(
-  env: Record<string, string | undefined> = typeof process !== "undefined" ? process.env : {},
-): boolean {
-  return env.STRATEGY !== "off" && checkedAnswersEnabled(env);
+export function strategyEnabled(states?: SwitchStates, viewer?: SwitchViewer): boolean {
+  return featureOn("strategy", { states, viewer });
 }
 
 
@@ -307,25 +314,21 @@ export function strategyEnabled(
  * (understanding/understandCase.ts, site owner 2026-10-14): at the front door
  * the strongest model reads the whole story and reasons about it, and every
  * legal point it makes goes through the checked answer before it is shown.
- * Replaces the topic labels and fixed connection notes there. ON unless
- * CASE_UNDERSTANDING=off; the page skips it with
- * NEXT_PUBLIC_CASE_UNDERSTANDING=off. Needs checked answers.
+ * Replaces the topic labels and fixed connection notes there. Its switch is
+ * caseUnderstanding; the page (HomeLocationGate) skips the call when it is
+ * "off". Needs checked answers.
  */
-export function caseUnderstandingEnabled(
-  env: Record<string, string | undefined> = typeof process !== "undefined" ? process.env : {},
-): boolean {
-  return env.CASE_UNDERSTANDING !== "off" && checkedAnswersEnabled(env);
+export function caseUnderstandingEnabled(states?: SwitchStates, viewer?: SwitchViewer): boolean {
+  return featureOn("caseUnderstanding", { states, viewer });
 }
 
 /**
  * The case reader (intake/caseReader.ts, master plan Phase 3, 2026-10-08):
  * the AI reads the person's whole account and reports, with checked quotes,
- * their side, the procedural events and dates they describe. ON unless
- * CASE_READER=off (site owner, 2026-10-12: "turn anything off, to on");
- * the page skips it only with NEXT_PUBLIC_CASE_READER=off.
+ * their side, the procedural events and dates they describe. Its switch is
+ * caseReader (site owner, 2026-10-12: "turn anything off, to on"); the
+ * builder skips the call when it is "off".
  */
-export function caseReaderEnabled(
-  env: Record<string, string | undefined> = typeof process !== "undefined" ? process.env : {},
-): boolean {
-  return env.CASE_READER !== "off" && aiAnalysisTextToUsers(env);
+export function caseReaderEnabled(states?: SwitchStates, viewer?: SwitchViewer): boolean {
+  return featureOn("caseReader", { states, viewer });
 }

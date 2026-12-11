@@ -22,8 +22,8 @@
  *
  * *** WHERE SUGGESTIONS COME FROM TODAY, WHICH IS NOT A MODEL ***
  *
- * No model runs on this branch. `AI_DOCUMENT_ANALYSIS_ENABLED` and the analysis behind
- * it are Slice 3. Every suggestion shown here is read from the document's own text by
+ * No model runs here. Model analysis of a document is a separate route behind the
+ * documentAnalysis switch (policy/switches.ts). Every suggestion shown here is read from the document's own text by
  * `findDates` — local parsing, no network. The panel says so, because "AI suggestion"
  * on a screen that does no AI would be a lie, and the label is the only thing telling
  * the user how much to trust it.

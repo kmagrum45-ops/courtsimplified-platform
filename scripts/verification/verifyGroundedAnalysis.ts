@@ -46,6 +46,7 @@ import { emptyCaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { renderableProfiles } from "../../src/lib/case-system/claim-types/catalogue";
 import { analyzeSmallClaimsWithBrain } from "../../src/lib/case-system/intelligence/smallClaimsIntelligenceEngine";
 import { mapGuidedIntakeToSmallClaimsInput } from "./fixtures/guidedIntakeToSmallClaimsInput";
+import { withSwitchStates } from "./switchStatesForTests";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 
@@ -214,7 +215,6 @@ check("detector: passes a plain fact", !hasLegalContent("You recorded an invoice
     ...model,
   });
   delete process.env.VERCEL_ENV;
-  delete process.env.AI_ANALYSIS_TEXT_TO_USERS;
 
   const input = mapGuidedIntakeToSmallClaimsInput(
     {
@@ -225,7 +225,8 @@ check("detector: passes a plain fact", !hasLegalContent("You recorded an invoice
     { province: "Ontario", city: "Ottawa" },
     "I did ten hours of cleaning and was never paid the $2,400 we agreed. I filed my claim last week.",
   );
-  const result = JSON.stringify(await analyzeSmallClaimsWithBrain(input, { allowExternalCognition: true }));
+  // The model's wording is shown (the aiTextToUsers switch "everyone"), whatever the switch file says today: the gate is what is tested.
+  const result = JSON.stringify(await withSwitchStates({ aiTextToUsers: "everyone" }, () => analyzeSmallClaimsWithBrain(input, { allowExternalCognition: true })));
 
   // THE PLANTED FIELD, NOT A WORD OVER THE WHOLE RESULT (owner, round 13, 6 Dec 2026). "Sale of Goods Act" as a bare string failed in CI
   // three times and passed on retry: the whole analysis can legitimately name that Act elsewhere (a sourced passage, the claim kind's

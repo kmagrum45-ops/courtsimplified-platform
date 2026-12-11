@@ -32,6 +32,7 @@
  */
 
 import approvalsData from "./approvals.json";
+import { featureOn } from "../case-system/policy/switches";
 
 /** What a licensee sign-off records. */
 export type LicenseeApproval = {
@@ -130,10 +131,13 @@ const BY_ID = new Map<string, LicenseeApproval>(
  * switch that gets flipped before launch, and the point of having it is that
  * flipping it is a one-line change rather than a project.
  *
- * `CONTENT_REQUIRE_APPROVED=true` in the environment turns it on.
+ * The licenseeApprovedOnly switch in policy/switches.ts turns it on (site
+ * owner, 11 Dec 2026: "off" while there are 0 licensee approvals; flip before
+ * launch). It replaced the CONTENT_REQUIRE_APPROVED environment variable.
+ * Whatever it says, the "[NEEDS LICENSEE REVIEW" placeholders stay hidden
+ * (outputGuard.ts); that is not a switch.
  */
-export const REQUIRE_APPROVED_CONTENT =
-  process.env.CONTENT_REQUIRE_APPROVED === "true";
+export const REQUIRE_APPROVED_CONTENT: boolean = featureOn("licenseeApprovedOnly");
 
 /**
  * Whether a specific item has a current licensee approval.

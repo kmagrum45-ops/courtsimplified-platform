@@ -42,6 +42,7 @@ import {
 import { researchStepEnabled } from "../../src/lib/content-library/phaseScope";
 import { checkedOnShown, sourceCheckedOn } from "../../src/lib/content-library/sourceDisplay";
 import { namedNumbers, namedProvisions, namedSource } from "../../src/lib/case-system/retrieval/namedProvisions";
+import { ALL_EVERYONE } from "./switchStatesForTests";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const read = (relative: string) => readFileSync(path.join(ROOT, relative), "utf8");
@@ -252,8 +253,8 @@ async function main() {
 
 function finish() {
   console.log("\n5. Switches and wiring");
-  check("on by default", researchStepEnabled({}));
-  check("RESEARCH_STEP=off turns it off", !researchStepEnabled({ RESEARCH_STEP: "off" }));
+  check("on when its switch is \"everyone\"", researchStepEnabled(ALL_EVERYONE));
+  check("the researchStep switch \"off\" turns it off", !researchStepEnabled({ ...ALL_EVERYONE, researchStep: "off" }));
   const module = read("src/lib/case-system/retrieval/researchStory.ts");
   check("every model call declares structured output", (module.match(/chat\.completions\.create\(/g) ?? []).length === 1 && module.includes('response_format: { type: "json_object" }'));
   check("model calls are audited", module.includes("withAiCallContext("));

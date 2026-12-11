@@ -10,6 +10,7 @@ import { IntakeRequest } from "../../_components/intakeRequest";
 import { publicSourceUrl } from "../../../src/lib/content-library/publicSourceUrl";
 import { supabase } from "../../../src/lib/supabase/client";
 import { MAX_KEPT_ANSWERS, withSourcedAnswerList, type SourcedAnswer } from "./sourcedAnswers";
+import { featureOn } from "../../../src/lib/case-system/policy/switches";
 
 /**
  * Follow-up questions written from the law that applies to the person's
@@ -63,9 +64,10 @@ export { readSourcedAnswers, sourcedAnswerListText, withSourcedAnswerList, MAX_K
 /**
  * OFF, AND IT STAYS OFF (site owner, 19 Nov 2026): no question the AI writes reaches the person. A question is tied to a
  * fact by its id and asked in the site's own fixed words (questions/factQuestions.ts); these were tied by their wording,
- * so a fact asked in other words was asked again (Chrome pass 3 on #550). test:no-ai-question-text fails if this is true.
+ * so a fact asked in other words was asked again (Chrome pass 3 on #550). Since 11 Dec 2026 it is the aiWrittenQuestions
+ * switch in policy/switches.ts, "off" (owner, 19 Nov 2026, confirmed 11 Dec). test:no-ai-question-text fails if it is on.
  */
-export const AI_WRITTEN_QUESTIONS = false;
+export const AI_WRITTEN_QUESTIONS: boolean = featureOn("aiWrittenQuestions");
 
 export function useSourcedQuestions(courtPath: "small-claims" | "civil" | "family", earlier: readonly SourcedAnswer[] = []) {
   const recovery = useIntakeRecovery();

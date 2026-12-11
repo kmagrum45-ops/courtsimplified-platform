@@ -48,7 +48,7 @@ async function postUnlabelled(request: Request) {
   if (!isUnderstandingBody(body)) return NextResponse.json({ ok: false, error: "A valid request body is required." }, { status: 400 });
   const user = await getAuthenticatedUser(request);
   if (!user) return NextResponse.json({ ok: false, error: "Sign in to continue.", signInRequired: true }, { status: 401 });
-  if (!caseUnderstandingEnabled() || !hasConfiguredServerAi()) return NextResponse.json({ ok: true, skipped: "off" });
+  if (!caseUnderstandingEnabled(undefined, user) || !hasConfiguredServerAi()) return NextResponse.json({ ok: true, skipped: "off" });
 
   // Everything the reading is told comes from the SAVED case, through the one builder (rule R5, 7 Dec 2026): the page saves first and
   // sends only the case id, so the AI and every page read the same record. The browser's copy of a fact is never read here.
