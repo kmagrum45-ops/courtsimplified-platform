@@ -231,7 +231,8 @@ console.log("\nThe day papers arrived is never counted as the day they were mail
   const heldBack = Object.keys(yearlessArrival);
   check("a yearless arrival date is held back too", heldBack.length === 1, JSON.stringify(yearlessHints));
   check("an arrival-only date is never offered as a date to count from", heldBack.every((id) => !offerStoryDate(id, yearlessArrival)) && offerStoryDate("some-other-question", yearlessArrival));
-  check("the date list asks offerStoryDate before offering a story date", /!offerStoryDate\(question\.id, arrivalOnly\)\s*\?\s*undefined/.test(panel));
+  // Other reasons not to offer may sit beside it (a day turned down, check 21's saved choice), never in place of it.
+  check("the date list asks offerStoryDate before offering a story date", /!offerStoryDate\(question\.id, arrivalOnly\)(?:\s*\|\|[^?\n]+)?\s*\?\s*undefined/.test(panel));
   check("once the person gives the date, the note goes", arrivalNoteFor(heldBack.map((id) => ({ id })), yearlessArrival, Object.fromEntries(heldBack.map((id) => [id, "2026-09-24"])), "small-claims", {}, "mail") === null);
   check("no sentence on the panel says service or the rules 'count from' the mailing day", !/service counts from|the rules count from/.test(panel));
   for (const court of Object.keys(SERVICE_RULES) as ServiceCourt[]) {

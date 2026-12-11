@@ -188,5 +188,53 @@ for (const value of ["2026-11-20", "November 20, 2026"]) {
   check("11. no page on the two pages builds the link with the flow's id thrown away", dropsFlow.length === 0, dropsFlow.join(", "));
 }
 
+// 12-14. CHECK 21 (site owner, 11 Dec 2026, "Check 21 wins"): a story day the step card reads that the case file does not
+// hold (the rules reader's hint, the Small Claims case picture) counts no deadline on the card and says no conditional for
+// it: the conditional comes only from the case file's days, the one count every page uses.
+{
+  const today = "2026-11-25";
+  // 12. A story day only the card offers (the case picture's, the rules reader's hints; not held in the case file) counts no
+  // deadline and says none, on the card as on every page (check 21; story 21 of the live runs of #733, rule (D): the card
+  // said "If November 3 is right" from such a day while the Case file and the Timeline said no deadline could be worked
+  // out). The conditional is said only for days the case file holds, by the same count every page uses.
+  const bare = caseFileOf(at({}));
+  check("12. a day the case file does not hold: no conditional (ifRightDeadline reads the case file only)", ifRightDeadline(STEP, bare, {}, today) === null && ifRightDeadline(STEP, null, {}, today) === null);
+  check("12. and the confirmed count over the person's dates gives none for it", countedStepDeadlines(STEP, withCaseFileDates({}, bare, fullDayIn), today).length === 0);
+  // PROPERTY (one deadline on every page): the card's conditional is the saved case's for the same case file.
+  const panelSource = readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8");
+  const cardCall = panelSource.match(/const ifRight = ifRightDeadline\(([^;]*)\);/)?.[1] ?? "";
+  // The call's arguments, split at top-level commas (a property, not today's text: renaming or reformatting passes).
+  const topLevelArgs = (text: string): string[] => {
+    const out: string[] = []; let depth = 0; let current = "";
+    // Type arguments ("Record<string, string>") nest too; an arrow's ">" does not close one.
+    for (const ch of text) { if ("({[<".includes(ch)) depth++; if (")}]".includes(ch) || (ch === ">" && !current.endsWith("="))) depth--; if (ch === "," && depth === 0) { out.push(current.trim()); current = ""; } else current += ch; }
+    if (current.trim()) out.push(current.trim());
+    return out;
+  };
+  const cardArgs = topLevelArgs(cardCall);
+  // The card's own story-day sources (the rules reader's hints, the case picture's offered days, the days on the card).
+  const CARD_STORY_DAYS = /\b(?:storyDates|storyHints|offeredDates|suggestedDates|datesFromPicture|storyDatesOf|cardStoryDays|storyDayOffered)\b/;
+  check("12. PROPERTY: the card counts the conditional from the case file alone (its second argument is the file; none of its story days is passed)", cardArgs.length >= 3 && cardArgs[1] === "file" && !cardArgs.some((arg) => CARD_STORY_DAYS.test(arg)), cardCall);
+  const countSource = readFileSync("src/lib/case-system/caseFile/stepDeadlines.ts", "utf8");
+  const countParams = topLevelArgs(countSource.match(/export function ifRightDeadline\(([\s\S]*?)\)\s*:/)?.[1] ?? "");
+  check("12. PROPERTY: the one count takes the step, the case file, the person's dates, today and the notices: no sixth input of days", countParams.length === 5, countParams.join(" | "));
+
+  // 13. The step panel sends the deadline route only the person's dates and never keeps a story day with the case by itself:
+  // nothing in it marks a date as kept from the story (datesFromStory, B6 "Based on the date in your story"), the old
+  // auto-keep (Step 2B) that saved a story day as soon as it was shown.
+  const panel = panelSource.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  check("13. the step panel marks no date as kept from the story (no datesFromStory sent or saved)", !/\bdatesFromStory\b/.test(panel));
+  check("13. the step panel's deadline request sends the person's dates as they are", /body: JSON\.stringify\(\{[^}]*\bdateAnswers: answers \}/.test(panel));
+  // One rule for what a date question shows: the dates box and "asked for dates" read storyDayOffered and foldsHere; a No or
+  // "I'm not sure" is read back from the saved offer choice (date:<id>), so it holds after a reload.
+  check("13. the dates box reads one rule (storyDayOffered, foldsHere)", /const fromStory = storyDayOffered\(question\.id\);/.test(panel) && /if \(foldsHere\(question\.id\)\)/.test(panel));
+  check("13. a No or \"I'm not sure\" on a story day is read back from the saved offer choice", /const storyDayChoice = \(id: string\) => offerChoices\.choiceOf\(`date:\$\{id\}`\);/.test(panel) && /storyDayChoice\(id\) === "unsure"/.test(panel) && /!storyDayChoice\(id\) \? storyDates\[id\]/.test(panel));
+
+  // 14. The municipal 10-day notice keeps its warning and says the injury day as conditional ("If <day> is right").
+  const notice = readFileSync("app/builder/_components/MunicipalNoticeFirst.tsx", "utf8");
+  check("14. the municipal notice says its story injury day through IF_STORY_INJURY_DAY_RIGHT", /IF_STORY_INJURY_DAY_RIGHT\(injuryDateWords\(notice\.injury\)/.test(notice));
+  check("14. the words: \"If March 3, 2026 is right (your story says: “…”), here is the count:\"", flowCopy.IF_STORY_INJURY_DAY_RIGHT("March 3, 2026", " I fell on March 3. ") === "If March 3, 2026 is right (your story says: “I fell on March 3.”), here is the count:");
+}
+
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
 console.log("\n\"If <date> is right\": every check passed.");

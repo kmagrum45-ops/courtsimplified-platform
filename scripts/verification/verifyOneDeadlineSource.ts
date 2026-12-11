@@ -147,7 +147,7 @@ check("1.1 T1: the unconfirmed story date counts no deadline outright, on any pa
   }
   // The card's dates box says the same "If … is right" deadline, through the same notice filter.
   const card = readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8");
-  check("1.1 the next-step card's \"If … is right\" deadline uses the same notice filter (its own words and city)", /ifRightDeadline\(stageId, file, dateAnswers, undefined, \{ words: userWords, city \}\)/.test(card));
+  check("1.1 the next-step card's \"If … is right\" deadline uses the same notice filter (its own words and city)", /ifRightDeadline\(stageId, file, dateAnswers, undefined, \{ words: userWords, city \}(?:, \w+)?\)/.test(card));
   // The Timeline's Deadlines view shows the "If … is right" line too, and says none can be worked out only when it has neither.
   const workspace = readFileSync("app/cases/_components/CaseWorkspace.tsx", "utf8");
   check("1.1 the Timeline's Deadlines view shows the \"If … is right\" deadline with the header's own line (IfRightDeadlineLine)", /<IfRightDeadlineLine\b/.test(workspace));

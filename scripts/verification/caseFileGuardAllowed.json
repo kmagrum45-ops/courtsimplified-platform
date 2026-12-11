@@ -1245,13 +1245,6 @@
     "reason": "Inventory row 48: dates :: StageAnswerPanel.tsx:1144 (arrivalOnlyDates/withoutArrivalDates)"
   },
   {
-    "row": 49,
-    "fact": "dates",
-    "pattern": "dt.keptFromStory",
-    "file": "app/builder/_components/StageAnswerPanel.tsx",
-    "reason": "Inventory row 49: dates :: StageAnswerPanel.tsx:1701 (keptFromStory)"
-  },
-  {
     "row": 53,
     "fact": "dates",
     "pattern": "dt.datesFromPicture",
