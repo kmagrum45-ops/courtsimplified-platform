@@ -26,9 +26,9 @@ import OtherPartySuggestion, { useOtherPartySuggestion } from "../../_components
 import { holdOpenEdit, saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
 import { useIntakeConfirmed } from "../../_components/IntakeRecovery";
 import { writeAnswer } from "../../_components/caseWrite";
-import { askedQuestionsOf, type CaseFile } from "../../../src/lib/case-system/caseFile/caseFile";
-import { formatForCourt, isRealIsoDate } from "../../../src/lib/case-system/dates";
-import { fullDayIn } from "../../../src/lib/case-system/casePosition";
+import { askedQuestionsOf, type CaseFile, type StoryPending } from "../../../src/lib/case-system/caseFile/caseFile";
+import { formatForCourt } from "../../../src/lib/case-system/dates";
+import { twoReadingsOf } from "../../../src/lib/case-system/caseFile/readingStated";
 import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
 import { dateSlotOf } from "../../../src/lib/case-system/caseFile/dateSlots";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "../../../src/lib/case-system/caseFile/amounts";
@@ -65,11 +65,13 @@ function heldAnswerIdOf(record: CaseFile | null | undefined, line: ReviewLine | 
 /**
  * A day the story writes in numbers with two readings ("03/04/2026"): both days offered, the person chooses (site owner,
  * 11 Dec 2026, story 15). The choice is their answer, through the one writer, and the story's mark comes off that answer.
+ * Both days come from the mark alone (its quote and its other reading): the case file's answers no longer hold page 1's
+ * value once its change record is replayed (review of 22798a77: the buttons never showed).
  */
-function TwoReadings({ answerId, held, other }: { answerId: string; held: string; other: string }) {
+function TwoReadings({ answerId, mark }: { answerId: string; mark: StoryPending }) {
   const { recovery } = useFlowRecord();
-  const heldDay = isRealIsoDate(held) ? held : fullDayIn(held);
-  if (!heldDay) return null;
+  const both = twoReadingsOf(mark);
+  if (!both) return null;
   const choose = (day: string) => {
     if (!recovery) return;
     const marks = { ...objectOf(recovery.read("builder", "storyHeld")) } as Record<string, unknown>;
@@ -81,7 +83,7 @@ function TwoReadings({ answerId, held, other }: { answerId: string; held: string
     <span data-testid="flow-review-two-readings" className="mt-2 block">
       <span className="block text-sm text-[#16302b]">{TWO_READINGS_CHOOSE}</span>
       <span className="mt-1 flex flex-wrap gap-2">
-        {[heldDay, other].map((day) => (
+        {both.map((day) => (
           <button key={day} type="button" data-testid="flow-review-two-readings-choice" data-day={day} onClick={() => choose(day)}
             className="rounded-full border border-[#2f7d67] px-3 py-1 text-sm font-semibold text-[#2f7d67] hover:bg-[#eef7f3]">
             {formatForCourt(day, "day")}
@@ -185,7 +187,7 @@ export function WhatWeHave() {
               if (mark?.otherReading && heldId && record) return (
                 <>
                   <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(mark, line.kind === "slot" && line.notAnswered ? "" : line.words)}</span>
-                  <TwoReadings answerId={heldId} held={record.answers?.[heldId] ?? ""} other={mark.otherReading} />
+                  <TwoReadings answerId={heldId} mark={mark} />
                 </>
               );
               if (mark) return <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(mark, line.kind === "slot" && line.notAnswered ? "" : line.words)}</span>;

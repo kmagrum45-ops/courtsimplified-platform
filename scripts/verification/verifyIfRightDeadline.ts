@@ -33,7 +33,7 @@
  * Run: npm run test:if-right-deadline
  */
 import { caseFileOf, slotText, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
-import { otherReadingOf } from "../../src/lib/case-system/caseFile/readingStated";
+import { otherReadingOf, twoReadingsOf } from "../../src/lib/case-system/caseFile/readingStated";
 import { countedStepDeadlines, ifRightDeadline } from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { fullDayIn } from "../../src/lib/case-system/casePosition";
 import { formatForCourt } from "../../src/lib/case-system/dates";
@@ -249,6 +249,11 @@ for (const value of ["2026-11-20", "November 20, 2026"]) {
   const held = caseFileOf(twoQuoteAt({ initialAnswers: { [SERVED_Q]: "2026-11-10" }, storyHeld: { [SERVED_Q]: { value: "2026-11-10", quote: TWO, otherReading: otherReadingOf("2026-11-10", TWO) } } }));
   const slot = held.claimAgainstYouServedDate;
   check("15. the held day carries its other reading on the slot", slot.storyPending?.otherReading === "2026-10-11", JSON.stringify(slot.storyPending));
+  // Page 2's two buttons take both days from the mark alone: page 1's change record clears the case file's answers for the
+  // question, so a value read from there is empty and the buttons never showed (review of 22798a77).
+  check("15. the mark alone gives both days, held first", JSON.stringify(slot.storyPending ? twoReadingsOf(slot.storyPending) : null) === JSON.stringify(["2026-11-10", "2026-10-11"]), JSON.stringify(slot.storyPending && twoReadingsOf(slot.storyPending)));
+  const twoReadingsPart = readFileSync("app/builder/_flow/CaseTogether.tsx", "utf8").match(/function TwoReadings\([\s\S]*?\n\}\n/)?.[0] ?? "";
+  check("15. page 2's buttons read the mark, never the case file's answers", /twoReadingsOf\(mark\)/.test(twoReadingsPart) && !/\.answers\b/.test(twoReadingsPart), twoReadingsPart.slice(0, 300));
   check("15. every page's words for it show both days, neither chosen", slotText(slot, formatForCourt) === "November 10, 2026 or October 11, 2026", slotText(slot, formatForCourt));
   check("15. no conditional deadline from either reading", ifRightDeadline(STEP, held, {}, "2026-11-12") === null, JSON.stringify(ifRightDeadline(STEP, held, {}, "2026-11-12")));
   check("15. and no real one", confirmedCount(held, "2026-11-12").length === 0, JSON.stringify(confirmedCount(held, "2026-11-12")));

@@ -56,7 +56,8 @@ Texts, by id in `src/lib/case-system/copy/flowCopy.ts`: the line under the two b
 
 ## Owner
 
-`readingStated.ts otherReadingOf` decides the other reading; the mark carries it; `slotText` words it; `outrightStoryDay`
+`readingStated.ts otherReadingOf` decides the other reading (and `twoReadingsOf` gives a mark's two days, read by page 2's
+buttons from the mark alone: the case file's answers are cleared by page 1's change record, review of 22798a77); the mark carries it; `slotText` words it; `outrightStoryDay`
 decides whether a held day may say a conditional deadline.
 
 ## How searched

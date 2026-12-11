@@ -266,6 +266,12 @@ export function otherReadingOf(value: string, quote: string): string | null {
   }
   return null;
 }
+/** A held mark's two days, held first ("03/04/2026": both readings, from the mark's quote and other reading alone), or null. */
+export function twoReadingsOf(mark: { quote: string; otherReading?: string }): [string, string] | null {
+  if (!mark.otherReading) return null;
+  const held = otherReadingOf(mark.otherReading, mark.quote);
+  return held ? [held, mark.otherReading] : null;
+}
 /** Whether two real days are at most `days` apart (the one day counter, deadlines/holidays.ts addDays; test:shared-behaviour). */
 const withinDays = (one: string, other: string, days: number) => other >= addDays(one, -days) && other <= addDays(one, days);
 
