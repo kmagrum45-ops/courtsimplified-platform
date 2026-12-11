@@ -48,6 +48,12 @@
  *      name and address at the foot are left to fill by hand, with a negative control; 11.2A ticks no order and no
  *      statement, and 11.3A names no defendant it discontinues against, even with one defendant held (each is the
  *      parties' decision); with the side not known, none of the four places a party or the person's name, or ticks a box.
+ *   17. Forms 20C and 20D (writs of seizure and sale), 20E (Notice of Garnishment) and 20P (Affidavit for Enforcement
+ *      Request), added 11 Dec 2026 (Lane B): each is in check 2's table (the person who started the case is the
+ *      creditor); with two defendants held, no box of 20C, 20D or 20E names a debtor (which of them the judgment is
+ *      against is not held), with a negative control; no box of the four holds the amount claimed (the sums are the
+ *      judgment's, not the claim's); 20P fills nothing below its heading (sworn evidence); with the side not known, none
+ *      of the four places a party.
  *
  * WHAT FAILURE THIS CATCHES: a saved official form with no map, a box filled from anything but the record, a party on the
  * wrong side of a form, or a map whose box names drifted from the PDF.
@@ -75,6 +81,10 @@ import { FORM_1B } from "../../src/lib/case-system/forms/maps/form1B";
 import { FORM_1C } from "../../src/lib/case-system/forms/maps/form1C";
 import { FORM_11_2A } from "../../src/lib/case-system/forms/maps/form11_2A";
 import { FORM_11_3A } from "../../src/lib/case-system/forms/maps/form11_3A";
+import { FORM_20C } from "../../src/lib/case-system/forms/maps/form20C";
+import { FORM_20D } from "../../src/lib/case-system/forms/maps/form20D";
+import { FORM_20E } from "../../src/lib/case-system/forms/maps/form20E";
+import { FORM_20P } from "../../src/lib/case-system/forms/maps/form20P";
 import { FORM_1A, additionalParties, form1ACopies } from "../../src/lib/case-system/forms/maps/form1A";
 import { FAMILY_FORM_8 } from "../../src/lib/case-system/forms/maps/familyForm8";
 import { FAMILY_FORM_10 } from "../../src/lib/case-system/forms/maps/familyForm10";
@@ -82,6 +92,7 @@ import { FAMILY_FORM_13 } from "../../src/lib/case-system/forms/maps/familyForm1
 import { FAMILY_FORM_13_1 } from "../../src/lib/case-system/forms/maps/familyForm13_1";
 import { fillForm, pdfValues, type BoxValue, type FormMapDefinition, type FormContext } from "../../src/lib/case-system/forms/formMap";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
+import { fitValue } from "../../src/lib/case-system/forms/textFit";
 import { fillOfficialPdf, officialPdfBytes, pdfBoxes } from "../../src/lib/case-system/forms/officialPdf";
 import type { PartiesRecord } from "../../src/lib/case-system/parties/parties";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
@@ -286,6 +297,33 @@ const EXPECTED_11_3A: Record<string, BoxValue> = {
   [`${P9B}pg1[0].secondName[0]`]: "Test Avery Defendant",
   [`${P9B}pg1[0].addr[0].addrlines[0]`]: "7 Sample Crescent, Kingston ON, K7L 1A1, 613-555-0142",
 };
+/**
+ * Forms 20C, 20D, 20E and 20P for the person who starts the case against one company (Lane B, 11 Dec 2026): the person is
+ * the creditor, the one defendant the debtor. The order's date, the bailiff, sheriff or garnishee, the sums and the sworn
+ * boxes of 20P stay empty.
+ */
+const CREDITOR = (box: (part: string) => string): Record<string, BoxValue> => ({
+  [box("Last name, or name of company")]: "Defendant", [box("First name")]: "Test", [box("Second name")]: "Avery", [box("Also known as")]: "T. A. Defendant",
+  [box("Address (street number, apt., unit)")]: "7 Sample Crescent", [box("City/Town")]: "Kingston", [box("Province")]: "ON", [box("Phone number")]: "613-555-0142", [box("Postal code")]: "K7L 1A1", [box("Email address")]: "test.defendant@example.com",
+});
+const DEBTOR = (box: (part: string) => string): Record<string, BoxValue> => ({
+  [box("Last name, or name of company")]: "Example Renovations Inc.",
+  [box("Address (street number, apt., unit)")]: "50 Example Road", [box("City/Town")]: "Ottawa", [box("Province")]: "ON", [box("Phone number")]: "613-555-0190", [box("Postal code")]: "K2P 0A5", [box("Email address")]: "office@example.com",
+});
+const DEBTOR_REP = (lso: string): Record<string, BoxValue> => ({
+  "Debtor's Representative": "Rowan Paralegal", [`${lso} - Debtor's Representative`]: "P99887", "Address (street number, apt., unit) - Debtor's Representative": "3 Rep Street", "City/Town - Debtor's Representative": "Ottawa", "Province - Debtor's Representative": "ON", "Phone number - Debtor's Representative": "613-555-0191", "Postal code - Debtor's Representative": "K2P 1B1", "Email address - Debtor's Representative": "rowan@example.com",
+});
+const WRIT_PAGE_2: Record<string, BoxValue> = { "Name of creditor(s)": "Test Avery Defendant", "Last name, or name of company": "Example Renovations Inc." };
+const EXPECTED_20C: Record<string, BoxValue> = { ...CREDITOR((part) => `${part} - creditor`), ...DEBTOR((part) => `${part} - debtor`), ...DEBTOR_REP("Law Society of Ontario Number"), ...WRIT_PAGE_2 };
+// Form 20D's page-1 party boxes are one line high (11 to 13pt) but flagged multi-line, with a fitted size, in the court's
+// file; textFit.ts holds a multi-line box to 8pt (MIN_LINES_FONT_SIZE), one line there would draw at about 7.7pt, so each
+// is left blank with its value to write by hand (docs/forms/facts-needed.md, for textFit's owner). The table holds the
+// property, not today's outcome: each value prints exactly when textFit says it fits, and the box is empty otherwise.
+const printable = (pdfFile: string, table: Record<string, BoxValue>): Record<string, BoxValue> =>
+  Object.fromEntries(Object.entries(table).filter(([box, value]) => typeof value !== "string" || fitValue(pdfFile, box, value)?.fits !== false));
+const EXPECTED_20D: Record<string, BoxValue> = printable("docs/sources/forms/scr-20d-may25-en-fil.pdf", { ...CREDITOR((part) => `${part} - creditor`), ...DEBTOR((part) => `${part} - debtor`), ...DEBTOR_REP("Law Society of Ontario number"), ...WRIT_PAGE_2 });
+const EXPECTED_20E: Record<string, BoxValue> = { ...CREDITOR((part) => `${part} - creditor`), ...DEBTOR((part) => `${part} - debtor`), "Name of Creditor": "Test Avery Defendant", "Name of Debtor": "Example Renovations Inc." };
+const EXPECTED_20P: Record<string, BoxValue> = { "Plaintiff(s)/Creditor(s)": "Test Avery Defendant", "Defendant(s)/Debtor(s)": "Example Renovations Inc." };
 const EXPECTED_F8: Record<string, BoxValue> = {
   "Applicant(s) - Full legal name": "Test Person", "Applicant(s) - Address": "21 Example Avenue, Sudbury ON, P3A 1A1", "Applicant(s) - Phone & fax": "705-555-0101", "Applicant(s) - Email": "test.person@example.com",
   "Respondent(s) - Full legal name": "Test Rae Other", "Respondent(s) - Address": "44 Example Drive, Sudbury ON, P3B 2B2", "Respondent(s) - Phone & fax": "705-555-0144",
@@ -337,6 +375,10 @@ const CASES: { map: FormMapDefinition; record: Checkpoint; expected: Record<stri
   { map: FORM_1C, record: DEFENCE, expected: EXPECTED_1C, label: "Small Claims 1C, the same defence" },
   { map: FORM_11_2A, record: DEFENCE, expected: EXPECTED_11_2A, label: "Small Claims 11.2A, the same case (filed by the person defending)" },
   { map: FORM_11_3A, record: STARTER, expected: EXPECTED_11_3A, label: "Small Claims 11.3A, the person starting the case against one company" },
+  { map: FORM_20C, record: STARTER, expected: EXPECTED_20C, label: "Small Claims 20C, the person who started the case, now the creditor (one defendant)" },
+  { map: FORM_20D, record: STARTER, expected: EXPECTED_20D, label: "Small Claims 20D, the same creditor" },
+  { map: FORM_20E, record: STARTER, expected: EXPECTED_20E, label: "Small Claims 20E, the same creditor" },
+  { map: FORM_20P, record: STARTER, expected: EXPECTED_20P, label: "Small Claims 20P, the same creditor" },
   { map: FAMILY_FORM_8, record: FAMILY_APPLICANT, expected: EXPECTED_F8, label: "Family 8, the person applying (married, children)" },
   { map: FAMILY_FORM_10, record: FAMILY_RESPONDENT, expected: EXPECTED_F10, label: "Family 10, the person answering" },
   { map: FAMILY_FORM_13, record: FAMILY_RESPONDENT, expected: EXPECTED_F13, label: "Family 13, the person answering" },
@@ -713,6 +755,37 @@ async function main() {
         for (const name of ["Example Renovations Inc.", "Test Avery Defendant", "Sample Crescent", "defendant"]) assert.ok(!Object.values(values).some((value) => typeof value === "string" && value.includes(name)), `${map.id} holds ${name} with the side not known`);
         assert.ok(!Object.values(values).some((value) => value === true), `${map.id} ticks a box with the side not known`);
       }
+    }
+  });
+
+  // 17. Forms 20C, 20D, 20E and 20P (Lane B, 11 Dec 2026).
+  const DEBTOR_WORDS = ["Example Renovations Inc.", "Owner", "50 Example Road", "Rowan Paralegal"];
+  const holdsDebtor = (values: Record<string, BoxValue>) => Object.entries(values).filter(([, value]) => typeof value === "string" && DEBTOR_WORDS.some((word) => value.includes(word)));
+  await check("17. 20C, 20D, 20E with two defendants held: no box names a debtor (which of them the judgment is against is not held)", () => {
+    assert.equal(formContextOf(DEFENCE_AS_STARTER).defendants.length, 2);
+    for (const map of [FORM_20C, FORM_20D, FORM_20E]) {
+      const found = holdsDebtor(pdfValues(fillForm(map, formContextOf(DEFENCE_AS_STARTER))));
+      assert.deepEqual(found, [], `${map.id}: ${JSON.stringify(found)}`);
+    }
+  });
+  await check("17. negative control: with one defendant, the same forms name the debtor", () => {
+    for (const map of [FORM_20C, FORM_20D, FORM_20E]) assert.ok(holdsDebtor(pdfValues(fillForm(map, formContextOf(STARTER)))).length > 0, `${map.id} names no debtor`);
+  });
+  await check("17. 20C, 20D, 20E, 20P: no box holds the amount claimed (the sums are the judgment's)", () => {
+    for (const map of [FORM_20C, FORM_20D, FORM_20E, FORM_20P]) {
+      for (const value of Object.values(pdfValues(fillForm(map, formContextOf(STARTER))))) assert.ok(typeof value !== "string" || !/3,?200/.test(value), `${map.id}: a box holds the amount: ${value}`);
+    }
+  });
+  await check("17. 20P fills nothing below its heading (sworn evidence)", () => {
+    const filled = Object.keys(pdfValues(fillForm(FORM_20P, formContextOf(STARTER))));
+    assert.deepEqual(filled.sort(), ["Defendant(s)/Debtor(s)", "Plaintiff(s)/Creditor(s)"]);
+  });
+  await check("17. 20C, 20D, 20E, 20P with the side not known: no party and not the person's name is filled, and nothing is ticked", () => {
+    const unknown = { ...STARTER, sections: { ...STARTER.sections, situation: { record: { court: "small-claims" } } } } as Checkpoint;
+    for (const map of [FORM_20C, FORM_20D, FORM_20E, FORM_20P]) {
+      const values = pdfValues(fillForm(map, formContextOf(unknown)));
+      for (const name of ["Example Renovations Inc.", "Test Avery Defendant", "Defendant", "Sample Crescent"]) assert.ok(!Object.values(values).some((value) => typeof value === "string" && value.includes(name)), `${map.id} holds ${name} with the side not known`);
+      assert.ok(!Object.values(values).some((value) => value === true), `${map.id} ticks a box with the side not known`);
     }
   });
 

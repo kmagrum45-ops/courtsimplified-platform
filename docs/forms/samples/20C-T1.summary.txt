@@ -1,0 +1,47 @@
+small-claims/20C filled from story T1. Closest: T1, the person suing one defendant, once judgment is given and unpaid. plaintiff:default-judgment-signed and plaintiff:judgment-in-my-favour-unpaid list Form 20C (r. 20.06 (1)).
+
+Boxes: 62; filled 14; blank or missing 48.
+
+Filled:
+- "Additional party(ies) listed on attached Form 1A - Creditor": false
+- "Last name, or name of company - creditor": "Moreau"
+- "First name - creditor": "TEST Alex"
+- "City/Town - creditor": "Hamilton"
+- "Province - creditor": "ON"
+- "Last name, or name of company - debtor": "Pell"
+- "First name - debtor": "TEST Jordan"
+- "Address (street number, apt., unit) - debtor": "88 Barton Street East"
+- "City/Town - debtor": "Hamilton"
+- "Province - debtor": "ON"
+- "Additional party(ies) listed on attached Form 1A - Debtor": false
+- "Name of creditor(s)": "TEST Alex Moreau"
+- "Last name, or name of company": "Pell"
+- "First name": "TEST Jordan"
+
+Blank, by reason:
+- The claim number is not held in the case record yet. Fill it in by hand. (2): "Claim Number, page 1", "Claim Number, page 2"
+- The court office is not held in the case record yet. Fill it in by hand. (3): "Small Claims Court", "Small Claims Court Address", "Small Claims Court Phone number"
+- Not given: the creditor's second name (1): "Second name - creditor"
+- Missing: the creditor's street address (added at: parties) (1): "Address (street number, apt., unit) - creditor"
+- Missing: the creditor's postal code (added at: parties) (1): "Postal code - creditor"
+- Missing: the creditor's phone number (added at: parties) (1): "Phone number - creditor"
+- Missing: the creditor's email address (added at: parties) (1): "Email address - creditor"
+- Not given: the creditor's representative (1): "Creditor's Representative"
+- Not given: the representative's Law Society of Ontario number (2): "Law Society of Ontario Number - Creditor's Representative", "Law Society of Ontario Number - Debtor's Representative"
+- Not given: the representative's street address (2): "Address (street number, apt., unit) - Creditor's Representative", "Address (street number, apt., unit) - Debtor's Representative"
+- Not given: the representative's city or town (2): "City/Town - Creditor's Representative", "City/Town - Debtor's Representative"
+- Not given: the representative's province (2): "Province - Creditor's Representative", "Province - Debtor's Representative"
+- Not given: the representative's phone number (2): "Phone number - Creditor's Representative", "Phone number - Debtor's Representative"
+- Not given: the representative's postal code (2): "Postal code - Creditor's Representative", "Postal code - Debtor's Representative"
+- Not given: the representative's email address (2): "Email address - Creditor's Representative", "Email address - Debtor's Representative"
+- Not given: other names the creditor is known by (1): "Also known as - creditor"
+- Not given: the debtor's second name (1): "Second name - debtor"
+- Missing: the debtor's postal code (added at: parties) (1): "Postal code - debtor"
+- Not given: the debtor's phone number (1): "Phone number - debtor"
+- Not given: the debtor's email address (1): "Email address - debtor"
+- Not given: the debtor's representative (1): "Debtor's Representative"
+- Not given: other names the debtor is known by (1): "Also known as - debtor"
+- Fill in by hand. (10): "Small Claims Court Location", "Date (day and month) of court order creation", "Year (yy) of court order creation", "Amount of Judgment (debt and pre-judgment interest) (0.00)", "Costs to date of judgment (0.00)", "Total Amount of Payments Received from Debtor after Judgment (if any) (0.00)", "percentage", "Date (day and month) of accrual", "Year (yy) of accural", "Subsequent Costs Incurred after Judgment (including the cost of issuing this writ) (0.00)"
+- Not given: the defendant's second name (1): "Second name"
+- Fill in by hand if it applies. (2): "Third name", "Additional debtor(s) and also known as names listed on attached Form 1A.1"
+- For the court office. (3): "Date (day and month) - Signature of Clerk", "Year (yy) - Signature of Clerk)", "Signature of clerk"

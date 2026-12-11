@@ -100,6 +100,10 @@ export const SAMPLES: { form: string; story: StoryId; why: string }[] = [
   { form: "small-claims/1C", story: "T2", why: "No step lists Form 1C yet. Closest: T2, the person sued, who would object to the other side's Form 1B (r. 1.07 (5))." },
   { form: "small-claims/11.2A", story: "T2", why: "Closest: T2, the person sued. defendant:noted-in-default and defendant:default-judgment-against-me list Form 11.2A (r. 11.2.01 (1))." },
   { form: "small-claims/11.3A", story: "T1", why: "Closest: T1, the person suing. plaintiff:wants-to-discontinue lists Form 11.3A (r. 11.3.01 (1))." },
+  { form: "small-claims/20C", story: "T1", why: "Closest: T1, the person suing one defendant, once judgment is given and unpaid. plaintiff:default-judgment-signed and plaintiff:judgment-in-my-favour-unpaid list Form 20C (r. 20.06 (1))." },
+  { form: "small-claims/20D", story: "T1", why: "Closest: T1, the person suing one defendant, once judgment is given and unpaid. plaintiff:default-judgment-signed and plaintiff:judgment-in-my-favour-unpaid list Form 20D (r. 20.07 (1))." },
+  { form: "small-claims/20E", story: "T1", why: "Closest: T1, the person suing one defendant, once judgment is given and unpaid. plaintiff:default-judgment-signed and plaintiff:judgment-in-my-favour-unpaid list Form 20E (r. 20.08 (4))." },
+  { form: "small-claims/20P", story: "T1", why: "Closest: T1, the person suing one defendant, once judgment is given and unpaid. plaintiff:default-judgment-signed and plaintiff:judgment-in-my-favour-unpaid list Form 20P (r. 20.06 (1))." },
 ];
 
 /** Each page of a PDF as a PNG (pdf.js draws the boxes' saved appearances, as a viewer shows the filled form). */
