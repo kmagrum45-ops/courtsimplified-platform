@@ -11,10 +11,15 @@
  * (Form 9A)" is the explanation of Form 9A. This reads the three vendored
  * regulations (docs/sources/corpus, e-Laws copies; see manifest.json) and
  * records, for each form in each regulation's own TABLE OF FORMS, every rule
- * provision that names it, verbatim.
+ * provision that names it, verbatim and whole (from 11 Dec 2026; before, the
+ * sentence around the form's name, cut to 420 characters), up to three a form.
+ * A provision that names the form by its title, in a rule where an earlier
+ * subrule names its number (r. 20.02 (4) and Form 20L; owner, 11 Dec 2026), is
+ * linked too, in the places the number links leave.
  *
  * Nothing here is written by hand or by a model. test:form-explanations checks
- * that every quote is still in the corpus and names its form.
+ * that every quote is still in the corpus and names its form, by number or by
+ * that title rule.
  */
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
@@ -42,7 +47,12 @@ const SOURCES: Record<Court, { file: string; citation: string; url: string; form
   },
 };
 
-export type FormMention = { rule: string; quote: string };
+/**
+ * A rule that names the form. `byName` is set when the provision names it in words only (the form's own title, e.g.
+ * "the notice of default of payment"), linked because an earlier subrule of the same rule names its number (r. 20.02 (3)
+ * names Form 20L; r. 20.02 (4) says what follows "the notice of default of payment"). Owner, 11 Dec 2026.
+ */
+export type FormMention = { rule: string; quote: string; byName?: string };
 export type IndexedForm = {
   court: Court;
   number: string;
@@ -55,7 +65,21 @@ export type IndexedForm = {
 const TOKEN = String.raw`\d+[A-Z]?(?:\.\d+)*[A-Z]?(?:\.\d+)?`;
 const MENTION = new RegExp(String.raw`Forms?\s+(${TOKEN}(?:\s*(?:,|or|and|to)\s*${TOKEN})*)`, "g");
 const MAX_MENTIONS = 3;
-const MAX_QUOTE = 420;
+const MIN_TITLE_WORDS = 3;
+// One amendment-history citation ("O. Reg. 78/06, s. 20 (1)", "R.R.O. 1990, Reg. 194, r. 14.03 (1)"), and the run of
+// them that ends a provision, with the heading of the next provision that the e-Laws text prints after it
+// ("... O. Reg. 393/09, s. 4 (2). Financial Statement", "... s. 12. RULE 74.1 SMALL ESTATES ...", "... served outside
+// Canada or U.S.A."): a heading has no full stop except inside a number or after a single capital. Citations are joined
+// by ";" and sometimes by "," ("r. 60.08 (4), O. Reg. 535/92"); one is printed "O Reg." (family r. 14 (6)).
+// A run straight after "Revoked:" belongs to the revoked clause it dates ("3., 4. Revoked: O. Reg. 393/09, s. 11 (3).")
+// and stays: it is part of the provision's text.
+const HISTORY_ITEM = String.raw`(?:O\.?\s*Reg\.|R\.R\.O\.\s*1990,\s*Reg\.)\s*\d+(?:\/\d+)?(?:,\s*(?:r|rr|s|ss)\.\s*(?:[\d.()\s,-]|\band\b|\bto\b)*)?`;
+const HISTORY_RUN = String.raw`${HISTORY_ITEM}(?:\s*[;,]?\s*${HISTORY_ITEM})*\.?`;
+const HEADING = String.raw`(?:[^.]|(?<=\d)\.(?=\d)|(?<=\b[A-Z])\.)*`;
+const TRAILING_HISTORY = new RegExp(String.raw`(?<!Revoked:\s*)\s*${HISTORY_RUN}(?:\s+${HEADING})?$`);
+// Revoked subrules printed on one line after the provision ("(2.1), (2.2) Revoked: O. Reg. 249/21, s. 7 (2).") are not
+// provision headings, so the e-Laws text runs them on into the provision before them (r. 11.03 (2)): they are dropped.
+const TRAILING_REVOKED_SUBRULES = new RegExp(String.raw`\s+\(\d+(?:\.\d+)*\)(?:\s*(?:,|to|-)\s*\(\d+(?:\.\d+)*\))*\s+Revoked:\s*${HISTORY_RUN}(?:\s+${HEADING})?$`);
 
 function tableOfForms(text: string): { body: string; rows: Omit<IndexedForm, "court" | "mentions">[] } {
   const heads = [...text.matchAll(/^\s{10,}table of forms\s*$/gim)];
@@ -153,26 +177,19 @@ function provisions(body: string, court: Court): { rule: string; text: string }[
   return out;
 }
 
-/** The sentence around a mention, verbatim (whitespace collapsed), at most MAX_QUOTE characters. */
-function quoteAround(text: string, index: number, length: number): string {
-  let start = text.lastIndexOf(". ", index);
-  start = start === -1 ? 0 : start + 2;
-  let end = text.indexOf(". ", index + length);
-  end = end === -1 ? text.length : end + 1;
-  // Drop the amendment history that ends each provision ("O. Reg. 78/06, s. 5.")
-  let quote = text.slice(start, end).replace(/\s*(?:O\. Reg\.|R\.R\.O\.)\s[\s\S]*$/, "").trim();
-  if (quote.length > MAX_QUOTE) {
-    // The window must contain the whole mention ("Form 64C)", the number
-    // included): cutting just after the word "Form" produced 14 quotes that
-    // no longer named their form (caught by test:form-explanations).
-    const mentionStart = index - start;
-    const mentionEnd = mentionStart + length;
-    const from = Math.max(0, mentionStart - 160);
-    const to = Math.max(from + MAX_QUOTE, mentionEnd + 1);
-    const cut = quote.slice(from, to);
-    const firstSpace = from === 0 ? 0 : cut.indexOf(" ") + 1;
-    const lastSpace = to >= quote.length ? cut.length : cut.lastIndexOf(" ");
-    quote = cut.slice(firstSpace, lastSpace > mentionEnd - from ? lastSpace : cut.length).trim();
+/**
+ * The whole provision that names the form, verbatim (whitespace collapsed), without the amendment history that ends it
+ * (owner, 11 Dec 2026: "the index quotes the WHOLE provision, not a cut-off part"). Until then a quote was the sentence
+ * around the mention, cut to 420 characters, so r. 11.2.01 (1) stopped at "1." and a form's explanation could not cite
+ * the rest of its own rule. A history note inside a provision (a clause amended on its own) is kept: only the run at the
+ * end is dropped, so the quote stays one unbroken piece of the regulation.
+ */
+function wholeProvision(text: string): string {
+  // Repeated: the revoked subrules sit between two runs of history (r. 11.03 (2)).
+  let quote = text.trim();
+  for (let previous = ""; previous !== quote; ) {
+    previous = quote;
+    quote = quote.replace(TRAILING_HISTORY, "").replace(TRAILING_REVOKED_SUBRULES, "").trim();
   }
   return quote;
 }
@@ -200,38 +217,102 @@ export function formsInList(list: string): string[] {
   return out;
 }
 
+/** The form numbers a provision names ("Form 20L", "Forms 64B to 64D"), leaving out another regulation's forms. */
+function numbersNamedIn(quote: string): Set<string> {
+  const named = new Set<string>();
+  for (const match of quote.matchAll(MENTION)) {
+    // "Form 4 in Ontario Regulation 167/97" is another regulation's form,
+    // not this one's Form 4 (audit 2026-09-30, family r. 13 (5.1)).
+    const after = quote.slice(match.index! + match[0].length, match.index! + match[0].length + 40);
+    if (/^\s*(?:in|of|under|to)\s+(?:Ontario\s+)?Regulation\b/i.test(after)) continue;
+    for (const number of formsInList(match[1])) named.add(number);
+  }
+  return named;
+}
+
+/** "r. 20.02 (4)" -> "r. 20.02": the rule a provision belongs to. */
+export const ruleOf = (label: string) => label.replace(/\s*\([^)]*\)$/, "");
+
+/**
+ * The form's title as words in a rule ("NOTICE OF DEFAULT OF PAYMENT" -> "notice of default of payment"), or null when
+ * it is too short to mean only this form (a one- or two-word title such as "AFFIDAVIT" or "CONSENT" is used for many
+ * things in a rule).
+ */
+export function titlePhrase(title: string): string | null {
+  const phrase = title.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  return phrase.split(" ").length >= MIN_TITLE_WORDS ? phrase : null;
+}
+
+/**
+ * Provisions that name the form by its title only, in a rule where an earlier subrule names its number (owner, 11 Dec
+ * 2026: r. 20.02 (4) governs Form 20L, "the notice of default of payment" that r. 20.02 (3) names as Form 20L). Quoted
+ * whole, like every other quote; `byName` records the words that link it, so the check can confirm them.
+ */
+function namedByTitle(
+  row: { number: string; title: string },
+  provs: { rule: string }[],
+  quotes: string[],
+  numberedAt: Map<string, number[]>,
+): FormMention[] {
+  const phrase = titlePhrase(row.title);
+  const numbered = numberedAt.get(row.number) || [];
+  if (!phrase || !numbered.length) return [];
+  const out: FormMention[] = [];
+  provs.forEach((prov, at) => {
+    if (numbered.includes(at) || out.some((m) => m.rule === prov.rule)) return;
+    const earlier = numbered.some((before) => before < at && ruleOf(provs[before].rule) === ruleOf(prov.rule));
+    if (earlier && quotes[at].toLowerCase().includes(phrase)) out.push({ rule: prov.rule, quote: quotes[at], byName: phrase });
+  });
+  return out;
+}
+
+/**
+ * The provisions that name a form by number come first; those that name it by its title fill only the places left, so a
+ * form still shows at most MAX_MENTIONS quotes on the forms guide. Uncapped, Civil Form 60A would carry 30 quotes and
+ * Family Forms 29A and 29B 20 each (measured 11 Dec 2026: 357 title links on 87 forms, 79 on 56 forms once capped).
+ */
+function withNameLinks(byNumber: FormMention[], byName: FormMention[]): FormMention[] {
+  return [...byNumber, ...byName.slice(0, Math.max(0, MAX_MENTIONS - byNumber.length))];
+}
+
 export function buildIndex(root = process.cwd()): Record<Court, IndexedForm[]> {
   const result = {} as Record<Court, IndexedForm[]>;
   for (const court of Object.keys(SOURCES) as Court[]) {
     const text = readFileSync(path.join(root, SOURCES[court].file), "utf8");
     const { body, rows } = tableOfForms(text);
     const provs = provisions(body, court);
+    // A form is named by the provision itself, not by the next provision's heading that the e-Laws text prints after
+    // it: family r. 13 (1.1) was credited with Form 13.1 from the heading "Form 13.1 for property claim …" (11 Dec 2026).
+    const quotes = provs.map((prov) => wholeProvision(prov.text));
     const mentions = new Map<string, FormMention[]>();
-    for (const prov of provs) {
-      for (const match of prov.text.matchAll(MENTION)) {
-        // "Form 4 in Ontario Regulation 167/97" is another regulation's form,
-        // not this one's Form 4 (audit 2026-09-30, family r. 13 (5.1)).
-        const after = prov.text.slice(match.index! + match[0].length, match.index! + match[0].length + 40);
-        if (/^\s*(?:in|of|under|to)\s+(?:Ontario\s+)?Regulation\b/i.test(after)) continue;
-        const numbers = formsInList(match[1]);
-        for (const number of numbers) {
-          const list = mentions.get(number) || [];
-          if (list.length >= MAX_MENTIONS || list.some((m) => m.rule === prov.rule)) continue;
-          list.push({ rule: prov.rule, quote: quoteAround(prov.text, match.index!, match[0].length) });
-          mentions.set(number, list);
-        }
+    // Every provision that names each form by number, in order (not capped: the name links below need them all).
+    const numberedAt = new Map<string, number[]>();
+    provs.forEach((prov, at) => {
+      const quote = quotes[at];
+      for (const number of numbersNamedIn(quote)) {
+        numberedAt.set(number, [...(numberedAt.get(number) || []), at]);
+        const list = mentions.get(number) || [];
+        if (list.length >= MAX_MENTIONS || list.some((m) => m.rule === prov.rule)) continue;
+        list.push({ rule: prov.rule, quote });
+        mentions.set(number, list);
       }
-    }
+    });
     result[court] = rows.map((row) => ({
       court,
       ...row,
-      mentions: row.revoked ? [] : mentions.get(row.number) || [],
+      mentions: row.revoked ? [] : withNameLinks(mentions.get(row.number) || [], namedByTitle(row, provs, quotes, numberedAt)),
     }));
   }
   return result;
 }
 
 export const FORM_SOURCES = SOURCES;
+
+/** Every provision of a court's rules, in order, each quoted whole: what test:form-explanations reads a title link against. */
+export function ruleProvisions(court: Court, root = process.cwd()): { rule: string; quote: string }[] {
+  const text = readFileSync(path.join(root, SOURCES[court].file), "utf8");
+  return provisions(tableOfForms(text).body, court).map((prov) => ({ rule: prov.rule, quote: wholeProvision(prov.text) }));
+}
 
 if (process.argv[1] && process.argv[1].endsWith("buildFormRuleIndex.ts")) {
   const index = buildIndex();
