@@ -1,0 +1,14 @@
+small-claims/15B filled from story T2. No test story reaches a motion. Closest: T2, the person sued, who would answer the other side's motion with Form 15B (both:responding-to-a-motion).
+
+Boxes: 42; filled 2; blank or missing 40.
+
+Filled:
+- "Plaintiff(s)/Creditor(s)": "TEST Grace Whitfield"
+- "Defendant(s)/Debtor(s)": "TEST Dana Ruiz"
+
+Blank, by reason:
+- The claim number is not held in the case record yet. Fill it in by hand. (3): "Claim Number, page 1", "Claim Number, page 2", "Claim Number, page 3"
+- The court office is not held in the case record yet. Fill it in by hand. (3): "Name of Small Claims Court", "Small Claims Court Address", "Small Claims Court Phone number"
+- Fill in by hand. (7): "Full name", "Municipality & province", "deponent’s name", "Deponent’s name 2", "Specify why the affidavit is being filed with the court", "Set out the facts in numbered paragraphs", "Set out the facts in numbered paragraphs (continued)"
+- Written by hand on the day you sign. (21): "in person", "by video conference", "city, town, etc", "Name of city, town, etc", "County, Regional Municipality, etc", "Name of County, Regional Municipality, etc", "Date", "city, town, etc 2", "Name of city, town, etc 2", "County, Regional Municipality, etc 2", "Name of County, Regional Municipality, etc 2", "Date 2", "City, town, etc 3", "Name of city, town, etc 3", "County, Regional Municipality, etc 3", "Name of County, Regional Municipality, etc 3", "city, town, etc 4", "Name of city, town, etc 4", "County, Regional Municipality, etc 4", "Name of County, Regional Municipality, etc 4", "Date 3"
+- Signed by hand. (6): "Signature of Commissioner (or as may be)", "Signature of Deponent", "Signature of Commissioner (or as may be) 2", "Signature of Deponent 2", "Signature of Commissioner (or as may be) 3", "Signature of Deponent 3"

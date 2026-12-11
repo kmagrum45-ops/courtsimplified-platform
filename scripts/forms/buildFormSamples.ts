@@ -1,0 +1,142 @@
+/**
+ * THE FILLED-FORM SAMPLES (Lane B, 10 Dec 2026; site owner's brief, step 4): each official form the site fills, filled by
+ * the real filler (officialPdf.ts filledFormPdf, what POST /api/cases/forms/filled sends) from a test case, saved as a
+ * PDF and one PNG per page under docs/forms/samples/, with a box-by-box summary for docs/forms/samples/INDEX.md.
+ *
+ * The test cases are the acceptance stories (docs/acceptance/small-claims-journeys.md, answer-key.json): T1 Hamilton used
+ * car, T2 London patio, B1 baseball. Each holds only what the story and its answer key give, as the person would have it
+ * after confirming it on "Your case, together" (so it is held as the person's own, not as "from your story, not yet
+ * confirmed"). Nothing is added: a fact the story does not give (an address the story does not state, the claim number,
+ * the court office named on the claim) is left out, so its box shows what a real person would still have to add. The
+ * names are the stories' TEST names.
+ *
+ * No network, no model, no database. PNGs are drawn by pdf.js with @napi-rs/canvas (pdf.js's own optional dependency).
+ *
+ * Run: node --import tsx scripts/forms/buildFormSamples.ts [form ...]   (e.g. 13A 15A 15B; no argument: every sample)
+ */
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
+import { fillForm, type BoxResult, type FormMapDefinition } from "../../src/lib/case-system/forms/formMap";
+import { formContextOf } from "../../src/lib/case-system/forms/formContext";
+import { filledFormPdf } from "../../src/lib/case-system/forms/officialPdf";
+import { pdfjsServer } from "../../src/lib/pdf/pdfjsServer";
+import type { PartiesRecord } from "../../src/lib/case-system/parties/parties";
+import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
+
+const OUT = "docs/forms/samples";
+const ID = "00000000-0000-4000-8000-00000000b001";
+
+/** The story's words, exactly as in docs/acceptance/small-claims-journeys.md. */
+const STORIES = {
+  T1: "I bought a used 2017 Honda Civic from a guy named Jordan Pell on August 15 2026 for $9,800. His online ad and the bill of sale both said it was never in an accident and the transmission was fine, and when I texted him before buying he said \"nope never\". On September 5 the transmission died on the 403 and I had to get it towed, that was $150. Bayview Auto replaced the transmission for $4,350 on September 9 and the mechanic found an old frame repair from an accident. Jordan says sold as is and told me not to contact him again. I sent him a demand letter on September 20 asking for $4,500 by September 30 and he never paid. I want my $4,500. I live in Hamilton and he lives at 88 Barton Street East in Hamilton.",
+  T2: "I run a small landscaping business, Ruiz Landscaping, it's just me. I was handed a plaintiff's claim in person on November 13 2026. Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September. I told her in writing not to skip the second gravel layer and she emailed me to confirm to skip it anyway. The gravel base and the concrete were done by my subcontractor Stoneline Concrete Ltd., who gave a two year warranty on their work. I filed my defence on December 2. Now I got a notice of settlement conference for February 9 2027 at 1:30. I think if anyone owes her it's Stoneline, not me. What do I do now?",
+  B1: "my neighbor son was playing baseball in hi backyard and he hit the ball and it shatter my car window. i got an estimate and it will cost 400. this happened on july 13 2026. i want him to cover the cost of the window which is 400",
+} as const;
+type StoryId = keyof typeof STORIES;
+
+const parties = (list: PartiesRecord["list"]): PartiesRecord => ({ version: 1, declined: [], list });
+const checkpoint = (sections: Record<string, unknown>): Checkpoint => ({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: sections as never });
+
+/**
+ * Each story as a case record holds it once the person has confirmed it. Only the story's and the answer key's facts:
+ *   T1: the person suing (TEST Alex Moreau, the owner's round of 10 Dec 2026), Hamilton; the other party TEST Jordan Pell at
+ *       "88 Barton Street East in Hamilton" (the story's words); $4,500.
+ *   T2: the person sued (TEST Dana Ruiz, the owner's round), Grace Whitfield suing (TEST Grace Whitfield); $12,000; no address
+ *       for either is in the story (17 Oakridge Crescent is where the patio was built, not said to be anyone's address).
+ *   B1: the person suing, Ottawa; the other party is "my neighbor son", unnamed: no other party is held; $400.
+ */
+const CASES: Record<StoryId, Checkpoint> = {
+  T1: checkpoint({
+    situation: { record: { where: "starting", filed: "nothing", court: "small-claims" } },
+    story: { text: STORIES.T1 },
+    "small-claims": { input: { amountClaimed: "4500" } },
+    caseFile: { parties: parties([
+      { id: "you", you: true, side: "yours", kind: "person", details: { firstName: "TEST Alex", lastName: "Moreau", city: "Hamilton", province: "ON" }, unsure: [] },
+      { id: "o1", side: "other", kind: "person", details: { firstName: "TEST Jordan", lastName: "Pell", street: "88 Barton Street East", city: "Hamilton", province: "ON" }, unsure: [] },
+    ]) },
+  }),
+  T2: checkpoint({
+    situation: { record: { where: "served", court: "small-claims" } },
+    story: { text: STORIES.T2 },
+    "small-claims": { input: { amountClaimed: "12000" } },
+    caseFile: { parties: parties([
+      { id: "you", you: true, side: "yours", kind: "person", details: { firstName: "TEST Dana", lastName: "Ruiz", city: "London", province: "ON" }, unsure: [] },
+      { id: "o1", side: "other", kind: "person", details: { firstName: "TEST Grace", lastName: "Whitfield" }, unsure: [] },
+    ]) },
+  }),
+  B1: checkpoint({
+    situation: { record: { where: "starting", filed: "nothing", court: "small-claims" } },
+    story: { text: STORIES.B1 },
+    "small-claims": { input: { amountClaimed: "400" } },
+    caseFile: { parties: parties([
+      { id: "you", you: true, side: "yours", kind: "person", details: { city: "Ottawa", province: "ON" }, unsure: [] },
+    ]) },
+  }),
+};
+
+/**
+ * Which story each form's sample is filled from, and why (the step that reaches the form, or the closest story when
+ * none does). The forms of this file's PRs; the already-mapped forms are added in their own PR.
+ */
+export const SAMPLES: { form: string; story: StoryId; why: string }[] = [
+  { form: "small-claims/13A", story: "T2", why: "T2 reaches it: defendant:awaiting-settlement-conference lists Form 13A (r. 13.03 (2))." },
+  { form: "small-claims/15A", story: "T1", why: "No test story reaches a motion. Closest: T1, the person suing, whose later steps (service failed, noted in default, assessment of damages) list Form 15A." },
+  { form: "small-claims/15B", story: "T2", why: "No test story reaches a motion. Closest: T2, the person sued, who would answer the other side's motion with Form 15B (both:responding-to-a-motion)." },
+];
+
+/** Each page of a PDF as a PNG (pdf.js draws the boxes' saved appearances, as a viewer shows the filled form). */
+async function pagesAsPng(bytes: Uint8Array, scale = 1.5): Promise<Buffer[]> {
+  const lib = await pdfjsServer();
+  const task = lib.getDocument({ data: bytes.slice(), verbosity: lib.VerbosityLevel.ERRORS });
+  const doc = await task.promise;
+  const { createCanvas } = await import("@napi-rs/canvas");
+  const out: Buffer[] = [];
+  for (let n = 1; n <= doc.numPages; n++) {
+    const page = await doc.getPage(n);
+    const viewport = page.getViewport({ scale });
+    const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvas: canvas as never, canvasContext: context as never, viewport, annotationMode: lib.AnnotationMode.ENABLE_STORAGE }).promise;
+    out.push(canvas.toBuffer("image/png"));
+  }
+  await task.destroy();
+  return out;
+}
+
+/** The box-by-box summary: filled boxes with their values, blank and missing boxes grouped by their reason. */
+function summary(results: readonly BoxResult[]): string {
+  const filled = results.filter((result) => result.state === "filled");
+  const groups = new Map<string, string[]>();
+  for (const result of results) {
+    if (result.state === "filled") continue;
+    const reason = result.state === "blank" ? result.why : result.state === "missing" ? `Missing: ${result.what} (added at: ${result.addAt})` : `Not given: ${result.what}`;
+    groups.set(reason, [...(groups.get(reason) ?? []), result.box]);
+  }
+  const lines = [`Boxes: ${results.length}; filled ${filled.length}; blank or missing ${results.length - filled.length}.`, "", "Filled:"];
+  for (const result of filled) if (result.state === "filled") lines.push(`- "${result.box}": ${JSON.stringify(result.value)}`);
+  lines.push("", "Blank, by reason:");
+  for (const [reason, boxes] of groups) lines.push(`- ${reason} (${boxes.length}): ${boxes.map((box) => `"${box}"`).join(", ")}`);
+  return lines.join("\n");
+}
+
+async function main() {
+  const wanted = process.argv.slice(2).map((arg) => arg.toUpperCase());
+  mkdirSync(OUT, { recursive: true });
+  for (const sample of SAMPLES.filter((item) => !wanted.length || wanted.includes(item.form.split("/")[1].toUpperCase()))) {
+    const map = FORM_MAPS.find((item) => item.id === sample.form) as FormMapDefinition;
+    const ctx = formContextOf(CASES[sample.story]);
+    if (!ctx.sideKnown) throw new Error(`${sample.story}: the side is not known, so the download would refuse to fill ${map.id}`);
+    const base = `${map.number}-${sample.story}`;
+    const bytes = await filledFormPdf(map, ctx);
+    writeFileSync(path.join(OUT, `${base}.pdf`), bytes);
+    const pngs = await pagesAsPng(bytes);
+    pngs.forEach((png, index) => writeFileSync(path.join(OUT, `${base}-p${index + 1}.png`), png));
+    writeFileSync(path.join(OUT, `${base}.summary.txt`), `${map.id} filled from story ${sample.story}. ${sample.why}\n\n${summary(fillForm(map, ctx))}\n`);
+    console.log(`${base}: ${bytes.length} bytes, ${pngs.length} page(s)`);
+  }
+}
+
+void main();

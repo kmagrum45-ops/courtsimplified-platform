@@ -27,6 +27,10 @@
  *      question;
  *   12. no box of any form gives a reason about the site ("the site", "not asked", "does not ask"), filled from full
  *      and empty records; a negative control shows the pattern catches it.
+ *   13. Forms 13A (List of Proposed Witnesses), 15A (Notice of Motion and Supporting Affidavit) and 15B (Affidavit), added
+ *      10 Dec 2026 (Lane B): each is in check 2's table; 13A's two signer boxes are left to fill by hand when the person
+ *      has a representative recorded (who signs is their choice), with a negative control; no box of 15A or 15B holds the
+ *      story's words (an affidavit is sworn evidence); with the side not known, none of the three places a party.
  *
  * WHAT FAILURE THIS CATCHES: a saved official form with no map, a box filled from anything but the record, a party on the
  * wrong side of a form, or a map whose box names drifted from the PDF.
@@ -39,6 +43,9 @@ import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
 import { FORM_9A } from "../../src/lib/case-system/forms/maps/form9A";
 import { FORM_10A } from "../../src/lib/case-system/forms/maps/form10A";
 import { FORM_8A } from "../../src/lib/case-system/forms/maps/form8A";
+import { FORM_13A } from "../../src/lib/case-system/forms/maps/form13A";
+import { FORM_15A } from "../../src/lib/case-system/forms/maps/form15A";
+import { FORM_15B } from "../../src/lib/case-system/forms/maps/form15B";
 import { FORM_1A, additionalParties, form1ACopies } from "../../src/lib/case-system/forms/maps/form1A";
 import { FAMILY_FORM_8 } from "../../src/lib/case-system/forms/maps/familyForm8";
 import { FAMILY_FORM_10 } from "../../src/lib/case-system/forms/maps/familyForm10";
@@ -132,6 +139,33 @@ const EXPECTED_8A: Record<string, BoxValue> = {
   "Plaintiff(s)": "Example Renovations Inc.; Pat Owner",
   "Defendant(s)": "Test Avery Defendant; Second Defendant Ltd.",
 };
+/**
+ * Forms 13A, 15A and 15B for the same defence (Lane B, 10 Dec 2026). Each holds only the court and the parties: 13A also
+ * the person's own name and contact details at the foot (no representative is recorded for them). The witnesses, the
+ * motion and every sworn box stay empty: the record does not hold them, and an affidavit is never filled from the story.
+ */
+const EXPECTED_13A: Record<string, BoxValue> = {
+  "Plaintiff(s)": "Example Renovations Inc.; Pat Owner",
+  "Defendant(s)": "Test Avery Defendant; Second Defendant Ltd.",
+  "Name of party/representative": "Test Avery Defendant",
+  "Name, address, email address and phone number of party or representative": "Test Avery Defendant, 7 Sample Crescent, Kingston ON, K7L 1A1, test.defendant@example.com, 613-555-0142",
+};
+const EXPECTED_15A: Record<string, BoxValue> = {
+  "Additional plaintiff(s) listed on attached Form 1A": true,
+  "Last name, or name of company for plantiff": "Example Renovations Inc.",
+  "Plantiff's Address (street number, apartment., unit)": "50 Example Road", "City/Town for plantiff": "Ottawa", "Province for plantiff": "ON", "Plantiff's phone number": "613-555-0190", "Plantiff's postal code": "K2P 0A5", "Plantiff's email address": "office@example.com",
+  "Plantiff's representative's name": "Rowan Paralegal", "Plantiff's representative's Law Society of Ontario number": "P99887", "Plantiff's representative's address (street number, apartment., unit)": "3 Rep Street", "City/Town for plantiff's representative": "Ottawa", "Province for plantiff's representative": "ON", "Plantiff's representative's phone number": "613-555-0191", "Plantiff's representative's postal code": "K2P 1B1", "Plantiff's representative's email address": "rowan@example.com",
+  "Additional defendant(s) listed on attached Form 1A": true,
+  "Last name or name of company for defendant": "Defendant", "First name for defendant": "Test", "Second name for defendant": "Avery", "Defendant also known as": "T. A. Defendant",
+  "Defendant's address (street number, apartment., unit)": "7 Sample Crescent", "City/Town for defendant": "Kingston", "Province for defendant": "ON", "Defendant's phone number": "613-555-0142", "Defendant's postal code": "K7L 1A1", "Defendant's email address": "test.defendant@example.com",
+};
+const EXPECTED_15B: Record<string, BoxValue> = {
+  // The court's own file ships this box holding one space (read from the unfilled PDF, 10 Dec 2026); with no court office
+  // held, the site writes nothing into it, so the published value stays.
+  "Name of Small Claims Court": " ",
+  "Plaintiff(s)/Creditor(s)": "Example Renovations Inc.; Pat Owner",
+  "Defendant(s)/Debtor(s)": "Test Avery Defendant; Second Defendant Ltd.",
+};
 const EXPECTED_F8: Record<string, BoxValue> = {
   "Applicant(s) - Full legal name": "Test Person", "Applicant(s) - Address": "21 Example Avenue, Sudbury ON, P3A 1A1", "Applicant(s) - Phone & fax": "705-555-0101", "Applicant(s) - Email": "test.person@example.com",
   "Respondent(s) - Full legal name": "Test Rae Other", "Respondent(s) - Address": "44 Example Drive, Sudbury ON, P3B 2B2", "Respondent(s) - Phone & fax": "705-555-0144",
@@ -168,6 +202,9 @@ const CASES: { map: FormMapDefinition; record: Checkpoint; expected: Record<stri
   { map: FORM_9A, record: DEFENCE, expected: EXPECTED_9A, label: "Small Claims 9A, the person defending (two parties a side)" },
   { map: FORM_10A, record: DEFENCE, expected: EXPECTED_10A, label: "Small Claims 10A, the same defendant making their own claim" },
   { map: FORM_8A, record: DEFENCE, expected: EXPECTED_8A, label: "Small Claims 8A, the same case" },
+  { map: FORM_13A, record: DEFENCE, expected: EXPECTED_13A, label: "Small Claims 13A, the same case (the person's own list of witnesses)" },
+  { map: FORM_15A, record: DEFENCE, expected: EXPECTED_15A, label: "Small Claims 15A, the same case" },
+  { map: FORM_15B, record: DEFENCE, expected: EXPECTED_15B, label: "Small Claims 15B, the same case" },
   { map: FAMILY_FORM_8, record: FAMILY_APPLICANT, expected: EXPECTED_F8, label: "Family 8, the person applying (married, children)" },
   { map: FAMILY_FORM_10, record: FAMILY_RESPONDENT, expected: EXPECTED_F10, label: "Family 10, the person answering" },
   { map: FAMILY_FORM_13, record: FAMILY_RESPONDENT, expected: EXPECTED_F13, label: "Family 13, the person answering" },
@@ -418,6 +455,39 @@ async function main() {
   await check("9. Family 10: an address too long for the one-line applicant box is left blank, and the screen gives the whole address to write by hand", () => {
     const result = fillForm(FAMILY_FORM_10, formContextOf(FAMILY_RESPONDENT)).find((item) => item.box === "Address - Applicant(s)");
     assert.ok(result?.state === "blank" && /too long/i.test(result.why) && result.why.includes("44 Example Drive, Sudbury ON, P3B 2B2"), JSON.stringify(result));
+  });
+
+  // 13. Forms 13A, 15A and 15B (Lane B, 10 Dec 2026): who signs 13A is the person's choice when a representative is recorded;
+  // an affidavit (15A, 15B) is sworn evidence, never filled from the story; with the side not known, no party is placed.
+  const SIGNER = ["Name of party/representative", "Name, address, email address and phone number of party or representative"];
+  const withRep = { ...DEFENCE, sections: { ...DEFENCE.sections, caseFile: { parties: { ...DEFENCE_PARTIES, list: DEFENCE_PARTIES.list.map((party) => (party.you ? { ...party, details: { ...party.details, repName: "Robin Agent" } } : party)) } } } } as Checkpoint;
+  await check("13. 13A: with a representative recorded for the person, the two signer boxes are left to fill by hand (who signs is their choice)", () => {
+    const values = pdfValues(fillForm(FORM_13A, formContextOf(withRep)));
+    for (const box of SIGNER) assert.ok(!(box in values), `${box} holds ${String(values[box])}`);
+    assert.equal(values["Plaintiff(s)"], EXPECTED_13A["Plaintiff(s)"]);
+  });
+  await check("13. negative control: without the representative, the same boxes fill (the check above is not passing by accident)", () => {
+    const values = pdfValues(fillForm(FORM_13A, formContextOf(DEFENCE)));
+    for (const box of SIGNER) assert.ok(box in values, `${box} is empty`);
+  });
+  await check("13. 13A: with only a city held for the person, the foot's name-and-address box is missing (never a city printed as the whole address)", () => {
+    const cityOnly = { ...DEFENCE, sections: { ...DEFENCE.sections, caseFile: { parties: { ...DEFENCE_PARTIES, list: DEFENCE_PARTIES.list.map((party) => (party.you ? { ...party, details: { firstName: "Test", lastName: "Defendant", city: "Kingston", province: "ON" } } : party)) } } } } as Checkpoint;
+    const result = fillForm(FORM_13A, formContextOf(cityOnly)).find((item) => item.box === SIGNER[1]);
+    assert.ok(result?.state === "missing" && result.addAt === "parties", JSON.stringify(result));
+  });
+  await check("13. 15A and 15B: no box holds any of the story's words (an affidavit is sworn evidence, never filled from the story)", () => {
+    const storyWords = ["kitchen", "cabinets", "sink", "$2,000", "e-transfer"];
+    for (const map of [FORM_15A, FORM_15B]) {
+      const values = Object.values(pdfValues(fillForm(map, formContextOf(DEFENCE)))).filter((value): value is string => typeof value === "string");
+      for (const word of storyWords) assert.ok(!values.some((value) => value.includes(word)), `${map.id}: a box holds "${word}" from the story`);
+    }
+  });
+  await check("13. 13A, 15A, 15B with the side not known: no plaintiff or defendant is filled (nobody is the plaintiff by default)", () => {
+    const unknown = { ...DEFENCE, sections: { ...DEFENCE.sections, situation: { record: { court: "small-claims" } } } } as Checkpoint;
+    for (const map of [FORM_13A, FORM_15A, FORM_15B]) {
+      const values = pdfValues(fillForm(map, formContextOf(unknown)));
+      for (const name of ["Example Renovations Inc.", "Test Avery Defendant"]) assert.ok(!Object.values(values).some((value) => typeof value === "string" && value.includes(name)), `${map.id} holds ${name} with the side not known`);
+    }
   });
 
   if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

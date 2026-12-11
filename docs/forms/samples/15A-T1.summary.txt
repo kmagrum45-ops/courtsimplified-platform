@@ -1,0 +1,45 @@
+small-claims/15A filled from story T1. No test story reaches a motion. Closest: T1, the person suing, whose later steps (service failed, noted in default, assessment of damages) list Form 15A.
+
+Boxes: 108; filled 11; blank or missing 97.
+
+Filled:
+- "Additional plaintiff(s) listed on attached Form 1A": false
+- "Last name, or name of company for plantiff": "Moreau"
+- "First name for plantiff": "TEST Alex"
+- "City/Town for plantiff": "Hamilton"
+- "Province for plantiff": "ON"
+- "Additional defendant(s) listed on attached Form 1A": false
+- "Last name or name of company for defendant": "Pell"
+- "First name for defendant": "TEST Jordan"
+- "Defendant's address (street number, apartment., unit)": "88 Barton Street East"
+- "City/Town for defendant": "Hamilton"
+- "Province for defendant": "ON"
+
+Blank, by reason:
+- The claim number is not held in the case record yet. Fill it in by hand. (5): "Claim Number page 1", "Claim Number page 2", "Claim Number page 3", "Claim Number page 4", "Claim Number page 5"
+- The court office is not held in the case record yet. Fill it in by hand. (3): "Small Claims Court's name", "Small Claims Court's Address", "Small Claims Court's Phone number"
+- Not given: the plaintiff's second name (1): "Second name for plantiff"
+- Missing: the plaintiff's street address (added at: parties) (1): "Plantiff's Address (street number, apartment., unit)"
+- Missing: the plaintiff's postal code (added at: parties) (1): "Plantiff's postal code"
+- Not given: the plaintiff's phone number (1): "Plantiff's phone number"
+- Not given: the plaintiff's email address (1): "Plantiff's email address"
+- Not given: the plaintiff's representative (1): "Plantiff's representative's name"
+- Not given: the representative's Law Society of Ontario number (2): "Plantiff's representative's Law Society of Ontario number", "Defendant's representative's Law Society of Ontario number"
+- Not given: the representative's street address (2): "Plantiff's representative's address (street number, apartment., unit)", "Defendant's representative's address (street number, apartment., unit)"
+- Not given: the representative's city or town (2): "City/Town for plantiff's representative", "City/Town for defendant's representative"
+- Not given: the representative's province (2): "Province for plantiff's representative", "Province for defendant's representative"
+- Not given: the representative's phone number (2): "Plantiff's representative's phone number", "Defendant's representative's phone number"
+- Not given: the representative's postal code (2): "Plantiff's representative's postal code", "Defendant's representative's postal code"
+- Not given: the representative's email address (2): "Plantiff's representative's email address", "Defendant's representative's email address"
+- Not given: other names the plaintiff is known by (1): "Plantiff also known as"
+- Not given: the defendant's second name (1): "Second name for defendant"
+- Missing: the defendant's postal code (added at: parties) (1): "Defendant's postal code"
+- Not given: the defendant's phone number (1): "Defendant's phone number"
+- Not given: the defendant's email address (1): "Defendant's email address"
+- Not given: the defendant's representative (1): "Defendant's representative's name"
+- Not given: other names the defendant is known by (1): "Defendant also known as"
+- Fill in by hand. (27): "Day and month", "Year (yy)", "Time of motion", "Name of party", "the court's permission to extend time", "Specify time", "set aside default judgement and noting in default", "set aside noting in default", "permission to file a Defence", "permission to file a Defendant's Claim", "set aside order dismissing claim as abandoned", "terminate garnishment an/or withdraw writ(s)", "other 1", "Other details 1", "Name of party(ies)", "assessing damages against", "Name of defendant(s)", "Substituted service of a plaintiff's claim or defendant's claim on", "For a plaintiff’s claim, name(s) of defendant(s); for a defendant’s claim, name(s) of defendant(s) by defendant’s claim", "other 2", "Other details 2", "Full name", "Municipality & province", "deponent’s name_1", "deponent's name_3", "Affidavit in support of motion", "Affidavit in support of motion_continued"
+- Fill in by hand if it applies. (7): "by videoconference", "Video conference details", "by teleconference", "Telephone conference details", "in person, at", "Address of court location and courtroom number", "Documents are attached"
+- Tick by hand if you attach pages. (1): "Addtional pages are attached because more room wwas needed"
+- Written by hand on the day you sign. (21): "in person", "by video conference", "city, town, etc_1", "Specify city, town, etc_1", "County, Regional Municipality, etc_1", "Specify County, Regional Municipality, etc_1", "Signature Date_1", "city, town, etc_2", "Specify city, town, etc_2", "County, Regional Municipality, etc_2", "Specify County, Regional Municipality, etc_2", "Signature date_2", "city, town, etc_3", "Specify city, town etc_3", "County, Regional Municipality, etc_3", "Specify County, Regional Municipality, etc_3", "city, town, etc_4", "Specify city, town, etc_4", "County, Regional Municipality, etc_4", "Specify County, Regional Municipality, etc_4", "Signature date_3"
+- Signed by hand. (6): "Signature of Commissioner (or as may be)_1", "Signature of Deponent_1", "Signature of Commissioner (or as may be)_2", "Signature of Deponent_2", "Signature of Commissioner (or as may be)_3", "Signature of Deponent_3"
