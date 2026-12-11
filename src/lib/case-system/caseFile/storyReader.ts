@@ -127,9 +127,10 @@ function publicationAudienceOf(story: string): StoryValue | null {
  * The person being sued writes about their own defence (story T2, round of 10 Dec 2026, item 2.1: "I filed my defence on
  * December 2, 2026", and both wordings of the question were still asked): "I" or "we", "my" or "our", read the same.
  * A defence to a counterclaim, cross-claim or Defendant's Claim is the person suing's, not THE defendant's Defence (review
- * of #726: "I filed my defence to the counterclaim"): the words right after "defence" leave it unread. */
-const NO_DEFENCE = /\b(?:did not|didn't|has not|hasn't|have not|haven't|never) (?:yet )?(?:file|filed|serve|served) (?:a |any |their |her |his |the |my |our )?defen[cs]e\b(?![^.?!]{0,60}\b(?:counter-?claim|cross-?claim))|\bno defen[cs]e (?:was|has been|had been) (?:filed|served)\b|\bnoted in default\b/i;
-const A_DEFENCE = /\b(?:she|he|they|the defendant|I|we|[A-Z][a-z]+) (?:has |have |had )?(?:already )?(?:filed|served) (?:a|her|his|their|its|my|our) defen[cs]e\b(?![^.?!]{0,60}\b(?:counter-?claim|cross-?claim|[Dd]efendant'?s [Cc]laim))/;
+ * of #726: "I filed my defence to the counterclaim"): only a defence "to" one of them is left unread. A Defence filed
+ * together with a counterclaim ("He filed a defence and a counterclaim for $2,000") still reads, as on main (third review). */
+const NO_DEFENCE = /\b(?:did not|didn't|has not|hasn't|have not|haven't|never) (?:yet )?(?:file|filed|serve|served) (?:a |any |their |her |his |the |my |our )?defen[cs]e\b(?!\s+to\s+(?:\w+\s+){0,2}(?:counter-?claim|cross-?claim))|\bno defen[cs]e (?:was|has been|had been) (?:filed|served)\b|\bnoted in default\b/i;
+const A_DEFENCE = /\b(?:she|he|they|the defendant|I|we|[A-Z][a-z]+) (?:has |have |had )?(?:already )?(?:filed|served) (?:a|her|his|their|its|my|our) defen[cs]e\b(?!\s+to\s+(?:\w+\s+){0,2}(?:counter-?claim|cross-?claim|[Dd]efendant'?s [Cc]laim))/;
 /** That the person asked the contractor to finish, fix, refund or pay back, when the story says so (site owner's decision,
  * 2 Dec 2026: "hold it from the story": a demand letter, or emails asking them to finish, answers "did you tell the original
  * contractor about the problem and give them a chance to respond?" with Yes; page 2 lists it with Change). Read with no AI. */
@@ -143,11 +144,11 @@ function noticeToContractorOf(story: string): StoryValue | null {
 }
 
 // A sentence that cannot say whether THE defendant's Defence was filed is not read, either way, and the question is asked
-// (review of #726): a question, a sentence that opens with "if", "should", "would" or "could" ("Should I have filed my
-// defence earlier?", "If I had filed my defence on time ..."), and one where someone was sued back ("He sued me back, and I
-// filed my defence to his claim"), so the defence is the person suing's. Kept narrow (second review of #726): "I want my
-// money back" or "I would not pay" in the same sentence still reads, as on main.
-const NOT_THE_DEFENCE = /^\s*(?:if|should|would|could)\b|\bsued \w+ back\b|\?\s*$/i;
+// (review of #726): a question ("Should I have filed my defence earlier?") and an "if" ("If I had filed my defence on time
+// ..."). Kept narrow (second and third reviews of #726): "I want my money back", "I would not pay", "Could not afford a
+// lawyer, so I filed my defence myself" still read, as on main. Known limit: "He sued me back, and I filed my defence to his
+// claim" reads Yes; like every story value it is shown "from your story, not yet confirmed" until the person confirms it.
+const NOT_THE_DEFENCE = /^\s*if\b|\?\s*$/i;
 function defenceFiledOf(story: string): StoryValue | null {
   const all = sentences(story).map((line) => line.trim()).filter((line) => !NOT_THE_DEFENCE.test(line));
   const no = all.find((line) => NO_DEFENCE.test(line));

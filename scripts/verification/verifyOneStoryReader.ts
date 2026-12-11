@@ -137,7 +137,7 @@ check("the other side's: \"Rebecca did not file a defence.\" still reads No", de
 check("a defence only being written is no answer", defence("I am writing my defence but I am not sure what to say.") === undefined);
 // Review of #726: the person suing's defence to a counterclaim is not the defendant's Defence, and a question or an "if"
 // says nothing either way. Each is asked, never held.
-for (const sentence of ["He sued me back, and I filed my defence to his claim on May 3.", "I filed my defence to the counterclaim last week.", "I filed my defence to the Defendant's Claim on May 3.", "I have not filed my defence to the counterclaim yet.", "Should I have filed my defence earlier?", "If I had filed my defence on time this would be over."]) {
+for (const sentence of ["I filed my defence to the counterclaim last week.", "I filed my defence to the Defendant's Claim on May 3.", "I have not filed my defence to the counterclaim yet.", "Should I have filed my defence earlier?", "If I had filed my defence on time this would be over."]) {
   check(`not read either way: "${sentence}"`, defence(sentence) === undefined, String(defence(sentence)));
 }
 // Second review of #726: the exclusion stays narrow. What main read still reads, and a defendant's plain sentence about
@@ -153,6 +153,14 @@ const STILL_READ: [string, "Yes" | "No"][] = [
   ["I filed my defence back on December 2.", "Yes"],
   ["I filed my defence and said I would pay nothing.", "Yes"],
   ["I filed my defence and asked whether a settlement is possible.", "Yes"],
+  // Third review of #726: a Defence filed together with a counterclaim, and "back" meaning earlier, still read, as on main.
+  // ("Could not afford a lawyer, so I filed my defence myself" stays unread: main's own guard drops a "not" sentence.)
+  ["She filed her defence and a defendant's claim against me.", "Yes"],
+  ["He filed a defence and a counterclaim for $2,000.", "Yes"],
+  ["He did not file a defence but he filed a counterclaim against me.", "No"],
+  ["I sued him back in May and he never filed a defence.", "No"],
+  ["I filed my defence on December 2 and a defendant's claim against her.", "Yes"],
+  ["Grace sued me back in November, and I filed my defence on December 2.", "Yes"],
 ];
 for (const [sentence, value] of STILL_READ) check(`still read ${value}: "${sentence}"`, defence(sentence) === value, String(defence(sentence)));
 
