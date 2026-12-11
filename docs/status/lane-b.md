@@ -6,23 +6,22 @@ Lane B builds only the form maps and their explanations (owner's brief, 10 Dec 2
 ## Now
 
 - **Job:** building Small Claims maps in the order people reach them. Done and merged: 13A, 15A, 15B, 9B, 11A, 11B, 18A,
-  14A, 14B, 14C, 14D, 1B, 1C, 11.2A, 11.3A. Then 20C, 20D, 20E, 20P (#737, in CI), 20H, 20I, 20L, 20M, 20R (built,
-  waiting for #737). Then samples for the nine forms mapped before 10 Dec, then Family, then Civil.
-- **Merged:** #729 (13A, 15A, 15B), `781f288078ac0504fe7d7fdc06e8fc310cccffcb`; #730 (9B, 11A, 11B, 18A),
-  `ec71bcd16992b8daa7db330ba05b75020b76f5a3`; #731 (14A to 14D), `0bb32899170cd33e2f367bef12a0cf19026e51fa`; #736 (1B,
-  1C, 11.2A, 11.3A), `23b6006cc922044249291c005ade67d816a42e8a`; all 11 Dec 2026.
-- **Waiting for the owner to merge:** #735, the approved wording (13A, 15A, 11B, 18A, 14A, 14B, 14C) as each form's
-  `details`, with the first sentence as its `summary`. Every check green. Not rebased onto #734 (the peer session's
-  note: wait for the owner).
-- **In CI:** #737 (20C, 20D, 20E, 20P). Merged by Lane B when green (no shown wording changes).
-- **Built locally, next PR after #737:** 20H, 20I, 20L, 20M, 20R, and `maps/signerBoxes.ts` (one copy of the person's
-  own name, address and phone boxes and of who signs; 1B, 1C, 9B, 11.2A, 11.3A, 18A and 14A to 14C drop their copies).
-- **Owner decisions, 11 Dec:** wording s. 12 to 14 approved; costs consequences (r. 14.07) never in any form
-  description; every future draft gives a summary sentence (50 words) and the details (150 words); no Vercel preview
-  checks on Lane B PRs (gates: typecheck-and-build, test:form-maps, the samples).
-- **Waiting for an owner decision:** wording s. 15 (1B, 1C, 11.2A, 11.3A), s. 16 (20C, 20D, 20E, 20P), s. 17 (20H, 20I,
-  20L, 20M, 20R). In s. 15 and s. 17, 11.2A's "30" and "11.1" and 20L's "15" and "13B" are past the rule index's quote:
-  either the index quotes the whole rule (outside Lane B) or the details drop them.
+  14A, 14B, 14C, 14D, 1B, 1C, 11.2A, 11.3A, 20C, 20D, 20E, 20P. In CI: 20H, 20I, 20L, 20M, 20R (#739). Then samples
+  for the nine forms mapped before 10 Dec, then Family, then Civil.
+- **Merged:** #729, #730, #731, #736, #737 (20C, 20D, 20E, 20P; `d9a79c62`), #735 (the approved wording of 11 Dec as
+  each form's `details`; `3559b577`, merged by Lane B when green, owner's rule of 11 Dec); all 11 Dec 2026.
+- **In CI:** #739 (20H, 20I, 20L, 20M, 20R and `maps/signerBoxes.ts`). Its s. 17 descriptions are drafts in
+  `docs/forms/wording-needed.md` only; `formSummaries.json` is untouched.
+- **Next, in the owner's order (11 Dec):** #739 when green, then the whole-provision rule index with title links
+  (branch `forms/rule-index-whole-provision`, built and checked locally), then the s. 15 wording (branch
+  `forms/approved-wording-s15`, rebuilt on the index).
+- **Rule index (owner, 11 Dec):** quotes the whole provision; a provision that names a form by its title, in a rule
+  where an earlier subrule names the form's number, is linked too (r. 20.02 (4) and 20L). Title links fill only the
+  places number links leave (at most three quotes a form): 79 links on 56 forms. 20L keeps "(Form 13B)".
+- **Owner decisions, 11 Dec:** wording s. 12 to 15 approved; costs consequences (r. 14.07) never in any form
+  description; every draft gives a summary (50 words) and details (150 words); no Vercel previews on Lane B PRs;
+  a PR whose wording the owner approved word for word merges when green.
+- **Waiting for an owner decision:** wording s. 16 (20C, 20D, 20E, 20P) and s. 17 (20H, 20I, 20L, 20M, 20R).
 
 ---
 
