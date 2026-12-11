@@ -8,7 +8,7 @@ import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffe
 import { dayOfSlot, questionStatus, storyDayWaiting } from "../../../src/lib/case-system/caseFile/factStatus";
 import { ifRightDeadline } from "../../../src/lib/case-system/caseFile/stepDeadlines";
 import { togetherHref } from "../../../src/lib/case-system/flow/pageAddress";
-import IfRightDeadlineLine from "../../_components/IfRightDeadline";
+import IfRightDeadlineLine, { ifRightWords } from "../../_components/IfRightDeadline";
 import { withTogetherLink } from "../../_components/TogetherLink";
 import { slotText, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
 import { courtCityOf, rightCourtCityOf, WRONG_PLACE_STEP } from "../../../src/lib/case-system/caseFile/courtCity";
@@ -562,7 +562,6 @@ export function NextStepCard({
   askedForDates,
   stepId,
   city,
-  fromStory = [],
   responding = false,
   arrival = null,
   noticeStepId = "",
@@ -596,9 +595,6 @@ export function NextStepCard({
   stepId: string;
   /** The person's city, which decides the filing portal (Toronto region or not). */
   city: string;
-  /** Dates used for this count that came from the person's own words and are not yet saved. */
-  /** Each with the sentence it came from (basis), shown beside it (#469: no fact without its source). */
-  fromStory?: { label: string; date: string; basis?: string }[];
   /** The person's side, so an "either side" step leads with their own limit ("If you are responding ..."). */
   responding?: boolean;
   /** A service date the story gives as the day the papers ARRIVED, for a way of serving that counts from the day they were sent. */
@@ -685,12 +681,6 @@ export function NextStepCard({
       ) : (
         <p data-testid="next-step-where" className="mt-1 text-sm text-[#4d675f]">Where you are: <span data-fact="step">{timeRanOutWords ?? summary.title}</span></p>
       )}
-      {fromStory.length > 0 ? (
-        <p data-testid="next-step-from-story" className="mt-2 text-sm leading-6 text-[#16302b]">
-          Counted from what you told us: {fromStory.map((entry) => `${entry.label} ${entry.date}`.trim() + (entry.basis ? ` (${entry.basis})` : "")).join("; ")}. Check the date
-          below and save it to your case.
-        </p>
-      ) : null}
       {main.deadlines.length > 0 || main.periods.length > 0 ? (
         <ul className="mt-3 space-y-2 text-sm leading-6 text-[#16302b]">
           {main.deadlines.map(deadlineItem)}
@@ -1692,7 +1682,7 @@ export default function StageAnswerPanel({
   // The deadline such a day would give, said as conditional on the dates box (stepDeadlines.ts ifRightDeadline; site owner,
   // 9 Dec 2026, decision 1 after #715): the same count as the card's, over the person's dates with the story's outright days.
   // Through the card's own notice filter (its words and city), as every page (round of 10 Dec 2026, 1.1).
-  const ifRight = ifRightDeadline(stageId, file, dateAnswers, undefined, { words: userWords, city });
+  // Computed below, once the card's own story days are known (storyDates): they are said as conditional too (check 21).
   const ifRightSaid = new Set<string>();
   // "Your case, together" for this case's court: page 2 for Small Claims, the builder's own for Civil and Family (review of
   // f35262c9: a civil card linked to the Small Claims builder).
@@ -1713,17 +1703,16 @@ export default function StageAnswerPanel({
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offeredKey, hintsKey, arrivalKey, storyText, waitingKey]);
-  const withStoryDates = (answers: Record<string, string>, dropped: Record<string, boolean> = rejected) => {
-    const fromStory: Record<string, string> = {};
-    for (const [id, date] of Object.entries(storyDates)) if (!dropped[id]) fromStory[id] = date.value;
-    return { ...fromStory, ...answers };
-  };
-  // The story's full dates kept with the case as soon as they are shown (see "A full date the person wrote in their story"
-  // below, where they are kept).
-  const [keptFromStory, setKeptFromStory] = useState<Record<string, string>>({});
-  // The dates the deadline is counted from that came from the story, not from the person (B6): kept from it on this page,
-  // or the story's own date unchanged. The card then says "Based on the date in your story".
-  const storyDateIds = (sent: Record<string, string>) => Object.keys(sent).filter((qid) => Boolean(keptFromStory[qid]) || (Boolean(storyDates[qid]) && storyDates[qid].value === sent[qid]));
+  // CHECK 21 (site owner, 11 Dec 2026: "Check 21 wins"): a story day the person has not confirmed counts no deadline on
+  // this card. It is offered in the dates box with Yes / No / I'm not sure and counts once they press Yes (countDeadline,
+  // the person's own date). Until then the card says the deadline it WOULD give, as conditional: "If <day> is right, …"
+  // (stepDeadlines.ts ifRightDeadline, the same count and words as every page since #727). Before this, the card counted
+  // from it ("Based on the date in your story", B6) and kept it with the case as soon as it was shown (Step 2B, 12 Oct).
+  const cardStoryDays = Object.fromEntries(Object.entries(storyDates).filter(([id]) => !rejected[id] && !dateAnswers[id]).map(([id, date]) => [id, date.value]));
+  const ifRight = ifRightDeadline(stageId, file, dateAnswers, undefined, { words: userWords, city }, cardStoryDays);
+  // The day is one of this card's own story days (not held in the case file): its confirm is the Yes beside it here, not
+  // "Your case, together", which does not hold it.
+  const ifRightOnCard = Boolean(ifRight && Object.values(cardStoryDays).includes(ifRight.day));
   /** The person chooses a step: from "Where is your case?", or the card's "Open this step" (whenTimeRunsOut). */
   function chooseStep(id: string) {
     setStageId(id);
@@ -1788,7 +1777,6 @@ export default function StageAnswerPanel({
     id: string,
     facts: Record<string, string> = {},
     answers: Record<string, string> = dateAnswers,
-    dropped: Record<string, boolean> = rejected,
   ) {
     // Only the newest request sets the card: on "Yes, this is right" two loads leave in one render, and an older answer
     // arriving last would count from the raw day instead of the day service is effective (third review of ec808dd4).
@@ -1800,7 +1788,7 @@ export default function StageAnswerPanel({
       const response = await fetch("/api/case/stage-answer", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}) },
-        body: JSON.stringify({ caseId, stageId: id, courtPath, confirmedFacts: facts, dateAnswers: withStoryDates(answers, dropped), datesFromStory: storyDateIds(withStoryDates(answers, dropped)) }),
+        body: JSON.stringify({ caseId, stageId: id, courtPath, confirmedFacts: facts, dateAnswers: answers }),
       });
       if (!response.ok) throw new Error(String(response.status));
       const answer = (await response.json()) as Response;
@@ -1875,71 +1863,9 @@ export default function StageAnswerPanel({
     setDateStatus(saved ? "saved" : "not-saved");
   }
 
-  /*
-   * A full date the person wrote in their story (with its year) is kept with
-   * the case as soon as it is shown, instead of waiting for "Yes, save this
-   * date" (build order Step 2B, 2026-10-12). It is their own statement, not a
-   * guess; the deadline was already counted from it; and the walkthrough
-   * flagged the waiting prompt as asking again on 8 cases, including after
-   * every reload, because nothing was saved until the click. The quote it
-   * came from stays on screen with "Change", and a date with no year is still
-   * asked (yearAssumed never reaches storyDates). keptFromStory is declared
-   * above storyDateIds, which reads it.
-   */
-  const autoKeptFor = useRef("");
-  useEffect(() => {
-    if (result?.outcome !== "rendered") return;
-    const fill: Record<string, string> = {};
-    const bases: Record<string, string> = {};
-    const arriving = arrivingFromCase(dateAnswers);
-    for (const question of result.dateQuestions ?? []) {
-      const story = storyDates[question.id];
-      // The story's day fills a question only when the case holds no day for it, or holds that same day: a day the person
-      // changed before "Yes, this is right" is theirs and is never replaced by the story's (fourth review of 2d30e8e3).
-      const caseDay = arriving[question.id];
-      if (story && !dateAnswers[question.id] && (!caseDay || caseDay === story.value) && !rejected[question.id]) {
-        fill[question.id] = story.value;
-        bases[question.id] = story.basis;
-      }
-    }
-    const key = `${stageId}|${JSON.stringify(fill)}`;
-    if (Object.keys(fill).length === 0 || autoKeptFor.current === key) return;
-    autoKeptFor.current = key;
-    setKeptFromStory((current) => ({ ...current, ...bases }));
-    setDateDraft((current) => ({ ...current, ...fill }));
-    // A service date with the way it was served from the story counts from
-    // the day service is effective, like a date typed in (Step 2D).
-    const keptService: Record<string, { method: ServiceMethod; enteredOn: string }> = {};
-    const counted = { ...fill };
-    for (const question of result.dateQuestions ?? []) {
-      const storyMethod = storyMethodFor(question.id);
-      if (!fill[question.id] || !serviceCourt || !storyMethod || !isServiceDateQuestion(question.id, question.question)) continue;
-      keptService[question.id] = { method: storyMethod, enteredOn: fill[question.id] };
-      counted[question.id] = effectiveServiceDate(serviceCourt, storyMethod, fill[question.id]).date;
-    }
-    if (Object.keys(keptService).length) setServiceSaved((current) => ({ ...current, ...keptService }));
-    // On "Yes, this is right" the effect above brings the case's newly confirmed days in the same render: they are carried
-    // here too, and both merge into the current answers, so neither drops the other's days (second review of 13ee1dde). A
-    // story service day still counts from the day service is effective (`counted`, third review of ec808dd4). `arriving`
-    // is computed above.
-    const next = { ...arriving, ...dateAnswers, ...counted };
-    setDateAnswers((current) => ({ ...arriving, ...current, ...counted }));
-    // Only the dates: the step is saved when the person acts on it, never
-    // because a date was kept (case position stores only what they chose).
-    // Queued before onSaved is told, so a page waiting on it waits for it.
-    if (caseId) {
-      // Marked as kept from the story: counted like any date, never recorded as the person's answer (B2).
-      void savePosition(caseId, { dateAnswers: counted, datesFromStory: Object.keys(counted), ...(Object.keys(keptService).length ? { service: keptService } : {}) }).then((saved) =>
-        setDateStatus(saved ? "saved" : "not-saved"),
-      );
-    }
-    onSaved?.({ dateAnswers: next, ...(Object.keys(keptService).length ? { service: keptService } : {}) });
-    // Counted straight away, as a date that arrives saved is (above): the deadline needed a
-    // second "Count my deadline" press once the date was saved (Charter re-test 2026-10-26).
-    // autoKeptFor stops the answer this brings back from keeping the same dates again.
-    if (stageId) void load(stageId, factsForStep(stageId, municipality), next);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result, storyDates, stageId]);
+  // A full date the person wrote in their story is no longer kept with the case as soon as it is shown (Step 2B, 12 Oct
+  // 2026, removed 11 Dec 2026 for check 21): until they press Yes it counts no deadline and is not saved. It stays on
+  // screen, offered, on every visit (never asked again as an empty question), with the deadline it would give.
 
   return (
     <section
@@ -2082,9 +2008,6 @@ export default function StageAnswerPanel({
           notMarried={notMarried}
           courtCity={stageId === WRONG_PLACE_STEP ? rightCourtCityOf(file) : courtCityOf(file)}
           courtCityBelongs={stageId === WRONG_PLACE_STEP}
-          fromStory={(result.dateQuestions ?? [])
-            .filter((question) => !dateAnswers[question.id] && storyDates[question.id] && !rejected[question.id])
-            .map((question) => ({ label: "", date: formatIso(storyDates[question.id].value), basis: storyDates[question.id].basis }))}
           arrival={arrivalNoteFor(result.dateQuestions ?? [], arrivalOnly, dateAnswers, serviceCourt, serviceMethod, storyServiceMethod, {
             stageId,
             hints: storyHints,
@@ -2174,10 +2097,15 @@ export default function StageAnswerPanel({
               const saved = dateAnswers[question.id];
               const fromStory = !saved && !rejected[question.id] ? storyDates[question.id] : undefined;
               if ((saved || fromStory) && !editing[question.id]) {
+                // The deadline this story day would give, said as conditional once on the card (check 21); Yes below confirms it.
+                const saysIfRightHere = Boolean(!saved && fromStory && ifRight && ifRightOnCard && ifRight.day === fromStory.value && !ifRightSaid.has(ifRight.day));
+                if (saysIfRightHere && ifRight) ifRightSaid.add(ifRight.day);
                 return (
-                  <div key={question.id} data-testid={`stage-answer-known-${question.id}`}>
+                  <div key={question.id} data-testid={`stage-answer-known-${question.id}`} data-confirmed={saved ? "yes" : "no"}>
                     <p className="text-sm text-[#16302b]">
                       <span className="font-semibold">{shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span> {formatIso(saved || fromStory!.value)}
+                      {/* Check 21: a story day not yet confirmed says so, and counts nothing until Yes. */}
+                      {!saved ? <span className="text-[#8a4b12]"> {storyNoteWithoutQuote({ quote: "" })}</span> : null}
                     </p>
                     {saved && serviceCourt && serviceSaved[question.id] ? (
                       (() => {
@@ -2195,14 +2123,13 @@ export default function StageAnswerPanel({
                       })()
                     ) : null}
                     <p className="text-xs text-[#4d675f]">
-                      {saved
-                        ? keptFromStory[question.id]
-                          ? `${keptFromStory[question.id].replace(/^from your/, "From your")}. Saved to your case.`
-                          : "Saved to your case."
-                        : `${fromStory!.basis.replace(/^from your/, "From your")}`}{" "}
+                      {saved ? "Saved to your case." : `${fromStory!.basis.replace(/^from your/, "From your")}`}{" "}
                       Used for:{" "}
                       {question.sets.join("; ")}
                     </p>
+                    {saysIfRightHere && ifRight ? (
+                      <p data-testid="if-right-deadline" data-deadline={ifRight.deadline} className="mt-1 text-sm font-semibold text-[#8a4b12]">{ifRightWords(ifRight)}</p>
+                    ) : null}
                     <div className="mt-2 flex flex-wrap gap-2">
                       {fromStory ? (
                         // Held while a deadline is counted ("Counting your deadline…" says so): pressed twice it counted twice (fresh review, 28 Oct).
@@ -2223,7 +2150,7 @@ export default function StageAnswerPanel({
                             setEditing({ ...editing, [question.id]: true });
                             const dropped = { ...rejected, [question.id]: true };
                             setRejected(dropped);
-                            void load(stageId, factsForStep(stageId, municipality), dateAnswers, dropped);
+                            void load(stageId, factsForStep(stageId, municipality), dateAnswers);
                           }}
                           onUnsure={() => {
                             const dropped = { ...rejected, [question.id]: true };
@@ -2243,7 +2170,7 @@ export default function StageAnswerPanel({
                           if (fromStory) {
                             const dropped = { ...rejected, [question.id]: true };
                             setRejected(dropped);
-                            void load(stageId, factsForStep(stageId, municipality), dateAnswers, dropped);
+                            void load(stageId, factsForStep(stageId, municipality), dateAnswers);
                           }
                         }}
                         className="rounded-xl border border-[#d8e6df] bg-white px-4 py-2 text-sm font-semibold text-[#2f7d67]"
@@ -2432,7 +2359,13 @@ export default function StageAnswerPanel({
       {/* The sentence once on the card even where no dates row says it (a day held as a page 1 answer, or no dates box):
           the Overview's header leaves it to the card (review of f35262c9). Evaluated after the dates rows above. */}
       {result?.outcome === "rendered" && ifRight && !ifRightSaid.size ? (
-        <IfRightDeadlineLine found={ifRight} href={ifRightHref} className="mt-4 text-sm font-semibold text-[#8a4b12]" />
+        // A day of this card's own (check 21) is confirmed by its Yes in the dates box, not on "Your case, together", which
+        // does not hold it: the same words without that link.
+        ifRightOnCard ? (
+          <p data-testid="if-right-deadline" data-deadline={ifRight.deadline} className="mt-4 text-sm font-semibold text-[#8a4b12]">{ifRightWords(ifRight)}</p>
+        ) : (
+          <IfRightDeadlineLine found={ifRight} href={ifRightHref} className="mt-4 text-sm font-semibold text-[#8a4b12]" />
+        )
       ) : null}
 
       {result?.outcome === "rendered" && amountNote ? (

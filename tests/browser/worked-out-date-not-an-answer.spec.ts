@@ -14,8 +14,10 @@
  * (master_result.casePicture, as the case reader saves it in production) set on the case; then the case page and review:
  *   1. "When it happened" is the person's own answer (Small Claims: "March 2026"), never the date kept from the story;
  *   2. no line of the review says "(as you changed it)": the person changed nothing;
- *   3. the deadline is still counted from the date kept from the story (Small Claims June 1, 2028; Civil March 1, 2028):
- *      which date a deadline counts from is not changed here.
+ *   3. CHECK 21 (site owner, 11 Dec 2026, "Check 21 wins"; this check said the opposite before): the story's day counts no
+ *      deadline until the person confirms it; the step card says the deadline it would give, as conditional ("If June 1,
+ *      2026 is right, your deadline is June 1, 2028"; Civil March 1, 2026 and March 1, 2028), and no counted deadline is
+ *      that date.
  * Family's starting step asks no date to count from; the review check (2) runs there too.
  *
  * WHAT FAILURE THIS CATCHES: a date the site worked out shown as, or replacing, the person's answer.
@@ -90,8 +92,11 @@ for (const court of ["civil", "family"] as const) {
       await expect(page.getByTestId("stage-answer-panel")).toBeVisible({ timeout: 90_000 });
       await page.waitForTimeout(3_000);
 
-      // 3. The deadline still counts from the date kept from the story.
-      if (deadline) await expect(page.getByTestId("case-file-deadline").first(), "3. the deadline no longer counts from the date kept from the story").toContainText(deadline, { timeout: 30_000 });
+      // 3. Check 21: the story's day counts no deadline; the card says it as conditional, with the deadline it would give.
+      if (deadline && kept) {
+        await expect(page.getByTestId("if-right-deadline").filter({ hasText: kept }).filter({ hasText: deadline }).first(), "3. the card says \"If <story day> is right, your deadline is …\"").toBeVisible({ timeout: 30_000 });
+        await expect(page.getByTestId("case-file-deadline").filter({ hasText: deadline }), "3. no counted deadline from the unconfirmed story day").toHaveCount(0);
+      }
       // 1. "When it happened" is the person's answer, never the date kept from the story.
       const when = page.locator('[data-testid="case-file-line"][data-fact="whenHappened"]');
       if (kept && await when.count()) await expect(when, "1. \"When it happened\" shows the date kept from the story").not.toContainText(kept);

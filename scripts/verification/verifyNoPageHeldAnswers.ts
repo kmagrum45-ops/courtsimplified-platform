@@ -122,7 +122,6 @@ const KNOWN: Record<string, string> = {
   "app/builder/_components/SourcedQuestions.tsx:askedFor": "(c) mirrors the saved sourced.askedFor (useIntakeState), written back to the checkpoint every render",
   "app/builder/_components/StageAnswerPanel.tsx:chosenHere": "(b) wording only: names the step the person chose on this visit as theirs, not as a suggestion; the step itself is saved to the case position",
   "app/builder/_components/StageAnswerPanel.tsx:rejected": "(a) NOT FIXED: a story date turned down with \"No, change it\" on the step page, before it was kept; the step page saves to the case position (casePosition.ts has no field for it) and story dates are kept (saved) on arrival, so the path is only reachable before that save",
-  "app/builder/_components/StageAnswerPanel.tsx:keptFromStory": "(a) NOT FIXED: the note saying a saved date came from the story; the date is saved, the note is lost on reload (the case position has no field for where a date came from)",
   "app/forms/FormsWorkspace.tsx:keptFromCase": "(a) NOT FIXED: the note saying a saved form answer was kept from the case; the answer is saved (formApplicability), the note is lost on reload (the form-applicability route stores no basis)",
 };
 const files: string[] = [];

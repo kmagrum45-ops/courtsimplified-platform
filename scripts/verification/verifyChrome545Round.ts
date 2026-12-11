@@ -90,7 +90,10 @@ const given = computedDeadlinesFor(stage?.deadlines ?? [], caseDatesFrom(answers
 check("B6. a date from the story: \"Based on the date in your story\"", /Based on the date in your story/.test(fromStory) && !/the date you gave us/.test(fromStory), fromStory);
 check("B6. a date the person gave: \"Based on the date you gave us\", as before", /Based on the date you gave us/.test(given) && !/in your story/.test(given), given);
 check("B6. the date counted is the same either way", fromStory.replace(/in your story/g, "") === given.replace(/you gave us/g, ""));
-check("B6. the step card sends which dates came from the story", /datesFromStory: storyDateIds\(/.test(read("app/builder/_components/StageAnswerPanel.tsx")));
+// Check 21 (site owner, 11 Dec 2026) replaced the card's half of B6: the card no longer counts from a story date the
+// person has not confirmed, so it sends none (it says "If <day> is right" instead; test:if-right-deadline 12-13). The
+// route and the workspace still mark the story dates a position saved before then (below).
+check("B6 / check 21. the step card sends no story date to be counted", !/\bdatesFromStory\b/.test(read("app/builder/_components/StageAnswerPanel.tsx").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")));
 check("B6. the card's route and the workspace mark them", /markStoryDates\(caseDatesFrom\(answers\), answers, fromStory\)/.test(read("app/api/case/stage-answer/route.ts")) && /markStoryDates\(caseDatesFrom\(answers\), answers, kept\)/.test(read("src/lib/case-system/caseFile/stepDeadlines.ts")) && /caseTimelineDeadlines\(/.test(read("app/api/workspace/organisation/route.ts")));
 // (The workspace's deadlines are stepDeadlines.ts caseTimelineDeadlines' since the round of 10 Dec 2026, 1.1: it marks the
 // dates the step page kept from the story, position.datesFromStory, as the card's route does. The case file no longer asks

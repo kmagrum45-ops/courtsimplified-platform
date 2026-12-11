@@ -137,25 +137,32 @@ export function fileStageLine(stepId: string | null | undefined, file: CaseFile 
  * other deadline (countedStepDeadlines over withCaseFileDates), over the file with its outright story days kept
  * (withOutrightStoryDays). Only a deadline the confirmed count does not already give, counted from one of those days; a
  * worked-out day ("the day before") gives none. The nearest still to come, else the latest passed. Null: nothing to say.
+ *
+ * `storyDays` (check 21, site owner 11 Dec 2026: "Check 21 wins"): the step card's own story days, by date question, that
+ * the case file does not hold (the rules reader's hints, storyDatesOf; the Small Claims case picture). They count no
+ * deadline on the card either; the card says this same conditional for them, under the person's dates and the file's.
  */
 export type IfRightDeadline = { day: string; deadline: string; daysAway: number; passed: boolean };
 
-export function ifRightDeadline(stepId: string | null | undefined, file: CaseFile | null | undefined, dateAnswers: Record<string, string> | null | undefined, today: string = todayInOntario(), notices?: NoticeWords | null): IfRightDeadline | null {
+export function ifRightDeadline(stepId: string | null | undefined, file: CaseFile | null | undefined, dateAnswers: Record<string, string> | null | undefined, today: string = todayInOntario(), notices?: NoticeWords | null, storyDays: Record<string, string> = {}): IfRightDeadline | null {
   const stage = stepId ? findStage(stepId) : null;
-  if (!stage || !file) return null;
+  if (!stage || (!file && !Object.keys(storyDays).length)) return null;
   const outright = new Set<string>();
-  for (const fact of storyPendingFacts(file)) {
-    const day = file[fact].storyPending?.workedOut || file[fact].removed ? null : dayOfSlot(file[fact]);
+  for (const fact of file ? storyPendingFacts(file) : []) {
+    const day = file![fact].storyPending?.workedOut || file![fact].removed ? null : dayOfSlot(file![fact]);
     if (day) outright.add(day);
   }
-  for (const [id, mark] of Object.entries(file.storyPendingAnswers ?? {})) {
-    const words = file.answers?.[id];
+  for (const [id, mark] of Object.entries(file?.storyPendingAnswers ?? {})) {
+    const words = file?.answers?.[id];
     const day = mark.workedOut || !words ? null : isRealIsoDate(words) ? words : fullDayIn(words);
     if (day) outright.add(day);
   }
+  for (const day of Object.values(storyDays)) if (isRealIsoDate(day)) outright.add(day);
   if (!outright.size) return null;
   const already = new Set(countedStepDeadlines(stepId, fileDateAnswers(file, dateAnswers), today, notices).map((entry) => entry.id));
-  const answers = withCaseFileDates(dateAnswers ?? {}, withOutrightStoryDays(file), fullDayIn);
+  const answers = file ? withCaseFileDates(dateAnswers ?? {}, withOutrightStoryDays(file), fullDayIn) : { ...(dateAnswers ?? {}) };
+  // The card's story days under the person's and the file's: a day either holds for that question wins.
+  for (const [id, day] of Object.entries(storyDays)) if (!answers[id] && isRealIsoDate(day)) answers[id] = day;
   const dates = caseDatesFrom(answers);
   const found = countedStepDeadlines(stepId, answers, today, notices)
     .filter((entry) => !already.has(entry.id))

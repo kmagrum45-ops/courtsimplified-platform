@@ -376,7 +376,8 @@ async function main() {
       const before = panel.slice(Math.max(0, (match.index ?? 0) - 900), match.index ?? 0);
       return /savePosition\(caseId/.test(before);
     });
-    check("every onSaved call comes after its save is queued", savesBeforeTold && [...panel.matchAll(/onSaved\?\.\(/g)].length >= 3);
+    // At least one, so the check is never empty (it counted three before check 21 removed the story-date auto-keep's).
+    check("every onSaved call comes after its save is queued", savesBeforeTold && [...panel.matchAll(/onSaved\?\.\(/g)].length >= 1);
 
     // Review 2026-10-13 (10): a reload of the step just chosen keeps the
     // facts already given ("Which city?" came back on the Toronto notice step).

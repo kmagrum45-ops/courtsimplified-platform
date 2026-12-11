@@ -285,16 +285,17 @@ const familyStep = stagesForPathway("family")[0]?.id ?? "";
       check(`'${words}' is not read as an order`, !storyDatesOf(words, null, now)["case-date-order-made"], JSON.stringify(storyDatesOf(words, null, now)["case-date-order-made"]));
     }
   }
-  // Step 2B, 2026-10-12: a full story date is kept with the case as soon as it
-  // is shown (the waiting "Yes, save this date" prompt was flagged as asking
-  // again on 8 walkthrough cases), but only the date is saved -- never the
-  // step -- and a date with no year never reaches storyDates.
+  // CHECK 21 (site owner, 11 Dec 2026, "Check 21 wins"). Before, Step 2B (2026-10-12) kept a full story date with the case
+  // as soon as it was shown and counted it; these checks asserted that. Now a story date is never kept with the case or
+  // counted without the person's Yes: it stays offered on screen with the words it came from (never asked as an empty
+  // question), and a date with no year never reaches storyDates.
   {
     const panel = readFileSync(path.resolve(__dirname, "../../app/builder/_components/StageAnswerPanel.tsx"), "utf8");
-    check("full story dates are kept with the case without a click", /autoKeptFor/.test(panel) && /savePosition\(caseId, \{ dateAnswers: counted/.test(panel));
-    check("keeping a story date never saves the step", !/savePosition\(caseId, \{ dateAnswers: counted, stepId/.test(panel));
-    check("a story date with no year is never kept or counted", /if \(hint\.value && !hint\.yearAssumed && !arrivalOnly\[id\](?: && [^)]*\))?\) out\[id\]/.test(panel));
-    check("the kept date still shows the words it came from, with Change", /keptFromStory\[question\.id\]/.test(panel));
+    const code = panel.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    check("a story date is never kept with the case without the person's Yes (no save marks a date as from the story)", !/autoKeptFor/.test(code) && !/\bdatesFromStory\b/.test(code));
+    check("a story date is offered with the one confirm (Yes / No / I'm not sure), and Yes counts it as the person's date", /<UseSuggestion[\s\S]{0,400}testId=\{`stage-answer-date-suggestion-\$\{question\.id\}`\}[\s\S]{0,400}void countDeadline\(draft\)/.test(code));
+    check("a story date with no year is never offered as a day or counted", /if \(hint\.value && !hint\.yearAssumed && !arrivalOnly\[id\](?: && [^)]*\))?\) out\[id\]/.test(panel));
+    check("a story date not yet confirmed shows the words it came from and says it is not yet confirmed", /fromStory!\.basis/.test(code) && /!saved \? <span[^>]*> \{storyNoteWithoutQuote\(/.test(code));
   }
   // Civil and family dates are asked too (2026-10-05), so the reader's own
   // words are quoted beside those questions as well.

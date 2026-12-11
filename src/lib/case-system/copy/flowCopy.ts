@@ -94,6 +94,12 @@ export const DATE_WAITS_FOR_CONFIRM = "Once you confirm it under “Your case, t
 export const IF_STORY_DATE_RIGHT = (day: string, deadline: string, when: string, passed: boolean): string =>
   passed ? `If ${day} is right, your deadline was ${deadline}, and it has passed.` : `If ${day} is right, your deadline is ${deadline} (${when}).`;
 export const IF_STORY_DATE_WHEN = (daysAway: number): string => (daysAway === 0 ? "today" : daysAway === 1 ? "tomorrow" : `${daysAway} days`);
+/**
+ * The municipal 10-day notice's injury day, read from the story (check 21, site owner 11 Dec 2026: the notice "keeps its
+ * urgent warning but says 'If <day> is right' too"). The counted standing follows it, in the deadline engine's own words.
+ */
+export const IF_STORY_INJURY_DAY_RIGHT = (day: string, quote: string): string =>
+  `If ${day} is right${quote.trim() ? ` (your story says: “${quote.trim()}”)` : ""}, here is the count:`;
 export const IF_STORY_DATE_CONFIRM_LEAD = "Confirm it on";
 export const STORY_DATE_RIGHT_LINK = "Your case, together";
 /** The person's own details on "What we have so far" (caseFile/storyLines.ts heldExtraLines). */

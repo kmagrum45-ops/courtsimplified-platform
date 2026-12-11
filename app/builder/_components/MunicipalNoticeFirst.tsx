@@ -7,6 +7,7 @@ import GetHelp from "../../_components/GetHelp";
 import { officialUrl, sourceName, type RuleCitation } from "@/src/lib/case-system/stage-map/citations";
 import { injuryDateWords, municipalNoticeFirst, noticeAnswerKey, showsFullNotice, turnsOnJudge, type NoticeAnswer } from "@/src/lib/content-library/municipalNoticeFirst";
 import { SOURCE_SAVED_ON } from "@/src/lib/content-library/nextStepPractical";
+import { IF_STORY_INJURY_DAY_RIGHT } from "@/src/lib/case-system/copy/flowCopy";
 
 /**
  * The 10-day notice to a municipality, shown in the intake BEFORE the
@@ -116,9 +117,9 @@ export default function MunicipalNoticeFirst({ story, city = "" }: { story: stri
       ) : null}
       {notice.injury && notice.counted ? (
         <div data-testid="municipal-notice-first-date" className="mt-2">
-          <p>
-            Counted from the injury date in what you told us: {injuryDateWords(notice.injury)}. You wrote: “{notice.injury.quote}”
-          </p>
+          {/* Check 21 (site owner, 11 Dec 2026): the injury day is read from the story and not confirmed, so the count is said
+              as conditional; the warning itself stays as urgent as before. */}
+          <p data-testid="municipal-notice-if-right">{IF_STORY_INJURY_DAY_RIGHT(injuryDateWords(notice.injury), notice.injury.quote)}</p>
           <p className={`mt-1 font-semibold ${passed || notice.counted.urgent ? "text-[#8a1c1c]" : ""}`}>
             {notice.counted.statement}
             {notice.counted.passedLine ? ` ${notice.counted.passedLine}` : ""}

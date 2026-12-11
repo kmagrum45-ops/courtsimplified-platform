@@ -188,5 +188,43 @@ for (const value of ["2026-11-20", "November 20, 2026"]) {
   check("11. no page on the two pages builds the link with the flow's id thrown away", dropsFlow.length === 0, dropsFlow.join(", "));
 }
 
+// 12-14. CHECK 21 (site owner, 11 Dec 2026, "Check 21 wins"): a story day the step card reads that the case file does not
+// hold (the rules reader's hint, the Small Claims case picture) counts no deadline on the card either; the card says the
+// same conditional for it, from the one count.
+{
+  const today = "2026-11-25";
+  // 12. The card's own story day (no case file, and a case file without that day): the conditional, from the same count.
+  const bare = caseFileOf(at({}));
+  for (const [label, file] of [["no case file", null], ["a case file without the day", bare]] as const) {
+    const found = ifRightDeadline(STEP, file, {}, today, undefined, { [SERVED_Q]: "2026-11-20" });
+    check(`12. the card's story day (${label}): "If November 20, 2026 is right, your deadline is December 10, 2026"`, found?.deadline === "2026-12-10" && found.day === "2026-11-20" && words(found).startsWith("If November 20, 2026 is right, your deadline is December 10, 2026 ("), JSON.stringify(found));
+  }
+  check("12. and the confirmed count over the person's dates gives none for it", countedStepDeadlines(STEP, withCaseFileDates({}, bare, fullDayIn), today).length === 0);
+  // The person's own day for that question wins: confirmed, it is the real deadline and no conditional is said.
+  check("12. the person's own day for the question: no conditional sentence", ifRightDeadline(STEP, bare, { [SERVED_Q]: "2026-11-20" }, today, undefined, { [SERVED_Q]: "2026-11-20" }) === null);
+  // 12. PROPERTY (one count): over the spread of days, the card's conditional equals what confirming that day counts.
+  const differ: string[] = [];
+  for (let month = 1; month <= 12; month += 1) for (const d of [1, 15, 28]) {
+    const day = `2026-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const found = ifRightDeadline(STEP, bare, {}, "2026-01-01", undefined, { [SERVED_Q]: day });
+    const real = countedStepDeadlines(STEP, { [SERVED_Q]: day }, "2026-01-01").map((entry) => entry.date);
+    if (!found || found.day !== day || !real.includes(found.deadline)) differ.push(day);
+  }
+  check("12. PROPERTY: the card's conditional deadline is the one confirming that day counts", differ.length === 0, differ.join(", "));
+
+  // 13. The step panel sends the deadline route only the person's dates and never keeps a story day with the case by itself:
+  // nothing in it marks a date as kept from the story (datesFromStory, B6 "Based on the date in your story"), the old
+  // auto-keep (Step 2B) that saved a story day as soon as it was shown.
+  const panel = readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  check("13. the step panel marks no date as kept from the story (no datesFromStory sent or saved)", !/\bdatesFromStory\b/.test(panel));
+  check("13. the step panel's deadline request sends the person's dates as they are", /body: JSON\.stringify\(\{[^}]*\bdateAnswers: answers \}/.test(panel));
+  check("13. the card says the conditional for its own story days (ifRightDeadline is given them)", /ifRightDeadline\([^;]*\bcardStoryDays\)/.test(panel));
+
+  // 14. The municipal 10-day notice keeps its warning and says the injury day as conditional ("If <day> is right").
+  const notice = readFileSync("app/builder/_components/MunicipalNoticeFirst.tsx", "utf8");
+  check("14. the municipal notice says its story injury day through IF_STORY_INJURY_DAY_RIGHT", /IF_STORY_INJURY_DAY_RIGHT\(injuryDateWords\(notice\.injury\)/.test(notice));
+  check("14. the words: \"If March 3, 2026 is right (your story says: “…”), here is the count:\"", flowCopy.IF_STORY_INJURY_DAY_RIGHT("March 3, 2026", " I fell on March 3. ") === "If March 3, 2026 is right (your story says: “I fell on March 3.”), here is the count:");
+}
+
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
 console.log("\n\"If <date> is right\": every check passed.");

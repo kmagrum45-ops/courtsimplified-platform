@@ -241,7 +241,10 @@ async function main() {
   const gate = fs.readFileSync(path.join(ROOT, "app/_components/HomeLocationGate.tsx"), "utf8");
   check("Update with my answers never returns silently while a reading runs", /async function updateWithAnswers\(/.test(gate) && !/async function updateWithAnswers\([^)]*\)\s*\{\s*if \(requestRef\.current\.pending/.test(gate));
   const stepPanel = fs.readFileSync(path.join(ROOT, "app/builder/_components/StageAnswerPanel.tsx"), "utf8");
-  check("dates kept from the story are counted at once", /autoKeptFor[\s\S]{0,4000}if \(stageId\) void load\(stageId, factsForStep\(stageId, municipality\), next\);\s*\/\/ eslint-disable-next-line react-hooks\/exhaustive-deps\s*\}, \[result, storyDates, stageId\]\);/.test(stepPanel));
+  // Charter re-test 2026-10-26 needed a second "Count my deadline" press for a story date. Check 21 (site owner, 11 Dec
+  // 2026) stops counting an unconfirmed story date, so what holds now: its deadline is said at once, as conditional
+  // ("If <day> is right", ifRightDeadline given the card's story days), and its Yes counts it at once (countDeadline loads).
+  check("a story date's deadline is said at once as conditional, and its Yes counts it at once", /ifRightDeadline\([^;]*\bcardStoryDays\)/.test(stepPanel) && /async function countDeadline\([\s\S]{0,2000}void load\(stageId, factsForStep\(stageId, municipality\), next\);/.test(stepPanel));
 
   console.log(failures ? `\n${failures} failure(s)` : "\nall passed");
   process.exitCode = failures ? 1 : 0;
