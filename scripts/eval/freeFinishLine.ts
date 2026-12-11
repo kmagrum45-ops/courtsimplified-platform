@@ -25,7 +25,7 @@ import { pathToFileURL } from "node:url";
  */
 
 import { sideOfParts } from "../../src/lib/case-system/caseFile/side";
-import { dateQuestionsForStep, storyHintsForDates } from "../../src/lib/case-system/casePosition";
+import { dateQuestionsForStep, storyDatesOf } from "../../src/lib/case-system/casePosition";
 import { suggestedNoticeStep } from "../../src/lib/case-system/claim-types/noticeStep";
 import { suggestedStageFor } from "../../src/lib/case-system/stage-map/suggestedStep";
 import { practicalFor, type PracticalCourt } from "../../src/lib/content-library/nextStepPractical";
@@ -61,7 +61,7 @@ export function scoreCase(persona: Persona): CaseScore {
     suggestedStageFor(court, persona.confirmStage, responding, persona.story);
   const practical = step ? practicalFor(step, court as PracticalCourt, persona.city, responding) : null;
   const questions = dateQuestionsForStep(step);
-  const hints = storyHintsForDates(persona.story, TODAY);
+  const hints = storyDatesOf(persona.story, TODAY);
   // A date without a year is offered with "which year?" -- one click, by the
   // site owner's rule never to count from a guessed year (2026-10-08). It
   // counts here as counted; `oneClick` says how many needed that click.

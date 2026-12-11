@@ -102,8 +102,7 @@ import { respondingDocumentDraft, respondingDocumentTitle, type RespondingDocume
 import { sideWordOf } from "../../src/lib/case-system/caseFile/side";
 import { movingOnMotionToChange, originatingDocumentRecorded, respondingDocumentStillDue } from "./_components/respondingSide";
 import { savedStepOf } from "../../src/lib/case-system/savedStep";
-import { readCasePosition } from "../../src/lib/case-system/casePosition";
-import { storyDatesOf } from "../../src/lib/case-system/caseFile/storyDates";
+import { readCasePosition, storyDatesOf } from "../../src/lib/case-system/casePosition";
 import { suggestedNoticeStep } from "../../src/lib/case-system/claim-types/noticeStep";
 import { caseTitleFromIntake, isGeneratedTitle } from "../../src/lib/case-system/caseTitle";
 import { otherPartyHeldOfMaster, withConfirmedStage } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
@@ -2301,9 +2300,8 @@ function BuilderPageContent() {
                     service: saved.service ? { ...(current.service ?? {}), ...saved.service } : current.service,
                   }));
                 }}
-                // The story's dates from the one reader (caseFile/storyDates.ts storyDatesOf): the case file's story and
-                // reading, the same the Overview and Case file read, with the Timeline (owner, 10 Dec 2026).
-                storyHints={storyDatesOf(builderCaseFile, caseData?.timeline)}
+                // The story's dates from the one function (casePosition.ts storyDatesOf), with the Timeline (owner, 10 Dec 2026).
+                storyHints={storyDatesOf(userStory(caseData), undefined, caseData?.timeline)}
                 storyText={[userStory(caseData), caseData?.goal, caseData?.urgent].filter(Boolean).join("\n")}
                 userWords={userWordsOf(caseData)}
                 recordedAmount={recordedAmountOf(caseData)}

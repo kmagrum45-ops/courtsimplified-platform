@@ -58,8 +58,7 @@ import {
   dateQuestionsForStep,
   isDateQuestionId,
   readCasePosition,
-  storyHintsForDates,
-  storyWithTimeline,
+  storyDatesOf,
   suggestedDatesFromEvents,
 } from "../../src/lib/case-system/casePosition";
 import { caseTitleFromIntake, isGeneratedTitle } from "../../src/lib/case-system/caseTitle";
@@ -218,7 +217,7 @@ const familyStep = stagesForPathway("family")[0]?.id ?? "";
   // recent such date, marked as an assumption -- no served person ever saw a
   // due date while it was only quoted. It is still never applied: the panel
   // shows it as a button the user chooses (StageAnswerPanel).
-  const noYear = storyHintsForDates(
+  const noYear = storyDatesOf(
     "I was served a claim about the car. The papers came on September 25.",
     new Date("2026-10-06T12:00:00Z"),
   );
@@ -229,39 +228,39 @@ const familyStep = stagesForPathway("family")[0]?.id ?? "";
       noYear["sc-date-claim-served"].yearAssumed === true,
     JSON.stringify(noYear),
   );
-  const full = storyHintsForDates("I was served on September 20, 2026 at my house.");
+  const full = storyDatesOf("I was served on September 20, 2026 at my house.");
   check("a complete story date is offered for the matching question", full["sc-date-claim-served"]?.value === "2026-09-20");
-  check("a story with no such moment gives no hint", Object.keys(storyHintsForDates("He owes me money for a painting job.")).length === 0);
+  check("a story with no such moment gives no hint", Object.keys(storyDatesOf("He owes me money for a painting job.")).length === 0);
   // 2026-10-12 (free finish line): wordings and sentence layouts that were not linked.
   {
     const now = new Date("2026-10-12T12:00:00Z");
-    const mail = storyHintsForDates("i got the plaintiffs claim in the mail on september 28", now);
+    const mail = storyDatesOf("i got the plaintiffs claim in the mail on september 28", now);
     check("'got the plaintiffs claim in the mail on september 28' is the service date", mail["sc-date-claim-served"]?.value === "2026-09-28", JSON.stringify(mail));
-    const door = storyHintsForDates("someone handed me the plaintiffs claim at my door on october 1", now);
+    const door = storyDatesOf("someone handed me the plaintiffs claim at my door on october 1", now);
     check("'handed me the plaintiffs claim at my door on october 1' is the service date", door["sc-date-claim-served"]?.value === "2026-10-01", JSON.stringify(door));
-    const apart = storyHintsForDates("i slipped and hurt my elbow realy bad. the store should have put salt down. this happened january 13 2025 at 2 pm in ottawa", now);
+    const apart = storyDatesOf("i slipped and hurt my elbow realy bad. the store should have put salt down. this happened january 13 2025 at 2 pm in ottawa", now);
     check("a date in its own 'this happened ...' sentence is the injury date", apart["sc-date-injury"]?.value === "2025-01-13", JSON.stringify(apart));
     check("... and the day the claim is based on", apart["case-date-act-or-omission"]?.value === "2025-01-13");
-    const family = storyHintsForDates("my ex started a case and i got served on october 2 2026", now);
+    const family = storyDatesOf("my ex started a case and i got served on october 2 2026", now);
     check("a family service date reaches the family question", family["case-date-served-with-application"]?.value === "2026-10-02", JSON.stringify(family));
-    const motion = storyHintsForDates("i was served a motion on october 2 2026", now);
+    const motion = storyDatesOf("i was served a motion on october 2 2026", now);
     check("not when the story is about a motion", !motion["case-date-served-with-application"]);
     // Walkthrough JU (2026-10-13): a judgment told as "i won my case ... in
     // may, the judge said he owes me" is the order, quoted beside the order
     // date question; a month with no day fills nothing (the person gives the
     // day), and a full date fills it.
-    const won = storyHintsForDates("i won my small claims case against my old roommate in may, the judge said he owes me 6500 plus costs. its been months and he hasnt paid anything.", now);
+    const won = storyDatesOf("i won my small claims case against my old roommate in may, the judge said he owes me 6500 plus costs. its been months and he hasnt paid anything.", now);
     check("'i won my small claims case ... in may' is quoted for the order date, with no day filled", /in may/.test(won["case-date-order-made"]?.quote ?? "") && won["case-date-order-made"]?.value === null, JSON.stringify(won["case-date-order-made"]));
     for (const [words, iso] of [
       ["the judge gave me judgment on may 14 2026", "2026-05-14"],
       ["i got a judgment on may 14, 2026 for 6500", "2026-05-14"],
       ["i won my case on may 14 2026", "2026-05-14"],
     ] as const) {
-      check(`'${words}' gives the order date`, storyHintsForDates(words, now)["case-date-order-made"]?.value === iso, JSON.stringify(storyHintsForDates(words, now)["case-date-order-made"]));
+      check(`'${words}' gives the order date`, storyDatesOf(words, now)["case-date-order-made"]?.value === iso, JSON.stringify(storyDatesOf(words, now)["case-date-order-made"]));
     }
     // A judgment against the person is still their order (its date counts).
     for (const words of ["i lost my case on may 14 2026", "he got a judgment against me on may 14 2026", "i got default judgment on may 14 2026"]) {
-      check(`'${words}' gives the order date`, storyHintsForDates(words, now)["case-date-order-made"]?.value === "2026-05-14", JSON.stringify(storyHintsForDates(words, now)["case-date-order-made"]));
+      check(`'${words}' gives the order date`, storyDatesOf(words, now)["case-date-order-made"]?.value === "2026-05-14", JSON.stringify(storyDatesOf(words, now)["case-date-order-made"]));
     }
     // Must not misfire (review 2026-10-13): someone else's case, a hope, a
     // doubt, a negation, a question, a tribunal. A full date here is kept and
@@ -282,7 +281,7 @@ const familyStep = stagesForPathway("family")[0]?.id ?? "";
       "we got a judgment from the tribunal on may 14 2026",
       "the judge said they have to pay the court fees by may 14 2026",
     ]) {
-      check(`'${words}' is not read as an order`, !storyHintsForDates(words, now)["case-date-order-made"], JSON.stringify(storyHintsForDates(words, now)["case-date-order-made"]));
+      check(`'${words}' is not read as an order`, !storyDatesOf(words, now)["case-date-order-made"], JSON.stringify(storyDatesOf(words, now)["case-date-order-made"]));
     }
   }
   // Step 2B, 2026-10-12: a full story date is kept with the case as soon as it
@@ -298,9 +297,9 @@ const familyStep = stagesForPathway("family")[0]?.id ?? "";
   }
   // Civil and family dates are asked too (2026-10-05), so the reader's own
   // words are quoted beside those questions as well.
-  const family = storyHintsForDates("My ex wants to move with our son. I was served with the application on September 25, 2026 at work.");
+  const family = storyDatesOf("My ex wants to move with our son. I was served with the application on September 25, 2026 at work.");
   check("a family story's service date is offered for the application question", family["case-date-served-with-application"]?.value === "2026-09-25");
-  const injury = storyHintsForDates("I was hit by a bus on March 3, 2026 at the crosswalk.");
+  const injury = storyDatesOf("I was hit by a bus on March 3, 2026 at the crosswalk.");
   check("an injury date is offered for the injury question", injury["sc-date-injury"]?.value === "2026-03-03");
   // Review 2026-10-13 (9): the injury date is the date tied to the injury
   // words (fell, slipped, hurt, ...), not a later medical event in the same
@@ -309,12 +308,12 @@ const familyStep = stagesForPathway("family")[0]?.id ?? "";
     const now = new Date("2026-10-13T12:00:00");
     const timeline = "september 30 2026 fell, october 1 surgery";
     const story = "i slipped on ice on the sidewalk on queen street in toronto on september 30 and broke my wrist. i needed surgery and cant work for months. the sidewalk wasnt salted at all. i want to sue the city";
-    const fromTimeline = storyHintsForDates(timeline, now);
+    const fromTimeline = storyDatesOf(timeline, now);
     check("'september 30 2026 fell, october 1 surgery': the injury is September 30, not the surgery", fromTimeline["sc-date-injury"]?.value === "2026-09-30", JSON.stringify(fromTimeline["sc-date-injury"]));
     check("and the day the claim is based on follows it", fromTimeline["case-date-act-or-omission"]?.value === "2026-09-30");
-    const fromStory = storyHintsForDates(story, now);
+    const fromStory = storyDatesOf(story, now);
     check("'i slipped on ice ... on september 30 and broke my wrist': September 30", fromStory["sc-date-injury"]?.value === "2026-09-30", JSON.stringify(fromStory["sc-date-injury"]));
-    const both = storyHintsForDates(storyWithTimeline(story, timeline), now);
+    const both = storyDatesOf(story, now, timeline);
     check("story and Timeline together: September 30", both["sc-date-injury"]?.value === "2026-09-30", JSON.stringify(both["sc-date-injury"]));
     // Property: whatever medical event follows, and in either order, the date
     // next to the injury word wins.
@@ -322,13 +321,13 @@ const familyStep = stagesForPathway("family")[0]?.id ?? "";
     for (const word of ["fell", "slipped", "was injured", "got hurt", "had an accident", "was hit by a car"]) {
       for (const medical of ["surgery", "hospital", "doctor appointment", "x-ray", "physio"]) {
         for (const line of [`march 3 2026 ${word}, march 5 2026 ${medical}`, `${word} on march 3 2026, ${medical} on march 5 2026`, `${medical} on march 5 2026 after i ${word} on march 3 2026`]) {
-          if (storyHintsForDates(line, now)["sc-date-injury"]?.value !== "2026-03-03") misread.push(line);
+          if (storyDatesOf(line, now)["sc-date-injury"]?.value !== "2026-03-03") misread.push(line);
         }
       }
     }
     check("for every injury word and later medical event, the injury date is the one by the injury word", misread.length === 0, misread.slice(0, 4).join(" | "));
   }
-  check("every cue is for a question that is really asked", Object.keys(storyHintsForDates("served application motion to change case conference settlement conference trial management conference trial motion heard notice of appeal judge made an order statement of defence request to admit mediation hit by")).every((id) => isDateQuestionId(id)));
+  check("every cue is for a question that is really asked", Object.keys(storyDatesOf("served application motion to change case conference settlement conference trial management conference trial motion heard notice of appeal judge made an order statement of defence request to admit mediation hit by")).every((id) => isDateQuestionId(id)));
 }
 
 {

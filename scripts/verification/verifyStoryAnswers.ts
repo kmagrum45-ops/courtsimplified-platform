@@ -95,8 +95,7 @@ import {
   type MotionToChangeLead,
   type ReadingChoice,
 } from "../../app/builder/_components/motionToChange";
-import { SERVED_LINE, storyHintsForDates, storyWithTimeline } from "../../src/lib/case-system/casePosition";
-import { storyDatesOf } from "../../src/lib/case-system/caseFile/storyDates";
+import { SERVED_LINE, storyDatesOf } from "../../src/lib/case-system/casePosition";
 import { HELD_BACK_PERSONAS } from "../../tests/browser/walkthrough/heldBackPersonas";
 import { PERSONAS } from "../../tests/browser/walkthrough/personas";
 
@@ -385,7 +384,7 @@ console.log("\n4. The chat offers what the story says, and asks a respondent the
   check("the day is kept in the Timeline the person already has", timeline.startsWith("We separated in 2024.") && servedDateOf(timeline) === "October 6, 2026", timeline);
   check("answering again replaces the line, never doubles it", servedDateOf(withServedDate(timeline, "October 7, 2026")) === "October 7, 2026" && withServedDate(timeline, "October 7, 2026").split("\n").length === 2);
   check("clearing it removes the line", servedDateOf(withServedDate(timeline, "")) === "" && withServedDate(timeline, "") === "We separated in 2024.");
-  const hints = storyHintsForDates([respondentStory, timeline].join("\n"));
+  const hints = storyDatesOf([respondentStory, timeline].join("\n"));
   check(
     "the step page reads it as the day the application was served",
     hints["case-date-served-with-application"]?.value === "2026-10-06",
@@ -396,49 +395,22 @@ console.log("\n4. The chat offers what the story says, and asks a respondent the
   check("a service-date answer becomes the Timeline's served line", written !== null && familyTimelineValues(written).servedDate === "October 6, 2026", String(written));
   check("any other answer is not kept in the Timeline", familyTimelineAnswer("goal", "joint custody", "x") === null);
   check("a served line the person indented is still read", servedDateOf(`  ${SERVED_LINE}October 6, 2026`) === "October 6, 2026");
-  check("what the step page reads for dates includes the Timeline", storyWithTimeline("my story", timeline).includes(timeline) && storyWithTimeline("my story", undefined) === "my story");
+  // The one function for the story's dates reads the Timeline with the story; a page passes its Timeline in (10 Dec 2026).
+  check("what the step page reads for dates includes the Timeline", storyDatesOf("", undefined, timeline)["case-date-served-with-application"]?.value === "2026-10-06" && Object.keys(storyDatesOf("my story", undefined, undefined)).length === 0);
   // Where they are used: imports only (CLAUDE.md s. 5: a check asserts a property, not code text).
   const importsFrom = (file: string, name: string, from: RegExp) =>
     new RegExp(`import\\s*\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from\\s*"${from.source}"`).test(read(file));
   check("the family form uses the Timeline reducer", importsFrom("app/builder/_components/FamilyIntake.tsx", "familyTimelineAnswer", /\.\/guidedFields/) && importsFrom("app/builder/_components/FamilyIntake.tsx", "familyTimelineValues", /\.\/guidedFields/));
-  // One reader for the story's dates (site owner, 10 Dec 2026): both step pages read them through storyDatesOf
-  // (caseFile/storyDates.ts), which reads the Timeline with the story; no page calls the per-question part itself
-  // (test:one-decider's strayCallers).
   for (const page of ["app/builder/page.tsx", "app/cases/[id]/page.tsx"]) {
-    check(`${page} reads the story's dates through the one reader (storyDatesOf)`, importsFrom(page, "storyDatesOf", /[^"]*caseFile\/storyDates/));
+    check(`${page} reads dates from the story through the one function (storyDatesOf)`, importsFrom(page, "storyDatesOf", /[^"]*casePosition/));
   }
-  check(
-    "the one reader reads the Timeline with the story: the chat's service day is the application's",
-    storyDatesOf({ storyText: respondentStory }, timeline)["case-date-served-with-application"]?.value === "2026-10-06",
-    JSON.stringify(storyDatesOf({ storyText: respondentStory }, timeline)["case-date-served-with-application"]),
-  );
-  // The case's own date for a moment wins on the step page (T1, measured 10 Dec 2026: page 2 offered the demand letter's
-  // September 20 for the purchase day the Overview showed, August 15).
-  const bought = "I bought a used car from Jordan Pell on August 15 2026 for $9,800. The transmission died on September 5. I sent him a demand letter on September 20 asking for $4,500 and he never paid.";
-  const boughtDates = storyDatesOf({ storyText: bought }, null, new Date("2026-12-10T12:00:00"));
-  check("the step page's day it happened is the case's own (storyReadOf's), not another date in the story",
-    boughtDates["case-date-act-or-omission"]?.value === "2026-08-15" && /August 15 2026/.test(boughtDates["case-date-act-or-omission"]?.quote ?? ""),
-    JSON.stringify(boughtDates["case-date-act-or-omission"]));
-  // The checked AI reading wins over the rules reader, as storyReadOf (owner, 8 Dec 2026); a month with no day fills nothing.
-  const patio = "Grace Whitfield is suing me. I built her patio in July 2026 and it cracked by the end of September. I was handed a plaintiff's claim in person on November 13 2026.";
-  const readJuly = storyDatesOf({ storyText: patio, readStated: { whenHappened: { value: "July 2026", quote: "in July 2026" } } }, null, new Date("2026-12-10T12:00:00"));
-  check("the reading's month for the moment is shown with its sentence and fills no day",
-    readJuly["case-date-act-or-omission"]?.value === null && /patio in July 2026/.test(readJuly["case-date-act-or-omission"]?.quote ?? ""),
-    JSON.stringify(readJuly["case-date-act-or-omission"]));
-  const readDay = storyDatesOf({ storyText: bought, readStated: { whenHappened: { value: "2026-09-05", quote: "The transmission died on September 5" } } }, null, new Date("2026-12-10T12:00:00"));
-  check("the reading's full date for the moment is the step page's, quoted from its sentence",
-    readDay["case-date-act-or-omission"]?.value === "2026-09-05" && readDay["case-date-act-or-omission"]?.quote === "The transmission died on September 5.",
-    JSON.stringify(readDay["case-date-act-or-omission"]));
-  // Every other date question is still read, by the per-question part (a conference here).
-  check("a moment the case does not hold (a conference) is still read from the story",
-    storyDatesOf({ storyText: "Now there is a case conference on November 20, 2026." })["case-date-case-conference-date"]?.value === "2026-11-20");
 
   // The person's own answer wins over the story, and a motion elsewhere does not drop it (review items 7, 8).
-  const conflict = storyHintsForDates(storyWithTimeline("i was served on september 20 2026.", withServedDate("", "September 22, 2026")));
+  const conflict = storyDatesOf("i was served on september 20 2026.", undefined, withServedDate("", "September 22, 2026"));
   check("the chat's service date wins over a different date in the story", conflict["case-date-served-with-application"]?.value === "2026-09-22", JSON.stringify(conflict["case-date-served-with-application"]));
-  const motion = storyHintsForDates(storyWithTimeline("my ex brought a motion last year. now i am served with an application.", withServedDate("", "September 22, 2026")));
+  const motion = storyDatesOf("my ex brought a motion last year. now i am served with an application.", undefined, withServedDate("", "September 22, 2026"));
   check("a story that mentions a motion keeps the chat's service date", motion["case-date-served-with-application"]?.value === "2026-09-22", JSON.stringify(motion["case-date-served-with-application"]));
-  const vague = storyHintsForDates(storyWithTimeline("i was served on september 20 2026.", withServedDate("", "last monday")));
+  const vague = storyDatesOf("i was served on september 20 2026.", undefined, withServedDate("", "last monday"));
   check("an answer with no usable date is quoted, and no story date is filled in its place", vague["case-date-served-with-application"]?.value === null, JSON.stringify(vague["case-date-served-with-application"]));
 
   const role = field(civil, "yourRole");

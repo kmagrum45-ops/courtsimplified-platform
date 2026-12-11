@@ -1,80 +1,76 @@
-# fix/round10-story-dates-one-reader: one reader for the dates a story gives
+# fix/round10-story-dates-one-reader: one function for the story's dates on the step page (narrowed: no date changes)
 
 ## The fact
 
-The dates the person's story gives for the step page's date questions ("If <day> is right…", the date shown as "from
-your story" beside a date question, and the date the next-step card counts from until the person changes it). The site
-owner's decision of 10 Dec 2026: "the second story-date reader. storyHintsForDates on page 2, the case page,
-guidedFields.ts, municipalNoticeFirst.ts and the next-step card's withStoryDates go through the date owner (storyReadOf);
-delete the separate reads; test:one-decider's list shrinks."
+The dates the person's story gives for the step page's date questions: shown beside a date question as "from your story",
+and used by the next-step card (`withStoryDates`) and the municipal notice. The site owner's order of 10 Dec 2026: "the
+second story-date reader … go through the date owner (storyReadOf); delete the separate reads; test:one-decider's list
+shrinks." Plus: test:case-events "the analysis save site writes intakeFacts" fails on main: find out why, fix it.
 
-Courts: Small Claims, Civil and Family (the same step page and the same reader run for all three). Both sides.
+Courts: Small Claims, Civil and Family. Both sides.
 
-What was wrong, measured before the change (the 29 acceptance stories, the rules reader in both): the step page's
-reader and the case's own reader (storyReadOf, which the Overview, Case file and deadline read) disagree on the date of
-the events in 19 stories. T1: the case says August 15, 2026 (the purchase); page 2 offered September 20, 2026 (the day of
-the demand letter) for "the date of the act or omission". Story 18: July 2025 against September 3, 2025 (the insurer's
-letter). Two readers, two answers for the one moment.
+### What the first version did, and why it was narrowed (owner, 11 Dec 2026)
+
+The first version let the case's own reading (`storyReadOf`) set the step page's date for "when it happened" and the
+defendant's-claim service day. Its review, and a probe run here, proved that wrong: `storyReadOf`'s rules reader takes
+the story's first date as when it happened, so "We married on June 1 2010…" became "the date of the act or omission"
+(the day the limitation counts from), and a pothole story's complaint to the city (Dec 1 2024) replaced the injury
+(Jan 13 2025). The old reader gave neither. The review also found that Small Claims page 2's step panel
+(`app/builder/page.tsx:2005`) gets no story hints at all: its dates come from the AI case picture
+(`StageAnswerPanel.tsx:1549` `datesFromPicture`), a third reader. The T1 "September 20" measured before was marked
+year-assumed, which never fills a date, so the T1 claim in the first PR text was wrong.
+
+The owner chose (11 Dec 2026): narrow this PR to change no date. Every page and the notice read the story's dates through
+one function, and the old reader is called only from it. Which reader's value wins (the per-question reader, storyReadOf,
+the Small Claims picture) comes back to the owner as a separate decision with measured examples. Separately (own PR,
+after this one): check 21 wins on the card: an unconfirmed story date counts no deadline there.
 
 ## Owner
 
-`src/lib/case-system/flow/storyStated.ts` `storyReadOf` (the one owner of what the story states: the checked AI
-reading first, the rules reader second), read by the new `src/lib/case-system/caseFile/storyDates.ts`
-`storyDatesOf(file, timeline, now)`: the step page's story dates by question, in the case file module (the case-file
-guard's rule: a fact is read through the case file). Where `storyReadOf` holds a date for a moment, that date is the answer for the moment's questions
-(the case file's own map, `caseFile.ts` `DATE_QUESTIONS_OF`: whenHappened → case-date-act-or-omission,
-claimAgainstYouServedDate → sc-date-defendants-claim-served); a month with no day fills nothing and is asked (owner,
-8 Dec 2026, decision 1). Every other date question (the conference, the defence, service, …) is read by the per-question
-part, `casePosition.ts` `storyHintsForDates`, now called only by `storyDatesOf` (test:one-decider: "part", and a check
-that no page imports it). The story text is the case file's (`storyOfFile`, the same text `storyReadOf` reads), with
-the Timeline (the family chat's service line, `SERVED_LINE`).
+`src/lib/case-system/casePosition.ts` `storyDatesOf(story, now, timeline)`: the one function a page calls for the story's
+dates by question. It reads the story with the Timeline (the family chat's `SERVED_LINE`). The per-question reader
+(`storyHintsForDates`) and the join (`storyWithTimeline`) are no longer exported: nothing outside casePosition.ts can
+call them.
 
 ## Every place
 
-Readers of story dates for the step page (each changed to read `storyDatesOf`, or listed why not):
-- `app/builder/page.tsx:2303` — page 2: `storyHintsForDates(storyWithTimeline(userStory(caseData), caseData?.timeline))`.
-  Changed: `storyDatesOf(builderCaseFile, caseData?.timeline)`.
+Readers (each changed to call `storyDatesOf` with the same words it read before, so no date changes):
+- `app/builder/page.tsx:2303` — Civil and Family page 2's step panel (`storyHints`):
+  `storyHintsForDates(storyWithTimeline(userStory(caseData), caseData?.timeline))`.
 - `app/cases/[id]/page.tsx:308` — the case page's next-step card: `storyHintsForDates(storyWithTimeline(record.story,
-  intake?.timeline))`. Changed: `storyDatesOf(<the card's file>, intake?.timeline)`.
-- `app/builder/_components/guidedFields.ts:16,68` — imports `storyHintsForDates` (unused) and names it in a comment.
-  Changed: the import removed, the comment names `storyDatesOf`.
+  intake?.timeline))`.
 - `src/lib/content-library/municipalNoticeFirst.ts:105` — the municipal notice's injury date:
-  `storyHintsForDates(words, now)["sc-date-injury"]`. Changed: `storyDatesOf({ storyText: words }, null, now)`, over the
-  same words the notice reads (its callers, `app/_components/IntakeReviewPanel.tsx:497` and
-  `app/builder/_components/MunicipalNoticeFirst.tsx:47` (the Civil form while the person is still typing, before any case
-  file exists), are unchanged). The injury's date is not one of the moments `storyReadOf` holds, so its value is unchanged.
-- `app/builder/_components/StageAnswerPanel.tsx:1705-1720` — `storyDates` / `withStoryDates`: the card's use of the hints
-  it is given (`storyHints` prop). Not a reader: it reads only the prop, which now comes from `storyDatesOf`. Not changed.
-- `app/api/workspace/organisation/route.ts` — its own `storyHintsForDates` read was deleted in #727. None left.
+  `storyHintsForDates(words, now)["sc-date-injury"]`.
+- `app/builder/_components/guidedFields.ts:16,68` — imported `storyHintsForDates` without using it, and named it in a
+  comment. The import is removed; the comment names `storyDatesOf`.
+- `app/builder/_components/StageAnswerPanel.tsx:1705-1720` `storyDates` / `withStoryDates` — uses the `storyHints` prop
+  only. Not changed here (check 21 on the card is the next PR).
 
-- `src/lib/case-system/caseFile/caseFile.ts:1538` — `DATE_QUESTIONS_OF`, the case file's map from a dated fact to the step
-  page's date questions (already read by `withCaseFileDates` and `unsureDateQuestions`). Changed: exported, so the one
-  reader uses the same map; its contents are unchanged.
+Other story-date readers, not changed here (the owner's pending decision on which value wins):
+- `app/builder/_components/StageAnswerPanel.tsx:1549` `datesFromPicture(picture)` (`caseReader.ts:292`): Small Claims page
+  2's dates, from the AI case picture.
+- `src/lib/case-system/flow/storyStated.ts` `storyReadOf` (`whenHappened`, through `statedInStory` and the checked reading):
+  what the Overview, Case file and "If <day> is right" read.
 
-Not this fact (listed, not changed): `StageAnswerPanel.tsx` `arrivalOnlyDates` / `serviceMethodShown` (how the papers
-were served, not a date); `casePosition.ts` `suggestedDatesFromAnswers` (dates from the person's answers, not the story);
-`dateInSentence` (a form's date box beside one quoted sentence).
+Suites that read these names (updated to call `storyDatesOf`, same behaviour): `verifyUserStory`, `verifyServiceDates`,
+`verifyDateEntryPoints`, `verifyGuidedFormChat`, `verifyStoryAnswers`, `verifyCasePosition`, `verifyOneDeadlineSource`
+(text), `caseFileGuardPatterns.ts` (the dates pattern also finds `storyDatesOf`), `oneDeciderAllowed.json`
+(`storyHintsForDates` and `storyWithTimeline` entries go; `storyDatesOf` is listed in the same file as the same second
+copy, still to move once the owner decides which value wins).
 
-Suites that read these files: `verifyStoryAnswers.ts:404` (pages import `storyWithTimeline`: rewritten to the property,
-pages read story dates through `storyDatesOf` with the Timeline), `caseFileGuardPatterns.ts:82,144` +
-`caseFileGuardAllowed.json` (stale entries deleted), `verifyOneDeadlineSource.ts:134`, `oneDeciderAllowed.json`
-(`storyHintsForDates` "second" → "part", called only by `storyDatesOf`). Unit suites of the part
-(`verifyUserStory`, `verifyServiceDates`, `verifyDateEntryPoints`, `verifyGuidedFormChat`, `verifyStoryAnswers`) keep
-testing `storyHintsForDates` directly.
-
-Also in this PR (owner, 10 Dec 2026): `scripts/verification/verifyCaseEvents.ts:739` "the analysis save site writes
+Also in this PR (owner, 10 Dec 2026): `scripts/verification/verifyCaseEvents.ts` "the analysis save site writes
 intakeFacts" failed on main. Cause: the save site still writes `intakeFacts` (`app/builder/page.tsx:1072`, inside
-`master_result: {` at line 1055), but comments added above it pushed it past the check's 800-character window. The check
-pinned the code's layout; rewritten to find the `master_result` object itself and assert `intakeFacts` is one of its keys.
-Readers of `intakeFacts` (unchanged): `app/api/cases/events/route.ts:336,363-364`, `respondingSide.ts:45`,
-`drafts/page.tsx:229`, `caseFile.ts:376`, `intakeReview.ts:517`, `storyDataRegistry.ts:49`.
+`master_result: {` at line 1055); comments added above it pushed it past the check's 800-character window. Rewritten to
+find the `master_result` object itself and assert `intakeFacts` is one of its own keys. Readers of `intakeFacts`
+(unchanged): `app/api/cases/events/route.ts:336,363-364`, `respondingSide.ts:45`, `drafts/page.tsx:229`, `caseFile.ts:376`,
+`intakeReview.ts:517`, `storyDataRegistry.ts:49`.
 
 ## How searched
 
 - `grep -rn "storyHintsForDates\|storyWithTimeline\|withStoryDates\|storyHints\b" app src` (every caller and prop).
 - `grep -rn "storyHintsForDates\|storyWithTimeline" scripts/verification tests` (suites reading them).
 - `grep -rn "<MunicipalNoticeFirst\|municipalNoticeFirst(" app src` (the notice's callers).
-- `grep -rn "claimAgainstYouServedDate" src/lib/case-system` (no story reader gives it: the per-question part stays the
-  source for sc-date-defendants-claim-served until one does).
-- The disagreement count: a throwaway script over `docs/acceptance/small-claims-journeys.md` comparing
-  `statedInStory(...).whenHappened` with `storyHintsForDates(...)["case-date-act-or-omission"]` (deleted after).
+- `grep -n "<StageAnswerPanel\|storyHints\|datesFromPicture" app/builder/page.tsx app/builder/_components/StageAnswerPanel.tsx`
+  (which panel gets which dates: the Small Claims panel at page.tsx:2005 gets none; the picture reader).
+- The review's probe, rerun here: `storyReadOf`-overridden dates against `storyHintsForDates` on a marriage story and a
+  pothole story (both wrong under the first version; neither changes now).

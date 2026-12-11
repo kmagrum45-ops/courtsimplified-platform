@@ -38,7 +38,7 @@ import path from "node:path";
 
 import { sentenceFromRecord, storyFromRecord, userStory } from "../../src/lib/case-system/userStory";
 import { candidatesFromTimeline } from "../../src/lib/case-system/events/caseEventCandidates";
-import { dateInSentence, storyHintsForDates } from "../../src/lib/case-system/casePosition";
+import { dateInSentence, storyDatesOf } from "../../src/lib/case-system/casePosition";
 import { storySuggestsDanger } from "../../src/lib/case-system/intake/orchestrateIntakeTurn";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import { storyAnswerFor, storyQuoteFor, storySuggestionFor } from "../../src/lib/case-system/family/triageStoryQuote";
@@ -103,21 +103,21 @@ check("the label-only entry is not offered", candidates.length === 2, `got ${can
 
 // Year assumed: the most recent such date on or before today.
 const now = new Date("2026-10-06T12:00:00Z");
-const served = storyHintsForDates("I got served a statement of claim. I was served on September 20.", now)["sc-date-claim-served"];
+const served = storyDatesOf("I got served a statement of claim. I was served on September 20.", now)["sc-date-claim-served"];
 check(
   "a month and day is offered as the most recent such date",
   served?.value === "2026-09-20" && served.yearAssumed === true,
   JSON.stringify(served),
 );
-const lastYear = storyHintsForDates("The papers came on December 3.", now)["sc-date-claim-served"];
+const lastYear = storyDatesOf("The papers came on December 3.", now)["sc-date-claim-served"];
 check("a date later in the year is last year's", lastYear?.value === "2025-12-03", JSON.stringify(lastYear));
 // Something still to come is the NEXT such date (walkthrough, 2026-10-08: a
 // November 20 case conference, told in October, was read as last November's).
-const conference = storyHintsForDates("Now there is a case conference on November 20.", now)["case-date-case-conference-date"];
+const conference = storyDatesOf("Now there is a case conference on November 20.", now)["case-date-case-conference-date"];
 check("an upcoming conference with no year is this year's or next, never past", conference?.value === "2026-11-20" && conference.yearAssumed === true, JSON.stringify(conference));
-const nextYear = storyHintsForDates("The settlement conference is on March 3.", now)["sc-date-settlement-conference"];
+const nextYear = storyDatesOf("The settlement conference is on March 3.", now)["sc-date-settlement-conference"];
 check("an upcoming date earlier in the year is next year's", nextYear?.value === "2027-03-03", JSON.stringify(nextYear));
-const withYear = storyHintsForDates("I was served on September 20, 2026.", now)["sc-date-claim-served"];
+const withYear = storyDatesOf("I was served on September 20, 2026.", now)["sc-date-claim-served"];
 check("a date with its year is not marked assumed", withYear?.value === "2026-09-20" && !withYear.yearAssumed, JSON.stringify(withYear));
 
 // The answer the story gives is offered as the highlighted choice (walkthrough 2026-10-08).
@@ -184,23 +184,23 @@ for (const file of ["app/builder/_components/IntelligenceOverviewPanel.tsx", "ap
 // Every date question reads the story, not only the hand-written dozen
 // (held-back walkthrough, 2026-10-09), and a date goes to the moment nearest it.
 {
-  const counterclaim = storyHintsForDates(
+  const counterclaim = storyDatesOf(
     "i sued my former business partner. on september 25 2026 his lawyer served me with a statement of defence and counterclaim saying i owe him 60000",
     now,
   );
   check("a counterclaim served on a written date answers the claim-back question", counterclaim["sc-date-defendants-claim-served"]?.value === "2026-09-25");
   // Two moments in one sentence: each date goes to its own clause (2026-10-11).
-  const twoMoments = storyHintsForDates("I was served with the claim on March 3, 2026 and filed my defence on March 20, 2026.", now);
+  const twoMoments = storyDatesOf("I was served with the claim on March 3, 2026 and filed my defence on March 20, 2026.", now);
   check("two dated moments in one sentence each keep their own date",
     twoMoments["sc-date-claim-served"]?.value === "2026-03-03" && twoMoments["sc-date-defence-filed"]?.value === "2026-03-20");
-  const motion = storyHintsForDates("now they served a motion for summary judgment and the hearing is on december 3 2026.", now);
+  const motion = storyDatesOf("now they served a motion for summary judgment and the hearing is on december 3 2026.", now);
   check("the hearing date goes to the hearing question", motion["case-date-motion-hearing-date"]?.value === "2026-12-03");
   check("the hearing date is not offered as the day of service", !motion["sc-date-claim-served"]?.value);
-  const defendantsClaim = storyHintsForDates("he filed a defence and now i got served with something called a defendants claim on september 28 saying i owe him", now);
+  const defendantsClaim = storyDatesOf("he filed a defence and now i got served with something called a defendants claim on september 28 saying i owe him", now);
   check("a service date is not offered as the day the defence was filed", !defendantsClaim["sc-date-defence-filed"]?.value);
-  const bite = storyHintsForDates("the dog bit my leg when i was walking on the sidewalk on july 19 2026.", now);
+  const bite = storyDatesOf("the dog bit my leg when i was walking on the sidewalk on july 19 2026.", now);
   check("an injury date is also the day the claim is based on", bite["sc-date-injury"]?.value === "2026-07-19" && bite["case-date-act-or-omission"]?.value === "2026-07-19");
-  const fired = storyHintsForDates("they let me go on june 30 2026 with no reason.", now);
+  const fired = storyDatesOf("they let me go on june 30 2026 with no reason.", now);
   check("the day someone was let go is the day the claim is based on", fired["case-date-act-or-omission"]?.value === "2026-06-30");
   // 2026-10-16 live bug: a deposit-taker who never performed had no cue at
   // all, so the sentence was never even quoted back, however complete the
@@ -208,7 +208,7 @@ for (const file of ["app/builder/_components/IntelligenceOverviewPanel.tsx", "ap
   // part is correct (STORY_CUES' own rule: a date is offered only complete,
   // year included) -- but the sentence must now be quoted, where before
   // this question had no entry whatsoever.
-  const deposit = storyHintsForDates("A contractor took a $3,000 deposit and never did the work, in August 2026.", now);
+  const deposit = storyDatesOf("A contractor took a $3,000 deposit and never did the work, in August 2026.", now);
   check(
     "a deposit-taker's non-performance is quoted for the day the claim is based on",
     (deposit["case-date-act-or-omission"]?.quote ?? "").includes("never did the work"),
@@ -221,7 +221,7 @@ for (const file of ["app/builder/_components/IntelligenceOverviewPanel.tsx", "ap
   // that date above, with its year" -- flatly wrong for a sentence with no
   // date in it whatsoever. mentionsDate must say so, so the UI can tell the
   // two situations apart instead of always claiming a date is in the quote.
-  const oldLoan = storyHintsForDates("I lent Mike $5,000 due December 31, 2023. He never paid anything.", now);
+  const oldLoan = storyDatesOf("I lent Mike $5,000 due December 31, 2023. He never paid anything.", now);
   check(
     "a dateless cue-matching sentence is marked as not giving a date",
     oldLoan["case-date-act-or-omission"]?.quote === "He never paid anything." &&

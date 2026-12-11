@@ -43,7 +43,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { applyPositionPatch, EMPTY_POSITION, isServiceDateQuestion, readCasePosition, storyHintsForDates } from "../../src/lib/case-system/casePosition";
+import { applyPositionPatch, EMPTY_POSITION, isServiceDateQuestion, readCasePosition, storyDatesOf } from "../../src/lib/case-system/casePosition";
 import {
   arrivalNoteFor,
   arrivalOnlyDates,
@@ -206,7 +206,7 @@ console.log("\nThe day papers arrived is never counted as the day they were mail
   check("a courier delivery is an arrival", arrivalNotSendDate("courier", "it arrived by courier on october 2"));
   const story =
     "a contractor did my bathroom reno and now hes suing me in small claims for 7500 he says i owe. the tiles are cracked and the shower leaks into the basement so i stopped paying. i got the plaintiffs claim in the mail on september 28 2026";
-  const hints = storyHintsForDates(story, new Date("2026-10-12T12:00:00Z"));
+  const hints = storyDatesOf(story, new Date("2026-10-12T12:00:00Z"));
   const arrival = arrivalOnlyDates({ stageId: "defendant:served-defence-period-running", court: "small-claims", storyText: story, storyHints: hints, methods: {} });
   check("the renovation defendant's arrival date is held back from the count", Object.keys(arrival).length === 1, JSON.stringify({ hints, arrival }));
   const typedMethod = arrivalOnlyDates({
@@ -226,7 +226,7 @@ console.log("\nThe day papers arrived is never counted as the day they were mail
   // and one click counted the arrival day as the mailing day. No date from
   // the story is offered for an arrival-only question, with or without a year.
   const yearless = story.replace(/ 2026$/, "");
-  const yearlessHints = storyHintsForDates(yearless, new Date("2026-10-12T12:00:00Z"));
+  const yearlessHints = storyDatesOf(yearless, new Date("2026-10-12T12:00:00Z"));
   const yearlessArrival = arrivalOnlyDates({ stageId: "defendant:served-defence-period-running", court: "small-claims", storyText: yearless, storyHints: yearlessHints, methods: {} });
   const heldBack = Object.keys(yearlessArrival);
   check("a yearless arrival date is held back too", heldBack.length === 1, JSON.stringify(yearlessHints));

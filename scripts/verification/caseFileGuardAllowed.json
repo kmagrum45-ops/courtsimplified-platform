@@ -932,6 +932,13 @@
     "reason": "Inventory row 89: city :: FamilyStatusTriage.tsx:124-125 (userMunicipality, otherMunicipality); StageAnswerPanel.tsx:1448 (municipality)"
   },
   {
+    "row": 50,
+    "fact": "dates",
+    "pattern": "dt.storyHintsForDates",
+    "file": "app/builder/_components/guidedFields.ts",
+    "reason": "Inventory row 50: dates :: src/lib/case-system/casePosition.ts:725 (storyHintsForDates); used builder/page.tsx:2596, cases/[id]/page.tsx, api/workspace/organisation/route.ts:375, municipalNoticeFirst.ts, guidedFields.t"
+  },
+  {
     "row": 56,
     "fact": "dates (family served)",
     "pattern": "dt.servedDateOf",
@@ -1486,6 +1493,13 @@
     "scanFound": true
   },
   {
+    "row": 50,
+    "fact": "dates",
+    "pattern": "dt.storyHintsForDates",
+    "file": "app/builder/page.tsx",
+    "reason": "Inventory row 50: dates :: src/lib/case-system/casePosition.ts:725 (storyHintsForDates); used builder/page.tsx:2596, cases/[id]/page.tsx, api/workspace/organisation/route.ts:375, municipalNoticeFirst.ts, guidedFields.t"
+  },
+  {
     "row": 55,
     "fact": "dates and all guided answers",
     "pattern": "dt.intakeAnswers",
@@ -1857,6 +1871,13 @@
     "file": "app/cases/[id]/page.tsx",
     "reason": "Found by the guard's scan beside inventory row 46 (the same store or reader, in a file the inventory did not name): dates (claim issued, defence filed, learned of default/judgment, injury, order, motion, mediation) :: master_result.position.dateAnswers (casePosition.ts:74)",
     "scanFound": true
+  },
+  {
+    "row": 50,
+    "fact": "dates",
+    "pattern": "dt.storyHintsForDates",
+    "file": "app/cases/[id]/page.tsx",
+    "reason": "Inventory row 50: dates :: src/lib/case-system/casePosition.ts:725 (storyHintsForDates); used builder/page.tsx:2596, cases/[id]/page.tsx, api/workspace/organisation/route.ts:375, municipalNoticeFirst.ts, guidedFields.t"
   },
   {
     "row": 51,
@@ -3901,6 +3922,13 @@
     "file": "src/lib/content-library/forms/formsInText.ts",
     "reason": "Found by the guard's scan beside inventory row 118 (the same store or reader, in a file the inventory did not name): story / answers :: checkpoint sourced.answers (SourcedQuestions.tsx:68) + intakeData.extra.sourcedAnswers (builder/page.tsx:1369,1723)",
     "scanFound": true
+  },
+  {
+    "row": 50,
+    "fact": "dates",
+    "pattern": "dt.storyHintsForDates",
+    "file": "src/lib/content-library/municipalNoticeFirst.ts",
+    "reason": "Inventory row 50: dates :: src/lib/case-system/casePosition.ts:725 (storyHintsForDates); used builder/page.tsx:2596, cases/[id]/page.tsx, api/workspace/organisation/route.ts:375, municipalNoticeFirst.ts, guidedFields.t"
   },
   {
     "row": 146,

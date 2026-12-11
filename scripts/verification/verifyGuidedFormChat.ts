@@ -29,7 +29,7 @@ import path from "node:path";
 
 import type { GuidedField } from "../../app/builder/_components/GuidedFormChat";
 import { civilGuidedFields, familyGuidedFields, withServedDate } from "../../app/builder/_components/guidedFields";
-import { storyHintsForDates, storyWithTimeline } from "../../src/lib/case-system/casePosition";
+import { storyDatesOf } from "../../src/lib/case-system/casePosition";
 import { amountFromStory, childrenFromStory, goalFromStory, sideFromStory } from "../../app/builder/_components/storyAnswers";
 const civilSideWord = (story: string) => { const read = sideFromStory(story, "civil"); return read ? { value: read.value === "bringing" ? "plaintiff" : "defendant" } : null; };
 const familySideWord = (story: string) => { const read = sideFromStory(story, "family"); return read ? { value: read.value === "bringing" ? "applicant" : "respondent" } : null; };
@@ -206,7 +206,7 @@ console.log("\n8. The family service date is asked with its year, and its why st
   const answers = ["october 6", "Oct 6th", "6 october", "October 6, 2026, in person", "2026-10-06", "last tuesday", "on the 6th", "september 28 2026"];
   const stepPageWouldAskYear = answers.filter((answer) => {
     if (answerNeedsMore(served, answer)) return false;
-    const hint = storyHintsForDates(storyWithTimeline("", withServedDate("", answer)), new Date("2026-10-13T12:00:00"))["case-date-served-with-application"];
+    const hint = storyDatesOf("", new Date("2026-10-13T12:00:00"), withServedDate("", answer))["case-date-served-with-application"];
     return Boolean(hint?.value && hint.yearAssumed);
   });
   check("no answer the chat keeps leaves the step page asking which year", stepPageWouldAskYear.length === 0, stepPageWouldAskYear.join(" | "));

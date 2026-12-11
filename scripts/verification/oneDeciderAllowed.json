@@ -752,19 +752,12 @@
   {
     "kind": "story-reader",
     "file": "src/lib/case-system/casePosition.ts",
-    "name": "storyHintsForDates",
+    "name": "storyDatesOf",
     "count": 1,
-    "status": "part",
-    "facts": "the dates of the step page's date questions; where storyReadOf holds the moment's date, that date wins (site owner, 10 Dec 2026)",
-    "calledBy": ["src/lib/case-system/caseFile/storyDates.ts"]
-  },
-  {
-    "kind": "story-reader",
-    "file": "src/lib/case-system/casePosition.ts",
-    "name": "storyWithTimeline",
-    "count": 1,
-    "status": "text",
-    "facts": "the story with its timeline"
+    "status": "second",
+    "facts": "the dates of the step page's date questions (the per-question reader and the Timeline join, now private to casePosition.ts)",
+    "moveTo": "src/lib/case-system/intakeReview.ts statedInStory",
+    "why": "The one function every page calls for the story's dates (10 Dec 2026). Which value wins against storyReadOf and the Small Claims case picture is the site owner's pending decision (11 Dec 2026): letting the rules reader win made a marriage date the limitation start (#728 review)."
   },
   {
     "kind": "story-reader",

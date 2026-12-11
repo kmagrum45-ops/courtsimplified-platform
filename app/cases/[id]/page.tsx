@@ -27,6 +27,7 @@ import { getStageLabel } from "../../builder/_components/builderTypes";
 import {
   CONFIRMABLE_STAGES,
   settledStage,
+  storyDatesOf,
   suggestedDatesFromAnswers,
   suggestedDatesFromEvents,
   type SuggestedDate,
@@ -39,7 +40,6 @@ import { caseStageOf, caseStageWords, chosenStepIn, noticeStepForCase, stepStory
 import { stageRecordedFromAnswers, suggestionForSide } from "@/app/builder/_components/stageFromAnswers";
 import { sideOf, situationOfCase } from "@/src/lib/case-system/situation/situation";
 import { flowCaseFileOf } from "@/src/lib/case-system/flow/flowCaseFile";
-import { storyDatesOf } from "@/src/lib/case-system/caseFile/storyDates";
 import { caseFileOf, claimKindOf, heldServiceWords, knownSideOf, unsureDateQuestions, withCaseFileDates } from "@/src/lib/case-system/caseFile/caseFile";
 import { stageHeldElsewhere } from "@/src/lib/case-system/caseFile/stageHeld";
 import { hidesMarriedOnly } from "@/src/lib/case-system/family/marriedOnly";
@@ -304,9 +304,8 @@ export default function CaseOverviewPage() {
               // first, and the wait returned at once).
               onSaved={() => void positionSavesSettled(caseId).then(reload)}
               suggestedDates={suggestedDates}
-              // The story's dates from the one reader (caseFile/storyDates.ts storyDatesOf), over the same case file as `file`
-              // above, with the Timeline (owner, 10 Dec 2026).
-              storyHints={storyDatesOf(flowCaseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master, true), intake?.timeline)}
+              // The story's dates from the one function (casePosition.ts storyDatesOf), with the Timeline (owner, 10 Dec 2026).
+              storyHints={storyDatesOf(record.story, undefined, intake?.timeline)}
               // The same words and notice step the case layout reads for the
               // step (caseStep.ts), so every tab names the step shown here.
               storyText={stepStoryText(master, courtPath)}
