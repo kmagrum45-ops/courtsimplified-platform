@@ -5,17 +5,160 @@ Lane B builds only the form maps and their explanations (owner's brief, 10 Dec 2
 
 ## Now
 
-- **Job:** building Small Claims maps in the order people reach them. Done: 13A, 15A, 15B, 9B, 11A, 11B, 18A, 14A, 14B,
-  14C, 14D. Then the rest of group (a): 1B, 1C, 11.2A, 11.3A, 20C, 20D, 20E, 20H, 20I, 20L,
-  20M, 20P, 20R. Then samples for the nine forms mapped before 10 Dec, then Family, then Civil.
+- **Job:** building Small Claims maps in the order people reach them. Done and merged: 13A, 15A, 15B, 9B, 11A, 11B, 18A,
+  14A, 14B, 14C, 14D, 1B, 1C, 11.2A, 11.3A. Then 20C, 20D, 20E, 20P (#737, in CI), 20H, 20I, 20L, 20M, 20R (built,
+  waiting for #737). Then samples for the nine forms mapped before 10 Dec, then Family, then Civil.
 - **Merged:** #729 (13A, 15A, 15B), `781f288078ac0504fe7d7fdc06e8fc310cccffcb`; #730 (9B, 11A, 11B, 18A),
-  `ec71bcd16992b8daa7db330ba05b75020b76f5a3`; #731 (14A to 14D), `0bb32899170cd33e2f367bef12a0cf19026e51fa`; all 11 Dec 2026.
+  `ec71bcd16992b8daa7db330ba05b75020b76f5a3`; #731 (14A to 14D), `0bb32899170cd33e2f367bef12a0cf19026e51fa`; #736 (1B,
+  1C, 11.2A, 11.3A), `23b6006cc922044249291c005ade67d816a42e8a`; all 11 Dec 2026.
 - **Waiting for the owner to merge:** #735, the approved wording (13A, 15A, 11B, 18A, 14A, 14B, 14C) as each form's
-  `details`, with the first sentence as its `summary` (owner's 50-word decision, 11 Dec). CI running.
-- **Next:** 1B, 1C, 11.2A, 11.3A (then the 20-series).
+  `details`, with the first sentence as its `summary`. Every check green. Not rebased onto #734 (the peer session's
+  note: wait for the owner).
+- **In CI:** #737 (20C, 20D, 20E, 20P). Merged by Lane B when green (no shown wording changes).
+- **Built locally, next PR after #737:** 20H, 20I, 20L, 20M, 20R, and `maps/signerBoxes.ts` (one copy of the person's
+  own name, address and phone boxes and of who signs; 1B, 1C, 9B, 11.2A, 11.3A, 18A and 14A to 14C drop their copies).
 - **Owner decisions, 11 Dec:** wording s. 12 to 14 approved; costs consequences (r. 14.07) never in any form
   description; every future draft gives a summary sentence (50 words) and the details (150 words); no Vercel preview
   checks on Lane B PRs (gates: typecheck-and-build, test:form-maps, the samples).
+- **Waiting for an owner decision:** wording s. 15 (1B, 1C, 11.2A, 11.3A), s. 16 (20C, 20D, 20E, 20P), s. 17 (20H, 20I,
+  20L, 20M, 20R). In s. 15 and s. 17, 11.2A's "30" and "11.1" and 20L's "15" and "13B" are past the rule index's quote:
+  either the index quotes the whole rule (outside Lane B) or the details drop them.
+
+---
+
+# Report 5: Forms 1B, 1C, 11.2A and 11.3A (PR #736, merged 11 Dec 2026)
+
+- **Forms:** Small Claims 1B (Request to Change Attendance Method), 1C (Objection to Request to Change Attendance
+  Method), 11.2A (Request for Clerk's Order on Consent), 11.3A (Notice of Discontinued Claim).
+- **PR:** #736, merge commit `23b6006cc922044249291c005ade67d816a42e8a`. Every check green: typecheck-and-build (which
+  runs `test:form-maps`, 23m16s), changes, browser-regression, Vercel.
+
+## Boxes filled and blank (sample counts)
+
+| Form | Sample | Boxes | Filled | Blank, and why |
+|---|---|---|---|---|
+| 1B | `docs/forms/samples/1B-T1.pdf` | 38 | 4: plaintiffs, defendants, "My name is", "I am a" (plaintiff) | 34. Claim number (2) and court office (4): not held. Hearing type and date (3), reasons (1): by hand. Methods asked for and consent (17): by hand if it applies. Date (2): on the day. Signature (1). The judge's disposition (4): the court office's |
+| 1C | `docs/forms/samples/1C-T2.pdf` | 20 | 4: plaintiffs, defendants, "My name is", "I am a" (defendant) | 16. Claim number (1) and court office (3): not held. Hearing (3), the Form 1B objected to (5), reasons (1): by hand. Date (2): on the day. Signature (1) |
+| 11.2A | `docs/forms/samples/11.2A-T2.pdf` | 133 | 7, and 2 Form 1A ticks left unticked: Plaintiff No. 1, Defendant No. 1, "This request is filed by" | 124. Claim number (4) and court office (3): not held. Parties' other details (30): 6 **missing** (T2 gives no street addresses), 24 optional. Statements, order ticks, consenting parties and witnesses (25): by hand. Each order's details (40): by hand if it applies. Dates (8): on the day. Signatures (8). The clerk's disposition (6) |
+| 11.3A | `docs/forms/samples/11.3A-T1.pdf` | 24 | 3: plaintiffs, defendants, the name at the foot | 21. Claim number (1) and court office (3): not held. Defendants discontinued against and the tick (13): by hand (the plaintiff's decision, even with one defendant). Date (2): on the day. Signature (1). Address and phone at the foot (1): **missing**, T1 gives no street address |
+
+## Facts added to `docs/forms/facts-needed.md` (section (i))
+
+`hearing.type`, `hearing.date`, `attendance.request`, `attendance.consented`, `attendance.objectedTo`,
+`consentOrder.relief`, `consentOrder.statements`, `discontinued.defendants`. The reasons on 1B and 1C
+(`attendance.reasons`, `attendance.objectionReasons`) are the person's own words and are never suggested from the story.
+
+## Wording waiting for the owner (`docs/forms/wording-needed.md` s. 15)
+
+#### 1B, Request to Change Attendance Method: incomplete (the telephone limit, the objection, what the court may do)
+
+- **Current:** "Used by a party to ask to change how the party, their representative or a witness attends a step. The
+  request sets out the party's reasons and is served and filed, with proof of service, at least 30 days before the
+  hearing date."
+- **Summary (draft, 30 words):** "Used by a party to ask to change the method by which the party, their representative
+  or a witness for the party attends a step, setting out the party's reasons."
+- **Details (draft, 100 words):** "Used by a party to ask to change the method by which the party, their representative
+  or a witness for the party attends a step, setting out the party's reasons. It is served on every other party and
+  filed, with proof of service, at least 30 days before the hearing date. Attendance by telephone conference is
+  permitted only for a terms of payment hearing, settlement conference, motion or trial management conference. Another
+  party may object in Form 1C. The court may grant or reject the request, or direct that the step be conducted by a
+  different method permitted for it."
+- **Sources:**
+  - r. 1.07 (4): "A party may request a change in the method by which the party, the party's representative, or a
+    witness for the party, is to attend a step, by serving on every other party and filing, with proof of service, a
+    request in Form 1B setting out the party's reasons at least 30 days before the hearing date."
+  - r. 1.07 (1), para. 3: "By telephone conference, but only in the case of a terms of payment hearing, settlement
+    conference, motion or trial management conference."
+  - r. 1.07 (5): "A party may object to a request under subrule (4) by serving on every other party and filing, with
+    proof of service, an objection in Form 1C no later than seven days after being served with the request."
+  - r. 1.07 (6): "The court may make an order, (a) granting or rejecting the request; or (b) directing that the step be
+    conducted by a different method permitted for the step under subrule (1)."
+
+#### 1C, Objection to Request to Change Attendance Method: incomplete (what the court considers)
+
+- **Current:** "Used by a party to object to a request to change how someone attends a step. It is served and filed,
+  with proof of service, no later than seven days after being served with the request."
+- **Summary (draft, 29 words):** "Used by a party to object to another party's request, in Form 1B, to change the
+  method by which a party, their representative or a witness attends a step."
+- **Details (draft, 109 words):** "Used by a party to object to another party's request, in Form 1B, to change the
+  method by which a party, their representative or a witness attends a step. It is served on every other party and
+  filed, with proof of service, no later than seven days after being served with the request. In deciding the request,
+  the court considers any objection filed, the availability of telephone conference or video conference facilities,
+  the effect of a hearing method on the court's ability to make findings, and whether a party, representative or
+  witness is unable to attend by a method of attendance because of infirmity, illness or any other reason."
+- **Sources:**
+  - r. 1.07 (5), quoted under 1B.
+  - r. 1.07 (7): "In making an order under subrule (6), the court shall consider, (a) the availability of telephone
+    conference or video conference facilities; (b) the effect of a hearing method on the court's ability to make
+    findings; (c) whether a party, representative or witness is unable to attend by a method of attendance because of
+    infirmity, illness or any other reason; and (d) any objections filed under subrule (5)."
+
+#### 11.2A, Request for Clerk's Order on Consent: incomplete (the full list of relief, and what the request states)
+
+- **Current:** "Asks the clerk for an order on consent granting certain kinds of relief listed in the rules, such as
+  setting aside a noting in default or dismissing an action. The request is signed by all parties. If refused, the
+  clerk serves the request on all parties with reasons."
+- **Summary (draft, 37 words):** "Used to ask the clerk for an order, on the consent of all parties, granting relief of
+  a kind the rules list, such as setting aside a noting in default or default judgment, or dismissing an action."
+- **Details (draft, 148 words):** "Used to ask the clerk for an order, on the consent of all parties, granting relief the
+  rules list: amending a claim or defence, or adding, deleting or substituting a party, less than 30 days before the
+  originally scheduled trial date; setting aside the noting in default or default judgment against a party and any
+  specified step to enforce the judgment not yet completed; restoring to the list a matter dismissed under rule 11.1;
+  noting that payment has been made in full satisfaction of a judgment or terms of settlement; or dismissing an action.
+  The request is signed by all parties, including any party to be added, deleted or substituted, and states that each
+  party has received a copy and that no party who would be affected by the order is under disability. If the clerk
+  refuses, the clerk serves the request, with reasons, on all the parties."
+- **One thing to decide:** `test:form-explanations` checks every number against the rule index's quote for the form,
+  and the index quotes r. 11.2.01 (1) only up to "1." (`formRuleIndex.json`, built by
+  `scripts/forms/buildFormRuleIndex.ts`). So "30" and "11.1", both in the rule, would fail the check as the index
+  stands. Either the index quotes the whole of r. 11.2.01 (1) (outside Lane B's area), or the details leave out the
+  30-day condition and the rule number. Say which.
+- **Sources:**
+  - r. 11.2.01 (1): "The clerk shall, on the filing of a request for clerk's order on consent (Form 11.2A), make an
+    order granting the relief sought, including costs, if the following conditions are satisfied: 1. The relief sought
+    is, i. amending a claim or defence less than 30 days before the originally scheduled trial date, ii. adding,
+    deleting or substituting a party less than 30 days before the originally scheduled trial date, iii. setting aside
+    the noting in default or default judgment against a party and any specified step to enforce the judgment that has
+    not yet been completed, iv. restoring a matter that was dismissed under rule 11.1 to the list, v. noting that
+    payment has been made in full satisfaction of a judgment or terms of settlement, or vi. dismissing an action. 2. The
+    request is signed by all parties (including any party to be added, deleted or substituted) and states, i. that each
+    party has received a copy of the request, and ii. that no party that would be affected by the order is under
+    disability."
+  - r. 11.2.01 (3): "Where the clerk refuses to make an order, the clerk shall serve a copy of the request for clerk's
+    order on consent (Form 11.2A), with reasons for the refusal, on all the parties."
+
+#### 11.3A, Notice of Discontinued Claim: incomplete (a person under disability, and a later action)
+
+- **Current:** "Used by a plaintiff to discontinue (drop) their claim against a defendant who did not file a defence in
+  time. The plaintiff serves it on all defendants who were served with the claim and files it with proof of service."
+- **Summary (draft, 31 words):** "Used by a plaintiff to discontinue their claim against a defendant who did not file a
+  defence to all or part of the claim with the clerk within the prescribed time."
+- **Details (draft, 90 words):** "Used by a plaintiff to discontinue their claim against a defendant who did not file a
+  defence to all or part of the claim with the clerk within the prescribed time. It is served on all defendants who
+  were served with the claim, and filed with proof of service. A claim may not be discontinued by or against a person
+  under disability, except with leave of the court. The discontinuance is not a defence to a later action on the
+  matter, unless an order granting leave to discontinue provides otherwise."
+- **Sources:**
+  - r. 11.3.01 (1): "A plaintiff may discontinue his or her claim against a defendant who fails to file a defence to all
+    or part of the claim with the clerk within the prescribed time by, (a) serving a notice of discontinued claim (Form
+    11.3A) on all defendants who were served with the claim; and (b) filing the notice with proof of service."
+  - r. 11.3.01 (2): "A claim may not be discontinued by or against a person under disability, except with leave of the
+    court."
+  - r. 11.3.02: "The discontinuance of a claim is not a defence to a subsequent action on the matter, unless an order
+    granting leave to discontinue provides otherwise."
+
+The reasons beside the blank boxes: no new words (every one reuses `FORM_BOX_WHY`).
+
+## Samples
+
+`docs/forms/samples/1B-T1.pdf`, `1C-T2.pdf`, `11.2A-T2.pdf`, `11.3A-T1.pdf`, with PNGs and summaries, listed in
+`docs/forms/samples/INDEX.md`.
+
+## Found, for others
+
+- **Lane A:** no step lists Form 1C, so it is offered nowhere yet (the sample uses T2, objecting to the other side's 1B).
+- **Lane A:** the `details` field (#735) is not yet shown on the forms guide.
+- **Lane A:** the "listed on attached Form 1A" tick on 9A, 15A and 11.2A points to a Form 1A that only the 7A card gives.
 
 ---
 
