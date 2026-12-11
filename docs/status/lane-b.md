@@ -5,12 +5,12 @@ Lane B builds only the form maps and their explanations (owner's brief, 10 Dec 2
 
 ## Now
 
-- **Job:** building Small Claims maps in the order people reach them. Done: 13A, 15A, 15B, 9B, 11A, 11B, 18A. In CI: 14A,
-  14B, 14C, 14D. Then the rest of group (a): 1B, 1C, 11.2A, 11.3A, 20C, 20D, 20E, 20H, 20I, 20L,
+- **Job:** building Small Claims maps in the order people reach them. Done: 13A, 15A, 15B, 9B, 11A, 11B, 18A, 14A, 14B,
+  14C, 14D. Then the rest of group (a): 1B, 1C, 11.2A, 11.3A, 20C, 20D, 20E, 20H, 20I, 20L,
   20M, 20P, 20R. Then samples for the nine forms mapped before 10 Dec, then Family, then Civil.
 - **Merged:** #729 (13A, 15A, 15B), `781f288078ac0504fe7d7fdc06e8fc310cccffcb`; #730 (9B, 11A, 11B, 18A),
-  `ec71bcd16992b8daa7db330ba05b75020b76f5a3`, both 11 Dec 2026.
-- **In CI:** #731 (14A, 14B, 14C, 14D).
+  `ec71bcd16992b8daa7db330ba05b75020b76f5a3`; #731 (14A to 14D), `0bb32899170cd33e2f367bef12a0cf19026e51fa`; all 11 Dec 2026.
+- **In CI:** nothing.
 - **Next:** 1B, 1C, 11.2A, 11.3A (then the 20-series).
 - **Waiting for the owner:** the wording drafts in `docs/forms/wording-needed.md` s. 12 (13A, 15A), s. 13 (11B, 18A)
   and s. 14 (14A, 14B, 14C). Until each is approved, the library's text stays as it is.
