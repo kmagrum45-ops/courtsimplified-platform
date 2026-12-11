@@ -42,6 +42,12 @@
  *      each is in check 2's table; with a representative recorded, 14A's name, "I am the" ticks and foot are left to
  *      fill by hand, with a negative control; no box of 14A or 14D holds the story's words or the amount claimed (the
  *      terms are the parties' decision); with the side not known, none of the four places a party or the person's name.
+ *   16. Forms 1B and 1C (change of attendance method, and the objection), 11.2A (Request for Clerk's Order on Consent)
+ *      and 11.3A (Notice of Discontinued Claim), added 11 Dec 2026 (Lane B): each is in check 2's table (11.3A for a
+ *      person who starts the case); with a representative recorded, 1B's and 1C's "My name is" and "I am a" and 11.3A's
+ *      name and address at the foot are left to fill by hand, with a negative control; 11.2A ticks no order and no
+ *      statement, and 11.3A names no defendant it discontinues against, even with one defendant held (each is the
+ *      parties' decision); with the side not known, none of the four places a party or the person's name, or ticks a box.
  *
  * WHAT FAILURE THIS CATCHES: a saved official form with no map, a box filled from anything but the record, a party on the
  * wrong side of a form, or a map whose box names drifted from the PDF.
@@ -65,6 +71,10 @@ import { FORM_14A } from "../../src/lib/case-system/forms/maps/form14A";
 import { FORM_14B } from "../../src/lib/case-system/forms/maps/form14B";
 import { FORM_14C } from "../../src/lib/case-system/forms/maps/form14C";
 import { FORM_14D } from "../../src/lib/case-system/forms/maps/form14D";
+import { FORM_1B } from "../../src/lib/case-system/forms/maps/form1B";
+import { FORM_1C } from "../../src/lib/case-system/forms/maps/form1C";
+import { FORM_11_2A } from "../../src/lib/case-system/forms/maps/form11_2A";
+import { FORM_11_3A } from "../../src/lib/case-system/forms/maps/form11_3A";
 import { FORM_1A, additionalParties, form1ACopies } from "../../src/lib/case-system/forms/maps/form1A";
 import { FAMILY_FORM_8 } from "../../src/lib/case-system/forms/maps/familyForm8";
 import { FAMILY_FORM_10 } from "../../src/lib/case-system/forms/maps/familyForm10";
@@ -247,6 +257,35 @@ const EXPECTED_14D: Record<string, BoxValue> = {
   [`${P9B}#subform[2].plaintiff[0]`]: "Example Renovations Inc.; Pat Owner",
   [`${P9B}#subform[2].defendants[0]`]: "Test Avery Defendant; Second Defendant Ltd.",
 };
+/**
+ * Forms 1B and 1C for the same defence, 11.2A for the same case, and 11.3A for the person who starts the case (Lane B,
+ * 11 Dec 2026). Each holds the court and the parties, and the person's own name (and side, address and phone) where the
+ * form asks it. The hearing, the method asked for, the orders consented to, the defendants discontinued against, the
+ * reasons and every signature stay empty: they are the person's to decide and write.
+ */
+const EXPECTED_1B: Record<string, BoxValue> = {
+  "Plaintiff(s)": "Example Renovations Inc.; Pat Owner",
+  "Defendant(s)": "Test Avery Defendant; Second Defendant Ltd.",
+  "Name of requesting person": "Test Avery Defendant",
+  "Indicate plaintiff, defendant, or representative": "defendant",
+};
+const EXPECTED_1C: Record<string, BoxValue> = { ...EXPECTED_1B };
+const EXPECTED_11_2A: Record<string, BoxValue> = {
+  "Additional plaintiff(s) listed on attached Form 1A": true,
+  "Last name or name of company - Plaintiff": "Example Renovations Inc.",
+  "Address (street number, apt., unit) - Plaintiff": "50 Example Road", "City/Town - Plaintiff": "Ottawa", "Province - Plaintiff": "ON", "Phone number - Plaintiff": "613-555-0190", "Postal code - Plaintiff": "K2P 0A5", "Email address - Plaintiff": "office@example.com",
+  "Plaintiff's Representative": "Rowan Paralegal", "Law Society of Ontario Number - Plaintiff's Representative": "P99887", "Address (street number, apt., unit) - Plaintiff's Representative": "3 Rep Street", "City/Town - Plaintiff's Representative": "Ottawa", "Province - Plaintiff's Representative": "ON", "Phone number - Plaintiff's Representative": "613-555-0191", "Postal code - Plaintiff's Representative": "K2P 1B1", "Email address - Plaintiff's Representative": "rowan@example.com",
+  "Additional defendant(s) listed on attached Form 1A": true,
+  "Last name or name of company - Defendant": "Defendant", "First name - Defendant": "Test", "Second name - Defendant": "Avery", "Also known as - Defendant": "T. A. Defendant",
+  "Address (street number, apt., unit) - Defendant": "7 Sample Crescent", "City/Town  - Defendant": "Kingston", "Province - Defendant": "ON", "Phone number - Defendant": "613-555-0142", "Postal code  - Defendant": "K7L 1A1", "Email address - Defendant": "test.defendant@example.com",
+  "Name of party": "Test Avery Defendant",
+};
+const EXPECTED_11_3A: Record<string, BoxValue> = {
+  [`${P9B}pg1[0].plaintiff[0]`]: "Test Avery Defendant",
+  [`${P9B}pg1[0].defendants[0]`]: "Example Renovations Inc.",
+  [`${P9B}pg1[0].secondName[0]`]: "Test Avery Defendant",
+  [`${P9B}pg1[0].addr[0].addrlines[0]`]: "7 Sample Crescent, Kingston ON, K7L 1A1, 613-555-0142",
+};
 const EXPECTED_F8: Record<string, BoxValue> = {
   "Applicant(s) - Full legal name": "Test Person", "Applicant(s) - Address": "21 Example Avenue, Sudbury ON, P3A 1A1", "Applicant(s) - Phone & fax": "705-555-0101", "Applicant(s) - Email": "test.person@example.com",
   "Respondent(s) - Full legal name": "Test Rae Other", "Respondent(s) - Address": "44 Example Drive, Sudbury ON, P3B 2B2", "Respondent(s) - Phone & fax": "705-555-0144",
@@ -294,6 +333,10 @@ const CASES: { map: FormMapDefinition; record: Checkpoint; expected: Record<stri
   { map: FORM_14B, record: DEFENCE, expected: EXPECTED_14B, label: "Small Claims 14B, the same defence" },
   { map: FORM_14C, record: DEFENCE, expected: EXPECTED_14C, label: "Small Claims 14C, the same defence" },
   { map: FORM_14D, record: DEFENCE, expected: EXPECTED_14D, label: "Small Claims 14D, the same case" },
+  { map: FORM_1B, record: DEFENCE, expected: EXPECTED_1B, label: "Small Claims 1B, the same defence" },
+  { map: FORM_1C, record: DEFENCE, expected: EXPECTED_1C, label: "Small Claims 1C, the same defence" },
+  { map: FORM_11_2A, record: DEFENCE, expected: EXPECTED_11_2A, label: "Small Claims 11.2A, the same case (filed by the person defending)" },
+  { map: FORM_11_3A, record: STARTER, expected: EXPECTED_11_3A, label: "Small Claims 11.3A, the person starting the case against one company" },
   { map: FAMILY_FORM_8, record: FAMILY_APPLICANT, expected: EXPECTED_F8, label: "Family 8, the person applying (married, children)" },
   { map: FAMILY_FORM_10, record: FAMILY_RESPONDENT, expected: EXPECTED_F10, label: "Family 10, the person answering" },
   { map: FAMILY_FORM_13, record: FAMILY_RESPONDENT, expected: EXPECTED_F13, label: "Family 13, the person answering" },
@@ -637,6 +680,39 @@ async function main() {
       const values = pdfValues(fillForm(map, formContextOf(unknown)));
       for (const name of ["Example Renovations Inc.", "Test Avery Defendant", "Sample Crescent"]) assert.ok(!Object.values(values).some((value) => typeof value === "string" && value.includes(name)), `${map.id} holds ${name} with the side not known`);
       assert.ok(!Object.values(values).some((value) => value === true), `${map.id} ticks a box with the side not known`);
+    }
+  });
+
+  // 16. Forms 1B, 1C, 11.2A and 11.3A (Lane B, 11 Dec 2026).
+  const SIGNER_1B = ["Name of requesting person", "Indicate plaintiff, defendant, or representative"];
+  const SIGNER_11_3A = [`${P9B}pg1[0].secondName[0]`, `${P9B}pg1[0].addr[0].addrlines[0]`];
+  const starterWithRep = { ...STARTER, sections: { ...STARTER.sections, caseFile: { parties: { ...STARTER_PARTIES, list: STARTER_PARTIES.list.map((party) => (party.you ? { ...party, details: { ...party.details, repName: "Robin Agent" } } : party)) } } } } as Checkpoint;
+  await check("16. 1B, 1C and 11.3A: with a representative recorded for the person, \"My name is\", \"I am a\" and 11.3A's name and address at the foot are left to fill by hand (who signs is their choice)", () => {
+    for (const map of [FORM_1B, FORM_1C]) { const values = pdfValues(fillForm(map, formContextOf(withRep))); for (const box of SIGNER_1B) assert.ok(!(box in values), `${map.id} ${box} holds ${String(values[box])}`); }
+    const values = pdfValues(fillForm(FORM_11_3A, formContextOf(starterWithRep)));
+    for (const box of SIGNER_11_3A) assert.ok(!(box in values), `11.3A ${box} holds ${String(values[box])}`);
+  });
+  await check("16. negative control: without the representative, the same boxes fill", () => {
+    for (const map of [FORM_1B, FORM_1C]) { const values = pdfValues(fillForm(map, formContextOf(DEFENCE))); for (const box of SIGNER_1B) assert.ok(box in values, `${map.id} ${box} is empty`); }
+    const values = pdfValues(fillForm(FORM_11_3A, formContextOf(STARTER)));
+    for (const box of SIGNER_11_3A) assert.ok(box in values, `11.3A ${box} is empty`);
+  });
+  await check("16. 11.2A ticks no order and no statement (only the Form 1A ticks), and 11.3A names no defendant to discontinue against, with one defendant held (the parties' decision)", () => {
+    const ticked = Object.entries(pdfValues(fillForm(FORM_11_2A, formContextOf(DEFENCE)))).filter(([, value]) => value === true).map(([box]) => box);
+    assert.deepEqual(ticked.sort(), ["Additional defendant(s) listed on attached Form 1A", "Additional plaintiff(s) listed on attached Form 1A"]);
+    assert.equal(formContextOf(STARTER).defendants.length, 1);
+    const values = pdfValues(fillForm(FORM_11_3A, formContextOf(STARTER)));
+    const discontinued = Object.keys(values).filter((box) => box.includes("defendantList[0]") || box.endsWith("ck4[0]"));
+    assert.deepEqual(discontinued, []);
+  });
+  await check("16. 1B, 1C, 11.2A, 11.3A with the side not known: no party and not the person's name is filled, and nothing is ticked", () => {
+    for (const record of [DEFENCE, STARTER]) {
+      const unknown = { ...record, sections: { ...record.sections, situation: { record: { court: "small-claims" } } } } as Checkpoint;
+      for (const map of [FORM_1B, FORM_1C, FORM_11_2A, FORM_11_3A]) {
+        const values = pdfValues(fillForm(map, formContextOf(unknown)));
+        for (const name of ["Example Renovations Inc.", "Test Avery Defendant", "Sample Crescent", "defendant"]) assert.ok(!Object.values(values).some((value) => typeof value === "string" && value.includes(name)), `${map.id} holds ${name} with the side not known`);
+        assert.ok(!Object.values(values).some((value) => value === true), `${map.id} ticks a box with the side not known`);
+      }
     }
   });
 

@@ -320,6 +320,29 @@ recorded those are filled by hand (who signs is the person's choice). The offer 
 **Never filled by the site:** 14D's four signature blocks. Each party signs before a witness, and which block is whose
 is theirs to choose.
 
+## (i) Forms 1B, 1C, 11.2A and 11.3A (mapped 11 Dec 2026)
+
+The maps (`src/lib/case-system/forms/maps/form1B.ts`, `form1C.ts`, `form11_2A.ts`, `form11_3A.ts`) fill the court
+office, the parties by side, and the person's own name where the form asks it: on 1B and 1C also "I am a
+plaintiff/defendant" from their side; on 11.2A Plaintiff No. 1 and Defendant No. 1 with their details and the Form 1A
+ticks; on 11.3A the person's name, address and phone at the foot. With a representative recorded, 1B's, 1C's and
+11.3A's name and side are filled by hand (who signs is the person's choice).
+
+| Fact | Type | Forms | Question (the form's own words) | Where | Not sure? |
+|---|---|---|---|---|---|
+| `hearing.type`, `hearing.date` | the hearing's type and its date | 1B, 1C "The Court has scheduled a (Hearing type, e.g. trial, motion, etc.) on (Date of hearing)" | "Which hearing is this about: is it a trial, a motion or a conference, and what date is it on?" | The step where a hearing is scheduled (from the notice the court sent), either side | Yes (blank: filled by hand) |
+| `attendance.request` | for each person: who (the person, their representative or a witness), and the method (in person, by video conference, by telephone conference) | 1B "I request permission to attend the hearing" / "I request permission for (Name of person), who is a …" | "Who is asking to attend differently, and how would they attend: in person, by video conference or by telephone conference?" | Same step | No: the person's choice |
+| `attendance.consented` | yes / no | 1B "All parties have consented to this request" | "Have all the other parties agreed to this request?" | Same step | Yes (left unticked) |
+| `attendance.reasons` | the person's own words | 1B "Explain why this request is being made" | Not suggested from the story: the person writes their reasons (s. 4) | Not collected | — |
+| `attendance.objectedTo` | who filed the Form 1B, for whom, and the method asked for | 1C "A Request to Change Attendance Method (Form 1B) has been filed by (Name of party) requesting permission for (Name of each person …) to attend" | "Whose request are you objecting to, who is it for, and how did they ask to attend?" (from the Form 1B served) | The step after a Form 1B is served | No |
+| `attendance.objectionReasons` | the person's own words | 1C "I object to the Request for the following reasons" | Not suggested from the story (s. 4) | Not collected | — |
+| `consentOrder.relief` | which orders, and each one's details (defendants, matter, person to be examined, writs and garnishments with debtor, sheriff, bailiff or garnishee and instructions, amount of costs and who pays whom, claim or defence dates, parties added, deleted or substituted) | 11.2A "I request that the clerk make the following order(s) on the consent of all parties" | Not asked: what the parties agreed, ticked and written by them when they sign (s. 4) | Not collected | — |
+| `consentOrder.statements` | three yes / no | 11.2A "Each party has received a copy of this form." / "No party that would be affected by the order is under disability." / "This form has been signed and consented to by all parties …" | Ticked by hand, only if true, when every party has signed | Not collected | — |
+| `discontinued.defendants` | the defendants who did not file a defence that the claim is discontinued against | 11.3A "TAKE NOTICE that the plaintiff discontinues the claim against the following defendant(s) who did not file a defence" | "Which defendants are you discontinuing the claim against?" (a choice of the defendants in the record who did not file a defence) | The discontinue step, the person suing | No: the person's choice |
+
+**Never filled by the site:** 11.2A's consenting parties' and witnesses' names, dates and signatures (each signs; which
+block is whose is theirs to choose), and its disposition (the clerk's); 1B's disposition (the judge's).
+
 ## French in a narrow auto-sized box: one box measured smaller than pdf.js draws it (found 10 Dec 2026)
 
 Not a fact to collect: a defect found while mapping Form 15A, for the owner of `src/lib/case-system/forms/textFit.ts`.
