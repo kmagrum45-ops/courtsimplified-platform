@@ -13,7 +13,8 @@ import { refuseUnlessSignedIn } from "@/src/lib/supabase/serverAuth";
  * (forms/officialPdf.ts); the boxes come from the form's one map (forms/maps/).
  */
 import { NextResponse } from "next/server";
-import { FORM_COMPLETION_PAUSED, FORM_COMPLETION_PAUSED_MESSAGE } from "../../../../../src/lib/content-library/phaseScope";
+import { FORM_COMPLETION_PAUSED_MESSAGE } from "../../../../../src/lib/content-library/phaseScope";
+import { featureOnForRequest } from "../../../../../src/lib/case-system/policy/switchViewer";
 import { UUID_PATTERN } from "../../../../../src/lib/case-system/events/caseEventRequest";
 import { getAuthenticatedOwnedCase, getAuthenticatedUser } from "../../../../../src/lib/supabase/serverAuth";
 import { intakeCourtOfRow } from "../../../../../src/lib/case-system/caseFile/factSave";
@@ -29,7 +30,8 @@ const FILE_NAMES: Record<string, string> = { "small-claims/7A": "Form-7A-Plainti
 
 export async function POST(request: Request) {
   const refused = await refuseUnlessSignedIn(request); if (refused) return refused;
-  if (FORM_COMPLETION_PAUSED) return NextResponse.json({ error: FORM_COMPLETION_PAUSED_MESSAGE }, { status: 403 });
+  // Paused: the formCompletion switch (policy/switches.ts), decided for this request's signed-in viewer (switchViewer.ts).
+  if (!(await featureOnForRequest("formCompletion", request))) return NextResponse.json({ error: FORM_COMPLETION_PAUSED_MESSAGE }, { status: 403 });
   let body: Record<string, unknown>;
   try { body = JSON.parse(await request.text()) as Record<string, unknown>; } catch { return NextResponse.json({ error: "Invalid JSON." }, { status: 400 }); }
   const caseId = typeof body.caseId === "string" ? body.caseId : "";

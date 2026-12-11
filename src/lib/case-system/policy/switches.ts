@@ -10,7 +10,10 @@
  *     or "off";
  *   - reason: who decided the state, when, and why;
  *   - turnsOn: what the switch turns on, in plain words;
- *   - needs: the switches it depends on. A switch is on only when every switch it needs is on too.
+ *   - needs: the switches it depends on. A switch is on only when every switch it needs is on too;
+ *   - viewerAtEveryRead: present only when every reader passes the signed-in viewer. Only such a switch may be "owner";
+ *   - realUsersNeed: what real users need before they may have it ("a2i-approval", "zdr"). While it is on and that is
+ *     not met, the site's password gate must stay (test:a2i-scope part e).
  *
  * NOT SWITCHES, and nothing here can turn them off (owner, 11 Dec 2026): the safety check and halt; the "[NEEDS LICENSEE
  * REVIEW" placeholders, always hidden (content-library/outputGuard.ts); the grounding checks on AI answers; and CLAUDE.md
@@ -18,7 +21,7 @@
  *
  * How a page or route asks:
  *   - a route or server module: featureOn(name, { viewer }) -- with the signed-in user, when the route has one;
- *   - a page deciding whether to call a route: mayAskServer(name) -- the route then decides "owner" with the viewer;
+ *   - a page deciding whether to call a route: notSwitchedOff(name) -- the route then decides "owner" with the viewer;
  *   - a page showing something no route decides: shownWithoutServer(name) -- on only for "everyone".
  *
  * Pure TypeScript with no server-only import, so client components can import it. The owner list is read only on the
@@ -35,11 +38,28 @@ export type SwitchState = "everyone" | "owner" | "off";
 
 export const SWITCH_STATES: readonly SwitchState[] = ["everyone", "owner", "off"];
 
+/**
+ * What a switch needs before real users may have it (the password gate must stay while it is on and the need is not
+ * met; test:a2i-scope part e):
+ *   - "a2i-approval": the Law Society's A2I approval, recorded in a2iScope.ts (a needs-a2i-approval capability, and
+ *     strategy, which CLAUDE.md s. 3 keeps off for real users until A2I covers it);
+ *   - "zdr": OpenAI's written zero-data-retention confirmation, ZDR_CONFIRMED_AT in case-workspace/aiAnalysis.ts.
+ */
+export type RealUsersNeed = "a2i-approval" | "zdr";
+
 export type FeatureSwitch = {
   state: SwitchState;
   reason: string;
   turnsOn: string;
   needs?: readonly string[];
+  /**
+   * true only when every place that reads the switch passes the signed-in viewer (a route that has authenticated), so
+   * "owner" can work. A switch read where no viewer exists (a module-level constant, a deep isInScope call, a client
+   * display) leaves it out, and test:a2i-scope refuses "owner" for it: there "owner" would read as off for everyone,
+   * the owner included.
+   */
+  viewerAtEveryRead?: true;
+  realUsersNeed?: readonly RealUsersNeed[];
 };
 
 const BUILDING = "owner, 11 Dec 2026: everything on while building and testing";
@@ -81,18 +101,21 @@ export const FEATURE_SWITCHES = {
     reason: BUILDING,
     turnsOn: "The server writes follow-up questions from the law the research step read (retrieval/sourcedQuestions.ts).",
     needs: ["aiTextToUsers", "researchStep"],
+    viewerAtEveryRead: true,
   },
   assistantLaw: {
     state: "everyone",
     reason: BUILDING,
     turnsOn: "\"The law on your question\" in the Court Assistant: each question researched and answered with the provisions.",
     needs: ["appliedLaw", "researchStep"],
+    viewerAtEveryRead: true,
   },
   checkedAnswers: {
     state: "everyone",
     reason: BUILDING,
     turnsOn: "Plain answers to the person's question or story, each statement shown only once checked against the law.",
     needs: ["aiTextToUsers", "appliedLaw"],
+    viewerAtEveryRead: true,
   },
   strategy: {
     state: "everyone",
@@ -101,18 +124,22 @@ export const FEATURE_SWITCHES = {
       "Case strategy (CLAUDE.md s. 3): the strategy panel, and \"What the other side may raise\" on the results for the " +
       "person suing. Never a grade of the case.",
     needs: ["checkedAnswers"],
+    viewerAtEveryRead: true,
+    realUsersNeed: ["a2i-approval"],
   },
   caseUnderstanding: {
     state: "everyone",
     reason: BUILDING,
     turnsOn: "At the front door the AI reads the whole story, and every legal point it makes goes through the checked answer.",
     needs: ["checkedAnswers"],
+    viewerAtEveryRead: true,
   },
   caseReader: {
     state: "everyone",
     reason: BUILDING,
     turnsOn: "The AI reads the person's whole account and reports their side, events and dates, with checked quotes.",
     needs: ["aiTextToUsers"],
+    viewerAtEveryRead: true,
   },
   documentAnalysis: {
     state: "everyone",
@@ -120,11 +147,14 @@ export const FEATURE_SWITCHES = {
       `${BUILDING}. Recorded fact, not a gate: ZDR_CONFIRMED_AT (case-workspace/aiAnalysis.ts) is still null, so OpenAI ` +
       "has not confirmed in writing that zero data retention covers uploaded documents.",
     turnsOn: "Uploaded documents are sent to the AI for suggestions and for help with a court decision.",
+    viewerAtEveryRead: true,
+    realUsersNeed: ["zdr"],
   },
   formCompletion: {
     state: "everyone",
     reason: `${BUILDING}. Not an A2I approval (a2iScope.ts records none).`,
     turnsOn: "Official court forms filled from the case record, and drafts of claims and responding documents.",
+    realUsersNeed: ["a2i-approval"],
   },
 
   // ---- Courts open ----
@@ -149,21 +179,25 @@ export const FEATURE_SWITCHES = {
     state: "everyone",
     reason: `${BUILDING}. Not an A2I approval (a2iScope.ts records none).`,
     turnsOn: "Which kinds of claim the confirmed facts may raise, and what such a claim generally requires.",
+    realUsersNeed: ["a2i-approval"],
   },
   wordingHelp: {
     state: "everyone",
     reason: `${BUILDING}. Not an A2I approval (a2iScope.ts records none).`,
     turnsOn: "Draft wording for the reasons section of the person's court form, from their confirmed facts.",
+    realUsersNeed: ["a2i-approval"],
   },
   amountItemization: {
     state: "everyone",
     reason: `${BUILDING}. Not an A2I approval (a2iScope.ts records none).`,
     turnsOn: "The amount claimed built line by line from the person's own receipts, quotes and invoices.",
+    realUsersNeed: ["a2i-approval"],
   },
   caseSpecificDeadlines: {
     state: "everyone",
     reason: `${BUILDING}. Not an A2I approval (a2iScope.ts records none).`,
     turnsOn: "Deadlines counted from the person's own confirmed dates.",
+    realUsersNeed: ["a2i-approval"],
   },
   answerLegalQuestions: {
     state: "everyone",
@@ -171,6 +205,7 @@ export const FEATURE_SWITCHES = {
     turnsOn:
       "A question about what the law is goes on to the guidance instead of the fixed deflection; a request to judge the " +
       "case is still turned aside.",
+    realUsersNeed: ["a2i-approval"],
   },
 
   // ---- Held off by the owner ----
@@ -255,7 +290,7 @@ export function featureOn(name: FeatureName, opts: SwitchOptions = {}): boolean 
  * For a page deciding whether to call a route: true unless the switch, or one it needs, is "off". The route then decides
  * "owner" with the signed-in viewer.
  */
-export function mayAskServer(name: FeatureName, states?: SwitchStates): boolean {
+export function notSwitchedOff(name: FeatureName, states?: SwitchStates): boolean {
   if (!(name in FEATURE_SWITCHES)) return false;
   return chainOf(name).every((current) => {
     const state = stateOf(current, states);

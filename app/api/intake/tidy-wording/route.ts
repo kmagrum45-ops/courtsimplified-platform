@@ -64,7 +64,8 @@ async function postUnlabelled(request: NextRequest) {
   if (!isTidyBody(body)) {
     return NextResponse.json({ ok: false, error: "A valid request body is required." }, { status: 400 });
   }
-  if (!(await getAuthenticatedUser(request))) return NextResponse.json({ ok: false, error: "Sign in required for AI wording suggestions." }, { status: 401 });
+  const user = await getAuthenticatedUser(request);
+  if (!user) return NextResponse.json({ ok: false, error: "Sign in required for AI wording suggestions." }, { status: 401 });
 
   /*
    * The suggestion is model-written text shown to a user, so it honours the
@@ -73,7 +74,7 @@ async function postUnlabelled(request: NextRequest) {
    * suggestion that adds a legal term — and nothing applies until they pick it.
    */
   const apiKey = process.env.OPENAI_API_KEY;
-  if (!aiAnalysisTextToUsers() || !hasConfiguredServerAi() || !apiKey) {
+  if (!aiAnalysisTextToUsers(undefined, user) || !hasConfiguredServerAi() || !apiKey) {
     return NextResponse.json(
       { ok: false, error: "The spelling check is not available right now." },
       { status: 503 },

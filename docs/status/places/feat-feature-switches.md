@@ -106,6 +106,31 @@ it as off.
 ## Owner
 
 `src/lib/case-system/policy/switches.ts`: `FEATURE_SWITCHES` (each switch's state and reason) and `featureOn` (the one
-rule). Client pages use its `mayAskServer` (whether to ask a route) and `shownWithoutServer` (a display with no route).
+rule). Client pages use its `notSwitchedOff` (whether to ask a route) and `shownWithoutServer` (a display with no route).
 `OWNER_ACCOUNTS` (server only) is the owner account list. `scripts/verification/verifyA2iScope.ts` fails when any code
 reads a feature env var.
+
+## Review fixes (11 Dec)
+
+A separate reviewer's findings, each fixed in this branch. Every site file changed for them:
+
+- New: `src/lib/case-system/policy/switchViewer.ts` (the route-level helper: the signed-in viewer for a switch; "off"
+  answers before authenticating, "owner" checks the viewer); `app/api/switches/route.ts` (a tiny server-resolved read:
+  is a switch on for this viewer); `app/_components/useFeatureOn.ts` (the client hook: "everyone" at once, "off" never,
+  "owner" only after the server says so).
+- `src/lib/case-system/policy/switches.ts`: two marks per switch, `viewerAtEveryRead` (every reader passes the signed-in
+  viewer, so "owner" can work) and `realUsersNeed` ("a2i-approval" or "zdr": the password gate must stay while it is on).
+- Routes resolve the signed-in user before the switch and pass it as the viewer (a guest gets "off" for "owner"):
+  `app/api/case/strategy/route.ts`, `app/api/case/read/route.ts`, `app/api/assistant/law/route.ts`,
+  `app/api/intake/sourced-questions/route.ts`, `app/api/intake/tidy-wording/route.ts`, `app/api/law/explain/route.ts`,
+  `app/api/workspace/documents/analyse/route.ts`, `app/api/workspace/documents/decision-help/route.ts`,
+  `app/api/generate-form/route.ts`, `app/api/cases/forms/filled/route.ts`.
+- The strategy card shows only after the server says strategy is on for this viewer:
+  `app/builder/_components/IntelligenceOverviewPanel.tsx`, `app/_components/StrategyPanel.tsx`. The other
+  `notSwitchedOff` users were checked: `app/_components/HomeLocationGate.tsx` and `app/builder/page.tsx` call a route
+  that answers `skipped` when the switch is off for the viewer and show nothing new before it answers; unchanged.
+- Comments only: `app/builder/_components/ScopePreviewNotice.tsx` (the notice is for formCompletion, read as the file
+  stands).
+- `mayAskServer` renamed `notSwitchedOff` (test:one-decider read the name as a question-asking decider): `app/_components/HomeLocationGate.tsx`, `app/builder/page.tsx` and the files above.
+- `scripts/verification/verifySwitchOwnerRoutes.ts` (test:switch-owner-routes, in CI) runs the helper and the routes with a synthetic owner list.
+- No sentence a person sees changes.

@@ -204,7 +204,7 @@ async function main() {
   check("aiTextToUsers \"off\" turns it off too", !plainExplanationsEnabled({ ...ALL_EVERYONE, aiTextToUsers: "off" }));
 
   const route = read("app/api/law/explain/route.ts");
-  check("the route checks the switch", route.includes("plainExplanationsEnabled()"));
+  check("the route checks the switch, for the signed-in viewer", route.includes("plainExplanationsEnabled(undefined, user)"));
   check("the route accepts a corpus id, never text", /const ID = \/\^corpus:/.test(route) && !/body\)?\.text|\.text\b.*body/.test(route));
   const brain = read("src/lib/case-system/intelligence/courtSimplifiedBrain.ts");
   check("the analysis marks items explainable only when the switch is on", /explainable = plainExplanationsEnabled\(\)/.test(brain));

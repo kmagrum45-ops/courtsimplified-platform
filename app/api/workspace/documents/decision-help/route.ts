@@ -31,6 +31,8 @@ import { createClient } from "@supabase/supabase-js";
 
 import { readCaseRecord } from "@/src/lib/case-system/caseRecord";
 import { documentAnalysisEnabled } from "@/src/lib/case-workspace/aiAnalysis";
+import { notSwitchedOff } from "@/src/lib/case-system/policy/switches";
+import { switchViewerOf } from "@/src/lib/case-system/policy/switchViewer";
 import { COURT_DECISION_TYPE } from "@/src/lib/case-workspace/courtDecision";
 import { askDecisionHelp } from "@/src/lib/case-workspace/decisionHelp";
 import { extractDocumentText } from "@/src/lib/case-workspace/extractText";
@@ -128,8 +130,9 @@ async function postGuidance(req: NextRequest) {
 const confirmedPost = withConfirmedGuidance(postGuidance, {"currentAnalysis":true});
 
 async function postUnlabelled(req: NextRequest) {
-  // The ZDR switch refuses before the guidance gate authenticates or reads the case.
-  if (!documentAnalysisEnabled()) return NextResponse.json({ enabled: false });
+  // The documentAnalysis switch refuses before the guidance gate reads the case: "off" before anything about the request
+  // is read; "owner" after reading only the bearer token, to know whether this viewer is an owner account (switchViewer.ts).
+  if (!notSwitchedOff("documentAnalysis") || !documentAnalysisEnabled(undefined, await switchViewerOf(req))) return NextResponse.json({ enabled: false });
   return confirmedPost(req);
 }
 

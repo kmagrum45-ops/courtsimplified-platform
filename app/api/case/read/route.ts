@@ -9,6 +9,7 @@ import { caseWordsOfSavedCase, readCase } from "@/src/lib/case-system/intake/cas
 import type { CasePicture } from "@/src/lib/case-system/intake/caseReader";
 import { hasConfiguredServerAi } from "@/src/lib/case-system/intelligence/serverAiConfiguration";
 import { caseReaderEnabled } from "@/src/lib/content-library/phaseScope";
+import type { SwitchViewer } from "@/src/lib/case-system/policy/switches";
 import { getAuthenticatedOwnedCase, getAuthenticatedUser } from "@/src/lib/supabase/serverAuth";
 
 /**
@@ -26,9 +27,10 @@ export const maxDuration = 60;
 type OwnedCase = { master_result?: unknown; court_path?: string | null };
 
 type Dependencies = {
-  enabled: () => boolean;
+  /** The caseReader switch for this viewer (null: a guest). */
+  enabled: (viewer: SwitchViewer) => boolean;
   hasAi: () => boolean;
-  authenticate: (request: Request) => Promise<{ id: string } | null>;
+  authenticate: (request: Request) => Promise<{ id: string; email?: string | null } | null>;
   ownedCase: (request: Request, user: { id: string }, caseId: string) => Promise<OwnedCase | null>;
   read: (personsWords: string, transcript: string, caseId: string) => Promise<CasePicture>;
   /** Writes casePicture only, onto the case as it is NOW (the read takes seconds; the person may have saved since). */
@@ -49,9 +51,9 @@ function authenticatedClient(request: Request) {
 
 export function createCaseReadPost(overrides: Partial<Dependencies> = {}) {
   const deps: Dependencies = {
-    enabled: () => caseReaderEnabled(),
+    enabled: (viewer) => caseReaderEnabled(undefined, viewer),
     hasAi: hasConfiguredServerAi,
-    authenticate: async (request) => (await getAuthenticatedUser(request)) as { id: string } | null,
+    authenticate: async (request) => (await getAuthenticatedUser(request)) as { id: string; email?: string | null } | null,
     ownedCase: async (request, user, caseId) =>
       (await getAuthenticatedOwnedCase(request, user as never, caseId)) as OwnedCase | null,
     read: (personsWords, transcript, caseId) => readCase(personsWords, transcript, process.env.OPENAI_API_KEY ?? "", { caseId }),
@@ -67,7 +69,9 @@ export function createCaseReadPost(overrides: Partial<Dependencies> = {}) {
   };
 
   return async function caseReadPost(request: Request) {
-    if (!deps.enabled()) return NextResponse.json({ ok: true, picture: null, skipped: "off" });
+    // The signed-in user first, so "owner" is decided for this viewer (a guest: off). The token is all it reads.
+    const user = await deps.authenticate(request).catch(() => null);
+    if (!deps.enabled(user)) return NextResponse.json({ ok: true, picture: null, skipped: "off" });
     let body: Record<string, unknown>;
     try {
       body = (await request.json()) as Record<string, unknown>;
@@ -90,7 +94,6 @@ export function createCaseReadPost(overrides: Partial<Dependencies> = {}) {
     ) {
       return NextResponse.json({ ok: false, error: "A saved case is required." }, { status: 400 });
     }
-    const user = await deps.authenticate(request).catch(() => null);
     if (!user) return NextResponse.json({ ok: true, picture: null, skipped: "signed-out" });
     if (!deps.hasAi()) return NextResponse.json({ ok: true, picture: null, skipped: "no-ai" });
     const owned = await deps.ownedCase(request, user, caseId).catch(() => null);

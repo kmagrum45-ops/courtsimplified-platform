@@ -70,7 +70,7 @@ const SHARED: [string, string][] = [
   ["src/lib/content-library/publishedLibrary.ts", "The published library: the checked blocks a step page shows."],
   ["scripts/content/verifiedContentPipeline.ts", "The content pipeline: drafting, checking and publishing library blocks."],
   ["src/lib/case-system/caseRecord.ts", "The saved case read as facts (side, step, dates, amount) for the chat."],
-  ["src/lib/case-system/policy/switches.ts", "Every feature switch, in one file: each one's state (everyone, owner, off), reason and needs; featureOn, mayAskServer, shownWithoutServer."],
+  ["src/lib/case-system/policy/switches.ts", "Every feature switch, in one file: each one's state (everyone, owner, off), reason and needs; featureOn, notSwitchedOff, shownWithoutServer."],
 ];
 
 const SOURCE_DIRS = ["app", "src", "scripts", "tests"];

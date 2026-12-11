@@ -6,8 +6,11 @@
  * passes (delete its entry: the statement got truer), and on a listed name
  * that no longer runs.
  *
- * Listed 2026-10-29, as the code stood on main at aed6e63c; the switch causes
- * moved to policy/switches.ts on 11 Dec 2026 (every switch in one file). An entry is not
+ * Listed 2026-10-29, as the code stood on main at aed6e63c. SWITCH DOORS ARE
+ * NEVER LISTED (review, 11 Dec 2026): a door check (addDoor in the guard, e.g.
+ * A2I-a-strategy-off) is expected open while its switch in policy/switches.ts
+ * is on and closed while it is off, so turning a switch on or off never needs
+ * an edit here (CLAUDE.md s. 5). The guard fails if one is listed. An entry is not
  * an acceptance of the problem: it is the record of what the A2I application
  * says that the site does not yet do. Fix the cause, or reword the statement
  * in the application, then delete the entry.
@@ -22,20 +25,10 @@ export type A2iGuardKnown = {
 };
 
 export const A2I_GUARD_KNOWN: A2iGuardKnown[] = [
-  // (a) AI never writes legal content that reaches a user.
-  { check: "A2I-a-analysis-text-off", reason: "Model-written analysis sentences are shown to users: the aiTextToUsers switch is \"everyone\" (owner, 11 Dec 2026).", cause: "src/lib/case-system/policy/switches.ts:50" },
-  { check: "A2I-a-checked-answers-off", reason: "The checked answer has the model draft legal statements; those matched to the library are shown.", cause: "src/lib/case-system/policy/switches.ts:92" },
-  { check: "A2I-a-plain-explanations-off", reason: "Provision explanations are written by the AI (\"Written by AI and checked\").", cause: "src/lib/case-system/policy/switches.ts:62" },
-  { check: "A2I-a-case-understanding-off", reason: "The front-door card shows an AI summary, facts and 'where it stands'.", cause: "src/lib/case-system/policy/switches.ts:106" },
-  { check: "A2I-a-strategy-off", reason: "The strategy panel shows checked answers drafted by the model.", cause: "src/lib/case-system/policy/switches.ts:98" },
-  { check: "A2I-a-decision-help-off", reason: "Decision help writes a free explanation of an uploaded decision; it runs because the documentAnalysis switch is \"everyone\".", cause: "src/lib/case-system/policy/switches.ts:118" },
+  // (a) AI never writes legal content that reaches a user, and (b) court-form drafting is switched off: every check
+  // there is a switch door, never listed here (see the header).
 
-  // (b) Court-form drafting is switched off.
-  { check: "A2I-b-form-filling-paused", reason: "Official-form filling is open: the formCompletion switch is \"everyone\" (unpaused for live testing 2026-09-30).", cause: "src/lib/case-system/policy/switches.ts:125" },
-  { check: "A2I-b-drafting-scope-off", reason: "The formCompletion switch is \"everyone\" (no A2I approval recorded).", cause: "src/lib/case-system/policy/switches.ts:125" },
-
-  // (c) Case review is not offered today.
-  { check: "A2I-c-ai-review-off", reason: "The caseReviewGaps switch is \"everyone\" (an 'information' capability), so the case is sent to the model for review.", cause: "src/lib/case-system/policy/switches.ts:144; src/lib/case-system/caseReview/runCaseReview.ts:26" },
+  // (c) Case review is not offered today. (A2I-c-ai-review-off is a switch door.)
   { check: "A2I-c-panel-gated", reason: "CaseReviewPanel is rendered on the builder and the case page with no case-review switch around it.", cause: "app/builder/page.tsx:2622; app/cases/[id]/page.tsx:344" },
 
   // (d) Production stores no user data.
@@ -43,7 +36,6 @@ export const A2I_GUARD_KNOWN: A2iGuardKnown[] = [
   { check: "A2I-d-production-contents", reason: "Not checkable from code: what the production database holds needs a count(*) on the live project.", cause: "docs/ENVIRONMENT.md (last recorded 26 Sep: 2 accounts, 4 cases)" },
 
   // (e) Remaining questions come only from a fixed, reviewed set.
-  { check: "A2I-e-sourced-questions-off", reason: "Sourced questions are written by the model from the law it read, up to five a run.", cause: "src/lib/case-system/policy/switches.ts:80" },
   { check: "A2I-e-bank-reviewed", reason: "Not checkable from code: no review sign-off is recorded, and the site's notice says the content has not been reviewed by a licensed lawyer or paralegal.", cause: "app/_components/AiUseNotice.tsx" },
 
   // (f) Names are never sent to the AI.
@@ -72,7 +64,6 @@ export const A2I_GUARD_KNOWN: A2iGuardKnown[] = [
 
   // (j) Privileged/sealed scan before AI; document analysis off.
   { check: "A2I-j-marker-scan", reason: "The only document scan looks for SINs, cards and similar numbers, not privileged or sealed markers.", cause: "src/lib/case-workspace/personalDataScan.ts:240" },
-  { check: "A2I-j-document-analysis-off", reason: "The documentAnalysis switch is \"everyone\", although ZDR is not confirmed (ZDR_CONFIRMED_AT is null).", cause: "src/lib/case-system/policy/switches.ts:118" },
 
   // (k) Models pinned, storage off, Canadian residency.
   { check: "A2I-k-model-pinned", reason: "Both tiers use the alias gpt-6.1-sol, not a dated snapshot.", cause: "src/lib/case-system/aiModels.ts:64-65" },

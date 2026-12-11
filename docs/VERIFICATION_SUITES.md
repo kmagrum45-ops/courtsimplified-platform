@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-374 documented, 26 without a header.
+375 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -343,6 +343,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:story-pack-shards` | **THE STORY PACK'S PARTS RUN EXACTLY THE WHOLE PACK, EACH TEST ONCE (site owner, 2026-10-29).**<br>CI shares the story pack across machines (courtsimplified-story-pack.yml: a matrix of parts, each `--fully-parallel --shard=<part>/<parts>`). Checks, as properties: - the parts the workflow lists are 1..N, and every part runs `--shard=<part>/N` with that N; -  |
 | `npm run test:strategy` | **Case strategy follows its one switch, is sourced, and never grades a case.**<br>WHAT IT CATCHES (retrieval/strategy.ts, /api/case/strategy, 2026-10-08): - the strategy switch (policy/switches.ts; one switch since 11 Dec 2026 for the route, the panel and "What the other side may raise") not turning strategy off, or strategy staying on with |
 | `npm run test:suggestions-offered` | **A SUGGESTION IS OFFERED, NEVER PRE-TICKED, WITH THE ONE CONTROL (owner's Chrome check, 31 Oct).**<br>The owner's rule: a suggestion read from the person's story, or made by the site, is OFFERED, never pre-ticked, pre-selected or pre-filled, in all three courts. Everywhere it is offered with the same control, three choices since 14 Nov 2026 (Chrome check of #5 |
+| `npm run test:switch-owner-routes` | **A switch set to "owner" is on for an owner account and off for everyone else, at the routes (review, 11 Dec 2026:**<br>"owner" = an owner account list read on the server). |
 | `npm run test:tab-copy` | **THE TAB KEEPS ONLY WHAT IT HAS NOT SAVED, ONE COPY PER CASE (site owner, 3 Dec 2026: Phase 1 (b) of**<br>docs/status/one-record-audit.md on status/lane-a; Round 3, A1). |
 | `npm run test:testing-notice` | **THE YELLOW TESTING NOTICE'S WORDS (site owner, 2026-10-29). The notice**<br>(ScopePreviewNotice.tsx) no longer says the site is waiting for the Law Society of Ontario's Access to Innovation approval; it says what the owner set: the site was built by self-represented litigants, it uses AI governed by rules, and what it shows has not be |
 | `npm run test:tests-in-ci` | **EVERY TEST FILE IS RUN BY CI, OR SAYS WHY NOT (site owner, 6 Nov 2026).**<br>Found 6 Nov: fact-two-tabs.spec.ts (added in #543) failed on main and nobody knew, because no workflow ran it; three terminal suites added in #544 were missing from CI's list the same way. An audit that day found 108 test files no workflow run on a pull reques |

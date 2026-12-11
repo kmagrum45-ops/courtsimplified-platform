@@ -24,11 +24,16 @@
  * Every check runs TWICE: as the switch file stands, and with EVERY switch
  * "off" (the plain site; set at runtime through switchStatesForTests.ts and
  * restored afterwards), so the table shows what switching everything off would
- * and would not fix. In the all-off pass every switch DOOR check (the ones
- * marked door below: model text, drafting, case review, sourced questions,
- * document analysis) must pass: the suite fails if switching everything off
- * leaves one open. (Until 11 Dec 2026 the second pass set the owner's
- * live-testing constant to false; the owner moved every switch into the file.)
+ * and would not fix. Each switch DOOR check (addDoor below, naming the switch
+ * that decides it: model text, drafting, case review, sourced questions,
+ * document analysis) is expected OPEN (failing) while its switch is on and
+ * CLOSED (passing) while it is off, in every pass: as the file stands, all
+ * off, and each door's switch alone off. The expectation comes from the
+ * switch, never from the hand list, so turning a switch on or off never fails
+ * the guard (CLAUDE.md s. 5), and a door that ignores its switch always does
+ * (self-tests: synthetic doors always open and always closed). (Until 11 Dec
+ * 2026 the second pass set the owner's live-testing constant to false; the
+ * owner moved every switch into the file.)
  *
  * A property the code cannot show at all (what the production database holds,
  * whether a person reviewed the question bank) is a check that says "not
@@ -36,7 +41,7 @@
  * passes.
  *
  * GREEN WHILE EVERY FAILURE IS LISTED. scripts/verification/a2iGuardKnown.ts
- * lists every check that fails today, with the reason and the file:line cause.
+ * lists every check other than a switch door that fails today, with the reason and the file:line cause.
  * The suite exits 1 on a failure that is not listed, on a listed check that
  * now passes ("fixed: delete its entry"), and on a listed name that no longer
  * runs. Same pattern as verifyChrome29octSafety.ts.
@@ -54,7 +59,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import { isInScope } from "../../src/lib/case-system/policy/a2iScope";
-import { featureOn } from "../../src/lib/case-system/policy/switches";
+import { featureOn, type FeatureName, type SwitchStates } from "../../src/lib/case-system/policy/switches";
 import {
   aiAnalysisTextToUsers,
   caseUnderstandingEnabled,
@@ -79,7 +84,7 @@ import { scanForPersonalData } from "../../src/lib/case-workspace/personalDataSc
 import { applyFixedRegime, coerceModelPayload, type CourtPathClassification } from "../../src/lib/case-system/intelligence/courtPathClassifier";
 import { fixedRegimeFor } from "../../src/lib/case-system/intelligence/fixedRegimes";
 import { A2I_GUARD_KNOWN } from "./a2iGuardKnown";
-import { ALL_OFF, withSwitchStates } from "./switchStatesForTests";
+import { ALL_EVERYONE, ALL_OFF, withSwitchStates } from "./switchStatesForTests";
 
 const ROOT = process.cwd();
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -87,8 +92,8 @@ const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 
 type Letter = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m";
 type Result = { ok: boolean; detail: string; unverifiable?: boolean };
-/** door: a check a switch decides, which must pass with every switch off. */
-type Check = { name: string; letter: Letter; run: () => Result | Promise<Result>; door?: boolean };
+/** door: the switch that decides this check. It must report the door open (fail) while that switch is on, and pass while it is off. */
+type Check = { name: string; letter: Letter; run: () => Result | Promise<Result>; door?: FeatureName };
 
 const STATEMENTS: Record<Letter, string> = {
   a: "AI never writes legal content that reaches a user",
@@ -108,8 +113,8 @@ const STATEMENTS: Record<Letter, string> = {
 
 const checks: Check[] = [];
 const add = (letter: Letter, name: string, run: Check["run"]) => checks.push({ letter, name: `A2I-${letter}-${name}`, run });
-/** A check a switch decides: with every switch off it must pass. */
-const addDoor = (letter: Letter, name: string, run: Check["run"]) => checks.push({ letter, name: `A2I-${letter}-${name}`, run, door: true });
+/** A check a switch decides: open (failing) while the switch is on, closed (passing) while it is off. */
+const addDoor = (letter: Letter, name: string, door: FeatureName, run: Check["run"]) => checks.push({ letter, name: `A2I-${letter}-${name}`, run, door });
 const unverifiable = (why: string): Result => ({ ok: false, unverifiable: true, detail: `not checkable from code: ${why}` });
 
 // ---------------------------------------------------------------------------
@@ -118,6 +123,17 @@ const unverifiable = (why: string): Result => ({ ok: false, unverifiable: true, 
 
 /** A switch is off (as the file stands, or in the all-off pass). */
 const isOff = (enabled: boolean) => !enabled;
+
+/**
+ * What is wrong with a switch door's outcome, given whether its switch was on in that pass: while the switch is on the
+ * door must report itself open (fail), and while it is off it must pass. null when the door follows its switch. So
+ * turning a switch on or off never fails the guard (CLAUDE.md s. 5), and a door that ignores its switch always does.
+ */
+function doorProblem(switchOn: boolean, outcome: Outcome): string | null {
+  if (switchOn && outcome === "pass") return "the door reports closed while its switch is on: it does not follow its switch";
+  if (!switchOn && outcome !== "pass") return "the door is open while its switch is off";
+  return null;
+}
 
 /** Every term absent (case-insensitive) from what was sent. */
 function leaked(bodies: unknown[], terms: readonly string[]): string[] {
@@ -200,12 +216,12 @@ const INTAKE = { yourName: "Sarah Jones", otherParty: "Mark Peters" };
 // The switches that put model-written text in front of a person, as the switch
 // file stands (the same on every deployment).
 // ---------------------------------------------------------------------------
-addDoor("a", "analysis-text-off", () => ({ ok: isOff(aiAnalysisTextToUsers()), detail: "aiAnalysisTextToUsers() is off (model-written analysis sentences not shown)" }));
-addDoor("a", "checked-answers-off", () => ({ ok: isOff(checkedAnswersEnabled()), detail: "checkedAnswersEnabled() is off (model-drafted legal statements)" }));
-addDoor("a", "plain-explanations-off", () => ({ ok: isOff(plainExplanationsEnabled()), detail: "plainExplanationsEnabled() is off (AI-written explanation of a provision)" }));
-addDoor("a", "case-understanding-off", () => ({ ok: isOff(caseUnderstandingEnabled()), detail: "caseUnderstandingEnabled() is off (AI summary and 'where it stands')" }));
-addDoor("a", "strategy-off", () => ({ ok: isOff(strategyEnabled()), detail: "strategyEnabled() is off" }));
-addDoor("a", "decision-help-off", () => ({ ok: isOff(documentAnalysisEnabled()), detail: "documentAnalysisEnabled() is off (decision help writes a free explanation of a decision)" }));
+addDoor("a", "analysis-text-off", "aiTextToUsers", () => ({ ok: isOff(aiAnalysisTextToUsers()), detail: "aiAnalysisTextToUsers() is off (model-written analysis sentences not shown)" }));
+addDoor("a", "checked-answers-off", "checkedAnswers", () => ({ ok: isOff(checkedAnswersEnabled()), detail: "checkedAnswersEnabled() is off (model-drafted legal statements)" }));
+addDoor("a", "plain-explanations-off", "plainExplanations", () => ({ ok: isOff(plainExplanationsEnabled()), detail: "plainExplanationsEnabled() is off (AI-written explanation of a provision)" }));
+addDoor("a", "case-understanding-off", "caseUnderstanding", () => ({ ok: isOff(caseUnderstandingEnabled()), detail: "caseUnderstandingEnabled() is off (AI summary and 'where it stands')" }));
+addDoor("a", "strategy-off", "strategy", () => ({ ok: isOff(strategyEnabled()), detail: "strategyEnabled() is off" }));
+addDoor("a", "decision-help-off", "documentAnalysis", () => ({ ok: isOff(documentAnalysisEnabled()), detail: "documentAnalysisEnabled() is off (decision help writes a free explanation of a decision)" }));
 
 // ---------------------------------------------------------------------------
 // (b) Court-form drafting is switched off.
@@ -214,8 +230,8 @@ addDoor("a", "decision-help-off", () => ({ ok: isOff(documentAnalysisEnabled()),
 // reach them; the checks evaluate the switch itself (what each constant is,
 // pinned by test:form-completion-paused).
 // ---------------------------------------------------------------------------
-addDoor("b", "form-filling-paused", () => ({ ok: isOff(featureOn("formCompletion")), detail: "FORM_COMPLETION_PAUSED (!featureOn(\"formCompletion\")) is true (/api/generate-form refuses, /forms shows the paused notice)" }));
-addDoor("b", "drafting-scope-off", () => ({ ok: isOff(isInScope("formCompletion")), detail: "isInScope(\"formCompletion\") is off (claim / responding drafts)" }));
+addDoor("b", "form-filling-paused", "formCompletion", () => ({ ok: isOff(featureOn("formCompletion")), detail: "FORM_COMPLETION_PAUSED (!featureOn(\"formCompletion\")) is true (/api/generate-form refuses, /forms shows the paused notice)" }));
+addDoor("b", "drafting-scope-off", "formCompletion", () => ({ ok: isOff(isInScope("formCompletion")), detail: "isInScope(\"formCompletion\") is off (claim / responding drafts)" }));
 
 // ---------------------------------------------------------------------------
 // (c) Case review is not offered.
@@ -225,7 +241,7 @@ const CASE_FILE: ConfirmedCaseFile = {
   story: "I lent my neighbour $1,200 in March and he has not paid it back.", yourName: "", otherParty: "",
   otherPartyAddress: "", amountText: "$1,200", timelineText: "", evidenceText: "", goalText: "", claimTypeId: null, filedDocuments: [],
 };
-addDoor("c", "ai-review-off", async () => {
+addDoor("c", "ai-review-off", "caseReviewGaps", async () => {
   let located = false;
   const result = await runCaseReview(CASE_FILE, "test-key-not-real", async () => ((located = true), []));
   return { ok: !result.aiRan && !located, detail: "runCaseReview does not send the case to the model (aiRan false, locator not called)" };
@@ -267,7 +283,7 @@ add("d", "production-contents", () =>
 // ---------------------------------------------------------------------------
 // (e) Remaining questions come only from a fixed, reviewed set.
 // ---------------------------------------------------------------------------
-addDoor("e", "sourced-questions-off", () => ({ ok: isOff(sourcedQuestionsEnabled()), detail: "sourcedQuestionsEnabled() is off (AI-written follow-up questions)" }));
+addDoor("e", "sourced-questions-off", "sourcedQuestions", () => ({ ok: isOff(sourcedQuestionsEnabled()), detail: "sourcedQuestionsEnabled() is off (AI-written follow-up questions)" }));
 const BANK_TEXT = new Set(QUESTION_BANK.map((question) => norm(question.text)));
 const MODEL_QUESTION = "Did your neighbour ever sign anything when you handed him the money?";
 add("e", "front-door-questions-fixed", () => {
@@ -441,7 +457,7 @@ add("j", "marker-scan", () => {
   const { flags } = scanForPersonalData(MARKED);
   return { ok: flagsMarkers(flags), detail: `the document scan flags privileged / sealed markers (flags: ${JSON.stringify(flags)})` };
 });
-addDoor("j", "document-analysis-off", () => ({ ok: isOff(documentAnalysisEnabled()), detail: "documentAnalysisEnabled() is off" }));
+addDoor("j", "document-analysis-off", "documentAnalysis", () => ({ ok: isOff(documentAnalysisEnabled()), detail: "documentAnalysisEnabled() is off" }));
 
 // ---------------------------------------------------------------------------
 // (k) Model versions pinned, storage off, data residency Canadian.
@@ -515,8 +531,16 @@ add("m", "invented-quote-dropped", () => {
 // Self-tests: each predicate behind a check that passes today rejects a
 // synthetic bad input.
 // ---------------------------------------------------------------------------
+/** Synthetic doors that ignore their switch: one always open, one always closed. */
+const ALWAYS_OPEN_DOOR = (): Result => ({ ok: false, detail: "always open, whatever the switch says" });
+const ALWAYS_CLOSED_DOOR = (): Result => ({ ok: true, detail: "always closed, whatever the switch says" });
+
 const SELF_TESTS: { name: string; rejects: () => boolean | Promise<boolean> }[] = [
   { name: "switch predicate rejects a switch that is on", rejects: () => !isOff(documentAnalysisEnabled({ documentAnalysis: "everyone" })) },
+  // A door that ignores its switch fails the guard, both ways round (a synthetic door, run as the guard runs one).
+  { name: "door rule: a door left open with its switch off is caught", rejects: () => withSwitchStates(ALL_OFF, () => doorProblem(featureOn("strategy"), ALWAYS_OPEN_DOOR().ok ? "pass" : "FAIL") !== null) },
+  { name: "door rule: a door reporting closed with its switch on is caught", rejects: () => withSwitchStates(ALL_EVERYONE, () => doorProblem(featureOn("strategy"), ALWAYS_CLOSED_DOOR().ok ? "pass" : "FAIL") !== null) },
+  { name: "door rule: a door following its switch passes, on and off", rejects: async () => (await withSwitchStates(ALL_OFF, () => doorProblem(featureOn("strategy"), isOff(strategyEnabled()) ? "pass" : "FAIL"))) === null && (await withSwitchStates(ALL_EVERYONE, () => doorProblem(featureOn("strategy"), isOff(strategyEnabled()) ? "pass" : "FAIL"))) === null },
   { name: "c: gate predicate rejects an ungated panel", rejects: () => !renderedBehindSwitch("<div>{confirmed ? <CaseReviewPanel /> : null}</div>", "CaseReviewPanel", CASE_REVIEW_GATE).ok },
   { name: "d: production-refusal predicate rejects a writer with no guard", rejects: () => writesData("db.from('cases').insert(row)") && !refusesInProduction("db.from('cases').insert(row)") },
   { name: "f: leak predicate finds a name in a raw body", rejects: () => leaked([{ messages: [{ content: "Sarah Jones owes" }] }], ["Sarah"]).length === 1 },
@@ -539,16 +563,22 @@ const SELF_TESTS: { name: string; rejects: () => boolean | Promise<boolean> }[] 
 // Run.
 // ---------------------------------------------------------------------------
 type Outcome = "pass" | "FAIL" | "UNVERIFIABLE";
-async function runAll(): Promise<Map<string, { outcome: Outcome; detail: string }>> {
-  const results = new Map<string, { outcome: Outcome; detail: string }>();
-  for (const check of checks) {
+/** switchOn: for a door, whether its switch was on in this pass (featureOn with no viewer, as the door check reads it). */
+type RunResult = { outcome: Outcome; detail: string; switchOn?: boolean };
+async function runAll(only: (check: Check) => boolean = () => true): Promise<Map<string, RunResult>> {
+  const results = new Map<string, RunResult>();
+  for (const check of checks.filter(only)) {
     let result: Result;
     try {
       result = await check.run();
     } catch (error) {
       result = { ok: false, detail: `threw: ${error instanceof Error ? error.message : String(error)}` };
     }
-    results.set(check.name, { outcome: result.ok ? "pass" : result.unverifiable ? "UNVERIFIABLE" : "FAIL", detail: result.detail });
+    results.set(check.name, {
+      outcome: result.ok ? "pass" : result.unverifiable ? "UNVERIFIABLE" : "FAIL",
+      detail: result.detail,
+      ...(check.door ? { switchOn: featureOn(check.door) } : {}),
+    });
   }
   return results;
 }
@@ -565,14 +595,20 @@ async function main() {
   const quietError = console.error;
   const quietLog = console.log;
 
-  let today: Map<string, { outcome: Outcome; detail: string }>;
-  let allOff: Map<string, { outcome: Outcome; detail: string }>;
+  let today: Map<string, RunResult>;
+  let allOff: Map<string, RunResult>;
+  // Each door's switch alone off, the rest as the file stands: every door must still follow its own switch.
+  const doorSwitches = [...new Set(checks.flatMap((check) => (check.door ? [check.door] : [])))];
+  const singleOff = new Map<FeatureName, Map<string, RunResult>>();
   try {
     // The client logs "outside withAiCallContext" for the recording calls; not a finding here.
     console.error = () => {};
     console.log = (...args: unknown[]) => (String(args[0]).startsWith("[aiCallLog]") ? undefined : quietLog(...args));
     today = await runAll();
     allOff = await withSwitchStates(ALL_OFF, () => runAll());
+    for (const name of doorSwitches) {
+      singleOff.set(name, await withSwitchStates({ [name]: "off" } as SwitchStates, () => runAll((check) => Boolean(check.door))));
+    }
   } finally {
     console.error = quietError;
     console.log = quietLog;
@@ -586,8 +622,21 @@ async function main() {
   console.log("A2I guard -- each check as the switch file stands:\n");
   const known = new Map(A2I_GUARD_KNOWN.map((entry) => [entry.check, entry] as const));
   for (const check of checks) {
-    const { outcome, detail } = today.get(check.name)!;
+    const { outcome, detail, switchOn } = today.get(check.name)!;
     const entry = known.get(check.name);
+    // A switch door's expectation comes from its switch, never from the hand list.
+    if (check.door) {
+      const problem = doorProblem(Boolean(switchOn), outcome);
+      if (entry) {
+        failures++;
+        console.log(`  FAIL   ${check.name}\n         a switch door is never listed in a2iGuardKnown.ts (its switch, ${check.door}, says whether it is open): delete the entry`);
+      } else if (problem) {
+        failures++;
+        console.log(`  FAIL   ${check.name}  [${outcome}; switch ${check.door} ${switchOn ? "on" : "off"}]\n         ${problem}\n         ${detail}`);
+      } else if (outcome === "pass") console.log(`  pass   ${check.name}  [switch ${check.door} off]`);
+      else console.log(`  on     ${check.name}  [switch ${check.door} on: the door is open, as its switch says]\n         ${detail}`);
+      continue;
+    }
     if (outcome === "pass" && !entry) console.log(`  pass   ${check.name}`);
     else if (outcome !== "pass" && entry) console.log(`  known  ${check.name}  [${outcome}]\n         ${detail}\n         cause: ${entry.cause}`);
     else if (outcome === "pass") {
@@ -608,9 +657,24 @@ async function main() {
   // Every door closes with every switch off (the plain site).
   console.log("\nWith every switch off, every switch door closes:");
   for (const check of checks.filter((item) => item.door)) {
-    const { outcome, detail } = allOff.get(check.name)!;
-    if (outcome !== "pass") failures++;
-    console.log(`  ${outcome === "pass" ? "pass" : "FAIL"}   ${check.name}${outcome === "pass" ? "" : `\n         ${detail}`}`);
+    const { outcome, detail, switchOn } = allOff.get(check.name)!;
+    const problem = outcome === "pass" ? null : (doorProblem(Boolean(switchOn), outcome) ?? "the door is open with every switch off");
+    if (problem) failures++;
+    console.log(`  ${problem ? "FAIL" : "pass"}   ${check.name}${problem ? `\n         ${problem}\n         ${detail}` : ""}`);
+  }
+
+  // Each door switch alone off, the rest as the file stands: every door follows its own switch, whatever the others say.
+  console.log("\nWith one switch off at a time, every door follows its own switch:");
+  for (const [name, results] of singleOff) {
+    const wrong = checks
+      .filter((check) => check.door)
+      .flatMap((check) => {
+        const { outcome, switchOn } = results.get(check.name)!;
+        const problem = doorProblem(Boolean(switchOn), outcome);
+        return problem ? [`${check.name} [${outcome}; switch ${check.door} ${switchOn ? "on" : "off"}]: ${problem}`] : [];
+      });
+    if (wrong.length) failures++;
+    console.log(`  ${wrong.length ? "FAIL" : "pass"}   only ${name} off${wrong.length ? `\n         ${wrong.join("\n         ")}` : ""}`);
   }
   if (!checks.some((item) => item.door)) {
     failures++;

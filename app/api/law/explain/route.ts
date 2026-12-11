@@ -44,8 +44,9 @@ async function postUnlabelled(request: NextRequest) {
   if (typeof id !== "string" || !ID.test(id)) {
     return NextResponse.json({ ok: false, error: "A valid request body is required." }, { status: 400 });
   }
-  if (!(await getAuthenticatedUser(request))) return NextResponse.json({ ok: false, error: "Sign in required for AI explanations. The official source remains available." }, { status: 401 });
-  if (!plainExplanationsEnabled() || !hasConfiguredServerAi()) {
+  const user = await getAuthenticatedUser(request);
+  if (!user) return NextResponse.json({ ok: false, error: "Sign in required for AI explanations. The official source remains available." }, { status: 401 });
+  if (!plainExplanationsEnabled(undefined, user) || !hasConfiguredServerAi()) {
     return NextResponse.json({ ok: false, error: "Plain explanations are not available right now." }, { status: 503 });
   }
 

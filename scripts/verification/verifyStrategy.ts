@@ -48,7 +48,14 @@ async function main() {
   check("off with the strategy switch \"off\"", !strategyEnabled({ ...ALL_EVERYONE, strategy: "off" }));
   check("off when checked answers are off", !strategyEnabled({ ...ALL_EVERYONE, checkedAnswers: "off" }));
   const panel = readFileSync(path.join(ROOT, "app/_components/StrategyPanel.tsx"), "utf8");
-  check("the page hides it only with the strategy switch off", panel.includes('if (!mayAskServer("strategy")) return null;') && !/process\.env/.test(panel));
+  // Shown only once the switch is on for this visitor (useFeatureOn: "owner" waits for the server), on the panel and on
+  // the card around it (review, 11 Dec 2026: the card had shown to every visitor while "owner").
+  const card = readFileSync(path.join(ROOT, "app/builder/_components/IntelligenceOverviewPanel.tsx"), "utf8");
+  check(
+    "the page shows it, and its card, only when the strategy switch is on for this visitor",
+    panel.includes('const strategyOn = useFeatureOn("strategy");') && panel.includes("if (!strategyOn) return null;") && !/process\.env/.test(panel) &&
+      card.includes('const strategyOn = useFeatureOn("strategy");') && card.includes("{strategyOn && intake?.facts ? ("),
+  );
 
   console.log("\n2. Every seat, each forbidding any grading");
   for (const side of ["plaintiff", "defendant"] as const) {

@@ -175,7 +175,7 @@ async function main() {
   check("the panel offers the reader's dates", /datesFromPicture\(picture\)/.test(panel));
   const builder = readFileSync(path.join(ROOT, "app/builder/page.tsx"), "utf8");
   check("the builder's re-save keeps the picture", /"intakeAnswers", "casePicture"\]/.test(builder));
-  check("the builder asks for a reading unless the caseReader switch is off", /mayAskServer\("caseReader"\)/.test(builder));
+  check("the builder asks for a reading unless the caseReader switch is off", /notSwitchedOff\("caseReader"\)/.test(builder));
   // One save at a time (walkthrough 2026-10-09: overlapping saves of the same
   // case timed out in the database and stopped five runs).
   check(

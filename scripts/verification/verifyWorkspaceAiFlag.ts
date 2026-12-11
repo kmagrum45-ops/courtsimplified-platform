@@ -10,6 +10,10 @@
  *      that ZDR_CONFIRMED_AT is still null. (Until 11 Dec it was a two-key gate of an
  *      env var and ZDR_CONFIRMED_AT, bypassed since 2026-10-12 by owner live testing.)
  *
+ *   1b. Document analysis on (for everyone or the owner) while ZDR_CONFIRMED_AT is null
+ *      and the site's password gate is gone (review, 11 Dec 2026: allowed only behind
+ *      the gate; test:a2i-scope part e holds the same rule for every switch).
+ *
  *   2. Any code reading the retired AI_DOCUMENT_ANALYSIS_ENABLED variable at all.
  *
  *   3. A file name reaching a payload. `restraining-order-application.pdf` is a
@@ -51,7 +55,8 @@ import {
   subjectLineGate,
   validateAnalysis,
 } from "../../src/lib/case-workspace/aiAnalysis";
-import { FEATURE_SWITCHES } from "../../src/lib/case-system/policy/switches";
+import { FEATURE_SWITCHES, notSwitchedOff } from "../../src/lib/case-system/policy/switches";
+import { passwordGateFailsClosed } from "./verifyA2iScope";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 
@@ -117,6 +122,34 @@ console.log("");
   } else {
     fail("document analysis does not follow its switch", problems.join("\n"));
   }
+}
+
+// ---------------------------------------------------------------------------
+// 1b. Analysis on without ZDR only behind the password gate
+// ---------------------------------------------------------------------------
+
+/**
+ * Why document analysis may not be on as things stand: it is on (for everyone or the owner) while ZDR_CONFIRMED_AT is
+ * null and the site's password gate is gone. [] when it may.
+ */
+function zdrGateProblems(on: boolean, zdrConfirmedAt: string | null, middlewareSource: string): string[] {
+  if (!on || zdrConfirmedAt !== null) return [];
+  return passwordGateFailsClosed(middlewareSource)
+    ? []
+    : ["document analysis is on while ZDR_CONFIRMED_AT is null and the password gate is gone: uploaded documents would reach OpenAI from real users with no written zero-data-retention confirmation"];
+}
+
+{
+  const middleware = readFileSync(path.join(ROOT, "middleware.ts"), "utf8");
+  const selfTests =
+    zdrGateProblems(true, null, "export function middleware() {}").length === 1 &&
+    zdrGateProblems(true, null, "cookie cs_site_access; SITE_ACCESS_PASSWORD; Fails closed").length === 0 &&
+    zdrGateProblems(false, null, "export function middleware() {}").length === 0 &&
+    zdrGateProblems(true, "2027-01-01", "export function middleware() {}").length === 0;
+  const problems = zdrGateProblems(notSwitchedOff("documentAnalysis"), ZDR_CONFIRMED_AT, middleware);
+  if (!selfTests) fail("self-test: the ZDR gate rule does not catch analysis on, ZDR null and no password gate");
+  else if (problems.length) fail("document analysis is on without ZDR and without the password gate", problems.join("\n"));
+  else pass("document analysis on with ZDR_CONFIRMED_AT null only while the password gate fails closed (self-tests: a gateless middleware is caught)");
 }
 
 // ---------------------------------------------------------------------------
@@ -507,6 +540,29 @@ console.log("");
 // 6. The route refuses before it touches anything
 // ---------------------------------------------------------------------------
 
+/**
+ * The analyse route's POST, in order: "off" is refused before anything about the request is read (notSwitchedOff, before
+ * authentication); "owner" is decided with the signed-in viewer (switchViewerOf reads the bearer token only) before the
+ * confirmed-guidance gate (which reads the case) and before any document text. [] when the order holds.
+ */
+function routeOrderProblems(body: string): string[] {
+  const problems: string[] = [];
+  const offAt = body.indexOf('notSwitchedOff("documentAnalysis")');
+  const viewerGateAt = body.search(/documentAnalysisEnabled\(\s*undefined\s*,\s*[^)]*switchViewerOf\(|documentAnalysisEnabled\(\s*undefined\s*,\s*viewer\b/);
+  const authAt = body.search(/getAuthenticatedUser|switchViewerOf/);
+  const guidanceAt = body.indexOf("confirmedPost(");
+  const readAt = body.indexOf("workspace_document_text");
+  if (offAt < 0) problems.push('the route never refuses "off" with notSwitchedOff("documentAnalysis")');
+  if (viewerGateAt < 0) problems.push("the route never decides the switch with the signed-in viewer (documentAnalysisEnabled(undefined, viewer))");
+  if (offAt >= 0 && authAt >= 0 && offAt > authAt) problems.push('"off" is checked AFTER authentication, so a refusal has already done work');
+  for (const [label, at] of [["the confirmed-guidance gate (which reads the case)", guidanceAt], ["the document text is read", readAt]] as const) {
+    if (at < 0) continue;
+    if (offAt >= 0 && offAt > at) problems.push(`"off" is checked AFTER ${label}`);
+    if (viewerGateAt >= 0 && viewerGateAt > at) problems.push(`the switch is decided AFTER ${label}: a refusal that has already loaded the case has touched what it exists not to touch`);
+  }
+  return problems;
+}
+
 {
   const problems: string[] = [];
 
@@ -534,26 +590,17 @@ console.log("");
      * *** THE ORDER MATTERS AND IS ASSERTED ***
      *
      * A refusal that happens after a database read is a refusal that already touched the
-     * document. The flag check must come before authentication, the case lookup and any
-     * read — so its position in the function body is compared with theirs.
+     * document. "off" must be refused before authentication; "owner" is decided with the
+     * signed-in viewer (the bearer token only) before the confirmed-guidance gate reads the
+     * case and before any document text is read — so the positions in the function body
+     * are compared (routeOrderProblems above).
      */
-    const gateAt = body.indexOf("documentAnalysisEnabled()");
-    const authAt = body.indexOf("getAuthenticatedUser");
-    const readAt = body.indexOf("workspace_document_text");
-
-    if (gateAt < 0) {
-      problems.push("the route never calls documentAnalysisEnabled()");
-    } else {
-      if (authAt >= 0 && gateAt > authAt) {
-        problems.push("the flag is checked AFTER authentication, so a refusal has already done work");
-      }
-      if (readAt >= 0 && gateAt > readAt) {
-        problems.push(
-          "the flag is checked AFTER the document text is read — a refusal that has already " +
-            "loaded the document has touched exactly what it exists not to touch",
-        );
-      }
-    }
+    problems.push(...routeOrderProblems(body));
+    // The order rule, proven able to fail: a gate after the guidance gate, and an "off" check after authentication.
+    const lateGate = `export async function POST(req) {\n  const done = await confirmedPost(req);\n  if (!notSwitchedOff("documentAnalysis") || !documentAnalysisEnabled(undefined, await switchViewerOf(req))) return refuse();\n}`;
+    const lateOff = `export async function POST(req) {\n  const viewer = await switchViewerOf(req);\n  if (!notSwitchedOff("documentAnalysis") || !documentAnalysisEnabled(undefined, viewer)) return refuse();\n  return confirmedPost(req);\n}`;
+    if (routeOrderProblems(lateGate).length === 0) problems.push("self-test: a gate after the guidance gate was not caught");
+    if (routeOrderProblems(lateOff).length === 0) problems.push('self-test: an "off" check after authentication was not caught');
 
     // It must not reach for the env var itself.
     if (/process\.env\.AI_DOCUMENT_ANALYSIS_ENABLED/.test(body)) {
@@ -569,7 +616,7 @@ console.log("");
   }
 
   if (problems.length === 0) {
-    pass("the route checks the flag before authentication and before any document is read");
+    pass("the route refuses \"off\" before authentication, and decides \"owner\" with the viewer before the case or any document is read (self-tests: both wrong orders are caught)");
   } else {
     fail("the route does work before refusing", problems.join("\n"));
   }

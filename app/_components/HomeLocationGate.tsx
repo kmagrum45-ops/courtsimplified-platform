@@ -52,7 +52,7 @@ import SafetyHalt from "./SafetyHalt";
 import SafetyCheckUnavailable from "../builder/_components/SafetyCheckUnavailable";
 import { IMMEDIATE_DANGER_MESSAGE } from "../../src/lib/content-library/crisisMessages";
 import { loadNoticeStatus, noticeOutstandingNow, useNoticeOutstanding } from "./noticeStatus";
-import { mayAskServer } from "../../src/lib/case-system/policy/switches";
+import { notSwitchedOff } from "../../src/lib/case-system/policy/switches";
 
 /** The longest the person waits for the AI reading before the questions open from the story (item 2; usually 10 to 20 s). */
 const READING_LIMIT_MS = 90_000;
@@ -76,7 +76,7 @@ const SUGGESTION_CONFIDENCE_FLOOR = 0.6;
  * The caseUnderstanding switch (policy/switches.ts) decides whether to ask; the
  * route decides "owner" with the signed-in viewer.
  */
-const CASE_UNDERSTANDING_ON = mayAskServer("caseUnderstanding");
+const CASE_UNDERSTANDING_ON = notSwitchedOff("caseUnderstanding");
 
 type CourtPathSuggestion =
   | {

@@ -4,11 +4,12 @@ import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
  * Suggests what a document is, by sending its extracted text to a model.
  *
  * ############################################################################
- * ##  THIS ROUTE REFUSES TODAY AND WILL KEEP REFUSING.                      ##
- * ##  `documentAnalysisEnabled()` is false because `ZDR_CONFIRMED_AT` is    ##
- * ##  null: OpenAI has not confirmed that zero data retention and modified  ##
- * ##  abuse monitoring cover uploaded documents, and as of 2026-09-27 the   ##
- * ##  request has not been sent.                                           ##
+ * ##  THIS ROUTE RUNS ONLY WHILE THE documentAnalysis SWITCH IS ON.         ##
+ * ##  The switch (policy/switches.ts) is on for building and testing        ##
+ * ##  (owner, 11 Dec 2026) while `ZDR_CONFIRMED_AT` is still null: OpenAI   ##
+ * ##  has not confirmed that zero data retention and modified abuse         ##
+ * ##  monitoring cover uploaded documents. test:a2i-scope and               ##
+ * ##  test:workspace-ai-flag keep the site's password gate while it is so.  ##
  * ############################################################################
  *
  * *** WHY THE CODE EXISTS AT ALL IF IT CANNOT RUN ***
@@ -21,7 +22,9 @@ import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
  *
  * *** THE ORDER OF THE GUARDS IS DELIBERATE ***
  *
- * The flag is checked FIRST, before authentication, before the case lookup, before
+ * The switch is checked FIRST: "off" refuses before authentication, before the case
+ * lookup, before anything reads a document; "owner" needs the signed-in viewer, so it
+ * reads the bearer token (nothing else) and refuses before the case lookup and before
  * anything reads a document. A refusal that happens after a database read is a refusal
  * that already touched the data, and this route's whole purpose is not to touch it.
  *
@@ -50,6 +53,8 @@ import {
 } from "@/src/lib/case-workspace/aiAnalysis";
 import { withAiCallContext, recordAiValidation } from "@/src/lib/audit/aiCallLog";
 import { safeError } from "@/src/lib/logging/safeLog";
+import { notSwitchedOff } from "@/src/lib/case-system/policy/switches";
+import { switchViewerOf } from "@/src/lib/case-system/policy/switchViewer";
 
 export const runtime = "nodejs";
 
@@ -216,11 +221,12 @@ export async function POST(req: NextRequest) {
   /*
    * *** FIRST, BEFORE ANYTHING ELSE ***
    *
-   * Not after authentication, not after the case lookup — and not after the
-   * confirmed-guidance gate, which authenticates and reads the case. Nothing about
-   * this request is read until it is established that analysis may happen at all.
+   * Not after the case lookup — and not after the confirmed-guidance gate, which
+   * authenticates and reads the case. "off" refuses before anything about this request
+   * is read; "owner" reads only the bearer token, to know whether this viewer is an
+   * owner account (switchViewer.ts), before the case or any document is read.
    */
-  if (!documentAnalysisEnabled()) {
+  if (!notSwitchedOff("documentAnalysis") || !documentAnalysisEnabled(undefined, await switchViewerOf(req))) {
     return NextResponse.json({
       success: true,
       enabled: false,

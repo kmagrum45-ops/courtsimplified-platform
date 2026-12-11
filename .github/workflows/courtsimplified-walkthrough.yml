@@ -22,10 +22,6 @@ on:
         description: "tuning (the 20 cases) or held-back (the 10 finish-line cases in heldBackPersonas.ts, run only to measure)"
         required: false
         default: "tuning"
-      case_reader:
-        description: "Names the run's pass record only. The case reader follows the caseReader switch in src/lib/case-system/policy/switches.ts (on for everyone since 11 Dec 2026, as on the live site); this input no longer changes it"
-        required: false
-        default: "on"
       cap_per_share:
         description: "Hard cap, in US dollars, on each of the 5 shares' estimated OpenAI spend (the run stops calling the model at it). Blank = no cap"
         required: false
@@ -64,7 +60,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .ai-passed
-          key: ai-passed-walkthrough-${{ inputs.set }}-reader-${{ inputs.case_reader }}-${{ hashFiles('src/**', 'app/**', 'scripts/**', 'package-lock.json') }}
+          key: ai-passed-walkthrough-${{ inputs.set }}-${{ hashFiles('src/**', 'app/**', 'scripts/**', 'package-lock.json') }}
           lookup-only: true
       - id: decide
         run: |
@@ -194,7 +190,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .ai-passed
-          key: ai-passed-walkthrough-${{ inputs.set }}-reader-${{ inputs.case_reader }}-${{ hashFiles('src/**', 'app/**', 'scripts/**', 'package-lock.json') }}
+          key: ai-passed-walkthrough-${{ inputs.set }}-${{ hashFiles('src/**', 'app/**', 'scripts/**', 'package-lock.json') }}
 
   report:
     needs: walkthrough
@@ -269,4 +265,4 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .ai-passed
-          key: ai-passed-walkthrough-${{ inputs.set }}-reader-${{ inputs.case_reader }}-${{ hashFiles('src/**', 'app/**', 'scripts/**', 'package-lock.json') }}
+          key: ai-passed-walkthrough-${{ inputs.set }}-${{ hashFiles('src/**', 'app/**', 'scripts/**', 'package-lock.json') }}

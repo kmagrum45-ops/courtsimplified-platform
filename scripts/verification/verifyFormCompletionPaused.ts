@@ -7,8 +7,11 @@
  * until it gives guidance. That statement is only true if all three doors are
  * guarded:
  *
- *   1. /api/generate-form refuses BEFORE reading the request, so the pause
- *      cannot be bypassed by calling the route directly;
+ *   1. /api/generate-form refuses BEFORE reading the request body, so the pause
+ *      cannot be bypassed by calling the route directly (since the review of
+ *      11 Dec 2026 its first statement asks featureOnForRequest("formCompletion",
+ *      req), so "owner" is decided for the signed-in viewer; test:switch-owner-routes
+ *      runs that helper and /api/cases/forms/filled with a synthetic owner list);
  *   2. the /forms page renders the paused notice instead of the form tool;
  *   3. (the builder's Statement of Claim surface was removed 2 Dec 2026 with the
  *      old Small Claims screens, and its two checks with it);
@@ -63,7 +66,7 @@ console.log(`(today the switch is ${featureOn("formCompletion") ? "on: form comp
   const body = post.slice(post.indexOf("{") + 1).replace(/^\s*(\/\/[^\n]*\n\s*)*/, "");
   check(
     `route: the POST handler (${wrapped ?? "POST"}) refuses before doing anything else while paused`,
-    body.startsWith("if (FORM_COMPLETION_PAUSED)"),
+    /^if \(!\(await featureOnForRequest\("formCompletion", \w+\)\)\) \{/.test(body),
     body.slice(0, 80),
   );
   check("route: refusal is a 503 carrying the paused message", /FORM_COMPLETION_PAUSED_MESSAGE[^;]*status:\s*503/.test(post.slice(0, 400)));

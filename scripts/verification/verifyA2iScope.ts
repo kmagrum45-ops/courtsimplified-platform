@@ -14,7 +14,7 @@
  *   b. A switch in src/lib/case-system/policy/switches.ts whose state is not "everyone", "owner" or "off", or with no
  *      reason or no turnsOn sentence, or needing a switch that does not exist.
  *   c. featureOn not honouring a state: "off" off, "everyone" on, "owner" on only for an account in OWNER_ACCOUNTS
- *      (case-insensitive, and never in the browser), and every `needs` chain; the page helpers mayAskServer and
+ *      (case-insensitive, and never in the browser), and every `needs` chain; the page helpers notSwitchedOff and
  *      shownWithoutServer likewise.
  *   d. Something the owner said is NOT a switch put into the file (the safety check and halt, the grounding checks, the
  *      ban on grading a case, the "[NEEDS LICENSEE REVIEW" placeholders), and the output guard ever letting a
@@ -41,15 +41,18 @@ import {
   FEATURE_SWITCHES,
   SWITCH_STATES,
   featureOn,
-  mayAskServer,
+  notSwitchedOff,
   ownerAccounts,
   shownWithoutServer,
   type FeatureName,
   type FeatureSwitch,
+  type RealUsersNeed,
   type SwitchState,
   type SwitchStates,
 } from "../../src/lib/case-system/policy/switches";
+import { ZDR_CONFIRMED_AT } from "../../src/lib/case-workspace/aiAnalysis";
 import { checkUserContent } from "../../src/lib/content-library/outputGuard";
+import { allOffSource } from "../ci/switchesAllOff.mjs";
 import { ALL_EVERYONE, ALL_OFF, withSwitchStatesSync } from "./switchStatesForTests";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
@@ -72,7 +75,7 @@ function check(name: string, ok: boolean, detail?: string): void {
  * Each entry is an exact name or a prefix ending in "*", with why it is not a feature switch.
  */
 const ALLOWED: { pattern: string; why: string }[] = [
-  { pattern: "OPENAI_*", why: "the OpenAI key and endpoint settings (secret, URL)" },
+  { pattern: "OPENAI_API_KEY", why: "the OpenAI key (secret)" },
   { pattern: "NEXT_PUBLIC_SUPABASE_*", why: "the Supabase URL and public keys" },
   { pattern: "SUPABASE_*", why: "the Supabase service role key (secret)" },
   { pattern: "SITE_ACCESS_PASSWORD", why: "the site password (secret)" },
@@ -97,7 +100,10 @@ const ALLOWED: { pattern: string; why: string }[] = [
   { pattern: "AI_CALL_LOG", why: "where the AI audit log is written (a destination setting)" },
   { pattern: "AI_LIMIT_SALT", why: "the salt for hashing a visitor's address (secret)" },
   { pattern: "OWNER_ACCOUNTS", why: "the owner account list, read only by switches.ts on the server" },
-  { pattern: "COURTSIMPLIFIED_TEST_*", why: "test seams, each ignored on Vercel and in production" },
+  {
+    pattern: "COURTSIMPLIFIED_TEST_PLANTED_COGNITION",
+    why: "a test seam (courtSimplifiedBrain.ts), ignored on Vercel and under NODE_ENV=production",
+  },
 ];
 
 /** The feature variables retired on 11 Dec 2026: every name in the switches report. Zero reads, in any form. */
@@ -146,13 +152,50 @@ export type EnvRead = { name: string; line: number; kind: "direct" | "dynamic" |
 
 const lineAt = (source: string, index: number) => source.slice(0, index).split("\n").length;
 
+/** The local names one destructuring or import list gives `env` ("env", "env: e", "env as e"). */
+function envNamesIn(list: string): string[] {
+  return list
+    .split(",")
+    .map((part) => part.trim().match(/^env\s*(?:(?::|\bas\b)\s*([A-Za-z_$][\w$]*))?\s*(?:=.*)?$/))
+    .filter((match): match is RegExpMatchArray => Boolean(match))
+    .map((match) => match[1] ?? "env");
+}
+
+/**
+ * Every other way of reaching the environment rewritten as `process.env`, so the one scanner below reads them all:
+ * process["env"]; a module alias of process (import * as p / import p from "process" or "node:process", require);
+ * an alias of the env object (const e = process.env; const { env } = process; import { env } from "node:process").
+ * Never adds a line break, so line numbers hold.
+ */
+function asProcessEnv(source: string): string {
+  let out = source.replace(/\bprocess\s*\[\s*(["'`])env\1\s*\]/g, "process.env");
+  const moduleAliases = new Set<string>();
+  for (const match of out.matchAll(/import\s+(?:\*\s+as\s+)?([A-Za-z_$][\w$]*)\s+from\s+["'](?:node:)?process["']/g)) moduleAliases.add(match[1]);
+  for (const match of out.matchAll(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*require\(\s*["'](?:node:)?process["']\s*\)/g)) moduleAliases.add(match[1]);
+  moduleAliases.delete("process");
+  for (const alias of moduleAliases) {
+    out = out.replace(new RegExp(`(?<![\\w$.])${alias.replace(/\$/g, "\\$")}\\s*\\.\\s*env\\b`, "g"), "process.env");
+    out = out.replace(new RegExp(`(?<![\\w$.])${alias.replace(/\$/g, "\\$")}\\s*\\[\\s*(["'\`])env\\1\\s*\\]`, "g"), "process.env");
+  }
+  const envAliases = new Set<string>();
+  for (const match of out.matchAll(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*process\.env\b(?!\s*\??\.|\s*\[)/g)) envAliases.add(match[1]);
+  for (const match of out.matchAll(/(?:const|let|var)\s*\{([^{}]*)\}\s*=\s*process\b(?!\s*\??\.|\s*\[)/g)) envNamesIn(match[1]).forEach((name) => envAliases.add(name));
+  for (const match of out.matchAll(/import\s*\{([^{}]*)\}\s*from\s*["'](?:node:)?process["']/g)) envNamesIn(match[1]).forEach((name) => envAliases.add(name));
+  for (const alias of envAliases) {
+    out = out.replace(new RegExp(`(?<![\\w$.])${alias.replace(/\$/g, "\\$")}(?=\\s*\\??\\.\\s*[A-Za-z_$]|\\s*\\??\\.?\\[)`, "g"), "process.env");
+  }
+  return out;
+}
+
 /** Every environment read in one file's source. */
 export function envReads(rawSource: string): EnvRead[] {
-  const source = withoutComments(rawSource);
+  const source = asProcessEnv(withoutComments(rawSource));
   const reads: EnvRead[] = [];
   const add = (name: string, index: number, kind: EnvRead["kind"]) => reads.push({ name, line: lineAt(source, index), kind });
 
   for (const match of source.matchAll(/process\.env\??\.([A-Za-z_$][\w$]*)/g)) add(match[1], match.index ?? 0, "direct");
+  for (const match of source.matchAll(/Reflect\.get\(\s*process\.env\s*,\s*(["'`])([\w$]+)\1\s*\)/g)) add(match[2], match.index ?? 0, "direct");
+  for (const match of source.matchAll(/Reflect\.get\(\s*process\.env\s*,(?!\s*(["'`])[\w$]+\1\s*\))/g)) add("[dynamic]", match.index ?? 0, "dynamic");
   for (const match of source.matchAll(/process\.env\??\.?\[\s*(["'`])([\w$]+)\1\s*\]/g)) add(match[2], match.index ?? 0, "direct");
   for (const match of source.matchAll(/process\.env\??\.?\[(?!\s*(["'`])[\w$]+\1\s*\])/g)) add("[dynamic]", match.index ?? 0, "dynamic");
   for (const match of source.matchAll(/\{([^{}]*)\}\s*=\s*process\.env\b/g)) {
@@ -219,8 +262,16 @@ function siteFiles(): string[] {
   };
   walk("app");
   walk("src");
-  for (const entry of readdirSync(ROOT)) if (entry === "middleware.ts" || /^next\.config\./.test(entry)) out.push(entry);
+  for (const entry of readdirSync(ROOT)) if (isRootAppFile(entry)) out.push(entry);
   return out;
+}
+
+/**
+ * The files at the repository root that Next.js loads into the app: middleware (or its newer name, proxy),
+ * instrumentation (server and client) and next.config. playwright.config.ts and eslint.config.mjs are tooling, not the app.
+ */
+export function isRootAppFile(entry: string): boolean {
+  return /^(?:middleware|proxy|instrumentation|instrumentation-client)\.(?:ts|tsx|js|mjs|cjs)$/.test(entry) || /^next\.config\./.test(entry);
 }
 
 function checkEnvironmentReads(): void {
@@ -235,17 +286,39 @@ function checkEnvironmentReads(): void {
     ["env.CASE_READER on a passed process.env", `export function on(env = process.env) { return env.CASE_READER !== "off"; }`],
     ["a new feature variable", `export const on = process.env.NEXT_PUBLIC_SHINY_NEW_FEATURE === "on";`],
     ["deps.env.RESEARCH_STEP with no process.env in the file", `export const on = (deps: { env: Record<string, string> }) => deps.env.RESEARCH_STEP !== "off";`],
+    // Other ways of reaching the environment (review, 11 Dec 2026), each with a name that is NOT retired, so only the
+    // general scanner can catch it.
+    ["an alias: const e = process.env; e.X", `const e = process.env; export const on = e.SHINY_FEATURE === "on";`],
+    ["const { env } = process; env.X", `const { env } = process; export const on = env.SHINY_FEATURE === "on";`],
+    ["const { env: vars } = process; vars.X", `const { env: vars } = process; export const on = vars.SHINY_FEATURE === "on";`],
+    ['process["env"].X', `export const on = process["env"].SHINY_FEATURE === "on";`],
+    ['Reflect.get(process.env, "X")', `export const on = Reflect.get(process.env, "SHINY_FEATURE") === "on";`],
+    ['import { env } from "node:process"', `import { env } from "node:process"; export const on = env.SHINY_FEATURE === "on";`],
+    ['import { env } from "process"', `import { env } from "process"; export const on = env.SHINY_FEATURE === "on";`],
+    ['import { env as vars } from "node:process"', `import { env as vars } from "node:process"; export const on = vars.SHINY_FEATURE === "on";`],
+    ['import * as proc from "node:process"; proc.env.X', `import * as proc from "node:process"; export const on = proc.env.SHINY_FEATURE === "on";`],
+    ["an OPENAI_ name that is not the key", `export const on = process.env.OPENAI_SHINY_FEATURE === "on";`],
+    ["a COURTSIMPLIFIED_TEST_ name that is not the one seam", `export const on = process.env.COURTSIMPLIFIED_TEST_SHINY === "on";`],
   ];
   for (const [label, source] of synthetic) {
     const problems = forbiddenReads("app/synthetic.ts", source);
     check(`self-test: the scanner flags ${label}`, problems.length > 0, "not flagged");
   }
-  const clean = `const key = process.env.OPENAI_API_KEY; const url = process.env.NEXT_PUBLIC_SUPABASE_URL; // process.env.STRATEGY in a comment\n/* process.env.CASE_READER */ const owners = process.env.OWNER_ACCOUNTS;`;
-  check("self-test: the scanner passes secrets, keys and comments", forbiddenReads("app/synthetic.ts", clean).length === 0, forbiddenReads("app/synthetic.ts", clean).join("; "));
+  const clean = `const key = process.env.OPENAI_API_KEY; const url = process.env.NEXT_PUBLIC_SUPABASE_URL; // process.env.STRATEGY in a comment\n/* process.env.CASE_READER */ const owners = process.env.OWNER_ACCOUNTS;\nconst { env } = process; const model = env.AI_MODEL_DEEP; const node = Reflect.get(process.env, "NODE_ENV");`;
+  check("self-test: the scanner passes secrets, keys, AI settings and comments, in any form", forbiddenReads("app/synthetic.ts", clean).length === 0, forbiddenReads("app/synthetic.ts", clean).join("; "));
+  check(
+    "self-test: the root files Next.js loads are scanned (instrumentation, middleware, next.config), tooling is not",
+    ["instrumentation.ts", "instrumentation-client.ts", "middleware.ts", "proxy.ts", "next.config.ts"].every(isRootAppFile) &&
+      !["playwright.config.ts", "eslint.config.mjs", "postcss.config.mjs"].some(isRootAppFile),
+  );
 
   const files = siteFiles();
   const problems = files.flatMap((file) => forbiddenReads(file, readFileSync(path.join(ROOT, file), "utf8")));
-  check(`no file under app/, src/, middleware.ts or next.config.* reads a feature from the environment (${files.length} files)`, problems.length === 0, problems.join("\n      "));
+  check(
+    `no file under app/, src/ or the root files Next.js loads (${files.filter((file) => !file.includes("/")).join(", ")}) reads a feature from the environment (${files.length} files)`,
+    problems.length === 0,
+    problems.join("\n      "),
+  );
   const retired = files.flatMap((file) => retiredReads(readFileSync(path.join(ROOT, file), "utf8")).map((read) => `${file}:${read.line} ${read.name}`));
   check(`the ${RETIRED.length} retired feature variables have zero reads`, retired.length === 0, retired.join("\n      "));
   const names = new Set(files.flatMap((file) => envReads(readFileSync(path.join(ROOT, file), "utf8")).map((read) => read.name)));
@@ -278,6 +351,188 @@ function checkShape(): void {
   check("no switch needs itself through a chain", cycles.length === 0, cycles.map(([name]) => name).join(", "));
   const capabilitiesWithoutSwitch = (Object.keys(A2I_SCOPE) as ScopeKey[]).filter((key) => !(key in FEATURE_SWITCHES));
   check("every A2I capability has its switch, under the same name", capabilitiesWithoutSwitch.length === 0, capabilitiesWithoutSwitch.join(", "));
+
+  // Every state is a quoted literal on its own `state:` line, so the all-off run's rewrite (scripts/ci/switchesAllOff.mjs)
+  // reaches every switch. Proven on synthetic files that hide a state, then on the real file.
+  const synthetic = (body: string) => `export const FEATURE_SWITCHES = {\n${body}\n} as const;\n`;
+  const twoNames = ["first", "second"];
+  const good = synthetic(`  first: {\n    state: "everyone",\n    reason: R,\n  },\n  second: {\n    state: "off",\n  },`);
+  check("self-test: two literal state lines pass", stateLineProblems(good, twoNames).length === 0, stateLineProblems(good, twoNames).join("; "));
+  check(
+    "self-test: a state from a constant is caught",
+    stateLineProblems(synthetic(`  first: {\n    state: ON,\n  },\n  second: {\n    state: "off",\n  },`), twoNames).length > 0,
+  );
+  check(
+    "self-test: a state on the same line as other fields is caught",
+    stateLineProblems(synthetic(`  first: { state: "everyone", reason: R },\n  second: {\n    state: "off",\n  },`), twoNames).length > 0,
+  );
+  check(
+    "self-test: a switch with no state line is caught",
+    stateLineProblems(synthetic(`  first: {\n    ...BASE,\n  },\n  second: {\n    state: "off",\n  },`), twoNames).length > 0,
+  );
+  const real = readFileSync(path.join(ROOT, SWITCH_FILE), "utf8");
+  const realProblems = stateLineProblems(real, FEATURE_NAMES);
+  check(
+    `every switch's state is a quoted literal on its own state: line, and the all-off rewrite turns all ${FEATURE_NAMES.length} off`,
+    realProblems.length === 0,
+    realProblems.join("\n      "),
+  );
+}
+
+const SWITCH_FILE = "src/lib/case-system/policy/switches.ts";
+
+/** What stops scripts/ci/switchesAllOff.mjs from reaching every switch in this source: [] when nothing does. */
+export function stateLineProblems(source: string, names: readonly string[]): string[] {
+  const problems: string[] = [];
+  const block = source.slice(Math.max(0, source.indexOf("export const FEATURE_SWITCHES")));
+  const stateMentions = block.split("\n").filter((line) => /\bstate\s*:/.test(line));
+  const literal = stateMentions.filter((line) => /^\s*state:\s*"(?:everyone|owner|off)",?\s*$/.test(line));
+  const other = stateMentions.filter((line) => !literal.includes(line));
+  if (other.length) problems.push(`a state not written as a quoted literal on its own line: ${other.map((line) => line.trim()).join(" | ")}`);
+  if (literal.length !== names.length) problems.push(`${literal.length} state line(s) for ${names.length} switch(es)`);
+  const { after, left } = allOffSource(source) as { after: string; changed: number; left: string[] };
+  const off = after.split("\n").filter((line) => /^\s*state:\s*"off",?\s*$/.test(line)).length;
+  if (left.length) problems.push(`the all-off rewrite leaves: ${left.map((line) => line.trim()).join(" | ")}`);
+  if (off !== names.length) problems.push(`the all-off rewrite gives ${off} "off" line(s) for ${names.length} switch(es)`);
+  return problems;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// b2. "owner" only where every reader has the signed-in viewer
+// ---------------------------------------------------------------------------------------------------------------------
+
+/**
+ * Why a switch may not be "owner": it, or an on switch that needs it, is read somewhere with no viewer (no
+ * viewerAtEveryRead in switches.ts). There "owner" reads as off for everyone, the owner included. [] when none.
+ */
+export function ownerWithoutViewerProblems(switches: Record<string, FeatureSwitch>): string[] {
+  const problems: string[] = [];
+  const chain = (name: string, seen = new Set<string>()): Set<string> => {
+    if (seen.has(name) || !switches[name]) return seen;
+    seen.add(name);
+    for (const need of switches[name].needs ?? []) chain(need, seen);
+    return seen;
+  };
+  for (const [name, entry] of Object.entries(switches)) {
+    if (entry.state !== "owner") continue;
+    if (!entry.viewerAtEveryRead) problems.push(`${name} is "owner", but it is read where no signed-in viewer exists (no viewerAtEveryRead)`);
+    for (const [other, otherEntry] of Object.entries(switches)) {
+      if (other === name || otherEntry.state === "off" || otherEntry.viewerAtEveryRead) continue;
+      if (chain(other).has(name)) problems.push(`${name} is "owner", and ${other}, which needs it, is read where no signed-in viewer exists`);
+    }
+  }
+  return problems;
+}
+
+type CallSite = { file: string; line: number; call: string };
+
+/** The text of each top-level argument of the call whose "(" is at `open`. */
+function callArguments(source: string, open: number): string[] {
+  const args: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (let index = open; index < source.length; index += 1) {
+    const char = source[index];
+    if (char === "(" || char === "{" || char === "[") {
+      depth += 1;
+      if (depth === 1) continue;
+    } else if (char === ")" || char === "}" || char === "]") {
+      depth -= 1;
+      if (depth === 0) {
+        if (current.trim()) args.push(current.trim());
+        return args;
+      }
+    } else if (char === "," && depth === 1) {
+      args.push(current.trim());
+      current = "";
+      continue;
+    }
+    current += char;
+  }
+  return args;
+}
+
+/** The helpers that wrap one switch: `function name(...) { return featureOn("switch", ...` anywhere in the sources. */
+export function switchWrappers(sources: Record<string, string>): Map<string, string> {
+  const wrappers = new Map<string, string>();
+  for (const source of Object.values(sources)) {
+    for (const match of withoutComments(source).matchAll(/function\s+([A-Za-z_$][\w$]*)\s*\([^)]*\)[^{]*\{\s*return\s+featureOn\(\s*"(\w+)"/g)) {
+      wrappers.set(match[1], match[2]);
+    }
+  }
+  return wrappers;
+}
+
+/**
+ * Every read of a viewerAtEveryRead switch that passes no viewer: featureOn / isInScope / scopeIsPreviewOnly with the
+ * switch's name and no `viewer` in the options, or a wrapper (strategyEnabled and the like) called with fewer than two
+ * arguments (states, viewer). The page helpers (notSwitchedOff, shownWithoutServer, useFeatureOn) and
+ * featureOnForRequest are fine: they never decide "owner" without the server.
+ */
+export function readsWithoutViewer(sources: Record<string, string>, viewerSwitches: ReadonlySet<string>): CallSite[] {
+  const wrappers = switchWrappers(sources);
+  const found: CallSite[] = [];
+  for (const [file, raw] of Object.entries(sources)) {
+    const source = withoutComments(raw);
+    for (const match of source.matchAll(/(?<![\w$.])(featureOn|isInScope|scopeIsPreviewOnly)\s*\(\s*"(\w+)"/g)) {
+      if (!viewerSwitches.has(match[2])) continue;
+      const open = (match.index ?? 0) + match[0].indexOf("(");
+      const args = callArguments(source, open);
+      if (!/\bviewer\b/.test(args.slice(1).join(","))) found.push({ file, line: lineAt(source, match.index ?? 0), call: `${match[1]}("${match[2]}")` });
+    }
+    for (const [wrapper, name] of wrappers) {
+      if (!viewerSwitches.has(name)) continue;
+      for (const match of source.matchAll(new RegExp(`(?<![\\w$.])${wrapper}\\s*\\(`, "g"))) {
+        const before = source.slice(Math.max(0, (match.index ?? 0) - 10), match.index);
+        if (/function\s+$/.test(before)) continue;
+        const args = callArguments(source, (match.index ?? 0) + match[0].length - 1);
+        if (args.length < 2) found.push({ file, line: lineAt(source, match.index ?? 0), call: `${wrapper}(${args.join(", ")})` });
+      }
+    }
+  }
+  return found;
+}
+
+function checkOwnerNeedsViewer(): void {
+  console.log('\nb2. "owner" only for a switch whose every reader has the signed-in viewer');
+  const synthetic: Record<string, FeatureSwitch> = {
+    deepRead: { state: "owner", reason: "r", turnsOn: "t" },
+    routeRead: { state: "owner", reason: "r", turnsOn: "t", viewerAtEveryRead: true },
+  };
+  check(
+    'self-test: a synthetic switch read with no viewer, set to "owner", fails; one read only by routes passes',
+    ownerWithoutViewerProblems(synthetic).length === 1 && /deepRead/.test(ownerWithoutViewerProblems(synthetic)[0]),
+    ownerWithoutViewerProblems(synthetic).join("; "),
+  );
+  check(
+    'self-test: an "owner" switch needed by an on switch that is read with no viewer fails',
+    ownerWithoutViewerProblems({
+      routeRead: { state: "owner", reason: "r", turnsOn: "t", viewerAtEveryRead: true },
+      moduleConstant: { state: "everyone", reason: "r", turnsOn: "t", needs: ["routeRead"] },
+    }).length === 1,
+  );
+  const problems = ownerWithoutViewerProblems(FEATURE_SWITCHES as Record<string, FeatureSwitch>);
+  check('no switch is "owner" unless every place that reads it has the signed-in viewer', problems.length === 0, problems.join("\n      "));
+
+  // viewerAtEveryRead is true: every read of such a switch in app/ and src/ passes a viewer.
+  const viewerSwitches = new Set(FEATURE_NAMES.filter((name) => (FEATURE_SWITCHES[name] as FeatureSwitch).viewerAtEveryRead));
+  const fakeSources = {
+    "src/lib/content-library/phaseScope.ts": `export function strategyEnabled(states?: S, viewer?: V): boolean {\n  return featureOn("strategy", { states, viewer });\n}`,
+    "app/api/synthetic/route.ts": `const a = strategyEnabled();\nconst b = featureOn("strategy");\nconst c = isInScope("strategy", { states });\nconst d = strategyEnabled(undefined, user);\nconst e = featureOn("strategy", { viewer: user });`,
+  };
+  const fakeFound = readsWithoutViewer(fakeSources, new Set(["strategy"]));
+  check(
+    "self-test: a read with no viewer is found (wrapper with no arguments, featureOn and isInScope with no viewer); reads with one are not",
+    fakeFound.length === 3 && fakeFound.every((site) => site.file === "app/api/synthetic/route.ts" && site.line <= 3),
+    JSON.stringify(fakeFound),
+  );
+  const sources = Object.fromEntries(siteFiles().filter((file) => file !== SWITCH_FILE).map((file) => [file, readFileSync(path.join(ROOT, file), "utf8")]));
+  const unviewed = readsWithoutViewer(sources, viewerSwitches);
+  check(
+    `every read of a viewerAtEveryRead switch (${[...viewerSwitches].join(", ")}) passes the signed-in viewer`,
+    unviewed.length === 0,
+    unviewed.map((site) => `${site.file}:${site.line} ${site.call}`).join("\n      "),
+  );
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -316,12 +571,12 @@ function checkResolution(): void {
         if (featureOn(name, { states: with_(needName, "off") })) wrong.push(`${name}: on while ${need} is off`);
         if (featureOn(name, { states: with_(needName, "owner") })) wrong.push(`${name}: on while ${need} is "owner" and there is no viewer`);
         if (!featureOn(name, { states: with_(needName, "owner"), viewer: { email: OWNER } })) wrong.push(`${name}: off for the owner while ${need} is "owner"`);
-        if (mayAskServer(name, with_(needName, "off"))) wrong.push(`${name}: a page may ask while ${need} is off`);
+        if (notSwitchedOff(name, with_(needName, "off"))) wrong.push(`${name}: a page may ask while ${need} is off`);
         if (shownWithoutServer(name, with_(needName, "owner"))) wrong.push(`${name}: shown without a server while ${need} is "owner"`);
       }
-      if (mayAskServer(name, with_(name, "off"))) wrong.push(`${name}: a page may ask while it is off`);
-      if (!mayAskServer(name, with_(name, "owner"))) wrong.push(`${name}: a page may not ask while it is "owner" (the route decides)`);
-      if (!mayAskServer(name, ALL_EVERYONE)) wrong.push(`${name}: a page may not ask while it is "everyone"`);
+      if (notSwitchedOff(name, with_(name, "off"))) wrong.push(`${name}: a page may ask while it is off`);
+      if (!notSwitchedOff(name, with_(name, "owner"))) wrong.push(`${name}: a page may not ask while it is "owner" (the route decides)`);
+      if (!notSwitchedOff(name, ALL_EVERYONE)) wrong.push(`${name}: a page may not ask while it is "everyone"`);
       if (shownWithoutServer(name, with_(name, "owner"))) wrong.push(`${name}: shown without a server while "owner"`);
       if (!shownWithoutServer(name, ALL_EVERYONE)) wrong.push(`${name}: not shown without a server while "everyone"`);
     }
@@ -375,8 +630,29 @@ function checkNotSwitches(): void {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// e. A2I: an unapproved capability that is on stays behind the password gate and carries the testing notice
+// e. A2I: a switch real users may not have yet stays behind the password gate; unapproved capabilities carry the notice
 // ---------------------------------------------------------------------------------------------------------------------
+
+/** The site's password gate is there and fails closed (middleware.ts). */
+export function passwordGateFailsClosed(middlewareSource: string): boolean {
+  return middlewareSource.includes("cs_site_access") && /SITE_ACCESS_PASSWORD/.test(middlewareSource) && /[Ff]ails closed/.test(middlewareSource);
+}
+
+/**
+ * The switches that are on (for anyone) while something they need before real users may have them is not met
+ * (realUsersNeed in switches.ts), each with what is unmet. Any entry means the password gate must stay.
+ */
+export function gateNeededBy(
+  switches: Record<string, FeatureSwitch>,
+  isOn: (name: string) => boolean,
+  met: (need: RealUsersNeed, name: string) => boolean,
+): string[] {
+  return Object.entries(switches).flatMap(([name, entry]) => {
+    if (!isOn(name)) return [];
+    const unmet = (entry.realUsersNeed ?? []).filter((need) => !met(need, name));
+    return unmet.length ? [`${name} (${unmet.join(", ")})`] : [];
+  });
+}
 
 function checkA2i(): void {
   console.log("\ne. A2I capabilities");
@@ -386,14 +662,42 @@ function checkA2i(): void {
   };
   const keys = Object.keys(A2I_SCOPE) as ScopeKey[];
   const unapprovedTier = keys.filter((key) => A2I_SCOPE[key].tier === "needs-a2i-approval" && !approved(key));
-  // On for anyone: "everyone", or "owner" (mayAskServer: no switch in its chain is "off").
-  const unapprovedOn = unapprovedTier.filter((key) => mayAskServer(key));
-  console.log(`      on (for everyone or the owner) without an A2I approval today: ${unapprovedOn.join(", ") || "none"}`);
-  if (unapprovedOn.length) {
+  const met = (need: RealUsersNeed, name: string) =>
+    need === "zdr" ? ZDR_CONFIRMED_AT !== null : name in A2I_SCOPE && approved(name as ScopeKey);
+
+  // The marks the gate rule reads come from the file, and the file must carry them where the rules put them.
+  const marks = (name: string) => (FEATURE_SWITCHES as Record<string, FeatureSwitch>)[name]?.realUsersNeed ?? [];
+  const unmarked = keys.filter((key) => A2I_SCOPE[key].tier === "needs-a2i-approval" && !marks(key).includes("a2i-approval"));
+  check('every needs-a2i-approval capability\'s switch is marked realUsersNeed "a2i-approval"', unmarked.length === 0, unmarked.join(", "));
+  check('strategy is marked realUsersNeed "a2i-approval" (CLAUDE.md s. 3: off for real users until A2I covers it)', marks("strategy").includes("a2i-approval"));
+  check('documentAnalysis is marked realUsersNeed "zdr" (OpenAI\'s written zero-data-retention confirmation)', marks("documentAnalysis").includes("zdr"));
+
+  // The rule, proven able to fail on synthetic switches before it is applied to the real file.
+  const fake: Record<string, FeatureSwitch> = {
+    needsApproval: { state: "everyone", reason: "r", turnsOn: "t", realUsersNeed: ["a2i-approval"] },
+    needsZdr: { state: "owner", reason: "r", turnsOn: "t", realUsersNeed: ["zdr"] },
+    plain: { state: "everyone", reason: "r", turnsOn: "t" },
+  };
+  const fakeOn = (name: string) => fake[name].state !== "off";
+  check(
+    "self-test: an unmet need on a switch that is on (for everyone or the owner) asks for the gate; met needs and off switches do not",
+    gateNeededBy(fake, fakeOn, () => false).length === 2 &&
+      gateNeededBy(fake, fakeOn, () => true).length === 0 &&
+      gateNeededBy(fake, () => false, () => false).length === 0,
+  );
+  check("self-test: a middleware with no password gate is caught", !passwordGateFailsClosed("export function middleware() { return; }"));
+
+  const needingGate = gateNeededBy(FEATURE_SWITCHES as Record<string, FeatureSwitch>, (name) => notSwitchedOff(name as FeatureName), met);
+  console.log(`      on (for everyone or the owner) before real users may have it: ${needingGate.join(", ") || "none"}`);
+  check(
+    "self-test: with every switch off, nothing asks for the gate",
+    withSwitchStatesSync(ALL_OFF, () => gateNeededBy(FEATURE_SWITCHES as Record<string, FeatureSwitch>, (name) => notSwitchedOff(name as FeatureName), met).length === 0),
+  );
+  if (needingGate.length) {
     const middleware = readFileSync(path.join(ROOT, "middleware.ts"), "utf8");
     check(
-      "while an unapproved capability is on, the whole site is behind the password gate, which fails closed",
-      middleware.includes("cs_site_access") && /SITE_ACCESS_PASSWORD/.test(middleware) && /[Ff]ails closed/.test(middleware),
+      "while any switch real users may not have yet is on (A2I approval, ZDR, strategy), the whole site is behind the password gate, which fails closed",
+      passwordGateFailsClosed(middleware),
     );
     // The temporary Preview opening (2026-10-09) never opens Production. A property, not today's code: with the opening
     // removed, this still passes.
@@ -422,6 +726,7 @@ function checkA2i(): void {
 function main(): void {
   checkEnvironmentReads();
   checkShape();
+  checkOwnerNeedsViewer();
   checkResolution();
   checkNotSwitches();
   checkA2i();

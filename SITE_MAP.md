@@ -814,7 +814,7 @@ checked-answer engine or the published pipeline blocks.
 10. **Switches** (all in `src/lib/case-system/policy/switches.ts`, read through the helpers in `src/lib/content-library/phaseScope.ts`; see "Feature switches"):
     - `assistantLaw` turns the law lookup on or off (`assistantLawEnabled`). It also needs `appliedLaw` and `researchStep`.
     - `checkedAnswers` turns checked answers on or off. They also need `aiTextToUsers` and `appliedLaw`.
-    - `strategy` is one switch for the route, the strategy panel (`app/_components/StrategyPanel.tsx`, `mayAskServer`) and "What the other side may raise" for the person suing (`results/scResults.ts`, `shownWithoutServer`). It needs `checkedAnswers`.
+    - `strategy` is one switch for the route, the strategy panel (`app/_components/StrategyPanel.tsx`, `notSwitchedOff`) and "What the other side may raise" for the person suing (`results/scResults.ts`, `shownWithoutServer`). It needs `checkedAnswers`.
     - `documentAnalysis` controls document analysis (`src/lib/case-workspace/aiAnalysis.ts` `documentAnalysisEnabled`).
     - `PRACTICAL_GUIDANCE`: I found no reference to it anywhere in `src/` or `app/` (unsure whether it exists yet).
     - With no AI key, the law route answers `skipped: "off"`.
@@ -900,21 +900,31 @@ checked-answer engine or the published pipeline blocks.
   decided, when, why), what it turns on, and the switches it needs; and the one rule, `featureOn(name, { states, viewer })`:
   "everyone" on, "off" off, "owner" on only for an account in `OWNER_ACCOUNTS` (a server-only env var of emails, set by
   the owner on Vercel, never in the repository), then every switch it needs must be on too.
-- Pages use `mayAskServer` (ask a route unless the switch is "off"; the route decides "owner" with the signed-in viewer)
-  and `shownWithoutServer` (a display no route decides: on only for "everyone").
+- Pages use `notSwitchedOff` (ask a route unless the switch is "off"; the route decides "owner" with the signed-in viewer),
+  `shownWithoutServer` (a display no route decides: on only for "everyone"), and `useFeatureOn`
+  (`app/_components/useFeatureOn.ts`: "everyone" at once, "off" never, "owner" only once `GET /api/switches` says so
+  for the signed-in viewer; the "Case strategy (beta)" card).
+- Routes decide with the signed-in viewer: the routes built from injected dependencies (case/strategy, case/read,
+  assistant/law, intake/sourced-questions) authenticate first and pass the user; the rest call
+  `policy/switchViewer.ts` `featureOnForRequest` ("off" answers before reading anything; a guest is off for "owner").
+- Two marks per switch: `viewerAtEveryRead` (only such a switch may be "owner"; a module-level constant, a deep
+  `isInScope` or a client display has no viewer, where "owner" would read as off for the owner too) and `realUsersNeed`
+  ("a2i-approval", "zdr": while such a switch is on and the need is unmet, the password gate must stay).
 - READ BY: the helpers in `src/lib/content-library/phaseScope.ts` (`aiAnalysisTextToUsers`, `appliedLawEnabled`, ...
   `caseReaderEnabled`, `FORM_COMPLETION_PAUSED`, `AVAILABLE_PATHWAYS`), `policy/a2iScope.ts` (`isInScope` is
   `featureOn`; the A2I records keep tier and approval only), `policy/courtDocumentDrafting.ts`,
   `case-workspace/aiAnalysis.ts` (`documentAnalysisEnabled`), `content-library/licenseeReview.ts`
-  (`REQUIRE_APPROVED_CONTENT`), `results/scResults.ts`, `StrategyPanel.tsx`, `IntelligenceOverviewPanel.tsx`,
+  (`REQUIRE_APPROVED_CONTENT`), `results/scResults.ts`, `policy/switchViewer.ts`, `app/api/switches/route.ts`,
+  `useFeatureOn.ts` (`StrategyPanel.tsx`, `IntelligenceOverviewPanel.tsx`), the routes above,
   `HomeLocationGate.tsx`, `app/builder/page.tsx` (the case reader), `SourcedQuestions.tsx` (`AI_WRITTEN_QUESTIONS`).
 - No feature is read from the environment: the env keeps secrets, keys, platform facts and AI settings only.
-  `npm run test:a2i-scope` fails on any other `process.env` read under `app/`, `src/`, `middleware.ts` or `next.config.*`.
+  `npm run test:a2i-scope` fails on any other environment read, in any form, under `app/`, `src/` and the root files
+  Next.js loads (`middleware.ts`, `instrumentation.ts`, `next.config.*`).
 - NOT switches, whatever the file says: the safety check and halt, the "[NEEDS LICENSEE REVIEW" placeholders (always
   hidden, `outputGuard.ts`), the grounding checks, and the ban on grading a case (CLAUDE.md s. 4).
-- Owner state not resolved yet: only `/api/case/understand` passes the signed-in viewer; every other route checks its switch
-  before it knows who is asking, and module-level constants have no viewer, so "owner" reads as off there
-  (`docs/status/places/feat-feature-switches.md`).
+- `npm run test:a2i-scope` refuses "owner" for a switch without `viewerAtEveryRead`, and finds any read of a
+  `viewerAtEveryRead` switch that passes no viewer; `npm run test:switch-owner-routes` runs the routes with a synthetic
+  owner list.
 - Test runs build the file as committed; `courtsimplified-acceptance.yml` with `switches=all-off` sets every switch "off"
   first (`scripts/ci/switchesAllOff.mjs`).
 

@@ -163,6 +163,7 @@
     "test:crisis-numbers": "node --import tsx scripts/verification/verifyCrisisNumbers.ts",
     "test:overview-relevance": "node --import tsx scripts/verification/verifyOverviewRelevance.ts",
     "test:a2i-scope": "node --import tsx scripts/verification/verifyA2iScope.ts",
+    "test:switch-owner-routes": "node --import tsx scripts/verification/verifySwitchOwnerRoutes.ts",
     "test:a2i-guard": "node --import tsx scripts/verification/verifyA2iGuard.ts",
     "test:case-review": "node --import tsx scripts/verification/verifyCaseReview.ts",
     "test:select-questions": "node --import tsx scripts/verification/verifySelectQuestions.ts",

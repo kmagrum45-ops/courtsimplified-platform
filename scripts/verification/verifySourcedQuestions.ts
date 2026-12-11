@@ -249,7 +249,7 @@ function wiring() {
   check("model calls are audited", module.includes("withAiCallContext("));
   check("declared as a model call site", read("scripts/verification/verifyOutputGuard.ts").includes('"src/lib/case-system/retrieval/sourcedQuestions.ts"'));
   const routeSource = read("app/api/intake/sourced-questions/route.ts");
-  check("the route obeys the switch", routeSource.includes("sourcedQuestionsEnabled()"));
+  check("the route obeys the switch, for the signed-in viewer", routeSource.includes("sourcedQuestionsEnabled(undefined, viewer)") && routeSource.includes("deps.enabled(user)"));
   // A route that reads the index must have it packaged with it on Vercel
   // (next.config outputFileTracingIncludes); this one was missing before
   // release and would have found no index in production.
