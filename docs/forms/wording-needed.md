@@ -439,9 +439,12 @@ No new words. Every blank box reuses an existing reason from `FORM_BOX_WHY` (`cl
 
 ## 15. Forms 1B, 1C, 11.2A and 11.3A: the library's descriptions (added 11 Dec 2026)
 
-**Status: needs review. Nothing below is shown until approved;** the library keeps its current text
-(`src/lib/content-library/forms/formSummaries.json`) until then. Each draft gives both fields the owner set on 11 Dec
-2026: a **summary** (one sentence, at most 50 words, on lists and cards) and **details** (the why and when, at most 150
+**Status: APPROVED by the site owner, 11 Dec 2026** (reviewing Lane B report 5: "APPROVED as drafted"), and in the
+library as approved: each form's summary and details below are its `summary` and `details` in
+`src/lib/content-library/forms/formSummaries.json`, word for word (11.2A: the full version, with the 30-day condition and
+r. 11.1). Recorded in `docs/status/needs-review-wording.md` s. 6.
+
+*Before approval:* each draft gives both fields the owner set on 11 Dec 2026: a **summary** (one sentence, at most 50 words, on lists and cards) and **details** (the why and when, at most 150
 words, on "Read more" and the form's step card). Checked as `test:form-explanations` checks them (words, numbers in the
 sources, no advice or grading word) with a scratch copy of its rules, against the rules quoted from
 `docs/sources/corpus/oreg-258-98-small-claims-rules.txt`. No costs consequences (owner, 11 Dec 2026).
@@ -504,11 +507,9 @@ sources, no advice or grading word) with a scratch copy of its rules, against th
   The request is signed by all parties, including any party to be added, deleted or substituted, and states that each
   party has received a copy and that no party who would be affected by the order is under disability. If the clerk
   refuses, the clerk serves the request, with reasons, on all the parties."
-- **One thing to decide:** `test:form-explanations` checks every number against the rule index's quote for the form,
-  and the index quotes r. 11.2.01 (1) only up to "1." (`formRuleIndex.json`, built by
-  `scripts/forms/buildFormRuleIndex.ts`). So "30" and "11.1", both in the rule, would fail the check as the index
-  stands. Either the index quotes the whole of r. 11.2.01 (1) (outside Lane B's area), or the details leave out the
-  30-day condition and the rule number. Say which.
+- **Decided (owner, 11 Dec 2026):** the full version, and the rule index quotes each provision whole
+  (`scripts/forms/buildFormRuleIndex.ts`), so "30" and "11.1" are in 11.2A's own rule quote and pass
+  `test:form-explanations`.
 - **Sources:**
   - r. 11.2.01 (1): "The clerk shall, on the filing of a request for clerk's order on consent (Form 11.2A), make an
     order granting the relief sought, including costs, if the following conditions are satisfied: 1. The relief sought

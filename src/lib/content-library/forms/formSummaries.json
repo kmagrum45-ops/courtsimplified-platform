@@ -7,10 +7,12 @@
    "summary": "Lists the remaining debtors when a certificate of judgment, a writ of seizure and sale of personal property or of land, or a direction to enforce a writ of seizure and sale of personal property lacks space for all of them. It is attached to that form."
   },
   "1B": {
-   "summary": "Used by a party to ask to change how the party, their representative or a witness attends a step. The request sets out the party's reasons and is served and filed, with proof of service, at least 30 days before the hearing date."
+   "summary": "Used by a party to ask to change the method by which the party, their representative or a witness for the party attends a step, setting out the party's reasons.",
+   "details": "Used by a party to ask to change the method by which the party, their representative or a witness for the party attends a step, setting out the party's reasons. It is served on every other party and filed, with proof of service, at least 30 days before the hearing date. Attendance by telephone conference is permitted only for a terms of payment hearing, settlement conference, motion or trial management conference. Another party may object in Form 1C. The court may grant or reject the request, or direct that the step be conducted by a different method permitted for it."
   },
   "1C": {
-   "summary": "Used by a party to object to a request to change how someone attends a step. It is served and filed, with proof of service, no later than seven days after being served with the request."
+   "summary": "Used by a party to object to another party's request, in Form 1B, to change the method by which a party, their representative or a witness attends a step.",
+   "details": "Used by a party to object to another party's request, in Form 1B, to change the method by which a party, their representative or a witness attends a step. It is served on every other party and filed, with proof of service, no later than seven days after being served with the request. In deciding the request, the court considers any objection filed, the availability of telephone conference or video conference facilities, the effect of a hearing method on the court's ability to make findings, and whether a party, representative or witness is unable to attend by a method of attendance because of infirmity, illness or any other reason."
   },
   "4A": {
    "summary": "Filled in by a person acting as litigation guardian for someone under a disability. It states the nature of the disability, the guardian's relationship to that person, and that the guardian has no interest in the case against that person's interest."
@@ -47,10 +49,12 @@
    "details": "The judgment the clerk may sign against a defendant who has been noted in default, for a debt or a set amount of money, including interest if claimed. The plaintiff fills it in and files it to ask the clerk to sign it. The clerk serves it on all parties named in the claim by mail or email."
   },
   "11.2A": {
-   "summary": "Asks the clerk for an order on consent granting certain kinds of relief listed in the rules, such as setting aside a noting in default or dismissing an action. The request is signed by all parties. If refused, the clerk serves the request on all parties with reasons."
+   "summary": "Used to ask the clerk for an order, on the consent of all parties, granting relief of a kind the rules list, such as setting aside a noting in default or default judgment, or dismissing an action.",
+   "details": "Used to ask the clerk for an order, on the consent of all parties, granting relief the rules list: amending a claim or defence, or adding, deleting or substituting a party, less than 30 days before the originally scheduled trial date; setting aside the noting in default or default judgment against a party and any specified step to enforce the judgment not yet completed; restoring to the list a matter dismissed under rule 11.1; noting that payment has been made in full satisfaction of a judgment or terms of settlement; or dismissing an action. The request is signed by all parties, including any party to be added, deleted or substituted, and states that each party has received a copy and that no party who would be affected by the order is under disability. If the clerk refuses, the clerk serves the request, with reasons, on all the parties."
   },
   "11.3A": {
-   "summary": "Used by a plaintiff to discontinue (drop) their claim against a defendant who did not file a defence in time. The plaintiff serves it on all defendants who were served with the claim and files it with proof of service."
+   "summary": "Used by a plaintiff to discontinue their claim against a defendant who did not file a defence to all or part of the claim with the clerk within the prescribed time.",
+   "details": "Used by a plaintiff to discontinue their claim against a defendant who did not file a defence to all or part of the claim with the clerk within the prescribed time. It is served on all defendants who were served with the claim, and filed with proof of service. A claim may not be discontinued by or against a person under disability, except with leave of the court. The discontinuance is not a defence to a later action on the matter, unless an order granting leave to discontinue provides otherwise."
   },
   "13A": {
    "summary": "A list of the witnesses a party plans to call and of other people who know about the matters in dispute.",
