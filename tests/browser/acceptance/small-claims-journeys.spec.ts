@@ -832,7 +832,7 @@ test.describe.configure({ mode: "parallel" });
  */
 const AI_MODE = process.env.ACCEPTANCE_AI ?? "";
 const AI_DIR = process.env.ACCEPTANCE_AI_DIR ?? "";
-async function recordedReading(page: Page, key: string) {
+async function recordedReading(page: Page, key: string, address: string) {
   if (!AI_MODE) return;
   if (!AI_DIR) throw new Error("ACCEPTANCE_AI needs ACCEPTANCE_AI_DIR");
   let call = 0;
@@ -844,7 +844,8 @@ async function recordedReading(page: Page, key: string) {
       const kept = JSON.parse(fs.readFileSync(file, "utf8")) as { status: number; body: string };
       return intercepted.fulfill({ status: kept.status, contentType: "application/json", body: kept.body });
     }
-    const response = await intercepted.fetch({ timeout: 120_000 });
+    // This handler was added after ownVisitor's, so it runs first and ownVisitor's never sees this request: send the story's address here.
+    const response = await intercepted.fetch({ headers: { ...intercepted.request().headers(), "x-forwarded-for": address }, timeout: 120_000 });
     const body = await response.text();
     fs.mkdirSync(AI_DIR, { recursive: true });
     fs.writeFileSync(file, JSON.stringify({ status: response.status(), body }));
@@ -854,9 +855,36 @@ async function recordedReading(page: Page, key: string) {
 
 /** Same story, same questions (owner, 2 Dec 2026, item 1): LIVE_REPEAT=3 runs every story three times, each in its own account. */
 const REPEAT = Math.max(1, Number(process.env.LIVE_REPEAT || 1));
-for (let repeat = 1; repeat <= REPEAT; repeat += 1) for (const { journeys: group, route } of groups) {
-  test(`acceptance: Small Claims ${group.map((j) => `story ${j.id} (${j.name})`).join(" then ")}${route === "chat" ? "" : ` by "${route}"`}${REPEAT > 1 ? ` [run ${repeat}]` : ""}`, async ({ page }, info) => {
+/**
+ * Each story is its own visitor, as each real person is. The site allows 30 readings per visitor per clock hour
+ * (src/lib/security/aiRateLimit.ts VISITOR_LIMITS.understand), and a visitor is the address in x-forwarded-for. On the
+ * runner every story came from one address, so a full run (31 stories) that fell inside one clock hour had its 31st
+ * reading refused: story B1, the last to start, stalled at "Reading your story" in every such run on 11 Dec 2026
+ * (48825260485, 48838250190, 48842233770, 48843048827) and passed in the runs that crossed an hour (48796025281,
+ * 48807471193) and alone (48847849137). Each story (and each LIVE_REPEAT run of it) now sends its own address from the
+ * three documentation ranges of RFC 5737 (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24): 762 distinct addresses, then
+ * they repeat. On a Vercel preview the platform sets the header itself, so nothing changes there. Only the site's own
+ * /api/ requests carry it (never Supabase or other origins, where it would add a CORS preflight). Playwright runs the
+ * newest route handler first, so recordedReading (added later, for /api/case/understand) sets the address itself in
+ * record mode; replay never reaches the server.
+ */
+const DOCUMENTATION_RANGES = ["198.51.100", "203.0.113", "192.0.2"];
+const storyAddress = (index: number, repeat: number) => {
+  const n = (repeat - 1) * groups.length + index;
+  return `${DOCUMENTATION_RANGES[Math.floor(n / 254) % DOCUMENTATION_RANGES.length]}.${(n % 254) + 1}`;
+};
+async function ownVisitor(page: Page, baseURL: string | undefined, address: string) {
+  const origin = baseURL ? new URL(baseURL).origin : "";
+  await page.route(
+    (url) => Boolean(origin) && url.origin === origin && url.pathname.startsWith("/api/"),
+    (route) => route.fallback({ headers: { ...route.request().headers(), "x-forwarded-for": address } }),
+  );
+}
+for (let repeat = 1; repeat <= REPEAT; repeat += 1) for (const [groupIndex, { journeys: group, route }] of groups.entries()) {
+  test(`acceptance: Small Claims ${group.map((j) => `story ${j.id} (${j.name})`).join(" then ")}${route === "chat" ? "" : ` by "${route}"`}${REPEAT > 1 ? ` [run ${repeat}]` : ""}`, async ({ page, baseURL }, info) => {
     test.setTimeout(1_200_000 * group.length);
+    const address = storyAddress(groupIndex, repeat);
+    await ownVisitor(page, baseURL, address);
     const userId = await authenticateRealTestUser(page, { realCases: true });
     const runs: Run[] = [];
     // THE ASKED-TWICE COUNTER (site owner, Round 18, Job 4c): every question shown on every page this story visits is recorded by the
@@ -870,7 +898,7 @@ for (let repeat = 1; repeat <= REPEAT; repeat += 1) for (const { journeys: group
         runs.push(run);
         askedAt.set(journey.id, asked.length);
         // Each story's own recorded reading: story 8 before 8b's second route reads as story 8 always does.
-        await recordedReading(page, `${journey.id}-${STOP_AND_REVIEW.includes(journey.id) ? route : "chat"}`);
+        await recordedReading(page, `${journey.id}-${STOP_AND_REVIEW.includes(journey.id) ? route : "chat"}`, address);
         const finishStory = () => {
           const mine = [...asked.slice(askedAt.get(journey.id) ?? 0), ...run.answers] as typeof asked;
           // The facts the story itself states (the answer key's stated facts) are given before any page asks: a later question for one is a repeat.
