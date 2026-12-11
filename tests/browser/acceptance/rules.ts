@@ -770,3 +770,34 @@ const BUTTON_ONLY = /^(?:Yes|No|No, that's not right|I'm not sure|Change|Yes, th
 const BUTTON_LINE = /\bNo, that's not right\b|\nYes\n/;
 /** A new-flow review line: a label, what is held, and its Change or Add it control (page 2, CaseTogether.tsx). */
 export const REVIEW_LINE = /\n(?:Change|Add it)\s*$/;
+
+/**
+ * (D) ONE DEADLINE ON EVERY PAGE (round of 10 Dec 2026, item 1.1; site owner: "a check fails if any page (Overview, case page,
+ * dashboard, Timeline Deadlines, Case file, Forms) shows a different deadline value for the same case"). T1's header said "If
+ * August 15, 2026 is right, your deadline is August 15, 2028" while the Timeline's Deadlines said "No deadlines can be worked
+ * out yet". Read from the pages' own marks (data-deadline: the day; data-deadline-id: which deadline, where the page names it;
+ * the "If … is right" line's testid), never their wording. A page may show fewer deadlines than another (the header shows only
+ * the conditional one); what fails is a page saying there are none while another shows one, two "If … is right" days, or one
+ * deadline on two days.
+ */
+export type DeadlineMarks = { screen: string; shown: { day: string; id: string | null; ifRight: boolean }[]; saysNone: boolean };
+export function deadlineProblems(pages: DeadlineMarks[]): string[] {
+  const problems: string[] = [];
+  const showing = pages.filter((page) => page.shown.some((mark) => mark.day));
+  for (const page of pages.filter((each) => each.saysNone)) {
+    const others = showing.filter((other) => other.screen !== page.screen);
+    if (others.length) problems.push(`${page.screen} says no deadline can be worked out, while ${others.map((other) => `${other.screen} shows ${[...new Set(other.shown.map((mark) => mark.day))].join(", ")}`).join("; ")}`);
+  }
+  const daysOf = (pick: (mark: DeadlineMarks["shown"][number]) => boolean) => {
+    const seen = new Map<string, Set<string>>();
+    for (const page of pages) for (const mark of page.shown.filter(pick)) seen.set(mark.day, (seen.get(mark.day) ?? new Set()).add(page.screen));
+    return seen;
+  };
+  const ifRight = daysOf((mark) => mark.ifRight && Boolean(mark.day));
+  if (ifRight.size > 1) problems.push(`"If … is right" deadline on two days: ${[...ifRight].map(([day, screens]) => `${day} (${[...screens].join(", ")})`).join(" vs ")}`);
+  for (const id of new Set(pages.flatMap((page) => page.shown.map((mark) => mark.id).filter((each): each is string => Boolean(each))))) {
+    const days = daysOf((mark) => mark.id === id && Boolean(mark.day));
+    if (days.size > 1) problems.push(`${id} on two days: ${[...days].map(([day, screens]) => `${day} (${[...screens].join(", ")})`).join(" vs ")}`);
+  }
+  return problems;
+}

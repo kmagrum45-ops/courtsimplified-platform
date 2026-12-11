@@ -35,7 +35,7 @@ import path from "node:path";
 import { documentsOf, readCaseRecord, recordedDateAnswers, storedIntakeValues } from "../../src/lib/case-system/caseRecord";
 import { suggestApplicability } from "../../src/lib/case-system/forms/applicabilitySuggestions";
 import { stepNamedInStory, suggestedStageFor } from "../../src/lib/case-system/stage-map/suggestedStep";
-import { caseStepFor } from "../../src/lib/case-system/caseStep";
+import { caseStepFor, stepOfCase } from "../../src/lib/case-system/caseStep";
 import { practicalFor } from "../../src/lib/content-library/nextStepPractical";
 import { updateMasterResult } from "../../src/lib/case-system/updateCaseRecord";
 
@@ -326,12 +326,12 @@ const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 const builder = read("app/builder/page.tsx");
 check("the builder takes filing facts from where intakes write documents", /filingFactsFromDocuments\(documentsOf\(/.test(builder));
 check("a re-save keeps the Forms answers and the guided answers", /"formApplicability"/.test(builder) && /"intakeAnswers"/.test(builder));
-// Since 2026-10-13 (R5) the route takes its step from caseStepFor; the
-// property is that with no step chosen the confirmed stage still gives one.
+// Since 2026-10-13 (R5) the route takes its step from caseStepFor, and since the round of 10 Dec 2026, 1.1 through
+// stepOfCase, as the case header and dashboard; the property is that with no step chosen the confirmed stage still gives one.
 check(
   "the Deadlines view falls back to the step the confirmed stage points to",
-  /caseStepFor\(ownedCase\.master_result/.test(read("app/api/workspace/organisation/route.ts")) &&
-    caseStepFor({ position: { confirmedStage: "responding" }, intakeData: { extra: { yourRole: "Defendant" } } }, "small-claims", true) ===
+  /stepOfCase\(ownedCase\.master_result/.test(read("app/api/workspace/organisation/route.ts")) &&
+    stepOfCase({ position: { confirmedStage: "responding" }, intakeData: { extra: { yourRole: "Defendant" } } }, "small-claims") ===
       suggestedStageFor("small-claims", "responding", true, ""),
 );
 check("the case pages carry the record", /readCaseRecord\(/.test(read("app/cases/[id]/layout.tsx")));

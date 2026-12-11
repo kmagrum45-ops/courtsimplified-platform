@@ -648,7 +648,7 @@ export function NextStepCard({
     // passed box, with s. 89 (2) quoted.
     const line = deadlineLineFor(deadline, today);
     return (
-      <li key={`${deadline.what}-${deadline.date}`} data-testid="next-step-deadline">
+      <li key={`${deadline.what}-${deadline.date}`} data-testid="next-step-deadline" data-deadline={deadline.date} data-deadline-id={deadline.id}>
         <span className="font-semibold">{deadline.what}.</span> {line.statement ? courtWords(line.statement, court) : line.statement}
         {line.statement && line.passed ? <span className="font-semibold text-[#8a1c1c]"> That date has already passed.</span> : null}
         {line.closedDay ? (
@@ -1691,7 +1691,8 @@ export default function StageAnswerPanel({
   const waitingIds = file ? storyDateCandidates.filter((id) => storyDayWaiting(file, id)) : [];
   // The deadline such a day would give, said as conditional on the dates box (stepDeadlines.ts ifRightDeadline; site owner,
   // 9 Dec 2026, decision 1 after #715): the same count as the card's, over the person's dates with the story's outright days.
-  const ifRight = ifRightDeadline(stageId, file, dateAnswers);
+  // Through the card's own notice filter (its words and city), as every page (round of 10 Dec 2026, 1.1).
+  const ifRight = ifRightDeadline(stageId, file, dateAnswers, undefined, { words: userWords, city });
   const ifRightSaid = new Set<string>();
   // "Your case, together" for this case's court: page 2 for Small Claims, the builder's own for Civil and Family (review of
   // f35262c9: a civil card linked to the Small Claims builder).

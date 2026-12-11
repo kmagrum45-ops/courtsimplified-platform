@@ -35,7 +35,6 @@ export const WORK_SENDERS: { file: string; route: string }[] = [
   { file: "app/builder/_components/StageAnswerPanel.tsx", route: "/api/case/stage-answer" },
   { file: "app/builder/_components/TidyWordingReview.tsx", route: "/api/intake/tidy-wording" },
   { file: "app/builder/page.tsx", route: "/api/case/read" },
-  { file: "app/cases/[id]/case-file/page.tsx", route: "/api/case/stage-answer" },
   { file: "app/cases/_components/CourtDecisionPanel.tsx", route: "/api/workspace/documents/decision-help" },
   { file: "app/forms/FormsWorkspace.tsx", route: "/api/generate-form" },
   { file: "src/lib/case-system/intake/clientSafetyCheck.ts", route: "/api/intake/safety-check" },

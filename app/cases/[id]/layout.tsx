@@ -311,9 +311,9 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
                 {record.updated_at ? `Last updated ${formatDate(record.updated_at)}` : ""}
               </p>
               {/* A day the story writes outright, not yet confirmed: the deadline it would give, as conditional (site owner, 9 Dec
-                  2026, decision 1 after #715). Not on the Overview, whose step card says it, nor the case file page, whose
-                  Deadlines section says it: once per screen. */}
-              {pathname !== base && !pathname?.startsWith(`${base}/case-file`) ? (
+                  2026, decision 1 after #715). Not on the Overview, whose step card says it, nor the case file page or the
+                  Timeline, whose Deadlines say it (round of 10 Dec 2026, 1.1): once per screen. */}
+              {pathname !== base && !pathname?.startsWith(`${base}/case-file`) && !pathname?.startsWith(`${base}/timeline`) ? (
                 <IfRightDeadlineLine
                   found={caseIfRightDeadline(record.master_result, record.court_path, stepOfCase(record.master_result, home.courtPath) || null)}
                   href={togetherHref({ caseId: record.id, flowId: null }, record.court_path)}
