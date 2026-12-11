@@ -23,7 +23,7 @@
  * Pure: no I/O. The route that writes it is app/api/cases/position.
  */
 
-import { MONTH_NAMES_PATTERN, dateSpans, findDayMonthWithoutYear, firstWordedDate, mentionsDate, offeredDate } from "./dates";
+import { MONTH_NAMES_PATTERN, dateSpans, findDayMonthWithoutYear, firstStoryDay, firstWordedDate, mentionsDate, offeredDate } from "./dates";
 import { sentences as splitSentences } from "./sentences";
 import { SERVICE_RULES, type ServiceCourt, type ServiceMethod } from "./deadlines/serviceEffectiveDate";
 import {
@@ -782,8 +782,8 @@ function storyHintsForDates(story: string | null | undefined, now: Date = new Da
     const sentence = dated?.sentence ?? sentences.find((candidate) => cueMatches(cue, candidate));
     if (!sentence) continue;
     const dateText = dated?.date ?? "";
-    const worded = firstWordedDate(dateText);
-    const value = worded ? parseUserDate(worded.source) : null;
+    // The story's day with one reading, in numbers too (dates.ts firstStoryDay; story 15: "03/15/2026").
+    const value = firstStoryDay(dateText)?.iso ?? null;
     const assumed = value || !dateText ? null : assumedYearDate(dateText, now, isUpcomingDateQuestion(questionId));
     hints[questionId] = {
       quote: sentence.length > 240 ? `${sentence.slice(0, 237)}…` : sentence,
@@ -799,8 +799,8 @@ function storyHintsForDates(story: string | null | undefined, now: Date = new Da
   const happened = sentences.find((candidate) => /\b(?:this|it|that|all this)\s+(?:all\s+)?(?:happened|occurred|was)\b/i.test(candidate) && dateSpans(candidate).length > 0);
   if (happened) {
     const dateText = dateSpans(happened)[0]?.source ?? "";
-    const worded = firstWordedDate(dateText);
-    const value = worded ? parseUserDate(worded.source) : null;
+    // The story's day with one reading, in numbers too (dates.ts firstStoryDay; story 15: "03/15/2026").
+    const value = firstStoryDay(dateText)?.iso ?? null;
     const assumed = value || !dateText ? null : assumedYearDate(dateText, now, false);
     if (value || assumed) {
       const hint: StoryHint = { quote: happened.length > 240 ? `${happened.slice(0, 237)}…` : happened, value: value ?? assumed, ...(assumed ? { yearAssumed: true } : {}) };
@@ -830,8 +830,8 @@ function storyHintsForDates(story: string | null | undefined, now: Date = new Da
     .pop();
   if (servedLine) {
     const dateText = dateSpans(servedLine.slice(SERVED_LINE.trim().length))[0]?.source ?? "";
-    const worded = firstWordedDate(dateText);
-    const value = worded ? parseUserDate(worded.source) : null;
+    // The story's day with one reading, in numbers too (dates.ts firstStoryDay; story 15: "03/15/2026").
+    const value = firstStoryDay(dateText)?.iso ?? null;
     const assumed = value || !dateText ? null : assumedYearDate(dateText, now, false);
     hints["case-date-served-with-application"] = {
       quote: servedLine.length > 240 ? `${servedLine.slice(0, 237)}…` : servedLine,
@@ -854,8 +854,8 @@ function storyHintsForDates(story: string | null | undefined, now: Date = new Da
  */
 export function dateInSentence(sentence: string | null | undefined): { raw: string; iso: string | null } | null {
   if (!sentence) return null;
-  const worded = firstWordedDate(sentence);
-  if (worded) return { raw: worded.source, iso: parseUserDate(worded.source) };
+  const worded = firstStoryDay(sentence);
+  if (worded) return { raw: worded.source, iso: worded.iso };
   const partial = findDayMonthWithoutYear(sentence).find((date) => !date.numeric);
   if (partial) return { raw: partial.source, iso: null };
   const monthYear = monthAndYearIn(sentence);

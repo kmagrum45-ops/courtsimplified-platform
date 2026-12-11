@@ -13,6 +13,11 @@
  * after a reload, the same story and the same questions (the story was saved). Each page is screenshotted;
  * <output>/reading-fails-<mode>.md has one row per page: what was seen, PASS or FAIL.
  *
+ * STORY 15 (site owner, 11 Dec 2026: "not a flake to accept ... Add story 15's case to the live check"): the AI reading
+ * missed "03/15/2026" once and the step page asked the date again. Here its story is read with the reading forced to fail
+ * (error), so only the rules backup reads it: a date in numbers with one reading (dates.ts oneReadingDay) is read, so page
+ * 1 asks no question for "when it happened" and shows March 15, 2026; after a reload, the same. <output>/reading-fails-story15.md.
+ *
  * WHAT FAILURE THIS CATCHES: a person whose reading failed left on page 1 with "Your update did not finish ... try again",
  * or with nothing at all (the time-out path returned with no questions), and a story lost on reload.
  *
@@ -31,6 +36,7 @@ test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTi
   ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
 
 const STORY = journeysOf(fs.readFileSync(path.join(process.cwd(), DOC), "utf8")).find((journey) => journey.id === "1")!;
+const STORY15 = journeysOf(fs.readFileSync(path.join(process.cwd(), DOC), "utf8")).find((journey) => journey.id === "15")!;
 const ERROR = /did not finish|could not be processed|something went wrong|application error|please try again/i;
 
 async function shot(page: Page, outDir: string, mode: string, n: number, name: string, problems: string[], rows: string[]) {
@@ -93,3 +99,43 @@ for (const mode of ["error", "slow"] as const) {
     expect(failed, `the reading fails (${mode}): no error, no blank page, no lost story`).toEqual([]);
   });
 }
+
+// Story 15, read by the rules backup alone: its date in numbers ("03/15/2026", one reading) is never asked.
+test("the reading fails live: story 15's date in numbers is read, never asked", async ({ page }, info) => {
+  test.setTimeout(600_000);
+  const outDir = info.outputPath("");
+  fs.mkdirSync(outDir, { recursive: true });
+  const rows: string[] = [];
+  const failed: string[] = [];
+  const userId = await authenticateRealTestUser(page, { realCases: true });
+  await page.route("**/api/case/understand", (route) => route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ ok: false, error: "forced failure (test)" }) }));
+  try {
+    await page.goto("/?path=small-claims");
+    await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
+    await page.getByLabel("City or municipality").fill(STORY15.city);
+    await page.getByLabel(STORY_LABEL, { exact: true }).fill(STORY15.story);
+    await page.getByTestId("read-story").click();
+    const notice = page.getByTestId("home-notice");
+    if (await notice.waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false)) {
+      await notice.getByTestId("acknowledgement-checkbox").check();
+      await notice.getByTestId("acknowledgement-continue").click();
+    }
+    await page.getByTestId("reading-fallback").waitFor({ state: "visible", timeout: 150_000 }).catch(() => {});
+    for (const [n, name] of [[1, "Page 1, story 15, the reading failed"], [2, "Page 1, story 15, after a reload"]] as const) {
+      if (n === 2) { await page.reload(); await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {}); }
+      await expect(page.getByTestId("flow-question").first()).toBeVisible({ timeout: 60_000 }).catch(() => {});
+      const asked = await page.locator('[data-testid="flow-question"][data-facts*="whenHappened"]').count().catch(() => 0);
+      const body = (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ");
+      const problems = [
+        ...(asked ? ["page 1 asks when it happened, though the story writes 03/15/2026"] : []),
+        ...(/March 15, 2026/.test(body) ? [] : ["March 15, 2026 is not shown from the story"]),
+      ];
+      await shot(page, outDir, "story15", n, name, problems, rows);
+      failed.push(...problems);
+    }
+  } finally {
+    fs.writeFileSync(path.join(outDir, "reading-fails-story15.md"), rows.join("\n") + "\n");
+    await deleteHarnessUser(userId).catch(() => {});
+  }
+  expect(failed, "story 15 with the reading failed: its date in numbers is read, never asked").toEqual([]);
+});

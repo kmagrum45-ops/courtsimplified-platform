@@ -598,6 +598,27 @@ export function countable(date: ParsedDate): boolean {
 }
 
 /**
+ * A day a STORY writes with only one possible reading: in words or ISO, or all numbers where only one part can be the
+ * month ("03/15/2026": 15 cannot be a month). Site owner, 11 Dec 2026 (story 15: the AI reading missed "03/15/2026" once
+ * and the step page asked the date again): such a date is read by the rules backup, so it is never asked again. A date
+ * with two readings ("03/04/2026") is not one. Only for the person's story: a typed answer in numbers still asks for the
+ * month in words (readAnswerDate). A story day counts no deadline until the person confirms it (check 21).
+ */
+export function oneReadingDay(date: ParsedDate): boolean {
+  return date.precision === "day" && !date.ambiguous;
+}
+
+/** The first day a story text writes with one possible reading (oneReadingDay), with its words and position. */
+export function firstStoryDay(text: string): { iso: string; source: string; index: number } | null {
+  const found = findDates(text)
+    .filter(oneReadingDay)
+    .map((date) => ({ iso: date.iso, source: date.source, index: text.indexOf(date.source) }))
+    .filter((date) => date.index >= 0)
+    .sort((a, b) => a.index - b.index);
+  return found[0] ?? null;
+}
+
+/**
  * The two years a day and month with no year can mean, nearest first: for an
  * upcoming event this year's or next, otherwise this year's or last. Offered
  * as a question; never used until the person picks one.
@@ -713,11 +734,14 @@ export type DateMention = { index: number; source: string; month: number; day: n
 /**
  * Every day the person wrote, in order: full dates in words or ISO (with their
  * year and ISO), and days and months without a year (year null, never filled).
- * All-numbers dates are left out: which part is the month cannot be told.
+ * An all-numbers date is in when only one part can be the month ("03/15/2026",
+ * oneReadingDay: site owner, 11 Dec 2026, story 15); one with two readings
+ * ("03/04/2026") and an all-numbers day and month with no year ("10/06") are left
+ * out: which part is the month cannot be told, or the year would be a guess.
  */
 export function dateMentionsIn(text: string): DateMention[] {
   const full = findDates(text)
-    .filter(countable)
+    .filter(oneReadingDay)
     .map((date) => {
       const [year, month, day] = date.iso.split("-").map(Number);
       return { index: text.indexOf(date.source), source: date.source, month, day, year, iso: date.iso };

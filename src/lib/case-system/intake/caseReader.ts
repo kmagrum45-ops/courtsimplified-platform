@@ -154,7 +154,8 @@ export function validateCasePicture(raw: unknown, personsWords: string): CasePic
       const quote = String(date.quote).trim();
       // The quote is read by the shared reader (dates.ts), and the model's month and day
       // must be a date the person wrote there: a day that exists, the month in words or
-      // ISO (an all-numbers "10/06/2026" is asked, never settled by the model), and the
+      // ISO or all numbers with one reading ("03/15/2026"; a two-reading "10/06/2026" is
+      // asked, never settled by the model: dates.ts oneReadingDay), and the
       // year only when the person wrote it (step 1 reviewer: "In October 2026 I paid $6"
       // read as October 6, and "February 30 2026" was offered).
       const written = dateMentionsIn(quote).find((mention) => mention.month === month && mention.day === day);
