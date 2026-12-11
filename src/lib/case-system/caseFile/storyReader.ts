@@ -123,9 +123,11 @@ function publicationAudienceOf(story: string): StoryValue | null {
 
 /** Whether the other side filed a Defence, when the story says so (story 11, site owner, 1 Dec 2026, finding 4: "Rebecca
  * did not file a defence; she has been noted in default", and the page still asked "Has the other party filed a Defence?").
- * A defendant noted in default has filed none. Read with no AI; "No" first, so "did not file a defence" is never a yes. */
-const NO_DEFENCE = /\b(?:did not|didn't|has not|hasn't|have not|haven't|never) (?:yet )?(?:file|filed|serve|served) (?:a |any |their |her |his |the )?defen[cs]e\b|\bno defen[cs]e (?:was|has been|had been) (?:filed|served)\b|\bnoted in default\b/i;
-const A_DEFENCE = /\b(?:she|he|they|the defendant|[A-Z][a-z]+) (?:has |have |had )?(?:filed|served) (?:a|her|his|their|its) defen[cs]e\b/;
+ * A defendant noted in default has filed none. Read with no AI; "No" first, so "did not file a defence" is never a yes.
+ * The person being sued writes about their own defence (story T2, round of 10 Dec 2026, item 2.1: "I filed my defence on
+ * December 2, 2026", and both wordings of the question were still asked): "I" or "we", "my" or "our", read the same. */
+const NO_DEFENCE = /\b(?:did not|didn't|has not|hasn't|have not|haven't|never) (?:yet )?(?:file|filed|serve|served) (?:a |any |their |her |his |the |my |our )?defen[cs]e\b|\bno defen[cs]e (?:was|has been|had been) (?:filed|served)\b|\bnoted in default\b/i;
+const A_DEFENCE = /\b(?:she|he|they|the defendant|I|we|[A-Z][a-z]+) (?:has |have |had )?(?:already )?(?:filed|served) (?:a|her|his|their|its|my|our) defen[cs]e\b/;
 /** That the person asked the contractor to finish, fix, refund or pay back, when the story says so (site owner's decision,
  * 2 Dec 2026: "hold it from the story": a demand letter, or emails asking them to finish, answers "did you tell the original
  * contractor about the problem and give them a chance to respond?" with Yes; page 2 lists it with Change). Read with no AI. */

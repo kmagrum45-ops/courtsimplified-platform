@@ -88,6 +88,12 @@
     },
     "owner-started-case-step": {
       "ownerRule": "A case already started gets its step (site owner, 3 Dec 2026, cause A): when the person said \"not sure\" where the case is but the story states it, the events the story states (with the person's own words) are held, the step follows from them by the stage map, and page 2 shows it with Change; page 2 never leaves such a case with \"Where is your case: Not known yet\"."
+    },
+    "owner-t1": {
+      "ownerRule": "T1 person suing, from the start (Hamilton used car): TEST Alex Moreau v. TEST Jordan Pell, $4,500 ($4,350 transmission + $150 tow), story names Jordan's address \"88 Barton Street East in Hamilton\". ... 1.1 Deadlines: ... the Overview and Case file show Aug 15 2028 (T1) ... All three read one owner. ... 2.1 Story: the other party's address (T1 \"88 Barton Street East in Hamilton\" stayed empty). (site owner, round of 10 Dec 2026)"
+    },
+    "owner-t2": {
+      "ownerRule": "T2 person being sued, partway through (London patio): TEST Dana Ruiz (works as Ruiz Landscaping) sued by TEST Grace Whitfield for $12,000, served personally Nov 13 2026, claim issued Nov 6, defence filed Dec 2, settlement conference Feb 9 2027 1:30 p.m. ... 1.2 Key dates: ... it must list every date the case holds (issued Nov 6, served Nov 13, defence filed Dec 2, settlement conference Feb 9 2027 at 1:30 p.m.). Hold the conference time and show it. ... 3.2 Stage: once a stage is past, its help is hidden (T2 had filed her defence and disputes the whole claim, but saw the 20 days to respond, being noted in default, papers not received (r. 8.10), and paying in instalments (r. 9.03)). (site owner, round of 10 Dec 2026)"
     }
   },
   "groups": {
@@ -815,6 +821,92 @@
           "amount": "$3,000",
           "whenHappened": "January 2026",
           "kind": "Personal loan between individuals -- borrower hasn't repaid"
+        }
+      }
+    },
+    "T1": {
+      "name": "Hamilton used car",
+      "groups": [
+        "plaintiff"
+      ],
+      "note": "From the site owner's round of 10 Dec 2026 (added 10 Dec 2026): the person suing, nothing filed yet, so the owner-approved plaintiff group, plus what the round says this story must show.",
+      "show": [
+        {
+          "label": "the $4,500 claimed",
+          "pattern": "\\$4,500",
+          "source": "owner-t1"
+        },
+        {
+          "label": "the other party's address from the story",
+          "pattern": "88 Barton Street East",
+          "source": "owner-t1"
+        },
+        {
+          "label": "the last day to start the claim, counted from the earliest date",
+          "pattern": "August 15, 2028",
+          "source": "owner-t1"
+        }
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). The values are the owner's round of 10 Dec 2026.",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Jordan Pell",
+          "amount": "$4,500"
+        }
+      }
+    },
+    "T2": {
+      "name": "London patio, sued, partway through",
+      "groups": [],
+      "note": "From the site owner's round of 10 Dec 2026 (added 10 Dec 2026): the person being sued, defence already filed, at the settlement conference. Not the owner-approved \"served\" group: its 20 days to defend and Form 9A to file belong to a stage this person is past (round item 3.2).",
+      "show": [
+        {
+          "label": "the claim issued November 6, 2026",
+          "pattern": "November 6, 2026",
+          "source": "owner-t2"
+        },
+        {
+          "label": "the defence filed December 2, 2026",
+          "pattern": "December 2, 2026",
+          "source": "owner-t2"
+        },
+        {
+          "label": "the settlement conference, February 9, 2027 at 1:30 p.m.",
+          "pattern": "February 9, 2027[^.]{0,40}1:30",
+          "source": "owner-t2"
+        }
+      ],
+      "never": [
+        {
+          "label": "the 20 days to respond (a stage already past)",
+          "pattern": "20 days to (?:respond|defend|serve and file)",
+          "source": "owner-t2"
+        },
+        {
+          "label": "being noted in default (a stage already past)",
+          "pattern": "noted in default",
+          "source": "owner-t2"
+        },
+        {
+          "label": "papers not received, r. 8.10 (a stage already past)",
+          "pattern": "\\b8\\.10\\b",
+          "source": "owner-t2"
+        },
+        {
+          "label": "paying in instalments, r. 9.03 (a stage already past)",
+          "pattern": "instalments|\\b9\\.03\\b",
+          "source": "owner-t2"
+        }
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). The values are the owner's round of 10 Dec 2026.",
+        "page1": {
+          "side": "responding",
+          "otherParty": "Grace Whitfield",
+          "amount": "$12,000",
+          "servedDate": "November 13, 2026",
+          "whenHappened": "July 2026"
         }
       }
     }

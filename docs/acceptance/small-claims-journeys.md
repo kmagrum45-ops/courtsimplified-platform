@@ -390,6 +390,42 @@ back", the form to answer is Form 9A and the fee is $77. The story is made up.
   "neverShown": ["You're being sued", "Defendant (you)", "Do you have your own claim against the person who sued you", "About the claim against you"] }
 ```
 
+### Story T1: Hamilton used car, the person suing, from the start (site owner's Chrome test, 10 Dec 2026)
+
+From the owner's round of 10 Dec 2026: TEST Alex Moreau v. TEST Jordan Pell, $4,500 ($4,350 transmission + $150 tow); the
+story names Jordan's address "88 Barton Street East in Hamilton". The owner's documents A1 to A5: the bill of sale (August
+15, 2026), the texts (August 10 to September 10), the transmission failure (September 5), the invoice and tow receipt, the
+demand letter (September 20). The owner typed the story in Chrome and its exact words are not in the round, so this text is
+written from those facts; the owner may replace it. The round expects: every page counts the limitation from the earliest
+date, so its last day is August 15, 2028 (items 1.1 and 1.6); the other party's address is held from the story (2.1); Form
+7A's reasons work out $4,350 + $150 = $4,500 (4.7). Page 2's key is in docs/acceptance/answer-key.json.
+
+```json
+{ "id": "T1", "name": "Hamilton used car", "city": "Hamilton", "start": "nothing-filed",
+  "story": "I'm TEST Alex Moreau. On August 15, 2026 I bought a used 2017 Honda Civic for $9,800 from TEST Jordan Pell, who lives at 88 Barton Street East in Hamilton. Before I bought it he told me by text, and wrote in the bill of sale, that the car had never been in an accident and the transmission was in good working order. On September 5, 2026 the transmission failed on the highway and I paid $150 to have the car towed. The mechanic found an old frame repair from an accident, and replacing the transmission cost $4,350. On September 20, 2026 I sent him a demand letter asking for $4,500, and he told me not to contact him again. I want the $4,500 back.",
+  "stated": {"amount": "\\$?4,500", "otherParty": "Jordan Pell", "demand": "demand letter", "evidence": "bill of sale"},
+  "neverShown": ["You're being sued", "Defendant (you)"] }
+```
+
+### Story T2: London patio, the person being sued, partway through (site owner's Chrome test, 10 Dec 2026)
+
+From the owner's round of 10 Dec 2026: TEST Dana Ruiz, who works as Ruiz Landscaping, sued by TEST Grace Whitfield for
+$12,000; the claim issued November 6, 2026; served personally November 13, 2026; the defence filed December 2, 2026; the
+settlement conference February 9, 2027 at 1:30 p.m.; the story says "if anyone owes her it's Stoneline". The owner's
+documents C1 to C7. As for T1, the story's exact words are not in the round, so this text is ours. At the start she picks
+"Settlement conference scheduled". The round expects: every date the case holds is listed, the conference with its time
+(1.2); "when it happened" is the patio (July 2026), not the service date (1.5); the business name and Stoneline are held
+from the story (2.1); a stage already past shows none of its help (3.2); a claim against someone else is offered (3.7).
+Page 2's key is in docs/acceptance/answer-key.json.
+
+```json
+{ "id": "T2", "name": "London patio, sued, partway through", "city": "London", "start": "served:small-claims-7A:2026-11-13:defendant:awaiting-settlement-conference",
+  "story": "My name is TEST Dana Ruiz and I work as TEST Ruiz Landscaping. In July 2026 I built a concrete patio for TEST Grace Whitfield at her house in London. She asked me in writing to skip the second gravel layer to save money, even though I advised against it. By the end of September 2026 the patio had cracked. She sued me in Small Claims for $12,000. The claim was issued on November 6, 2026 and I was served personally on November 13, 2026. I filed my defence on December 2, 2026, and the settlement conference is on February 9, 2027 at 1:30 p.m. The gravel base and the pour were done by my subcontractor, TEST Stoneline Concrete Ltd., so if anyone owes her it's Stoneline.",
+  "stated": {"otherParty": "Grace Whitfield", "servedDate": "November 13,? 2026", "defenceFiled": "filed my defence", "whenHappened": "July 2026"},
+  "neverShown": ["Preparing your Plaintiff's Claim"],
+  "claimedAgainst": "12,000" }
+```
+
 ## The PASS/FAIL table
 
 One row per screen, per story. The run writes it to `table.md`; the Chrome tester fills the same columns by hand.

@@ -16,7 +16,9 @@
  *      never asked again; No -> asked once, and the typed value replaces the story's; Not sure -> settled, never asked,
  *      and the story's value is still read (never overwritten);
  *   5. one reader: no other file calls the old per-field readers for the facts it states (guidedFields.ts reads them only
- *      through statedInStory), the review's suggestions read it too, and the date reader has one copy.
+ *      through statedInStory), the review's suggestions read it too, and the date reader has one copy;
+ *   6. whether a defence was filed is read in the person's own words ("I filed my defence", story T2, round of 10 Dec
+ *      2026, item 2.1) as well as the other side's, and a defence only being written is no answer.
  *
  * WHAT FAILURE THIS CATCHES: the home page asking a fact the intake then offers from the story (a repeat), and a second
  * story reader growing back.
@@ -33,6 +35,7 @@ import { civilGuidedFields, familyGuidedFields } from "../../app/builder/_compon
 import { withStatedProposals } from "../../src/lib/case-system/intake/statedProposals";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import { quotesOf, statedInStory, STORY_STATED_FACTS, suggestInitialAnswers } from "../../src/lib/case-system/intakeReview";
+import { readStoryFacts } from "../../src/lib/case-system/caseFile/storyReader";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -121,6 +124,17 @@ check("the date reader has one copy, in the one reader's own module (caseFile/st
 const importers = [...new Set(["app", "src"].flatMap((dir) => (readdirSync(dir, { recursive: true }) as string[]).filter((file) => /\.(ts|tsx)$/.test(file)).map((file) => `${dir}/${file.replace(/\\/g, "/")}`)))].filter((file) => /from "[^"]*caseFile\/storyReader"|from "\.\/storyReader"/.test(readFileSync(file, "utf8")));
 check("only the one reader (intakeReview.ts statedInStory) uses that module", importers.length === 1 && importers[0] === "src/lib/case-system/intakeReview.ts" && /readStoryFacts\(/.test(review2), importers.join(", "));
 check("the review's first suggestions read the amount and the outcome through the one reader", review2.includes("quotesOf(statedInStory(story, responding ? [] : readingFactsOf(checkpoint.sections, whole), undefined, { oneClick: true }))") && !review2.includes("offeredAmount(story"));
+
+// Whether a defence was filed, in the person's own words (story T2, round of 10 Dec 2026, item 2.1: "I filed my defence on
+// December 2, 2026" was not read, so both wordings of the question were still asked). The other side's wording, and "not
+// yet", still read as before; a defence only being written is no answer.
+const defence = (story: string) => readStoryFacts({ story, court: "small-claims" }).defenceFiled?.value;
+check("the person's own defence: \"I filed my defence on December 2, 2026.\" reads Yes", defence("I filed my defence on December 2, 2026.") === "Yes", String(defence("I filed my defence on December 2, 2026.")));
+check("the person's own defence: \"We served our defence last week.\" reads Yes", defence("We served our defence last week.") === "Yes");
+check("the person's own defence: \"I have not filed my defence yet.\" reads No", defence("I have not filed my defence yet.") === "No");
+check("the other side's: \"She filed her defence in May.\" still reads Yes", defence("She filed her defence in May.") === "Yes");
+check("the other side's: \"Rebecca did not file a defence.\" still reads No", defence("Rebecca did not file a defence.") === "No");
+check("a defence only being written is no answer", defence("I am writing my defence but I am not sure what to say.") === undefined);
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nOne story reader: every check passed.");
