@@ -89,3 +89,24 @@ The separate review found four faults in the first commit. All four are fixed in
 
 Also added: the browser spec `worked-out-date-not-an-answer.spec.ts` check 4 (Yes counts the day at once and after a
 reload; "When it happened" stays the person's own answer).
+
+## Live runs of the second commit: the card's own story days are no longer counted (story 21)
+
+The desktop (run 48800193344, 361 pages) and phone (357 pages) runs both failed story 21 on rule (D), one deadline on every
+page: the step card said "If <day> is right, ... November 17, 2026" for a story day the case file does not hold (the
+card's own `storyDays`), while the Case file page and the Timeline's Deadlines said no deadline can be worked out. A
+fix that gave every saved-case page the card's days was written and reviewed; the review found four ways the card's
+sources and a saved case's differ (a way of serving given elsewhere, the case page's recorded events, Small Claims page 2
+having no rules-reader hints, the story text read), so the pages could still disagree. It was dropped (never pushed).
+
+17. The card counts the conditional from the case file alone, as every page does: `StageAnswerPanel.tsx` calls
+    `ifRightDeadline(stageId, file, dateAnswers, undefined, notices)` with no days of its own; `cardStoryDays`,
+    `ifRightOnCard` and the per-row conditional are deleted. `stepDeadlines.ts` is main's again (no `storyDays`).
+    A day only the card offers is offered with its Yes / No / I'm not sure and says no deadline until Yes. Part 2 holds
+    each story date in the case file by its moment; then every page says its conditional.
+18. `test:if-right-deadline` 12 (PROPERTY: the card's call is the case file's alone; a day the file does not hold gives
+    none) replaces 12 and 12b; it fails on the second commit's panel. The browser spec's check 3 now expects the day
+    offered with its Yes and no deadline, counted or conditional.
+
+Items 13 and 16 above (the card's service-day count and the conditional's one rule) no longer apply to the card's own days:
+none are counted. Item 14 (No and "I'm not sure" held after a reload) and 15 ("No, change it" records No) stand.

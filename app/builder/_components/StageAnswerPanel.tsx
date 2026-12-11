@@ -6,9 +6,9 @@ import { periodUnit } from "../../../src/lib/content-library/periodWords";
 import { limitationWhat } from "../../../src/lib/case-system/results/scResults";
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
 import { dayOfSlot, questionStatus, storyDayWaiting } from "../../../src/lib/case-system/caseFile/factStatus";
-import { ifRightDeadline, type IfRightStoryDay } from "../../../src/lib/case-system/caseFile/stepDeadlines";
+import { ifRightDeadline } from "../../../src/lib/case-system/caseFile/stepDeadlines";
 import { togetherHref } from "../../../src/lib/case-system/flow/pageAddress";
-import IfRightDeadlineLine, { ifRightWords } from "../../_components/IfRightDeadline";
+import IfRightDeadlineLine from "../../_components/IfRightDeadline";
 import { withTogetherLink } from "../../_components/TogetherLink";
 import { slotText, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
 import { courtCityOf, rightCourtCityOf, WRONG_PLACE_STEP } from "../../../src/lib/case-system/caseFile/courtCity";
@@ -1718,18 +1718,15 @@ export default function StageAnswerPanel({
   const foldsHere = (id: string) => (laterDates.includes(id) || questionStatus(file, id) === "settled" || roughWaitingOf(id) || storyDayChoice(id) === "unsure") && !dateAnswers[id] && !openedLater[id];
   /** The story's day this question offers with its Yes, if any: not given, not turned down here or before. */
   const storyDayOffered = (id: string) => (!dateAnswers[id] && !rejected[id] && !storyDayChoice(id) ? storyDates[id] : undefined);
-  const cardStoryDays: Record<string, IfRightStoryDay> = {};
-  for (const question of (result?.outcome === "rendered" ? result.dateQuestions : undefined) ?? []) {
-    const offered = storyDayOffered(question.id);
-    if (!offered || editing[question.id] || foldsHere(question.id) || storyDayWaiting(file, question.id)?.slot.storyPending) continue;
-    // A service day the story says how it was served counts from the day service is effective, as Yes counts it.
-    const method = serviceCourt && isServiceDateQuestion(question.id, question.question) ? serviceMethod[question.id] ?? storyMethodFor(question.id) : null;
-    cardStoryDays[question.id] = method && serviceCourt ? { day: offered.value, countsFrom: effectiveServiceDate(serviceCourt, method, offered.value).date } : offered.value;
-  }
-  const ifRight = ifRightDeadline(stageId, file, dateAnswers, undefined, { words: userWords, city }, cardStoryDays);
-  // The day is one of this card's own story days (not held in the case file): its confirm is the Yes beside it here, not
-  // "Your case, together", which does not hold it.
-  const ifRightOnCard = Boolean(ifRight && Object.values(cardStoryDays).some((given) => (typeof given === "string" ? given : given.day) === ifRight.day));
+  // The conditional counts only from the story days the CASE FILE holds (waiting for "Yes, this is right"), the same days
+  // every page counts from (caseIfRightDeadline: the Case file, the Timeline, the header, the dashboard; page 1). A day only
+  // this card offers (the case picture's, the rules reader's hints, a guided answer's, a recorded event's) is offered in the
+  // dates box with Yes / No / I'm not sure and counts nothing and says no deadline until Yes (check 21). Counting the card's
+  // own days too made the card say "If November 3 is right, ... November 17" while the Case file and the Timeline said no
+  // deadline could be worked out (story 21, desktop and phone live runs of #733, rule (D)); and the card's sources differ
+  // from a saved case's (the review of that fix found four ways), so one shared count of them could not agree. Part 2 holds
+  // each story date in the case file by its moment, and then every page says its conditional.
+  const ifRight = ifRightDeadline(stageId, file, dateAnswers, undefined, { words: userWords, city });
   /** The person chooses a step: from "Where is your case?", or the card's "Open this step" (whenTimeRunsOut). */
   function chooseStep(id: string) {
     setStageId(id);
@@ -2114,9 +2111,6 @@ export default function StageAnswerPanel({
               const saved = dateAnswers[question.id];
               const fromStory = storyDayOffered(question.id);
               if ((saved || fromStory) && !editing[question.id]) {
-                // The deadline this story day would give, said as conditional once on the card (check 21); Yes below confirms it.
-                const saysIfRightHere = Boolean(!saved && fromStory && ifRight && ifRightOnCard && ifRight.day === fromStory.value && !ifRightSaid.has(ifRight.day));
-                if (saysIfRightHere && ifRight) ifRightSaid.add(ifRight.day);
                 return (
                   <div key={question.id} data-testid={`stage-answer-known-${question.id}`} data-confirmed={saved ? "yes" : "no"}>
                     <p className="text-sm text-[#16302b]">
@@ -2144,9 +2138,6 @@ export default function StageAnswerPanel({
                       Used for:{" "}
                       {question.sets.join("; ")}
                     </p>
-                    {saysIfRightHere && ifRight ? (
-                      <p data-testid="if-right-deadline" data-deadline={ifRight.deadline} className="mt-1 text-sm font-semibold text-[#8a4b12]">{ifRightWords(ifRight)}</p>
-                    ) : null}
                     <div className="mt-2 flex flex-wrap gap-2">
                       {fromStory ? (
                         // Held while a deadline is counted ("Counting your deadline…" says so): pressed twice it counted twice (fresh review, 28 Oct).
@@ -2380,13 +2371,7 @@ export default function StageAnswerPanel({
       {/* The sentence once on the card even where no dates row says it (a day held as a page 1 answer, or no dates box):
           the Overview's header leaves it to the card (review of f35262c9). Evaluated after the dates rows above. */}
       {result?.outcome === "rendered" && ifRight && !ifRightSaid.size ? (
-        // A day of this card's own (check 21) is confirmed by its Yes in the dates box, not on "Your case, together", which
-        // does not hold it: the same words without that link.
-        ifRightOnCard ? (
-          <p data-testid="if-right-deadline" data-deadline={ifRight.deadline} className="mt-4 text-sm font-semibold text-[#8a4b12]">{ifRightWords(ifRight)}</p>
-        ) : (
-          <IfRightDeadlineLine found={ifRight} href={ifRightHref} className="mt-4 text-sm font-semibold text-[#8a4b12]" />
-        )
+        <IfRightDeadlineLine found={ifRight} href={ifRightHref} className="mt-4 text-sm font-semibold text-[#8a4b12]" />
       ) : null}
 
       {result?.outcome === "rendered" && amountNote ? (
