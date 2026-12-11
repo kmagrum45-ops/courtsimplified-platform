@@ -5,16 +5,82 @@ Lane B builds only the form maps and their explanations (owner's brief, 10 Dec 2
 
 ## Now
 
-- **Job:** Small Claims maps done and merged through 20R: 13A, 15A, 15B, 9B, 11A, 11B, 18A, 14A to 14D, 1B, 1C, 11.2A,
-  11.3A, 20C, 20D, 20E, 20P, 20H, 20I, 20L, 20M, 20R. Next: samples for the nine forms mapped before 10 Dec, then
-  Family, then Civil.
-- **Merged 11 Dec 2026:** #729, #730, #731, #736, #737, #735 (`3559b577`), #739 (`0e411457`), #740 (rule index,
-  `ca31be5d`), #741 (s. 15 wording, `8b199805`). Nothing of Lane B's is open.
-- **Owner decisions, 11 Dec:** wording s. 12 to 15 approved; the index quotes whole provisions and links a rule that
-  names a form by its title where an earlier subrule names its number; costs consequences never in a form
-  description; summary 50 words and details 150; no Vercel previews on Lane B PRs; approved wording merges when green.
-- **Waiting for an owner decision:** wording s. 16 (20C, 20D, 20E, 20P) and s. 17 (20H, 20I, 20L, 20M, 20R; Report 6
-  quotes it in full with each rule whole).
+- **Done 11 Dec 2026:** Small Claims maps through 20R; approved wording for 20 Small Claims forms in the library (#735,
+  #741, #744); the rule index whole and complete, the guide showing three (#740, #745); samples for 7A, 8A, 9A, 10A
+  (#746). Nothing of Lane B's is open.
+- **Waiting for the owner (Report 7):** 10A's other-party prefill for T2; TEST names and stories for the Family samples
+  and 1A.
+- **Next:** Family maps, then Civil (samples for 1A and Family 8, 10, 13, 13.1 once the owner answers).
+
+---
+
+# Report 7: s. 16 and s. 17 wording (#744), every title link (#745), samples 7A, 8A, 9A, 10A (#746), 11 Dec 2026
+
+- **#744**: the owner-approved s. 16 and s. 17 wording (20C, 20D, 20E, 20P, 20H, 20I, 20L with "(Form 13B)", 20M, 20R)
+  in the library, word for word. Merged, `83acc808a97fb47b450cab47ee2171b94483948e`; typecheck-and-build 19m19s.
+- **#745**: the index keeps every title link; the forms guide shows at most three quotes. Merged,
+  `efc83ebce85bc3c8d4f2d1f2aff3df49da14a712`; typecheck-and-build 20m24s.
+- **#746**: samples for 7A, 8A, 9A, 10A. Merged, `9aa1e540f9382503eccb970689df2e0117aee125`; typecheck-and-build 23m21s.
+
+## Title links (#745)
+
+The suite finds every title link itself: 357 pass the three checks (52 Small Claims, 175 Civil, 130 Family). The index
+keeps **277** and leaves out **80**, each with its reason in `formRuleIndex.json` `titleLinksLeftOut`:
+
+- **17: the words are only part of another form's longer title in that quote.** Small Claims 20E in r. 8.01 (9) and
+  20.08 (15.1) ("notice of garnishment" inside 20Q's title); Civil 74C in r. 74.04 (2), 74.14 (4) (inside 74A's), 74.45 in
+  r. 74.18 (11.5) (inside 74.49.4's "reply to notice of objection to accounts"), 74.1C in r. 74.1.03 (2), (3), 74.1.04 (4)
+  (inside 74.1A's "application for a small estate certificate"); Family 13B in r. 13 (14.3) (inside 13C's), 15 in r. 15
+  (6), (14), (16), (17), (18) ("motion to change" inside 15B's, 15C's or 15D's), 15C in r. 15 (18) (inside 15D's), 29A and
+  29B in r. 29 (17) (inside 29H's).
+- **59: the rule names another form with the very same title words, so the words do not say which form.** Civil 14A, 14B,
+  14D "statement of claim" (r. 14.03, and 14D in r. 4.05.1 (7)); 30A and 30B "affidavit of documents" (r. 30.03 (5),
+  76.03 (2), (3)); 63A and 63B "certificate of stay" (r. 63.03); 74.49.2 and 74.49.3 "request for increased costs"
+  (r. 74.18 (11.3), (11.4)); Family 29A and 29B "notice of garnishment" (18 subrules of r. 29 each).
+- **4: doubted on the read-through (`DOUBTED_TITLE_LINKS`).**
+  - Civil 14B in r. 64.03 (12), (18) and 64.04 (9): "statement of claim" is also the title of Forms 14A and 14D; there it
+    names the pleading in a foreclosure or sale action, not Form 14B (and r. 64.04 is about sale actions).
+  - Civil 14E in r. 14.05 (3): clause (g)'s "a proceeding properly commenced by a notice of application" means any notice
+    of application, and r. 14.05 (1) names five forms for one (2.2B, 14E, 14E.1, 68A, 73A).
+- **Read and kept** (generic-looking words that the rule ties to its form): Family 14 "notice of motion" in r. 38 (51),
+  (52) (r. 38 (50): "The notice of motion (Form 14)"); Family 37 "notice of hearing" in r. 37 (4), (8) and 37.1 (8)
+  (r. 37 (3.1) and 37.1 (5) name it as Form 37); Civil 55F "conditions of sale" in r. 55.06 (9) (r. 55.06 (3): "set out
+  in Form 55F").
+
+The guide (`formGuide.ts` `shownRules`, `GUIDE_QUOTES` 3) shows the number links first, then title links. Checks:
+every link in the index, word for word and whole; each kept title link also passes the two precision rules; each
+left-out link has its reason, is absent and is a real title link; every one of the 357 is accounted for; the guide shows
+at most three, number links first. Negative controls for each; dropping one title link fails two checks.
+
+## Samples (#746)
+
+| Form | Sample | Boxes | Filled | Blank |
+|---|---|---|---|---|
+| 7A Plaintiff's Claim | `docs/forms/samples/7A-T1.pdf` (4 pages) | 59 | 14: plaintiff, defendant (with address), reasons (T1's words), amount 4,500.00, ticks | 45: court office and clerk (9); plaintiff's street, postal code, phone, email and the defendant's postal code (5), **missing**; not given (21); interest (4), dates (2), signature (1), under 18 (2), continued (1) |
+| 8A Affidavit of Service | `8A-T1.pdf` (4) | 97 | 2: plaintiffs, defendants | 95: the service, sworn by whoever served, never from the story |
+| 9A Defence | `9A-T2.pdf` (4) | 66 | 11: plaintiff, defendant, reasons (T2's words), ticks | 55: claim number and office (6); addresses (8), **missing**; dispute or admit (3), **missing** and by hand; payment terms (9); not given (22); and the rest by hand |
+| 10A Defendant's Claim | `10A-T2.pdf` (4) | 60 | 6: plaintiff by defendant's claim (TEST Dana Ruiz), defendant by defendant's claim (TEST Grace Whitfield) | 54: own claim's reasons and amount (2), **missing**; addresses (8), **missing**; not given (22); and the rest by hand |
+
+- The sample stories name their people and businesses with TEST (7A and 9A print the person's own words). Rebuilding
+  every sample changed no other sample's boxes.
+- Read by eye: 7A page 2 (reasons) and 10A page 1.
+
+## For the owner
+
+1. **10A for T2:** the Defendant by Defendant's Claim is the case's other party (decision of 7 Dec 2026, a3), so the
+   sample names TEST Grace Whitfield, but T2's story says the claim would be against the subcontractor (Stoneline). The
+   record holds no "against whom", so the person changes it by hand. Keep, or leave those boxes blank until the person
+   says whom the claim is against?
+2. **Samples still to make, and no test story reaches them:** Small Claims 1A (needs a second party on a side) and
+   Family 8, 10, 13, 13.1 (T1, T2 and B1 are Small Claims). Proposed: Family from the live-run story pack, w6
+   (applicant, never married, child support and parenting: Forms 8 and 13) and m14 (respondent served with a divorce,
+   the home and spousal support: Forms 10 and 13.1), and 1A from a two-defendant case. Those stories name no adults, so
+   the samples need TEST names from you, as T1 and T2 got on 10 Dec, or they will show the name boxes blank.
+
+## Found, for others (unchanged)
+
+Lane A: no step lists Form 1C; the guide does not show `details` yet (now set for 20 Small Claims forms); the Form 1A
+tick; the textFit defect on tiny year boxes (MuPDF only; CI passes).
 
 ---
 
