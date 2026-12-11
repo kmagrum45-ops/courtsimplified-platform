@@ -390,12 +390,16 @@ console.log("\n8. Walkthrough fixes, 2026-10-13 (each a property, not today's li
     check("a Toronto fall keeps the City of Toronto notice and the general limit", kept.some((w) => /City of Toronto/.test(w)) && kept.some((w) => /general deadline/.test(w)));
     check("and drops the notices that do not fit", !kept.some((w) => /a municipality|Ontario Crown/.test(w)));
     check("words that fit no notice keep every limit", keptForNotices(notices, "something happened to me", "Ottawa").length === notices.length);
+    // Since the round of 10 Dec 2026, 1.1 the filter is applied once, in the deadline owner every page reads (the Timeline's
+    // route, the case page, the Case file, the Forms tab, the header and dashboard): stepDeadlines.ts stepLimits, with the
+    // case's words and city (caseNoticeWords). test:one-deadline-source checks the lists agree on a Toronto fall.
+    const owner = readFileSync(path.join(ROOT, "src", "lib", "case-system", "caseFile", "stepDeadlines.ts"), "utf8");
     const route = readFileSync(path.join(ROOT, "app", "api", "workspace", "organisation", "route.ts"), "utf8");
     check(
       "the Case file and Timeline count only the kept notices, with the person's words and city",
-      /keptForNotices\(stage\.deadlines, userWordsOf\(intakeDataOf\(ownedCase\.master_result\)\), record\.city\)/.test(route) &&
-        /computedDeadlinesFor\(stepLimits,/.test(route) &&
-        !/computedDeadlinesFor\(stage\.deadlines/.test(route),
+      /keptForNotices\(stage\.deadlines, notices\.words, notices\.city\)/.test(owner) &&
+        /words: userWordsOf\(record\.intakeData\), city: readCaseRecord\(record, courtPath\)\.city/.test(owner) &&
+        /caseTimelineDeadlines\(/.test(route) && !/computedDeadlinesFor\(/.test(route),
     );
     const panelSource = readFileSync(path.join(ROOT, "app", "builder", "_components", "StageAnswerPanel.tsx"), "utf8");
     check("the Overview card uses the same filter", /keptForNotices\(\[\.\.\.summary\.deadlines, \.\.\.summary\.periods\], story, city\)/.test(panelSource));

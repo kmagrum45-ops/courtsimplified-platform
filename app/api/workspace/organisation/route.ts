@@ -14,7 +14,9 @@
  *
  * *** THE DEADLINES ARE NOT COMPUTED HERE ***
  *
- * They come from `computedDeadlinesFor`, which calls the deadline engine, guards each
+ * They come from stepDeadlines.ts `caseTimelineDeadlines` (the one owner every page
+ * reads, round of 10 Dec 2026, 1.1), through `computedDeadlinesFor`, which calls the
+ * deadline engine, guards each
  * sentence against the content library and fills it. ACCURACY_ENGINE decision 5: the
  * engine no longer writes its own prose, because `outputGuard` is an allowlist and
  * interpolated prose assembled inside an engine is not a content-library item. This
@@ -30,8 +32,9 @@
  * NO MODEL IS CALLED HERE.
  */
 
-import { readCaseRecord, recordedDateAnswers } from "@/src/lib/case-system/caseRecord";
-import { caseStepFor } from "@/src/lib/case-system/caseStep";
+import { readCaseRecord } from "@/src/lib/case-system/caseRecord";
+import { stepOfCase } from "@/src/lib/case-system/caseStep";
+import { caseTimelineDeadlines } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { decisionAttribution } from "@/src/lib/case-workspace/courtDecision";
 import { COURT_DECISION_TYPE, DECISION_COLUMNS, decisionDetailsFor } from "@/src/lib/case-workspace/courtDecisionStore";
 import { NextRequest, NextResponse } from "next/server";
@@ -54,19 +57,9 @@ import {
 } from "@/src/lib/case-workspace/communicationLog";
 import { findDates, formatForCourt, type DatePrecision } from "@/src/lib/case-system/dates";
 import { DOCUMENT_TYPES } from "@/src/lib/case-workspace/documentTypes";
-import { computedDeadlinesFor } from "@/src/lib/content-library/computedDeadline";
-import { keptForNotices, timelineStandingFor, todayInOntario } from "@/src/lib/content-library/nextStepPractical";
-import { userWordsOf } from "@/src/lib/content-library/forms/formsInText";
-import { DEADLINE_EVENTS, caseDatesFrom, markStoryDates } from "@/src/lib/case-system/deadlines/deadlineEvents";
-import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
+import { timelineStandingFor, todayInOntario } from "@/src/lib/content-library/nextStepPractical";
 import { officialUrl, sourceName } from "@/src/lib/case-system/stage-map/citations";
-import { readCasePosition, storyHintsForDates } from "@/src/lib/case-system/casePosition";
 import { safeError } from "@/src/lib/logging/safeLog";
-
-/** The intake the person wrote (master_result.intakeData), for their own words. */
-function intakeDataOf(master: unknown): unknown {
-  return master && typeof master === "object" ? (master as Record<string, unknown>).intakeData : undefined;
-}
 
 export const runtime = "nodejs";
 
@@ -336,68 +329,20 @@ async function getOrganisation(req: NextRequest) {
         .eq("case_id", caseId);
 
       /*
-       * Deadlines come from the engine, for the step the user chose and the
-       * dates they gave (master_result.position, written by /api/cases/position).
-       * A case with no chosen step uses the step its confirmed stage points to (below); with neither, no computed deadlines — not a guess at
-       * which step it might be at.
-       *
-       * Until 2026-10-04 this looked the stage up by the case's COURT PATH
-       * (`candidate.id === court_path`), which no stage id ever equals, and read
-       * `master.dateAnswers`, which nothing wrote. So the Deadlines view was
-       * always empty, and every rule link pointed at the Small Claims
-       * regulation whatever the deadline's source.
+       * THE DEADLINES, FROM THE ONE OWNER (round of 10 Dec 2026, item 1.1;
+       * site owner: "stepDeadlines.ts is the one owner, the organisation
+       * route's copy is deleted"). T1's header said "If August 15, 2026 is
+       * right, your deadline is August 15, 2028" while this view said "No
+       * deadlines can be worked out yet": this route counted with a step of
+       * its own, dates of its own (a story date not yet
+       * confirmed counted outright, against check 21) and no "If ... is
+       * right" deadline. Now: the step the header and dashboard read
+       * (stepOfCase), and the deadlines caseDeadlines gives the case page,
+       * Case file and Forms tab (same dates, same notice filter), with the
+       * header's "If ... is right" deadline.
        */
-      const position = readCasePosition(ownedCase.master_result, ownedCase.court_path);
-      // The step the person chose, or else the one their confirmed stage
-      // points to -- the same step the case page shows them as theirs
-      // (Phase 1, 2026-10-07: dates given with no step picked counted nothing
-      // here while the case page counted them).
-      const record = readCaseRecord(ownedCase.master_result, ownedCase.court_path);
-      // The same step the case page shows: theirs, else the one their story
-      // names (the case reader's, then the phrases), else their stage's.
-      const responding = record.side?.value === "responding";
-      // Worked out the Overview card's way, notice step first where the card
-      // puts it first (caseStep.ts; walkthrough 2026-10-13, R5: the Case file
-      // counted nothing for a sidewalk fall whose notice deadlines the
-      // Overview had counted, because this picked the court-starting step).
-      // No confirmed stage, no step: the Case file never lists deadlines for a
-      // step the person has not reached (review 2026-10-13).
-      const stepId = caseStepFor(ownedCase.master_result, record.courtPath, responding, { requireConfirmedStage: true });
-      const stage = stepId ? findStage(stepId) : undefined;
-      /*
-       * The dates they confirmed or answered, and -- under them -- a full date
-       * written in their own story, so the printable case file is not "None
-       * yet" for a person whose story said "served on September 28, 2026"
-       * (held-back walkthrough, 2026-10-09). A deadline counted from a story
-       * date says so, and asks them to confirm it on the Overview.
-       */
-      const confirmedDates = { ...recordedDateAnswers(record), ...position.dateAnswers };
-      const storyDates = Object.fromEntries(
-        Object.entries(storyHintsForDates(record.story))
-          .filter(([id, hint]) => hint.value && !hint.yearAssumed && !confirmedDates[id])
-          .map(([id, hint]) => [id, hint.value as string]),
-      );
-      // The story's own dates, and those the step page kept from it (casePosition datesFromStory): the deadline says the
-      // date is from the story (B6).
-      const dates = markStoryDates(caseDatesFrom({ ...storyDates, ...confirmedDates }), { ...storyDates, ...confirmedDates }, [...Object.keys(storyDates), ...(position.datesFromStory ?? [])]);
-      const fromStoryNote = (countFromEvent: string | undefined) => {
-        const questionId = countFromEvent ? (DEADLINE_EVENTS as Record<string, { questionId?: string }>)[countFromEvent]?.questionId : undefined;
-        return questionId && storyDates[questionId]
-          ? "Counted from the date in your story. Confirm it under \u201cYour next step\u201d on the Overview."
-          : undefined;
-      };
-
-      /*
-       * The same notices the Overview card shows (keptForNotices, the card's
-       * own filter, with the person's words and city): a Toronto sidewalk
-       * fall counts the City of Toronto notice here, not the Municipal Act,
-       * Crown, occupier and libel ones the card leaves out (review 2026-10-13:
-       * the Case file and Timeline counted every notice on the step).
-       */
-      const stepLimits = stage
-        ? keptForNotices(stage.deadlines, userWordsOf(intakeDataOf(ownedCase.master_result)), record.city)
-        : [];
-      const computed = stage ? computedDeadlinesFor(stepLimits, dates, "workspace") : [];
+      const stepId = stepOfCase(ownedCase.master_result, readCaseRecord(ownedCase.master_result, ownedCase.court_path).courtPath) || null;
+      const { computed, limits: stepLimits, ifRight } = caseTimelineDeadlines(ownedCase.master_result, ownedCase.court_path, stepId);
 
       /*
        * Where each counted date stands today, in the Overview card's words
@@ -422,7 +367,6 @@ async function getOrganisation(req: NextRequest) {
             rule: deadline.rule ? `${sourceName(deadline.rule)}, ${deadline.rule.pinpoint}` : null,
             url: deadline.rule ? officialUrl(deadline.rule) : null,
             what: deadline.what,
-            note: fromStoryNote(deadline.countFromEvent),
           },
         ]),
       );
@@ -452,7 +396,7 @@ async function getOrganisation(req: NextRequest) {
         deadlineRules,
       });
 
-      return NextResponse.json({ success: true, view, ...timeline });
+      return NextResponse.json({ success: true, view, ...timeline, ifRight });
     }
 
     // ---- the communication log ----

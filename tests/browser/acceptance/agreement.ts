@@ -123,7 +123,11 @@ export function extractFacts(page: SavedFacts): Partial<Record<AgreementFact, Sh
   grab("date", "happened", /(?:WHEN IT HAPPENED|When it happened)\n([^\n]+)/);
   if (!has("date", "deadline")) {
     for (const line of text.split("\n")) {
-      if (/\b(?:last day|deadline|due on|must be filed by|ends? on)\b/i.test(line) && DATE_WORDS.test(line)) { set("date", "deadline", DATE_WORDS.exec(line)![0]); break; }
+      // The date AFTER the deadline words: "If August 15, 2026 is right, your deadline is August 15, 2028" names the story's
+      // day first (round of 10 Dec 2026, 1.1: T1's Forms page was read as "August 15, 2026", a deadline it never showed).
+      const words = /\b(?:last day|deadline|due on|must be filed by|ends? on)\b/i.exec(line);
+      const after = words ? DATE_WORDS.exec(line.slice(words.index)) : null;
+      if (after) { set("date", "deadline", after[0]); break; }
     }
   }
   // The form and the fee of the step ("The form" and "What it costs" on the next-step page).

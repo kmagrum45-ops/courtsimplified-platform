@@ -66,6 +66,7 @@ import { caseTitleFromIntake, isGeneratedTitle } from "../../src/lib/case-system
 import { ALL_STAGES, stagesForPathway } from "../../src/lib/case-system/stage-map/stageMap";
 import { computedDeadlinesFor, countFromDate } from "../../src/lib/content-library/computedDeadline";
 import { caseStepFor, noticeStepForCase } from "../../src/lib/case-system/caseStep";
+import { caseTimelineDeadlines } from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { findStage } from "../../src/lib/case-system/stage-map/stageMap";
 import {
   POSITION_SAVE_TIMEOUT_MS,
@@ -353,28 +354,23 @@ const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf
   );
 }
 
-/** The last spread passed to caseDatesFrom is, or ends with, position.dateAnswers. */
-function personsDatesWin(source: string): boolean {
-  const arg = /caseDatesFrom\(([^)]*)\)/.exec(source)?.[1]?.trim() ?? "";
-  if (arg === "position.dateAnswers") return true;
-  const last = [...arg.matchAll(/\.\.\.([\w.]+)/g)].at(-1)?.[1] ?? "";
-  if (last === "position.dateAnswers") return true;
-  const definition = new RegExp(`const ${last} = \\{([^}]*)\\}`).exec(source)?.[1] ?? "";
-  return [...definition.matchAll(/\.\.\.([\w.]+)/g)].at(-1)?.[1] === "position.dateAnswers";
-}
-
 {
   const route = read("app/api/workspace/organisation/route.ts");
+  // Since the round of 10 Dec 2026, item 1.1 (site owner: "stepDeadlines.ts is the one owner, the organisation route's copy
+  // is deleted"), the route counts nothing of its own: the step is stepOfCase's (asserted below) and the deadlines
+  // stepDeadlines.ts caseTimelineDeadlines', the count every page shows. The property (CLAUDE.md section 5), asserted by
+  // behaviour: the person's own step-page date reaches the count and wins over a date the case holds under it.
+  const SAVED_STEP = "plaintiff:claim-drafted-not-filed";
+  const both = {
+    courtPath: "small-claims",
+    position: { stepId: SAVED_STEP, dateAnswers: { "case-date-act-or-omission": "2026-05-01" }, service: {}, confirmedStage: "starting-case", confirmedStageFrom: "answers" },
+    intakeAnswers: [{ questionId: "sc-orient-when-happened", answerText: "March 3, 2026" }],
+  };
+  const counted = caseTimelineDeadlines(both, "small-claims", SAVED_STEP, "2026-12-10").computed.map((entry) => entry.date);
   check(
     "workspace deadlines come from the stored step and dates",
-    // The chosen step first; since Phase 1 (2026-10-07) the step the
-    // confirmed stage points to when none was chosen.
-    // The property (CLAUDE.md section 5): the person's own dates reach the
-    // count and win over anything offered under them (2026-10-09: dates from
-    // the story were added underneath).
-    // Since 2026-10-13 the step comes from caseStepFor, whose "a chosen step
-    // always wins" is asserted by behaviour in section 5 below.
-    /readCasePosition\(/.test(route) && /caseStepFor\(ownedCase\.master_result/.test(route) && /findStage\(stepId\)/.test(route) && personsDatesWin(route),
+    /caseTimelineDeadlines\(ownedCase\.master_result/.test(route) && counted.includes("2028-05-01") && !counted.includes("2028-03-03"),
+    JSON.stringify(counted),
   );
   check("workspace deadlines no longer match a stage id to a court path", !/candidate\.id === ownedCase\.court_path/.test(route));
 }
@@ -488,15 +484,16 @@ function personsDatesWin(source: string): boolean {
   const overview = read("app/cases/[id]/page.tsx");
   const ownRules = /suggestedStageFor\(|stepFromPicture\(/;
   // The layout takes its step from stepOfCase (caseStep.ts: caseStepFor with requireConfirmedStage and the side from the case file; the
-  // top lines take the same call, round 10, 6 Dec 2026); the deadline route calls caseStepFor directly.
+  // top lines take the same call, round 10, 6 Dec 2026); the deadline route too since the round of 10 Dec 2026, 1.1, which
+  // deleted its own caseStepFor call.
   const caseStepSource = read("src/lib/case-system/caseStep.ts");
   check(
-    "step: the case layout and the deadline route take the step from caseStepFor (the layout through stepOfCase), not their own rules",
-    /stepOfCase\(/.test(layout) && /caseStepFor\(/.test(deadlinesRoute) && !ownRules.test(layout) && !ownRules.test(deadlinesRoute),
+    "step: the case layout and the deadline route take the step from caseStepFor through stepOfCase, not their own rules",
+    /stepOfCase\(/.test(layout) && /stepOfCase\(/.test(deadlinesRoute) && !/caseStepFor\(/.test(deadlinesRoute) && !ownRules.test(layout) && !ownRules.test(deadlinesRoute),
   );
   check(
-    "step: the layout (stepOfCase) and the deadline route both require a confirmed stage before suggesting a step",
-    /export function stepOfCase[\s\S]*?caseStepFor\([^;]*requireConfirmedStage: true/.test(caseStepSource) && /caseStepFor\([^;]*requireConfirmedStage: true/.test(deadlinesRoute),
+    "step: the layout and the deadline route (both stepOfCase) require a confirmed stage before suggesting a step",
+    /export function stepOfCase[\s\S]*?caseStepFor\([^;]*requireConfirmedStage: true/.test(caseStepSource) && /stepOfCase\(/.test(deadlinesRoute),
   );
   check("step: the Overview's card reads the same notice step and words", /noticeStepForCase\(/.test(overview) && /stepStoryText\(/.test(overview));
   const caseFile = read("app/cases/[id]/case-file/page.tsx");

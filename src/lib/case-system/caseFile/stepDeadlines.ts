@@ -8,10 +8,12 @@
  *
  * Pure: no React, no network. States no law of its own.
  */
-import { findStage } from "../stage-map/stageMap";
-import { caseDatesFrom } from "../deadlines/deadlineEvents";
-import { computedDeadlinesFor, countFromDate } from "../../content-library/computedDeadline";
-import { limitPassedState } from "../../content-library/nextStepPractical";
+import { findStage, type StageDeadline } from "../stage-map/stageMap";
+import { caseDatesFrom, markStoryDates } from "../deadlines/deadlineEvents";
+import { computedDeadlinesFor, countFromDate, type ComputedDeadline } from "../../content-library/computedDeadline";
+import { keptForNotices, limitPassedState } from "../../content-library/nextStepPractical";
+import { userWordsOf } from "../../content-library/forms/formsInText";
+import { readCaseRecord } from "../caseRecord";
 import { caseFileOf, storyPendingFacts, withCaseFileDates, withOutrightStoryDays, type CaseFile } from "./caseFile";
 import { dayOfSlot } from "./factStatus";
 import { readCheckpoint } from "../intakeCheckpoint";
@@ -22,12 +24,26 @@ import { isRealIsoDate, todayInOntario } from "../dates";
 /** `passed`: has the day gone by, today being Ontario's? limitPassedState, the one test the next-step card uses. */
 export type CountedDeadline = { id: string; what: string; date: string; passed: boolean; statutory?: boolean };
 
-export function countedStepDeadlines(stepId: string | null | undefined, dateAnswers: Record<string, string> | null | undefined, today: string = todayInOntario()): CountedDeadline[] {
+/**
+ * The person's words and city, for the one notice filter (keptForNotices, the next-step card's own): once a notice fits
+ * their words, the notices for other kinds of claim are left out (a Toronto sidewalk fall keeps the City of Toronto notice
+ * and drops the Crown, occupier and libel ones). Without them every notice on the step is counted.
+ */
+export type NoticeWords = { words: string; city: string };
+
+/** The step's time limits a page counts: the notice filter's, over the step's own (all of them without words). */
+function stepLimits(stepId: string | null | undefined, notices?: NoticeWords | null): readonly StageDeadline[] {
   const stage = stepId ? findStage(stepId) : null;
-  if (!stage || !dateAnswers || !Object.keys(dateAnswers).length) return [];
-  return computedDeadlinesFor(stage.deadlines, caseDatesFrom(dateAnswers), "caseFile").map((entry) => ({
+  if (!stage) return [];
+  return notices ? keptForNotices(stage.deadlines, notices.words, notices.city) : stage.deadlines;
+}
+
+export function countedStepDeadlines(stepId: string | null | undefined, dateAnswers: Record<string, string> | null | undefined, today: string = todayInOntario(), notices?: NoticeWords | null): CountedDeadline[] {
+  const limits = stepLimits(stepId, notices);
+  if (!limits.length || !dateAnswers || !Object.keys(dateAnswers).length) return [];
+  return computedDeadlinesFor(limits, caseDatesFrom(dateAnswers), "caseFile").map((entry) => ({
     id: entry.deadlineId,
-    what: stage.deadlines.find((deadline) => deadline.id === entry.deadlineId)?.what ?? "",
+    what: limits.find((deadline) => deadline.id === entry.deadlineId)?.what ?? "",
     date: entry.date,
     passed: limitPassedState({ date: entry.date, statutory: entry.statutory }, today).passed,
     statutory: entry.statutory,
@@ -41,7 +57,42 @@ export function countedStepDeadlines(stepId: string | null | undefined, dateAnsw
  * file's dates added (withCaseFileDates, as the card's initialDateAnswers). How a deadline is counted is not changed.
  */
 export function caseDeadlines(master: unknown, courtPath: string | null, stepId: string | null | undefined): CountedDeadline[] {
-  return countedStepDeadlines(stepId, caseDateAnswers(master, courtPath));
+  return countedStepDeadlines(stepId, caseDateAnswers(master, courtPath), todayInOntario(), caseNoticeWords(master, courtPath));
+}
+
+/**
+ * A saved case's words and city for the notice filter, as the next-step card on the case page is given them
+ * (app/cases/[id]/page.tsx: userWords = userWordsOf(intakeData), city = the case record's city).
+ */
+export function caseNoticeWords(master: unknown, courtPath: string | null): NoticeWords {
+  const record = (master && typeof master === "object" ? master : {}) as Record<string, unknown>;
+  return { words: userWordsOf(record.intakeData), city: readCaseRecord(record, courtPath).city };
+}
+
+/**
+ * THE TIMELINE'S DEADLINES (round of 10 Dec 2026, item 1.1; site owner: "stepDeadlines.ts is the one owner, the
+ * organisation route's copy is deleted"). T1's header said "If August 15, 2026 is right, your deadline is August 15, 2028"
+ * while the Timeline said "No deadlines can be worked out yet": its route counted with its own step, its own dates (a story
+ * day not yet confirmed counted outright) and no conditional deadline. Here: the same counted deadlines as caseDeadlines
+ * (same dates, same notice filter), in the engine's own entries the Timeline lists with their rules, the step's
+ * limits they were counted from, and the same "If … is right" deadline as caseIfRightDeadline. The step is the caller's
+ * (caseStep.ts stepOfCase, as the header and the dashboard).
+ */
+export type TimelineDeadlines = { computed: ComputedDeadline[]; limits: readonly StageDeadline[]; ifRight: IfRightDeadline | null };
+
+export function caseTimelineDeadlines(master: unknown, courtPath: string | null, stepId: string | null | undefined, today: string = todayInOntario()): TimelineDeadlines {
+  const notices = caseNoticeWords(master, courtPath);
+  const limits = stepLimits(stepId, notices);
+  const answers = caseDateAnswers(master, courtPath);
+  const record = (master && typeof master === "object" ? master : {}) as Record<string, unknown>;
+  const court = courtPath === "small-claims" || courtPath === "civil" || courtPath === "family" ? courtPath : null;
+  // A date the step page kept from the story (and the person saved there) says so, as on the next-step card.
+  const kept = readCasePosition(record, court).datesFromStory ?? [];
+  const counted = new Set(countedStepDeadlines(stepId, answers, today, notices).map((entry) => entry.id));
+  const computed = limits.length && Object.keys(answers).length
+    ? computedDeadlinesFor(limits, markStoryDates(caseDatesFrom(answers), answers, kept), "workspace").filter((entry) => counted.has(entry.deadlineId))
+    : [];
+  return { computed, limits, ifRight: caseIfRightDeadline(master, courtPath, stepId, today) };
 }
 
 /**
@@ -89,7 +140,7 @@ export function fileStageLine(stepId: string | null | undefined, file: CaseFile 
  */
 export type IfRightDeadline = { day: string; deadline: string; daysAway: number; passed: boolean };
 
-export function ifRightDeadline(stepId: string | null | undefined, file: CaseFile | null | undefined, dateAnswers: Record<string, string> | null | undefined, today: string = todayInOntario()): IfRightDeadline | null {
+export function ifRightDeadline(stepId: string | null | undefined, file: CaseFile | null | undefined, dateAnswers: Record<string, string> | null | undefined, today: string = todayInOntario(), notices?: NoticeWords | null): IfRightDeadline | null {
   const stage = stepId ? findStage(stepId) : null;
   if (!stage || !file) return null;
   const outright = new Set<string>();
@@ -103,10 +154,10 @@ export function ifRightDeadline(stepId: string | null | undefined, file: CaseFil
     if (day) outright.add(day);
   }
   if (!outright.size) return null;
-  const already = new Set(countedStepDeadlines(stepId, fileDateAnswers(file, dateAnswers), today).map((entry) => entry.id));
+  const already = new Set(countedStepDeadlines(stepId, fileDateAnswers(file, dateAnswers), today, notices).map((entry) => entry.id));
   const answers = withCaseFileDates(dateAnswers ?? {}, withOutrightStoryDays(file), fullDayIn);
   const dates = caseDatesFrom(answers);
-  const found = countedStepDeadlines(stepId, answers, today)
+  const found = countedStepDeadlines(stepId, answers, today, notices)
     .filter((entry) => !already.has(entry.id))
     .map((entry) => {
       const deadline = stage.deadlines.find((item) => item.id === entry.id);
@@ -127,14 +178,14 @@ export function caseIfRightDeadline(master: unknown, courtPath: string | null, s
   const record = (master && typeof master === "object" ? master : {}) as Record<string, unknown>;
   const court = courtPath === "small-claims" || courtPath === "civil" || courtPath === "family" ? courtPath : null;
   const file = caseFileOf(court ? readCheckpoint(record.intakeCheckpoint, court) : null, record);
-  return ifRightDeadline(stepId, file, readCasePosition(record, court).dateAnswers, today);
+  return ifRightDeadline(stepId, file, readCasePosition(record, court).dateAnswers, today, caseNoticeWords(master, courtPath));
 }
 
 /** The same from a case file a page already holds (page 1), with the saved case's step page dates (as fileStageLine). */
 export function fileIfRightDeadline(stepId: string | null | undefined, file: CaseFile | null | undefined, savedMaster?: unknown, courtPath?: string | null, today: string = todayInOntario()): IfRightDeadline | null {
   const court = courtPath === "small-claims" || courtPath === "civil" || courtPath === "family" ? courtPath : null;
   const dateAnswers = savedMaster && court ? readCasePosition(savedMaster as Record<string, unknown>, court).dateAnswers : null;
-  return ifRightDeadline(stepId, file, dateAnswers, today);
+  return ifRightDeadline(stepId, file, dateAnswers, today, savedMaster ? caseNoticeWords(savedMaster, courtPath ?? null) : null);
 }
 
 /** Whole days from one ISO day to another (negative once it has gone by). */

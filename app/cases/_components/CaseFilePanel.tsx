@@ -209,7 +209,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
         ))}
         {/* The deadlines counted for the step, the same count as the next-step card (stepDeadlines.ts). */}
         {deadlines.map((deadline) => (
-          <div key={deadline.id} className="contents" data-testid="case-file-deadline" data-fact="deadline">
+          <div key={deadline.id} className="contents" data-testid="case-file-deadline" data-fact="deadline" data-deadline={deadline.date} data-deadline-id={deadline.id}>
             <dt className="font-semibold text-[#10231f]">Deadline</dt>
             <dd>{deadline.what}: {formatForCourt(deadline.date)}{deadline.passed ? ". That date has already passed." : ""}{" "}<Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">See your next step</Link></dd>
           </div>

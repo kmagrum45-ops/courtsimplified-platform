@@ -33,7 +33,7 @@ import { autoAnswerSituation, HOME_NOTICE_BY_SPEC, startAnswersOf } from "../har
 import { recordInitialUnknowns, tickIfAsked } from "../harness/intakeReview";
 import { chooseOffers } from "../harness/offers";
 import { factsAskedTwice, factsOfAsk, recordAsks } from "../harness/askOnce";
-import { answerKey, answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, NOT_SURE, offeredValue, carriedFromCaseProblems, OWN_TEST_DETAILS, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
+import { deadlineProblems, type DeadlineMarks, answerKey, answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, NOT_SURE, offeredValue, carriedFromCaseProblems, OWN_TEST_DETAILS, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
 
 /** Phone size (owner, 2 Dec 2026, item 5: "Run every story at a phone screen size as well as desktop"): LIVE_VIEWPORT=phone. */
 const PHONE = process.env.LIVE_VIEWPORT === "phone";
@@ -69,6 +69,19 @@ async function practicalFacts(page: Page, scope?: string): Promise<{ forms: stri
     const fees = feeNodes.map((n) => (clean((n as HTMLElement).innerText).match(/\$\s?[0-9][0-9,]*/) ?? [])[0]).filter(Boolean) as string[];
     return { forms: [...new Set(forms)].sort(), fees: [...new Set(fees)].sort() };
   }, scope ?? null);
+}
+/**
+ * Rule (D)'s reading of one page: every deadline mark under `scope` (data-deadline, data-deadline-id, the "If … is right"
+ * line's testid) and whether the page says none can be worked out (the Timeline's and the Case file's empty lines).
+ */
+async function deadlineMarksOf(page: Page, screen: string, scope?: string): Promise<DeadlineMarks> {
+  const found = await page.evaluate((selector) => {
+    const roots: ParentNode[] = selector ? [...document.querySelectorAll(selector)] : [document];
+    const marks = roots.flatMap((root) => [...root.querySelectorAll("[data-deadline]")]).map((node) => ({ day: node.getAttribute("data-deadline") ?? "", id: node.getAttribute("data-deadline-id"), ifRight: node.getAttribute("data-testid") === "if-right-deadline" }));
+    const none = roots.some((root) => root.querySelector('[data-testid="timeline-no-deadlines"], [data-testid="case-file-no-deadlines"]'));
+    return { marks, none };
+  }, scope ?? null).catch(() => ({ marks: [], none: false }));
+  return { screen, shown: found.marks.filter((mark) => mark.day), saysNone: found.none };
 }
 /** Rule (F): the Forms tab lists the forms and fees of the person's step, the same as page 2 (nothing missing, nothing extra). */
 function formsPageProblems(pageTwo: { forms: string[]; fees: string[] }, formsPage: { forms: string[]; fees: string[] }): string[] {
@@ -618,6 +631,8 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     run.add(together.step, PAGE_TWO, "(i) every answer on its line", answersShownProblems(run.given, together.lines, true));
   }
   const pageTwoFacts = v2 ? await practicalFacts(page) : { forms: [], fees: [] };
+  // (D) Page 2's deadlines, for the one-deadline check after the case pages.
+  const deadlinePages: DeadlineMarks[] = [await deadlineMarksOf(page, v2 ? PAGE_TWO : "Next step")];
   const overviewUrl = page.url();
   let pressedKey: string | null = null;
   // (h) in the new flow (Chrome on #580 (K)): the checklist with "I have this" / "I don't have this" must be there, so
@@ -672,6 +687,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   await page.goto(`/cases/${caseId}`);
   await page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }).catch(() => {});
   const casePage = await run.screen("Case page");
+  deadlinePages.push(await deadlineMarksOf(page, "Case page"));
   // "I don't know yet" is looked for by its line (shown as not known), not as the words typed.
   const words = run.given.filter((g) => g.where !== "unsure");
   run.add(casePage.step, "Case page", "(i) kept", keptProblems(words, casePage.text));
@@ -686,6 +702,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   await page.getByText(/Forms for your next step|Answer these and we will show the official forms|official forms/i).first().waitFor({ state: "visible", timeout: 30_000 }).catch(() => {});
   await page.waitForTimeout(1_500);
   await run.screen("Forms page", [], true);
+  deadlinePages.push(await deadlineMarksOf(page, "Forms page"));
   await page.goBack().catch(() => {});
   await page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }).catch(() => {});
   await run.screen("After Back", [], true);
@@ -718,7 +735,19 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // The case file page: visited so the counter records what it asks (it is not a table step).
   await page.goto(`/cases/${caseId}/case-file`);
   await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
-  await run.screen("Case file page", [], true);
+  const caseFile = await run.screen("Case file page", [], true);
+  deadlinePages.push(await deadlineMarksOf(page, "Case file page"));
+  // (D) The Timeline's Deadlines and the dashboard's card for this case, then one deadline on every page (round of 10 Dec
+  // 2026, 1.1: T1's Timeline said "No deadlines can be worked out yet" under a header giving August 15, 2028).
+  await page.goto(`/cases/${caseId}/timeline`);
+  await page.getByRole("button", { name: "Deadlines", exact: true }).click({ timeout: 30_000 }).catch(() => {});
+  await page.locator('[data-testid="timeline-deadline"], [data-testid="timeline-no-deadlines"]').first().waitFor({ timeout: 30_000 }).catch(() => {});
+  await run.screen("Timeline deadlines", [], true);
+  deadlinePages.push(await deadlineMarksOf(page, "Timeline deadlines"));
+  await page.goto("/dashboard");
+  await page.locator(`[data-testid="dashboard-case"][href*="${caseId}"]`).first().waitFor({ timeout: 30_000 }).catch(() => {});
+  deadlinePages.push(await deadlineMarksOf(page, "Dashboard", `[data-testid="dashboard-case"][href*="${caseId}"]`));
+  run.add(caseFile.step, "Case file page", "(D) one deadline on every page", deadlineProblems(deadlinePages));
   await draftsOpen(page, run, caseId);
   await page.goto(overviewUrl);
   if (await visible(page, v2 ? "sc-results" : "completed-case-overview", 120_000)) {

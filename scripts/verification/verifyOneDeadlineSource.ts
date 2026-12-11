@@ -13,7 +13,15 @@
  * dates; how a deadline is worked out is not changed. Checked on a synthetic Small Claims case shaped like Chrome's, and
  * by reading the two pages: each draws its deadline list from caseDeadlines.
  *
- * WHAT FAILURE THIS CATCHES: one page showing a deadline and another saying there is none, for the same case.
+ * Since the round of 10 Dec 2026, item 1.1 (site owner: "stepDeadlines.ts is the one owner, the organisation route's copy
+ * is deleted, and a check fails if any page ... shows a different deadline value for the same case"): the Timeline's
+ * Deadlines (caseTimelineDeadlines) give the same counted deadlines as caseDeadlines and the same "If … is right" deadline
+ * as the header and dashboard (caseIfRightDeadline), for a confirmed date and for T1's unconfirmed story date; every list
+ * goes through the card's one notice filter (a Toronto sidewalk fall); the organisation route counts nothing of its own;
+ * and each page draws its deadline from stepDeadlines.ts.
+ *
+ * WHAT FAILURE THIS CATCHES: one page showing a deadline and another saying there is none, or a different one, for the same
+ * case (T1: the header said August 15, 2028; the Timeline "No deadlines can be worked out yet").
  *
  * Run: npm run test:one-deadline-source
  */
@@ -60,6 +68,91 @@ const factsPanel = readFileSync("app/cases/_components/CaseFactsPanel.tsx", "utf
 const caseFilePage = readFileSync("app/cases/[id]/case-file/page.tsx", "utf8");
 check("the case page's \"What we have so far\" deadlines come from caseDeadlines", /<CaseFactsPanel \/>/.test(casePage) && /deadlines=\{caseDeadlines\(/.test(factsPanel));
 check("the case file page's \"Deadlines worked out from your dates\" come from caseDeadlines", /= caseDeadlines\(/.test(caseFilePage) && /\{counted\.map\(/.test(caseFilePage));
+
+// ROUND OF 10 DEC 2026, ITEM 1.1 (site owner, 10 Dec 2026): "stepDeadlines.ts is the one owner, the organisation route's
+// copy is deleted, and a check fails if any page (Overview, case page, dashboard, Timeline Deadlines, Case file, Forms)
+// shows a different deadline value for the same case." T1 (Hamilton used car): the header said "If August 15, 2026 is
+// right, your deadline is August 15, 2028" while the Timeline's Deadlines said "No deadlines can be worked out yet": the
+// Timeline's route counted on its own, with its own step, its own dates and no "If … is right" deadline.
+type TimelineDeadlines = (master: unknown, courtPath: string, stepId: string | null, today?: string) => { computed: { deadlineId: string; date: string }[]; ifRight: unknown };
+const caseTimelineDeadlines = (stepDeadlines as unknown as { caseTimelineDeadlines?: TimelineDeadlines }).caseTimelineDeadlines;
+const TODAY = "2026-12-10";
+const dated = (list: readonly { id?: string; deadlineId?: string; date: string }[] | null | undefined) => JSON.stringify((list ?? []).map((item) => `${item.id ?? item.deadlineId}=${item.date}`).sort());
+// 1. The same values, each page's own function over the same cases: the counted deadlines (case page, Case file, Forms)
+// and the "If … is right" deadline (the header on every tab, the dashboard, the Case file) are the Timeline's.
+const T1_SENTENCE = "I bought a used 2017 Honda Civic from a guy named Jordan Pell on August 15 2026 for $9,800.";
+const t1 = {
+  ...master,
+  intakeAnswers: [],
+  intakeCheckpoint: {
+    ...master.intakeCheckpoint,
+    sections: {
+      ...master.intakeCheckpoint.sections,
+      story: { text: `${T1_SENTENCE} I want my $4,500.`, location: { province: "Ontario", city: "Hamilton" } },
+      guided: {},
+      builder: { step: "guided", initialAnswers: { "sc-orient-when-happened": "2026-08-15" }, storyHeld: { "sc-orient-when-happened": { value: "2026-08-15", quote: T1_SENTENCE } } },
+    },
+  },
+};
+const cases: [string, Record<string, unknown>][] = [
+  ["a confirmed date (the chat's March 3, 2026)", master],
+  ["T1, a story date not yet confirmed (August 15, 2026)", t1],
+];
+for (const [name, record] of cases) {
+  const timeline = caseTimelineDeadlines ? caseTimelineDeadlines(record, "small-claims", STEP, TODAY) : null;
+  const pages = caseDeadlines?.(record, "small-claims", STEP);
+  check(`1.1 ${name}: the Timeline's counted deadlines are the case page's, Case file's and Forms page's (caseDeadlines)`, Boolean(timeline) && dated(timeline?.computed) === dated(pages), `timeline ${dated(timeline?.computed)} vs pages ${dated(pages)}`);
+  const header = stepDeadlines.caseIfRightDeadline(record, "small-claims", STEP, TODAY);
+  check(`1.1 ${name}: the Timeline's "If … is right" deadline is the header's and the dashboard's (caseIfRightDeadline)`, Boolean(timeline) && JSON.stringify(timeline?.ifRight ?? null) === JSON.stringify(header), `timeline ${JSON.stringify(timeline?.ifRight)} vs header ${JSON.stringify(header)}`);
+}
+// T1 gives a deadline to compare (two empty answers would agree on nothing), and counts none outright (check 21).
+check("1.1 T1: the header's deadline is August 15, 2028, counted from the story's August 15, 2026", (stepDeadlines.caseIfRightDeadline(t1, "small-claims", STEP, TODAY) as { deadline?: string } | null)?.deadline === "2028-08-15", JSON.stringify(stepDeadlines.caseIfRightDeadline(t1, "small-claims", STEP, TODAY)));
+check("1.1 T1: the unconfirmed story date counts no deadline outright, on any page", (caseDeadlines?.(t1, "small-claims", STEP) ?? [1]).length === 0 && (caseTimelineDeadlines?.(t1, "small-claims", STEP, TODAY).computed ?? [1]).length === 0);
+// 2. One notice filter. The next-step card leaves out notices for other kinds of claim once one fits the person's words
+// (keptForNotices, 2026-10-13); the case page, Case file and Forms lists (caseDeadlines) listed every notice on the step.
+{
+  const NOTICE_STEP = "civil:before-filing:notice-required-before-suing";
+  const injury = { "sc-date-injury": "2026-12-01" };
+  const fall = {
+    courtPath: "civil",
+    position: { stepId: NOTICE_STEP, dateAnswers: injury, service: {} },
+    intakeData: { facts: "Synthetic: I slipped on an icy City of Toronto sidewalk on Queen Street and broke my wrist.", extra: { yourCity: "Toronto" } },
+  };
+  const all = countedStepDeadlines(NOTICE_STEP, injury, TODAY).map((item) => item.id);
+  const listed = (caseDeadlines?.(fall, "civil", NOTICE_STEP) ?? []).map((item) => item.id);
+  const timeline = caseTimelineDeadlines ? caseTimelineDeadlines(fall, "civil", NOTICE_STEP, TODAY).computed.map((item) => item.deadlineId) : null;
+  check("1.1 a Toronto sidewalk fall: the step counts the Toronto notice and a notice for another kind of claim (the test has something to leave out)", all.includes("deadline:civil:toronto-notice-10-days") && all.some((id) => /crown|occupier|municipal/.test(id)), JSON.stringify(all));
+  check("1.1 a Toronto sidewalk fall: the case page, Case file and Forms list the Toronto notice and leave out the others, as the next-step card does", listed.includes("deadline:civil:toronto-notice-10-days") && !listed.some((id) => /crown|occupier|municipal-notice/.test(id)), JSON.stringify(listed));
+  check("1.1 a Toronto sidewalk fall: the Timeline lists the same", timeline !== null && JSON.stringify([...timeline].sort()) === JSON.stringify([...listed].sort()), `timeline ${JSON.stringify(timeline)} vs pages ${JSON.stringify(listed)}`);
+}
+// 3. Every page reads the owner, and the Timeline's route counts nothing of its own: no deadline engine call, no step of
+// its own, no story date reader of its own (an unconfirmed story day counts no deadline, check 21).
+{
+  const route = readFileSync("app/api/workspace/organisation/route.ts", "utf8");
+  check("1.1 the Timeline's route reads its deadlines from stepDeadlines.ts (caseTimelineDeadlines)", /caseTimelineDeadlines\(/.test(route));
+  check("1.1 the Timeline's route reads the step the header and dashboard read (stepOfCase)", /stepOfCase\(/.test(route));
+  for (const [what, pattern] of [["its own count (computedDeadlinesFor)", /computedDeadlinesFor\(/], ["its own step (caseStepFor)", /caseStepFor\(/], ["its own story dates (storyHintsForDates)", /storyHintsForDates\(/], ["its own notice filter (keptForNotices)", /keptForNotices\(/]] as const) {
+    check(`1.1 the Timeline's route has no ${what}`, !pattern.test(route));
+  }
+  const pages: [string, RegExp][] = [
+    ["app/cases/[id]/layout.tsx", /caseIfRightDeadline\(/],
+    ["app/dashboard/page.tsx", /caseIfRightDeadline\(/],
+    ["app/cases/[id]/case-file/page.tsx", /caseIfRightDeadline\(/],
+    ["app/cases/[id]/forms/page.tsx", /caseDeadlines\(/],
+    ["app/cases/_components/CaseFactsPanel.tsx", /caseDeadlines\(/],
+  ];
+  for (const [file, owner] of pages) {
+    const source = readFileSync(file, "utf8");
+    check(`1.1 ${file} reads its deadline from stepDeadlines.ts and counts none of its own`, owner.test(source) && /caseFile\/stepDeadlines"/.test(source) && !/computedDeadlinesFor\(/.test(source));
+  }
+  // The card's dates box says the same "If … is right" deadline, through the same notice filter.
+  const card = readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8");
+  check("1.1 the next-step card's \"If … is right\" deadline uses the same notice filter (its own words and city)", /ifRightDeadline\(stageId, file, dateAnswers, undefined, \{ words: userWords, city \}\)/.test(card));
+  // The Timeline's Deadlines view shows the "If … is right" line too, and says none can be worked out only when it has neither.
+  const workspace = readFileSync("app/cases/_components/CaseWorkspace.tsx", "utf8");
+  check("1.1 the Timeline's Deadlines view shows the \"If … is right\" deadline with the header's own line (IfRightDeadlineLine)", /<IfRightDeadlineLine\b/.test(workspace));
+  check("1.1 it says \"No deadlines can be worked out yet\" only with no counted deadline and no \"If … is right\" one", /items\.length === 0 && !ifRight \?/.test(workspace));
+}
 
 console.log(failures ? `\n${failures} check(s) failed.` : "\nThe case page and the case file page show the same deadlines, from one source.");
 process.exit(failures ? 1 : 0);

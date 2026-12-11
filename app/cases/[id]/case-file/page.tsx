@@ -209,7 +209,7 @@ export default function CaseFileSection() {
               {counted.map((counted) => {
                 const item = deadlines.find((entry) => entry.date === counted.date);
                 return (
-                  <li key={counted.id} data-testid="case-file-deadline">
+                  <li key={counted.id} data-testid="case-file-deadline" data-deadline={counted.date} data-deadline-id={counted.id}>
                     <strong>{formatForCourt(counted.date)}</strong>: {counted.what}
                     {/* The same words as the Overview card and the Timeline (walkthrough 2026-10-14, SW). */}
                     {item?.standing ? <DeadlineStandingNote standing={item.standing} /> : null}
@@ -228,7 +228,7 @@ export default function CaseFileSection() {
             // lost (walkthrough 2026-10-13, R5, captured while "Preparing…").
             <p data-testid="case-file-deadlines-loading">Working out your deadlines from the dates you gave…</p>
           ) : (
-            <p>
+            <p data-testid="case-file-no-deadlines">
               {caseRecord.court_path === "small-claims"
                 ? "None yet. Give the dates asked for under \u201cYour next step\u201d on the Overview tab, and the deadlines for your step are worked out for you."
                 : "None yet. Give the dates asked for under \u201cYour next step\u201d on the Overview tab, and the deadline for your step is worked out for you."}

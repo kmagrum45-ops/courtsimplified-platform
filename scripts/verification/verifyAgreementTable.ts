@@ -39,6 +39,10 @@ check("the text gives the step page's words (Where you are, form, fee, court off
   assert.match(got.office?.[""] ?? "", /not recorded here yet|court office/);
   assert.equal(got.date?.deadline, "November 30, 2026");
 });
+check("the deadline is the date after the deadline words, never the story's day before them (round of 10 Dec 2026, 1.1: T1's Forms page)", () => {
+  const got = extractFacts(page("Forms\nIf August 15, 2026 is right, your deadline is August 15, 2028 (in 614 days). Confirm it on Your case, together.\n"));
+  assert.equal(got.date?.deadline, "August 15, 2028");
+});
 check("normalisation: the same amount, day and side in other words are one value", () => {
   assert.equal(normalize("amount", "$1,800"), normalize("amount", "$1800.00"));
   assert.equal(normalize("date", "Nov. 20, 2026"), normalize("date", "2026-11-20"));

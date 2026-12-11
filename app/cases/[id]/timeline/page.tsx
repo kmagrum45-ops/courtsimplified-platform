@@ -110,7 +110,7 @@ export default function CaseTimelineSection() {
         <h2 id="chronology-heading" className="mb-3 text-xl font-bold text-[#10231f]">
           From your documents, and your deadlines
         </h2>
-        <CaseWorkspace caseId={caseRecord.id} sections={["timeline", "deadlines"]} />
+        <CaseWorkspace caseId={caseRecord.id} sections={["timeline", "deadlines"]} courtPath={courtPath} />
       </section>
     </div>
   );

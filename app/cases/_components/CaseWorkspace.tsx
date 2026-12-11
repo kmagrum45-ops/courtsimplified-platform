@@ -51,6 +51,9 @@ import CourtDecisionPanel, { DecisionAttribution } from "./CourtDecisionPanel";
 import { FILE_DOWNLOAD_FAILED, FILE_OPEN_FAILED, fetchFileWithRetry, fileNameFromUrl, saveFile } from "@/src/lib/case-workspace/fileFetch";
 import { WorkingButton } from "@/app/_components/Working";
 import { saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
+import IfRightDeadlineLine from "@/app/_components/IfRightDeadline";
+import type { IfRightDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import { togetherHref } from "@/src/lib/case-system/flow/pageAddress";
 
 // ---------------------------------------------------------------------------
 // The left nav. Order follows the work: gather, order, produce.
@@ -99,7 +102,7 @@ type TimelineItem = {
   source:
     | { kind: "document"; exhibitLabel: string | null; description: string; dateConfirmedByUser: boolean }
     | { kind: "user-entered"; description: string }
-    | { kind: "computed"; description: string; rule: string | null; ruleUrl: string | null };
+    | { kind: "computed"; deadlineId?: string; description: string; rule: string | null; ruleUrl: string | null };
   notes: string[];
   /** A counted date that has passed or ran on past a closed day, in the Overview card's words (route: deadlineStandingFor). */
   standing?: TimelineStanding;
@@ -169,8 +172,11 @@ export default function CaseWorkspace({
   caseId,
   sections,
   refreshKey = 0,
+  courtPath = null,
 }: {
   caseId: string;
+  /** The case's court, for the "If … is right" line's link to "Your case, together" (the Timeline's deadlines). */
+  courtPath?: string | null;
   /** Which parts to show, in order; the first opens first. */
   sections: SectionId[];
   /** Change it to reload, e.g. after an upload beside this list. */
@@ -187,6 +193,8 @@ export default function CaseWorkspace({
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const [timeline, setTimeline] = useState<TimelineItem[]>([]);
+  // The header's "If … is right" deadline (stepDeadlines.ts caseTimelineDeadlines, round of 10 Dec 2026, 1.1).
+  const [ifRight, setIfRight] = useState<IfRightDeadline | null>(null);
   const [communications, setCommunications] = useState<CommunicationEntry[]>([]);
   const [exhibitIndex, setExhibitIndex] = useState<ExhibitIndexEntry[]>([]);
 
@@ -220,6 +228,7 @@ export default function CaseWorkspace({
           setDecisions(payload.decisions ?? []);
         } else if (view === "timeline") {
           setTimeline(payload.items ?? []);
+          setIfRight(payload.ifRight ?? null);
         } else if (view === "communications") {
           setCommunications(payload.entries ?? []);
         } else if (view === "exhibit-book") {
@@ -359,6 +368,13 @@ export default function CaseWorkspace({
             />
           ) : null}
 
+          {/* A story day not yet confirmed: the deadline it would give, as conditional, once on this screen (the case
+              header leaves it out here, as on the Case file, whose Deadlines section says it). Round of 10 Dec 2026, 1.1: T1's
+              Timeline said "No deadlines can be worked out yet" under a header that said "If August 15, 2026 is right…". */}
+          {sections.includes("deadlines") && (section === "timeline" || section === "deadlines") ? (
+            <IfRightDeadlineLine found={ifRight} href={togetherHref({ caseId, flowId: null }, courtPath)} className="mb-4 text-sm font-semibold text-[#8a4b12]" />
+          ) : null}
+
           {section === "timeline" ? <TimelineView items={timeline} /> : null}
 
           {section === "communications" ? <CommunicationsView entries={communications} /> : null}
@@ -368,7 +384,7 @@ export default function CaseWorkspace({
           ) : null}
 
           {section === "deadlines" ? (
-            <DeadlinesView items={timeline.filter((item) => item.source.kind === "computed")} />
+            <DeadlinesView items={timeline.filter((item) => item.source.kind === "computed")} ifRight={ifRight} />
           ) : null}
         </div>
 
@@ -1004,7 +1020,7 @@ function TimelineView({ items }: { items: TimelineItem[] }) {
 // Deadlines — the same computed items, on their own
 // ---------------------------------------------------------------------------
 
-function DeadlinesView({ items }: { items: TimelineItem[] }) {
+function DeadlinesView({ items, ifRight }: { items: TimelineItem[]; ifRight: IfRightDeadline | null }) {
   return (
     <section className="rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm">
       <h2 className="font-semibold text-[#10231f]">Deadlines</h2>
@@ -1014,7 +1030,7 @@ function DeadlinesView({ items }: { items: TimelineItem[] }) {
 
       <ul className="mt-4 space-y-4">
         {items.map((item, index) => (
-          <li key={index} className="rounded-2xl bg-[#fafcfb] p-4">
+          <li key={index} data-testid="timeline-deadline" data-deadline={item.date} data-deadline-id={item.source.kind === "computed" ? item.source.deadlineId : undefined} className="rounded-2xl bg-[#fafcfb] p-4">
             <p className="text-sm font-medium">{item.title}</p>
             <p className="mt-1 text-sm">{item.displayDate}</p>
             <div className="mt-2">
@@ -1030,8 +1046,8 @@ function DeadlinesView({ items }: { items: TimelineItem[] }) {
         ))}
       </ul>
 
-      {items.length === 0 ? (
-        <p className="mt-4 text-sm text-[#6b8078]">
+      {items.length === 0 && !ifRight ? (
+        <p data-testid="timeline-no-deadlines" className="mt-4 text-sm text-[#6b8078]">
           No deadlines can be worked out yet. They appear once your case has a stage and you
           have given us the date each period runs from.
         </p>

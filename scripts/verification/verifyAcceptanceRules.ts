@@ -36,7 +36,7 @@ import path from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { RESULTS_NO_KIND } from "../../src/lib/case-system/copy/flowCopy";
 import { STEP_PRACTICAL } from "../../src/lib/content-library/nextStepPractical";
-import { stageLineProblems, isoOfWords, loadingAboveContent, feeAlone, lowercaseLines, suedSpokenToAsSuing, answerKeyRows, askedPart, ASKS, keyFor, cardsOn, checklistOrKindLine, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, carriedFromCaseProblems, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, answersShownProblems, labelsStableProblems, type SavedScreen } from "../../tests/browser/acceptance/rules";
+import { deadlineProblems, stageLineProblems, isoOfWords, loadingAboveContent, feeAlone, lowercaseLines, suedSpokenToAsSuing, answerKeyRows, askedPart, ASKS, keyFor, cardsOn, checklistOrKindLine, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, carriedFromCaseProblems, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, answersShownProblems, labelsStableProblems, type SavedScreen } from "../../tests/browser/acceptance/rules";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -119,6 +119,18 @@ const screenOf = (questions: string[], emptyFields: string[] = []): SavedScreen 
   check("(k) a form title holding the last name as a word is not a carry", carriedFromCaseProblems(first, [onScreen("FORM 14B\nAcceptance of Offer to Settle")]).length === 0);
   check("(k) the last name held in a box fails", carriedFromCaseProblems(first, [onScreen("", ["Acceptance"])]).length === 1);
   check("(k) the whole name in the text fails", carriedFromCaseProblems(first, [onScreen("You: Testplaintiff Acceptance")]).length === 1);
+}
+// (D) One deadline on every page (round of 10 Dec 2026, 1.1): T1's header gave "If … is right" August 15, 2028 while the
+// Timeline said none could be worked out.
+{
+  const conditional = (screen: string, day: string) => ({ screen, shown: [{ day, id: null, ifRight: true }], saysNone: false });
+  check("(D) the Timeline saying none while the header shows a deadline fails", deadlineProblems([conditional("Forms page", "2028-08-15"), { screen: "Timeline deadlines", shown: [], saysNone: true }]).length === 1);
+  check("(D) the same \"If … is right\" day on every page passes", deadlineProblems([conditional("Forms page", "2028-08-15"), conditional("Timeline deadlines", "2028-08-15"), conditional("Dashboard", "2028-08-15")]).length === 0);
+  check("(D) two \"If … is right\" days fail", deadlineProblems([conditional("Forms page", "2028-08-15"), conditional("Dashboard", "2026-08-15")]).length === 1);
+  const counted = (screen: string, day: string) => ({ screen, shown: [{ day, id: "deadline:basic-limitation-claim-drafted", ifRight: false }], saysNone: false });
+  check("(D) one deadline on two days fails; the same day passes", deadlineProblems([counted("Case page", "2028-03-03"), counted("Case file page", "2028-03-04")]).length === 1 && deadlineProblems([counted("Case page", "2028-03-03"), counted("Case file page", "2028-03-03")]).length === 0);
+  check("(D) a page showing fewer deadlines than another passes (the header shows only the conditional one)", deadlineProblems([{ screen: "Case file page", shown: [{ day: "2028-03-03", id: "a", ifRight: false }, { day: "2026-12-11", id: "b", ifRight: false }], saysNone: false }, { screen: "Dashboard", shown: [], saysNone: false }]).length === 0);
+  check("(D) every page saying none passes", deadlineProblems([{ screen: "Timeline deadlines", shown: [], saysNone: true }, { screen: "Case file page", shown: [], saysNone: true }]).length === 0);
 }
 check("(i) an answer missing from a screen is flagged; one shown is not", keptProblems([{ what: "Amount", value: "$4,000", where: "chat-yes" }], "Amount: $4,000.00").length === 0 && keptProblems([{ what: "I have this: x", value: "The screenshots and the emails I kept", where: "checklist-have" }], "nothing here").length === 1);
 check("(i) a \"from your story\" row's value is read without its buttons", offeredValue("Amount: $4,000\nYes\nNo\nI'm not sure").value === "$4,000");
