@@ -293,7 +293,11 @@ const familyStep = stagesForPathway("family")[0]?.id ?? "";
     const panel = readFileSync(path.resolve(__dirname, "../../app/builder/_components/StageAnswerPanel.tsx"), "utf8");
     const code = panel.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
     check("a story date is never kept with the case without the person's Yes (no save marks a date as from the story)", !/autoKeptFor/.test(code) && !/\bdatesFromStory\b/.test(code));
-    check("a story date is offered with the one confirm (Yes / No / I'm not sure), and Yes counts it as the person's date", /<UseSuggestion[\s\S]{0,400}testId=\{`stage-answer-date-suggestion-\$\{question\.id\}`\}[\s\S]{0,400}void countDeadline\(draft\)/.test(code));
+    // The known row's own confirm (the row a story day is shown on, stage-answer-known-<id>), not the editing box's: the
+    // first UseSuggestion after the row opens, inside `{fromStory ? (`, with Yes counting the story's day (review of the
+    // check 21 commit: matching any UseSuggestion let the row lose its Yes unnoticed).
+    const knownRow = code.slice(code.indexOf("data-testid={`stage-answer-known-${question.id}`}"));
+    check("a story date is offered on its row with the one confirm (Yes / No / I'm not sure), and Yes counts it as the person's date", code.includes("data-testid={`stage-answer-known-${question.id}`}") && /^[\s\S]{0,3000}?\{fromStory \? \([\s\S]{0,300}?<UseSuggestion[\s\S]{0,200}testId=\{`stage-answer-date-suggestion-\$\{question\.id\}`\}[\s\S]{0,300}const draft = \{ \.\.\.dateDraft, \[question\.id\]: fromStory\.value \};[\s\S]{0,100}void countDeadline\(draft\)/.test(knownRow));
     check("a story date with no year is never offered as a day or counted", /if \(hint\.value && !hint\.yearAssumed && !arrivalOnly\[id\](?: && [^)]*\))?\) out\[id\]/.test(panel));
     check("a story date not yet confirmed shows the words it came from and says it is not yet confirmed", /fromStory!\.basis/.test(code) && /!saved \? <span[^>]*> \{storyNoteWithoutQuote\(/.test(code));
   }

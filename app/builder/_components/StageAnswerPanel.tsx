@@ -6,7 +6,7 @@ import { periodUnit } from "../../../src/lib/content-library/periodWords";
 import { limitationWhat } from "../../../src/lib/case-system/results/scResults";
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
 import { dayOfSlot, questionStatus, storyDayWaiting } from "../../../src/lib/case-system/caseFile/factStatus";
-import { ifRightDeadline } from "../../../src/lib/case-system/caseFile/stepDeadlines";
+import { ifRightDeadline, type IfRightStoryDay } from "../../../src/lib/case-system/caseFile/stepDeadlines";
 import { togetherHref } from "../../../src/lib/case-system/flow/pageAddress";
 import IfRightDeadlineLine, { ifRightWords } from "../../_components/IfRightDeadline";
 import { withTogetherLink } from "../../_components/TogetherLink";
@@ -1708,11 +1708,28 @@ export default function StageAnswerPanel({
   // the person's own date). Until then the card says the deadline it WOULD give, as conditional: "If <day> is right, …"
   // (stepDeadlines.ts ifRightDeadline, the same count and words as every page since #727). Before this, the card counted
   // from it ("Based on the date in your story", B6) and kept it with the case as soon as it was shown (Step 2B, 12 Oct).
-  const cardStoryDays = Object.fromEntries(Object.entries(storyDates).filter(([id]) => !rejected[id] && !dateAnswers[id]).map(([id, date]) => [id, date.value]));
+  //
+  // ONE RULE FOR WHAT EACH DATE QUESTION SHOWS (review of the check 21 commit), used by the dates box below, by the card's
+  // "asked for dates" and by the conditional's count, so the card never says "If <day> is right" for a day it does not
+  // offer with its Yes. The person's No or "I'm not sure" on a story day is the saved offer choice (date:<id>), so it holds
+  // after a reload: No asks the question (the day never offered again), "I'm not sure" folds it like a later date.
+  const storyDayChoice = (id: string) => offerChoices.choiceOf(`date:${id}`);
+  const roughWaitingOf = (id: string) => Boolean(file) && factsOfQuestion(id).some((fact) => file && fact in file && Boolean(file[fact as SlotFact].storyPending) && slotText(file[fact as SlotFact], (iso) => iso).endsWith("(day not given yet)"));
+  const foldsHere = (id: string) => (laterDates.includes(id) || questionStatus(file, id) === "settled" || roughWaitingOf(id) || storyDayChoice(id) === "unsure") && !dateAnswers[id] && !openedLater[id];
+  /** The story's day this question offers with its Yes, if any: not given, not turned down here or before. */
+  const storyDayOffered = (id: string) => (!dateAnswers[id] && !rejected[id] && !storyDayChoice(id) ? storyDates[id] : undefined);
+  const cardStoryDays: Record<string, IfRightStoryDay> = {};
+  for (const question of (result?.outcome === "rendered" ? result.dateQuestions : undefined) ?? []) {
+    const offered = storyDayOffered(question.id);
+    if (!offered || editing[question.id] || foldsHere(question.id) || storyDayWaiting(file, question.id)?.slot.storyPending) continue;
+    // A service day the story says how it was served counts from the day service is effective, as Yes counts it.
+    const method = serviceCourt && isServiceDateQuestion(question.id, question.question) ? serviceMethod[question.id] ?? storyMethodFor(question.id) : null;
+    cardStoryDays[question.id] = method && serviceCourt ? { day: offered.value, countsFrom: effectiveServiceDate(serviceCourt, method, offered.value).date } : offered.value;
+  }
   const ifRight = ifRightDeadline(stageId, file, dateAnswers, undefined, { words: userWords, city }, cardStoryDays);
   // The day is one of this card's own story days (not held in the case file): its confirm is the Yes beside it here, not
   // "Your case, together", which does not hold it.
-  const ifRightOnCard = Boolean(ifRight && Object.values(cardStoryDays).includes(ifRight.day));
+  const ifRightOnCard = Boolean(ifRight && Object.values(cardStoryDays).some((given) => (typeof given === "string" ? given : given.day) === ifRight.day));
   /** The person chooses a step: from "Where is your case?", or the card's "Open this step" (whenTimeRunsOut). */
   function chooseStep(id: string) {
     setStageId(id);
@@ -1998,7 +2015,7 @@ export default function StageAnswerPanel({
           answer={result.answer}
           court={courtPath}
           userWords={userWords}
-          askedForDates={(result.dateQuestions ?? []).some((question) => !dateAnswers[question.id] && !(storyDates[question.id] && !rejected[question.id]) && !waitingIds.includes(question.id))}
+          askedForDates={(result.dateQuestions ?? []).some((question) => !dateAnswers[question.id] && !storyDayOffered(question.id) && !waitingIds.includes(question.id))}
           stepId={stageId}
           city={city}
           responding={responding}
@@ -2045,8 +2062,8 @@ export default function StageAnswerPanel({
               }
               // A rough time held from the story and waiting for "Yes" ("March 2026") takes the rough line too, which asks only
               // for the exact day, once (full run 48392844788, story 1: the whole question was asked again).
-              const roughWaiting = Boolean(file) && factsOfQuestion(question.id).some((fact) => file && fact in file && Boolean(file[fact as SlotFact].storyPending) && slotText(file[fact as SlotFact], (iso) => iso).endsWith("(day not given yet)"));
-              if ((laterDates.includes(question.id) || questionStatus(file, question.id) === "settled" || roughWaiting) && !dateAnswers[question.id] && !openedLater[question.id]) {
+              // ("I'm not sure" on a story day folds it the same way: the one rule, foldsHere above.)
+              if (foldsHere(question.id)) {
                 // A rough time the record holds for this question's fact ("January 2026") is shown as the record words it,
                 // "January 2026 (day not given yet)", never "Not answered yet" (Chrome, test of #561, 1.13: the case
                 // snapshot on the same page held January 2026).
@@ -2087,7 +2104,7 @@ export default function StageAnswerPanel({
               }
               const hint = storyHints[question.id];
               // An arrival day is not offered as the date to count from (see offerStoryDate).
-              const suggestion: { value: string; basis: string; yearAssumed?: boolean } | undefined = !offerStoryDate(question.id, arrivalOnly)
+              const suggestion: { value: string; basis: string; yearAssumed?: boolean } | undefined = !offerStoryDate(question.id, arrivalOnly) || rejected[question.id] || storyDayChoice(question.id)
                 ? undefined
                 : offeredDates[question.id] ??
                   (hint?.value
@@ -2095,7 +2112,7 @@ export default function StageAnswerPanel({
                     : undefined);
               const value = dateDraft[question.id] ?? "";
               const saved = dateAnswers[question.id];
-              const fromStory = !saved && !rejected[question.id] ? storyDates[question.id] : undefined;
+              const fromStory = storyDayOffered(question.id);
               if ((saved || fromStory) && !editing[question.id]) {
                 // The deadline this story day would give, said as conditional once on the card (check 21); Yes below confirms it.
                 const saysIfRightHere = Boolean(!saved && fromStory && ifRight && ifRightOnCard && ifRight.day === fromStory.value && !ifRightSaid.has(ifRight.day));
@@ -2145,7 +2162,8 @@ export default function StageAnswerPanel({
                             void countDeadline(draft);
                           }}
                           // No: the story's day is dropped and the date box opens, asked once (as "No, change it");
-                          // I'm not sure: the story's day is dropped and the question folds (the one offer handler keeps it).
+                          // I'm not sure: the story's day is dropped and the question folds as "Not known yet" (foldsHere reads the
+                          // choice the one offer handler keeps, so both hold after a reload).
                           onNo={() => {
                             setEditing({ ...editing, [question.id]: true });
                             const dropped = { ...rejected, [question.id]: true };
@@ -2170,6 +2188,9 @@ export default function StageAnswerPanel({
                           if (fromStory) {
                             const dropped = { ...rejected, [question.id]: true };
                             setRejected(dropped);
+                            // "No, change it" is the person's No to the story's day: kept as the offer's choice, as the offer's own
+                            // No keeps it, so the day is never offered again, here or after a reload (review of the check 21 commit).
+                            void offerChoices.record({ key: `date:${question.id}`, fact: null }, "no");
                             void load(stageId, factsForStep(stageId, municipality), dateAnswers);
                           }
                         }}

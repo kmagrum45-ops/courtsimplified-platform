@@ -141,11 +141,26 @@ export function fileStageLine(stepId: string | null | undefined, file: CaseFile 
  * `storyDays` (check 21, site owner 11 Dec 2026: "Check 21 wins"): the step card's own story days, by date question, that
  * the case file does not hold (the rules reader's hints, storyDatesOf; the Small Claims case picture). They count no
  * deadline on the card either; the card says this same conditional for them, under the person's dates and the file's.
+ * A day is either the day itself or `{ day, countsFrom }`: a service day the story says how it was served counts from the
+ * day service is effective (serviceEffectiveDate.ts), as Yes then counts it (StageAnswerPanel countDeadline); the sentence
+ * still names the day the story gives (review of the check 21 commit: "If November 20 is right, December 10", then
+ * December 15 after Yes, for a day served by mail).
  */
 export type IfRightDeadline = { day: string; deadline: string; daysAway: number; passed: boolean };
+export type IfRightStoryDay = string | { day: string; countsFrom: string };
 
-export function ifRightDeadline(stepId: string | null | undefined, file: CaseFile | null | undefined, dateAnswers: Record<string, string> | null | undefined, today: string = todayInOntario(), notices?: NoticeWords | null, storyDays: Record<string, string> = {}): IfRightDeadline | null {
+export function ifRightDeadline(stepId: string | null | undefined, file: CaseFile | null | undefined, dateAnswers: Record<string, string> | null | undefined, today: string = todayInOntario(), notices?: NoticeWords | null, storyDaysGiven: Record<string, IfRightStoryDay> = {}): IfRightDeadline | null {
   const stage = stepId ? findStage(stepId) : null;
+  // Each card story day as the day counted from, and the day the sentence names for it.
+  const storyDays: Record<string, string> = {};
+  const namedAs = new Map<string, string>();
+  for (const [id, given] of Object.entries(storyDaysGiven)) {
+    const day = typeof given === "string" ? given : given.day;
+    const countsFrom = typeof given === "string" ? given : given.countsFrom;
+    if (!isRealIsoDate(day) || !isRealIsoDate(countsFrom)) continue;
+    storyDays[id] = countsFrom;
+    namedAs.set(countsFrom, day);
+  }
   if (!stage || (!file && !Object.keys(storyDays).length)) return null;
   const outright = new Set<string>();
   for (const fact of file ? storyPendingFacts(file) : []) {
@@ -173,7 +188,7 @@ export function ifRightDeadline(stepId: string | null | undefined, file: CaseFil
       // A statutory counted day gone by whose time may still run to the next open day (limitPassedState's runsTo) is neither
       // "N days" away nor passed: no sentence for it (review of f35262c9: "(-1 days)").
       if (daysAway < 0 && !entry.passed) return null;
-      return from && outright.has(from) ? { day: from, deadline: entry.date, daysAway, passed: entry.passed } : null;
+      return from && outright.has(from) ? { day: namedAs.get(from) ?? from, deadline: entry.date, daysAway, passed: entry.passed } : null;
     })
     .filter((entry): entry is IfRightDeadline => entry !== null);
   const coming = found.filter((entry) => !entry.passed).sort((a, b) => a.daysAway - b.daysAway);

@@ -40,6 +40,8 @@ Where it is shown:
    No, that's not right / I'm not sure). Kept; it now also says "If <day> is right, …", and the day counts only after Yes.
 8. `app/builder/_components/MunicipalNoticeFirst.tsx:117-128` the notice's "Counted from the injury date in what you
    told us". Now "If <day> is the day of the injury (you wrote: …), …".
+8a. `src/lib/case-system/copy/flowCopy.ts` `IF_STORY_INJURY_DAY_RIGHT`: the notice's new words, by id in the one copy
+   file, beside `IF_STORY_DATE_RIGHT` (the card's, unchanged).
 9. Callers of the notice: `app/builder/_components/CivilIntake.tsx:1339`, `app/_components/IntakeReviewPanel.tsx:497`
    (same component; no change of their own).
 10. Callers of the panel: `app/builder/page.tsx:2005` (Small Claims page 2, picture days), `app/builder/page.tsx:2271`
@@ -66,3 +68,24 @@ Found, not changed here:
 - The words the person sees: "Counted from what you told us", "Counted from the injury date", "Based on the date in
   your story", "in what you told us:".
 - Callers of the notice (`<MunicipalNoticeFirst`, `municipalNoticeFirst(`) and of the panel (`<StageAnswerPanel`).
+
+## Review of the first commit: what it found and what changed
+
+The separate review found four faults in the first commit. All four are fixed in the second:
+
+13. A story service day's conditional was counted from the day itself, while Yes counts from the day service is
+    effective (`countDeadline`: by mail, "If November 20 is right, December 10", then December 15 after Yes).
+    `ifRightDeadline` now takes `{ day, countsFrom }`; the card passes the effective day by the same way of service Yes
+    uses (`serviceMethod[id] ?? storyMethodFor(id)`), and the sentence still names the story's day.
+    `test:if-right-deadline` 12b (every Small Claims way of service) fails on the first commit and passes now.
+14. No and "I'm not sure" on a story day were held only on the page (`rejected`), so after a reload the day came back
+    with no Yes. They are now read back from the saved offer choice (`date:<id>`, `storyDayChoice`): No asks the
+    question with the day never offered again; "I'm not sure" folds it as "Not known yet".
+15. "No, change it" recorded nothing, so the editing box offered the same day again. It now records No as the offer's
+    choice, and the editing box offers no day that was turned down.
+16. A folded question's story day still fed the conditional, so the card could say "If <day> is right" with no Yes
+    beside it. One rule now decides what each date question shows (`storyDayOffered`, `foldsHere`), read by the dates
+    box, "asked for dates" and the conditional's count.
+
+Also added: the browser spec `worked-out-date-not-an-answer.spec.ts` check 4 (Yes counts the day at once and after a
+reload; "When it happened" stays the person's own answer).

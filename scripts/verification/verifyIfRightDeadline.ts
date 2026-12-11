@@ -48,6 +48,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { togetherHref } from "../../src/lib/case-system/flow/pageAddress";
+import { effectiveServiceDate, SERVICE_RULES } from "../../src/lib/case-system/deadlines/serviceEffectiveDate";
 
 let failed = 0;
 function check(name: string, ok: boolean, detail = ""): void {
@@ -212,6 +213,24 @@ for (const value of ["2026-11-20", "November 20, 2026"]) {
   }
   check("12. PROPERTY: the card's conditional deadline is the one confirming that day counts", differ.length === 0, differ.join(", "));
 
+  // 12b. A service day the story says how it was served (review of the check 21 commit): Yes counts it from the day service
+  // is effective (countDeadline, effectiveServiceDate), so the conditional does too, and still names the story's day.
+  // PROPERTY over every Small Claims way of service and a spread of days: the sentence names the story's day and its
+  // deadline is the one Yes counts (the confirmed count over the effective day). The old card said December 10 for a day
+  // served by mail on November 20, then December 15 after Yes.
+  const serviceDiffer: string[] = [];
+  for (const rule of SERVICE_RULES["small-claims"]) {
+    for (const day of ["2026-02-02", "2026-06-15", "2026-11-20"]) {
+      const countsFrom = effectiveServiceDate("small-claims", rule.method, day).date;
+      const found = ifRightDeadline(STEP, bare, {}, "2026-01-01", undefined, { [SERVED_Q]: { day, countsFrom } });
+      const yesCounts = countedStepDeadlines(STEP, { [SERVED_Q]: countsFrom }, "2026-01-01").map((entry) => entry.date);
+      if (!found || found.day !== day || !yesCounts.includes(found.deadline)) serviceDiffer.push(`${rule.method} ${day}: ${JSON.stringify(found)} vs ${yesCounts.join(",")}`);
+    }
+  }
+  check("12b. PROPERTY: a story service day's conditional names the story's day and is the deadline Yes counts (every way of service)", serviceDiffer.length === 0, serviceDiffer.slice(0, 4).join("\n      "));
+  const mailed = ifRightDeadline(STEP, bare, {}, "2026-11-25", undefined, { [SERVED_Q]: { day: "2026-11-20", countsFrom: effectiveServiceDate("small-claims", "mail", "2026-11-20").date } });
+  check("12b. served by mail on November 20, 2026: \"If November 20, 2026 is right\", and the deadline is later than the day served in person gives", Boolean(mailed) && mailed!.day === "2026-11-20" && mailed!.deadline > "2026-12-10", JSON.stringify(mailed));
+
   // 13. The step panel sends the deadline route only the person's dates and never keeps a story day with the case by itself:
   // nothing in it marks a date as kept from the story (datesFromStory, B6 "Based on the date in your story"), the old
   // auto-keep (Step 2B) that saved a story day as soon as it was shown.
@@ -219,6 +238,13 @@ for (const value of ["2026-11-20", "November 20, 2026"]) {
   check("13. the step panel marks no date as kept from the story (no datesFromStory sent or saved)", !/\bdatesFromStory\b/.test(panel));
   check("13. the step panel's deadline request sends the person's dates as they are", /body: JSON\.stringify\(\{[^}]*\bdateAnswers: answers \}/.test(panel));
   check("13. the card says the conditional for its own story days (ifRightDeadline is given them)", /ifRightDeadline\([^;]*\bcardStoryDays\)/.test(panel));
+  // The card's story service day and Yes take the way of service from the same place (the person's choice, else the story's).
+  check("13. the card's story service day counts from the day service is effective, by the same way of service Yes uses", /cardStoryDays\[question\.id\] = method && serviceCourt \? \{ day: offered\.value, countsFrom: effectiveServiceDate\(serviceCourt, method, offered\.value\)\.date \}/.test(panel) && /serviceMethod\[question\.id\] \?\? storyMethodFor\(question\.id\) : null;\s*cardStoryDays/.test(panel) && /const method = serviceMethod\[question\.id\] \?\? storyMethodFor\(question\.id\) \?\? undefined;/.test(panel));
+  // One rule for what a date question shows: the dates box, "asked for dates" and the conditional all read storyDayOffered
+  // and foldsHere, so no conditional is said for a day the box does not offer with its Yes; a No or "I'm not sure" is read
+  // back from the saved offer choice (date:<id>), so it holds after a reload.
+  check("13. the dates box and the conditional read one rule (storyDayOffered, foldsHere)", /const fromStory = storyDayOffered\(question\.id\);/.test(panel) && /if \(foldsHere\(question\.id\)\)/.test(panel) && /const offered = storyDayOffered\(question\.id\);\s*if \(!offered \|\| editing\[question\.id\] \|\| foldsHere\(question\.id\)/.test(panel));
+  check("13. a No or \"I'm not sure\" on a story day is read back from the saved offer choice", /const storyDayChoice = \(id: string\) => offerChoices\.choiceOf\(`date:\$\{id\}`\);/.test(panel) && /storyDayChoice\(id\) === "unsure"/.test(panel) && /!storyDayChoice\(id\) \? storyDates\[id\]/.test(panel));
 
   // 14. The municipal 10-day notice keeps its warning and says the injury day as conditional ("If <day> is right").
   const notice = readFileSync("app/builder/_components/MunicipalNoticeFirst.tsx", "utf8");

@@ -18,6 +18,8 @@
  *      deadline until the person confirms it; the step card says the deadline it would give, as conditional ("If June 1,
  *      2026 is right, your deadline is June 1, 2028"; Civil March 1, 2026 and March 1, 2028), and no counted deadline is
  *      that date.
+ *   4. Yes on the story's day counts it at once as the person's date for the step (and after a reload), and "When it
+ *      happened" is still their own answer.
  * Family's starting step asks no date to count from; the review check (2) runs there too.
  *
  * WHAT FAILURE THIS CATCHES: a date the site worked out shown as, or replacing, the person's answer.
@@ -100,6 +102,18 @@ for (const court of ["civil", "family"] as const) {
       // 1. "When it happened" is the person's answer, never the date kept from the story.
       const when = page.locator('[data-testid="case-file-line"][data-fact="whenHappened"]');
       if (kept && await when.count()) await expect(when, "1. \"When it happened\" shows the date kept from the story").not.toContainText(kept);
+
+      // 4. Check 21's other half: the person's Yes on the story's day counts it, at once, as their date for this step; and
+      // "When it happened" is still their own answer (a day given on the step page never replaces it).
+      if (deadline && kept) {
+        await page.getByTestId("stage-answer-date-suggestion-case-date-act-or-omission").click({ timeout: 30_000 });
+        await expect(page.getByTestId("next-step-deadline").filter({ hasText: deadline }).first(), "4. after Yes, the deadline is counted from the story's day").toBeVisible({ timeout: 60_000 });
+        await expect(page.getByTestId("if-right-deadline").filter({ hasText: kept }), "4. and the conditional is gone").toHaveCount(0);
+        await page.reload();
+        await expect(page.getByTestId("stage-answer-panel")).toBeVisible({ timeout: 90_000 });
+        await expect(page.getByTestId("next-step-deadline").filter({ hasText: deadline }).first(), "4. after a reload, the confirmed day still counts").toBeVisible({ timeout: 60_000 });
+        if (await when.count()) await expect(when, "4. \"When it happened\" is still the person's own answer after Yes").not.toContainText(kept);
+      }
 
       // 2. Nothing in the review says "(as you changed it)".
       await page.goto(`/builder?path=${court}&intake=${id}&step=${"form"}`);

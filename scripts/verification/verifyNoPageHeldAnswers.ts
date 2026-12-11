@@ -121,7 +121,7 @@ const KNOWN: Record<string, string> = {
   "app/builder/_components/IntelligenceOverviewPanel.tsx:pickedHere": "(c) the kind picked on the overview, shown at once after savePositionQueued saved it to the case position; read through caseFileOf on the next load",
   "app/builder/_components/SourcedQuestions.tsx:askedFor": "(c) mirrors the saved sourced.askedFor (useIntakeState), written back to the checkpoint every render",
   "app/builder/_components/StageAnswerPanel.tsx:chosenHere": "(b) wording only: names the step the person chose on this visit as theirs, not as a suggestion; the step itself is saved to the case position",
-  "app/builder/_components/StageAnswerPanel.tsx:rejected": "(a) NOT FIXED: a story date turned down with \"No, change it\" on the step page, before it was kept; the step page saves to the case position (casePosition.ts has no field for it) and story dates are kept (saved) on arrival, so the path is only reachable before that save",
+  "app/builder/_components/StageAnswerPanel.tsx:rejected": "(b) the page's own copy of a choice the case keeps: a story date turned down with No or \"No, change it\" is also recorded as the offer's choice (date:<id>, offerChoiceSave.ts), which the panel reads back after a reload (storyDayChoice); this only hides the day at once on this visit (check 21, 11 Dec 2026: story dates are no longer kept on arrival)",
   "app/forms/FormsWorkspace.tsx:keptFromCase": "(a) NOT FIXED: the note saying a saved form answer was kept from the case; the answer is saved (formApplicability), the note is lost on reload (the form-applicability route stores no basis)",
 };
 const files: string[] = [];
