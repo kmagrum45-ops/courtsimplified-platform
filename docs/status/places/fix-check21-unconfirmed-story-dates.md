@@ -110,3 +110,13 @@ having no rules-reader hints, the story text read), so the pages could still dis
 
 Items 13 and 16 above (the card's service-day count and the conditional's one rule) no longer apply to the card's own days:
 none are counted. Item 14 (No and "I'm not sure" held after a reload) and 15 ("No, change it" records No) stand.
+
+## Review of the third commit (separate agent, 11 Dec 2026): checks only, no site code
+
+19. The review found no path by which a card-only story day gives a deadline or an "If <day> is right" line. It found
+    check-quality issues, fixed here: an unused import and a stale comment in `verifyIfRightDeadline.ts`; check 12's
+    exact-text comparison of the card's call (now: its second argument is the file and none of the card's story-day
+    sources is passed) and its `length <= 5` (which could not fail; now: the count's declared inputs number five);
+    `verifyCharterRetest.ts` now also checks that the Yes calls `countDeadline`; the browser check 3 now asserts the
+    property (the card's conditional for the story day is on the Case file page too) instead of today's markup; a
+    missing ")" in `SITE_MAP.md` item 11. G3: both new property checks fail on the second commit's panel and count.

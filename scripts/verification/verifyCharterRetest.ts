@@ -245,6 +245,8 @@ async function main() {
   // 2026) stops counting an unconfirmed story date, so what holds now: its Yes counts it at once (countDeadline loads), with
   // no second press. (Its conditional is said only where the case file holds the day: test:if-right-deadline 12.)
   check("a story date's Yes counts it at once (no second press)", /async function countDeadline\([\s\S]{0,2000}void load\(stageId, factsForStep\(stageId, municipality\), next\);/.test(stepPanel));
+  // And the Yes is what calls it: the story date's offer counts the date in its own onUse, not on a later press.
+  check("the story date's Yes calls countDeadline", /testId=\{`stage-answer-date-suggestion-\$\{question\.id\}`\}[\s\S]{0,400}onUse=\{\(\) => \{[\s\S]{0,300}void countDeadline\(/.test(stepPanel));
 
   console.log(failures ? `\n${failures} failure(s)` : "\nall passed");
   process.exitCode = failures ? 1 : 0;

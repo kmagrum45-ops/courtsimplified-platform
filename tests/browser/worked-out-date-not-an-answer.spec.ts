@@ -15,9 +15,9 @@
  *   1. "When it happened" is the person's own answer (Small Claims: "March 2026"), never the date kept from the story;
  *   2. no line of the review says "(as you changed it)": the person changed nothing;
  *   3. CHECK 21 (site owner, 11 Dec 2026, "Check 21 wins"; this check said the opposite before): the story's day counts no
- *      deadline until the person confirms it: it is offered with its Yes, and no deadline, counted or "If <day> is right",
- *      is said for it (June 1, 2028; Civil March 1, 2028), since the day is the case picture's and not held in the case
- *      file, and every other page says none for it (one deadline on every page, story 21 of the live runs of #733).
+ *      deadline until the person confirms it: it is offered with its Yes and no counted deadline is shown for it (June 1,
+ *      2028; Civil March 1, 2028); an "If <day> is right" line for it is on the card exactly when the Case file page says
+ *      it too (one deadline on every page, story 21 of the live runs of #733).
  *   4. Yes on the story's day counts it at once as the person's date for the step (and after a reload), and "When it
  *      happened" is still their own answer.
  * Family's starting step asks no date to count from; the review check (2) runs there too.
@@ -94,14 +94,22 @@ for (const court of ["civil", "family"] as const) {
       await expect(page.getByTestId("stage-answer-panel")).toBeVisible({ timeout: 90_000 });
       await page.waitForTimeout(3_000);
 
-      // 3. Check 21: the story's day (the case picture's, not held in the case file) counts no deadline and says none: it is
-      // offered with its Yes, not yet confirmed. The card says no "If <day> is right" for it, as the Case file and the
-      // Timeline say none (story 21 of the live runs of #733, rule (D) one deadline on every page).
+      // 3. Check 21: the story's day, not yet confirmed, counts no deadline: it is offered with its Yes. Whatever the card
+      // says as "If <day> is right" for it, the Case file page says the same (story 21 of the live runs of #733, rule (D)
+      // one deadline on every page): a property, so it holds both now (the case picture's day is not in the case file, so
+      // neither says one) and once the case file holds story days by their moment (Part 2: both say it).
       if (deadline && kept) {
-        await expect(page.getByTestId("stage-answer-known-case-date-act-or-omission").filter({ hasText: kept }), "3. the story's day is offered, not yet confirmed").toHaveAttribute("data-confirmed", "no", { timeout: 30_000 });
-        await expect(page.getByTestId("stage-answer-date-suggestion-case-date-act-or-omission"), "3. with its Yes").toBeVisible();
+        await expect(page.getByTestId("stage-answer-date-suggestion-case-date-act-or-omission"), "3. the story's day is offered with its Yes").toBeVisible({ timeout: 30_000 });
         await expect(page.getByTestId("next-step-deadline").filter({ hasText: deadline }), "3. no counted deadline from the unconfirmed story day").toHaveCount(0);
-        await expect(page.getByTestId("if-right-deadline").filter({ hasText: deadline }), "3. and no conditional deadline the other pages do not say").toHaveCount(0);
+        const cardSays = await page.getByTestId("if-right-deadline").filter({ hasText: deadline }).count();
+        await page.goto(`/cases/${id}/case-file`);
+        await page.waitForLoadState("networkidle");
+        await page.waitForTimeout(3_000);
+        const caseFileSays = await page.getByTestId("if-right-deadline").filter({ hasText: deadline }).count();
+        expect(cardSays > 0, "3. the card's conditional for the story day is the Case file page's").toBe(caseFileSays > 0);
+        await page.goto(`/cases/${id}`);
+        await expect(page.getByTestId("stage-answer-panel")).toBeVisible({ timeout: 90_000 });
+        await page.waitForTimeout(3_000);
       }
       // 1. "When it happened" is the person's answer, never the date kept from the story.
       const when = page.locator('[data-testid="case-file-line"][data-fact="whenHappened"]');
