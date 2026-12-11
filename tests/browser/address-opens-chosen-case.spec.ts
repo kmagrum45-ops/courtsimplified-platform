@@ -147,6 +147,9 @@ async function newCaseFromMyCases(page: Page, court: Court): Promise<string> {
   const id = new URL(page.url()).searchParams.get("intake")!;
   await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
   await page.getByLabel("City or municipality").fill("Ottawa");
+  // Starting a new case clears the story (verifyNoStaleIntake, moved here 11 Dec 2026): the new case's story box is
+  // empty, never the earlier case's story, before anything is typed.
+  await expect(page.getByLabel(STORY_LABEL, { exact: true }), "a new case starts with no story").toHaveValue("");
   await page.getByLabel(STORY_LABEL, { exact: true }).fill(STORY[court]);
   understandOff.delete(page);
   await page.getByRole("button", { name: `Continue to ${LABEL[court]} intake` }).click();

@@ -75,11 +75,23 @@ function main(): void {
       "would drop it silently and the restore would stop working",
   );
 
+  // The property, not one spelling of it (11 Dec 2026): the save writes an intakeData key whose value is built from the
+  // completed intake (caseData), however it is wrapped. Since #545 the value is caseData without masterResultPatch (rows
+  // grew to 4.6 MB nesting it); `extra`, which the restore reads, is kept. The old check required the literal text
+  // "intakeData: caseData" and failed on main while the save was unchanged in what matters.
+  const storesIntake = (code: string) => /\bintakeData:[^\n]*\bcaseData\b/.test(code);
   check(
     "the builder stores the completed intake as master_result.intakeData",
-    /intakeData:\s*caseData/.test(builder),
+    storesIntake(builder),
     "the read path is master_result.intakeData.extra — if the key is renamed " +
       "here, the restore finds nothing",
+  );
+  check(
+    "self-test: the plain and the trimmed value pass; a key renamed or built from something else fails",
+    storesIntake("intakeData: caseData,")
+      && storesIntake("intakeData: (({ masterResultPatch: _nested, ...rest }) => (void _nested, rest))(caseData),")
+      && !storesIntake("intakeRecord: caseData,")
+      && !storesIntake("intakeData: savedMaster,"),
   );
 
   // ---- THE READ SIDE ----

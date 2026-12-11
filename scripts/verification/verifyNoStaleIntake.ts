@@ -157,8 +157,11 @@ check(
   "opening a case uses only its validated recovery row and clears uncheckpointed story",
   Boolean(loadStart && /setHomeStory\(""\)/.test(loadStart[0])),
 );
-const newCase = builder.match(/setChatSessionId\(createChatSessionId\(courtPath\)\);[\s\S]{0,200}?router\.replace\(`\/builder\?path=/);
-check("starting a new case clears the story", Boolean(newCase && /setHomeStory\(""\)/.test(newCase[0])));
+// "Starting a new case clears the story" (11 Dec 2026): this looked for the builder's startNewCase, deleted in #622 (one
+// path), and failed on main because the code was gone, not because a story carried over. A new case now starts from My
+// cases, "Start a new case" (app/dashboard/page.tsx, /?path=<court>), which opens a new intake with its own id. The
+// property is asserted where it happens, on screen: tests/browser/address-opens-chosen-case.spec.ts newCaseFromMyCases
+// finds the new case's story box empty after a first case with a story (CI's browser shard 4).
 
 // 7. (2026-10-16; strengthened 2026-10-30) No remembered last case, anywhere.
 //
