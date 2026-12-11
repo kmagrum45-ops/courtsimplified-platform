@@ -13,9 +13,14 @@
  * records, for each form in each regulation's own TABLE OF FORMS, every rule
  * provision that names it, verbatim and whole (from 11 Dec 2026; before, the
  * sentence around the form's name, cut to 420 characters), up to three a form.
- * A provision that names the form by its title, in a rule where an earlier
+ * Every provision that names the form by its title, in a rule where an earlier
  * subrule names its number (r. 20.02 (4) and Form 20L; owner, 11 Dec 2026), is
- * linked too, in the places the number links leave.
+ * linked too, after those: not capped, so the index is complete. A title link
+ * is left out, with its reason in `titleLinksLeftOut`, when its words are only
+ * part of another form's longer title in the quote, when the rule names another
+ * form with the very same title, or when a read-through doubted it
+ * (DOUBTED_TITLE_LINKS). How many quotes the forms guide SHOWS is decided in
+ * src/lib/content-library/forms/formGuide.ts (GUIDE_QUOTES), not here.
  *
  * Nothing here is written by hand or by a model. test:form-explanations checks
  * that every quote is still in the corpus and names its form, by number or by
@@ -249,33 +254,72 @@ export function titlePhrase(title: string): string | null {
  * whole, like every other quote; `byName` records the words that link it, so the check can confirm them.
  */
 function namedByTitle(
+  court: Court,
   row: { number: string; title: string },
-  provs: { rule: string }[],
-  quotes: string[],
-  numberedAt: Map<string, number[]>,
+  context: TitleContext,
+  leftOut: TitleLinkLeftOut[],
 ): FormMention[] {
+  const { provs, quotes, numberedAt, phrases, namedInRule } = context;
   const phrase = titlePhrase(row.title);
   const numbered = numberedAt.get(row.number) || [];
   if (!phrase || !numbered.length) return [];
+  // Another form's longer title that holds these words ("consent motion to change" holds "motion to change"): the words
+  // inside it name that form, not this one.
+  const longer = [...phrases.entries()].filter(([number, other]) => number !== row.number && other !== phrase && other.includes(phrase));
+  // Another form with the very same title words ("notice of garnishment": family 29A and 29B).
+  const same = [...phrases.entries()].filter(([number, other]) => number !== row.number && other === phrase).map(([number]) => number);
   const out: FormMention[] = [];
   provs.forEach((prov, at) => {
     if (numbered.includes(at) || out.some((m) => m.rule === prov.rule)) return;
     const earlier = numbered.some((before) => before < at && ruleOf(provs[before].rule) === ruleOf(prov.rule));
-    if (earlier && quotes[at].toLowerCase().includes(phrase)) out.push({ rule: prov.rule, quote: quotes[at], byName: phrase });
+    const text = quotes[at].toLowerCase();
+    if (!earlier || !text.includes(phrase)) return;
+    const note = (reason: string) => leftOut.push({ court, number: row.number, rule: prov.rule, byName: phrase, reason });
+    const inLonger = longer.filter(([, other]) => text.includes(other));
+    if (!inLonger.reduce((rest, [, other]) => rest.split(other).join(" "), text).includes(phrase)) {
+      note(`the words are only part of the title of Form ${inLonger.map(([number]) => number).join(", Form ")}`);
+      return;
+    }
+    const twin = same.filter((number) => namedInRule.get(ruleOf(prov.rule))?.has(number));
+    if (twin.length) {
+      note(`${ruleOf(prov.rule)} also names Form ${twin.join(", Form ")}, whose title is the same words, so the words do not say which form`);
+      return;
+    }
+    const doubt = DOUBTED_TITLE_LINKS[`${court} ${row.number} ${prov.rule}`] ?? DOUBTED_TITLE_LINKS[`${court} ${row.number}`];
+    if (doubt) {
+      note(doubt);
+      return;
+    }
+    out.push({ rule: prov.rule, quote: quotes[at], byName: phrase });
   });
   return out;
 }
 
-/**
- * The provisions that name a form by number come first; those that name it by its title fill only the places left, so a
- * form still shows at most MAX_MENTIONS quotes on the forms guide. Uncapped, Civil Form 60A would carry 30 quotes and
- * Family Forms 29A and 29B 20 each (measured 11 Dec 2026: 357 title links on 87 forms, 79 on 56 forms once capped).
- */
-function withNameLinks(byNumber: FormMention[], byName: FormMention[]): FormMention[] {
-  return [...byNumber, ...byName.slice(0, Math.max(0, MAX_MENTIONS - byNumber.length))];
-}
+/** A title link the index leaves out, and why (owner, 11 Dec 2026: "leave those out with the reason"). */
+export type TitleLinkLeftOut = { court: Court; number: string; rule: string; byName: string; reason: string };
 
-export function buildIndex(root = process.cwd()): Record<Court, IndexedForm[]> {
+type TitleContext = {
+  provs: { rule: string }[];
+  quotes: string[];
+  numberedAt: Map<string, number[]>;
+  phrases: Map<string, string>;
+  namedInRule: Map<string, Set<string>>;
+};
+
+/**
+ * Title links left out on a read-through (11 Dec 2026), where the title words are used for something other than this
+ * form. Key: "<court> <form>" for every link of the form, or "<court> <form> <rule>" for one link.
+ */
+const DOUBTED_TITLE_LINKS: Record<string, string> = {
+  "civil 14B":
+    '"statement of claim" is also the title of Forms 14A and 14D; in r. 64.03 (12), (18) and 64.04 (9) the words name ' +
+    "the pleading in a foreclosure or sale action, not Form 14B (and r. 64.04 is about sale actions)",
+  "civil 14E r. 14.05 (3)":
+    '"a proceeding properly commenced by a notice of application" (clause (g)) means any notice of application, and ' +
+    "r. 14.05 (1) names five forms for one (2.2B, 14E, 14E.1, 68A, 73A)",
+};
+
+export function buildIndex(root = process.cwd(), leftOut: TitleLinkLeftOut[] = []): Record<Court, IndexedForm[]> {
   const result = {} as Record<Court, IndexedForm[]>;
   for (const court of Object.keys(SOURCES) as Court[]) {
     const text = readFileSync(path.join(root, SOURCES[court].file), "utf8");
@@ -297,10 +341,23 @@ export function buildIndex(root = process.cwd()): Record<Court, IndexedForm[]> {
         mentions.set(number, list);
       }
     });
+    const phrases = new Map<string, string>();
+    for (const row of rows) {
+      const phrase = row.revoked ? null : titlePhrase(row.title);
+      if (phrase) phrases.set(row.number, phrase);
+    }
+    const namedInRule = new Map<string, Set<string>>();
+    for (const [number, ats] of numberedAt) {
+      for (const at of ats) {
+        const rule = ruleOf(provs[at].rule);
+        namedInRule.set(rule, new Set([...(namedInRule.get(rule) || []), number]));
+      }
+    }
+    const context: TitleContext = { provs, quotes, numberedAt, phrases, namedInRule };
     result[court] = rows.map((row) => ({
       court,
       ...row,
-      mentions: row.revoked ? [] : withNameLinks(mentions.get(row.number) || [], namedByTitle(row, provs, quotes, numberedAt)),
+      mentions: row.revoked ? [] : [...(mentions.get(row.number) || []), ...namedByTitle(court, row, context, leftOut)],
     }));
   }
   return result;
@@ -315,16 +372,25 @@ export function ruleProvisions(court: Court, root = process.cwd()): { rule: stri
 }
 
 if (process.argv[1] && process.argv[1].endsWith("buildFormRuleIndex.ts")) {
-  const index = buildIndex();
+  const titleLinksLeftOut: TitleLinkLeftOut[] = [];
+  const index = buildIndex(process.cwd(), titleLinksLeftOut);
   const out = path.join(process.cwd(), "src/lib/content-library/forms/formRuleIndex.json");
   mkdirSync(path.dirname(out), { recursive: true });
   writeFileSync(
     out,
-    JSON.stringify({ generatedAt: new Date().toISOString().slice(0, 10), sources: SOURCES, forms: index }, null, 1) + "\n",
+    JSON.stringify(
+      { generatedAt: new Date().toISOString().slice(0, 10), sources: SOURCES, forms: index, titleLinksLeftOut },
+      null,
+      1,
+    ) + "\n",
   );
   for (const [court, forms] of Object.entries(index)) {
     const live = forms.filter((f) => !f.revoked);
-    console.log(`${court}: ${live.length} forms, ${live.filter((f) => f.mentions.length).length} named in a rule`);
+    const titled = live.flatMap((f) => f.mentions.filter((m) => m.byName));
+    console.log(
+      `${court}: ${live.length} forms, ${live.filter((f) => f.mentions.length).length} named in a rule; ` +
+        `${titled.length} title links, ${titleLinksLeftOut.filter((l) => l.court === court).length} left out`,
+    );
   }
   console.log(`written to ${path.relative(process.cwd(), out)}`);
 }

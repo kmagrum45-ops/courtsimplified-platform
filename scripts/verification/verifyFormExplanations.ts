@@ -12,6 +12,12 @@
  *     not name its form: by number, or by its title in a rule where an earlier
  *     subrule names the number (owner, 11 Dec 2026: r. 20.02 (4) and Form 20L),
  *     with a negative control for each way a title link can be wrong;
+ *   - a title link kept where its words are only part of another form's longer
+ *     title, or where the rule names another form with the same title; a link
+ *     left out without a reason, or a title link missing from the index (the
+ *     suite finds every one itself: the index is complete, owner 11 Dec 2026);
+ *     the forms guide showing more than three quotes or a title link before a
+ *     link by number; each with a negative control;
  *   - a rule quote that is part of a provision, not the whole of it (owner,
  *     11 Dec 2026), with a negative control: the old 420-character cut of
  *     r. 11.2.01 (1) is caught;
@@ -33,8 +39,17 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { buildIndex, FORM_SOURCES, formsInList, ruleOf, ruleProvisions, titlePhrase } from "../forms/buildFormRuleIndex";
-import { FORM_COURTS, FORM_GUIDE, formGuideEntry } from "../../src/lib/content-library/forms/formGuide";
+import {
+  buildIndex,
+  FORM_SOURCES,
+  formsInList,
+  ruleOf,
+  ruleProvisions,
+  titlePhrase,
+  type FormMention,
+  type TitleLinkLeftOut,
+} from "../forms/buildFormRuleIndex";
+import { FORM_COURTS, FORM_GUIDE, formGuideEntry, GUIDE_QUOTES } from "../../src/lib/content-library/forms/formGuide";
 import { FORM_DETAILS, FORM_SUMMARIES } from "../../src/lib/content-library/forms/formSummaries";
 import { checkUserContent } from "../../src/lib/content-library/outputGuard";
 
@@ -48,14 +63,17 @@ function check(name: string, ok: boolean, detail?: string): void {
 }
 
 const ROOT = process.cwd();
+type IndexRow = { number: string; title: string; revoked: boolean; mentions: FormMention[] };
 const committed = JSON.parse(
   readFileSync(path.join(ROOT, "src/lib/content-library/forms/formRuleIndex.json"), "utf8"),
-) as { forms: unknown };
-const rebuilt = buildIndex(ROOT);
+) as { forms: Record<string, IndexRow[]>; titleLinksLeftOut?: TitleLinkLeftOut[] };
+const rebuiltLeftOut: TitleLinkLeftOut[] = [];
+const rebuilt = buildIndex(ROOT, rebuiltLeftOut);
 
 check(
   "the committed index matches the regulations as vendored (rebuild with scripts/forms/buildFormRuleIndex.ts)",
-  JSON.stringify(committed.forms) === JSON.stringify(rebuilt),
+  JSON.stringify(committed.forms) === JSON.stringify(rebuilt) &&
+    JSON.stringify(committed.titleLinksLeftOut) === JSON.stringify(rebuiltLeftOut),
 );
 
 // The same reading of "Form 8, 8A or 8B.1" lists that the generator uses.
@@ -129,6 +147,43 @@ function byNameProblem(
   return earlier ? null : `no earlier provision of ${ruleOf(rule.rule)} names Form ${number}`;
 }
 
+/**
+ * The two ways a title link that passes the three checks can still not mean this form (11 Dec 2026): the words are
+ * only part of another form's longer title in the quote ("consent motion to change" holds "motion to change"), or the
+ * rule names another form whose title is the very same words ("notice of garnishment", family 29A and 29B, both named
+ * in r. 29). `phrases` is every form's title words in the court; read here from the guide's own titles.
+ */
+function precisionProblem(
+  number: string,
+  rule: { rule: string; quote: string },
+  phrases: Map<string, string>,
+  provs: { rule: string; quote: string }[],
+): string | null {
+  const phrase = phrases.get(number);
+  if (!phrase) return "the form has no title words";
+  const text = rule.quote.toLowerCase();
+  const longer = [...phrases].filter(([other, words]) => other !== number && words !== phrase && words.includes(phrase) && text.includes(words));
+  if (!longer.reduce((rest, [, words]) => rest.split(words).join(" "), text).includes(phrase))
+    return `the words are only part of the title of Form ${longer.map(([other]) => other).join(", Form ")}`;
+  const inRule = provs.filter((prov) => ruleOf(prov.rule) === ruleOf(rule.rule));
+  const twins = [...phrases]
+    .filter(([other, words]) => other !== number && words === phrase && inRule.some((prov) => formsNamedIn(prov.quote).has(other)))
+    .map(([other]) => other);
+  return twins.length ? `${ruleOf(rule.rule)} also names Form ${twins.join(", Form ")}, whose title is the same words` : null;
+}
+
+/** The guide shows too many, a quote the index lacks, a title link before a link by number, or leaves a number link out. */
+function shownWrong(shown: FormMention[], all: FormMention[]): boolean {
+  const firstTitle = shown.findIndex((rule) => rule.byName);
+  return (
+    shown.length > GUIDE_QUOTES ||
+    shown.length !== Math.min(GUIDE_QUOTES, all.length) ||
+    shown.some((rule) => !all.some((one) => one.rule === rule.rule && one.quote === rule.quote)) ||
+    (firstTitle >= 0 && shown.slice(firstTitle).some((rule) => !rule.byName)) ||
+    shown.filter((rule) => !rule.byName).length !== Math.min(GUIDE_QUOTES, all.filter((rule) => !rule.byName).length)
+  );
+}
+
 for (const court of FORM_COURTS) {
   const corpus = readFileSync(path.join(ROOT, FORM_SOURCES[court].file), "utf8").replace(/\s+/g, " ");
   const provs = ruleProvisions(court, ROOT);
@@ -141,22 +196,34 @@ for (const court of FORM_COURTS) {
   let unnamed = 0;
   let titleLinks = 0;
   const cut: string[] = [];
+  const shownProblems: string[] = [];
+  const rows = committed.forms[court].filter((row) => !row.revoked);
+  const phrases = new Map<string, string>();
   for (const entry of entries) {
-    for (const rule of entry.rules) {
+    const phrase = titlePhrase(entry.officialTitle);
+    if (phrase) phrases.set(entry.number, phrase);
+  }
+  for (const entry of entries) {
+    // Every link the index holds (owner, 11 Dec 2026: the index is complete), not only the ones the guide shows.
+    const all = rows.find((row) => row.number === entry.number)?.mentions ?? [];
+    for (const rule of all) {
       const whole = notWhole(rule.rule, rule.quote, corpus);
       if (whole) cut.push(`${court} Form ${entry.number} ${rule.rule}: ${whole}`);
       const inCorpus = corpus.includes(rule.quote);
-      const byName = (rule as { byName?: string }).byName;
-      const named = byName !== undefined
-        ? byNameProblem(entry.number, entry.officialTitle, rule, provs)
+      const named = rule.byName !== undefined
+        ? byNameProblem(entry.number, entry.officialTitle, rule, provs) ?? precisionProblem(entry.number, rule, phrases, provs)
         : formsNamedIn(rule.quote).has(entry.number) ? null : "does not name the form";
-      if (byName !== undefined) titleLinks += 1;
+      if (rule.byName !== undefined) titleLinks += 1;
       if (!inCorpus || named) {
         quoteProblems += 1;
         if (quoteProblems <= 5)
           console.log(`      ${court} Form ${entry.number} ${rule.rule}: ${inCorpus ? named : "not in the regulation"}`);
       }
     }
+    // What the guide shows: at most GUIDE_QUOTES, each one of the index's links, the links by number first.
+    const shown = entry.rules as FormMention[];
+    if (shownWrong(shown, all))
+      shownProblems.push(`Form ${entry.number}: shows ${shown.map((rule) => `${rule.rule}${rule.byName ? " (title)" : ""}`).join(", ")}`);
     if (entry.rules.length === 0) unnamed += 1;
 
     const sources = `${entry.officialTitle} ${entry.rules.map((rule) => rule.quote).join(" ")}`;
@@ -181,6 +248,55 @@ for (const court of FORM_COURTS) {
     `${quoteProblems} problem(s)`,
   );
   check(`${court}: every rule quote is the whole provision, from its label to its end`, cut.length === 0, cut.slice(0, 5).join("\n      "));
+  check(
+    `${court}: the forms guide shows at most ${GUIDE_QUOTES} quotes a form, the links by number first, then by title`,
+    shownProblems.length === 0,
+    shownProblems.slice(0, 5).join("\n      "),
+  );
+  // A title link left out (owner, 11 Dec 2026: "leave those out with the reason"): it has a reason, it is not in the
+  // index, and it passes the three checks, so it is a real link left out on purpose and not one that never existed.
+  const leftOut = (committed.titleLinksLeftOut ?? []).filter((link) => link.court === court);
+  const leftOutProblems = leftOut.flatMap((link) => {
+    const entry = entries.find((one) => one.number === link.number);
+    const prov = provs.find((one) => one.rule === link.rule);
+    const all = rows.find((row) => row.number === link.number)?.mentions ?? [];
+    if (!entry || !prov) return [`Form ${link.number} ${link.rule}: no such form or provision`];
+    if (link.reason.trim().length < 20) return [`Form ${link.number} ${link.rule}: no reason`];
+    if (all.some((rule) => rule.rule === link.rule)) return [`Form ${link.number} ${link.rule}: left out, yet in the index`];
+    const base = byNameProblem(link.number, entry.officialTitle, { rule: link.rule, quote: prov.quote, byName: link.byName }, provs);
+    return base ? [`Form ${link.number} ${link.rule}: not a title link at all (${base})`] : [];
+  });
+  check(
+    `${court}: each of the ${leftOut.length} title links left out has its reason, is not in the index, and passes the three checks`,
+    leftOutProblems.length === 0,
+    leftOutProblems.slice(0, 5).join("\n      "),
+  );
+  // The index is complete (owner, 11 Dec 2026: "keep every link that passes the three checks"): this suite finds every
+  // title link itself, over every provision, and each one is in the index or left out with its reason. A cap, or a link
+  // dropped without a reason, fails here.
+  const accounted = new Set([
+    ...rows.flatMap((row) => row.mentions.filter((rule) => rule.byName).map((rule) => `${row.number} ${rule.rule}`)),
+    ...leftOut.map((link) => `${link.number} ${link.rule}`),
+  ]);
+  const unaccounted: string[] = [];
+  let candidates = 0;
+  for (const entry of entries) {
+    const phrase = phrases.get(entry.number);
+    if (!phrase) continue;
+    const seen = new Set<string>();
+    for (const prov of provs) {
+      if (seen.has(prov.rule) || !prov.quote.toLowerCase().includes(phrase)) continue;
+      if (byNameProblem(entry.number, entry.officialTitle, { ...prov, byName: phrase }, provs)) continue;
+      seen.add(prov.rule);
+      candidates += 1;
+      if (!accounted.has(`${entry.number} ${prov.rule}`)) unaccounted.push(`Form ${entry.number} ${prov.rule}`);
+    }
+  }
+  check(
+    `${court}: every one of the ${candidates} title links that pass the three checks is in the index or left out with its reason`,
+    unaccounted.length === 0 && candidates === accounted.size,
+    `${unaccounted.length} missing: ${unaccounted.slice(0, 5).join(", ")}; ${accounted.size} accounted for`,
+  );
   if (court === "small-claims") {
     const quote = formGuideEntry("small-claims", "11.2A")?.rules.find((rule) => rule.rule === "r. 11.2.01 (1)")?.quote ?? "";
     const oldCut = quote.slice(0, quote.indexOf("satisfied: 1.") + "satisfied: 1.".length);
@@ -204,6 +320,31 @@ for (const court of FORM_COURTS) {
       reasons[0] === null && /does not contain/.test(reasons[1] ?? "") && /names the form by number/.test(reasons[2] ?? "") &&
         /no earlier provision/.test(reasons[3] ?? ""),
       reasons.map((reason) => reason ?? "ok").join(" | "),
+    );
+  }
+  if (court === "family") {
+    // The two precision rules, on the cases that made them, and a link they must not touch.
+    const quoteOf = (rule: string) => ({ rule, quote: provs.find((prov) => prov.rule === rule)?.quote ?? "" });
+    const reasons = [
+      precisionProblem("15", quoteOf("r. 15 (18)"), phrases, provs),
+      precisionProblem("29A", quoteOf("r. 29 (2)"), phrases, provs),
+      precisionProblem("14", quoteOf("r. 38 (51)"), phrases, provs),
+    ];
+    check(
+      "negative control: \"motion to change\" inside \"consent motion to change\" (r. 15 (18)) and \"notice of garnishment\" in r. 29 (which names 29A and 29B) are caught; r. 38 (51)'s \"notice of motion\" (Form 14, r. 38 (50)) is not",
+      /only part of the title of Form 15C/.test(reasons[0] ?? "") && /also names Form 29B/.test(reasons[1] ?? "") && reasons[2] === null,
+      reasons.map((reason) => reason ?? "ok").join(" | "),
+    );
+    // The display rule: a title link shown before a link by number, or a fourth quote, is caught.
+    const all = rows.find((row) => row.number === "15")?.mentions ?? [];
+    const numberLinks = all.filter((rule) => !rule.byName);
+    const titleLinksOf15 = all.filter((rule) => rule.byName);
+    check(
+      "negative control: the guide showing a title link before a link by number, or four quotes, is caught",
+      numberLinks.length >= 1 && titleLinksOf15.length >= 2 &&
+        shownWrong([titleLinksOf15[0], ...numberLinks].slice(0, GUIDE_QUOTES), all) &&
+        shownWrong([...numberLinks, ...titleLinksOf15].slice(0, GUIDE_QUOTES + 1), all) &&
+        !shownWrong([...numberLinks, ...titleLinksOf15].slice(0, GUIDE_QUOTES), all),
     );
   }
   check(`${court}: every form has a sourced, plain explanation`, summaryProblems === 0, `${summaryProblems} problem(s)`);

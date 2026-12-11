@@ -47,7 +47,18 @@ export const FORM_COURT_LABELS: Record<FormCourt, string> = {
   family: "family court",
 };
 
-export type FormRuleQuote = { rule: string; quote: string };
+/** A provision linked to a form: by its number, or (`byName`) by its title in a rule that names the number earlier. */
+export type FormRuleQuote = { rule: string; quote: string; byName?: string };
+
+/**
+ * The forms guide shows at most this many quotes a form, those naming the form by number first, then those naming it
+ * by title (owner, 11 Dec 2026). The index keeps every link; only what is shown is limited.
+ */
+export const GUIDE_QUOTES = 3;
+
+export function shownRules(mentions: FormRuleQuote[]): FormRuleQuote[] {
+  return [...mentions.filter((rule) => !rule.byName), ...mentions.filter((rule) => rule.byName)].slice(0, GUIDE_QUOTES);
+}
 
 export type FormGuideEntry = {
   id: string;
@@ -62,7 +73,10 @@ export type FormGuideEntry = {
   summary: string;
   /** The full why-and-when text, where the site owner has approved one (at most 150 words); empty otherwise. */
   details: string;
-  /** Rule provisions that name this form, verbatim. Empty for 4 civil forms no rule names. */
+  /**
+   * Rule provisions that name this form, verbatim, as the guide shows them: at most GUIDE_QUOTES, by number first. The
+   * index (formRuleIndex.json) holds every link. Empty for 4 civil forms no rule names.
+   */
   rules: FormRuleQuote[];
   regulation: { citation: string; url: string };
   /** The official forms page for this court, where the form itself is downloaded. */
@@ -126,7 +140,7 @@ function build(): Record<FormCourt, FormGuideEntry[]> {
         dateOfForm: form.dateOfForm,
         summary: SUMMARIES[court]?.[form.number] ?? "",
         details: FORM_DETAILS[court]?.[form.number] ?? "",
-        rules: form.mentions,
+        rules: shownRules(form.mentions),
         regulation: { citation: source.citation, url: source.url },
         officialFormsPage: source.formsPage,
         verifiedAt: INDEX.generatedAt,

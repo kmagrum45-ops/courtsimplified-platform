@@ -416,6 +416,26 @@
      {
       "rule": "r. 15.01 (1)",
       "quote": "15.01 (1) A motion shall be made by a notice of motion and supporting affidavit (Form 15A)."
+     },
+     {
+      "rule": "r. 15.01 (2)",
+      "quote": "(2) The moving party shall obtain a hearing date from the clerk before serving the notice of motion and supporting affidavit under subrule (3).",
+      "byName": "notice of motion and supporting affidavit"
+     },
+     {
+      "rule": "r. 15.01 (3)",
+      "quote": "(3) The notice of motion and supporting affidavit, (a) shall be served on every party who has filed a claim and any defendant who has not been noted in default, at least seven days before the hearing date; and (b) shall be filed, with proof of service, at least three days before the hearing date.",
+      "byName": "notice of motion and supporting affidavit"
+     },
+     {
+      "rule": "r. 15.01 (4)",
+      "quote": "(4) A party who prepares an affidavit (Form 15B) in response to the moving party's notice of motion and supporting affidavit shall serve it on every party who has filed a claim or defence and file it, with proof of service, at least two days before the hearing date.",
+      "byName": "notice of motion and supporting affidavit"
+     },
+     {
+      "rule": "r. 20.09 (3)",
+      "quote": "(3) For the purposes of clause 15.01 (3) (a), the notice of motion and supporting affidavit shall be served on each of the creditors mentioned in it at least seven days before the hearing date.",
+      "byName": "notice of motion and supporting affidavit"
      }
     ]
    },
@@ -454,6 +474,16 @@
      {
       "rule": "r. 18.03 (3)",
       "quote": "(3) A summons to witness (Form 18A) shall be served in accordance with subrule 8.01 (7)."
+     },
+     {
+      "rule": "r. 18.03 (5)",
+      "quote": "(5) A summons to witness continues to have effect until the attendance of the witness is no longer required.",
+      "byName": "summons to witness"
+     },
+     {
+      "rule": "r. 18.03 (6)",
+      "quote": "(6) If a witness whose evidence is material to the conduct of an action fails to attend at the trial or to remain in attendance in accordance with the requirements of a summons to witness served on him or her, the trial judge may, by warrant (Form 18B) directed to all police officers in Ontario, cause the witness to be apprehended anywhere within Ontario and promptly brought before the court.",
+      "byName": "summons to witness"
      }
     ]
    },
@@ -488,6 +518,11 @@
      {
       "rule": "r. 20.08 (3)",
       "quote": "(3) A creditor who seeks to enforce an order by garnishment shall file with the clerk of a court in the territorial division in which the debtor resides or carries on business, (a) an affidavit for enforcement request (Form 20P) naming one debtor and one garnishee and stating, (i) the date of the order and the amount awarded, (ii) the territorial division in which the order was made, (iii) the rate of postjudgment interest payable, (iv) the total amount of any payments received since the order was granted, (v) the amount owing, including postjudgment interest, (vi) the name and address of the named garnishee to whom a notice of garnishment is to be directed, (vii) the creditor's belief that the named garnishee is or will become indebted to the debtor, and the grounds for the belief, and (viii) any particulars of the debts that are known to the creditor; and (b) a certificate of judgment (Form 20A), if the order was made in another territorial division."
+     },
+     {
+      "rule": "r. 20.04 (2)",
+      "quote": "(2) The certificate of judgment shall state, (a) the date of the order and the amount awarded; (b) the rate of postjudgment interest payable; and (c) the amount owing, including postjudgment interest.",
+      "byName": "certificate of judgment"
      }
     ]
    },
@@ -527,6 +562,46 @@
      {
       "rule": "r. 20.06 (1)",
       "quote": "20.06 (1) If there is default under an order for the payment or recovery of money, the clerk shall, at the creditor's request, supported by an affidavit for enforcement request (Form 20P) stating the amount still owing, issue to a bailiff a writ of seizure and sale of personal property (Form 20C), and the bailiff shall enforce the writ for the amount owing, postjudgment interest and the bailiff's fees and expenses."
+     },
+     {
+      "rule": "r. 20.06 (1.1)",
+      "quote": "(1.1) If more than six years have passed since the order was made, a writ of seizure and sale of personal property may be issued only with leave of the court.",
+      "byName": "writ of seizure and sale of personal property"
+     },
+     {
+      "rule": "r. 20.06 (1.2)",
+      "quote": "(1.2) If a writ of seizure and sale of personal property is not issued within one year after the date on which an order granting leave to issue it is made, (a) the order granting leave ceases to have effect; and (b) a writ of seizure and sale of personal property may be issued only with leave of the court on a subsequent motion.",
+      "byName": "writ of seizure and sale of personal property"
+     },
+     {
+      "rule": "r. 20.06 (1.3)",
+      "quote": "(1.3) A writ of seizure and sale of personal property shall show the creditor's name, address and telephone number and the name, address and telephone number of the creditor's representative, if any.",
+      "byName": "writ of seizure and sale of personal property"
+     },
+     {
+      "rule": "r. 20.06 (2)",
+      "quote": "(2) A writ of seizure and sale of personal property expires on the sixth anniversary of the date of its issue or, if it is renewed under subrule (3), on the sixth anniversary of the date on which it would have expired had it not been renewed.",
+      "byName": "writ of seizure and sale of personal property"
+     },
+     {
+      "rule": "r. 20.06 (3)",
+      "quote": "(3) A writ of seizure and sale of personal property that is filed with the bailiff may be renewed before its expiration by filing a request to renew a writ of seizure and sale (Form 20N) with the bailiff.",
+      "byName": "writ of seizure and sale of personal property"
+     },
+     {
+      "rule": "r. 20.06 (4)",
+      "quote": "(4) The creditor may request enforcement of a writ of seizure and sale of personal property by filing a direction to enforce writ of seizure and sale of personal property (Form 20O) with the bailiff.",
+      "byName": "writ of seizure and sale of personal property"
+     },
+     {
+      "rule": "r. 20.06 (5)",
+      "quote": "(5) Within a reasonable time after a request is made by the debtor or someone acting on the debtor's authority, the bailiff shall deliver an inventory of personal property seized under a writ of seizure and sale of personal property.",
+      "byName": "writ of seizure and sale of personal property"
+     },
+     {
+      "rule": "r. 20.06 (6)",
+      "quote": "(6) Personal property seized under a writ of seizure and sale of personal property shall not be sold by the bailiff unless notice of the time and place of sale has been, (a) mailed, at least 10 days before the sale, (i) to the creditor at the address shown on the writ, or to the creditor's representative, and (ii) to the debtor at the debtor's last known address; and (b) advertised in a manner that is likely to bring it to the attention of the public.",
+      "byName": "writ of seizure and sale of personal property"
      }
     ]
    },
@@ -548,6 +623,46 @@
      {
       "rule": "r. 20.07 (1)",
       "quote": "(1) If an order for the payment or recovery of money is unsatisfied, the clerk shall at the creditor's request, supported by an affidavit for enforcement request (Form 20P) stating the amount still owing, issue to the sheriff specified by the creditor a writ of seizure and sale of land (Form 20D)."
+     },
+     {
+      "rule": "r. 20.07 (1.1)",
+      "quote": "(1.1) If more than six years have passed since the order was made, a writ of seizure and sale of land may be issued only with leave of the court.",
+      "byName": "writ of seizure and sale of land"
+     },
+     {
+      "rule": "r. 20.07 (1.2)",
+      "quote": "(1.2) If a writ of seizure and sale of land is not issued within one year after the date on which an order granting leave to issue it is made, (a) the order granting leave ceases to have effect; and (b) a writ of seizure and sale of land may be issued only with leave of the court on a subsequent motion.",
+      "byName": "writ of seizure and sale of land"
+     },
+     {
+      "rule": "r. 20.07 (1.3)",
+      "quote": "(1.3) An authorized Teranet user may use the Teranet software to have the writ of seizure and sale of land issued, without filing an affidavit for enforcement request under subrule (1).",
+      "byName": "writ of seizure and sale of land"
+     },
+     {
+      "rule": "r. 20.07 (1.4)",
+      "quote": "(1.4) A writ of seizure and sale of land issued electronically through the Teranet software does not need to be signed by the clerk or sealed with an electronic version of the seal of the court.",
+      "byName": "writ of seizure and sale of land"
+     },
+     {
+      "rule": "r. 20.07 (1.5)",
+      "quote": "(1.5) Subrule 1.05.1 (6) does not apply to a writ of seizure and sale of land issued electronically through the Teranet software.",
+      "byName": "writ of seizure and sale of land"
+     },
+     {
+      "rule": "r. 20.07 (2)",
+      "quote": "(2) Subject to subrules (3) and (4), the Rules of Civil Procedure apply for all purposes instead of these rules to an issued writ of seizure and sale of land, as if the writ were a writ of seizure and sale issued under rule 60.07 of those Rules.",
+      "byName": "writ of seizure and sale of land"
+     },
+     {
+      "rule": "r. 20.07 (3)",
+      "quote": "(3) A writ of seizure and sale of land expires on the sixth anniversary of the date of its issue or, if it is renewed under subrule (4), on the sixth anniversary of the date on which it would have expired had it not been renewed.",
+      "byName": "writ of seizure and sale of land"
+     },
+     {
+      "rule": "r. 20.07 (4)",
+      "quote": "(4) Instead of being renewed under the Rules of Civil Procedure in accordance with subrule (2), a writ of seizure and sale of land that is filed with the sheriff may be renewed before its expiration by filing a request to renew a writ of seizure and sale (Form 20N) with the sheriff.",
+      "byName": "writ of seizure and sale of land"
      }
     ]
    },
@@ -569,6 +684,86 @@
      {
       "rule": "r. 20.08 (6)",
       "quote": "(6) The notice of garnishment (Form 20E) shall be served by the creditor in accordance with subrule 8.01 (8)."
+     },
+     {
+      "rule": "r. 20.08 (5)",
+      "quote": "(5) A notice of garnishment issued under subrule (4) shall name only one debtor and only one garnishee.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 20.08 (5.1)",
+      "quote": "(5.1) A notice of garnishment remains in force for six years from the date of its issue and for a further six years from each renewal.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 20.08 (5.2)",
+      "quote": "(5.2) A notice of garnishment may be renewed before its expiration by filing with the clerk of the court in which the notice of garnishment was issued a notice of renewal of garnishment (Form 20E.1), together with an affidavit for enforcement request (Form 20P).",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 20.08 (6.1)",
+      "quote": "(6.1) The creditor shall serve the notice of garnishment on the debtor within five days of serving it on the garnishee.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 20.08 (6.2)",
+      "quote": "(6.2) If the garnishee is a financial institution, the notice of garnishment and all further notices required to be served under this rule shall be served at the branch at which the debt is payable.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 20.08 (7)",
+      "quote": "(7) The garnishee is liable to pay to the clerk any debt of the garnishee to the debtor, up to the amount shown in the notice of garnishment, within 10 days after service of the notice on the garnishee or 10 days after the debt becomes payable, whichever is later.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 20.08 (8)",
+      "quote": "(8) For the purpose of subrule (7), a debt of the garnishee to the debtor includes, (a) a debt payable at the time the notice of garnishment is served; and (b) a debt payable (whether absolutely or on the fulfilment of a condition) after the notice is served and within six years after it is issued.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 20.08 (9)",
+      "quote": "(9) A garnishee who admits owing a debt to the debtor shall pay it to the clerk in the manner prescribed by the notice of garnishment, and the amounts paid into court shall not exceed the portion of the debtor's wages that are subject to seizure or garnishment under section 7 of the Wages Act.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 20.08 (11)",
+      "quote": "(11) A garnishee referred to in subrule (12) shall, within 10 days after service of the notice of garnishment, file with the court a statement (Form 20F) setting out the particulars.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 20.08 (12)",
+      "quote": "(12) Subrule (11) applies to a garnishee who, (a) wishes to dispute the garnishment for any reason; or (b) pays to the clerk less than the amount set out in the notice of garnishment as owing by the garnishee to the debtor, because the debt is owed to the debtor and to one or more co-owners of the debt or for any other reason.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 20.08 (15.2)",
+      "quote": "(15.2) At the garnishment hearing, the court may, (a) if it is alleged that the garnishee's debt to the debtor has been assigned or encumbered, order the assignee or encumbrancer to appear and state the nature and particulars of the claim; (b) determine the rights and liabilities of the garnishee, any co- owner of the debt, the debtor and any assignee or encumbrancer; (c) vary or suspend periodic payments under a notice of garnishment; or (d) determine any other matter in relation to a notice of garnishment.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 20.08 (17)",
+      "quote": "(17) If the garnishee does not pay to the clerk the amount set out in the notice of garnishment and does not send a garnishee's statement, the creditor is entitled to an order against the garnishee for payment of the amount set out in the notice, unless the court orders otherwise.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 20.08 (18)",
+      "quote": "(18) If, after service of a notice of garnishment, the garnishee pays a debt attached by the notice to a person other than the clerk, the garnishee remains liable to pay the debt in accordance with notice.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 20.08 (19)",
+      "quote": "(19) Payment of a debt by a garnishee in accordance with a notice of garnishment is a valid discharge of the debt as between the garnishee and the debtor and any co-owner of the debt, to the extent of the payment.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 20.08 (20)",
+      "quote": "(20) When proof is filed that the notice of garnishment was served on the debtor, the clerk shall distribute a payment received under a notice of garnishment to a creditor in accordance with subrule (20.1), unless, (a) a hearing has been requested under subrule (15); (b) a notice of motion and supporting affidavit (Form 15A) has been filed under rule 8.10, 11.06 or 17.04; or (c) a request for clerk's order on consent (Form 11.2A) has been filed seeking the relief described in subparagraph 1 iii of subrule 11.2.01 (1).",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 20.08 (20.1)",
+      "quote": "(20.1) The clerk shall distribute the payment, (a) in the case of the first payment under the notice of garnishment, 30 days after the date it is received; and (b) in the case of every subsequent payment under the notice of garnishment, as they are received.",
+      "byName": "notice of garnishment"
      }
     ]
    },
@@ -643,6 +838,21 @@
       "rule": "r. 8.01 (11)",
       "quote": "(11) If the person to be examined is the debtor and the debtor is an individual, the creditor shall serve the notice of examination on the debtor together with a blank financial information form (Form 20I).",
       "byName": "notice of examination"
+     },
+     {
+      "rule": "r. 8.01 (12)",
+      "quote": "(12) The notice of examination, (a) shall be served, together with the financial information form if applicable, at least 30 days before the date fixed for the examination; and (b) shall be filed, with proof of service, at least three days before the date fixed for the examination.",
+      "byName": "notice of examination"
+     },
+     {
+      "rule": "r. 20.10 (3)",
+      "quote": "(3) The notice of examination shall be served in accordance with subrules 8.01 (10), (11) and (12).",
+      "byName": "notice of examination"
+     },
+     {
+      "rule": "r. 20.10 (4.1)",
+      "quote": "(4.1) A person who is served with a notice of examination shall, (a) inform himself or herself about the matters mentioned in subrule (4) and be prepared to answer questions about them; and (b) in the case of an examination of a debtor who is an individual, complete a financial information form (Form 20I) and, (i) serve it on the creditor requesting the examination, but not file it with the court, and (ii) provide a copy of it to the judge presiding at the examination hearing.",
+      "byName": "notice of examination"
      }
     ]
    },
@@ -664,6 +874,16 @@
      {
       "rule": "r. 20.10 (4.1)",
       "quote": "(4.1) A person who is served with a notice of examination shall, (a) inform himself or herself about the matters mentioned in subrule (4) and be prepared to answer questions about them; and (b) in the case of an examination of a debtor who is an individual, complete a financial information form (Form 20I) and, (i) serve it on the creditor requesting the examination, but not file it with the court, and (ii) provide a copy of it to the judge presiding at the examination hearing."
+     },
+     {
+      "rule": "r. 8.01 (12)",
+      "quote": "(12) The notice of examination, (a) shall be served, together with the financial information form if applicable, at least 30 days before the date fixed for the examination; and (b) shall be filed, with proof of service, at least three days before the date fixed for the examination.",
+      "byName": "financial information form"
+     },
+     {
+      "rule": "r. 9.03 (4.3)",
+      "quote": "(4.3) Where a defendant receives a financial information form under subrule (4.2), he or she shall complete it and serve it on the creditor before the hearing, but shall not file it with the court.",
+      "byName": "financial information form"
      }
     ]
    },
@@ -788,6 +1008,11 @@
      {
       "rule": "r. 20.06 (1)",
       "quote": "20.06 (1) If there is default under an order for the payment or recovery of money, the clerk shall, at the creditor's request, supported by an affidavit for enforcement request (Form 20P) stating the amount still owing, issue to a bailiff a writ of seizure and sale of personal property (Form 20C), and the bailiff shall enforce the writ for the amount owing, postjudgment interest and the bailiff's fees and expenses."
+     },
+     {
+      "rule": "r. 20.07 (1.3)",
+      "quote": "(1.3) An authorized Teranet user may use the Teranet software to have the writ of seizure and sale of land issued, without filing an affidavit for enforcement request under subrule (1).",
+      "byName": "affidavit for enforcement request"
      }
     ]
    },
@@ -982,6 +1207,31 @@
      {
       "rule": "r. 2.2.07 (4)",
       "quote": "(4) If making a vexatious litigant order, the judge shall specify the details of any limitations in the order's application.",
+      "byName": "vexatious litigant order"
+     },
+     {
+      "rule": "r. 2.2.07 (5)",
+      "quote": "(5) A vexatious litigant order shall include reference to the right of appeal or review under subsection 140 (2.3) of the Courts of Justice Act.",
+      "byName": "vexatious litigant order"
+     },
+     {
+      "rule": "r. 2.2.07 (6)",
+      "quote": "(6) The registrar shall issue the vexatious litigant order, as signed by the judge, and subrules 59.04 (1) and (2) apply with necessary modifications with respect to the issuance.",
+      "byName": "vexatious litigant order"
+     },
+     {
+      "rule": "r. 2.2.07 (7)",
+      "quote": "(7) The issued vexatious litigant order and reasons shall promptly be provided, by a method listed in subrule 59.04 (4), to each of the participants, any other notified person and any other person a judge may order.",
+      "byName": "vexatious litigant order"
+     },
+     {
+      "rule": "r. 2.2.07 (8)",
+      "quote": "(8) The registrar shall provide a copy of every issued vexatious litigant order and reasons to the Court Services Division of the Ministry of the Attorney General for the purposes of inclusion in the index of vexatious litigant orders administered by the Division.",
+      "byName": "vexatious litigant order"
+     },
+     {
+      "rule": "r. 2.2.07 (9)",
+      "quote": "(9) If the judge makes an order under clause (2) (b) declining to make a vexatious litigant order, any participant may require the registrar to issue and enter an order reflecting the judge's decision by filing a requisition (Form 4E) and draft order (Form 59A or 59B).",
       "byName": "vexatious litigant order"
      }
     ]
@@ -1215,6 +1465,21 @@
      {
       "rule": "r. 14.03 (2)",
       "quote": "(2) Where there is insufficient time to prepare a statement of claim, an action may be commenced by the issuing of a notice of action (Form 14C) that contains a short statement of the nature of the claim."
+     },
+     {
+      "rule": "r. 14.03 (3)",
+      "quote": "(3) Where a notice of action is used, the plaintiff shall file a statement of claim (Form 14D) within thirty days after the notice of action is issued, and no statement of claim shall be filed thereafter except with the written consent of the defendant or with leave of the court obtained on notice to the defendant.",
+      "byName": "notice of action"
+     },
+     {
+      "rule": "r. 14.03 (4)",
+      "quote": "(4) The notice of action shall not be served separately from the statement of claim.",
+      "byName": "notice of action"
+     },
+     {
+      "rule": "r. 14.03 (5)",
+      "quote": "(5) In an action commenced by the issuing of a notice of action, the statement of claim may alter or extend the claim stated in the notice of action.",
+      "byName": "notice of action"
      }
     ]
    },
@@ -1740,6 +2005,16 @@
      {
       "rule": "r. 27.05 (1)",
       "quote": "27.05 (1) The plaintiff and any other defendant to a counterclaim who is already a party to the main action shall deliver a defence to counterclaim (Form 27C) within twenty days after service of the statement of defence and counterclaim."
+     },
+     {
+      "rule": "r. 27.05 (2)",
+      "quote": "(2) Where the plaintiff delivers a reply in the main action, the defence to counterclaim shall be included in the same document as the reply and the document shall be entitled a reply and defence to counterclaim.",
+      "byName": "defence to counterclaim"
+     },
+     {
+      "rule": "r. 27.05 (3)",
+      "quote": "(3) Except as provided in subrule 18.02 (3) (notice of intent to defend) or 19.01 (5) (late delivery of defence), a defendant to a counterclaim who is not already a party to the main action shall deliver a defence to counterclaim, (a) within twenty days after service of the statement of defence and counterclaim, where the defendant to the counterclaim is served in Ontario; (b) within forty days after service of the statement of defence and counterclaim, where the defendant to the counterclaim is served elsewhere in Canada or in the United States of America; or (c) within sixty days after service of the statement of defence and counterclaim, where the defendant to the counterclaim is served anywhere else.",
+      "byName": "defence to counterclaim"
      }
     ]
    },
@@ -1837,6 +2112,26 @@
      {
       "rule": "r. 25.01 (4)",
       "quote": "(4) In a third party claim, pleadings shall consist of the third party claim (Form 29A), third party defence (Form 29B) and reply to third party defence (Form 29C), if any."
+     },
+     {
+      "rule": "r. 29.02 (1.1)",
+      "quote": "(1.1) A third party claim may be issued within 10 days after the plaintiff delivers a reply in the main action to the defendant's statement of defence.",
+      "byName": "third party claim"
+     },
+     {
+      "rule": "r. 29.02 (1.2)",
+      "quote": "(1.2) A third party claim may be issued at any time with the plaintiff's consent or with leave, which the court shall grant unless the plaintiff would be prejudiced thereby.",
+      "byName": "third party claim"
+     },
+     {
+      "rule": "r. 29.02 (2)",
+      "quote": "(2) A third party claim shall be served on the third party personally or by an alternative to personal service under rule 16.03, together with all the pleadings previously delivered in the main action or in any counterclaim, crossclaim or third or subsequent party claim in the main action, within thirty days after the third party claim is issued.",
+      "byName": "third party claim"
+     },
+     {
+      "rule": "r. 29.02 (3)",
+      "quote": "(3) A third party claim shall also be served on every other party to the main action within the time for service on the third party, but personal service is not required.",
+      "byName": "third party claim"
      }
     ]
    },
@@ -2102,6 +2397,11 @@
      {
       "rule": "r. 37.10.1 (2)",
       "quote": "(2) If a party fails to send a copy of the confirmation of motion to a responding party in accordance with clause (1) (b), the responding party may, not later than 10 a.m. four days before the hearing date, (a) give the registrar a confirmation of motion (Form 37B) by, (i) sending it by email to the court office, or (ii) leaving it at the court office; and (b) send a copy of the confirmation of motion to the moving party by email."
+     },
+     {
+      "rule": "r. 37.10.1 (5)",
+      "quote": "(5) If a motion is deemed to have been abandoned under subrule (4) and the responding party gave a confirmation of motion in accordance with subrule (2), the responding party may be heard on the costs of the abandoned motion on the hearing date scheduled for the abandoned motion.",
+      "byName": "confirmation of motion"
      }
     ]
    },
@@ -2395,6 +2695,26 @@
      {
       "rule": "r. 53.04 (3)",
       "quote": "(3) No summons to witness for the production of an original record or document that may be proved by a certified copy shall be served without leave of the court.",
+      "byName": "summons to witness"
+     },
+     {
+      "rule": "r. 53.04 (4)",
+      "quote": "(4) A summons to witness shall be served on the witness personally and not by an alternative to personal service and, at the same time, attendance money calculated in accordance with Tariff A shall be paid or tendered to the witness.",
+      "byName": "summons to witness"
+     },
+     {
+      "rule": "r. 53.04 (5)",
+      "quote": "(5) Service of a summons to witness and the payment or tender of attendance money may be proved by affidavit.",
+      "byName": "summons to witness"
+     },
+     {
+      "rule": "r. 53.04 (6)",
+      "quote": "(6) A summons to witness continues to have effect until the attendance of the witness is no longer required.",
+      "byName": "summons to witness"
+     },
+     {
+      "rule": "r. 53.04 (7)",
+      "quote": "(7) Where a witness whose evidence is material to an action is served with a summons to witness and the proper attendance money is paid or tendered to him or her, and the witness fails to attend at the trial or to remain in attendance in accordance with the requirements of the summons, the presiding judge may by a warrant for arrest (Form 53B) cause the witness to be apprehended anywhere within Ontario and forthwith brought before the court.",
       "byName": "summons to witness"
      }
     ]
@@ -2701,6 +3021,141 @@
      {
       "rule": "r. 60.07 (1)",
       "quote": "(1) Where an order may be enforced by a writ of seizure and sale, the creditor is entitled to the issue of one or more writs of seizure and sale (Form 60A), on filing with the registrar where the proceeding was commenced a requisition setting out, (a) the date and amount of any payment received since the order was made; and (b) the amount owing and the rate of postjudgment interest, together with a copy of the order as entered and any other evidence necessary to establish the amount awarded and the creditor's entitlement."
+     },
+     {
+      "rule": "r. 60.07 (1.4)",
+      "quote": "(1.4) A writ of seizure and sale that is requested through the Teranet software under subrule (1.1) or (1.2) shall be issued through that software.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (2)",
+      "quote": "(2) If six years or more have elapsed since the date of the order, or if its enforcement is subject to a condition, a writ of seizure and sale shall not be issued unless leave of the court is first obtained.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (3)",
+      "quote": "(3) An order granting leave to issue a writ of seizure and sale ceases to have effect if the writ is not issued within one year after the date of the order granting leave, but the court may grant leave again on a subsequent motion.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (4)",
+      "quote": "(4) Where an order is for the payment of money into court, the writ of seizure and sale shall contain a notice that all money realized by the sheriff under the writ is to be paid into court.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (5)",
+      "quote": "(5) Where an order is for payment at or after a specified future time, the writ of seizure and sale shall not be issued until after the expiration of that time.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (5.1)",
+      "quote": "(5.1) A writ of seizure and sale may be filed with a sheriff.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (5.2)",
+      "quote": "(5.2) A writ of seizure and sale that is being filed with the sheriff, (a) may be filed electronically by an authorized Teranet user using the Teranet software; or (b) if the writ was issued through the Teranet software, must be filed electronically by an authorized Teranet user using the Teranet software.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (5.3)",
+      "quote": "(5.3) A creditor who discovers that a writ of seizure and sale that was issued using the Teranet software contains an error may, no later than two business days after the writ was filed with the sheriff, use that software to correct the error.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (6)",
+      "quote": "(6) A writ of seizure and sale expires on the sixth anniversary of the date of its issue or, if it is renewed under subrule (8) or (9), on the sixth anniversary of the date on which it would have expired had it not been renewed.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (8)",
+      "quote": "(8) A writ of seizure and sale that is filed with a sheriff may be renewed before its expiration by filing a request to renew (Form 60E) with the sheriff, who shall record the date of the renewal and the new expiration date.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (9)",
+      "quote": "(9) A writ of seizure and sale that is not filed with a sheriff may be renewed before its expiration by filing with the registrar who issued it a requisition to renew the writ, and the registrar shall renew the writ and record the date of renewal.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (10)",
+      "quote": "(10) Where a debtor named in a writ of seizure and sale, (a) changes his, her or its name after the writ is issued; (b) uses an alias; or (c) uses a variation of spelling of the name, the creditor may on motion made without notice seek a change or variation to the writ.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (12)",
+      "quote": "(12) Every writ of seizure and sale shall bear the name, address, telephone number and email address (if any) of the creditor and the creditor's lawyer, if any.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (12.2)",
+      "quote": "(12.2) If a writ of seizure and sale is assigned to another creditor after the writ has been filed with the sheriff, the new creditor shall file with the sheriff a requisition containing the name, address, telephone number and email address (if any) of the new creditor and that of his or her lawyer, if any, and a request to change the creditor's information for the writ due to an assignment.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (13)",
+      "quote": "(13) Where an order may be enforced by a writ of seizure and sale, a creditor who has filed a writ of seizure and sale with a sheriff may file with the sheriff a copy of the order as entered, together with a direction to enforce (Form 60F) setting out, (a) the date of the order and the amount awarded; (b) the rate of postjudgment interest payable; (c) the costs of enforcement to which the creditor is entitled under rule 60.19; (d) the date and amount of any payment received since the order was made; and (e) the amount owing, including postjudgment interest, and directing the sheriff to enforce the writ for the amount owing, subsequent interest and the sheriff's fees and expenses.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (13.1)",
+      "quote": "(13.1) The sheriff may decline to enforce the writ of seizure and sale, and the creditor may make a motion to the court for directions, where the sheriff is uncertain whether the writ of seizure and sale has been properly issued or filed.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (13.2)",
+      "quote": "(13.2) In order to confirm whether a writ of seizure and sale filed with a sheriff electronically has been properly issued or filed, the sheriff may require the creditor to provide to the sheriff, in the manner and within the time the sheriff specifies, a copy of the order being enforced by the writ.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (13.3)",
+      "quote": "(13.3) The sheriff may withdraw an electronically filed writ of seizure and sale if, (a) the sheriff determines that the writ was improperly issued or filed; or (b) the creditor fails to comply with subrule (13.2).",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (13.5)",
+      "quote": "(13.5) If the sheriff makes a determination that a writ of seizure and sale filed with the sheriff electronically was properly issued or filed but contains an error or otherwise differs from the order to which the writ relates, the sheriff may correct the writ to make it consistent with the order.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (14)",
+      "quote": "(14) A writ of seizure and sale shall not be enforced against property in the hands of a receiver appointed by a court.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (15)",
+      "quote": "(15) Where personal property is seized under a writ of seizure and sale, the sheriff shall, on request, deliver an inventory of the property seized to the debtor or the debtor's agent or employee before or, where this is not practicable, within a reasonable time after the property is removed from the premises on which it was seized.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (16)",
+      "quote": "(16) Personal property seized under a writ of seizure and sale shall not be sold by the sheriff unless notice of the time and place of the sale has been, (a) mailed or emailed to the creditor or the creditor's lawyer and to the debtor, to the addresses shown on the writ for each, at least 10 days before the sale; and (b) advertised in a manner that, in the sheriff's opinion, is likely to bring it to the public's attention and realize the best price that can be obtained under the circumstances.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (17)",
+      "quote": "(17) A creditor may not take any step to sell land under a writ of seizure and sale until four months after the writ was filed with the sheriff or, where the writ has been withdrawn, four months after the writ was re-filed.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (18)",
+      "quote": "(18) No sale of land under a writ of seizure and sale may be held until six months after the writ was filed with the sheriff or, where the writ has been withdrawn, six months after the writ was re-filed.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (19)",
+      "quote": "(19) A sale of land shall not be held under a writ of seizure and sale unless notice of the time and place of sale has been, (a) mailed or emailed to the creditor or the creditor's lawyer and to the debtor, to the addresses shown on the writ for each, at least 30 days before the sale; (b) published in The Ontario Gazette once at least 30 days before the sale and advertised in a manner that, in the sheriff's opinion, is likely to bring it to the public's attention and realize the best price that can be obtained under the circumstances; and (c) posted in a conspicuous place in the sheriff's office for at least 30 days before the sale.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (22)",
+      "quote": "(22) Where notice of a sale of land under a writ of seizure and sale is published in The Ontario Gazette before the writ expires, the sale may be completed by a sale and transfer of the land after the writ expires.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 60.07 (23)",
+      "quote": "(23) Where personal property or land seized under a writ of seizure and sale remains unsold for want of buyers, the sheriff shall notify the creditor of the date and place of the attempted sale and of any other relevant circumstances.",
+      "byName": "writ of seizure and sale"
      }
     ]
    },
@@ -2722,6 +3177,21 @@
      {
       "rule": "r. 60.09 (1)",
       "quote": "60.09 (1) A writ of sequestration (Form 60B), directing a sheriff to take possession of and hold the property of a person against whom an order has been made and to collect and hold any income from the property until the person complies with the order, may be issued only with leave of the court, obtained on motion."
+     },
+     {
+      "rule": "r. 60.09 (2)",
+      "quote": "(2) The court may grant leave to issue a writ of sequestration only where it is satisfied that other enforcement measures are or are likely to be ineffective.",
+      "byName": "writ of sequestration"
+     },
+     {
+      "rule": "r. 60.09 (3)",
+      "quote": "(3) In granting leave to issue a writ of sequestration, the court may order that the writ be enforced against all or part of the person's real and personal property.",
+      "byName": "writ of sequestration"
+     },
+     {
+      "rule": "r. 60.09 (4)",
+      "quote": "(4) The court on motion may discharge or vary a writ of sequestration on such terms as are just.",
+      "byName": "writ of sequestration"
      }
     ]
    },
@@ -2743,6 +3213,11 @@
      {
       "rule": "r. 60.10 (2)",
       "quote": "(2) The court may grant leave to issue a writ of possession only where it is satisfied that all persons in actual possession of any part of the land have received sufficient notice of the proceeding in which the order was obtained to have enabled them to apply to the court for relief.",
+      "byName": "writ of possession"
+     },
+     {
+      "rule": "r. 60.10 (3)",
+      "quote": "(3) A writ of possession remains in force for one year from the date of the order authorizing its issue, and may, before its expiry, be renewed by order for a period of one year from each renewal.",
       "byName": "writ of possession"
      }
     ]
@@ -2846,6 +3321,81 @@
      {
       "rule": "r. 60.08 (6.2)",
       "quote": "(6.2) A notice of garnishment remains in force for six years from the date of its issue and for a further six years from each renewal.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 60.08 (6.3)",
+      "quote": "(6.3) A notice of garnishment may be renewed before its expiration by filing with the registrar where the proceeding was commenced a requisition for renewal of garnishment (Form 60G.1) together with the affidavit required by subrule (4).",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 60.08 (7)",
+      "quote": "(7) The creditor shall serve the notice of garnishment, (a) on the debtor, together with a copy of the affidavit required by subrule (4); and (b) on the garnishee, with a blank garnishee's statement (Form 60I) attached.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 60.08 (8)",
+      "quote": "(8) The notice of garnishment shall be served by ordinary mail, or by personal service or an alternative to personal service under rule 16.03.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 60.08 (9)",
+      "quote": "(9) A notice of garnishment may be served outside Ontario if the debtor would be entitled to sue the garnishee in Ontario to recover the debt.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 60.08 (10)",
+      "quote": "(10) If the garnishee is a financial institution, the notice of garnishment and all further notices required to be served under this rule shall be served at the branch at which the debt is payable.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 60.08 (11)",
+      "quote": "(11) The garnishee is liable to pay to the sheriff any debt of the garnishee to the debtor, up to the amount shown in the notice of garnishment or supplementary notice of garnishment, less $10 for the cost of making each payment, within ten days after service on the garnishee or ten days after the debt becomes payable, whichever is later.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 60.08 (12)",
+      "quote": "(12) For the purposes of subrule (11), a debt of the garnishee to the debtor includes, (a) a debt payable at the time the notice of garnishment is served; and (b) a debt payable (whether absolutely or on the fulfilment of a condition) after the notice is served and within six years after it is issued.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 60.08 (13)",
+      "quote": "(13) For the purposes of subrule (11), a debt of the garnishee to the debtor does not include, (a) if the garnishee is a financial institution, money in an account opened after the notice of garnishment is served; (b) if the garnishee is an employer, a debt arising out of employment that commences after the notice is served; or (c) if the garnishee is an insurer, a debt payable under an insurance policy that is entered into after the notice is served.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 60.08 (14)",
+      "quote": "(14) A garnishee who admits owing a debt to the debtor shall pay it to the sheriff in the manner prescribed by the notice of garnishment, subject to section 7 of the Wages Act.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 60.08 (15)",
+      "quote": "(15) A garnishee who wishes for any reason to dispute the garnishment or who pays to the sheriff less than the amount set out in the notice of garnishment because the debt is owed to the debtor and to one or more co-owners or for any other reason shall, within 10 days after service of the notice of garnishment, serve on the creditor and the debtor and file with the court a garnishee's statement (Form 60I) setting out the particulars.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 60.08 (16)",
+      "quote": "(16) On motion by a creditor, debtor, garnishee, co-owner of the debt or any other interested person, the court may, (a) where it is alleged that the debt of the garnishee to the debtor has been assigned or encumbered, order the assignee or encumbrancer to appear and state the nature and particulars of the claim; (b) determine the rights and liabilities of the garnishee, the debtor, any co-owner of the debt and any assignee or encumbrancer; (c) vary or suspend periodic payments under a notice of garnishment; or (d) determine any other matter in relation to a notice of garnishment, and the court may proceed in a summary manner, but where the motion is made to an associate judge and raises a genuine issue of fact or of law, it shall be adjourned to be heard by a judge.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 60.08 (16.1.1)",
+      "quote": "(16.1.1) The sheriff shall, on receiving a copy of a notice of a motion for a garnishment hearing, suspend the making of payments to the creditor under the notice of garnishment until the court determines the motion or the motion is abandoned or deemed to have been abandoned, as the case may be.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 60.08 (17)",
+      "quote": "(17) Where the garnishee does not pay to the sheriff the amount set out in the notice of garnishment as owing by the garnishee to the debtor and does not serve and file a garnishee's statement, the creditor is entitled on motion to the court, on notice to the garnishee, to an order against the garnishee for payment of the amount that the court finds is payable to the debtor by the garnishee, or the amount set out in the notice, whichever is less.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 60.08 (18)",
+      "quote": "(18) Where, after service of a notice of garnishment, the garnishee pays a debt attached by the notice to a person other than the sheriff, the garnishee remains liable to pay the debt in accordance with the notice.",
+      "byName": "notice of garnishment"
+     },
+     {
+      "rule": "r. 60.08 (19)",
+      "quote": "(19) Payment of a debt by a garnishee in accordance with a notice of garnishment is a valid discharge of the debt, as between the garnishee and the debtor, and any co-owner of the debt, to the extent of the payment, including the amount deducted for the cost of making payment under subrule (11).",
       "byName": "notice of garnishment"
      }
     ]
@@ -3095,6 +3645,11 @@
       "rule": "r. 61.07 (2)",
       "quote": "(2) The notice of cross-appeal, with proof of service, shall be filed in the office of the Registrar within ten days after service.",
       "byName": "notice of cross-appeal"
+     },
+     {
+      "rule": "r. 61.07 (3)",
+      "quote": "(3) Where a respondent has not delivered a notice of cross-appeal, no cross-appeal may be heard except with leave of the court hearing the appeal.",
+      "byName": "notice of cross-appeal"
      }
     ]
    },
@@ -3302,16 +3857,6 @@
      {
       "rule": "r. 63.03 (4)",
       "quote": "(4) Where an order is stayed, the registrar of the court, (a) that granted the stay; or (b) to which an appeal has been taken, shall issue, on requisition by a party to the appeal, a certificate of stay (Form 63A) and, when the certificate has been filed with the sheriff, the sheriff shall not commence or continue enforcement of the order until satisfied that the stay is no longer in effect."
-     },
-     {
-      "rule": "r. 63.03 (5)",
-      "quote": "(5) A requisition for a certificate of stay under subrule (4) shall state whether the stay is under subrule 63.01 (1) or by order under subrule 63.02 (1), and if by order, shall set out particulars of the order.",
-      "byName": "certificate of stay"
-     },
-     {
-      "rule": "r. 63.03 (5.1)",
-      "quote": "(5.1) If an order of the Landlord and Tenant Board is stayed under subsection 25 (1) of the Statutory Powers Procedure Act, the registrar of the court to which an appeal has been taken shall issue, on requisition by a party to the appeal, a certificate of stay (Form 63B) and, when the certificate has been filed with the sheriff, the sheriff shall not commence or continue enforcement of the order until satisfied that the stay is no longer in effect.",
-      "byName": "certificate of stay"
      }
     ]
    },
@@ -3325,11 +3870,6 @@
      {
       "rule": "r. 63.03 (5.1)",
       "quote": "(5.1) If an order of the Landlord and Tenant Board is stayed under subsection 25 (1) of the Statutory Powers Procedure Act, the registrar of the court to which an appeal has been taken shall issue, on requisition by a party to the appeal, a certificate of stay (Form 63B) and, when the certificate has been filed with the sheriff, the sheriff shall not commence or continue enforcement of the order until satisfied that the stay is no longer in effect."
-     },
-     {
-      "rule": "r. 63.03 (5.2)",
-      "quote": "(5.2) A requisition for a certificate of stay under subrule (5.1) shall state that there is no order of the Landlord and Tenant Board that would prevent the automatic stay pending appeal.",
-      "byName": "certificate of stay"
      }
     ]
    },
@@ -3351,6 +3891,61 @@
      {
       "rule": "r. 64.03 (7)",
       "quote": "(7) A request to redeem filed by a defendant who is a subsequent encumbrancer shall contain particulars, verified by affidavit, of the claim and the amount owing.",
+      "byName": "request to redeem"
+     },
+     {
+      "rule": "r. 64.03 (8)",
+      "quote": "(8) A defendant who has filed a request to redeem is entitled to, (a) seven days notice of the taking of the account of the amount due to the plaintiff; and (b) sixty days after the taking of the account of the amount due to the plaintiff, to redeem the mortgaged property, but a defendant who is a subsequent encumbrancer is entitled to redeem only if the claim is proved on a reference or is not disputed.",
+      "byName": "request to redeem"
+     },
+     {
+      "rule": "r. 64.03 (9)",
+      "quote": "(9) Where a defendant in a foreclosure action has been noted in default and has not filed a request to redeem, the plaintiff, (a) if the plaintiff wishes a reference concerning subsequent encumbrancers, may require the registrar to sign judgment for foreclosure with a reference (Form 64B); or (b) if the plaintiff does not wish a reference concerning subsequent encumbrancers, may require the registrar to sign judgment for immediate foreclosure (Form 64C).",
+      "byName": "request to redeem"
+     },
+     {
+      "rule": "r. 64.03 (10)",
+      "quote": "(10) Where a defendant in a foreclosure action has been noted in default but has filed a request to redeem, the plaintiff, (a) if the plaintiff wishes a reference concerning subsequent encumbrancers, may require the registrar to sign judgment for foreclosure with a reference (Form 64B); or (b) if the plaintiff does not wish a reference concerning subsequent encumbrancers, may require the registrar, (i) to take an account of the amount due to the plaintiff, (ii) where more than one party is entitled to redeem, to determine the priority in which each is so entitled, and (iii) to sign judgment for foreclosure (Form 64D).",
+      "byName": "request to redeem"
+     },
+     {
+      "rule": "r. 64.03 (12)",
+      "quote": "(12) In a foreclosure action, a defendant named in the statement of claim, (a) who has filed a request to redeem; and (b) whose claim is proved on a reference or is not disputed, if he or she is a subsequent encumbrancer, may redeem the mortgaged property on paying, within the time fixed by the judgment or report on a reference, the amount, including costs, found due to the plaintiff.",
+      "byName": "request to redeem"
+     },
+     {
+      "rule": "r. 64.03 (15)",
+      "quote": "(15) Where no defendant other than a subsequent encumbrancer has filed a request to redeem, and where no subsequent encumbrancer has attended and proved a claim on the reference, the referee shall so report and, on confirmation of the report, a final order of foreclosure may be obtained against all defendants on motion to the court without notice.",
+      "byName": "request to redeem"
+     },
+     {
+      "rule": "r. 64.03 (24)",
+      "quote": "(24) Where a judgment for sale has been obtained in a foreclosure action, a subsequent encumbrancer is entitled to notice of the hearing for directions on the reference for sale, whether the encumbrancer has filed a request to redeem the mortgaged property or not.",
+      "byName": "request to redeem"
+     },
+     {
+      "rule": "r. 64.04 (6)",
+      "quote": "(6) In a sale action, a subsequent encumbrancer is not entitled to file a request to redeem, and where a foreclosure action is converted to a sale action, a subsequent encumbrancer is not entitled to redeem even though the encumbrancer has filed a request to redeem.",
+      "byName": "request to redeem"
+     },
+     {
+      "rule": "r. 64.04 (7)",
+      "quote": "(7) A defendant who has filed a request to redeem is entitled to, (a) seven days notice of the taking of the account of the amount due to the plaintiff; and (b) sixty days after the taking of the account of the amount due to the plaintiff, to redeem the mortgaged property.",
+      "byName": "request to redeem"
+     },
+     {
+      "rule": "r. 64.04 (8)",
+      "quote": "(8) Where a defendant in a sale action has been noted in default and, (a) has not filed a request to redeem, the plaintiff may require the registrar to sign judgment for immediate sale with a reference (Form 64J); or (b) has filed a request to redeem, the plaintiff may require the registrar to sign judgment for sale with a reference (Form 64K).",
+      "byName": "request to redeem"
+     },
+     {
+      "rule": "r. 64.04 (9)",
+      "quote": "(9) In a sale action a defendant named in the statement of claim who has filed a request to redeem may redeem the mortgaged property on paying, within the time fixed by the report on the reference, the amount, including costs, found due to the plaintiff.",
+      "byName": "request to redeem"
+     },
+     {
+      "rule": "r. 64.04 (10)",
+      "quote": "(10) Where no defendant has filed a request to redeem and where no subsequent encumbrancer has attended and proved a claim on the reference, the referee shall so report and, on confirmation of the report, a final order for sale (Form 64L) may be obtained on motion to the court without notice.",
       "byName": "request to redeem"
      }
     ]
@@ -4092,6 +4687,41 @@
       "rule": "r. 74.18 (8.2)",
       "quote": "(8.2) Unless the court orders otherwise, a person who is served with documents under subrule (3) or (3.2) but does not serve and file either a notice of objection to accounts or a request for further notice in passing of accounts, is not entitled to, (a) receive notice of any further step in the application; (b) receive any further document in the application; (c) file material on the application; or (d) in the event of a hearing, be heard at the hearing, examine a witness or cross-examine on an affidavit.",
       "byName": "notice of objection to accounts"
+     },
+     {
+      "rule": "r. 74.18 (8.4)",
+      "quote": "(8.4) A person who wishes to withdraw a notice of objection to accounts shall, at least 15 days before the hearing date of the application, serve on the applicant, and file with proof of service, a notice of withdrawal of objection (Form 74.48).",
+      "byName": "notice of objection to accounts"
+     },
+     {
+      "rule": "r. 74.18 (8.5)",
+      "quote": "(8.5) An applicant may seek judgment on the passing of accounts without a hearing under subrule (9) if, (a) no notices of objection to accounts are filed; or (b) every notice of objection to accounts that was filed is withdrawn before the deadline set out in that subrule.",
+      "byName": "notice of objection to accounts"
+     },
+     {
+      "rule": "r. 74.18 (9)",
+      "quote": "(9) The court may grant a judgment on passing accounts without a hearing if, at least five days before the hearing date of the application, the applicant files with the court, (a) a record containing, (i) proof of service of the documents specified in subrule (3), (3.1) or (3.2) in Form 16B (affidavit of service) or 16B.1 (lawyer's certificate of service), (ii) the notices of no objection to accounts or notices of non- participation in passing of accounts of the Children's Lawyer and Public Guardian and Trustee, if served, (iii) an affidavit (Form 74.47) of the applicant or applicant's lawyer stating that a copy of the accounts was provided to each person who was served with the notice of application and requested a copy, that the time for filing notices of objection to accounts has expired and that no notice of objection to accounts was received from any person served, or that, if a notice of objection was received, it was withdrawn as evidenced by a notice of withdrawal of objection (Form 74.48) attached to the affidavit, (iv) requests (Form 74.49 or 74.49.1), if any, for costs of the persons served, (iv.1) any requests for increased costs (Form 74.49.2 or 74.49.3), costs outlines (Form 57B) and responses to requests for increased costs received under subrule (11.2), and (v) the certificate of a lawyer stating that all documents required by subclauses (i) to (iv.1) are included in the record; (b) a draft of the judgment sought, in duplicate; and (c) if the Children's Lawyer or the Public Guardian and Trustee was served with documents under subrule (3.1) and did not serve a notice of non-participation in passing of accounts, a copy of the draft judgment approved by the Children's Lawyer or the Public Guardian and Trustee, as the case may be.",
+      "byName": "notice of objection to accounts"
+     },
+     {
+      "rule": "r. 74.18 (11.1)",
+      "quote": "(11.1) Unless the court orders otherwise, the documents referred to in subrule (11) shall be served on the applicant and on the following persons, as applicable, at least 15 days before the hearing date of the application: 1. Every person who has served and filed a notice of objection to accounts in accordance with subrule (7), even if he or she has since withdrawn it. 2. Every person who has served and filed a request for further notice in passing of accounts in accordance with subrule (8). 3. The Public Guardian and Trustee or Children's Lawyer, as the case may be, if the Public Guardian and Trustee or the Children's Lawyer was served with documents under subrule (3.1) and did not serve and file a notice of non-participation in passing of accounts.",
+      "byName": "notice of objection to accounts"
+     },
+     {
+      "rule": "r. 74.18 (11.6)",
+      "quote": "(11.6) The documents referred to in subrule (11.5) shall be served on, (a) every person who has served and filed a notice of objection to accounts in accordance with subrule (7) and not withdrawn it; (b) every person who has served and filed a request for further notice in passing of accounts in accordance with subrule (8); and (c) the Public Guardian and Trustee or Children's Lawyer, as the case may be, if the Public Guardian and Trustee or the Children's Lawyer was served with documents under subrule (3.1) and did not serve and file a notice of non-participation in passing of accounts.",
+      "byName": "notice of objection to accounts"
+     },
+     {
+      "rule": "r. 74.18 (11.7)",
+      "quote": "(11.7) If the application to pass accounts proceeds to a hearing, the applicant shall, at least five days before the hearing date, file with the court a record containing, (a) the application to pass accounts; (b) the documents referred to in subrule (11.5) together with proof of service; (c) any responses to the applicant's reply to notice of objection to accounts by the persons on whom the reply was served; (d) in the case of any notice of objection to accounts that is withdrawn after the documents referred to in subrule (11.5) were served and filed, a copy of the notice of withdrawal of objection (Form 74.48); (e) the notices of non-participation in passing of accounts of the Public Guardian and Trustee and the Children's Lawyer, if served; (f) any requests for further notice in passing of accounts (Form 74.45.1); (g) any requests for costs (Form 74.49 or 74.49.1) of persons served under subrule (11.5); (h) any requests for increased costs (Form 74.49.2 or 74.49.3), costs outlines (Form 57B) and responses to requests for increased costs received under subrule (11.2); and (i) a draft order for directions or of the judgment sought, as the case may be.",
+      "byName": "notice of objection to accounts"
+     },
+     {
+      "rule": "r. 74.18 (12)",
+      "quote": "(12) No objection shall be raised at a hearing on a passing of accounts that was not raised in a notice of objection to accounts, unless the court orders otherwise.",
+      "byName": "notice of objection to accounts"
      }
     ]
    },
@@ -4113,6 +4743,31 @@
      {
       "rule": "r. 74.18 (11.7)",
       "quote": "(11.7) If the application to pass accounts proceeds to a hearing, the applicant shall, at least five days before the hearing date, file with the court a record containing, (a) the application to pass accounts; (b) the documents referred to in subrule (11.5) together with proof of service; (c) any responses to the applicant's reply to notice of objection to accounts by the persons on whom the reply was served; (d) in the case of any notice of objection to accounts that is withdrawn after the documents referred to in subrule (11.5) were served and filed, a copy of the notice of withdrawal of objection (Form 74.48); (e) the notices of non-participation in passing of accounts of the Public Guardian and Trustee and the Children's Lawyer, if served; (f) any requests for further notice in passing of accounts (Form 74.45.1); (g) any requests for costs (Form 74.49 or 74.49.1) of persons served under subrule (11.5); (h) any requests for increased costs (Form 74.49.2 or 74.49.3), costs outlines (Form 57B) and responses to requests for increased costs received under subrule (11.2); and (i) a draft order for directions or of the judgment sought, as the case may be."
+     },
+     {
+      "rule": "r. 74.18 (8.1)",
+      "quote": "(8.1) Unless the court orders otherwise, a person who serves and files a request for further notice in passing of accounts is entitled to, (a) receive notice of any further step in the application; (b) receive any further document in the application; (c) file material relating to costs under subrule (8.6), (11) or (11.2); and (d) in the event of a hearing, be heard at the hearing, examine a witness and cross-examine on an affidavit, but with respect only to a request for increased costs under subrule (11).",
+      "byName": "request for further notice in passing of accounts"
+     },
+     {
+      "rule": "r. 74.18 (8.2)",
+      "quote": "(8.2) Unless the court orders otherwise, a person who is served with documents under subrule (3) or (3.2) but does not serve and file either a notice of objection to accounts or a request for further notice in passing of accounts, is not entitled to, (a) receive notice of any further step in the application; (b) receive any further document in the application; (c) file material on the application; or (d) in the event of a hearing, be heard at the hearing, examine a witness or cross-examine on an affidavit.",
+      "byName": "request for further notice in passing of accounts"
+     },
+     {
+      "rule": "r. 74.18 (11.1)",
+      "quote": "(11.1) Unless the court orders otherwise, the documents referred to in subrule (11) shall be served on the applicant and on the following persons, as applicable, at least 15 days before the hearing date of the application: 1. Every person who has served and filed a notice of objection to accounts in accordance with subrule (7), even if he or she has since withdrawn it. 2. Every person who has served and filed a request for further notice in passing of accounts in accordance with subrule (8). 3. The Public Guardian and Trustee or Children's Lawyer, as the case may be, if the Public Guardian and Trustee or the Children's Lawyer was served with documents under subrule (3.1) and did not serve and file a notice of non-participation in passing of accounts.",
+      "byName": "request for further notice in passing of accounts"
+     },
+     {
+      "rule": "r. 74.18 (11.6)",
+      "quote": "(11.6) The documents referred to in subrule (11.5) shall be served on, (a) every person who has served and filed a notice of objection to accounts in accordance with subrule (7) and not withdrawn it; (b) every person who has served and filed a request for further notice in passing of accounts in accordance with subrule (8); and (c) the Public Guardian and Trustee or Children's Lawyer, as the case may be, if the Public Guardian and Trustee or the Children's Lawyer was served with documents under subrule (3.1) and did not serve and file a notice of non-participation in passing of accounts.",
+      "byName": "request for further notice in passing of accounts"
+     },
+     {
+      "rule": "r. 74.18 (13)",
+      "quote": "(13) At the hearing, the court may assess, or refer to an assessment officer, any bill of costs, account or charge of lawyers employed by the applicant or by a person who filed a notice of objection or a request for further notice in passing of accounts.",
+      "byName": "request for further notice in passing of accounts"
      }
     ]
    },
@@ -4148,6 +4803,11 @@
      {
       "rule": "r. 74.18 (11.1)",
       "quote": "(11.1) Unless the court orders otherwise, the documents referred to in subrule (11) shall be served on the applicant and on the following persons, as applicable, at least 15 days before the hearing date of the application: 1. Every person who has served and filed a notice of objection to accounts in accordance with subrule (7), even if he or she has since withdrawn it. 2. Every person who has served and filed a request for further notice in passing of accounts in accordance with subrule (8). 3. The Public Guardian and Trustee or Children's Lawyer, as the case may be, if the Public Guardian and Trustee or the Children's Lawyer was served with documents under subrule (3.1) and did not serve and file a notice of non-participation in passing of accounts.",
+      "byName": "notice of non-participation in passing of accounts"
+     },
+     {
+      "rule": "r. 74.18 (11.6)",
+      "quote": "(11.6) The documents referred to in subrule (11.5) shall be served on, (a) every person who has served and filed a notice of objection to accounts in accordance with subrule (7) and not withdrawn it; (b) every person who has served and filed a request for further notice in passing of accounts in accordance with subrule (8); and (c) the Public Guardian and Trustee or Children's Lawyer, as the case may be, if the Public Guardian and Trustee or the Children's Lawyer was served with documents under subrule (3.1) and did not serve and file a notice of non-participation in passing of accounts.",
       "byName": "notice of non-participation in passing of accounts"
      }
     ]
@@ -4332,6 +4992,11 @@
      {
       "rule": "r. 74.1.03 (1)",
       "quote": "74.1.03 (1) A person may seek a small estate certificate by filing an application for a small estate certificate (Form 74.1A) together with, (a) a request to file an application for a small estate certificate or an amended small estate certificate (Form 74.1B); (b) proof of death; (c) a draft small estate certificate (Form 74.1C), with a copy of the will, if any, including any codicils, attached to it; (c.1) any court order directing the issuance of the certificate; (d) if there is a will, the original of the will and of any codicils, attached and marked as an exhibit to, (i) if the will or codicil is not in holograph form, (A) an affidavit of execution (Form 74D) of the will or codicil, (B) if the will or codicil contains an alteration, erasure, obliteration or interlineation that has not been attested, an affidavit as to the condition of the will or codicil at the time of execution (Form 74E), or (C) if each of the witnesses to the will or codicil has died or cannot be found, such other evidence of due execution as the court may require, or (ii) if the will or codicil is in holograph form, an affidavit attesting that the handwriting and signature in the will or codicil are those of the deceased (Form 74F); (e) any security required by the Estates Act; and (f) such additional or other material as the court directs."
+     },
+     {
+      "rule": "r. 74.1.03 (2)",
+      "quote": "(2) An application for a small estate certificate may not be filed by a person until at least 30 days after the person has met the requirements of subrules (3) to (7), as applicable.",
+      "byName": "application for a small estate certificate"
      }
     ]
    },
@@ -4366,11 +5031,6 @@
      {
       "rule": "r. 74.1.04 (1)",
       "quote": "74.1.04 (1) The registrar may issue a small estate certificate in Form 74.1C, (a) if the registrar is satisfied that, (i) issuance is not prevented under section 16 of the Estates Act, (ii) the applicant has provided evidence that, as of the date of death, the estate is a small estate, (iii) the application for the small estate certificate contains the information, evidence and supporting documentation required by these rules or under any Act, and (iv) the applicant has met the requirements of subrule 74.13 (1) or (2), or has obtained an order under subsection 4 (1) of the Estate Administration Tax Act, 1998; or (b) if directed to do so by a judge."
-     },
-     {
-      "rule": "r. 74.1.03 (2)",
-      "quote": "(2) An application for a small estate certificate may not be filed by a person until at least 30 days after the person has met the requirements of subrules (3) to (7), as applicable.",
-      "byName": "small estate certificate"
      }
     ]
    },
@@ -4428,6 +5088,16 @@
       "rule": "r. 74.1.05 (3)",
       "quote": "(3) Rule 74.1.04 applies, with necessary modifications, with respect to the issuance of an amended small estate certificate.",
       "byName": "amended small estate certificate"
+     },
+     {
+      "rule": "r. 74.1.05 (4)",
+      "quote": "(4) A small estate certificate for an estate is deemed to have been revoked on the issuance of an amended small estate certificate for the estate.",
+      "byName": "amended small estate certificate"
+     },
+     {
+      "rule": "r. 74.1.05 (5)",
+      "quote": "(5) An estate trustee who is issued an amended small estate certificate may only seek a further amended small estate certificate on motion to a judge.",
+      "byName": "amended small estate certificate"
      }
     ]
    },
@@ -4450,6 +5120,11 @@
      {
       "rule": "r. 75.03 (3)",
       "quote": "(3) Where an application for a certificate of appointment of estate trustee has been made and a notice of objection is filed, the registrar shall send notice of the filing (Form 74O or 74.1D) to the applicant or the applicant's lawyer by, (a) regular lettermail to the mailing address shown in the application; or (b) email to the email address most recently indicated for the applicant or the applicant's lawyer in the applicable court file, if any, or, in the case of a lawyer whose email address is not indicated in the court file, the email address for the lawyer as published on the Law Society of Ontario's website.",
+      "byName": "notice of objection"
+     },
+     {
+      "rule": "r. 75.03 (5)",
+      "quote": "(5) Where the objector does not serve and file a notice of appearance (Form 75.4) within 20 days after service of the notice to objector, the application shall proceed as if the notice of objection had not been filed.",
       "byName": "notice of objection"
      }
     ]
@@ -5204,6 +5879,11 @@
      {
       "rule": "r. 43 (13)",
       "quote": "(13) Each party shall, within the time specified in subrule (15), serve and file the following documents, unless the court orders otherwise: 1. An affidavit (Form 43B or 14A) that meets the following requirements: i. The affidavit, excluding exhibits, is not longer than 12 pages. ii. Any exhibits to the affidavit, not including any document referred to in paragraphs 2 to 12, do not total more than 10 pages in length, unless the court orders otherwise. 2. A draft order setting out the relief the party is seeking. 3. Any relevant agreements, minutes of settlement or court orders. 4. Any offer to settle that has not been withdrawn. 5. If the case involves a claim for support but not a property claim or a claim for exclusive possession of the matrimonial home and its contents, an updated financial statement (Form 13), together with an updated certificate of financial disclosure (Form 13A). 6. If the case involves a property claim or a claim for exclusive possession of the matrimonial home and its contents, updated versions of the financial statement (Form 13.1), net family property statement (Form 13B) and comparison of net family property statements (Form 13C), together with an updated certificate of financial disclosure (Form 13A). 7. If the case involves a claim respecting decision-making responsibility, parenting time or contact with respect to a child, an updated affidavit in Form 35.1 and, if applicable, an updated affidavit in Form 35.1A. 8. If the issues to be dealt with at the binding judicial dispute resolution hearing include the amount or duration of support, details about what the amount and duration should be, including calculations. 9. If the issues to be dealt with at the binding judicial dispute resolution hearing include the calculation of support arrears, a statement of money owed in Form 26 or, if applicable, a statement of arrears in the form used by the Director of the Family Responsibility Office. 10. If the issues to be dealt with at the binding judicial dispute resolution hearing include the amount of special or extraordinary expenses within the meaning of section 7 of the child support guidelines, proof of the amount in dispute. 11. If the issues to be dealt with at the binding judicial dispute resolution hearing include a property claim or a claim for exclusive possession of the matrimonial home and its contents, any supporting documents, including any reports of an expert or other professional relating to those issues. 12. If the issues to be dealt with at the binding judicial dispute resolution hearing include a claim for decision-making responsibility, parenting time or contact with respect to a child, any reports of an expert or other professional relating to those issues."
+     },
+     {
+      "rule": "r. 13 (14.2)",
+      "quote": "(14.2) Parties who have served and filed net family property statements in accordance with subrule (14) shall file a joint comparison of net family property statements (Form 13C) no later than six days before a settlement conference, subject to subrule (14.3).",
+      "byName": "net family property statement"
      }
     ]
    },
@@ -5246,6 +5926,31 @@
      {
       "rule": "r. 14 (11.5)",
       "quote": "(11.5) A party who uses a notice of motion (Form 14) and who is served with a response to it may serve and file a reply not later than 2 p.m. three days before the motion date."
+     },
+     {
+      "rule": "r. 14 (10)",
+      "quote": "(10) If a motion is limited to procedural, uncomplicated or unopposed matters, the party making the motion may use a motion form (Form 14B) instead of a notice of motion and affidavit.",
+      "byName": "notice of motion"
+     },
+     {
+      "rule": "r. 14 (12)",
+      "quote": "(12) A motion may be made without notice if, (a) the nature or circumstances of the motion make notice unnecessary or not reasonably possible; (b) there is an immediate danger of a child’s removal from Ontario, and the delay involved in serving a notice of motion would probably have serious consequences; (c) there is an immediate danger to the health or safety of a child or of the party making the motion, and the delay involved in serving a notice of motion would probably have serious consequences; or (d) service of a notice of motion would probably have serious consequences.",
+      "byName": "notice of motion"
+     },
+     {
+      "rule": "r. 14 (20)",
+      "quote": "(20) The following restrictions apply to evidence for use on a motion, unless the court orders otherwise: 1. The party making the motion shall serve all the evidence in support of the motion with the notice of motion. 2. The party responding to the motion shall then serve all the evidence in response. 3. The party making the motion may then serve evidence replying to any new matters raised by the evidence served by the party responding to the motion. 4. No other evidence may be used.",
+      "byName": "notice of motion"
+     },
+     {
+      "rule": "r. 38 (51)",
+      "quote": "(51) The affidavit (Form 14A) and any additional evidence mentioned in clause 14 (9) (b) shall be served and filed no later than 30 days after the filing of the notice of motion for leave to appeal, together with, (a) a copy of the notice of motion; (b) the documents listed in subrule (48); and (c) a factum consisting of a concise argument stating the facts and law relied on by the party making the motion.",
+      "byName": "notice of motion"
+     },
+     {
+      "rule": "r. 38 (52)",
+      "quote": "(52) The notice of motion and factum shall set out the specific questions that it is proposed the court should answer on appeal if leave to appeal is granted.",
+      "byName": "notice of motion"
      }
     ]
    },
@@ -5339,6 +6044,71 @@
      {
       "rule": "r. 15 (5)",
       "quote": "(5) Subject to subrules (17) and (18), a party who wants to ask the court to change a final order or agreement shall serve and file a motion to change (Form 15), with all required attachments."
+     },
+     {
+      "rule": "r. 13 (4.3)",
+      "quote": "(4.3) Subrules (4) and (4.1), or subrule (4.2), as the case may be, apply with necessary changes if a party makes a motion to change an order or agreement for which the party is not required by this rule to file a financial statement, and the party responding to the motion requests a change to a support order or support agreement.",
+      "byName": "motion to change"
+     },
+     {
+      "rule": "r. 15 (8.1)",
+      "quote": "(8.1) The documents referred to in subrule (5) shall be served on the Director of the Family Responsibility Office if the motion to change includes a request to change a child support obligation that, (a) is set out in an order made under the Divorce Act (Canada); and (b) was recalculated under section 39.1 of the Family Law Act within the 35-day period before the motion is filed.",
+      "byName": "motion to change"
+     },
+     {
+      "rule": "r. 15 (9)",
+      "quote": "(9) The following rules apply to a party who is served with a motion to change a final order or agreement: 1. If the party does not agree to the change or if the party wants to ask the court to make an additional or a different change to the final order or agreement, the party shall serve and file a response to motion to change (Form 15B), with all required attachments, within the time set out in clause (10) (a) or (b), as the case may be. 2. If the party agrees to the change or if the parties agree to a different change, the party shall complete the applicable portions of the consent motion to change (Form 15C) and shall, within the time set out in clause (10) (a) or (b), as the case may be, i. return a signed copy of the consent motion to change to the party making the motion, and ii. provide a copy of the signed consent motion to change to the assignee, if any.",
+      "byName": "motion to change"
+     },
+     {
+      "rule": "r. 15 (10)",
+      "quote": "(10) The documents referred to in paragraphs 1 and 2 of subrule (9) shall be served and filed or returned and provided, (a) no later than 30 days after the party responding to the motion receives the motion to change and the supporting documents, if that party resides in Canada or the United States of America; or (b) no later than 60 days after the party responding to the motion receives the motion to change and the supporting documents, in any other case.",
+      "byName": "motion to change"
+     },
+     {
+      "rule": "r. 15 (11)",
+      "quote": "(11) In a motion to change a final order or agreement that has been assigned to an assignee, a party shall, in serving documents under subrule (5) or paragraph 1 of subrule (9), serve the documents on the assignee as if the assignee were also a party.",
+      "byName": "motion to change"
+     },
+     {
+      "rule": "r. 15 (15)",
+      "quote": "(15) If a party does not serve and file a response to motion to change (Form 15B) or return a consent motion to change (Form 15C) to the party making the motion as required under subrule (9), or if the party’s response is struck out by an order, the party making the motion to change may file a motion form (Form 14B) asking that the court make the order requested in the materials filed by the party, unless an assignee has filed a notice of financial interest in the motion and opposes the change.",
+      "byName": "motion to change"
+     },
+     {
+      "rule": "r. 15 (19)",
+      "quote": "(19) If, at any time after a party has served and filed a response under paragraph 1 of subrule (9) and before the motion to change is heard, the parties and any assignee agree to an order that changes the final order or agreement that is the subject of the motion, the parties may proceed on consent by filing, (a) a consent motion to change (Form 15C); (b) a motion form (Form 14B) asking that the court make the order described in the consent motion to change; (c) five copies of a draft order; (d) a stamped envelope addressed to each party and to the assignee, if any; and (e) if the order that is agreed on relates in whole or in part to a support obligation, (i) a support deduction order information form prescribed under the Family Responsibility and Support Arrears Enforcement Act, 1996, and (ii) a draft support deduction order.",
+      "byName": "motion to change"
+     },
+     {
+      "rule": "r. 15 (21)",
+      "quote": "(21) Unless a motion to change a child support order or agreement is proceeding on the consent of the parties and any assignee, if a party asks that an order be made under this rule that is not in accordance with the tables in the applicable child support guidelines, the support recipient and the support payor shall each serve and file the evidence required by the following sections of the applicable child support guidelines, or the evidence that is otherwise necessary to satisfy the court that it should make the order asked for: 1. Section 4 (income over $150,000). 2. Section 5 (spouse in place of a parent). 3. Section 7 (special expenses). 4. Section 8 (split parenting time). 5. Section 9 (shared parenting time). 6. Section 10 (undue hardship). 7. Section 21 (income and financial information), subject to subrule (21.1).",
+      "byName": "motion to change"
+     },
+     {
+      "rule": "r. 15 (23)",
+      "quote": "(23) A party who responds to a motion to change a final order or agreement by serving and filing a response to motion to change (Form 15B) may use an affidavit to provide evidence supporting his or her position instead of completing Parts C and D of the form or in addition to those Parts of the form and, in that case, the affidavit is deemed to be part of the form.",
+      "byName": "motion to change"
+     },
+     {
+      "rule": "r. 15 (24.1)",
+      "quote": "(24.1) Unless a motion to change a final order or agreement proceeds on the consent of the parties and any assignee or is unopposed, at the first attendance of the parties before a judge, the judge shall, (a) if that first attendance is a case conference or settlement conference, make a determination under clause 17 (4) (j) or 17 (5) (i), respectively; and (b) if that first attendance is not a case conference or settlement conference, (i) determine the next step in the motion, with a view to ensuring that the motion proceeds in the most efficient manner appropriate in the circumstances, and (ii) if possible in the circumstances, determine the most appropriate process for reaching a quick and just conclusion of the motion.",
+      "byName": "motion to change"
+     },
+     {
+      "rule": "r. 15 (25)",
+      "quote": "(25) If a motion to change a final order or agreement proceeds on the consent of the parties and any assignee or is unopposed, the clerk shall present the filed materials to a judge and the judge may, (a) make the order asked for; (b) require one or both parties to file further material; or (c) require one or both parties to come to court.",
+      "byName": "motion to change"
+     },
+     {
+      "rule": "r. 15 (27)",
+      "quote": "(27) Subrule 14 (21) applies with necessary changes to a motion to change a final order or agreement.",
+      "byName": "motion to change"
+     },
+     {
+      "rule": "r. 15 (28)",
+      "quote": "(28) A motion under rule 14 may be made on a motion to change a final order or agreement.",
+      "byName": "motion to change"
      }
     ]
    },
@@ -5648,6 +6418,31 @@
      {
       "rule": "r. 23 (3)",
       "quote": "(3) A party who wants a witness to give evidence in court or to be questioned and to bring documents or other things shall serve on the witness a summons to witness (Form 23) by special service in accordance with subrule 6 (4), together with the witness fee set out in subrule (4)."
+     },
+     {
+      "rule": "r. 20 (10)",
+      "quote": "(10) Subrule 23 (7) (failure to obey summons to witness) applies, with necessary changes, if a person summoned under subrule (9) fails to obey the summons.",
+      "byName": "summons to witness"
+     },
+     {
+      "rule": "r. 20 (16)",
+      "quote": "(16) An order for questioning and a summons to witness may also require the person to bring any document or thing that is, (a) relevant to any issue in the case; and (b) in the person’s control or available to the person on request.",
+      "byName": "summons to witness"
+     },
+     {
+      "rule": "r. 23 (5)",
+      "quote": "(5) A summons to witness remains in effect until the witness has given evidence or been questioned, unless notice is given under subrule (5.1), the summons is set aside under subrule (9) or the presence of the witness is otherwise no longer required.",
+      "byName": "summons to witness"
+     },
+     {
+      "rule": "r. 23 (8)",
+      "quote": "(8) Revoked: O. Reg. 349/23, s. 5 (3). Setting aside summons to witness",
+      "byName": "summons to witness"
+     },
+     {
+      "rule": "r. 23 (9)",
+      "quote": "(9) The court may, on motion, order that a summons to witness be set aside.",
+      "byName": "summons to witness"
      }
     ]
    },
@@ -5983,6 +6778,56 @@
       "rule": "r. 5 (7.1)",
       "quote": "(7.1) A writ of seizure and sale that is issued electronically under rule 28 (seizure and sale), (a) shall specify the municipality in which the enforcement is taking place under subrule (5), (6) or (7), as the case may be; and (b) is deemed to have been issued in that municipality.",
       "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 28 (1.1)",
+      "quote": "(1.1) Subject to subrule (11), a writ of seizure and sale issued under subrule (1) may be filed with a sheriff electronically.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 28 (1.2)",
+      "quote": "(1.2) Subject to subrule (11), a recipient may file a request for a writ of seizure and sale electronically, in which case, (a) clause (1) (b) does not apply to the request; (b) the writ shall be issued electronically; and (c) the issued writ shall automatically be filed electronically with the sheriff specified in the writ.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 28 (1.4)",
+      "quote": "(1.4) If a person who obtained an electronically issued writ of seizure and sale discovers that the writ contains an error, the person may, no later than 5 p.m. eastern standard or daylight saving time, as the case may be, on the second day after the day on which the writ is considered under subrule (13) to have been filed with a sheriff, correct the error by using the software that was used for the issuance of the writ.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 28 (3)",
+      "quote": "(3) If a court changes a payment order that is being enforced by a writ of seizure and sale, a statutory declaration to sheriff (Form 28B) may be filed with the sheriff and once filed, it has the same effect as a declaration mentioned in subrule (2).",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 28 (4)",
+      "quote": "(4) A writ of seizure and sale continues in effect until, (a) the writ is withdrawn under subrule (6.5) or (7); or (b) the court orders otherwise under subrule (8).",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 28 (5)",
+      "quote": "(5) A writ directing the sheriff to seize and sell a payor’s property that was issued by the court under the rules that applied before these rules take effect has the same legal effect as a writ of seizure and sale issued under these rules, and does not expire except as subrule (4) provides.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 28 (6)",
+      "quote": "(6) If a writ of seizure and sale has been filed with a sheriff, (a) the recipient shall, on the sheriff’s request, provide a statutory declaration setting out details of all payments received by or on behalf of the recipient; and (b) the sheriff shall update the writ accordingly.",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 28 (6.4)",
+      "quote": "(6.4) In order to confirm whether a writ of seizure and sale filed with a sheriff electronically has been properly issued and filed, the sheriff may require the recipient to provide to the sheriff, in the manner and within the time the sheriff specifies, a statement of money owed (subrule 26 (5) or (6)).",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 28 (6.5)",
+      "quote": "(6.5) The sheriff may withdraw an electronically filed writ of seizure and sale if, (a) the sheriff determines that the writ was improperly issued or filed; or (b) the recipient fails to comply with subrule (6.4).",
+      "byName": "writ of seizure and sale"
+     },
+     {
+      "rule": "r. 28 (6.7)",
+      "quote": "(6.7) If the sheriff makes a determination that a writ of seizure and sale filed with the sheriff electronically was properly issued or filed but contains an error or otherwise differs from the order to which the writ relates, the sheriff may correct the writ to make it consistent with the order.",
+      "byName": "writ of seizure and sale"
      }
     ]
    },
@@ -6056,16 +6901,6 @@
      {
       "rule": "r. 29 (1)",
       "quote": "29. (1) The clerk shall issue as many notices of garnishment (Form 29A or 29B) as a recipient requests if the recipient files, (a) a request for garnishment (Form 29) or an extra-provincial garnishment process referred to in section 50 of the Family Responsibility and Support Arrears Enforcement Act, 1996; and (b) a statement of money owed (subrules 26 (5) and (6))."
-     },
-     {
-      "rule": "r. 29 (2)",
-      "quote": "(2) Each notice of garnishment shall name only one recipient and one garnishee.",
-      "byName": "notice of garnishment"
-     },
-     {
-      "rule": "r. 29 (3)",
-      "quote": "(3) The notice of garnishment shall be served on the payor and on the garnishee but the payor shall, in addition, be served with the documents filed under subrule (1).",
-      "byName": "notice of garnishment"
      }
     ]
    },
@@ -6079,16 +6914,6 @@
      {
       "rule": "r. 29 (1)",
       "quote": "29. (1) The clerk shall issue as many notices of garnishment (Form 29A or 29B) as a recipient requests if the recipient files, (a) a request for garnishment (Form 29) or an extra-provincial garnishment process referred to in section 50 of the Family Responsibility and Support Arrears Enforcement Act, 1996; and (b) a statement of money owed (subrules 26 (5) and (6))."
-     },
-     {
-      "rule": "r. 29 (2)",
-      "quote": "(2) Each notice of garnishment shall name only one recipient and one garnishee.",
-      "byName": "notice of garnishment"
-     },
-     {
-      "rule": "r. 29 (3)",
-      "quote": "(3) The notice of garnishment shall be served on the payor and on the garnishee but the payor shall, in addition, be served with the documents filed under subrule (1).",
-      "byName": "notice of garnishment"
      }
     ]
    },
@@ -6124,6 +6949,26 @@
      {
       "rule": "r. 29 (16)",
       "quote": "(16) Within 10 days after being served with a notice of garnishment or a statutory declaration of indexed support, a payor, garnishee or co- owner of a debt may serve on the other parties and file a dispute (Form 29E, 29F or 29G).",
+      "byName": "statutory declaration of indexed support"
+     },
+     {
+      "rule": "r. 29 (19)",
+      "quote": "(19) At a garnishment hearing, the court may make one or more of the following temporary or final orders: 1. An order dismissing the dispute. 2. An order that changes how much is being garnished on account of a periodic payment order. The court may make an order under this paragraph even if it does not have the authority to change the payment order itself. 2.1 An order that changes how much is being garnished on account of a periodic payment order and that, at the same time, changes the payment order itself. The court may make an order under this paragraph only if, i. the payment order is one that the court has the authority to change, and ii. the parties to the payment order agree to the change, or one of those parties has served and filed notice of a motion to have the change made. 3. An order changing how much is being garnished on account of a non-periodic payment order. 4. An order suspending the garnishment or any term of it, while the hearing is adjourned or until the court orders otherwise. 5. An order setting aside the notice of garnishment or any statutory declaration of indexed support. 6. An order that garnished money held or received by the clerk, Director or sheriff be held in court. 7. An order that garnished money that has been paid out in error to the recipient be paid into and held in court, returned to the garnishee or sent to the payor or to the co-owner of the debt. 8. An order that garnished money held in court be returned to the garnishee or be sent to the payor, the co-owner of the debt, the sheriff, the clerk or the Director. 9. An order deciding how much remains owing under a payment order that is being enforced by garnishment against the payor or garnishee. 10. If the garnishee has not paid what was required by the notice of garnishment or statutory declaration of indexed support, an order that the garnishee pay all or part of what was required. 11. An order deciding who is entitled to the costs of the garnishment hearing and setting the amount of the costs.",
+      "byName": "statutory declaration of indexed support"
+     },
+     {
+      "rule": "r. 29 (22)",
+      "quote": "(22) Payment of a debt by a garnishee under a notice of garnishment or statutory declaration of indexed support pays off the debt between the garnishee and the payor to the extent of the payment.",
+      "byName": "statutory declaration of indexed support"
+     },
+     {
+      "rule": "r. 29 (29)",
+      "quote": "(29) If no written objection is received within 10 days of the clerk notifying the recipient or the Director that a notice under subrule (26) was received, the clerk shall, (a) issue a new notice of garnishment directed to the new garnishee, requiring the same deductions as were required to be made, under the previous notice of garnishment or statutory declaration of indexed support, on the day that the notice under subrule (26) was received; and (b) send a copy of the new notice of garnishment to the payor and the new garnishee, by mail or email.",
+      "byName": "statutory declaration of indexed support"
+     },
+     {
+      "rule": "r. 29 (30)",
+      "quote": "(30) Issuing a new notice of garnishment under clause (29) (a) does not cancel any previous notice of garnishment or statutory declaration of indexed support.",
       "byName": "statutory declaration of indexed support"
      }
     ]
@@ -6367,6 +7212,26 @@
      {
       "rule": "r. 32.1 (3)",
       "quote": "(3) The rules that apply to an application apply to a request to enforce a family arbitration award that is proceeding under this rule, unless these rules provide otherwise.",
+      "byName": "request to enforce a family arbitration award"
+     },
+     {
+      "rule": "r. 32.1 (4)",
+      "quote": "(4) When a request to enforce a family arbitration award is filed, the clerk shall set a hearing date.",
+      "byName": "request to enforce a family arbitration award"
+     },
+     {
+      "rule": "r. 32.1 (6)",
+      "quote": "(6) If a request to enforce a family arbitration award is not served on a respondent on or before the hearing date, the clerk shall, at the applicant’s request, set a new hearing date for that respondent, and the applicant shall make the necessary change to the request and serve it immediately on that respondent.",
+      "byName": "request to enforce a family arbitration award"
+     },
+     {
+      "rule": "r. 32.1 (7)",
+      "quote": "(7) Despite subrule 10 (1) (serving and filing answer), a respondent who wants to oppose a request to enforce a family arbitration award shall serve a dispute of request for enforcement (Form 32.1A) on every other party and file it, (a) no later than 30 days after being served with the request; or (b) if the request is served outside Canada or the United States of America, no later than 60 days after being served with the request.",
+      "byName": "request to enforce a family arbitration award"
+     },
+     {
+      "rule": "r. 32.1 (9)",
+      "quote": "(9) A respondent may request an oral hearing by filing a motion form (Form 14B) within seven days after being served with the request to enforce a family arbitration award.",
       "byName": "request to enforce a family arbitration award"
      }
     ]
@@ -6948,6 +7813,16 @@
       "rule": "r. 37 (4)",
       "quote": "(4) The respondent shall file, within 30 days after service of the notice of hearing, (a) an answer in Form L under the Ontario general regulation; (b) an affidavit (Form 14A) setting out the evidence on which the respondent relies; and (c) a financial statement in Form I under the Ontario general regulation.",
       "byName": "notice of hearing"
+     },
+     {
+      "rule": "r. 37 (8)",
+      "quote": "(8) The respondent may request an oral hearing by filing a motion form (Form 14B) within 30 days after being served with the notice of hearing.",
+      "byName": "notice of hearing"
+     },
+     {
+      "rule": "r. 37.1 (8)",
+      "quote": "(8) The respondent may request an oral hearing by filing a motion form (Form 14B) within 30 days after being served with the notice of hearing.",
+      "byName": "notice of hearing"
      }
     ]
    },
@@ -6999,6 +7874,11 @@
      {
       "rule": "r. 37 (14)",
       "quote": "(14) If the respondent wishes to respond to the further information or documents, he or she shall file an affidavit (Form 14A) containing the response with the court, within 30 days after receiving the notice of continuation of hearing.",
+      "byName": "notice of continuation of hearing"
+     },
+     {
+      "rule": "r. 37.1 (13)",
+      "quote": "(13) If the respondent wishes to respond to the further evidence, he or she shall file an affidavit containing the response with the court, within 30 days after receiving the notice of continuation of hearing.",
       "byName": "notice of continuation of hearing"
      }
     ]
@@ -7053,6 +7933,71 @@
       "rule": "r. 38 (7)",
       "quote": "(7) To start an appeal from a temporary order of the Ontario Court of Justice to the Superior Court of Justice in a case under the Child, Youth and Family Services Act, 2017, subrule (5) applies and the notice of appeal shall be served within 30 days after the date of the temporary order.",
       "byName": "notice of appeal"
+     },
+     {
+      "rule": "r. 38 (10)",
+      "quote": "(10) The notice of appeal shall state the order that the appellant wants the appeal court to make and the legal grounds for the appeal.",
+      "byName": "notice of appeal"
+     },
+     {
+      "rule": "r. 38 (11)",
+      "quote": "(11) At the hearing of the appeal, no grounds other than the ones stated in the notice of appeal may be argued unless the court gives permission.",
+      "byName": "notice of appeal"
+     },
+     {
+      "rule": "r. 38 (12)",
+      "quote": "(12) If the appeal requires a transcript of evidence, the appellant shall, within 30 days after filing the notice of appeal, file proof that the transcript has been ordered.",
+      "byName": "notice of appeal"
+     },
+     {
+      "rule": "r. 38 (17)",
+      "quote": "(17) The appellant’s appeal record shall contain a copy of the following documents, in the following order: 1. A table of contents describing each document, including each exhibit, by its nature and date and, for an exhibit, by exhibit number or letter. 2. The notice of appeal. 3. The order being appealed, as signed, and any reasons given by the court appealed from, as well as a further typed copy of the reasons if they are handwritten. 4. A transcript of the oral evidence. 5. Any other material that was before the court appealed from and that is necessary for the appeal.",
+      "byName": "notice of appeal"
+     },
+     {
+      "rule": "r. 38 (21)",
+      "quote": "(21) Except for appeals in cases under the Child, Youth and Family Services Act, 2017, the following timelines for serving appeal records and factums apply: 1. If a transcript is required, the appellant’s appeal record and factum shall be served on the respondent and any other person entitled to be heard in the appeal and filed within 60 days from the date of receiving notice that evidence has been transcribed. 2. If no transcript is required, the appellant’s appeal record and factum shall be served on the respondent and any other person entitled to be heard in the appeal and filed within 30 days of filing of the notice of appeal. 3. The respondent’s appeal record and factum shall be served on the appellant and any other person entitled to be heard on the appeal and filed within 60 days from the serving of the appellant’s appeal record and factum.",
+      "byName": "notice of appeal"
+     },
+     {
+      "rule": "r. 38 (22)",
+      "quote": "(22) For appeals of cases under the Child, Youth and Family Services Act, 2017, the following timelines for serving appeal records and factums apply: 1. If a transcript is required, the appellant’s appeal record and factum shall be served on the respondent and any other person entitled to be heard in the appeal and filed within 30 days from the date of receiving notice that evidence has been transcribed. 2. If no transcript is required, the appellant’s appeal record and factum shall be served on the respondent and any other person entitled to be heard in the appeal and filed within 14 days of filing of the notice of appeal. 3. The respondent’s appeal record and factum shall be served on the appellant and any other person entitled to be heard on the appeal and filed within 30 days from the serving of the appellant’s appeal record and factum.",
+      "byName": "notice of appeal"
+     },
+     {
+      "rule": "r. 38 (28)",
+      "quote": "(28) After the notice of appeal is filed, the respondent or any other person who is entitled to be heard on the appeal may make a motion for summary judgment or for summary decision on a legal issue without a hearing of the appeal, and rule 16 applies to the motion with necessary changes.",
+      "byName": "notice of appeal"
+     },
+     {
+      "rule": "r. 38 (32)",
+      "quote": "(32) If a person serves a notice of appeal and does not file it within 10 days as required by clause (5) (b), the appeal shall be deemed to be withdrawn unless the court orders otherwise.",
+      "byName": "notice of appeal"
+     },
+     {
+      "rule": "r. 38 (33)",
+      "quote": "(33) The service of a notice of appeal from a temporary or final order does not stay a support order or an order that enforces a support order.",
+      "byName": "notice of appeal"
+     },
+     {
+      "rule": "r. 38 (34)",
+      "quote": "(34) The service of a notice of appeal from a temporary or final order stays, until the disposition of the appeal, any other payment order made under the temporary or final order.",
+      "byName": "notice of appeal"
+     },
+     {
+      "rule": "r. 38 (36)",
+      "quote": "(36) A stay granted under clause (35) (a) expires if no notice of appeal is served and the time for service has expired.",
+      "byName": "notice of appeal"
+     },
+     {
+      "rule": "r. 38 (47)",
+      "quote": "(47) In addition to the persons listed under clause (5) (a), the appellant shall serve the notice of appeal on the arbitrator.",
+      "byName": "notice of appeal"
+     },
+     {
+      "rule": "r. 38 (55)",
+      "quote": "(55) If leave to appeal is granted, (a) the notice of appeal shall be served no later than seven days after the granting of leave; and (b) the 30-day deadline set out in clause (5) (a) does not apply, but the filing deadline set out in clause (5) (b) continues to apply.",
+      "byName": "notice of appeal"
      }
     ]
    },
@@ -7074,6 +8019,51 @@
      {
       "rule": "r. 41 (5)",
       "quote": "(5) The clerk shall serve a notice of approaching dismissal (Form 39) for a case on the parties by mail or email if the case has not been settled, withdrawn or scheduled or adjourned for trial before the 365th day after the date the case was started, and that time has not been lengthened by an order under subrule (3)."
+     },
+     {
+      "rule": "r. 39 (11.1)",
+      "quote": "(11.1) Despite subrule (11), if a case conference or settlement conference is arranged before the 365th day after the date the case was started for a date on or later than the 365th day, the clerk shall not serve a notice of approaching dismissal except as set out in subrule (11.2).",
+      "byName": "notice of approaching dismissal"
+     },
+     {
+      "rule": "r. 39 (11.2)",
+      "quote": "(11.2) If a case conference or settlement conference is arranged for a date on or later than the 365th day after the date the case was started, but the hearing does not take place on that date and is not adjourned by a judge, the clerk shall serve the notice of approaching dismissal on the parties by mail or email.",
+      "byName": "notice of approaching dismissal"
+     },
+     {
+      "rule": "r. 39 (12)",
+      "quote": "(12) A case for which a notice of approaching dismissal has been served shall be dismissed without further notice, unless one of the parties, within 60 days after the notice is served, (a) obtains an order under subrule (3) to lengthen that time; (b) files an agreement signed by all parties and their licensed representatives, if any, for a final order disposing of all issues in the case, and a notice of motion for an order carrying out the agreement; (c) serves on all parties and files a notice of withdrawal (Form 12) that discontinues all outstanding claims in the case; (d) schedules or adjourns the case for trial; or (e) arranges a case conference or settlement conference for the first available date.",
+      "byName": "notice of approaching dismissal"
+     },
+     {
+      "rule": "r. 40 (5.1)",
+      "quote": "(5.1) Despite subrule (5), if a case conference or settlement conference is arranged before the 365th day after the date the case was started for a date on or later than the 365th day, the clerk shall not serve a notice of approaching dismissal except as set out in subrule (5.2).",
+      "byName": "notice of approaching dismissal"
+     },
+     {
+      "rule": "r. 40 (5.2)",
+      "quote": "(5.2) If a case conference or settlement conference is arranged for a date on or later than the 365th day after the date the case was started, but the hearing does not take place on that date and is not adjourned by a judge, the clerk shall serve the notice of approaching dismissal on the parties by mail or email.",
+      "byName": "notice of approaching dismissal"
+     },
+     {
+      "rule": "r. 40 (6)",
+      "quote": "(6) A case for which a notice of approaching dismissal has been served shall be dismissed without further notice, unless one of the parties, within 60 days after the notice is served, (a) obtains an order under subrule (3) to lengthen that time; (b) files an agreement signed by all parties and their licensed representatives, if any, for a final order disposing of all issues in the case, and a notice of motion for an order carrying out the agreement; (c) serves on all parties and files a notice of withdrawal (Form 12) that discontinues all outstanding claims in the case; (d) schedules or adjourns the case for trial; or (e) arranges a case conference or settlement conference for the first available date.",
+      "byName": "notice of approaching dismissal"
+     },
+     {
+      "rule": "r. 41 (5.1)",
+      "quote": "(5.1) Despite subrule (5), if a case conference or settlement conference is arranged before the 365th day after the date the case was started for a date on or later than the 365th day, the clerk shall not serve a notice of approaching dismissal except as set out in subrule (5.2).",
+      "byName": "notice of approaching dismissal"
+     },
+     {
+      "rule": "r. 41 (5.2)",
+      "quote": "(5.2) If a case conference or settlement conference is arranged for a date on or later than the 365th day after the date the case was started, but the hearing does not take place on that date and is not adjourned by a judge, the clerk shall serve the notice of approaching dismissal on the parties by mail or email.",
+      "byName": "notice of approaching dismissal"
+     },
+     {
+      "rule": "r. 41 (6)",
+      "quote": "(6) A case for which a notice of approaching dismissal has been served shall be dismissed without further notice, unless one of the parties, within 60 days after the notice is served, (a) obtains an order under subrule (3) to lengthen that time; (b) files an agreement signed by all parties and their licensed representatives, if any, for a final order disposing of all issues in the case, and a notice of motion for an order carrying out the agreement; (c) serves on all parties and files a notice of withdrawal (Form 12) that discontinues all outstanding claims in the case; (d) schedules or adjourns the case for trial; or (e) arranges a case conference or settlement conference for the first available date.",
+      "byName": "notice of approaching dismissal"
      }
     ]
    },
@@ -7140,5 +8130,567 @@
     ]
    }
   ]
- }
+ },
+ "titleLinksLeftOut": [
+  {
+   "court": "small-claims",
+   "number": "20E",
+   "rule": "r. 8.01 (9)",
+   "byName": "notice of garnishment",
+   "reason": "the words are only part of the title of Form 20Q"
+  },
+  {
+   "court": "small-claims",
+   "number": "20E",
+   "rule": "r. 20.08 (15.1)",
+   "byName": "notice of garnishment",
+   "reason": "the words are only part of the title of Form 20Q"
+  },
+  {
+   "court": "civil",
+   "number": "14A",
+   "rule": "r. 14.03 (2)",
+   "byName": "statement of claim",
+   "reason": "r. 14.03 also names Form 14B, Form 14D, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "14A",
+   "rule": "r. 14.03 (3)",
+   "byName": "statement of claim",
+   "reason": "r. 14.03 also names Form 14B, Form 14D, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "14A",
+   "rule": "r. 14.03 (4)",
+   "byName": "statement of claim",
+   "reason": "r. 14.03 also names Form 14B, Form 14D, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "14A",
+   "rule": "r. 14.03 (5)",
+   "byName": "statement of claim",
+   "reason": "r. 14.03 also names Form 14B, Form 14D, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "14B",
+   "rule": "r. 14.03 (5)",
+   "byName": "statement of claim",
+   "reason": "r. 14.03 also names Form 14A, Form 14D, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "14B",
+   "rule": "r. 64.03 (12)",
+   "byName": "statement of claim",
+   "reason": "\"statement of claim\" is also the title of Forms 14A and 14D; in r. 64.03 (12), (18) and 64.04 (9) the words name the pleading in a foreclosure or sale action, not Form 14B (and r. 64.04 is about sale actions)"
+  },
+  {
+   "court": "civil",
+   "number": "14B",
+   "rule": "r. 64.03 (18)",
+   "byName": "statement of claim",
+   "reason": "\"statement of claim\" is also the title of Forms 14A and 14D; in r. 64.03 (12), (18) and 64.04 (9) the words name the pleading in a foreclosure or sale action, not Form 14B (and r. 64.04 is about sale actions)"
+  },
+  {
+   "court": "civil",
+   "number": "14B",
+   "rule": "r. 64.04 (9)",
+   "byName": "statement of claim",
+   "reason": "\"statement of claim\" is also the title of Forms 14A and 14D; in r. 64.03 (12), (18) and 64.04 (9) the words name the pleading in a foreclosure or sale action, not Form 14B (and r. 64.04 is about sale actions)"
+  },
+  {
+   "court": "civil",
+   "number": "14D",
+   "rule": "r. 4.05.1 (7)",
+   "byName": "statement of claim",
+   "reason": "r. 4.05.1 also names Form 14A, Form 14B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "14D",
+   "rule": "r. 14.03 (4)",
+   "byName": "statement of claim",
+   "reason": "r. 14.03 also names Form 14A, Form 14B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "14D",
+   "rule": "r. 14.03 (4.1)",
+   "byName": "statement of claim",
+   "reason": "r. 14.03 also names Form 14A, Form 14B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "14D",
+   "rule": "r. 14.03 (5)",
+   "byName": "statement of claim",
+   "reason": "r. 14.03 also names Form 14A, Form 14B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "14E",
+   "rule": "r. 14.05 (3)",
+   "byName": "notice of application",
+   "reason": "\"a proceeding properly commenced by a notice of application\" (clause (g)) means any notice of application, and r. 14.05 (1) names five forms for one (2.2B, 14E, 14E.1, 68A, 73A)"
+  },
+  {
+   "court": "civil",
+   "number": "30A",
+   "rule": "r. 30.03 (5)",
+   "byName": "affidavit of documents",
+   "reason": "r. 30.03 also names Form 30B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "30A",
+   "rule": "r. 76.03 (2)",
+   "byName": "affidavit of documents",
+   "reason": "r. 76.03 also names Form 30B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "30A",
+   "rule": "r. 76.03 (3)",
+   "byName": "affidavit of documents",
+   "reason": "r. 76.03 also names Form 30B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "30B",
+   "rule": "r. 30.03 (5)",
+   "byName": "affidavit of documents",
+   "reason": "r. 30.03 also names Form 30A, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "30B",
+   "rule": "r. 76.03 (2)",
+   "byName": "affidavit of documents",
+   "reason": "r. 76.03 also names Form 30A, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "30B",
+   "rule": "r. 76.03 (3)",
+   "byName": "affidavit of documents",
+   "reason": "r. 76.03 also names Form 30A, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "63A",
+   "rule": "r. 63.03 (5)",
+   "byName": "certificate of stay",
+   "reason": "r. 63.03 also names Form 63B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "63A",
+   "rule": "r. 63.03 (5.1)",
+   "byName": "certificate of stay",
+   "reason": "r. 63.03 also names Form 63B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "63A",
+   "rule": "r. 63.03 (5.2)",
+   "byName": "certificate of stay",
+   "reason": "r. 63.03 also names Form 63B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "63B",
+   "rule": "r. 63.03 (5.2)",
+   "byName": "certificate of stay",
+   "reason": "r. 63.03 also names Form 63A, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "74C",
+   "rule": "r. 74.04 (2)",
+   "byName": "certificate of appointment of estate trustee",
+   "reason": "the words are only part of the title of Form 74A"
+  },
+  {
+   "court": "civil",
+   "number": "74C",
+   "rule": "r. 74.14 (4)",
+   "byName": "certificate of appointment of estate trustee",
+   "reason": "the words are only part of the title of Form 74A"
+  },
+  {
+   "court": "civil",
+   "number": "74.45",
+   "rule": "r. 74.18 (11.5)",
+   "byName": "notice of objection to accounts",
+   "reason": "the words are only part of the title of Form 74.49.4"
+  },
+  {
+   "court": "civil",
+   "number": "74.49.2",
+   "rule": "r. 74.18 (11.3)",
+   "byName": "request for increased costs",
+   "reason": "r. 74.18 also names Form 74.49.3, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "74.49.2",
+   "rule": "r. 74.18 (11.4)",
+   "byName": "request for increased costs",
+   "reason": "r. 74.18 also names Form 74.49.3, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "74.49.3",
+   "rule": "r. 74.18 (11.3)",
+   "byName": "request for increased costs",
+   "reason": "r. 74.18 also names Form 74.49.2, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "74.49.3",
+   "rule": "r. 74.18 (11.4)",
+   "byName": "request for increased costs",
+   "reason": "r. 74.18 also names Form 74.49.2, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "civil",
+   "number": "74.1C",
+   "rule": "r. 74.1.03 (2)",
+   "byName": "small estate certificate",
+   "reason": "the words are only part of the title of Form 74.1A"
+  },
+  {
+   "court": "civil",
+   "number": "74.1C",
+   "rule": "r. 74.1.03 (3)",
+   "byName": "small estate certificate",
+   "reason": "the words are only part of the title of Form 74.1A"
+  },
+  {
+   "court": "civil",
+   "number": "74.1C",
+   "rule": "r. 74.1.04 (4)",
+   "byName": "small estate certificate",
+   "reason": "the words are only part of the title of Form 74.1A"
+  },
+  {
+   "court": "family",
+   "number": "13B",
+   "rule": "r. 13 (14.3)",
+   "byName": "net family property statement",
+   "reason": "the words are only part of the title of Form 13C"
+  },
+  {
+   "court": "family",
+   "number": "15",
+   "rule": "r. 15 (6)",
+   "byName": "motion to change",
+   "reason": "the words are only part of the title of Form 15B, Form 15C"
+  },
+  {
+   "court": "family",
+   "number": "15",
+   "rule": "r. 15 (14)",
+   "byName": "motion to change",
+   "reason": "the words are only part of the title of Form 15B, Form 15C"
+  },
+  {
+   "court": "family",
+   "number": "15",
+   "rule": "r. 15 (16)",
+   "byName": "motion to change",
+   "reason": "the words are only part of the title of Form 15C"
+  },
+  {
+   "court": "family",
+   "number": "15",
+   "rule": "r. 15 (17)",
+   "byName": "motion to change",
+   "reason": "the words are only part of the title of Form 15C"
+  },
+  {
+   "court": "family",
+   "number": "15",
+   "rule": "r. 15 (18)",
+   "byName": "motion to change",
+   "reason": "the words are only part of the title of Form 15C, Form 15D"
+  },
+  {
+   "court": "family",
+   "number": "15C",
+   "rule": "r. 15 (18)",
+   "byName": "consent motion to change",
+   "reason": "the words are only part of the title of Form 15D"
+  },
+  {
+   "court": "family",
+   "number": "29A",
+   "rule": "r. 29 (2)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29A",
+   "rule": "r. 29 (3)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29A",
+   "rule": "r. 29 (4)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29A",
+   "rule": "r. 29 (5)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29A",
+   "rule": "r. 29 (6)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29A",
+   "rule": "r. 29 (6.1)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29A",
+   "rule": "r. 29 (6.2)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29A",
+   "rule": "r. 29 (8)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29A",
+   "rule": "r. 29 (10)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29A",
+   "rule": "r. 29 (11)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29A",
+   "rule": "r. 29 (12)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29A",
+   "rule": "r. 29 (14)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29A",
+   "rule": "r. 29 (16)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29A",
+   "rule": "r. 29 (17)",
+   "byName": "notice of garnishment",
+   "reason": "the words are only part of the title of Form 29H"
+  },
+  {
+   "court": "family",
+   "number": "29A",
+   "rule": "r. 29 (19)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29A",
+   "rule": "r. 29 (20)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29A",
+   "rule": "r. 29 (22)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29A",
+   "rule": "r. 29 (29)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29A",
+   "rule": "r. 29 (30)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29B, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29B",
+   "rule": "r. 29 (2)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29A, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29B",
+   "rule": "r. 29 (3)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29A, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29B",
+   "rule": "r. 29 (4)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29A, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29B",
+   "rule": "r. 29 (5)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29A, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29B",
+   "rule": "r. 29 (6)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29A, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29B",
+   "rule": "r. 29 (6.1)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29A, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29B",
+   "rule": "r. 29 (6.2)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29A, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29B",
+   "rule": "r. 29 (8)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29A, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29B",
+   "rule": "r. 29 (10)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29A, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29B",
+   "rule": "r. 29 (11)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29A, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29B",
+   "rule": "r. 29 (12)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29A, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29B",
+   "rule": "r. 29 (14)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29A, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29B",
+   "rule": "r. 29 (16)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29A, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29B",
+   "rule": "r. 29 (17)",
+   "byName": "notice of garnishment",
+   "reason": "the words are only part of the title of Form 29H"
+  },
+  {
+   "court": "family",
+   "number": "29B",
+   "rule": "r. 29 (19)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29A, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29B",
+   "rule": "r. 29 (20)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29A, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29B",
+   "rule": "r. 29 (22)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29A, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29B",
+   "rule": "r. 29 (29)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29A, whose title is the same words, so the words do not say which form"
+  },
+  {
+   "court": "family",
+   "number": "29B",
+   "rule": "r. 29 (30)",
+   "byName": "notice of garnishment",
+   "reason": "r. 29 also names Form 29A, whose title is the same words, so the words do not say which form"
+  }
+ ]
 }
