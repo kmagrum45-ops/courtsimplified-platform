@@ -16,7 +16,9 @@
  *     three rule provisions that name it, quoted verbatim.
  *   - formSummaries.json holds one plain-language sentence per form, written
  *     from ONLY the title and those quotes, then checked by a second,
- *     independent read against the quotes (32 of 430 corrected).
+ *     independent read against the quotes (32 of 430 corrected). Since 11 Dec
+ *     2026 an entry may also hold "details", the full why-and-when text the site
+ *     owner approved (docs/forms/wording-needed.md), checked the same way.
  *
  * test:form-explanations keeps it honest: every quote must still be in the
  * regulation and name its form, every live form must have a summary, and a
@@ -30,7 +32,7 @@
 
 import index from "./formRuleIndex.json";
 import { OFFICIAL_FORMS_FETCHED_AT, officialFormFor } from "./officialFormLink";
-import { FORM_SUMMARIES, normalizeFormNumber } from "./formSummaries";
+import { FORM_DETAILS, FORM_SUMMARIES, normalizeFormNumber } from "./formSummaries";
 
 export { normalizeFormNumber };
 
@@ -58,6 +60,8 @@ export type FormGuideEntry = {
   dateOfForm: string;
   /** Plain-language explanation, from the title and the quoted rules only. */
   summary: string;
+  /** The full why-and-when text, where the site owner has approved one (at most 150 words); empty otherwise. */
+  details: string;
   /** Rule provisions that name this form, verbatim. Empty for 4 civil forms no rule names. */
   rules: FormRuleQuote[];
   regulation: { citation: string; url: string };
@@ -121,6 +125,7 @@ function build(): Record<FormCourt, FormGuideEntry[]> {
         title: readableTitle(form.title),
         dateOfForm: form.dateOfForm,
         summary: SUMMARIES[court]?.[form.number] ?? "",
+        details: FORM_DETAILS[court]?.[form.number] ?? "",
         rules: form.mentions,
         regulation: { citation: source.citation, url: source.url },
         officialFormsPage: source.formsPage,
