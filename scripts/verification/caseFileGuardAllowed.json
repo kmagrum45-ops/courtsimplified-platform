@@ -1588,14 +1588,6 @@
     "reason": "Inventory row 113: story :: app/builder/page.tsx:803-806 (setHomeStory(intakeData.facts)); FamilyIntake.tsx:316-321 (legacy seed)"
   },
   {
-    "row": 114,
-    "fact": "story",
-    "pattern": "sy.storyWithTimeline",
-    "file": "app/builder/page.tsx",
-    "reason": "Found by the guard's scan beside inventory row 114 (the same store or reader, in a file the inventory did not name): story :: src/lib/case-system/caseStep.ts stepStoryText; casePosition.ts:721 storyWithTimeline",
-    "scanFound": true
-  },
-  {
     "row": 118,
     "fact": "story / answers",
     "pattern": "sy.sourcedAnswers",
@@ -1922,14 +1914,6 @@
     "pattern": "ci.yourCity",
     "file": "app/cases/[id]/page.tsx",
     "reason": "Inventory row 87: city :: master_result.intakeData.extra.yourCity/yourProvince, extra.city, civilInput.city — restored builder/page.tsx:779-788; read caseRecord.ts:162 → forms page (cases/[id]/forms/page.tsx:26), organ"
-  },
-  {
-    "row": 114,
-    "fact": "story",
-    "pattern": "sy.storyWithTimeline",
-    "file": "app/cases/[id]/page.tsx",
-    "reason": "Found by the guard's scan beside inventory row 114 (the same store or reader, in a file the inventory did not name): story :: src/lib/case-system/caseStep.ts stepStoryText; casePosition.ts:721 storyWithTimeline",
-    "scanFound": true
   },
   {
     "row": 20,

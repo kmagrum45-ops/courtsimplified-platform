@@ -744,14 +744,30 @@ function datedMention(sentences: string[], cue: Cue, moment: keyof typeof MOMENT
 export const SERVED_LINE = "I was served with the court papers on: ";
 
 /**
- * What the step page reads for dates: the person's story and their Timeline,
- * where the family chat keeps the day they were served (SERVED_LINE).
+ * THE STORY'S DATES, BY THE STEP PAGE'S DATE QUESTION: the one function a page calls for them (site owner, 10 and 11 Dec
+ * 2026). Page 2's step panel, the case page's next-step card and the municipal notice read the story's dates here; the
+ * per-question reader and the Timeline join below are private to this file, so no page reads the story's dates its own
+ * way. The Timeline is read with the story: the family chat keeps the day a respondent was served there (SERVED_LINE), and
+ * that line is the person's own answer.
+ *
+ * Which reader's value wins for a moment the case's own reading also holds (flow/storyStated.ts storyReadOf; the dates of
+ * Small Claims page 2's AI case picture, caseReader.ts) is the site owner's pending decision (11 Dec 2026): letting
+ * storyReadOf's rules reader win made a marriage date and a complaint date the day the limitation counts from (review of
+ * #728), so nothing here changes a date until the owner decides.
  */
-export function storyWithTimeline(story: string | null | undefined, timeline: string | null | undefined): string {
+// `timeline` is required (null when the caller has none, as the municipal notice): a page that left it out would lose a
+// family respondent's service day, kept only in the Timeline (review of #728, 11 Dec 2026). The compiler holds every
+// caller to it.
+export function storyDatesOf(story: string | null | undefined, timeline: string | null | undefined, now: Date = new Date()): Record<string, StoryHint> {
+  return storyHintsForDates(storyWithTimeline(story, timeline), now);
+}
+
+/** The person's story and their Timeline, read together for dates. */
+function storyWithTimeline(story: string | null | undefined, timeline: string | null | undefined): string {
   return [story, timeline].filter(Boolean).join("\n");
 }
 
-export function storyHintsForDates(story: string | null | undefined, now: Date = new Date()): Record<string, StoryHint> {
+function storyHintsForDates(story: string | null | undefined, now: Date = new Date()): Record<string, StoryHint> {
   const hints: Record<string, StoryHint> = {};
   if (!story) return hints;
   const sentences = splitSentences(story);

@@ -79,7 +79,8 @@ export const GUARD_PATTERNS: readonly GuardPattern[] = [
   { id: "dt.dateDraft", fact: "dates", rows: [47], regex: /\bdateDraft\b/ },
   { id: "dt.arrivalOnlyDates", fact: "dates", rows: [48], regex: /\barrivalOnlyDates\b|\bwithoutArrivalDates\b/ },
   { id: "dt.keptFromStory", fact: "dates", rows: [49], regex: /\bkeptFromStory\b/ },
-  { id: "dt.storyHintsForDates", fact: "dates", rows: [50], regex: /\bstoryHintsForDates\b/ },
+  // The id keeps its old name (the allowed list's entries use it); the one function's name is found too (11 Dec 2026).
+  { id: "dt.storyHintsForDates", fact: "dates", rows: [50], regex: /\bstoryHintsForDates\b|\bstoryDatesOf\b/ },
   { id: "dt.suggestedDatesFromAnswers", fact: "dates", rows: [51], regex: /\bsuggestedDatesFromAnswers\b/ },
   { id: "dt.suggestedDatesFromEvents", fact: "dates", rows: [52], regex: /\bsuggestedDatesFromEvents\b/ },
   { id: "dt.datesFromPicture", fact: "dates", rows: [53], regex: /\bdatesFromPicture\b/ },

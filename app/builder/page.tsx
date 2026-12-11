@@ -102,7 +102,7 @@ import { respondingDocumentDraft, respondingDocumentTitle, type RespondingDocume
 import { sideWordOf } from "../../src/lib/case-system/caseFile/side";
 import { movingOnMotionToChange, originatingDocumentRecorded, respondingDocumentStillDue } from "./_components/respondingSide";
 import { savedStepOf } from "../../src/lib/case-system/savedStep";
-import { readCasePosition, storyHintsForDates, storyWithTimeline } from "../../src/lib/case-system/casePosition";
+import { readCasePosition, storyDatesOf } from "../../src/lib/case-system/casePosition";
 import { suggestedNoticeStep } from "../../src/lib/case-system/claim-types/noticeStep";
 import { caseTitleFromIntake, isGeneratedTitle } from "../../src/lib/case-system/caseTitle";
 import { otherPartyHeldOfMaster, withConfirmedStage } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
@@ -2300,7 +2300,8 @@ function BuilderPageContent() {
                     service: saved.service ? { ...(current.service ?? {}), ...saved.service } : current.service,
                   }));
                 }}
-                storyHints={storyHintsForDates(storyWithTimeline(userStory(caseData), caseData?.timeline))}
+                // The story's dates from the one function (casePosition.ts storyDatesOf), with the Timeline (owner, 10 Dec 2026).
+                storyHints={storyDatesOf(userStory(caseData), caseData?.timeline)}
                 storyText={[userStory(caseData), caseData?.goal, caseData?.urgent].filter(Boolean).join("\n")}
                 userWords={userWordsOf(caseData)}
                 recordedAmount={recordedAmountOf(caseData)}

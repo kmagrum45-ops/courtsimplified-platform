@@ -95,7 +95,7 @@ import {
   type MotionToChangeLead,
   type ReadingChoice,
 } from "../../app/builder/_components/motionToChange";
-import { SERVED_LINE, storyHintsForDates, storyWithTimeline } from "../../src/lib/case-system/casePosition";
+import { SERVED_LINE, storyDatesOf } from "../../src/lib/case-system/casePosition";
 import { HELD_BACK_PERSONAS } from "../../tests/browser/walkthrough/heldBackPersonas";
 import { PERSONAS } from "../../tests/browser/walkthrough/personas";
 
@@ -384,7 +384,7 @@ console.log("\n4. The chat offers what the story says, and asks a respondent the
   check("the day is kept in the Timeline the person already has", timeline.startsWith("We separated in 2024.") && servedDateOf(timeline) === "October 6, 2026", timeline);
   check("answering again replaces the line, never doubles it", servedDateOf(withServedDate(timeline, "October 7, 2026")) === "October 7, 2026" && withServedDate(timeline, "October 7, 2026").split("\n").length === 2);
   check("clearing it removes the line", servedDateOf(withServedDate(timeline, "")) === "" && withServedDate(timeline, "") === "We separated in 2024.");
-  const hints = storyHintsForDates([respondentStory, timeline].join("\n"));
+  const hints = storyDatesOf([respondentStory, timeline].join("\n"), null);
   check(
     "the step page reads it as the day the application was served",
     hints["case-date-served-with-application"]?.value === "2026-10-06",
@@ -395,21 +395,22 @@ console.log("\n4. The chat offers what the story says, and asks a respondent the
   check("a service-date answer becomes the Timeline's served line", written !== null && familyTimelineValues(written).servedDate === "October 6, 2026", String(written));
   check("any other answer is not kept in the Timeline", familyTimelineAnswer("goal", "joint custody", "x") === null);
   check("a served line the person indented is still read", servedDateOf(`  ${SERVED_LINE}October 6, 2026`) === "October 6, 2026");
-  check("what the step page reads for dates includes the Timeline", storyWithTimeline("my story", timeline).includes(timeline) && storyWithTimeline("my story", undefined) === "my story");
+  // The one function for the story's dates reads the Timeline with the story; a page passes its Timeline in (10 Dec 2026).
+  check("what the step page reads for dates includes the Timeline", storyDatesOf("", timeline)["case-date-served-with-application"]?.value === "2026-10-06" && Object.keys(storyDatesOf("my story", undefined)).length === 0);
   // Where they are used: imports only (CLAUDE.md s. 5: a check asserts a property, not code text).
   const importsFrom = (file: string, name: string, from: RegExp) =>
     new RegExp(`import\\s*\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from\\s*"${from.source}"`).test(read(file));
   check("the family form uses the Timeline reducer", importsFrom("app/builder/_components/FamilyIntake.tsx", "familyTimelineAnswer", /\.\/guidedFields/) && importsFrom("app/builder/_components/FamilyIntake.tsx", "familyTimelineValues", /\.\/guidedFields/));
   for (const page of ["app/builder/page.tsx", "app/cases/[id]/page.tsx"]) {
-    check(`${page} reads dates from the story with the Timeline`, importsFrom(page, "storyWithTimeline", /[^"]*casePosition/));
+    check(`${page} reads dates from the story through the one function (storyDatesOf)`, importsFrom(page, "storyDatesOf", /[^"]*casePosition/));
   }
 
   // The person's own answer wins over the story, and a motion elsewhere does not drop it (review items 7, 8).
-  const conflict = storyHintsForDates(storyWithTimeline("i was served on september 20 2026.", withServedDate("", "September 22, 2026")));
+  const conflict = storyDatesOf("i was served on september 20 2026.", withServedDate("", "September 22, 2026"));
   check("the chat's service date wins over a different date in the story", conflict["case-date-served-with-application"]?.value === "2026-09-22", JSON.stringify(conflict["case-date-served-with-application"]));
-  const motion = storyHintsForDates(storyWithTimeline("my ex brought a motion last year. now i am served with an application.", withServedDate("", "September 22, 2026")));
+  const motion = storyDatesOf("my ex brought a motion last year. now i am served with an application.", withServedDate("", "September 22, 2026"));
   check("a story that mentions a motion keeps the chat's service date", motion["case-date-served-with-application"]?.value === "2026-09-22", JSON.stringify(motion["case-date-served-with-application"]));
-  const vague = storyHintsForDates(storyWithTimeline("i was served on september 20 2026.", withServedDate("", "last monday")));
+  const vague = storyDatesOf("i was served on september 20 2026.", withServedDate("", "last monday"));
   check("an answer with no usable date is quoted, and no story date is filled in its place", vague["case-date-served-with-application"]?.value === null, JSON.stringify(vague["case-date-served-with-application"]));
 
   const role = field(civil, "yourRole");

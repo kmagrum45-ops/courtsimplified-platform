@@ -131,7 +131,7 @@ check("1.1 T1: the unconfirmed story date counts no deadline outright, on any pa
   const route = readFileSync("app/api/workspace/organisation/route.ts", "utf8");
   check("1.1 the Timeline's route reads its deadlines from stepDeadlines.ts (caseTimelineDeadlines)", /caseTimelineDeadlines\(/.test(route));
   check("1.1 the Timeline's route reads the step the header and dashboard read (stepOfCase)", /stepOfCase\(/.test(route));
-  for (const [what, pattern] of [["its own count (computedDeadlinesFor)", /computedDeadlinesFor\(/], ["its own step (caseStepFor)", /caseStepFor\(/], ["its own story dates (storyHintsForDates)", /storyHintsForDates\(/], ["its own notice filter (keptForNotices)", /keptForNotices\(/]] as const) {
+  for (const [what, pattern] of [["its own count (computedDeadlinesFor)", /computedDeadlinesFor\(/], ["its own step (caseStepFor)", /caseStepFor\(/], ["its own story dates (storyDatesOf)", /storyDatesOf\(/], ["its own notice filter (keptForNotices)", /keptForNotices\(/]] as const) {
     check(`1.1 the Timeline's route has no ${what}`, !pattern.test(route));
   }
   const pages: [string, RegExp][] = [
