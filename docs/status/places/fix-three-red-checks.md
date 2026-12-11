@@ -30,10 +30,11 @@ on today.
    **The code path is gone, not broken:** `startNewCase` was deleted in #622 (one path). A new case now starts from My
    cases, "Start a new case" (`app/dashboard/page.tsx:258-264`, `href=/?path=<court>`), which opens the home page with a
    new intake id in the address (`?intake=<new id>`), so its story is that new intake's, empty. Whether that is so on
-   screen was not asserted anywhere: `tests/browser/address-opens-chosen-case.spec.ts` `newCaseFromMyCases` (in CI's
-   browser shard 4, run on dispatch) walks exactly that path after a first case with a story, but fills the story box
-   without looking at it first. Changed: the spec asserts the story box is empty before typing (the property, on the
-   real path); the stale text check is removed from verifyNoStaleIntake with a note saying where the property is now
+   screen was not asserted anywhere: `tests/browser/address-opens-chosen-case.spec.ts` had a helper for that path,
+   `newCaseFromMyCases`, but no test had called it since #674 deleted its caller (found by the review of #732). Changed:
+   the helper is replaced by test (f) in that spec (CI's browser shard 4, run on dispatch): a saved case with a story is
+   opened, then "Start a new case" in the same court; the new case has its own id, its story box is empty once the page
+   is quiet (read once, no retry), and the earlier story is nowhere on the page; the stale text check is removed from verifyNoStaleIntake with a note saying where the property is now
    asserted. Checks 6a and 6b (leaving a case, opening a case) are unchanged and pass.
 
 ## How searched

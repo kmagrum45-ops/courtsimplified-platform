@@ -78,8 +78,12 @@ function main(): void {
   // The property, not one spelling of it (11 Dec 2026): the save writes an intakeData key whose value is built from the
   // completed intake (caseData), however it is wrapped. Since #545 the value is caseData without masterResultPatch (rows
   // grew to 4.6 MB nesting it); `extra`, which the restore reads, is kept. The old check required the literal text
-  // "intakeData: caseData" and failed on main while the save was unchanged in what matters.
-  const storesIntake = (code: string) => /\bintakeData:[^\n]*\bcaseData\b/.test(code);
+  // "intakeData: caseData" and failed on main while the save was unchanged in what matters. Two shapes pass: caseData
+  // itself, or caseData with masterResultPatch alone taken off (the destructuring names that one key and spreads the
+  // rest). A trim that also drops `extra` or `facts`, which the restore reads, or a value only mentioning caseData
+  // ("caseData ? {} : null"), fails (review of #732).
+  const storesIntake = (code: string) =>
+    /\bintakeData:\s*(?:caseData\s*[,}\n]|\(\(\{\s*masterResultPatch:\s*\w+,\s*\.\.\.\w+\s*\}\)\s*=>[^\n]*\)\(caseData\)\s*[,}\n])/.test(code);
   check(
     "the builder stores the completed intake as master_result.intakeData",
     storesIntake(builder),
@@ -87,11 +91,13 @@ function main(): void {
       "here, the restore finds nothing",
   );
   check(
-    "self-test: the plain and the trimmed value pass; a key renamed or built from something else fails",
+    "self-test: the plain and the trimmed value pass; a key renamed, built from something else, or trimmed of more fails",
     storesIntake("intakeData: caseData,")
       && storesIntake("intakeData: (({ masterResultPatch: _nested, ...rest }) => (void _nested, rest))(caseData),")
       && !storesIntake("intakeRecord: caseData,")
-      && !storesIntake("intakeData: savedMaster,"),
+      && !storesIntake("intakeData: savedMaster,")
+      && !storesIntake("intakeData: (({ masterResultPatch: _n, extra: _e, ...rest }) => rest)(caseData),")
+      && !storesIntake("intakeData: caseData ? {} : null,"),
   );
 
   // ---- THE READ SIDE ----

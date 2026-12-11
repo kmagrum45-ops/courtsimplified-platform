@@ -37,8 +37,9 @@
  *      (expiry, another tab), via a guard mounted on every page.
  *   5. The clear actually removes every case-content key in the registry,
  *      including the old per-user draft keys an earlier build left behind.
- *   6. Leaving, switching or starting a case in the builder clears the story
- *      React state still holds from the previous case (2026-09-30).
+ *   6. Leaving or switching a case in the builder clears the story React state
+ *      still holds from the previous case (2026-09-30). Starting a new case is
+ *      checked in the browser: tests/browser/address-opens-chosen-case.spec.ts (f).
  *
  * The browser-level version (planted draft, pages checked on screen) is in
  * tests/browser/intake-reset.spec.ts.
@@ -160,8 +161,8 @@ check(
 // "Starting a new case clears the story" (11 Dec 2026): this looked for the builder's startNewCase, deleted in #622 (one
 // path), and failed on main because the code was gone, not because a story carried over. A new case now starts from My
 // cases, "Start a new case" (app/dashboard/page.tsx, /?path=<court>), which opens a new intake with its own id. The
-// property is asserted where it happens, on screen: tests/browser/address-opens-chosen-case.spec.ts newCaseFromMyCases
-// finds the new case's story box empty after a first case with a story (CI's browser shard 4).
+// property is asserted where it happens, on screen: tests/browser/address-opens-chosen-case.spec.ts (f)
+// finds the new case's story box empty after opening a case with a story (CI's browser shard 4).
 
 // 7. (2026-10-16; strengthened 2026-10-30) No remembered last case, anywhere.
 //

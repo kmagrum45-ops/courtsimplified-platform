@@ -20,6 +20,8 @@
  *   (e) No id in the address: signed in, My cases (the case chooser), never the
  *       last case opened, even with an older build's remembered case planted in
  *       the tab; a guest on the builder with no court, the start page.
+ *   (f) "Start a new case" on My cases: a new id and an empty story box, never
+ *       the earlier case's story.
  *
  * Stand-ins (synthetic, nothing reaches a database or the AI): Supabase auth
  * (sign-in returns a synthetic session) and the cases table are answered in the
@@ -40,7 +42,6 @@ test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTi
 
 type Court = "small-claims" | "family" | "civil";
 const OWNER = "11111111-1111-4111-8111-111111111111";
-const LABEL: Record<Court, string> = { "small-claims": "Small Claims", family: "Family", civil: "Civil" };
 const LINE: Record<Court, string> = { "small-claims": "You're suing in Small Claims Court", family: "You're bringing a family case", civil: "You're bringing a civil case" };
 const START: Record<Court, string> = { "small-claims": "Small Claims Court", family: "Family court", civil: "Superior Court" };
 const STORY: Record<Court, string> = {
@@ -48,9 +49,6 @@ const STORY: Record<Court, string> = {
   family: "Synthetic family story: we separated in March and I want child support for our daughter.",
   civil: "Synthetic civil story: a contractor's defective work caused $120,000 of water damage to my house.",
 };
-
-/** Pages whose first case is read with the understanding step off (the court-path check runs instead). */
-const understandOff = new WeakSet<Page>();
 
 type Row = Record<string, unknown> & { id: string; user_id: string; court_path: string; updated_at: string; master_result: Record<string, unknown> & { intakeCheckpoint?: Record<string, unknown> } };
 
@@ -66,7 +64,6 @@ async function syntheticAccount(page: Page, seed: Row[] = []) {
   await page.route("**/api/case/understand", async (route) => {
     const body = route.request().postDataJSON() as { chosenCourt?: Court };
     const court = body.chosenCourt ?? "family";
-    if (understandOff.has(page)) return route.fulfill({ json: { ok: true, skipped: "off" } });
     return route.fulfill({ json: {
       ok: true,
       understanding: { summary: "Synthetic reading of your story.", facts: [], matters: [], mainCourt: court, side: "starting", stage: "", questions: [], asksForPrediction: false, step: null, regime: null },
@@ -137,26 +134,6 @@ async function expectBuilderOn(page: Page, court: Court, id: string, notStory: s
   await expect(page.getByText(notStory, { exact: false }), "no other case's story").toHaveCount(0);
 }
 
-/** First case as a guest, carried into the account by signing in from the builder (steps 1-2). */
-
-/** From My cases, a new case in another court, through "Continue with <court>" (steps 3-4). Returns its id. */
-async function newCaseFromMyCases(page: Page, court: Court): Promise<string> {
-  await myCases(page);
-  await page.getByTestId("dashboard-start").getByRole("link", { name: new RegExp(START[court]) }).click();
-  await page.waitForURL((url) => url.pathname === "/" && url.searchParams.get("path") === court && Boolean(url.searchParams.get("intake")), { timeout: 60_000 });
-  const id = new URL(page.url()).searchParams.get("intake")!;
-  await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
-  await page.getByLabel("City or municipality").fill("Ottawa");
-  // Starting a new case clears the story (verifyNoStaleIntake, moved here 11 Dec 2026): the new case's story box is
-  // empty, never the earlier case's story, before anything is typed.
-  await expect(page.getByLabel(STORY_LABEL, { exact: true }), "a new case starts with no story").toHaveValue("");
-  await page.getByLabel(STORY_LABEL, { exact: true }).fill(STORY[court]);
-  understandOff.delete(page);
-  await page.getByRole("button", { name: `Continue to ${LABEL[court]} intake` }).click();
-  await page.getByTestId("case-understanding-continue-suggested").click();
-  return id;
-}
-
 // Civil and Family: Small Claims opens on the two pages since one path (3 Dec 2026), with no home card, no situation
 // questions and no situation line; a saved Small Claims case opening by its address is two-pages-one-tab's.
 
@@ -217,5 +194,34 @@ test("no id in the address: signed in, the case chooser, never the last case ope
     await expect(page.getByTestId("dashboard-start"), `${address}: the case chooser`).toBeVisible({ timeout: 60_000 });
     expect(page.url(), `${address}: never the last case`).not.toContain(A);
   }
+});
+
+/*
+ * (f) Starting a new case clears the story (moved here from verifyNoStaleIntake, 11 Dec 2026: the builder's startNewCase
+ * it read was deleted in #622; a new case now starts from "Start a new case" on My cases, /?path=<court>). A saved civil
+ * case is opened first, so its story is in the tab; then "Start a new case" in the same court. The new case has its own
+ * id and an empty story box, and the earlier story is nowhere on the page. The box is read once the page has gone
+ * quiet (no retry), so a story put back later by a restore is caught, not passed over the first moment the box is empty.
+ */
+test("Start a new case from My cases: a new id and an empty story, never the earlier case's", async ({ page }) => {
+  test.setTimeout(300_000);
+  const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  await syntheticAccount(page, [savedCase(A, "civil", STORY.civil)]);
+  await grantSiteAccess(page);
+  await page.goto("/login");
+  await submitLogin(page);
+  await page.waitForURL((url) => url.pathname === "/dashboard", { timeout: 60_000 });
+  await page.locator(`[data-testid="dashboard-case"][href*="${A}"]`).first().click();
+  await expectBuilderOn(page, "civil", A, STORY.family.slice(0, 40));
+  await settled(page);
+  await myCases(page);
+  await page.getByTestId("dashboard-start").getByRole("link", { name: new RegExp(START.civil) }).click();
+  await page.waitForURL((url) => url.pathname === "/" && url.searchParams.get("path") === "civil" && Boolean(url.searchParams.get("intake")), { timeout: 60_000 });
+  const id = new URL(page.url()).searchParams.get("intake");
+  expect(id, "a new case has its own id").not.toBe(A);
+  await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
+  await page.waitForLoadState("networkidle");
+  expect(await page.getByLabel(STORY_LABEL, { exact: true }).inputValue(), "a new case starts with no story").toBe("");
+  await expect(page.getByText(STORY.civil.slice(0, 40), { exact: false }), "the earlier case's story is nowhere on the page").toHaveCount(0);
 });
 
