@@ -116,15 +116,19 @@ for (const court of ["civil", "family"] as const) {
       if (kept && await when.count()) await expect(when, "1. \"When it happened\" shows the date kept from the story").not.toContainText(kept);
 
       // 4. Check 21's other half: the person's Yes on the story's day counts it, at once, as their date for this step; and
-      // "When it happened" is still their own answer (a day given on the step page never replaces it).
+      // an answer they already gave to "When it happened" is never replaced by it. With no answer of their own there (civil:
+      // the review does not ask it), that Yes IS their answer, so the line may then show the day (dispatched CI run
+      // 48815767537: "When it happenedMarch 1, 2026" after Yes, where nothing had been answered).
       if (deadline && kept) {
+        const before = (await when.count()) ? (await when.innerText().catch(() => "")) : "";
+        const ownAnswer = Boolean(before.trim()) && !kept.test(before) && !/not known yet|not answered|still to add/i.test(before);
         await page.getByTestId("stage-answer-date-suggestion-case-date-act-or-omission").click({ timeout: 30_000 });
         await expect(page.getByTestId("next-step-deadline").filter({ hasText: deadline }).first(), "4. after Yes, the deadline is counted from the story's day").toBeVisible({ timeout: 60_000 });
         await expect(page.getByTestId("if-right-deadline").filter({ hasText: kept }), "4. and the conditional is gone").toHaveCount(0);
         await page.reload();
         await expect(page.getByTestId("stage-answer-panel")).toBeVisible({ timeout: 90_000 });
         await expect(page.getByTestId("next-step-deadline").filter({ hasText: deadline }).first(), "4. after a reload, the confirmed day still counts").toBeVisible({ timeout: 60_000 });
-        if (await when.count()) await expect(when, "4. \"When it happened\" is still the person's own answer after Yes").not.toContainText(kept);
+        if (ownAnswer && await when.count()) await expect(when, "4. \"When it happened\" is still the person's own answer after Yes").not.toContainText(kept);
       }
 
       // 2. Nothing in the review says "(as you changed it)".

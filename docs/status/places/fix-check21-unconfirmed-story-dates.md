@@ -120,3 +120,8 @@ none are counted. Item 14 (No and "I'm not sure" held after a reload) and 15 ("N
     `verifyCharterRetest.ts` now also checks that the Yes calls `countDeadline`; the browser check 3 now asserts the
     property (the card's conditional for the story day is on the Case file page too) instead of today's markup; a
     missing ")" in `SITE_MAP.md` item 11. G3: both new property checks fail on the second commit's panel and count.
+20. The dispatched CI run with the browser specs (48815767537) ran `worked-out-date-not-an-answer.spec.ts`: the rewritten
+    check 3 passed; check 4 (added by this PR, never run before) failed in civil: "When it happened" showed March 1, 2026
+    after Yes. In civil the review never asks when it happened, so the person had no answer of their own and their Yes on
+    the story's day is that answer. The check now asserts the property: an answer the person already gave is never
+    replaced by the step page's Yes. No site code changed.
