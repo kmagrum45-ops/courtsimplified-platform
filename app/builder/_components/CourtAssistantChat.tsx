@@ -3,10 +3,9 @@ import { amountNumber } from "../../../src/lib/case-system/format/dollarFigures"
 import { retrievalSideOf, sideWordOf } from "@/src/lib/case-system/caseFile/side";
 import { limitMessageOf } from "../../../src/lib/security/limitWords";
 import { authHeaders } from "../../cases/_components/CaseHomeContext";
-import { useIntakeReviewView, useSituation } from "../../_components/IntakeRecovery";
+import { useIntakeConfirmed, useIntakeReviewView, useSituation } from "../../_components/IntakeRecovery";
 import { caseFileOf, heldLocation } from "../../../src/lib/case-system/caseFile/caseFile";
 import { sideOf } from "../../../src/lib/case-system/situation/situation";
-import { reviewPhase } from "../../../src/lib/case-system/intakeReview";
 
 // Imported from utils rather than smallClaimsEngine: utils is a leaf module,
 // so a client component gets the constant without pulling an engine into the
@@ -858,7 +857,7 @@ function CourtAssistantChatInner({
   // The side is the person's situation answer (situation.ts), when they gave one (step 2).
   const [situation] = useSituation();
   const sideFromStart = sideOf(situation);
-  const intakeConfirmed = Boolean(reviewView && reviewPhase(reviewView.workflowStatus, reviewView.checkpoint) === "user-confirmed");
+  const intakeConfirmed = useIntakeConfirmed();
   const [routingConfirmed, setRoutingConfirmed] = useState(
     initialChatState.routingConfirmed,
   );

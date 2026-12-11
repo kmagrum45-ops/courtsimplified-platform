@@ -104,7 +104,8 @@ const named1 = applyFactWrites({ intakeCheckpoint: cp }, "small-claims", CASE, [
 check("B8. saving the other party saves the case's title with it", named1.ok && (named1.master as Record<string, unknown>).caseTitle === "Your case with Alex Testwood", JSON.stringify(named1.ok && (named1.master as Record<string, unknown>).caseTitle));
 const removed = named1.ok ? applyFactWrites(named1.master, "small-claims", CASE, [{ fact: "otherParty", state: "removed", source: "person", question: "change", seenSeq: named1.saved[0].seq }], new Date()) : null;
 check("B8. removing it saves the court's title", Boolean(removed?.ok) && typeof (removed as { master: Record<string, unknown> }).master.caseTitle === "string" && !String((removed as { master: Record<string, unknown> }).master.caseTitle).includes("Alex"));
-const dashboard = read("app/dashboard/page.tsx");
+// The dashboard's read: the page and its column list (dashboardCases.ts, round 0.3 leftovers, 10 Dec 2026).
+const dashboard = read("app/dashboard/page.tsx") + read("app/dashboard/dashboardCases.ts");
 check("B8. the dashboard reads the saved title, never the raw other party", dashboard.includes("caseTitle:master_result->>caseTitle") && !dashboard.includes("master_result->intakeData->otherParty"));
 
 // ---- B4 ----

@@ -19,6 +19,12 @@
 
 import Link from "next/link";
 import { caseGuidanceReady } from "@/src/lib/case-system/intakeReview";
+import { stepFromRecordOnly } from "@/src/lib/case-system/flow/stepFromRecord";
+import { QUESTIONS_NOT_FINISHED_HEADING } from "@/src/lib/case-system/copy/flowCopy";
+import { dashboardRecordOf } from "./dashboardCases";
+
+/** What My cases reads of each case: only the parts the cards show, the whole intake checkpoint among them (dashboardCases.ts). */
+const DASHBOARD_CASE_COLUMNS = "id,title,court_path,status,current_stage,created_at,updated_at,position:master_result->position,drafts:master_result->drafts,caseTitle:master_result->>caseTitle,lifecycleStage:master_result->>lifecycleStage,workflowStatus:master_result->workflowStatus,guidanceInputRevision:master_result->>guidanceInputRevision,guidanceFactsRevision:master_result->>guidanceFactsRevision,intakeCheckpoint:master_result->intakeCheckpoint";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -116,7 +122,7 @@ function CaseCard({ record, highlighted, reminder }: { record: CaseRecord; highl
         {(record.court_path && COURT_LABELS[record.court_path]) || "Court not chosen yet"}
       </p>
       <h3 className="mt-1 text-xl font-bold text-[#10231f]">{caseTitle(record)}</h3>
-      <p className="mt-2 text-sm text-[#24463d]">{caseGuidanceReady(record.master_result, record.court_path, record.id) ? stageLine(record) : "Complete initial intake and review"}</p>
+      <p className="mt-2 text-sm text-[#24463d]">{caseGuidanceReady(record.master_result, record.court_path, record.id) ? stageLine(record) : stepFromRecordOnly(record.court_path) ? QUESTIONS_NOT_FINISHED_HEADING : "Complete initial intake and review"}</p>
       {reminder && (caseGuidanceReady(record.master_result, record.court_path, record.id) || reminder.passed || reminder.daysAway <= 7) ? (
         <p
           data-testid="dashboard-reminder"
@@ -170,18 +176,9 @@ export default function DashboardPage() {
       return;
     }
     setEmail(user.email || "");
-    /*
-     * ONLY THE PARTS OF EACH CASE THE CARDS SHOW (2026-10-14, run
-     * 38525903567). This read every case's whole master_result -- the
-     * analysis, the intake, the reading, several copies of each -- to show a
-     * stage, a draft count and the other party's name. PostgREST's JSON paths
-     * read just those three.
-     */
     const { data, error: loadError } = await supabase
       .from("cases")
-      .select(
-        "id,title,court_path,status,current_stage,created_at,updated_at,position:master_result->position,drafts:master_result->drafts,caseTitle:master_result->>caseTitle,lifecycleStage:master_result->>lifecycleStage,workflowStatus:master_result->workflowStatus,guidanceInputRevision:master_result->>guidanceInputRevision,guidanceFactsRevision:master_result->>guidanceFactsRevision,flowId:master_result->intakeCheckpoint->>flowId,cpCourt:master_result->intakeCheckpoint->>courtPath,cpVersion:master_result->intakeCheckpoint->>version,revision:master_result->intakeCheckpoint->>revision,inputRevision:master_result->intakeCheckpoint->>inputRevision,factsRevision:master_result->intakeCheckpoint->>factsRevision",
-      )
+      .select(DASHBOARD_CASE_COLUMNS)
       .eq("user_id", user.id)
       .order("updated_at", { ascending: false });
     if (version !== loadVersion.current) return;
@@ -189,17 +186,7 @@ export default function DashboardPage() {
       setError("Your cases could not be loaded. Please refresh the page.");
       setCases([]);
     } else {
-      type Row = Omit<CaseRecord, "master_result"> & { position?: unknown; drafts?: unknown; caseTitle?: unknown; lifecycleStage?: unknown; workflowStatus?: unknown; guidanceInputRevision?: unknown; guidanceFactsRevision?: unknown; factsRevision?: unknown; flowId?: unknown; cpCourt?: unknown; cpVersion?: unknown; revision?: unknown; inputRevision?: unknown };
-      const records = ((data || []) as unknown as Row[]).map(({ position, drafts, caseTitle: savedTitle, lifecycleStage, workflowStatus, guidanceInputRevision, guidanceFactsRevision, factsRevision, flowId, cpCourt, cpVersion, revision, inputRevision, ...row }) => ({
-        ...row,
-        master_result: {
-          workflowStatus, guidanceInputRevision, ...(guidanceFactsRevision ? { guidanceFactsRevision } : {}), intakeCheckpoint: { version: Number(cpVersion), flowId, courtPath: cpCourt, revision, inputRevision, ...(factsRevision ? { factsRevision } : {}), sections: {} },
-          ...(typeof lifecycleStage === "string" ? { lifecycleStage } : {}),
-          ...(position !== null && position !== undefined ? { position } : {}),
-          ...(drafts !== null && drafts !== undefined ? { drafts } : {}),
-          ...(typeof savedTitle === "string" && savedTitle.trim() ? { caseTitle: savedTitle } : {}),
-        },
-      })) as CaseRecord[];
+      const records = ((data || []) as unknown as Record<string, unknown>[]).map((row) => dashboardRecordOf(row, DASHBOARD_CASE_COLUMNS));
       setCases(records);
       // After the cards show, not before: a slow count never holds up the page.
       void loadReminders(records).then(value => { if (version === loadVersion.current) setReminders(value); });

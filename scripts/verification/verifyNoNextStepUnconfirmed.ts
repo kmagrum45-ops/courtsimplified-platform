@@ -10,7 +10,7 @@
  * gate then stopped it, so no next step was made, but the note showed and the AI step began.
  *
  * The property checked: the gate itself still refuses an unconfirmed intake, and answers that read an earlier story
- * (IntakeRecovery.tsx usePrepareCaseGuidance). Read from the code.
+ * (IntakeRecovery.tsx usePrepareCaseGuidance), reading the one confirmation (confirmedNow). Read from the code.
  * The two Small Claims paths whose order was checked (the chat's finish, handleGuidedComplete on the builder page, and
  * the whole form's Continue, SmallClaimsIntake handleAnalyze) were removed with the old Small Claims screens on
  * 2 Dec 2026, and their order checks with them.
@@ -29,7 +29,8 @@ const check = (name: string, ok: boolean, detail = "") => {
 const code = (file: string) => readFileSync(file, "utf8").replace(/\/\/[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
 const recovery = code("app/_components/IntakeRecovery.tsx");
 const gate = recovery.slice(recovery.indexOf("export function usePrepareCaseGuidance"), recovery.indexOf("export function intakeGuidanceHeaders"));
-check("the gate refuses an intake that is not confirmed", /reviewPhase\([^)]*\)\s*!==\s*"user-confirmed"[\s\S]*?return false/.test(gate));
+// The one confirmation (intakeReview.ts intakeIsConfirmed, read in the browser through confirmedNow; round 0.3, 10 Dec 2026).
+check("the gate refuses an intake that is not confirmed", /if \(!(?:confirmedNow\(recovery\)|intakeIsConfirmed\([^)]*\))\)\s*\{[\s\S]*?return false/.test(gate));
 check("the gate refuses answers that read an earlier story", /storyAnswersOutdated\([^)]*\)\)\s*\{[\s\S]*?return false/.test(gate));
 
 console.log(failures ? `\n${failures} check(s) failed.` : "\nNothing starts working out next steps while the intake is unconfirmed.");

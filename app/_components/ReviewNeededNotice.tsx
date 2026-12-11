@@ -1,8 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { continueNeedsLine, inputRevision, reviewNeededWords, reviewPhase } from "../../src/lib/case-system/intakeReview";
-import { useContinueNeeds, useIntakeRecovery, useIntakeReviewView } from "./IntakeRecovery";
+import { continueNeedsLine, inputRevision, reviewNeededWords } from "../../src/lib/case-system/intakeReview";
+import { useContinueNeeds, useIntakeConfirmed, useIntakeRecovery, useIntakeReviewView } from "./IntakeRecovery";
 import { scrollAndFocus } from "./scrollFocus";
 import { reviewNeededAsked, subscribeReviewNeeded } from "./reviewNeeded";
 
@@ -25,7 +25,8 @@ export default function ReviewNeededNotice({ from }: { from: string }) {
   // beside this button when it is pressed, so every Continue says the same thing (Chrome milestone test of #550, row 11).
   // The button itself stays pressable: pressing it is what brings this notice (L26).
   const needs = useContinueNeeds();
-  if (!asked || !view || asked.from !== from || asked.revision !== inputRevision(view.checkpoint) || reviewPhase(view.workflowStatus, view.checkpoint) === "user-confirmed") return null;
+  const confirmed = useIntakeConfirmed();
+  if (!asked || !view || asked.from !== from || asked.revision !== inputRevision(view.checkpoint) || confirmed) return null;
   return (
     <p data-testid="review-needed-beside-button" role="alert" className="mt-3 text-sm font-semibold text-[#a63b3b]">
       {/* Nothing left to decide: the review is a summary, so this points to it and asks for no confirmation (site owner, 12 Nov). */}

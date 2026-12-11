@@ -1,7 +1,6 @@
 "use client";
 
-import { useIntakeReviewView, useIntakeState, useIntakeRecovery, useBeforeIntakeAI, useValidateIntakeResponse, intakeGuidanceHeaders } from "../../_components/IntakeRecovery";
-import { reviewPhase } from "../../../src/lib/case-system/intakeReview";
+import { confirmedNow, useIntakeConfirmed, useIntakeState, useIntakeRecovery, useBeforeIntakeAI, useValidateIntakeResponse, intakeGuidanceHeaders } from "../../_components/IntakeRecovery";
 import { mayAskWords } from "../../../src/lib/case-system/caseFile/factStatus";
 import { caseFileOf, respondsToTheCase } from "../../../src/lib/case-system/caseFile/caseFile";
 
@@ -90,7 +89,7 @@ export function useSourcedQuestions(courtPath: "small-claims" | "civil" | "famil
     async (story: string, side?: string) => {
       if (!AI_WRITTEN_QUESTIONS) return;
       const view = recovery?.getReview();
-      if (!view || reviewPhase(view.workflowStatus, view.checkpoint) !== "user-confirmed") return;
+      if (!view || !confirmedNow(recovery)) return;
       const text = story.trim();
       if (text.length < 40 || text.length > 8_000) return;
       if (askedFor.current === text) return;
@@ -187,8 +186,7 @@ export function useSourcedQuestions(courtPath: "small-claims" | "civil" | "famil
  * before (withSourcedAnswers).
  */
 export function SourcedQuestionsCard(props: Parameters<typeof SourcedQuestionsCardContent>[0]) {
-  const view = useIntakeReviewView();
-  return view && reviewPhase(view.workflowStatus, view.checkpoint) === "user-confirmed" ? <SourcedQuestionsCardContent {...props} /> : null;
+  return useIntakeConfirmed() ? <SourcedQuestionsCardContent {...props} /> : null;
 }
 
 function SourcedQuestionsCardContent({
