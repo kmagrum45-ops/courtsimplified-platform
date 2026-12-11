@@ -301,6 +301,25 @@ Every other box is blank until the record holds its fact. The questions use the 
 **Not the person's:** 11B's clerk's date and signature and 18A's (the clerk issues the summons and signs it): "For the
 court office."
 
+## (h) Forms 14A, 14B, 14C and 14D (mapped 11 Dec 2026)
+
+The maps (`src/lib/case-system/forms/maps/form14A.ts` to `form14D.ts`, with the shared heading and foot in
+`offerBoxes.ts`) fill the court office, the parties by side, and on 14A to 14C the person's name, the "I am the
+Plaintiff(s) / Defendant" tick from their side, and their name, address and phone at the foot. With a representative
+recorded those are filled by hand (who signs is the person's choice). The offer itself is never filled from the story.
+
+| Fact | Type | Forms | Question (the form's own words) | Where | Not sure? |
+|---|---|---|---|---|---|
+| `offer.toWhom` | the party or parties | 14A "I offer to settle this action against (Name of party(ies))" | "Who are you making this offer to?" (a choice of the other parties in the record) | The offer-to-settle step, either side | No: the person's choice |
+| `offer.terms` | the person's own words, in numbered paragraphs | 14A "on the following terms" | Not asked: the terms are the person's decision, written by them (s. 4). Never suggested from the story or the amount claimed (`verifyFormMapsMore.ts` check 15) | Not collected | — |
+| `offer.openUntil` | date, optional | 14A "3. This offer to settle is available for acceptance until" | "Is this offer open only until a certain date? If so, which?" | Same step | Yes (blank: no date set) |
+| `offerReceived` | who made it, its date | 14B "I accept the offer to settle from … dated" | "Whose offer are you accepting, and what date is on it?" | Same step, after an offer is received | No |
+| `offerWithdrawn` | to whom it was made, its date | 14C "I withdraw the offer to settle provided to … dated" | "Which of your offers are you withdrawing: to whom, and its date?" | Same step | No |
+| `settlement.terms` | who pays, to whom, the sum, and the terms of payment | 14D "1. … shall pay to … the sum of $ … as follows" | Not asked: what the parties agreed, written by them when they sign (s. 4) | Not collected | — |
+
+**Never filled by the site:** 14D's four signature blocks. Each party signs before a witness, and which block is whose
+is theirs to choose.
+
 ## French in a narrow auto-sized box: one box measured smaller than pdf.js draws it (found 10 Dec 2026)
 
 Not a fact to collect: a defect found while mapping Form 15A, for the owner of `src/lib/case-system/forms/textFit.ts`.

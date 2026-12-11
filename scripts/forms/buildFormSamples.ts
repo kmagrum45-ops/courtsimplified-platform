@@ -10,12 +10,17 @@
  * the court office named on the claim) is left out, so its box shows what a real person would still have to add. The
  * names are the stories' TEST names.
  *
- * No network, no model, no database. PNGs are drawn by pdf.js with @napi-rs/canvas (pdf.js's own optional dependency).
+ * No network, no model, no database. PNGs are drawn by MuPDF when MUPDF_MODULE points at a copy outside the project (as for
+ * npm run forms:font-maps; AGPL, build-time only), otherwise by pdf.js with @napi-rs/canvas. MuPDF is preferred because
+ * pdf.js here has no check-mark font and none of the court files' unembedded fonts: a ticked box drew as an empty glyph
+ * and 11B's and 18A's words drew letter-spaced in the pictures, though the PDFs themselves are right (checked in MuPDF,
+ * 11 Dec 2026).
  *
  * Run: node --import tsx scripts/forms/buildFormSamples.ts [form ...]   (e.g. 13A 15A 15B; no argument: every sample)
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
 import { fillForm, type BoxResult, type FormMapDefinition } from "../../src/lib/case-system/forms/formMap";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
@@ -87,10 +92,24 @@ export const SAMPLES: { form: string; story: StoryId; why: string }[] = [
   { form: "small-claims/11A", story: "T1", why: "Closest: T1, the person suing. plaintiff:defence-period-expired-no-defence lists Form 11A (r. 11.01 (3), when every defendant was served outside the court's territorial division)." },
   { form: "small-claims/11B", story: "T1", why: "Closest: T1, the person suing one defendant. plaintiff:defence-period-expired-no-defence and plaintiff:defendant-noted-in-default list Form 11B (r. 11.02 (1))." },
   { form: "small-claims/18A", story: "T2", why: "Closest: T2, the person sued. defendant:trial-date-set lists Form 18A (r. 18.03 (1); served r. 8.01 (7))." },
+  { form: "small-claims/14A", story: "T2", why: "Closest: T2, the person sued, settlement conference set. both:offer-to-settle lists Forms 14A, 14B and 14C (r. 14.01)." },
+  { form: "small-claims/14B", story: "T2", why: "Closest: T2, as for 14A (both:offer-to-settle)." },
+  { form: "small-claims/14C", story: "T2", why: "Closest: T2, as for 14A (both:offer-to-settle)." },
+  { form: "small-claims/14D", story: "T1", why: "Closest: T1, the person suing. plaintiff:settlement-conference-held lists Form 14D." },
 ];
 
 /** Each page of a PDF as a PNG (pdf.js draws the boxes' saved appearances, as a viewer shows the filled form). */
 async function pagesAsPng(bytes: Uint8Array, scale = 1.5): Promise<Buffer[]> {
+  if (process.env.MUPDF_MODULE) {
+    const mupdf = await import(pathToFileURL(process.env.MUPDF_MODULE).href);
+    const doc = mupdf.Document.openDocument(Buffer.from(bytes), "application/pdf");
+    const out: Buffer[] = [];
+    for (let n = 0; n < doc.countPages(); n++) {
+      const pixmap = doc.loadPage(n).toPixmap(mupdf.Matrix.scale(scale, scale), mupdf.ColorSpace.DeviceRGB, false, true);
+      out.push(Buffer.from(pixmap.asPNG()));
+    }
+    return out;
+  }
   const lib = await pdfjsServer();
   const task = lib.getDocument({ data: bytes.slice(), verbosity: lib.VerbosityLevel.ERRORS });
   const doc = await task.promise;

@@ -1,0 +1,20 @@
+small-claims/14A filled from story T2. Closest: T2, the person sued, settlement conference set. both:offer-to-settle lists Forms 14A, 14B and 14C (r. 14.01).
+
+Boxes: 22; filled 6; blank or missing 16.
+
+Filled:
+- "form1[0].page1[0].body[0].Between[0].plaintiff[0]": "TEST Grace Whitfield"
+- "form1[0].page1[0].body[0].Between[0].defendants[0]": "TEST Dana Ruiz"
+- "form1[0].page1[0].body[0].Between[0].nameOfsmallclaims[0]": "TEST Dana Ruiz"
+- "form1[0].page1[0].body[0].#subform[2].#subform[3].settlement1[0]": false
+- "form1[0].page1[0].body[0].#subform[2].#subform[3].settlement2[0]": true
+- "form1[0].page1[0].body[0].#subform[2].pag2[0].#subform[4].con[0]": "TEST Dana Ruiz"
+
+Blank, by reason:
+- The claim number is not held in the case record yet. Fill it in by hand. (2): "form1[0].page1[0].body[0].sub[0].ClimeNumber[0].claimNumber[0]", "form1[0].page1[0].body[0].#subform[2].pag2[0].#subform[0].claimNumber[0]"
+- The court office is not held in the case record yet. Fill it in by hand. (3): "form1[0].page1[0].body[0].sub[0].Address[0].smallClaims[0]", "form1[0].page1[0].body[0].sub[0].Address[0].address[0].address1[0]", "form1[0].page1[0].body[0].sub[0].Address[0].phoneNumber[0]"
+- Fill in by hand if it applies. (4): "form1[0].page1[0].body[0].#subform[2].#subform[3].motion3[0]", "form1[0].page1[0].body[0].#subform[2].#subform[3].nameOfsmallclaims[0]", "form1[0].page1[0].body[0].#subform[2].pag2[0].date[0].TextField1[0]", "form1[0].page1[0].body[0].#subform[2].pag2[0].date[0].year[0]"
+- Fill in by hand. (3): "form1[0].page1[0].body[0].#subform[2].#subform[4].requestingParty[0]", "form1[0].page1[0].body[0].#subform[2].#subform[4].Lines[0].Reason[0]", "form1[0].page1[0].body[0].#subform[2].pag2[0].line[0].Lines[0].Reason[0]"
+- Written by hand on the day you sign. (2): "form1[0].page1[0].body[0].#subform[2].pag2[0].#subform[4].TextField1[0]", "form1[0].page1[0].body[0].#subform[2].pag2[0].#subform[4].year[0]"
+- Signed by hand. (1): "form1[0].page1[0].body[0].#subform[2].pag2[0].#subform[4].nameOfsmallclaims[0]"
+- Missing: your street address (added at: parties) (1): "form1[0].page1[0].body[0].#subform[2].pag2[0].#subform[4].#subform[5].address[0].address1[0]"

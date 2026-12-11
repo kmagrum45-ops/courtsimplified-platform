@@ -38,6 +38,10 @@
  *      control; 9B's "My name is" is left to fill by hand with a representative recorded, with a negative control; with
  *      the side not known, none of the four places a party or the person's name; Civil Form 18A (a Civil step lists it)
  *      is never given Small Claims 18A's map.
+ *   15. Forms 14A, 14B, 14C (offer, acceptance, withdrawal) and 14D (terms of settlement), added 11 Dec 2026 (Lane B):
+ *      each is in check 2's table; with a representative recorded, 14A's name, "I am the" ticks and foot are left to
+ *      fill by hand, with a negative control; no box of 14A or 14D holds the story's words or the amount claimed (the
+ *      terms are the parties' decision); with the side not known, none of the four places a party or the person's name.
  *
  * WHAT FAILURE THIS CATCHES: a saved official form with no map, a box filled from anything but the record, a party on the
  * wrong side of a form, or a map whose box names drifted from the PDF.
@@ -57,6 +61,10 @@ import { FORM_9B } from "../../src/lib/case-system/forms/maps/form9B";
 import { FORM_11A } from "../../src/lib/case-system/forms/maps/form11A";
 import { FORM_11B } from "../../src/lib/case-system/forms/maps/form11B";
 import { FORM_18A } from "../../src/lib/case-system/forms/maps/form18A";
+import { FORM_14A } from "../../src/lib/case-system/forms/maps/form14A";
+import { FORM_14B } from "../../src/lib/case-system/forms/maps/form14B";
+import { FORM_14C } from "../../src/lib/case-system/forms/maps/form14C";
+import { FORM_14D } from "../../src/lib/case-system/forms/maps/form14D";
 import { FORM_1A, additionalParties, form1ACopies } from "../../src/lib/case-system/forms/maps/form1A";
 import { FAMILY_FORM_8 } from "../../src/lib/case-system/forms/maps/familyForm8";
 import { FAMILY_FORM_10 } from "../../src/lib/case-system/forms/maps/familyForm10";
@@ -219,6 +227,26 @@ const EXPECTED_18A: Record<string, BoxValue> = {
   "Defendant(s)": "Test Avery Defendant; Second Defendant Ltd.",
   "Name of party": "Test Avery Defendant",
 };
+/**
+ * Forms 14A, 14B and 14C for the same defence (Lane B, 11 Dec 2026): the court, the parties, "My name is", the
+ * "Defendant" tick, and the person's name, address and phone at the foot; 14D the parties only. The offer, its terms,
+ * the settlement and every signature stay empty.
+ */
+const offerExpected = (foot: string, address: string): Record<string, BoxValue> => ({
+  [`${P9B}Between[0].plaintiff[0]`]: "Example Renovations Inc.; Pat Owner",
+  [`${P9B}Between[0].defendants[0]`]: "Test Avery Defendant; Second Defendant Ltd.",
+  [`${P9B}Between[0].nameOfsmallclaims[0]`]: "Test Avery Defendant",
+  [`${P9B}#subform[2].#subform[3].settlement2[0]`]: true,
+  [`${P9B}#subform[2].pag2[0].${foot}con[0]`]: "Test Avery Defendant",
+  [`${P9B}#subform[2].pag2[0].${foot}${address}.address[0].address1[0]`]: "7 Sample Crescent, Kingston ON, K7L 1A1, 613-555-0142",
+});
+const EXPECTED_14A = offerExpected("#subform[4].", "#subform[5]");
+const EXPECTED_14B = offerExpected("#subform[1].", "#subform[2]");
+const EXPECTED_14C = offerExpected("#subform[1].", "#subform[2]");
+const EXPECTED_14D: Record<string, BoxValue> = {
+  [`${P9B}#subform[2].plaintiff[0]`]: "Example Renovations Inc.; Pat Owner",
+  [`${P9B}#subform[2].defendants[0]`]: "Test Avery Defendant; Second Defendant Ltd.",
+};
 const EXPECTED_F8: Record<string, BoxValue> = {
   "Applicant(s) - Full legal name": "Test Person", "Applicant(s) - Address": "21 Example Avenue, Sudbury ON, P3A 1A1", "Applicant(s) - Phone & fax": "705-555-0101", "Applicant(s) - Email": "test.person@example.com",
   "Respondent(s) - Full legal name": "Test Rae Other", "Respondent(s) - Address": "44 Example Drive, Sudbury ON, P3B 2B2", "Respondent(s) - Phone & fax": "705-555-0144",
@@ -262,6 +290,10 @@ const CASES: { map: FormMapDefinition; record: Checkpoint; expected: Record<stri
   { map: FORM_11A, record: STARTER, expected: EXPECTED_11A, label: "Small Claims 11A, the person starting the case against one company" },
   { map: FORM_11B, record: STARTER, expected: EXPECTED_11B, label: "Small Claims 11B, the same plaintiff (one defendant)" },
   { map: FORM_18A, record: DEFENCE, expected: EXPECTED_18A, label: "Small Claims 18A, the same defence" },
+  { map: FORM_14A, record: DEFENCE, expected: EXPECTED_14A, label: "Small Claims 14A, the same defence (the person's own offer)" },
+  { map: FORM_14B, record: DEFENCE, expected: EXPECTED_14B, label: "Small Claims 14B, the same defence" },
+  { map: FORM_14C, record: DEFENCE, expected: EXPECTED_14C, label: "Small Claims 14C, the same defence" },
+  { map: FORM_14D, record: DEFENCE, expected: EXPECTED_14D, label: "Small Claims 14D, the same case" },
   { map: FAMILY_FORM_8, record: FAMILY_APPLICANT, expected: EXPECTED_F8, label: "Family 8, the person applying (married, children)" },
   { map: FAMILY_FORM_10, record: FAMILY_RESPONDENT, expected: EXPECTED_F10, label: "Family 10, the person answering" },
   { map: FAMILY_FORM_13, record: FAMILY_RESPONDENT, expected: EXPECTED_F13, label: "Family 13, the person answering" },
@@ -580,6 +612,31 @@ async function main() {
         const values = pdfValues(fillForm(map, formContextOf(unknown)));
         for (const name of ["Example Renovations Inc.", "Test Avery Defendant", "Defendant"]) assert.ok(!Object.values(values).some((value) => typeof value === "string" && value.includes(name)), `${map.id} holds ${name} with the side not known`);
       }
+    }
+  });
+
+  // 15. Forms 14A, 14B, 14C and 14D (Lane B, 11 Dec 2026).
+  const SIGNER_14A = Object.keys(EXPECTED_14A).filter((box) => !/Between\[0\]\.(plaintiff|defendants)\[0\]$/.test(box));
+  await check("15. 14A: with a representative recorded for the person, the name, the \"I am the\" tick and the foot are left to fill by hand (who signs is their choice)", () => {
+    const values = pdfValues(fillForm(FORM_14A, formContextOf(withRep)));
+    for (const box of SIGNER_14A) assert.ok(!(box in values), `${box} holds ${String(values[box])}`);
+  });
+  await check("15. negative control: without the representative, the same boxes fill", () => {
+    const values = pdfValues(fillForm(FORM_14A, formContextOf(DEFENCE)));
+    for (const box of SIGNER_14A) assert.ok(box in values, `${box} is empty`);
+  });
+  await check("15. 14A and 14D: no box holds the story's words or the amount claimed (the terms are the parties' decision)", () => {
+    for (const map of [FORM_14A, FORM_14D]) {
+      const values = Object.values(pdfValues(fillForm(map, formContextOf(DEFENCE)))).filter((value): value is string => typeof value === "string");
+      for (const word of ["kitchen", "cabinets", "sink", "$2,000", "e-transfer", "3200", "3,200"]) assert.ok(!values.some((value) => value.includes(word)), `${map.id}: a box holds "${word}"`);
+    }
+  });
+  await check("15. 14A, 14B, 14C, 14D with the side not known: no party and not the person's name is filled, and nothing is ticked", () => {
+    const unknown = { ...DEFENCE, sections: { ...DEFENCE.sections, situation: { record: { court: "small-claims" } } } } as Checkpoint;
+    for (const map of [FORM_14A, FORM_14B, FORM_14C, FORM_14D]) {
+      const values = pdfValues(fillForm(map, formContextOf(unknown)));
+      for (const name of ["Example Renovations Inc.", "Test Avery Defendant", "Sample Crescent"]) assert.ok(!Object.values(values).some((value) => typeof value === "string" && value.includes(name)), `${map.id} holds ${name} with the side not known`);
+      assert.ok(!Object.values(values).some((value) => value === true), `${map.id} ticks a box with the side not known`);
     }
   });
 

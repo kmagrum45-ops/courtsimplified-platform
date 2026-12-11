@@ -365,3 +365,55 @@ from your story.", would tell the person why.
 
 No new words. Every blank box reuses an existing reason from `FORM_BOX_WHY` (`claimNumberNotHeld`,
 `courtOfficeNotHeld`, `fillByHand`, `fillByHandIfItApplies`, `writtenOnTheDay`, `signedByHand`, `forTheCourtOffice`).
+
+## 14. Forms 14A, 14B, 14C and 14D: the library's descriptions (added 11 Dec 2026)
+
+**Status: needs review. Nothing below is shown until approved;** the library keeps its current text
+(`src/lib/content-library/forms/formSummaries.json`) until then. Checked as in section 12, against rule 14 quoted from
+`docs/sources/corpus/oreg-258-98-small-claims-rules.txt`.
+
+**Left out on purpose:** the costs consequences of an offer not accepted (r. 14.07, and r. 14.02 (2)'s seven days
+before trial). CLAUDE.md s. 3 allows offers to settle and their cost consequences only inside the strategy feature,
+behind its switch, so these drafts do not mention them. Say if you want them in the form descriptions too.
+
+### 14A, Offer to Settle: incomplete (when, on whom, and that it is kept from the trial judge)
+
+- **Current:** "A form that may be used to make an offer to settle a case."
+- **Draft:** "A form that may be used to make an offer to settle a case. An offer may be made at any time and is served
+  on the party it is made to. If it is not accepted, it is not mentioned to the trial judge until all questions of
+  liability and the relief to be granted, other than costs, have been determined."
+- **Sources:**
+  - r. 14.01: "A party may serve on any other party an offer to settle a claim on the terms specified in the offer."
+  - r. 14.01.1 (2) (unchanged sentence): "An offer to settle may be in Form 14A, an acceptance of an offer to settle may
+    be in Form 14B and a notice of withdrawal of an offer to settle may be in Form 14C."
+  - r. 14.02 (1): "An offer to settle may be made at any time."
+  - r. 14.04: "If an offer to settle is not accepted, no communication about it or any related negotiations shall be
+    made to the trial judge until all questions of liability and the relief to be granted, other than costs, have been
+    determined."
+
+### 14B, Acceptance of Offer to Settle: incomplete (on whom, and until when)
+
+- **Current:** "A form that may be used to accept an offer to settle."
+- **Draft:** "A form that may be used to accept an offer to settle. It is served on the party who made the offer, at any
+  time before the offer is withdrawn or before the court disposes of the claim it was made in."
+- **Source:** r. 14.05 (1): "An offer to settle may be accepted by serving an acceptance of an offer to settle on the
+  party who made it, at any time before it is withdrawn or before the court disposes of the claim in respect of which it
+  is made."
+
+### 14C, Notice of Withdrawal of Offer to Settle: incomplete (on whom, and until when)
+
+- **Current:** "A form that may be used to withdraw an offer to settle."
+- **Draft:** "A form that may be used to withdraw an offer to settle. It is served on the party the offer was made to,
+  at any time before the offer is accepted."
+- **Source:** r. 14.03 (1): "An offer to settle may be withdrawn at any time before it is accepted, by serving a notice
+  of withdrawal of an offer to settle on the party to whom it was made."
+
+### 14D, Terms of Settlement: checked, no change proposed
+
+- **Current:** "Used to set out the terms of an offer to settle that has been accepted."
+- Matches r. 14.01.1 (3): "The terms of an accepted offer to settle may be set out in terms of settlement (Form 14D)."
+
+### The reasons beside the blank boxes of 14A to 14D
+
+No new words. Every blank box reuses an existing reason from `FORM_BOX_WHY` (`claimNumberNotHeld`,
+`courtOfficeNotHeld`, `fillByHand`, `fillByHandIfItApplies`, `writtenOnTheDay`, `signedByHand`).
