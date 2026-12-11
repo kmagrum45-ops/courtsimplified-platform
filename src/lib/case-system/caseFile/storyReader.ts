@@ -143,17 +143,21 @@ function noticeToContractorOf(story: string): StoryValue | null {
   return sentence ? { value: "Yes", quote: sentence } : null;
 }
 
-// A sentence that cannot say whether THE defendant's Defence was filed is not read, either way, and the question is asked
-// (review of #726): a question ("Should I have filed my defence earlier?") and an "if" ("If I had filed my defence on time
-// ..."). Kept narrow (second and third reviews of #726): "I want my money back", "I would not pay", "Could not afford a
-// lawyer, so I filed my defence myself" still read, as on main. Known limit: "He sued me back, and I filed my defence to his
-// claim" reads Yes; like every story value it is shown "from your story, not yet confirmed" until the person confirms it.
+// The person's own "I filed my defence" is not read in a question ("Should I have filed my defence earlier?") or an "if" ("If
+// I had filed my defence on time ..."), so the question is asked (review of #726). Only the person's own wording: every
+// other sentence reads as on main ("He never filed a defence, so what do I do now?" is still No; fourth review). Known
+// limit: "He sued me back, and I filed my defence to his claim" reads Yes; like every story value it is shown "from your
+// story, not yet confirmed" until the person confirms it.
 const NOT_THE_DEFENCE = /^\s*if\b|\?\s*$/i;
+const OWN_WORDS = /^(?:I|we)\b/i;
 function defenceFiledOf(story: string): StoryValue | null {
-  const all = sentences(story).map((line) => line.trim()).filter((line) => !NOT_THE_DEFENCE.test(line));
+  const all = sentences(story).map((line) => line.trim());
   const no = all.find((line) => NO_DEFENCE.test(line));
   if (no) return { value: "No", quote: no };
-  const yes = all.find((line) => A_DEFENCE.test(line) && !/\b(?:not|never|n't)\b/i.test(line));
+  const yes = all.find((line) => {
+    const found = A_DEFENCE.exec(line);
+    return found !== null && !/\b(?:not|never|n't)\b/i.test(line) && !(OWN_WORDS.test(found[0]) && NOT_THE_DEFENCE.test(line));
+  });
   return yes ? { value: "Yes", quote: yes } : null;
 }
 

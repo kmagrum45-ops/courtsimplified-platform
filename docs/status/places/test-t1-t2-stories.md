@@ -27,7 +27,9 @@ person's own defence (`I`/`we`, `my`/`our`). The review of #726 found that this 
 counterclaim ("I filed my defence to the counterclaim") and first-person questions and "if"s ("Should I have filed my
 defence earlier?") as the defendant's Defence. Two more reviews narrowed the fix so that every sentence main read still
 reads the same: a defence "to" a counterclaim, cross-claim or Defendant's Claim is left unread (a negative lookahead
-inside `NO_DEFENCE` and `A_DEFENCE`), and so is a sentence that opens with "If" or ends with "?" (`NOT_THE_DEFENCE`).
+inside `NO_DEFENCE` and `A_DEFENCE`), and so is the person's own "I filed my defence" in a sentence that opens with
+"If" or ends with "?" (`NOT_THE_DEFENCE`, applied only to the person's own wording, so "He never filed a defence, so what
+do I do now?" still reads No, as on main).
 A Defence filed together with a counterclaim, and "back" meaning earlier, still read. Known limit: "He sued me back, and
 I filed my defence to his claim" reads Yes; like every story value it is shown "from your story, not yet confirmed".
 `NOT_THE_DEFENCE` holds no role words, because `test:side-one-owner` counts role-word patterns per file (shrink-only) and

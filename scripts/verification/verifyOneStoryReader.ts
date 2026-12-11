@@ -161,6 +161,11 @@ const STILL_READ: [string, "Yes" | "No"][] = [
   ["I sued him back in May and he never filed a defence.", "No"],
   ["I filed my defence on December 2 and a defendant's claim against her.", "Yes"],
   ["Grace sued me back in November, and I filed my defence on December 2.", "Yes"],
+  // Fourth review of #726: a story that states the fact and then asks a question, or opens with "If I remember right",
+  // still reads, as on main; only the person's own "I filed my defence" in a question or an "if" is left unread.
+  ["He never filed a defence, so what do I do now?", "No"],
+  ["She has been noted in default, so can I get my money now?", "No"],
+  ["If I remember right, she filed her defence in May.", "Yes"],
 ];
 for (const [sentence, value] of STILL_READ) check(`still read ${value}: "${sentence}"`, defence(sentence) === value, String(defence(sentence)));
 
