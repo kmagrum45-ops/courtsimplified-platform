@@ -123,9 +123,14 @@ function publicationAudienceOf(story: string): StoryValue | null {
 
 /** Whether the other side filed a Defence, when the story says so (story 11, site owner, 1 Dec 2026, finding 4: "Rebecca
  * did not file a defence; she has been noted in default", and the page still asked "Has the other party filed a Defence?").
- * A defendant noted in default has filed none. Read with no AI; "No" first, so "did not file a defence" is never a yes. */
-const NO_DEFENCE = /\b(?:did not|didn't|has not|hasn't|have not|haven't|never) (?:yet )?(?:file|filed|serve|served) (?:a |any |their |her |his |the )?defen[cs]e\b|\bno defen[cs]e (?:was|has been|had been) (?:filed|served)\b|\bnoted in default\b/i;
-const A_DEFENCE = /\b(?:she|he|they|the defendant|[A-Z][a-z]+) (?:has |have |had )?(?:filed|served) (?:a|her|his|their|its) defen[cs]e\b/;
+ * A defendant noted in default has filed none. Read with no AI; "No" first, so "did not file a defence" is never a yes.
+ * The person being sued writes about their own defence (story T2, round of 10 Dec 2026, item 2.1: "I filed my defence on
+ * December 2, 2026", and both wordings of the question were still asked): "I" or "we", "my" or "our", read the same.
+ * A defence to a counterclaim, cross-claim or Defendant's Claim is the person suing's, not THE defendant's Defence (review
+ * of #726: "I filed my defence to the counterclaim"): only a defence "to" one of them is left unread. A Defence filed
+ * together with a counterclaim ("He filed a defence and a counterclaim for $2,000") still reads, as on main (third review). */
+const NO_DEFENCE = /\b(?:did not|didn't|has not|hasn't|have not|haven't|never) (?:yet )?(?:file|filed|serve|served) (?:a |any |their |her |his |the |my |our )?defen[cs]e\b(?!\s+to\s+(?:\w+\s+){0,2}(?:counter-?claim|cross-?claim))|\bno defen[cs]e (?:was|has been|had been) (?:filed|served)\b|\bnoted in default\b/i;
+const A_DEFENCE = /\b(?:she|he|they|the defendant|I|we|[A-Z][a-z]+) (?:has |have |had )?(?:already )?(?:filed|served) (?:a|her|his|their|its|my|our) defen[cs]e\b(?!\s+to\s+(?:\w+\s+){0,2}(?:counter-?claim|cross-?claim|[Dd]efendant'?s [Cc]laim))/;
 /** That the person asked the contractor to finish, fix, refund or pay back, when the story says so (site owner's decision,
  * 2 Dec 2026: "hold it from the story": a demand letter, or emails asking them to finish, answers "did you tell the original
  * contractor about the problem and give them a chance to respond?" with Yes; page 2 lists it with Change). Read with no AI. */
@@ -138,11 +143,21 @@ function noticeToContractorOf(story: string): StoryValue | null {
   return sentence ? { value: "Yes", quote: sentence } : null;
 }
 
+// The person's own "I filed my defence" is not read in a question ("Should I have filed my defence earlier?") or an "if" ("If
+// I had filed my defence on time ..."), so the question is asked (review of #726). Only the person's own wording: every
+// other sentence reads as on main ("He never filed a defence, so what do I do now?" is still No; fourth review). Known
+// limit: "He sued me back, and I filed my defence to his claim" reads Yes; like every story value it is shown "from your
+// story, not yet confirmed" until the person confirms it.
+const NOT_THE_DEFENCE = /^\s*if\b|\?\s*$/i;
+const OWN_WORDS = /^(?:I|we)\b/i;
 function defenceFiledOf(story: string): StoryValue | null {
   const all = sentences(story).map((line) => line.trim());
   const no = all.find((line) => NO_DEFENCE.test(line));
   if (no) return { value: "No", quote: no };
-  const yes = all.find((line) => A_DEFENCE.test(line) && !/\b(?:not|never|n't)\b/i.test(line));
+  const yes = all.find((line) => {
+    const found = A_DEFENCE.exec(line);
+    return found !== null && !/\b(?:not|never|n't)\b/i.test(line) && !(OWN_WORDS.test(found[0]) && NOT_THE_DEFENCE.test(line));
+  });
   return yes ? { value: "Yes", quote: yes } : null;
 }
 

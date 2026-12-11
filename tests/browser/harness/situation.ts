@@ -24,12 +24,13 @@ export const STARTING_NOTHING_FILED: SituationAnswers = { where: "starting", fil
 
 /**
  * The start answers the acceptance doc's `start` names (docs/acceptance/small-claims-journeys.md): "nothing-filed",
- * "served:<papers>:<day>", "going:<step>" and "counterclaimed" (the plaintiff served with the other side's claim). The one
+ * "served:<papers>:<day>[:<step>]" (the step the case has reached since, e.g. "defendant:awaiting-settlement-conference";
+ * none: "Nothing else yet"), "going:<step>" and "counterclaimed" (the plaintiff served with the other side's claim). The one
  * copy: the live run and the back-and-forward chains both read it.
  */
 export function startAnswersOf(start: string): SituationAnswers {
-  const [where, a, b] = start.split(":");
-  if (where === "served") return { where: "served", court: "small-claims", papers: a, receivedOn: b ? new Date(`${b}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "unknown" };
+  const [where, a, b, ...rest] = start.split(":");
+  if (where === "served") return { where: "served", court: "small-claims", papers: a, receivedOn: b ? new Date(`${b}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "unknown", ...(rest.length ? { stage: rest.join(":") } : {}) };
   if (where === "counterclaimed") return { where: "countered", court: "small-claims" };
   if (where === "going") return { where: "going", court: "small-claims", started: "me", stage: [a, b].filter(Boolean).join(":") };
   return { ...STARTING_NOTHING_FILED, court: "small-claims" };

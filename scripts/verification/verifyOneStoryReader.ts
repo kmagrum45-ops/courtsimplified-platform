@@ -16,7 +16,9 @@
  *      never asked again; No -> asked once, and the typed value replaces the story's; Not sure -> settled, never asked,
  *      and the story's value is still read (never overwritten);
  *   5. one reader: no other file calls the old per-field readers for the facts it states (guidedFields.ts reads them only
- *      through statedInStory), the review's suggestions read it too, and the date reader has one copy.
+ *      through statedInStory), the review's suggestions read it too, and the date reader has one copy;
+ *   6. whether a defence was filed is read in the person's own words ("I filed my defence", story T2, round of 10 Dec
+ *      2026, item 2.1) as well as the other side's, and a defence only being written is no answer.
  *
  * WHAT FAILURE THIS CATCHES: the home page asking a fact the intake then offers from the story (a repeat), and a second
  * story reader growing back.
@@ -33,6 +35,7 @@ import { civilGuidedFields, familyGuidedFields } from "../../app/builder/_compon
 import { withStatedProposals } from "../../src/lib/case-system/intake/statedProposals";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import { quotesOf, statedInStory, STORY_STATED_FACTS, suggestInitialAnswers } from "../../src/lib/case-system/intakeReview";
+import { readStoryFacts } from "../../src/lib/case-system/caseFile/storyReader";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -121,6 +124,50 @@ check("the date reader has one copy, in the one reader's own module (caseFile/st
 const importers = [...new Set(["app", "src"].flatMap((dir) => (readdirSync(dir, { recursive: true }) as string[]).filter((file) => /\.(ts|tsx)$/.test(file)).map((file) => `${dir}/${file.replace(/\\/g, "/")}`)))].filter((file) => /from "[^"]*caseFile\/storyReader"|from "\.\/storyReader"/.test(readFileSync(file, "utf8")));
 check("only the one reader (intakeReview.ts statedInStory) uses that module", importers.length === 1 && importers[0] === "src/lib/case-system/intakeReview.ts" && /readStoryFacts\(/.test(review2), importers.join(", "));
 check("the review's first suggestions read the amount and the outcome through the one reader", review2.includes("quotesOf(statedInStory(story, responding ? [] : readingFactsOf(checkpoint.sections, whole), undefined, { oneClick: true }))") && !review2.includes("offeredAmount(story"));
+
+// Whether a defence was filed, in the person's own words (story T2, round of 10 Dec 2026, item 2.1: "I filed my defence on
+// December 2, 2026" was not read, so both wordings of the question were still asked). The other side's wording, and "not
+// yet", still read as before; a defence only being written is no answer.
+const defence = (story: string) => readStoryFacts({ story, court: "small-claims" }).defenceFiled?.value;
+check("the person's own defence: \"I filed my defence on December 2, 2026.\" reads Yes", defence("I filed my defence on December 2, 2026.") === "Yes", String(defence("I filed my defence on December 2, 2026.")));
+check("the person's own defence: \"We served our defence last week.\" reads Yes", defence("We served our defence last week.") === "Yes");
+check("the person's own defence: \"I have not filed my defence yet.\" reads No", defence("I have not filed my defence yet.") === "No");
+check("the other side's: \"She filed her defence in May.\" still reads Yes", defence("She filed her defence in May.") === "Yes");
+check("the other side's: \"Rebecca did not file a defence.\" still reads No", defence("Rebecca did not file a defence.") === "No");
+check("a defence only being written is no answer", defence("I am writing my defence but I am not sure what to say.") === undefined);
+// Review of #726: the person suing's defence to a counterclaim is not the defendant's Defence, and a question or an "if"
+// says nothing either way. Each is asked, never held.
+for (const sentence of ["I filed my defence to the counterclaim last week.", "I filed my defence to the Defendant's Claim on May 3.", "I have not filed my defence to the counterclaim yet.", "Should I have filed my defence earlier?", "If I had filed my defence on time this would be over."]) {
+  check(`not read either way: "${sentence}"`, defence(sentence) === undefined, String(defence(sentence)));
+}
+// Second review of #726: the exclusion stays narrow. What main read still reads, and a defendant's plain sentence about
+// their filed defence is never dropped for an ordinary word in it ("back", "would", "could", "whether", "plaintiff's claim").
+const STILL_READ: [string, "Yes" | "No"][] = [
+  ["The defendant did not file a defence, so I want my money back.", "No"],
+  ["He never filed a defence and I want my $3,000 back.", "No"],
+  ["She was noted in default because she never responded, and I want the deposit back.", "No"],
+  ["He filed a defence to my Plaintiff's Claim.", "Yes"],
+  ["I filed my defence to her claim on December 2, 2026.", "Yes"],
+  ["I filed my defence to the plaintiff's claim on December 2, 2026.", "Yes"],
+  ["I filed my defence to Grace's claim on December 2.", "Yes"],
+  ["I filed my defence back on December 2.", "Yes"],
+  ["I filed my defence and said I would pay nothing.", "Yes"],
+  ["I filed my defence and asked whether a settlement is possible.", "Yes"],
+  // Third review of #726: a Defence filed together with a counterclaim, and "back" meaning earlier, still read, as on main.
+  // ("Could not afford a lawyer, so I filed my defence myself" stays unread: main's own guard drops a "not" sentence.)
+  ["She filed her defence and a defendant's claim against me.", "Yes"],
+  ["He filed a defence and a counterclaim for $2,000.", "Yes"],
+  ["He did not file a defence but he filed a counterclaim against me.", "No"],
+  ["I sued him back in May and he never filed a defence.", "No"],
+  ["I filed my defence on December 2 and a defendant's claim against her.", "Yes"],
+  ["Grace sued me back in November, and I filed my defence on December 2.", "Yes"],
+  // Fourth review of #726: a story that states the fact and then asks a question, or opens with "If I remember right",
+  // still reads, as on main; only the person's own "I filed my defence" in a question or an "if" is left unread.
+  ["He never filed a defence, so what do I do now?", "No"],
+  ["She has been noted in default, so can I get my money now?", "No"],
+  ["If I remember right, she filed her defence in May.", "Yes"],
+];
+for (const [sentence, value] of STILL_READ) check(`still read ${value}: "${sentence}"`, defence(sentence) === value, String(defence(sentence)));
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nOne story reader: every check passed.");
