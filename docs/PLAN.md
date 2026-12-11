@@ -136,6 +136,11 @@ Re-read each PR's checks before saying anything about it. Merging is governed by
   Any message that contains the marker builds, even one that only describes the rule: #734's first commit did, and cost a
   build. Describe it in words ("the build marker"), never by writing it, unless the build is wanted.
   Lane B's `forms/` branches never build a preview; their gates are typecheck-and-build, `test:form-maps` and the samples.
+- **Each story is its own visitor (11 Dec 2026).** The site allows 30 readings per visitor per clock hour. A full run on the
+  runner used to send all 31 stories from one address, so a run inside one clock hour lost its 31st reading: story B1 stalled
+  at "Reading your story" in four runs and passed in the runs that crossed an hour and alone. The journeys spec now gives
+  each story its own test address on its `/api/` requests (`ownVisitor`). A story that stalls at the reading in a full run
+  only, never alone, points here first.
   The owner's Chrome tests still use previews.
 - **Full runs on GitHub's machines, on the site built there, at most two at once (9 Dec 2026; target=build from 11 Dec):**
   `gh workflow run courtsimplified-acceptance.yml --ref <branch> -f target=build -f workers=4`, then the same with

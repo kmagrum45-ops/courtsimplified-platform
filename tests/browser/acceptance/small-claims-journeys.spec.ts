@@ -854,9 +854,29 @@ async function recordedReading(page: Page, key: string) {
 
 /** Same story, same questions (owner, 2 Dec 2026, item 1): LIVE_REPEAT=3 runs every story three times, each in its own account. */
 const REPEAT = Math.max(1, Number(process.env.LIVE_REPEAT || 1));
-for (let repeat = 1; repeat <= REPEAT; repeat += 1) for (const { journeys: group, route } of groups) {
-  test(`acceptance: Small Claims ${group.map((j) => `story ${j.id} (${j.name})`).join(" then ")}${route === "chat" ? "" : ` by "${route}"`}${REPEAT > 1 ? ` [run ${repeat}]` : ""}`, async ({ page }, info) => {
+/**
+ * Each story is its own visitor, as each real person is. The site allows 30 readings per visitor per clock hour
+ * (src/lib/security/aiRateLimit.ts VISITOR_LIMITS.understand), and a visitor is the address in x-forwarded-for. On the
+ * runner every story came from one address, so a full run (31 stories) that fell inside one clock hour had its 31st
+ * reading refused: story B1, the last to start, stalled at "Reading your story" in every such run on 11 Dec 2026
+ * (48825260485, 48838250190, 48842233770, 48843048827) and passed in the runs that crossed an hour (48796025281,
+ * 48807471193) and alone (48847849137). Each story now sends its own address from the documentation range
+ * 198.51.100.0/24 (RFC 5737). On a Vercel preview the platform sets the header itself, so nothing changes there.
+ * Only the site's own /api/ requests carry it (never Supabase or other origins, where it would add a CORS preflight), and
+ * route.fallback hands the request on to any later handler (recordedReading) with the header kept.
+ */
+const storyAddress = (index: number, repeat: number) => `198.51.${100 + ((repeat - 1) % 100)}.${(index % 254) + 1}`;
+async function ownVisitor(page: Page, baseURL: string | undefined, address: string) {
+  const origin = baseURL ? new URL(baseURL).origin : "";
+  await page.route(
+    (url) => Boolean(origin) && url.origin === origin && url.pathname.startsWith("/api/"),
+    (route) => route.fallback({ headers: { ...route.request().headers(), "x-forwarded-for": address } }),
+  );
+}
+for (let repeat = 1; repeat <= REPEAT; repeat += 1) for (const [groupIndex, { journeys: group, route }] of groups.entries()) {
+  test(`acceptance: Small Claims ${group.map((j) => `story ${j.id} (${j.name})`).join(" then ")}${route === "chat" ? "" : ` by "${route}"`}${REPEAT > 1 ? ` [run ${repeat}]` : ""}`, async ({ page, baseURL }, info) => {
     test.setTimeout(1_200_000 * group.length);
+    await ownVisitor(page, baseURL, storyAddress(groupIndex, repeat));
     const userId = await authenticateRealTestUser(page, { realCases: true });
     const runs: Run[] = [];
     // THE ASKED-TWICE COUNTER (site owner, Round 18, Job 4c): every question shown on every page this story visits is recorded by the
