@@ -23,9 +23,9 @@ on:
         required: false
         default: "tuning"
       case_reader:
-        description: "on: the case reader (intake/caseReader.ts) reads each story, as it would with CASE_READER=on; off: as the live site runs today"
+        description: "Names the run's pass record only. The case reader follows the caseReader switch in src/lib/case-system/policy/switches.ts (on for everyone since 11 Dec 2026, as on the live site); this input no longer changes it"
         required: false
-        default: "off"
+        default: "on"
       cap_per_share:
         description: "Hard cap, in US dollars, on each of the 5 shares' estimated OpenAI spend (the run stops calling the model at it). Blank = no cap"
         required: false
@@ -109,9 +109,9 @@ jobs:
       AI_EFFORT_STANDARD: low
       # Audit rows go to a local file, never to a database.
       AI_CALL_LOG: file
-      # The case reader, when asked for (both halves: the route and the page).
-      CASE_READER: ${{ inputs.case_reader }}
-      NEXT_PUBLIC_CASE_READER: ${{ inputs.case_reader }}
+      # The case reader is no longer set here: it follows the caseReader switch in
+      # src/lib/case-system/policy/switches.ts (site owner, 11 Dec 2026), and no
+      # code reads CASE_READER or NEXT_PUBLIC_CASE_READER (test:a2i-scope).
       # A hard cap on this share's estimated spend, and a ledger of its tokens
       # for COST.md (openaiClient.ts, 2026-10-09).
       AI_SPEND_CAP_USD: ${{ inputs.cap_per_share }}
