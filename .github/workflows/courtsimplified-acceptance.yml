@@ -30,6 +30,8 @@ on:
       viewport:
         description: "desktop, or phone (every page at 390 x 844 with rule (phone): nothing cut off)"
         required: false
+        type: choice
+        options: [desktop, phone]
         default: "desktop"
       live_spec:
         description: "Blank = the Small Claims stories; else another live spec, tests/browser/acceptance/<name>-live.spec.ts (other-courts, reading-fails, ...)"
@@ -78,6 +80,8 @@ jobs:
       # Vercel preview (site owner, 11 Dec 2026: the Vercel plan's included usage was used up until Jan 4). The preview is
       # checked before merge by a short run only: stories T1,T2,B1,1 desktop, and live_spec=other-courts with stories=family.
       LIVE_VIEWPORT: ${{ inputs.viewport == 'phone' && 'phone' || '' }}
+      # The other live spec's name reaches the shell only through this variable, never pasted into a run: line.
+      LIVE_SPEC: ${{ inputs.live_spec }}
       NEXT_PUBLIC_SC_FLOW_V2: "on"
     steps:
       - name: Checkout repository
@@ -137,10 +141,11 @@ jobs:
         id: script
         continue-on-error: true
         run: |
-          echo "Commit: $GITHUB_SHA; target: ${{ inputs.target }} ${{ inputs.preview_url }}; viewport: ${{ inputs.viewport || 'desktop' }}; spec: ${{ inputs.live_spec || 'small-claims-journeys' }}"
+          echo "Commit: $GITHUB_SHA; target: ${{ inputs.target }} ${{ inputs.preview_url }}; viewport: ${{ inputs.viewport || 'desktop' }}; spec: ${LIVE_SPEC:-small-claims-journeys}"
           spec="tests/browser/acceptance/small-claims-journeys.spec.ts"
-          if [ -n "${{ inputs.live_spec }}" ]; then
-            spec="tests/browser/acceptance/${{ inputs.live_spec }}-live.spec.ts"
+          if [ -n "$LIVE_SPEC" ]; then
+            [[ "$LIVE_SPEC" =~ ^[a-z0-9-]+$ ]] || { echo "::error::live_spec must be a spec name such as other-courts"; exit 1; }
+            spec="tests/browser/acceptance/${LIVE_SPEC}-live.spec.ts"
             [ -f "$spec" ] || { echo "::error::no live spec $spec"; exit 1; }
           fi
           npx playwright test "$spec" --reporter=line --workers="${{ inputs.workers || '4' }}" --output acceptance-results
@@ -168,7 +173,7 @@ jobs:
         run: |
           {
             # Another live spec writes its own <name>.md rows (other-courts.md, reading-fails-*.md): shown as they are.
-            if [ -n "${{ inputs.live_spec }}" ]; then
+            if [ -n "$LIVE_SPEC" ]; then
               for table in $(find acceptance-results -name '*.md' ! -name 'table-*.md' | sort); do echo "### $table"; cat "$table"; echo; done
             fi
             echo "## Acceptance script: commit $GITHUB_SHA (${{ inputs.target }} ${{ inputs.preview_url }})"

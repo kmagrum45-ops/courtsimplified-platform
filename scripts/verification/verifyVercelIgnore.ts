@@ -10,8 +10,8 @@
  *      under docs/, vercel.json), alone or mixed with test files; an empty list is not off-site;
  *   4. the decision (decide): production always builds, whatever its branch or message; a preview builds only when its
  *      commit message says "[vercel build]"; a forms/ branch's preview never builds, marker or not; every other preview
- *      push is skipped, whatever it changed; and the script exits by that decision alone (the changed files are logged,
- *      never a reason);
+ *      push is skipped, whatever it changed; and the script, run as Vercel runs it with site files in its diff, exits by
+ *      that decision alone (the changed files are logged, never a reason);
  *   5. PROPERTY: no file the site's own code imports or reads by path is in an off-site area: every relative import under
  *      app/, src/ and the root configs resolves outside NOT_THE_SITE.
  *
@@ -21,6 +21,7 @@
  *
  * Run: npm run test:vercel-ignore
  */
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { decide, FORCE_BUILD, NOT_THE_SITE, skipBuild } from "../ci/vercelIgnoreBuild.mjs";
@@ -48,8 +49,16 @@ check("4. production always builds, on any branch and message", builds({ VERCEL_
 check(`4. a preview whose commit message says ${FORCE_BUILD} builds`, builds({ VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_REF: "fix/story15", VERCEL_GIT_COMMIT_MESSAGE: `Ready for the preview check ${FORCE_BUILD}` }));
 check("4. a preview push without it is skipped, site change or not", !builds({ VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_REF: "fix/story15", VERCEL_GIT_COMMIT_MESSAGE: "Change app/page.tsx" }) && !builds({ VERCEL_ENV: "preview" }) && !builds({}));
 check(`4. a forms/ branch's preview never builds, even with ${FORCE_BUILD}`, !builds({ VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_REF: "forms/sc-14a-14d", VERCEL_GIT_COMMIT_MESSAGE: `x ${FORCE_BUILD}` }));
-const mainBody = fs.readFileSync("scripts/ci/vercelIgnoreBuild.mjs", "utf8").match(/function main\(\) \{[\s\S]*?\n\}/)?.[0] ?? "";
-check("4. the script exits by the decision alone (the changed files only go to the log)", /const \{ build, reason \} = decide\(process\.env\);/.test(mainBody) && (mainBody.match(/process\.exit\(/g) ?? []).length === 1 && /process\.exit\(build \? 1 : 0\);/.test(mainBody) && !/skipBuild/.test(mainBody), mainBody.slice(0, 200));
+// The script as Vercel runs it (exit 1 = build, 0 = skip), with a previous commit whose diff includes site files: the
+// changed files only go to the log, so the exit code follows the decision alone.
+const runScript = (env: Record<string, string>) => spawnSync(process.execPath, ["scripts/ci/vercelIgnoreBuild.mjs"], { env: { ...process.env, VERCEL_ENV: "", VERCEL_GIT_COMMIT_REF: "", VERCEL_GIT_COMMIT_MESSAGE: "", VERCEL_GIT_PREVIOUS_SHA: "HEAD~5", ...env }, encoding: "utf8" });
+const runs = {
+  production: runScript({ VERCEL_ENV: "production", VERCEL_GIT_COMMIT_REF: "main", VERCEL_GIT_COMMIT_MESSAGE: "Tests only" }),
+  forced: runScript({ VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_REF: "fix/x", VERCEL_GIT_COMMIT_MESSAGE: `x ${FORCE_BUILD}` }),
+  plain: runScript({ VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_REF: "fix/x", VERCEL_GIT_COMMIT_MESSAGE: "Change app/page.tsx" }),
+  forms: runScript({ VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_REF: "forms/sc-14a-14d", VERCEL_GIT_COMMIT_MESSAGE: `x ${FORCE_BUILD}` }),
+};
+check("4. the script run as Vercel runs it exits by the decision alone (production 1, forced preview 1, plain preview 0, forms/ 0)", runs.production.status === 1 && runs.forced.status === 1 && runs.plain.status === 0 && runs.forms.status === 0, JSON.stringify(Object.fromEntries(Object.entries(runs).map(([k, r]) => [k, `${r.status} ${(r.stdout + r.stderr).trim().slice(0, 120)}`]))));
 
 // 5. Every relative import the site makes resolves outside the skipped areas.
 const roots = ["app", "src"];
