@@ -151,7 +151,15 @@ check("1.1 T1: the unconfirmed story date counts no deadline outright, on any pa
   // The Timeline's Deadlines view shows the "If … is right" line too, and says none can be worked out only when it has neither.
   const workspace = readFileSync("app/cases/_components/CaseWorkspace.tsx", "utf8");
   check("1.1 the Timeline's Deadlines view shows the \"If … is right\" deadline with the header's own line (IfRightDeadlineLine)", /<IfRightDeadlineLine\b/.test(workspace));
-  check("1.1 it says \"No deadlines can be worked out yet\" only with no counted deadline and no \"If … is right\" one", /items\.length === 0 && !ifRight \?/.test(workspace));
+  check("1.1 it says \"No deadlines can be worked out yet\" only with no counted deadline and no \"If … is right\" one, once loaded", /items\.length === 0 && !ifRight && !loading \?/.test(workspace));
+  // The Case file counts nothing of its own (review of #727: civil and family showed the full answer's deadline text, counted
+  // by /api/case/stage-answer over its own dates, when caseDeadlines counted nothing), and says "If … is right" beside the
+  // counted ones, as every other tab (it said it only when nothing was counted).
+  const caseFile = readFileSync("app/cases/[id]/case-file/page.tsx", "utf8");
+  check("1.1 the Case file asks no other route to count its deadlines", !/\/api\/case\/stage-answer/.test(caseFile));
+  check("1.1 the Case file's \"If … is right\" deadline is not hidden by counted ones", /const ifRight = caseIfRightDeadline\(/.test(caseFile));
+  // Every page marks the deadline it shows with which deadline it is, so the live rule (D) compares the card's too.
+  check("1.1 the next-step card marks each counted deadline with its day and id", /data-testid="next-step-deadline" data-deadline=\{deadline\.date\} data-deadline-id=\{deadline\.id\}/.test(card));
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : "\nThe case page and the case file page show the same deadlines, from one source.");

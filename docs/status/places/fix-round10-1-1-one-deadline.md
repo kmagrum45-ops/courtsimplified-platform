@@ -91,3 +91,25 @@ route, page 2, the case page, guidedFields.ts, municipalNoticeFirst.ts: the next
 
 Found, not changed: `test:case-events` fails "the analysis save site writes intakeFacts" on main too (it reads the
 builder page, untouched here).
+
+## After the separate review (second commit)
+
+- `app/cases/[id]/case-file/page.tsx`: a second count deleted. Civil and family showed, when `caseDeadlines` counted
+  nothing, the full answer's deadline text from the step-answer route over its own dates (`recordedDateAnswers`, every
+  notice on the step). And the "If … is right" line now shows beside counted deadlines (it showed only when none was
+  counted; every other tab shows it either way, and `ifRightDeadline` already leaves out a counted one).
+- `app/api/workspace/organisation/route.ts`: the step from the court column (`courtPathAsPathway`), as the layout and
+  dashboard read it, not the record's fallback to the intake's court.
+- `app/builder/_components/StageAnswerPanel.tsx:651`: `data-deadline-id` on the card's counted deadlines, so rule (D)
+  compares the card's dates with the other pages' by deadline. The card still counts through the step-answer route
+  (`nextStepSummary`, over the dates it holds, which may include a date typed and not yet saved); rule (D) and
+  `test:one-deadline-source` now see it.
+- `app/cases/_components/CaseWorkspace.tsx`: "No deadlines can be worked out yet" not while loading.
+- `tests/browser/acceptance/agreement.ts`: a line with its date only before the deadline words still gives it.
+- `small-claims-journeys.spec.ts`: the Timeline wait also ends on the "If … is right" line.
+- `scripts/verification/caseFileGuardAllowed.json`: two more stale entries removed (the route's record read, the case
+  file's own dates).
+
+Left, with reasons: the import cycle stepDeadlines → caseRecord → … → stepDeadlines (every use inside a function, the
+suites run it; low risk); the card's own count through the step-answer route (the next PRs: it counts the dates the card
+holds, including the story dates `withStoryDates` adds, which is the second story-date reader the owner listed next).

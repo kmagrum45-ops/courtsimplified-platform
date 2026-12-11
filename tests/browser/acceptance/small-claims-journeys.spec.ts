@@ -741,7 +741,8 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // 2026, 1.1: T1's Timeline said "No deadlines can be worked out yet" under a header giving August 15, 2028).
   await page.goto(`/cases/${caseId}/timeline`);
   await page.getByRole("button", { name: "Deadlines", exact: true }).click({ timeout: 30_000 }).catch(() => {});
-  await page.locator('[data-testid="timeline-deadline"], [data-testid="timeline-no-deadlines"]').first().waitFor({ timeout: 30_000 }).catch(() => {});
+  // Its answer, whichever it is: counted deadlines, the "If … is right" line, or the empty line (shown only once loaded).
+  await page.locator('[data-testid="timeline-deadline"], [data-testid="timeline-no-deadlines"], [data-testid="if-right-deadline"]').first().waitFor({ timeout: 30_000 }).catch(() => {});
   await run.screen("Timeline deadlines", [], true);
   deadlinePages.push(await deadlineMarksOf(page, "Timeline deadlines"));
   await page.goto("/dashboard");

@@ -643,14 +643,6 @@
     "reason": "Inventory row 64: dates :: app/api/workspace/organisation/route.ts:166 (findDates over documents)"
   },
   {
-    "row": 11,
-    "fact": "many",
-    "pattern": "dt.readCaseRecord",
-    "file": "app/api/workspace/organisation/route.ts",
-    "reason": "Found by the guard's scan beside inventory row 11 (the same store or reader, in a file the inventory did not name): claim type :: src/lib/case-system/caseRecord.ts:160 (readCaseRecord.claimTypeId)",
-    "scanFound": true
-  },
-  {
     "row": 121,
     "fact": "court",
     "pattern": "co.courtCopies",
@@ -1719,14 +1711,6 @@
     "pattern": "st.getStageLabel",
     "file": "app/cases/[id]/case-file/page.tsx",
     "reason": "Found by the guard's scan beside inventory row 43 (the same store or reader, in a file the inventory did not name): stage/status :: app/cases/_components/CaseTimeline.tsx:304-307",
-    "scanFound": true
-  },
-  {
-    "row": 46,
-    "fact": "dates",
-    "pattern": "dt.dateAnswers",
-    "file": "app/cases/[id]/case-file/page.tsx",
-    "reason": "Found by the guard's scan beside inventory row 46 (the same store or reader, in a file the inventory did not name): dates (claim issued, defence filed, learned of default/judgment, injury, order, motion, mediation) :: master_result.position.dateAnswers (casePosition.ts:74)",
     "scanFound": true
   },
   {

@@ -43,6 +43,10 @@ check("the deadline is the date after the deadline words, never the story's day 
   const got = extractFacts(page("Forms\nIf August 15, 2026 is right, your deadline is August 15, 2028 (in 614 days). Confirm it on Your case, together.\n"));
   assert.equal(got.date?.deadline, "August 15, 2028");
 });
+check("a deadline line with its date only before the words still gives that date (the Case file's layout; review of #727)", () => {
+  assert.equal(extractFacts(page("March 3, 2028: The general deadline to start a court case\n")).date?.deadline, "March 3, 2028");
+  assert.equal(extractFacts(page("October 10, 2026 is the last day to file your defence\n")).date?.deadline, "October 10, 2026");
+});
 check("normalisation: the same amount, day and side in other words are one value", () => {
   assert.equal(normalize("amount", "$1,800"), normalize("amount", "$1800.00"));
   assert.equal(normalize("date", "Nov. 20, 2026"), normalize("date", "2026-11-20"));

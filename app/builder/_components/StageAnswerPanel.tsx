@@ -648,7 +648,7 @@ export function NextStepCard({
     // passed box, with s. 89 (2) quoted.
     const line = deadlineLineFor(deadline, today);
     return (
-      <li key={`${deadline.what}-${deadline.date}`} data-testid="next-step-deadline" data-deadline={deadline.date}>
+      <li key={`${deadline.what}-${deadline.date}`} data-testid="next-step-deadline" data-deadline={deadline.date} data-deadline-id={deadline.id}>
         <span className="font-semibold">{deadline.what}.</span> {line.statement ? courtWords(line.statement, court) : line.statement}
         {line.statement && line.passed ? <span className="font-semibold text-[#8a1c1c]"> That date has already passed.</span> : null}
         {line.closedDay ? (

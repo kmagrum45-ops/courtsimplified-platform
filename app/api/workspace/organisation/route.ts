@@ -32,8 +32,8 @@
  * NO MODEL IS CALLED HERE.
  */
 
-import { readCaseRecord } from "@/src/lib/case-system/caseRecord";
 import { stepOfCase } from "@/src/lib/case-system/caseStep";
+import { courtPathAsPathway } from "@/src/lib/case-system/casePosition";
 import { caseTimelineDeadlines } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { decisionAttribution } from "@/src/lib/case-workspace/courtDecision";
 import { COURT_DECISION_TYPE, DECISION_COLUMNS, decisionDetailsFor } from "@/src/lib/case-workspace/courtDecisionStore";
@@ -341,7 +341,9 @@ async function getOrganisation(req: NextRequest) {
        * Case file and Forms tab (same dates, same notice filter), with the
        * header's "If ... is right" deadline.
        */
-      const stepId = stepOfCase(ownedCase.master_result, readCaseRecord(ownedCase.master_result, ownedCase.court_path).courtPath) || null;
+      // The court column, as the case layout and the dashboard read it (review of #727: the record also falls back to the
+      // intake's court, which could give the Timeline a step the header has none for).
+      const stepId = stepOfCase(ownedCase.master_result, courtPathAsPathway(ownedCase.court_path)) || null;
       const { computed, limits: stepLimits, ifRight } = caseTimelineDeadlines(ownedCase.master_result, ownedCase.court_path, stepId);
 
       /*

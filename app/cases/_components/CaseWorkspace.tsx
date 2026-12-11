@@ -384,7 +384,7 @@ export default function CaseWorkspace({
           ) : null}
 
           {section === "deadlines" ? (
-            <DeadlinesView items={timeline.filter((item) => item.source.kind === "computed")} ifRight={ifRight} />
+            <DeadlinesView items={timeline.filter((item) => item.source.kind === "computed")} ifRight={ifRight} loading={loading} />
           ) : null}
         </div>
 
@@ -1020,7 +1020,7 @@ function TimelineView({ items }: { items: TimelineItem[] }) {
 // Deadlines — the same computed items, on their own
 // ---------------------------------------------------------------------------
 
-function DeadlinesView({ items, ifRight }: { items: TimelineItem[]; ifRight: IfRightDeadline | null }) {
+function DeadlinesView({ items, ifRight, loading }: { items: TimelineItem[]; ifRight: IfRightDeadline | null; loading: boolean }) {
   return (
     <section className="rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm">
       <h2 className="font-semibold text-[#10231f]">Deadlines</h2>
@@ -1046,7 +1046,8 @@ function DeadlinesView({ items, ifRight }: { items: TimelineItem[]; ifRight: IfR
         ))}
       </ul>
 
-      {items.length === 0 && !ifRight ? (
+      {/* Not while the deadlines are still loading (review of #727: it said none for a moment before they came). */}
+      {items.length === 0 && !ifRight && !loading ? (
         <p data-testid="timeline-no-deadlines" className="mt-4 text-sm text-[#6b8078]">
           No deadlines can be worked out yet. They appear once your case has a stage and you
           have given us the date each period runs from.

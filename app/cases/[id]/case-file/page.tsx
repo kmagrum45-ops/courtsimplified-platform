@@ -19,7 +19,6 @@ import { useEffect, useState } from "react";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "@/src/lib/case-system/caseFile/amounts";
 import { partyNames } from "@/src/lib/case-system/parties/parties";
 import { otherPartyOf } from "@/src/lib/case-system/caseFile/otherParty";
-import { recordedDateAnswers } from "@/src/lib/case-system/caseRecord";
 import { DecisionAttribution, DecisionCaution } from "@/app/cases/_components/CourtDecisionPanel";
 import { DeadlineStandingNote } from "@/app/cases/_components/CaseWorkspace";
 import type { TimelineStanding } from "@/src/lib/case-workspace/timeline";
@@ -113,40 +112,12 @@ export default function CaseFileSection() {
   // The deadlines themselves: the one source the case page shows too (stepDeadlines.ts caseDeadlines; Chrome check of
   // #544, F4: the next-step card said 3 March 2028, this page "None yet"). The count is the card's; nothing is counted here.
   const counted = caseDeadlines(master, courtPath, stepId || null);
-  // With nothing counted, a day the story writes outright says the deadline it would give (stepDeadlines.ts ifRightDeadline).
-  const ifRight = counted.length ? null : caseIfRightDeadline(master, courtPath, stepId || null);
-  // Civil and family: the step's deadline section counted from the dates the
-  // user gave on the Overview (page review, 2026-10-06: the printed file said
-  // deadlines were only shown as periods, even after a date was given).
-  const [stepDeadline, setStepDeadline] = useState<string | null>(null);
-  // Every date the person gave, in the guided questions or on the Overview
-  // (the one case record; walkthrough R5: guided-only dates were ignored here).
-  const givenDates = recordedDateAnswers(record);
-  const givenKey = JSON.stringify(givenDates);
-  const datesGiven = Object.keys(givenDates).length > 0;
-
-  useEffect(() => {
-    if (caseRecord.court_path === "small-claims" || !stepId || !datesGiven) return;
-    void (async () => {
-      const response = await fetch("/api/case/stage-answer", {
-        method: "POST",
-        headers: await authHeaders() ?? {},
-        body: JSON.stringify({
-          caseId: caseRecord.id,
-          stageId: stepId,
-          courtPath: caseRecord.court_path,
-          confirmedFacts: {},
-          dateAnswers: givenDates,
-          // The dates the step page kept from the story (casePosition datesFromStory): the deadline says so (B6).
-          datesFromStory: position.datesFromStory ?? [],
-        }),
-      }).catch(() => null);
-      const body = response?.ok ? await response.json() : null;
-      const sections = (body?.answer?.sections ?? []) as { heading: string; text: string }[];
-      setStepDeadline(sections.find((section) => /deadline/i.test(section.heading))?.text ?? null);
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [caseRecord.court_path, stepId, givenKey, datesGiven]);
+  // A day the story writes outright says the deadline it would give (stepDeadlines.ts ifRightDeadline), beside any counted
+  // ones (it leaves out a deadline already counted), as the header, dashboard and Timeline say it.
+  // Civil and family used to show here, when nothing was counted, the full answer's deadline text over the person's dates
+  // (the step-answer route): a second count, with its own dates and every notice on the step. Deleted in the round of
+  // 10 Dec 2026, 1.1 ("stepDeadlines.ts is the one owner"); caseDeadlines counts those dates (page review, 2026-10-06).
+  const ifRight = caseIfRightDeadline(master, courtPath, stepId || null);
 
   useEffect(() => {
     void (async () => {
@@ -217,13 +188,15 @@ export default function CaseFileSection() {
                 );
               })}
             </ul>
-          ) : stepDeadline ? (
-            <p className="whitespace-pre-line">{stepDeadline}</p>
-          ) : ifRight ? (
-            // A day the story writes outright, not yet confirmed: the deadline it would give, as conditional (site owner,
-            // 9 Dec 2026, decision 1 after #715), never the empty-deadlines line below for a day the case already holds.
-            <IfRightDeadlineLine found={ifRight} href={togetherHref({ caseId: caseRecord.id, flowId: null }, caseRecord.court_path)} className="text-[#8a4b12]" />
-          ) : deadlines === null ? (
+          ) : null}
+          {/* A day the story writes outright, not yet confirmed: the deadline it would give, as conditional (site owner,
+              9 Dec 2026, decision 1 after #715), never the empty-deadlines line below for a day the case already holds. Beside
+              the counted ones too, as on every other tab (round of 10 Dec 2026, 1.1; ifRightDeadline leaves out a deadline
+              already counted). */}
+          {ifRight ? (
+            <IfRightDeadlineLine found={ifRight} href={togetherHref({ caseId: caseRecord.id, flowId: null }, caseRecord.court_path)} className={counted.length ? "mt-2 text-[#8a4b12]" : "text-[#8a4b12]"} />
+          ) : null}
+          {ifRight || (counted.length && deadlines !== null) ? null : deadlines === null ? (
             // Still being counted: "None yet" here was read as the dates being
             // lost (walkthrough 2026-10-13, R5, captured while "Preparing…").
             <p data-testid="case-file-deadlines-loading">Working out your deadlines from the dates you gave…</p>
