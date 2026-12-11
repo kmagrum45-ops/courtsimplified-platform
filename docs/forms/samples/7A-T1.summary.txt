@@ -1,0 +1,50 @@
+small-claims/7A filled from story T1. T1 reaches it: the person suing, nothing filed yet. plaintiff:claim-drafted-not-filed lists Form 7A (r. 7.01 (1)).
+
+Boxes: 59; filled 14; blank or missing 45.
+
+Filled:
+- "Additional plaintiff(s) listed on attached Form 1A": false
+- "Plaintiff's last name or the company's name": "Moreau"
+- "First name of the Plaintiff": "TEST Alex"
+- "Plaintiff's City/Town": "Hamilton"
+- "Plaintiff's province": "ON"
+- "Additional defendant(s) listed on attached Form 1A": false
+- "Defendant's last name or company's name": "Pell"
+- "Defendant's first name": "TEST Jordan"
+- "Defendant's address (street number, apartment, unit number)": "88 Barton Street East"
+- "Defendant's City/Town": "Hamilton"
+- "Defendant's province": "ON"
+- "Reasons for claim and details": "I bought a used 2017 Honda Civic from a guy named TEST Jordan Pell on August 15 2026 for\n$9,800. His online ad and the bill of sale both said it was never in an accident and the\ntransmission was fine, and when I texted him before buying he said \"nope never\". On\nSeptember 5 the transmission died on the 403 and I had to get it towed, that was $150. TEST\nBayview Auto replaced the transmission for $4,350 on September 9 and the mechanic found\nan old frame repair from an accident. TEST Jordan says sold as is and told me not to contact\nhim again. I sent him a demand letter on September 20 asking for $4,500 by September 30\nand he never paid. I want my $4,500. I live in Hamilton and he lives at 88 Barton Street East in\nHamilton."
+- "Additional pages attached because more room was needed": false
+- "Principal amount claimed": "4,500.00"
+
+Blank, by reason:
+- For the court office. (6): "Claim Number page 1", "Claim Number page 2", "Claim Number page 3", "Day and month issued", "Year issued (yy)", "Signature of clerk"
+- Which Small Claims Court office the claim is filed at is not chosen in the case yet. (1): "Small Claims Court"
+- Filled with the office once it is chosen. (2): "Small Claims Court Address", "Small Claims Court Phone number"
+- If this party is under 18, tick this box by hand. (2): "Plaintiff under 18 years of age", "Defendant under 18 years of age"
+- Not given: the plaintiff's second name (1): "Second name of the Plaintiff"
+- Missing: the plaintiff's street address (added at: parties) (1): "Plaintiff's address (street number, apartment, unit number)"
+- Missing: the plaintiff's postal code (added at: parties) (1): "Plaintiff's postal code"
+- Missing: the plaintiff's phone number (added at: parties) (1): "Plaintiff's phone number"
+- Missing: the plaintiff's email address (added at: parties) (1): "Plaintiff's email address"
+- Not given: the plaintiff's representative (1): "Plaintiff's representative's name"
+- Not given: the representative's Law Society of Ontario number (2): "Plaintiff's representative's Law Society of Ontario number", "Defendant's representative's Law Society of Ontario number"
+- Not given: the representative's street address (2): "Plaintiff's representative's Address (street number, apartment, unit)", "Defendant's representative's address (street number, apartment, unit number)"
+- Not given: the representative's city or town (2): "Plaintiff's representative's City/Town", "Defendant's representative's City/Town"
+- Not given: the representative's province (2): "Plaintiff's representative's province", "Defendant's representative's province"
+- Not given: the representative's phone number (2): "Plaintiff's representative's phone number", "Defendant's representative's phone number"
+- Not given: the representative's postal code (2): "Paintiff's representative's postal code", "Defendant's representative's postal code"
+- Not given: the representative's email address (2): "Plaintiff's representative's email address", "Defendant's representative's email address"
+- The official form gives the plaintiff's and the defendant's "Also known as" boxes one name, so a value would print in both. Write other names by hand. (1): "Any other names the plaintiff is known by"
+- Not given: the defendant's second name (1): "Defendant's second name"
+- Missing: the defendant's postal code (added at: parties) (1): "Defendant's postal code"
+- Not given: the defendant's phone number (1): "Defendant's phone number"
+- Not given: the defendant's email address (1): "Defendant's email address"
+- Not given: the defendant's representative (1): "Defendant's representative's name"
+- Used only when the text above runs past its box (1): "Reasons for claim and details_continued"
+- If you claim prejudgment interest, write by hand the date it runs from. (1): "Start date for accruing prejudgement interest"
+- If you claim interest, tick by hand what it is claimed under. (2): "the Courts of Justice Act", "an agreement at the rate of"
+- If you and the other side agreed on an interest rate, write it by hand. (1): "Percentage"
+- Written by hand on the day you sign. (2): "Day and month prepared", "Year prepared (yy)"
+- Signed by hand. (1): "Signature of plaintiff or representative"

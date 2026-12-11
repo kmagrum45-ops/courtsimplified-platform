@@ -40,6 +40,23 @@ const STORIES = {
 } as const;
 type StoryId = keyof typeof STORIES;
 
+/**
+ * Samples use TEST names only (site owner's brief). The parties already carry them (TEST Alex Moreau, TEST Jordan Pell,
+ * TEST Dana Ruiz, TEST Grace Whitfield); Forms 7A and 9A also print the person's own words in their reasons box, so the
+ * story held in the sample case names the same people, and the businesses it names, with TEST as well (11 Dec 2026).
+ * Nothing else in the story changes.
+ */
+const TEST_NAMES: [string, string][] = [
+  ["Jordan Pell", "TEST Jordan Pell"],
+  ["Jordan says", "TEST Jordan says"],
+  ["Bayview Auto", "TEST Bayview Auto"],
+  ["Ruiz Landscaping", "TEST Ruiz Landscaping"],
+  ["Grace Whitfield", "TEST Grace Whitfield"],
+  ["Stoneline Concrete Ltd.", "TEST Stoneline Concrete Ltd."],
+  ["Stoneline,", "TEST Stoneline,"],
+];
+const withTestNames = (text: string) => TEST_NAMES.reduce((out, [name, test]) => out.split(name).join(test), text);
+
 const parties = (list: PartiesRecord["list"]): PartiesRecord => ({ version: 1, declined: [], list });
 const checkpoint = (sections: Record<string, unknown>): Checkpoint => ({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: sections as never });
 
@@ -54,7 +71,7 @@ const checkpoint = (sections: Record<string, unknown>): Checkpoint => ({ version
 const CASES: Record<StoryId, Checkpoint> = {
   T1: checkpoint({
     situation: { record: { where: "starting", filed: "nothing", court: "small-claims" } },
-    story: { text: STORIES.T1 },
+    story: { text: withTestNames(STORIES.T1) },
     "small-claims": { input: { amountClaimed: "4500" } },
     caseFile: { parties: parties([
       { id: "you", you: true, side: "yours", kind: "person", details: { firstName: "TEST Alex", lastName: "Moreau", city: "Hamilton", province: "ON" }, unsure: [] },
@@ -63,7 +80,7 @@ const CASES: Record<StoryId, Checkpoint> = {
   }),
   T2: checkpoint({
     situation: { record: { where: "served", court: "small-claims" } },
-    story: { text: STORIES.T2 },
+    story: { text: withTestNames(STORIES.T2) },
     "small-claims": { input: { amountClaimed: "12000" } },
     caseFile: { parties: parties([
       { id: "you", you: true, side: "yours", kind: "person", details: { firstName: "TEST Dana", lastName: "Ruiz", city: "London", province: "ON" }, unsure: [] },
@@ -109,6 +126,11 @@ export const SAMPLES: { form: string; story: StoryId; why: string }[] = [
   { form: "small-claims/20L", story: "T1", why: "Closest: T1, the person suing one defendant, if the defendant proposes terms of payment and then misses a payment. plaintiff:defence-filed lists Form 20L (r. 9.03 (2), 20.02 (3))." },
   { form: "small-claims/20M", story: "T1", why: "Closest: T1, as for 20L. plaintiff:defence-filed lists Form 20M (r. 9.03 (2), 20.02 (3))." },
   { form: "small-claims/20R", story: "T1", why: "Closest: T1, the person suing one defendant, once a garnishment has been paid in full. plaintiff:judgment-in-my-favour-unpaid lists Form 20R (r. 20.08 (20.2))." },
+  // The forms mapped before 10 Dec 2026, as the stories reach them.
+  { form: "small-claims/7A", story: "T1", why: "T1 reaches it: the person suing, nothing filed yet. plaintiff:claim-drafted-not-filed lists Form 7A (r. 7.01 (1))." },
+  { form: "small-claims/8A", story: "T1", why: "Closest: T1, the person suing, once the claim is issued and served. plaintiff:claim-issued-not-served and plaintiff:served-awaiting-defence list Form 8A (r. 8.09.1 (2))." },
+  { form: "small-claims/9A", story: "T2", why: "T2 reaches it: the person sued, served in person on November 13, 2026. defendant:served-defence-period-running lists Form 9A (r. 9.01)." },
+  { form: "small-claims/10A", story: "T2", why: "T2 reaches it: the person sued, who says the subcontractor, not they, owes the plaintiff. defendant:considering-defendants-claim lists Form 10A (r. 10.01 (2))." },
 ];
 
 /** Each page of a PDF as a PNG (pdf.js draws the boxes' saved appearances, as a viewer shows the filled form). */
@@ -148,7 +170,8 @@ function summary(results: readonly BoxResult[]): string {
   const groups = new Map<string, string[]>();
   for (const result of results) {
     if (result.state === "filled") continue;
-    const reason = result.state === "blank" ? result.why : result.state === "missing" ? `Missing: ${result.what} (added at: ${result.addAt})` : `Not given: ${result.what}`;
+    // An optional box with no "what" is a continuation box (the reasons "continued"): used only when the text runs over.
+    const reason = result.state === "blank" ? result.why : result.state === "missing" ? `Missing: ${result.what} (added at: ${result.addAt})` : result.what ? `Not given: ${result.what}` : "Used only when the text above runs past its box";
     groups.set(reason, [...(groups.get(reason) ?? []), result.box]);
   }
   const lines = [`Boxes: ${results.length}; filled ${filled.length}; blank or missing ${results.length - filled.length}.`, "", "Filled:"];
