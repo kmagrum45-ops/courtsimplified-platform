@@ -47,7 +47,7 @@ every other held fact and keeps the two-reading mark, so it never picks a readin
 Not counted, through one rule, `caseFile.ts outrightStoryDay(mark)` (a day the story writes outright: not worked out,
 not two readings), read at 4 places that today read `workedOut` alone:
 1. `caseFile.ts:1633` `withOutrightStoryDays` (the conditional deadline's file).
-2. `caseFile/stepDeadlines.ts:148` and 3. `:153` (`ifRightDeadline`'s day).
+2. `src/lib/case-system/caseFile/stepDeadlines.ts:148` and 3. `:153` (`ifRightDeadline`'s day).
 4. `app/builder/_components/StageAnswerPanel.tsx:2050` (`saysIfRight`).
 So a two-reading day says no "If <day> is right" deadline until the person chooses; a form box was already never filled
 from a held value (`caseFile.ts confirmedOnly`).
