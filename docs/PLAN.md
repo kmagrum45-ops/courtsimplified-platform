@@ -133,6 +133,8 @@ Re-read each PR's checks before saying anything about it. Merging is governed by
 - **Costs (site owner, 11 Dec 2026: the Vercel plan's included usage is used up until Jan 4).** Full runs never use a Vercel
   preview. A branch push builds no preview unless its commit message says `[vercel build]`; put it only on the commit about
   to be checked before merge (`scripts/ci/vercelIgnoreBuild.mjs`, `test:vercel-ignore`). Production (main) always builds.
+  Any message that contains the marker builds, even one that only describes the rule: #734's first commit did, and cost a
+  build. Describe it in words ("the build marker"), never by writing it, unless the build is wanted.
   Lane B's `forms/` branches never build a preview; their gates are typecheck-and-build, `test:form-maps` and the samples.
   The owner's Chrome tests still use previews.
 - **Full runs on GitHub's machines, on the site built there, at most two at once (9 Dec 2026; target=build from 11 Dec):**
