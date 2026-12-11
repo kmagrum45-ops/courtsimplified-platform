@@ -11,7 +11,7 @@
  * Pure: no React, no network. States no law.
  */
 import { sentences } from "../sentences";
-import { dateMentionsIn, MONTH_FULL_NAMES_PATTERN } from "../dates";
+import { dateMentionsIn, firstStoryDay, MONTH_FULL_NAMES_PATTERN } from "../dates";
 
 export type StoryFact = { value: string; quote: string };
 
@@ -226,16 +226,20 @@ export function propertyIn(story: string): StoryFact | null {
 /** The month names, from the one date module (dates.ts). */
 const MONTHS = MONTH_FULL_NAMES_PATTERN;
 /** A month, with a day and year when given: "November 2019" is never "November 20". */
-const A_DATE = `(?:${MONTHS})(?: \\d{1,2}(?!\\d))?(?:,? \\d{4})?`;
+// Or a day in numbers ("03/15/2026"): kept only when the shared reader reads it, with one possible reading (dates.ts
+// firstStoryDay; site owner, 11 Dec 2026, story 15); one with two readings ("03/04/2026") is left out.
+const A_DATE = `(?:${MONTHS})(?: \\d{1,2}(?!\\d))?(?:,? \\d{4})?|\\d{1,2}[/.\\-]\\d{1,2}[/.\\-]\\d{2,4}`;
+const readDate = (written: string | undefined): string | undefined => (written && /^\d{1,2}[/.\-]\d/.test(written) ? (firstStoryDay(written)?.source === written ? written : undefined) : written);
 /** A complaint they made, to whom, when, and what came of it, in their words. */
 export function complaintIn(story: string): StoryFact | null {
   const sentence = found(story, /\bcomplaint\b/i);
   if (!sentence) return null;
   const kind = /\b((?:a |an |my )?(?:\w+ )?complaint(?: to (?:the )?[A-Za-z' ]{3,40}?)?)(?=\s+(?:in|on|with|about|and|,)|[.,]|$)/i.exec(sentence)?.[1] ?? "complaint";
-  const when = new RegExp(`\\bcomplaint\\b[^.]*?\\b(?:in|on) (${A_DATE})`, "i").exec(sentence)?.[1];
+  const when = readDate(new RegExp(`\\bcomplaint\\b[^.]*?\\b(?:in|on) (${A_DATE})`, "i").exec(sentence)?.[1]);
   const outcome = new RegExp(`\\b(screened out|dismissed|rejected|refused|upheld|closed|no (?:reply|response|answer)|still open)\\b(?:[^.]*?\\b(?:in|on) (${A_DATE}))?(?:[^.]*?\\b(with no reasons?|without reasons?))?`, "i").exec(sentence);
+  const outcomeWhen = readDate(outcome?.[2]);
   const said = [`${firstUpper(yours(kind.replace(/^(?:a|an)\s+/i, "")))}${when ? `, ${when}` : ""}`];
-  if (outcome) said.push(`${outcome[1].toLowerCase()}${outcome[2] ? `, ${outcome[2]}` : ""}${outcome[3] ? ` (${outcome[3].toLowerCase()})` : ""}`);
+  if (outcome) said.push(`${outcome[1].toLowerCase()}${outcomeWhen ? `, ${outcomeWhen}` : ""}${outcome[3] ? ` (${outcome[3].toLowerCase()})` : ""}`);
   return { value: said.join("; "), quote: sentence };
 }
 
@@ -287,7 +291,7 @@ const SENT_IN_WRITING = /\bI (?:e-?mailed|texted|messaged|sent (?:[^.]{0,40}? )?
 /** The last payment on a debt, when the story gives it ("November 2019"). */
 export function lastPaymentIn(story: string): StoryFact | null {
   const sentence = found(story, /\blast (?:payment|paid)\b/i);
-  const when = sentence ? new RegExp(`\\blast (?:payment|paid)\\b[^.]*?\\b(?:in|on|was) (${A_DATE}|\\d{4})`, "i").exec(sentence)?.[1] : null;
+  const when = sentence ? readDate(new RegExp(`\\blast (?:payment|paid)\\b[^.]*?\\b(?:in|on|was) (${A_DATE}|\\d{4})`, "i").exec(sentence)?.[1]) : null;
   return sentence && when ? { value: when, quote: sentence } : null;
 }
 

@@ -17,6 +17,9 @@
  *     (suggestInitialAnswers), the proposal card (dayOf), the Small Claims form's
  *     timeline (extractNarrativePrefill);
  *   - the chat (extractDateSignals) and every "is a date mentioned" check (mentionsDate).
+ * A date in numbers with only one possible reading ("17/04/2026", "03/15/2026": story 15) is the one split, by the
+ * site owner's decision of 11 Dec 2026: read from the person's story (offered, not yet confirmed), never asked again;
+ * a typed answer still asks for the month in words. One with two readings ("10/06/2026") is read nowhere.
  * Each must give the reading the table expects, and all must agree with each other:
  * one counted date, the same two years offered for a date with no year, never a
  * year added. Then each place the independent reviewer found (gate D) is held to
@@ -35,7 +38,8 @@ import { existingFamilyOrderQuote } from "../../src/lib/case-system/familyStoryR
 import { parseUserDate } from "../../src/lib/case-system/deadlines/deadlineEvents";
 import { storyDatesOf, suggestedDatesFromAnswers, dateInSentence } from "../../src/lib/case-system/casePosition";
 import { datesFromPicture, validateCasePicture } from "../../src/lib/case-system/intake/caseReader";
-import { servedDateFromStory } from "../../app/builder/_components/storyAnswers";
+import { courtDateFromStory, servedDateFromStory } from "../../app/builder/_components/storyAnswers";
+import { complaintIn, lastPaymentIn } from "../../src/lib/case-system/caseFile/storyFacts";
 import { suggestInitialAnswers } from "../../src/lib/case-system/intakeReview";
 import { dayOf } from "../../app/builder/_components/proposalCard";
 import { extractNarrativePrefill } from "../../src/lib/case-system/intelligence/narrativePrefill";
@@ -49,7 +53,9 @@ const check = (name: string, ok: boolean, detail = "") => {
   if (!ok) { console.log(`FAIL  ${name}${detail ? `\n      ${detail}` : ""}`); failures += 1; }
 };
 
-type Kind = "full" | "noYear" | "numericNoYear" | "numeric" | "relative" | "impossible" | "monthYear" | "year" | "monthOnly" | "none";
+// "numericOneReading": all numbers, but only one part can be the month ("17/04/2026"). Site owner, 11 Dec 2026 (story 15):
+// read from the person's STORY (offered, not yet confirmed); a typed answer still asks for the month in words.
+type Kind = "full" | "noYear" | "numericNoYear" | "numeric" | "numericOneReading" | "relative" | "impossible" | "monthYear" | "year" | "monthOnly" | "none";
 // [phrasing, what it is, its date when full, month and day when written without a year]
 const ROWS: [string, Kind, string?, [number, number]?][] = [
   ["Oct 6", "noYear", undefined, [10, 6]],
@@ -78,9 +84,10 @@ const ROWS: [string, Kind, string?, [number, number]?][] = [
   ["Feb 30, 2026", "impossible"],
   ["31 June 2026", "impossible"],
   ["10/06/2026", "numeric"],
-  ["17/04/2026", "numeric"],
+  ["17/04/2026", "numericOneReading", "2026-04-17"],
+  ["03/15/2026", "numericOneReading", "2026-03-15"],
   ["6-10-2026", "numeric"],
-  ["17-04-2026", "numeric"],
+  ["17-04-2026", "numericOneReading", "2026-04-17"],
   ["2026-02-30", "impossible"],
   ["31/02/2026", "impossible"],
   ["10/06", "numericNoYear"],
@@ -105,7 +112,7 @@ const ROWS: [string, Kind, string?, [number, number]?][] = [
 ];
 
 const NOW = new Date("2026-10-23T12:00:00");
-const ASK: Record<Kind, string | null> = { full: null, noYear: ADD_THE_YEAR, numericNoYear: ADD_THE_YEAR, numeric: MONTH_IN_WORDS, relative: GIVE_THE_DATE, impossible: GIVE_THE_DATE, monthYear: null, year: null, monthOnly: null, none: null };
+const ASK: Record<Kind, string | null> = { full: null, noYear: ADD_THE_YEAR, numericNoYear: ADD_THE_YEAR, numeric: MONTH_IN_WORDS, numericOneReading: MONTH_IN_WORDS, relative: GIVE_THE_DATE, impossible: GIVE_THE_DATE, monthYear: null, year: null, monthOnly: null, none: null };
 const civilServed = civilGuidedFields({ issues: CIVIL_ISSUE_OPTIONS, documents: CIVIL_DOCUMENT_OPTIONS }).find((field) => field.key === "serviceDetails")!;
 const familyServed = familyGuidedFields({ issues: FAMILY_ISSUE_OPTIONS, filed: FAMILY_FILED_OPTIONS }).find((field) => field.key === "servedDate")!;
 const SC_DATE_QUESTION = "Roughly when did the situation that led to this claim happen?";
@@ -131,31 +138,34 @@ for (const [phrase, kind, iso, dayMonth] of ROWS) {
   const offerExpected = kind === "full" ? { value: iso!, yearAssumed: false } : kind === "noYear" ? { value: yearChoices(dayMonth![0], dayMonth![1], { now: NOW })[0], yearAssumed: true } : null;
   const fromAnswer = suggestedDatesFromAnswers([{ questionId: "sc-date-claim-served", answerText: phrase }], NOW)["sc-date-claim-served"];
   check(`${at}: the Small Claims guided answer offers ${JSON.stringify(offerExpected)}`, JSON.stringify(fromAnswer ? { value: fromAnswer.value, yearAssumed: Boolean(fromAnswer.yearAssumed) } : null) === JSON.stringify(offerExpected), JSON.stringify(fromAnswer ?? null));
+  // The person's STORY: a date in numbers with one reading is read too (story 15), offered as its day.
+  const fromStory = kind === "numericOneReading";
+  const storyOffer = fromStory ? { value: iso!, yearAssumed: false } : offerExpected;
   const story = `I was served with the plaintiff's claim on ${phrase}.`;
   const hint = storyDatesOf(story, null, NOW)["sc-date-claim-served"];
-  check(`${at}: the story's date (results and case pages) offers the same`, JSON.stringify(hint?.value ? { value: hint.value, yearAssumed: Boolean(hint.yearAssumed) } : null) === JSON.stringify(offerExpected), JSON.stringify(hint ?? null));
+  check(`${at}: the story's date (results and case pages) offers ${JSON.stringify(storyOffer)}`, JSON.stringify(hint?.value ? { value: hint.value, yearAssumed: Boolean(hint.yearAssumed) } : null) === JSON.stringify(storyOffer), JSON.stringify(hint ?? null));
   if (dayMonth && kind === "noYear") {
     const picture = datesFromPicture({ dates: [{ questionId: "sc-date-claim-served", month: dayMonth[0], day: dayMonth[1], quote: phrase }] } as never, NOW)["sc-date-claim-served"];
     check(`${at}: the case reader offers the same two years, nearest first`, picture?.value === offerExpected?.value && picture?.yearAssumed === true, JSON.stringify(picture ?? null));
   }
   const inSentence = dateInSentence(`The hearing is on ${phrase}.`);
-  check(`${at}: the date in a quoted sentence counts ${kind === "full" ? iso : "nothing"}`, (inSentence?.iso ?? null) === (kind === "full" ? iso : null), JSON.stringify(inSentence));
+  check(`${at}: the date in a quoted story sentence counts ${kind === "full" || fromStory ? iso : "nothing"}`, (inSentence?.iso ?? null) === (kind === "full" || fromStory ? iso : null), JSON.stringify(inSentence));
   check(`${at}: the proposal card reads the same day`, dayOf(phrase) === (kind === "full" ? iso : null), String(dayOf(phrase)));
 
   // 4. Family's served date: offered as written, with the year only when written.
   const served = servedDateFromStory(`I was served on ${phrase}.`);
-  const offersServed = kind === "full" || kind === "noYear";
+  const offersServed = kind === "full" || kind === "noYear" || fromStory;
   check(`${at}: Family's served date is ${offersServed ? "offered" : "not offered"}`, Boolean(served) === offersServed, JSON.stringify(served));
   if (served && kind === "noYear") check(`${at}: Family's served date adds no year`, !/\d{4}/.test(served.value), served.value);
 
   // 5. The review's "when it happened": a full date, or a month and year; never a day with a guessed year.
   const when = suggestInitialAnswers({ courtPath: "small-claims", sections: { story: { text: `It happened on ${phrase}. They never paid.` } } } as never)["sc-orient-when-happened"];
-  const whenExpected = kind === "full" ? iso : kind === "monthYear" ? phrase.replace(/^in /, "").replace(/^(\w)/, (c) => c.toUpperCase()) : undefined;
+  const whenExpected = kind === "full" || fromStory ? iso : kind === "monthYear" ? phrase.replace(/^in /, "").replace(/^(\w)/, (c) => c.toUpperCase()) : undefined;
   check(`${at}: the review's "when it happened" offers ${whenExpected ?? "nothing"}`, when === whenExpected, String(when));
 
   // 6. The Small Claims form's timeline: only full dates.
   const timeline = extractNarrativePrefill({ narrative: `The work stopped on ${phrase}.`, courtPath: "small-claims" }).facts.find((fact) => fact.field === "timeline");
-  check(`${at}: the Small Claims form's timeline ${kind === "full" ? "has" : "has no"} date`, Boolean(timeline) === (kind === "full"), JSON.stringify(timeline ?? null));
+  check(`${at}: the Small Claims form's timeline ${kind === "full" || fromStory ? "has" : "has no"} date`, Boolean(timeline) === (kind === "full" || fromStory), JSON.stringify(timeline ?? null));
 
   // 7. The chat, and every "is a date mentioned" check.
   const mentioned = kind !== "none";
@@ -195,7 +205,23 @@ check("the story's date is quoted from the whole sentence, past \"Ltd.\"", ltdQu
   // The case reader: the model's month and day must be a date the person wrote, in words or ISO.
   const read = (quote: string, month: number, day: number, year?: number) =>
     validateCasePicture({ dates: [{ questionId: "sc-date-claim-served", month, day, year, quote }] }, `Synthetic story. ${quote} The end.`).dates[0] ?? null;
-  check("case reader: an all-numbers date is not settled by the model", read("I was served on 10/06/2026", 10, 6, 2026) === null && read("I was served on 10/06/2026", 6, 10, 2026) === null);
+  check("case reader: an all-numbers date with two readings is not settled by the model", read("I was served on 10/06/2026", 10, 6, 2026) === null && read("I was served on 10/06/2026", 6, 10, 2026) === null);
+  // One reading only (story 15, site owner 11 Dec 2026): the model's day is the one the person wrote; the other is not.
+  check("case reader: an all-numbers date with one reading is the person's day", read("I sent the invoice on 03/15/2026", 3, 15, 2026)?.date === "2026-03-15" && read("I sent the invoice on 03/15/2026", 15, 3, 2026) === null);
+
+  // Story 15's review (11 Dec 2026): every story reader with its own date words reads a one-reading day in numbers through
+  // the shared reader, and a two-reading one nowhere; a two-reading first date is never skipped for a later one.
+  const whenOf = (text: string) => suggestInitialAnswers({ courtPath: "small-claims", sections: { story: { text } } } as never)["sc-orient-when-happened"];
+  check("when it happened: a two-reading first date is not skipped for a later date (asked instead)", whenOf("I paid the deposit on 03/04/2026. The contractor walked off on 03/20/2026.") === undefined && whenOf("I paid the deposit on 03/04/2026. The contractor walked off on March 20, 2026.") === undefined, String(whenOf("I paid the deposit on 03/04/2026. The contractor walked off on 03/20/2026.")));
+  check("when it happened: a one-reading first date in numbers is read", whenOf("I paid the deposit on 03/15/2026. The contractor walked off on March 20, 2026.") === "2026-03-15");
+  check("court date: a one-reading day in numbers is read, the month in words", courtDateFromStory("We have a trial on 01/14/2027.")?.value === "Trial on January 14, 2027", JSON.stringify(courtDateFromStory("We have a trial on 01/14/2027.")));
+  check("court date: a two-reading day in numbers is not", courtDateFromStory("We have a trial on 03/04/2027.") === null);
+  check("court date: a day in words is read as before", courtDateFromStory("We have a case conference on November 16, 2026.")?.value === "Case conference on November 16, 2026");
+  const complaint = complaintIn("I made a complaint to the city on 03/15/2026 and it was dismissed on 04/20/2026.")?.value ?? "";
+  check("complaint: one-reading days in numbers are kept", complaint.includes("03/15/2026") && complaint.includes("04/20/2026"), complaint);
+  const twoReadings = complaintIn("I made a complaint to the city on 03/04/2026 and it was dismissed.")?.value ?? "";
+  check("complaint: a two-reading day in numbers is left out", !twoReadings.includes("03/04/2026") && /dismissed/.test(twoReadings), twoReadings);
+  check("last payment: a year alone and a one-reading day in numbers are kept, a two-reading one is not", lastPaymentIn("My last payment was in 2019.")?.value === "2019" && lastPaymentIn("My last payment was on 03/15/2026.")?.value === "03/15/2026" && lastPaymentIn("My last payment was on 03/04/2026.") === null);
   check("case reader: a day that does not exist is not offered", read("I was served on February 30 2026", 2, 30, 2026) === null);
   check("case reader: a day the person never wrote is not read from an amount", read("In October 2026 I paid $6", 10, 6, 2026) === null);
   check("case reader: a full date written is offered with its year", read("I was served on October 6, 2026", 10, 6, 2026)?.date === "2026-10-06");
