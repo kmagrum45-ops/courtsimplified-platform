@@ -233,8 +233,12 @@ and "Build the book" stays unavailable until the index loads. Tested in `verifyP
 
 ## 12. Forms 13A, 15A and 15B: the library's descriptions (added 10 Dec 2026)
 
-**Status: needs review. Nothing below is shown until approved;** the library keeps its current text
-(`src/lib/content-library/forms/formSummaries.json`) until then. Each description was checked against the rule quoted
+**Status: APPROVED by the site owner, 11 Dec 2026** (reviewing Lane B report 4), and in the library as approved:
+the 13A and 15A drafts are each form's `details` in `src/lib/content-library/forms/formSummaries.json`, word for word, and each
+summary is that text's first sentence (owner's decision on the 50-word summary, 11 Dec 2026). 15B: no change, agreed. Recorded in
+`docs/status/needs-review-wording.md` s. 5.
+
+*Before approval:* the library kept its current text until then. Each description was checked against the rule quoted
 from `docs/sources/corpus/oreg-258-98-small-claims-rules.txt`, for: what the form is for, when it is used, the
 deadline, who files and who serves.
 
@@ -299,8 +303,12 @@ from your story.", would tell the person why.
 
 ## 13. Forms 9B, 11A, 11B and 18A: the library's descriptions (added 11 Dec 2026)
 
-**Status: needs review. Nothing below is shown until approved;** the library keeps its current text
-(`src/lib/content-library/forms/formSummaries.json`) until then. Checked as in section 12, against the rules quoted from
+**Status: APPROVED by the site owner, 11 Dec 2026** (reviewing Lane B report 4), and in the library as approved:
+the 11B draft and the 18A draft with the owner's change (below) are each form's `details` in `src/lib/content-library/forms/formSummaries.json`, word for word, and each
+summary is that text's first sentence (owner's decision on the 50-word summary, 11 Dec 2026). 9B and 11A: no change, agreed. Recorded in
+`docs/status/needs-review-wording.md` s. 5.
+
+*Before approval:* checked as in section 12, against the rules quoted from
 `docs/sources/corpus/oreg-258-98-small-claims-rules.txt` and the forms' own words (`docs/sources/forms/`).
 
 ### 9B, Request to Clerk: checked, no change proposed
@@ -344,7 +352,13 @@ from your story.", would tell the person why.
 
 - **Current:** "Used by a party to require a person in Ontario to come to a trial as a witness. It is served personally
   at least 10 days before the trial date, with attendance money paid or offered to the witness."
-- **Draft:** "Used by a party to require a person in Ontario to come to a trial as a witness. The clerk issues it at the
+- **Approved (11 Dec 2026), with the owner's change** ("to come to a trial as a witness" became "to attend a trial as a
+  witness, at the time and place or by the method stated in it", the words of r. 18.03 (1)): "Used by a party to
+  require a person in Ontario to attend a trial as a witness, at the time and place or by the method stated in it. The
+  clerk issues it at the party's request. It may also require the witness to bring to the trial the documents or other
+  things in their possession, control or power relating to the matters in question that are listed in it. It is
+  served personally at least 10 days before the trial date, with attendance money paid or offered to the witness."
+- **Draft as first sent:** "Used by a party to require a person in Ontario to come to a trial as a witness. The clerk issues it at the
   party's request. It may also require the witness to bring to the trial the documents or other things in their
   possession, control or power relating to the matters in question that are listed in it. It is served personally at
   least 10 days before the trial date, with attendance money paid or offered to the witness."
@@ -368,13 +382,18 @@ No new words. Every blank box reuses an existing reason from `FORM_BOX_WHY` (`cl
 
 ## 14. Forms 14A, 14B, 14C and 14D: the library's descriptions (added 11 Dec 2026)
 
-**Status: needs review. Nothing below is shown until approved;** the library keeps its current text
-(`src/lib/content-library/forms/formSummaries.json`) until then. Checked as in section 12, against rule 14 quoted from
+**Status: APPROVED by the site owner, 11 Dec 2026** (reviewing Lane B report 4), and in the library as approved:
+the 14A, 14B and 14C drafts are each form's `details` in `src/lib/content-library/forms/formSummaries.json`, word for word, and each
+summary is that text's first sentence (owner's decision on the 50-word summary, 11 Dec 2026). 14D: no change, agreed. Recorded in
+`docs/status/needs-review-wording.md` s. 5.
+
+*Before approval:* checked as in section 12, against rule 14 quoted from
 `docs/sources/corpus/oreg-258-98-small-claims-rules.txt`.
 
 **Left out on purpose:** the costs consequences of an offer not accepted (r. 14.07, and r. 14.02 (2)'s seven days
 before trial). CLAUDE.md s. 3 allows offers to settle and their cost consequences only inside the strategy feature,
-behind its switch, so these drafts do not mention them. Say if you want them in the form descriptions too.
+behind its switch, so these drafts do not mention them. **Owner, 11 Dec 2026: not in the form descriptions, for any
+form; they belong to the strategy feature only.**
 
 ### 14A, Offer to Settle: incomplete (when, on whom, and that it is kept from the trial judge)
 

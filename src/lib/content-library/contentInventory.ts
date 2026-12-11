@@ -38,7 +38,7 @@ import { REMEDY_TYPES } from "../case-system/intake/remedyTypes";
 import { OUT_OF_SCOPE_FORUMS } from "../case-system/intelligence/outOfScopeForums";
 import { NEXT_STEP_BLOCKS } from "./nextSteps";
 import { PATHWAY_DESCRIPTIONS } from "./pathwayDescriptions";
-import { FORM_REGULATION_URLS, FORM_SUMMARIES } from "./forms/formSummaries";
+import { FORM_DETAILS, FORM_REGULATION_URLS, FORM_SUMMARIES } from "./forms/formSummaries";
 import { GLOSSARY } from "./glossary/glossary";
 import { TOPIC_GUIDES, paragraphId } from "./guides/topicGuides";
 import {
@@ -296,6 +296,23 @@ export function collectContentInventory(): ContentItem[] {
           text: summary,
           sourceUrl: FORM_REGULATION_URLS[court],
           appearsIn: `Forms guide, Form ${number}; the case forms page card for the same form`,
+        }),
+      );
+    }
+  }
+  // The full why-and-when text of a form, where the site owner approved one (11 Dec 2026); the same store, checked the same way.
+  for (const [court, byNumber] of Object.entries(FORM_DETAILS) as [keyof typeof FORM_DETAILS, Record<string, string>][]) {
+    for (const [number, details] of Object.entries(byNumber)) {
+      if (!details) continue;
+      items.push(
+        item({
+          id: `form-guide-details:${court}:${number}`,
+          type: "form-guidance",
+          pathway: court,
+          stage: "forms",
+          text: details,
+          sourceUrl: FORM_REGULATION_URLS[court],
+          appearsIn: `Forms guide, Form ${number}: its why-and-when details`,
         }),
       );
     }

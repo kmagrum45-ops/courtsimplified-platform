@@ -37,7 +37,8 @@ function check(name: string, ok: boolean, detail = "") {
 }
 
 const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
-const summaries = JSON.parse(read("src/lib/content-library/forms/formSummaries.json")) as Record<string, Record<string, string>>;
+// Each entry is { summary, details? } (site owner, 11 Dec 2026): the summary is the sentence checked here.
+const summaries = Object.fromEntries(Object.entries(JSON.parse(read("src/lib/content-library/forms/formSummaries.json")) as Record<string, Record<string, { summary: string }>>).map(([court, byNumber]) => [court, Object.fromEntries(Object.entries(byNumber).map(([number, entry]) => [number, entry.summary]))])) as Record<string, Record<string, string>>;
 
 const FORM: Record<string, { number: string; describes: RegExp }> = {
   "small-claims": { number: "9A", describes: /defendant uses to dispute/i },
