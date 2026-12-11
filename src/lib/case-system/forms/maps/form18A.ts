@@ -14,9 +14,10 @@
  * Pure. States no law.
  */
 import { partyName, type Party } from "../../parties/parties";
-import type { FormContext, FormMapDefinition } from "../formMap";
+import type { FormMapDefinition } from "../formMap";
 import { blank, courtOfficeDetailBox, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
+import { ownNameBox, partyBlank } from "./signerBoxes";
 
 const CLAIM_NUMBER = "the claim number (court file number)";
 const WITNESS = "the witness to be summoned: their name";
@@ -25,7 +26,6 @@ const DOCUMENTS = "the documents or other things the witness must bring to the t
 
 const claimNumber = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
-const you = (ctx: FormContext): Party | undefined => ctx.yours.find((party) => party.you);
 
 export const FORM_18A: FormMapDefinition = {
   id: "small-claims/18A",
@@ -52,11 +52,7 @@ export const FORM_18A: FormMapDefinition = {
     ...each(["Identify and describe particular documents and other things required", "Identify and describe particular documents and other things required (continued)"], blank(FORM_BOX_WHY.fillByHandIfItApplies, DOCUMENTS)),
 
     // ---- Page 2: who asked for it, and the clerk's date and signature
-    "Name of party": {
-      kind: "fill", fact: "the person's own name (parties: you)",
-      read: (ctx) => { const person = you(ctx); return person ? partyName(person) || null : null; },
-      missing: { what: "your name", addAt: "parties" }, blankWhen: (ctx) => (ctx.sideKnown ? null : FORM_BOX_WHY.fillByHand),
-    },
+    "Name of party": ownNameBox(partyBlank),
     ...each(["Date (day and month) - Signature of clerk", "Year (yy) - Signature of clerk", "Signature of clerk"], blank(FORM_BOX_WHY.forTheCourtOffice)),
   },
 };

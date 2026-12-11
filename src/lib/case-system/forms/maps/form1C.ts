@@ -15,10 +15,10 @@
  * Pure. States no law.
  */
 import { partyName, type Party } from "../../parties/parties";
-import type { FormContext, FormMapDefinition } from "../formMap";
+import type { FormMapDefinition } from "../formMap";
 import { blank, courtOfficeDetailBox, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
-import { signerBlank } from "./offerBoxes";
+import { ownNameBox } from "./signerBoxes";
 import { SIDE_WORD_BOX } from "./form1B";
 
 const CLAIM_NUMBER = "the claim number (court file number)";
@@ -28,7 +28,6 @@ const REASONS = "the reasons for the objection, in the person's own words";
 
 const claimNumber = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
-const you = (ctx: FormContext): Party | undefined => ctx.yours.find((party) => party.you);
 
 export const FORM_1C: FormMapDefinition = {
   id: "small-claims/1C",
@@ -50,11 +49,7 @@ export const FORM_1C: FormMapDefinition = {
     "Defendant(s)": { kind: "fill", fact: "defendants[*] names", read: (ctx) => names(ctx.defendants), missing: { what: "the name of each defendant", addAt: "parties" } },
 
     // ---- "My name is … I am a … in this case", when the person objects themselves
-    "Name of requesting person": {
-      kind: "fill", fact: "the person's own name (parties: you)",
-      read: (ctx) => { const person = you(ctx); return person ? partyName(person) || null : null; },
-      missing: { what: "your name", addAt: "parties" }, blankWhen: signerBlank,
-    },
+    "Name of requesting person": ownNameBox(),
     "Indicate plaintiff, defendant, or representative": SIDE_WORD_BOX,
 
     // ---- The hearing, and the Form 1B objected to

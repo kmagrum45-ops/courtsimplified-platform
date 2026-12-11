@@ -1,0 +1,21 @@
+small-claims/20R filled from story T1. Closest: T1, the person suing one defendant, once a garnishment has been paid in full. plaintiff:judgment-in-my-favour-unpaid lists Form 20R (r. 20.08 (20.2)).
+
+Boxes: 21; filled 6; blank or missing 15.
+
+Filled:
+- "form1[0].page1[0].body[0].#subform[2].between[0].plaintiff[0]": "TEST Alex Moreau"
+- "form1[0].page1[0].body[0].#subform[2].between[0].defendants[0]": "TEST Jordan Pell"
+- "form1[0].page1[0].body[0].#subform[2].sub1[0].debtor[0].lastName[0]": "Pell"
+- "form1[0].page1[0].body[0].#subform[2].sub1[0].debtor[0].firstName[0]": "TEST Jordan"
+- "form1[0].page1[0].body[0].#subform[2].sub1[0].debtor[0].address[0]": "88 Barton Street East, Hamilton ON"
+- "form1[0].page1[0].body[0].#subform[2].end[0].secondName[0]": "TEST Alex Moreau"
+
+Blank, by reason:
+- The claim number is not held in the case record yet. Fill it in by hand. (1): "form1[0].page1[0].body[0].sub[0].claimNumber[0]"
+- Fill in by hand. (5): "form1[0].page1[0].body[0].sub[0].garnNumber[0]", "form1[0].page1[0].body[0].#subform[2].sub1[0].courtName[0]", "form1[0].page1[0].body[0].#subform[2].sub1[0].courtName1[0]", "form1[0].page1[0].body[0].#subform[2].sub1[0].dayMonth1[0]", "form1[0].page1[0].body[0].#subform[2].sub1[0].servYear[0]"
+- The court office is not held in the case record yet. Fill it in by hand. (3): "form1[0].page1[0].body[0].sub[0].smallClaims[0]", "form1[0].page1[0].body[0].sub[0].address[0].address1[0]", "form1[0].page1[0].body[0].sub[0].phoneNumber[0]"
+- Not given: the defendant's second name (1): "form1[0].page1[0].body[0].#subform[2].sub1[0].debtor[0].secondName[0]"
+- Not given: other names the defendant is known by (1): "form1[0].page1[0].body[0].#subform[2].sub1[0].debtor[0].knownas[0]"
+- Written by hand on the day you sign. (2): "form1[0].page1[0].body[0].#subform[2].end[0].Day[0]", "form1[0].page1[0].body[0].#subform[2].end[0].year[0]"
+- Signed by hand. (1): "form1[0].page1[0].body[0].#subform[2].end[0].sig1[0]"
+- Missing: your street address (added at: parties) (1): "form1[0].page1[0].body[0].#subform[2].end[0].addr[0].addrlines[0]"

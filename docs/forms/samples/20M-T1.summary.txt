@@ -1,0 +1,15 @@
+small-claims/20M filled from story T1. Closest: T1, as for 20L. plaintiff:defence-filed lists Form 20M (r. 9.03 (2), 20.02 (3)).
+
+Boxes: 81; filled 2; blank or missing 79.
+
+Filled:
+- "Plaintiff(s)/Creditor(s)": "TEST Alex Moreau"
+- "Defendant(s)/Debtor(s)": "TEST Jordan Pell"
+
+Blank, by reason:
+- The claim number is not held in the case record yet. Fill it in by hand. (3): "Claim Number, page 1", "Claim Number, page 2", "Claim Number, page 3"
+- The court office is not held in the case record yet. Fill it in by hand. (3): "Name of Small Claims Court", "Small Claims Court Address", "Small Claims Court Phone number"
+- Fill in by hand. (27): "Full name", "Municipality & province", "Plaintiff/creditor", "Representative of the plaintiff(s)/creditor(s)", "Name of plaintiff(s)/creditor(s)", "Debt Amount (0.00)", "sum (0.00)", "percentage", "Start Date (day and month)", "Year (yy) - Start date", "End date (day and month)", "Year (yy) - End date", "number of days", "Amount (0.00) - Pre-judgment interest", "SUBTOTAL (0.00) - amount of judgment", "Costs to date of judgment (0.00)", "Total amount of payments received from debtor (0.00)", "sum (0.00) 2", "percentage 2", "Start Date (day and month) 2", "Year (yy) - Start date 2", "End date (day and month) 2", "Year (yy) - End date 2", "number of days 2", "Post-Judgment interest (0.00)", "Subsequent costs (0.00)", "Total due (0.00)"
+- Fill in by hand if it applies. (17): "Amount (0.00)", "Date (day and month) - last payment", "Year (yy) - last payment", "the clerk of the court issue a Default Judgment (Form 11B) [R. 9.03(2)(c)]", "Name(s) of defendant(s)", "Date (day and month) - failed payment", "Year (yy) - failed payment", "Address(es) of defendant(s)", "the clerk of the court issue a Default Judgment (Form 11B) [R. 9.03(7)]", "Name of defendant(s)", "Date (day and month) - failed payment 2", "Year (yy) - failed payment 2", "I may enforce the judgment [R. 20.02(3)]", "Name(s) of debtor(s)", "Date (day and month) - failed payment 3", "Year (yy) - failed payment 3", "Address(es) of debtor(s)"
+- Written by hand on the day you sign. (23): "in person", "by video conference", "City, town, etc", "Name of city, town, etc", "County, Regional Municipality, etc", "Name of County, Regional Municipality, etc", "Date Sworn/Affirmed", "Deponent’s name", "City, town, etc 2", "Name of city, town, etc 2", "County, Regional Municipality, etc 2", "Name of County, Regional Municipality, etc 2", "Date Sworn/Affirmed 2", "Deponent’s name 2", "City, town, etc 3", "Name of city, town, etc 3", "County, Regional Municipality, etc 3", "Name of County, Regional Municipality, etc 3", "City, town, etc 4", "Name of city, town, etc 4", "County, Regional Municipality, etc 4", "Name of County, Regional Municipality, etc 4", "Date Sworn/Affirmed 3"
+- Signed by hand. (6): "Signature of Commissioner (or as may be)", "Signature of Deponent", "Signature of Commissioner (or as may be) 2", "Signature of Deponent 2", "Signature of Commissioner (or as may be) 3", "Signature of Deponent 3"
