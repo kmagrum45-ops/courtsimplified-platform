@@ -125,9 +125,11 @@ function publicationAudienceOf(story: string): StoryValue | null {
  * did not file a defence; she has been noted in default", and the page still asked "Has the other party filed a Defence?").
  * A defendant noted in default has filed none. Read with no AI; "No" first, so "did not file a defence" is never a yes.
  * The person being sued writes about their own defence (story T2, round of 10 Dec 2026, item 2.1: "I filed my defence on
- * December 2, 2026", and both wordings of the question were still asked): "I" or "we", "my" or "our", read the same. */
-const NO_DEFENCE = /\b(?:did not|didn't|has not|hasn't|have not|haven't|never) (?:yet )?(?:file|filed|serve|served) (?:a |any |their |her |his |the |my |our )?defen[cs]e\b|\bno defen[cs]e (?:was|has been|had been) (?:filed|served)\b|\bnoted in default\b/i;
-const A_DEFENCE = /\b(?:she|he|they|the defendant|I|we|[A-Z][a-z]+) (?:has |have |had )?(?:already )?(?:filed|served) (?:a|her|his|their|its|my|our) defen[cs]e\b/;
+ * December 2, 2026", and both wordings of the question were still asked): "I" or "we", "my" or "our", read the same.
+ * A defence to a counterclaim, cross-claim or Defendant's Claim is the person suing's, not THE defendant's Defence (review
+ * of #726: "I filed my defence to the counterclaim"): the words right after "defence" leave it unread. */
+const NO_DEFENCE = /\b(?:did not|didn't|has not|hasn't|have not|haven't|never) (?:yet )?(?:file|filed|serve|served) (?:a |any |their |her |his |the |my |our )?defen[cs]e\b(?![^.?!]{0,60}\b(?:counter-?claim|cross-?claim))|\bno defen[cs]e (?:was|has been|had been) (?:filed|served)\b|\bnoted in default\b/i;
+const A_DEFENCE = /\b(?:she|he|they|the defendant|I|we|[A-Z][a-z]+) (?:has |have |had )?(?:already )?(?:filed|served) (?:a|her|his|their|its|my|our) defen[cs]e\b(?![^.?!]{0,60}\b(?:counter-?claim|cross-?claim|[Dd]efendant'?s [Cc]laim))/;
 /** That the person asked the contractor to finish, fix, refund or pay back, when the story says so (site owner's decision,
  * 2 Dec 2026: "hold it from the story": a demand letter, or emails asking them to finish, answers "did you tell the original
  * contractor about the problem and give them a chance to respond?" with Yes; page 2 lists it with Change). Read with no AI. */
@@ -141,11 +143,11 @@ function noticeToContractorOf(story: string): StoryValue | null {
 }
 
 // A sentence that cannot say whether THE defendant's Defence was filed is not read, either way, and the question is asked
-// (review of #726): one about a defence to a counterclaim or Defendant's Claim, which the person suing files ("He sued me
-// back, and I filed my defence to his claim"), and a question or an "if" ("Should I have filed my defence earlier?", "If I
-// had filed my defence on time ..."). Written without role words (test:side-one-owner: this reads no side): "back" catches
-// "sued me back", "<someone>'s claim" catches "the defendant's claim"; a sentence it catches is asked, never held.
-const NOT_THE_DEFENCE = /\b(?:counter-?claim|cross-?claim|\w+['’]s claim|back|if|whether|should|would|could)\b|\?/i;
+// (review of #726): a question, a sentence that opens with "if", "should", "would" or "could" ("Should I have filed my
+// defence earlier?", "If I had filed my defence on time ..."), and one where someone was sued back ("He sued me back, and I
+// filed my defence to his claim"), so the defence is the person suing's. Kept narrow (second review of #726): "I want my
+// money back" or "I would not pay" in the same sentence still reads, as on main.
+const NOT_THE_DEFENCE = /^\s*(?:if|should|would|could)\b|\bsued \w+ back\b|\?\s*$/i;
 function defenceFiledOf(story: string): StoryValue | null {
   const all = sentences(story).map((line) => line.trim()).filter((line) => !NOT_THE_DEFENCE.test(line));
   const no = all.find((line) => NO_DEFENCE.test(line));

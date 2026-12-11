@@ -137,10 +137,24 @@ check("the other side's: \"Rebecca did not file a defence.\" still reads No", de
 check("a defence only being written is no answer", defence("I am writing my defence but I am not sure what to say.") === undefined);
 // Review of #726: the person suing's defence to a counterclaim is not the defendant's Defence, and a question or an "if"
 // says nothing either way. Each is asked, never held.
-for (const sentence of ["He sued me back, and I filed my defence to his claim on May 3.", "I filed my defence to the counterclaim last week.", "I have not filed my defence to the defendant's claim yet.", "Should I have filed my defence earlier?", "If I had filed my defence on time this would be over."]) {
+for (const sentence of ["He sued me back, and I filed my defence to his claim on May 3.", "I filed my defence to the counterclaim last week.", "I filed my defence to the Defendant's Claim on May 3.", "I have not filed my defence to the counterclaim yet.", "Should I have filed my defence earlier?", "If I had filed my defence on time this would be over."]) {
   check(`not read either way: "${sentence}"`, defence(sentence) === undefined, String(defence(sentence)));
 }
-check("the defendant's own \"defence to her claim\" still reads Yes", defence("I filed my defence to her claim on December 2, 2026.") === "Yes");
+// Second review of #726: the exclusion stays narrow. What main read still reads, and a defendant's plain sentence about
+// their filed defence is never dropped for an ordinary word in it ("back", "would", "could", "whether", "plaintiff's claim").
+const STILL_READ: [string, "Yes" | "No"][] = [
+  ["The defendant did not file a defence, so I want my money back.", "No"],
+  ["He never filed a defence and I want my $3,000 back.", "No"],
+  ["She was noted in default because she never responded, and I want the deposit back.", "No"],
+  ["He filed a defence to my Plaintiff's Claim.", "Yes"],
+  ["I filed my defence to her claim on December 2, 2026.", "Yes"],
+  ["I filed my defence to the plaintiff's claim on December 2, 2026.", "Yes"],
+  ["I filed my defence to Grace's claim on December 2.", "Yes"],
+  ["I filed my defence back on December 2.", "Yes"],
+  ["I filed my defence and said I would pay nothing.", "Yes"],
+  ["I filed my defence and asked whether a settlement is possible.", "Yes"],
+];
+for (const [sentence, value] of STILL_READ) check(`still read ${value}: "${sentence}"`, defence(sentence) === value, String(defence(sentence)));
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nOne story reader: every check passed.");

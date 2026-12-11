@@ -430,8 +430,9 @@ Page 2's key is in docs/acceptance/answer-key.json.
 
 The owner's round of 10 Dec 2026 names this story by its words only: "my neighbor son … shatter my car window … 400 …
 july 13 2026", in Ottawa, the person suing, nothing filed. The full wording is not in the round, so this text is ours,
-built around the owner's own words and spelling; the owner may replace it. It has no page 2 key yet: the journeys
-document's rules apply, and what the story states is never asked.
+built around the owner's own words and spelling; the owner may replace it. Its key in docs/acceptance/answer-key.json
+holds only what the round's words give: the $400 shown, and the $400 and July 13, 2026 as page 1's facts. Otherwise the
+journeys document's rules apply, and what the story states is never asked.
 
 ```json
 { "id": "B1", "name": "baseball through the car window", "city": "Ottawa", "start": "nothing-filed",
