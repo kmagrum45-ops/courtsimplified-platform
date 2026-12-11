@@ -60,8 +60,9 @@ Re-read each PR's checks before saying anything about it. Merging is governed by
   queued at merge time only if the PR names it.
 - **G2** The live run (real AI, real browser, the preview): the preview is Ready and its commit equals the PR's newest commit,
   stated first. Per PR: the stories and pages the change can reach pass and the page texts are read. Before merge: one full
-  run on GitHub's machines (all stories, desktop and phone; `LIVE_SPEC=other-courts` for Civil, Family, tenancy) shows no new
-  failing page. Runs as in "How a run is done".
+  run on GitHub's machines on the site built there (`target=build`: all stories, desktop and phone; `live_spec=other-courts`
+  for Civil, Family, tenancy) shows no new failing page, and the short preview check passes on the PR's preview (stories
+  T1, T2, B1 and 1, desktop, and one Family or Civil case: `live_spec=other-courts`, `stories=family`). Runs as in "How a run is done".
 - **G2b (replaced 9 Dec 2026) The judge.** The calibrated page readers (`tests/browser/judge/`, branch `test/judge-readers`), each
   a separate agent told nothing about the change, read the pages of story b0 plus the ten Chrome stories on the PR's preview,
   given today's date; their whole lists are pasted. The PR's findings are gone and there is no new mismatch against the
@@ -129,9 +130,17 @@ Re-read each PR's checks before saying anything about it. Merging is governed by
 
 ## How a run is done
 
-- **Full runs on GitHub's machines, at most two at once (9 Dec 2026; replaces "one live run at a time, nothing else
-  running" of 5 Dec):** `gh workflow run courtsimplified-acceptance.yml --ref main -f target=preview -f preview_url=<url>
-  -f preview_commit=<sha> -f workers=4`. On this machine only the fast loop: a single story or the judge's driver
+- **Costs (site owner, 11 Dec 2026: the Vercel plan's included usage is used up until Jan 4).** Full runs never use a Vercel
+  preview. A branch push builds no preview unless its commit message says `[vercel build]`; put it only on the commit about
+  to be checked before merge (`scripts/ci/vercelIgnoreBuild.mjs`, `test:vercel-ignore`). Production (main) always builds.
+  Lane B's `forms/` branches never build a preview; their gates are typecheck-and-build, `test:form-maps` and the samples.
+  The owner's Chrome tests still use previews.
+- **Full runs on GitHub's machines, on the site built there, at most two at once (9 Dec 2026; target=build from 11 Dec):**
+  `gh workflow run courtsimplified-acceptance.yml --ref <branch> -f target=build -f workers=4`, then the same with
+  `-f viewport=phone`, and `-f live_spec=other-courts`; after a merge, the same on `--ref main`.
+- **The short preview check before merge** (the hosted site behaves the same), on the commit with `[vercel build]`:
+  `gh workflow run courtsimplified-acceptance.yml --ref <branch> -f target=preview -f preview_url=<url>
+  -f preview_commit=<sha> -f stories=T1,T2,B1,1 -f workers=4`, and the same with `-f live_spec=other-courts -f stories=family` (one Family or Civil case). On this machine only the fast loop: a single story or the judge's driver
   (`npx tsx tests/browser/judge/chromeStories.ts <preview> <out>`), one at a time. Stories in
   `docs/acceptance/small-claims-journeys.md`; the password only from `.env.local`, never printed.
 - Run costs are not tracked or reported (owner, 8 Dec 2026). The workflows' own spend guard (`CLAUDE.md` s. 7) stays.

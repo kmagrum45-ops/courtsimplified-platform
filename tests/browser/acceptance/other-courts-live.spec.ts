@@ -47,7 +47,10 @@ async function screen(page: Page, name: string, rows: string[], court: string, p
   return text;
 }
 
-for (const story of STORIES) {
+// STORIES=family (or civil, tenancy; comma-separated) runs only those: the short preview check before merge runs one
+// Family or Civil case (site owner, 11 Dec 2026). Blank runs all three.
+const ONLY_COURTS = (process.env.STORIES ?? "").split(",").map((each) => each.trim()).filter(Boolean);
+for (const story of STORIES.filter((each) => !ONLY_COURTS.length || ONLY_COURTS.includes(each.court))) {
   test(`other courts live: ${story.court}`, async ({ page }, info) => {
     test.setTimeout(600_000);
     const outDir = info.outputPath("");
