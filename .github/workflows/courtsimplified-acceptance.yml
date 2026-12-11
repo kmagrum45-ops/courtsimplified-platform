@@ -24,7 +24,17 @@ on:
         required: false
         default: ""
       stories:
-        description: "Only these story ids, comma-separated (blank = all)"
+        description: "Only these story ids, comma-separated (blank = all); with live_spec=other-courts, the courts (civil, family, tenancy)"
+        required: false
+        default: ""
+      viewport:
+        description: "desktop, or phone (every page at 390 x 844 with rule (phone): nothing cut off)"
+        required: false
+        type: choice
+        options: [desktop, phone]
+        default: "desktop"
+      live_spec:
+        description: "Blank = the Small Claims stories; else another live spec, tests/browser/acceptance/<name>-live.spec.ts (other-courts, reading-fails, ...)"
         required: false
         default: ""
       workers:
@@ -44,7 +54,7 @@ permissions:
 # branch cancelled each other's runs (main's baseline 47747030589 and #683's 47747310800 were lost that way). A run for the same
 # commit and stories still waits for the one before it; runs for different commits each keep their own place.
 concurrency:
-  group: acceptance-${{ inputs.preview_commit || inputs.target }}-${{ inputs.stories || 'all' }}
+  group: acceptance-${{ inputs.preview_commit || inputs.target }}-${{ inputs.stories || 'all' }}-${{ inputs.viewport || 'desktop' }}-${{ inputs.live_spec || 'journeys' }}
   cancel-in-progress: false
 
 jobs:
@@ -66,6 +76,12 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SUPABASE_SERVICE_ROLE_KEY }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       STORIES: ${{ inputs.stories }}
+      # Full runs (all stories, desktop and phone, and the other live specs) use target=build, the site built here, never a
+      # Vercel preview (site owner, 11 Dec 2026: the Vercel plan's included usage was used up until Jan 4). The preview is
+      # checked before merge by a short run only: stories T1,T2,B1,1 desktop, and live_spec=other-courts with stories=family.
+      LIVE_VIEWPORT: ${{ inputs.viewport == 'phone' && 'phone' || '' }}
+      # The other live spec's name reaches the shell only through this variable, never pasted into a run: line.
+      LIVE_SPEC: ${{ inputs.live_spec }}
       NEXT_PUBLIC_SC_FLOW_V2: "on"
     steps:
       - name: Checkout repository
@@ -125,8 +141,14 @@ jobs:
         id: script
         continue-on-error: true
         run: |
-          echo "Commit: $GITHUB_SHA; target: ${{ inputs.target }} ${{ inputs.preview_url }}"
-          npx playwright test tests/browser/acceptance/small-claims-journeys.spec.ts --reporter=line --workers="${{ inputs.workers || '4' }}" --output acceptance-results
+          echo "Commit: $GITHUB_SHA; target: ${{ inputs.target }} ${{ inputs.preview_url }}; viewport: ${{ inputs.viewport || 'desktop' }}; spec: ${LIVE_SPEC:-small-claims-journeys}"
+          spec="tests/browser/acceptance/small-claims-journeys.spec.ts"
+          if [ -n "$LIVE_SPEC" ]; then
+            [[ "$LIVE_SPEC" =~ ^[a-z0-9-]+$ ]] || { echo "::error::live_spec must be a spec name such as other-courts"; exit 1; }
+            spec="tests/browser/acceptance/${LIVE_SPEC}-live.spec.ts"
+            [ -f "$spec" ] || { echo "::error::no live spec $spec"; exit 1; }
+          fi
+          npx playwright test "$spec" --reporter=line --workers="${{ inputs.workers || '4' }}" --output acceptance-results
 
       # The built site's own log, its error lines only, printed here (never uploaded: the job log hides every secret, an artifact
       # does not). Added 10 Dec 2026, when runs on main failed at the home page's reading and nothing showed why (it was the
@@ -142,7 +164,7 @@ jobs:
       # asked-twice count (asked-twice.md), the agreement check with MISSING (agreement.md, agreement.json) and summary.md, whose
       # "AGREEMENT CELLS: total N (...)" and "ASKED TWICE: total N" lines are pasted into a PR.
       - name: The live-run report (agreement check, asked-twice count)
-        if: always()
+        if: always() && inputs.live_spec == ''
         run: |
           npx tsx tests/browser/acceptance/liveTable.ts acceptance-results live-report --preview "${{ inputs.preview_url || 'built here' }}" --commit "${{ inputs.preview_commit || github.sha }}" | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -150,6 +172,10 @@ jobs:
         if: always()
         run: |
           {
+            # Another live spec writes its own <name>.md rows (other-courts.md, reading-fails-*.md): shown as they are.
+            if [ -n "$LIVE_SPEC" ]; then
+              for table in $(find acceptance-results -name '*.md' ! -name 'table-*.md' | sort); do echo "### $table"; cat "$table"; echo; done
+            fi
             echo "## Acceptance script: commit $GITHUB_SHA (${{ inputs.target }} ${{ inputs.preview_url }})"
             echo
             first=1
@@ -162,8 +188,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: acceptance-${{ github.sha }}
+          name: acceptance-${{ github.sha }}-${{ inputs.viewport || 'desktop' }}-${{ inputs.live_spec || 'journeys' }}
           path: |
+            acceptance-results/**/*.md
             acceptance-results/**/*.png
             acceptance-results/**/*.jpg
             live-report/**
