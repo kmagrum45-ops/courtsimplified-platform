@@ -296,3 +296,72 @@ No new words. Every blank box reuses an existing reason from `FORM_BOX_WHY` (`cl
 "Affidavit in support of motion", 15B's "Set out the facts in numbered paragraphs") say only "Fill in by hand." A
 reason of their own, such as "Write the facts yourself, from what you know. This is sworn evidence, so it is not filled
 from your story.", would tell the person why.
+
+## 13. Forms 9B, 11A, 11B and 18A: the library's descriptions (added 11 Dec 2026)
+
+**Status: needs review. Nothing below is shown until approved;** the library keeps its current text
+(`src/lib/content-library/forms/formSummaries.json`) until then. Checked as in section 12, against the rules quoted from
+`docs/sources/corpus/oreg-258-98-small-claims-rules.txt` and the forms' own words (`docs/sources/forms/`).
+
+### 9B, Request to Clerk: checked, no change proposed
+
+- **Current:** "A request to the clerk, used for things such as asking to note a defendant in default, asking for an
+  assessment hearing, or disputing a proposal by asking for a terms of payment hearing."
+- Matches r. 11.01 (1) (a) ("a request to note the defendant in default, which may be made in Form 9B"), r. 11.03 (2)
+  (b) ("file a request for an assessment hearing, which may be in Form 9B") and r. 9.03 (3) ("The plaintiff may dispute
+  the proposal within 20 days after service of the defence by filing with the clerk and serving on the defendant a
+  request to clerk (Form 9B) for a terms of payment hearing"). "Such as" leaves room for its other uses on the form
+  (fixing a trial date, r. 16.01 (1) (b); paying money into court), so nothing is wrong. If you would like the trial
+  request named, a sentence could be added from r. 16.01 (1) (b): "a party has filed a request to the clerk (Form 9B) to
+  fix a date for trial and has paid the required fee." Not drafted unless you ask.
+
+### 11A, Affidavit for Jurisdiction: checked, no change proposed
+
+- **Current:** "A sworn statement filed with the clerk to prove a case was properly brought in that court's area when all
+  defendants were served outside it. The clerk needs this proof before noting any defendant in default."
+- Matches r. 11.01 (3): "If all the defendants have been served outside the court's territorial division, the clerk
+  shall not note any defendant in default until it is proved by an affidavit for jurisdiction (Form 11A) filed with the
+  clerk, or by evidence presented before a judge, that the action was properly brought in that territorial division."
+
+### 11B, Default Judgment: incomplete (who fills it in and files it)
+
+- **Current:** "The judgment the clerk may sign against a defendant who has been noted in default, for a debt or a set
+  amount of money, including interest if claimed. The clerk serves it on all parties by mail or email."
+- **Draft:** "The judgment the clerk may sign against a defendant who has been noted in default, for a debt or a set
+  amount of money, including interest if claimed. The plaintiff fills it in and files it to ask the clerk to sign it.
+  The clerk serves it on all parties named in the claim by mail or email."
+- **Sources:**
+  - r. 11.02 (1) (unchanged sentence): "If a defendant has been noted in default, the clerk may sign default judgment
+    (Form 11B) in respect of the claim or any part of the claim to which the default applies that is for a debt or
+    liquidated demand in money, including interest if claimed."
+  - The form itself (page 3, "Instructions for Getting Default Judgment"): "To ask a clerk to sign a default judgment,
+    you must fill out and file a Default Judgment form."
+  - r. 11.02 (3): "A default judgment (Form 11B) shall be served in accordance with subrule 8.01 (4)." r. 8.01 (4): "A
+    default judgment (Form 11B) shall be served by the clerk on all parties named in the claim by mail or by email."
+    ("all parties named in the claim" is the rule's own phrase; the current text says "all parties".)
+
+### 18A, Summons to Witness: incomplete (the clerk issues it; it may require documents)
+
+- **Current:** "Used by a party to require a person in Ontario to come to a trial as a witness. It is served personally
+  at least 10 days before the trial date, with attendance money paid or offered to the witness."
+- **Draft:** "Used by a party to require a person in Ontario to come to a trial as a witness. The clerk issues it at the
+  party's request. It may also require the witness to bring to the trial the documents or other things in their
+  possession, control or power relating to the matters in question that are listed in it. It is served personally at
+  least 10 days before the trial date, with attendance money paid or offered to the witness."
+- **Sources:**
+  - r. 18.03 (1) (unchanged sentence): "A party who requires the attendance of a person in Ontario as a witness at a
+    trial may serve the person with a summons to witness (Form 18A) requiring him or her to attend the trial at the time
+    and place or by the method stated in the summons."
+  - The form itself (page 2): "(Name of party) has requested the clerk to issue this summons."
+  - r. 18.03 (2): "The summons may also require the witness to produce at the trial the documents or other things in his
+    or her possession, control or power relating to the matters in question in the action that are specified in the
+    summons."
+  - r. 8.01 (7) (unchanged sentence): "A summons to witness (Form 18A) shall be served personally by the party who
+    requires the presence of the witness, or by the party's representative, at least 10 days before the trial date; at
+    the time of service, attendance money calculated in accordance with the regulations made under the Administration
+    of Justice Act shall be paid or tendered to the witness."
+
+### The reasons beside the blank boxes of 9B, 11A, 11B and 18A
+
+No new words. Every blank box reuses an existing reason from `FORM_BOX_WHY` (`claimNumberNotHeld`,
+`courtOfficeNotHeld`, `fillByHand`, `fillByHandIfItApplies`, `writtenOnTheDay`, `signedByHand`, `forTheCourtOffice`).

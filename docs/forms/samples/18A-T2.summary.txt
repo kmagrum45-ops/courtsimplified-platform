@@ -1,0 +1,15 @@
+small-claims/18A filled from story T2. Closest: T2, the person sued. defendant:trial-date-set lists Form 18A (r. 18.03 (1); served r. 8.01 (7)).
+
+Boxes: 20; filled 3; blank or missing 17.
+
+Filled:
+- "Plaintiff(s)": "TEST Grace Whitfield"
+- "Defendant(s)": "TEST Dana Ruiz"
+- "Name of party": "TEST Dana Ruiz"
+
+Blank, by reason:
+- The claim number is not held in the case record yet. Fill it in by hand. (2): "Claim Number, page 1", "Claim Number, page 2"
+- The court office is not held in the case record yet. Fill it in by hand. (3): "Name of Small Claims Court", "Small Claims Court Address", "Small Claims Court Phone number"
+- Fill in by hand. (7): "Name of witness", "Date (day and month)", "Year (yy)", "Time", "by videoconference", "in person", "Videoconference details or address of court location, as applicable"
+- Fill in by hand if it applies. (2): "Identify and describe particular documents and other things required", "Identify and describe particular documents and other things required (continued)"
+- For the court office. (3): "Date (day and month) - Signature of clerk", "Year (yy) - Signature of clerk", "Signature of clerk"

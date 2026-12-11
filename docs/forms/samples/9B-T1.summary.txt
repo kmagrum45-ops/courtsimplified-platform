@@ -1,0 +1,16 @@
+small-claims/9B filled from story T1. Closest: T1, the person suing. Its later steps list Form 9B (plaintiff:served-awaiting-defence, plaintiff:defence-period-expired-no-defence: noting the defendant in default, r. 11.01 (1) (a)).
+
+Boxes: 32; filled 3; blank or missing 29.
+
+Filled:
+- "form1[0].page1[0].body[0].Between[0].plaintiff[0]": "TEST Alex Moreau"
+- "form1[0].page1[0].body[0].Between[0].defendants[0]": "TEST Jordan Pell"
+- "form1[0].page1[0].body[0].Between[0].requestingParty[0]": "TEST Alex Moreau"
+
+Blank, by reason:
+- The claim number is not held in the case record yet. Fill it in by hand. (2): "form1[0].page1[0].body[0].sub[0].ClimeNumber[0].claimNumber[0]", "form1[0].page1[0].body[0].Page2[0].order[0].claimNumber[0]"
+- The court office is not held in the case record yet. Fill it in by hand. (4): "form1[0].page1[0].body[0].sub[0].Address[0].smallClaims[0]", "form1[0].page1[0].body[0].sub[0].Address[0].address[0].address1[0]", "form1[0].page1[0].body[0].sub[0].Address[0].phoneNumber[0]", "form1[0].page1[0].body[0].Between[0].nameOfsmallclaims[0]"
+- Fill in by hand. (9): "form1[0].page1[0].body[0].#subform[2].video[0]", "form1[0].page1[0].body[0].#subform[2].video[1]", "form1[0].page1[0].body[0].#subform[2].video[2]", "form1[0].page1[0].body[0].#subform[2].video[3]", "form1[0].page1[0].body[0].#subform[2].video[4]", "form1[0].page1[0].body[0].#subform[2].video[5]", "form1[0].page1[0].body[0].#subform[2].video[6]", "form1[0].page1[0].body[0].#subform[2].video[7]", "form1[0].page1[0].body[0].#subform[2].video[8]"
+- Fill in by hand if it applies. (11): "form1[0].page1[0].body[0].#subform[2].requestingParty[0]", "form1[0].page1[0].body[0].#subform[2].#subform[4].section[0]", "form1[0].page1[0].body[0].#subform[2].TextField1[0]", "form1[0].page1[0].body[0].#subform[2].year[0]", "form1[0].page1[0].body[0].#subform[2].TextField1[1]", "form1[0].page1[0].body[0].#subform[2].year[1]", "form1[0].page1[0].body[0].#subform[2].TextField1[2]", "form1[0].page1[0].body[0].#subform[2].year[2]", "form1[0].page1[0].body[0].#subform[2].requestingParty[1]", "form1[0].page1[0].body[0].Page2[0].order[0].video[0]", "form1[0].page1[0].body[0].Page2[0].order[0].Lines[0].Reason[0]"
+- Written by hand on the day you sign. (2): "form1[0].page1[0].body[0].Page2[0].signature[0].Day[0]", "form1[0].page1[0].body[0].Page2[0].signature[0].year[0]"
+- Signed by hand. (1): "form1[0].page1[0].body[0].Page2[0].signature[0].sig[0]"

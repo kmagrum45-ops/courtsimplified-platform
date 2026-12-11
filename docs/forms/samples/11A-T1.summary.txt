@@ -1,0 +1,14 @@
+small-claims/11A filled from story T1. Closest: T1, the person suing. plaintiff:defence-period-expired-no-defence lists Form 11A (r. 11.01 (3), when every defendant was served outside the court's territorial division).
+
+Boxes: 44; filled 2; blank or missing 42.
+
+Filled:
+- "Plaintiff(s)": "TEST Alex Moreau"
+- "Defendant(s)": "TEST Jordan Pell"
+
+Blank, by reason:
+- The claim number is not held in the case record yet. Fill it in by hand. (2): "Claim Number, page 1", "Claim Number, page 2"
+- The court office is not held in the case record yet. Fill it in by hand. (3): "Small Claims Court", "Small Claim's Court's Address", "Small Claim's Court's Phone number"
+- Fill in by hand. (8): "Full name", "Municipality & province", "plaintiff", "representative of the plaintiff(s)", "Name of plaintiff(s)", "where the event (cause of action) took place", "where the defendant lives or carries on business", "the court nearest to the place where the defendant lives or carries on business"
+- Written by hand on the day you sign. (23): "in person", "by video conference", "city, town, etc", "Name of city, town, etc", "County, Regional Municipality, etc", "Name of County, Regional Municipality, etc", "Date sworn", "deponent’s name", "city, town, etc (2)", "Name of city, town, etc (2)", "County, Regional Municipality, etc (2)", "Name of County, Regional Municipality, etc (2)", "Date sworn (2)", "deponent’s name (2)", "city, town, etc (3)", "Name of city, town, etc (3)", "County, Regional Municipality, etc (3)", "Name of County, Regional Municipality, etc (3)", "city, town, etc (4)", "Name of city, town, etc (4)", "County, Regional Municipality, etc (4)", "Name of County, Regional Municipality, etc (4)", "Date sworn (3)"
+- Signed by hand. (6): "Signature of Commissioner (or as may be)", "Signature of Deponent", "Signature of Commissioner (or as may be) (2)", "Signature of Deponent (2)", "Signature of Commissioner (or as may be) (3)", "Signature of Deponent (3)"
