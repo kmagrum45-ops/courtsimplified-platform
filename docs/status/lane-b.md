@@ -5,12 +5,86 @@ Lane B builds only the form maps and their explanations (owner's brief, 10 Dec 2
 
 ## Now
 
-- **Job:** step 1 report done (below); building Small Claims maps in the order people reach them: 13A, 15A, 15B, 9B,
-  11A, 11B, 18A, then the rest of group (a).
-- **Last PR:** none yet.
-- **Next:** PR 1 = 13A, 15A, 15B (maps, PDFs saved with sha256, samples, INDEX rows, wording drafts).
+- **Job:** building Small Claims maps in the order people reach them. Done: 13A, 15A, 15B. In CI: 9B, 11A, 11B, 18A.
+  Ready next: 14A, 14B, 14C, 14D. Then the rest of group (a): 1B, 1C, 11.2A, 11.3A, 20C, 20D, 20E, 20H, 20I, 20L,
+  20M, 20P, 20R. Then samples for the nine forms mapped before 10 Dec, then Family, then Civil.
+- **Last PR merged:** #729 (13A, 15A, 15B), merge commit `781f288078ac0504fe7d7fdc06e8fc310cccffcb`, 11 Dec 2026.
+- **In CI:** #730 (9B, 11A, 11B, 18A).
+- **Next:** 14A to 14D, committed on `forms/sc-14a-14d` (stacked on #730), opened when #730 merges.
+- **Waiting for the owner:** the wording drafts in `docs/forms/wording-needed.md` s. 12 (13A, 15A), s. 13 (11B, 18A)
+  and s. 14 (14A, 14B, 14C). Until each is approved, the library's text stays as it is.
 
 ---
+
+# Report 2: Forms 13A, 15A and 15B (PR #729, merged 11 Dec 2026)
+
+- **Forms:** Small Claims 13A (List of Proposed Witnesses), 15A (Notice of Motion and Supporting Affidavit), 15B
+  (Affidavit).
+- **PR:** #729, merge commit `781f288078ac0504fe7d7fdc06e8fc310cccffcb`. Every check green (typecheck-and-build, which
+  runs `test:form-maps`, browser-regression, Vercel).
+
+## Boxes filled and blank (sample counts)
+
+| Form | Sample | Boxes | Filled | Blank, and why |
+|---|---|---|---|---|
+| 13A | `docs/forms/samples/13A-T2.pdf` | 40 | 3: plaintiffs, defendants, "My name is" | 37. Claim number (2) and court office (3): not held. 28 witness and other-person boxes: by hand, needing `witnesses[]` and `personsWithKnowledge[]`. Date (2): on the day. Signature (1): by hand. Foot name and address (1): **missing**, because T2 gives no street address |
+| 15A | `docs/forms/samples/15A-T1.pdf` | 108 | 11: Plaintiff No. 1 and Defendant No. 1, and both Form 1A ticks (unticked) | 97. Claim number (5) and court office (3): not held. Street and postal codes: missing. Phone, email, representatives, second names: not given. Hearing (3), attending (6), which part (2), order (16): by hand. Deponent (4) and affidavit (2): by hand, sworn, never from the story. Attachments (2). Jurat (21): on the day. Signatures (6): by hand |
+| 15B | `docs/forms/samples/15B-T2.pdf` | 42 | 2: plaintiffs, defendants | 40. Claim number (3) and court office (3): not held. Who swears (4), why (1), facts (2): by hand, sworn. Jurat (21): on the day. Signatures (6): by hand |
+
+## Facts added to `docs/forms/facts-needed.md` (section (f))
+
+`witnesses[]`, `personsWithKnowledge[]`, `motion.hearing`, `motion.attending`, `motion.kind` / `motion.order`,
+`affidavit.deponent`, `affidavit.purpose`. Each is asked in the form's own words, with "I'm not sure" offered where it
+applies. The affidavit's facts are never collected: they are sworn evidence.
+
+## Wording waiting for the owner (`docs/forms/wording-needed.md` s. 12)
+
+**13A, draft:** "A list of the witnesses a party plans to call and of other people who know about the matters in
+dispute. The clerk sends a blank one to each party with the notice of settlement conference. Each party serves it on
+every other party and files it with the court at least 14 days before the date of the settlement conference."
+
+- r. 13.01 (2): "The clerk shall fix a time, date and place for the settlement conference and serve a notice of
+  settlement conference, together with a list of proposed witnesses (Form 13A), on the parties."
+- r. 13.03 (2): "At least 14 days before the date of the settlement conference, each party shall serve on every other
+  party and file with the court, ... (b) a list of proposed witnesses (Form 13A) and of other persons with knowledge of
+  the matters in dispute in the action."
+- The form's own page 2: "EACH PARTY MUST SERVE THIS LIST on all other parties and file it with the court at least
+  fourteen (14) days before the settlement conference [R. 13.03(2)(b)]."
+
+**15A, draft:** "The form used to bring a motion, combining the notice of motion and a supporting affidavit (sworn
+statement). The party bringing the motion gets a hearing date from the clerk before serving it. It is served on every
+party who has filed a claim and on any defendant who has not been noted in default at least seven days before the
+hearing date, and filed, with proof of service, at least three days before the hearing date. A motion made after
+judgment has been signed is served on all parties, including those noted in default. A plaintiff may also use it to
+ask for a motion in writing for an assessment of damages."
+
+- r. 15.01 (1): "A motion shall be made by a notice of motion and supporting affidavit (Form 15A)."
+- r. 15.01 (2): "The moving party shall obtain a hearing date from the clerk before serving the notice of motion and
+  supporting affidavit under subrule (3)."
+- r. 15.01 (3): "The notice of motion and supporting affidavit, (a) shall be served on every party who has filed a
+  claim and any defendant who has not been noted in default, at least seven days before the hearing date; and (b) shall
+  be filed, with proof of service, at least three days before the hearing date."
+- r. 15.01 (6): "A motion that is made after judgment has been signed shall be served on all parties, including those
+  who have been noted in default."
+- r. 11.03 (2) (a): "file a notice of motion and supporting affidavit (Form 15A) requesting a motion in writing for an
+  assessment of damages".
+
+**15B:** checked against r. 1.06 (5) and r. 15.01 (4). No change proposed.
+
+## Samples
+
+`docs/forms/samples/13A-T2.pdf`, `15A-T1.pdf`, `15B-T2.pdf`, with PNGs and summaries, listed in
+`docs/forms/samples/INDEX.md`.
+
+## Found, for others
+
+- With MuPDF set, the French check fails on 15A's "Year (yy)" ("œuvre" read back as "œuvr"), and on 18A in #730. The
+  map fills neither box. This is for the owner of `textFit.ts` (`facts-needed.md`).
+- On 9A and 15A, the "listed on attached Form 1A" tick points to a Form 1A that only the 7A card gives
+  (`FilledForm7A.tsx:16`). This is for the owner of the screens.
+
+---
+
 
 # Report 1: every Small Claims form in the catalogue (10 Dec 2026)
 
