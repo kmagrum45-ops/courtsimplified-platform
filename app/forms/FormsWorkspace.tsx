@@ -14,6 +14,7 @@ import Link from "next/link";
 import { loadOwnedCase } from "@/src/lib/case-system/loadCase";
 import { caseGuidanceReady, guidanceIsCurrent, guidanceNeedsUpdate } from "@/src/lib/case-system/intakeReview";
 import { stepFromRecordOnly } from "@/src/lib/case-system/flow/stepFromRecord";
+import { CONTINUE_QUESTIONS, QUESTIONS_NOT_FINISHED, QUESTIONS_NOT_FINISHED_HEADING } from "@/src/lib/case-system/copy/flowCopy";
 import { ownClaimOf } from "@/src/lib/case-system/results/scResults";
 
 /** The label practicalFor gives the own claim's form among the step's lead forms. */
@@ -882,7 +883,8 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
 
   const Frame = embedded ? "div" : "main";
   if (caseId && guidanceNeedsUpdate(masterResult, path, caseId)) return <Frame data-testid="forms-guidance-outdated" className="p-6"><h2>Your next steps were made before your latest answer</h2><p>Update them so the forms guidance includes it; nothing needs to be confirmed again. Your existing documents remain saved.</p><Link href={`/builder?path=${path}&caseId=${encodeURIComponent(caseId)}`}>Update my next steps</Link>{" · "}<Link href="/forms">General official forms catalogue</Link></Frame>;
-  if (caseId && !caseGuidanceReady(masterResult, path, caseId)) return <Frame data-testid="forms-intake-gate" className="p-6"><h2>Confirm your initial information before receiving case-specific forms guidance</h2><p>Your existing documents remain saved.</p><Link href={`/builder?path=${path}&caseId=${encodeURIComponent(caseId)}`}>Continue intake and review</Link>{" · "}<Link href="/forms">General official forms catalogue</Link></Frame>;
+  // Small Claims has no review to confirm (round 0.3, 10 Dec 2026): not confirmed means page 1 is not finished, said as the case pages say it.
+  if (caseId && !caseGuidanceReady(masterResult, path, caseId)) return <Frame data-testid="forms-intake-gate" className="p-6">{stepFromRecordOnly(path) ? <><h2>{QUESTIONS_NOT_FINISHED_HEADING}</h2><p>{QUESTIONS_NOT_FINISHED} Your existing documents remain saved.</p><Link href={`/builder?path=${path}&caseId=${encodeURIComponent(caseId)}`}>{CONTINUE_QUESTIONS}</Link></> : <><h2>Confirm your initial information before receiving case-specific forms guidance</h2><p>Your existing documents remain saved.</p><Link href={`/builder?path=${path}&caseId=${encodeURIComponent(caseId)}`}>Continue intake and review</Link></>}{" · "}<Link href="/forms">General official forms catalogue</Link></Frame>;
 
   return (
     <Frame className={embedded ? "text-[#16302b]" : "min-h-screen bg-[#f8faf8] px-6 py-10 text-[#16302b]"}>

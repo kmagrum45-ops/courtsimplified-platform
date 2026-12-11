@@ -33,7 +33,7 @@
     },
     {
       "file": "app/dashboard/page.tsx",
-      "reads": 13,
+      "reads": 8,
       "reason": "sweep A2: the dashboard selects columns of the analysis copy and rebuilds a partial master_result; since 9 Nov (Chrome check of #545) it reads the saved case title (master_result->>caseTitle, written by factRecord.ts applyFactWrites) instead of master_result->intakeData->otherParty"
     },
     {

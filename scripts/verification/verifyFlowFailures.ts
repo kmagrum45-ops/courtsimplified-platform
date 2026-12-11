@@ -286,9 +286,12 @@ async function main() {
       check(`FS4a failed save: each of the store's ${messages.length} "not saved" notices reaches a signed-in person in plain words (no "intake", says try again)`, unplain.length === 0, unplain.map((message) => `"${message}" -> "${failureWords!(message, true)}"`).join("\n      "));
     }
     // Page 1 shows a refused Confirm's error itself ("Show me my case", CaseQuestions.tsx; two pages, 1 Dec 2026, it was the
-    // Review step), and page 2 a refused re-confirm (CaseTogether.tsx): each through the plain-words rule.
+    // Review step), and page 2 any save it reports (CaseTogether.tsx): each through the plain-words rule. Asserted of every
+    // save-failure alert the two pages have (each SAVE_FAILED( holds failureWords(), and at least one exists), never of a
+    // count: page 2's re-confirm, one of them, was deleted with the old stamp (round 0.3, 10 Dec 2026).
     const review = readFileSync(path.join(ROOT, "app/builder/_flow/CaseQuestions.tsx"), "utf8") + readFileSync(path.join(ROOT, "app/builder/_flow/CaseTogether.tsx"), "utf8");
-    const rawError = /\b(?:setError|onError)\((?:SAVE_FAILED\()?problem instanceof Error \? problem\.message/.test(review) || (review.match(/failureWords\(/g) ?? []).length < 2;
+    const saveFailedCalls = review.split("SAVE_FAILED(").slice(1);
+    const rawError = /\b(?:setError|onError)\((?:SAVE_FAILED\()?problem instanceof Error \? problem\.message/.test(review) || saveFailedCalls.length === 0 || saveFailedCalls.some((call) => !call.trimStart().startsWith("failureWords("));
     check("FS4b failed save (static, source read): the Review step's alert puts a save failure through the plain-words rule, not the store's raw error", !rawError, "app/builder/_flow/CaseQuestions.tsx confirm(): setError(problem.message) shows e.g. \"Your intake could not be saved. Your pending text remains in this tab. Please retry before continuing.\" or \"Review was not saved. Please retry.\" as thrown");
   }
 

@@ -6,7 +6,7 @@ import { storyReadOf } from "../../src/lib/case-system/flow/storyStated";
 import type { CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { markReviewNeeded } from "./reviewNeeded";
 import { blockedMessage, flushOpenEdits } from "./openEdits";
-import { applyFactRevisions, factsRevision, guidanceIsCurrent, inputRevision, reconcileReview, materialInitialFacts, reviewPhase, transitionReview } from "../../src/lib/case-system/intakeReview";
+import { applyFactRevisions, factsRevision, guidanceIsCurrent, inputRevision, intakeIsConfirmed, reconcileReview, materialInitialFacts, reviewPhase, transitionReview } from "../../src/lib/case-system/intakeReview";
 import { IntakeRequest } from "./intakeRequest";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { resetIntakeInBrowser } from "../../src/lib/case-system/storage/resetIntake";
@@ -99,6 +99,22 @@ export function useIntakeReviewView() {
   return useSyncExternalStore(recovery?.subscribe ?? (() => () => {}), recovery?.getReview ?? (() => null), () => null);
 }
 
+/**
+ * Whether the information is confirmed, from the one owner (intakeReview.ts intakeIsConfirmed) with this tab's review view and
+ * saved case: every screen reads this, never the old stamp (round 0.3, 10 Dec 2026). `confirmedNow` is the same read inside a
+ * handler, after a flush.
+ */
+export function confirmedNow(recovery: Pick<Recovery, "getReview" | "getSavedMaster"> | null): boolean {
+  if (!recovery) return false;
+  const view = recovery.getReview();
+  return intakeIsConfirmed(view.workflowStatus, view.checkpoint, recovery.getSavedMaster() ?? undefined);
+}
+export function useIntakeConfirmed(): boolean {
+  const recovery = useIntakeRecovery();
+  const view = useIntakeReviewView();
+  return Boolean(view && recovery && intakeIsConfirmed(view.workflowStatus, view.checkpoint, recovery.getSavedMaster() ?? undefined));
+}
+
 /** Initial questions can run; full analysis must wait for the explicit review action. */
 /** `from`: the route whose Continue was pressed, so "needs confirming" shows beside it (L26). */
 export function usePrepareCaseGuidance() {
@@ -112,7 +128,7 @@ export function usePrepareCaseGuidance() {
       document.querySelector('[data-testid="intake-review"]')?.scrollIntoView({ behavior: "auto", block: "start" });
       return false;
     }
-    if (reviewPhase(view.workflowStatus, view.checkpoint) !== "user-confirmed") {
+    if (!confirmedNow(recovery)) {
       await recovery.transition("review", inputRevision(view.checkpoint));
       // Said beside the button just pressed, with a link up to the panel, rather than
       // jumping the page there with no word why (L26, #465 re-test D).

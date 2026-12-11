@@ -42,6 +42,14 @@
  *      steps are outdated; an answer that WAS confirmed, typed over key by key, still
  *      cancels it. Compared with the facts as confirmed (confirmedAnswerChanged, the
  *      marks recorded by transitionReview), never with the last key press.
+ *   8. ONE CONFIRMATION READ (site owner, 10 Dec 2026, round 0.3: "every gate reads it;
+ *      delete the old one and anything only it uses"): no file in app/ or src/ compares
+ *      reviewPhase(...) with "user-confirmed" except the stamp's own owner and save
+ *      (intakeReview.ts, intakeCheckpoint.ts). Every screen reads intakeIsConfirmed, through
+ *      IntakeRecovery.tsx useIntakeConfirmed or with the review view; page 2's
+ *      useKeepConfirmed, which re-ran review and confirm after every Small Claims edit only
+ *      to keep the old stamp true, is gone. (test:intake-guidance-gate checks that the
+ *      browser's read and the server's agree on a change after Confirm.)
  *
  * What failure this catches: the browser and server drifting apart again, so a
  * confirmation the server keeps is dropped in the tab (or the reverse), a changed
@@ -52,7 +60,7 @@
  * Run: npm run test:confirmation-rule
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { inputRevision, applyFactRevisions, existingFactChanged, factsRevision, guidanceIsCurrent, guidanceNeedsUpdate, remainingEssentialQuestions, renewsInputRevision, reviewPhase, transitionReview } from "../../src/lib/case-system/intakeReview";
 import { withConfirmedGuidance } from "../../src/lib/security/intakeGuidanceGate";
@@ -280,6 +288,27 @@ async function main() {
     assert.match(builder, /guidanceFactsRevision: analysisFactsRevision\.current/, "the builder does not record which facts its guidance was made from");
     assert.match(builder, /resultsVisible = [^;]*analysisFactsRevision\.current === factsRevision\(/, "the builder shows results made from older facts");
     assert.match(builder, /sameInitialInformation = [^;]*guidanceFactsRevision\(existingMasterResult\) === analysisFactsRevision\.current/, "the builder keeps the stage and reading made without the latest answer");
+  });
+
+  await check("every screen reads the one confirmation; the old stamp is read only by its owner and its save (round 0.3)", () => {
+    // Any use of the stamp's value as a string, however it is compared (===, a switch case, includes); words in a comment
+    // without quotes are not one.
+    const stampRead = /["'`]user-confirmed["'`]/;
+    assert(stampRead.test(`const ok = reviewPhase(view.workflowStatus, view.checkpoint) === "user-confirmed";`) && stampRead.test(`if ("user-confirmed" !== phase) return;`) && stampRead.test(`case 'user-confirmed':`) && stampRead.test("[`user-confirmed`].includes(phase)"), "the pattern misses a read of the stamp");
+    assert(!stampRead.test(" * the user-confirmed claim type"), "the pattern catches a comment");
+    const owners = new Set(["src/lib/case-system/intakeReview.ts", "src/lib/case-system/intakeCheckpoint.ts"]);
+    const files = ["app", "src"].flatMap((root) => (readdirSync(root, { recursive: true }) as string[]).map((file) => `${root}/${file.split("\\").join("/")}`)).filter((file) => /\.tsx?$/.test(file));
+    assert(files.length > 500, `only ${files.length} files read`);
+    const readers = files.filter((file) => !owners.has(file)).flatMap((file) => readFileSync(file, "utf8").split("\n").flatMap((line, at) => stampRead.test(line) ? [`${file}:${at + 1}`] : []));
+    assert.deepEqual(readers, [], `these read the old stamp, not intakeIsConfirmed: ${readers.join(", ")}`);
+    const recovery = readFileSync("app/_components/IntakeRecovery.tsx", "utf8");
+    assert.match(recovery, /export function useIntakeConfirmed\(\)[^]*?intakeIsConfirmed\(/, "the browser has no one hook reading intakeIsConfirmed");
+    // A confirmation is made only where the person makes it: page 1's "Show my case" (Small Claims) and the review's Confirm
+    // (Civil, Family). Page 2's useKeepConfirmed, which confirmed again by itself after an edit, is the kind this refuses.
+    const confirmers = files.filter((file) => /transition\(\s*["'`]confirm["'`]|\bact\(\s*["'`]confirm["'`]\)|useKeepConfirmed\(/.test(readFileSync(file, "utf8")));
+    const pressedThere = new Set(["app/_components/IntakeReviewPanel.tsx", "app/builder/_flow/CaseQuestions.tsx"]);
+    assert(confirmers.length > 0, "no confirmation found anywhere: the pattern no longer matches how one is made");
+    assert.deepEqual(confirmers.filter((file) => !pressedThere.has(file)), [], "a confirmation is made somewhere the person does not press Confirm");
   });
 
   if (failures) { console.error(`\n${failures} check(s) failed.`); process.exit(1); }

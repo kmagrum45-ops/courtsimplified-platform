@@ -8,7 +8,7 @@ import { afterPointer } from "./afterPointer";
 import { usePathname } from "next/navigation";
 import MunicipalNoticeFirst from "../builder/_components/MunicipalNoticeFirst";
 import { municipalNoticeFirst } from "../../src/lib/content-library/municipalNoticeFirst";
-import { useIntakeRecovery } from "./IntakeRecovery";
+import { useIntakeConfirmed, useIntakeRecovery } from "./IntakeRecovery";
 import { writeAnswer } from "./caseWrite";
 import { loadNoticeStatus, noticeOutstandingNow, useNoticeOutstanding } from "./noticeStatus";
 import { familyTimelineValues, withServedDate } from "../builder/_components/guidedFields";
@@ -171,6 +171,8 @@ export default function IntakeReviewPanel() {
   const [startAsked] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("next") === "start");
   const startedOnce = useRef(false);
   const startPhase = view ? reviewPhase(view.workflowStatus, view.checkpoint) : null;
+  // Confirmed or not: the one confirmation (intakeReview.ts intakeIsConfirmed), never the stamp alone (round 0.3).
+  const confirmed = useIntakeConfirmed();
   const startOutdated = view ? storyAnswersOutdated(view.checkpoint) : true;
   // Asked from the case page but the next step cannot start here (rule 7, site owner 6 Nov): said at the top of the
   // review, in place of doing nothing. "confirm": an answer changed since the case page drew its link (another tab, the
@@ -180,7 +182,7 @@ export default function IntakeReviewPanel() {
     if (!startAsked || startedOnce.current || !recovery || !view || pathname !== "/builder" || !startPhase || busy || working) return;
     // The saved case is read first: a case named in the address is judged on its own saved state, never on the empty start.
     if (recovery.getCaseId() && !recovery.getSavedMaster()) return;
-    if (startPhase !== "user-confirmed" || startOutdated) {
+    if (!confirmed || startOutdated) {
       startedOnce.current = true;
       const url = new URL(window.location.href);
       url.searchParams.delete("next");
@@ -197,7 +199,7 @@ export default function IntakeReviewPanel() {
     if (holdForNotice()) return;
     nextStepPressed();
     setWaiting(!recovery.continueToGuidance());
-  }, [startAsked, recovery, view, pathname, startPhase, startOutdated, busy, working]);
+  }, [startAsked, recovery, view, pathname, startPhase, confirmed, startOutdated, busy, working]);
   // "Show my next step" pressed while the review is still saving (Confirm's save ends a moment after the button
   // shows): kept, the button says "Saving…", and it runs when the save ends. A click is never ignored (rule 7;
   // founder's Chrome check of #544, step 13: the first click right after Confirm did nothing).
@@ -213,10 +215,10 @@ export default function IntakeReviewPanel() {
     };
   }, [recovery]);
   useEffect(() => {
-    if (!nextQueued || busy || startPhase !== "user-confirmed") return;
+    if (!nextQueued || busy || !confirmed) return;
     setNextQueued(false);
     pressNext.current();
-  }, [nextQueued, busy, startPhase]);
+  }, [nextQueued, busy, confirmed]);
   // "Review or correct initial information" pressed while the review is still saving: kept, and the review opens
   // when the save ends (rule 7; it was drawn disabled with no word why, and a click right after Confirm did nothing).
   const [viewQueued, setViewQueued] = useState(false);
@@ -238,13 +240,13 @@ export default function IntakeReviewPanel() {
     url.searchParams.delete("review");
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
     const toPanel = () => window.setTimeout(() => document.querySelector<HTMLElement>('[data-testid="intake-review"]')?.scrollIntoView({ behavior: "auto", block: "start" }), 50);
-    if (startPhase === "user-confirmed") { setViewing(true); toPanel(); return; }
+    if (confirmed) { setViewing(true); toPanel(); return; }
     if (startPhase === "reviewing" || !canReview(view.checkpoint)) { toPanel(); return; }
     setBusy(true); setError("");
     void recovery.transition("review", inputRevision(view.checkpoint))
       .catch((failure) => setError(failure instanceof Error ? failure.message : "Your review could not be opened. Please retry."))
       .finally(() => { setBusy(false); toPanel(); });
-  }, [reviewAsked, recovery, view, pathname, startPhase, busy]);
+  }, [reviewAsked, recovery, view, pathname, startPhase, confirmed, busy]);
   // A review action's error ends when the review moves on: "Retry saving intake" finished the Confirm whose save
   // answered an error (Chrome check of #544 on a8c8cf57, 7 Nov, step 19), or the person changed an answer.
   useEffect(() => { setError(""); }, [startPhase]);
@@ -312,7 +314,7 @@ export default function IntakeReviewPanel() {
   const story = storyOf(checkpoint.sections);
   const city = locationOf(checkpoint.sections)?.city ?? "";
   const legacy = workflowStatus.intakeCompleted === true && !workflowStatus.intakeReview;
-  const showEntries = phase === "reviewing" || (phase === "user-confirmed" && viewing);
+  const showEntries = phase === "reviewing" || (confirmed && viewing);
   // The guided questions read an earlier story: no next step from them, on any route.
   // Answers based on an earlier version of the story, in any area (storyBasis.ts).
   const questionsOutdated = storyAnswersOutdated(checkpoint);
@@ -489,15 +491,15 @@ export default function IntakeReviewPanel() {
   const needs = continueNeeds(checkpoint, workflowStatus, savedMaster ?? undefined);
   // scroll-mt-28: a scroll to the panel stops below the 77px sticky header, not under it (L46).
   return <section className="mx-auto my-4 max-w-6xl scroll-mt-28 rounded-2xl border border-[#d8e6df] bg-white p-6" data-testid="intake-review" data-phase={phase}>
-    <h2 className="text-xl font-bold">{phase === "user-confirmed" ? "Initial intake confirmed" : phase === "reviewing" ? (offersLeft > 0 ? "Review your initial case information" : "Here is what we have") : "Your initial case information"}</h2>
-    {startBlocked === "confirm" && phase !== "user-confirmed" ? <p data-testid="next-start-blocked" role="alert" className="mt-3 text-sm font-semibold text-[#8a4b12]">Your next step was not shown yet: an answer changed since you last continued. Look over the summary below and press Continue, then choose &quot;Show my next step&quot;.</p> : null}
+    <h2 className="text-xl font-bold">{confirmed ? "Initial intake confirmed" : phase === "reviewing" ? (offersLeft > 0 ? "Review your initial case information" : "Here is what we have") : "Your initial case information"}</h2>
+    {startBlocked === "confirm" && !confirmed ? <p data-testid="next-start-blocked" role="alert" className="mt-3 text-sm font-semibold text-[#8a4b12]">Your next step was not shown yet: an answer changed since you last continued. Look over the summary below and press Continue, then choose &quot;Show my next step&quot;.</p> : null}
     {startBlocked === "story" && questionsOutdated ? <p data-testid="next-start-blocked" role="alert" className="mt-3 text-sm font-semibold text-[#8a4b12]">Your next step was not shown yet: your story has changed since the questions read it. Start the questions again first, so your next step comes from what you have now.</p> : null}
     {checkpoint.courtPath !== "family" && municipalNoticeFirst(story, { city }) && <aside aria-label="Urgent procedural warning" className="my-4"><h3 className="font-bold">Urgent procedural warning — check this while completing intake</h3><MunicipalNoticeFirst story={story} city={city} /></aside>}
     {legacy && <p>This case was completed before explicit review was introduced. There is no recorded confirmation under the new review process.</p>}
     <p>Initial questions establish your situation, side, what has happened, relevant dates and what you want. Evidence details and additional research are optional later work.</p>
     <p>You can stop initial questioning and review once your city and situation are recorded. Details you do not know can stay unknown; {phase === "reviewing" ? "continuing" : "confirmation"} does not supply missing facts.</p>
     {showEntries && <>
-      <p>{phase === "user-confirmed" ? "This is what you confirmed. Changing anything here means confirming again." : "Edit the information below, or return to the intake controls to change choices. Empty answers remain unknown."}</p>
+      <p>{confirmed ? "This is what you confirmed. Changing anything here means confirming again." : "Edit the information below, or return to the intake controls to change choices. Empty answers remain unknown."}</p>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         {entries.map(entry => { const changed = changedFact(entry.field); const held = changed ? changed[1] : heldSlot(entry); const notYet = changed || held ? undefined : notYetFact(entry); const heldFact = changed ? changed[0] : held ? slotsOfQuestion(entry.field).find(fact => caseFile[fact] === held) : undefined;
           // A box the form (or the one-at-a-time questions) already showed and the person left empty is listed once, "Not filled
@@ -618,14 +620,14 @@ export default function IntakeReviewPanel() {
     {phase === "collecting" && changedAfterConfirm(workflowStatus, checkpoint) ? <p data-testid="intake-confirm-again" role="status" className="mt-4 text-sm font-semibold text-[#8a4b12]">You changed an answer, so please review and confirm again.</p> : null}
     {phase === "collecting" && <button data-testid="intake-start-review" type="button" disabled={busy || !canReview(checkpoint)} onClick={() => void act("review")} className="mt-4 rounded bg-[#2f7d67] px-4 py-2 text-white disabled:opacity-50">Stop initial questions and review</button>}
     {/* A change, confirmed by the same press that saved it: said here, from the saved record (Chrome pass 3 on #550, CA-1). */}
-    {phase === "user-confirmed" && changeJustConfirmed(workflowStatus, checkpoint) ? <p data-testid="intake-change-confirmed" role="status" className="mt-4 text-sm font-semibold text-[#8a4b12]">You changed an answer. Here is what we have now.</p> : null}
-    {phase === "user-confirmed" && !viewing && <><p>Your initial information is confirmed. Choose &quot;Show my next step&quot; to see it, with its form and deadline. Further evidence and research questions are optional. Changing initial facts requires a new review.</p><button data-testid="intake-continue-guidance" type="button" disabled={questionsOutdated || working || nextQueued} onClick={() => { if (busy) { setNextQueued(true); return; } pressNext.current(); }} className="mt-4 rounded bg-[#2f7d67] px-4 py-2 text-white disabled:opacity-50">{heldForNotice ? "Finish the step shown below first" : working ? "Working out your next step…" : busy || nextQueued ? "Saving…" : "Show my next step"}</button>{" "}<button data-testid="intake-view-review" type="button" disabled={viewQueued} onClick={() => { if (busy) { setViewQueued(true); return; } setViewing(true); }}>{viewQueued ? "Saving…" : "Review or correct initial information"}</button>
+    {confirmed && changeJustConfirmed(workflowStatus, checkpoint) ? <p data-testid="intake-change-confirmed" role="status" className="mt-4 text-sm font-semibold text-[#8a4b12]">You changed an answer. Here is what we have now.</p> : null}
+    {confirmed && !viewing && <><p>Your initial information is confirmed. Choose &quot;Show my next step&quot; to see it, with its form and deadline. Further evidence and research questions are optional. Changing initial facts requires a new review.</p><button data-testid="intake-continue-guidance" type="button" disabled={questionsOutdated || working || nextQueued} onClick={() => { if (busy) { setNextQueued(true); return; } pressNext.current(); }} className="mt-4 rounded bg-[#2f7d67] px-4 py-2 text-white disabled:opacity-50">{heldForNotice ? "Finish the step shown below first" : working ? "Working out your next step…" : busy || nextQueued ? "Saving…" : "Show my next step"}</button>{" "}<button data-testid="intake-view-review" type="button" disabled={viewQueued} onClick={() => { if (busy) { setViewQueued(true); return; } setViewing(true); }}>{viewQueued ? "Saving…" : "Review or correct initial information"}</button>
       {/* A guest: the next step needs an account (the safety check runs first). Said here, under the button pressed,
           not only at the foot of the form (Chrome check of #542, 3 Nov, B1: the button seemed to do nothing). */}
       <NextStepStatus />
       <StoryChangedNotice where="button" /></>}
     {/* Not while the next step is being worked out: its progress line says so (Chrome check of #544 on 9b960f7, F13). */}
-    {waiting && !working && !workBegan && phase === "user-confirmed" && <p data-testid="intake-continue-waiting" role="status" className="mt-2 text-sm">Finish the step shown below first; your next step will then appear.</p>}
+    {waiting && !working && !workBegan && confirmed && <p data-testid="intake-continue-waiting" role="status" className="mt-2 text-sm">Finish the step shown below first; your next step will then appear.</p>}
     {error && <p role="alert">{error}</p>}
     <WorkingNote working={busy}>Saving your review…</WorkingNote>
   </section>;

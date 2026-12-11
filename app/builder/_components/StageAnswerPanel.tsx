@@ -1722,7 +1722,7 @@ export default function StageAnswerPanel({
   const [keptFromStory, setKeptFromStory] = useState<Record<string, string>>({});
   // The dates the deadline is counted from that came from the story, not from the person (B6): kept from it on this page,
   // or the story's own date unchanged. The card then says "Based on the date in your story".
-  const storyDateIds =(sent: Record<string, string>) => Object.keys(sent).filter((qid) => Boolean(keptFromStory[qid]) || (Boolean(storyDates[qid]) && storyDates[qid].value === sent[qid]));
+  const storyDateIds = (sent: Record<string, string>) => Object.keys(sent).filter((qid) => Boolean(keptFromStory[qid]) || (Boolean(storyDates[qid]) && storyDates[qid].value === sent[qid]));
   /** The person chooses a step: from "Where is your case?", or the card's "Open this step" (whenTimeRunsOut). */
   function chooseStep(id: string) {
     setStageId(id);

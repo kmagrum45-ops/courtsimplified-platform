@@ -1,9 +1,9 @@
 "use client";
-import { useIntakeRecovery, useIntakeReviewView, useSituation } from "../../_components/IntakeRecovery";
+import { useIntakeConfirmed, useIntakeRecovery, useIntakeReviewView, useSituation } from "../../_components/IntakeRecovery";
 import { offerForQuestion } from "../../../src/lib/case-system/caseFile/offerChoice";
 import { sideOf } from "../../../src/lib/case-system/situation/situation";
 import { personWordsOnly } from "../../../src/lib/case-system/personWords";
-import { reviewPhase, statedInStory } from "../../../src/lib/case-system/intakeReview";
+import { statedInStory } from "../../../src/lib/case-system/intakeReview";
 import { askedQuestionsOf, caseFileOf, heldLocation } from "../../../src/lib/case-system/caseFile/caseFile";
 import { withCaseFileAnswers } from "../../../src/lib/case-system/caseFile/triageFromCaseFile";
 
@@ -129,7 +129,7 @@ export { existingFamilyOrder };
 export default function FamilyStatusTriage({ state, onChange, homeCity = "", story = "" }: Props) {
   const review = useIntakeReviewView();
   const [situation] = useSituation();
-  const confirmed = Boolean(review && reviewPhase(review.workflowStatus, review.checkpoint) === "user-confirmed");
+  const confirmed = useIntakeConfirmed();
   const [showWhy, setShowWhy] = useState(false);
   // While the story's own answer is offered ("No children", "you were married to each other"), only the offer is shown:
   // never the question beside it (C9, Chrome check of #560, 4a and 4b). After "No, that's not right" the question is asked.

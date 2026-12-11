@@ -12,10 +12,10 @@
  * story, not yet confirmed" with its quote (a worked-out date "worked out from"), each with Change; one "Yes, this is
  * right" below them all makes them the person's answers (it clears builder.storyHeld). Until then none fills a form box
  * or counts a deadline (caseFile.ts confirmedOnly). A value the person typed or confirmed is never overwritten.
- * An edit here keeps the case confirmed: the person is changing their own confirmed case on its own page, so once the edit
- * is saved and nothing Confirm needs is open, the review and confirm transitions run again (otherwise the case page would
- * send them to a review that no longer exists). A save that fails says what failed. Layout only: what to show comes from
- * the record.
+ * An edit here keeps the case confirmed: the one confirmation (intakeReview.ts intakeIsConfirmed) reads a Small Claims case
+ * changed after page 1 as confirmed while page 1 stays finished, so nothing is re-run here (the old re-stamp,
+ * useKeepConfirmed, was deleted with round 0.3's leftovers, 10 Dec 2026). A save that fails says what failed. Layout only:
+ * what to show comes from the record.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFlowRecord } from "./useFlowRecord";
@@ -24,7 +24,7 @@ import FilledForm7A from "../../_components/FilledForm7A";
 import FilledForm from "../../_components/FilledForm";
 import OtherPartySuggestion, { useOtherPartySuggestion } from "../../_components/OtherPartySuggestion";
 import { holdOpenEdit, saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
-import { failureWords, useIntakeReviewView } from "../../_components/IntakeRecovery";
+import { useIntakeConfirmed } from "../../_components/IntakeRecovery";
 import { writeAnswer } from "../../_components/caseWrite";
 import { askedQuestionsOf } from "../../../src/lib/case-system/caseFile/caseFile";
 import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
@@ -34,14 +34,13 @@ import { formContextOfFile } from "../../../src/lib/case-system/forms/formContex
 import { FORM_9A } from "../../../src/lib/case-system/forms/maps/form9A";
 import { FORM_10A } from "../../../src/lib/case-system/forms/maps/form10A";
 import { evidenceForRecord, flowFormsOfStep, ownClaimOf } from "../../../src/lib/case-system/results/scResults";
-import { inputRevision, remainingEssentialQuestions, reviewPhase } from "../../../src/lib/case-system/intakeReview";
 import { reviewLines } from "../../../src/lib/case-system/flow/reviewLines";
 import { togetherBySentence } from "../../../src/lib/case-system/flow/oncePerScreen";
 import { extraAnswerId, type STATED_EXTRAS } from "../../../src/lib/case-system/flow/storyStated";
 import { pageOneHref, questionOfFormFact } from "../../../src/lib/case-system/flow/pageAddress";
 import {
   BACK_TO_PAGE_ONE, EVIDENCE_GENERAL, FORM_SUMMARY, EVIDENCE_HEADING, FORM_NEEDS_REVIEW, LABELS_TOGETHER, NOT_KNOWN_YET, REVIEW_CHANGE, REVIEW_CHANGE_SAVE,
-  SAVE_FAILED, STORY_CONFIRM_ASK, STORY_CONFIRM_YES, STORY_CONFIRMED, TOGETHER_HEADINGS, TOGETHER_INTRO, TOGETHER_NOT_CONFIRMED,
+  STORY_CONFIRM_ASK, STORY_CONFIRM_YES, STORY_CONFIRMED, TOGETHER_HEADINGS, TOGETHER_INTRO, TOGETHER_NOT_CONFIRMED,
 } from "../../../src/lib/case-system/copy/flowCopy";
 import { storyNotesForPage } from "../../../src/lib/case-system/flow/storyNotes";
 
@@ -75,35 +74,6 @@ function WordsChange({ answerId, label, current, testId }: { answerId: string; l
   );
 }
 
-/** Runs the review and confirm transitions again after an edit on page 2, once nothing Confirm needs is open. */
-function useKeepConfirmed(onError: (message: string) => void) {
-  const { recovery } = useFlowRecord();
-  const view = useIntakeReviewView();
-  const intakeReview = objectOf(view?.workflowStatus.intakeReview) as Record<string, unknown>;
-  const phase = view ? reviewPhase(view.workflowStatus, view.checkpoint) : null;
-  const changed = intakeReview.changedAfterConfirm === true;
-  const open = view && recovery ? remainingEssentialQuestions(view.checkpoint, recovery.getSavedMaster() ?? undefined).length : 1;
-  const revision = view ? inputRevision(view.checkpoint) : "";
-  useEffect(() => {
-    if (!recovery || phase === "user-confirmed" || !changed || open) return;
-    const timer = setTimeout(() => {
-      if (!saveOpenEditsBeforeConfirm(() => undefined)) return;
-      void (async () => {
-        try {
-          await recovery.flush();
-          const now = inputRevision(recovery.getReview().checkpoint);
-          await recovery.transition("review", now);
-          await recovery.transition("confirm", now);
-        } catch (problem) {
-          onError(SAVE_FAILED(failureWords(problem instanceof Error ? problem.message : String(problem), Boolean(recovery.ownerId))));
-        }
-      })();
-    }, 800);
-    return () => clearTimeout(timer);
-  }, [recovery, phase, changed, open, revision, onError]);
-  return { confirmedOnce: phase === "user-confirmed" || changed };
-}
-
 /** Page 2's heading: the page opens at its top with the heading focused (site owner, 26 Nov 2026, change 6). */
 export function TogetherHeading({ children }: { children: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
@@ -118,7 +88,7 @@ export function TogetherHeading({ children }: { children: string }) {
 export function WhatWeHave() {
   const { record, recovery } = useFlowRecord();
   const [error, setError] = useState("");
-  const { confirmedOnce } = useKeepConfirmed(setError);
+  const confirmedOnce = useIntakeConfirmed();
   const at = { caseId: recovery?.getCaseId() ?? null, flowId: recovery?.flowId ?? null };
   // The story's name while none is confirmed (site owner, 8 Dec 2026, decision 2): the same suggestion as the case page and the Forms page.
   const suggested = useOtherPartySuggestion(record);
@@ -126,13 +96,13 @@ export function WhatWeHave() {
   // The claim against the person is listed below its own way (claimsOf); held from the story, it waits for the same "Yes".
   const againstPending = record?.storyPendingAnswers?.[extraAnswerId("claimAgainst")];
   const waiting = lines.some((line) => line.pending) || Boolean(againstPending && claimsOf(record).against);
-  const [confirmedNow, setConfirmedNow] = useState(false);
+  const [storyConfirmedNow, setStoryConfirmedNow] = useState(false);
   // The one "Yes, this is right": every fact read from the story becomes the person's answer (the marks cleared; the values
   // already held stay as they are). An edit still open is saved first, so its new value is the one confirmed.
   const confirmStory = () => {
     if (!recovery || !saveOpenEditsBeforeConfirm(setError)) return;
     writeAnswer(recovery, "builder", "storyHeld", {});
-    setConfirmedNow(true);
+    setStoryConfirmedNow(true);
   };
   // This page's story notes: each sentence of the story quoted once, in the order the lines are shown (flow/storyNotes.ts).
   const notes = storyNotesForPage();
@@ -194,7 +164,7 @@ export function WhatWeHave() {
           <p className="text-sm text-[#7a4b12]">{STORY_CONFIRM_ASK}</p>
           <button type="button" data-testid="story-confirm-yes" onClick={confirmStory} className="mt-2 rounded-xl bg-[#2f7d67] px-4 py-2 text-sm font-semibold text-white">{STORY_CONFIRM_YES}</button>
         </div>
-      ) : confirmedNow ? <p role="status" data-testid="story-confirmed" className="mt-3 text-sm text-[#2f7d67]">{STORY_CONFIRMED}</p> : null}
+      ) : storyConfirmedNow ? <p role="status" data-testid="story-confirmed" className="mt-3 text-sm text-[#2f7d67]">{STORY_CONFIRMED}</p> : null}
       {error ? <p role="alert" data-testid="together-save-error" className="mt-2 text-sm text-red-800">{error}</p> : null}
     </section>
   );

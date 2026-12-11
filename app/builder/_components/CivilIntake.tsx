@@ -671,18 +671,18 @@ export default function CivilIntake({ onComplete, caseId, location, initialStory
   const restoredSourced = useRef(recovery?.read("sourced", "state") !== undefined);
   const sourced = useSourcedQuestions("civil", earlierSourcedAnswers ?? NO_EARLIER_ANSWERS);
   const startSourced = sourced.start;
-
-  /** "Save story" in the story editor (StoryEditor, L42): never called with an empty story. */
-  function saveStoryDraft(draft: string) {
-    if (draft !== input.facts) updateField("facts", draft);
-    void sourced.start(draft, input.yourRole || undefined);
-  }
   useEffect(() => {
     if (restoredSourced.current) return;
     void startSourced(input.facts, input.yourRole || undefined);
     // Once, for the story the page opened with; edits ask again on blur.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /** "Save story" in the story editor (StoryEditor, L42): never called with an empty story. */
+  function saveStoryDraft(draft: string) {
+    if (draft !== input.facts) updateField("facts", draft);
+    void sourced.start(draft, input.yourRole || undefined);
+  }
 
   useContinueHandler("civil", () => { void handleAnalyze(); });
 

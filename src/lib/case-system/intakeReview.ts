@@ -451,11 +451,23 @@ export function confirmedIntakeRevision(master: unknown, court?: string | null, 
   if (area !== "small-claims" && area !== "family" && area !== "civil") return null;
   const checkpoint = readCheckpoint(stored, area, caseId);
   if (!checkpoint) return null;
-  const workflow = object(record.workflowStatus);
+  return intakeIsConfirmed(object(record.workflowStatus), checkpoint, master) ? inputRevision(checkpoint) : null;
+}
+
+/**
+ * The same confirmation as a yes or no, for a checkpoint already read for its court: what the browser calls with the review
+ * view it holds (IntakeRecovery.tsx useIntakeConfirmed), so no screen reads the old stamp (reviewPhase) on its own. In Small
+ * Claims the stamp says "not confirmed" after any change, which page 2 re-ran review and confirm to hide (useKeepConfirmed,
+ * deleted with this function's arrival, 10 Dec 2026).
+ *
+ * So after a Small Claims change the stamp's other parts (intakeCompleted, intakeReview.confirmedFacts, changeConfirmed) keep
+ * their values from page 1: nothing reads them for Small Claims, and nothing may start to. A reader of a partial record must
+ * hold the whole checkpoint, since page 1 being finished is read from its sections (My cases, dashboardCases.ts).
+ */
+export function intakeIsConfirmed(workflow: ObjectValue, checkpoint: Checkpoint, master?: unknown): boolean {
   // Small Claims stays confirmed after a change only while page 1 is still finished: a story changed and the questions started
   // again leave page 1 to answer, and nothing opens on the old confirmation (the second review of #723).
-  const confirmed = reviewPhase(workflow, checkpoint) === "user-confirmed" || (stepFromRecordOnly(area) && object(workflow.intakeReview).changedAfterConfirm === true && pageOneFinished(checkpoint, master));
-  return confirmed ? inputRevision(checkpoint) : null;
+  return reviewPhase(workflow, checkpoint) === "user-confirmed" || (stepFromRecordOnly(checkpoint.courtPath) && object(workflow.intakeReview).changedAfterConfirm === true && pageOneFinished(checkpoint, master));
 }
 
 /** Page 1 holds everything it asks: the story and city, every essential question answered (or "I do not know yet"), answers made for this story. */

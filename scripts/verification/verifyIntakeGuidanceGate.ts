@@ -12,7 +12,31 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { NextRequest } from "next/server";
 import { withConfirmedGuidance } from "../../src/lib/security/intakeGuidanceGate";
-import { confirmedIntakeRevision, guidanceIsCurrent, intakeRecordView, needsSavedAnalysis, reconcileReview, remainingEssentialQuestions, transitionReview } from "../../src/lib/case-system/intakeReview";
+import { caseGuidanceReady, confirmedIntakeRevision, guidanceIsCurrent, intakeRecordView, needsSavedAnalysis, reconcileReview, remainingEssentialQuestions, transitionReview } from "../../src/lib/case-system/intakeReview";
+import { dashboardRecordOf } from "../../app/dashboard/dashboardCases";
+
+/**
+ * The record My cases builds for a saved case: each column of the page's DASHBOARD_CASE_COLUMNS (read from its source: a
+ * Next.js page exports nothing else) read from the case as PostgREST reads it (`a->b` keeps the JSON value, `a->>b` gives
+ * text), then dashboardRecordOf. Follows the column list, so a column dropped from it is dropped here too.
+ */
+const DASHBOARD_PAGE = readFileSync("app/dashboard/page.tsx", "utf8");
+const DASHBOARD_CASE_COLUMNS = /\nconst DASHBOARD_CASE_COLUMNS = "([^"]+)";/.exec(DASHBOARD_PAGE)?.[1] ?? "";
+function asDashboardSees(master: Record<string, unknown>, court: string, id: string): Record<string, unknown> {
+  assert(DASHBOARD_CASE_COLUMNS.includes("master_result->") && /\.select\(DASHBOARD_CASE_COLUMNS\)/.test(DASHBOARD_PAGE), "My cases' column list was not found in app/dashboard/page.tsx, or the page does not select it");
+  const columns: Record<string, unknown> = { id, court_path: court };
+  const row: Record<string, unknown> = {};
+  for (const part of DASHBOARD_CASE_COLUMNS.split(",")) {
+    const [alias, expression = alias] = part.includes(":") ? part.split(":") : [part];
+    const steps = expression.split(/(->>?)/);
+    if (steps[0] !== "master_result") { row[alias] = columns[alias] ?? null; continue; }
+    let value: unknown = master;
+    for (let at = 1; at < steps.length; at += 2) value = value && typeof value === "object" ? (value as Record<string, unknown>)[steps[at + 1]] : undefined;
+    const asText = steps[steps.length - 2] === "->>";
+    row[alias] = value === undefined || value === null ? null : asText && typeof value !== "string" ? JSON.stringify(value) : value;
+  }
+  return dashboardRecordOf(row, DASHBOARD_CASE_COLUMNS).master_result as Record<string, unknown>;
+}
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { CONFIRM_ON_TOGETHER_FIRST } from "../../src/lib/case-system/copy/flowCopy";
 import { ownedCaseColumns } from "../../src/lib/supabase/serverAuth";
@@ -115,12 +139,16 @@ async function main() {
       master.workflowStatus = reconcileReview(workflow, before, after);
       assert.equal(confirmedIntakeRevision(master, court, id), analysed ? null : newer, analysed ? `${court}: a change after Confirm asks to confirm again` : "Small Claims: a change after the confirmation keeps it, at the newest answers");
       if (!analysed) assert.equal((await withConfirmedGuidance(handler, { court }, deps)(request(id, newer))).status, 200, "Small Claims: a route answers after a change, with no review again");
+      // My cases reads only some columns of each case (dashboardCases.ts) and must give the case page's answer (the review
+      // of the round 0.3 leftovers, B1: with the checkpoint's ids alone, this case read "not confirmed" on My cases).
+      assert.equal(caseGuidanceReady(asDashboardSees(master, court, id), court, id), caseGuidanceReady(master, court, id), `${court}: My cases reads a change after Confirm as the case page does`);
       // A change that leaves page 1 unfinished (the story emptied, the questions started again) is no longer confirmed, in
       // every court: nothing opens on the old confirmation (the second review of #723).
       const unfinished: Checkpoint = { ...cp, inputRevision: newer, sections: { ...cp.sections, story: { text: "", location: { city: "", province: "Ontario" } } } };
       master.intakeCheckpoint = unfinished;
       master.workflowStatus = reconcileReview(workflow, before, unfinished);
       assert.equal(confirmedIntakeRevision(master, court, id), null, `${court}: a change that leaves page 1 unfinished is not confirmed`);
+      assert.equal(caseGuidanceReady(asDashboardSees(master, court, id), court, id), false, `${court}: My cases agrees a change that leaves page 1 unfinished is not confirmed`);
       master.intakeCheckpoint = cp;
       master.workflowStatus = workflow;
     }

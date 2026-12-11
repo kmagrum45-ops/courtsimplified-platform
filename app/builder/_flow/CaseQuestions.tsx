@@ -22,7 +22,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFlowRecord } from "./useFlowRecord";
 import PartiesStep from "../../_components/PartiesStep";
-import { failureWords, useIntakeReviewView } from "../../_components/IntakeRecovery";
+import { confirmedNow, failureWords, useIntakeReviewView } from "../../_components/IntakeRecovery";
 import { writeAnswer } from "../../_components/caseWrite";
 import { WorkingButton } from "../../_components/Working";
 import { afterPointer } from "../../_components/afterPointer";
@@ -34,7 +34,7 @@ import { elementMapForKind } from "../../../src/lib/case-system/flow/elementMapF
 import { KIND_QUESTION, storyAnswers, storyHeldOf } from "../../../src/lib/case-system/flow/storyAnswers";
 import { pageTwoHref, questionAnchor } from "../../../src/lib/case-system/flow/pageAddress";
 import { OWN_CLAIM_ANSWER, ownClaimOf } from "../../../src/lib/case-system/results/scResults";
-import { inputRevision, remainingEssentialQuestions, reviewPhase } from "../../../src/lib/case-system/intakeReview";
+import { inputRevision, remainingEssentialQuestions } from "../../../src/lib/case-system/intakeReview";
 import { nextSituationQuestion, situationFromRaw, SITUATION_FIELD, SITUATION_SECTION, withKnownCourt } from "../../../src/lib/case-system/situation/situation";
 import { situationWithHeld } from "../../../src/lib/case-system/caseFile/situationHeld";
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
@@ -195,7 +195,7 @@ export function CaseQuestions() {
     try {
       await recovery.flush();
       const now = recovery.getReview();
-      if (reviewPhase(now.workflowStatus, now.checkpoint) !== "user-confirmed") {
+      if (!confirmedNow(recovery)) {
         const revision = inputRevision(now.checkpoint);
         await recovery.transition("review", revision);
         await recovery.transition("confirm", revision);

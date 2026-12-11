@@ -22,9 +22,9 @@
  *
  * NOT COVERED, on purpose or for now:
  *   - Names at the top level of a file. A use there before its line throws when the module is first imported, which
- *     every build and every page that imports it reaches at once; a use inside a component throws only on the branch
- *     that reaches it, which is what hid the drafts crash. (82 of the 89 hits of ESLint's own no-use-before-define with
- *     `variables: true` are top-level names used inside functions that run later.)
+ *     every page that imports it reaches at once (the build too, unless only a dynamic page imports it); a use inside a
+ *     component throws only on the branch that reaches it, which is what hid the drafts crash. (82 of the 89 hits of
+ *     ESLint's own no-use-before-define with `variables: true` are top-level names used inside functions that run later.)
  *   - A function declaration (hoisted) called before a const it reads; a self-reference inside a name's own initializer
  *     through a callback that runs at once. Both need knowing when code runs, not where it is written.
  *

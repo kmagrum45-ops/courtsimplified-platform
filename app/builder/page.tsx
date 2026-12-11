@@ -4,7 +4,7 @@ import { factStatus } from "../../src/lib/case-system/caseFile/factStatus";
 import { OPEN_WHOLE_FORM_EVENT } from "./_components/openWholeForm";
 import { partyNames } from "../../src/lib/case-system/parties/parties";
 import { otherPartyOf } from "../../src/lib/case-system/caseFile/otherParty";
-import { useIntakeReviewView, useIntakeState, useStory, useCaseLocation, useIntakeRecovery, IntakeRecoveryBoundary, useSituation } from "../_components/IntakeRecovery";
+import { useIntakeConfirmed, useIntakeReviewView, useIntakeState, useStory, useCaseLocation, useIntakeRecovery, IntakeRecoveryBoundary, useSituation } from "../_components/IntakeRecovery";
 import { SmallClaimsFlow } from "./_flow/SmallClaimsFlow";
 import { ResultsBlocks } from "./_flow/ResultsBlocks";
 import { TogetherForms, TogetherHeading, WhatWeHave } from "./_flow/CaseTogether";
@@ -242,7 +242,7 @@ function BuilderPageContent() {
   const recovery = useIntakeRecovery();
   const [situation, setSituation] = useSituation();
   const reviewView = useIntakeReviewView();
-  const intakeConfirmed = Boolean(reviewView && reviewPhase(reviewView.workflowStatus, reviewView.checkpoint) === "user-confirmed");
+  const intakeConfirmed = useIntakeConfirmed();
   const analysisInputRevision = useRef<string | null>(null);
   /** The facts version the shown analysis was made from: an answer added after Confirm outdates it (D1 review). */
   const analysisFactsRevision = useRef<string | null>(null);
