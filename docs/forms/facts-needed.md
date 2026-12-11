@@ -343,6 +343,44 @@ ticks; on 11.3A the person's name, address and phone at the foot. With a represe
 **Never filled by the site:** 11.2A's consenting parties' and witnesses' names, dates and signatures (each signs; which
 block is whose is theirs to choose), and its disposition (the clerk's); 1B's disposition (the judge's).
 
+## (j) Forms 20C, 20D, 20E and 20P (mapped 11 Dec 2026)
+
+The maps (`src/lib/case-system/forms/maps/form20C.ts`, `form20D.ts`, `form20E.ts`, `form20P.ts`, with the creditor and
+debtor boxes in `enforcementBoxes.ts`) fill the court office; the creditor (the person's own side: every step that lists
+these forms is the plaintiff's) with address and representative; the debtor (only when the record holds one defendant:
+with more, which of them the judgment is against is not held); and the creditor and debtor named in a sentence. Form 20P
+is an affidavit: only its heading is filled.
+
+| Fact | Type | Forms | Question (the form's own words) | Where | Not sure? |
+|---|---|---|---|---|---|
+| `judgment.date`, `judgment.court` | date; the court location | 20C, 20D "Under an order of this court made on … , 20 …"; 20P "A judgment was made in this action against … on … in the … Small Claims Court" | "What date was the judgment (order) made, and at which court?" | The judgment step, the person suing | No |
+| `judgment.against` | which defendants | 11B, 20C, 20D, 20E, 20P (asked only with more than one defendant) | "Who was the judgment against?" (a choice of the defendants in the record) | Same step | No |
+| `judgment.sums` | amounts and a rate | 20C, 20D "(A) AMOUNT OF JUDGMENT … (B) COSTS to date of judgment … (C) TOTAL AMOUNT OF PAYMENTS RECEIVED … at the rate of % per annum from … (D) SUBSEQUENT COSTS"; 20E "(Amount unsatisfied)"; 20P (A) to (F) and TOTAL DUE | "What does the judgment say is owed (the debt and interest, and the costs), and what has been paid since?" | Same step | Yes (blank: written by hand from the judgment) |
+| `enforcement.bailiff`, `enforcement.sheriff` | a court location; a county or region | 20C "TO THE BAILIFF OF THE (Small Claims Court location)"; 20D "TO THE SHERIFF OF (Name of county/region in which the enforcement office is located)" | "Where is the property: which Small Claims Court location's bailiff, or which county or region's sheriff?" | The enforcement step | Yes |
+| `garnishee` | name, address, phone, email | 20E "Garnishee"; 20P "I believe that the garnishee (Name of garnishee) at (Address of garnishee) is indebted to the debtor … for the following reasons" | "Who owes the debtor money (for example their employer or bank), and where are they?" | The garnishment step | No |
+| `garnishment.court` | the issuing court and its address | 20E "YOU ARE REQUIRED TO PAY to the clerk of the (Garnishment issuing court) Small Claims Court"; payment notice "Court address" | "Which court office will issue the garnishment?" | Same step | Yes |
+
+**Never filled by the site:** 20P below its heading (sworn evidence: who swears it, what is requested, the judgment and
+the sums); the garnishment number and the clerk's date and signature (the court office's); the date and amount of each
+payment on 20E's payment notice (the garnishee's).
+
+## Form 20D: one-line boxes flagged multi-line are refused at 8pt (found 11 Dec 2026)
+
+Not a fact to collect: a defect found while mapping Form 20D, for the owner of `src/lib/case-system/forms/textFit.ts`.
+
+- **What.** Form 20D's page-1 party boxes (Creditor No. 1, Debtor No. 1, their representatives: 32 boxes) are one line
+  high (11.1 to 13.3pt) but flagged multi-line, with a fitted size, in the court's file (`boxGeometry.json`; 20C's same
+  boxes are single-line). `fitBox` treats every fitted multi-line box as several lines of prose and holds it to 8pt
+  (`MIN_LINES_FONT_SIZE`). One line in a box 12.4pt high would draw at about 7.7pt, so the value is refused whatever it
+  is: "Too long for this box on the official form … Write it by hand: \"Pell\"". Boxes 12.6pt or taller fill (in the
+  20D-T1 sample: the debtor's first name and the two provinces), so the page comes out partly filled.
+- **Effect.** Safe (nothing is cut off or printed too small), but the 20D card asks for most of page 1 by hand, with a
+  reason that is wrong for a short value. Measured in `docs/forms/samples/20D-T1.summary.txt`.
+- **To close it** (outside Lane B's area): in `fitBox`, use `MIN_FONT_SIZE` (6pt) for a value that fits on one line of
+  a fitted multi-line box, and keep `MIN_LINES_FONT_SIZE` for the person's own words (the reasons). `verifyFormMapsMore.ts`
+  check 2 tables 20D by that property (each value prints exactly when textFit says it fits), so it keeps passing when
+  this is fixed.
+
 ## French in a narrow auto-sized box: one box measured smaller than pdf.js draws it (found 10 Dec 2026)
 
 Not a fact to collect: a defect found while mapping Form 15A, for the owner of `src/lib/case-system/forms/textFit.ts`.

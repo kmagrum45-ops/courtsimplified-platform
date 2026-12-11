@@ -1,0 +1,46 @@
+small-claims/20D filled from story T1. Closest: T1, the person suing one defendant, once judgment is given and unpaid. plaintiff:default-judgment-signed and plaintiff:judgment-in-my-favour-unpaid list Form 20D (r. 20.07 (1)).
+
+Boxes: 62; filled 8; blank or missing 54.
+
+Filled:
+- "Additional party(ies) listed on attached Form 1A (creditor)": false
+- "Province - creditor": "ON"
+- "First name - debtor": "TEST Jordan"
+- "Province - debtor": "ON"
+- "Additional party(ies) listed on attached Form 1A (debtor)": false
+- "Name of creditor(s)": "TEST Alex Moreau"
+- "Last name, or name of company": "Pell"
+- "First name": "TEST Jordan"
+
+Blank, by reason:
+- The claim number is not held in the case record yet. Fill it in by hand. (2): "Claim Number, page 1", "Claim Number, page 2"
+- The court office is not held in the case record yet. Fill it in by hand. (3): "Name of Small Claims Court", "Small Claims Court Address", "Small Claims Court Phone number"
+- Too long for this box on the official form: it would be cut off or printed too small to read. Write it by hand: "Moreau" (1): "Last name, or name of company - creditor"
+- Too long for this box on the official form: it would be cut off or printed too small to read. Write it by hand: "TEST Alex" (1): "First name - creditor"
+- Not given: the creditor's second name (1): "Second name - creditor"
+- Missing: the creditor's street address (added at: parties) (1): "Address (street number, apt., unit) - creditor"
+- Too long for this box on the official form: it would be cut off or printed too small to read. Write it by hand: "Hamilton" (2): "City/Town - creditor", "City/Town - debtor"
+- Missing: the creditor's postal code (added at: parties) (1): "Postal code - creditor"
+- Missing: the creditor's phone number (added at: parties) (1): "Phone number - creditor"
+- Missing: the creditor's email address (added at: parties) (1): "Email address - creditor"
+- Not given: the creditor's representative (1): "Creditor's Representative"
+- Not given: the representative's Law Society of Ontario number (2): "Law Society of Ontario number - Creditor's Representative", "Law Society of Ontario number - Debtor's Representative"
+- Not given: the representative's street address (2): "Address (street number, apt., unit) - Creditor's Representative", "Address (street number, apt., unit) - Debtor's Representative"
+- Not given: the representative's city or town (2): "City/Town - Creditor's Representative", "City/Town - Debtor's Representative"
+- Not given: the representative's province (2): "Province - Creditor's Representative", "Province - Debtor's Representative"
+- Not given: the representative's phone number (2): "Phone number - Creditor's Representative", "Phone number - Debtor's Representative"
+- Not given: the representative's postal code (2): "Postal code - Creditor's Representative", "Postal code - Debtor's Representative"
+- Not given: the representative's email address (2): "Email address - Creditor's Representative", "Email address - Debtor's Representative"
+- Not given: other names the creditor is known by (1): "Also known as - creditor"
+- Too long for this box on the official form: it would be cut off or printed too small to read. Write it by hand: "Pell" (1): "Last name, or name of company - debtor"
+- Not given: the debtor's second name (1): "Second name - debtor"
+- Too long for this box on the official form: it would be cut off or printed too small to read. Write it by hand: "88 Barton Street East" (1): "Address (street number, apt., unit) - debtor"
+- Missing: the debtor's postal code (added at: parties) (1): "Postal code - debtor"
+- Not given: the debtor's phone number (1): "Phone number - debtor"
+- Not given: the debtor's email address (1): "Email address - debtor"
+- Not given: the debtor's representative (1): "Debtor's Representative"
+- Not given: other names the debtor is known by (1): "Also known as - debtor"
+- Fill in by hand. (10): "Name of county/region in which the enforcement office is located", "Date (day and month) court order made", "Year (yy) court order made", "Amount of Judgment (debt and pre-judgment interest) (0.00)", "Costs to date of judgment (0.00)", "Total amount of payments received from debtor after judgment (if any) (0.00)", "percentage", "Date (day and month) of accrual", "Year (yy) of accrual", "Subsequent costs incurred after judgment (including the cost of issuing this writ) (0.00)"
+- Not given: the defendant's second name (1): "Second name"
+- Fill in by hand if it applies. (2): "Third name", "Additional debtor(s) and also known as names listed on attached Form 1A.1"
+- For the court office. (3): "Date (day and month) - Signature of clerk", "Year (yy) - Signature of clerk", "Signature of clerk"

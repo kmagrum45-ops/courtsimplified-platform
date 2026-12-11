@@ -17,11 +17,11 @@
  *
  * Pure. States no law.
  */
-import { partyName, type Party } from "../../parties/parties";
-import type { BoxEntry, FormContext, FormMapDefinition } from "../formMap";
+import type { FormContext, FormMapDefinition } from "../formMap";
 import { blank, courtOfficeDetailBox, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { partyBoxes } from "../partyBoxes";
+import { onlyDebtorNameBoxes } from "./enforcementBoxes";
 
 const CLAIM_NUMBER = "the claim number (court file number)";
 const WHICH_DEFAULT = "which applies: the defendant was noted in default, or the defendant defaulted in a payment (and the document it was under, with its date)";
@@ -34,25 +34,6 @@ const POST_JUDGMENT = "the post-judgment interest rate";
 const claimNumber = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
 const plaintiff = (ctx: FormContext) => ctx.plaintiffs[0];
 const defendant = (ctx: FormContext) => ctx.defendants[0];
-const text = (value: string | undefined) => (value ?? "").trim();
-
-/** "DEFAULT JUDGMENT IS GIVEN against": Defendant 1's names, only when the record holds exactly one defendant. */
-function onlyDefendantBoxes(names: { last: string; first: string; second: string; aka: string }): Record<string, BoxEntry> {
-  const party = (ctx: FormContext): Party | undefined => ctx.defendants[0];
-  const company = (ctx: FormContext) => party(ctx)?.kind === "company";
-  const moreThanOne = (ctx: FormContext): string | null => (ctx.defendants.length > 1 ? FORM_BOX_WHY.fillByHand : null);
-  const notForCompany = (ctx: FormContext): string | null => moreThanOne(ctx) ?? (company(ctx) ? "Not used for a company." : null);
-  return {
-    [names.last]: {
-      kind: "fill", fact: "defendants[0].lastName | defendants[0].companyName (the only defendant)",
-      read: (ctx) => { const p = party(ctx); if (!p) return null; return company(ctx) ? text(p.details.companyName) || partyName(p) : text(p.details.lastName); },
-      missing: { what: "the defendant's last name, or the company's name", addAt: "parties" }, blankWhen: moreThanOne,
-    },
-    [names.first]: { kind: "fill", fact: "defendants[0].firstName", read: (ctx) => text(party(ctx)?.details.firstName), missing: { what: "the defendant's first name", addAt: "parties" }, blankWhen: notForCompany },
-    [names.second]: { kind: "fill", fact: "defendants[0].secondName", read: (ctx) => text(party(ctx)?.details.secondName), missing: { what: "the defendant's second name", addAt: "parties" }, optional: true, blankWhen: notForCompany },
-    [names.aka]: { kind: "fill", fact: "defendants[0].alsoKnownAs", read: (ctx) => text(party(ctx)?.details.alsoKnownAs), missing: { what: "other names the defendant is known by", addAt: "parties" }, optional: true, blankWhen: moreThanOne },
-  };
-}
 
 export const FORM_11B: FormMapDefinition = {
   id: "small-claims/11B",
@@ -88,7 +69,7 @@ export const FORM_11B: FormMapDefinition = {
     ...each(["Name of document", "Date (day and month)", "year (yy)"], blank(FORM_BOX_WHY.fillByHandIfItApplies, WHICH_DEFAULT)),
 
     // ---- Page 2: who the judgment is given against
-    ...onlyDefendantBoxes({ last: "Last name or name of company - Defendant 1", first: "First name - Defendant 1", second: "Second name - Defendant 1", aka: "Also known as - Defendant 1" }),
+    ...onlyDebtorNameBoxes({ last: "Last name or name of company - Defendant 1", first: "First name - Defendant 1", second: "Second name - Defendant 1", aka: "Also known as - Defendant 1" }),
     ...each([
       "Last name, or name of company - Defendant 2", "First name - Defendant 2", "Second name - Defendant 2", "Also known as - Defendant 2",
       "Last name, or name of company - Defendant 3", "First name - Defendant 3", "Second name - Defendant 3", "Also known as - Defendant 3",

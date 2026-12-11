@@ -297,6 +297,66 @@
   "sha256": "77b17351bd30469958615cc3da8a61102e152145236802fe1574a421ff926a66",
   "fonts": []
  },
+ "docs/sources/forms/scr-20c-may25-en-fil.pdf": {
+  "sha256": "0bbdcf494e8691817987a2f674a3e6f15068eb463ac2bbecbe4e1ef4e48e0b2b",
+  "fonts": []
+ },
+ "docs/sources/forms/scr-20d-may25-en-fil.pdf": {
+  "sha256": "2313dd7bb2ce818d020101b58d1e24f469f0b6382c5c2198fbb5795e1588c5b3",
+  "fonts": []
+ },
+ "docs/sources/forms/scr-20e-jan21-en-fil.pdf": {
+  "sha256": "44be8b9df1c8008276609481353cbbb3a813c50d2bcceb2af18d72a090826f98",
+  "fonts": [
+   {
+    "object": 176,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "104 0 R"
+   },
+   {
+    "object": 238,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "104 0 R"
+   },
+   {
+    "object": 336,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "104 0 R"
+   }
+  ]
+ },
+ "docs/sources/forms/scr-20p-jan21-en-fil.pdf": {
+  "sha256": "e92356598c6fb0b43a0314d2c685f43af996d94adf62b7abc2d8791dbcd78b8d",
+  "fonts": [
+   {
+    "object": 261,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "141 0 R"
+   },
+   {
+    "object": 403,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "141 0 R"
+   },
+   {
+    "object": 531,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "141 0 R"
+   },
+   {
+    "object": 678,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "141 0 R"
+   }
+  ]
+ },
  "docs/sources/forms/flr-8-jun25-en.pdf": {
   "sha256": "3a91056a1a947218af57f49b6d6e984435152736092e779ed2515eb4e2b8936a",
   "fonts": [

@@ -1,0 +1,42 @@
+small-claims/20E filled from story T1. Closest: T1, the person suing one defendant, once judgment is given and unpaid. plaintiff:default-judgment-signed and plaintiff:judgment-in-my-favour-unpaid list Form 20E (r. 20.08 (4)).
+
+Boxes: 62; filled 12; blank or missing 50.
+
+Filled:
+- "Additional creditor(s) listed on the attached Form 1A": false
+- "Last name, or name of company - creditor": "Moreau"
+- "First name - creditor": "TEST Alex"
+- "City/Town - creditor": "Hamilton"
+- "Province - creditor": "ON"
+- "Last name, or name of company - debtor": "Pell"
+- "First name - debtor": "TEST Jordan"
+- "Address (street number, apt., unit) - debtor": "88 Barton Street East"
+- "City/Town - debtor": "Hamilton"
+- "Province - debtor": "ON"
+- "Name of Creditor": "TEST Alex Moreau"
+- "Name of Debtor": "TEST Jordan Pell"
+
+Blank, by reason:
+- The claim number is not held in the case record yet. Fill it in by hand. (4): "Claim Number, page 1", "Claim Number, page 2", "Claim Number, page 3", "Claim Number"
+- For the court office. (7): "Garnishment Number (Assigned by clerk), page 1", "Garnishment Number (Assigned by clerk), page 2", "Garnishment Number (Assigned by clerk), page 3", "Garnishment Number", "Date (day and month) - Signature of clerk", "Year (yy) - Signature of clerk", "Signature of clerk"
+- The court office is not held in the case record yet. Fill it in by hand. (3): "Name of Small Claims Court", "Small Claims Court Address", "Small Claims Court Phone number"
+- Not given: the creditor's second name (1): "Second name - creditor"
+- Missing: the creditor's street address (added at: parties) (1): "Address (street number, apt., unit) - creditor"
+- Missing: the creditor's postal code (added at: parties) (1): "Postal code - creditor"
+- Missing: the creditor's phone number (added at: parties) (1): "Phone number - creditor"
+- Missing: the creditor's email address (added at: parties) (1): "Email address - creditor"
+- Not given: the creditor's representative (1): "Creditor's Representative"
+- Not given: the representative's Law Society of Ontario number (1): "Law Society of Ontario number - Creditor's Representative"
+- Not given: the representative's street address (1): "Address (street number, apt., unit) - Creditor's Representative"
+- Not given: the representative's city or town (1): "City/Town - Creditor's Representative"
+- Not given: the representative's province (1): "Province - Creditor's Representative"
+- Not given: the representative's phone number (1): "Phone number - Creditor's Representative"
+- Not given: the representative's postal code (1): "Postal code - Creditor's Representative"
+- Not given: the representative's email address (1): "Email address - Creditor's Representative"
+- Not given: other names the creditor is known by (1): "Also known as - creditor"
+- Not given: the debtor's second name (1): "Second name - debtor"
+- Missing: the debtor's postal code (added at: parties) (1): "Postal code - debtor"
+- Not given: the debtor's phone number (1): "Phone number - debtor"
+- Not given: the debtor's email address (1): "Email address - debtor"
+- Not given: other names the debtor is known by (1): "Also known as - debtor"
+- Fill in by hand. (17): "Last name, or name of company - garnishee", "First name - garnishee", "Second name - garnishee", "Also known as - garnishee", "Address (street number, apt., unit) - garnishee", "City/Town - garnishee", "Province - garnishee", "Phone number - garnishee", "Postal code - garnishee", "Email address - garnishee", "Garnishment issuing court", "Amount unsatisfied (0.00)", "Court address", "Name of Garnishee", "Date (day and month) of payment", "Year (yy) of payment", "Amount enclosed (0.00)"

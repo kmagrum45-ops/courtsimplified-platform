@@ -528,3 +528,129 @@ sources, no advice or grading word) with a scratch copy of its rules, against th
 
 No new words. Every blank box reuses an existing reason from `FORM_BOX_WHY` (`claimNumberNotHeld`,
 `courtOfficeNotHeld`, `fillByHand`, `fillByHandIfItApplies`, `writtenOnTheDay`, `signedByHand`, `forTheCourtOffice`).
+
+## 16. Forms 20C, 20D, 20E and 20P: the library's descriptions (added 11 Dec 2026)
+
+**Status: needs review. Nothing below is shown until approved;** the library keeps its current text
+(`src/lib/content-library/forms/formSummaries.json`) until then. Each draft gives a summary (one sentence, at most 50
+words) and details (at most 150 words), checked as in section 15, against rule 20 and r. 8.01 (8) quoted from
+`docs/sources/corpus/oreg-258-98-small-claims-rules.txt`. No costs consequences.
+
+### 20C, Writ of Seizure and Sale of Personal Property: incomplete (leave after six years, what the writ shows, how long it lasts)
+
+- **Current:** "Issued by the clerk to a bailiff at the creditor's request if there is default under an order for the payment or
+  recovery of money, supported by an affidavit (Form 20P) stating the amount still owing. More than six years after
+  the order, leave of the court is required."
+- **Summary (draft, 33 words):** "Issued by the clerk to a bailiff, at the creditor's request, when there is default under an order for the payment
+  or recovery of money, to seize and sell the debtor's personal property."
+- **Details (draft, 134 words):** "Issued by the clerk to a bailiff, at the creditor's request, when there is default under an order for the payment
+  or recovery of money, to seize and sell the debtor's personal property. The request is supported by an affidavit
+  for enforcement request (Form 20P) stating the amount still owing, and the bailiff enforces the writ for the
+  amount owing, post-judgment interest and the bailiff's fees and expenses. If more than six years have passed since
+  the order was made, it may be issued only with leave of the court. The writ shows the creditor's name, address and
+  telephone number, and those of the creditor's representative, if any. It expires on the sixth anniversary of its
+  issue unless it is renewed before then by filing a request to renew (Form 20N) with the bailiff."
+- **Sources:**
+  - r. 20.06 (1): "If there is default under an order for the payment or recovery of money, the clerk shall, at the
+    creditor's request, supported by an affidavit for enforcement request (Form 20P) stating the amount still owing,
+    issue to a bailiff a writ of seizure and sale of personal property (Form 20C), and the bailiff shall enforce the
+    writ for the amount owing, postjudgment interest and the bailiff's fees and expenses."
+  - r. 20.06 (1.1): "If more than six years have passed since the order was made, a writ of seizure and sale of
+    personal property may be issued only with leave of the court."
+  - r. 20.06 (1.3): "A writ of seizure and sale of personal property shall show the creditor's name, address and
+    telephone number and the name, address and telephone number of the creditor's representative, if any."
+  - r. 20.06 (2): "A writ of seizure and sale of personal property expires on the sixth anniversary of the date of
+    its issue or, if it is renewed under subrule (3), on the sixth anniversary of the date on which it would have
+    expired had it not been renewed."
+  - r. 20.06 (3): "A writ of seizure and sale of personal property that is filed with the bailiff may be renewed
+    before its expiration by filing a request to renew a writ of seizure and sale (Form 20N) with the bailiff."
+
+### 20D, Writ of Seizure and Sale of Land: incomplete (leave after six years, how long it lasts)
+
+- **Current:** "Used to enforce an order to pay money through the seizure and sale of land. The clerk issues it to the sheriff at
+  the creditor's request, supported by an affidavit stating the amount still owing."
+- **Summary (draft, 35 words):** "Issued by the clerk, at the creditor's request, to the sheriff the creditor specifies, when an order for the
+  payment or recovery of money is unsatisfied, for the seizure and sale of the debtor's land."
+- **Details (draft, 104 words):** "Issued by the clerk, at the creditor's request, to the sheriff the creditor specifies, when an order for the
+  payment or recovery of money is unsatisfied, for the seizure and sale of the debtor's land. The request is
+  supported by an affidavit for enforcement request (Form 20P) stating the amount still owing. If more than six
+  years have passed since the order was made, it may be issued only with leave of the court. It expires on the sixth
+  anniversary of its issue unless it is renewed; one way is to file a request to renew (Form 20N) with the sheriff
+  before it expires."
+- **Sources:**
+  - r. 20.07 (1): "If an order for the payment or recovery of money is unsatisfied, the clerk shall at the
+    creditor's request, supported by an affidavit for enforcement request (Form 20P) stating the amount still owing,
+    issue to the sheriff specified by the creditor a writ of seizure and sale of land (Form 20D)."
+  - r. 20.07 (1.1): "If more than six years have passed since the order was made, a writ of seizure and sale of land
+    may be issued only with leave of the court."
+  - r. 20.07 (3): "A writ of seizure and sale of land expires on the sixth anniversary of the date of its issue or,
+    if it is renewed under subrule (4), on the sixth anniversary of the date on which it would have expired had it
+    not been renewed."
+  - r. 20.07 (4): "Instead of being renewed under the Rules of Civil Procedure in accordance with subrule (2), a
+    writ of seizure and sale of land that is filed with the sheriff may be renewed before its expiration by filing a
+    request to renew a writ of seizure and sale (Form 20N) with the sheriff."
+
+### 20E, Notice of Garnishment: incomplete (where it is obtained, one debtor and one garnishee, leave, service)
+
+- **Current:** "Issued by the clerk, naming a garnishee, after the creditor files an affidavit (Form 20P). Leave is needed if
+  more than six years have passed since the order or enforcement is subject to a condition. Served with Form 20P on
+  the debtor and Form 20F on the garnishee."
+- **Summary (draft, 33 words):** "Issued by the clerk, naming a garnishee, so that a creditor can enforce an order for the payment or recovery of
+  money by garnishment of debts payable to the debtor by other persons."
+- **Details (draft, 141 words):** "Issued by the clerk, naming a garnishee, so that a creditor can enforce an order for the payment or recovery of
+  money by garnishment of debts payable to the debtor by other persons. The creditor files an affidavit for
+  enforcement request (Form 20P), naming one debtor and one garnishee, with the clerk of a court in the territorial
+  division in which the debtor resides or carries on business, and a certificate of judgment (Form 20A) if the order
+  was made in another territorial division. If more than six years have passed since the order was made, or its
+  enforcement is subject to a condition, it may be issued only with leave of the court. The creditor serves it on
+  the garnishee with a garnishee's statement (Form 20F), and on the debtor with the affidavit within five days of
+  serving the garnishee."
+- **Sources:**
+  - r. 20.08 (1): "A creditor may enforce an order for the payment or recovery of money by garnishment of debts
+    payable to the debtor by other persons."
+  - r. 20.08 (3): "A creditor who seeks to enforce an order by garnishment shall file with the clerk of a court in
+    the territorial division in which the debtor resides or carries on business, (a) an affidavit for enforcement
+    request (Form 20P) naming one debtor and one garnishee and stating, … and (b) a certificate of judgment (Form
+    20A), if the order was made in another territorial division."
+  - r. 20.08 (2.1): "If more than six years have passed since the order was made, or if its enforcement is subject
+    to a condition, a notice of garnishment may be issued only with leave of the court."
+  - r. 20.08 (4): "On the filing of the documents required by subrule (3), the clerk shall issue a notice of
+    garnishment (Form 20E) naming as garnishee the person named in the affidavit."
+  - r. 8.01 (8): "A notice of garnishment (Form 20E) shall be served by the creditor, (a) together with a sworn
+    affidavit for enforcement request (Form 20P), on the debtor, … and (b) together with a garnishee's statement
+    (Form 20F), on the garnishee, …"
+  - r. 20.08 (6.1): "The creditor shall serve the notice of garnishment on the debtor within five days of serving it
+    on the garnishee."
+
+### 20P, Affidavit for Enforcement Request: incomplete (what it supports, and what it states for a garnishment)
+
+- **Current:** "A sworn statement stating the amount still owing, used to support a creditor's requests to the clerk to enforce
+  an order to pay money. It is also served on the debtor with a notice of garnishment."
+- **Summary (draft, 27 words):** "A sworn affidavit stating the amount still owing, which supports a creditor's request to the clerk to enforce an
+  order for the payment or recovery of money."
+- **Details (draft, 129 words):** "A sworn affidavit stating the amount still owing, which supports a creditor's request to the clerk to enforce an
+  order for the payment or recovery of money. It supports a request for a certificate of judgment (Form 20A), a writ
+  of seizure and sale of personal property (Form 20C) or of land (Form 20D), or a notice of garnishment (Form 20E).
+  For a garnishment, it names one debtor and one garnishee and states, among other things, the date of the order and
+  the amount awarded, the rate of post-judgment interest, the payments received since the order, the amount owing,
+  and the creditor's belief that the garnishee is or will become indebted to the debtor, with the grounds. It is
+  served on the debtor together with the notice of garnishment."
+- **Sources:**
+  - r. 20.04 (1), 20.06 (1), 20.07 (1) and 20.08 (3) (a): each request (a certificate of judgment, Form 20A; a writ
+    of seizure and sale of personal property, Form 20C, or of land, Form 20D; a notice of garnishment, Form 20E) is
+    "supported by an affidavit for enforcement request (Form 20P) stating the amount still owing" (20.08 (3) (a):
+    filed with it).
+  - r. 20.08 (3) (a): "an affidavit for enforcement request (Form 20P) naming one debtor and one garnishee and
+    stating, (i) the date of the order and the amount awarded, (ii) the territorial division in which the order was
+    made, (iii) the rate of postjudgment interest payable, (iv) the total amount of any payments received since the
+    order was granted, (v) the amount owing, including postjudgment interest, (vi) the name and address of the named
+    garnishee to whom a notice of garnishment is to be directed, (vii) the creditor's belief that the named
+    garnishee is or will become indebted to the debtor, and the grounds for the belief, and (viii) any particulars
+    of the debts that are known to the creditor"
+  - r. 8.01 (8) (a): a notice of garnishment is served on the debtor "together with a sworn affidavit for
+    enforcement request (Form 20P)".
+
+### The reasons beside the blank boxes of 20C, 20D, 20E and 20P
+
+No new words. Every blank box reuses an existing reason from `FORM_BOX_WHY` (`claimNumberNotHeld`,
+`courtOfficeNotHeld`, `fillByHand`, `fillByHandIfItApplies`, `writtenOnTheDay`, `signedByHand`, `forTheCourtOffice`).
