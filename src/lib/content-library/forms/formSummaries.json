@@ -99,13 +99,16 @@
    "summary": "Used to enforce an order to deliver personal property. The clerk issues it to a bailiff at the request of the person the order favours, with an affidavit stating the property has not been delivered."
   },
   "20C": {
-   "summary": "Issued by the clerk to a bailiff at the creditor's request if there is default under an order for the payment or recovery of money, supported by an affidavit (Form 20P) stating the amount still owing. More than six years after the order, leave of the court is required."
+   "summary": "Issued by the clerk to a bailiff, at the creditor's request, when there is default under an order for the payment or recovery of money, to seize and sell the debtor's personal property.",
+   "details": "Issued by the clerk to a bailiff, at the creditor's request, when there is default under an order for the payment or recovery of money, to seize and sell the debtor's personal property. The request is supported by an affidavit for enforcement request (Form 20P) stating the amount still owing, and the bailiff enforces the writ for the amount owing, post-judgment interest and the bailiff's fees and expenses. If more than six years have passed since the order was made, it may be issued only with leave of the court. The writ shows the creditor's name, address and telephone number, and those of the creditor's representative, if any. It expires on the sixth anniversary of its issue unless it is renewed before then by filing a request to renew (Form 20N) with the bailiff."
   },
   "20D": {
-   "summary": "Used to enforce an order to pay money through the seizure and sale of land. The clerk issues it to the sheriff at the creditor's request, supported by an affidavit stating the amount still owing."
+   "summary": "Issued by the clerk, at the creditor's request, to the sheriff the creditor specifies, when an order for the payment or recovery of money is unsatisfied, for the seizure and sale of the debtor's land.",
+   "details": "Issued by the clerk, at the creditor's request, to the sheriff the creditor specifies, when an order for the payment or recovery of money is unsatisfied, for the seizure and sale of the debtor's land. The request is supported by an affidavit for enforcement request (Form 20P) stating the amount still owing. If more than six years have passed since the order was made, it may be issued only with leave of the court. It expires on the sixth anniversary of its issue unless it is renewed; one way is to file a request to renew (Form 20N) with the sheriff before it expires."
   },
   "20E": {
-   "summary": "Issued by the clerk, naming a garnishee, after the creditor files an affidavit (Form 20P). Leave is needed if more than six years have passed since the order or enforcement is subject to a condition. Served with Form 20P on the debtor and Form 20F on the garnishee."
+   "summary": "Issued by the clerk, naming a garnishee, so that a creditor can enforce an order for the payment or recovery of money by garnishment of debts payable to the debtor by other persons.",
+   "details": "Issued by the clerk, naming a garnishee, so that a creditor can enforce an order for the payment or recovery of money by garnishment of debts payable to the debtor by other persons. The creditor files an affidavit for enforcement request (Form 20P), naming one debtor and one garnishee, with the clerk of a court in the territorial division in which the debtor resides or carries on business, and a certificate of judgment (Form 20A) if the order was made in another territorial division. If more than six years have passed since the order was made, or its enforcement is subject to a condition, it may be issued only with leave of the court. The creditor serves it on the garnishee with a garnishee's statement (Form 20F), and on the debtor with the affidavit within five days of serving the garnishee."
   },
   "20E.1": {
    "summary": "Used to renew a notice of garnishment before it expires. It is filed with the clerk of the court that issued the notice of garnishment, together with an affidavit for enforcement request."
@@ -117,10 +120,12 @@
    "summary": "Sent by a creditor to any co-owners of a debt, with a copy of the garnishee's statement, after the creditor is served with that statement."
   },
   "20H": {
-   "summary": "Issued by the clerk at a creditor's request, when there is default under an order to pay money, directed to the debtor or another person to be examined. The creditor serves it personally or by an alternative to personal service."
+   "summary": "Issued by the clerk, at the creditor's request, when there is default under an order for the payment or recovery of money, directed to the debtor or another person to be examined.",
+   "details": "Issued by the clerk, at the creditor's request, when there is default under an order for the payment or recovery of money, directed to the debtor or another person to be examined. The request is accompanied by an affidavit for enforcement request (Form 20P) and, if the order was made in another territorial jurisdiction, a certificate of judgment (Form 20A). The creditor serves it on the debtor or person to be examined personally or by an alternative to personal service, together with a blank financial information form (Form 20I) if the person to be examined is the debtor and the debtor is an individual. The person served must be prepared to answer questions about matters such as the reason for nonpayment, the debtor's income and property, and the debts owed to and by the debtor. An officer or director of a corporate debtor may be examined on the debtor's behalf."
   },
   "20I": {
-   "summary": "A form an individual debtor completes for an examination, serving it on the creditor but not filing it with the court, and giving a copy to the judge. The clerk also serves it on an individual defendant with a notice of hearing."
+   "summary": "A financial information form that a debtor who is an individual completes for an examination, serving it on the creditor requesting the examination but not filing it with the court.",
+   "details": "A financial information form that a debtor who is an individual completes for an examination, serving it on the creditor requesting the examination but not filing it with the court. The debtor also provides a copy of it to the judge presiding at the examination hearing, and brings to the hearing the documents necessary to support the information in it. The creditor serves a blank copy on the debtor together with the notice of examination (Form 20H). The clerk also serves it on a defendant who is an individual together with the notice of a terms of payment hearing; the defendant completes it and serves it on the creditor before the hearing, but does not file it with the court."
   },
   "20J": {
    "summary": "A warrant the clerk issues when a court at a contempt hearing orders a person jailed, directed to all police officers in Ontario to apprehend the person named in it anywhere in Ontario and promptly bring the person to the nearest correctional institution."
@@ -129,10 +134,12 @@
    "summary": "A form that may be filed with the clerk to help the police apprehend a witness or a person named in a warrant of committal."
   },
   "20L": {
-   "summary": "Served by a creditor or plaintiff on a debtor or defendant who fails to make payments as required under a payment proposal or an order for periodic payment."
+   "summary": "Served on the debtor by the creditor when the debtor fails to make payments under an order for periodic payment, or on the defendant by the plaintiff when the defendant fails to make payment in accordance with a proposal of terms of payment in the defence.",
+   "details": "Served on the debtor by the creditor when the debtor fails to make payments under an order for periodic payment, or on the defendant by the plaintiff when the defendant fails to make payment in accordance with a proposal of terms of payment in the defence. For an order for periodic payment, the creditor files a copy of it together with an affidavit of default of payment (Form 20M), and the order terminates on the day that is 15 days after the debtor is served, unless a consent (Form 13B) in which the creditor waives the default is filed within the 15-day period. For a proposal the plaintiff did not dispute, the clerk signs judgment for the unpaid balance of the undisputed amount once the plaintiff files an affidavit of default of payment swearing, among other things, that 15 days have passed since the notice was served."
   },
   "20M": {
-   "summary": "A sworn statement filed when payments were not made as required under a payment proposal or an order for periodic payment. For a proposal, it states the amount paid and the unpaid balance."
+   "summary": "A sworn affidavit of default of payment, filed by a plaintiff or creditor when payments are not made in accordance with a proposal of terms of payment in the defence, or under an order for periodic payment.",
+   "details": "A sworn affidavit of default of payment, filed by a plaintiff or creditor when payments are not made in accordance with a proposal of terms of payment in the defence, or under an order for periodic payment. For a proposal the plaintiff did not dispute, the clerk signs judgment for the unpaid balance of the undisputed amount on its filing, with the plaintiff swearing that the defendant failed to make payment in accordance with the proposal, to the amount paid by the defendant and the unpaid balance, and that 15 days have passed since the defendant was served with a notice of default of payment (Form 20L). For an order for periodic payment, the creditor files it together with a copy of the notice of default of payment served on the debtor."
   },
   "20N": {
    "summary": "Used to renew a writ of seizure and sale before it expires, by filing it with the bailiff (for personal property) or the sheriff (for land)."
@@ -141,13 +148,15 @@
    "summary": "Filed by a creditor with the bailiff to ask for enforcement of a writ of seizure and sale of personal property."
   },
   "20P": {
-   "summary": "A sworn statement stating the amount still owing, used to support a creditor's requests to the clerk to enforce an order to pay money. It is also served on the debtor with a notice of garnishment."
+   "summary": "A sworn affidavit stating the amount still owing, which supports a creditor's request to the clerk to enforce an order for the payment or recovery of money.",
+   "details": "A sworn affidavit stating the amount still owing, which supports a creditor's request to the clerk to enforce an order for the payment or recovery of money. It supports a request for a certificate of judgment (Form 20A), a writ of seizure and sale of personal property (Form 20C) or of land (Form 20D), or a notice of garnishment (Form 20E). For a garnishment, it names one debtor and one garnishee and states, among other things, the date of the order and the amount awarded, the rate of post-judgment interest, the payments received since the order, the amount owing, and the creditor's belief that the garnishee is or will become indebted to the debtor, with the grounds. It is served on the debtor together with the notice of garnishment."
   },
   "20Q": {
    "summary": "Served by the person asking for a garnishment hearing, after getting a hearing date from the clerk, on the creditor, debtor, garnishee, any co-owner of the debt and other interested persons."
   },
   "20R": {
-   "summary": "Served by a creditor on the garnishee and the clerk once the amount owing under an order enforced by garnishment is paid."
+   "summary": "Served by the creditor on the garnishee and on the clerk immediately once the amount owing under an order that is enforced by garnishment is paid.",
+   "details": "Served by the creditor on the garnishee and on the clerk immediately once the amount owing under an order that is enforced by garnishment is paid. It names the garnishee, the court location whose clerk receives it, the date of the notice of garnishment or notice of renewal of garnishment being ended, and the debtor, and tells the garnishee that the garnishment is terminated and not to make any further payments under it."
   }
  },
  "family": {
