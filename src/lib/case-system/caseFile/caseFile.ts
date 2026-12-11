@@ -64,6 +64,7 @@ export function sideSourceOf(file: CaseFile): SideSource | null {
 // ... -> factRecord read SLOT_FACTS before this file had defined it).
 import { SLOT_FACTS, type SlotFact } from "./slotFacts";
 import { ANSWERED_ELSEWHERE } from "./answeredElsewhere";
+import { OR_OTHER_READING } from "../copy/flowCopy";
 import { serviceRulesFor } from "../deadlines/serviceEffectiveDate";
 export { SLOT_FACTS, type SlotFact };
 export type SlotState = "not-asked" | "answered" | "unsure";
@@ -85,8 +86,13 @@ export type SlotSource = { kind: "answer"; question: string } | { kind: "story";
  * counts no deadline (`confirmedOnly`) until the person confirms it on the one review page ("Your case, together").
  * `workedOut`: a date the reading worked out, not written in its quote ("the day before"). Separate from `confirmed`,
  * which is the asker's "held, never asked again".
+ * `otherReading`: the other day its quote's numbers can be ("03/04/2026": March 4 or April 3), shown beside the held day
+ * and offered on "Your case, together"; "Yes, this is right" never chooses between them (site owner, 11 Dec 2026).
  */
-export type StoryPending = { quote: string; workedOut?: true };
+export type StoryPending = { quote: string; workedOut?: true; otherReading?: string };
+/** Whether a held day is one the story writes outright: not worked out, and not one of two readings. Only such a day may
+ * say "If <day> is right, your deadline is …" (stepDeadlines.ts ifRightDeadline); no held day fills a form box. */
+export const outrightStoryDay = (mark: StoryPending | undefined): boolean => Boolean(mark) && !mark!.workedOut && !mark!.otherReading;
 export type Slot = { state: SlotState; value?: string | number | boolean | string[]; source?: SlotSource; confirmed: boolean; changed?: true; removed?: true; declined?: true; note?: string; storyPending?: StoryPending };
 /** `answers`: every answer given to a named question (its id and words), for the step page's dates. */
 export type CaseFile = Record<SlotFact, Slot> & {
@@ -509,7 +515,7 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
   for (const [id, answer] of Object.entries(object(builder.initialAnswers))) {
     if (typeof answer === "string") answers[id] ??= answer;
     const held = object(storyHeld[id]);
-    const pending: StoryPending | null = typeof answer === "string" && held.value === answer ? { quote: typeof held.quote === "string" ? held.quote : "", ...(held.workedOut === true ? { workedOut: true as const } : {}) } : null;
+    const pending: StoryPending | null = typeof answer === "string" && held.value === answer ? { quote: typeof held.quote === "string" ? held.quote : "", ...(held.workedOut === true ? { workedOut: true as const } : {}), ...(typeof held.otherReading === "string" && isRealIsoDate(held.otherReading) ? { otherReading: held.otherReading } : {}) } : null;
     if (pending && answers[id] === answer) pendingAnswers[id] = pending;
     for (const fact of slotsOf(id)) give(file, fact, answer, `review:${id}`);
   }
@@ -1526,7 +1532,9 @@ export function slotText(slot: Slot, formatDay: (iso: string) => string): string
   // full review of 3 Dec 2026, I: "$12,500.00" beside "$3,200").
   if (typeof value === "number") return `${formatAmount(value)}${slot.note ? ` ${slot.note}` : ""}`;
   if (Array.isArray(value)) return value.join(", ");
-  if (typeof value === "string" && isRealIsoDate(value)) return formatDay(value);
+  // A held day whose quote's numbers have two readings shows both, neither chosen ("March 4, 2026 or April 3, 2026"; site
+  // owner, 11 Dec 2026, story 15), on every page that shows the slot.
+  if (typeof value === "string" && isRealIsoDate(value)) return slot.storyPending?.otherReading ? `${formatDay(value)} ${OR_OTHER_READING} ${formatDay(slot.storyPending.otherReading)}` : formatDay(value);
   return typeof value === "string" ? value : "";
 }
 
@@ -1630,13 +1638,13 @@ export function withOutrightStoryDays(file: CaseFile): CaseFile {
   const out = { ...file } as CaseFile;
   for (const fact of SLOT_FACTS) {
     const slot = file[fact];
-    if (slot?.storyPending && !slot.storyPending.workedOut) {
+    if (outrightStoryDay(slot?.storyPending)) {
       const kept: Slot = { ...slot };
       delete kept.storyPending;
       out[fact] = kept;
     }
   }
-  if (file.storyPendingAnswers) out.storyPendingAnswers = Object.fromEntries(Object.entries(file.storyPendingAnswers).filter(([, mark]) => mark.workedOut));
+  if (file.storyPendingAnswers) out.storyPendingAnswers = Object.fromEntries(Object.entries(file.storyPendingAnswers).filter(([, mark]) => !outrightStoryDay(mark)));
   return out;
 }
 

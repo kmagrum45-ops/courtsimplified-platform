@@ -84,6 +84,10 @@ export const QUESTIONS_NOT_FINISHED = "Some of your questions are not answered y
 export const CONTINUE_QUESTIONS = "Continue your questions";
 /** A worked-out date whose sentence is already quoted on the page (flow/storyNotes.ts: each sentence quoted once). */
 export const WORKED_OUT_NOT_CONFIRMED = "(worked out from your story, not yet confirmed)";
+/** A day written in numbers with two readings ("03/04/2026"), both shown: "March 4, 2026 or April 3, 2026" (site owner, 11 Dec 2026, story 15). */
+export const OR_OTHER_READING = "or";
+/** Under the two days on "Your case, together": the person chooses; "Yes, this is right" never chooses for them. */
+export const TWO_READINGS_CHOOSE = "Your story writes this date in numbers, which can be read two ways. Which day is it?";
 /** The step's dates box beside a day read from the story and not yet confirmed: never asked again, counted once confirmed. */
 export const DATE_WAITS_FOR_CONFIRM = "Once you confirm it under “Your case, together”, we count your deadline from it.";
 /**

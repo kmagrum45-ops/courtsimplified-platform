@@ -24,7 +24,7 @@ import { COURT_OFFICE_QUESTION, courtCityIn } from "../caseFile/courtCity";
 import { factsOfQuestion } from "../caseFile/factsOfQuestion";
 import { slotStatus } from "../caseFile/factStatus";
 import { smallClaimsKinds, type StatedFact } from "./storyStated";
-import { dateWorkedOut } from "../caseFile/readingStated";
+import { dateWorkedOut, otherReadingOf } from "../caseFile/readingStated";
 
 /** The key each stated fact is kept under (the Questions list's own question; a fact no question asks, its own id). */
 export const storyAnswerKey = (fact: StatedFact | string): string => FLOW_QUESTIONS.find((item) => item.fact === fact)?.question ?? fact;
@@ -76,12 +76,13 @@ export function storyAnswers(record: CaseFile | null | undefined, held: Readonly
 }
 
 /** The mark on one answer held from the story (builder.storyHeld): the value as held, its quote, a worked-out date. */
-export type StoryHeldMark = { value: string; quote: string; workedOut?: true };
+export type StoryHeldMark = { value: string; quote: string; workedOut?: true; otherReading?: string };
 
 /**
  * The marks for the answers storyAnswers adds: each one's quote (the reading's, the kind's, or the yes/no or office
  * fact's), and `workedOut` for a day its quote does not write ("we signed a contract the day before": site owner,
- * 9 Dec 2026, shown "worked out from" and never counted from until confirmed).
+ * 9 Dec 2026, shown "worked out from" and never counted from until confirmed). `otherReading`: the other day a quote's
+ * two-reading date can be ("03/04/2026"), both offered on page 2 (readingStated.ts otherReadingOf; site owner, 11 Dec 2026).
  */
 export function storyHeldOf(record: CaseFile | null | undefined, added: Readonly<Record<string, string>>): Record<string, StoryHeldMark> {
   if (!record) return {};
@@ -95,7 +96,8 @@ export function storyHeldOf(record: CaseFile | null | undefined, added: Readonly
   const out: Record<string, StoryHeldMark> = {};
   for (const [key, value] of Object.entries(added)) {
     const quote = (quotes.get(key) ?? "").trim();
-    out[key] = { value, quote, ...(dateWorkedOut(value, quote) ? { workedOut: true as const } : {}) };
+    const otherReading = otherReadingOf(value, quote);
+    out[key] = { value, quote, ...(dateWorkedOut(value, quote) ? { workedOut: true as const } : {}), ...(otherReading ? { otherReading } : {}) };
   }
   return out;
 }
