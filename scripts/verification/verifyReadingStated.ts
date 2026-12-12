@@ -97,8 +97,14 @@ check("3. a date the reading works out from the story is kept (\"the day before\
 check("3. words that are not a date are never a date (\"after two weeks\")", why(STORY, { fact: "whenHappened", value: "after two weeks", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "value not in the quote");
 check("3. a date the quote writes is kept", why(STORY, { fact: "whenHappened", value: "2026-03-03", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "kept");
 // One date per date fact (full run 48392844788, story 1: "March 2026; refund demand sent on 2026-04-20" asked the day again).
+const T2_STORY_FOR_3 = "I was handed a plaintiff's claim in person on November 13 2026. Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September. Now I got a notice of settlement conference for February 9 2027 at 1:30.";
 const KITCHEN = "In March 2026 I paid them a $12,500 deposit by e-transfer. On April 20, 2026 I sent them a demand letter by email.";
-check("3. two dates in one date fact are never kept as its value", why(KITCHEN, { fact: "whenHappened", value: "March 2026; refund demand sent on 2026-04-20", quote: "In March 2026 I paid them a $12,500 deposit by e-transfer." }) !== "kept");
+// The first clause is the date and the rest is never held (T2 in full run 48968216805: "July 2026; alleged cracking by
+// September 2026" was refused whole, and T2's When it happened was asked though the story says it).
+const keptValue = (story: string, entry: Record<string, unknown>) => checkedStated([entry], story).kept[0]?.value ?? null;
+check("3. two dates in one date fact are never kept as its value: only the first clause's date is held", keptValue(KITCHEN, { fact: "whenHappened", value: "March 2026; refund demand sent on 2026-04-20", quote: "In March 2026 I paid them a $12,500 deposit by e-transfer." }) === "March 2026");
+check("3. T2: the reading's \"July 2026; alleged cracking by September 2026\" holds July 2026 alone", keptValue(T2_STORY_FOR_3, { fact: "whenHappened", value: "July 2026; alleged cracking by September 2026", quote: "Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September." }) === "July 2026");
+check("3. a first clause that is no date the story supports is still refused", why(KITCHEN, { fact: "whenHappened", value: "June 2026; demand sent", quote: "In March 2026 I paid them a $12,500 deposit by e-transfer." }) !== "kept");
 check("3. the month alone is kept", why(KITCHEN, { fact: "whenHappened", value: "March 2026", quote: "In March 2026 I paid them a $12,500 deposit by e-transfer." }) === "kept");
 check("3. a yes/no fact answered with other words is rejected", why(STORY, { fact: "defenceFiled", value: "probably not", quote: "He has not paid anything." }) === "value not in the quote");
 // Main's rule, kept in B0 part 1 (the owner's answer 2, the model's wording with the story's sentence as its source, lands

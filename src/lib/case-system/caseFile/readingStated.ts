@@ -420,7 +420,11 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     const { fact, value, quote } = (entry ?? {}) as Record<string, unknown>;
     const id = typeof fact === "string" ? fact : "";
     if (!(id in READ_FACTS)) { rejected.push({ fact: id, why: "not a fact the reading reads" }); continue; }
-    const words = typeof value === "string" ? value.trim() : "";
+    // A date fact given with a second clause after a semicolon ("July 2026; alleged cracking by September 2026", T2 in full
+    // run 48968216805; "March 2026; refund demand sent on 2026-04-20", story 1 in 48392844788): the first clause is the
+    // date, checked as any date; the rest is the reading's own note and is never held. One date per date fact.
+    const given = typeof value === "string" ? value.trim() : "";
+    const words = READ_FACTS[id as ReadFact].type === "date" ? given.split(";")[0].trim() : given;
     const said = typeof quote === "string" ? quote.trim() : "";
     if (!words || said.split(/\s+/).length < 3) { rejected.push({ fact: id, why: "no words" }); continue; }
     if (!whole.includes(normal(said))) { rejected.push({ fact: id, why: "quote not in the story" }); continue; }

@@ -17,6 +17,8 @@ month the story dates, nor after today (`readingStated.ts bareMonthOfStory`, rea
 February 9, 2027, so "July 2026" is kept and "July 2027" never is (a reviewer's case). Anything else is asked. It is shown
 "from your story, not yet confirmed" and confirmed once.
 
+Second try, full run 48968216805: stories 8 and 8b right again (date cells 6, T2 only), but T2 still asked: the reading gave "July 2026; alleged cracking by September 2026", two dates in one value, which the one-date rule refused whole. `checkedStated` now holds the first clause of a date fact ("July 2026"), checked as any date; the rest is never held (one date per date fact still).
+
 First try, full runs 48965862783 (desktop) and 48965865384 (phone): the reading's prompt listed examples ("the work, the
 sale, the damage, the money not paid"), and stories 8 and 8b then read a loan's due day as When it happened (June 1 for a
 loan made March 3; April 30 for January). The prompt now names only what the fact is not (the day served). With no year
