@@ -628,6 +628,36 @@ export function namesMonthWithoutYear(text: string, month: number): boolean {
   return false;
 }
 
+/**
+ * Whether the text might name this month with no year beside it, read loosely: any month word outside a full date or a
+ * month and year counts, a name or a possessive too ("In January Grace sent", "January's cold"), and "may", "march",
+ * "mar" and "mars" after any word, except "may" plainly a verb ("it may have cracked"). For looking for a reason to ask
+ * (readingStated.ts bareMonthOfStory: an earlier month in the story leaves the year open), where counting too much only
+ * asks; namesMonthWithoutYear is the strict reader, for keeping a value. Third review of #762.
+ */
+export function mightNameMonthWithoutYear(text: string, month: number): boolean {
+  let rest = text;
+  for (const date of findDates(text)) if (date.source) rest = rest.split(date.source).join(" ");
+  for (const found of rest.matchAll(new RegExp(String.raw`\b(${MONTH_NAMES_PATTERN})\b`, "gi"))) {
+    const at = found.index ?? 0;
+    if (found[1].toLowerCase() === "may") {
+      const before = rest.slice(Math.max(0, at - 12), at);
+      const after = rest.slice(at + found[1].length);
+      if (/\b(?:it|i|we|they|he|she|you|this|that|these|those|which|who|there|what)\s+$/i.test(before) || /^\s+(?:have|be|not|also|still|never|well|or|need|cost|take|get|already)\b/i.test(after)) continue;
+    }
+    if (monthFromName(found[1]) === month) return true;
+  }
+  return false;
+}
+
+/**
+ * Whether the text says a year turned ("last year", "a year later", "the year before", "two years ago"): a month written
+ * with no year beside such words may be of another year than the one the story writes. Third review of #762.
+ */
+export function speaksOfAnotherYear(text: string): boolean {
+  return /\b(?:last|previous|prior|following|next)\s+year\b|\b(?:a|one|two|three|\d+)\s+years?\s+(?:later|before|earlier|ago|after)\b|\bthe\s+year\s+(?:before|after)\b|\bl['’]an(?:née)?\s+(?:dernière|dernier|précédente|suivante|passée)\b/i.test(text);
+}
+
 /** The first full, unambiguous date in a text, with the words it came from. */
 export function firstFullDate(text: string): { iso: string; source: string } | null {
   const found = findDates(text)

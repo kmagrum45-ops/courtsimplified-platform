@@ -26,9 +26,14 @@ Review of the third try (separate agent, 12 Dec 2026), five findings, all fixed 
   flashback (a dated letter written before "the fence I built in October"). Position cannot settle it, so the rule is
   now: the month must be the earliest the story names (no dated month before it, no other month without a year earlier
   in the calendar). Safe cost: "On March 3 2026 I hired him and in July the patio cracked" is asked, not kept.
-- `readingStated.ts:441`: the first-clause rule held the signing date as a completion date ("May 2026; work to be done by
+  A third review found the earlier-month search used the strict reader, so "In January Grace sent", "Around March",
+  "During May", "January's cold" were missed and the wrong year kept, and "last year in October" / "a year later" were
+  not read. The search now reads loosely (`dates.ts:638` `mightNameMonthWithoutYear`: any month word outside a full
+  date, except "may" plainly a verb, so T2 with "it may have cracked" is still kept), and words that say the year turned
+  leave it open (`dates.ts:657` `speaksOfAnotherYear`).
+- `readingStated.ts:442`: the first-clause rule held the signing date as a completion date ("May 2026; work to be done by
   August 2026"). It applies to When it happened only; other date facts are held whole.
-- `readingStated.ts:368`: the bare month reached the claim's issue date and the completion date. When it happened only.
+- `readingStated.ts:369`: the bare month reached the claim's issue date and the completion date. When it happened only.
 - `dates.ts:609` `namesMonthWithoutYear`: "in July it may crack" read May, and "march us", "Mars bar", "Jan Testman",
   "June Testwood", "June's contractor", "the cracks mar" read as months. "may", "march", "mar", "mars" now need a date
   word before or a figure after; a month followed straight away by a capitalised word or a possessive is a name.

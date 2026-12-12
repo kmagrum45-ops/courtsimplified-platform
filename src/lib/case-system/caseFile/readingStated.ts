@@ -21,7 +21,7 @@
 import { amountNumber } from "../format/dollarFigures";
 import { formatAmount } from "../format/recordedAmount";
 import { addDays } from "../deadlines/holidays";
-import { findDates, isRealIsoDate, namesMonthWithoutYear, todayInOntario } from "../dates";
+import { findDates, isRealIsoDate, mightNameMonthWithoutYear, namesMonthWithoutYear, speaksOfAnotherYear, todayInOntario } from "../dates";
 import { SERVED_WORDS } from "../servedWords";
 import { courtCityIn, writesCity } from "./courtCity";
 import type { CaseFact } from "./factsOfQuestion";
@@ -323,8 +323,9 @@ function bareMonthOfStory(yearMonth: string, quote: string, story: string): bool
   const dated = findDates(story).map((date) => date.iso.slice(0, 7)).sort();
   const latest = dated[dated.length - 1];
   if (!latest || yearMonth > latest || yearMonth > todayInOntario().slice(0, 7)) return false;
-  if (dated[0] < yearMonth) return false;
-  for (let earlier = 1; earlier < Number(month); earlier += 1) if (namesMonthWithoutYear(story, earlier)) return false;
+  if (dated[0] < yearMonth || speaksOfAnotherYear(story)) return false;
+  // Earlier months are looked for loosely ("In January Grace sent", "Around March"): counting too much only asks.
+  for (let earlier = 1; earlier < Number(month); earlier += 1) if (mightNameMonthWithoutYear(story, earlier)) return false;
   return true;
 }
 
