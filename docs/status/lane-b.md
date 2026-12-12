@@ -10,10 +10,37 @@ Lane B builds only the form maps and their explanations (owner's brief, 10 Dec 2
   (#746); Form 10A from whom the person's own claim is against, and the five samples from the owner's TEST names (#749);
   Family Forms 8A, 10A and 12 (#751); Family Forms 14A, 14C and 35.1 (#752, 12 Dec); approved wording for 14, 14A and
   35.1 (#753, 12 Dec); Family Forms 6, 13A and 15 (#754, 12 Dec); Family Forms 14, 15B and 15C after Lane A's filler fix
-  #755 (#757, 12 Dec).
+  #755 (#757, 12 Dec); Family Forms 17, 17A, 17C, 17E and 17F (#759, 12 Dec).
 - **Waiting for the owner:** s. 18 wording (8A, 10A, 12); the revised 14C details (s. 19); s. 20 wording (6, 13A, 15,
-  15B, 15C).
-- **Next:** 17, 17A, 17C, 17E, 17F; 13B, 13C, 22A, 23, 23C; 29E, 30B, 36, 38, 43B, 43C; then Civil.
+  15B, 15C); s. 21 wording (17, 17A, 17C, 17E, 17F); the 17E step finding (Lane A reports it, G7).
+- **Next:** 13B, 13C, 22A, 23, 23C; 29E, 30B, 36, 38, 43B, 43C; then Civil.
+
+---
+
+# Report 13: Family Forms 17, 17A, 17C, 17E and 17F (#759), 12 Dec 2026
+
+- **#759**: merged, `c0c40dbbeced4c39fb661cb17e0a99d71a94d37d`. Checks green: typecheck-and-build (runs
+  `test:form-maps` and `test:form-accented-names`, 24m52s), changes, browser-regression. Locally: tsc clean; 100
+  source-scanning suites; `test:form-maps` and `test:form-accented-names` with MuPDF.
+
+| Form | Sample | Boxes | Filled | Blank |
+|---|---|---|---|---|
+| Family 17 Conference Notice | `docs/forms/samples/family-17-w6.pdf` | 24 | 3: "TO" (TEST Daniel Okafor); "the applicant" ticked, "the respondent" unticked (who asked for the conference) | 21: court (3); each side's box (2), **missing** (no address); lawyers (2); Children's Lawyer, judge or other requester, video arrangements (6), if they apply; conference kind and how to take part (2), radios; place, time, date (3); issues (1), own words; clerk's date and signature (2) |
+| Family 17A Case Conference Brief | `family-17A-w6.pdf` | 125 | 2: "Name of party filing this brief" (TEST Maya Chen); "Married on (date)" (unticked) | 123: court (6); sides (2), **missing**; lawyers (2); by hand (82); Children's Lawyer (1); children (25); issues (1); signatures and dates (4) |
+| Family 17C Settlement Conference Brief | `family-17C-m14.pdf` | 121 | 2: "Name of party filing this brief" (TEST Robert Lindqvist); "Married on" (ticked) | 119: court (7); sides (2), **missing**; lawyers (2); by hand (74); Children's Lawyer and offer to settle (4), if they apply; children (25); issues (1); signatures and dates (4) |
+| Family 17E Trial Management Conference Brief | `family-17E-m14.pdf` | 160 | 1: "Name of party filing this brief" (TEST Robert Lindqvist) | 159: court (7); sides (2), **missing**; lawyers (2); issues, witnesses, experts, trial days, questions (143), by hand; Children's Lawyer (1); signatures and dates (4) |
+| Family 17F Confirmation of Conference | `family-17F-w6.pdf` | 50 | 3: "My name is" (TEST Maya Chen); "I am the applicant" ticked, "I am the respondent" unticked | 47: court (4); sides (2), **missing**; lawyers (2); Children's Lawyer and who confirms if not the person (5); conferring, the conference, pages, times, costs (26), by hand; issues (6), own words; date and signature (2) |
+
+- **Facts added** (`facts-needed.md` (o)): `conference.scheduled`, `conference.requestedBy`, `conference.issues`,
+  `issues.settled`, `conference.confirmation`, `brief.answers`, `settlement.offer`, `trial.witnesses`,
+  `trial.experts`, `trial.days`.
+- **Wording waiting** (`wording-needed.md` s. 21): 17 (16 / 75 words), 17A (15 / 67), 17C (15 / 67), 17E (23 / 141),
+  17F (36 / 107). Every quote checked word for word against `family-law-rules.txt` by the writing script. No costs.
+- **Found:** Form 17 is signed by the clerk, though r. 17 (4.1) has the requesting party serve and file it. The step
+  `family:both:trial-management-conference-scheduled` lists 17E for every court; in the Superior Court of Justice it is
+  filed only in the cases r. 17 (13), para. 5 names. Lane A reports it to the owner (a library entry, G7).
+- **One copy:** `marriedTick` (Forms 8, 8A each kept one) and `otherSideNamesBox` (Form 15 kept one) in
+  `signerBoxes.ts`; FORM_BOX_WHY `issuesInYourWords`.
 
 ---
 
