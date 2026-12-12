@@ -13,6 +13,8 @@
  * the same words in a new wording), so a fact PR's before and after table would stop meaning anything.
  */
 import assert from "node:assert/strict";
+import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
+import { kindShownAs } from "../../tests/browser/acceptance/rules";
 import { AGREEMENT_FACTS, AGREEMENT_STEPS, askedBySteps, classify, extractFacts, normalize, roleOfSide, withoutUnsure, stepOfMark, storyTable, summaryLine, tableFactOfAsked, totals, type SavedRunFile } from "../../tests/browser/acceptance/agreement";
 
 const page = (text: string, extra: Partial<Parameters<typeof extractFacts>[0]> = {}) => ({ screen: "x", text: `Header\nLog out\n${text}`, ...extra });
@@ -143,6 +145,19 @@ check("a fact the harness answered 'not sure' is not one the person gave: 'Not k
   assert.equal(kept["Page 2"].amount.mark, "SAME");
   // The key still binds a fact the person did give: another fact's answer does not lift it.
   assert.equal(classify(pagesOf({ "Page 2": { amount: "$1,800" } }), {}, withoutUnsure(key, ["claimKind"]))["Page 2"].amount.mark, "WRONG");
+});
+check("a combined kind shown by its part or neutral name is the key's kind; another kind's name is still WRONG (full run 48943717175: 30 kind cells WRONG on approved part names)", () => {
+  const combined = CLAIM_TYPES.filter((claimType) => kindShownAs(claimType.id).length > 0);
+  assert.ok(combined.length > 0, "no combined kind to check");
+  const overlaps = (a: string, b: string) => { const x = normalize("kind", a), y = normalize("kind", b); return x.includes(y) || y.includes(x); };
+  for (const claimType of combined) {
+    const key = { given: { kind: claimType.name } };
+    const accepted = [claimType.name, ...kindShownAs(claimType.id)];
+    for (const shown of kindShownAs(claimType.id)) assert.notEqual(classify(pagesOf({ "Page 2": { kind: shown } }), {}, key)["Page 2"].kind.mark, "WRONG", `${claimType.id}: "${shown}"`);
+    const other = CLAIM_TYPES.find((each) => each.id !== claimType.id && !accepted.some((name) => overlaps(name, each.name)));
+    assert.ok(other, `${claimType.id}: no other kind to compare`);
+    assert.equal(classify(pagesOf({ "Page 2": { kind: other.name } }), {}, key)["Page 2"].kind.mark, "WRONG", `${claimType.id}: another kind "${other.name}"`);
+  }
 });
 if (failures) { console.log(`${failures} failing`); process.exit(1); }
 console.log("agreement table: ok");
