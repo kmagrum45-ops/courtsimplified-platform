@@ -41,6 +41,7 @@ import { retrievalSideOf, sideOfParts, sideWordOf } from "../../src/lib/case-sys
 import { bringsTheCase, respondsToTheCase, sideSourceOf } from "../../src/lib/case-system/caseFile/caseFile";
 import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { readCaseRecord } from "../../src/lib/case-system/caseRecord";
+import { factLabel, FACT_LABEL } from "../../src/lib/case-system/copy/factLabels";
 import { answerSituation, COUNTERCLAIMED, nextSituationQuestion, sideOf, situationLine, situationFromRaw, stageChoices, stepFromSituation, type Situation } from "../../src/lib/case-system/situation/situation";
 
 let failures = 0;
@@ -452,6 +453,25 @@ check("self-test: code that mentions no role word is clean", sitesOf('const a = 
   if (base && base.rows === 133) check(`the own-way count (with the places kept for a reason) may only shrink (origin/main: ${(base.counts["STILL OWN-WAY"] ?? 0) + (base.counts["KEPT (R6)"] ?? 0)}, here: ${ownWay + kept})`, ownWay + kept <= (base.counts["STILL OWN-WAY"] ?? 0) + (base.counts["KEPT (R6)"] ?? 0));
   else console.log("note: origin/main has no 133-row table to compare with: the shrink-only check on the count is skipped");
   check("self-test: a kept row with no reason fails", Object.keys(stateCounts("| 1 | KEPT (R6) | a |").counts).some((k) => /^KEPT WITHOUT/.test(k)));
+}
+
+// Part 1.7 (round of 10 Dec 2026): each line of the case file is named for the person's side, from one table. T2, sued, read
+// "Anything filed yet: Yes: Plaintiff's Claim filed" as her own filing.
+{
+  const fileAs = (role: string) => caseFileOfMaster({ courtPath: "small-claims", intakeCheckpoint: checkpoint("small-claims", { "small-claims": { input: { yourRole: role } } }) }, "small-claims");
+  const sued = fileAs("defendant");
+  const suing = fileAs("plaintiff");
+  const unknown = fileAs("not-sure");
+  check("1.7: the papers filed in the case, for a person being sued, are not named as their own filing", factLabel("filed", sued) === "Papers filed in the case", factLabel("filed", sued));
+  check("1.7: for the person bringing the case, and while the side is not known, the line keeps its name", factLabel("filed", suing) === "Anything filed yet" && factLabel("filed", unknown) === "Anything filed yet" && factLabel("filed", null) === "Anything filed yet");
+  const same = (Object.keys(FACT_LABEL) as (keyof typeof FACT_LABEL)[]).filter((fact) => fact !== "filed" && (factLabel(fact, sued) !== FACT_LABEL[fact] || factLabel(fact, suing) !== FACT_LABEL[fact]));
+  check("1.7: the other lines read the same for both sides", same.length === 0, same.join(", "));
+  // One table: a line's name written anywhere else in the site is a second copy that would not follow the side.
+  const roots = ["app", "src"].map((dir) => path.join(process.cwd(), dir));
+  const copies: string[] = [];
+  const walk = (dir: string) => { for (const entry of fs.readdirSync(dir, { withFileTypes: true })) { const full = path.join(dir, entry.name); if (entry.isDirectory()) walk(full); else if (/\.tsx?$/.test(entry.name) && !full.endsWith(path.join("copy", "factLabels.ts"))) { const text = fs.readFileSync(full, "utf8"); if (/:\s*["'`](?:Day you got the papers|Day the defendant's claim was served|Anything filed yet|Papers filed in the case)["'`]/.test(text)) copies.push(path.relative(process.cwd(), full)); } } };
+  roots.forEach(walk);
+  check("1.7: the case file's line names are held once (copy/factLabels.ts), never in a second table", copies.length === 0, copies.join(", "));
 }
 
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }

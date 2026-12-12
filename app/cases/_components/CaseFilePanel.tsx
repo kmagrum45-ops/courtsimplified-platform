@@ -11,6 +11,7 @@
 import Link from "next/link";
 import { formatForCourt } from "@/src/lib/case-system/dates";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "@/src/lib/case-system/caseFile/amounts";
+import { factLabel } from "@/src/lib/case-system/copy/factLabels";
 import { dateSlotOf } from "@/src/lib/case-system/caseFile/dateSlots";
 import { claimKindOf, conferenceKind, courtDateIsConference, isUnsureAnswer, slotText, type CaseFile, type SlotFact } from "@/src/lib/case-system/caseFile/caseFile";
 import { OTHER_PARTY_LABEL, otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
@@ -20,7 +21,7 @@ import { stepWordsWithoutDates } from "@/src/lib/case-system/stage-map/timeRanOu
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { inWords, optionWords } from "@/src/lib/case-system/copy/rawKeys";
 import { caseFileKindWords, heldExtraLines, listedSlotFacts, storyLines } from "@/src/lib/case-system/caseFile/storyLines";
-import { ADD_IT_LATER, AGREEMENT_TERMS_LABEL } from "@/src/lib/case-system/copy/askCopy";
+import { ADD_IT_LATER } from "@/src/lib/case-system/copy/askCopy";
 import { NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
 import { LABELS_TOGETHER } from "@/src/lib/case-system/copy/flowCopy";
 import { storyNotesForPage } from "@/src/lib/case-system/flow/storyNotes";
@@ -32,34 +33,6 @@ import OtherPartySuggestion, { useOtherPartySuggestion } from "@/app/_components
 /** A rough time the person gave for a day ("July 2026"): kept and shown, the day still to add. */
 const roughTime = (value: unknown) => typeof value === "string" && Boolean(value.trim()) && !isUnsureAnswer(value);
 
-const LABEL: Record<SlotFact, string> = {
-  story: "Your story",
-  side: "Your side",
-  court: "Court",
-  stage: "Where the case is",
-  filed: "Anything filed yet",
-  papers: "Papers you received",
-  servedDate: "Day you got the papers",
-  claimAgainstYouServedDate: "Day the defendant's claim was served",
-  amount: "Amount",
-  otherParty: OTHER_PARTY_LABEL,
-  children: "Children",
-  married: "Married to the other person",
-  marriedWhere: "Where you married",
-  claimKind: "Kind of claim",
-  wants: "What you want",
-  whenHappened: "When it happened",
-  conferenceDate: "Conference date",
-  defenceFiled: "Defence or answer filed",
-  outcome: "Outcome you want",
-  defendantsClaim: "A claim of your own against them",
-  urgent: "Anything urgent",
-  safety: "Safety concerns",
-  courtDate: "Next court date",
-  serviceMethod: "How the papers were served",
-  evidence: "Evidence you have",
-  agreementTerms: AGREEMENT_TERMS_LABEL,
-};
 
 /** The days the step page itself asks for: a day not known yet is added there (folded, never asked again). */
 const STEP_PAGE_DATES = new Set<SlotFact>(["servedDate", "claimAgainstYouServedDate", "whenHappened", "conferenceDate", "courtDate"]);
@@ -163,7 +136,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
           const href = question.startsWith("situation:") ? situationHref : /date|^step$/.test(question) ? stepHref : viaChange ? `${changeHref}${changeHref.includes("?") ? "&" : "?"}change=${fact}` : changeHref;
           return (
             <div key={fact} className="contents" data-testid="case-file-line" data-fact={group.join(" ")} data-claim={group.includes("amount") ? "own" : undefined} data-state={slot.state} data-question={fact} data-source={question}>
-              <dt className="font-semibold text-[#10231f]">{[...group.map((each) => (each === "conferenceDate" ? conferenceKind(file[each]) : null) ?? LABEL[each]), ...extras.filter((line) => line.joinedTo && group.includes(line.joinedTo)).map((line) => line.label), ...(storyJoined.get(fact) ?? [])].join(LABELS_TOGETHER)}</dt>
+              <dt className="font-semibold text-[#10231f]">{[...group.map((each) => (each === "conferenceDate" ? conferenceKind(file[each]) : null) ?? factLabel(each, file)), ...extras.filter((line) => line.joinedTo && group.includes(line.joinedTo)).map((line) => line.label), ...(storyJoined.get(fact) ?? [])].join(LABELS_TOGETHER)}</dt>
               <dd>
                 {fact === "stage" && slot.state !== "answered" && step && findStage(step) ? (
                   // No step chosen yet: the step the header and the next-step card stand on (stepOfCase), worded as they word it, marked a suggestion.

@@ -185,7 +185,7 @@ import { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep
 import { passedOn, timeRanOutLine, type TimeRanOutFacts } from "@/src/lib/case-system/stage-map/timeRanOut";
 import { isLeaveSentence, withLeaveRulesQuoted } from "@/src/lib/content-library/leaveRuleWords";
 import { ADD_EXACT_DATE, ADD_IT_LATER, DONT_KNOW_EXACT_DAY, HELD_ROUGH_DATE, HELD_ROUGH_DATE_LINE } from "@/src/lib/case-system/copy/askCopy";
-import { FACT_LABEL } from "@/app/_components/ChangeAnswer";
+import { factLabel } from "@/src/lib/case-system/copy/factLabels";
 import { useOfferChoices } from "@/app/_components/offerChoiceSave";
 import { exactDayKey } from "@/src/lib/case-system/caseFile/offerChoice";
 import { DATE_WAITS_FOR_CONFIRM, NOT_KNOWN_YET, READING_PROGRESS } from "@/src/lib/case-system/copy/flowCopy";
@@ -2075,7 +2075,7 @@ export default function StageAnswerPanel({
                 // where the page asks it (asksExactDay: the builder, page 2) and only until the person gives or declines it.
                 if (rough && roughFact) {
                   const asks = asksExactDay && offerChoices.choiceOf(exactDayKey(question.id)) === null;
-                  const [before, after] = (asks ? HELD_ROUGH_DATE : HELD_ROUGH_DATE_LINE).replace("{label}", FACT_LABEL[roughFact as SlotFact]).split("{held}");
+                  const [before, after] = (asks ? HELD_ROUGH_DATE : HELD_ROUGH_DATE_LINE).replace("{label}", factLabel(roughFact as SlotFact, file)).split("{held}");
                   return (
                     <p key={question.id} data-testid="stage-answer-date-held" data-asks={asks ? "yes" : "no"} className="text-sm text-[#16302b]">
                       {before}<span data-testid="stage-answer-date-rough" data-fact={roughFact}>{rough}</span>

@@ -24,7 +24,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useIntakeRecovery } from "./IntakeRecovery";
 import { holdOpenEdit } from "./openEdits";
-import { OTHER_PARTY_LABEL } from "../../src/lib/case-system/caseFile/otherParty";
+import { factLabel } from "../../src/lib/case-system/copy/factLabels";
 import { CASE_FILE_SECTION, caseFileOf, type CaseFile, type ChangeInput, type SlotFact } from "../../src/lib/case-system/caseFile/caseFile";
 import { notSavedYet, readable } from "../../src/lib/case-system/caseFile/pendingFacts";
 import { factTypeOf } from "../../src/lib/case-system/caseFile/factTypes";
@@ -34,40 +34,11 @@ import { writeChange } from "./caseWrite";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import { CIVIL_ISSUE_OPTIONS, FAMILY_ISSUE_OPTIONS } from "../builder/_components/guidedFields";
 import { dateAnswerCheck } from "../../src/lib/case-system/dates";
-import { ADD_IT_LATER, AGREEMENT_TERMS_LABEL, CHANGE_DONT_KNOW_KEEPS, CHANGE_NOT_READABLE_AMOUNT, CHANGE_NOT_READABLE_DATE, CHANGE_NOT_READABLE_NAME, CHANGE_NOT_READABLE_OTHER, CHANGE_NOT_READABLE_PLACE, CHANGE_NOT_READABLE_YES_NO, CHANGE_NOT_SAVED } from "../../src/lib/case-system/copy/askCopy";
+import { ADD_IT_LATER, CHANGE_DONT_KNOW_KEEPS, CHANGE_NOT_READABLE_AMOUNT, CHANGE_NOT_READABLE_DATE, CHANGE_NOT_READABLE_NAME, CHANGE_NOT_READABLE_OTHER, CHANGE_NOT_READABLE_PLACE, CHANGE_NOT_READABLE_YES_NO, CHANGE_NOT_SAVED } from "../../src/lib/case-system/copy/askCopy";
 
 /** What "Change" says for an answer it cannot save as written, by the kind of answer the fact holds (factTypes.ts). */
 const CHANGE_NOT_READABLE: Record<string, string> = { amount: CHANGE_NOT_READABLE_AMOUNT, name: CHANGE_NOT_READABLE_NAME, place: CHANGE_NOT_READABLE_PLACE, date: CHANGE_NOT_READABLE_DATE, "yes-no": CHANGE_NOT_READABLE_YES_NO };
 
-/** Each fact's name, as "What we have so far" and the review show it. */
-export const FACT_LABEL: Record<SlotFact, string> = {
-  story: "Your story",
-  side: "Your side",
-  court: "Court",
-  stage: "Where the case is",
-  filed: "Anything filed yet",
-  papers: "Papers you received",
-  servedDate: "Day you got the papers",
-  claimAgainstYouServedDate: "Day the defendant's claim was served",
-  amount: "Amount",
-  otherParty: OTHER_PARTY_LABEL,
-  children: "Children",
-  married: "Married to the other person",
-  marriedWhere: "Where you married",
-  claimKind: "Kind of claim",
-  wants: "What you want",
-  whenHappened: "When it happened",
-  conferenceDate: "Conference date",
-  defenceFiled: "Defence or answer filed",
-  outcome: "Outcome you want",
-  defendantsClaim: "A claim of your own against them",
-  urgent: "Anything urgent",
-  safety: "Safety concerns",
-  courtDate: "Next court date",
-  serviceMethod: "How the papers were served",
-  evidence: "Evidence you have",
-  agreementTerms: AGREEMENT_TERMS_LABEL,
-};
 
 /** Changed with the start questions at the top of the page: they choose the court and its steps. */
 export const CHANGED_AT_THE_START = new Set<SlotFact>(["side", "court", "stage", "papers"]);
@@ -118,7 +89,8 @@ export default function ChangeAnswer({ fact, court, startOpen = false, current, 
   const choices = changeChoices(fact, court, { file, chosen: picks, saved, showAll });
   // Hidden from the story's words alone: never for good ("Show all topics"; CLAUDE.md s. 4).
   const hiddenByStory = fact === "claimKind" && court === "family" && !showAll && notMarriedOf(file) === "story" && (choices?.kind === "multi" && choices.options.length < FAMILY_ISSUE_OPTIONS.length);
-  const label = FACT_LABEL[fact];
+  // The line's name for the person's side, read as the page reads it: with the saved case, which can hold the side alone.
+  const label = factLabel(fact, recovery ? caseFileOf(recovery.getReview().checkpoint, recovery.getSavedMaster() ?? undefined) : null);
   const editId = useId();
   /** The one write path (caseWrite.ts writeChange): the change record, a touched answer from the review. */
   const save = (change: ChangeInput) => {

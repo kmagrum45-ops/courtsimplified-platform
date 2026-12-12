@@ -10,8 +10,8 @@
  */
 import { useSyncExternalStore } from "react";
 import { useIntakeRecovery } from "./IntakeRecovery";
-import { FACT_LABEL } from "./ChangeAnswer";
-import { CASE_FILE_SECTION, type SlotFact } from "../../src/lib/case-system/caseFile/caseFile";
+import { factLabel } from "../../src/lib/case-system/copy/factLabels";
+import { CASE_FILE_SECTION, caseFileOf, type SlotFact } from "../../src/lib/case-system/caseFile/caseFile";
 import { notSavedYet } from "../../src/lib/case-system/caseFile/pendingFacts";
 import { choosePending } from "./caseWrite";
 import { answerWords } from "../../src/lib/case-system/caseFile/unsureAnswer";
@@ -37,6 +37,8 @@ export default function NotSavedYet() {
   if (!recovery?.ownerId) return null;
   const waiting = notSavedYet(changes);
   if (!waiting.length) return null;
+  // Each line named for the person's side (copy/factLabels.ts factLabel).
+  const file = caseFileOf(recovery.getReview().checkpoint, recovery.getSavedMaster() ?? undefined);
   const choose = (fact: SlotFact, keepMine: boolean) => {
     choosePending(recovery, fact, keepMine);
   };
@@ -44,7 +46,7 @@ export default function NotSavedYet() {
     <div className="mx-auto max-w-6xl px-6 py-2 text-sm" role="alert" data-testid="not-saved-yet">
       {waiting.map(({ fact, mine, saved }) => (
         <p key={fact} className="py-1" data-testid={`not-saved-yet-${fact}`}>
-          <strong>Not saved yet: {FACT_LABEL[fact] ?? fact}.</strong> You entered “{words(mine.state, mine.state === "answered" ? mine.value : undefined)}” here, but
+          <strong>Not saved yet: {factLabel(fact, file)}.</strong> You entered “{words(mine.state, mine.state === "answered" ? mine.value : undefined)}” here, but
           a newer answer was saved from another tab or device: “{words(saved.state, saved.value)}”.{" "}
           <button type="button" className="underline" data-testid={`not-saved-yet-save-${fact}`} onClick={() => choose(fact, true)}>Save mine</button>{" · "}
           <button type="button" className="underline" data-testid={`not-saved-yet-discard-${fact}`} onClick={() => choose(fact, false)}>Keep the saved one</button>
