@@ -36,6 +36,12 @@ Review of the third try (separate agent, 12 Dec 2026), five findings, all fixed 
   **Limit, not fixed:** a misspelt month ("Febuary") or a time said in other words cannot be caught by any word list. The
   value is shown "from your story, not yet confirmed" and, unconfirmed, fills no form box and counts no deadline (check
   21); the person confirms or corrects it once.
+  Full runs 48974019370 / 48974021736 on 1a54c74c: T2 asked again, because this time the reading gave "July–September
+  2026", a range (the reading's wording varies run to run: "July 2026", "July 2026; alleged cracking by September 2026").
+  The older code would have kept "September 2026", also wrong. Now a range of months in one year is When it happened's
+  first month (`dates.ts` `startOfMonthRange`, read in `readingStated.ts` checkedStated), checked on the live T2 story in
+  full with all three wordings. **Found, not fixed (older rule):** a range across a year ("November–February 2027") is
+  kept whole, because its one readable month matches a date the story writes.
 - `readingStated.ts:442`: the first-clause rule held the signing date as a completion date ("May 2026; work to be done by
   August 2026"). It applies to When it happened only; other date facts are held whole.
 - `readingStated.ts:369`: the bare month reached the claim's issue date and the completion date. When it happened only.

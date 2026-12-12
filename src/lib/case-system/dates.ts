@@ -652,6 +652,19 @@ export function mightNameMonthWithoutYear(text: string, month: number): boolean 
 }
 
 /**
+ * The first month of a range of months in one year ("July–September 2026", "July to September 2026" -> "July 2026"), or
+ * null when the text is not such a range. When it happened is when the events began (T2's reading gave "July–September
+ * 2026" in full run 48974019370; readingStated.ts checkedStated).
+ */
+export function startOfMonthRange(text: string): string | null {
+  const range = new RegExp(String.raw`^\s*(${MONTH_NAMES_PATTERN})\.?\s*(?:–|—|-|to|through|until|à)\s*(${MONTH_NAMES_PATTERN})\.?,?\s+(\d{4})\s*$`, "i").exec(text);
+  if (!range) return null;
+  const from = monthFromName(range[1]);
+  const to = monthFromName(range[2]);
+  return from && to && from < to ? `${range[1]} ${range[3]}` : null;
+}
+
+/**
  * Whether the text says a year turned ("last year", "a year later", "a few years ago", "over a year") or names a time of
  * year no month word gives (a season, Christmas, New Year, a day and month in figures, "1/15"): beside such words a month
  * written with no year may be of another year than the one the story writes. Third and fourth reviews of #762. Counting

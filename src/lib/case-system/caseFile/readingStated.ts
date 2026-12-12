@@ -21,7 +21,7 @@
 import { amountNumber } from "../format/dollarFigures";
 import { formatAmount } from "../format/recordedAmount";
 import { addDays } from "../deadlines/holidays";
-import { findDates, isRealIsoDate, mightNameMonthWithoutYear, namesMonthWithoutYear, speaksOfAnotherYear, todayInOntario } from "../dates";
+import { findDates, isRealIsoDate, mightNameMonthWithoutYear, namesMonthWithoutYear, speaksOfAnotherYear, startOfMonthRange, todayInOntario } from "../dates";
 import { SERVED_WORDS } from "../servedWords";
 import { courtCityIn, writesCity } from "./courtCity";
 import type { CaseFact } from "./factsOfQuestion";
@@ -437,9 +437,11 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     // full run 48968216805; "March 2026; refund demand sent on 2026-04-20", story 1 in 48392844788): the first clause is
     // when the events began, checked as any date; the rest is the reading's own note and is never held. Other date facts
     // are held whole: "May 2026; work to be done by August 2026" as a completion date would keep the signing (review of
-    // #762), so it is refused.
+    // #762), so it is refused. A range of months in one year is when the events began, its first month ("July–September
+    // 2026", T2 in full run 48974019370, becomes "July 2026").
     const given = typeof value === "string" ? value.trim() : "";
-    const words = id === "whenHappened" ? given.split(";")[0].trim() : given;
+    const firstClause = given.split(";")[0].trim();
+    const words = id === "whenHappened" ? startOfMonthRange(firstClause) ?? firstClause : given;
     const said = typeof quote === "string" ? quote.trim() : "";
     if (!words || said.split(/\s+/).length < 3) { rejected.push({ fact: id, why: "no words" }); continue; }
     if (!whole.includes(normal(said))) { rejected.push({ fact: id, why: "quote not in the story" }); continue; }
