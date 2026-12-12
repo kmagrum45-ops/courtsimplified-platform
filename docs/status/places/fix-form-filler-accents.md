@@ -19,13 +19,15 @@ Two causes, both in the shared filler (every form):
    draws at that size with the right glyphs, past the box. `src/lib/case-system/forms/textFit.ts:89` `fitBox` sized the
    box by the true widths, so it said the value fits.
 
-## Every place it is stored
+## Every place
+
+### Stored
 
 Nothing is stored: the values come from the form map (formMap.ts pdfValues) each time a form is downloaded.
 - `src/lib/case-system/forms/fontMaps.json` (the character map per official PDF, by sha256); `boxGeometry.json` (box sizes);
   `helveticaWidths.json` (the true letter widths). Read, not changed.
 
-## Every place it is worked out
+### Worked out
 
 - `src/lib/case-system/forms/officialPdf.ts:88-95` `fillReadable`: THE ONE FILLER of every official form (cause 1).
 - `src/lib/case-system/forms/fontMaps.ts:63-65` `leftBoxesToViewers` (the trigger that misses) and `withCharacterMaps`.
@@ -33,7 +35,7 @@ Nothing is stored: the values come from the form map (formMap.ts pdfValues) each
   every map) and `splitToBoxes` (`maps/form7A.ts:27`, `maps/form9A.ts:26`, `maps/form10A.ts:61`: the reasons boxes, several
   lines, not affected by cause 2: pdf.js encodes the text first for several lines).
 
-## Every place it is shown
+### Shown
 
 - The download: `app/api/cases/forms/filled/route.ts:63` `filledFormPdf` -> `fillReadable` (the only caller; grep below).
 - The box left blank with the whole value to write by hand: `formMap.ts:131` (fitValue's "fits: false"), shown on the form's
