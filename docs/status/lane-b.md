@@ -7,10 +7,52 @@ Lane B builds only the form maps and their explanations (owner's brief, 10 Dec 2
 
 - **Done 11 Dec 2026:** Small Claims maps through 20R; approved wording for 20 Small Claims forms in the library (#735,
   #741, #744); the rule index whole and complete, the guide showing three (#740, #745); samples for 7A, 8A, 9A, 10A
-  (#746); Form 10A from whom the person's own claim is against, and the five samples from the owner's TEST names (#749).
-- **In progress:** Family Forms 8A, 10A and 12 (branch `forms/family-8a-10a-12`), opened once its checks pass.
-- **Next:** the rest of the Family forms the steps list (14, 14A, 14C, 35.1; 15, 15B, 15C, 13A; 17, 17A, 17C, 17E,
-  17F; 13B, 13C, 22A, 23, 23C; 29E, 30B, 36, 38, 43B, 43C), then Civil.
+  (#746); Form 10A from whom the person's own claim is against, and the five samples from the owner's TEST names (#749);
+  Family Forms 8A, 10A and 12 (#751).
+- **In progress:** Family Forms 14A, 14C and 35.1 (branch `forms/family-14-14a-14c-35-1`), opened once its checks pass.
+  Form 14 is mapped but held back (below).
+- **Waiting for the owner:** s. 18 wording (8A, 10A, 12); the 8A sample's story; the Form 14 filler fix.
+- **Next:** the rest of the Family forms the steps list (15, 15B, 15C, 13A; 17, 17A, 17C, 17E, 17F; 13B, 13C, 22A, 23,
+  23C; 29E, 30B, 36, 38, 43B, 43C), then Civil.
+
+---
+
+# Report 9: Family Forms 8A, 10A and 12 (#751), 11 Dec 2026
+
+- **#751**: merged, `4a10dfb1b9e4cef5ba017fc09bc61e9c06ba3554`. Checks green: typecheck-and-build (runs
+  `test:form-maps`, 23m44s), changes, browser-regression.
+- **Fixed on the branch before merging.** (1) `test:no-names-to-model` asserted that every Family form holds both names;
+  Form 12's box asks for the name and the address for service together, so it stays blank without an address. The check
+  now asserts the property: the person's name is in each Family form, the other party's too unless its box needs an
+  address that is not held, and at least one form holds both (this suite is outside Lane B's area; changed because the
+  new map broke a value it pinned). (2) Found on my own read: the 10A and 12 party boxes counted a city alone as the
+  address for service. They now need a street, as the Small Claims signer boxes already do; check 19 covers it.
+
+| Form | Sample | Boxes | Filled | Blank |
+|---|---|---|---|---|
+| Family 8A Application (Divorce) | `docs/forms/samples/family-8A-m14.pdf` (6 pages) | 160 | 3: TEST Sarah Lindqvist, TEST Robert Lindqvist, "Married" (ticked) | 157: simple or joint, personal details, dates (47), by hand; addresses and where each lives (6), **missing**; claims (28); children (30); divorce grounds (12); and the rest |
+| Family 10A Reply | `family-10A-w6.pdf` (2) | 24 | 3: TEST Maya Chen, TEST Daniel Okafor, "My name is" | 21: "Reply By applicant / added respondent" (a radio group the filler refuses), by hand; addresses (2), **missing**; claims agreed and disputed (3) and facts (1), the person's own |
+| Family 12 Notice of Withdrawal | `family-12-m14.pdf` (1) | 24 | 1: "Full legal name" (TEST Robert Lindqvist) | 23: each side's name and address (2), **missing** (one box holds both); what is withdrawn (14), by hand |
+
+- **Facts added** (`docs/forms/facts-needed.md` (l)): `divorce.kind`, `party.ontarioResidentOneYear`, `childrensLawyer`,
+  `reply.claimsAgreed` / `reply.claimsDisputed`, `withdrawal.document` / `withdrawal.date`, `withdrawal.against` /
+  `withdrawal.extent`.
+- **Wording waiting for the owner** (`docs/forms/wording-needed.md` s. 18, summary and details for each): 8A from r. 8
+  (1), 36 (1), (2), (4), 6 (4.1), (4.2) and the form's own words; 10A from r. 10 (6) and the form's words; 12 from r. 12
+  (1), (2) and 38 (31). Left out under the no-costs rule: r. 12 (3), Form 12's printed costs note, Form 10A's
+  "dismissed with costs".
+- **For the owner:** the 8A sample is m14 told from TEST Sarah Lindqvist's side (no test story starts a divorce). Keep?
+- **Read by eye:** 10A page 1.
+
+## Form 14 (Notice of Motion): held back, the filler's trigger
+
+In 10 of Form 14's 14 text boxes an accented name (for example "Élève") is drawn blank. pdf.js leaves no sign it could
+not draw it, so `fillReadable` (`src/lib/case-system/forms/officialPdf.ts`) keeps the first fill and never adds the
+character map. With the map applied from the start, all 14 boxes draw it exactly (tested 11 Dec). The map in
+`fontMaps.json` is right; the trigger misses. The fix is in `fillReadable`, outside Lane B's area: for example, fill on
+the mapped file whenever a value holds a character outside ASCII. `test:form-maps` check 3 already catches it. Form 14's
+map, PDF and sample are kept aside, and go in once the filler is fixed. Recorded in `docs/SOURCING_NOTES.md`, Official
+form PDFs.
 
 ---
 
