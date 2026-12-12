@@ -45,8 +45,11 @@ import { FAMILY_FORM_35_1 } from "./familyForm35_1";
 import { FAMILY_FORM_6 } from "./familyForm6";
 import { FAMILY_FORM_13A } from "./familyForm13A";
 import { FAMILY_FORM_15 } from "./familyForm15";
+import { FAMILY_FORM_14 } from "./familyForm14";
+import { FAMILY_FORM_15B } from "./familyForm15B";
+import { FAMILY_FORM_15C } from "./familyForm15C";
 
-export const FORM_MAPS: readonly FormMapDefinition[] = [FORM_7A, FORM_1A, FORM_9A, FORM_10A, FORM_8A, FORM_13A, FORM_15A, FORM_15B, FORM_9B, FORM_11A, FORM_11B, FORM_18A, FORM_14A, FORM_14B, FORM_14C, FORM_14D, FORM_1B, FORM_1C, FORM_11_2A, FORM_11_3A, FORM_20C, FORM_20D, FORM_20E, FORM_20P, FORM_20H, FORM_20I, FORM_20L, FORM_20M, FORM_20R, FAMILY_FORM_8, FAMILY_FORM_10, FAMILY_FORM_13, FAMILY_FORM_13_1, FAMILY_FORM_8A, FAMILY_FORM_10A, FAMILY_FORM_12, FAMILY_FORM_14A, FAMILY_FORM_14C, FAMILY_FORM_35_1, FAMILY_FORM_6, FAMILY_FORM_13A, FAMILY_FORM_15];
+export const FORM_MAPS: readonly FormMapDefinition[] = [FORM_7A, FORM_1A, FORM_9A, FORM_10A, FORM_8A, FORM_13A, FORM_15A, FORM_15B, FORM_9B, FORM_11A, FORM_11B, FORM_18A, FORM_14A, FORM_14B, FORM_14C, FORM_14D, FORM_1B, FORM_1C, FORM_11_2A, FORM_11_3A, FORM_20C, FORM_20D, FORM_20E, FORM_20P, FORM_20H, FORM_20I, FORM_20L, FORM_20M, FORM_20R, FAMILY_FORM_8, FAMILY_FORM_10, FAMILY_FORM_13, FAMILY_FORM_13_1, FAMILY_FORM_8A, FAMILY_FORM_10A, FAMILY_FORM_12, FAMILY_FORM_14A, FAMILY_FORM_14C, FAMILY_FORM_35_1, FAMILY_FORM_6, FAMILY_FORM_13A, FAMILY_FORM_15, FAMILY_FORM_14, FAMILY_FORM_15B, FAMILY_FORM_15C];
 
 /** Every box left blank because the case record does not hold its fact yet, by form: the request to the record's owners. */
 export function neededFacts(maps: readonly FormMapDefinition[] = FORM_MAPS): { form: string; box: string; fact: string }[] {
@@ -106,6 +109,9 @@ export const FILED_BY: Readonly<Record<string, "starts" | "responds" | "either" 
   "family/6": "either",
   "family/13A": "either",
   "family/15": "either",
+  "family/14": "either",
+  "family/15B": "either",
+  "family/15C": "either",
 };
 
 /**

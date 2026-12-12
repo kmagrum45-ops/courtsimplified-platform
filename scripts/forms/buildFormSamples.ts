@@ -95,11 +95,15 @@ const T1_SECTIONS = {
  *       child, TEST Lily Okafor-Chen, born March 4, 2019. No city for either is given.
  *   m14 (Family Forms 10 and 13.1): the person served, TEST Robert Lindqvist; the applicant TEST Sarah Lindqvist; married
  *       June 18, 2011; separated September 1, 2025. No city for either is given.
+ *   w6-accented (Family Form 14, site owner, 12 Dec 2026: "rebuild Form 14's sample with an accented TEST name, check
+ *       every box prints"): w6 with the accented TEST names test:form-accented-names uses, TEST Hélène Côté-Séguin
+ *       (address for service 123 rue Saint-Évariste, Sudbury ON P3A 1A1, 705-555-0101) and TEST Zoë Bélanger
+ *       (45 côte du Château, Hearst ON P0L 1N0).
  *   The child's name and birthdate and the marriage and separation dates are not held: the case record has no place for
  *   them yet, and the Family maps leave those boxes for the person to fill in by hand (each map's own reason). Only
  *   "married" (yes or no) is held, which Form 8's "Married on" tick reads.
  */
-const CASES: Record<StoryId | "T1-two-defendants" | "m14-applicant", Checkpoint> = {
+const CASES: Record<StoryId | "T1-two-defendants" | "m14-applicant" | "w6-accented", Checkpoint> = {
   T1: checkpoint({ ...T1_SECTIONS, caseFile: { parties: parties(T1_PARTIES) } }),
   "T1-two-defendants": checkpoint({ ...T1_SECTIONS, caseFile: { parties: parties([
     ...T1_PARTIES,
@@ -148,6 +152,14 @@ const CASES: Record<StoryId | "T1-two-defendants" | "m14-applicant", Checkpoint>
     caseFile: { parties: parties([
       { id: "you", you: true, side: "yours", kind: "person", details: { firstName: "TEST Sarah", lastName: "Lindqvist" }, unsure: [] },
       { id: "o1", side: "other", kind: "person", details: { firstName: "TEST Robert", lastName: "Lindqvist" }, unsure: [] },
+    ]) },
+  }, "family"),
+  "w6-accented": checkpoint({
+    situation: { record: { where: "starting", filed: "nothing", court: "family" } },
+    family: { married: "no" },
+    caseFile: { parties: parties([
+      { id: "you", you: true, side: "yours", kind: "person", details: { firstName: "TEST Hélène", lastName: "Côté-Séguin", street: "123 rue Saint-Évariste", city: "Sudbury", province: "ON", postalCode: "P3A 1A1", phone: "705-555-0101" }, unsure: [] },
+      { id: "o1", side: "other", kind: "person", details: { firstName: "TEST Zoë", lastName: "Bélanger", street: "45 côte du Château", city: "Hearst", province: "ON", postalCode: "P0L 1N0" }, unsure: [] },
     ]) },
   }, "family"),
 };
@@ -202,6 +214,10 @@ export const SAMPLES: { form: string; story: StoryId; caseId?: keyof typeof CASE
   { form: "family/6", story: "w6", why: "w6 starts the case, filed and not yet served: family:applicant:application-filed-not-served lists Form 6, the return card mailed with the documents (r. 6 (3) (c)). The site fills only the back's \"To\" (the sender), and w6 holds no street, so it shows as missing." },
   { form: "family/13A", story: "w6", why: "Closest: w6, the person starting, before a case conference. family:both:case-conference-scheduled lists Form 13A (r. 13 (13.1) names it)." },
   { form: "family/15", story: "w6", why: "No test story asks to change a final order. Closest: w6, the person starting, as the requesting party. family:both:asking-to-change-final-order lists Form 15 (r. 15 (5))." },
+  // Family Forms 14, 15B and 15C, held until the filler drew accented names (#755) (Lane B, 12 Dec 2026).
+  { form: "family/14", story: "w6", caseId: "w6-accented", why: "Closest: w6, the person starting, if they bring a motion; with accented TEST names and addresses (site owner, 12 Dec 2026), to show every box prints them. family:both:bringing-a-motion lists Form 14 (r. 14 (9))." },
+  { form: "family/15B", story: "m14", why: "No test story is served with a motion to change. Closest: m14, the person served. family:both:served-with-motion-to-change lists Form 15B (r. 15 (9))." },
+  { form: "family/15C", story: "w6", why: "No test story asks to change a final order. Closest: w6, with the other party consenting. family:both:asking-to-change-final-order lists Form 15C (r. 15 (17) (a))." },
 ];
 
 /** Each page of a PDF as a PNG (pdf.js draws the boxes' saved appearances, as a viewer shows the filled form). */

@@ -60,6 +60,12 @@ export const FORM_BOX_WHY = {
   courtOfficeFromApplication: "The court office is not held in the case record yet: copy it from the application.",
   fileNumberFromOrder: "The court file number is not held in the case record yet: copy it from the order or the application.",
   courtOfficeFromOrder: "The court office is not held in the case record yet: copy it from the order or the application.",
+  // Family Forms 15B and 15C (Lane B, 12 Dec 2026).
+  fileNumberFromMotionToChange: "The court file number is not held in the case record yet: copy it from the motion to change.",
+  courtOfficeFromMotionToChange: "The court office is not held in the case record yet: copy it from the motion to change.",
+  radioByHand: "Radio buttons in the official PDF, which no map fills: tick by hand.",
+  signedByLawyer: "Signed and dated by the lawyer, if one acts.",
+  signedWitnessedByHand: "Signed, witnessed and dated by hand.",
 } as const;
 
 export type FormBoxWhyId = keyof typeof FORM_BOX_WHY;

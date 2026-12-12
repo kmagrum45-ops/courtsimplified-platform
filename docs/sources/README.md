@@ -1184,21 +1184,25 @@ form PDFs"). test:form-maps checks each file's sha256 and that every box in it h
 | `forms/flr_06-e.pdf` | Family Law Rules Form 6, Acknowledgement of Service (FLR-6-E, 2005/09; version date Sept. 1, 2005, effective May 1, 2006), the return postcard of r. 6 (3) (c) | https://ontariocourtforms.on.ca/static/media/uploads/courtforms/family/06/flr_06-e.pdf | 2026-12-12 | 17f787873c1655c0f965f3d19e790d967c5349e707fdfdf1ea45188e57a32b53 |
 | `forms/flr-13a-may21-en-fil.pdf` | Family Law Rules Form 13A, Certificate of Financial Disclosure (FLR 13A, May 1, 2021; effective Sept. 1, 2021). Its printed note says the applicant files it "seven days before the case conference"; r. 13 (5.0.2) (b) (i) now says six (its last amendment: O. Reg. 522/21, s. 4 (3)) | https://ontariocourtforms.on.ca/static/media/uploads/courtforms/family/13a/flr-13a-may21-en-fil.pdf | 2026-12-12 | b23999868ac85ae77563dd3090c6ce58762dd03b5ac753ddde29f48e14e9c46c |
 | `forms/flr-15-0921-en.pdf` | Family Law Rules Form 15, Motion to Change (FLR 15, September 1, 2021; effective Dec. 1, 2021) | https://ontariocourtforms.on.ca/static/media/uploads/courtforms/family/15/flr-15-0921-en.pdf | 2026-12-12 | f9f987e040e2b5e0330a3a346044d7ff5d48c8af051c488a84eb49937908cf0d |
+| `forms/form_14_2018.pdf` | Family Law Rules Form 14, Notice of Motion (FLR 14, March 1, 2018; effective July 1, 2018, from the Family forms list; the PDF footer reads "FLR 14 (March 1, 2018)") | https://ontariocourtforms.on.ca/static/media/uploads/courtforms/family/14/form_14_2018.pdf | 2026-12-11 | d325b0751b026a55668daa8b25872ddc3139cce5df98c62106a5278b2f738634 |
+| `forms/form-15b-en-dec20.pdf` | Family Law Rules Form 15B, Response to Motion to Change (FLR 15B, December 1, 2020; effective March 1, 2021) | https://ontariocourtforms.on.ca/static/media/uploads/courtforms/family/15b/form-15b-en-dec20.pdf | 2026-12-12 | 5f2c5d5b58bfcb1a7feb122bdbd214b61643b8ab311a85645049a9a80f87f784 |
+| `forms/form-15c-en-dec20.pdf` | Family Law Rules Form 15C, Consent Motion to Change (FLR 15C, December 1, 2020; effective March 1, 2021) | https://ontariocourtforms.on.ca/static/media/uploads/courtforms/family/15c/form-15c-en-dec20.pdf | 2026-12-12 | c41e02463eb1ed26badce383871f9262e398750f380405b545502b7ce3d36326 |
 
 **Form 14's own page is not at its address; the Family forms list gives its version (2026-12-11).**
 https://ontariocourtforms.on.ca/en/family-law-rules-forms/14/ serves Form 1.4's page, not Form 14's. The Family forms
 list, https://ontariocourtforms.on.ca/en/family-law-rules-forms/, gives each form's version date, effective date and file
 links in one table (Form 14: March 1, 2018; July 1, 2018; `form_14_2018.pdf`, sha256
 d325b0751b026a55668daa8b25872ddc3139cce5df98c62106a5278b2f738634 on 2026-12-11), so read versions there rather than from a
-typed form address. Form 14 is not saved here yet: its map is held back until French draws in all its boxes
-(`docs/forms/samples/INDEX.md`, "Still to make").
+typed form address. Form 14 was held back until French drew in all its boxes; after the filler fix (#755) it is saved
+here (row above, 2026-12-12).
 
-**Forms 15B and 15C are mapped but not saved here yet (2026-12-12).** The Family forms list gives Form 15B, Response to
+**Forms 15B and 15C were mapped and held, then saved here (2026-12-12; rows above).** The Family forms list gives Form 15B, Response to
 Motion to Change: Dec. 1, 2020; March 1, 2021; `form-15b-en-dec20.pdf` (footer "FLR 15B December 1, 2020)", sha256
 5f2c5d5b58bfcb1a7feb122bdbd214b61643b8ab311a85645049a9a80f87f784 on 2026-12-12), and Form 15C, Consent Motion to Change:
 Dec. 1, 2020; March 1, 2021; `form-15c-en-dec20.pdf` (footer "FLR 15C (December 1, 2020)", sha256
-c41e02463eb1ed26badce383871f9262e398750f380405b545502b7ce3d36326 on 2026-12-12). Both are held with Form 14: French draws
-blank in their boxes until the filler applies the font map on them (`docs/forms/samples/INDEX.md`, "Still to make").
+c41e02463eb1ed26badce383871f9262e398750f380405b545502b7ce3d36326 on 2026-12-12). Both were held with Form 14, because
+French drew blank in their boxes until the filler applied the font map on them; #755 (12 Dec 2026) makes the filler
+apply it whenever a value holds a character outside printable ASCII.
 
 ## Sources for the forms' wording list (2026-11-15)
 

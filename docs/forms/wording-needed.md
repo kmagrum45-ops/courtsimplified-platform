@@ -916,7 +916,8 @@ Forms 8, 10 and 13.
 **Status: Family 14, 14A and 35.1 APPROVED by the site owner, 12 Dec 2026** (reviewing Lane B report 10: "APPROVED word
 for word"; every quote checked against `family-law-rules.txt`), and in the library as approved: each one's summary and
 details below are its `summary` and `details` in `src/lib/content-library/forms/formSummaries.json`, word for word.
-(Form 14's map stays held until the filler draws accented names, but its library description is not part of the map.)
+(Form 14's map stayed held until the filler drew accented names, but its library description is not part of the map.
+The map shipped on 12 Dec 2026, after the filler fix #755.)
 **Family 14C: a revised details draft, waiting for approval** (below): the owner asked on 12 Dec for the exception of
 r. 14 (11.0.1) to be named in plain words, trimmed elsewhere to stay within 150 words, with nothing else changed.
 Counted as in section 15. The quotes come from rules 14 and 35.1, in `docs/sources/corpus/family-law-rules.txt`, and from Form 14A's printed words.
@@ -1058,8 +1059,9 @@ reasons Forms 10A and 12 already give.
 
 **Status: DRAFT, waiting for the site owner's approval.** Nothing below is in the library yet. Counted as in section 15.
 The quotes come from rules 6, 13 and 15, in `docs/sources/corpus/family-law-rules.txt` (consolidation from Sept. 18,
-2026), and from Form 6's printed words. Forms 15B and 15C are mapped but held back (French in their boxes); their
-library descriptions are separate from the maps, as Form 14's are. No costs consequences.
+2026), and from Form 6's printed words. Forms 15B and 15C were mapped and held back (French in their boxes), then
+shipped on 12 Dec 2026 after the filler fix (#755); their library descriptions are separate from the maps, as Form 14's
+are. No costs consequences.
 
 ### Family 6, Acknowledgement of Service: incomplete (special service; the card's notice about the address)
 
