@@ -138,14 +138,6 @@
     "scanFound": true
   },
   {
-    "row": 111,
-    "fact": "story",
-    "pattern": "sy.userStory",
-    "file": "app/api/assistant/law/route.ts",
-    "reason": "Found by the guard's scan beside inventory row 111 (the same store or reader, in a file the inventory did not name): story :: master_result.intakeData.facts (written builder/page.tsx:944) read via src/lib/case-system/userStory.ts:128 by ~15 modules (caseRecord, overview, case-file tab, drafts, caseReview, strategy, ",
-    "scanFound": true
-  },
-  {
     "row": 121,
     "fact": "court",
     "pattern": "co.courtCopies",
@@ -213,14 +205,6 @@
     "pattern": "dt.readCaseRecord",
     "file": "app/api/case/strategy/route.ts",
     "reason": "Found by the guard's scan beside inventory row 11 (the same store or reader, in a file the inventory did not name): claim type :: src/lib/case-system/caseRecord.ts:160 (readCaseRecord.claimTypeId)",
-    "scanFound": true
-  },
-  {
-    "row": 111,
-    "fact": "story",
-    "pattern": "sy.userStory",
-    "file": "app/api/case/strategy/route.ts",
-    "reason": "Found by the guard's scan beside inventory row 111 (the same store or reader, in a file the inventory did not name): story :: master_result.intakeData.facts (written builder/page.tsx:944) read via src/lib/case-system/userStory.ts:128 by ~15 modules (caseRecord, overview, case-file tab, drafts, caseReview, strategy, ",
     "scanFound": true
   },
   {
@@ -1699,13 +1683,6 @@
     "scanFound": true
   },
   {
-    "row": 111,
-    "fact": "story",
-    "pattern": "sy.userStory",
-    "file": "app/cases/[id]/case-file/page.tsx",
-    "reason": "Inventory row 111: story :: master_result.intakeData.facts (written builder/page.tsx:944) read via src/lib/case-system/userStory.ts:128 by ~15 modules (caseRecord, overview, case-file tab, drafts, caseReview, strategy, "
-  },
-  {
     "row": 121,
     "fact": "court",
     "pattern": "co.courtCopies",
@@ -2192,14 +2169,6 @@
     "scanFound": true
   },
   {
-    "row": 111,
-    "fact": "story",
-    "pattern": "sy.userStory",
-    "file": "src/lib/case-system/caseRecord.ts",
-    "reason": "Found by the guard's scan beside inventory row 111 (the same store or reader, in a file the inventory did not name): story :: master_result.intakeData.facts (written builder/page.tsx:944) read via src/lib/case-system/userStory.ts:128 by ~15 modules (caseRecord, overview, case-file tab, drafts, caseReview, strategy, ",
-    "scanFound": true
-  },
-  {
     "row": 129,
     "fact": "many (AI fact text)",
     "pattern": "mn.caseFactsText",
@@ -2233,14 +2202,6 @@
     "pattern": "op.otherPartyAddress",
     "file": "src/lib/case-system/caseReview/caseReview.ts",
     "reason": "Inventory row 106: other party :: caseReview.ts:249-250 (otherParty, otherPartyAddress)"
-  },
-  {
-    "row": 111,
-    "fact": "story",
-    "pattern": "sy.userStory",
-    "file": "src/lib/case-system/caseReview/caseReview.ts",
-    "reason": "Found by the guard's scan beside inventory row 111 (the same store or reader, in a file the inventory did not name): story :: master_result.intakeData.facts (written builder/page.tsx:944) read via src/lib/case-system/userStory.ts:128 by ~15 modules (caseRecord, overview, case-file tab, drafts, caseReview, strategy, ",
-    "scanFound": true
   },
   {
     "row": 12,

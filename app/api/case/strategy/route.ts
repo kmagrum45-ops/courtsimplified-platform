@@ -10,7 +10,6 @@ import { strategyEnabled } from "@/src/lib/content-library/phaseScope";
 import type { SwitchViewer } from "@/src/lib/case-system/policy/switches";
 import { getAuthenticatedOwnedCase, getAuthenticatedUser } from "@/src/lib/supabase/serverAuth";
 import { caseFactsText, readCaseRecord } from "@/src/lib/case-system/caseRecord";
-import { userStory } from "@/src/lib/case-system/userStory";
 import { allDateQuestions } from "@/src/lib/case-system/casePosition";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 
@@ -75,7 +74,8 @@ export function createStrategyPost(overrides: Partial<Dependencies> = {}) {
       const master = (owned.master_result && typeof owned.master_result === "object" ? owned.master_result : {}) as Record<string, unknown>;
       const record = readCaseRecord(master, owned.court_path);
       return {
-        story: userStory(master.intakeData as never),
+        // The case's story from its one owner (caseFile.ts storyOfFile, through the case record; Part 1.4).
+        story: record.story,
         side: retrievalSideOf(record.side?.value),
         facts: caseFactsText(record, { stepTitle: (id) => caseStageLine(master, owned.court_path ?? null, id) ?? findStage(id)?.title, dateQuestion: (id) => allDateQuestions().find((question) => question.id === id)?.question }),
       };

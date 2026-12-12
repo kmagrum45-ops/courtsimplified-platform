@@ -37,7 +37,7 @@ import { userStory } from "@/src/lib/case-system/userStory";
 import { kindsOfClaim } from "@/src/lib/case-system/intake/claimKind";
 import { CLAIM_TYPES } from "@/src/lib/case-system/intake/claimTypes";
 import { savePositionQueued } from "./positionSave";
-import { bringsTheCase, claimKindAnswer, respondingFromRecord, recordWords, claimKindLine, claimKindOf, CLAIM_KIND_QUESTION, isUnsureAnswer, slotText, type CaseFile, type ClaimKindHeld } from "@/src/lib/case-system/caseFile/caseFile";
+import { bringsTheCase, claimKindAnswer, respondingFromRecord, recordWords, claimKindLine, claimKindOf, CLAIM_KIND_QUESTION, isUnsureAnswer, slotText, storyWordsOfFile, type CaseFile, type ClaimKindHeld } from "@/src/lib/case-system/caseFile/caseFile";
 import { formatForCourt } from "@/src/lib/case-system/dates";
 import { inWords } from "@/src/lib/case-system/copy/rawKeys";
 import { WorkingButton } from "@/app/_components/Working";
@@ -159,8 +159,9 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
     listField(intake, analysis.courtPath === "civil" ? "documents" : "filedDocuments"),
   );
   const hasClaimAndService = analysis.courtPath === "small-claims" && documents.includes("plaintiffs-claim") && documents.includes("affidavit-service");
-  // The user's own story, not the labelled record the analysis reads.
-  const facts = userStory(intake);
+  // The user's own story, not the labelled record the analysis reads: the case file's one owner (caseFile.ts storyWordsOfFile, the person's words only),
+  // the intake copy only with no case file (Part 1.4, round of 10 Dec 2026).
+  const facts = (caseFile ? storyWordsOfFile(caseFile).trim() : "") || userStory(intake);
   // The case file's answer, from any place, is the one shown, never this copy's older value (rule 6, 31 Oct; Chrome check of
   // #544, 6 Nov: a newer answer from the whole form, given without "Change", left the analysis copy on screen).
   const changedAmount = recordWords(caseFile, "amount");
@@ -372,7 +373,7 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
   const familyResources =
     analysis.courtPath === "family" ? FAMILY_RESOURCE_TOPICS : [];
   // Closed on every Family case; open only when the story says the person is in danger now (owner, 30 Oct), by the emergency notice's one rule.
-  const familyResourcesOpen = storyNamesPresentDanger(userStory(intake));
+  const familyResourcesOpen = storyNamesPresentDanger(facts);
 
   const courtPoints: SourcedListItem[] = claimTypeContent ? claimTypeContent.courtPoints : [];
   // General information about what defences commonly arise for this TYPE of
@@ -474,7 +475,7 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
       {strategyOn && intake?.facts ? (
         <Card title="Case strategy (beta)">
           <StrategyPanel
-            story={userStory(intake)}
+            story={facts}
             courtPath={analysis.courtPath}
             side={sideHeld ?? ""}
             caseId={caseId}

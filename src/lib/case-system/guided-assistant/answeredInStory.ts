@@ -18,9 +18,9 @@
  * Pure. States no law.
  */
 import { dateMentionsIn } from "../dates";
-import { caseFileOf, type CaseFile } from "../caseFile/caseFile";
+import type { CaseFile } from "../caseFile/caseFile";
+import { caseFileOfMaster } from "../caseFile/caseFileOfMaster";
 import { chatQuestionFor } from "../caseFile/heldAnswer";
-import { readCheckpoint } from "../intakeCheckpoint";
 
 const ANSWERED_BY: [RegExp, (known: string) => boolean][] = [
   // Which public body or official: the story names one.
@@ -46,7 +46,7 @@ export function caseFileOfChat(caseMemory: unknown): CaseFile | null {
   // The checkpoint's own court, else the saved case's (the route passes it as `path`).
   const court = stored?.courtPath ?? (caseMemory as { path?: unknown }).path;
   if (!master || (court !== "small-claims" && court !== "civil" && court !== "family")) return null;
-  return caseFileOf(stored ? readCheckpoint(stored, court) : null, master);
+  return caseFileOfMaster(master, court);
 }
 
 /**

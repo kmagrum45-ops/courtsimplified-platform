@@ -737,6 +737,16 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
   const caseFile = await run.screen("Case file page", [], true);
   deadlinePages.push(await deadlineMarksOf(page, "Case file page"));
+  // (P) Part 1.4, round of 10 Dec 2026: "What happened, in your words: … Not recorded." while the story was saved, and no
+  // amount. Every journey saves a story, so the page shows it; and an amount the case page shows is on this page too (both
+  // read the one record, shownCaseFileOfMaster).
+  const storyShown = (await page.getByTestId("case-file-story").first().innerText({ timeout: 10_000 }).catch(() => "")).trim();
+  run.add(caseFile.step, "Case file page", "(P) the saved story is shown", !storyShown || /^Not recorded\.?$/i.test(storyShown) ? [`"What happened, in your words" shows "${storyShown || "nothing"}" for a saved story`] : []);
+  const figures = (text: string) => [...text.matchAll(/\$\s?(\d[\d,]*(?:\.\d{2})?)/g)].map((found) => found[1].replace(/,/g, "").replace(/\.00$/, ""));
+  const caseAmounts = figures(casePage.lines.filter((line) => line.fact.split(" ").includes("amount")).map((line) => line.text).join(" "));
+  const fileAmounts = figures((await page.locator('[data-testid="case-file-amount"], [data-testid="case-file-amount-against"]').allInnerTexts().catch(() => [])).join(" "));
+  const missing = caseAmounts.filter((amount) => !fileAmounts.includes(amount));
+  run.add(caseFile.step, "Case file page", "(P) every amount the case page shows", missing.length ? [`the case page shows $${missing.join(", $")}; the Case file page shows ${fileAmounts.length ? `$${fileAmounts.join(", $")}` : "no amount"}`] : []);
   // (D) The Timeline's Deadlines and the dashboard's card for this case, then one deadline on every page (round of 10 Dec
   // 2026, 1.1: T1's Timeline said "No deadlines can be worked out yet" under a header giving August 15, 2028).
   await page.goto(`/cases/${caseId}/timeline`);

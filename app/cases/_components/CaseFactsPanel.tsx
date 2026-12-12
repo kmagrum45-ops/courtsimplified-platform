@@ -1,7 +1,6 @@
 "use client";
 
-import { flowCaseFileOf } from "@/src/lib/case-system/flow/flowCaseFile";
-import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
+import { shownCaseFileOfMaster } from "@/src/lib/case-system/flow/flowCaseFile";
 import { caseDeadlines, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { stepOfCase } from "@/src/lib/case-system/caseStep";
 import CaseFilePanel from "./CaseFilePanel";
@@ -19,7 +18,7 @@ export default function CaseFactsPanel() {
   const href = builderHref(caseRecord);
   return (
     <CaseFilePanel
-      file={flowCaseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master, true)}
+      file={shownCaseFileOfMaster(master, courtPath)}
       court={courtPath}
       changeHref={href}
       situationHref={`${href}${href.includes("?") ? "&" : "?"}situation=change`}

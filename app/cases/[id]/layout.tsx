@@ -41,8 +41,7 @@ import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaste
 import { sideLabelOf } from "@/src/lib/case-system/caseFile/side";
 import { NOW_LEAD, NOW_TAIL, sideOf, situationLine, situationLineParts, situationOfCase } from "@/src/lib/case-system/situation/situation";
 import { caseGuidanceReady, confirmedIntakeRevision, guidanceNeedsUpdate, savedCaseChangedAfterConfirm } from "@/src/lib/case-system/intakeReview";
-import { flowCaseFileOf } from "@/src/lib/case-system/flow/flowCaseFile";
-import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
+import { shownCaseFileOfMaster } from "@/src/lib/case-system/flow/flowCaseFile";
 import CaseFilePanel from "../_components/CaseFilePanel";
 import { caseIfRightDeadline, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { togetherHref } from "@/src/lib/case-system/flow/pageAddress";
@@ -273,7 +272,7 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
     <div className="mt-6"><Link data-testid="case-gate-update-story" href={builderHref(caseRecord)} className="inline-flex rounded-full border border-[#2f7d67] bg-white px-4 py-2 text-sm font-semibold text-[#2f7d67]">Update your story</Link></div>
       <div className="mt-6 text-left">
         <CaseFilePanel
-          file={flowCaseFileOf(caseRecord.court_path ? readCheckpoint(asRecord(caseRecord.master_result).intakeCheckpoint, caseRecord.court_path as Parameters<typeof readCheckpoint>[1]) : null, caseRecord.master_result as never, true)}
+          file={shownCaseFileOfMaster(caseRecord.master_result, caseRecord.court_path)}
           court={caseRecord.court_path}
           changeHref={builderHref(caseRecord)}
           situationHref={`${builderHref(caseRecord)}${builderHref(caseRecord).includes("?") ? "&" : "?"}situation=change`}

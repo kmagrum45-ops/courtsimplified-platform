@@ -13,8 +13,8 @@
     },
     {
       "file": "app/builder/_components/IntelligenceOverviewPanel.tsx",
-      "reads": 3,
-      "reason": "sweep A18, A19: the overview's story and side come from the analysis copy; its amount, parties and outcome read the record since 6 Nov (A17)"
+      "reads": 1,
+      "reason": "sweep A19: the overview's side comes from the analysis copy; its story reads the case file (storyWordsOfFile, the intake copy only with no case file) since Part 1.4, 11 Dec 2026, and its amount, parties and outcome since 6 Nov (A17)"
     },
     {
       "file": "app/cases/[id]/page.tsx",
@@ -23,8 +23,8 @@
     },
     {
       "file": "app/cases/[id]/case-file/page.tsx",
-      "reads": 2,
-      "reason": "sweep A4, A5: the case file page's story and 'What you want' come from the analysis copy"
+      "reads": 1,
+      "reason": "sweep A5: the case file page's 'What you want' reads an older intake's goal only when the case file holds none; its story reads the case file since Part 1.4, 11 Dec 2026"
     },
     {
       "file": "app/cases/[id]/forms/page.tsx",
@@ -43,7 +43,7 @@
     },
     {
       "file": "src/lib/case-system/caseRecord.ts",
-      "reads": 9,
+      "reads": 7,
       "reason": "sweep A7-A11, A31: readCaseRecord reads the analysis copy and the saved chat answers (amount, city, story, side, dates); storedIntakeValues still reads the copies for boxes with no fact, and since 6 Nov takes amount, what you want and urgent from the record (F1 root cause)"
     },
     {

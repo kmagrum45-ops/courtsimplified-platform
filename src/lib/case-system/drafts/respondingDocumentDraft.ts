@@ -62,6 +62,8 @@ export function respondingDocumentDraft(
   now: Date,
   /** The parties from the Parties record (parties.ts partyNames); the form's copies only for a case with none. */
   names?: { you: string; others: string[] },
+  /** The story from the case file's one owner (caseFile.ts storyWordsOfFile; Part 1.4), when the caller has the case file. */
+  story?: string,
 ): CaseDraft | null {
   const spec = courtPath ? RESPONDING_DOCUMENT[courtPath] : undefined;
   if (!spec) return null;
@@ -80,7 +82,7 @@ export function respondingDocumentDraft(
       // The court's own words for each side and every party its own name (parties.ts sideWordsOf, partyNames; 16 Nov 2026).
       part("Parties", [`${words.responds} (you): ${names?.you || text(intake.yourName) || "Not entered"}`, ...((names ? names.others : [text(intake.otherParty)]).map((name) => `${words.starts}: ${name || "Not entered"}`))]),
       part(spec.responseHeading, [response || "Not entered yet. Go through the other side's document paragraph by paragraph and note each point you agree with, disagree with, or do not know about."]),
-      part("Your account of what happened", [userStory(intake) || "Not entered yet."]),
+      part("Your account of what happened", [story?.trim() || userStory(intake) || "Not entered yet."]),
       part("Dates", [text(intake.timeline) || "No dates entered yet."]),
       part("What you are asking the court to do", [text(intake.goal) || "Not entered yet."]),
       part("Evidence to review", [text(intake.evidence) || "No evidence description entered yet."]),

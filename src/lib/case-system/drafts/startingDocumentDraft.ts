@@ -17,7 +17,7 @@
 import { otherPartyOf } from "../caseFile/otherParty";
 import { userStory } from "../userStory";
 import { draftSmallClaimsPlaintiffClaim, type ClaimDraftInput } from "../claimDraftEngine";
-import type { CaseFile } from "../caseFile/caseFile";
+import { storyWordsOfFile, type CaseFile } from "../caseFile/caseFile";
 import { newId, type CaseDraft, type DraftSection } from "./caseDrafts";
 
 export type StartingDocumentIntake = ClaimDraftInput & {
@@ -82,7 +82,8 @@ export function startingDocumentDraft(
     updatedAt: stamp,
     sections: [
       part("Parties", [`Applicant/Plaintiff: ${intake.yourName || "Not entered"}`, `Other party: ${(file ? otherPartyOf(file, intake.otherParty).words : intake.otherParty) || "Not entered"}`]),
-      part(spec.factsHeading, [userStory(intake) || "No facts entered yet."]),
+      // The story from the case file's one owner when given (caseFile.ts storyWordsOfFile; Part 1.4), else the intake's words.
+      part(spec.factsHeading, [(file ? storyWordsOfFile(file).trim() : "") || userStory(intake) || "No facts entered yet."]),
       part("Requested outcome", [intake.goal || "No requested outcome entered yet."]),
       part("Amount and timeline", [amount ? `Amount entered: ${amount}` : "No amount entered.", intake.timeline || "No timeline entered yet."]),
       part("Evidence to review", [intake.evidence || "No evidence description entered yet."]),

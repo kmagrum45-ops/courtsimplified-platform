@@ -39,12 +39,12 @@ import { authHeaders, builderHref, formatDate, useCaseHome } from "../_component
 import { caseStageOf, caseStageWords, chosenStepIn, noticeStepForCase, stepStoryText } from "@/src/lib/case-system/caseStep";
 import { stageRecordedFromAnswers, suggestionForSide } from "@/app/builder/_components/stageFromAnswers";
 import { sideOf, situationOfCase } from "@/src/lib/case-system/situation/situation";
-import { flowCaseFileOf } from "@/src/lib/case-system/flow/flowCaseFile";
-import { caseFileOf, claimKindOf, heldServiceWords, knownSideOf, unsureDateQuestions, withCaseFileDates } from "@/src/lib/case-system/caseFile/caseFile";
+import { shownCaseFileOfMaster } from "@/src/lib/case-system/flow/flowCaseFile";
+import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
+import { claimKindOf, heldServiceWords, knownSideOf, unsureDateQuestions, withCaseFileDates } from "@/src/lib/case-system/caseFile/caseFile";
 import { stageHeldElsewhere } from "@/src/lib/case-system/caseFile/stageHeld";
 import { hidesMarriedOnly } from "@/src/lib/case-system/family/marriedOnly";
 import { fullDayIn } from "@/src/lib/case-system/casePosition";
-import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
 import CaseFactsPanel from "../_components/CaseFactsPanel";
 import SafetyNotice from "@/app/_components/SafetyNotice";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
@@ -80,6 +80,11 @@ export default function CaseOverviewPage() {
   const caseId = caseRecord.id;
   const base = `/cases/${encodeURIComponent(caseId)}`;
   const master = asRecord(caseRecord.master_result);
+  // The case file of this saved case, built once (Part 1.4, round of 10 Dec 2026: "Read the one case record"): the person's
+  // own record (caseFileOfMaster) for the step, the side and the dates, and the record as every screen shows it, with what
+  // the story states (shownCaseFileOfMaster), for the Overview and the case facts. Each read used to build its own copy.
+  const ownFile = caseFileOfMaster(master, courtPath);
+  const shownFile = shownCaseFileOfMaster(master, courtPath);
 
   const [events, setEvents] = useState<EventsResponse | null>(null);
   const [documents, setDocuments] = useState<DocumentCounts | null>(null);
@@ -134,10 +139,10 @@ export default function CaseOverviewPage() {
   // A Small Claims case already going whose person said "not sure" where it is: the card opens on the step the story gives, with
   // its words, as page 2's does (one rule, caseReader.ts stepAndQuoteFromStory). Story 21's case page said "Where is your case:
   // Not known yet" while its own header named the step (full run of #697, 8 Dec 2026).
-  const stageNotSure = courtPath ? factStatus(caseFileOf(readCheckpoint(master.intakeCheckpoint, courtPath), master), "stage") === "settled" : false;
+  const stageNotSure = courtPath ? factStatus(ownFile, "stage") === "settled" : false;
   // "A case already going, not sure where" is the case's stage owner's answer (caseStageOf: "already-started"), not read here again.
   const fromStory = courtPath === "small-claims" && !chosenStep && caseStageOf(master, courtPath) === "already-started"
-    ? stepAndQuoteFromStory("small-claims", readStoredPicture(master.casePicture), responding, knownSideOf(caseFileOf(readCheckpoint(master.intakeCheckpoint, courtPath), master)) !== null, stepStoryText(master, courtPath))
+    ? stepAndQuoteFromStory("small-claims", readStoredPicture(master.casePicture), responding, knownSideOf(ownFile) !== null, stepStoryText(master, courtPath))
     : { step: "", quote: "" };
 
   /*
@@ -230,7 +235,7 @@ export default function CaseOverviewPage() {
             confirmedStage={confirmed}
             // A case already going: the step the next step follows, the latest chosen.
             stepWords={situation.where === "going" || situation.where === "served" ? findStage(chosenStep ?? "")?.userQuestion ?? null : null}
-            held={stageHeldElsewhere(caseFileOf(readCheckpoint(master.intakeCheckpoint, courtPath), master))}
+            held={stageHeldElsewhere(ownFile)}
             onConfirm={(stage) => void confirmStage(stage)}
           />
         ) : (
@@ -279,21 +284,21 @@ export default function CaseOverviewPage() {
           {(
             <StageAnswerPanel
               courtPath={courtPath}
-              notMarried={hidesMarriedOnly(caseFileOf(readCheckpoint(master.intakeCheckpoint, courtPath), master))}
+              notMarried={hidesMarriedOnly(ownFile)}
               confirmedStage={confirmed}
               responding={responding}
-              sideFromRecord={knownSideOf(caseFileOf(readCheckpoint(master.intakeCheckpoint, courtPath), master)) !== null}
+              sideFromRecord={knownSideOf(ownFile) !== null}
               caseId={caseId}
               initialStepId={chosenStep ?? (fromStory.step || null)}
               storyQuote={chosenStep ? undefined : fromStory.quote || undefined}
               // A day not known is never asked again: folded here as "Not answered yet" (site owner, 31 Oct; caseFile.ts).
-              laterDates={unsureDateQuestions(caseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master))}
-              file={flowCaseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master, true)}
+              laterDates={unsureDateQuestions(ownFile)}
+              file={shownFile}
               // "Not sure" where the case is: never asked again; the quiet line with "Add it" (founder, 1 Nov), unless the story
               // gives the step (as page 2).
               stepNotSure={stageNotSure && !fromStory.step}
-              heldServiceWords={heldServiceWords(caseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master))}
-              initialDateAnswers={withCaseFileDates(position.dateAnswers, caseFileOf(readCheckpoint(master.intakeCheckpoint, courtPath), master), fullDayIn)}
+              heldServiceWords={heldServiceWords(ownFile)}
+              initialDateAnswers={withCaseFileDates(position.dateAnswers, ownFile, fullDayIn)}
               initialService={position.service}
               motionToChange={position.motionToChange ?? null}
               // Once a date counted here is saved, the case is read again, so
@@ -403,7 +408,7 @@ export default function CaseOverviewPage() {
               Change your story
             </Link>
           </div>
-          <IntelligenceOverviewPanel analysis={analysis} intake={intake ?? null} confirmedStage={confirmed} stageWords={caseStageWords(master, courtPath)} caseId={caseId} claimKind={claimKindOf(caseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master))} caseFile={flowCaseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master, true)} recordedMunicipality={courtPath === "family" ? record.city || null : null} />
+          <IntelligenceOverviewPanel analysis={analysis} intake={intake ?? null} confirmedStage={confirmed} stageWords={caseStageWords(master, courtPath)} caseId={caseId} claimKind={claimKindOf(ownFile)} caseFile={shownFile} recordedMunicipality={courtPath === "family" ? record.city || null : null} />
         </section>
       ) : null}
     </div>

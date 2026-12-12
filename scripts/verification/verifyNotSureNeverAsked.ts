@@ -184,7 +184,10 @@ for (const item of CASES) {
   const card = readFileSync("app/builder/_components/StageConfirmation.tsx", "utf8");
   check("7. C9: the card shows the quiet line for a settled stage and never its question", /held\?\.kind === "settled"[\s\S]{0,200}NOT_KNOWN_YET/.test(card));
   const pages = [readFileSync("app/builder/page.tsx", "utf8"), readFileSync("app/cases/[id]/page.tsx", "utf8")];
-  check("7. C9: both pages pass the case file's stage to the card", pages.every((page) => /held=\{stageHeldElsewhere\(caseFileOf\(/.test(page)));
+  // The person's own record (caseFileOf, or the case page's one ownFile built by caseFileOfMaster; Part 1.4), never the shown
+  // file, whose story offers would count as held.
+  const ownRecord = (page: string, prop: string) => new RegExp(`${prop}=\\{[A-Za-z]+\\((?:caseFileOf\\(|ownFile\\))`).test(page) && (!/\bownFile\b/.test(page) || /const ownFile = caseFileOfMaster\(/.test(page));
+  check("7. C9: both pages pass the case file's stage to the card", pages.every((page) => ownRecord(page, "held") && /held=\{stageHeldElsewhere\(/.test(page)));
 }
 
 // 8. C9 (23 Nov 2026): a question whose fact no slot holds (the day a claim was issued, a Defence's filing day) is held by
@@ -206,7 +209,9 @@ for (const item of CASES) {
   check("9. C9: a method given in the chat is read by the step page (heldServiceWords); the step's own is not read back", heldServiceWordsForTest(fromChat).includes("in person") && heldServiceWordsForTest(fromStep) === "", JSON.stringify(fromChat.serviceMethod));
   const panel = readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8");
   check("9. C9: the step page takes a held method as its chosen method (never offered or asked)", /const heldMethod = serviceCourt && heldServiceWords \? serviceMethodFromStory\(serviceCourt, heldServiceWords\) : null;/.test(panel) && /setServiceMethod\(\(current\) => \(\{ \.\.\.current, \.\.\.Object\.fromEntries\(fill/.test(panel));
-  check("9. C9: both pages pass the held method to the step page", [readFileSync("app/builder/page.tsx", "utf8"), readFileSync("app/cases/[id]/page.tsx", "utf8")].every((page) => /heldServiceWords=\{heldServiceWords\(caseFileOf\(/.test(page)));
+  // From the person's own record (caseFileOf, or the case page's ownFile built by caseFileOfMaster; Part 1.4).
+  const ownMethod = (page: string) => /heldServiceWords=\{heldServiceWords\((?:caseFileOf\(|ownFile\))/.test(page) && (!/\bownFile\b/.test(page) || /const ownFile = caseFileOfMaster\(/.test(page));
+  check("9. C9: both pages pass the held method to the step page", [readFileSync("app/builder/page.tsx", "utf8"), readFileSync("app/cases/[id]/page.tsx", "utf8")].every(ownMethod));
 }
 
 // 10. C9 (23 Nov 2026): which papers are filed is held in the case file's documents (the civil and Family forms and chats):
