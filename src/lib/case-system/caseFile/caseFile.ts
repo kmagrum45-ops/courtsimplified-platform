@@ -1573,6 +1573,16 @@ const SAME_MOMENT: readonly (readonly string[])[] = [
   ["sc-date-defence-filed", "case-date-own-defence-delivered"],
 ];
 
+/** The date answers with each moment once: of twin questions holding the same day, the first of its group is kept (a list of the case's dates names the day once). */
+export function oneMoment(answers: Readonly<Record<string, string>>): Record<string, string> {
+  const out = { ...answers };
+  for (const group of SAME_MOMENT) {
+    const first = group.find((id) => out[id]);
+    if (first) for (const id of group) if (id !== first && out[id] === out[first]) delete out[id];
+  }
+  return out;
+}
+
 /** The step page's date questions for each day the person said they do not know: never asked again, shown folded as "Not answered yet: add it when you know" with "Add it" (StageAnswerPanel laterDates; site owner, 31 Oct). */
 export function unsureDateQuestions(file: CaseFile): string[] {
   const ids: Record<string, readonly string[]> = {

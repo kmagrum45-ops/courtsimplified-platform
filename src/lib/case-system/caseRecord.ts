@@ -23,10 +23,10 @@
 import { FROM_STORY_NOT_CONFIRMED } from "./copy/flowCopy";
 import { caseFileOfMaster, claimKindOfMaster, heldWordsOf, otherPartyOfMaster } from "./caseFile/caseFileOfMaster";
 import { partyNames } from "./parties/parties";
-import { bringsTheCase, changedWords, respondsToTheCase, sideSourceOf, storyWordsOfFile, type CaseFile, type ClaimKindHeld } from "./caseFile/caseFile";
+import { bringsTheCase, changedWords, oneMoment, respondsToTheCase, sideSourceOf, storyWordsOfFile, withCaseFileDates, type CaseFile, type ClaimKindHeld } from "./caseFile/caseFile";
 import type { Side } from "./caseFile/side";
 import { nameRecorded } from "./privacy/modelPayloadNames";
-import { readCasePosition, settledStage, suggestedDatesFromAnswers, type CasePosition } from "./casePosition";
+import { fullDayIn, readCasePosition, settledStage, suggestedDatesFromAnswers, type CasePosition } from "./casePosition";
 import { filingFactsFromDocuments, recordedDocuments } from "./intelligence/answeredQuestions";
 import { answerWords } from "./caseFile/unsureAnswer";
 import { recordedAmountOf } from "./amountNotes";
@@ -130,8 +130,11 @@ export function readCaseRecord(masterResult: unknown, courtPathColumn?: string |
     if (suggestion.yearAssumed) continue;
     dates[id] = { value: suggestion.value, source: "guided" };
   }
-  for (const [id, value] of Object.entries(position.dateAnswers)) {
-    dates[id] = { value, source: "confirmed" };
+  // Every date the case holds, as the deadlines count from them (fileDateAnswers, the one owner; round of 10 Dec 2026,
+  // Part 1.2: T2's "Key dates" showed only the day served while the case held its issued, defence and conference dates as
+  // answers). The step page's own dates are the person's, saved on the case; the rest are their answers elsewhere.
+  for (const [id, value] of Object.entries(oneMoment(fileDateAnswers(changedFile, position.dateAnswers)))) {
+    dates[id] = { value, source: id in position.dateAnswers ? "confirmed" : "guided" };
   }
 
   const documents = recordedDocuments(documentsOf(intake));
@@ -167,6 +170,16 @@ export function readCaseRecord(masterResult: unknown, courtPathColumn?: string |
 function isAnswer(value: unknown): value is Answer {
   const record = asRecord(value);
   return typeof record.questionId === "string" && typeof record.answerText === "string";
+}
+
+/**
+ * THE CASE'S DATES, by date question: the step page's dates with the case file's dates added (the person's own facts only:
+ * caseFile.ts withCaseFileDates reads `confirmedOnly`). The deadlines, the stage line and the next-step card count from
+ * these (stepDeadlines.ts caseDateAnswers), and `readCaseRecord` lists them as `record.dates`, so every page that lists the
+ * case's dates (the Timeline's key dates, the AI's case facts) lists the same days.
+ */
+export function fileDateAnswers(file: CaseFile | null | undefined, dateAnswers: Record<string, string> | null | undefined): Record<string, string> {
+  return file ? withCaseFileDates(dateAnswers ?? {}, file, fullDayIn) : { ...(dateAnswers ?? {}) };
 }
 
 /** The record's dates as plain answers, for a date form's starting values. */

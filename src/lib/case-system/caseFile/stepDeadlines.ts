@@ -13,7 +13,7 @@ import { caseDatesFrom, markStoryDates } from "../deadlines/deadlineEvents";
 import { computedDeadlinesFor, countFromDate, type ComputedDeadline } from "../../content-library/computedDeadline";
 import { keptForNotices, limitPassedState } from "../../content-library/nextStepPractical";
 import { userWordsOf } from "../../content-library/forms/formsInText";
-import { readCaseRecord } from "../caseRecord";
+import { fileDateAnswers, readCaseRecord } from "../caseRecord";
 import { outrightStoryDay, storyPendingFacts, withCaseFileDates, withOutrightStoryDays, type CaseFile } from "./caseFile";
 import { dayOfSlot } from "./factStatus";
 import { caseFileOfMaster } from "./caseFileOfMaster";
@@ -109,10 +109,6 @@ export function caseDateAnswers(master: unknown, courtPath: string | null): Reco
   return fileDateAnswers(file, position.dateAnswers);
 }
 
-/** The same dates from a case file already in hand (the page's live one), with the step page's dates. */
-function fileDateAnswers(file: CaseFile | null | undefined, dateAnswers: Record<string, string> | null | undefined): Record<string, string> {
-  return file ? withCaseFileDates(dateAnswers ?? {}, file, fullDayIn) : { ...(dateAnswers ?? {}) };
-}
 
 /** Where the case is, for a step, counted from the case's own dates (null: say the step's title). */
 export function caseStageLine(master: unknown, courtPath: string | null, stepId: string | null | undefined, today: string = todayInOntario()): string | null {

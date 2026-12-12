@@ -37,6 +37,8 @@ import { suggestApplicability } from "../../src/lib/case-system/forms/applicabil
 import { stepNamedInStory, suggestedStageFor } from "../../src/lib/case-system/stage-map/suggestedStep";
 import { caseStepFor, stepOfCase } from "../../src/lib/case-system/caseStep";
 import { practicalFor } from "../../src/lib/content-library/nextStepPractical";
+import { caseDateAnswers } from "../../src/lib/case-system/caseFile/stepDeadlines";
+import { oneMoment } from "../../src/lib/case-system/caseFile/caseFile";
 import { updateMasterResult } from "../../src/lib/case-system/updateCaseRecord";
 
 let failures = 0;
@@ -79,6 +81,31 @@ const record = readCaseRecord(
 check("a date confirmed on the case page wins", record.dates["sc-date-claim-served"]?.value === "2026-09-20");
 check("a guided date is kept", record.dates["sc-date-injury"]?.value === "2025-01-13" && record.dates["sc-date-injury"].source === "guided");
 check("the record gives every date as an answer", Object.keys(recordedDateAnswers(record)).length >= 2);
+
+// Every date the case holds (round of 10 Dec 2026, Part 1.2): T2's Timeline "Key dates" listed only the day served while the
+// case held its issued, defence and conference dates as answers in the case file (Page 1's questions). record.dates (the
+// Timeline's key dates, the offered steps, the AI's case facts) is the owner's list: the days the deadlines count from.
+{
+  const FLOW = "00000000-0000-4000-8000-000000001202";
+  const t2 = {
+    intakeCheckpoint: { version: 1, flowId: FLOW, courtPath: "small-claims", revision: FLOW, sections: {
+      situation: { record: { where: "served", court: "small-claims" } },
+      builder: { initialAnswers: {
+        "sc-date-claim-issued": "November 6, 2026",
+        "sc-date-defence-filed": "December 2, 2026",
+        "sc-date-settlement-conference": "February 9, 2027",
+      } },
+    } },
+    position: { dateAnswers: { "sc-date-claim-served": "2026-11-13" } },
+  };
+  const t2Record = readCaseRecord(t2, "small-claims");
+  const held = recordedDateAnswers(t2Record);
+  const want: Record<string, string> = { "sc-date-claim-issued": "2026-11-06", "sc-date-claim-served": "2026-11-13", "sc-date-defence-filed": "2026-12-02", "sc-date-settlement-conference": "2027-02-09" };
+  check("T2: the record lists every date the case holds (issued, served, defence filed, settlement conference)", Object.entries(want).every(([id, day]) => held[id] === day), JSON.stringify(held));
+  check("T2: the record's dates are the days the deadlines count from (caseDateAnswers), each moment once", JSON.stringify(Object.entries(held).sort()) === JSON.stringify(Object.entries(oneMoment(caseDateAnswers(t2, "small-claims"))).sort()), `${JSON.stringify(held)} vs ${JSON.stringify(caseDateAnswers(t2, "small-claims"))}`);
+  check("T2: the defence filed day is listed once, not again under its civil twin", !("case-date-own-defence-delivered" in held));
+  check("T2: a date saved on the step page is the person's (Saved to your case); one answered elsewhere is from their answers", t2Record.dates["sc-date-claim-served"]?.source === "confirmed" && t2Record.dates["sc-date-claim-issued"]?.source === "guided");
+}
 
 // ---- Forms suggestions -------------------------------------------------------
 const yesNo = [{ value: true }, { value: false }];
