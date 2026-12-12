@@ -14,6 +14,10 @@
  *      plainly on it, finds nothing, and no screen anywhere can explain why. That
  *      must come back as `skipped` with a reason, never as `done`.
  *
+ *   3. An extractor nobody calls (round of 10 Dec 2026, Part 2.2): every upload stayed "Not read yet" because the
+ *      upload card never asked the route to read the file. The card must call it for each ordinary upload, and never
+ *      for a court decision, whose text is read only on the person's click.
+ *
  * *** WHY THE FIXTURES ARE MOSTLY REAL FILES ***
  *
  * The PDF is a real Supreme Court of Canada decision already vendored under
@@ -402,6 +406,20 @@ async function main() {
   }
 }
 
+  // 3. The upload card asks the route to read each ordinary upload (Part 2.2), and never a court decision.
+  {
+    const card = readFileSync(path.join(process.cwd(), "app/builder/_components/EvidenceUploadCard.tsx"), "utf8");
+    const between = (from: string, to: string) => { const start = card.indexOf(from); const end = card.indexOf(to, start + from.length); return start >= 0 && end > start ? card.slice(start, end) : ""; };
+    const reader = between("async function readUpload(", "\n}\n");
+    const ordinary = between("async function handleFiles(", "\n  }\n");
+    const decision = between("async function handleDecision(", "\n  }\n");
+    if (/fetch\("\/api\/workspace\/documents\/extract"/.test(reader) && /method: "POST"/.test(reader)) pass("the upload card has one reader that asks the extract route to read a document");
+    else fail("the upload card has no reader that asks the extract route to read a document", reader.slice(0, 200));
+    if (/const documentId = await uploadOne\(caseId, file\);[\s\S]*await readUpload\(caseId, documentId\)/.test(ordinary)) pass("each ordinary upload is read once it is registered (it stayed \"Not read yet\" before)");
+    else fail("an ordinary upload is never read: handleFiles does not call readUpload after uploadOne", ordinary.slice(0, 300));
+    if (decision && !/readUpload\(/.test(decision)) pass("a court decision is not read at upload: its text is read only on the person's click");
+    else fail("a court decision is read at upload, or handleDecision was not found", decision.slice(0, 200));
+  }
 }
 
 void main()

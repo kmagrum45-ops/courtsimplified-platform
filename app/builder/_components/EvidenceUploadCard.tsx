@@ -94,6 +94,20 @@ async function uploadOne(caseId: string, file: File): Promise<string> {
 }
 
 /**
+ * Asks the site to read the text of one uploaded document (round of 10 Dec 2026, Part 2.2): the extract route was never
+ * called, so every upload stayed "Not read yet". The route parses the file on the server and calls no model; the text
+ * stays with this case. A read that fails leaves the document saved and "Not read yet", never the upload failed.
+ * Not used for a court decision: its text is read only on the person's click (decision help).
+ */
+async function readUpload(caseId: string, documentId: string): Promise<void> {
+  await fetch("/api/workspace/documents/extract", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(await authHeader()) },
+    body: JSON.stringify({ caseId, documentId }),
+  }).catch(() => null);
+}
+
+/**
  * Marks an uploaded file as a court decision from CanLII (2026-10-07), through
  * the same PATCH every document type goes through.
  *
@@ -175,8 +189,9 @@ export default function EvidenceUploadCard({
     setRows((current) => [...list.map((file) => ({ name: file.name, state: "uploading" as const })), ...current]);
     for (const file of list) {
       try {
-        await uploadOne(caseId, file);
+        const documentId = await uploadOne(caseId, file);
         setRows((current) => current.map((row) => (row.name === file.name && row.state === "uploading" ? { ...row, state: "done" } : row)));
+        await readUpload(caseId, documentId);
       } catch (error) {
         const message = error instanceof Error ? error.message : "That file could not be uploaded.";
         setRows((current) =>
