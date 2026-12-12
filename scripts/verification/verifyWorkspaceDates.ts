@@ -409,6 +409,16 @@ console.log("");
     ["it may be cracked", 5, false],
     ["it cracked in May", 5, true],
     ["the patio I built in July", 8, false],
+    // Review of #762: "may" is read by its own words, never by another month nearby; "march" and "mars" are verbs and names
+    // too; a month followed straight away by a capitalised word is a name.
+    ["in July it may crack", 5, false],
+    ["they will march us to court", 3, false],
+    ["I ate a Mars bar", 3, false],
+    ["the deck was finished by March", 3, true],
+    ["Jan Testman built my deck", 1, false],
+    ["June Testwood owes me money", 6, false],
+    ["the work was done in July. It cracked", 7, true],
+    ["in early Sept. it cracked", 9, true],
   ];
   const wrong = cases.filter(([text, month, want]) => namesMonthWithoutYear(text, month) !== want).map(([text, month, want]) => `"${text}" month ${month}: want ${want}`);
   if (wrong.length === 0) pass("a month named with no year is told from a month in a full date or with its year, and \"may\" the verb is no month");

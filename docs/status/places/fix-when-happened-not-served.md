@@ -19,6 +19,17 @@ February 9, 2027, so "July 2026" is kept and "July 2027" never is (a reviewer's 
 
 Second try, full run 48968216805: stories 8 and 8b right again (date cells 6, T2 only), but T2 still asked: the reading gave "July 2026; alleged cracking by September 2026", two dates in one value, which the one-date rule refused whole. `checkedStated` now holds the first clause of a date fact ("July 2026"), checked as any date; the rest is never held (one date per date fact still).
 
+Review of the third try (separate agent, 12 Dec 2026), five findings, all fixed with a check that fails without the fix:
+- `readingStated.ts:314` `bareMonthOfStory`: a story told in order ("I built the fence in October ... demand letter on
+  January 15, 2026") kept "October 2026". A full date written after the month that comes before it now refuses the month.
+- `readingStated.ts:438`: the first-clause rule held the signing date as a completion date ("May 2026; work to be done by
+  August 2026"). It applies to When it happened only; other date facts are held whole.
+- `readingStated.ts:365`: the bare month reached the claim's issue date and the completion date. When it happened only.
+- `dates.ts:609` `namesMonthWithoutYear`: "in July it may crack" read May, and "march us", "Mars bar", "Jan Testman",
+  "June Testwood" read as months. "may", "march", "mars" now need a date word before or a figure after; a month followed
+  straight away by a capitalised word is a name.
+- The today cap had no check: added (a trial set in 2099), and it fails without the cap.
+
 First try, full runs 48965862783 (desktop) and 48965865384 (phone): the reading's prompt listed examples ("the work, the
 sale, the damage, the money not paid"), and stories 8 and 8b then read a loan's due day as When it happened (June 1 for a
 loan made March 3; April 30 for January). The prompt now names only what the fact is not (the day served). With no year
@@ -35,7 +46,7 @@ story's sentence as the answer.
 
 ### Worked out (the readers that give "When it happened" from the story)
 
-- `src/lib/case-system/dates.ts:608` `namesMonthWithoutYear` (new): whether a text names a month with no year beside it;
+- `src/lib/case-system/dates.ts:609` `namesMonthWithoutYear` (new): whether a text names a month with no year beside it;
   the reading check reads the patio's "in July" through it (date reading lives in dates.ts only: test:shared-behaviour).
 
 - `src/lib/case-system/caseFile/readingStated.ts:38` `READ_FACTS.whenHappened.means`: what the reading is asked for.

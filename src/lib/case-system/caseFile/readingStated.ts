@@ -314,12 +314,19 @@ export function namedAsBusiness(name: string): boolean {
 function bareMonthOfStory(yearMonth: string, quote: string, story: string): boolean {
   const [year, month] = yearMonth.split("-");
   if (!namesMonthWithoutYear(quote, Number(month)) || !new RegExp(`\\b${year}\\b`).test(story)) return false;
-  const latest = findDates(story).map((date) => date.iso.slice(0, 7)).sort().pop();
-  return Boolean(latest) && yearMonth <= (latest as string) && yearMonth <= todayInOntario().slice(0, 7);
+  const dated = findDates(story);
+  const latest = dated.map((date) => date.iso.slice(0, 7)).sort().pop();
+  if (!latest || yearMonth > latest || yearMonth > todayInOntario().slice(0, 7)) return false;
+  // A story told in order: a date written after the month that comes before it shows the month is of an earlier year ("I
+  // built the fence in October ... demand letter on January 15, 2026": October 2025, a year the story never writes, review
+  // of #762). Asked, never guessed.
+  const whole = normal(story);
+  const from = whole.indexOf(normal(quote));
+  return !dated.some((date) => date.source && whole.indexOf(normal(date.source), Math.max(0, from)) > from && date.iso.slice(0, 7) < yearMonth);
 }
 
 /** Whether the value is a sane reading of its quote, by the fact's type (the quote itself is held to the story). */
-function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string, quote: string, story = ""): boolean {
+function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string, quote: string, story = "", bareMonth = false): boolean {
   if (type === "yes-no") return /^(?:yes|no)$/i.test(value.trim());
   // A name: written in the quote word for word, a name by its type (never a place, a relation word or a bracketed label
   // left unrestored), and never the person's own words about themselves.
@@ -353,7 +360,9 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
     if (!month) return false;
     const written = story || quote;
     if (findDates(written).some((date) => date.iso.slice(0, 7) === month.iso.slice(0, 7))) return true;
-    return bareMonthOfStory(month.iso.slice(0, 7), quote, written);
+    // A month the quote writes with no year: when it happened only (the events have happened; a completion date or a
+    // claim's issue date is read from a written year, review of #762).
+    return bareMonth && bareMonthOfStory(month.iso.slice(0, 7), quote, written);
   }
   // A choice (person or company) is checked by its own rule in checkedStated (kindShownBy).
   if (type === "choice") return value.trim().length > 0;
@@ -420,15 +429,17 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     const { fact, value, quote } = (entry ?? {}) as Record<string, unknown>;
     const id = typeof fact === "string" ? fact : "";
     if (!(id in READ_FACTS)) { rejected.push({ fact: id, why: "not a fact the reading reads" }); continue; }
-    // A date fact given with a second clause after a semicolon ("July 2026; alleged cracking by September 2026", T2 in full
-    // run 48968216805; "March 2026; refund demand sent on 2026-04-20", story 1 in 48392844788): the first clause is the
-    // date, checked as any date; the rest is the reading's own note and is never held. One date per date fact.
+    // When it happened given with a second clause after a semicolon ("July 2026; alleged cracking by September 2026", T2 in
+    // full run 48968216805; "March 2026; refund demand sent on 2026-04-20", story 1 in 48392844788): the first clause is
+    // when the events began, checked as any date; the rest is the reading's own note and is never held. Other date facts
+    // are held whole: "May 2026; work to be done by August 2026" as a completion date would keep the signing (review of
+    // #762), so it is refused.
     const given = typeof value === "string" ? value.trim() : "";
-    const words = READ_FACTS[id as ReadFact].type === "date" ? given.split(";")[0].trim() : given;
+    const words = id === "whenHappened" ? given.split(";")[0].trim() : given;
     const said = typeof quote === "string" ? quote.trim() : "";
     if (!words || said.split(/\s+/).length < 3) { rejected.push({ fact: id, why: "no words" }); continue; }
     if (!whole.includes(normal(said))) { rejected.push({ fact: id, why: "quote not in the story" }); continue; }
-    if (!valueInQuote(READ_FACTS[id as ReadFact].type, words, said, story)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
+    if (!valueInQuote(READ_FACTS[id as ReadFact].type, words, said, story, id === "whenHappened")) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
     // A court office only as a saved Small Claims court city the quote writes (courtCity.ts).
     if ((id === "courtLocation" || id === "rightCourtLocation") && !writesCity(said, courtCityIn(words) ?? "")) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
     // A yes/no answer only when the quote's own words show it (a "Yes" or a "No" the words do not show is never kept).

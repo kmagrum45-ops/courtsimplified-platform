@@ -126,6 +126,13 @@ check("1.5 T2: never a year after the story's latest date (July 2027) or one the
 const CANOE = "I paid $950 by credit card on Jan 8 2026 to Test Northern Gear Inc. They stopped answering my emails after Feb 1 and the tracking number does not work.";
 check("1.5 a bare month after the story's latest dated month is asked, not given a year (\"after Feb 1\" beside Jan 8 2026)", why(CANOE, { fact: "whenHappened", value: "February 2026", quote: "They stopped answering my emails after Feb 1" }) !== "kept");
 check("1.5 a bare month is never given a year the story does not write (September 2025)", why(T2_STORY, { fact: "whenHappened", value: "September 2025", quote: PATIO }) !== "kept");
+// Review of #762: a story told in order, the month before a date that comes before it, is of an earlier year the story
+// never writes (October 2025 here); neither year is guessed.
+const FENCE = "I built the fence at 4 Test Lane in October and she never paid. I sent a demand letter on January 15, 2026. I filed my claim on March 2, 2026 and the settlement conference is November 3, 2026.";
+check("1.5 a bare month written before an earlier dated month is not given the later year (fence in October, letter January 15, 2026)", why(FENCE, { fact: "whenHappened", value: "October 2026", quote: "I built the fence at 4 Test Lane in October and she never paid." }) !== "kept");
+check("1.5 a bare month is never after today (the deck in February, a trial set in 2099)", why("The deck at 4 Test Lane was built in February and it rotted. The trial is set for March 3, 2099.", { fact: "whenHappened", value: "February 2099", quote: "The deck at 4 Test Lane was built in February and it rotted." }) !== "kept");
+check("1.5 the bare month is read for When it happened only: a claim's issue date or a completion date needs its year written", ["claimIssuedDate", "completionDate"].every((fact) => why(T2_STORY, { fact, value: "July 2026", quote: PATIO }) !== "kept"));
+check("1.5 the first-clause rule is for When it happened only: a completion date with a second date is refused whole", why("We signed on May 1, 2026; the work was to be done by August 2026.", { fact: "completionDate", value: "May 2026; work to be done by August 2026", quote: "We signed on May 1, 2026;" }) !== "kept");
 // Full run 48965862783 (#762's first try): the prompt's examples ("the money not paid") made the reading give a loan's due
 // day as When it happened (story 8: June 1 for a loan made March 3; 8b: April 30 for January). The reading's prompt names
 // only what the fact is not (the day served); these two keep the loan's own day through the check.

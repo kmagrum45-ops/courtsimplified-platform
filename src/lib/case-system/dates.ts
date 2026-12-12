@@ -602,15 +602,25 @@ const MONTH_ALONE = new RegExp(
 
 /**
  * Whether the text names this month (1 to 12) with no year beside it ("the patio I built ... in July", "by the end of
- * September"): never a month inside a full date or a month and year ("July 4, 2026", "July 2026"). "may" only as a date,
- * as MONTH_ALONE reads it. Round of 10 Dec 2026, Part 1.5 (readingStated.ts bareMonthOfStory).
+ * September"): never a month inside a full date or a month and year ("July 4, 2026", "July 2026"), never "may", "march"
+ * or "mars" as a verb or a name, never a name ("Jan Testman"). Round of 10 Dec 2026, Part 1.5 (readingStated.ts
+ * bareMonthOfStory).
  */
 export function namesMonthWithoutYear(text: string, month: number): boolean {
   let rest = text;
   for (const date of findDates(text)) if (date.source) rest = rest.split(date.source).join(" ");
-  for (const found of rest.matchAll(new RegExp(String.raw`\b(${MONTH_NAMES_PATTERN})\b\.?`, "gi"))) {
+  for (const found of rest.matchAll(new RegExp(String.raw`\b(${MONTH_NAMES_PATTERN})\b`, "gi"))) {
     const at = found.index ?? 0;
-    if (found[1].toLowerCase() === "may" && !MONTH_ALONE.test(rest.slice(Math.max(0, at - 8), at + 8))) continue;
+    const word = found[1].toLowerCase();
+    const after = rest.slice(at + found[1].length);
+    // "may", "march" and "mars" are also a verb or a name ("it may crack", "march us to court", a Mars bar): a month only
+    // after a date word or before a figure (review of #762, which found "in July it may crack" read as May).
+    if (["may", "march", "mars"].includes(word)) {
+      const before = rest.slice(Math.max(0, at - 12), at);
+      if (!/\b(?:in|on|since|of|last|by|until|early|late|mid|this|next|en|depuis|fin|début)[\s-]+$/i.test(before) && !/^\s+\d/.test(after)) continue;
+    }
+    // A month followed straight away by a capitalised word is a name ("Jan Testman built my deck", "June Testwood").
+    if (/^ +[A-Z][a-z]+/.test(after) && !new RegExp(String.raw`^ +(?:${MONTH_NAMES_PATTERN})\b`, "i").test(after)) continue;
     if (monthFromName(found[1]) === month) return true;
   }
   return false;
