@@ -371,7 +371,7 @@ export default function CaseOverviewPage() {
             <p className="font-bold text-[#10231f]">Timeline</p>
             <p className="mt-1 text-sm text-[#4f685f]">
               {/* What the Timeline tab lists (Part 1.3): its key dates and the steps the person recorded there. */}
-              {timelineCountWords(keyDatesOf(record).length, events ? events.events.length : null)}
+              {timelineCountWords({ keyDates: keyDatesOf(record).length, datedDocuments: documents ? documents.dated : null, steps: events ? events.events.length : null })}
             </p>
           </Link>
           <Link href={`${base}/documents`} className="rounded-3xl border border-[#d8e6df] bg-white p-5 transition hover:border-[#2f7d67]">

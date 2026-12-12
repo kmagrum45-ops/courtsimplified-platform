@@ -129,9 +129,11 @@ check("the record gives every date as an answer", Object.keys(recordedDateAnswer
   // four key dates. One list (keyDatesOf): the tab shows it, the card counts it.
   const keyDays = keyDatesOf(t2Record);
   check("1.3: the key dates are every date the record holds, in order, each with its time", keyDays.length === Object.keys(t2Record.dates).length && keyDays.every((each, at) => at === 0 || keyDays[at - 1].value <= each.value) && keyDays.find((each) => each.id === "sc-date-settlement-conference")?.time === "1:30 p.m.", JSON.stringify(keyDays));
-  check("1.3: the Timeline card counts the key dates the tab lists (T2: four, no step recorded)", timelineCountWords(keyDays.length, 0) === "4 key dates" && keyDays.length === 4, timelineCountWords(keyDays.length, 0));
-  check("1.3: the card names the steps recorded beside the key dates, and alone when the case holds no date", timelineCountWords(1, 2) === "1 key date, 2 steps recorded" && timelineCountWords(0, 0) === "0 steps recorded" && timelineCountWords(0, 1) === "1 step recorded");
-  check("1.3: while the steps load, the card still counts the key dates", timelineCountWords(4, null) === "4 key dates" && timelineCountWords(0, null) === "What has happened so far, in order");
+  const t2Card = timelineCountWords({ keyDates: keyDays.length, datedDocuments: 0, steps: 0 });
+  check("1.3: the Timeline card counts the key dates the tab lists (T2, no step recorded and no dated document)", keyDays.length > 1 && t2Card === `${Object.keys(t2Record.dates).length} key dates`, t2Card);
+  check("1.3: the card names each thing the tab lists: key dates, dated documents, steps recorded", timelineCountWords({ keyDates: 1, datedDocuments: 2, steps: 1 }) === "1 key date, 2 dated documents, 1 step recorded" && timelineCountWords({ keyDates: 0, datedDocuments: 2, steps: 0 }) === "2 dated documents" && timelineCountWords({ keyDates: 0, datedDocuments: 0, steps: 3 }) === "3 steps recorded");
+  check("1.3: with nothing listed the card says the tab's own words, never a bare \"0 steps recorded\" (Civil and Family record no steps)", timelineCountWords({ keyDates: 0, datedDocuments: 0, steps: 0 }) === "Nothing recorded yet");
+  check("1.3: while a count loads, the card still names what it has, and says nothing is recorded only when both loaded", timelineCountWords({ keyDates: 4, datedDocuments: null, steps: null }) === "4 key dates" && timelineCountWords({ keyDates: 0, datedDocuments: 0, steps: null }) === "What has happened so far, in order");
   check("T2: the key dates line reads the day with its time", conference !== undefined && dayWithTime(conference, formatLongDate) === "Tuesday, February 9, 2027 at 1:30 p.m.", conference ? dayWithTime(conference, formatLongDate) : "none");
   check("T2: the AI's case facts carry the time", /2027-02-09 at 1:30 p\.m\./.test(caseFactsText(t2Record)), caseFactsText(t2Record));
   check("a day given without a time carries none", t2Record.dates["sc-date-claim-issued"]?.time === undefined && t2Record.dates["sc-date-claim-served"]?.time === undefined);
@@ -402,7 +404,7 @@ check("the form's starting values keep no copy of the claim type", !("confirmedC
 // ---- the pages read the record ------------------------------------------------
 const root = path.resolve(__dirname, "../..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
-check("1.3: the Timeline tab lists keyDatesOf and the Overview's card counts it; neither builds its own list or its own count", read("app/cases/[id]/timeline/page.tsx").includes("keyDatesOf(record)") && !/Object\.entries\(record\.dates\)/.test(read("app/cases/[id]/timeline/page.tsx")) && read("app/cases/[id]/page.tsx").includes("timelineCountWords(keyDatesOf(record).length") && !/steps? recorded/.test(read("app/cases/[id]/page.tsx")));
+check("1.3: the Timeline tab lists keyDatesOf and the Overview's card counts it; neither builds its own list or its own count", read("app/cases/[id]/timeline/page.tsx").includes("keyDatesOf(record)") && !/Object\.entries\(record\.dates\)/.test(read("app/cases/[id]/timeline/page.tsx")) && read("app/cases/[id]/page.tsx").includes("timelineCountWords({ keyDates: keyDatesOf(record).length") && !/steps? recorded/.test(read("app/cases/[id]/page.tsx")));
 const builder = read("app/builder/page.tsx");
 check("the builder takes filing facts from where intakes write documents", /filingFactsFromDocuments\(documentsOf\(/.test(builder));
 check("a re-save keeps the Forms answers and the guided answers", /"formApplicability"/.test(builder) && /"intakeAnswers"/.test(builder));
