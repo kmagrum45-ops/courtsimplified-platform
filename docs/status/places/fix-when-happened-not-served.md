@@ -31,6 +31,11 @@ Review of the third try (separate agent, 12 Dec 2026), five findings, all fixed 
   not read. The search now reads loosely (`dates.ts:638` `mightNameMonthWithoutYear`: any month word outside a full
   date, except "may" plainly a verb, so T2 with "it may have cracked" is still kept), and words that say the year turned
   leave it open (`dates.ts:657` `speaksOfAnotherYear`).
+  A fourth review found "That May" skipped as the verb (fixed: only a subject makes "may" a verb), and later times no
+  month word gives (a season, Christmas, New Year, "1/15", "a few years later"): `speaksOfAnotherYear` now reads them.
+  **Limit, not fixed:** a misspelt month ("Febuary") or a time said in other words cannot be caught by any word list. The
+  value is shown "from your story, not yet confirmed" and, unconfirmed, fills no form box and counts no deadline (check
+  21); the person confirms or corrects it once.
 - `readingStated.ts:442`: the first-clause rule held the signing date as a completion date ("May 2026; work to be done by
   August 2026"). It applies to When it happened only; other date facts are held whole.
 - `readingStated.ts:369`: the bare month reached the claim's issue date and the completion date. When it happened only.

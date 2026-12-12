@@ -643,7 +643,8 @@ export function mightNameMonthWithoutYear(text: string, month: number): boolean 
     if (found[1].toLowerCase() === "may") {
       const before = rest.slice(Math.max(0, at - 12), at);
       const after = rest.slice(at + found[1].length);
-      if (/\b(?:it|i|we|they|he|she|you|this|that|these|those|which|who|there|what)\s+$/i.test(before) || /^\s+(?:have|be|not|also|still|never|well|or|need|cost|take|get|already)\b/i.test(after)) continue;
+      // Only a subject makes "may" a verb; "that May", "this May" are months (fourth review of #762).
+      if (/\b(?:it|i|we|they|he|she|you|who|there)\s+$/i.test(before) || /^\s+(?:have|be|not|also|still|never|well|or|need|cost|take|get|already)\b/i.test(after)) continue;
     }
     if (monthFromName(found[1]) === month) return true;
   }
@@ -651,11 +652,17 @@ export function mightNameMonthWithoutYear(text: string, month: number): boolean 
 }
 
 /**
- * Whether the text says a year turned ("last year", "a year later", "the year before", "two years ago"): a month written
- * with no year beside such words may be of another year than the one the story writes. Third review of #762.
+ * Whether the text says a year turned ("last year", "a year later", "a few years ago", "over a year") or names a time of
+ * year no month word gives (a season, Christmas, New Year, a day and month in figures, "1/15"): beside such words a month
+ * written with no year may be of another year than the one the story writes. Third and fourth reviews of #762. Counting
+ * too much only asks. A misspelt month ("Febuary") cannot be caught here; the value is shown "from your story, not yet
+ * confirmed" and, unconfirmed, fills no form box and counts no deadline.
  */
 export function speaksOfAnotherYear(text: string): boolean {
-  return /\b(?:last|previous|prior|following|next)\s+year\b|\b(?:a|one|two|three|\d+)\s+years?\s+(?:later|before|earlier|ago|after)\b|\bthe\s+year\s+(?:before|after)\b|\bl['’]an(?:née)?\s+(?:dernière|dernier|précédente|suivante|passée)\b/i.test(text);
+  return (
+    /\b(?:last|previous|prior|following|next)\s+year\b|\b(?:a|one|two|three|four|five|few|several|couple\s+of|many|\d+)\s+years?\s+(?:later|before|earlier|ago|after)\b|\bover\s+(?:a|one)\s+year\b|\ba\s+year\s+and\s+a\s+half\b|\bthe\s+year\s+(?:before|after)\b|\bl['’]an(?:née)?\s+(?:dernière|dernier|précédente|suivante|passée)\b/i.test(text) ||
+    /\b(?:spring|summer|autumn|winter|christmas|new\s+year['’]?s?|easter|thanksgiving|printemps|été|automne|hiver|noël|nouvel\s+an)\b|\b(?:in|last|this|that|next|the|following|early|late)\s+fall\b|(?<![\d/])\d{1,2}\/\d{1,2}(?![\d/])/i.test(text)
+  );
 }
 
 /** The first full, unambiguous date in a text, with the words it came from. */
