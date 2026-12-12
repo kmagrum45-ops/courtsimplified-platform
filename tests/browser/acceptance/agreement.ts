@@ -19,6 +19,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { STORY_NOT_CONFIRMED, STORY_OFFERED, STORY_SAYS, WORKED_OUT_FROM, WORKED_OUT_NOT_CONFIRMED } from "../../../src/lib/case-system/copy/flowCopy";
+import { CLAIM_TYPES } from "../../../src/lib/case-system/intake/claimTypes";
+import { kindShownAs } from "./rules";
 
 export const AGREEMENT_FACTS = ["side", "otherParty", "date", "where", "office", "amount", "kind", "form", "fee"] as const;
 export type AgreementFact = (typeof AGREEMENT_FACTS)[number];
@@ -197,7 +199,13 @@ const keyOf = (fact: AgreementFact, slot: string, key: StoryKey): { value: strin
   if (fact === "side" && g.side) return { value: g.side, matches: (w) => roleOfSide(w) === g.side };
   if (fact === "otherParty" && g.otherParty) return { value: g.otherParty, matches: (w) => { const a = text(w), b = text(g.otherParty); return a.includes(b) || b.includes(a); } };
   if (fact === "amount") { const v = slot === "against" ? g.amountAgainst : g.amount; return v ? { value: v, matches: (w) => normalize("amount", w) === normalize("amount", v) } : null; }
-  if (fact === "kind" && g.kind) return { value: g.kind, matches: (w) => { const a = text(w), b = text(g.kind); return a.includes(b) || b.includes(a); } };
+  // The key holds the library name; a combined kind is shown by the part the story names, or by its approved neutral name
+  // (caseFile/kindShown.ts; site owner, round 3.5). Either is the key's kind (rules.ts kindShownAs, the one list); another
+  // kind's name is still WRONG.
+  if (fact === "kind" && g.kind) {
+    const names = [g.kind, ...CLAIM_TYPES.filter((claimType) => text(claimType.name) === text(g.kind)).flatMap((claimType) => kindShownAs(claimType.id))];
+    return { value: g.kind, matches: (w) => names.some((name) => { const a = text(w), b = text(name); return a.includes(b) || b.includes(a); }) };
+  }
   if (fact === "date" && slot === "served" && g.servedDate) return { value: g.servedDate, matches: (w) => normalize("date", w) === normalize("date", g.servedDate!) };
   if (fact === "date" && slot === "happened" && g.whenHappened) return { value: g.whenHappened, matches: (w) => { const a = normalize("date", w), b = normalize("date", g.whenHappened!); return a === b || a.includes(b) || b.includes(a); } };
   if (fact === "date" && slot === "deadline" && key.deadlinePattern) return { value: `/${key.deadlinePattern}/`, matches: (w) => new RegExp(key.deadlinePattern!, "i").test(w) };
