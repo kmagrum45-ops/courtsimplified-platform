@@ -73,6 +73,8 @@ export const FORM_BOX_WHY = {
   admitDenyByHand: "Which facts and documents you admit, deny or refuse to admit is your choice. Fill in by hand, by the numbers in the request to admit.",
   summonsByHand: "Fill in by hand: the case record does not hold the witness, the hearing or the witness fee.",
   swornByHand: "Sworn evidence in your own words. Fill in by hand: it is not filled from your story.",
+  // Family Forms 29E, 30B and 36 (Lane B, 12 Dec 2026).
+  swearOrAffirmByHand: "Whether you swear or affirm is your choice. Fill in by hand when you sign.",
 } as const;
 
 export type FormBoxWhyId = keyof typeof FORM_BOX_WHY;

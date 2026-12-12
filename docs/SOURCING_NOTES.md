@@ -2416,6 +2416,19 @@ each glyph's width), now `scripts/verification/pdfDrawnText.ts`, the judge in `v
   gives "NA" in the PDF column for Form 13C (Comparison of Net Family Property Statements), Word only; a guessed
   `…/family/13c/flr-13c-may21-en-fil.pdf` returned 404. Do not search again: the maps need a fillable PDF, so 13C is not
   mapped until the court publishes one.
+- **Family Forms 38, 43B and 43C have no PDF on the official list either (12 Dec 2026).** `officialFormLinks.json`
+  records `"pdf": null` for 38 (Notice of Appeal, Sept. 18, 2026), 43B and 43C (Sept. 24, 2024), Word only. Not mapped,
+  as 13C; look again only if the court publishes a PDF.
+- **The Rules of Civil Procedure PDFs have no fillable boxes (12 Dec 2026).** Fetched from the links in
+  `officialFormLinks.json` and read with `pdfBoxes`: Forms 14A, 14C, 14D, 18A, 18B, 19A, 19D, 23A, 25A, 27C, 30A and 37A
+  hold no text box, tick or radio at all; 14A, 14C, 14D and 18A have only a "Print Form" button (37A not even that). Each is
+  the form's printed wording with blanks to type over (14A: "(General heading)", "TO (Name and address of each
+  defendant)", "1. The plaintiff claims: (State here the precise relief claimed.)"). So the Lane B method (fill the
+  court's own boxes, named as the PDF names them) cannot fill a Civil form. 14F, 16B, 37B, 61A.2, 61A.3 and 61C have no PDF
+  at all (Word only). How the site fills Civil forms is the site owner's decision; do not re-check these twelve.
+- **An XFA box's name can name something else (12 Dec 2026).** Family Form 30B's `childrensLawyer[0].Name[0]` is "My
+  name is" and `…Municipality[0]` is "I live in" on the printed page; `nameOfCourt[0]` is the swear/affirm choice. Read
+  every XFA box's meaning from a picture of the page, never from its name.
 - **A court PDF can mark a box "NoView" (12 Dec 2026).** Family Form 23C's "self-employment as (name or nature of
   respondent’s business)" has annotation flags 36: Print (4) and NoView (32). It prints, but a viewer does not show it on
   screen, and MuPDF's screen drawing of it is empty, so `test:form-maps` check 3 read French back as "" there.

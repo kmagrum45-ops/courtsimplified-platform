@@ -1,0 +1,25 @@
+family/29E filled from story w6. No test story has a garnishment. Closest: w6, the person as the payor (the form's paragraph 1), with Form 14's accented TEST names and addresses. family:both:served-with-notice-of-garnishment lists Form 29E (r. 29 (16)).
+
+Boxes: 31; filled 6; blank or missing 25.
+
+Filled:
+- "form1[0].page1[0].body[0].recipient[0].persons[0].person1[0]": "TEST Zoë Bélanger"
+- "form1[0].page1[0].body[0].recipient[0].persons[0].person2[0]": "45 côte du Château, Hearst ON, P0L 1N0"
+- "form1[0].page1[0].body[0].payor[0].persons[0].person1[0]": "TEST Hélène Côté-Séguin"
+- "form1[0].page1[0].body[0].payor[0].persons[0].person2[0]": "123 rue Saint-Évariste, Sudbury ON, P3A 1A1,\n705-555-0101"
+- "form1[0].page1[0].body[0].#subform[3].name[0]": "TEST Hélène Côté-Séguin"
+- "form1[0].page1[0].body[0].#subform[4].munProvince[0]": "Sudbury, ON"
+
+Blank, by reason:
+- The court file number is not held in the case record yet: copy it from the order or the application. (2): "form1[0].page1[0].header[0].rigth[0].courtFileNumber[0]", "form1[0].page2[0].header[0].courtFileNumber[0]"
+- The court office is not held in the case record yet: copy it from the order or the application. (2): "form1[0].page1[0].header[0].middle[0].nameOfCourt[0]", "form1[0].page1[0].header[0].middle[0].courtOfficeAddress[0]"
+- Not given: the recipient's lawyer (1): "form1[0].page1[0].body[0].recipient[0].lawyers[0].laywer1[0]"
+- Not given: the recipient's lawyer's address (1): "form1[0].page1[0].body[0].recipient[0].lawyers[0].laywer2[0]"
+- Not given: the payor's lawyer (1): "form1[0].page1[0].body[0].payor[0].lawyers[0].laywer1[0]"
+- Not given: the payor's lawyer's address (1): "form1[0].page1[0].body[0].payor[0].lawyers[0].laywer2[0]"
+- Fill in by hand. (4): "form1[0].page1[0].body[0].garnishee[0].persons[0].person1[0]", "form1[0].page1[0].body[0].garnishee[0].persons[0].person2[0]", "form1[0].page1[0].body[0].garnishee[0].lawyers[0].laywer1[0]", "form1[0].page1[0].body[0].garnishee[0].lawyers[0].laywer2[0]"
+- Whether you swear or affirm is your choice. Fill in by hand when you sign. (2): "form1[0].page1[0].body[0].#subform[5].sworn[0]", "form1[0].page2[0].body[0].#subform[4].left[0].#subform[0].commissioner[0]"
+- Sworn evidence in your own words. Fill in by hand: it is not filled from your story. (5): "form1[0].page1[0].body[0].#subform[7].chk2[0]", "form1[0].page1[0].body[0].#subform[8].chk2[1]", "form1[0].page1[0].body[0].#subform[9].date[0]", "form1[0].page1[0].body[0].#subform[10].date[1]", "form1[0].page2[0].body[0].#subform[0].specify[0]"
+- Fill in by hand if it applies. (1): "form1[0].page2[0].body[0].#subform[3].chk2[0]"
+- Written by hand on the day you sign. (4): "form1[0].page2[0].body[0].#subform[4].left[0].#subform[0].commissioner[1]", "form1[0].page2[0].body[0].#subform[4].left[0].#subform[1].province[0]", "form1[0].page2[0].body[0].#subform[4].left[0].#subform[2].date[0]", "form1[0].page2[0].body[0].#subform[4].left[0].#subform[2].commissioner[2]"
+- Signed by hand. (1): "form1[0].page2[0].body[0].#subform[4].right[0].#subform[0].commissioner[0]"
