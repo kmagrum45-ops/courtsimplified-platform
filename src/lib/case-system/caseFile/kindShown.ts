@@ -6,7 +6,8 @@
  *
  * In order: the kind as this side reads it (roleView.ts kindForSide); a combined kind (copy/kindNames.ts) by the part the
  * AI reading named, read through storyReadOf (the one reading) and checked by kindPart.ts and readingStated.ts; a
- * side-chosen kind by the person's side; else the approved neutral name; else the library name, unchanged. Display only:
+ * side-chosen kind by the person's side (the construction lien and relocation kinds: Civil and Family library kinds no case can
+ * hold yet, so not covered yet on any screen; site owner's answer 3, 11 Dec 2026: their own later PR); else the approved neutral name; else the library name, unchanged. Display only:
  * the kind id and the library entry are never changed.
  */
 import { CLAIM_TYPES } from "../intake/claimTypes";
@@ -25,10 +26,13 @@ export function partForSide(entry: KindParts, file: CaseFile | null | undefined)
   return respondsToTheCase(file) ? entry.parts[1] ?? null : bringsTheCase(file) ? entry.parts[0] ?? null : null;
 }
 
-/** Several named parts in one line: "A nanny unpaid or a caregiver unpaid"; every part named is the library name. */
-function partsLine(names: string[], all: number, library: string): string {
-  if (names.length >= all) return library;
-  return names.map((name, index) => (index === 0 ? name : name.charAt(0).toLowerCase() + name.slice(1))).join(" or ");
+/**
+ * One named part is shown by its approved name; two parts or more by the library name. A joined line ("A flight delayed or a
+ * flight cancelled") is wording the site owner never approved (the approved draft names each part alone), so it is never
+ * made here (separate review of the kind short names, 11 Dec 2026).
+ */
+function partsLine(names: string[], library: string): string {
+  return names.length === 1 ? names[0] : library;
 }
 
 /**
@@ -45,6 +49,6 @@ export function kindShownName(file: CaseFile | null | undefined, kindId: string,
   if (!entry) return library;
   if (entry.bySide) return partForSide(entry, file) ?? library;
   const read = kindPartOf(storyReadOf(file ?? null).kindPart?.value);
-  if (read && read.kind === shownId) return partsLine(read.parts.map((part) => entry.parts[part - 1]), entry.parts.length, library);
+  if (read && read.kind === shownId) return partsLine(read.parts.map((part) => entry.parts[part - 1]), library);
   return KIND_NEUTRAL_NAMES[shownId] ?? library;
 }

@@ -80,7 +80,7 @@ export const READ_FACTS = {
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
-export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "the quote does not show the answer" | "fact already read" };
+export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "the quote does not show the answer" | "not a combined kind's part" | "the quote does not name the part" | "fact already read" };
 
 /** Page 1's question for the newspaper or broadcast fact (its one id: missingFacts.ts FLOW_QUESTIONS, questionBank.ts). */
 export const NEWSPAPER_QUESTION = "sc-defamation-newspaper-or-broadcast";
@@ -420,7 +420,7 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     if (id === "otherPartyKind" && !kindShownBy(words, said)) { rejected.push({ fact: id, why: "the quote does not show the answer" }); continue; }
     // The part of a combined kind: a combined kind read from the story, with its own part numbers, and a quote that names
     // each part it chose (kindPart.ts quoteNamesParts; site owner, 11 Dec 2026, answer 2), else the library name is shown.
-    if (id === "kindPart") { const read = kindPartOf(words); if (!read || !quoteNamesParts(read, said)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; } }
+    if (id === "kindPart") { const read = kindPartOf(words); if (!read) { rejected.push({ fact: id, why: "not a combined kind's part" }); continue; } if (!quoteNamesParts(read, said)) { rejected.push({ fact: id, why: "the quote does not name the part" }); continue; } }
     if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     kept.push({ fact: id as ReadFact, value: words, quote: said });
   }

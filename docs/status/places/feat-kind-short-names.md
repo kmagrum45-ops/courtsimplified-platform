@@ -24,13 +24,18 @@ Worked out:
 - `src/lib/case-system/caseFile/kindShown.ts` (new): `kindShownName(file, kindId)`, THE ONE OWNER of the shown name.
 - `src/lib/case-system/caseFile/kindPart.ts` (new): `kindPartOf` (code checks the reading's value: a combined kind a case can
   hold, its own part numbers), `quoteNamesParts` (site owner, 11 Dec 2026, answer 2: the quote must share a word with each
-  chosen part's wording, "ball" in "baseball" counts, else the full library name; only words that tell the kind's parts
-  apart count; 270 of the 275 story-read parts can be named this way, the other 5 always show the library name) and
+  chosen part's wording, else the full library name. After the separate review (11 Dec 2026): only a part's own words count
+  (in no other part of the kind, not a small word); a word matches whole, as the end of a longer word of 4 letters or more
+  ("ball" in "baseball", never "ball" in "balloon" or "bus" in "business"), or with a common ending ("canceled",
+  "cancellation", "nannies"); a quote over 30 words names nothing. 271 of the 275 story-read parts can be named this way;
+  the other 4 (listed in the suite) always show the library name) and
   `kindPartsCatalogue` (THE COMBINED KINDS list in both reading prompts). `readingStated.ts checkedStated` rejects a
   `kindPart` whose quote does not name its parts.
-- `src/lib/case-system/caseFile/caseFile.ts:1287` `kindNameForSide` (now the side's kind, then its shown name).
-- `src/lib/case-system/caseFile/factRegistry.ts` (the read fact's registry entry), `factMeanings.ts`, `factTypes.ts`
-  if the fact needs an entry there to be read.
+- `src/lib/case-system/caseFile/caseFile.ts:1299` `kindNameForSide` (now the side's kind, then its shown name).
+- `src/lib/case-system/caseFile/kindShown.ts` `partsLine`: one named part shows its approved name; two parts or more show
+  the library name (a joined line, "A flight delayed or a flight cancelled", was never approved; separate review).
+- Not changed (looked at): `factRegistry.ts`, `factMeanings.ts`, `factTypes.ts`. `kindPart` is a read fact of the reading
+  only (`READ_FACTS`), never a slot, so it needs no entry there.
 
 Shown (each now reads the one owner):
 - `src/lib/case-system/caseFile/caseFile.ts:1310, 1328, 1338` `claimKindOf(...).words`: the Case file, the Overview's
@@ -55,8 +60,8 @@ Kept as the full library name, on purpose (count 9):
 - Lists to choose a kind from: `app/builder/_flow/CaseQuestions.tsx:269`, `app/builder/_components/IntelligenceOverviewPanel.tsx:661`.
   A list of every kind names each in full so the person can choose.
 - What the AI is told (it needs the whole kind): `src/lib/case-system/caseFile/aiContext/kindOfClaim.ts:26`,
-  `src/lib/case-system/caseFile/aiCaseContext.ts:45` (claimKindOf words: now the short name, which is what the case
-  holds), `src/lib/case-system/intake/claimTypeAiClassifier.ts:68`, `understandCase.ts:488` (the catalogue, with parts).
+  `src/lib/case-system/caseFile/aiCaseContext.ts:45` (claimKindOf words on the record it is given; the AI context is
+  built from the person's own record, which holds no reading, so it gets the library name), `src/lib/case-system/intake/claimTypeAiClassifier.ts:68`, `understandCase.ts:488` (the catalogue, with parts).
 - Not on any screen today (grep of `app/` for `.explanation` of a claim classification and `requiredProof`: none):
   `src/lib/case-system/intelligence/courtSimplifiedBrain.ts:2323, 2333`.
 - The old guided chat's suggestion (`src/lib/case-system/intake/orchestrateIntakeTurn.ts:472`, roleView.ts
@@ -69,6 +74,11 @@ historical, kept because saved cases hold it; site owner, 10 Dec 2026). `SITE_MA
 Not held by any case today (22 of the 122 approved kinds): 11 Civil and Family library kinds (a Civil or Family case holds a
 category, `caseFile.ts DISPUTE_KIND`, never one of these) and 11 claim-type profiles (`claim-types/*Profiles.ts`). Their
 names are in the store and shown nowhere until a case can hold them; the reading is not offered them.
+
+For the site owner (a reading of the approved row, flagged): the approved commercial tenancy row ends "(by who the other
+party is)". The store reads that from the story like any other part (the reading names "a dispute with a commercial
+tenant" or "... landlord" with its quote, which must say "tenant" or "landlord"). It is not the side-chosen kind's rule
+(by the person's own side), because the person bringing the case can be either the landlord or the tenant.
 
 Forms: no form box holds the kind's name (grep of `src/lib/case-system/forms`, `src/lib/forms`, `app/forms` for
 `claimKindOf`, `caseFileKindWords`: only `applicabilitySuggestions.ts`, which reads the kind's id).

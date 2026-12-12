@@ -463,13 +463,19 @@ export function withFixedRegime(understanding: CaseUnderstanding, story: string)
   };
 }
 
-/** The reading's stated facts as it wrote them: strings only, at most 30, each checked on page 1 (caseFile/readingStated.ts). Pure. */
+/**
+ * The reading's stated facts as it wrote them: strings only, at most 30, each checked on page 1 (caseFile/readingStated.ts),
+ * plus the first part of a combined kind (kindPart), kept beside the 30 so a kind's name never pushes a fact of the case
+ * out (separate review of the kind short names, 11 Dec 2026). Pure.
+ */
 export function statedEntries(stated: unknown): { fact: string; value: string; quote: string }[] {
   if (!Array.isArray(stated)) return [];
-  return stated.flatMap((entry) => {
+  const all = stated.flatMap((entry) => {
     const { fact, value, quote } = (entry ?? {}) as Record<string, unknown>;
     return typeof fact === "string" && typeof value === "string" && typeof quote === "string" ? [{ fact: fact.slice(0, 60), value: value.slice(0, 400), quote: quote.slice(0, 600) }] : [];
-  }).slice(0, 30);
+  });
+  const part = all.find((entry) => entry.fact === "kindPart");
+  return [...all.filter((entry) => entry.fact !== "kindPart").slice(0, 30), ...(part ? [part] : [])];
 }
 
 /** The reading's law-list ids kept: ids the Small Claims law map holds, once each, at most MAX_ADVICE; none for another

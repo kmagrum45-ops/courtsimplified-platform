@@ -11,15 +11,21 @@
  *  3. Code checks the reading (readingStated.ts checkedStated): a kindPart whose quote is in the story and whose value is
  *     valid is kept; a quote not in the story, or an invalid value, is rejected. 3b: the quote names each chosen part (site
  *     owner, 11 Dec 2026, answer 2: shares a word with the part's wording, "ball" in "baseball" counts); a quote naming another
- *     part, or only a word every part has, is rejected; every part can name itself, except a listed few.
- *  8. The case page's Overview kind reads the same record as "What we have so far" (the shown file).
- *  4. The one owner (kindShown.ts kindShownName): the part the reading named; two parts joined; every part named is the
- *     library name; a part read for ANOTHER kind is not used; no part read is the library name while no neutral name is
- *     approved; a side-chosen kind by the side the case holds, the library name while the side is not known.
+ *     part, or only a word every part has, is rejected; every part can name itself, except a listed few. 3c: the matcher's
+ *     edges from the separate review (11 Dec 2026): a word inside another word does not count ("app" in "happened", "lot" in
+ *     "pilot", "bus" in "business", "gas" in "Vegas", "ball" in "balloon"); the same word with a common ending does
+ *     ("delay", "canceled", "cancellation", "nannies"); a quote over 30 words names nothing.
+ *  4. The one owner (kindShown.ts kindShownName): the part the reading named; two parts or more are the library name (a
+ *     joined line was never approved); a part read for ANOTHER kind is not used; no part read is the approved neutral name,
+ *     else the library name; a side-chosen kind by the side the case holds, the library name while the side is not known;
+ *     a side-chosen kind a case can hold is named by its side (none can yet: site owner's answer 3, 11 Dec 2026).
+ *     4b: the reading reaches the name only for a signed-in person (flow/storyStated.ts withStoryStated): a guest's case
+ *     shows the neutral or library name for the same story and reading.
  *  5. The screens read the owner: the review line (flow/reviewLines.ts) and the Case file's confirmed kind
  *     (storyLines.ts caseFileKindWords) show the part's name for the same case; claimKindOf's words do too.
  *  6. (A new copy of the name is caught by test:kind-of-claim-one-owner, which names kindShown.ts as the name's owner.)
  *  7. Both reading prompts carry THE COMBINED KINDS list (understandCase.ts), one line per kind read from the story.
+ *  8. The case page's Overview kind reads the same record as "What we have so far" (the shown file).
  *
  * Failure it exists to catch: a kind name that mentions things the story never said ("Damage by a drone, ball or sports
  * equipment" for a baseball through a window), or one screen showing the short name while another shows the library name.
@@ -35,6 +41,7 @@ import { checkedStated } from "../../src/lib/case-system/caseFile/readingStated"
 import { claimKindOf, emptyCaseFile, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { caseFileKindWords } from "../../src/lib/case-system/caseFile/storyLines";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
+import { withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { LIBRARY_MATTER_TYPES } from "../../src/lib/content-library/claimLibrary";
 import { CLAIM_TYPE_PROFILES } from "../../src/lib/case-system/claim-types/catalogue";
@@ -56,7 +63,10 @@ for (const line of draft.split("\n")) {
   rows.set(match[1], cell.split(" · ").map((part) => part.trim()));
 }
 const library = new Map(CLAIM_TYPES.map((claimType) => [claimType.id, claimType.name]));
-check(rows.size === 122, `the approved draft has 122 split kinds (found ${rows.size})`);
+// Every split row of the draft is read (a row the pattern misses would leave the store unchecked, not fail it).
+const splitLines = draft.split("\n").filter((line) => /^\| (?:sc|civil|family)-[a-z0-9-]+ \|/.test(line) && line.includes(" · "));
+const unread = splitLines.filter((line) => !rows.has(line.split("|")[1].trim()));
+check(rows.size > 0 && unread.length === 0, `every split row of the approved draft is read (${rows.size} read${unread.length ? `; not read: ${unread.map((line) => line.split("|")[1].trim()).join(", ")}` : ""})`);
 const notInStore = [...rows.keys()].filter((id) => JSON.stringify(KIND_PARTS[id]?.parts) !== JSON.stringify(rows.get(id)));
 check(notInStore.length === 0, `every approved row is in the store with its parts (${notInStore.join(", ") || "all"})`);
 const notInDraft = Object.keys(KIND_PARTS).filter((id) => !rows.has(id));
@@ -104,6 +114,27 @@ check(!quoteNamesParts({ kind: DRONE, parts: [1, 2] }, "hit a baseball through m
 const CANNOT_NAME_ITSELF = new Set(["sc-claim-borrowed-item-not-returned#1", "sc-claim-by-or-against-an-estate#1", "sc-claim-by-or-against-an-estate#2", "sc-defence-sued-by-a-former-partner#1"]);
 const unnamed = Object.entries(KIND_PARTS).filter(([, entry]) => !entry.bySide).flatMap(([kind, entry]) => entry.parts.flatMap((part, index) => (quoteNamesParts({ kind, parts: [index + 1] }, part) ? [] : [`${kind}#${index + 1}`])));
 check(unnamed.every((key) => CANNOT_NAME_ITSELF.has(key)), `every part names itself by its own wording, or is listed (${unnamed.filter((key) => !CANNOT_NAME_ITSELF.has(key)).join(", ") || "none new"})`);
+check([...CANNOT_NAME_ITSELF].every((key) => unnamed.includes(key)), `a listed part still cannot name itself (${[...CANNOT_NAME_ITSELF].filter((key) => !unnamed.includes(key)).join(", ") || "all"}; delete a line that can)`);
+// 3c. The matcher's edges (separate review, 11 Dec 2026).
+const names = (kind: string, part: number, quote: string) => quoteNamesParts({ kind, parts: [part] }, quote);
+const AIRLINE = "sc-claim-airline-delay-or-cancellation";
+const NOT_NAMED: [string, number, string, string][] = [
+  ["sc-claim-website-app-or-software-build", 2, "It happened last spring when they never finished", "\"app\" in \"happened\""],
+  ["sc-claim-damage-to-a-parked-vehicle", 1, "The pilot of the plane was rude", "\"lot\" in \"pilot\""],
+  ["sc-claim-motor-vehicle-injury", 3, "My business partner hurt me", "\"bus\" in \"business\""],
+  ["sc-claim-electricity-or-gas-billing", 2, "We went to Vegas and the bill came", "\"gas\" in \"Vegas\""],
+  [DRONE, 2, "A balloon popped near my window", "\"ball\" in \"balloon\""],
+];
+for (const [kind, part, quote, why] of NOT_NAMED) check(!names(kind, part, quote), `a word inside another word names no part (${why})`);
+const NAMED: [string, number, string][] = [
+  [AIRLINE, 1, "a seven hour delay"],
+  [AIRLINE, 2, "they canceled my flight"],
+  [AIRLINE, 2, "the cancellation of my flight"],
+  [NANNY, 1, "I worked as one of their nannies"],
+];
+for (const [kind, part, quote] of NAMED) check(names(kind, part, quote), `the same word with a common ending names the part ("${quote}")`);
+const LONG = `a seven hour delay ${"and then a great deal more happened after that ".repeat(4)}`.trim();
+check(LONG.split(/\s+/).length > 30 && !names(AIRLINE, 1, LONG), "a quote over 30 words names no part");
 
 // 4. The one owner.
 const fileOf = (kind: string, extra: Partial<CaseFile> = {}): CaseFile => ({
@@ -115,7 +146,7 @@ const fileOf = (kind: string, extra: Partial<CaseFile> = {}): CaseFile => ({
 const read = (value: string) => ({ readStated: { kindPart: { value, quote: QUOTE } } }) as Partial<CaseFile>;
 const sided = (value: "bringing" | "responding") => ({ side: { state: "answered", value, source: { kind: "answer", question: "side" } } }) as unknown as Partial<CaseFile>;
 check(kindShownName(fileOf(DRONE, read(`${DRONE}: 2`)), DRONE) === "Damage by a ball or sports equipment", "the part the reading named is the name");
-check(kindShownName(fileOf(NANNY, read(`${NANNY}: 1, 2`)), NANNY) === "A nanny unpaid or a caregiver unpaid", "two parts are joined");
+check(kindShownName(fileOf(NANNY, read(`${NANNY}: 1, 2`)), NANNY) === library.get(NANNY), "two parts named are the library name (a joined line was never approved)");
 check(kindShownName(fileOf(NANNY, read(`${NANNY}: 1, 2, 3`)), NANNY) === library.get(NANNY), "every part named is the library name");
 check(kindShownName(fileOf(NANNY, read(`${DRONE}: 2`)), NANNY) === library.get(NANNY), "a part read for another kind is not used");
 check(kindShownName(fileOf(DRONE), DRONE) === (KIND_NEUTRAL_NAMES[DRONE] ?? library.get(DRONE)), "no part read: the approved neutral name, else the library name");
@@ -123,6 +154,18 @@ const LIEN = KIND_PARTS["civil-claim-construction-lien"];
 check(partForSide(LIEN, fileOf(DRONE, sided("bringing"))) === "Enforcing a construction lien", "a side-chosen kind, the person bringing the case: the first part");
 check(partForSide(LIEN, fileOf(DRONE, sided("responding"))) === "Fighting a construction lien", "a side-chosen kind, the person responding: the second part");
 check(partForSide(LIEN, fileOf(DRONE)) === null, "a side-chosen kind, side not known: no part (the library name is shown)");
+// A side-chosen kind a case can hold is named by its side; one no case can hold yet has no name (the later PR covers them).
+const sideKindsWrong = bySide.filter((id) => {
+  const shown = kindShownName(fileOf(id, sided("bringing")), id, false);
+  return library.has(id) ? shown !== KIND_PARTS[id].parts[0] : shown !== null;
+});
+check(sideKindsWrong.length === 0, `each side-chosen kind is named by its side where a case can hold it (${sideKindsWrong.join(", ") || "all"}; holdable now: ${bySide.filter((id) => library.has(id)).join(", ") || "none"})`);
+// 4b. The reading reaches the name only for a signed-in person.
+const readingOf = { stated: [{ fact: "kindPart", value: `${DRONE}: 2`, quote: QUOTE }], facts: [], missing: [] } as unknown as Parameters<typeof withStoryStated>[1]["reading"];
+const signedInName = kindShownName(withStoryStated(fileOf(DRONE), { story: STORY, reading: readingOf, signedIn: true }), DRONE);
+const guestName = kindShownName(withStoryStated(fileOf(DRONE), { story: STORY, reading: readingOf, signedIn: false }), DRONE);
+check(signedInName === "Damage by a ball or sports equipment", `signed in: the story's reading names the part ("${signedInName}")`);
+check(guestName === (KIND_NEUTRAL_NAMES[DRONE] ?? library.get(DRONE)), `a guest: the neutral or library name, never the AI reading's part ("${guestName}")`);
 const WHOLE = "sc-claim-dog-bite-animal-injury";
 check(!library.has(WHOLE) || kindShownName(fileOf(WHOLE), WHOLE) === library.get(WHOLE), "a kind kept whole keeps its library name");
 check(kindShownName(null, "sc-claim-not-a-kind") === null, "an unknown id has no name");
@@ -138,15 +181,18 @@ check(claimKindOf(ball).words === "Damage by a ball or sports equipment", `claim
 
 // 7. Both reading prompts carry the combined kinds.
 const prompts = fs.readFileSync(path.join(ROOT, "src/lib/case-system/understanding/understandCase.ts"), "utf8");
-check((prompts.match(/kindPartsCatalogue\(\)/g) ?? []).length === 2, "both reading prompts carry THE COMBINED KINDS list");
+check((prompts.match(/kindPartsCatalogue\(\)/g) ?? []).length >= 2, "both reading prompts carry THE COMBINED KINDS list");
 const catalogueLines = kindPartsCatalogue().split("\n").length;
 check(catalogueLines === Object.entries(KIND_PARTS).filter(([id, entry]) => library.has(id) && !entry.bySide).length, `one catalogue line per kind read from the story (${catalogueLines})`);
 
 // 8. The case page's Overview kind and its case file are one record (the shown file, #748): the kind's name is the part's
 // in both, never the library name beside the part.
 const casePage = fs.readFileSync(path.join(ROOT, "app/cases/[id]/page.tsx"), "utf8");
-const overview = casePage.match(/<IntelligenceOverviewPanel[^>]*claimKind=\{claimKindOf\((\w+)\)\}[^>]*caseFile=\{(\w+)\}/);
-check(Boolean(overview) && overview![1] === overview![2], `the Overview's kind reads the record its case file reads (${overview ? `${overview[1]} / ${overview[2]}` : "not found"})`);
+// Each prop is read on its own, so the order the props are written in does not matter.
+const panel = casePage.match(/<IntelligenceOverviewPanel[\s\S]*?\/>/)?.[0] ?? "";
+const kindRecord = panel.match(/claimKind=\{claimKindOf\((\w+)\)\}/)?.[1];
+const fileRecord = panel.match(/caseFile=\{(\w+)\}/)?.[1];
+check(Boolean(kindRecord) && kindRecord === fileRecord, `the Overview's kind reads the record its case file reads (${kindRecord ?? "no kind"} / ${fileRecord ?? "no file"})`);
 
 console.log(failures ? `\n${failures} failed` : "\nAll passed");
 process.exit(failures ? 1 : 0);

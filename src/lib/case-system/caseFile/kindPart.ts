@@ -31,27 +31,47 @@ export function kindPartOf(value: unknown): KindPartRead | null {
 }
 
 /** Words that never tell one part from another (they name no thing the story could say). */
-const NOT_A_NAMING_WORD = new Set(["the", "and", "for", "from", "you", "your", "not", "did", "who", "has", "that", "with", "about", "been", "being", "into", "over", "something", "someone", "money"]);
+const NOT_A_NAMING_WORD = new Set(["a", "an", "by", "to", "at", "in", "on", "of", "or", "the", "and", "for", "from", "you", "your", "not", "did", "who", "has", "that", "with", "about", "been", "being", "into", "over", "something", "someone", "money"]);
+
+/** The longest quote that may name a part: the story's words naming it, not a paragraph that holds a word by chance. */
+export const KIND_PART_QUOTE_WORDS = 30;
+
+/** A word without its common ending, so "delayed" and "delay", "nannies" and "nanny", "cancelled", "canceled" and
+ * "cancellation" are one word (a doubled last letter is one letter). Never shorter than three letters. */
+function stemOf(word: string): string {
+  const endings = ["ations", "ation", "ings", "ing", "ies", "ied", "ed", "es", "s"];
+  let stem = word;
+  for (const ending of endings) {
+    if (word.endsWith(ending) && word.length - ending.length >= 3) { stem = word.slice(0, word.length - ending.length) + (ending === "ies" || ending === "ied" ? "y" : ""); break; }
+  }
+  return stem.length >= 4 && stem[stem.length - 1] === stem[stem.length - 2] ? stem.slice(0, -1) : stem;
+}
+
+/**
+ * Whether one of the quote's words says the part's word: the same word, the same word with another common ending
+ * (stemOf), or a compound that ends in it when it has four letters or more ("ball" in "baseball", never "app" in "happened",
+ * "lot" in "pilot", "bus" in "business" or "ball" in "balloon").
+ */
+function saysWord(partWord: string, quoteWords: readonly string[]): boolean {
+  const stem = stemOf(partWord);
+  return quoteWords.some((word) => word === partWord || stemOf(word) === stem || (partWord.length >= 4 && word.length > partWord.length && word.endsWith(partWord)));
+}
 
 /**
  * Whether the quote names every part the reading chose (site owner, 11 Dec 2026, answer 2: "the quote must share a word with
  * the chosen part's wording in kindNames.ts ('ball' in 'baseball' counts); otherwise the full library name"). A part counts
- * as named when the quote holds one of that part's own words: three letters or more anywhere (inside a longer word too), a
- * two-letter word ("TV") as a whole word; a word
- * not in every part of the kind ("Damage" is in both parts of the drone and ball kind, so it names neither), and not a word
- * that names nothing (NOT_A_NAMING_WORD).
+ * as named when a quote word says (saysWord) one of that part's OWN words: a word no other part of the kind has ("Damage"
+ * is in both parts of the drone and ball kind, "sports" in two parts of the dues kind, so neither names one), and not a word
+ * that names nothing (NOT_A_NAMING_WORD). A quote longer than KIND_PART_QUOTE_WORDS names nothing.
  */
 export function quoteNamesParts(read: KindPartRead, quote: string): boolean {
   const entry = KIND_PARTS[read.kind];
   if (!entry) return false;
-  const wordsOf = (text: string) => new Set(text.toLowerCase().match(/[a-z]+/g) ?? []);
-  const each = entry.parts.map(wordsOf);
-  const inEvery = (word: string) => each.every((words) => words.has(word));
-  const said = quote.toLowerCase();
-  const saidWords = wordsOf(quote);
-  // Three letters or more anywhere in the quote ("ball" in "baseball"); a two-letter word ("TV") only as a whole word.
-  const holds = (word: string) => (word.length >= 3 ? said.includes(word) : word.length === 2 && saidWords.has(word));
-  return read.parts.every((part) => [...each[part - 1]].some((word) => !inEvery(word) && !NOT_A_NAMING_WORD.has(word) && !["an", "by", "to", "at", "in", "on", "of", "or"].includes(word) && holds(word)));
+  const quoteWords = quote.toLowerCase().match(/[a-z]+/g) ?? [];
+  if (!quoteWords.length || quoteWords.length > KIND_PART_QUOTE_WORDS) return false;
+  const each = entry.parts.map((part) => new Set(part.toLowerCase().match(/[a-z]+/g) ?? []));
+  const ownWords = (index: number) => [...each[index]].filter((word) => !NOT_A_NAMING_WORD.has(word) && each.every((other, at) => at === index || !other.has(word)));
+  return read.parts.every((part) => ownWords(part - 1).some((word) => saysWord(word, quoteWords)));
 }
 
 /** The list the reading chooses a part from: each combined kind read from the story, by id, with its numbered parts. */
