@@ -1,4 +1,4 @@
-small-claims/10A filled from story T2. T2 reaches it: the person sued, who says the subcontractor, not they, owes the plaintiff. defendant:considering-defendants-claim lists Form 10A (r. 10.01 (2)).
+small-claims/10A filled from story T2. T2 reaches it: the person sued, who says the subcontractor, not they, owes the plaintiff. defendant:considering-defendants-claim lists Form 10A (r. 10.01 (2)). Their own claim is against "Another person", TEST Stoneline Concrete Ltd. (site owner, 11 Dec 2026).
 
 Boxes: 60; filled 6; blank or missing 54.
 
@@ -7,8 +7,8 @@ Filled:
 - "First name - Plaintiff": "TEST Dana"
 - "City/Town - Plaintiff": "London"
 - "Province - Paintiff": "ON"
-- "Last name, or name of company - Defendant": "Whitfield"
-- "First name - Defendant": "TEST Grace"
+- "Additional defendant(s) listed on attached Form 1A": false
+- "Last name, or name of company - Defendant": "TEST Stoneline Concrete Ltd."
 
 Blank, by reason:
 - The claim number is not held in the case record yet. Fill it in by hand. (3): "Claim Number, page 1", "Claim number, page 2", "Claim number, page 3"
@@ -29,16 +29,12 @@ Blank, by reason:
 - Not given: the representative's postal code (2): "Postal code  -  Plaintiff's Representative", "Postal code - Defendant's Representative"
 - Not given: the representative's email address (2): "Email address  - Plaintiff's Representative", "Email address - Defendant's Representative"
 - Not given: other names the defendant is known by (1): "Also known as - Plaintiff"
-- Who your claim is against is not held in the case record yet. Fill in that party's details by hand. (1): "Additional defendant(s) listed on attached Form 1A"
-- Not given: the other party's second name (1): "Second name - Defendant"
-- Missing: the other party's street address (added at: parties) (1): "Address (street number, apt., unit) - Defendant"
-- Missing: the other party's city or town (added at: parties) (1): "City/Town - Defendant"
-- Missing: the other party's province (added at: parties) (1): "Province - Defendant"
-- Missing: the other party's postal code (added at: parties) (1): "Postal code - Defendant"
-- Not given: the other party's phone number (1): "Phone Number - Defendant"
-- Not given: the other party's email address (1): "Email address - Defendant"
-- Not given: the other party's representative (1): "Defendant's Representative"
-- Not given: other names the other party is known by (1): "Also known as - Defendant"
+- Not used for a company. (2): "First name - Defendant", "Second name - Defendant"
+- Fill in by hand. (4): "Address (street number, apt., unit) - Defendant", "City/Town - Defendant", "Province - Defendant", "Postal code - Defendant"
+- Not given: that party's phone number (1): "Phone Number - Defendant"
+- Not given: that party's email address (1): "Email address - Defendant"
+- Not given: that party's representative (1): "Defendant's Representative"
+- Not given: other names that party is known by (1): "Also known as - Defendant"
 - Missing: what your own claim is for (added at: amount) (1): "Reasons for claims and details. What happened? Where? When?"
 - Used only when the text above runs past its box (1): "Reasons for claims and details. What happened? Where? When? (Continued)"
 - Tick by hand if you attach pages. (1): "Additonal pages are attached because more room was needed"

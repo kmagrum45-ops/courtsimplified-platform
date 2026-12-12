@@ -1,0 +1,35 @@
+family/10 filled from story m14. m14 was served with an application for divorce (tests/browser/storyPackMore.ts m14-served-divorce). family:respondent:served-time-to-answer-running cites r. 10 (1), which names Form 10.
+
+Boxes: 86; filled 3; blank or missing 83.
+
+Filled:
+- "Full legal name - Applicant(s)": "TEST Sarah Lindqvist"
+- "Full legal name - Respondent(s)": "TEST Robert Lindqvist"
+- "Full legal name": "TEST Robert Lindqvist"
+
+Blank, by reason:
+- The court file number is not held in the case record yet: copy it from the application. (5): "Court File Number, page 1", "Court File Number, page 2", "Court File Number, page 3", "Court File Number, page 4", "Court File Number, page 5"
+- The court office is not held in the case record yet: copy it from the application. (2): "Name of court", "Court office address"
+- Missing: the applicant's address (added at: parties) (1): "Address - Applicant(s)"
+- Not given: the applicant's phone number (1): "Phone & fax - Applicant(s)"
+- Not given: the applicant's email address (1): "Email - Applicant(s)"
+- Not given: the applicant's lawyer (1): "Name - Applicant(s) Lawyer"
+- Not given: the applicant's lawyer's address (1): "Address - Applicant(s) Lawyer"
+- Not given: the applicant's lawyer's phone number (1): "Phone & fax - Applicant(s) Lawyer"
+- Not given: the applicant's lawyer's email address (1): "Email - Applicant(s) Lawyer"
+- Missing: the respondent's address (added at: parties) (1): "Address - Respondent(s)"
+- Missing: the respondent's phone number (added at: parties) (1): "Phone & fax - Respondent(s)"
+- Missing: the respondent's email address (added at: parties) (1): "Email - Respondent(s)"
+- Not given: the respondent's lawyer (1): "Name - Respondent(s) Lawyer"
+- Not given: the respondent's lawyer's address (1): "Address - Respondent(s) Lawyer"
+- Not given: the respondent's lawyer's phone number (1): "Phone & fax - Respondent(s) Lawyer"
+- Not given: the respondent's lawyer's email address (1): "Email - Respondent(s) Lawyer"
+- Fill in by hand if it applies. (3): "Name & address of Children's Lawyer's agent for service", "Full legal name - added respondent", "Address of added party"
+- Which claims you agree or disagree with is your choice. Fill in by hand. (3): "I agree with the following claim(s) made by the applicant", "I do not agree with the following claim(s) made by the applicant: (Refer to the numbers alongside the boxes on page 4 of the application form.)", "I am asking that the applicant’s claim (except for the parts with which I agree) be dismissed with costs"
+- Your own claims are your choice. Tick by hand. (43): "I am making a claim of my own", "the applicant", "an added party", "Full legal name - added party", "a divorce", "support for me 1", "support for child(ren) – table amount 1", "support for child(ren) - other than table amount 1", "decision-making responsibility for child(ren) 1", "parenting time with child(ren) 1", "contact with child(ren) (this requires court leave)", "equalization of net family properties", "exclusive possession of matrimonial home", "exclusive possession of contents of matrimonial home", "freezing assets", "sale of family property", "access", "lesser protection order", "return of child(ren) to my care", "place child(ren) into care of:", "Name of person", "interim society care and custody", "Number of months - interim society care and custody", "society supervision of my child(ren)", "Number of months - society supervision", "support for me 2", "support for child(ren) – table amount 2", "support for child(ren) – other than table amount 2", "decision-making responsibility for child(ren) 2", "parenting time with child(ren) 2", "restraining/non-harassment order", "indexing spousal support", "declaration of parentage", "guardianship over child's property (claim must be served on the Children’s Lawyer and the child must currently have property)", "contact with child(ren) (this does not require court leave)", "Wrongful removal to or retention of child(ren) in Ontario involving a country outside Canada under the Convention on the Civil Aspects of International Child Abduction", "Wrongful removal to or retention of child(ren) in Ontario involving a country outside Canada NOT under the Convention on the Civil Aspects of International Child Abduction", "costs", "annulment of marriage", "prejudgment interest", "claims relating to a family arbitration", "Other", "Other - Specify"
+- Tick by hand whether the family history in the application is correct. (3): "The FAMILY HISTORY, as set out in the application", "is correct", "is not correct"
+- Write the facts for your position in your own words. They follow the claims you agree or disagree with, so they are not filled from your story. (1): "Facts that form the legal basis for my position in paragraph 2"
+- Signed and dated by hand. (4): "Date - Respondent’s signature 1", "Respondent’s signature 1", "Date - Respondent’s signature 2", "Respondent’s signature 2"
+- Completed by your lawyer, if you have one. (3): "Name - Respondent’s lawyer", "Date - Lawyer's signature", "Lawyer's signature"
+- Write the orders you ask for in your own words, or with legal help. (1): "Details of the order that you want the court to make"
+- The facts for each of your claims, in your own words. Not filled from your story: they follow the claims you tick. (1): "Facts that form the legal basis for your claim(s)"

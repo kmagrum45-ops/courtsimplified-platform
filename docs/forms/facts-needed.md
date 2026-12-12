@@ -244,7 +244,8 @@ the record holds its fact (site owner, 26 Nov 2026: leave unheld boxes blank and
 
 - **Who the defendant's claim is against** (the plaintiff, or another person), and that party's details: the 18
   "Defendant by Defendant's Claim" boxes and their Form 1A tick. Filling them with the other side would be right only
-  when the claim is against the plaintiff, so they stay blank until the record says.
+  when the claim is against the plaintiff, so they stay blank until the record says. (7 Dec 2026, a3: filled with the
+  other party. 11 Dec 2026: replaced by the owner's decision below; the spec for Lane A is in the table that follows.)
 - **Whether anyone else on the person's side makes the claim with them**: the "Additional plaintiff(s)" Form 1A tick.
 - **The reasons for the person's own claim**, in their own words, held apart from their defence: the two reasons boxes
   (pages 2 and 3). The story the record holds is the plaintiff's claim and the person's answer to it, not this claim.
@@ -252,6 +253,44 @@ the record holds its fact (site owner, 26 Nov 2026: leave unheld boxes blank and
 - **The claim number** and **the court office** the claim is filed at (as for Form 9A, section (a)).
 - Not facts but wording: the interest boxes (date, which Act or agreement, the rate), as on Form 7A
   (`wording-needed.md` section 11).
+
+Since 1 Dec 2026 the reasons and the amount are asked after the person's yes (`sc-own-claim-for`, `sc-own-claim-amount`)
+and fill their boxes.
+
+### Whom the person's own claim is against (site owner, 11 Dec 2026; Lane A builds the question, Part 3.7)
+
+The owner's decision, which replaces the one of 7 Dec (a3):
+- The 18 "Defendant by Defendant's Claim" boxes are filled from whom the person says their own claim is against.
+- If they say the person suing them (the case's other party), the boxes hold that party.
+- If they say someone else, the boxes hold the person or company they name (for T2: TEST Stoneline Concrete Ltd.).
+- Until they say, the boxes stay blank with the reason "Whom your claim is against is not answered yet."
+
+The choice is already asked: `sc-own-claim-against`, "Who is your own claim against?", with the choices "The person who
+sued me", "Another person" and "Both" (questionBank.ts). The map reads it. What the record does not hold yet is the
+other party's name and address.
+
+| Fact | Type | Forms | Question | Where | Not sure? |
+|---|---|---|---|---|---|
+| `ownClaim.against` | "plaintiff" \| "someone else" (and "both", which the question offers) | 10A: the 18 "Defendant by Defendant's Claim" boxes and "Additional defendant(s) listed on attached Form 1A" | Built: "Who is your own claim against?" (`sc-own-claim-against`) | After the person's yes to a claim of their own (as `sc-own-claim-amount`) | Yes, already offered (the boxes stay blank and say it is not answered) |
+| `ownClaim.party` | the party's kind (person or company); a company's name, or a person's last, first and second name; street, city, province, postal code; phone and email if given | 10A: the same 18 boxes, when the answer is "Another person" | "What is the name of the person or company your claim is against?", then "What is their address?" (the same questions the parties page asks of the other side) | Right after "Another person" | Yes, for each detail (that box stays blank: fill in by hand) |
+
+**How the map reads `ownClaim.party` until Lane A names it** (`form10A.ts` `ownClaimPartyOf`, the only reader): the
+answer ids `sc-own-claim-against:kind` ("person" or "company") and `sc-own-claim-against:<detail>`, one per party detail
+(`companyName`, `lastName`, `firstName`, `secondName`, `street`, `city`, `province`, `postalCode`, `phone`, `email`, as in
+parties.ts `PARTY_DETAILS`). If Lane A holds the party another way (a separate party record, for example), only
+`ownClaimPartyOf` changes.
+
+**What each answer fills:**
+- **Not answered:** all 18 boxes and the Form 1A tick are blank, each with "Whom your claim is against is not answered
+  yet."
+- **"The person who sued me":** the case's first other party (`otherPartyOf`). The Form 1A tick is unticked, unless the
+  person was sued by more than one party: then it says "Fill in by hand.", because which of them the claim is against
+  is not held.
+- **"Another person":** the party named. If no one is named yet, every box says "The name and address of the person or
+  company your claim is against are not held in the case record yet. Fill them in by hand." If a party is named, a
+  detail not given says "Fill in by hand." The Form 1A tick is unticked.
+- **"Both":** the case's other party, and the Form 1A tick says "Your claim is also against someone other than the person
+  suing you. Tick this box by hand and attach Form 1A with their details."
 
 ## (f) Forms 13A, 15A and 15B (mapped 10 Dec 2026)
 
