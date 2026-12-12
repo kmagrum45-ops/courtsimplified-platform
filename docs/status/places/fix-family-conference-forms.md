@@ -67,9 +67,22 @@ The stage map says the same thing in its deadlines, from the same rules:
 - `src/lib/case-system/familyFormRoutingEngine.ts:383` picks 17E for every TMC. It is another store of procedure.
   SITE_MAP.md:364 says it is stored on the case only, with no page found reading it. It goes to the cleanup audit
   table.
-- Form 13C at the settlement conference (`nextStepPractical.ts:1672`) is also tied to a property claim (r. 13 (14.2):
-  parties who served net family property statements). The owner did not ask for it to be folded. It is listed for the
-  owner, not changed.
+
+### Changed after the separate review (12 Dec 2026)
+
+- Form 13C (`nextStepPractical.ts:1673`) is folded with 13B under r. 13 (14.2), (14.3). Before this, a parenting-only
+  case was shown 13C while 13B was folded, which contradicted itself.
+- The 17E sentence states the (11.2) test exactly. It also gives the para. 4 papers a Superior Court case needs instead
+  (trial scheduling endorsement form, offer to settle, outline of opening statement), quoted from r. 17 (13) para. 4.
+- The 13B sentences add the r. 13 (14.1) arbitration exception and "and is still true".
+
+### Found, not fixed (after the review)
+
+- 13B's fold reads the person's own words. A person sued whose words name only parenting sees 13B folded, even if the
+  other side claims equalization. It is still shown under r. 13 (14), which binds "each party to a property claim".
+  Nothing records the other side's claims (the same limit Form 13 has, `nextStepPractical.ts` r. 13 (1) (b) note).
+- Two dead types carry a family court level and nothing imports them: `types/family-case.ts:18` and
+  `types/procedure.ts:70`. They go to the cleanup audit.
 
 ## Owner
 
