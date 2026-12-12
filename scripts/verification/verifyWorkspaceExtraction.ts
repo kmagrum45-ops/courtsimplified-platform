@@ -406,19 +406,26 @@ async function main() {
   }
 }
 
-  // 3. The upload card asks the route to read each ordinary upload (Part 2.2), and never a court decision.
+  // 3. Uploads are read (Part 2.2): one reader (readUpload.ts) posts to the extract route; the upload card asks it for
+  // each ordinary file it saved, the Documents list for one still not read when it opens; a court decision never.
   {
-    const card = readFileSync(path.join(process.cwd(), "app/builder/_components/EvidenceUploadCard.tsx"), "utf8");
-    const between = (from: string, to: string) => { const start = card.indexOf(from); const end = card.indexOf(to, start + from.length); return start >= 0 && end > start ? card.slice(start, end) : ""; };
-    const reader = between("async function readUpload(", "\n}\n");
-    const ordinary = between("async function handleFiles(", "\n  }\n");
-    const decision = between("async function handleDecision(", "\n  }\n");
-    if (/fetch\("\/api\/workspace\/documents\/extract"/.test(reader) && /method: "POST"/.test(reader)) pass("the upload card has one reader that asks the extract route to read a document");
-    else fail("the upload card has no reader that asks the extract route to read a document", reader.slice(0, 200));
-    if (/const documentId = await uploadOne\(caseId, file\);[\s\S]*await readUpload\(caseId, documentId\)/.test(ordinary)) pass("each ordinary upload is read once it is registered (it stayed \"Not read yet\" before)");
-    else fail("an ordinary upload is never read: handleFiles does not call readUpload after uploadOne", ordinary.slice(0, 300));
-    if (decision && !/readUpload\(/.test(decision)) pass("a court decision is not read at upload: its text is read only on the person's click");
-    else fail("a court decision is read at upload, or handleDecision was not found", decision.slice(0, 200));
+    const src = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8").replace(/\r\n/g, "\n");
+    const reader = src("src/lib/case-workspace/readUpload.ts");
+    const card = src("app/builder/_components/EvidenceUploadCard.tsx");
+    const list = src("app/cases/_components/CaseWorkspace.tsx");
+    const body = (text: string, name: string) => { const at = text.indexOf(`async function ${name}(`); if (at < 0) return ""; const next = text.indexOf("\n  async function ", at + 1); return text.slice(at, next < 0 ? undefined : next); };
+    if (/fetch\(EXTRACT_ROUTE/.test(reader) && /EXTRACT_ROUTE = "\/api\/workspace\/documents\/extract"/.test(reader) && /method: "POST"/.test(reader)) pass("one reader asks the extract route to read a document (readUpload.ts)");
+    else fail("readUpload.ts does not post to the extract route");
+    const others = [card, list].filter((text) => text.includes("/api/workspace/documents/extract"));
+    if (others.length === 0) pass("no screen posts to the extract route itself: both go through readUpload");
+    else fail("a screen posts to the extract route itself, beside readUpload.ts");
+    if (/readUpload\(/.test(body(card, "handleFiles"))) pass("each ordinary upload is read once it is saved (it stayed \"Not read yet\" before)");
+    else fail("an ordinary upload is never read: handleFiles does not call readUpload");
+    const decision = body(card, "handleDecision");
+    if (decision && !/readUpload\(|handleFiles\(/.test(decision)) pass("a court decision is not read at upload: its text is read only on the person's click");
+    else fail("a court decision is read at upload, or handleDecision was not found");
+    if (/\[\.\.\.dated, \.\.\.dateNeeded\]\.filter\(\(document\) => notReadYet\(/.test(list) && /readUpload\(caseId, document\.id/.test(list)) pass("the Documents list asks again for a document still not read, never a court decision (kept apart in decisions)");
+    else fail("the Documents list never asks again for a document whose read did not finish");
   }
 }
 

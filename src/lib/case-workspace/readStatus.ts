@@ -13,7 +13,7 @@ export const fileWasRead = (status: ReadStatus) => status === "done" || status =
 
 /** The card's line about the file. */
 export function readNote(status: ReadStatus): string {
-  if (fileWasRead(status)) return "Read from the document itself on this device. No AI analysis has run on it.";
+  if (fileWasRead(status)) return "The site read the text of this file. It stays with your case. No AI analysis has run on it.";
   if (status === "skipped") return "Saved. This file has no text the site can read.";
   if (status === "failed") return "Saved. The site could not read this file.";
   return "Saved. The site has not read this file yet.";

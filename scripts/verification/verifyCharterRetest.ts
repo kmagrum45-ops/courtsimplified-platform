@@ -213,12 +213,12 @@ async function main() {
 
   // ---- 7. Document cards ----
   check("a file not read says so", readNote("pending") === "Saved. The site has not read this file yet." && readNote(undefined) === "Saved. The site has not read this file yet.");
-  check("only a read file says it was read", readNote("done").startsWith("Read from the document itself") && !readNote("failed").startsWith("Read") && !readNote("skipped").startsWith("Read"));
+  check("only a read file says it was read", readNote("done").startsWith("The site read the text of this file") && !/on this device/.test(readNote("done")) && !readNote("failed").startsWith("Read") && !readNote("skipped").startsWith("Read"));
   check("the chip never says waiting for a read that is not coming", readChip("pending") === "Not read yet");
   const appFiles: string[] = [];
   const walk = (dir: string) => { for (const entry of fs.readdirSync(dir, { withFileTypes: true })) { const full = path.join(dir, entry.name); if (entry.isDirectory()) walk(full); else if (/\.tsx?$/.test(entry.name)) appFiles.push(full); } };
   walk(path.join(ROOT, "app"));
-  const bypass = appFiles.filter((file) => /Read from the document itself/.test(fs.readFileSync(file, "utf8"))).map((file) => path.relative(ROOT, file));
+  const bypass = appFiles.filter((file) => /The site read the text of this file|Read from the document itself/.test(fs.readFileSync(file, "utf8"))).map((file) => path.relative(ROOT, file));
   check("no screen words a file's read status itself (readStatus.ts is the one place)", bypass.length === 0, bypass.join(", "));
 
   // ---- 8. The law behind this ----

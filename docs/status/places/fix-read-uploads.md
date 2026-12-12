@@ -29,19 +29,27 @@ The extract route calls no model (its header: "Extraction is local parsing and a
 
 ### Called from (the fix)
 
-- `app/builder/_components/EvidenceUploadCard.tsx:53` `uploadOne` registers the file (`:79`); `handleFiles` (`:171`)
-  now asks the extract route to read each ordinary document once it is registered (`readUpload`). Court decisions
-  (`handleDecision`, `:140`) are NOT read at upload: their text is read only on the person's click, as before
+- THE ONE READER (new): `src/lib/case-workspace/readUpload.ts` `readUpload(caseId, documentId, headers)` posts to the
+  extract route; `notReadYet(status)` (pending, running or none).
+- `app/builder/_components/EvidenceUploadCard.tsx:172` `handleFiles`: saves every file, refreshes the list, then asks
+  `readUpload` for each saved file (`:195`) and refreshes again, so the upload never waits on a read. Court decisions
+  (`handleDecision`, `:144`) are NOT read at upload: their text is read only on the person's click, as before
   (CLAUDE.md, CanLII: AI help with a decision runs only on their click).
+- `app/cases/_components/CaseWorkspace.tsx:257-267`: when the Documents list opens, a document still not read (a read
+  that never finished: the tab closed, or the function stopped) is asked for once per visit. The list's `dated` and
+  `dateNeeded` only: court decisions are kept apart in `decisions` (`app/api/workspace/organisation/route.ts:216-217`).
+  The route's own stale-takeover and three-attempt cap stop a file that kills the function from running for ever.
 - The card is shown on `app/cases/[id]/documents/page.tsx:18` (the Documents tab) and `app/builder/page.tsx:2336` (the
   builder, after the step is confirmed): both read through the same `handleFiles`.
 
 ### Shown
 
 - `src/lib/case-workspace/readStatus.ts:22` `readChip` ("Not read yet", "Text read", "No text to read", ...) at
-  `app/cases/_components/CaseWorkspace.tsx:414` (the Documents list's status chip).
-- `src/lib/case-workspace/readStatus.ts:15` `readNote` at `app/cases/_components/CaseWorkspace.tsx:795` (the document's
-  details).
+  `app/cases/_components/CaseWorkspace.tsx:431` (the Documents list's status chip).
+- `src/lib/case-workspace/readStatus.ts:15` `readNote` at `app/cases/_components/CaseWorkspace.tsx:812` (the document's
+  details). Its "read" sentence said "Read from the document itself on this device"; the file is read on the server, so
+  it now says "The site read the text of this file. It stays with your case. No AI analysis has run on it."
+  (`scripts/verification/verifyCharterRetest.ts` checks the new words and that no screen words it itself).
 
 ## Owner
 
@@ -57,6 +65,10 @@ caller for ordinary uploads.
   `CourtDecisionPanel.tsx` (decision help).
 
 ## Found, not fixed
+
+- A file uploaded as an ordinary document and later given the type "Court decision" in its details was already read
+  (local parsing, no AI; the text stays in that case, and decisions are kept out of the organised views). Listed for the
+  owner; the decision button itself never reads at upload.
 
 - A photo or a scanned PDF has no text layer: the route reports it "No text to read" (`skipped`). Reading it in the
   browser (`src/lib/case-workspace/clientOcr.ts`, tesseract, which the route accepts as `clientOcr`) has no caller either;
