@@ -128,7 +128,6 @@
     "stepId": "family:both:settlement-conference-scheduled",
     "notListed": [
       "13A",
-      "13B",
       "17D"
     ],
     "why": "named in the step text, not in its forms list: for the owner's legal review (Chrome check of production c38e69fd, B4, 8 Nov)"
