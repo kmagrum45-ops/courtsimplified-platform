@@ -26,6 +26,7 @@
  *      line and "I don't know yet" as not known (A, B), (b) the exact words and the contractor told (C), (k) own details
  *      asked zero times in a second case (D), (r) the same labels on every run (E), (g) a kind's title is not from the
  *      story (F), (c) ignores capitals (H), and (u) the person's role (I).
+ *  11. (i) a chosen combined kind is kept when its approved part name is shown (round 3.5), and a name not its own fails.
  * What failure it exists to catch: a rule that quietly stops catching the thing it was written for, so the acceptance
  * script passes while the person's screen still shows the problem.
  *
@@ -36,7 +37,7 @@ import path from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { RESULTS_NO_KIND } from "../../src/lib/case-system/copy/flowCopy";
 import { STEP_PRACTICAL } from "../../src/lib/content-library/nextStepPractical";
-import { deadlineProblems, stageLineProblems, isoOfWords, loadingAboveContent, feeAlone, lowercaseLines, suedSpokenToAsSuing, answerKeyRows, askedPart, ASKS, keyFor, cardsOn, checklistOrKindLine, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, carriedFromCaseProblems, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, answersShownProblems, labelsStableProblems, type SavedScreen } from "../../tests/browser/acceptance/rules";
+import { deadlineProblems, stageLineProblems, isoOfWords, loadingAboveContent, feeAlone, lowercaseLines, suedSpokenToAsSuing, answerKeyRows, askedPart, ASKS, keyFor, cardsOn, checklistOrKindLine, DOC, doubleControls, duplicatesOn, forbiddenOn, journeysOf, keptProblems, kindShownAs, NEVER_SHOWN_ANYWHERE, neverShownFor, notAnsweredButAnswered, noticeProblems, offeredValue, OWN_DETAILS, carriedFromCaseProblems, prefilledProblems, questionTwice, screenRows, storyLabelProblems, storyLabelSplit, storyTwice, understoodLabels, answersShownProblems, labelsStableProblems, type SavedScreen } from "../../tests/browser/acceptance/rules";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -379,6 +380,17 @@ check("(b) old flow: a card offering a stated amount still fails", bRow({ ...v2(
   const sentence = "You have twenty days after the claim was served to file your defence with the court.";
   check("(f) a sentence repeated across the page still fails when cards are given", duplicatesOn(`${sentence}\n${cardA}\n${sentence}`, [cardA]).length > 0);
   check("(f) a line repeated inside one card still fails", duplicatesOn(`${cardA}\n${version}`, [`${cardA}\n${version}`]).length > 0);
+}
+
+// (i) A chosen combined kind is kept when the screen shows its library name or one of its approved part names (site owner,
+// 10 Dec 2026, round 3.5): story 9 chose "A contractor did poor or unfinished work" and the case page showed "A contractor
+// left work unfinished" (run 48926781548). A name that is not the kind's own still fails.
+{
+  const KIND = "sc-claim-contractor-poor-or-incomplete-work";
+  const chosen = { what: "Kind of claim", value: CLAIM_TYPES.find((claimType) => claimType.id === KIND)?.name ?? "", where: "typed" as const, facts: ["claimKind"], shownAs: kindShownAs(KIND) };
+  check("(i) a combined kind's approved part name is the kind kept", Boolean(chosen.value) && kindShownAs(KIND).length >= 2 && keptProblems([chosen], "Kind of claim\nA contractor left work unfinished\nChange").length === 0 && answersShownProblems([chosen], [{ fact: "claimKind", text: "KIND OF CLAIM\nA contractor left work unfinished\nChange" }]).length === 0);
+  check("(i) a name that is not the kind's own still fails", keptProblems([chosen], "Kind of claim\nA mover damaged your property\nChange").length === 1 && answersShownProblems([chosen], [{ fact: "claimKind", text: "KIND OF CLAIM\nA mover damaged your property\nChange" }]).length === 1);
+  check("(i) a kind kept whole has no other name", kindShownAs("sc-claim-dog-bite-animal-injury").length === 0);
 }
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }

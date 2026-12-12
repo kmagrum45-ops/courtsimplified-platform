@@ -52,20 +52,20 @@ function sitesOf(source: string): string[] {
   return PATTERNS.flatMap(([shape, pattern]) => [...text.matchAll(pattern)].map((m) => `${shape} ${m[0].replace(/\s+/g, " ").slice(0, 70)}`));
 }
 const OWNER = "src/lib/case-system/caseFile/caseFile.ts";
+/** The kind's shown name has its own owner beside the case file (site owner, 10 Dec 2026: the short names of combined kinds). */
+const NAME_OWNER = "src/lib/case-system/caseFile/kindShown.ts";
 const DECLARED: Record<string, { count: number; why: string }> = {
   "src/lib/case-system/applicability/catalogueConditions.ts": { count: 1, why: "row 9: confirmedKind reads the slot's confirmed flag itself" },
   "src/lib/case-system/flow/elementMapForKind.ts": { count: 1, why: "row 10: confirmedKindId, its own confirmed test" },
-  "src/lib/case-system/caseFile/storyLines.ts": { count: 2, why: "row 12: caseFileKindWords, its own confirmed test and name lookup" },
-  "src/lib/case-system/flow/reviewLines.ts": { count: 1, why: "row 13: page 2's own name lookup (file held by PR #683)" },
+  "src/lib/case-system/caseFile/storyLines.ts": { count: 1, why: "row 12: caseFileKindWords, its own confirmed test (its name is the owner's, kindShown.ts)" },
   "src/lib/case-system/caseFile/factRegistry.ts": { count: 1, why: "row 15: contextOfFile's own confirmed test" },
-  "app/builder/_components/IntelligenceOverviewPanel.tsx": { count: 1, why: "row 22: the overview's own name lookup of the case page's pick (file held by PRs #679 and #683)" },
   "app/cases/_components/CaseFilePanel.tsx": { count: 1, why: "row 26: the case page's line picks caseFileKindWords or claimKindOf by the confirmed flag (file held by PRs #679 and #683)" },
   "src/lib/case-system/intake/roleView.ts": { count: 1, why: "row 37: kindNameForSide, a second name-by-side lookup; only the dormant guided chat calls it (clean-up job)" },
   "src/lib/case-system/caseFile/aiContext/kindOfClaim.ts": { count: 1, why: "row 18: the builder names the older chat's pending suggestion, which carries only its id (a suggestion, never the person's kind)" },
 };
 const found = new Map<string, string[]>();
 for (const file of ["app", "src"].flatMap(walk)) {
-  if (file === OWNER) continue;
+  if (file === OWNER || file === NAME_OWNER) continue;
   const sites = sitesOf(fs.readFileSync(path.join(process.cwd(), file), "utf8"));
   if (sites.length) found.set(file, sites);
 }

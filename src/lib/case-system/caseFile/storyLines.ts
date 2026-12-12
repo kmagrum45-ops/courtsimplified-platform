@@ -10,12 +10,12 @@
  *
  * Pure: no React, no network. States no law.
  */
-import { CLAIM_TYPES } from "../intake/claimTypes";
 import { sentences } from "../sentences";
 import { DANGER_WORDS } from "../intake/dangerWords";
 import { claimAmountFromStory, moneyMentions } from "../claimAmount";
 import { acknowledgedIn, againstThemIn, complaintIn, costsIn, evidenceIn, injuryIn, lastPaymentIn, lostPayIn, otherSideIn, otherSideSaysIn, propertyIn, witnessIn, type StoryFact } from "./storyFacts";
 import { otherPartyFromStory, otherPartyNameFromStory } from "../../../../app/builder/_components/storyAnswers";
+import { kindShownName } from "./kindShown";
 import { claimKindOf, marriedWhereIn, SLOT_FACTS, type CaseFile, type SlotFact, type StoryPending } from "./caseFile";
 import { factStatus } from "./factStatus";
 import { extraAnswerId, STATED_EXTRAS } from "../flow/storyStated";
@@ -101,7 +101,7 @@ export function storyLines(story: string, file: CaseFile, responding: boolean): 
  */
 export function caseFileKindWords(file: CaseFile): string {
   const slot = file.claimKind;
-  const own = slot.state === "answered" && slot.confirmed && typeof slot.value === "string" ? CLAIM_TYPES.find((type) => type.id === slot.value)?.name : undefined;
+  const own = slot.state === "answered" && slot.confirmed && typeof slot.value === "string" ? kindShownName(file, slot.value, false) ?? undefined : undefined;
   return own ?? claimKindOf(file).words ?? "";
 }
 

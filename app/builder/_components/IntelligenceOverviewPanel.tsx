@@ -36,6 +36,7 @@ import { sourceLinkLabel } from "../../../src/lib/content-library/sourceLinkLabe
 import { userStory } from "@/src/lib/case-system/userStory";
 import { kindsOfClaim } from "@/src/lib/case-system/intake/claimKind";
 import { CLAIM_TYPES } from "@/src/lib/case-system/intake/claimTypes";
+import { kindShownName } from "@/src/lib/case-system/caseFile/kindShown";
 import { savePositionQueued } from "./positionSave";
 import { bringsTheCase, claimKindAnswer, respondingFromRecord, recordWords, claimKindLine, claimKindOf, CLAIM_KIND_QUESTION, isUnsureAnswer, slotText, storyWordsOfFile, type CaseFile, type ClaimKindHeld } from "@/src/lib/case-system/caseFile/caseFile";
 import { formatForCourt } from "@/src/lib/case-system/dates";
@@ -198,7 +199,7 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
   // story shows (labelled "this matches"), else asked (site owner, 29 Oct: the overview, "Check my
   // case file", the review and the Form 7A section must read the same value). A separate
   // "confirmed" flag never hides the person's own answer. Its content below follows the same kind.
-  const pickedName = pickedHere && pickedHere !== "not-sure" ? CLAIM_TYPES.find((claimType) => claimType.id === pickedHere)?.name ?? null : null;
+  const pickedName = pickedHere && pickedHere !== "not-sure" ? kindShownName(caseFile, pickedHere, false) : null;
   // Civil and Family: the kind the case file holds (the issues picked, or the person's change of them), in
   // the words every screen shows; never proposed here (founder's Chrome check of #536, 1 Nov: the snapshot
   // had no kind-of-dispute row in civil and Family while Small Claims had one).
