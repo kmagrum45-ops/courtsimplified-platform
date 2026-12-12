@@ -11,11 +11,41 @@ Lane B builds only the form maps and their explanations (owner's brief, 10 Dec 2
   Family Forms 8A, 10A and 12 (#751); Family Forms 14A, 14C and 35.1 (#752, 12 Dec); approved wording for 14, 14A and
   35.1 (#753, 12 Dec); Family Forms 6, 13A and 15 (#754, 12 Dec); Family Forms 14, 15B and 15C after Lane A's filler fix
   #755 (#757, 12 Dec); Family Forms 17, 17A, 17C, 17E and 17F (#759, 12 Dec); Family Forms 13B, 22A, 23 and 23C
-  (#761, 12 Dec; 13C has no official PDF).
+  (#761, 12 Dec; 13C has no official PDF); Family Forms 29E, 30B and 36 (#764, 12 Dec; 38, 43B and 43C have no
+  official PDF); the Civil Word-file report (`docs/status/civil-word-report.md`, report only, 12 Dec).
+- **Family:** every Family form a step names that has an official PDF is now mapped. Not mapped, because the official
+  list gives only a Word file: 13C, 38, 43B, 43C (they would follow the Civil Word-file plan if the owner approves it).
 - **Waiting for the owner:** s. 18 wording (8A, 10A, 12); the revised 14C details (s. 19); s. 20 wording (6, 13A, 15,
-  15B, 15C); s. 21 wording (17, 17A, 17C, 17E, 17F); s. 22 wording (13B, 22A, 23, 23C); the 17E step finding (Lane A
-  reports it, G7).
-- **Next:** 29E, 30B, 36, 38, 43B, 43C; then Civil.
+  15B, 15C); s. 21 wording (17, 17A, 17C, 17E, 17F); s. 22 wording (13B, 22A, 23, 23C); s. 23 wording (29E, 30B, 36);
+  the five decisions in the Civil Word-file report; the 17E step finding (Lane A reports it, G7).
+- **Next:** Civil, once the owner decides the Word-file questions (Civil PDFs have no fillable boxes).
+
+---
+
+# Report 15: Family Forms 29E, 30B and 36 (#764), 12 Dec 2026
+
+- **#764**: merged, `2d01a95f002aaf4b7d86447ea1532e07c88103ec`. Lane A's #762 merged first; Lane A held #763 for it.
+  Checks green: typecheck-and-build (runs `test:form-maps` and `test:form-accented-names`, 24m40s), changes,
+  browser-regression. Locally: tsc clean; 100 source-scanning suites; after rebasing on #762, places-list, site-map,
+  form-maps, form-accented-names, side-one-owner, filled-form-reachable, no-control-characters, case-file-guard.
+- **Forms 38, 43B and 43C are not mapped:** the official list gives no PDF (Word only) (SOURCING_NOTES).
+
+| Form | Sample | Boxes | Filled | Blank |
+|---|---|---|---|---|
+| Family 29E Dispute (Payor) | `docs/forms/samples/family-29E-w6.pdf` (Form 14's accented TEST record; no test story has a garnishment) | 31 | 6: the recipient's lines (TEST Zoë Bélanger, address); the payor's lines (TEST Hélène Côté-Séguin, address and phone); "My name is"; "I live in" (Sudbury, ON) | 25: court file numbers (2) and office (2); lawyers (4); the garnishee and its lawyer (4), by hand; swear or affirm (2), by hand; what is disputed, its date and the reasons (5), sworn; the hearing request (1), if it applies; place, date, commissioner (4), signature (1) |
+| Family 30B Default Dispute | `family-30B-w6.pdf` (the same record) | 30 | 6: the recipient's and the payor's lines; "My name is"; "I live in" | 24: court file numbers (2) and office (2); lawyers (4); swear or affirm (2), by hand; paragraphs 2 to 5 and the sum (9), sworn; place, date, commissioner (4), signature (1) |
+| Family 36 Affidavit for Divorce | `family-36-w6.pdf` (the same record) | 77 | 4: each side's box; "My name is" (TEST Hélène Côté-Séguin); "I live in" (Sudbury, ON) | 73: court file numbers (4) and office (2); lawyers (2); corrections, the marriage, the grounds, the children and support, costs, the respondent's last known address (60), sworn; place, date, commissioner (4), signature (1) |
+
+- **Pages read by eye:** page 1 of 29E, 30B and 36. Every accented letter prints. The rest are read back by the suites.
+- **Facts added** (`facts-needed.md` (q)): `garnishment.garnishee`, `garnishment.dispute`, `default.dispute`,
+  `divorce.affidavit`.
+- **Wording waiting** (`wording-needed.md` s. 23): 29E (30 / 53 words), 30B (30 / 50), 36 (30 / 132). Every quote
+  checked word for word against `family-law-rules.txt` by the writing script. No costs.
+- **Found:** 29E and 30B are XFA forms whose box names mislead (on 30B, `childrensLawyer[0].Name[0]` is "My name is" and
+  `nameOfCourt[0]` is the swear-or-affirm choice); each box's meaning was read from the rendered page. 29E's paragraph
+  number box carries the court's own default "1.", kept. The Civil Rules PDFs have no fillable boxes at all (12 checked
+  in SOURCING_NOTES; all 20 in the Civil report).
+- **New reason** (FORM_BOX_WHY): `swearOrAffirmByHand`.
 
 ---
 
