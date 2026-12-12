@@ -2368,7 +2368,7 @@ each glyph's width), now `scripts/verification/pdfDrawnText.ts`, the judge in `v
   (verifyFormCharacters.ts) catches it. Form 14 is held back until then. **Fixed 12 Dec 2026** (branch
   fix/form-filler-accents): `fillReadable` fills on the mapped file whenever a value holds a character outside printable
   ASCII (`needsCharacterMap`), and keeps the old trigger for plain values. Scratch test on `form_14_2018.pdf` (its 14 text
-  boxes; the signature and the court list are not text boxes): main's code drew 8 of 14 accented values blank, the fix
+  boxes; the signature and the court list are not text boxes): main's code drew 8 of 14 blank with four accented values in turn (10 of 14 with "Élève" in every box, above), the fix
   draws all 14 exactly. `test:form-accented-names` fills every mapped form with accented names and addresses.
 - **pdf.js sizes a one-line automatic-size box by the RAW Unicode, not the drawn glyphs (12 Dec 2026).** pdfjs-dist
   6.3.289, pdf.worker.mjs:60808-60821: for a single-line box with font size 0, `_computeFontSize` (lineCount -1) measures
@@ -2377,7 +2377,9 @@ each glyph's width), now `scripts/verification/pdfDrawnText.ts`, the judge in `v
   their capitals, « » ñ á í ó ú measure right (same code in Latin-1 and WinAnsi); œ Œ Ÿ € ’ “ ” – — measure about zero
   and æ Æ as other glyphs (probed one letter at a time on Form 15A "Year (yy)"). pdf.js then DRAWS the right glyphs at
   that too-large size, so the end is cut: "œuvre" read back "œuvr", "G0L 1A0" after an Œ read "G0L 1A" (MuPDF; pdf.js's
-  own text read-back sees the whole string, so only MuPDF caught it). Several-line boxes encode first and are measured
+  own text read-back sees the whole string). MuPDF too reads a glyph only PARTLY past the edge back whole (an em dash 8.6pt
+  past Form 15A's court-name box read back exactly; review, 12 Dec 2026), so `test:form-accented-names` also checks the
+  drawn position (pdfDrawnText.ts `cutOff`). A text read-back alone never proves a box is not cut. Several-line boxes encode first and are measured
   right. `textFit.ts` `fitBox` now predicts pdf.js's size with the same mis-measure (`sizingWidth`) and puts the value in
   only if its true width fits at that size; otherwise the box is left blank with the value to write by hand.
 - **Family Forms 15B and 15C (`form-15b-en-dec20.pdf`, `form-15c-en-dec20.pdf`) have Form 14's French problem; Form 15

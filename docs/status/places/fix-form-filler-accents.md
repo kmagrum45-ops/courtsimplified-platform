@@ -8,7 +8,9 @@ is filled, and is never cut.
 
 Two causes, both in the shared filler (every form):
 
-1. **Blank (Lane B, Family Form 14, 10 of 14 boxes).** `src/lib/case-system/forms/officialPdf.ts:92` `fillReadable` adds the
+Line numbers in this section are main's (12558ae9).
+
+1. **Blank (Lane B, Family Form 14, 10 of 14 boxes with "Élève" in each).** `src/lib/case-system/forms/officialPdf.ts:92` `fillReadable` adds the
    form's character map (`fontMaps.ts withCharacterMaps`) only when `fontMaps.ts:64 leftBoxesToViewers` sees pdf.js set
    `NeedAppearances`. On Form 14, pdf.js saves an EMPTY drawing for a box whose font has no map and sets nothing, so the
    map is never added (docs/SOURCING_NOTES.md, "Family Form 14 ... French is drawn blank").
@@ -16,7 +18,7 @@ Two causes, both in the shared filler (every form):
    pdf.js picks the size from `font.charsToGlyphs(text)` on the raw text (pdfjs-dist 6.3.289, pdf.worker.mjs:60808-60821,
    `_getTextWidth` / `_computeFontSize` with lineCount -1): each character's Unicode number is taken as the font's code,
    so œ Œ Ÿ € ’ “ ” – — measure about zero and æ Æ as other glyphs (measured on Form 15A "Year (yy)", 12 Dec 2026). It then
-   draws at that size with the right glyphs, past the box. `src/lib/case-system/forms/textFit.ts:89` `fitBox` sized the
+   draws at that size with the right glyphs, past the box. `src/lib/case-system/forms/textFit.ts:89` (the size line in `fitBox`, :82) sized the
    box by the true widths, so it said the value fits.
 
 ## Every place
@@ -71,5 +73,5 @@ verifyFormCharacters.ts in `test:form-maps`, which CI ran with pdf.js only befor
   Form 10A's own-claim boxes fill), read back by pdf.js and MuPDF. verifyFormCharacters.ts with MuPDF: 47 PASS.
 - Main's code (12558ae9): fails on 20H, Family 8, Family 13 ("G0L 1A0" after "Œ" read back "G0L 1A", MuPDF);
   verifyFormCharacters.ts with MuPDF: 7 FAIL (15A, 18A, 20C, 20D, 20E, 20H, 20L, "œuvre" read "œuvr").
-- Family Form 14 (not mapped; scratch test on `form_14_2018.pdf`, its 14 text boxes): main's code 8 of 14 blank, the fix
+- Family Form 14 (not mapped; scratch test on `form_14_2018.pdf`, its 14 text boxes): main's code 8 of 14 blank (with this test's four values in turn; Lane B's "Élève" in every box: 10 of 14), the fix
   14 of 14 exact.

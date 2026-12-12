@@ -55,7 +55,12 @@ function main() {
   const out = path.resolve(process.argv[2] ?? "ci-local-out");
   mkdirSync(path.join(out, "logs"), { recursive: true });
   const text = readFileSync(".github/workflows/courtsimplified-ci.yml", "utf8");
-  const env = { ...process.env, ...jobEnv(text), CI: "true", GITHUB_ACTIONS: "", GITHUB_OUTPUT: path.join(out, "github-output.txt") };
+  // RUNNER_TEMP and GITHUB_ENV as on GitHub: a step's KEY=VALUE lines in GITHUB_ENV reach every later step (the MuPDF
+  // install step sets MUPDF_MODULE that way for test:form-maps and test:form-accented-names).
+  mkdirSync(path.join(out, "runner-temp"), { recursive: true });
+  const githubEnv = path.join(out, "github-env.txt");
+  writeFileSync(githubEnv, "");
+  const env = { ...process.env, ...jobEnv(text), CI: "true", GITHUB_ACTIONS: "", GITHUB_OUTPUT: path.join(out, "github-output.txt"), RUNNER_TEMP: path.join(out, "runner-temp"), GITHUB_ENV: githubEnv };
   const results = [];
   for (const step of planSteps(text)) {
     if (step.skipped) { results.push({ ...step, status: "skipped" }); continue; }
@@ -63,6 +68,7 @@ function main() {
     const started = Date.now();
     const run = spawnSync("bash", ["--noprofile", "--norc", "-e", "-c", step.run], { env, encoding: "utf8", maxBuffer: 512 * 1024 * 1024 });
     const output = `${run.stdout ?? ""}${run.stderr ?? ""}`;
+    for (const line of readFileSync(githubEnv, "utf8").split("\n")) { const at = line.indexOf("="); if (at > 0) env[line.slice(0, at)] = line.slice(at + 1); }
     writeFileSync(log, `$ ${step.run}\n${output}`);
     const status = run.status === 0 ? "pass" : step.continueOnError ? "fail (continue-on-error)" : "fail";
     const firstError = status === "pass" ? null : (output.split("\n").find((line) => /^(FAIL|fail|Error|error|✗)|\berror TS\d+/.test(line.trim())) ?? output.trim().split("\n").slice(-1)[0] ?? "").slice(0, 300);
