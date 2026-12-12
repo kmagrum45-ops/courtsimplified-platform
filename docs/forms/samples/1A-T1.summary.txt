@@ -1,0 +1,34 @@
+small-claims/1A filled from story T1. T1 with a second defendant, TEST Pell Auto Sales Inc. (site owner, 11 Dec 2026): Form 7A holds TEST Jordan Pell as Defendant No. 1 and ticks "Additional defendant(s) listed on attached Form 1A"; this Form 1A holds the company as Defendant No. 2.
+
+Boxes: 67; filled 8; blank or missing 59.
+
+Filled:
+- "Plaintiff 1": false
+- "Defendant 1": true
+- "Defendant number 1": "2"
+- "Last name or name of company 1": "TEST Pell Auto Sales Inc."
+- "Plaintiff 2": false
+- "Defendant 2": false
+- "Plaintiff 3": false
+- "Defendant 3": false
+
+Blank, by reason:
+- For the court office. (1): "Claim Number"
+- Used only when the text above runs past its box (5): "Plaintiff number 1", "Plaintiff number 2", "Defendant number 2", "Plaintiff number 3", "Defendant number 3"
+- Not used for a company. (2): "First name 1", "Second name 1"
+- Missing: the party in entry 1's street address (added at: parties) (1): "Address (street number, apartment, unit) 1"
+- Missing: the party in entry 1's city or town (added at: parties) (1): "City/Town 1"
+- Missing: the party in entry 1's province (added at: parties) (1): "Province 1"
+- Missing: the party in entry 1's postal code (added at: parties) (1): "Postal code 1"
+- Not given: the party in entry 1's phone number (1): "Phone number 1"
+- Not given: the party in entry 1's email address (1): "Email address 1"
+- Not given: the party in entry 1's representative (1): "Representative 1"
+- Not given: the representative's Law Society of Ontario number (1): "Representative's Law Society of Ontario number 1"
+- Not given: the representative's street address (1): "Representative's Address, (street number, apartment, unit) 1"
+- Not given: the representative's city or town (1): "Representative's City/Town 1"
+- Not given: the representative's province (1): "Representative's Province 1"
+- Not given: the representative's phone number (1): "Representative's phone number 1"
+- Not given: the representative's postal code (1): "Representative's Postal code 1"
+- Not given: the representative's email address (1): "Representative's Email address 1"
+- Not given: other names the party in entry 1 is known by (1): "Also known as 1"
+- No party in this entry. (36): "Last name or name of company 2", "First name 2", "Second name 2", "Address (street number, apartment, unit) 2", "City/Town 2", "Province 2", "Postal code 2", "Phone number 2", "Email address 2", "Representative 2", "Representative's Law Society of Ontario number 2", "Representative's Address (street number, apartment number, unit) 2", "Representative's City/Town 2", "Representative's Province 2", "Representative's phone number 2", "Representative's postal code 2", "Representative's email address 2", "Also known as 2", "Last name or name of company 3", "First name 3", "Second name 3", "Address (street number, apartment, unit) 3", "City/Town 3", "Province 3", "Postal code 3", "Phone number 3", "Email address 3", "Representative 3", "Representative's Law Society of Ontario number 3", "Representative's Address (street number, apartment, unit) 3", "Representative's City/Town 3", "Representative's Province 3", "Representative's phone number 3", "Representative's postal code 3", "Representative's email address 3", "Also known as 3"

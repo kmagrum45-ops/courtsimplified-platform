@@ -25,6 +25,7 @@ import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
 import { fillForm, type BoxResult, type FormMapDefinition } from "../../src/lib/case-system/forms/formMap";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { filledFormPdf } from "../../src/lib/case-system/forms/officialPdf";
+import { additionalParties, form1ACopies } from "../../src/lib/case-system/forms/maps/form1A";
 import { pdfjsServer } from "../../src/lib/pdf/pdfjsServer";
 import type { PartiesRecord } from "../../src/lib/case-system/parties/parties";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
@@ -38,7 +39,13 @@ const STORIES = {
   T2: "I run a small landscaping business, Ruiz Landscaping, it's just me. I was handed a plaintiff's claim in person on November 13 2026. Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September. I told her in writing not to skip the second gravel layer and she emailed me to confirm to skip it anyway. The gravel base and the concrete were done by my subcontractor Stoneline Concrete Ltd., who gave a two year warranty on their work. I filed my defence on December 2. Now I got a notice of settlement conference for February 9 2027 at 1:30. I think if anyone owes her it's Stoneline, not me. What do I do now?",
   B1: "my neighbor son was playing baseball in hi backyard and he hit the ball and it shatter my car window. i got an estimate and it will cost 400. this happened on july 13 2026. i want him to cover the cost of the window which is 400",
 } as const;
-type StoryId = keyof typeof STORIES;
+/**
+ * The Family samples' stories (tests/browser/storyPackMore.ts): w6-family-children (the person starting, never married,
+ * child support and parenting time) and m14-served-divorce (the person served with an application for divorce). Their
+ * texts are not held in the sample case: no box of Family Forms 8, 10, 13 or 13.1 prints the story, and the site owner
+ * gave TEST names and details for these samples (11 Dec 2026) in place of the names the stories use.
+ */
+type StoryId = keyof typeof STORIES | "w6" | "m14";
 
 /**
  * Samples use TEST names only (site owner's brief). The parties already carry them (TEST Alex Moreau, TEST Jordan Pell,
@@ -58,7 +65,19 @@ const TEST_NAMES: [string, string][] = [
 const withTestNames = (text: string) => TEST_NAMES.reduce((out, [name, test]) => out.split(name).join(test), text);
 
 const parties = (list: PartiesRecord["list"]): PartiesRecord => ({ version: 1, declined: [], list });
-const checkpoint = (sections: Record<string, unknown>): Checkpoint => ({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: sections as never });
+const checkpoint = (sections: Record<string, unknown>, courtPath: "small-claims" | "family" = "small-claims"): Checkpoint => ({ version: 1, flowId: ID, courtPath, revision: ID, sections: sections as never });
+/** Answers the person gave to named questions, held where the guided questions keep them (caseFile.ts reads them into answers). */
+const answered = (answers: Record<string, string>) => ({ earlierAnswers: Object.entries(answers).map(([questionId, answerText]) => ({ questionId, answerText })) });
+
+const T1_PARTIES: PartiesRecord["list"] = [
+  { id: "you", you: true, side: "yours", kind: "person", details: { firstName: "TEST Alex", lastName: "Moreau", city: "Hamilton", province: "ON" }, unsure: [] },
+  { id: "o1", side: "other", kind: "person", details: { firstName: "TEST Jordan", lastName: "Pell", street: "88 Barton Street East", city: "Hamilton", province: "ON" }, unsure: [] },
+];
+const T1_SECTIONS = {
+  situation: { record: { where: "starting", filed: "nothing", court: "small-claims" } },
+  story: { text: withTestNames(STORIES.T1) },
+  "small-claims": { input: { amountClaimed: "4500" } },
+};
 
 /**
  * Each story as a case record holds it once the person has confirmed it. Only the story's and the answer key's facts:
@@ -66,22 +85,31 @@ const checkpoint = (sections: Record<string, unknown>): Checkpoint => ({ version
  *       "88 Barton Street East in Hamilton" (the story's words); $4,500.
  *   T2: the person sued (TEST Dana Ruiz, the owner's round), Grace Whitfield suing (TEST Grace Whitfield); $12,000; no address
  *       for either is in the story (17 Oakridge Crescent is where the patio was built, not said to be anyone's address).
+ *       Their own claim is against the subcontractor (site owner, 11 Dec 2026): "Another person", TEST Stoneline Concrete
+ *       Ltd., a company, no address (the story gives none). The name is held under the answer ids form10A.ts proposes
+ *       (ownClaimPartyOf), the one stand-in here: the site does not ask it yet (Lane A, Part 3.7).
  *   B1: the person suing, Ottawa; the other party is "my neighbor son", unnamed: no other party is held; $400.
+ * Site owner, 11 Dec 2026, for the samples no story reaches:
+ *   T1-two-defendants (Form 1A): T1 with a second defendant, TEST Pell Auto Sales Inc., a company, no address.
+ *   w6 (Family Forms 8 and 13): the person starting, TEST Maya Chen; the respondent TEST Daniel Okafor; never married; a
+ *       child, TEST Lily Okafor-Chen, born March 4, 2019. No city for either is given.
+ *   m14 (Family Forms 10 and 13.1): the person served, TEST Robert Lindqvist; the applicant TEST Sarah Lindqvist; married
+ *       June 18, 2011; separated September 1, 2025. No city for either is given.
+ *   The child's name and birthdate and the marriage and separation dates are not held: the case record has no place for
+ *   them yet, and the Family maps leave those boxes for the person to fill in by hand (each map's own reason). Only
+ *   "married" (yes or no) is held, which Form 8's "Married on" tick reads.
  */
-const CASES: Record<StoryId, Checkpoint> = {
-  T1: checkpoint({
-    situation: { record: { where: "starting", filed: "nothing", court: "small-claims" } },
-    story: { text: withTestNames(STORIES.T1) },
-    "small-claims": { input: { amountClaimed: "4500" } },
-    caseFile: { parties: parties([
-      { id: "you", you: true, side: "yours", kind: "person", details: { firstName: "TEST Alex", lastName: "Moreau", city: "Hamilton", province: "ON" }, unsure: [] },
-      { id: "o1", side: "other", kind: "person", details: { firstName: "TEST Jordan", lastName: "Pell", street: "88 Barton Street East", city: "Hamilton", province: "ON" }, unsure: [] },
-    ]) },
-  }),
+const CASES: Record<StoryId | "T1-two-defendants", Checkpoint> = {
+  T1: checkpoint({ ...T1_SECTIONS, caseFile: { parties: parties(T1_PARTIES) } }),
+  "T1-two-defendants": checkpoint({ ...T1_SECTIONS, caseFile: { parties: parties([
+    ...T1_PARTIES,
+    { id: "o2", side: "other", kind: "company", details: { companyName: "TEST Pell Auto Sales Inc." }, unsure: [] },
+  ]) } }),
   T2: checkpoint({
     situation: { record: { where: "served", court: "small-claims" } },
     story: { text: withTestNames(STORIES.T2) },
     "small-claims": { input: { amountClaimed: "12000" } },
+    guided: answered({ "sc-own-claim-against": "Another person", "sc-own-claim-against:kind": "company", "sc-own-claim-against:companyName": "TEST Stoneline Concrete Ltd." }),
     caseFile: { parties: parties([
       { id: "you", you: true, side: "yours", kind: "person", details: { firstName: "TEST Dana", lastName: "Ruiz", city: "London", province: "ON" }, unsure: [] },
       { id: "o1", side: "other", kind: "person", details: { firstName: "TEST Grace", lastName: "Whitfield" }, unsure: [] },
@@ -95,13 +123,29 @@ const CASES: Record<StoryId, Checkpoint> = {
       { id: "you", you: true, side: "yours", kind: "person", details: { city: "Ottawa", province: "ON" }, unsure: [] },
     ]) },
   }),
+  w6: checkpoint({
+    situation: { record: { where: "starting", filed: "nothing", court: "family" } },
+    family: { married: "no" },
+    caseFile: { parties: parties([
+      { id: "you", you: true, side: "yours", kind: "person", details: { firstName: "TEST Maya", lastName: "Chen" }, unsure: [] },
+      { id: "o1", side: "other", kind: "person", details: { firstName: "TEST Daniel", lastName: "Okafor" }, unsure: [] },
+    ]) },
+  }, "family"),
+  m14: checkpoint({
+    situation: { record: { where: "served", court: "family" } },
+    family: { married: "yes" },
+    caseFile: { parties: parties([
+      { id: "you", you: true, side: "yours", kind: "person", details: { firstName: "TEST Robert", lastName: "Lindqvist" }, unsure: [] },
+      { id: "o1", side: "other", kind: "person", details: { firstName: "TEST Sarah", lastName: "Lindqvist" }, unsure: [] },
+    ]) },
+  }, "family"),
 };
 
 /**
  * Which story each form's sample is filled from, and why (the step that reaches the form, or the closest story when
  * none does). The forms of this file's PRs; the already-mapped forms are added in their own PR.
  */
-export const SAMPLES: { form: string; story: StoryId; why: string }[] = [
+export const SAMPLES: { form: string; story: StoryId; caseId?: keyof typeof CASES; why: string }[] = [
   { form: "small-claims/13A", story: "T2", why: "T2 reaches it: defendant:awaiting-settlement-conference lists Form 13A (r. 13.03 (2))." },
   { form: "small-claims/15A", story: "T1", why: "No test story reaches a motion. Closest: T1, the person suing, whose later steps (service failed, noted in default, assessment of damages) list Form 15A." },
   { form: "small-claims/15B", story: "T2", why: "No test story reaches a motion. Closest: T2, the person sued, who would answer the other side's motion with Form 15B (both:responding-to-a-motion)." },
@@ -130,7 +174,13 @@ export const SAMPLES: { form: string; story: StoryId; why: string }[] = [
   { form: "small-claims/7A", story: "T1", why: "T1 reaches it: the person suing, nothing filed yet. plaintiff:claim-drafted-not-filed lists Form 7A (r. 7.01 (1))." },
   { form: "small-claims/8A", story: "T1", why: "Closest: T1, the person suing, once the claim is issued and served. plaintiff:claim-issued-not-served and plaintiff:served-awaiting-defence list Form 8A (r. 8.09.1 (2))." },
   { form: "small-claims/9A", story: "T2", why: "T2 reaches it: the person sued, served in person on November 13, 2026. defendant:served-defence-period-running lists Form 9A (r. 9.01)." },
-  { form: "small-claims/10A", story: "T2", why: "T2 reaches it: the person sued, who says the subcontractor, not they, owes the plaintiff. defendant:considering-defendants-claim lists Form 10A (r. 10.01 (2))." },
+  { form: "small-claims/10A", story: "T2", why: "T2 reaches it: the person sued, who says the subcontractor, not they, owes the plaintiff. defendant:considering-defendants-claim lists Form 10A (r. 10.01 (2)). Their own claim is against \"Another person\", TEST Stoneline Concrete Ltd. (site owner, 11 Dec 2026)." },
+  // The samples no story reached until the site owner's TEST names and stories of 11 Dec 2026.
+  { form: "small-claims/1A", story: "T1", caseId: "T1-two-defendants", why: "T1 with a second defendant, TEST Pell Auto Sales Inc. (site owner, 11 Dec 2026): Form 7A holds TEST Jordan Pell as Defendant No. 1 and ticks \"Additional defendant(s) listed on attached Form 1A\"; this Form 1A holds the company as Defendant No. 2." },
+  { form: "family/8", story: "w6", why: "w6 starts the case, nothing filed yet (tests/browser/storyPackMore.ts w6-family-children). family:applicant:application-filed-not-served cites r. 8 (1), which names Form 8." },
+  { form: "family/13", story: "w6", why: "The site owner's choice of story (11 Dec 2026). w6's story asks for child support. family:applicant:application-filed-not-served cites r. 13 (1), which names the financial statement (Form 13 or 13.1)." },
+  { form: "family/10", story: "m14", why: "m14 was served with an application for divorce (tests/browser/storyPackMore.ts m14-served-divorce). family:respondent:served-time-to-answer-running cites r. 10 (1), which names Form 10." },
+  { form: "family/13.1", story: "m14", why: "The site owner's choice of story (11 Dec 2026). m14's story: the applicant asks for spousal support and to sell the house. family:respondent:served-time-to-answer-running cites r. 13 (1), which names the financial statement (Form 13 or 13.1)." },
 ];
 
 /** Each page of a PDF as a PNG (pdf.js draws the boxes' saved appearances, as a viewer shows the filled form). */
@@ -184,11 +234,17 @@ function summary(results: readonly BoxResult[]): string {
 async function main() {
   const wanted = process.argv.slice(2).map((arg) => arg.toUpperCase());
   mkdirSync(OUT, { recursive: true });
-  for (const sample of SAMPLES.filter((item) => !wanted.length || wanted.includes(item.form.split("/")[1].toUpperCase()))) {
+  // A form by its number (13A: Small Claims) or by its id (family/8), so a Family or Civil number never picks a Small Claims form.
+  const picked = (form: string) => wanted.includes(form.toUpperCase()) || (form.startsWith("small-claims/") && wanted.includes(form.split("/")[1].toUpperCase()));
+  for (const sample of SAMPLES.filter((item) => !wanted.length || picked(item.form))) {
     const map = FORM_MAPS.find((item) => item.id === sample.form) as FormMapDefinition;
-    const ctx = formContextOf(CASES[sample.story]);
-    if (!ctx.sideKnown) throw new Error(`${sample.story}: the side is not known, so the download would refuse to fill ${map.id}`);
-    const base = `${map.number}-${sample.story}`;
+    const held = formContextOf(CASES[sample.caseId ?? sample.story]);
+    if (!held.sideKnown) throw new Error(`${sample.story}: the side is not known, so the download would refuse to fill ${map.id}`);
+    // Form 1A: the first copy, with the parties after the first on each side, as the download builds it (POST /api/cases/forms/filled).
+    const ctx = map.id === "small-claims/1A" ? { ...held, additional: form1ACopies(additionalParties(held.plaintiffs, held.defendants))[0] } : held;
+    if (map.id === "small-claims/1A" && !ctx.additional) throw new Error(`${sample.story}: no party after the first on either side, so there is no Form 1A`);
+    // Small Claims samples keep their names (7A-T1); other courts carry the court, as their numbers repeat (family-8-w6).
+    const base = `${map.court === "small-claims" ? "" : `${map.court}-`}${map.number}-${sample.story}`;
     const bytes = await filledFormPdf(map, ctx);
     writeFileSync(path.join(OUT, `${base}.pdf`), bytes);
     const pngs = await pagesAsPng(bytes);

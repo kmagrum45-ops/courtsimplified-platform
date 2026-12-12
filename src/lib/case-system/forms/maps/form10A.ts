@@ -9,10 +9,15 @@
  * Site owner, 26 Nov 2026:
  *   - The "Plaintiff" boxes are the person's own details, filled only when the case record says the person is the
  *     defendant. Whether anyone else on their side joins the claim is not held, so the Form 1A tick stays blank.
- *   - The "Defendant" boxes stay blank unless the record says who the claim is against. (Changed 7 Dec 2026, a3's
- *     finding: they now hold the case's other party, read from caseFile/otherParty.ts; anyone else the claim is
- *     against is the person's to add, and the additional-defendants box stays blank. See the comment at that entry.)
+ *   - The "Defendant" boxes stay blank unless the record says who the claim is against. (7 Dec 2026, a3's finding: they
+ *     held the case's other party. Replaced by the owner's decision of 11 Dec 2026, below.)
  *   - Boxes the record does not hold (the claim number, the court office) are blank, each with the fact it needs.
+ * Site owner, 11 Dec 2026 (replaces 7 Dec, a3): the "Defendant by Defendant's Claim" boxes are filled from whom the person
+ * says their own claim is against (sc-own-claim-against): the person suing them (the case's other party, from
+ * caseFile/otherParty.ts), or someone else they name, a person or a company (ownClaimPartyOf: the name and address are
+ * Lane A's question, Part 3.7, proposed in docs/forms/facts-needed.md). Until they say, the boxes stay blank with "Whom
+ * your claim is against is not answered yet." "Both" puts the person suing them in the boxes; the other goes on Form 1A
+ * by hand.
  * Site owner, 1 Dec 2026 (correction to decision 2): the person's own claim's amount and what it is for are asked once
  * after their yes (sc-own-claim-amount, sc-own-claim-for), and fill the amount and reasons boxes, as typed.
  *
@@ -27,7 +32,8 @@ import { otherPartyOf } from "../../caseFile/otherParty";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import type { BoxEntry, FormMapDefinition, FormContext } from "../formMap";
 import { blank, needsWording } from "../mapHelpers";
-import { partyBoxes } from "../partyBoxes";
+import { partyBoxes, type PartyBoxNames } from "../partyBoxes";
+import { PARTY_DETAILS, type Party, type PartyDetail } from "../../parties/parties";
 import { splitToBoxes } from "../textFit";
 import { formatAmountForForm } from "../../format/recordedAmount";
 
@@ -54,8 +60,78 @@ const REASON_BOXES = ["Reasons for claims and details. What happened? Where? Whe
 const ownReasons = (ctx: FormContext) => splitToBoxes(PDF_FILE, REASON_BOXES, ownAnswer(ctx, "sc-own-claim-for"));
 const claimNumberBox = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
 const courtBox = blank(FORM_BOX_WHY.courtOfficeNotHeld, COURT_OFFICE);
-const againstWhomBox = blank(FORM_BOX_WHY.againstWhomNotHeld, AGAINST_WHOM);
 const signedOnTheDay = blank(FORM_BOX_WHY.writtenOnTheDay);
+
+/**
+ * Whom the person's own claim is against: their answer to "Who is your own claim against?" (questionBank.ts
+ * sc-own-claim-against; choices "The person who sued me", "Another person", "Both"). Not answered, or "I'm not sure": null.
+ */
+export type OwnClaimAgainst = "plaintiff" | "someone else" | "both";
+export function againstOf(ctx: FormContext): OwnClaimAgainst | null {
+  const words = (ctx.file.answers?.["sc-own-claim-against"] ?? "").trim();
+  if (/\bboth\b/i.test(words)) return "both";
+  if (/\b(?:another person|someone else)\b/i.test(words)) return "someone else";
+  if (/\bperson who sued me\b/i.test(words)) return "plaintiff";
+  return null;
+}
+
+/**
+ * The person or company the claim is against, when it is someone else. Not held by the record yet: Lane A builds the
+ * question (Part 3.7). Read from the answer ids proposed in docs/forms/facts-needed.md (Form 10A): "sc-own-claim-against:kind"
+ * ("person" or "company") and one per party detail ("sc-own-claim-against:companyName", ":lastName", ":street", ...). This
+ * is the one place to change if Lane A names them differently.
+ */
+export const OWN_CLAIM_PARTY_ID = "sc-own-claim-against:";
+export function ownClaimPartyOf(ctx: FormContext): Party | undefined {
+  const answers = ctx.file.answers ?? {};
+  const details: Partial<Record<PartyDetail, string>> = {};
+  for (const key of PARTY_DETAILS) {
+    const value = (answers[`${OWN_CLAIM_PARTY_ID}${key}`] ?? "").trim();
+    if (value) details[key] = value;
+  }
+  if (!details.companyName && !details.lastName && !details.fullName) return undefined;
+  const kind = answers[`${OWN_CLAIM_PARTY_ID}kind`] === "company" || (details.companyName && !details.lastName) ? "company" : "person";
+  return { id: "own-claim-against", side: "other", kind, details, unsure: [] };
+}
+
+const notAnswered = (ctx: FormContext): string | null => (againstOf(ctx) ? null : FORM_BOX_WHY.ownClaimAgainstNotAnswered);
+/** More than one party the claim is against: "Both", or the person suing them is more than one party (which of them is not held). */
+const moreThanOneAgainst = (ctx: FormContext): string | null =>
+  againstOf(ctx) === "both" ? FORM_BOX_WHY.ownClaimAlsoAgainstAnother : againstOf(ctx) === "plaintiff" && otherPartyOf(ctx.file).list.length > 1 ? FORM_BOX_WHY.fillByHand : null;
+
+const DEFENDANT_NAMES: PartyBoxNames = {
+  lastOrCompany: "Last name, or name of company - Defendant", first: "First name - Defendant", second: "Second name - Defendant", alsoKnownAs: "Also known as - Defendant",
+  street: "Address (street number, apt., unit) - Defendant", city: "City/Town - Defendant", province: "Province - Defendant", phone: "Phone Number - Defendant", postalCode: "Postal code - Defendant", email: "Email address - Defendant",
+  repName: "Defendant's Representative", repLso: "Defendant's Representative's Law Society of Ontario Number", repStreet: "Address (street number, apt., unit) - Defendant's Representative", repCity: "City/Town - Defendant's Representative",
+  repProvince: "Province - Defendant's Representative", repPhone: "Phone number - Defendant's Representative", repPostalCode: "Postal code - Defendant's Representative", repEmail: "Email address - Defendant's Representative",
+};
+const SUED_ME = partyBoxes(DEFENDANT_NAMES, (ctx) => otherPartyOf(ctx.file).list[0], "plaintiffs[0]", "that party", false);
+const NAMED = partyBoxes(DEFENDANT_NAMES, ownClaimPartyOf, "ownClaim.party", "that party", false);
+/**
+ * The 18 "Defendant by Defendant's Claim" boxes (site owner, 11 Dec 2026). Blank when the person is not the defendant, or
+ * has not said whom the claim is against. "The person who sued me" or "Both": the case's other party. "Another person": the
+ * party they name; not named yet, every box says to fill it in by hand; named, a detail not given says the same.
+ */
+const DEFENDANT_BOXES: Record<string, BoxEntry> = Object.fromEntries(Object.entries(SUED_ME).map(([box, suedMe]) => {
+  const named = NAMED[box];
+  if (suedMe.kind !== "fill" || named?.kind !== "fill") return [box, suedMe];
+  const isNamed = (ctx: FormContext) => againstOf(ctx) === "someone else";
+  const namedReason = (ctx: FormContext): string | null => {
+    if (!ownClaimPartyOf(ctx)) return FORM_BOX_WHY.ownClaimPartyNotHeld;
+    const own = named.blankWhen?.(ctx);
+    if (own) return own;
+    return named.optional || named.read(ctx) ? null : FORM_BOX_WHY.fillByHand;
+  };
+  const entry: BoxEntry = {
+    ...suedMe,
+    fact: `${suedMe.fact} | ${named.fact}`,
+    read: (ctx) => (isNamed(ctx) ? named.read(ctx) : suedMe.read(ctx)),
+    blankWhen: (ctx) => notTheDefendant(ctx) ?? notAnswered(ctx) ?? (isNamed(ctx) ? namedReason(ctx) : suedMe.blankWhen?.(ctx) ?? null),
+  };
+  return [box, entry];
+}));
+/** Their names, for test:form-maps. */
+export const FORM_10A_DEFENDANT_BOXES: readonly string[] = Object.keys(DEFENDANT_BOXES);
 
 export const FORM_10A: FormMapDefinition = {
   id: "small-claims/10A",
@@ -81,17 +157,14 @@ export const FORM_10A: FormMapDefinition = {
       street: "Address (street number, apt., unit) - Plaintiff", city: "City/Town - Plaintiff", province: "Province - Paintiff", phone: "Phone number - Plaintiff", postalCode: "Postal code  - Plaintiff", email: "Email address  - Plaintiff",
       repName: "Plaintiff's Representative", repLso: "Plaintiff's Representative's Law Society Of Ontraio Number", repStreet: "Address (street number, apt., unit) - Plaintiff's Representative", repCity: "City/Town - Plaintiff's Representative", repProvince: "Province - Plaintiff's Representative", repPhone: "Phone number -  Plaintiff's Representative", repPostalCode: "Postal code  -  Plaintiff's Representative", repEmail: "Email address  - Plaintiff's Representative",
     }, person, "defendants[0]", "the defendant", true)),
-    "Additional defendant(s) listed on attached Form 1A": againstWhomBox,
+    "Additional defendant(s) listed on attached Form 1A": {
+      kind: "fill", fact: `answers["sc-own-claim-against"] (${AGAINST_WHOM}): more than one party`,
+      read: (ctx) => (moreThanOneAgainst(ctx) ? null : false), missing: { what: "", addAt: "amount" },
+      blankWhen: (ctx) => notTheDefendant(ctx) ?? notAnswered(ctx) ?? moreThanOneAgainst(ctx),
+    },
     "Defendant under 18 years of age": blank(FORM_BOX_WHY.underEighteenByHand),
-    // The Defendant by Defendant's Claim: the other party of the case, read from its one owner (caseFile/otherParty.ts otherPartyOf; a3's finding of
-    // 7 Dec 2026: these boxes were blank though the other party is known). Filled only when the person is the defendant; whom the claim is against
-    // beyond them is the person's to add (the additional-defendants box stays blank).
-    ...onlyForTheDefendant(partyBoxes({
-      lastOrCompany: "Last name, or name of company - Defendant", first: "First name - Defendant", second: "Second name - Defendant", alsoKnownAs: "Also known as - Defendant",
-      street: "Address (street number, apt., unit) - Defendant", city: "City/Town - Defendant", province: "Province - Defendant", phone: "Phone Number - Defendant", postalCode: "Postal code - Defendant", email: "Email address - Defendant",
-      repName: "Defendant's Representative", repLso: "Defendant's Representative's Law Society of Ontario Number", repStreet: "Address (street number, apt., unit) - Defendant's Representative", repCity: "City/Town - Defendant's Representative",
-      repProvince: "Province - Defendant's Representative", repPhone: "Phone number - Defendant's Representative", repPostalCode: "Postal code - Defendant's Representative", repEmail: "Email address - Defendant's Representative",
-    }, (ctx) => otherPartyOf(ctx.file).list[0], "plaintiffs[0]", "the other party", false)),
+    // The Defendant by Defendant's Claim: whom the person says their own claim is against (site owner, 11 Dec 2026; DEFENDANT_BOXES above).
+    ...DEFENDANT_BOXES,
 
     // ---- Pages 2 and 3: the reasons for the person's own claim (not their defence: the record holds no such words yet)
     "Claim number, page 2": claimNumberBox,
