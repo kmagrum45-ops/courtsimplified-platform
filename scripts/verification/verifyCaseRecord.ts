@@ -32,12 +32,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { caseFactsText, dayWithTime, documentsOf, readCaseRecord, recordedDateAnswers, storedIntakeValues } from "../../src/lib/case-system/caseRecord";
+import { caseFactsText, dayWithTime, documentsOf, keyDatesOf, readCaseRecord, recordedDateAnswers, storedIntakeValues } from "../../src/lib/case-system/caseRecord";
 import { timeBesideDay } from "../../src/lib/case-system/dates";
 import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
 import { recordDates, yourStoryOfRecord } from "../../src/lib/case-system/drafts/recordDrafts";
 import { formatLongDate } from "../../src/lib/case-system/deadlines/holidays";
+import { timelineCountWords } from "../../src/lib/case-system/copy/caseWords";
 import { suggestApplicability } from "../../src/lib/case-system/forms/applicabilitySuggestions";
 import { stepNamedInStory, suggestedStageFor } from "../../src/lib/case-system/stage-map/suggestedStep";
 import { caseStepFor, stepOfCase } from "../../src/lib/case-system/caseStep";
@@ -124,6 +125,13 @@ check("the record gives every date as an answer", Object.keys(recordedDateAnswer
   // Timeline's key dates and in the AI's case facts; a day without a time, or one changed since, shows none.
   const conference = t2Record.dates["sc-date-settlement-conference"];
   check("T2: the settlement conference keeps its time", conference?.time === "1:30 p.m.", JSON.stringify(conference));
+  // Part 1.3 (round of 10 Dec 2026): the Overview's Timeline card said "0 steps recorded" while the Timeline tab listed T2's
+  // four key dates. One list (keyDatesOf): the tab shows it, the card counts it.
+  const keyDays = keyDatesOf(t2Record);
+  check("1.3: the key dates are every date the record holds, in order, each with its time", keyDays.length === Object.keys(t2Record.dates).length && keyDays.every((each, at) => at === 0 || keyDays[at - 1].value <= each.value) && keyDays.find((each) => each.id === "sc-date-settlement-conference")?.time === "1:30 p.m.", JSON.stringify(keyDays));
+  check("1.3: the Timeline card counts the key dates the tab lists (T2: four, no step recorded)", timelineCountWords(keyDays.length, 0) === "4 key dates" && keyDays.length === 4, timelineCountWords(keyDays.length, 0));
+  check("1.3: the card names the steps recorded beside the key dates, and alone when the case holds no date", timelineCountWords(1, 2) === "1 key date, 2 steps recorded" && timelineCountWords(0, 0) === "0 steps recorded" && timelineCountWords(0, 1) === "1 step recorded");
+  check("1.3: while the steps load, the card still counts the key dates", timelineCountWords(4, null) === "4 key dates" && timelineCountWords(0, null) === "What has happened so far, in order");
   check("T2: the key dates line reads the day with its time", conference !== undefined && dayWithTime(conference, formatLongDate) === "Tuesday, February 9, 2027 at 1:30 p.m.", conference ? dayWithTime(conference, formatLongDate) : "none");
   check("T2: the AI's case facts carry the time", /2027-02-09 at 1:30 p\.m\./.test(caseFactsText(t2Record)), caseFactsText(t2Record));
   check("a day given without a time carries none", t2Record.dates["sc-date-claim-issued"]?.time === undefined && t2Record.dates["sc-date-claim-served"]?.time === undefined);
@@ -394,6 +402,7 @@ check("the form's starting values keep no copy of the claim type", !("confirmedC
 // ---- the pages read the record ------------------------------------------------
 const root = path.resolve(__dirname, "../..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
+check("1.3: the Timeline tab lists keyDatesOf and the Overview's card counts it; neither builds its own list or its own count", read("app/cases/[id]/timeline/page.tsx").includes("keyDatesOf(record)") && !/Object\.entries\(record\.dates\)/.test(read("app/cases/[id]/timeline/page.tsx")) && read("app/cases/[id]/page.tsx").includes("timelineCountWords(keyDatesOf(record).length") && !/steps? recorded/.test(read("app/cases/[id]/page.tsx")));
 const builder = read("app/builder/page.tsx");
 check("the builder takes filing facts from where intakes write documents", /filingFactsFromDocuments\(documentsOf\(/.test(builder));
 check("a re-save keeps the Forms answers and the guided answers", /"formApplicability"/.test(builder) && /"intakeAnswers"/.test(builder));
@@ -431,7 +440,7 @@ check(
 // family had none, because recording steps is Small Claims only.
 {
   const timeline = readFileSync(path.join(process.cwd(), "app/cases/[id]/timeline/page.tsx"), "utf8");
-  check("the timeline lists the case's key dates for every court, from the one record", /<KeyDates record=\{record\} courtPath=\{courtPath\} \/>/.test(timeline) && /Object\.entries\(record\.dates\)/.test(timeline));
+  check("the timeline lists the case's key dates for every court, from the one record", /<KeyDates record=\{record\} courtPath=\{courtPath\} \/>/.test(timeline) && /keyDatesOf\(record\)/.test(timeline)); // the one record's dates, through keyDatesOf (Part 1.3)
   check("the key dates are not limited to Small Claims", !/canRecord \? \(\s*<KeyDates/.test(timeline));
 }
 

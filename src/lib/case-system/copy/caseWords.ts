@@ -15,6 +15,18 @@ import { sideLabelOf } from "../caseFile/sideWords";
 import { getStageLabel, type UniversalStage } from "../../../../app/builder/_components/builderTypes";
 import { optionWords } from "./rawKeys";
 
+/**
+ * The Overview's Timeline card (round of 10 Dec 2026, Part 1.3): what the Timeline tab lists, its key dates
+ * (caseRecord.ts keyDatesOf) and the steps recorded there. It said "0 steps recorded" while the tab listed four key
+ * dates. The steps are named when there are any, or when the case holds no key date; null while they load.
+ */
+export function timelineCountWords(keyDates: number, steps: number | null): string {
+  const parts: string[] = [];
+  if (keyDates) parts.push(keyDates === 1 ? "1 key date" : `${keyDates} key dates`);
+  if (steps !== null && (steps > 0 || !keyDates)) parts.push(steps === 1 ? "1 step recorded" : `${steps} steps recorded`);
+  return parts.length ? parts.join(", ") : "What has happened so far, in order";
+}
+
 export function stageInWords(stage: string): string {
   return getStageLabel(stage as UniversalStage) || "Not confirmed yet";
 }

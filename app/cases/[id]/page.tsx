@@ -49,6 +49,8 @@ import CaseFactsPanel from "../_components/CaseFactsPanel";
 import SafetyNotice from "@/app/_components/SafetyNotice";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { caseDeadlines, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import { keyDatesOf } from "@/src/lib/case-system/caseRecord";
+import { timelineCountWords } from "@/src/lib/case-system/copy/caseWords";
 
 type EventsResponse = {
   events: Array<{
@@ -368,11 +370,8 @@ export default function CaseOverviewPage() {
           <Link href={`${base}/timeline`} className="rounded-3xl border border-[#d8e6df] bg-white p-5 transition hover:border-[#2f7d67]">
             <p className="font-bold text-[#10231f]">Timeline</p>
             <p className="mt-1 text-sm text-[#4f685f]">
-              {events
-                ? events.events.length === 1
-                  ? "1 step recorded"
-                  : `${events.events.length} steps recorded`
-                : "What has happened so far, in order"}
+              {/* What the Timeline tab lists (Part 1.3): its key dates and the steps the person recorded there. */}
+              {timelineCountWords(keyDatesOf(record).length, events ? events.events.length : null)}
             </p>
           </Link>
           <Link href={`${base}/documents`} className="rounded-3xl border border-[#d8e6df] bg-white p-5 transition hover:border-[#2f7d67]">

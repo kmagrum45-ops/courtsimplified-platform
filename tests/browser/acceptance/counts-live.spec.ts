@@ -89,7 +89,7 @@ test("counts live: the Overview's Timeline and Documents cards count what their 
     await page.reload();
     await passNotice(page);
     await page.waitForTimeout(8_000);
-    const documentsTab = flat(await page.locator("main").innerText().catch(() => ""));
+    const documentsTab = flat(await page.locator("body").innerText().catch(() => ""));
     const listed = FILES.filter((file) => documentsTab.includes(file.name)).length;
     seen["Documents tab lists"] = `${listed} of ${FILES.length} uploaded`;
     await page.screenshot({ path: `${outDir}/counts-documents.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
@@ -101,7 +101,7 @@ test("counts live: the Overview's Timeline and Documents cards count what their 
     await keyDates.waitFor({ state: "visible", timeout: 90_000 }).catch(() => {});
     await page.waitForTimeout(8_000);
     seen["Timeline key dates"] = String(await keyDates.locator("li").count().catch(() => 0));
-    seen["Timeline tab"] = flat(await page.locator("main").innerText().catch(() => "")).slice(0, 1500);
+    seen["Timeline tab"] = flat(await page.locator("body").innerText().catch(() => "")).slice(0, 600);
     await page.screenshot({ path: `${outDir}/counts-timeline.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
 
     // The Overview's cards.
@@ -118,6 +118,11 @@ test("counts live: the Overview's Timeline and Documents cards count what their 
     const cardNumber = Number(/(\d+) documents?/.exec(seen["Overview Documents card"])?.[1] ?? NaN);
     if (cardNumber !== listed) failed.push(`the Documents card says "${seen["Overview Documents card"]}" while the tab lists ${listed}`);
     if (listed !== FILES.length) failed.push(`the Documents tab lists ${listed} of the ${FILES.length} uploaded`);
+    // The Timeline card counts what the Timeline tab lists: it said "0 steps recorded" beside four key dates (Part 1.3).
+    const keyDateCount = Number(seen["Timeline key dates"]);
+    const cardKeyDates = Number(/(\d+) key dates?/.exec(seen["Overview Timeline card"])?.[1] ?? 0);
+    if (!keyDateCount) failed.push("the Timeline tab lists no key date: the seeded dates did not reach it");
+    if (cardKeyDates !== keyDateCount) failed.push(`the Timeline card says "${seen["Overview Timeline card"]}" while the tab lists ${keyDateCount} key dates`);
   } finally {
     const row = Object.entries(seen).map(([key, value]) => `${key}: ${value}`).join("; ").replace(/\|/g, "/");
     fs.writeFileSync(`${outDir}/counts.md`, `| small-claims, defendant (T2), two PDFs uploaded on the Documents tab | Overview cards and tabs [overview](counts-overview.jpg) [documents](counts-documents.jpg) [timeline](counts-timeline.jpg) | ${row.slice(0, 3000)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);
