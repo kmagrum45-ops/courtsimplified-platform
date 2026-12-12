@@ -2365,7 +2365,21 @@ each glyph's width), now `scripts/verification/pdfDrawnText.ts`, the judge in `v
   `withCharacterMaps(file, official)` from the start, all 14 draw "Élève" exactly (scratch test, same day). So the map in
   `fontMaps.json` is right; the trigger is what misses. The fix belongs in `fillReadable` (for example: when a value holds
   a character outside ASCII, fill on the mapped file, or check what was drawn); `test:form-maps` check 3
-  (verifyFormCharacters.ts) catches it. Form 14 is held back until then.
+  (verifyFormCharacters.ts) catches it. Form 14 is held back until then. **Fixed 12 Dec 2026** (branch
+  fix/form-filler-accents): `fillReadable` fills on the mapped file whenever a value holds a character outside printable
+  ASCII (`needsCharacterMap`), and keeps the old trigger for plain values. Scratch test on `form_14_2018.pdf` (its 14 text
+  boxes; the signature and the court list are not text boxes): main's code drew 8 of 14 accented values blank, the fix
+  draws all 14 exactly. `test:form-accented-names` fills every mapped form with accented names and addresses.
+- **pdf.js sizes a one-line automatic-size box by the RAW Unicode, not the drawn glyphs (12 Dec 2026).** pdfjs-dist
+  6.3.289, pdf.worker.mjs:60808-60821: for a single-line box with font size 0, `_computeFontSize` (lineCount -1) measures
+  the value with `_getTextWidth`, the sum of `font.charsToGlyphs(text)` widths, on the text before encoding: each
+  character's Unicode number is taken as the font's code. With WinAnsi Helvetica, é è ê ë à â ä ç î ï ô ö û ù ü ÿ and
+  their capitals, « » ñ á í ó ú measure right (same code in Latin-1 and WinAnsi); œ Œ Ÿ € ’ “ ” – — measure about zero
+  and æ Æ as other glyphs (probed one letter at a time on Form 15A "Year (yy)"). pdf.js then DRAWS the right glyphs at
+  that too-large size, so the end is cut: "œuvre" read back "œuvr", "G0L 1A0" after an Œ read "G0L 1A" (MuPDF; pdf.js's
+  own text read-back sees the whole string, so only MuPDF caught it). Several-line boxes encode first and are measured
+  right. `textFit.ts` `fitBox` now predicts pdf.js's size with the same mis-measure (`sizingWidth`) and puts the value in
+  only if its true width fits at that size; otherwise the box is left blank with the value to write by hand.
 - **Family Forms 15B and 15C (`form-15b-en-dec20.pdf`, `form-15c-en-dec20.pdf`) have Form 14's French problem; Form 15
   does not (12 Dec 2026).** `test:form-maps` check 3: 15B drew 267 of 594 French box values blank in pdf.js ("Élève drawn
   as []"), 15C the same. Filled with "Élève" in "Court office address", pdf.js leaves `NeedAppearances` unset on 15B and

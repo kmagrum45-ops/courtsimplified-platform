@@ -78,18 +78,26 @@ export async function fillOfficialPdf(bytes: Uint8Array, values: Readonly<Record
   return saved;
 }
 
+/** Whether any value holds a character beyond plain ASCII (an accent, œ, a curly quote, €): one a box font with no character map cannot draw. */
+export function needsCharacterMap(values: Readonly<Record<string, BoxValue>>): boolean {
+  return Object.values(values).some((value) => typeof value === "string" && /[^\x20-\x7E\r\n\t]/.test(value));
+}
+
 /**
  * The official PDF `pdfFile` filled with these values so that every box is drawn as written (15 Nov 2026, option 2).
- * Filled as published first; only when pdf.js could not write some box's text in that box's font (French in a box whose
- * own Helvetica has no character map) is it filled again on the court's file with those fonts given the form's own
- * character map (fontMaps.ts, an update appended to the file; its protection is kept). So a download that needs no map
- * is byte for byte what it was before.
+ * A value beyond plain ASCII (French: é, ç, œ, €) is filled on the court's file with its map-less box fonts given the
+ * form's own character map (fontMaps.ts, an update appended to the file; its protection is kept), from the start: pdf.js
+ * does not always say when it could not draw a box (Family Form 14, 11 Dec 2026: an EMPTY drawing for 10 of its 14 boxes
+ * and no NeedAppearances, so a fill that waited for that sign printed the names blank). Plain ASCII is filled as
+ * published, byte for byte what it was before, and still falls back to the map if pdf.js left a box to the viewers.
  */
 export async function fillReadable(pdfFile: string, values: Readonly<Record<string, BoxValue>>): Promise<Uint8Array> {
   const official = await step("open-pdf", async () => officialPdfBytes(pdfFile));
   await step("load-pdfjs", pdfjs);
-  const filled = await step("fill", () => fillOfficialPdf(official, values));
-  if (!leftBoxesToViewers(official, filled)) return filled;
+  if (!needsCharacterMap(values)) {
+    const filled = await step("fill", () => fillOfficialPdf(official, values));
+    if (!leftBoxesToViewers(official, filled)) return filled;
+  }
   const mapped = await step("font-map", async () => withCharacterMaps(pdfFile, official));
   return step("fill", () => fillOfficialPdf(mapped, values));
 }

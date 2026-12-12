@@ -145,8 +145,16 @@ jobs:
         run: npm run test:analysis-input-from-record
       - name: The name reader never stops the server (no pattern backtracks without end; a saved case with its repeated saved texts is read in well under a second)
         run: npm run test:name-reader-speed
+      # MuPDF is AGPL and not a dependency of the site: installed outside the project, for the read-back checks only
+      # (verifyFormCharacters.ts in test:form-maps, and test:form-accented-names, which requires it in CI).
+      - name: Install MuPDF outside the project (a second PDF reader for the form read-back checks)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/mupdf" --no-save --no-audit --no-fund mupdf@1.28.6
+          echo "MUPDF_MODULE=$RUNNER_TEMP/mupdf/node_modules/mupdf/dist/mupdf.js" >> "$GITHUB_ENV"
       - name: Every box of every form the site fills is mapped and fills from the case record (Small Claims 7A, 1A, 9A, 8A; Family 8, 10, 13, 13.1)
         run: npm run test:form-maps
+      - name: Accented names and addresses print exactly on every mapped form (Small Claims and Family; read back by pdf.js and MuPDF)
+        run: npm run test:form-accented-names
       # A report for now (site owner, 29 Nov 2026): it lists failing boxes and exits 0; FORMS_INVARIANTS_STRICT=1 makes it a gate.
       - name: REPORT, every form filled from a full record (every box filled or blank by design, no placeholder, one fact read the same on every form, "not sure" prints blank)
         run: npm run test:forms-invariants
