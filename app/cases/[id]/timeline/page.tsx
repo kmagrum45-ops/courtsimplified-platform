@@ -14,7 +14,7 @@ import { shortLabel } from "../../../builder/_components/StageAnswerPanel";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { situationOfCase, stepFromSituation } from "@/src/lib/case-system/situation/situation";
-import { recordedDateAnswers } from "@/src/lib/case-system/caseRecord";
+import { dayWithTime, recordedDateAnswers } from "@/src/lib/case-system/caseRecord";
 import { builderHref, useCaseHome } from "../../_components/CaseHomeContext";
 
 /**
@@ -39,7 +39,7 @@ function KeyDates({ record, courtPath }: { record: FactRecord; courtPath: string
   const questions = new Map(allDateQuestions().map((question) => [question.id, question.question]));
   const today = todayInOntario();
   const entries = Object.entries(record.dates)
-    .map(([id, fact]) => ({ id, date: fact.value, source: fact.source, label: shortLabel(questions.get(id) ?? id) }))
+    .map(([id, fact]) => ({ id, date: fact.value, shown: dayWithTime(fact, formatLongDate), source: fact.source, label: shortLabel(questions.get(id) ?? id) }))
     .sort((a, b) => a.date.localeCompare(b.date));
   if (entries.length === 0) return null;
   const service = record.position.service ?? {};
@@ -58,7 +58,7 @@ function KeyDates({ record, courtPath }: { record: FactRecord; courtPath: string
           const method = how && rulesCourt ? serviceRulesFor(rulesCourt, entry.id).find((rule) => rule.method === how.method) : undefined;
           return (
             <li key={entry.id} className="text-sm text-[#16302b]">
-              <span className="font-semibold">{formatLongDate(entry.date)}</span>: {entry.label}
+              <span className="font-semibold">{entry.shown}</span>: {entry.label}
               {entry.date > today ? <span className="ml-2 font-semibold text-[#2f7d67]">Coming up</span> : null}
               <span className="block text-xs text-[#4d675f]">
                 {how && method ? `${method.label}, ${formatLongDate(how.enteredOn)}. ` : ""}

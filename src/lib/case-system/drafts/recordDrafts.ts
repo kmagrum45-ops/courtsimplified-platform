@@ -11,7 +11,7 @@
  *
  * Every line is the person's own words or a plain label. No model, no law stated, nothing judged (CLAUDE.md s. 3).
  */
-import { dayOfSlot, slotText, type SlotFact } from "../caseFile/caseFile";
+import { dayOfSlot, slotText, slotTime, type SlotFact } from "../caseFile/caseFile";
 import { sideWordsOf } from "../parties/parties";
 import { formatForCourt } from "../dates";
 import { formatRecordedAmount } from "../format/recordedAmount";
@@ -85,7 +85,8 @@ export function recordDates(ctx: FormContext): TimelineEntry[] {
     const slot = ctx.file[fact];
     if (slot.state !== "answered" && !(slot.state === "unsure" && typeof slot.value === "string" && slot.value.trim())) return [];
     const day = dayOfSlot(slot);
-    return [{ date: day, when: day ? null : slotText(slot, formatForCourt), title, detail: null, source: "timeline" as const }];
+    // A court day keeps the time written beside it (caseFile.ts slotTime; round of 10 Dec 2026, Part 1.2).
+    return [{ date: day, when: day ? null : slotText(slot, formatForCourt), time: day ? slotTime(slot) : null, title, detail: null, source: "timeline" as const }];
   });
 }
 
@@ -106,7 +107,7 @@ export function claimDraftOfRecord(ctx: FormContext, given: DraftGiven): CaseDra
 /** "Your story": who is involved, what happened, when, what they have and what they want, from the record. */
 export function yourStoryOfRecord(ctx: FormContext, given: DraftGiven): CaseDraft {
   const who = partyGroups(ctx).flatMap(({ list, word }) => list.map((party, index) => `${party.you ? "You" : `${word} ${index + 1}`}: ${partyName(party) || "name not given yet"}`));
-  const dates = orderTimeline(recordDates(ctx)).map((entry) => `${entry.title}: ${entry.date ? formatForCourt(entry.date) : entry.when}`);
+  const dates = orderTimeline(recordDates(ctx)).map((entry) => `${entry.title}: ${entry.date ? `${formatForCourt(entry.date)}${entry.time ? ` at ${entry.time}` : ""}` : entry.when}`);
   const evidence = typeof given.intake.evidence === "string" ? given.intake.evidence.trim() : "";
   return shell("Your story", "your-story", [
     ...(who.length ? [section("Who is involved", who.join("\n"))] : []),

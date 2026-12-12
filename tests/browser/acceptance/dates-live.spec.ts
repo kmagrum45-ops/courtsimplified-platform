@@ -126,7 +126,8 @@ test("dates live: the case page's Deadline row", async ({ page }, info) => {
  * Every date the case holds on the Timeline's "Key dates" (round of 10 Dec 2026, Part 1.2). T2's case: a defendant served on
  * 13 Nov 2026 (saved on the step page) who answered on Page 1 the date on the issued claim (6 Nov), the day the defence was filed
  * (2 Dec) and the settlement conference (9 Feb 2027). Before the fix the list showed only the day served; the case held the other
- * three as answers in the case file, the days its deadlines are counted from. Each must be listed once.
+ * three as answers in the case file, the days its deadlines are counted from. Each must be listed once, and the conference with
+ * the time it was given with, "at 1:30 p.m." (Part 1.2, second half: "Hold the conference time and show it").
  */
 test("dates live: the Timeline's key dates list every date the case holds (T2)", async ({ page }, info) => {
   test.setTimeout(300_000);
@@ -148,7 +149,7 @@ test("dates live: the Timeline's key dates list every date the case holds (T2)",
         courtPath: "small-claims", province: "Ontario",
         intakeCheckpoint: { version: 1, courtPath: "small-claims", flowId: caseId, revision, sections: {
           situation: { record: { where: "served", court: "small-claims" } },
-          builder: { initialAnswers: { "sc-date-claim-issued": "November 6, 2026", "sc-date-defence-filed": "December 2, 2026", "sc-date-settlement-conference": "February 9, 2027" } },
+          builder: { initialAnswers: { "sc-date-claim-issued": "November 6, 2026", "sc-date-defence-filed": "December 2, 2026", "sc-date-settlement-conference": "February 9, 2027 at 1:30 p.m." } },
         } },
         workflowStatus: { intakeCompleted: true, intakeReview: { version: 1, reviewedRevision: revision, confirmedRevision: revision } },
         guidanceInputRevision: revision,
@@ -171,8 +172,9 @@ test("dates live: the Timeline's key dates list every date the case holds (T2)",
       const count = words.split(day).length - 1;
       if (count !== 1) failed.push(`"${day}" is listed ${count} times (want once)`);
     }
+    if (!words.includes("February 9, 2027 at 1:30 p.m.")) failed.push("the conference time 1:30 p.m. is not shown beside its day");
   } finally {
-    fs.writeFileSync(`${outDir}/dates-keydates.md`, `| small-claims, defendant: issued 6 Nov, served 13 Nov, defence 2 Dec, conference 9 Feb 2027 | the Timeline's Key dates [image](dates-keydates.jpg) | ${words.replace(/\|/g, "/").slice(0, 400)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);
+    fs.writeFileSync(`${outDir}/dates-keydates.md`, `| small-claims, defendant: issued 6 Nov, served 13 Nov, defence 2 Dec, conference 9 Feb 2027 at 1:30 p.m. | the Timeline's Key dates [image](dates-keydates.jpg) | ${words.replace(/\|/g, "/").slice(0, 400)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);
     await deleteHarnessUser(userId).catch(() => {});
   }
   expect(failed, "the Timeline lists every date the case holds, each once").toEqual([]);

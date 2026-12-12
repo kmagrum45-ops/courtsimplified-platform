@@ -43,7 +43,7 @@ import { CLAIM_TYPES } from "../intake/claimTypes";
 import { kindShownName } from "./kindShown";
 import { chatQuestionOf, chatSentencesFor, factOfAskedText, factsOfQuestion } from "./factsOfQuestion";
 import { formatAmount, parseRecordedAmount } from "../format/recordedAmount";
-import { isRealIsoDate } from "../dates";
+import { isRealIsoDate, timeBesideDay } from "../dates";
 import { QUESTION_BANK } from "../intake/questionBank";
 import { chatMayAsk, dayOfSlot, readFullDay, slotStatus } from "./factStatus";
 import { partyName, partyNames, readParties, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation, type PartiesHeld } from "../parties/parties";
@@ -1699,12 +1699,9 @@ export function withCaseFileDates(answered: Record<string, string>, fileAsHeld: 
   // their confirmation on "Your case, together" (site owner, 9 Dec 2026).
   const file = confirmedOnly(fileAsHeld);
   const out = { ...answered };
-  for (const [fact, ids] of Object.entries(DATE_QUESTIONS_OF) as [SlotFact, readonly string[]][]) {
-    // "The next court date" answers the first day of trial only when its words name a trial (a motion hearing first
-    // pre-filled the trial question: question-to-fact audit, 11 Nov).
-    if (fact === "courtDate" && !(typeof file.courtDate.value === "string" && /\btrial\b/i.test(file.courtDate.value))) continue;
+  for (const fact of Object.keys(DATE_QUESTIONS_OF) as SlotFact[]) {
     const day = slotDay(file[fact], readDay);
-    if (day) for (const id of fact === "conferenceDate" ? conferenceQuestions(file[fact], typeof file.court.value === "string" ? file.court.value : "") : ids) if (!out[id]) out[id] = day;
+    if (day) for (const id of placedQuestions(file, fact)) if (!out[id]) out[id] = day;
   }
   // The day served, given anywhere but the situation questions (whose day withSituationDates
   // places by the papers picked): only the court's own first served-date question (reviewer 2).
@@ -1729,6 +1726,56 @@ export function withCaseFileDates(answered: Record<string, string>, fileAsHeld: 
   for (const group of SAME_MOMENT) {
     const day = group.map((id) => out[id]).find(Boolean);
     if (day) for (const id of group) if (!out[id]) out[id] = day;
+  }
+  return out;
+}
+
+/** The date questions a held day is placed on: a conference's own conference's (conferenceQuestions), the trial's only when
+ *  the court date's words name a trial (a motion hearing first pre-filled the trial question: question-to-fact audit, 11 Nov). */
+function placedQuestions(file: CaseFile, fact: SlotFact): readonly string[] {
+  if (fact === "conferenceDate") return conferenceQuestions(file.conferenceDate, typeof file.court.value === "string" ? file.court.value : "");
+  if (fact === "courtDate" && !(typeof file.courtDate.value === "string" && /\btrial\b/i.test(file.courtDate.value))) return [];
+  return DATE_QUESTIONS_OF[fact] ?? [];
+}
+
+/** The date questions a court day answers: every conference's and the trial's. */
+const COURT_DAY_QUESTIONS = new Set<string>([
+  ...CONFERENCE_QUESTIONS.flatMap((entry) => entry.ids),
+  ...(DATE_QUESTIONS_OF.conferenceDate ?? []),
+  ...(DATE_QUESTIONS_OF.courtDate ?? []),
+]);
+
+/** The court days a slot can hold with a time (the conference date, the next court date). */
+const TIMED = ["conferenceDate", "courtDate"] as const satisfies readonly SlotFact[];
+
+/** A held court day's time, written beside its day in the person's words (dates.ts timeBesideDay), or null. */
+export function slotTime(slot: Slot): string | null {
+  const day = dayOfSlot(slot);
+  return day && slot.state === "answered" && typeof slot.value === "string" ? timeBesideDay(slot.value, day) : null;
+}
+
+/**
+ * THE TIME A COURT DAY WAS GIVEN WITH (round of 10 Dec 2026, Part 1.2: "Hold the conference time and show it"; T2's
+ * settlement conference is "February 9, 2027 at 1:30 p.m."): "1:30 p.m." by date question, for each conference or trial
+ * question whose day in `days` (the case's dates, fileDateAnswers) has a time written beside it (dates.ts timeBesideDay):
+ * in that question's own answer, else in the conference or court date held, only on the questions that slot's day is
+ * placed on (placedQuestions: a motion hearing's time never lands on the trial). A day changed since (the step page holds
+ * days only) carries no time. The person's own facts only, as the days (confirmedOnly).
+ */
+export function caseFileTimes(days: Record<string, string>, fileAsHeld: CaseFile): Record<string, string> {
+  const file = confirmedOnly(fileAsHeld);
+  const out: Record<string, string> = {};
+  for (const [id, words] of Object.entries(file.answers ?? {})) {
+    const time = COURT_DAY_QUESTIONS.has(id) && days[id] && typeof words === "string" ? timeBesideDay(words, days[id]) : null;
+    if (time) out[id] = time;
+  }
+  for (const fact of TIMED) {
+    const slot = file[fact];
+    if (slot.state !== "answered" || typeof slot.value !== "string") continue;
+    for (const id of placedQuestions(file, fact)) {
+      const time = !out[id] && days[id] ? timeBesideDay(slot.value, days[id]) : null;
+      if (time) out[id] = time;
+    }
   }
   return out;
 }
