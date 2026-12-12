@@ -1573,12 +1573,24 @@ const SAME_MOMENT: readonly (readonly string[])[] = [
   ["sc-date-defence-filed", "case-date-own-defence-delivered"],
 ];
 
-/** The date answers with each moment once: of twin questions holding the same day, the first of its group is kept (a list of the case's dates names the day once). */
-export function oneMoment(answers: Readonly<Record<string, string>>): Record<string, string> {
+/** The date questions asking for the same moment as `id` (itself included). */
+export function sameMomentAs(id: string): readonly string[] {
+  return SAME_MOMENT.find((group) => group.includes(id)) ?? [id];
+}
+
+/**
+ * The date answers with each moment once (a list of the case's dates names the day once). Of twin questions holding the
+ * same day, the one the person saved on the step page (`saved`) is kept, else the court's own (the Small Claims map's
+ * "sc-" question in Small Claims, the other court's question elsewhere: a civil defence date was listed under the Small
+ * Claims question and lost its "saved" mark, review of Part 1.2), else the first. Twins holding different days are both kept.
+ */
+export function oneMoment(answers: Readonly<Record<string, string>>, court: string | null, saved: Readonly<Record<string, string>> = {}): Record<string, string> {
   const out = { ...answers };
+  const courtsOwn = (id: string) => (court === "small-claims") === id.startsWith("sc-");
   for (const group of SAME_MOMENT) {
-    const first = group.find((id) => out[id]);
-    if (first) for (const id of group) if (id !== first && out[id] === out[first]) delete out[id];
+    const present = group.filter((id) => out[id]);
+    const keep = present.find((id) => id in saved) ?? present.find(courtsOwn) ?? present[0];
+    if (keep) for (const id of present) if (id !== keep && out[id] === out[keep]) delete out[id];
   }
   return out;
 }

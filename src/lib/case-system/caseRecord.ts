@@ -23,7 +23,7 @@
 import { FROM_STORY_NOT_CONFIRMED } from "./copy/flowCopy";
 import { caseFileOfMaster, claimKindOfMaster, heldWordsOf, otherPartyOfMaster } from "./caseFile/caseFileOfMaster";
 import { partyNames } from "./parties/parties";
-import { bringsTheCase, changedWords, oneMoment, respondsToTheCase, sideSourceOf, storyWordsOfFile, withCaseFileDates, type CaseFile, type ClaimKindHeld } from "./caseFile/caseFile";
+import { bringsTheCase, changedWords, oneMoment, respondsToTheCase, sameMomentAs, sideSourceOf, storyWordsOfFile, withCaseFileDates, type CaseFile, type ClaimKindHeld } from "./caseFile/caseFile";
 import type { Side } from "./caseFile/side";
 import { nameRecorded } from "./privacy/modelPayloadNames";
 import { fullDayIn, readCasePosition, settledStage, suggestedDatesFromAnswers, type CasePosition } from "./casePosition";
@@ -132,9 +132,13 @@ export function readCaseRecord(masterResult: unknown, courtPathColumn?: string |
   }
   // Every date the case holds, as the deadlines count from them (fileDateAnswers, the one owner; round of 10 Dec 2026,
   // Part 1.2: T2's "Key dates" showed only the day served while the case held its issued, defence and conference dates as
-  // answers). The step page's own dates are the person's, saved on the case; the rest are their answers elsewhere.
-  for (const [id, value] of Object.entries(oneMoment(fileDateAnswers(changedFile, position.dateAnswers)))) {
-    dates[id] = { value, source: id in position.dateAnswers ? "confirmed" : "guided" };
+  // answers). The step page's own dates (or their twin's) are the person's, saved on the case; the rest are their answers
+  // elsewhere. Each moment once over the whole list, the guided answers included.
+  for (const [id, value] of Object.entries(fileDateAnswers(changedFile, position.dateAnswers))) dates[id] = { value, source: "guided" };
+  const once = oneMoment(Object.fromEntries(Object.entries(dates).map(([id, fact]) => [id, fact.value])), courtPath, position.dateAnswers);
+  for (const id of Object.keys(dates)) {
+    if (!(id in once)) delete dates[id];
+    else if (sameMomentAs(id).some((twin) => twin in position.dateAnswers)) dates[id].source = "confirmed";
   }
 
   const documents = recordedDocuments(documentsOf(intake));

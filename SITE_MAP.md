@@ -882,7 +882,7 @@ checked-answer engine or the published pipeline blocks.
 | Stage | `record.position.confirmedStage` plus the exact step title (`stepId`, else `startStepId` → `findStage`) | broad word only: `readCasePosition().confirmedStage ?? intake.caseStage` (`route.ts:136`) | `proceduralStage` prop = model's `analysis.intelligence.proceduralPosture.stage` → `caseData.caseStage` → `existingCaseStage` (`page.tsx:2771`) |
 | Claim kind | `record.claimTypeId` named through `CLAIM_TYPES` in `caseFactsText` ("Kind of claim", confirmed only) | own copy: courtArea/legal domain picked up from keywords (`conversationIntelligenceEngine.ts`) | `conversationFocus.courtArea` from the reply |
 | Amount | `recordedAmountOf(intake)` through `record.amount` | not used (unsure) | own copy: `extractClaimAmount(message text)` (`:232`, `:843`, `:1053`) |
-| Dates | `record.dates` (every date the case holds: `fileDateAnswers`, the days the deadlines count from, over the guided answers; a date saved on the step page is the person's), labelled by `allDateQuestions` | not used | not used |
+| Dates | `record.dates` (every date the case holds: `fileDateAnswers`, the days the deadlines count from, over the guided answers; a date whose question or twin was saved on the step page is the person's; each moment once, under the saved question else the court's own), labelled by `allDateQuestions` | not used | not used |
 | Labels (step title, date question) | `findStage(id).title`, `allDateQuestions().question` | `assistantText` library keys | built-in English strings |
 | City/province | `record.city` | own copy: `memory.caseData.intake.extra.yourCity` (`orchestrator.ts:445-447`); jurisdiction hard-coded "Ontario" (`route.ts:135`) | own copy: `knownLocation()` (`:56`) |
 

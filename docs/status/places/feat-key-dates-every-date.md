@@ -47,8 +47,15 @@ dates, the Case file's dated lines (CaseFilePanel.tsx, from the case file itself
 
 `fileDateAnswers` (moved from stepDeadlines.ts to caseRecord.ts, exported; stepDeadlines.ts imports it, as it already
 imports caseRecord). `readCaseRecord` builds `record.dates` from it, over the guided answers, so every reader of
-`record.dates` lists every date the owner holds. Twin questions for one moment (`src/lib/case-system/caseFile/caseFile.ts:1572` SAME_MOMENT, read by the new `oneMoment` beside it, e.g.
-`sc-date-defence-filed` / `case-date-own-defence-delivered`) are listed once.
+`record.dates` lists every date the owner holds. Twin questions for one moment (`src/lib/case-system/caseFile/caseFile.ts:1572` SAME_MOMENT, read by the new `sameMomentAs` and `oneMoment` beside it, :1577 and :1587, e.g.
+`sc-date-defence-filed` / `case-date-own-defence-delivered`) are listed once over the whole list (the guided answers
+included), under the question the person saved on the step page, else the court's own (`sc-` in Small Claims, the other
+elsewhere); a date whose question or twin was saved on the step page is marked saved ("Saved to your case."). Separate
+review: the first version kept the Small Claims twin in a civil case (a saved civil defence day listed under the Small
+Claims question as an intake answer) and missed a guided-answer twin; both fixed, with a civil check.
+
+Line numbers after the change: `caseRecord.ts:185` fileDateAnswers, `:245` caseFactsText; `caseFile.ts:1697`
+withCaseFileDates.
 
 Changed site files (3): `src/lib/case-system/caseRecord.ts`, `src/lib/case-system/caseFile/stepDeadlines.ts`, `src/lib/case-system/caseFile/caseFile.ts`.
 

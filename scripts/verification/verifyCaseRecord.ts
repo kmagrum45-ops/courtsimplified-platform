@@ -38,7 +38,7 @@ import { stepNamedInStory, suggestedStageFor } from "../../src/lib/case-system/s
 import { caseStepFor, stepOfCase } from "../../src/lib/case-system/caseStep";
 import { practicalFor } from "../../src/lib/content-library/nextStepPractical";
 import { caseDateAnswers } from "../../src/lib/case-system/caseFile/stepDeadlines";
-import { oneMoment } from "../../src/lib/case-system/caseFile/caseFile";
+import { oneMoment, sameMomentAs } from "../../src/lib/case-system/caseFile/caseFile";
 import { updateMasterResult } from "../../src/lib/case-system/updateCaseRecord";
 
 let failures = 0;
@@ -102,9 +102,20 @@ check("the record gives every date as an answer", Object.keys(recordedDateAnswer
   const held = recordedDateAnswers(t2Record);
   const want: Record<string, string> = { "sc-date-claim-issued": "2026-11-06", "sc-date-claim-served": "2026-11-13", "sc-date-defence-filed": "2026-12-02", "sc-date-settlement-conference": "2027-02-09" };
   check("T2: the record lists every date the case holds (issued, served, defence filed, settlement conference)", Object.entries(want).every(([id, day]) => held[id] === day), JSON.stringify(held));
-  check("T2: the record's dates are the days the deadlines count from (caseDateAnswers), each moment once", JSON.stringify(Object.entries(held).sort()) === JSON.stringify(Object.entries(oneMoment(caseDateAnswers(t2, "small-claims"))).sort()), `${JSON.stringify(held)} vs ${JSON.stringify(caseDateAnswers(t2, "small-claims"))}`);
-  check("T2: the defence filed day is listed once, not again under its civil twin", !("case-date-own-defence-delivered" in held));
+  // Every day the deadlines count from is listed, under that question or its twin (one moment, one line).
+  const counted = caseDateAnswers(t2, "small-claims");
+  const listedFor = (id: string, day: string) => sameMomentAs(id).some((twin) => held[twin] === day);
+  check("T2: every day the deadlines count from (caseDateAnswers) is in the record, each moment once", Object.entries(counted).every(([id, day]) => listedFor(id, day)) && sameMomentAs("sc-date-defence-filed").filter((id) => id in held).length === 1, `${JSON.stringify(held)} vs ${JSON.stringify(counted)}`);
+  check("T2: the defence filed day is listed under the court's own question (Small Claims)", "sc-date-defence-filed" in held && !("case-date-own-defence-delivered" in held));
   check("T2: a date saved on the step page is the person's (Saved to your case); one answered elsewhere is from their answers", t2Record.dates["sc-date-claim-served"]?.source === "confirmed" && t2Record.dates["sc-date-claim-issued"]?.source === "guided");
+
+  // Civil (review of Part 1.2): the defence day the person saved on the civil step page stays under that question, marked
+  // saved, never moved to the Small Claims twin; and a twin from the guided answers is not listed a second time.
+  const civil = readCaseRecord({ position: { dateAnswers: { "case-date-own-defence-delivered": "2026-12-02" } } }, "civil");
+  check("civil: a saved defence day stays under the civil question, saved, listed once", civil.dates["case-date-own-defence-delivered"]?.value === "2026-12-02" && civil.dates["case-date-own-defence-delivered"].source === "confirmed" && !("sc-date-defence-filed" in civil.dates), JSON.stringify(civil.dates));
+  const guidedTwin = readCaseRecord({ ...t2, intakeAnswers: [{ questionId: "case-date-own-defence-delivered", answerText: "December 2, 2026" }] }, "small-claims");
+  check("a twin from the guided answers holding the same day is not listed again", sameMomentAs("sc-date-defence-filed").filter((id) => id in guidedTwin.dates).length === 1, JSON.stringify(Object.keys(guidedTwin.dates)));
+  check("twins holding different days are both kept (two moments, never one dropped)", Object.keys(oneMoment({ "sc-date-defence-filed": "2026-12-02", "case-date-own-defence-delivered": "2026-12-09" }, "small-claims")).length === 2);
 }
 
 // ---- Forms suggestions -------------------------------------------------------
