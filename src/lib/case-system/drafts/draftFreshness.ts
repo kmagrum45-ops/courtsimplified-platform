@@ -15,10 +15,12 @@
 import { type CaseFile, type SlotFact } from "../caseFile/caseFile";
 import { otherPartyOf } from "../caseFile/otherParty";
 import { heldWordsOf } from "../caseFile/caseFileOfMaster";
+import { factLabel } from "../copy/factLabels";
 
 /** The case's facts in words, as a draft records them when it is made. */
 export type MadeFrom = Partial<Record<SlotFact, string>>;
-export type DraftChange = { fact: SlotFact; then: string; now: string };
+/** A fact changed since the draft was made, with its line's name for the person's side (copy/factLabels.ts factLabel). */
+export type DraftChange = { fact: SlotFact; label: string; then: string; now: string };
 
 /** A short fingerprint of the story (FNV-1a): a changed story is noticed without the story's words being copied again. */
 function fingerprint(text: string): string {
@@ -67,7 +69,7 @@ export function draftChanges(madeFrom: MadeFrom | undefined, file: CaseFile): Dr
     const then = madeFrom[fact];
     if (then === undefined) continue;
     const now = wordsOf(file, fact);
-    if (now !== then) changes.push({ fact, then: fact === "story" ? "" : then, now: fact === "story" ? "" : now });
+    if (now !== then) changes.push({ fact, label: factLabel(fact, file), then: fact === "story" ? "" : then, now: fact === "story" ? "" : now });
   }
   return changes;
 }

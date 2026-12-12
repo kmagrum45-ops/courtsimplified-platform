@@ -16,7 +16,8 @@ import { withFullStop } from "../builder/_components/GuidedFormChat";
 import { dateAnswerCheck, formatForCourt, isDateQuestion } from "../../src/lib/case-system/dates";
 import { CASE_FILE_SECTION, caseFileOf, claimKindOf, withAnsweredInReview, slotsOfQuestion, slotText, SLOT_FACTS, type CaseFile, type Slot, type SlotFact } from "../../src/lib/case-system/caseFile/caseFile";
 import { otherPartyOf } from "../../src/lib/case-system/caseFile/otherParty";
-import ChangeAnswer, { changeChoices, FACT_LABEL } from "./ChangeAnswer";
+import ChangeAnswer, { changeChoices } from "./ChangeAnswer";
+import { factLabel } from "../../src/lib/case-system/copy/factLabels";
 import NotAnsweredYet from "./NotAnsweredYet";
 import { ADD_IT_LATER, CHANGE_LINK, NOT_FILLED_IN_YET } from "../../src/lib/case-system/copy/askCopy";
 import { inWords } from "../../src/lib/case-system/copy/rawKeys";
@@ -541,9 +542,9 @@ export default function IntakeReviewPanel() {
                 })()}
         </div>; })}
       </div>
-      {extraFacts.length > 0 && <div className="mt-4 grid gap-2 text-sm" data-testid="intake-held-facts">{extraFacts.map(fact => <div key={fact}>{heldLine(fact, caseFile[fact], `Review: ${FACT_LABEL[fact]}`, FACT_LABEL[fact])}</div>)}</div>}
+      {extraFacts.length > 0 && <div className="mt-4 grid gap-2 text-sm" data-testid="intake-held-facts">{extraFacts.map(fact => <div key={fact}>{heldLine(fact, caseFile[fact], `Review: ${factLabel(fact, caseFile)}`, factLabel(fact, caseFile))}</div>)}</div>}
       {/* Facts said "not sure" with no box and no question here: the quiet line, with "Add it" (site owner, 31 Oct). */}
-      {quietFacts.length > 0 && <div className="mt-4 grid gap-2 text-sm" data-testid="intake-not-answered-yet">{quietFacts.map(line => <NotAnsweredYet key={line.id} fact={line.facts[0]} court={court} name={FACT_LABEL[line.facts[0]]} startOpen={line.facts[0] === changeFact} />)}</div>}
+      {quietFacts.length > 0 && <div className="mt-4 grid gap-2 text-sm" data-testid="intake-not-answered-yet">{quietFacts.map(line => <NotAnsweredYet key={line.id} fact={line.facts[0]} court={court} name={factLabel(line.facts[0], caseFile)} startOpen={line.facts[0] === changeFact} />)}</div>}
       {phase === "reviewing" && hiddenStale.length > 0 && <fieldset className="mt-5" data-testid="intake-hidden-stale"><legend>Other answers given for an earlier version of your story</legend>{hiddenStale.map(key => <div key={key} className="my-3" data-testid="intake-hidden-stale-item" data-key={key}>
         <p className="font-semibold">{HIDDEN_ANSWER_NAMES[key] ?? HIDDEN_ANSWER_NAMES[key.split(".").slice(0, 2).join(".")] ?? "An earlier answer"}</p>
         <p className="whitespace-pre-line text-[#4d675f]">{shownAnswer(key)}</p>

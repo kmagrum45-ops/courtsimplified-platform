@@ -247,7 +247,7 @@ for (const item of CASES) {
   const strips = files.filter((file) => /replace\([^\n]*day not given yet/.test(codeOf(file)));
   check("12. no screen strips \"(day not given yet)\" from the case file's words (one wording on every page)", strips.length === 0, strips.join(", "));
   const panel = codeOf("app/builder/_components/StageAnswerPanel.tsx");
-  check("12. the step box's held line shows slotText's words whole, under its fact's label", /data-testid="stage-answer-date-rough" data-fact=\{roughFact\}>\{rough\}</.test(panel) && /FACT_LABEL\[roughFact/.test(panel));
+  check("12. the step box's held line shows slotText's words whole, under its fact's label", /data-testid="stage-answer-date-rough" data-fact=\{roughFact\}>\{rough\}</.test(panel) && /factLabel\(roughFact/.test(panel));
   check("12. the step box asks the exact day only where the page asks it, and not once it is declined", /const asks = asksExactDay && offerChoices\.choiceOf\(exactDayKey\(question\.id\)\) === null;/.test(panel) && /asks \? HELD_ROUGH_DATE : HELD_ROUGH_DATE_LINE/.test(panel));
   check("12. \"I don't know the day\" is kept under exactDayKey through the one offer handler", /offerChoices\.record\(\{ key: exactDayKey\(question\.id\), fact: null \}, "unsure"\)/.test(panel));
   const askers = files.filter((file) => file !== "app/builder/_components/StageAnswerPanel.tsx" && /\basksExactDay\b/.test(codeOf(file)));

@@ -47,7 +47,6 @@ import type { StoredCaseData } from "../../../builder/_components/builderTypes";
 import { caseRouteWrite } from "../../../builder/_components/positionSave";
 import { authHeaders, formatDate, useCaseHome } from "../../_components/CaseHomeContext";
 import { WorkingButton } from "@/app/_components/Working";
-import { FACT_LABEL } from "@/app/_components/ChangeAnswer";
 import { draftChanges, draftToShow, madeFromOf, type DraftChange } from "@/src/lib/case-system/drafts/draftFreshness";
 
 type SaveState = "idle" | "saving" | "saved" | "failed";
@@ -460,7 +459,7 @@ function DraftOutOfDate({ changes, compact = false, onUpdate }: { changes: Draft
       <ul className="mt-2 list-disc pl-5">
         {changes.map((change) => (
           <li key={change.fact} data-testid="draft-out-of-date-fact" data-fact={change.fact}>
-            {FACT_LABEL[change.fact] ?? change.fact}: {change.fact === "story" ? "changed" : change.now ? <>now &ldquo;{change.now}&rdquo;</> : "now removed or not known"}
+            {change.label}: {change.fact === "story" ? "changed" : change.now ? <>now &ldquo;{change.now}&rdquo;</> : "now removed or not known"}
             {change.then ? <>; this draft was made with &ldquo;{change.then}&rdquo;</> : null}
           </li>
         ))}

@@ -19,7 +19,8 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFlowRecord } from "./useFlowRecord";
-import ChangeAnswer, { FACT_LABEL } from "../../_components/ChangeAnswer";
+import ChangeAnswer from "../../_components/ChangeAnswer";
+import { factLabel } from "../../../src/lib/case-system/copy/factLabels";
 import FilledForm7A from "../../_components/FilledForm7A";
 import FilledForm from "../../_components/FilledForm";
 import OtherPartySuggestion, { useOtherPartySuggestion } from "../../_components/OtherPartySuggestion";
@@ -180,7 +181,7 @@ export function WhatWeHave() {
         })() : null}
         {togetherBySentence(lines, (line) => ("notKnown" in line && line.notKnown ? `not-known:${line.fact}` : line.words)).map((group) => { const line = group[0]; return (
           <div key={line.fact} data-testid="flow-review-line" data-fact={group.map((each) => each.fact).join(" ")} data-claim={group.some((each) => each.fact === "amount") ? "own" : undefined} className="rounded-xl border border-[#e3ede8] p-3">
-            <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{group.map((each) => (each.kind === "slot" ? FACT_LABEL[each.fact] : each.label)).join(LABELS_TOGETHER)}</dt>
+            <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{group.map((each) => (each.kind === "slot" ? factLabel(each.fact, record) : each.label)).join(LABELS_TOGETHER)}</dt>
             <dd className="text-[#16302b]"><span {...(line.kind === "slot" && line.fact === "side" ? { "data-fact": "side" } : line.kind === "slot" && dateSlotOf(line.fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(line.fact) } : {})}>{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : line.words}</span>{(() => {
               const mark = group.find((each) => each.pending)?.pending;
               const heldId = heldAnswerIdOf(record, group.find((each) => each.pending));

@@ -97,7 +97,8 @@ for (const [screen, marks] of SCREENS) {
   check(`${screen} reads the owner (otherPartyOf)`, text.includes("otherPartyOf("));
   if (marks) check(`${screen} marks the other party it renders with data-fact`, /data-fact=(?:"otherParty"|\{label === "Parties recorded" \? "otherParty")/.test(text) || (screen.endsWith("CaseFilePanel.tsx") && text.includes("data-fact={group.join")));
 }
-check("the Change dialog's label and the review's label are the owner's", read("app/_components/ChangeAnswer.tsx").includes("otherParty: OTHER_PARTY_LABEL") && read("src/lib/case-system/intakeReview.ts").includes("otherParty: OTHER_PARTY_LABEL"));
+// The case file's line names live in copy/factLabels.ts (Part 1.7), the table the Change dialog reads through factLabel.
+check("the Change dialog's label and the review's label are the owner's", read("src/lib/case-system/copy/factLabels.ts").includes("otherParty: OTHER_PARTY_LABEL") && read("app/_components/ChangeAnswer.tsx").includes("factLabel(fact,") && read("src/lib/case-system/intakeReview.ts").includes("otherParty: OTHER_PARTY_LABEL"));
 
 function otherPartyForAiNoName(): boolean {
   const out = otherPartyForAi(file(list, true, slot("answered", "Circle K Convenience Stores Ltd.")) as never);

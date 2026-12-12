@@ -45,7 +45,8 @@ import {
   ANSWER_SAVED, REVIEW_CHANGE, ANSWER_UNSURE_SAVED, ANSWER_UNSURE_SAVED_CHOICE, CASE_QUESTIONS_HEADING, CASE_QUESTIONS_INTRO, DATE_BOX_EXAMPLE, FLOW_YES_NO, KINDS_SHOW_ALL,
   FLOW_ANSWER_LABELS, OWN_CLAIM_QUESTION, SAVE_FAILED, SHOW_MY_CASE, SHOW_MY_CASE_WAITS, SHOW_MY_CASE_WORKING, USE_STORY_WORDS,
 } from "../../../src/lib/case-system/copy/flowCopy";
-import { FACT_LABEL } from "../../_components/ChangeAnswer";
+import { factLabel } from "../../../src/lib/case-system/copy/factLabels";
+import { SLOT_FACTS, type SlotFact } from "../../../src/lib/case-system/caseFile/slotFacts";
 import { factsOfQuestion } from "../../../src/lib/case-system/caseFile/factsOfQuestion";
 
 const objectOf = (value: unknown): Record<string, string> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, string>) : {});
@@ -182,7 +183,7 @@ export function CaseQuestions() {
   const shortLabel = (item: { id: string; label: string }) => {
     if (item.id === "situation") return SITUATION_LABEL;
     const fact = factsOfQuestion(item.id)[0];
-    return (fact && ((FACT_LABEL as Record<string, string>)[fact] ?? FLOW_ANSWER_LABELS[fact])) ?? FLOW_ANSWER_LABELS[item.id] ?? item.label;
+    return (fact && (((SLOT_FACTS as readonly string[]).includes(fact) ? factLabel(fact as SlotFact, record) : undefined) ?? FLOW_ANSWER_LABELS[fact])) ?? FLOW_ANSWER_LABELS[item.id] ?? item.label;
   };
   const waits = [...(situationOpen ? [{ id: "situation", label: SITUATION_LABEL }] : []), ...essentials, ...ownClaimOpen].filter((item) => !(item.id in drafts)).map((item) => ({ ...item, label: shortLabel(item) }));
 
