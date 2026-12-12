@@ -71,6 +71,9 @@ Changed:
   `scripts/verification/verifyNotSureNeverAsked.ts` 7 and 9 (the stage card and the step page get the person's own record:
   `caseFileOf(` or the case page's `ownFile` built by `caseFileOfMaster`), `scripts/verification/verifyChrome545Round.ts` B7
   (the Case file page reads a saved-case builder).
+- `tests/browser/acceptance/small-claims-journeys.spec.ts` — the live run opened the Case file page but checked only its
+  deadlines; two rules added there for every story: (P) the saved story is shown (never "Not recorded."), and (P) every amount
+  the case page shows is on the Case file page.
 - `scripts/verification/verifyOneCaseRecord.ts` (new, `test:one-case-record`, in CI), `package.json`,
   `.github/workflows/courtsimplified-ci.yml`, `SITE_MAP.md`, `docs/VERIFICATION_SUITES.md`.
 
