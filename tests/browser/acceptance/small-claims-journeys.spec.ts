@@ -33,7 +33,7 @@ import { autoAnswerSituation, HOME_NOTICE_BY_SPEC, startAnswersOf } from "../har
 import { recordInitialUnknowns, tickIfAsked } from "../harness/intakeReview";
 import { chooseOffers } from "../harness/offers";
 import { factsAskedTwice, factsOfAsk, recordAsks } from "../harness/askOnce";
-import { deadlineProblems, type DeadlineMarks, answerKey, answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, NOT_SURE, offeredValue, carriedFromCaseProblems, OWN_TEST_DETAILS, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
+import { deadlineProblems, type DeadlineMarks, answerKey, answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, kindShownAs, NOT_SURE, offeredValue, carriedFromCaseProblems, OWN_TEST_DETAILS, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
 
 /** Phone size (owner, 2 Dec 2026, item 5: "Run every story at a phone screen size as well as desktop"): LIVE_VIEWPORT=phone. */
 const PHONE = process.env.LIVE_VIEWPORT === "phone";
@@ -428,7 +428,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
           const offered = await page.getByTestId("flow-kinds-show-all").isVisible().catch(() => false);
           const box = page.getByTestId(`flow-answer-${field}`);
           const pick = offered ? await box.locator("option").evaluateAll((options) => (options as HTMLOptionElement[]).map((option) => ({ value: option.value, name: (option.textContent ?? "").trim() })).find((option) => option.value)).catch(() => undefined) : undefined;
-          if (pick) { await box.selectOption(pick.value); run.given.push({ what: "Kind of claim", value: pick.name, where: "choice", facts }); give(field, "the kind"); }
+          if (pick) { await box.selectOption(pick.value); run.given.push({ what: "Kind of claim", value: pick.name, where: "choice", facts, shownAs: kindShownAs(pick.value) }); give(field, "the kind"); }
           else await unsureButton();
         } else {
           const box = page.getByTestId(`flow-answer-${field}`);
@@ -442,7 +442,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
             if (!value && (await page.getByTestId("flow-kinds-show-all").isVisible().catch(() => false))) { await page.getByTestId("flow-kinds-show-all").click(); value = await find(); }
             if (!value) throw new Error(`the kind "${wanted}" is not in the list`);
             await box.selectOption(value);
-            run.given.push({ what: "Kind of claim", value: wanted, where: "typed", facts });
+            run.given.push({ what: "Kind of claim", value: wanted, where: "typed", facts, shownAs: kindShownAs(value) });
           }
           give(field, "the kind");
         }

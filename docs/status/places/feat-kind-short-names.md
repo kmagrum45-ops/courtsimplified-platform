@@ -83,6 +83,12 @@ tenant" or "... landlord" with its quote, which must say "tenant" or "landlord")
 Forms: no form box holds the kind's name (grep of `src/lib/case-system/forms`, `src/lib/forms`, `app/forms` for
 `claimKindOf`, `caseFileKindWords`: only `applicabilitySuggestions.ts`, which reads the kind's id).
 
+The live check (`tests/browser/acceptance/rules.ts`, rule (i) kept and every answer on its line): a chosen kind passes when
+the screen shows its library name or one of its approved part or neutral names (`kindShownAs`, read from copy/kindNames.ts,
+never a copy). Run 48926781548 failed stories 9, 19, 20 and 21 only because the case page showed the approved part ("A
+contractor left work unfinished") where the check wanted the library name. test:acceptance-rules checks that a name not
+the kind's own still fails.
+
 ## Owner
 
 `src/lib/case-system/caseFile/kindShown.ts` `kindShownName(file, kindId)`: the side's kind (roleView `kindForSide`), then

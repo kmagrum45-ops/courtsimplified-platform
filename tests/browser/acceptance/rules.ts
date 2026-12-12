@@ -8,6 +8,7 @@ import path from "node:path";
 import { FORM_MAPS } from "../../../src/lib/case-system/forms/maps";
 import { STEP_PRACTICAL } from "../../../src/lib/content-library/nextStepPractical";
 import { RESULTS_HEADINGS, RESULTS_NO_KIND } from "../../../src/lib/case-system/copy/flowCopy";
+import { KIND_NEUTRAL_NAMES, KIND_PARTS } from "../../../src/lib/case-system/copy/kindNames";
 export type Journey = { id: string; name: string; city: string; start: string; story: string; stated: Record<string, string>; neverShown: string[]; notStillToAdd?: string[];
   /** For the person being sued: the amount claimed against them, as the story writes it ("2,000"). Rule (x). */ claimedAgainst?: string; answers?: { outcome?: string; ownDetails?: boolean; kind?: string } };
 export const DOC = "docs/acceptance/small-claims-journeys.md";
@@ -431,7 +432,15 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
 
 /** Rule (i): an answer the person gave, and where it was given. `facts`: the facts the question asked (its data-facts), so
  *  the answer is looked for on the line that holds that fact. "unsure": "I don't know yet" (typed, or the button). */
-export type Given = { what: string; value: string; where: "chat-yes" | "checklist-have" | "checklist-not" | "typed" | "own" | "unsure" | "choice"; facts?: string[] };
+export type Given = { what: string; value: string; where: "chat-yes" | "checklist-have" | "checklist-not" | "typed" | "own" | "unsure" | "choice"; facts?: string[]; shownAs?: string[] };
+/**
+ * The other words a screen may show for a chosen kind of claim: a combined kind is shown by the approved name of the part
+ * the story names, or its approved neutral name (site owner, 10 Dec 2026, round 3.5; copy/kindNames.ts). Rule (i) passes
+ * when the screen shows the library name or one of these, so the check reads the approved list, never a copy of it.
+ */
+export const kindShownAs = (kindId: string): string[] => [...(KIND_PARTS[kindId]?.parts ?? []), ...(KIND_NEUTRAL_NAMES[kindId] ? [KIND_NEUTRAL_NAMES[kindId]] : [])];
+/** Whether `text` shows the answer, in its own words or in words the site may show for it (`shownAs`). */
+const showsAnswer = (text: string, answer: Given) => [answer.value, ...(answer.shownAs ?? [])].some((value) => shows(text, value));
 /** A line of the review or the case page, with the facts it holds (its data-fact). */
 export type FactLine = { fact: string; text: string };
 const NOT_KNOWN = /\b(?:not known|not sure|don'?t know|do not know|unknown)\b/i;
@@ -452,7 +461,7 @@ export function answersShownProblems(given: Given[], lines: FactLine[], review =
       if (review && !/\bChange\b/.test(text)) return [`"${answer.what}" shows as not known with no Change link`];
       return [];
     }
-    return shows(text, answer.value) ? [] : [`"${answer.what}" (${answer.value.slice(0, 60)}) is not on its line: "${held.slice(0, 80) || "(blank)"}"`];
+    return showsAnswer(text, answer) ? [] : [`"${answer.what}" (${answer.value.slice(0, 60)}) is not on its line: "${held.slice(0, 80) || "(blank)"}"`];
   });
 }
 
@@ -495,7 +504,7 @@ export const shows = (text: string, value: string) => norm(text).includes(norm(v
 /** Rule (i) on one screen: every answer given before it is still shown there. */
 export function keptProblems(given: Given[], text: string): string[] {
   // A button's own words are never an answer the person gave (a script defect, 27 Nov: "No, that's not right").
-  return given.filter((answer) => answer.value && !BUTTON_ONLY.test(answer.value.trim()) && !shows(text, answer.value)).map((answer) => `"${answer.what}" (${answer.value.slice(0, 60)}) is not shown`);
+  return given.filter((answer) => answer.value && !BUTTON_ONLY.test(answer.value.trim()) && !showsAnswer(text, answer)).map((answer) => `"${answer.what}" (${answer.value.slice(0, 60)}) is not shown`);
 }
 /** The value a "from your story" row offers: the words after its label, without the buttons. */
 export function offeredValue(row: string): { what: string; value: string } {
