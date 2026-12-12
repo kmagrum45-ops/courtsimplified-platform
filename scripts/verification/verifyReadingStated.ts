@@ -39,6 +39,7 @@
  * Run: npm run test:reading-stated
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
+import { servedDateAt } from "../../src/lib/case-system/servedWords";
 import { checkedStated, HELD_SENTENCE_WORDS, heldValueOf, kindShownBy, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue } from "../../src/lib/case-system/caseFile/readingStated";
 import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
@@ -96,8 +97,14 @@ check("3. a date the reading works out from the story is kept (\"the day before\
 check("3. words that are not a date are never a date (\"after two weeks\")", why(STORY, { fact: "whenHappened", value: "after two weeks", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "value not in the quote");
 check("3. a date the quote writes is kept", why(STORY, { fact: "whenHappened", value: "2026-03-03", quote: "On March 3, 2026 my neighbour borrowed $4,000" }) === "kept");
 // One date per date fact (full run 48392844788, story 1: "March 2026; refund demand sent on 2026-04-20" asked the day again).
+const T2_STORY_FOR_3 = "I was handed a plaintiff's claim in person on November 13 2026. Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September. Now I got a notice of settlement conference for February 9 2027 at 1:30.";
 const KITCHEN = "In March 2026 I paid them a $12,500 deposit by e-transfer. On April 20, 2026 I sent them a demand letter by email.";
-check("3. two dates in one date fact are never kept as its value", why(KITCHEN, { fact: "whenHappened", value: "March 2026; refund demand sent on 2026-04-20", quote: "In March 2026 I paid them a $12,500 deposit by e-transfer." }) !== "kept");
+// The first clause is the date and the rest is never held (T2 in full run 48968216805: "July 2026; alleged cracking by
+// September 2026" was refused whole, and T2's When it happened was asked though the story says it).
+const keptValue = (story: string, entry: Record<string, unknown>) => checkedStated([entry], story).kept[0]?.value ?? null;
+check("3. two dates in one date fact are never kept as its value: only the first clause's date is held", keptValue(KITCHEN, { fact: "whenHappened", value: "March 2026; refund demand sent on 2026-04-20", quote: "In March 2026 I paid them a $12,500 deposit by e-transfer." }) === "March 2026");
+check("3. T2: the reading's \"July 2026; alleged cracking by September 2026\" holds July 2026 alone", keptValue(T2_STORY_FOR_3, { fact: "whenHappened", value: "July 2026; alleged cracking by September 2026", quote: "Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September." }) === "July 2026");
+check("3. a first clause that is no date the story supports is still refused", why(KITCHEN, { fact: "whenHappened", value: "June 2026; demand sent", quote: "In March 2026 I paid them a $12,500 deposit by e-transfer." }) !== "kept");
 check("3. the month alone is kept", why(KITCHEN, { fact: "whenHappened", value: "March 2026", quote: "In March 2026 I paid them a $12,500 deposit by e-transfer." }) === "kept");
 check("3. a yes/no fact answered with other words is rejected", why(STORY, { fact: "defenceFiled", value: "probably not", quote: "He has not paid anything." }) === "value not in the quote");
 // Main's rule, kept in B0 part 1 (the owner's answer 2, the model's wording with the story's sentence as its source, lands
@@ -106,6 +113,55 @@ check("3. words in the reading's own understanding are kept when their quote is 
 check("3. an amount the story's figures do not give is rejected (an invented figure)", why(STORY, { fact: "amount", value: "$9,999", quote: "my neighbour borrowed $4,000 from me" }) === "value not in the quote");
 check("3. words whose quote is not in the story are rejected", why(STORY, { fact: "evidence", value: "the messages", quote: "I emailed him twice and I have the messages." }) === "quote not in the story");
 check("3. words the quote holds are kept", why(STORY, { fact: "evidence", value: "the messages", quote: "I texted him twice and I have the messages." }) === "kept");
+// When it happened is the events the claim is about, never the day served (round of 10 Dec 2026, Part 1.5): T2's run held
+// "I was handed a plaintiff's claim in person on November 13 2026." as When it happened. The patio's month is written "in
+// July" with no year: the reading's year is kept only when the story writes that year and the month is not after the
+// latest month the story dates (nor today): "July 2026" is kept (the owner: "patio built July 2026"), "July 2027" never.
+const T2_STORY = "I run a small landscaping business, Ruiz Landscaping, it's just me. I was handed a plaintiff's claim in person on November 13 2026. Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September. I filed my defence on December 2. Now I got a notice of settlement conference for February 9 2027 at 1:30.";
+const PATIO = "the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September";
+check("1.5 T2: a When it happened that quotes the sentence about being served is rejected", why(T2_STORY, { fact: "whenHappened", value: "2026-11-13", quote: "I was handed a plaintiff's claim in person on November 13 2026." }) === "the day served is its own fact");
+check("1.5 T2: the same with a phone's curly apostrophe", why(T2_STORY.replace("plaintiff's", "plaintiff’s"), { fact: "whenHappened", value: "2026-11-13", quote: "I was handed a plaintiff’s claim in person on November 13 2026." }) === "the day served is its own fact");
+check("1.5 T2: the patio's month is read with the year the story's dates give it (July 2026)", why(T2_STORY, { fact: "whenHappened", value: "July 2026", quote: PATIO }) === "kept");
+check("1.5 T2: never a year after the story's latest date (July 2027) or one the story never writes (July 2025)", ["July 2027", "July 2025"].every((value) => why(T2_STORY, { fact: "whenHappened", value, quote: PATIO }) !== "kept"));
+const CANOE = "I paid $950 by credit card on Jan 8 2026 to Test Northern Gear Inc. They stopped answering my emails after Feb 1 and the tracking number does not work.";
+check("1.5 a bare month after the story's latest dated month is asked, not given a year (\"after Feb 1\" beside Jan 8 2026)", why(CANOE, { fact: "whenHappened", value: "February 2026", quote: "They stopped answering my emails after Feb 1" }) !== "kept");
+check("1.5 a bare month is never given a year the story does not write (September 2025)", why(T2_STORY, { fact: "whenHappened", value: "September 2025", quote: PATIO }) !== "kept");
+// Review of #762: a story told in order, the month before a date that comes before it, is of an earlier year the story
+// never writes (October 2025 here); neither year is guessed.
+const FENCE = "I built the fence at 4 Test Lane in October and she never paid. I sent a demand letter on January 15, 2026. I filed my claim on March 2, 2026 and the settlement conference is November 3, 2026.";
+check("1.5 a bare month written before an earlier dated month is not given the later year (fence in October, letter January 15, 2026)", why(FENCE, { fact: "whenHappened", value: "October 2026", quote: "I built the fence at 4 Test Lane in October and she never paid." }) !== "kept");
+// Second review of #762: a later month written with no year ("In January", "On January 15"), and a flashback (a dated
+// letter written before "the fence I built in October"), leave the year open just the same.
+const SERVED_FIRST = "I was served on November 20 2026. I built the fence for him in October. In January I sent a demand letter. Trial is set for March 3 2027.";
+check("1.5 a bare month with an earlier month named without a year (October, then In January) is asked", why(SERVED_FIRST, { fact: "whenHappened", value: "October 2026", quote: "I built the fence for him in October." }) !== "kept");
+check("1.5 the same with a day and month and no year (On January 15)", why(SERVED_FIRST.replace("In January", "On January 15"), { fact: "whenHappened", value: "October 2026", quote: "I built the fence for him in October." }) !== "kept");
+check("1.5 a flashback is asked: a dated letter before \"the fence I built for him in October\"", why("On January 15 2026 I sent a demand letter about the fence I built for him in October. The hearing is March 3 2027.", { fact: "whenHappened", value: "October 2026", quote: "I sent a demand letter about the fence I built for him in October." }) !== "kept");
+// Third review of #762: the search for an earlier month reads loosely (a month before a name, after "around" or
+// "during", with a possessive), and words that say the year turned leave it open too; "it may have cracked" is no May.
+const earlierMonthShapes = ["In January Grace sent me a demand letter.", "In Jan Grace sent a letter.", "In May Grace sent me a demand letter.", "Around March he sent me a demand letter.", "During May he sent me a demand letter.", "In January's cold the posts heaved."];
+check("1.5 an earlier month the strict reader would skip still leaves the year open (\"In January Grace sent\", \"Around March\", \"During May\")", earlierMonthShapes.every((sentence) => why(`I was served on November 20 2026. I built the fence for him in October. ${sentence} The hearing is March 3 2027.`, { fact: "whenHappened", value: "October 2026", quote: "I built the fence for him in October." }) !== "kept"));
+check("1.5 words that say the year turned leave it open (\"last year in October\", \"a year later\")", ["I built the fence for him last year in October.", "I built the fence for him in October. It fell a year later in November."].every((sentence) => why(`I was served on November 20 2026. ${sentence} The hearing is March 3 2027.`, { fact: "whenHappened", value: "October 2026", quote: sentence.split(". ")[0].replace(/\.?$/, ".") }) !== "kept"));
+// Fourth review of #762: "That May" is a month, not the verb; a later time of year no month word gives, and "a few years".
+check("1.5 the year is left open by \"That May\", a season, Christmas, New Year, \"1/15\" and \"a few years later\"", ["That May he sent me a demand letter.", "In the spring the posts heaved.", "At Christmas he sent me a demand letter.", "After New Year's he sent me a demand letter.", "On 1/15 he sent me a demand letter.", "A few years later the posts heaved."].every((sentence) => why(`I was served on November 20 2026. I built the fence for him in October. ${sentence} The hearing is March 3 2027.`, { fact: "whenHappened", value: "October 2026", quote: "I built the fence for him in October." }) !== "kept"));
+// The live T2 story in full (docs/acceptance/small-claims-journeys.md), with each wording the reading has given in full runs:
+// "July 2026" (48970274544), "July 2026; alleged cracking by September 2026" (48968216805), "July–September 2026"
+// (48974019370). Each holds July 2026.
+const T2_FULL = "I run a small landscaping business, Ruiz Landscaping, it's just me. I was handed a plaintiff's claim in person on November 13 2026. Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September. I told her in writing not to skip the second gravel layer and she emailed me to confirm to skip it anyway. The gravel base and the concrete were done by my subcontractor Stoneline Concrete Ltd., who gave a two year warranty on their work. I filed my defence on December 2. Now I got a notice of settlement conference for February 9 2027 at 1:30. I think if anyone owes her it's Stoneline, not me. What do I do now?";
+const T2_QUOTE = "Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September.";
+check("1.5 the live T2 story holds July 2026 from each wording the reading has given (a month, a first clause, a range)", ["July 2026", "July 2026; alleged cracking by September 2026", "July–September 2026", "July to September 2026"].every((value) => keptValue(T2_FULL, { fact: "whenHappened", value, quote: T2_QUOTE }) === "July 2026"));
+check("1.5 a range that crosses a year is never read as its first month (\"November–February 2027\")", !["November 2026", "November 2027"].includes(String(keptValue(T2_FULL, { fact: "whenHappened", value: "November–February 2027", quote: T2_QUOTE }))));
+check("1.5 T2 with \"it may have cracked\" still keeps July 2026 (\"may\" the verb is no earlier month)", why(T2_STORY.replace("cracked by the end of September", "may have cracked by the end of September"), { fact: "whenHappened", value: "July 2026", quote: PATIO.replace("cracked by the end of September", "may have cracked by the end of September") }) === "kept");
+check("1.5 a bare month is never after today (the deck in February, a trial set in 2099)", why("The deck at 4 Test Lane was built in February and it rotted. The trial is set for March 3, 2099.", { fact: "whenHappened", value: "February 2099", quote: "The deck at 4 Test Lane was built in February and it rotted." }) !== "kept");
+check("1.5 the bare month is read for When it happened only: a claim's issue date or a completion date needs its year written", ["claimIssuedDate", "completionDate"].every((fact) => why(T2_STORY, { fact, value: "July 2026", quote: PATIO }) !== "kept"));
+check("1.5 the first-clause rule is for When it happened only: a completion date with a second date is refused whole", why("We signed on May 1, 2026; the work was to be done by August 2026.", { fact: "completionDate", value: "May 2026; work to be done by August 2026", quote: "We signed on May 1, 2026;" }) !== "kept");
+// Full run 48965862783 (#762's first try): the prompt's examples ("the money not paid") made the reading give a loan's due
+// day as When it happened (story 8: June 1 for a loan made March 3; 8b: April 30 for January). The reading's prompt names
+// only what the fact is not (the day served); these two keep the loan's own day through the check.
+check("1.5 story 8: the loan's day is kept", why("My neighbour Jordan Testfield borrowed $4,000 from me on March 3, 2026 and promised to pay it back by June 1, 2026.", { fact: "whenHappened", value: "2026-03-03", quote: "borrowed $4,000 from me on March 3, 2026" }) === "kept");
+check("1.5 the reading's prompt gives no examples that point at a due day (the money not paid)", !/money not paid/.test(READ_FACTS.whenHappened.means) && /never the day the person was served/.test(READ_FACTS.whenHappened.means));
+const servedAt = (text: string) => servedDateAt(text, text.indexOf("2026"));
+check("1.5 the served-words rule reads being handed, given or getting the papers", ["I was handed a plaintiff's claim in person on November 13 2026.", "I was handed court papers on May 5, 2026.", "A sheriff handed me papers on May 5, 2026.", "He gave me the claim on May 5, 2026.", "I was given the claim on May 5, 2026.", "I received the plaintiff's claim on May 5, 2026."].every(servedAt));
+check("1.5 the served-words rule never reads handing the papers in, or other things handed over", !["I handed the papers to the clerk on May 5, 2026.", "I handed in my defence on May 5, 2026.", "I handed the papers to the process server on May 5, 2026.", "She handed me a cheque on May 5, 2026."].some(servedAt));
 const twice = checkedStated([{ fact: "amount", value: "$4,000", quote: "my neighbour borrowed $4,000 from me" }, { fact: "amount", value: "$4,000", quote: "I want my $4,000 back." }], STORY);
 check("4. each fact is read once", twice.kept.length === 1 && twice.rejected[0]?.why === "fact already read", JSON.stringify(twice));
 
