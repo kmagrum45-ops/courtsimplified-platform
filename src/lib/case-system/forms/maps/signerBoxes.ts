@@ -38,12 +38,36 @@ export const sideTick = (startsTheCase: boolean, blankWhen?: (ctx: FormContext) 
   ...(blankWhen ? { blankWhen } : {}),
 });
 
+/**
+ * The "Married" tick of the Family forms' family history (Form 8 "Married on", 8A "Married", 17A, 17C and 17E "Married
+ * on date"): ticked when the person recorded they were married to the other party. One copy: Forms 8 and 8A kept their
+ * own until 12 Dec 2026.
+ */
+export const marriedTick: BoxEntry = {
+  kind: "fill", fact: "married (the person recorded they were married to the other party)",
+  read: (ctx) => ctx.file.married.state === "answered" && ctx.file.married.value === true,
+  missing: { what: "", addAt: "story" },
+};
+
 /** The person's own name. */
 export const ownNameBox = (blankWhen: (ctx: FormContext) => string | null = signerBlank): BoxEntry => ({
   kind: "fill", fact: "the person's own name (parties: you)",
   read: (ctx) => { const person = you(ctx); return person ? partyName(person) || null : null; },
   missing: { what: "your name", addAt: "parties" }, blankWhen,
 });
+
+/**
+ * The other side's full legal names, separated by "; " (Family 15 "Name(s) of responding party(ies)", Family 17 "TO
+ * (name of party or parties or lawyers)"). Only when every one of them is named; by hand while the side is not known.
+ * One copy: Form 15 kept its own until 12 Dec 2026.
+ */
+export const otherSideNamesBox: BoxEntry = {
+  kind: "fill",
+  fact: "the other side's full legal names (parties: the other side)",
+  read: (ctx) => (ctx.others.length && ctx.others.every((party) => partyName(party)) ? ctx.others.map(partyName).join("; ") : null),
+  missing: { what: "the other party's full legal name", addAt: "parties" },
+  blankWhen: partyBlank,
+};
 
 /** The person's street address and phone, on one line. Only a whole address: a city alone would read as the full address. */
 export const ownAddressPhoneBox: BoxEntry = {

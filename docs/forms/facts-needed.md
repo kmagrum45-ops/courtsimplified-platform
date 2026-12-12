@@ -523,6 +523,41 @@ blank in their boxes, as on Form 14 (`docs/SOURCING_NOTES.md`). They go in once 
 2026** with Form 14, after the filler fix (#755). Their address boxes print at a fixed 12 points in about 200 points, so
 a street address does not fit and is left to write by hand (the filler's own reason); no new fact is needed for that.
 
+## (o) Family Forms 17, 17A, 17C, 17E and 17F (mapped 12 Dec 2026)
+
+The maps (`src/lib/case-system/forms/maps/familyForm17.ts`, `familyForm17A.ts`, `familyForm17C.ts`,
+`familyForm17E.ts`, `familyForm17F.ts`) fill each side's one box and its lawyer (`familyPartyBlock`); Form 17's "TO"
+(the other side's names, `signerBoxes.ts` `otherSideNamesBox`, which Form 15 now uses too) and who asked for the
+conference (the shared side tick); the briefs' "Name of party filing this brief" (the person) and, on 17A and 17C,
+"Married on" (`signerBoxes.ts` `marriedTick`, which Forms 8 and 8A now use too); Form 17F's "My name is" and "I am the
+applicant / the respondent", as on Form 14C. The facts already listed are reused: `courtFileNumber` and `courtOffice`
+(top), the addresses (`parties`), `relationship.*`, `party.familyDetails` and `children[]` from (d), and
+`party.incomeThreeYears` from (n) (the briefs ask one year's income).
+
+| Fact | Type | Forms | Question (the form's own words) | Where | Not sure? |
+|---|---|---|---|---|---|
+| `conference.scheduled` | which conference (case, settlement, trial management), its date, time and place, how to take part (in court, by video or telephone, and the arrangements), the case management judge | 17 "A case conference / settlement conference / trial management conference will be held at (place of conference) at (time) on (date)", "You must participate at the time and date by"; 17A, 17C, 17E "Date of … conference"; 17F 3, "Date", "Time", "Name of case management judge" | "When and where is the conference, and how will you take part?" | The conference steps | Yes (blank: by hand) |
+| `conference.requestedBy` | the applicant, the respondent, the case management judge, or someone else | 17 "The conference has been arranged at the request of" | "Who asked for the conference?" | The conference steps | Yes (the person's own side is filled; the others by hand) |
+| `conference.issues` | the person's own words | 17 "to deal with the following issues"; 17A "Issues and important facts for this case conference"; 17C "Issues and facts for this settlement conference"; 17F 6, "Important issue to be resolved" (a to f) | "What issues should the conference deal with?" | The conference steps | Yes (blank: their own words) |
+| `issues.settled` | for each issue (decision-making responsibility, parenting time, contact, support, restraining order, the home, property, equalization, other): settled or not | 17A, 17C, 17E "Issues in this case that have been settled" / "have not yet been settled" | "Which issues have been settled, and which have not?" | The conference steps | Yes |
+| `conference.confirmation` | what the parties conferred about (or why not), what is going ahead (the issues, a consent order, an adjournment and why), the pages relied on, the time estimates, whether costs were discussed | 17F 2 to 9 | The form's own questions | The conference steps | Yes (blank: by hand) |
+| `brief.answers` | each yes-or-no question of the brief and its details (earlier orders or agreements, urgent issues, assessments, experts, disclosure, parties to add, procedural orders) | 17A, 17C, 17E | The form's own questions | The conference steps | Yes (blank: by hand) |
+| `settlement.offer` | whether the person makes an offer to settle all or some of the issues, and its details | 17C "offer to settle all issues", "offer to settle some of the issues" | "Are you making an offer to settle?" | The settlement conference step | Yes (blank: by hand if it applies) |
+| `trial.witnesses` | each witness: name, topic, time estimate | 17E "Name of witness", "Topic about which witness will testify", "Current time estimate for witness" (7 rows) | "Whom will you call as witnesses?" | The trial management step | Yes |
+| `trial.experts` | each expert: name, area of expertise, report and CV filed, qualifications admitted, time estimate | 17E (7 rows) | "Will you call an expert?" | The trial management step | Yes |
+| `trial.days` | days for the person's part and the other side's | 17E "Number of days - estimated trial time" | "How many days will the trial take?" | The trial management step | Yes |
+
+**Never filled by the site:** Form 17's place, time and date (arranged with the court office), its two sets of radio
+buttons (the kind of conference, how to take part; no map fills a radio), and the clerk's date and signature; every
+answer in the briefs and in Form 17F; the signatures and their dates.
+
+**Found while mapping:** Form 17 is signed by the clerk ("Signature of clerk of the court"), though r. 17 (4.1) has the
+party who asks for the case conference serve and file it; the map leaves both the signature and its date "For the court
+office". In the Superior Court of Justice, Form 17E is filed only in the cases r. 17 (13), para. 5 names; in others the
+parties file the trial scheduling endorsement form, an offer and an outline instead (r. 17 (13), para. 4). The step
+`family:both:trial-management-conference-scheduled` lists 17E for every court; that is for Lane A
+(`docs/status/lane-b.md`).
+
 ## Form 20D: one-line boxes flagged multi-line are refused at 8pt (found 11 Dec 2026)
 
 Not a fact to collect: a defect found while mapping Form 20D, for the owner of `src/lib/case-system/forms/textFit.ts`.

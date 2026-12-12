@@ -134,6 +134,11 @@ import { FAMILY_FORM_15 } from "../../src/lib/case-system/forms/maps/familyForm1
 import { FAMILY_FORM_14 } from "../../src/lib/case-system/forms/maps/familyForm14";
 import { FAMILY_FORM_15B } from "../../src/lib/case-system/forms/maps/familyForm15B";
 import { FAMILY_FORM_15C } from "../../src/lib/case-system/forms/maps/familyForm15C";
+import { FAMILY_FORM_17 } from "../../src/lib/case-system/forms/maps/familyForm17";
+import { FAMILY_FORM_17A } from "../../src/lib/case-system/forms/maps/familyForm17A";
+import { FAMILY_FORM_17C } from "../../src/lib/case-system/forms/maps/familyForm17C";
+import { FAMILY_FORM_17E } from "../../src/lib/case-system/forms/maps/familyForm17E";
+import { FAMILY_FORM_17F } from "../../src/lib/case-system/forms/maps/familyForm17F";
 import { fillForm, pdfValues, type BoxValue, type FormMapDefinition, type FormContext } from "../../src/lib/case-system/forms/formMap";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { fitValue } from "../../src/lib/case-system/forms/textFit";
@@ -533,6 +538,47 @@ const EXPECTED_F15C: Record<string, BoxValue> = {
   "respondent's lawyer name": "Lee Counsel",
 };
 
+// Family 17, 17A, 17C, 17E and 17F (Lane B, 12 Dec 2026). Form 17: the person applying asks for the case conference.
+// 17A, 17C and 17E: each party's brief, here the person answering (17A, 17E) and the person applying (17C). 17F: the
+// person applying confirms the conference. Each side's one box as on Form 14 (F14_SIDES).
+const F17_SIDES = {
+  "Applicant's full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.applicant,
+  "Respondent full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.respondent,
+  "Respondent lawyer’s name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.respondentLawyer,
+};
+const EXPECTED_F17: Record<string, BoxValue> = {
+  ...F17_SIDES,
+  "TO name of party or parties or lawyers": "Test Rae Other",
+  "the applicant": true,
+};
+const EXPECTED_F17A: Record<string, BoxValue> = {
+  "Applicant(s) — Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.respondent,
+  "Applicant(s) Lawyer’s name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.respondentLawyer,
+  "Respondent(s) — Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.applicant,
+  "Name of party filing this brief": "Test Person",
+  "Married on date": true,
+};
+const EXPECTED_F17C: Record<string, BoxValue> = {
+  "Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any) - Applicant(s)": F14_SIDES.applicant,
+  "Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any) - Respondent(s)": F14_SIDES.respondent,
+  "Respondent(s) Lawyer’s name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.respondentLawyer,
+  "Name of party filing this brief": "Test Person",
+  "Married on": true,
+};
+const EXPECTED_F17E: Record<string, BoxValue> = {
+  "Applicant(s) - Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.respondent,
+  "Applicant(s) Lawyer’s name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.respondentLawyer,
+  "Respondent(s) - Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.applicant,
+  "Name of party filing this brief": "Test Person",
+};
+const EXPECTED_F17F: Record<string, BoxValue> = {
+  "Applicant(s) - Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.applicant,
+  "Respondent(s) - Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.respondent,
+  "Respondent(s) Lawyer’s name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.respondentLawyer,
+  "Full legal name": "Test Person",
+  "I am the applicant": true,
+};
+
 const CASES: { map: FormMapDefinition; record: Checkpoint; expected: Record<string, BoxValue>; label: string }[] = [
   { map: FORM_9A, record: DEFENCE, expected: EXPECTED_9A, label: "Small Claims 9A, the person defending (two parties a side)" },
   { map: FORM_10A, record: OWN_CLAIM_VS_PLAINTIFF, expected: EXPECTED_10A, label: "Small Claims 10A, the same defendant making their own claim against the person who sued them" },
@@ -577,6 +623,11 @@ const CASES: { map: FormMapDefinition; record: Checkpoint; expected: Record<stri
   { map: FAMILY_FORM_14, record: FAMILY_APPLICANT, expected: EXPECTED_F14, label: "Family 14, the person applying brings a motion" },
   { map: FAMILY_FORM_15B, record: FAMILY_RESPONDENT, expected: EXPECTED_F15B, label: "Family 15B, the person answering responds to the motion to change" },
   { map: FAMILY_FORM_15C, record: FAMILY_APPLICANT, expected: EXPECTED_F15C, label: "Family 15C, the person applying asks for the change on consent" },
+  { map: FAMILY_FORM_17, record: FAMILY_APPLICANT, expected: EXPECTED_F17, label: "Family 17, the person applying asks for a case conference" },
+  { map: FAMILY_FORM_17A, record: FAMILY_RESPONDENT, expected: EXPECTED_F17A, label: "Family 17A, the person answering files their case conference brief" },
+  { map: FAMILY_FORM_17C, record: FAMILY_APPLICANT, expected: EXPECTED_F17C, label: "Family 17C, the person applying files their settlement conference brief" },
+  { map: FAMILY_FORM_17E, record: FAMILY_RESPONDENT, expected: EXPECTED_F17E, label: "Family 17E, the person answering files their trial management conference brief" },
+  { map: FAMILY_FORM_17F, record: FAMILY_APPLICANT, expected: EXPECTED_F17F, label: "Family 17F, the person applying confirms the conference" },
 ];
 
 let failed = 0;

@@ -48,8 +48,13 @@ import { FAMILY_FORM_15 } from "./familyForm15";
 import { FAMILY_FORM_14 } from "./familyForm14";
 import { FAMILY_FORM_15B } from "./familyForm15B";
 import { FAMILY_FORM_15C } from "./familyForm15C";
+import { FAMILY_FORM_17 } from "./familyForm17";
+import { FAMILY_FORM_17A } from "./familyForm17A";
+import { FAMILY_FORM_17C } from "./familyForm17C";
+import { FAMILY_FORM_17E } from "./familyForm17E";
+import { FAMILY_FORM_17F } from "./familyForm17F";
 
-export const FORM_MAPS: readonly FormMapDefinition[] = [FORM_7A, FORM_1A, FORM_9A, FORM_10A, FORM_8A, FORM_13A, FORM_15A, FORM_15B, FORM_9B, FORM_11A, FORM_11B, FORM_18A, FORM_14A, FORM_14B, FORM_14C, FORM_14D, FORM_1B, FORM_1C, FORM_11_2A, FORM_11_3A, FORM_20C, FORM_20D, FORM_20E, FORM_20P, FORM_20H, FORM_20I, FORM_20L, FORM_20M, FORM_20R, FAMILY_FORM_8, FAMILY_FORM_10, FAMILY_FORM_13, FAMILY_FORM_13_1, FAMILY_FORM_8A, FAMILY_FORM_10A, FAMILY_FORM_12, FAMILY_FORM_14A, FAMILY_FORM_14C, FAMILY_FORM_35_1, FAMILY_FORM_6, FAMILY_FORM_13A, FAMILY_FORM_15, FAMILY_FORM_14, FAMILY_FORM_15B, FAMILY_FORM_15C];
+export const FORM_MAPS: readonly FormMapDefinition[] = [FORM_7A, FORM_1A, FORM_9A, FORM_10A, FORM_8A, FORM_13A, FORM_15A, FORM_15B, FORM_9B, FORM_11A, FORM_11B, FORM_18A, FORM_14A, FORM_14B, FORM_14C, FORM_14D, FORM_1B, FORM_1C, FORM_11_2A, FORM_11_3A, FORM_20C, FORM_20D, FORM_20E, FORM_20P, FORM_20H, FORM_20I, FORM_20L, FORM_20M, FORM_20R, FAMILY_FORM_8, FAMILY_FORM_10, FAMILY_FORM_13, FAMILY_FORM_13_1, FAMILY_FORM_8A, FAMILY_FORM_10A, FAMILY_FORM_12, FAMILY_FORM_14A, FAMILY_FORM_14C, FAMILY_FORM_35_1, FAMILY_FORM_6, FAMILY_FORM_13A, FAMILY_FORM_15, FAMILY_FORM_14, FAMILY_FORM_15B, FAMILY_FORM_15C, FAMILY_FORM_17, FAMILY_FORM_17A, FAMILY_FORM_17C, FAMILY_FORM_17E, FAMILY_FORM_17F];
 
 /** Every box left blank because the case record does not hold its fact yet, by form: the request to the record's owners. */
 export function neededFacts(maps: readonly FormMapDefinition[] = FORM_MAPS): { form: string; box: string; fact: string }[] {
@@ -112,6 +117,11 @@ export const FILED_BY: Readonly<Record<string, "starts" | "responds" | "either" 
   "family/14": "either",
   "family/15B": "either",
   "family/15C": "either",
+  "family/17": "either",
+  "family/17A": "either",
+  "family/17C": "either",
+  "family/17E": "either",
+  "family/17F": "either",
 };
 
 /**

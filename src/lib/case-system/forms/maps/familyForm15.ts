@@ -27,11 +27,10 @@
  * Pure. States no law.
  */
 import type { FormContext, FormMapDefinition } from "../formMap";
-import { partyName } from "../../parties/parties";
 import { blank, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { familySideBoxes, municipalityAndProvince } from "../familyPartyBoxes";
-import { ownNameBox, partyBlank, you } from "./signerBoxes";
+import { otherSideNamesBox, ownNameBox, partyBlank, you } from "./signerBoxes";
 
 const COURT_OFFICE = "the Family court office the case is filed at (its name and address, as on the order or the application)";
 const FILE_NUMBER = "the court file number of the case";
@@ -257,13 +256,7 @@ export const FAMILY_FORM_15: FormMapDefinition = {
     ...each(COURT_BOXES, court),
     // ---- Page 1: who asks, and of whom
     "Name of requesting party": ownNameBox(partyBlank),
-    "Name(s) of responding party(ies)": {
-      kind: "fill",
-      fact: "the other side's full legal names (parties: the other side)",
-      read: (ctx) => (ctx.others.length && ctx.others.every((party) => partyName(party)) ? ctx.others.map(partyName).join("; ") : null),
-      missing: { what: "the other party's full legal name", addAt: "parties" },
-      blankWhen: partyBlank,
-    },
+    "Name(s) of responding party(ies)": otherSideNamesBox,
     ...each(ORDER_BOXES, blank(FORM_BOX_WHY.fillByHand, ORDER)),
     ...each(CLERK_BOXES, byClerk),
     ...each(ASSIGNEE_BOXES, blank(FORM_BOX_WHY.fillByHandIfItApplies, ASSIGNEE)),

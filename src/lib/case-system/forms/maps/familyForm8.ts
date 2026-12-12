@@ -17,6 +17,7 @@ import type { FormContext, FormMapDefinition } from "../formMap";
 import { familySideBoxes, municipalityAndProvince } from "../familyPartyBoxes";
 import { blank, each, needsWording } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
+import { marriedTick } from "./signerBoxes";
 
 const COURT_OFFICE = "the Family court office the application is filed at (its name and address)";
 const PERSONAL = "each party's age, birthdate, date they started living at their address, names before the marriage, gender and any previous divorce";
@@ -84,11 +85,7 @@ export const FAMILY_FORM_8: FormMapDefinition = {
       "Age - respondent", "Birthdate: (d, m, y) - respondent", "Date - start of residency - respondent", "First name on the day before the marriage date - respondent", "Last name on the day before the marriage date - respondent",
       "Male - respondent", "Female - respondent", "Another gender - respondent", "Gender information not available - respondent", "No - respondent", "Yes - respondent", "Place and date of previous divorce - respondent",
     ], personal),
-    "Married on": {
-      kind: "fill", fact: "married (the person recorded they were married to the other party)",
-      read: (ctx) => ctx.file.married.state === "answered" && ctx.file.married.value === true,
-      missing: { what: "", addAt: "story" },
-    },
+    "Married on": marriedTick,
     ...each(["Date - Married on", "Started living together on", "Date - Started living together", "Separated on", "Date - Separated on", "Never lived together", "Still living together"], dates),
     ...each([1, 2, 3, 4, 5, 6].flatMap((n) => [`Full legal name ${n}`, `Age ${n}`, `Birthdate: (d, m, y) ${n}`, `Resident in (municipality & province) ${n}`]), children),
     // The official PDF numbers the "Now Living With" boxes 1 to 5 and then 7 (no 6).

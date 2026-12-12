@@ -1,0 +1,21 @@
+family/17 filled from story w6. Closest: w6, the person starting, asking for a case conference once the answer is received. family:applicant:answer-received lists Form 17 (r. 17 (4.1): the party who asks for a case conference serves and files it).
+
+Boxes: 24; filled 3; blank or missing 21.
+
+Filled:
+- "TO name of party or parties or lawyers": "TEST Daniel Okafor"
+- "the applicant": true
+- "the respondent": false
+
+Blank, by reason:
+- The court file number is not held in the case record yet: copy it from the application. (1): "Court File Number"
+- The court office is not held in the case record yet: copy it from the application. (2): "Name of court", "Court office address"
+- Missing: the applicant's full legal name and address for service (added at: parties) (1): "Applicant's full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)"
+- Not given: the applicant's lawyer (1): "Applicant lawyer’s name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)"
+- Missing: the respondent's full legal name and address for service (added at: parties) (1): "Respondent full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)"
+- Not given: the respondent's lawyer (1): "Respondent lawyer’s name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)"
+- Fill in by hand if it applies. (6): "Name & address of Children’s Lawyer’s agent (street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)) and name of person represented", "the case management judge", "Other specify", "other; specify", "location of video terminal or telephone", "name of person"
+- Radio buttons in the official PDF, which no map fills: tick by hand. (2): "Type of conference", "You must participate at the time and date by"
+- Fill in by hand. (3): "place of conference", "time", "date"
+- Write the issues in your own words. (1): "to deal with the following issues:"
+- For the court office. (2): "Date of signature", "Signature of clerk of the court"

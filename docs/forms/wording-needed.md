@@ -1208,3 +1208,147 @@ for your own use. Tick it by hand."; `fileNumberFromOrder` and `courtOfficeFromO
 application."). The court file number and court office reasons of Forms 6, 10, 10A, 12, 13A, 14A, 14C and 35.1 ("…
 copy it from the application.") moved to `FORM_BOX_WHY` unchanged (`fileNumberFromApplication`,
 `courtOfficeFromApplication`). Every other blank box reuses an existing reason.
+
+## 21. Family Forms 17, 17A, 17C, 17E and 17F: the library's descriptions (added 12 Dec 2026)
+
+**Status: DRAFT, waiting for the site owner's approval.** Nothing below is in the library yet. Counted as in section 15.
+The quotes come from rule 17, in `docs/sources/corpus/family-law-rules.txt` (consolidation from Sept. 18, 2026); the
+script that wrote this section stops on any quote not found there word for word. Each draft joins the rule's own words,
+with "it" for the form and "each party" for "every party" or "each party". No costs consequences.
+
+### Family 17, Conference Notice: complete as it stands; details add the briefs' times
+
+- **Current:** "A case conference notice, which a party who asks for a case conference serves and files."
+- **Summary (draft, 16 words):** "A case conference notice, which a party who asks for a case conference serves and files."
+- **Details (draft, 75 words):** "A case conference notice, which a party who asks for a case conference serves and files. The party requesting the
+  conference (or, if the conference is not requested by a party, the applicant or party making the motion) serves and
+  files a case conference brief (Form 17A or 17B) not later than six days before the date scheduled for the conference,
+  and the other party does so not later than four days before that date."
+- **Sources:**
+- r. 17 (4.1): "A party who asks for a case conference shall serve and file a case conference notice (Form 17)."
+- r. 17 (13): "Each party shall, within the times required under subrule (13.1), serve and file the following documents
+    for the purposes of a conference: 1. For a case conference, a case conference brief (Form 17A or 17B). 2. For a
+    settlement conference, a settlement conference brief (Form 17C or 17D). 3. For a trial management conference held in
+    the Ontario Court of Justice, a trial management conference brief (Form 17E). 4. For a trial management conference held
+    in the Superior Court of Justice or the Family Court of the Superior Court of Justice, the following documents, subject
+    to paragraph 5: i. The trial scheduling endorsement form referred to in clause (8) (a.1), completed by the parties and
+    endorsed by the court, if it has not already been filed. ii. An offer to settle all outstanding claims in the case.
+    iii. An outline of the party’s opening statement. 5. For a trial management conference held in the Superior Court of
+    Justice or the Family Court of the Superior Court of Justice in relation to a case to which subrule (11) does not apply
+    by virtue of subrule (11.2), a trial management conference brief (Form 17E)."
+- r. 17 (13.1): "The party requesting the conference (or, if the conference is not requested by a party, the applicant
+    or party making the motion) shall serve and file the documents required to be filed for the conference under subrule
+    (13) not later than six days before the date scheduled for the conference and the other party shall do so not later
+    than four days before that date."
+
+### Family 17A, Case Conference Brief: incomplete (who files it; the times)
+
+- **Current:** "The general case conference brief used for a case conference."
+- **Summary (draft, 15 words):** "The general case conference brief that each party serves and files for a case conference."
+- **Details (draft, 67 words):** "The general case conference brief that each party serves and files for a case conference. The party requesting the
+  conference (or, if the conference is not requested by a party, the applicant or party making the motion) serves and
+  files it not later than six days before the date scheduled for the conference, and the other party does so not later
+  than four days before that date."
+- **Sources:**
+- r. 17 (13): "Each party shall, within the times required under subrule (13.1), serve and file the following documents
+    for the purposes of a conference: 1. For a case conference, a case conference brief (Form 17A or 17B). 2. For a
+    settlement conference, a settlement conference brief (Form 17C or 17D). 3. For a trial management conference held in
+    the Ontario Court of Justice, a trial management conference brief (Form 17E). 4. For a trial management conference held
+    in the Superior Court of Justice or the Family Court of the Superior Court of Justice, the following documents, subject
+    to paragraph 5: i. The trial scheduling endorsement form referred to in clause (8) (a.1), completed by the parties and
+    endorsed by the court, if it has not already been filed. ii. An offer to settle all outstanding claims in the case.
+    iii. An outline of the party’s opening statement. 5. For a trial management conference held in the Superior Court of
+    Justice or the Family Court of the Superior Court of Justice in relation to a case to which subrule (11) does not apply
+    by virtue of subrule (11.2), a trial management conference brief (Form 17E)."
+- r. 17 (13.1): "The party requesting the conference (or, if the conference is not requested by a party, the applicant
+    or party making the motion) shall serve and file the documents required to be filed for the conference under subrule
+    (13) not later than six days before the date scheduled for the conference and the other party shall do so not later
+    than four days before that date."
+
+### Family 17C, Settlement Conference Brief: incomplete (who files it; the times)
+
+- **Current:** "The general settlement conference brief used for a settlement conference."
+- **Summary (draft, 15 words):** "The general settlement conference brief that each party serves and files for a settlement conference."
+- **Details (draft, 67 words):** "The general settlement conference brief that each party serves and files for a settlement conference. The party
+  requesting the conference (or, if the conference is not requested by a party, the applicant or party making the motion)
+  serves and files it not later than six days before the date scheduled for the conference, and the other party does so
+  not later than four days before that date."
+- **Sources:**
+- r. 17 (13): "Each party shall, within the times required under subrule (13.1), serve and file the following documents
+    for the purposes of a conference: 1. For a case conference, a case conference brief (Form 17A or 17B). 2. For a
+    settlement conference, a settlement conference brief (Form 17C or 17D). 3. For a trial management conference held in
+    the Ontario Court of Justice, a trial management conference brief (Form 17E). 4. For a trial management conference held
+    in the Superior Court of Justice or the Family Court of the Superior Court of Justice, the following documents, subject
+    to paragraph 5: i. The trial scheduling endorsement form referred to in clause (8) (a.1), completed by the parties and
+    endorsed by the court, if it has not already been filed. ii. An offer to settle all outstanding claims in the case.
+    iii. An outline of the party’s opening statement. 5. For a trial management conference held in the Superior Court of
+    Justice or the Family Court of the Superior Court of Justice in relation to a case to which subrule (11) does not apply
+    by virtue of subrule (11.2), a trial management conference brief (Form 17E)."
+- r. 17 (13.1): "The party requesting the conference (or, if the conference is not requested by a party, the applicant
+    or party making the motion) shall serve and file the documents required to be filed for the conference under subrule
+    (13) not later than six days before the date scheduled for the conference and the other party shall do so not later
+    than four days before that date."
+
+### Family 17E, Trial Management Conference Brief: incomplete (the Superior Court cases; the times)
+
+- **Current:** "The brief used for a trial management conference held in the Ontario Court of Justice."
+- **Summary (draft, 23 words):** "The trial management conference brief that each party serves and files for a trial management conference held in the
+  Ontario Court of Justice."
+- **Details (draft, 141 words):** "The trial management conference brief that each party serves and files for a trial management conference held in the
+  Ontario Court of Justice. In the Superior Court of Justice or its Family Court, it is served and filed in a case to
+  which subrule 17 (11) does not apply by virtue of subrule 17 (11.2): a child protection case, a case to be scheduled
+  for an uncontested trial, or a case referred to in subrule 17 (12), unless an order requires the filing of the trial
+  scheduling endorsement form. The party requesting the conference (or, if the conference is not requested by a party,
+  the applicant or party making the motion) serves and files it not later than six days before the date scheduled for the
+  conference, and the other party does so not later than four days before that date."
+- **Sources:**
+- r. 17 (13): "Each party shall, within the times required under subrule (13.1), serve and file the following documents
+    for the purposes of a conference: 1. For a case conference, a case conference brief (Form 17A or 17B). 2. For a
+    settlement conference, a settlement conference brief (Form 17C or 17D). 3. For a trial management conference held in
+    the Ontario Court of Justice, a trial management conference brief (Form 17E). 4. For a trial management conference held
+    in the Superior Court of Justice or the Family Court of the Superior Court of Justice, the following documents, subject
+    to paragraph 5: i. The trial scheduling endorsement form referred to in clause (8) (a.1), completed by the parties and
+    endorsed by the court, if it has not already been filed. ii. An offer to settle all outstanding claims in the case.
+    iii. An outline of the party’s opening statement. 5. For a trial management conference held in the Superior Court of
+    Justice or the Family Court of the Superior Court of Justice in relation to a case to which subrule (11) does not apply
+    by virtue of subrule (11.2), a trial management conference brief (Form 17E)."
+- r. 17 (11.2): "Subrule (11) does not apply with respect to any of the following cases, unless an order under clause
+    (8) (a.1) requires the filing of the trial scheduling endorsement form in the case: 1. A child protection case. 2. A
+    case to be scheduled for an uncontested trial. 3. A case referred to in subrule (12)."
+- r. 17 (13.1): "The party requesting the conference (or, if the conference is not requested by a party, the applicant
+    or party making the motion) shall serve and file the documents required to be filed for the conference under subrule
+    (13) not later than six days before the date scheduled for the conference and the other party shall do so not later
+    than four days before that date."
+
+### Family 17F, Confirmation of Conference: incomplete (the deadline; how it is given; a conference not confirmed)
+
+- **Current:** "A confirmation of conference that a party gives to the clerk, after giving a copy to every other party (except in a
+  child protection case). If it is no longer correct, a corrected confirmation is given."
+- **Summary (draft, 36 words):** "A confirmation of conference that each party gives to the clerk not later than 2 p.m. three days before the conference
+  date, after giving a copy to every other party (except in a child protection case)."
+- **Details (draft, 107 words):** "A confirmation of conference that each party gives to the clerk not later than 2 p.m. three days before the conference
+  date, after giving a copy to every other party (except in a child protection case). It is delivered to the court
+  office, sent to the court office by email, or submitted through the Justice Services Online website or through the
+  Ontario Courts Public Portal, whichever is available. Unless the court orders otherwise, a conference is not held if
+  confirmation of the conference is not given to the clerk. A party who determines that the confirmation is no longer
+  correct gives a corrected confirmation, if possible immediately."
+- **Sources:**
+- r. 17 (14): "Each party shall, … (b) before giving the clerk confirmation of the conference in Form 17F under clause
+    (c), give a copy of the confirmation of conference to every other party using mail, fax, email or any other method,
+    except in a child protection case; and (c) not later than 2 p.m. three days before the conference date, give the clerk
+    the confirmation of conference (Form 17F) by, (i) delivering it to the court office, (ii) sending it to the court
+    office by email, or (iii) submitting it through the Justice Services Online website or through the Ontario Courts
+    Public Portal, whichever is available."
+- r. 17 (14.1): "Unless the court orders otherwise, a conference shall not be held if confirmation of the conference is
+    not given to the clerk in accordance with clause (14) (c)."
+- r. 17 (14.1.1): "If a party who has given a confirmation of conference determines at any time before the conference
+    is held that the confirmation is no longer correct, the party shall, if possible, immediately, (a) give a copy of the
+    corrected confirmation of conference in Form 17F to every other party"
+
+### The reasons beside the blank boxes of Family 14, 15B, 15C and 17 to 17F
+
+New words, in `FORM_BOX_WHY` (`src/lib/case-system/copy/formBoxCopy.ts`), plain product words that state no law: for
+14, 15B and 15C (#757) `fileNumberFromMotionToChange` and `courtOfficeFromMotionToChange` ("… copy it from the motion
+to change."), `radioByHand` "Radio buttons in the official PDF, which no map fills: tick by hand.", `signedByLawyer`
+"Signed and dated by the lawyer, if one acts.", `signedWitnessedByHand` "Signed, witnessed and dated by hand."; for 17
+to 17F `issuesInYourWords` "Write the issues in your own words.". Every other blank box reuses an existing reason.

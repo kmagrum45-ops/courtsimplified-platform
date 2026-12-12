@@ -1,0 +1,21 @@
+family/17F filled from story w6. Closest: w6, the person starting, confirming the case conference. family:both:case-conference-scheduled lists Form 17F (r. 17 (14) (c)).
+
+Boxes: 50; filled 3; blank or missing 47.
+
+Filled:
+- "Full legal name": "TEST Maya Chen"
+- "I am the applicant": true
+- "I am the respondent": false
+
+Blank, by reason:
+- The court file number is not held in the case record yet: copy it from the application. (2): "Court File Number, page 1", "Court File Number, page 2"
+- The court office is not held in the case record yet: copy it from the application. (2): "Name of court", "Court office address"
+- Missing: the applicant's full legal name and address for service (added at: parties) (1): "Applicant(s) - Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)"
+- Not given: the applicant's lawyer (1): "Applicant(s) Lawyer’s name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)"
+- Missing: the respondent's full legal name and address for service (added at: parties) (1): "Respondent(s) - Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)"
+- Not given: the respondent's lawyer (1): "Respondent(s) Lawyer’s name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)"
+- Fill in by hand if it applies. (5): "Name & address of Children’s Lawyer’s agent (street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)) and name of person represented", "I am the lawyer", "Name of lawyer's client", "I am (other)", "Other (Specify)"
+- Fill in by hand. (26): "disclosure issues", "a resolution of the outstanding issues (whether on a temporary or final basis", "material for the conference", "time estimates for the conference", "Reasons for not conferring with the opposing counsel or party", "case conference", "settlement conference", "trial management conference", "Date 1", "Time (00:00)", "Name of case management judge", "going ahead on the issues listed in paragraph 6 below", "going ahead for a consent order", "being adjourned on consent", "Date 2", "Event", "Reasons  for adjournment", "going ahead for a contested adjournment", "Date 3", "Name of person asking for adjournment", "Reasons for contested adjournment", "Pages/tabs", "Number of minutes - applicant", "Number of minutes - respondent", "Total number of minutes", "I confirm that the parties have discussed costs"
+- Write the issues in your own words. (6): "a) Important issue to be resolved", "b) Important issue to be resolved", "c) Important issue to be resolved", "d) Important issue to be resolved", "e) Important issue to be resolved", "f) Important issue to be resolved"
+- Written by hand on the day you sign. (1): "Date of signature"
+- Signed by hand. (1): "Lawyer’s or party’s signature"
