@@ -68,6 +68,11 @@ export const FORM_BOX_WHY = {
   signedWitnessedByHand: "Signed, witnessed and dated by hand.",
   // Family Forms 17 to 17F (Lane B, 12 Dec 2026).
   issuesInYourWords: "Write the issues in your own words.",
+  // Family Forms 13B, 22A, 23 and 23C (Lane B, 12 Dec 2026).
+  netFamilyPropertyByHand: "Fill in both spouses' figures by hand, in the order of the categories in the financial statements.",
+  admitDenyByHand: "Which facts and documents you admit, deny or refuse to admit is your choice. Fill in by hand, by the numbers in the request to admit.",
+  summonsByHand: "Fill in by hand: the case record does not hold the witness, the hearing or the witness fee.",
+  swornByHand: "Sworn evidence in your own words. Fill in by hand: it is not filled from your story.",
 } as const;
 
 export type FormBoxWhyId = keyof typeof FORM_BOX_WHY;

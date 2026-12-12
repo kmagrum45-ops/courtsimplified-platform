@@ -2412,6 +2412,19 @@ each glyph's width), now `scripts/verification/pdfDrawnText.ts`, the judge in `v
   r. 17.01 (3) (the trial judge, when the defence raises it). No rule names a request or motion for it; r. 15 motions are
   general. The site tells the person to ask the court office (owner, 3 Dec 2026).
 
+- **Family Form 13C has no PDF on the official list (12 Dec 2026).** The Family forms list on ontariocourtforms.on.ca
+  gives "NA" in the PDF column for Form 13C (Comparison of Net Family Property Statements), Word only; a guessed
+  `…/family/13c/flr-13c-may21-en-fil.pdf` returned 404. Do not search again: the maps need a fillable PDF, so 13C is not
+  mapped until the court publishes one.
+- **A court PDF can mark a box "NoView" (12 Dec 2026).** Family Form 23C's "self-employment as (name or nature of
+  respondent’s business)" has annotation flags 36: Print (4) and NoView (32). It prints, but a viewer does not show it on
+  screen, and MuPDF's screen drawing of it is empty, so `test:form-maps` check 3 read French back as "" there.
+  `verifyFormCharacters.ts` `wrongInMupdf` now clears NoView on its own copy for a box that prints, and reads what
+  prints. The map leaves that box blank in any case (sworn evidence).
+- **Older XFA Family forms name their boxes by place (13B, 22A, as 10A).** `form1[0].page1[0].body[0]…`: what each
+  holds was read from a MuPDF picture of the page (scratch `render.mjs`) beside the box list. 22A's
+  `four[0].liveIn[0..6]` are, in order, "TO", the request's date, the date served, and paragraphs 1 to 4.
+
 ## SCJ Small Claims "How to start a case" page (saved 2 Dec 2026)
 
 `docs/sources/corpus/scj-how-to-start-a-case.txt`, vendored by `npm run rules:fetch -- --only scj-how-to-start-a-case`

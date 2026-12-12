@@ -558,6 +558,40 @@ parties file the trial scheduling endorsement form, an offer and an outline inst
 `family:both:trial-management-conference-scheduled` lists 17E for every court; that is for Lane A
 (`docs/status/lane-b.md`).
 
+## (p) Family Forms 13B, 22A, 23 and 23C (mapped 12 Dec 2026)
+
+The maps (`src/lib/case-system/forms/maps/familyForm13B.ts`, `familyForm22A.ts`, `familyForm23.ts`,
+`familyForm23C.ts`) fill each side and its lawyer (`familyPartyBlock`: two lines a side on 13B and 22A, as on Form 10A;
+one box on 23 and 23C); 13B's and 23C's "My name is" (`signerBoxes.ts` `ownNameBox`, by hand while the side is not
+known) and 23C's "I live in" (as on Form 13.1); 22A's "TO: (name of party)", the other side's name when it is one party;
+Form 23's contact person and party attending (`ownNameAddressPhoneBox`, by hand when a representative is recorded). The
+facts already listed are reused: `courtFileNumber` and `courtOffice` (top), the addresses (`parties`), `children[]`
+and `relationship.*` from (d).
+
+| Fact | Type | Forms | Question (the form's own words) | Where | Not sure? |
+|---|---|---|---|---|---|
+| `property.valuationDate` | a date | 13B "The valuation date for the following material is (date)" | "What is the valuation date?" | The trial step | Yes (blank: by hand) |
+| `property.netFamilyProperty` | each spouse's assets and debts on the valuation date, property and debts on the date of marriage, excluded property, item by item | 13B Tables 1 to 4 and the totals (176 boxes) | The form's own tables, from the financial statements | The trial step | Yes (blank: by hand) |
+| `requestToAdmit.served` | the request's date, the date it was served, who served it | 22A "This is my response to your Request to Admit of (date)", "that was served on me on (date)", "TO" (with more than one other party) | "When was the request to admit dated and served, and by whom?" | The request-to-admit step | Yes (blank: by hand) |
+| `requestToAdmit.answers` | for each fact and document by its number: admit, deny or refuse, and the reasons for each refusal | 22A paragraphs 1 to 6 | The form's own questions | The request-to-admit step | Yes (blank: the person's own choice) |
+| `witness.summons` | each witness: full legal name and address, where and when to come, before whom, the documents to bring, the days and the fee | 23 page 1 and page 2 | "Whom will you summon, and what must they bring?" | The trial step | Yes (blank: by hand) |
+
+**Never filled by the site:** 13B's figures and 22A's answers (the person's own); Form 23's date of issue; everything 23C
+swears to (the children, the orders asked for and the reasons, the relationship dates, the respondent's income, the
+restraining order, why the respondent is not served, other issues), even where the record holds a matching fact, because
+an affidavit is sworn evidence; the dates, the place of swearing and the signatures.
+
+**Found while mapping:**
+- Form 13C (Comparison of Net Family Property Statements) has no PDF on the official list (Word only); it is not mapped
+  (`docs/SOURCING_NOTES.md`).
+- Rule 13 (14) has each party to a property claim serve and file Form 13B "Before a settlement conference or trial", six
+  or four days before a settlement conference (r. 13 (14.0.1) (a)). The step `family:both:trial-scheduled` lists 13B;
+  `family:both:settlement-conference-scheduled` does not. That is for Lane A (`docs/status/lane-b.md`).
+- Rule 23 does not say who issues a summons to witness; Form 23 has a "Date of issue" line and no clerk's signature, so
+  the map leaves the date "Fill in by hand".
+- 22A's "TO" box is 32 points tall over a one-line rule (the other line boxes are 14); the shared filler centres a value
+  in its box, so the name prints just above the rule (`docs/forms/samples/family-22A-m14-p1.png`). Told to Lane A.
+
 ## Form 20D: one-line boxes flagged multi-line are refused at 8pt (found 11 Dec 2026)
 
 Not a fact to collect: a defect found while mapping Form 20D, for the owner of `src/lib/case-system/forms/textFit.ts`.

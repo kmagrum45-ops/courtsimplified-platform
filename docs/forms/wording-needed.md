@@ -1352,3 +1352,107 @@ New words, in `FORM_BOX_WHY` (`src/lib/case-system/copy/formBoxCopy.ts`), plain 
 to change."), `radioByHand` "Radio buttons in the official PDF, which no map fills: tick by hand.", `signedByLawyer`
 "Signed and dated by the lawyer, if one acts.", `signedWitnessedByHand` "Signed, witnessed and dated by hand."; for 17
 to 17F `issuesInYourWords` "Write the issues in your own words.". Every other blank box reuses an existing reason.
+
+## 22. Family Forms 13B, 22A, 23 and 23C: the library's descriptions (added 12 Dec 2026)
+
+**Status: DRAFT, waiting for the site owner's approval.** Nothing below is in the library yet. Counted as in section 15.
+The quotes come from rules 1.2, 13, 22 and 23, in `docs/sources/corpus/family-law-rules.txt` (consolidation from Sept.
+18, 2026); the script that wrote this section stops on any quote not found there word for word. Each draft joins the
+rule's own words, with "it" for the form. No costs consequences. Form 13C has no PDF on the official list, so it is not
+mapped and has no draft here.
+
+### Family 13B, Net Family Property Statement: incomplete (when it is served; the affidavit instead; the redaction)
+
+- **Current:** "A net family property statement, which a party in a case with a property claim under Part I of the Family Law Act
+  serves and files."
+- **Summary (draft, 29 words):** "A net family property statement, which each party to a property claim under Part I of the Family Law Act serves and
+  files before a settlement conference or trial."
+- **Details (draft, 127 words):** "A net family property statement, which each party to a property claim under Part I of the Family Law Act serves and
+  files before a settlement conference or trial. For a settlement conference, the party requesting the conference (or, if
+  the conference is not requested by a party, the applicant or the party making the motion) does so six days before the
+  conference, and the other party four days before; for a trial, 30 days before the earlier of the start of the trial and
+  of the trial sitting. A party who has already served one, with information that has not changed, may serve and file an
+  affidavit saying so instead. Before filing, the party redacts or omits all identifying financial account numbers and
+  personal identification numbers."
+- **Sources:**
+- r. 13 (14): "Before a settlement conference or trial, each party to a property claim under Part I of the Family Law
+    Act shall, no later than the time specified in subrule (14.0.1), serve and file, (a) a net family property statement
+    (Form 13B); or (b) if the party has already served a net family property statement and the information in that
+    statement has not changed, an affidavit saying that the information in the statement has not changed and is still
+    true."
+- r. 13 (14.0.1): "A party shall serve and file the document referred to in subrule (14) no later than, (a) for a
+    settlement conference, (i) six days before the conference, in the case of the party requesting the conference or, if
+    the conference is not requested by a party, the applicant or the party making the motion, as the case may be, and (ii)
+    four days before the conference, in the case of the other party; and (b) for a trial, 30 days before the earlier of the
+    start of the trial and of the trial sitting, as applicable."
+- r. 1.2 (1): "After serving but before filing a document under these rules, including a financial statement (Form 13
+    or 13.1) or net family property statement (Form 13B or 13C), the party filing the document shall redact or omit from it
+    and from any documents attached to it all identifying financial account numbers and personal identification numbers."
+
+### Family 22A, Response to Request to Admit: complete as it stands; details add the reasons, the case only, and withdrawing
+
+- **Current:** "A response to a request to admit, used to deny or refuse to admit a fact or document. Unless a party serves a response
+  within 20 days, the party is considered to have admitted it."
+- **Summary (draft, 35 words):** "A response to a request to admit, used to deny or refuse to admit a fact or document. Unless a party serves a response
+  within 20 days, the party is considered to have admitted it."
+- **Details (draft, 75 words):** "A response to a request to admit, used to deny or refuse to admit a fact or document. Unless a party serves a response
+  within 20 days, the party is considered to have admitted it. A party who refuses to admit a fact or document gives the
+  reasons for each refusal. An admission is for purposes of the case only, and may be withdrawn only with the other
+  party’s consent or with the court’s permission."
+- **Sources:**
+- r. 22 (4): "The party on whom the request to admit is served is considered to have admitted, for purposes of the case
+    only, that the fact is true or that the document is genuine, unless the party serves a response (Form 22A) within 20
+    days, (a) denying that a particular fact mentioned in the request is true or that a particular document mentioned in
+    the request is genuine; or (b) refusing to admit that a particular fact mentioned in the request is true or that a
+    particular document mentioned in the request is genuine, and giving the reasons for each refusal."
+- r. 22 (5): "An admission that a fact is true or that a document is genuine (whether contained in a document served in
+    the case or resulting from subrule (4)), may be withdrawn only with the other party’s consent or with the court’s
+    permission."
+
+### Family 23, Summons to Witness: incomplete (special service; the seven days)
+
+- **Current:** "A summons a party serves on a witness, with the witness fee, so the witness gives evidence in court or is questioned
+  and brings documents or other things."
+- **Summary (draft, 31 words):** "A summons a party serves on a witness by special service, with the witness fee, so the witness gives evidence in court
+  or is questioned and brings documents or other things."
+- **Details (draft, 112 words):** "A summons a party serves on a witness by special service, with the witness fee, so the witness gives evidence in court
+  or is questioned and brings documents or other things. It is served at least seven days before the person is required
+  to be present in court or at a questioning. A summons to a witness outside Ontario is in Form 23A. For each day needed,
+  the witness is paid $50 for coming to court or to be questioned, travel money, and $100 per night for meals and
+  overnight stay if the person does not live in the city or town where the trial is held and needs to stay overnight."
+- **Sources:**
+- r. 23 (3): "A party who wants a witness to give evidence in court or to be questioned and to bring documents or other
+    things shall serve on the witness a summons to witness (Form 23) by special service in accordance with subrule 6 (4),
+    together with the witness fee set out in subrule (4)."
+- r. 23 (3.1): "Despite subrule (3), a summons to a witness outside Ontario under the Interprovincial Summonses Act
+    shall be in Form 23A."
+- r. 23 (3.2): "A summons to witness in Form 23 or 23A, together with the witness fee, shall be served on the person
+    summoned as a witness at least seven days before the person is required to be present in court or at a questioning or,
+    if clause 20 (14) (b) applies, within the time specified by the court under that clause."
+- r. 23 (4): "A person summoned as a witness shall be paid, for each day that the person is needed in court or to be
+    questioned, (a) $50 for coming to court or to be questioned; (b) travel money … (c) $100 per night for meals and
+    overnight stay, if the person does not live in the city or town where the trial is held and needs to stay overnight."
+
+### Family 23C, Affidavit for Uncontested Trial: complete as it stands; details add no order needed and the forms used with it
+
+- **Current:** "An affidavit that may be used as evidence at an uncontested trial, unless the court directs that oral evidence be
+  given."
+- **Summary (draft, 21 words):** "An affidavit that may be used as evidence at an uncontested trial, unless the court directs that oral evidence be
+  given."
+- **Details (draft, 52 words):** "An affidavit that may be used as evidence at an uncontested trial, unless the court directs that oral evidence be
+  given. At an uncontested trial, evidence by affidavit in Form 14A or Form 23C and, if applicable, Forms 35.1 and 35.1A
+  may be used without an order under clause 1 (7.2) (i)."
+- **Sources:**
+- r. 23 (22): "At an uncontested trial, evidence by affidavit in Form 14A or Form 23C and, if applicable, Forms 35.1
+    and 35.1A may be used without an order under clause 1 (7.2) (i), unless the court directs that oral evidence must be
+    given."
+
+### The reasons beside the blank boxes of Family 13B, 22A, 23 and 23C
+
+New words, in `FORM_BOX_WHY` (`src/lib/case-system/copy/formBoxCopy.ts`), plain product words that state no law:
+`netFamilyPropertyByHand` "Fill in both spouses' figures by hand, in the order of the categories in the financial
+statements." (the form's own instruction), `admitDenyByHand` "Which facts and documents you admit, deny or refuse to
+admit is your choice. Fill in by hand, by the numbers in the request to admit." (the form's own instruction),
+`summonsByHand` "Fill in by hand: the case record does not hold the witness, the hearing or the witness fee.",
+`swornByHand` "Sworn evidence in your own words. Fill in by hand: it is not filled from your story.". Every other blank
+box reuses an existing reason.

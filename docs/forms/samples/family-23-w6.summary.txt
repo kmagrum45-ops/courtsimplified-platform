@@ -1,0 +1,17 @@
+family/23 filled from story w6. Closest: w6, the person starting, summoning a witness for the trial; with the accented TEST names and addresses of Form 14's sample, so the one-box parties and page 2's contact boxes show. family:both:trial-scheduled lists Form 23 (r. 23 (3)).
+
+Boxes: 27; filled 4; blank or missing 23.
+
+Filled:
+- "Applicant(s) - Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": "TEST Hélène Côté-Séguin, 123 rue Saint-Évariste,\nSudbury ON, P3A 1A1, 705-555-0101"
+- "Respondent(s) - Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": "TEST Zoë Bélanger, 45 côte du Château, Hearst\nON, P0L 1N0"
+- "Name, address, telephone number, and email address (if any) of the person to contact for more information about this summons": "TEST Hélène Côté-Séguin\n123 rue Saint-Évariste, Sudbury ON, P3A 1A1, 705-555-0101"
+- "Name, address, telephone number, and email address (if any) of the lawyer or party acting in person who will be attending the hearing": "TEST Hélène Côté-Séguin\n123 rue Saint-Évariste, Sudbury ON, P3A 1A1, 705-555-0101"
+
+Blank, by reason:
+- The court file number is not held in the case record yet: copy it from the application. (2): "Court File Number, page 1", "Court File Number, page 2"
+- The court office is not held in the case record yet: copy it from the application. (2): "Name of court", "Court office address"
+- Not given: the applicant's lawyer (1): "Applicant(s) - Lawyer’s name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)"
+- Not given: the respondent's lawyer (1): "Respondent(s) - Lawyer’s name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)"
+- Fill in by hand: the case record does not hold the witness, the hearing or the witness fee. (15): "Full legal name of witness", "Address:  street & number, municipality, postal code 1", "Address:  street & number, municipality, postal code - 1 continued", "Address:  street & number, municipality, postal code 2", "Address:  street & number, municipality, postal code - 2 continued", "Date", "Time", "Court or other person", "Number of days", "Daily appearance allowance (0.00)", "Total appearance allowance - all days (0.00)", "Travel allowance each way (0.00)", "Total travel allowance ($0.00)", "Overnight hotel and meal allowance ($0.00)", "TOTAL ($0.00)"
+- Fill in by hand. (2): "Date of issue", "Give the date of every document that the witness must bring and give enough of a description to identify each document or thing that the witness must bring"

@@ -224,6 +224,11 @@ export const SAMPLES: { form: string; story: StoryId; caseId?: keyof typeof CASE
   { form: "family/17C", story: "m14", why: "Closest: m14, the person served, before a settlement conference. family:both:settlement-conference-scheduled lists Form 17C (r. 17 (13), para. 2)." },
   { form: "family/17E", story: "m14", why: "Closest: m14, the person served, before a trial management conference. family:both:trial-management-conference-scheduled lists Form 17E (r. 17 (13), paras. 3 and 5)." },
   { form: "family/17F", story: "w6", why: "Closest: w6, the person starting, confirming the case conference. family:both:case-conference-scheduled lists Form 17F (r. 17 (14) (c))." },
+  // Family Forms 13B, 22A, 23 and 23C (Lane B, 12 Dec 2026). Form 13C has no PDF on the official list, so no sample.
+  { form: "family/13B", story: "m14", why: "Closest: m14, the person served, married, before the trial. family:both:trial-scheduled lists Form 13B (r. 13 (14): each party to a property claim under Part I of the Family Law Act, before a settlement conference or trial)." },
+  { form: "family/22A", story: "m14", why: "No test story is served with a request to admit. Closest: m14, the person served. family:both:served-with-request-to-admit lists Form 22A (r. 22 (4))." },
+  { form: "family/23", story: "w6", caseId: "w6-accented", why: "Closest: w6, the person starting, summoning a witness for the trial; with the accented TEST names and addresses of Form 14's sample, so the one-box parties and page 2's contact boxes show. family:both:trial-scheduled lists Form 23 (r. 23 (3))." },
+  { form: "family/23C", story: "w6", caseId: "w6-accented", why: "No test story goes to an uncontested trial. Closest: w6, the person starting; with the accented TEST names and addresses of Form 14's sample, so the one-box parties show. family:applicant:no-answer-filed lists Form 23C (r. 23 (22))." },
 ];
 
 /** Each page of a PDF as a PNG (pdf.js draws the boxes' saved appearances, as a viewer shows the filled form). */
