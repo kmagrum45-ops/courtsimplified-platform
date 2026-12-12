@@ -2350,6 +2350,22 @@ each glyph's width), now `scripts/verification/pdfDrawnText.ts`, the judge in `v
   of drawing on 14A (26 Nov 2026).
 - **MuPDF** for `npm run forms:font-maps` is installed outside the project (AGPL, build time only): `npm install
   mupdf@1.28.6` in a scratch folder, then `MUPDF_MODULE=<that folder>/node_modules/mupdf/dist/mupdf.js`.
+- **Read a Family form's version from the Family forms list, not from a typed form address (11 Dec 2026).**
+  https://ontariocourtforms.on.ca/en/family-law-rules-forms/14/ serves Form 1.4's page, not Form 14's. The list page,
+  https://ontariocourtforms.on.ca/en/family-law-rules-forms/, is one table with each form's number, title, version date,
+  effective date and its PDF and Word links (fetched with curl; strip the tags and read the rows). Some forms have no
+  `-fil` PDF on the list (Form 14C: `flr-14c-sep24-en.pdf`), and those are fillable anyway.
+- **Some official PDFs hold their own default text in a box (11 Dec 2026).** Family 14A's facts box reads "1." and Family
+  35.1's "Name of child 1" a space before anything is filled. A map that leaves the box blank leaves that text, and
+  `test:form-maps` check 2 reads it back, so the expected table lists it.
+- **Family Form 14 (`form_14_2018.pdf`): French is drawn blank and pdf.js gives no sign (11 Dec 2026).** Its boxes with
+  their own Helvetica (objects 115 and 121, no `/Encoding`) are field and widget in one object, with `/DA (/Helv 0 Tf 0
+  g)`. Filled with "Élève", pdf.js saves an empty drawing for 10 of the 14 text boxes and does not set `NeedAppearances`,
+  so `fillReadable` (officialPdf.ts) takes the first fill as good and never adds the character map. Filled on
+  `withCharacterMaps(file, official)` from the start, all 14 draw "Élève" exactly (scratch test, same day). So the map in
+  `fontMaps.json` is right; the trigger is what misses. The fix belongs in `fillReadable` (for example: when a value holds
+  a character outside ASCII, fill on the mapped file, or check what was drawn); `test:form-maps` check 3
+  (verifyFormCharacters.ts) catches it. Form 14 is held back until then.
 - **The six months to serve DOES apply to a defendant's claim (3 Dec 2026).** The full review asked whether "Serve the
   claim within six months" under a defendant's claim was the plaintiff's rule only. It is not: r. 10.02 reads "A
   defendant's claim shall be served by the defendant on every person against whom it is made, in accordance with

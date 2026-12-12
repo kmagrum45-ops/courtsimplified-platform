@@ -635,5 +635,92 @@
     "encoding": "46 0 R"
    }
   ]
+ },
+ "docs/sources/forms/flr-14a-sept105-en-fil.pdf": {
+  "sha256": "ff0ff2936d6f195004ba517dd32c7b89b8c8a814584437b9d27cee014a815333",
+  "fonts": [
+   {
+    "object": 79,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "31 0 R"
+   },
+   {
+    "object": 135,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "31 0 R"
+   }
+  ]
+ },
+ "docs/sources/forms/flr-14c-sep24-en.pdf": {
+  "sha256": "2e310b61539922e17d1a8c8da184a1c960b31e2d3c463f66b0d93869fd3b47df",
+  "fonts": [
+   {
+    "object": 191,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "93 0 R"
+   },
+   {
+    "object": 309,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "93 0 R"
+   }
+  ]
+ },
+ "docs/sources/forms/flr-35-1-0921-en.pdf": {
+  "sha256": "3da08764cabd935940f6568aa2503a7b2fdb9018b8378c55a53d8cd8c7c3a441",
+  "fonts": [
+   {
+    "object": 530,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "372 0 R"
+   },
+   {
+    "object": 671,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "372 0 R"
+   },
+   {
+    "object": 776,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "372 0 R"
+   },
+   {
+    "object": 820,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "372 0 R"
+   },
+   {
+    "object": 1109,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "372 0 R"
+   },
+   {
+    "object": 1369,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "372 0 R"
+   },
+   {
+    "object": 1531,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "372 0 R"
+   },
+   {
+    "object": 1746,
+    "name": "Helv",
+    "dict": "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Name/Helv>>",
+    "encoding": "372 0 R"
+   }
+  ]
  }
 }

@@ -910,3 +910,126 @@ No new words. Every blank box reuses an existing reason from `FORM_BOX_WHY` (`fi
 `childrenByHand`, `divorceGroundsByHand`, `ordersYouAskFor`, `ordersInYourWords`, `claimFactsInYourWords`,
 `positionByHand`, `positionFactsInYourWords`, `completedWhenIssued`), or the reasons the Family helpers already give for
 Forms 8, 10 and 13.
+
+## 19. Family Forms 14, 14A, 14C and 35.1: the library's descriptions (added 11 Dec 2026)
+
+**Status: DRAFT, waiting for the site owner's approval.** Nothing below is in the library yet. Counted as in section 15.
+The quotes come from rules 14 and 35.1, in `docs/sources/corpus/family-law-rules.txt`, and from Form 14A's printed words.
+No costs consequences: Form 14C's printed note ("Failure to comply with the Family Law Rules may result in a cost order")
+and its costs confirmation are left out, under the owner's rule of 11 Dec.
+
+### Family 14, Notice of Motion: incomplete (the motion form instead, when to serve and file, the response)
+
+- **Current:** "The notice used to bring a motion. The rules say a motion requires a notice of motion and an affidavit,
+  and may be supported by additional evidence."
+- **Summary (draft, 35 words):** "The notice of motion a party uses to bring a motion, which, whether made with or without
+  notice, requires the notice of motion and an affidavit (Form 14A) and may be supported by additional evidence."
+- **Details (draft, 133 words):** "The notice of motion a party uses to bring a motion, which, whether made with or without
+  notice, requires the notice of motion and an affidavit (Form 14A) and may be supported by additional evidence. If a
+  motion is limited to procedural, uncomplicated or unopposed matters, the party making it may use a motion form (Form
+  14B) instead of a notice of motion and affidavit. For a motion with notice, the party making it serves the documents
+  on all other parties not later than six days before the motion date, and files them as soon as possible after
+  service, but not later than four days before the motion date. A response to a motion made using a notice of motion is
+  served and filed not later than four days before the motion date."
+- **Sources:**
+  - r. 14 (9): "A motion, whether made with or without notice, (a) requires a notice of motion (Form 14) and an
+    affidavit (Form 14A); and (b) may be supported by additional evidence."
+  - r. 14 (10): "If a motion is limited to procedural, uncomplicated or unopposed matters, the party making the motion
+    may use a motion form (Form 14B) instead of a notice of motion and affidavit."
+  - r. 14 (11): "A party making a motion with notice shall, (a) serve the documents mentioned in subrule (9) or (10) on
+    all other parties, not later than six days before the motion date; (b) file the documents as soon as possible after
+    service, but not later than four days before the motion date; …"
+  - r. 14 (11.3): "A response by a person to a motion made using a notice of motion (Form 14) shall be served and filed
+    not later than four days before the motion date."
+
+### Family 14A, Affidavit (General): incomplete (what it holds, information from someone else)
+
+- **Current:** "The general affidavit form. The rules say a motion requires a notice of motion and an affidavit, and the
+  rules also use this form in other situations."
+- **Summary (draft, 38 words):** "The general affidavit, in which the person signing it swears or affirms statements of
+  fact in numbered paragraphs, used with a notice of motion (Form 14) and wherever else the rules call for an affidavit
+  in Form 14A."
+- **Details (draft, 109 words):** "The general affidavit, in which the person signing it swears or affirms statements of
+  fact in numbered paragraphs, used with a notice of motion (Form 14) and wherever else the rules call for an affidavit
+  in Form 14A. An affidavit for use on a motion contains, as much as possible, only information within the personal
+  knowledge of the person signing it. It may also contain information the person learned from someone else, but only if
+  the source of the information is identified by name and the affidavit states that the person believes the
+  information is true, and, on a contempt motion, the information is not likely to be disputed."
+- **Sources:**
+  - r. 14 (9) (a), as quoted for Form 14. Other rules that call for it, for example: r. 1.3 (7) (b), r. 1.3 (10) (a),
+    r. 34 (16) (d), (e) (adoption), r. 37 (4) (b), r. 43 (16).
+  - r. 14 (18): "An affidavit for use on a motion shall, as much as possible, contain only information within the
+    personal knowledge of the person signing the affidavit."
+  - r. 14 (19): "The affidavit may also contain information that the person learned from someone else, but only if,
+    (a) the source of the information is identified by name and the affidavit states that the person signing it believes
+    the information is true; and (b) in addition, if the motion is a contempt motion under rule 31, the information is
+    not likely to be disputed."
+  - Form 14A (FLR 14A, Sept. 1, 2005, `docs/sources/forms/flr-14a-sept105-en-fil.pdf`), its printed words: "and I
+    swear/affirm that the following is true: Set out the statements of fact in consecutively numbered paragraphs."
+
+### Family 14C, Confirmation of Motion: incomplete (the deadline, conferring, how it is given, a motion not confirmed)
+
+- **Current:** "A confirmation of motion that a party gives to the clerk, after giving a copy to every other party. If it
+  is no longer correct, a corrected confirmation is given."
+- **Summary (draft, 35 words):** "The confirmation of motion that the party making a motion with notice gives to the
+  clerk not later than 2 p.m. three days before the motion date, after giving a copy to every other party."
+- **Details (draft, 145 words):** "The confirmation of motion that the party making a motion with notice gives to the
+  clerk not later than 2 p.m. three days before the motion date, after giving a copy to every other party. The party
+  confers or makes best efforts to confer, orally or in writing, with every other party about the issues in dispute in
+  the motion, unless a court order prohibits that communication or there is a risk of domestic violence by a party who
+  is not represented by a licensed representative. It is given by delivering it to the court office, by email to the
+  court office, or through the Justice Services Online website or the Ontario Courts Public Portal, whichever is
+  available. Unless the court orders otherwise, a motion is not heard if it is not confirmed. A confirmation that is no
+  longer correct is corrected, if possible immediately."
+- **Sources:**
+  - r. 14 (11): "A party making a motion with notice shall, … (c) confer or make best efforts to confer orally or in
+    writing with every other party about the issues that are in dispute in the motion, unless the party is prohibited
+    from such communication by a court order or there is a risk of domestic violence by a party who is not represented
+    by a licensed representative; (d) before giving the clerk confirmation of the motion in Form 14C under clause (e),
+    give a copy of the confirmation of motion to every other party using mail, fax, email or any other method, subject
+    to subrule (11.0.1); and (e) not later than 2 p.m. three days before the motion date, give the clerk the
+    confirmation of motion (Form 14C) by, (i) delivering it to the court office, (ii) sending it to the court office by
+    email, or (iii) submitting it through the Justice Services Online website or through the Ontario Courts Public
+    Portal, whichever is available."
+  - r. 14 (11.0.1): clause (11) (d) does not apply in child protection cases, other than applications for an order under
+    sections 53.1 to 53.5 of O. Reg. 155/18 (the details say "after giving a copy to every other party" as the current
+    summary does; the owner may want the exception named).
+  - r. 14 (11.1): "Unless the court orders otherwise, a motion shall not be heard if confirmation of the motion is not
+    given to the clerk in accordance with clause (11) (e)."
+  - r. 14 (11.2): "If a party who has given a confirmation of motion determines at any time before the motion is heard
+    that the confirmation is no longer correct, the party shall, if possible, immediately, (a) give a copy of the
+    corrected confirmation of motion in Form 14C to every other party … and subsequently give the clerk the corrected
+    confirmation of motion …"
+
+### Family 35.1, Affidavit (decision-making responsibility, parenting time, contact): incomplete (Form 35.1A, the police records check)
+
+- **Current:** "An affidavit a party claiming decision-making responsibility, parenting time or contact with a child
+  serves and files with the claim. A non-parent claiming decision-making responsibility attaches a police records check
+  or other proof set out in the rules."
+- **Summary (draft, 36 words):** "An affidavit that a party making a claim about decision-making responsibility, parenting
+  time or contact with a child serves and files with the application, answer or motion to change a final order that
+  contains the claim."
+- **Details (draft, 131 words):** "An affidavit that a party making a claim about decision-making responsibility, parenting
+  time or contact with a child serves and files with the application, answer or motion to change a final order that
+  contains the claim. If the child or any party to the case has been involved in a child protection case or has
+  received services from a child protection agency, the party also serves and files an affidavit in Form 35.1A, which
+  is not filed in the continuing record. A person who claims decision-making responsibility for a child and is not the
+  child's parent attaches to Form 35.1 a police records check obtained not more than 60 days before starting the claim,
+  or, if it was requested for the claim but has not been received, proof of the request."
+- **Sources:**
+  - r. 35.1 (1): "If an application, answer or motion to change a final order contains a claim respecting
+    decision-making responsibility, parenting time or contact with respect to a child, the party making the claim shall
+    serve and file with the document that contains the claim, (a) an affidavit in Form 35.1 and, if the child or any
+    party to the case has been involved in a child protection case or has received services from a child protection
+    agency, an affidavit in Form 35.1A; and (b) any other documents required by this rule."
+  - r. 35.1 (2): "Form 35.1A shall not be filed in the continuing record."
+  - r. 35.1 (3): "Every person who makes a claim for decision-making responsibility with respect to a child and who is
+    not a parent of the child shall attach to Form 35.1, (a) a police records check obtained not more than 60 days
+    before the person starts the claim; or (b) if the person requested the police records check for the purposes of the
+    claim but has not received it by the time the person starts the claim, proof of the request."
+
+### The reasons beside the blank boxes of Family 14, 14A, 14C and 35.1
+
+No new words. Every blank box reuses an existing reason from `FORM_BOX_WHY` (`fillByHand`, `fillByHandIfItApplies`,
+`childrenByHand`, `ordersInYourWords`, `writtenOnTheDay`, `signedByHand`), or the court file number and court office
+reasons Forms 10A and 12 already give.

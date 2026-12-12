@@ -1,0 +1,21 @@
+family/14C filled from story w6. Closest: w6, the person starting, confirming their motion. family:both:bringing-a-motion lists Form 14C (r. 14 (11) (e)).
+
+Boxes: 45; filled 3; blank or missing 42.
+
+Filled:
+- "Full legal name": "TEST Maya Chen"
+- "the applicant in this case": true
+- "the respondent in this case": false
+
+Blank, by reason:
+- The court file number is not held in the case record yet: copy it from the application. (2): "Court File Number, page 1", "Court File Number page 2"
+- The court office is not held in the case record yet: copy it from the application. (2): "Name of court", "Court office address"
+- Missing: the applicant's full legal name and address for service (added at: parties) (1): "Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)"
+- Not given: the applicant's lawyer (1): "Applicant(s) - Lawyer’s name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)"
+- Missing: the respondent's full legal name and address for service (added at: parties) (1): "Respondent(s) - Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)"
+- Not given: the respondent's lawyer (1): "Respondent(s) - Lawyer’s name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)"
+- Fill in by hand if it applies. (5): "Name & address of Children’s Lawyer’s agent (street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)) and name of person represented", "the lawyer", "Name", "other", "Specify"
+- Fill in by hand. (26): "Yes", "No", "Provide reasons", "Date and time for this motion", "AM/PM", "Name of Justice", "Yes a case conference was held", "No a case conference has not been held on the substantive issues in this case", "Name of Justice (case managment judge)", "going ahead on the issues listed in paragraph 7 below", "going ahead for a consent order", "being adjourned on consent", "Date adjourned on consent", "event", "reasons for adjournment", "going ahead for a contested adjournment", "date of contested adjournment", "name of person asking for adjournment", "Reasons for contested adjournment", "I confirm that I will bring a draft order to the motion", "pages / tabs", "I confirm that the parties have discussed costs", "Applicant - time estimate (in minutes)", "Respondent - time estimate (in minutes)", "total minutes", "If the information in this form is no longer correct at any time before the motion is heard, I will update this form as required by subrule 14(11.2) of the Family Law Rules"
+- Write the orders you ask for in your own words, or with legal help. (1): "List the specific orders below"
+- Written by hand on the day you sign. (1): "Date of signature"
+- Signed by hand. (1): "Lawyers or party's signature"
