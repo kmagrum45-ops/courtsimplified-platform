@@ -146,5 +146,5 @@ The same method as Small Claims and Family. The only change is that the box is a
 
 ## Sources
 
-- Rules of Civil Procedure, R.R.O. 1990, Reg. 194, r. 4.02 (1) and r. 14.06: `docs/sources/corpus/rules-of-civil-procedure.txt` (r. 4.02 (1) at line 1715: "Every document in a proceeding shall have a heading in accordance with Form 4A (actions) or 4B (applications) that sets out, (a) the name of the court and the court file number; and (b) the title of the proceeding in accordance with rule 14.06").
+- Rules of Civil Procedure, R.R.O. 1990, Reg. 194, r. 4.02 (1) and r. 14.06: `docs/sources/corpus/rules-of-civil-procedure.txt` (r. 4.02 (1) at line 1715: "Every document in a proceeding shall have a heading in accordance with Form 4A (actions) or 4B (applications) that sets out, (a) the name of the court and the court file number; and (b) the title of the proceeding in accordance with rule 14.06 (action or application), …"; the rule goes on, about shortened titles in later documents).
 - The forms: ontariocourtforms.on.ca, Civil forms; each file's address is in `officialFormLinks.json`. Downloaded 12 Dec 2026.
