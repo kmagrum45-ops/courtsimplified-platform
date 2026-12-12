@@ -21,7 +21,8 @@
 import { amountNumber } from "../format/dollarFigures";
 import { formatAmount } from "../format/recordedAmount";
 import { addDays } from "../deadlines/holidays";
-import { findDates, isRealIsoDate } from "../dates";
+import { findDates, isRealIsoDate, mightNameMonthWithoutYear, namesMonthWithoutYear, speaksOfAnotherYear, startOfMonthRange, todayInOntario } from "../dates";
+import { SERVED_WORDS } from "../servedWords";
 import { courtCityIn, writesCity } from "./courtCity";
 import type { CaseFact } from "./factsOfQuestion";
 import { sentences } from "../sentences";
@@ -35,7 +36,7 @@ export const READ_FACTS = {
   // Story 26 (the person sued AND sued back): the person's own claim, never the claim against them, when they bring one
   // (the code that replaced the reading's amount with a regex figure is gone, 9 Dec 2026).
   amount: { type: "amount", means: "the amount of money the person claims from the other side; for a person who is only being sued, the amount claimed against them. When the person brings a claim and is also sued back, their own claim" },
-  whenHappened: { type: "date", means: "when the events the claim is about happened" },
+  whenHappened: { type: "date", means: "when the events the claim is about happened, never the day the person was served with court papers or a court date" },
   // B0 (site owner's live test, 8 Dec 2026, story b0): "they refuse to pay me the 4000 they owe me" is the outcome the person
   // suing asks for, and the reading returned no "wants" for it (one reading, 8 Dec: five facts kept, none dropped, no
   // "wants"), so page 1 asked the outcome question (sc-remedy-sought) blank. Never for the person being sued: money
@@ -80,7 +81,7 @@ export const READ_FACTS = {
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
-export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "the quote does not show the answer" | "not a combined kind's part" | "the quote does not name the part" | "fact already read" };
+export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "the quote does not show the answer" | "not a combined kind's part" | "the quote does not name the part" | "the day served is its own fact" | "fact already read" };
 
 /** Page 1's question for the newspaper or broadcast fact (its one id: missingFacts.ts FLOW_QUESTIONS, questionBank.ts). */
 export const NEWSPAPER_QUESTION = "sc-defamation-newspaper-or-broadcast";
@@ -303,8 +304,33 @@ export function namedAsBusiness(name: string): boolean {
   return /\S\s+(?:inc|incorporated|ltd|limited|ltée|corp|corporation|llp|llc|co)\.?$/i.test(given);
 }
 
+/**
+ * A month the quote writes with no year (T2: "the patio I built ... in July cracked by the end of September"; round of
+ * 10 Dec 2026, Part 1.5: "patio built July 2026"). The reading's year is kept only when the story writes that year, and
+ * the month is not after the latest month the story dates nor after today: the events a claim is about have happened.
+ * T2's dates run from November 13, 2026 to February 9, 2027, so "July 2026" is kept and "July 2027" never is.
+ *
+ * And the month is the earliest the story names: no dated month before it, and no other month written without a year that
+ * comes before it in the calendar. Otherwise the year may have turned between them, and neither order in the telling nor
+ * position settles which year ("I built the fence in October ... demand letter on January 15, 2026", "... in October. In
+ * January I sent a letter", "On January 15 2026 I sent a letter about the fence I built in October": October 2025 each
+ * time, a year the story never writes; reviews of #762). Anything else is asked. Shown "from your story, not yet
+ * confirmed" and confirmed once (CLAUDE.md s. 4).
+ */
+function bareMonthOfStory(yearMonth: string, quote: string, story: string): boolean {
+  const [year, month] = yearMonth.split("-");
+  if (!namesMonthWithoutYear(quote, Number(month)) || !new RegExp(`\\b${year}\\b`).test(story)) return false;
+  const dated = findDates(story).map((date) => date.iso.slice(0, 7)).sort();
+  const latest = dated[dated.length - 1];
+  if (!latest || yearMonth > latest || yearMonth > todayInOntario().slice(0, 7)) return false;
+  if (dated[0] < yearMonth || speaksOfAnotherYear(story)) return false;
+  // Earlier months are looked for loosely ("In January Grace sent", "Around March"): counting too much only asks.
+  for (let earlier = 1; earlier < Number(month); earlier += 1) if (mightNameMonthWithoutYear(story, earlier)) return false;
+  return true;
+}
+
 /** Whether the value is a sane reading of its quote, by the fact's type (the quote itself is held to the story). */
-function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string, quote: string, story = ""): boolean {
+function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string, quote: string, story = "", bareMonth = false): boolean {
   if (type === "yes-no") return /^(?:yes|no)$/i.test(value.trim());
   // A name: written in the quote word for word, a name by its type (never a place, a relation word or a bracketed label
   // left unrestored), and never the person's own words about themselves.
@@ -336,7 +362,11 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
     if (dates.length !== 1) return false;
     const month = dates.find((date) => date.precision === "month");
     if (!month) return false;
-    return findDates(story || quote).some((date) => date.iso.slice(0, 7) === month.iso.slice(0, 7));
+    const written = story || quote;
+    if (findDates(written).some((date) => date.iso.slice(0, 7) === month.iso.slice(0, 7))) return true;
+    // A month the quote writes with no year: when it happened only (the events have happened; a completion date or a
+    // claim's issue date is read from a written year, review of #762).
+    return bareMonth && bareMonthOfStory(month.iso.slice(0, 7), quote, written);
   }
   // A choice (person or company) is checked by its own rule in checkedStated (kindShownBy).
   if (type === "choice") return value.trim().length > 0;
@@ -403,11 +433,19 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     const { fact, value, quote } = (entry ?? {}) as Record<string, unknown>;
     const id = typeof fact === "string" ? fact : "";
     if (!(id in READ_FACTS)) { rejected.push({ fact: id, why: "not a fact the reading reads" }); continue; }
-    const words = typeof value === "string" ? value.trim() : "";
+    // When it happened given with a second clause after a semicolon ("July 2026; alleged cracking by September 2026", T2 in
+    // full run 48968216805; "March 2026; refund demand sent on 2026-04-20", story 1 in 48392844788): the first clause is
+    // when the events began, checked as any date; the rest is the reading's own note and is never held. Other date facts
+    // are held whole: "May 2026; work to be done by August 2026" as a completion date would keep the signing (review of
+    // #762), so it is refused. A range of months in one year is when the events began, its first month ("July–September
+    // 2026", T2 in full run 48974019370, becomes "July 2026").
+    const given = typeof value === "string" ? value.trim() : "";
+    const firstClause = given.split(";")[0].trim();
+    const words = id === "whenHappened" ? startOfMonthRange(firstClause) ?? firstClause : given;
     const said = typeof quote === "string" ? quote.trim() : "";
     if (!words || said.split(/\s+/).length < 3) { rejected.push({ fact: id, why: "no words" }); continue; }
     if (!whole.includes(normal(said))) { rejected.push({ fact: id, why: "quote not in the story" }); continue; }
-    if (!valueInQuote(READ_FACTS[id as ReadFact].type, words, said, story)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
+    if (!valueInQuote(READ_FACTS[id as ReadFact].type, words, said, story, id === "whenHappened")) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
     // A court office only as a saved Small Claims court city the quote writes (courtCity.ts).
     if ((id === "courtLocation" || id === "rightCourtLocation") && !writesCity(said, courtCityIn(words) ?? "")) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
     // A yes/no answer only when the quote's own words show it (a "Yes" or a "No" the words do not show is never kept).
@@ -421,6 +459,9 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     // The part of a combined kind: a combined kind read from the story, with its own part numbers, and a quote that names
     // each part it chose (kindPart.ts quoteNamesParts; site owner, 11 Dec 2026, answer 2), else the library name is shown.
     if (id === "kindPart") { const read = kindPartOf(words); if (!read) { rejected.push({ fact: id, why: "not a combined kind's part" }); continue; } if (!quoteNamesParts(read, said)) { rejected.push({ fact: id, why: "the quote does not name the part" }); continue; } }
+    // When it happened is the events the claim is about, never the day the person was served, its own fact (the one
+    // served-words rule, servedWords.ts; round of 10 Dec 2026, Part 1.5: T2's "When it happened" was the day served).
+    if (id === "whenHappened" && SERVED_WORDS.test(said)) { rejected.push({ fact: id, why: "the day served is its own fact" }); continue; }
     if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     kept.push({ fact: id as ReadFact, value: words, quote: said });
   }

@@ -600,6 +600,84 @@ const MONTH_ALONE = new RegExp(
   "i",
 );
 
+/**
+ * Whether the text names this month (1 to 12) with no year beside it ("the patio I built ... in July", "by the end of
+ * September"): never a month inside a full date or a month and year ("July 4, 2026", "July 2026"), never "may", "march"
+ * or "mars" as a verb or a name, never a name ("Jan Testman"). Round of 10 Dec 2026, Part 1.5 (readingStated.ts
+ * bareMonthOfStory).
+ */
+export function namesMonthWithoutYear(text: string, month: number): boolean {
+  let rest = text;
+  for (const date of findDates(text)) if (date.source) rest = rest.split(date.source).join(" ");
+  for (const found of rest.matchAll(new RegExp(String.raw`\b(${MONTH_NAMES_PATTERN})\b`, "gi"))) {
+    const at = found.index ?? 0;
+    const word = found[1].toLowerCase();
+    const after = rest.slice(at + found[1].length);
+    // "may", "march" and "mars" are also a verb or a name ("it may crack", "march us to court", a Mars bar): a month only
+    // after a date word or before a figure (review of #762, which found "in July it may crack" read as May).
+    if (["may", "march", "mar", "mars"].includes(word)) {
+      const before = rest.slice(Math.max(0, at - 12), at);
+      if (!/\b(?:in|on|since|of|last|by|until|early|late|mid|this|next|en|depuis|fin|début)[\s-]+$/i.test(before) && !/^\s+\d/.test(after)) continue;
+    }
+    // A month followed straight away by a capitalised word is a name ("Jan Testman built my deck", "June Testwood"), and so is
+    // one with a possessive ("June's contractor").
+    if (/^['’]s\b/.test(after)) continue;
+    if (/^ +[A-Z][a-z]+/.test(after) && !new RegExp(String.raw`^ +(?:${MONTH_NAMES_PATTERN})\b`, "i").test(after)) continue;
+    if (monthFromName(found[1]) === month) return true;
+  }
+  return false;
+}
+
+/**
+ * Whether the text might name this month with no year beside it, read loosely: any month word outside a full date or a
+ * month and year counts, a name or a possessive too ("In January Grace sent", "January's cold"), and "may", "march",
+ * "mar" and "mars" after any word, except "may" plainly a verb ("it may have cracked"). For looking for a reason to ask
+ * (readingStated.ts bareMonthOfStory: an earlier month in the story leaves the year open), where counting too much only
+ * asks; namesMonthWithoutYear is the strict reader, for keeping a value. Third review of #762.
+ */
+export function mightNameMonthWithoutYear(text: string, month: number): boolean {
+  let rest = text;
+  for (const date of findDates(text)) if (date.source) rest = rest.split(date.source).join(" ");
+  for (const found of rest.matchAll(new RegExp(String.raw`\b(${MONTH_NAMES_PATTERN})\b`, "gi"))) {
+    const at = found.index ?? 0;
+    if (found[1].toLowerCase() === "may") {
+      const before = rest.slice(Math.max(0, at - 12), at);
+      const after = rest.slice(at + found[1].length);
+      // Only a subject makes "may" a verb; "that May", "this May" are months (fourth review of #762).
+      if (/\b(?:it|i|we|they|he|she|you|who|there)\s+$/i.test(before) || /^\s+(?:have|be|not|also|still|never|well|or|need|cost|take|get|already)\b/i.test(after)) continue;
+    }
+    if (monthFromName(found[1]) === month) return true;
+  }
+  return false;
+}
+
+/**
+ * The first month of a range of months in one year ("July–September 2026", "July to September 2026" -> "July 2026"), or
+ * null when the text is not such a range. When it happened is when the events began (T2's reading gave "July–September
+ * 2026" in full run 48974019370; readingStated.ts checkedStated).
+ */
+export function startOfMonthRange(text: string): string | null {
+  const range = new RegExp(String.raw`^\s*(${MONTH_NAMES_PATTERN})\.?\s*(?:–|—|-|to|through|until|à)\s*(${MONTH_NAMES_PATTERN})\.?,?\s+(\d{4})\s*$`, "i").exec(text);
+  if (!range) return null;
+  const from = monthFromName(range[1]);
+  const to = monthFromName(range[2]);
+  return from && to && from < to ? `${range[1]} ${range[3]}` : null;
+}
+
+/**
+ * Whether the text says a year turned ("last year", "a year later", "a few years ago", "over a year") or names a time of
+ * year no month word gives (a season, Christmas, New Year, a day and month in figures, "1/15"): beside such words a month
+ * written with no year may be of another year than the one the story writes. Third and fourth reviews of #762. Counting
+ * too much only asks. A misspelt month ("Febuary") cannot be caught here; the value is shown "from your story, not yet
+ * confirmed" and, unconfirmed, fills no form box and counts no deadline.
+ */
+export function speaksOfAnotherYear(text: string): boolean {
+  return (
+    /\b(?:last|previous|prior|following|next)\s+year\b|\b(?:a|one|two|three|four|five|few|several|couple\s+of|many|\d+)\s+years?\s+(?:later|before|earlier|ago|after)\b|\bover\s+(?:a|one)\s+year\b|\ba\s+year\s+and\s+a\s+half\b|\bthe\s+year\s+(?:before|after)\b|\bl['’]an(?:née)?\s+(?:dernière|dernier|précédente|suivante|passée)\b/i.test(text) ||
+    /\b(?:spring|summer|autumn|winter|christmas|new\s+year['’]?s?|easter|thanksgiving|printemps|été|automne|hiver|noël|nouvel\s+an)\b|\b(?:in|last|this|that|next|the|following|early|late)\s+fall\b|(?<![\d/])\d{1,2}\/\d{1,2}(?![\d/])/i.test(text)
+  );
+}
+
 /** The first full, unambiguous date in a text, with the words it came from. */
 export function firstFullDate(text: string): { iso: string; source: string } | null {
   const found = findDates(text)

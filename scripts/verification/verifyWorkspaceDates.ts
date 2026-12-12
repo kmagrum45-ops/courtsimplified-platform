@@ -33,6 +33,7 @@ import {
   findDates,
   findDayMonthWithoutYear,
   formatForCourt,
+  namesMonthWithoutYear,
   formatTimeForCourt,
   parseDate,
   resolveRelative,
@@ -395,6 +396,36 @@ console.log("");
   } else {
     fail("ordering is wrong", problems.join("\n"));
   }
+}
+
+// A month named with no year (round of 10 Dec 2026, Part 1.5; readingStated.ts reads the patio's "in July" through it).
+{
+  const cases: [string, number, boolean][] = [
+    ["the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September", 7, true],
+    ["the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September", 9, true],
+    ["the patio was built in July 2026", 7, false],
+    ["the patio was built on July 4, 2026", 7, false],
+    ["the patio was built on July 4, 2026 and redone in July", 7, true],
+    ["it may be cracked", 5, false],
+    ["it cracked in May", 5, true],
+    ["the patio I built in July", 8, false],
+    // Review of #762: "may" is read by its own words, never by another month nearby; "march" and "mars" are verbs and names
+    // too; a month followed straight away by a capitalised word is a name.
+    ["in July it may crack", 5, false],
+    ["they will march us to court", 3, false],
+    ["I ate a Mars bar", 3, false],
+    ["the deck was finished by March", 3, true],
+    ["Jan Testman built my deck", 1, false],
+    ["June Testwood owes me money", 6, false],
+    ["the work was done in July. It cracked", 7, true],
+    ["in early Sept. it cracked", 9, true],
+    ["June's contractor built the patio", 6, false],
+    ["the cracks mar the patio surface", 3, false],
+    ["On January 15 I sent a demand letter", 1, true],
+  ];
+  const wrong = cases.filter(([text, month, want]) => namesMonthWithoutYear(text, month) !== want).map(([text, month, want]) => `"${text}" month ${month}: want ${want}`);
+  if (wrong.length === 0) pass("a month named with no year is told from a month in a full date or with its year, and \"may\" the verb is no month");
+  else fail("a month named with no year is misread", wrong.join("\n"));
 }
 
 console.log("");
