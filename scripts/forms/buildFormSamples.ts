@@ -218,6 +218,12 @@ export const SAMPLES: { form: string; story: StoryId; caseId?: keyof typeof CASE
   { form: "family/14", story: "w6", caseId: "w6-accented", why: "Closest: w6, the person starting, if they bring a motion; with accented TEST names and addresses (site owner, 12 Dec 2026), to show every box prints them. family:both:bringing-a-motion lists Form 14 (r. 14 (9))." },
   { form: "family/15B", story: "m14", why: "No test story is served with a motion to change. Closest: m14, the person served. family:both:served-with-motion-to-change lists Form 15B (r. 15 (9))." },
   { form: "family/15C", story: "w6", why: "No test story asks to change a final order. Closest: w6, with the other party consenting. family:both:asking-to-change-final-order lists Form 15C (r. 15 (17) (a))." },
+  // Family Forms 17, 17A, 17C, 17E and 17F (Lane B, 12 Dec 2026).
+  { form: "family/17", story: "w6", why: "Closest: w6, the person starting, asking for a case conference once the answer is received. family:applicant:answer-received lists Form 17 (r. 17 (4.1): the party who asks for a case conference serves and files it)." },
+  { form: "family/17A", story: "w6", why: "Closest: w6, the person starting, before the case conference. family:both:case-conference-scheduled lists Form 17A (r. 17 (13), para. 1)." },
+  { form: "family/17C", story: "m14", why: "Closest: m14, the person served, before a settlement conference. family:both:settlement-conference-scheduled lists Form 17C (r. 17 (13), para. 2)." },
+  { form: "family/17E", story: "m14", why: "Closest: m14, the person served, before a trial management conference. family:both:trial-management-conference-scheduled lists Form 17E (r. 17 (13), paras. 3 and 5)." },
+  { form: "family/17F", story: "w6", why: "Closest: w6, the person starting, confirming the case conference. family:both:case-conference-scheduled lists Form 17F (r. 17 (14) (c))." },
 ];
 
 /** Each page of a PDF as a PNG (pdf.js draws the boxes' saved appearances, as a viewer shows the filled form). */

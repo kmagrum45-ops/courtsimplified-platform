@@ -66,6 +66,8 @@ export const FORM_BOX_WHY = {
   radioByHand: "Radio buttons in the official PDF, which no map fills: tick by hand.",
   signedByLawyer: "Signed and dated by the lawyer, if one acts.",
   signedWitnessedByHand: "Signed, witnessed and dated by hand.",
+  // Family Forms 17 to 17F (Lane B, 12 Dec 2026).
+  issuesInYourWords: "Write the issues in your own words.",
 } as const;
 
 export type FormBoxWhyId = keyof typeof FORM_BOX_WHY;
