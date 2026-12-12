@@ -46,6 +46,23 @@ export function textWidth(text: string, size: number): number {
 
 const floor2 = (n: number) => Math.floor(n * 100) / 100;
 
+/**
+ * The characters pdf.js measures at their true width when it picks the size of a one-line box with an automatic size:
+ * plain ASCII and these Latin-1 letters. pdf.js measures that box's raw text (`font.charsToGlyphs(text)`, pdfjs-dist
+ * 6.3.289 `_getTextWidth`), taking each character's Unicode number as the font's code, so œ Œ Ÿ € ’ “ ” – — come out about
+ * zero and æ Æ as other glyphs (measured on Form 15A "Year (yy)", 12 Dec 2026). It then draws with the right glyphs, larger
+ * than the box: "œuvre" ran 8pt past it and MuPDF printed "œuvr" (Lane B, 10 Dec 2026).
+ */
+const SIZED_RIGHT = new Set([..."éèêëàâäçîïôöûùüÿÉÈÊËÀÂÄÇÎÏÔÖÛÙÜ«»ñÑáíóúÁÍÓÚ"]);
+const sizedRight = (char: string) => (char >= " " && char <= "~") || SIZED_RIGHT.has(char);
+
+/** The width pdf.js sizes a one-line automatic box by, at a font size: a character it mis-measures counts as nothing (the worst case). */
+export function sizingWidth(text: string, size: number): number {
+  let units = 0;
+  for (const char of text) if (sizedRight(char)) units += WIDTHS[char] ?? 1000;
+  return (units * size) / 1000;
+}
+
 /** The text broken into lines no wider than `width` at `size`: at spaces, and inside a word only when it is wider alone. */
 export function wrapLines(text: string, size: number, width: number): string[] {
   const lines: string[] = [];
@@ -86,8 +103,11 @@ export function fitBox(value: string, [width, height, fixed, multi]: BoxSize): F
   if (!multi) {
     const single = text.replace(/\s*\r?\n\s*/g, " ");
     if (fixed) return textWidth(single, fixed) <= room ? { fits: true, value: single, fontSize: fixed } : { fits: false, fontSize: fixed };
-    const size = floor2(Math.min(tall / LINE_FACTOR, room / Math.max(textWidth(single, 1), 0.001)));
-    return size >= MIN_FONT_SIZE ? { fits: true, value: single, fontSize: size } : { fits: false, fontSize: size };
+    // pdf.js picks this box's size itself, from its own measure of the text over the box less its padding (sizingWidth);
+    // the value fits only if, drawn at that size with its true widths, it stays inside the box.
+    const inner = width - 2 * H_PAD;
+    const size = floor2(Math.min(tall / LINE_FACTOR, inner / Math.max(sizingWidth(single, 1), 0.001)));
+    return size >= MIN_FONT_SIZE && textWidth(single, size) <= inner ? { fits: true, value: single, fontSize: size } : { fits: false, fontSize: size };
   }
   if (fixed) {
     const lines = wrapLines(text, fixed, room);
