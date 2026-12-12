@@ -7,10 +7,52 @@ Lane B builds only the form maps and their explanations (owner's brief, 10 Dec 2
 
 - **Done 11 Dec 2026:** Small Claims maps through 20R; approved wording for 20 Small Claims forms in the library (#735,
   #741, #744); the rule index whole and complete, the guide showing three (#740, #745); samples for 7A, 8A, 9A, 10A
-  (#746). Nothing of Lane B's is open.
-- **Waiting for the owner (Report 7):** 10A's other-party prefill for T2; TEST names and stories for the Family samples
-  and 1A.
-- **Next:** Family maps, then Civil (samples for 1A and Family 8, 10, 13, 13.1 once the owner answers).
+  (#746); Form 10A from whom the person's own claim is against, and the five samples from the owner's TEST names (#749).
+- **In progress:** Family Forms 8A, 10A and 12 (branch `forms/family-8a-10a-12`), opened once its checks pass.
+- **Next:** the rest of the Family forms the steps list (14, 14A, 14C, 35.1; 15, 15B, 15C, 13A; 17, 17A, 17C, 17E,
+  17F; 13B, 13C, 22A, 23, 23C; 29E, 30B, 36, 38, 43B, 43C), then Civil.
+
+---
+
+# Report 8: Form 10A from whom the person's own claim is against, and the five samples (#749), 11 Dec 2026
+
+- **#749**: merged, `dc2e05674596d56382f0824163a2816aaa20274e`. Checks green: typecheck-and-build (runs
+  `test:form-maps`, 19m45s), changes, browser-regression.
+- **First CI run failed, fixed on the same branch.** `test:side-one-owner` found that form10A.ts read the answer with
+  its own role-word pattern ("person who sued me") and compared it to "plaintiff". The map now reads the answer by its
+  position in the question bank's own choices (the first is the case's other party, the second someone else, the third
+  both), so no role words are read outside the one reader. A full local run of the 93 CI suites that scan source then
+  found a second problem, now fixed: a comment quoted the question's words (`test:one-decider`). The branch was rebased
+  onto #748 before pushing again.
+
+## Form 10A (owner's decision of 11 Dec, replacing 7 Dec a3)
+
+The "Defendant by Defendant's Claim" boxes follow the person's answer to `sc-own-claim-against`:
+
+| Answer | The boxes |
+|---|---|
+| Not answered | All blank: "Whom your claim is against is not answered yet." (and the Form 1A tick) |
+| The person suing them | The case's other party, as before |
+| Another person, named | That person or company, from `sc-own-claim-against:` + the party fields (`companyName`, `firstName`, `lastName`, address ...) |
+| Another person, not named yet | Blank: "The name and address of the person or company your claim is against are not held in the case record yet. Fill them in by hand." |
+| Both | The Form 1A tick left blank: "Your claim is also against someone other than the person suing you. Tick this box by hand and attach Form 1A with their details." |
+
+These three reasons are new words, in `formBoxCopy.ts`. The site does not ask for the named party yet: Lane A, Part 3.7.
+The proposed answer ids are in `docs/forms/facts-needed.md`, "Whom the person's own claim is against".
+
+## Samples (#749)
+
+| Form | Sample | Boxes | Filled | Blank |
+|---|---|---|---|---|
+| 10A Defendant's Claim | `docs/forms/samples/10A-T2.pdf` (rebuilt) | 60 | 6: TEST Dana Ruiz; TEST Stoneline Concrete Ltd. (the claim is against "Another person", a company); the 1A tick, unticked | 54: the company's address (4), by hand; first and second name (2), not used for a company; own claim's reasons and amount (2), **missing**; and the rest as before |
+| 1A Additional Parties | `1A-T1.pdf` (T1 with TEST Pell Auto Sales Inc. as Defendant No. 2) | 67 | 8: entry 1, Defendant No. 2, TEST Pell Auto Sales Inc. | 59: its address (4), **missing**; entries 2 and 3 (36), no party; and the rest not given |
+| Family 8 Application (General) | `family-8-w6.pdf` | 159 | 3: TEST Maya Chen, TEST Daniel Okafor, "Married on" (unticked) | 156: family history, children, claims, by hand; addresses (6), **missing** |
+| Family 13 Financial Statement (Support Claims) | `family-13-w6.pdf` | 344 | 3: both names, "My name is" | 341: sworn financial details, never from the story |
+| Family 10 Answer | `family-10-m14.pdf` | 86 | 3: TEST Sarah Lindqvist, TEST Robert Lindqvist, "My name is" | 83: claims and history, the person's choice, by hand |
+| Family 13.1 Financial Statement (Property and Support Claims) | `family-13.1-m14.pdf` | 327 | 5: both names, "filed by the respondent", "My name is" | 322: sworn financial details |
+
+Only the boxes each form needs use the owner's TEST names. The child's name and birthdate and the m14 dates are not
+filled: Family 8 and 13 leave the children and dates "Fill in by hand". The acceptance story texts are unchanged.
 
 ---
 
