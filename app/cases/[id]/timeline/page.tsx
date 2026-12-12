@@ -14,7 +14,7 @@ import { shortLabel } from "../../../builder/_components/StageAnswerPanel";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { situationOfCase, stepFromSituation } from "@/src/lib/case-system/situation/situation";
-import { dayWithTime, recordedDateAnswers } from "@/src/lib/case-system/caseRecord";
+import { dayWithTime, keyDatesOf, recordedDateAnswers } from "@/src/lib/case-system/caseRecord";
 import { builderHref, useCaseHome } from "../../_components/CaseHomeContext";
 
 /**
@@ -38,9 +38,7 @@ import { builderHref, useCaseHome } from "../../_components/CaseHomeContext";
 function KeyDates({ record, courtPath }: { record: FactRecord; courtPath: string | null }) {
   const questions = new Map(allDateQuestions().map((question) => [question.id, question.question]));
   const today = todayInOntario();
-  const entries = Object.entries(record.dates)
-    .map(([id, fact]) => ({ id, date: fact.value, shown: dayWithTime(fact, formatLongDate), source: fact.source, label: shortLabel(questions.get(id) ?? id) }))
-    .sort((a, b) => a.date.localeCompare(b.date));
+  const entries = keyDatesOf(record).map((fact) => ({ id: fact.id, date: fact.value, shown: dayWithTime(fact, formatLongDate), source: fact.source, label: shortLabel(questions.get(fact.id) ?? fact.id) }));
   if (entries.length === 0) return null;
   const service = record.position.service ?? {};
   // The ways for each date's own question: a claim's company route is offered only there.

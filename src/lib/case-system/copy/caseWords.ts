@@ -15,6 +15,22 @@ import { sideLabelOf } from "../caseFile/sideWords";
 import { getStageLabel, type UniversalStage } from "../../../../app/builder/_components/builderTypes";
 import { optionWords } from "./rawKeys";
 
+/**
+ * The Overview's Timeline card (round of 10 Dec 2026, Part 1.3): what the Timeline tab lists. Its key dates
+ * (caseRecord.ts keyDatesOf), the documents with a confirmed date ("From your documents", the documents payload's
+ * `dated`) and the steps recorded there (Small Claims only). It said "0 steps recorded" while the tab listed four key
+ * dates. Each is named when there is one; with none, the tab's own "Nothing recorded yet". A count still loading is null.
+ */
+export function timelineCountWords(counts: { keyDates: number; datedDocuments: number | null; steps: number | null }): string {
+  const { keyDates, datedDocuments, steps } = counts;
+  const parts: string[] = [];
+  if (keyDates) parts.push(keyDates === 1 ? "1 key date" : `${keyDates} key dates`);
+  if (datedDocuments) parts.push(datedDocuments === 1 ? "1 dated document" : `${datedDocuments} dated documents`);
+  if (steps) parts.push(steps === 1 ? "1 step recorded" : `${steps} steps recorded`);
+  if (parts.length) return parts.join(", ");
+  return datedDocuments !== null && steps !== null ? "Nothing recorded yet" : "What has happened so far, in order";
+}
+
 export function stageInWords(stage: string): string {
   return getStageLabel(stage as UniversalStage) || "Not confirmed yet";
 }
