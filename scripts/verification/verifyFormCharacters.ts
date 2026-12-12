@@ -98,6 +98,10 @@ async function wrongInMupdf(bytes: Uint8Array, names: readonly string[], want: s
   const doc = mupdf.Document.openDocument(bytes, "application/pdf");
   const read = new Map<string, string[]>();
   for (let page = 0; page < doc.countPages(); page++) for (const widget of doc.loadPage(page).getWidgets()) {
+    // A box the court's PDF marks "NoView" (annotation flag 32) but still prints (flag 4) has an empty screen drawing in
+    // MuPDF: Family Form 23C's "self-employment as (name or nature of respondent’s business)" is one (F 36, read
+    // 12 Dec 2026). The flag is cleared on this copy only, so the check reads what prints, as pdf.js does.
+    if (widget.getFlags() & 32 && widget.getFlags() & 4) widget.setFlags(widget.getFlags() & ~32);
     const text = String(widget.toDisplayList().toStructuredText("preserve-whitespace").asText()).replace(/\s+/g, " ").trim();
     read.set(widget.getName(), [...(read.get(widget.getName()) ?? []), text]);
   }

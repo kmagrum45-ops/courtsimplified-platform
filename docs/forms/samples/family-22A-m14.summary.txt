@@ -1,0 +1,22 @@
+family/22A filled from story m14. No test story is served with a request to admit. Closest: m14, the person served. family:both:served-with-request-to-admit lists Form 22A (r. 22 (4)).
+
+Boxes: 45; filled 3; blank or missing 42.
+
+Filled:
+- "form1[0].page1[0].body[0].applicants[0].appliant[0].textfield[0]": "TEST Sarah Lindqvist"
+- "form1[0].page1[0].body[0].respondents[0].respondant[0].textfield[0]": "TEST Robert Lindqvist"
+- "form1[0].page1[0].body[0].four[0].liveIn[0]": "TEST Sarah Lindqvist"
+
+Blank, by reason:
+- The court file number is not held in the case record yet: copy it from the application. (2): "form1[0].page1[0].body[0].courtDetails[0].courtFileNumber[0]", "form1[0].Master[0].Page2[0].#subform[0].courtFileNumber[0]"
+- The court office is not held in the case record yet: copy it from the application. (2): "form1[0].page1[0].body[0].courtDetails[0].court[0].nameOfCourt[0]", "form1[0].page1[0].body[0].courtDetails[0].court[0].#subform[0].courtOfficeAddress[0]"
+- Missing: the applicant's address for service (added at: parties) (1): "form1[0].page1[0].body[0].applicants[0].appliant[0].textfield[1]"
+- Not given: the applicant's lawyer (1): "form1[0].page1[0].body[0].applicants[0].applicantLawyer[0].textfield[0]"
+- Not given: the applicant's lawyer's address (1): "form1[0].page1[0].body[0].applicants[0].applicantLawyer[0].textfield[1]"
+- Missing: the respondent's address for service (added at: parties) (1): "form1[0].page1[0].body[0].respondents[0].respondant[0].textfield[1]"
+- Not given: the respondent's lawyer (1): "form1[0].page1[0].body[0].respondents[0].respondantLawyer[0].textfield[0]"
+- Not given: the respondent's lawyer's address (1): "form1[0].page1[0].body[0].respondents[0].respondantLawyer[0].textfield[1]"
+- Fill in by hand. (2): "form1[0].page1[0].body[0].four[0].liveIn[1]", "form1[0].page1[0].body[0].four[0].liveIn[2]"
+- Which facts and documents you admit, deny or refuse to admit is your choice. Fill in by hand, by the numbers in the request to admit. (28): "form1[0].page1[0].body[0].four[0].liveIn[3]", "form1[0].page1[0].body[0].four[0].liveIn[4]", "form1[0].page1[0].body[0].four[0].liveIn[5]", "form1[0].page1[0].body[0].four[0].liveIn[6]", "form1[0].page1[0].body[0].Table1[0].Row1[0].Cell1[0]", "form1[0].page1[0].body[0].Table1[0].Row1[0].Cell2[0]", "form1[0].page1[0].body[0].Table1[0].Row1[1].Cell1[0]", "form1[0].page1[0].body[0].Table1[0].Row1[1].Cell2[0]", "form1[0].page1[0].body[0].Table1[0].Row1[2].Cell1[0]", "form1[0].page1[0].body[0].Table1[0].Row1[2].Cell2[0]", "form1[0].page1[0].body[0].Table1[0].Row1[3].Cell1[0]", "form1[0].page1[0].body[0].Table1[0].Row1[3].Cell2[0]", "form1[0].page1[0].body[0].Table1[0].Row1[4].Cell1[0]", "form1[0].page1[0].body[0].Table1[0].Row1[4].Cell2[0]", "form1[0].page1[0].body[0].Table1[0].Row1[5].Cell1[0]", "form1[0].page1[0].body[0].Table1[0].Row1[5].Cell2[0]", "form1[0].page2[0].body[0].Table1[0].Row1[0].Cell1[0]", "form1[0].page2[0].body[0].Table1[0].Row1[0].Cell2[0]", "form1[0].page2[0].body[0].Table1[0].Row1[1].Cell1[0]", "form1[0].page2[0].body[0].Table1[0].Row1[1].Cell2[0]", "form1[0].page2[0].body[0].Table1[0].Row1[2].Cell1[0]", "form1[0].page2[0].body[0].Table1[0].Row1[2].Cell2[0]", "form1[0].page2[0].body[0].Table1[0].Row1[3].Cell1[0]", "form1[0].page2[0].body[0].Table1[0].Row1[3].Cell2[0]", "form1[0].page2[0].body[0].Table1[0].Row1[4].Cell1[0]", "form1[0].page2[0].body[0].Table1[0].Row1[4].Cell2[0]", "form1[0].page2[0].body[0].Table1[0].Row1[5].Cell1[0]", "form1[0].page2[0].body[0].Table1[0].Row1[5].Cell2[0]"
+- Signed by hand. (1): "form1[0].page2[0].body[0].#subform[1].sig[0]"
+- Written by hand on the day you sign. (1): "form1[0].page2[0].body[0].#subform[1].sigDate[0]"

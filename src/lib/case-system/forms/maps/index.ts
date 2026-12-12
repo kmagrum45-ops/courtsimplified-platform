@@ -53,8 +53,12 @@ import { FAMILY_FORM_17A } from "./familyForm17A";
 import { FAMILY_FORM_17C } from "./familyForm17C";
 import { FAMILY_FORM_17E } from "./familyForm17E";
 import { FAMILY_FORM_17F } from "./familyForm17F";
+import { FAMILY_FORM_13B } from "./familyForm13B";
+import { FAMILY_FORM_22A } from "./familyForm22A";
+import { FAMILY_FORM_23 } from "./familyForm23";
+import { FAMILY_FORM_23C } from "./familyForm23C";
 
-export const FORM_MAPS: readonly FormMapDefinition[] = [FORM_7A, FORM_1A, FORM_9A, FORM_10A, FORM_8A, FORM_13A, FORM_15A, FORM_15B, FORM_9B, FORM_11A, FORM_11B, FORM_18A, FORM_14A, FORM_14B, FORM_14C, FORM_14D, FORM_1B, FORM_1C, FORM_11_2A, FORM_11_3A, FORM_20C, FORM_20D, FORM_20E, FORM_20P, FORM_20H, FORM_20I, FORM_20L, FORM_20M, FORM_20R, FAMILY_FORM_8, FAMILY_FORM_10, FAMILY_FORM_13, FAMILY_FORM_13_1, FAMILY_FORM_8A, FAMILY_FORM_10A, FAMILY_FORM_12, FAMILY_FORM_14A, FAMILY_FORM_14C, FAMILY_FORM_35_1, FAMILY_FORM_6, FAMILY_FORM_13A, FAMILY_FORM_15, FAMILY_FORM_14, FAMILY_FORM_15B, FAMILY_FORM_15C, FAMILY_FORM_17, FAMILY_FORM_17A, FAMILY_FORM_17C, FAMILY_FORM_17E, FAMILY_FORM_17F];
+export const FORM_MAPS: readonly FormMapDefinition[] = [FORM_7A, FORM_1A, FORM_9A, FORM_10A, FORM_8A, FORM_13A, FORM_15A, FORM_15B, FORM_9B, FORM_11A, FORM_11B, FORM_18A, FORM_14A, FORM_14B, FORM_14C, FORM_14D, FORM_1B, FORM_1C, FORM_11_2A, FORM_11_3A, FORM_20C, FORM_20D, FORM_20E, FORM_20P, FORM_20H, FORM_20I, FORM_20L, FORM_20M, FORM_20R, FAMILY_FORM_8, FAMILY_FORM_10, FAMILY_FORM_13, FAMILY_FORM_13_1, FAMILY_FORM_8A, FAMILY_FORM_10A, FAMILY_FORM_12, FAMILY_FORM_14A, FAMILY_FORM_14C, FAMILY_FORM_35_1, FAMILY_FORM_6, FAMILY_FORM_13A, FAMILY_FORM_15, FAMILY_FORM_14, FAMILY_FORM_15B, FAMILY_FORM_15C, FAMILY_FORM_17, FAMILY_FORM_17A, FAMILY_FORM_17C, FAMILY_FORM_17E, FAMILY_FORM_17F, FAMILY_FORM_13B, FAMILY_FORM_22A, FAMILY_FORM_23, FAMILY_FORM_23C];
 
 /** Every box left blank because the case record does not hold its fact yet, by form: the request to the record's owners. */
 export function neededFacts(maps: readonly FormMapDefinition[] = FORM_MAPS): { form: string; box: string; fact: string }[] {
@@ -122,6 +126,10 @@ export const FILED_BY: Readonly<Record<string, "starts" | "responds" | "either" 
   "family/17C": "either",
   "family/17E": "either",
   "family/17F": "either",
+  "family/13B": "either",
+  "family/22A": "either",
+  "family/23": "either",
+  "family/23C": "starts",
 };
 
 /**

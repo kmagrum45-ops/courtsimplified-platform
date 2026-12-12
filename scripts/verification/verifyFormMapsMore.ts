@@ -139,6 +139,10 @@ import { FAMILY_FORM_17A } from "../../src/lib/case-system/forms/maps/familyForm
 import { FAMILY_FORM_17C } from "../../src/lib/case-system/forms/maps/familyForm17C";
 import { FAMILY_FORM_17E } from "../../src/lib/case-system/forms/maps/familyForm17E";
 import { FAMILY_FORM_17F } from "../../src/lib/case-system/forms/maps/familyForm17F";
+import { FAMILY_FORM_13B } from "../../src/lib/case-system/forms/maps/familyForm13B";
+import { FAMILY_FORM_22A } from "../../src/lib/case-system/forms/maps/familyForm22A";
+import { FAMILY_FORM_23 } from "../../src/lib/case-system/forms/maps/familyForm23";
+import { FAMILY_FORM_23C } from "../../src/lib/case-system/forms/maps/familyForm23C";
 import { fillForm, pdfValues, type BoxValue, type FormMapDefinition, type FormContext } from "../../src/lib/case-system/forms/formMap";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { fitValue } from "../../src/lib/case-system/forms/textFit";
@@ -579,6 +583,45 @@ const EXPECTED_F17F: Record<string, BoxValue> = {
   "I am the applicant": true,
 };
 
+// Family 13B, 22A, 23 and 23C (Lane B, 12 Dec 2026). 13B: the person answering files their net family property
+// statement; 22A: the person answering responds to a request to admit (the other side is one party, so "TO" is filled);
+// 23: the person applying summons a witness; 23C: the person applying, at an uncontested trial. 13B and 22A give each
+// side two lines, as Form 10A does; 23 and 23C one box, as Form 14 does (F14_SIDES).
+const F13B = "form1[0].page1[0].body[0].p1[0]";
+const F22A = "form1[0].page1[0].body[0]";
+const EXPECTED_F13B: Record<string, BoxValue> = {
+  [`${F13B}.applicants[0].appliant[0].textfield[0]`]: "Test Rae Other",
+  [`${F13B}.applicants[0].appliant[0].textfield[1]`]: "44 Example Drive, Sudbury ON, P3B 2B2, 705-555-0144",
+  [`${F13B}.applicants[0].applicantLawyer[0].textfield[0]`]: "Lee Counsel",
+  [`${F13B}.applicants[0].applicantLawyer[0].textfield[1]`]: "9 Law Lane, Sudbury ON, P3C 3C3, 705-555-0199, lee@example.com",
+  [`${F13B}.respondents[0].respondant[0].textfield[0]`]: "Test Person",
+  [`${F13B}.respondents[0].respondant[0].textfield[1]`]: "21 Example Avenue, Sudbury ON, P3A 1A1, 705-555-0101, test.person@example.com",
+  [`${F13B}.text[0].name[0]`]: "Test Person",
+};
+const EXPECTED_F22A: Record<string, BoxValue> = {
+  [`${F22A}.applicants[0].appliant[0].textfield[0]`]: "Test Rae Other",
+  [`${F22A}.applicants[0].appliant[0].textfield[1]`]: "44 Example Drive, Sudbury ON, P3B 2B2, 705-555-0144",
+  [`${F22A}.applicants[0].applicantLawyer[0].textfield[0]`]: "Lee Counsel",
+  [`${F22A}.applicants[0].applicantLawyer[0].textfield[1]`]: "9 Law Lane, Sudbury ON, P3C 3C3, 705-555-0199, lee@example.com",
+  [`${F22A}.respondents[0].respondant[0].textfield[0]`]: "Test Person",
+  [`${F22A}.respondents[0].respondant[0].textfield[1]`]: "21 Example Avenue, Sudbury ON, P3A 1A1, 705-555-0101, test.person@example.com",
+  [`${F22A}.four[0].liveIn[0]`]: "Test Rae Other",
+};
+const EXPECTED_F23: Record<string, BoxValue> = {
+  "Applicant(s) - Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.applicant,
+  "Respondent(s) - Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.respondent,
+  "Respondent(s) - Lawyer’s name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.respondentLawyer,
+  "Name, address, telephone number, and email address (if any) of the person to contact for more information about this summons": "Test Person\n21 Example Avenue, Sudbury ON, P3A 1A1, 705-555-0101",
+  "Name, address, telephone number, and email address (if any) of the lawyer or party acting in person who will be attending the hearing": "Test Person\n21 Example Avenue, Sudbury ON, P3A 1A1, 705-555-0101",
+};
+const EXPECTED_F23C: Record<string, BoxValue> = {
+  "Applicant's full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.applicant,
+  "Respondent's full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.respondent,
+  "Respondent lawyer’s name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.respondentLawyer,
+  "full legal name": "Test Person",
+  "municipality & province": "Sudbury, ON",
+};
+
 const CASES: { map: FormMapDefinition; record: Checkpoint; expected: Record<string, BoxValue>; label: string }[] = [
   { map: FORM_9A, record: DEFENCE, expected: EXPECTED_9A, label: "Small Claims 9A, the person defending (two parties a side)" },
   { map: FORM_10A, record: OWN_CLAIM_VS_PLAINTIFF, expected: EXPECTED_10A, label: "Small Claims 10A, the same defendant making their own claim against the person who sued them" },
@@ -628,6 +671,10 @@ const CASES: { map: FormMapDefinition; record: Checkpoint; expected: Record<stri
   { map: FAMILY_FORM_17C, record: FAMILY_APPLICANT, expected: EXPECTED_F17C, label: "Family 17C, the person applying files their settlement conference brief" },
   { map: FAMILY_FORM_17E, record: FAMILY_RESPONDENT, expected: EXPECTED_F17E, label: "Family 17E, the person answering files their trial management conference brief" },
   { map: FAMILY_FORM_17F, record: FAMILY_APPLICANT, expected: EXPECTED_F17F, label: "Family 17F, the person applying confirms the conference" },
+  { map: FAMILY_FORM_13B, record: FAMILY_RESPONDENT, expected: EXPECTED_F13B, label: "Family 13B, the person answering files their net family property statement" },
+  { map: FAMILY_FORM_22A, record: FAMILY_RESPONDENT, expected: EXPECTED_F22A, label: "Family 22A, the person answering responds to a request to admit" },
+  { map: FAMILY_FORM_23, record: FAMILY_APPLICANT, expected: EXPECTED_F23, label: "Family 23, the person applying summons a witness" },
+  { map: FAMILY_FORM_23C, record: FAMILY_APPLICANT, expected: EXPECTED_F23C, label: "Family 23C, the person applying at an uncontested trial" },
 ];
 
 let failed = 0;
