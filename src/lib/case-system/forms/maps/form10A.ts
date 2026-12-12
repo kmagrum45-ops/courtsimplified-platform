@@ -34,6 +34,7 @@ import type { BoxEntry, FormMapDefinition, FormContext } from "../formMap";
 import { blank, needsWording } from "../mapHelpers";
 import { partyBoxes, type PartyBoxNames } from "../partyBoxes";
 import { PARTY_DETAILS, type Party, type PartyDetail } from "../../parties/parties";
+import { QUESTION_BANK } from "../../intake/questionBank";
 import { splitToBoxes } from "../textFit";
 import { formatAmountForForm } from "../../format/recordedAmount";
 
@@ -63,16 +64,17 @@ const courtBox = blank(FORM_BOX_WHY.courtOfficeNotHeld, COURT_OFFICE);
 const signedOnTheDay = blank(FORM_BOX_WHY.writtenOnTheDay);
 
 /**
- * Whom the person's own claim is against: their answer to "Who is your own claim against?" (questionBank.ts
- * sc-own-claim-against; choices "The person who sued me", "Another person", "Both"). Not answered, or "I'm not sure": null.
+ * Whom the person's own claim is against: their answer to the question bank's sc-own-claim-against (questionBank.ts), read as the question's own choice, in its order: the first is the case's other party, the second
+ * someone else, the third both. Matched to the choice's words exactly (case aside), never to role words of the map's own
+ * (test:side-one-owner). Not answered, "I'm not sure" or any other words: null.
  */
-export type OwnClaimAgainst = "plaintiff" | "someone else" | "both";
+export type OwnClaimAgainst = "other-party" | "someone-else" | "both";
+const OWN_CLAIM_CHOICES: readonly OwnClaimAgainst[] = ["other-party", "someone-else", "both"];
+const ownClaimChoices = (): readonly string[] => QUESTION_BANK.find((question) => question.id === "sc-own-claim-against")?.choices ?? [];
 export function againstOf(ctx: FormContext): OwnClaimAgainst | null {
-  const words = (ctx.file.answers?.["sc-own-claim-against"] ?? "").trim();
-  if (/\bboth\b/i.test(words)) return "both";
-  if (/\b(?:another person|someone else)\b/i.test(words)) return "someone else";
-  if (/\bperson who sued me\b/i.test(words)) return "plaintiff";
-  return null;
+  const words = (ctx.file.answers?.["sc-own-claim-against"] ?? "").trim().toLowerCase();
+  const index = words ? ownClaimChoices().findIndex((choice) => choice.trim().toLowerCase() === words) : -1;
+  return OWN_CLAIM_CHOICES[index] ?? null;
 }
 
 /**
@@ -97,7 +99,7 @@ export function ownClaimPartyOf(ctx: FormContext): Party | undefined {
 const notAnswered = (ctx: FormContext): string | null => (againstOf(ctx) ? null : FORM_BOX_WHY.ownClaimAgainstNotAnswered);
 /** More than one party the claim is against: "Both", or the person suing them is more than one party (which of them is not held). */
 const moreThanOneAgainst = (ctx: FormContext): string | null =>
-  againstOf(ctx) === "both" ? FORM_BOX_WHY.ownClaimAlsoAgainstAnother : againstOf(ctx) === "plaintiff" && otherPartyOf(ctx.file).list.length > 1 ? FORM_BOX_WHY.fillByHand : null;
+  againstOf(ctx) === "both" ? FORM_BOX_WHY.ownClaimAlsoAgainstAnother : againstOf(ctx) === "other-party" && otherPartyOf(ctx.file).list.length > 1 ? FORM_BOX_WHY.fillByHand : null;
 
 const DEFENDANT_NAMES: PartyBoxNames = {
   lastOrCompany: "Last name, or name of company - Defendant", first: "First name - Defendant", second: "Second name - Defendant", alsoKnownAs: "Also known as - Defendant",
@@ -115,7 +117,7 @@ const NAMED = partyBoxes(DEFENDANT_NAMES, ownClaimPartyOf, "ownClaim.party", "th
 const DEFENDANT_BOXES: Record<string, BoxEntry> = Object.fromEntries(Object.entries(SUED_ME).map(([box, suedMe]) => {
   const named = NAMED[box];
   if (suedMe.kind !== "fill" || named?.kind !== "fill") return [box, suedMe];
-  const isNamed = (ctx: FormContext) => againstOf(ctx) === "someone else";
+  const isNamed = (ctx: FormContext) => againstOf(ctx) === "someone-else";
   const namedReason = (ctx: FormContext): string | null => {
     if (!ownClaimPartyOf(ctx)) return FORM_BOX_WHY.ownClaimPartyNotHeld;
     const own = named.blankWhen?.(ctx);
