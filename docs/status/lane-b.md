@@ -10,10 +10,42 @@ Lane B builds only the form maps and their explanations (owner's brief, 10 Dec 2
   (#746); Form 10A from whom the person's own claim is against, and the five samples from the owner's TEST names (#749);
   Family Forms 8A, 10A and 12 (#751); Family Forms 14A, 14C and 35.1 (#752, 12 Dec); approved wording for 14, 14A and
   35.1 (#753, 12 Dec); Family Forms 6, 13A and 15 (#754, 12 Dec); Family Forms 14, 15B and 15C after Lane A's filler fix
-  #755 (#757, 12 Dec); Family Forms 17, 17A, 17C, 17E and 17F (#759, 12 Dec).
+  #755 (#757, 12 Dec); Family Forms 17, 17A, 17C, 17E and 17F (#759, 12 Dec); Family Forms 13B, 22A, 23 and 23C
+  (#761, 12 Dec; 13C has no official PDF).
 - **Waiting for the owner:** s. 18 wording (8A, 10A, 12); the revised 14C details (s. 19); s. 20 wording (6, 13A, 15,
-  15B, 15C); s. 21 wording (17, 17A, 17C, 17E, 17F); the 17E step finding (Lane A reports it, G7).
-- **Next:** 13B, 13C, 22A, 23, 23C; 29E, 30B, 36, 38, 43B, 43C; then Civil.
+  15B, 15C); s. 21 wording (17, 17A, 17C, 17E, 17F); s. 22 wording (13B, 22A, 23, 23C); the 17E step finding (Lane A
+  reports it, G7).
+- **Next:** 29E, 30B, 36, 38, 43B, 43C; then Civil.
+
+---
+
+# Report 14: Family Forms 13B, 22A, 23 and 23C (#761), 12 Dec 2026
+
+- **#761**: merged, `86ee602cbb4c3ff25e0073756d5caf4015ede337`. Lane A's #760 merged first; CI handed back. Checks green:
+  typecheck-and-build (runs `test:form-maps` and `test:form-accented-names`, 24m49s), changes, browser-regression.
+  Locally: tsc clean; 99 source-scanning suites; after rebasing on #760, places-list, site-map, form-accented-names,
+  side-one-owner, filled-form-reachable, no-control-characters, case-file-guard; `test:form-maps` with MuPDF.
+- **Form 13C is not mapped:** the official list gives no PDF (Word only); a guessed URL returned 404 (SOURCING_NOTES).
+
+| Form | Sample | Boxes | Filled | Blank |
+|---|---|---|---|---|
+| Family 13B Net Family Property Statement | `docs/forms/samples/family-13B-m14.pdf` | 193 | 3: each side's name line (TEST Sarah Lindqvist, TEST Robert Lindqvist); "My name is" (TEST Robert Lindqvist) | 190: court (5); address lines (2), **missing**; lawyers (4); valuation date (1); Tables 1 to 4 and totals (176), both spouses' figures by hand; date and signature (2) |
+| Family 22A Response to Request to Admit | `family-22A-m14.pdf` | 45 | 3: each side's name line; "TO" (TEST Sarah Lindqvist, the other side, one party) | 42: court (4); address lines (2), **missing**; lawyers (4); the request's dates (2); paragraphs 1 to 6 (28), the person's choice; signature and date (2) |
+| Family 23 Summons to Witness | `family-23-w6.pdf` (Form 14's accented TEST record) | 27 | 4: each side's box (TEST Hélène Côté-Séguin, TEST Zoë Bélanger, with addresses); page 2's contact person and party attending | 23: court (4); lawyers (2); witness, where, when, before whom (8) and the fee (7); date of issue (1); documents to bring (1) |
+| Family 23C Affidavit for Uncontested Trial | `family-23C-w6.pdf` (the same record) | 119 | 4: each side's box; "My name is" (TEST Hélène Côté-Séguin); "I live in" (Sudbury, ON) | 115: court (3); lawyers (2); everything it swears to (104, 5 of them radio groups), by hand; date, place of swearing, commissioner, signature (6) |
+
+- **Pages read by eye:** 13B p1, 22A p1, 23 p1 and p2, 23C p1. Every accented letter prints. The rest are read back by
+  the suites, not by eye.
+- **Facts added** (`facts-needed.md` (p)): `property.valuationDate`, `property.netFamilyProperty`,
+  `requestToAdmit.served`, `requestToAdmit.answers`, `witness.summons`.
+- **Wording waiting** (`wording-needed.md` s. 22): 13B (29 / 127 words), 22A (35 / 75), 23 (31 / 112), 23C (21 / 52).
+  Every quote checked word for word against `family-law-rules.txt` by the writing script. No costs.
+- **Found:** r. 13 (14) puts 13B before a settlement conference too; only `family:both:trial-scheduled` lists it (sent
+  to Lane A). 22A's "TO" box is 32 pt tall over a one-line rule, so the centred name prints just above the rule (sent to
+  Lane A, the shared filler). Rule 23 does not say who issues a summons; the date of issue is left by hand. 23C's
+  "self-employment as …" box is marked NoView by the court (prints, hidden on screen); `verifyFormCharacters` now reads
+  it as it prints.
+- **New reasons** (FORM_BOX_WHY): `netFamilyPropertyByHand`, `admitDenyByHand`, `summonsByHand`, `swornByHand`.
 
 ---
 
