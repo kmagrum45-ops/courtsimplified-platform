@@ -76,6 +76,21 @@ What happens on main:
   `/ocr/`. middleware.ts:78 gates `/ocr/*` behind the site password like every page. The person on the case page has
   the cookie, and a same-origin worker fetch sends it.
 
+## Proof
+
+- `test:workspace-ocr` section 8: the reader is called through readUpload only, after the route says `needsOcr`. Both
+  callers give it the file. The route takes the reader's text on a waiting row and records a failure in its own words.
+  The reader is served from this site (copy plan, build hooks, dependencies, `.gitignore`). On main's code it fails
+  with 17 problems.
+- `tests/browser/acceptance/counts-live.spec.ts` (live, `live_spec=counts`) uploads a third file, a PNG photo of a
+  printed line. It must end "Text read" or "Needs your details", never "No text to read" or "Not read yet". Locally the
+  same engine and English data read that image exactly, at confidence 95 (tesseract.js in Node, 12 Dec 2026).
+
+## Side change
+
+- `npm install` merged a duplicate `test:source-links` key in package.json. JSON keeps the later value, and npm kept
+  that same value (`checkSourceLinks.ts --offline`), so the script that runs is unchanged.
+
 ## Found, not fixed
 
 - clientOcr.ts's header says "What reaches the server is the text, which the user can see before it is sent." With

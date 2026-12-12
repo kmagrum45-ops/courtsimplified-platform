@@ -4,11 +4,14 @@
  *
  * Against a build signed in with a real staging account (realTestSession.ts refuses production), one T2-like case is seeded
  * (a defendant served 13 Nov 2026 with the claim issued 6 Nov, the defence filed 2 Dec and the settlement conference on
- * 9 Feb 2027), and two small PDFs are uploaded through the Documents tab's own upload card, as a person does. Then the
+ * 9 Feb 2027), and two small PDFs (and a photo, below) are uploaded through the Documents tab's own upload card, as a person does. Then the
  * Overview's Timeline and Documents cards are read, and each tab's entries: the card must give the number of entries its tab
  * lists (the uploaded documents on the Documents tab; on the Timeline, its key dates: the seeded documents have no
  * confirmed date and no step is recorded, so the key dates are every entry it lists here). Part 2.2 also: each upload is
- * read ("Text read" on the Documents tab), never left "Not read yet".
+ * read ("Text read" on the Documents tab), never left "Not read yet". Part 2.2's second half (owner, 12 Dec 2026: "call the
+ * text reader for images and scanned PDFs, so a phone picture of a claim is read too"): a third upload is a PNG photo of
+ * printed text, read by the reader in the browser (clientOcr.ts, served from this site's /ocr/); it must end "Text read" or
+ * "Needs your details" (a reading of an image), never "No text to read" or "Not read yet".
  *
  * <output>/counts.md has the row (what each card and tab showed, PASS or FAIL) and counts-*.jpg the screens.
  * Run through scripts/browser/liveRun.sh with LIVE_SPEC=counts.
@@ -18,6 +21,7 @@ import fs from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
 import { PDFDocument, StandardFonts } from "pdf-lib";
+import sharp from "sharp";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser, refuseProduction } from "../harness/realTestSession";
 
@@ -40,6 +44,12 @@ async function passNotice(page: Page) {
   }
 }
 
+/** A photo of a printed line: a PNG with no text layer, so only the reader in the browser can read it. */
+async function photoOf(line: string): Promise<Buffer> {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="300"><rect width="100%" height="100%" fill="white"/><text x="60" y="170" font-family="DejaVu Sans, Arial, sans-serif" font-size="52" fill="black">${line}</text></svg>`;
+  return sharp(Buffer.from(svg)).png().toBuffer();
+}
+
 const flat = (text: string) => text.replace(/\s+/g, " ").trim();
 
 test("counts live: the Overview's Timeline and Documents cards count what their tabs list (T2)", async ({ page }, info) => {
@@ -52,6 +62,7 @@ test("counts live: the Overview's Timeline and Documents cards count what their 
   const FILES = [
     { name: "TEST-invoice-ruiz-landscaping.pdf", line: "TEST invoice, Ruiz Landscaping, dated July 20, 2026, patio work $12,000." },
     { name: "TEST-warranty-stoneline.pdf", line: "TEST warranty letter, Stoneline Concrete Ltd., dated July 28, 2026, two years." },
+    { name: "TEST-photo-of-claim.png", line: "TEST Plaintiff's Claim, Ruiz Landscaping, July 20, 2026" },
   ];
   try {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
@@ -79,7 +90,8 @@ test("counts live: the Overview's Timeline and Documents cards count what their 
     await passNotice(page);
     const card = page.getByTestId("evidence-upload");
     await card.waitFor({ state: "visible", timeout: 90_000 });
-    const files = await Promise.all(FILES.map(async (file) => ({ name: file.name, mimeType: "application/pdf", buffer: await pdfWith(file.line) })));
+    const files = await Promise.all(FILES.map(async (file) =>
+      file.name.endsWith(".png") ? { name: file.name, mimeType: "image/png", buffer: await photoOf(file.line) } : { name: file.name, mimeType: "application/pdf", buffer: await pdfWith(file.line) }));
     await card.locator('input[type="file"]').first().setInputFiles(files);
     for (const file of FILES) {
       const row = card.locator("li", { hasText: file.name });
@@ -96,17 +108,19 @@ test("counts live: the Overview's Timeline and Documents cards count what their 
     seen["Documents tab lists"] = `${listed} of ${FILES.length} uploaded`;
     // Part 2.2 (round of 10 Dec 2026): "uploads stayed 'Not read yet' after 10 minutes and a reload". Each upload is read:
     // its row reads "Text read" (readStatus.ts), and none is left "Not read yet". Up to two minutes, reloading as a person does.
+    // The photo is read in the browser: "Text read", or "Needs your details" when the reading is unsure; never "No text to read".
+    const readOf = (text: string) => (text.match(/Text read|Needs your details/g) ?? []).length;
     let readText = documentsTab;
-    for (let tries = 0; tries < 8 && (/Not read yet/.test(readText) || (readText.match(/Text read/g) ?? []).length < FILES.length); tries += 1) {
+    for (let tries = 0; tries < 8 && (/Not read yet|No text to read/.test(readText) || readOf(readText) < FILES.length); tries += 1) {
       await page.waitForTimeout(15_000);
       await page.reload();
       await passNotice(page);
       await page.waitForTimeout(5_000);
       readText = flat(await page.locator("body").innerText().catch(() => ""));
     }
-    const readCount = (readText.match(/Text read/g) ?? []).length;
-    seen["Documents read"] = `${readCount} "Text read"; "Not read yet" ${/Not read yet/.test(readText) ? "still shown" : "not shown"}`;
-    if (readCount < FILES.length || /Not read yet/.test(readText)) failed.push(`uploads not read: ${seen["Documents read"]}`);
+    const readCount = readOf(readText);
+    seen["Documents read"] = `${readCount} read ("Text read" or "Needs your details"); "Not read yet" ${/Not read yet/.test(readText) ? "still shown" : "not shown"}; "No text to read" ${/No text to read/.test(readText) ? "still shown" : "not shown"}`;
+    if (readCount < FILES.length || /Not read yet|No text to read/.test(readText)) failed.push(`uploads not read: ${seen["Documents read"]}`);
     await page.screenshot({ path: `${outDir}/counts-documents.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
 
     // The Timeline tab: every entry it lists.
@@ -140,7 +154,7 @@ test("counts live: the Overview's Timeline and Documents cards count what their 
     if (cardKeyDates !== keyDateCount) failed.push(`the Timeline card says "${seen["Overview Timeline card"]}" while the tab lists ${keyDateCount} key dates`);
   } finally {
     const row = Object.entries(seen).map(([key, value]) => `${key}: ${value}`).join("; ").replace(/\|/g, "/");
-    fs.writeFileSync(`${outDir}/counts.md`, `| small-claims, defendant (T2), two PDFs uploaded on the Documents tab | Overview cards and tabs [overview](counts-overview.jpg) [documents](counts-documents.jpg) [timeline](counts-timeline.jpg) | ${row.slice(0, 3000)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);
+    fs.writeFileSync(`${outDir}/counts.md`, `| small-claims, defendant (T2), two PDFs and a photo uploaded on the Documents tab | Overview cards and tabs [overview](counts-overview.jpg) [documents](counts-documents.jpg) [timeline](counts-timeline.jpg) | ${row.slice(0, 3000)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);
     await deleteHarnessUser(userId).catch(() => {});
   }
   expect(failed, "each Overview card counts what its tab lists").toEqual([]);

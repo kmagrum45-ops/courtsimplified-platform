@@ -59,6 +59,8 @@ const ALLOWED_FILES = new Set<string>([
   "docs/status/library-gaps.md",
   "docs/status/docs-cleanup.md",
   "docs/status/code-inventory.md",
+  // The cleanup audit table the site owner ordered posted on 12 Dec 2026 (dead code and second copies; report only).
+  "docs/status/cleanup-audit.md",
   "docs/status/ci-audit.md",
   "docs/status/memory-map.md",
   "docs/status/reader-findings.md",
