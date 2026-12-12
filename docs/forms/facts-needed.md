@@ -458,7 +458,7 @@ starting).
   boxes are the PDF's own save, print and clear buttons.
 - Form 8A ticks "Married" from `married` even when the side is not known: the tick says the same thing whoever files.
 
-## (m) Family Forms 14A, 14C and 35.1 (mapped 11 Dec 2026; Form 14 mapped, held back)
+## (m) Family Forms 14A, 14C and 35.1 (mapped 11 Dec 2026; Form 14 mapped, held back, shipped 12 Dec 2026)
 
 The maps (`src/lib/case-system/forms/maps/familyForm14A.ts`, `familyForm14C.ts`, `familyForm35_1.ts`) fill each side's
 one box for name and address for service, and its lawyer's (`familyPartyBlock.ts`: only with a street address); Form
@@ -486,9 +486,10 @@ a space), which stays when the box is left blank (`docs/SOURCING_NOTES.md`, Offi
 **Form 14, held back.** Its map is written (it would fill each side's box, "(name of person making the motion)" and the
 typed name and address of who signs; the rows above that name Form 14 are its facts), but in 10 of its 14 text boxes an
 accented name is drawn blank: pdf.js gives no sign, so the filler never adds the character map (`docs/SOURCING_NOTES.md`,
-Official form PDFs). It goes in once the filler is fixed.
+Official form PDFs). It goes in once the filler is fixed. **Shipped 12 Dec 2026**, after the filler fix (#755): its
+sample is rebuilt with accented TEST names and every box prints.
 
-## (n) Family Forms 6, 13A and 15 (mapped 12 Dec 2026; Forms 15B and 15C mapped, held back)
+## (n) Family Forms 6, 13A and 15 (mapped 12 Dec 2026; Forms 15B and 15C mapped, held back, shipped the same day)
 
 The maps (`src/lib/case-system/forms/maps/familyForm6.ts`, `familyForm13A.ts`, `familyForm15.ts`) fill each side's
 boxes, a box for each detail (`familySideBoxes`); Form 6's "To", on the back of the card (the person mailing it: their
@@ -518,7 +519,9 @@ sample shows its one box as missing.
 
 **Forms 15B and 15C, held back.** Their maps are written (each side's boxes; on 15B "My name is", "I live in" and the
 lawyer's name in the lawyer's certificate; on 15C each side's lawyer in the lawyers' certificates), but French is drawn
-blank in their boxes, as on Form 14 (`docs/SOURCING_NOTES.md`). They go in once the filler is fixed.
+blank in their boxes, as on Form 14 (`docs/SOURCING_NOTES.md`). They go in once the filler is fixed. **Shipped 12 Dec
+2026** with Form 14, after the filler fix (#755). Their address boxes print at a fixed 12 points in about 200 points, so
+a street address does not fit and is left to write by hand (the filler's own reason); no new fact is needed for that.
 
 ## Form 20D: one-line boxes flagged multi-line are refused at 8pt (found 11 Dec 2026)
 

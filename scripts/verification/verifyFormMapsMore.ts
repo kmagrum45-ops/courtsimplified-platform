@@ -131,6 +131,9 @@ import { FAMILY_FORM_35_1 } from "../../src/lib/case-system/forms/maps/familyFor
 import { FAMILY_FORM_6 } from "../../src/lib/case-system/forms/maps/familyForm6";
 import { FAMILY_FORM_13A } from "../../src/lib/case-system/forms/maps/familyForm13A";
 import { FAMILY_FORM_15 } from "../../src/lib/case-system/forms/maps/familyForm15";
+import { FAMILY_FORM_14 } from "../../src/lib/case-system/forms/maps/familyForm14";
+import { FAMILY_FORM_15B } from "../../src/lib/case-system/forms/maps/familyForm15B";
+import { FAMILY_FORM_15C } from "../../src/lib/case-system/forms/maps/familyForm15C";
 import { fillForm, pdfValues, type BoxValue, type FormMapDefinition, type FormContext } from "../../src/lib/case-system/forms/formMap";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { fitValue } from "../../src/lib/case-system/forms/textFit";
@@ -504,6 +507,32 @@ const EXPECTED_F15: Record<string, BoxValue> = {
   "Municipality requesting party lives in": "Sudbury, ON", "Municipality responding party lives in": "Sudbury, ON",
 };
 
+// Family 14, 15B and 15C (Lane B, 12 Dec 2026; held until the filler drew accented names, #755). Form 14: the person
+// applying brings the motion. Form 15B: the person answering responds to a motion to change. Form 15C: the person applying
+// asks for the change with the other party's consent.
+const EXPECTED_F14: Record<string, BoxValue> = {
+  "Applicant's full legal name & address for servce ­­‑ street & number, municipality, postal code, telephone & fax numers and e-mail address (if any)": F14_SIDES.applicant,
+  "Respondent’s name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.respondent,
+  "Respondent lawyer’s name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.respondentLawyer,
+  "name of person making the motion": "Test Person",
+  "Typed or printed name of person or of persons lawyer address for service, telephone & fax numbers and e-mail address (if any)": "Test Person\n21 Example Avenue, Sudbury ON, P3A 1A1, 705-555-0101",
+};
+// 15B and 15C print their address boxes at a fixed 12 points in about 200 points: a street address does not fit, so the
+// filler leaves those boxes blank with the address to write by hand (textFit.ts fitBox), and they read back empty here.
+const EXPECTED_F15B: Record<string, BoxValue> = {
+  "Applicant's full legal name": "Test Rae Other", "Applicant's phone & fax": "705-555-0144",
+  "Applicant lawyer's name": "Lee Counsel", "Applicant lawyer's address": "9 Law Lane, Sudbury ON, P3C 3C3", "Applicant lawyer's phone & fax": "705-555-0199", "Applicant lawyer's email": "lee@example.com",
+  "Respondent's full legal name": "Test Person", "Respondent's phone & fax": "705-555-0101", "Respondent's email": "test.person@example.com",
+  "full legal name": "Test Person", "municipality & province": "Sudbury, ON",
+};
+const EXPECTED_F15C: Record<string, BoxValue> = {
+  "Applicant full legal name": "Test Person", "Applicant phone & fax": "705-555-0101", "Applicant email": "test.person@example.com",
+  "Respondent full legal name": "Test Rae Other", "Respondent phone & fax": "705-555-0144",
+  "Respondent lawyer name": "Lee Counsel", "Respondent lawyer address": "9 Law Lane, Sudbury ON, P3C 3C3", "Respondent lawyer phone & fax": "705-555-0199", "Respondent lawyer email": "lee@example.com",
+  // The respondent's lawyer's certificate on the consent (the lawyer if given).
+  "respondent's lawyer name": "Lee Counsel",
+};
+
 const CASES: { map: FormMapDefinition; record: Checkpoint; expected: Record<string, BoxValue>; label: string }[] = [
   { map: FORM_9A, record: DEFENCE, expected: EXPECTED_9A, label: "Small Claims 9A, the person defending (two parties a side)" },
   { map: FORM_10A, record: OWN_CLAIM_VS_PLAINTIFF, expected: EXPECTED_10A, label: "Small Claims 10A, the same defendant making their own claim against the person who sued them" },
@@ -545,6 +574,9 @@ const CASES: { map: FormMapDefinition; record: Checkpoint; expected: Record<stri
   { map: FAMILY_FORM_6, record: FAMILY_APPLICANT, expected: EXPECTED_F6, label: "Family 6, the person applying mails the card with the application" },
   { map: FAMILY_FORM_13A, record: FAMILY_RESPONDENT, expected: EXPECTED_F13A, label: "Family 13A, the person answering certifies their disclosure" },
   { map: FAMILY_FORM_15, record: FAMILY_APPLICANT, expected: EXPECTED_F15, label: "Family 15, the person applying asks to change the final order" },
+  { map: FAMILY_FORM_14, record: FAMILY_APPLICANT, expected: EXPECTED_F14, label: "Family 14, the person applying brings a motion" },
+  { map: FAMILY_FORM_15B, record: FAMILY_RESPONDENT, expected: EXPECTED_F15B, label: "Family 15B, the person answering responds to the motion to change" },
+  { map: FAMILY_FORM_15C, record: FAMILY_APPLICANT, expected: EXPECTED_F15C, label: "Family 15C, the person applying asks for the change on consent" },
 ];
 
 let failed = 0;

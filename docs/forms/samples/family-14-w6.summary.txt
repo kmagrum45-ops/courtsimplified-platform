@@ -1,0 +1,20 @@
+family/14 filled from story w6. Closest: w6, the person starting, if they bring a motion; with accented TEST names and addresses (site owner, 12 Dec 2026), to show every box prints them. family:both:bringing-a-motion lists Form 14 (r. 14 (9)).
+
+Boxes: 18; filled 4; blank or missing 14.
+
+Filled:
+- "Applicant's full legal name & address for servce ­­‑ street & number, municipality, postal code, telephone & fax numers and e-mail address (if any)": "TEST Hélène Côté-Séguin, 123 rue Saint-Évariste,\nSudbury ON, P3A 1A1, 705-555-0101"
+- "Respondent’s name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": "TEST Zoë Bélanger, 45 côte du Château, Hearst ON,\nP0L 1N0"
+- "name of person making the motion": "TEST Hélène Côté-Séguin"
+- "Typed or printed name of person or of persons lawyer address for service, telephone & fax numbers and e-mail address (if any)": "TEST Hélène Côté-Séguin\n123 rue Saint-Évariste, Sudbury ON, P3A 1A1,\n705-555-0101"
+
+Blank, by reason:
+- The court file number is not held in the case record yet: copy it from the application. (1): "Court File Number"
+- The court office is not held in the case record yet: copy it from the application. (2): "Name of court", "Court office address"
+- Not given: the applicant's lawyer (1): "Applicant lawyer’s name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)"
+- Not given: the respondent's lawyer (1): "Respondent lawyer’s name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)"
+- Fill in by hand. (3): "date", "time", "place of hearing"
+- Fill in by hand if it applies. (3): "A copy of the affidavits in support of this motion isare served with this notice", "A notice of a case conference is served with this notice to change an order", "list documents"
+- Write the orders you ask for in your own words, or with legal help. (1): "State the order or orders requested on this motion"
+- Written by hand on the day you sign. (1): "date of signature"
+- Signed by hand. (1): "Signature of person making this motion or of persons lawyer"

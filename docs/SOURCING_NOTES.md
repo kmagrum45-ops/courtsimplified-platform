@@ -2387,6 +2387,11 @@ each glyph's width), now `scripts/verification/pdfDrawnText.ts`, the judge in `v
   as []"), 15C the same. Filled with "Élève" in "Court office address", pdf.js leaves `NeedAppearances` unset on 15B and
   15C (so `leftBoxesToViewers` is false and the font map is never applied) and sets it on Form 15 (scratch test, same
   day). Both are held with Form 14 until the trigger in `fillReadable` is fixed; their maps are kept in Lane B's scratch.
+  **Shipped 12 Dec 2026** after #755: `test:form-accented-names` and `test:form-maps` check 3 pass on both. One thing to
+  know: their party address boxes have a fixed 12-point font (`/DA ... 12 Tf`) in about 196 to 210 points, where Form 15's
+  size to fit (0). "44 Example Drive, Sudbury ON, P3B 2B2" is about 225 points at 12, so `fitBox` (textFit.ts) leaves
+  the box blank with the address to write by hand. That is the filler being right, not a map fault: printed, it would be
+  cut off.
 - **Family Form 13A's printed note is older than the rule (12 Dec 2026).** Form 13A (FLR 13A, May 1, 2021) prints "If you
   are the applicant or moving party in your case, you must file this certificate seven days before the case
   conference." Rule 13 (5.0.2) (b) (i) now reads "six days before a case

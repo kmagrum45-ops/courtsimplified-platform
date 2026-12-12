@@ -1,0 +1,37 @@
+family/15B filled from story m14. No test story is served with a motion to change. Closest: m14, the person served. family:both:served-with-motion-to-change lists Form 15B (r. 15 (9)).
+
+Boxes: 127; filled 3; blank or missing 124.
+
+Filled:
+- "Applicant's full legal name": "TEST Sarah Lindqvist"
+- "Respondent's full legal name": "TEST Robert Lindqvist"
+- "full legal name": "TEST Robert Lindqvist"
+
+Blank, by reason:
+- Missing: the applicant's address (added at: parties) (1): "Applicant's address"
+- Not given: the applicant's phone number (1): "Applicant's phone & fax"
+- Not given: the applicant's email address (1): "Applicant's email"
+- Not given: the applicant's lawyer (1): "Applicant lawyer's name"
+- Not given: the applicant's lawyer's address (1): "Applicant lawyer's address"
+- Not given: the applicant's lawyer's phone number (1): "Applicant lawyer's phone & fax"
+- Not given: the applicant's lawyer's email address (1): "Applicant lawyer's email"
+- Missing: the respondent's address (added at: parties) (1): "Respondent's address"
+- Not given: the respondent's phone number (1): "Respondent's phone & fax"
+- Not given: the respondent's email address (1): "Respondent's email"
+- Not given: the respondent's lawyer (1): "Respondent lawyer's name"
+- Not given: the respondent's lawyer's address (1): "Respondent lawyer's address"
+- Not given: the respondent's lawyer's phone number (1): "Respondent lawyer's phone & fax"
+- Not given: the respondent's lawyer's email address (1): "Respondent lawyer's email"
+- The court file number is not held in the case record yet: copy it from the motion to change. (1): "Court File Number"
+- The court office is not held in the case record yet: copy it from the motion to change. (2): "Court office address", "Name of court"
+- Fill in by hand if it applies. (9): "Assignee's full legal name", "Assignee's address", "Assignee's phone & fax", "Assignee's email", "Assignee lawyer's name", "Assignee lawyer's address", "Assignee lawyer's phone & fax", "Assignee lawyer's email", "I request to convert this motion to change support from s 17 to s 181 of the Divorce Act You can make this request only"
+- Missing: your city or town and province (added at: parties) (1): "municipality & province"
+- Which claims you agree or disagree with is your choice. Fill in by hand. (26): "I agree with the following claims made by the requesting party at paragraph 11 of their Motion to Change Form", "I disagree with the following claims made by the requesting party at paragraph 11 of their Motion to Change", "claim 1", "claim 2", "claim 3", "claim 4", "claim 5", "claim 6", "claim 7", "claim 8", "claim 9", "claim 10", "claim 1_1", "claim 2_1", "claim 3_1", "claim 4_1", "claim 5_1", "claim 6_1", "claim 7_1", "claim 8_1", "claim 9_1", "claim 10_1", "briefly explain why you do not think that the current orderagreement should be changed", "I also disagree with the following facts in the requesting partys Motion to Change Form Form 15 briefly", "briefly explain what information you do not agree with and explain why", "I am asking that the motion to change except the parts that I agree with be dismissed with costs"
+- Radio buttons in the official PDF, which no map fills: tick by hand. (6): "I am the", "I have attached a completed confirmation of assignment form, returned to me by the Ontario Ministry of Children, Community and Social Services showing that:", "Are you and the other party following the current order/agreement?", "Is support owed under the current order/agreement?", "When do you want the change in support to start? (check one)", "Did the other party do anything to make it difficult for you to know if support should change?"
+- Fill in by hand. (27): "dated", "YearRow1", "Income sources for example employer self employment social assistance etc", "Income sources for example employer self employment social assistance etc_2", "YearRow2", "Income sources for example employer self employment social assistance etc_3", "Income sources for example employer self employment social assistance etc_4", "YearRow3", "Income sources for example employer self employment social assistance etc_5", "Income sources for example employer self employment social assistance etc_6", "Requesting party's incomeRow1", "Requesting party's incomeRow2", "Requesting party's incomeRow3", "Responding party's incomeRow1", "Responding party's incomeRow2", "Responding party's incomeRow3", "No. (Give details in the box below.)", "Briefly give the facts that show why the court should change the order/agreement, including how your situation has changed since the orderagreement was made", "child support owed to recipient", "child support owed to any assignee(s)", "spousal support owed to recipient", "spousal support owed to any assignee(s)", "give exact date: d, m, y", "What date did you first ask the other party for updated income information or to change support", "Yes. (Give details in the box below.)", "Why didn’t you ask the court to change support sooner?", "What are your circumstances and the child’s circumstances that support this request?"
+- Write the orders you ask for in your own words, or with legal help. (23): "decisionmaking responsibility", "child support  table amount", "child support  special or extraordinary expenses", "parenting time", "spousal support", "contact", "other give details", "Current term", "Requested change", "Current term_2", "Requested change_2", "Current term_3", "Requested change_3", "Current term_4", "Requested change_4", "Current term_5", "Requested change_5", "Current term_6", "Requested change_6", "Current term_7", "Requested change_7", "list type of expenses", "give details"
+- Written by hand on the day you sign. (4): "municipality", "province state or country", "date", "Commissioner for taking affidavits"
+- Signed by hand. (1): "Signature"
+- Not given: your lawyer's name (1): "my name is"
+- Signed and dated by the lawyer, if one acts. (2): "date_2", "Lawyers signature"
+- A checklist for your own use. Tick it by hand. (7): "Complete the following forms", "Response to Motion to Change (Form 15B)", "An Affidavit (decision-making responsibility, parenting time, contact) (Form 35.1) if you or the other party is asking to change your parenting or contact arrangement", "A Financial Statement (Form 13) if you or the other party is asking to change any child support or spousal support that you pay", "Serve a copy of all your completed forms on the other party", "Complete an Affidavit of Service (Form 6B)", "File all your completed forms and the Affidavit of Service with the court"
