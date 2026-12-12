@@ -32,13 +32,18 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { documentsOf, readCaseRecord, recordedDateAnswers, storedIntakeValues } from "../../src/lib/case-system/caseRecord";
+import { caseFactsText, dayWithTime, documentsOf, readCaseRecord, recordedDateAnswers, storedIntakeValues } from "../../src/lib/case-system/caseRecord";
+import { timeBesideDay } from "../../src/lib/case-system/dates";
+import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
+import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
+import { recordDates, yourStoryOfRecord } from "../../src/lib/case-system/drafts/recordDrafts";
+import { formatLongDate } from "../../src/lib/case-system/deadlines/holidays";
 import { suggestApplicability } from "../../src/lib/case-system/forms/applicabilitySuggestions";
 import { stepNamedInStory, suggestedStageFor } from "../../src/lib/case-system/stage-map/suggestedStep";
 import { caseStepFor, stepOfCase } from "../../src/lib/case-system/caseStep";
 import { practicalFor } from "../../src/lib/content-library/nextStepPractical";
 import { caseDateAnswers } from "../../src/lib/case-system/caseFile/stepDeadlines";
-import { oneMoment, sameMomentAs } from "../../src/lib/case-system/caseFile/caseFile";
+import { caseFileTimes, oneMoment, sameMomentAs, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { updateMasterResult } from "../../src/lib/case-system/updateCaseRecord";
 
 let failures = 0;
@@ -93,7 +98,7 @@ check("the record gives every date as an answer", Object.keys(recordedDateAnswer
       builder: { initialAnswers: {
         "sc-date-claim-issued": "November 6, 2026",
         "sc-date-defence-filed": "December 2, 2026",
-        "sc-date-settlement-conference": "February 9, 2027",
+        "sc-date-settlement-conference": "February 9, 2027 at 1:30 p.m.",
       } },
     } },
     position: { dateAnswers: { "sc-date-claim-served": "2026-11-13" } },
@@ -115,6 +120,34 @@ check("the record gives every date as an answer", Object.keys(recordedDateAnswer
   check("civil: a saved defence day stays under the civil question, saved, listed once", civil.dates["case-date-own-defence-delivered"]?.value === "2026-12-02" && civil.dates["case-date-own-defence-delivered"].source === "confirmed" && !("sc-date-defence-filed" in civil.dates), JSON.stringify(civil.dates));
   const guidedTwin = readCaseRecord({ ...t2, intakeAnswers: [{ questionId: "case-date-own-defence-delivered", answerText: "December 2, 2026" }] }, "small-claims");
   check("a twin from the guided answers holding the same day is not listed again", sameMomentAs("sc-date-defence-filed").filter((id) => id in guidedTwin.dates).length === 1, JSON.stringify(Object.keys(guidedTwin.dates)));
+  // The conference time (Part 1.2, second half: "Hold the conference time and show it"): held beside its day, shown on the
+  // Timeline's key dates and in the AI's case facts; a day without a time, or one changed since, shows none.
+  const conference = t2Record.dates["sc-date-settlement-conference"];
+  check("T2: the settlement conference keeps its time", conference?.time === "1:30 p.m.", JSON.stringify(conference));
+  check("T2: the key dates line reads the day with its time", conference !== undefined && dayWithTime(conference, formatLongDate) === "Tuesday, February 9, 2027 at 1:30 p.m.", conference ? dayWithTime(conference, formatLongDate) : "none");
+  check("T2: the AI's case facts carry the time", /2027-02-09 at 1:30 p\.m\./.test(caseFactsText(t2Record)), caseFactsText(t2Record));
+  check("a day given without a time carries none", t2Record.dates["sc-date-claim-issued"]?.time === undefined && t2Record.dates["sc-date-claim-served"]?.time === undefined);
+  const moved = readCaseRecord({ ...t2, position: { dateAnswers: { ...t2.position.dateAnswers, "sc-date-settlement-conference": "2027-02-16" } } }, "small-claims");
+  check("a conference day changed on the step page carries no time from the old day", moved.dates["sc-date-settlement-conference"]?.value === "2027-02-16" && moved.dates["sc-date-settlement-conference"].time === undefined, JSON.stringify(moved.dates["sc-date-settlement-conference"]));
+  const family = readCaseRecord({ intakeCheckpoint: { version: 1, flowId: FLOW, courtPath: "family", revision: FLOW, sections: { builder: { initialAnswers: { "case-date-case-conference-date": "November 16, 2026 at 9 a.m." } } } } }, "family");
+  check("family: a case conference \"at 9 a.m.\" keeps its time", family.dates["case-date-case-conference-date"]?.time === "9:00 a.m.", JSON.stringify(family.dates));
+  // The time read is the one written beside that day, never guessed a.m. or p.m., never one elsewhere in the words (review of
+  // the conference time: "at 1:30" showed "1:30 a.m."; "at 2 p.m. (arrive by 1:45)" showed "1:45 a.m.").
+  const FEB9 = "2027-02-09";
+  check("a time without a.m. or p.m. is kept as written, never given a half of the day", timeBesideDay("February 9, 2027 at 1:30", FEB9) === "1:30" && timeBesideDay("February 9, 2027 at 13:30", FEB9) === "1:30 p.m.");
+  check("the time beside the day wins over any other time in the words", timeBesideDay("February 9, 2027 at 2 p.m. (arrive by 1:45)", FEB9) === "2:00 p.m." && timeBesideDay("February 9, 2027, 9 a.m. to 12:30 p.m.", FEB9) === "9:00 a.m." && timeBesideDay("1:30 p.m. on February 9, 2027", FEB9) === "1:30 p.m.");
+  check("a time beside another day is not this day's", timeBesideDay("Moved from January 12, 2027 at 10:00 a.m. to February 9, 2027", FEB9) === null);
+  check("no time from words that are not one (\"1.30\", \"10\", \"10.5 pm\", \"Courtroom 3 pm\", \"13 am\", \"9 amounts\")", ["February 9, 2027, 1.30", "February 9, 2027 at 10", "February 9, 2027, 10.5 pm", "February 9, 2027, Courtroom 3 pm", "February 9, 2027 at 13 am", "February 9, 2027, 9 amounts"].every((words) => timeBesideDay(words, FEB9) === null) && timeBesideDay("February 9, 2027 at 1.30 pm", FEB9) === "1:30 p.m.");
+  // A time from the story not yet confirmed is not the person's (confirmedOnly), and a court day's time lands only on the
+  // questions that day answers (a motion hearing is never the trial or the conference).
+  const t2File = caseFileOfMaster(t2, "small-claims");
+  const pending = { ...t2File, answers: {}, conferenceDate: { ...t2File.conferenceDate, storyPending: { quote: "February 9, 2027 at 1:30 p.m." } } } as CaseFile;
+  check("a conference time read from the story and not yet confirmed is not held", Object.keys(caseFileTimes({ "sc-date-settlement-conference": FEB9 }, pending)).length === 0);
+  const motion = { ...t2File, answers: {}, conferenceDate: { ...t2File.conferenceDate, value: "February 9, 2027" }, courtDate: { state: "answered", value: "Motion hearing on February 9, 2027 at 10 a.m.", source: { kind: "answer", question: "review:upcomingCourtDate" }, confirmed: true } } as CaseFile;
+  check("a motion hearing's time never lands on the conference or the trial the same day", Object.keys(caseFileTimes({ "sc-date-settlement-conference": FEB9, "case-date-trial-date": FEB9 }, motion)).length === 0);
+  // The drafts' dates (Your story, the chronology) read the same slot reader.
+  const draftCtx = formContextOfFile(t2File, []);
+  check("the drafts' conference date carries its time", recordDates(draftCtx).some((entry) => entry.title === "Conference date" && entry.time === "1:30 p.m.") && /Conference date: February 9, 2027 at 1:30 p\.m\./.test(JSON.stringify(yourStoryOfRecord(draftCtx, { timeline: [], intake: {}, now: new Date("2026-12-12T12:00:00Z") }))), JSON.stringify(recordDates(draftCtx)));
   check("twins holding different days are both kept (two moments, never one dropped)", Object.keys(oneMoment({ "sc-date-defence-filed": "2026-12-02", "case-date-own-defence-delivered": "2026-12-09" }, "small-claims")).length === 2);
 }
 

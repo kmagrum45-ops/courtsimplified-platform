@@ -355,6 +355,46 @@ export function formatTimeForCourt(time: NonNullable<ParsedDate["time"]>): strin
   return time.timezone ? `${clock} ${time.timezone}` : clock;
 }
 
+/** A clock time: the hour, the separator and minutes, and a.m. or p.m. (each but the hour optional here, checked in clockOf). */
+const CLOCK = String.raw`(\d{1,2})(?:([:.])(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?`;
+const CLOCK_AFTER = new RegExp(String.raw`^\s*(?:,\s*|-\s*)?(?:at\s+|@\s*)?${CLOCK}(?![\w:])`, "i");
+const CLOCK_BEFORE = new RegExp(String.raw`(?:^|[\s(])(?:at\s+)?${CLOCK}\s*(?:on\s+|,\s*)?$`, "i");
+
+/** The time a clock match names, in plain words, or null when it is not a time. */
+function clockOf(match: RegExpExecArray | null): string | null {
+  if (!match) return null;
+  const hour = Number(match[1]);
+  const separator = match[2];
+  const minute = match[3] === undefined ? 0 : Number(match[3]);
+  const meridiem = match[4]?.toLowerCase().replace(/\./g, "");
+  if (minute > 59) return null;
+  if (meridiem) {
+    if (hour < 1 || hour > 12) return null;
+    const hour24 = meridiem === "pm" ? (hour % 12) + 12 : hour % 12;
+    return formatTimeForCourt({ hour: hour24, minute, timezone: null });
+  }
+  // Without a.m. or p.m. a time needs its colon and minutes ("1.30" or "10" alone is not one).
+  if (separator !== ":" || hour > 23) return null;
+  // A 24-hour time says its half of the day; "1:30" does not, and is kept as written, never guessed a.m. or p.m.
+  if (hour === 0 || hour >= 13) return formatTimeForCourt({ hour, minute, timezone: null });
+  return `${hour}:${match[3]}`;
+}
+
+/**
+ * THE TIME WRITTEN BESIDE A DAY (round of 10 Dec 2026, Part 1.2: "Hold the conference time and show it"): in
+ * "February 9, 2027 at 1:30 p.m." the time beside February 9, 2027 is "1:30 p.m."; "1:30 p.m. on February 9, 2027" the
+ * same. Only the time right next to that day's own words counts, never one elsewhere in the text ("at 2 p.m. (arrive by
+ * 1:45)" is 2 p.m.). With no a.m. or p.m. a time from 1:00 to 12:59 is kept as written ("1:30"): its half of the day is not
+ * said, so it is not guessed. Null when the day is not in the words or no time is written beside it.
+ */
+export function timeBesideDay(text: string, isoDay: string): string | null {
+  const mention = findDates(text).find((found) => found.precision === "day" && found.iso === isoDay);
+  if (!mention) return null;
+  const at = text.indexOf(mention.source);
+  if (at < 0) return null;
+  return clockOf(CLOCK_AFTER.exec(text.slice(at + mention.source.length))) ?? clockOf(CLOCK_BEFORE.exec(text.slice(0, at)));
+}
+
 // ---------------------------------------------------------------------------
 // Relative dates in the user's own words
 // ---------------------------------------------------------------------------

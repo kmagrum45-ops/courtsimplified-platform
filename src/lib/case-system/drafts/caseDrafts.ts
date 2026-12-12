@@ -171,6 +171,8 @@ export type TimelineEntry = {
   date: string | null;
   /** The user's own words for when, if no exact date. */
   when: string | null;
+  /** The time of day written beside the date ("1:30 p.m."; caseFile.ts slotTime), if any. */
+  time?: string | null;
   title: string;
   detail: string | null;
   source: "timeline" | "document";
@@ -180,12 +182,13 @@ function formatEntryDate(entry: TimelineEntry): string {
   if (entry.date) {
     const [year, month, day] = entry.date.split("-").map(Number);
     if (year && month && day) {
-      return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-CA", {
+      const shown = new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-CA", {
         year: "numeric",
         month: "long",
         day: "numeric",
         timeZone: "UTC",
       });
+      return entry.time ? `${shown} at ${entry.time}` : shown;
     }
   }
   return entry.when ? `${entry.when} (approximate)` : "Date not recorded";

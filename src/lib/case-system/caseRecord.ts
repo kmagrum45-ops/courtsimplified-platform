@@ -23,7 +23,7 @@
 import { FROM_STORY_NOT_CONFIRMED } from "./copy/flowCopy";
 import { caseFileOfMaster, claimKindOfMaster, heldWordsOf, otherPartyOfMaster } from "./caseFile/caseFileOfMaster";
 import { partyNames } from "./parties/parties";
-import { bringsTheCase, changedWords, oneMoment, respondsToTheCase, sameMomentAs, sideSourceOf, storyWordsOfFile, withCaseFileDates, type CaseFile, type ClaimKindHeld } from "./caseFile/caseFile";
+import { bringsTheCase, caseFileTimes, changedWords, oneMoment, respondsToTheCase, sameMomentAs, sideSourceOf, storyWordsOfFile, withCaseFileDates, type CaseFile, type ClaimKindHeld } from "./caseFile/caseFile";
 import type { Side } from "./caseFile/side";
 import { nameRecorded } from "./privacy/modelPayloadNames";
 import { fullDayIn, readCasePosition, settledStage, suggestedDatesFromAnswers, type CasePosition } from "./casePosition";
@@ -36,6 +36,8 @@ import { broadStageOfStep, situationOfCase, stepFromSituation } from "./situatio
 export type CourtPath = "small-claims" | "civil" | "family";
 export type Provenance = "confirmed" | "intake" | "guided" | "situation";
 export type RecordedFact<T> = { value: T; source: Provenance };
+/** A day the case holds, with the time of day it was given with, if any (a conference "at 1:30 p.m."). */
+export type DatedFact = RecordedFact<string> & { time?: string };
 
 /** The side of the case the person is on: "bringing" or "responding" (caseFile/side.ts, the one owner). */
 export type { Side } from "./caseFile/side";
@@ -46,8 +48,9 @@ export type CaseRecord = {
   position: CasePosition;
   /** The step picked in the start answers (a case going, or served and something since), or null (conference audit, 2026-10-26). */
   startStepId: string | null;
-  /** Dates by date-question id ("sc-date-claim-served"); confirmed ones win. */
-  dates: Record<string, RecordedFact<string>>;
+  /** Dates by date-question id ("sc-date-claim-served"); confirmed ones win. A court day given with its time keeps it
+   *  ("1:30 p.m."; caseFile.ts caseFileTimes, the one owner). */
+  dates: Record<string, DatedFact>;
   amount: string;
   /** The claim against the person as their story states it, beside their own amount (caseFile/amounts.ts claimsOf); "" when none. */
   amountAgainst: string;
@@ -122,7 +125,7 @@ export function readCaseRecord(masterResult: unknown, courtPathColumn?: string |
 
   // Guided answers the person confirmed (saved as intakeAnswers since
   // 2026-10-07), then their own dates on the case page, which win.
-  const dates: Record<string, RecordedFact<string>> = {};
+  const dates: Record<string, DatedFact> = {};
   const answers = (Array.isArray(master.intakeAnswers) ? master.intakeAnswers : []) as Answer[];
   for (const [id, suggestion] of Object.entries(suggestedDatesFromAnswers(answers.filter(isAnswer)))) {
     // A date whose year was guessed is not the person's date: it is offered on
@@ -140,6 +143,8 @@ export function readCaseRecord(masterResult: unknown, courtPathColumn?: string |
     if (!(id in once)) delete dates[id];
     else if (sameMomentAs(id).some((twin) => twin in position.dateAnswers)) dates[id].source = "confirmed";
   }
+  // The time a conference or trial day was given with (Part 1.2, second half): kept beside its day, never in place of it.
+  for (const [id, time] of Object.entries(caseFileTimes(recordedDays(dates), changedFile))) if (dates[id]) dates[id].time = time;
 
   const documents = recordedDocuments(documentsOf(intake));
   return {
@@ -188,7 +193,16 @@ export function fileDateAnswers(file: CaseFile | null | undefined, dateAnswers: 
 
 /** The record's dates as plain answers, for a date form's starting values. */
 export function recordedDateAnswers(record: CaseRecord): Record<string, string> {
-  return Object.fromEntries(Object.entries(record.dates).map(([id, fact]) => [id, fact.value]));
+  return recordedDays(record.dates);
+}
+
+function recordedDays(dates: Record<string, DatedFact>): Record<string, string> {
+  return Object.fromEntries(Object.entries(dates).map(([id, fact]) => [id, fact.value]));
+}
+
+/** A day as the court writes it, with its time when it was given with one: "February 9, 2027 at 1:30 p.m.". */
+export function dayWithTime(fact: DatedFact, formatDay: (iso: string) => string): string {
+  return fact.time ? `${formatDay(fact.value)} at ${fact.time}` : formatDay(fact.value);
 }
 
 /**
@@ -250,7 +264,7 @@ export function caseFactsText(record: CaseRecord, describe: { stepTitle?: (stepI
   const stepId = record.position.stepId ?? record.startStepId;
   if (stepId) lines.push(`Their exact step: ${describe.stepTitle?.(stepId) ?? stepId} (chosen by the person)`);
   for (const [id, fact] of Object.entries(record.dates)) {
-    lines.push(`${describe.dateQuestion?.(id) ?? id}: ${fact.value} (${from(fact.source)})`);
+    lines.push(`${describe.dateQuestion?.(id) ?? id}: ${dayWithTime(fact, (iso) => iso)} (${from(fact.source)})`);
   }
   if (record.amount) lines.push(`${record.amountAgainst ? "Amount (their own claim)" : "Amount"}: ${record.amount} (${record.amountFromStory ? FROM_STORY_NOT_CONFIRMED : "from their intake"})`);
   // The claim against them, labelled: never taken for their own amount (caseFile/amounts.ts).
