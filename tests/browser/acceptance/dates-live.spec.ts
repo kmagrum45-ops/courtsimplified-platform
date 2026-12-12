@@ -121,3 +121,59 @@ test("dates live: the case page's Deadline row", async ({ page }, info) => {
   }
   expect(failed, "the case page shows the Deadline row, past date said").toEqual([]);
 });
+
+/**
+ * Every date the case holds on the Timeline's "Key dates" (round of 10 Dec 2026, Part 1.2). T2's case: a defendant served on
+ * 13 Nov 2026 (saved on the step page) who answered on Page 1 the date on the issued claim (6 Nov), the day the defence was filed
+ * (2 Dec) and the settlement conference (9 Feb 2027). Before the fix the list showed only the day served; the case held the other
+ * three as answers in the case file, the days its deadlines are counted from. Each must be listed once.
+ */
+test("dates live: the Timeline's key dates list every date the case holds (T2)", async ({ page }, info) => {
+  test.setTimeout(300_000);
+  const outDir = info.outputPath("");
+  fs.mkdirSync(outDir, { recursive: true });
+  const userId = await authenticateRealTestUser(page, { realCases: true });
+  const failed: string[] = [];
+  let words = "";
+  const WANT = ["November 6, 2026", "November 13, 2026", "December 2, 2026", "February 9, 2027"];
+  try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
+    refuseProduction(url);
+    const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY as string, { auth: { persistSession: false, autoRefreshToken: false } });
+    const caseId = crypto.randomUUID();
+    const revision = crypto.randomUUID();
+    const { error } = await admin.from("cases").insert({
+      id: caseId, user_id: userId, court_path: "small-claims", title: "Dates live key dates case", status: "active", current_stage: "responding",
+      master_result: {
+        courtPath: "small-claims", province: "Ontario",
+        intakeCheckpoint: { version: 1, courtPath: "small-claims", flowId: caseId, revision, sections: {
+          situation: { record: { where: "served", court: "small-claims" } },
+          builder: { initialAnswers: { "sc-date-claim-issued": "November 6, 2026", "sc-date-defence-filed": "December 2, 2026", "sc-date-settlement-conference": "February 9, 2027" } },
+        } },
+        workflowStatus: { intakeCompleted: true, intakeReview: { version: 1, reviewedRevision: revision, confirmedRevision: revision } },
+        guidanceInputRevision: revision,
+        position: { dateAnswers: { "sc-date-claim-served": "2026-11-13" } },
+      },
+    });
+    if (error) throw new Error(`could not seed the case: ${error.message}`);
+    await page.goto(`/cases/${caseId}/timeline`);
+    const tick = page.getByTestId("acknowledgement-checkbox");
+    if (await tick.waitFor({ state: "visible", timeout: 20_000 }).then(() => true, () => false)) {
+      await tick.check();
+      await page.getByTestId("acknowledgement-continue").click();
+    }
+    const keyDates = page.getByTestId("timeline-key-dates");
+    const shown = await keyDates.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false);
+    if (!shown) failed.push("the Key dates list never showed");
+    words = shown ? (await keyDates.innerText()).replace(/\s+/g, " ").trim() : "";
+    await page.screenshot({ path: `${outDir}/dates-keydates.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+    for (const day of WANT) {
+      const count = words.split(day).length - 1;
+      if (count !== 1) failed.push(`"${day}" is listed ${count} times (want once)`);
+    }
+  } finally {
+    fs.writeFileSync(`${outDir}/dates-keydates.md`, `| small-claims, defendant: issued 6 Nov, served 13 Nov, defence 2 Dec, conference 9 Feb 2027 | the Timeline's Key dates [image](dates-keydates.jpg) | ${words.replace(/\|/g, "/").slice(0, 400)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);
+    await deleteHarnessUser(userId).catch(() => {});
+  }
+  expect(failed, "the Timeline lists every date the case holds, each once").toEqual([]);
+});
