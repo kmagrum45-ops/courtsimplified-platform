@@ -9,12 +9,35 @@ Lane B builds only the form maps and their explanations (owner's brief, 10 Dec 2
   #741, #744); the rule index whole and complete, the guide showing three (#740, #745); samples for 7A, 8A, 9A, 10A
   (#746); Form 10A from whom the person's own claim is against, and the five samples from the owner's TEST names (#749);
   Family Forms 8A, 10A and 12 (#751); Family Forms 14A, 14C and 35.1 (#752, 12 Dec); approved wording for 14, 14A and
-  35.1 (#753, 12 Dec); Family Forms 6, 13A and 15 (#754, 12 Dec).
+  35.1 (#753, 12 Dec); Family Forms 6, 13A and 15 (#754, 12 Dec); Family Forms 14, 15B and 15C after Lane A's filler fix
+  #755 (#757, 12 Dec).
 - **Waiting for the owner:** s. 18 wording (8A, 10A, 12); the revised 14C details (s. 19); s. 20 wording (6, 13A, 15,
   15B, 15C).
-- **Held until Lane A's officialPdf.ts fix merges** (owner, 12 Dec): Form 14 (rebuild its sample with an accented TEST
-  name, check every box prints, ship); 15B and 15C (same cause).
 - **Next:** 17, 17A, 17C, 17E, 17F; 13B, 13C, 22A, 23, 23C; 29E, 30B, 36, 38, 43B, 43C; then Civil.
+
+---
+
+# Report 12: Family Forms 14, 15B and 15C (#757), 12 Dec 2026
+
+- **#757**: merged, `df7831070722d9e34e5060ce364827189f9de8de`. Lane A's filler fix #755 (`18422975`) merged first, as
+  the owner required. Checks green: typecheck-and-build (runs `test:form-maps` and the new `test:form-accented-names`,
+  24m47s), changes, browser-regression. Locally: tsc clean; 99 source-scanning suites; `test:form-maps` and
+  `test:form-accented-names` with MuPDF; `test:side-one-owner`, `test:places-list`, `test:site-map`,
+  `test:no-control-characters`, `test:case-file-guard`.
+
+| Form | Sample | Boxes | Filled | Blank |
+|---|---|---|---|---|
+| Family 14 Notice of Motion | `docs/forms/samples/family-14-w6.pdf` (w6 with accented TEST names, owner 12 Dec) | 18 | 4: applicant's box (TEST Hélène Côté-Séguin, 123 rue Saint-Évariste, Sudbury ON, P3A 1A1, 705-555-0101), respondent's box (TEST Zoë Bélanger, 45 côte du Château, Hearst ON, P0L 1N0), "(name of person making the motion)", typed name and address of who signs. Every accented letter prints: page 1 read by eye; every box read back by pdf.js and MuPDF | 14: court file number (1) and office (2), copy from the application; lawyers (2), not given; date, time, place of hearing (3); affidavit and case conference ticks, documents relied on (3), if they apply; the orders (1), own words; date and signature (2) |
+| Family 15B Response to Motion to Change | `family-15B-m14.pdf` | 127 | 3: both names, "My name is" (TEST Robert Lindqvist) | 124: court (3); addresses (2) and where the person lives (1), **missing**; contacts and lawyers (13), not given; assignee and Divorce Act conversion (9), if they apply; claims agreed or disagreed (26); incomes and support (27) and radios (6), by hand; a different change (23), own words; affidavit dates and signature (5); lawyer's signature (2); checklist (7) |
+| Family 15C Consent Motion to Change | `family-15C-w6.pdf` | 169 | 2: both names | 167: court (3); addresses (2), **missing**; contacts and lawyers (14), not given; assignee (8); children (16); radios (3); signatures, witnesses, dates (21); the terms agreed (100), the parties' own words |
+
+- **Found:** 15B's and 15C's party address boxes are fixed at 12 pt in about 196–210 pt; a street address does not fit,
+  so the filler leaves it blank with the address to write by hand (textFit.ts `fitBox`). Correct: printed, it would be
+  cut off. Lane A agrees (12 Dec). Recorded in SOURCING_NOTES and INDEX.
+- **Facts added:** none new (Form 14's are in (m), 15B's and 15C's in (n)).
+- **Wording waiting:** s. 20 (15B, 15C) as before; Form 14's library text was approved in #753.
+- **One copy:** 5 new FORM_BOX_WHY ids; Form 14 and 15C reuse the existing court reasons, 15B's checklist reuses
+  `ownChecklist`.
 
 ---
 
