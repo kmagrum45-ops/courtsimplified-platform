@@ -38,6 +38,11 @@ uploaded on the Documents tab), screenshots read by eye:
 - `app/cases/_components/CaseTimeline.tsx:476` "What you have recorded" (the recorded steps, the same events the card
   counts).
 - `app/cases/[id]/page.tsx:368-376` the Overview's Timeline card.
+- `app/cases/[id]/timeline/page.tsx:105-110` "From your documents, and your deadlines" (CaseWorkspace's timeline view,
+  `app/api/workspace/organisation/route.ts:324-400`): the documents with a confirmed date (counted by the documents
+  payload's `dated`, which the Overview already loads), the rows of `workspace_timeline_events` (no writer anywhere in
+  `app/` or `src/`: read and exported only), and the deadlines, on their own "Deadlines" sub-tab and not counted as
+  timeline entries.
 - `app/cases/[id]/page.tsx:378-383` the Overview's Documents card (`counts.total`).
 - `app/cases/_components/CaseWorkspace.tsx:537` the Documents tab's "N dated, N still need a date" (same payload).
 
@@ -45,7 +50,9 @@ uploaded on the Documents tab), screenshots read by eye:
 
 - `src/lib/case-system/caseRecord.ts` `keyDatesOf(record)`: the case's key dates, in order, read by the Timeline tab
   and counted by the Overview's card.
-- `src/lib/case-system/copy/caseWords.ts` `timelineCountWords`: the card's words ("4 key dates, 0 steps recorded").
+- `src/lib/case-system/copy/caseWords.ts` `timelineCountWords`: the card's words, naming each thing the tab lists ("4 key
+  dates", "2 dated documents", "1 step recorded"), and the tab's own "Nothing recorded yet" when it lists none (Civil and
+  Family record no steps, so "0 steps recorded" misled there).
 
 ## How searched
 

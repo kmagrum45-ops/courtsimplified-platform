@@ -6,7 +6,8 @@
  * (a defendant served 13 Nov 2026 with the claim issued 6 Nov, the defence filed 2 Dec and the settlement conference on
  * 9 Feb 2027), and two small PDFs are uploaded through the Documents tab's own upload card, as a person does. Then the
  * Overview's Timeline and Documents cards are read, and each tab's entries: the card must give the number of entries its tab
- * lists (the uploaded documents on the Documents tab; on the Timeline, every entry the tab lists).
+ * lists (the uploaded documents on the Documents tab; on the Timeline, its key dates: the seeded documents have no
+ * confirmed date and no step is recorded, so the key dates are every entry it lists here).
  *
  * <output>/counts.md has the row (what each card and tab showed, PASS or FAIL) and counts-*.jpg the screens.
  * Run through scripts/browser/liveRun.sh with LIVE_SPEC=counts.

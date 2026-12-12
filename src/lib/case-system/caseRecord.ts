@@ -200,7 +200,6 @@ function recordedDays(dates: Record<string, DatedFact>): Record<string, string> 
   return Object.fromEntries(Object.entries(dates).map(([id, fact]) => [id, fact.value]));
 }
 
-/** A day as the court writes it, with its time when it was given with one: "February 9, 2027 at 1:30 p.m.". */
 /**
  * THE CASE'S KEY DATES, in order (round of 10 Dec 2026, Part 1.3): the Timeline tab lists them ("Key dates in your case")
  * and the Overview's Timeline card counts them, so the card never says "0" beside a tab that lists dates.
@@ -211,6 +210,7 @@ export function keyDatesOf(record: Pick<CaseRecord, "dates">): Array<DatedFact &
     .sort((a, b) => a.value.localeCompare(b.value));
 }
 
+/** A day as the court writes it, with its time when it was given with one: "February 9, 2027 at 1:30 p.m.". */
 export function dayWithTime(fact: DatedFact, formatDay: (iso: string) => string): string {
   return fact.time ? `${formatDay(fact.value)} at ${fact.time}` : formatDay(fact.value);
 }
