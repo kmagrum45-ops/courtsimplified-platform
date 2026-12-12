@@ -143,6 +143,9 @@ import { FAMILY_FORM_13B } from "../../src/lib/case-system/forms/maps/familyForm
 import { FAMILY_FORM_22A } from "../../src/lib/case-system/forms/maps/familyForm22A";
 import { FAMILY_FORM_23 } from "../../src/lib/case-system/forms/maps/familyForm23";
 import { FAMILY_FORM_23C } from "../../src/lib/case-system/forms/maps/familyForm23C";
+import { FAMILY_FORM_29E } from "../../src/lib/case-system/forms/maps/familyForm29E";
+import { FAMILY_FORM_30B } from "../../src/lib/case-system/forms/maps/familyForm30B";
+import { FAMILY_FORM_36 } from "../../src/lib/case-system/forms/maps/familyForm36";
 import { fillForm, pdfValues, type BoxValue, type FormMapDefinition, type FormContext } from "../../src/lib/case-system/forms/formMap";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { fitValue } from "../../src/lib/case-system/forms/textFit";
@@ -622,6 +625,41 @@ const EXPECTED_F23C: Record<string, BoxValue> = {
   "municipality & province": "Sudbury, ON",
 };
 
+// Family 29E, 30B and 36 (Lane B, 12 Dec 2026). 29E and 30B: the person answering is the payor (each form's paragraph
+// 1), so the payor's lines are theirs and the recipient's the other side's, two lines a side as on Form 10A. 36: the
+// person applying, each side's one box as on Form 14 (F14_SIDES).
+const F29E = "form1[0].page1[0].body[0]";
+const EXPECTED_F29E: Record<string, BoxValue> = {
+  [`${F29E}.recipient[0].persons[0].person1[0]`]: "Test Rae Other",
+  [`${F29E}.recipient[0].persons[0].person2[0]`]: "44 Example Drive, Sudbury ON, P3B 2B2, 705-555-0144",
+  [`${F29E}.recipient[0].lawyers[0].laywer1[0]`]: "Lee Counsel",
+  [`${F29E}.recipient[0].lawyers[0].laywer2[0]`]: "9 Law Lane, Sudbury ON, P3C 3C3, 705-555-0199, lee@example.com",
+  [`${F29E}.payor[0].persons[0].person1[0]`]: "Test Person",
+  [`${F29E}.payor[0].persons[0].person2[0]`]: "21 Example Avenue, Sudbury ON, P3A 1A1, 705-555-0101, test.person@example.com",
+  [`${F29E}.#subform[3].name[0]`]: "Test Person",
+  [`${F29E}.#subform[4].munProvince[0]`]: "Sudbury, ON",
+  // The PDF's own default, its first paragraph number; the map leaves the reasons to the person.
+  [`${F29E}.#subform[10].date[1]`]: "1.",
+};
+const F30B = "form1[0].page1[0].body[0]";
+const EXPECTED_F30B: Record<string, BoxValue> = {
+  [`${F30B}.applicants[0].Recipient[0].textfield[0]`]: "Test Rae Other",
+  [`${F30B}.applicants[0].Recipient[0].textfield[1]`]: "44 Example Drive, Sudbury ON, P3B 2B2, 705-555-0144",
+  [`${F30B}.applicants[0].Lawyer[0].textfield[0]`]: "Lee Counsel",
+  [`${F30B}.applicants[0].Lawyer[0].textfield[1]`]: "9 Law Lane, Sudbury ON, P3C 3C3, 705-555-0199, lee@example.com",
+  [`${F30B}.Payor[0].Payor[0].textfield[0]`]: "Test Person",
+  [`${F30B}.Payor[0].Payor[0].textfield[1]`]: "21 Example Avenue, Sudbury ON, P3A 1A1, 705-555-0101, test.person@example.com",
+  [`${F30B}.childrensLawyer[0].Name[0]`]: "Test Person",
+  [`${F30B}.childrensLawyer[0].Municipality[0]`]: "Sudbury, ON",
+};
+const EXPECTED_F36: Record<string, BoxValue> = {
+  "Applicant(s) - Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.applicant,
+  "Respondent(s) - Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.respondent,
+  "Respondent(s) - Lawyer’s name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)": F14_SIDES.respondentLawyer,
+  "Full legal name": "Test Person",
+  "Municipality & Province": "Sudbury, ON",
+};
+
 const CASES: { map: FormMapDefinition; record: Checkpoint; expected: Record<string, BoxValue>; label: string }[] = [
   { map: FORM_9A, record: DEFENCE, expected: EXPECTED_9A, label: "Small Claims 9A, the person defending (two parties a side)" },
   { map: FORM_10A, record: OWN_CLAIM_VS_PLAINTIFF, expected: EXPECTED_10A, label: "Small Claims 10A, the same defendant making their own claim against the person who sued them" },
@@ -675,6 +713,9 @@ const CASES: { map: FormMapDefinition; record: Checkpoint; expected: Record<stri
   { map: FAMILY_FORM_22A, record: FAMILY_RESPONDENT, expected: EXPECTED_F22A, label: "Family 22A, the person answering responds to a request to admit" },
   { map: FAMILY_FORM_23, record: FAMILY_APPLICANT, expected: EXPECTED_F23, label: "Family 23, the person applying summons a witness" },
   { map: FAMILY_FORM_23C, record: FAMILY_APPLICANT, expected: EXPECTED_F23C, label: "Family 23C, the person applying at an uncontested trial" },
+  { map: FAMILY_FORM_29E, record: FAMILY_RESPONDENT, expected: EXPECTED_F29E, label: "Family 29E, the person answering, the payor, disputes a garnishment" },
+  { map: FAMILY_FORM_30B, record: FAMILY_RESPONDENT, expected: EXPECTED_F30B, label: "Family 30B, the person answering, the payor, disputes the default" },
+  { map: FAMILY_FORM_36, record: FAMILY_APPLICANT, expected: EXPECTED_F36, label: "Family 36, the person applying for an uncontested divorce" },
 ];
 
 let failed = 0;

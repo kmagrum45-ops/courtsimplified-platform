@@ -229,6 +229,10 @@ export const SAMPLES: { form: string; story: StoryId; caseId?: keyof typeof CASE
   { form: "family/22A", story: "m14", why: "No test story is served with a request to admit. Closest: m14, the person served. family:both:served-with-request-to-admit lists Form 22A (r. 22 (4))." },
   { form: "family/23", story: "w6", caseId: "w6-accented", why: "Closest: w6, the person starting, summoning a witness for the trial; with the accented TEST names and addresses of Form 14's sample, so the one-box parties and page 2's contact boxes show. family:both:trial-scheduled lists Form 23 (r. 23 (3))." },
   { form: "family/23C", story: "w6", caseId: "w6-accented", why: "No test story goes to an uncontested trial. Closest: w6, the person starting; with the accented TEST names and addresses of Form 14's sample, so the one-box parties show. family:applicant:no-answer-filed lists Form 23C (r. 23 (22))." },
+  // Family Forms 29E, 30B and 36 (Lane B, 12 Dec 2026). Forms 38, 43B and 43C have no PDF on the official list.
+  { form: "family/29E", story: "w6", caseId: "w6-accented", why: "No test story has a garnishment. Closest: w6, the person as the payor (the form's paragraph 1), with Form 14's accented TEST names and addresses. family:both:served-with-notice-of-garnishment lists Form 29E (r. 29 (16))." },
+  { form: "family/30B", story: "w6", caseId: "w6-accented", why: "No test story has a default hearing. Closest: w6, the person as the payor (the form's paragraph 1), with Form 14's accented TEST names and addresses. family:both:served-with-notice-of-default-hearing lists Form 30B (r. 30 (3))." },
+  { form: "family/36", story: "w6", caseId: "w6-accented", why: "Closest: w6, the person starting, for an uncontested divorce, with Form 14's accented TEST names and addresses. family:applicant:uncontested-or-joint-divorce lists Form 36 (r. 36 (5), (5.1))." },
 ];
 
 /** Each page of a PDF as a PNG (pdf.js draws the boxes' saved appearances, as a viewer shows the filled form). */

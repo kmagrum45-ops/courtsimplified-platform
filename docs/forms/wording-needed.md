@@ -1456,3 +1456,76 @@ admit is your choice. Fill in by hand, by the numbers in the request to admit." 
 `summonsByHand` "Fill in by hand: the case record does not hold the witness, the hearing or the witness fee.",
 `swornByHand` "Sworn evidence in your own words. Fill in by hand: it is not filled from your story.". Every other blank
 box reuses an existing reason.
+
+## 23. Family Forms 29E, 30B and 36: the library's descriptions (added 12 Dec 2026)
+
+**Status: DRAFT, waiting for the site owner's approval.** Nothing below is in the library yet. Counted as in section 15.
+The quotes come from rules 29, 30 and 36, in `docs/sources/corpus/family-law-rules.txt` (consolidation from Sept. 18,
+2026); the script that wrote this section stops on any quote not found there word for word. Each draft joins the rule's
+own words, with "it" for the form. No costs consequences. Forms 38, 43B and 43C have no PDF on the official list, so
+they are not mapped and have no draft here.
+
+### Family 29E, Dispute (Payor): incomplete (the 10 days; the hearing on request)
+
+- **Current:** "The form a payor uses to dispute a notice of garnishment or a statutory declaration of indexed support, served on the
+  other parties and filed with the court."
+- **Summary (draft, 30 words):** "A dispute a payor may serve on the other parties and file within 10 days after being served with a notice of
+  garnishment or a statutory declaration of indexed support."
+- **Details (draft, 53 words):** "A dispute a payor may serve on the other parties and file within 10 days after being served with a notice of
+  garnishment or a statutory declaration of indexed support. The clerk shall, on request, issue a notice of garnishment
+  hearing (Form 29H) within 10 days after a dispute is served and filed."
+- **Sources:**
+- r. 29 (16): "Within 10 days after being served with a notice of garnishment or a statutory declaration of indexed
+    support, a payor, garnishee or co-owner of a debt may serve on the other parties and file a dispute (Form 29E, 29F or
+    29G)."
+- r. 29 (17): "The clerk shall, on request, issue a notice of garnishment hearing (Form 29H), (a) within 10 days after
+    a dispute is served and filed; or (b) if the recipient says that the garnishee has not paid any money or has not paid
+    enough money."
+
+### Family 30B, Default Dispute: incomplete (the 10 days; the recipient's new statement)
+
+- **Current:** "The form a payor serves on the recipient and files, together with a financial statement, after being served with a
+  notice of default hearing."
+- **Summary (draft, 30 words):** "A default dispute, which the payor serves on the recipient and files, with a financial statement (Form 13), within 10
+  days after being served with a notice of default hearing."
+- **Details (draft, 50 words):** "A default dispute, which the payor serves on the recipient and files, with a financial statement (Form 13), within 10
+  days after being served with a notice of default hearing. The recipient serves and files a new statement of money owed
+  not more than seven days before the default hearing."
+- **Sources:**
+- r. 30 (3): "Within 10 days after being served with the notice, the payor shall serve on the recipient and file, (a) a
+    financial statement (Form 13); and (b) a default dispute (Form 30B)."
+- r. 30 (4): "The recipient shall serve and file a new statement of money owed (subrule 26 (5)) not more than seven
+    days before the default hearing."
+
+### Family 36, Affidavit for Divorce: incomplete (who files it and when; what it contains; what is filed with it)
+
+- **Current:** "An affidavit filed in a divorce case that contains the information the rules list."
+- **Summary (draft, 30 words):** "An affidavit for divorce, filed by the applicant if the respondent files no answer or files an answer and later
+  withdraws it, or by the applicants in a joint application."
+- **Details (draft, 132 words):** "An affidavit for divorce, filed by the applicant if the respondent files no answer or files an answer and later
+  withdraws it, or by the applicants in a joint application. It confirms that all the information in the application is
+  correct, except as stated in the affidavit; gives sufficient information to prove the marriage if no marriage
+  certificate or marriage registration certificate has been filed; proves any previous divorce or the death of a party’s
+  previous spouse, unless the marriage took place in Canada; gives the information about arrangements for support of any
+  children of the marriage; and gives any other information necessary for the court to grant the divorce. The applicant
+  files with it three copies of a draft divorce order (Form 25A) and a stamped envelope addressed to each party."
+- **Sources:**
+- r. 36 (5.1): "The affidavit referred to in subrule (5) shall be filed, (a) by the applicant, if the respondent files
+    no answer or files an answer and later withdraws it; or (b) in the case of a joint application, by the applicants."
+- r. 36 (5): "An affidavit in Form 36 containing the following information shall be filed in accordance with subrule
+    (5.1): 1. Confirmation that all the information in the application is correct, except as stated in the affidavit. 2. If
+    no marriage certificate or marriage registration certificate has been filed, sufficient information to prove the
+    marriage. 3. Proof of any previous divorce or the death of a party’s previous spouse, unless the marriage took place in
+    Canada. 4. The information about arrangements for support of any children of the marriage required by paragraph 11 (1)
+    (b) of the Divorce Act (Canada), and the income and financial information required by section 21 of the child support
+    guidelines attached as exhibits. 5. Any other information necessary for the court to grant the divorce."
+- r. 36 (6): "The applicant shall file with the affidavit, (a) three copies of a draft divorce order (Form 25A); (b) a
+    stamped envelope addressed to each party; and (c) if the divorce order is to contain a support order, (i) an extra copy
+    of the draft divorce order for the clerk to file with the Director of the Family Responsibility Office, and (ii) two
+    copies of a draft support deduction order."
+
+### The reasons beside the blank boxes of Family 29E, 30B and 36
+
+New words, in `FORM_BOX_WHY` (`src/lib/case-system/copy/formBoxCopy.ts`), plain product words that state no law:
+`swearOrAffirmByHand` "Whether you swear or affirm is your choice. Fill in by hand when you sign.". Every other blank
+box reuses an existing reason.

@@ -592,6 +592,33 @@ an affidavit is sworn evidence; the dates, the place of swearing and the signatu
 - 22A's "TO" box is 32 points tall over a one-line rule (the other line boxes are 14); the shared filler centres a value
   in its box, so the name prints just above the rule (`docs/forms/samples/family-22A-m14-p1.png`). Told to Lane A.
 
+## (q) Family Forms 29E, 30B and 36 (mapped 12 Dec 2026)
+
+The maps (`src/lib/case-system/forms/maps/familyForm29E.ts`, `familyForm30B.ts`, `familyForm36.ts`) fill each side and
+its lawyer (`familyPartyBlock`: on 29E and 30B two lines a side, the payor being the person, as each form's paragraph 1
+says, and the recipient the other side; on 36 one box a side), and "My name is" and "I live in" (the person's own, as on
+Form 13.1). The facts already listed are reused: `courtFileNumber` and `courtOffice` (top), the addresses (`parties`),
+`relationship.*` and `children[]` from (d).
+
+| Fact | Type | Forms | Question (the form's own words) | Where | Not sure? |
+|---|---|---|---|---|---|
+| `garnishment.garnishee` | the garnishee's full legal name and address for service, and its lawyer | 29E "Garnishee" | "Who is the garnishee?" | The garnishment step | Yes (blank: by hand) |
+| `garnishment.dispute` | what is disputed (the notice of garnishment or the statutory declaration of indexed support), its date, the reasons, and whether a hearing is asked for | 29E paragraph 2 and the notice to the clerk | The form's own questions | The garnishment step | Yes (blank: sworn, by hand) |
+| `default.dispute` | which of paragraphs 2 to 5 apply, the sum owed instead, and the reasons | 30B paragraphs 2 to 5 | The form's own questions | The default-hearing step | Yes (blank: sworn, by hand) |
+| `divorce.affidavit` | corrections to the application, the marriage certificate or the marriage's details, the grounds, the paragraphs for the order, the children's support arrangements, costs, the respondent's last known address | 36 paragraphs 3 to 13 | The form's own questions | The uncontested-divorce step | Yes (blank: sworn, by hand) |
+
+**Never filled by the site:** everything 29E, 30B and 36 swear to, even where the record holds a matching fact (36's
+marriage and separation dates, the children), because an affidavit is sworn evidence; whether the person swears or
+affirms; the place, date, commissioner and signature.
+
+**Found while mapping:**
+- Forms 38 (Notice of Appeal), 43B and 43C have no PDF on the official list (Word only); they are not mapped
+  (`docs/SOURCING_NOTES.md`).
+- 30B's XFA names three boxes for something else: `childrensLawyer[0].Name[0]` is "My name is",
+  `childrensLawyer[0].Municipality[0]` is "I live in", and `nameOfCourt[0]` (page 1 and page 2) is the choice of
+  "swear/affirm". The map follows the printed page.
+- 29E's reasons box holds the court PDF's own default "1.", its first paragraph number, as Form 14A's does.
+
 ## Form 20D: one-line boxes flagged multi-line are refused at 8pt (found 11 Dec 2026)
 
 Not a fact to collect: a defect found while mapping Form 20D, for the owner of `src/lib/case-system/forms/textFit.ts`.
