@@ -6,8 +6,9 @@
  *
  * Each party is written as its name, then its address, phone and email, each as the case record holds it, never two
  * parties in one name; a side with more than one party lists each, separated by "; ". The box is filled only when every
- * party on the side has its name and its address (the box asks for an address for service; a side missing one would
- * look complete); otherwise it says what is missing and where to add it. The lawyer's box is filled when given, and never
+ * party on the side has its name and its street address (the box asks for an address for service; a side missing one, or
+ * holding only a city, would look complete, as signerBoxes.ts says for the Small Claims forms); otherwise it says what is
+ * missing and where to add it. The lawyer's box is filled when given, and never
  * counted as missing.
  *
  * Pure. States no law.
@@ -24,9 +25,9 @@ const contact = (party: Party) => [addressLine(party), clean(party.details.phone
 /** The party's lawyer, as given: name, address, phone, email. */
 const lawyer = (party: Party) => [clean(party.details.repName), repAddress(party), clean(party.details.repPhone), clean(party.details.repEmail)].filter(Boolean).join(", ");
 
-/** Every party with a name and an address, or "" (one missing would look complete). */
+/** Every party with a name and a street address, or "" (one missing, or a city alone, would look complete). */
 function wholeSide(parties: readonly Party[], line: (party: Party) => string): string {
-  if (!parties.length || parties.some((party) => !partyName(party) || !addressLine(party))) return "";
+  if (!parties.length || parties.some((party) => !partyName(party) || !clean(party.details.street))) return "";
   return parties.map(line).join("; ");
 }
 

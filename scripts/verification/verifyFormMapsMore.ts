@@ -1008,6 +1008,13 @@ async function main() {
     const result = fillForm(FAMILY_FORM_12, formContextOf(FAMILY_RESPONDENT)).find((item) => item.box === sideBox12);
     assert.equal(result?.state, "filled");
   });
+  // A city alone is not an address for service: it would read as the whole address (signerBoxes.ts, the same rule).
+  const cityOnly = checkpoint("family", { ...(FAMILY_RESPONDENT.sections as Record<string, unknown>), caseFile: { parties: { ...FAMILY_PARTIES, list: FAMILY_PARTIES.list.map((party) => (party.id === "o1" ? { ...party, details: { firstName: "Test", lastName: "Other", city: "Toronto", province: "ON" } } : party)) } } });
+  await check("19. 12 and 10A: a party with a city but no street leaves the address boxes blank, as missing", () => {
+    const box12 = fillForm(FAMILY_FORM_12, formContextOf(cityOnly)).find((item) => item.box === sideBox12);
+    const box10A = fillForm(FAMILY_FORM_10A, formContextOf(cityOnly)).find((item) => item.box === "form1[0].page1[0].body[0].applicants[0].appliant[0].textfield[1]");
+    assert.deepEqual([box12?.state, box10A?.state], ["missing", "missing"]);
+  });
 
   if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
   console.log("\nAll checks passed");
