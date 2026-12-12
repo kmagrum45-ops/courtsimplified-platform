@@ -21,7 +21,7 @@
 import { amountNumber } from "../format/dollarFigures";
 import { formatAmount } from "../format/recordedAmount";
 import { addDays } from "../deadlines/holidays";
-import { findDates, isRealIsoDate } from "../dates";
+import { findDates, isRealIsoDate, todayInOntario } from "../dates";
 import { SERVED_WORDS } from "../servedWords";
 import { courtCityIn, writesCity } from "./courtCity";
 import type { CaseFact } from "./factsOfQuestion";
@@ -36,7 +36,7 @@ export const READ_FACTS = {
   // Story 26 (the person sued AND sued back): the person's own claim, never the claim against them, when they bring one
   // (the code that replaced the reading's amount with a regex figure is gone, 9 Dec 2026).
   amount: { type: "amount", means: "the amount of money the person claims from the other side; for a person who is only being sued, the amount claimed against them. When the person brings a claim and is also sued back, their own claim" },
-  whenHappened: { type: "date", means: "when the events the claim is about happened (the work, the sale, the damage, the money not paid), never the day the person was served with court papers or a court date" },
+  whenHappened: { type: "date", means: "when the events the claim is about happened, never the day the person was served with court papers or a court date" },
   // B0 (site owner's live test, 8 Dec 2026, story b0): "they refuse to pay me the 4000 they owe me" is the outcome the person
   // suing asks for, and the reading returned no "wants" for it (one reading, 8 Dec: five facts kept, none dropped, no
   // "wants"), so page 1 asked the outcome question (sc-remedy-sought) blank. Never for the person being sued: money
@@ -304,6 +304,25 @@ export function namedAsBusiness(name: string): boolean {
   return /\S\s+(?:inc|incorporated|ltd|limited|ltée|corp|corporation|llp|llc|co)\.?$/i.test(given);
 }
 
+const MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+
+/**
+ * A month the quote writes with no year (T2: "the patio I built ... in July cracked by the end of September"; round of
+ * 10 Dec 2026, Part 1.5: "patio built July 2026"). The reading's year is kept only when the story writes that year, and
+ * the month is not after the latest month the story dates nor after today: the events a claim is about have happened.
+ * T2's dates run from November 13, 2026 to February 9, 2027, so "July 2026" is kept and "July 2027" never is. Anything
+ * else is asked. Shown "from your story, not yet confirmed" and confirmed once (CLAUDE.md s. 4).
+ */
+function bareMonthOfStory(yearMonth: string, quote: string, story: string): boolean {
+  const [year, monthNumber] = yearMonth.split("-");
+  const name = MONTH_NAMES[Number(monthNumber) - 1];
+  if (!name) return false;
+  const bare = new RegExp(`\\b${name}\\b(?![\\s,]*(?:\\d{1,2}(?:st|nd|rd|th)?[\\s,]+)?\\d{4})`, "i").test(quote);
+  if (!bare || !new RegExp(`\\b${year}\\b`).test(story)) return false;
+  const latest = findDates(story).map((date) => date.iso.slice(0, 7)).sort().pop();
+  return Boolean(latest) && yearMonth <= (latest as string) && yearMonth <= todayInOntario().slice(0, 7);
+}
+
 /** Whether the value is a sane reading of its quote, by the fact's type (the quote itself is held to the story). */
 function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string, quote: string, story = ""): boolean {
   if (type === "yes-no") return /^(?:yes|no)$/i.test(value.trim());
@@ -337,7 +356,9 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
     if (dates.length !== 1) return false;
     const month = dates.find((date) => date.precision === "month");
     if (!month) return false;
-    return findDates(story || quote).some((date) => date.iso.slice(0, 7) === month.iso.slice(0, 7));
+    const written = story || quote;
+    if (findDates(written).some((date) => date.iso.slice(0, 7) === month.iso.slice(0, 7))) return true;
+    return bareMonthOfStory(month.iso.slice(0, 7), quote, written);
   }
   // A choice (person or company) is checked by its own rule in checkedStated (kindShownBy).
   if (type === "choice") return value.trim().length > 0;

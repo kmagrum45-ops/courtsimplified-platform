@@ -109,12 +109,22 @@ check("3. words whose quote is not in the story are rejected", why(STORY, { fact
 check("3. words the quote holds are kept", why(STORY, { fact: "evidence", value: "the messages", quote: "I texted him twice and I have the messages." }) === "kept");
 // When it happened is the events the claim is about, never the day served (round of 10 Dec 2026, Part 1.5): T2's run held
 // "I was handed a plaintiff's claim in person on November 13 2026." as When it happened. The patio's month is written "in
-// July" with no year: no year is guessed (the reading's "July 2026" or "July 2027" is not kept; the day is asked).
+// July" with no year: the reading's year is kept only when the story writes that year and the month is not after the
+// latest month the story dates (nor today): "July 2026" is kept (the owner: "patio built July 2026"), "July 2027" never.
 const T2_STORY = "I run a small landscaping business, Ruiz Landscaping, it's just me. I was handed a plaintiff's claim in person on November 13 2026. Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September. I filed my defence on December 2. Now I got a notice of settlement conference for February 9 2027 at 1:30.";
 const PATIO = "the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September";
 check("1.5 T2: a When it happened that quotes the sentence about being served is rejected", why(T2_STORY, { fact: "whenHappened", value: "2026-11-13", quote: "I was handed a plaintiff's claim in person on November 13 2026." }) === "the day served is its own fact");
 check("1.5 T2: the same with a phone's curly apostrophe", why(T2_STORY.replace("plaintiff's", "plaintiff’s"), { fact: "whenHappened", value: "2026-11-13", quote: "I was handed a plaintiff’s claim in person on November 13 2026." }) === "the day served is its own fact");
-check("1.5 T2: a month written without its year is never given one (no year guessed, 2026 or 2027)", ["July 2026", "July 2027"].every((value) => why(T2_STORY, { fact: "whenHappened", value, quote: PATIO }) !== "kept"));
+check("1.5 T2: the patio's month is read with the year the story's dates give it (July 2026)", why(T2_STORY, { fact: "whenHappened", value: "July 2026", quote: PATIO }) === "kept");
+check("1.5 T2: never a year after the story's latest date (July 2027) or one the story never writes (July 2025)", ["July 2027", "July 2025"].every((value) => why(T2_STORY, { fact: "whenHappened", value, quote: PATIO }) !== "kept"));
+const CANOE = "I paid $950 by credit card on Jan 8 2026 to Test Northern Gear Inc. They stopped answering my emails after Feb 1 and the tracking number does not work.";
+check("1.5 a bare month after the story's latest dated month is asked, not given a year (\"after Feb 1\" beside Jan 8 2026)", why(CANOE, { fact: "whenHappened", value: "February 2026", quote: "They stopped answering my emails after Feb 1" }) !== "kept");
+check("1.5 a bare month is never given a year the story does not write (September 2025)", why(T2_STORY, { fact: "whenHappened", value: "September 2025", quote: PATIO }) !== "kept");
+// Full run 48965862783 (#762's first try): the prompt's examples ("the money not paid") made the reading give a loan's due
+// day as When it happened (story 8: June 1 for a loan made March 3; 8b: April 30 for January). The reading's prompt names
+// only what the fact is not (the day served); these two keep the loan's own day through the check.
+check("1.5 story 8: the loan's day is kept", why("My neighbour Jordan Testfield borrowed $4,000 from me on March 3, 2026 and promised to pay it back by June 1, 2026.", { fact: "whenHappened", value: "2026-03-03", quote: "borrowed $4,000 from me on March 3, 2026" }) === "kept");
+check("1.5 the reading's prompt gives no examples that point at a due day (the money not paid)", !/money not paid/.test(READ_FACTS.whenHappened.means) && /never the day the person was served/.test(READ_FACTS.whenHappened.means));
 const servedAt = (text: string) => servedDateAt(text, text.indexOf("2026"));
 check("1.5 the served-words rule reads being handed, given or getting the papers", ["I was handed a plaintiff's claim in person on November 13 2026.", "I was handed court papers on May 5, 2026.", "A sheriff handed me papers on May 5, 2026.", "He gave me the claim on May 5, 2026.", "I was given the claim on May 5, 2026.", "I received the plaintiff's claim on May 5, 2026."].every(servedAt));
 check("1.5 the served-words rule never reads handing the papers in, or other things handed over", !["I handed the papers to the clerk on May 5, 2026.", "I handed in my defence on May 5, 2026.", "I handed the papers to the process server on May 5, 2026.", "She handed me a cheque on May 5, 2026."].some(servedAt));

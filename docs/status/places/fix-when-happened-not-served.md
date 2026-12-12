@@ -11,10 +11,17 @@ papers").
 Cause: the AI reading's `whenHappened` quoted the service sentence, and its check (`checkedStated`) has no rule against
 it; the one served-words rule (`servedWords.ts SERVED_WORDS`) does not know "handed a plaintiff's claim".
 
-The patio's month is written "in July" with no year. No year is guessed (a reviewer showed a "month in any year the story
-writes" rule keeping "July 2027", the conference's year): the reading's month is kept only when the story writes that
-month with its year, as before, so T2's When it happened is asked, not shown as the day served. Showing "July 2026" from
-this story needs the year worked out from the story's other dates: a question for the owner (the report).
+The patio's month is written "in July" with no year. The owner's round gives it: "patio built July 2026". The reading's
+year for a month written with no year is kept only when the story writes that year and the month is not after the latest
+month the story dates, nor after today (`readingStated.ts bareMonthOfStory`): T2's dates run from November 13, 2026 to
+February 9, 2027, so "July 2026" is kept and "July 2027" never is (a reviewer's case). Anything else is asked. It is shown
+"from your story, not yet confirmed" and confirmed once.
+
+First try, full runs 48965862783 (desktop) and 48965865384 (phone): the reading's prompt listed examples ("the work, the
+sale, the damage, the money not paid"), and stories 8 and 8b then read a loan's due day as When it happened (June 1 for a
+loan made March 3; April 30 for January). The prompt now names only what the fact is not (the day served). With no year
+rule, T2 was asked When it happened, which the acceptance rule flags (the story says it), and the harness typed the
+story's sentence as the answer.
 
 ## Every place
 
