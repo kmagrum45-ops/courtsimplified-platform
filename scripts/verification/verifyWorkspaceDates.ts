@@ -419,6 +419,9 @@ console.log("");
     ["June Testwood owes me money", 6, false],
     ["the work was done in July. It cracked", 7, true],
     ["in early Sept. it cracked", 9, true],
+    ["June's contractor built the patio", 6, false],
+    ["the cracks mar the patio surface", 3, false],
+    ["On January 15 I sent a demand letter", 1, true],
   ];
   const wrong = cases.filter(([text, month, want]) => namesMonthWithoutYear(text, month) !== want).map(([text, month, want]) => `"${text}" month ${month}: want ${want}`);
   if (wrong.length === 0) pass("a month named with no year is told from a month in a full date or with its year, and \"may\" the verb is no month");

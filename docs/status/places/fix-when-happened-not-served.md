@@ -20,14 +20,18 @@ February 9, 2027, so "July 2026" is kept and "July 2027" never is (a reviewer's 
 Second try, full run 48968216805: stories 8 and 8b right again (date cells 6, T2 only), but T2 still asked: the reading gave "July 2026; alleged cracking by September 2026", two dates in one value, which the one-date rule refused whole. `checkedStated` now holds the first clause of a date fact ("July 2026"), checked as any date; the rest is never held (one date per date fact still).
 
 Review of the third try (separate agent, 12 Dec 2026), five findings, all fixed with a check that fails without the fix:
-- `readingStated.ts:314` `bareMonthOfStory`: a story told in order ("I built the fence in October ... demand letter on
-  January 15, 2026") kept "October 2026". A full date written after the month that comes before it now refuses the month.
-- `readingStated.ts:438`: the first-clause rule held the signing date as a completion date ("May 2026; work to be done by
+- `readingStated.ts:320` `bareMonthOfStory`: a story told in order ("I built the fence in October ... demand letter on
+  January 15, 2026") kept "October 2026". First fixed by position (a date written after the month and earlier than it);
+  a second review then found it still kept the wrong year for "In January" / "On January 15" with no year, and for a
+  flashback (a dated letter written before "the fence I built in October"). Position cannot settle it, so the rule is
+  now: the month must be the earliest the story names (no dated month before it, no other month without a year earlier
+  in the calendar). Safe cost: "On March 3 2026 I hired him and in July the patio cracked" is asked, not kept.
+- `readingStated.ts:441`: the first-clause rule held the signing date as a completion date ("May 2026; work to be done by
   August 2026"). It applies to When it happened only; other date facts are held whole.
-- `readingStated.ts:365`: the bare month reached the claim's issue date and the completion date. When it happened only.
+- `readingStated.ts:368`: the bare month reached the claim's issue date and the completion date. When it happened only.
 - `dates.ts:609` `namesMonthWithoutYear`: "in July it may crack" read May, and "march us", "Mars bar", "Jan Testman",
-  "June Testwood" read as months. "may", "march", "mars" now need a date word before or a figure after; a month followed
-  straight away by a capitalised word is a name.
+  "June Testwood", "June's contractor", "the cracks mar" read as months. "may", "march", "mar", "mars" now need a date
+  word before or a figure after; a month followed straight away by a capitalised word or a possessive is a name.
 - The today cap had no check: added (a trial set in 2099), and it fails without the cap.
 
 First try, full runs 48965862783 (desktop) and 48965865384 (phone): the reading's prompt listed examples ("the work, the

@@ -308,21 +308,24 @@ export function namedAsBusiness(name: string): boolean {
  * A month the quote writes with no year (T2: "the patio I built ... in July cracked by the end of September"; round of
  * 10 Dec 2026, Part 1.5: "patio built July 2026"). The reading's year is kept only when the story writes that year, and
  * the month is not after the latest month the story dates nor after today: the events a claim is about have happened.
- * T2's dates run from November 13, 2026 to February 9, 2027, so "July 2026" is kept and "July 2027" never is. Anything
- * else is asked. Shown "from your story, not yet confirmed" and confirmed once (CLAUDE.md s. 4).
+ * T2's dates run from November 13, 2026 to February 9, 2027, so "July 2026" is kept and "July 2027" never is.
+ *
+ * And the month is the earliest the story names: no dated month before it, and no other month written without a year that
+ * comes before it in the calendar. Otherwise the year may have turned between them, and neither order in the telling nor
+ * position settles which year ("I built the fence in October ... demand letter on January 15, 2026", "... in October. In
+ * January I sent a letter", "On January 15 2026 I sent a letter about the fence I built in October": October 2025 each
+ * time, a year the story never writes; reviews of #762). Anything else is asked. Shown "from your story, not yet
+ * confirmed" and confirmed once (CLAUDE.md s. 4).
  */
 function bareMonthOfStory(yearMonth: string, quote: string, story: string): boolean {
   const [year, month] = yearMonth.split("-");
   if (!namesMonthWithoutYear(quote, Number(month)) || !new RegExp(`\\b${year}\\b`).test(story)) return false;
-  const dated = findDates(story);
-  const latest = dated.map((date) => date.iso.slice(0, 7)).sort().pop();
+  const dated = findDates(story).map((date) => date.iso.slice(0, 7)).sort();
+  const latest = dated[dated.length - 1];
   if (!latest || yearMonth > latest || yearMonth > todayInOntario().slice(0, 7)) return false;
-  // A story told in order: a date written after the month that comes before it shows the month is of an earlier year ("I
-  // built the fence in October ... demand letter on January 15, 2026": October 2025, a year the story never writes, review
-  // of #762). Asked, never guessed.
-  const whole = normal(story);
-  const from = whole.indexOf(normal(quote));
-  return !dated.some((date) => date.source && whole.indexOf(normal(date.source), Math.max(0, from)) > from && date.iso.slice(0, 7) < yearMonth);
+  if (dated[0] < yearMonth) return false;
+  for (let earlier = 1; earlier < Number(month); earlier += 1) if (namesMonthWithoutYear(story, earlier)) return false;
+  return true;
 }
 
 /** Whether the value is a sane reading of its quote, by the fact's type (the quote itself is held to the story). */

@@ -615,11 +615,13 @@ export function namesMonthWithoutYear(text: string, month: number): boolean {
     const after = rest.slice(at + found[1].length);
     // "may", "march" and "mars" are also a verb or a name ("it may crack", "march us to court", a Mars bar): a month only
     // after a date word or before a figure (review of #762, which found "in July it may crack" read as May).
-    if (["may", "march", "mars"].includes(word)) {
+    if (["may", "march", "mar", "mars"].includes(word)) {
       const before = rest.slice(Math.max(0, at - 12), at);
       if (!/\b(?:in|on|since|of|last|by|until|early|late|mid|this|next|en|depuis|fin|début)[\s-]+$/i.test(before) && !/^\s+\d/.test(after)) continue;
     }
-    // A month followed straight away by a capitalised word is a name ("Jan Testman built my deck", "June Testwood").
+    // A month followed straight away by a capitalised word is a name ("Jan Testman built my deck", "June Testwood"), and so is
+    // one with a possessive ("June's contractor").
+    if (/^['’]s\b/.test(after)) continue;
     if (/^ +[A-Z][a-z]+/.test(after) && !new RegExp(String.raw`^ +(?:${MONTH_NAMES_PATTERN})\b`, "i").test(after)) continue;
     if (monthFromName(found[1]) === month) return true;
   }
