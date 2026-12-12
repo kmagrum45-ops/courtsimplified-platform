@@ -219,14 +219,15 @@ function smallClaimsInput(story: string): SmallClaimsIntelligenceInput {
   // The official Family forms (forms/maps) are filled on the server from the same saved case: the names are in them (the
   // negative control: the names are there to be found), and the checks above show none was sent. Each name is in each
   // form, unless the form's only box for that party asks for the name and the address for service together (Forms 10A,
-  // 12, 14A, 14C, 35.1, familyPartyBlock.ts) and this case holds no street address: then the box is left for the address,
-  // never filled with a name alone (Form 14A has no other box for the person: who swears it is filled by hand). At least
-  // one form holds both names, so the control cannot pass empty.
+  // 12, 14A, 14C, 35.1, familyPartyBlock.ts; Form 6's "To", the person's own name and street address) and this case holds
+  // no street address: then the box is left for the address, never filled with a name alone (Form 14A has no other box
+  // for the person: who swears it is filled by hand; Form 6 has no box for the other party, whose side writes the card).
+  // At least one form holds both names, so the control cannot pass empty.
   let bothNamesSomewhere = false;
   for (const map of FORM_MAPS.filter((item) => item.court === "family")) {
     const results = fillForm(map, formContextOf(cp, master));
     const text = JSON.stringify(Object.values(pdfValues(results)));
-    const heldForAddress = results.some((result) => result.state === "missing" && result.what.includes("address for service"));
+    const heldForAddress = results.some((result) => result.state === "missing" && /\baddress\b/.test(result.what));
     bothNamesSomewhere ||= text.includes(USER) && text.includes(OTHER);
     check(`Official form ${map.id}: the names fill it, on the server, from the saved case (a name waits only for an address its box needs)`, (text.includes(USER) || heldForAddress) && (text.includes(OTHER) || heldForAddress), text.slice(0, 200));
   }

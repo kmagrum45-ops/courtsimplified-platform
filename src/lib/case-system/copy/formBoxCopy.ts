@@ -49,6 +49,17 @@ export const FORM_BOX_WHY = {
   ownClaimsByHand: "Your own claims are your choice. Tick by hand.",
   familyHistoryByHand: "Tick by hand whether the family history in the application is correct.",
   positionFactsInYourWords: "Write the facts for your position in your own words. They follow the claims you agree or disagree with, so they are not filled from your story.",
+  // Family Forms 6 and 15 (maps/familyForm6.ts, familyForm15.ts, 12 Dec 2026); the court file number and office of Family
+  // 6, 10, 10A, 12, 13A, 14A, 14C and 35.1, one copy since then.
+  byServedPerson: "Filled in by the person served, about themselves.",
+  ticksByServedPerson: "Ticked and dated by the person served, for the documents they received.",
+  signedByServedPerson: "Signed and dated by the person served.",
+  completedWhenMotionIssued: "Completed by the clerk when the motion to change is issued.",
+  ownChecklist: "A checklist for your own use. Tick it by hand.",
+  fileNumberFromApplication: "The court file number is not held in the case record yet: copy it from the application.",
+  courtOfficeFromApplication: "The court office is not held in the case record yet: copy it from the application.",
+  fileNumberFromOrder: "The court file number is not held in the case record yet: copy it from the order or the application.",
+  courtOfficeFromOrder: "The court office is not held in the case record yet: copy it from the order or the application.",
 } as const;
 
 export type FormBoxWhyId = keyof typeof FORM_BOX_WHY;

@@ -488,6 +488,38 @@ typed name and address of who signs; the rows above that name Form 14 are its fa
 accented name is drawn blank: pdf.js gives no sign, so the filler never adds the character map (`docs/SOURCING_NOTES.md`,
 Official form PDFs). It goes in once the filler is fixed.
 
+## (n) Family Forms 6, 13A and 15 (mapped 12 Dec 2026; Forms 15B and 15C mapped, held back)
+
+The maps (`src/lib/case-system/forms/maps/familyForm6.ts`, `familyForm13A.ts`, `familyForm15.ts`) fill each side's
+boxes, a box for each detail (`familySideBoxes`); Form 6's "To", on the back of the card (the person mailing it: their
+name and street address, by hand when a lawyer is recorded); Form 13A's "This form is filed by: applicant / respondent"
+(the shared side tick, `signerBoxes.ts` `sideTick`, which Forms 13.1 and 14C now use too); Form 15's requesting party
+(the person), responding parties (the other side), where each lives (the record's city and province) and the person's
+lawyer, if given. The facts already listed are reused: `courtFileNumber` and `courtOffice` (top), the addresses
+(`parties`), and `relationship.*`, `party.familyDetails` and `children[]` from (d).
+
+| Fact | Type | Forms | Question (the form's own words) | Where | Not sure? |
+|---|---|---|---|---|---|
+| `service.documentsMailed` | a list: each document and its date | 6 "I acknowledge receiving a copy of the following document(s)" (Application dated, Financial statement dated, Answer dated, Affidavit of (name) … dated, Notice of motion dated, Statement of money owed dated, Other) | Not asked: the person served ticks and dates them on the card | None (blank: by the person served) | n/a |
+| `disclosure.documents` | a list: each document's number, description, date, and the date it was given | 13A, 29 kinds (income tax returns, notices of assessment, employment income … excluded property), five rows each | "Which documents have you given the other party, and when?" | The case conference step | Yes (blank: by hand) |
+| `orderToChange` | the order or agreement: which (order, agreement, recalculation), its date, the judge or the agreement's name | 15 "the final order of Justice … , dated", "the agreement … , dated", "the order/agreement recalculated by the online Child Support Service on" | "What final order or agreement do you want to change, and what is its date?" | The motion-to-change step | No (blank: copy it from the order) |
+| `assignee` | name, address, phone, email, lawyer | 15 "Assignee of Support Order (if applicable)" | "Is the support order assigned to an agency?" | The motion-to-change step | Yes (blank: by hand if it applies) |
+| `party.incomeThreeYears` | for each party, each of the last three years: the income and its sources | 15 page 2, the income table | "What was each party's income in each of the last three years, and from what?" | The motion-to-change step | Yes for the other party |
+| `change.terms` | the terms to change, each current term and the change asked | 15 "decision-making responsibility", "parenting time", "contact", "child support - table amount", "child support - special or extraordinary expenses", "spousal support", "other"; "Current term", "Requested change" | "Which terms do you want changed, and to what?" (the person's own choice and words, s. 4) | The motion-to-change step | Yes (blank: in their own words) |
+
+**Never filled by the site:** everything the person served writes on Form 6 (their name and address, the documents,
+"From", the signature); Form 13A's checklist rows, the place and date it is certified and the signature; Form 15's
+family dates, birth dates, children, incomes, the affidavit (pages 5 to 7: sworn evidence), the swearing and signatures,
+the clerk's boxes and the checklist on page 8.
+
+**Found while mapping:** Form 13A's printed note says the applicant files it "seven days before the case conference";
+r. 13 (5.0.2) (b) (i) now says six (`docs/SOURCING_NOTES.md`). No family test story holds a street address, so Form 6's
+sample shows its one box as missing.
+
+**Forms 15B and 15C, held back.** Their maps are written (each side's boxes; on 15B "My name is", "I live in" and the
+lawyer's name in the lawyer's certificate; on 15C each side's lawyer in the lawyers' certificates), but French is drawn
+blank in their boxes, as on Form 14 (`docs/SOURCING_NOTES.md`). They go in once the filler is fixed.
+
 ## Form 20D: one-line boxes flagged multi-line are refused at 8pt (found 11 Dec 2026)
 
 Not a fact to collect: a defect found while mapping Form 20D, for the owner of `src/lib/case-system/forms/textFit.ts`.

@@ -13,6 +13,7 @@ import { partyName, type Party } from "../../parties/parties";
 import type { BoxEntry, FormContext } from "../formMap";
 import { addressLine } from "../formContext";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
+import { bringsTheCase } from "../../caseFile/caseFile";
 
 /** The person in the case record. */
 export const you = (ctx: FormContext): Party | undefined => ctx.yours.find((party) => party.you);
@@ -22,6 +23,20 @@ const hasRepresentative = (ctx: FormContext) => Boolean((you(ctx)?.details.repNa
 export const signerBlank = (ctx: FormContext): string | null => (!ctx.sideKnown || hasRepresentative(ctx) ? FORM_BOX_WHY.fillByHand : null);
 /** A box naming the person as a party: by hand only while the side is not known. */
 export const partyBlank = (ctx: FormContext): string | null => (ctx.sideKnown ? null : FORM_BOX_WHY.fillByHand);
+
+/**
+ * A tick for the person's side: "This form is filed by: applicant / respondent" (Family 13.1, 13A), "I am the applicant /
+ * the respondent in this case" (14C). Ticked or not only when the person answered which side they are on themselves
+ * (side.state "answered"); otherwise blank, as missing. `startsTheCase` is true for the applicant's tick. One copy: the
+ * Family maps had two (13.1's `filedBy`, 14C's `iAm`) before 12 Dec 2026.
+ */
+export const sideTick = (startsTheCase: boolean, blankWhen?: (ctx: FormContext) => string | null): BoxEntry => ({
+  kind: "fill",
+  fact: `side (the person ${startsTheCase ? "starts" : "answers"} the case), when they answer it themselves`,
+  read: (ctx) => (ctx.file.side.state === "answered" ? bringsTheCase(ctx.file) === startsTheCase : null),
+  missing: { what: "whether you started the case or are answering it", addAt: "story" },
+  ...(blankWhen ? { blankWhen } : {}),
+});
 
 /** The person's own name. */
 export const ownNameBox = (blankWhen: (ctx: FormContext) => string | null = signerBlank): BoxEntry => ({

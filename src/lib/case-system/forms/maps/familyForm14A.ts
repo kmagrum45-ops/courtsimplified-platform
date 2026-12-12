@@ -23,8 +23,8 @@ const FILE_NUMBER = "the court file number on the application";
 const DEPONENT = "who swears or affirms the affidavit (the person or a witness): their full legal name and the municipality and province they live in";
 const FACTS = "the statements of fact the deponent swears or affirms, in numbered paragraphs, in their own words (sworn evidence: never filled from the story)";
 
-const fileNumber = blank("The court file number is not held in the case record yet: copy it from the application.", FILE_NUMBER);
-const court = blank("The court office is not held in the case record yet: copy it from the application.", COURT_OFFICE);
+const fileNumber = blank(FORM_BOX_WHY.fileNumberFromApplication, FILE_NUMBER);
+const court = blank(FORM_BOX_WHY.courtOfficeFromApplication, COURT_OFFICE);
 
 const applicants = (ctx: FormContext) => ctx.plaintiffs;
 const respondents = (ctx: FormContext) => ctx.defendants;

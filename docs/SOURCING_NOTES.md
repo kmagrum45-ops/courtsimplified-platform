@@ -2366,6 +2366,16 @@ each glyph's width), now `scripts/verification/pdfDrawnText.ts`, the judge in `v
   `fontMaps.json` is right; the trigger is what misses. The fix belongs in `fillReadable` (for example: when a value holds
   a character outside ASCII, fill on the mapped file, or check what was drawn); `test:form-maps` check 3
   (verifyFormCharacters.ts) catches it. Form 14 is held back until then.
+- **Family Forms 15B and 15C (`form-15b-en-dec20.pdf`, `form-15c-en-dec20.pdf`) have Form 14's French problem; Form 15
+  does not (12 Dec 2026).** `test:form-maps` check 3: 15B drew 267 of 594 French box values blank in pdf.js ("Élève drawn
+  as []"), 15C the same. Filled with "Élève" in "Court office address", pdf.js leaves `NeedAppearances` unset on 15B and
+  15C (so `leftBoxesToViewers` is false and the font map is never applied) and sets it on Form 15 (scratch test, same
+  day). Both are held with Form 14 until the trigger in `fillReadable` is fixed; their maps are kept in Lane B's scratch.
+- **Family Form 13A's printed note is older than the rule (12 Dec 2026).** Form 13A (FLR 13A, May 1, 2021) prints "If you
+  are the applicant or moving party in your case, you must file this certificate seven days before the case
+  conference." Rule 13 (5.0.2) (b) (i) now reads "six days before a case
+  conference, in the case of the applicant or the party making the motion" (`docs/sources/corpus/family-law-rules.txt`,
+  consolidation from Sept. 18, 2026; the subrule's last amendment is O. Reg. 522/21, s. 4 (3)). A deadline comes from the rule, never from a form's printed note.
 - **The six months to serve DOES apply to a defendant's claim (3 Dec 2026).** The full review asked whether "Serve the
   claim within six months" under a defendant's claim was the plaintiff's rule only. It is not: r. 10.02 reads "A
   defendant's claim shall be served by the defendant on every person against whom it is made, in accordance with

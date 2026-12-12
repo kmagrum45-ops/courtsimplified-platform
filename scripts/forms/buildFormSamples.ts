@@ -199,6 +199,9 @@ export const SAMPLES: { form: string; story: StoryId; caseId?: keyof typeof CASE
   { form: "family/14A", story: "w6", why: "Closest: w6, the person starting, with the affidavit for their motion. family:both:bringing-a-motion lists Form 14A (r. 14 (9))." },
   { form: "family/14C", story: "w6", why: "Closest: w6, the person starting, confirming their motion. family:both:bringing-a-motion lists Form 14C (r. 14 (11) (e))." },
   { form: "family/35.1", story: "w6", why: "w6, the person starting, asks for parenting orders, so the affidavit goes with the application (r. 35.1 (1)). family:respondent:served-time-to-answer-running lists Form 35.1 for the other side's answer." },
+  { form: "family/6", story: "w6", why: "w6 starts the case, filed and not yet served: family:applicant:application-filed-not-served lists Form 6, the return card mailed with the documents (r. 6 (3) (c)). The site fills only the back's \"To\" (the sender), and w6 holds no street, so it shows as missing." },
+  { form: "family/13A", story: "w6", why: "Closest: w6, the person starting, before a case conference. family:both:case-conference-scheduled lists Form 13A (r. 13 (13.1) names it)." },
+  { form: "family/15", story: "w6", why: "No test story asks to change a final order. Closest: w6, the person starting, as the requesting party. family:both:asking-to-change-final-order lists Form 15 (r. 15 (5))." },
 ];
 
 /** Each page of a PDF as a PNG (pdf.js draws the boxes' saved appearances, as a viewer shows the filled form). */

@@ -25,8 +25,8 @@ const OWN_CLAIMS = "whether the person makes claims of their own, against whom, 
 const HISTORY = "whether the family history in the application is correct";
 const FACTS = "the facts for the person's position and for each of their own claims, in the person's own words";
 
-const fileNumber = blank("The court file number is not held in the case record yet: copy it from the application.", FILE_NUMBER);
-const court = blank("The court office is not held in the case record yet: copy it from the application.", COURT_OFFICE);
+const fileNumber = blank(FORM_BOX_WHY.fileNumberFromApplication, FILE_NUMBER);
+const court = blank(FORM_BOX_WHY.courtOfficeFromApplication, COURT_OFFICE);
 const added = blank(FORM_BOX_WHY.fillByHandIfItApplies, ADDED);
 const position = blank(FORM_BOX_WHY.positionByHand, POSITION);
 const ownClaims = blank(FORM_BOX_WHY.ownClaimsByHand, OWN_CLAIMS);

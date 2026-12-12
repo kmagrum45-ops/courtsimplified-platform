@@ -25,8 +25,8 @@ const COURT_OFFICE = "the Family court office the case is filed at (its name and
 const FILE_NUMBER = "the court file number on the application";
 const WHAT = "what the person withdraws (the application, answer, notice of default hearing, notice of motion or another document, and its date), against whom, and whether completely or only in part, each the person's own choice";
 
-const fileNumber = blank("The court file number is not held in the case record yet: copy it from the application.", FILE_NUMBER);
-const court = blank("The court office is not held in the case record yet: copy it from the application.", COURT_OFFICE);
+const fileNumber = blank(FORM_BOX_WHY.fileNumberFromApplication, FILE_NUMBER);
+const court = blank(FORM_BOX_WHY.courtOfficeFromApplication, COURT_OFFICE);
 const what = blank(FORM_BOX_WHY.fillByHand, WHAT);
 const signed = blank("Signed and dated by hand.");
 
