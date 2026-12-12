@@ -1,0 +1,1805 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-12T11:45:24.041Z",
+    "stories": 50,
+    "storyHits": 48,
+    "labels": 71,
+    "labelsFound": 59,
+    "labelsFoundOnlyByReference": 4,
+    "medianMs": {
+      "queries": 4329,
+      "embed": 219,
+      "total": 4612
+    },
+    "slowestMs": 8465
+  },
+  "rows": [
+    {
+      "id": "defend-served-claim",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "oreg-258-98-small-claims-rules 9.01"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 3254,
+      "embedMs": 292,
+      "totalMs": 3649,
+      "queries": [
+        "What is the time limit for a defendant to serve and file a Defence after being served with a Plaintiff’s Claim in the Ontario Small Claims Court?",
+        "What are the requirements for preparing, serving and filing a Defence disputing a Plaintiff’s Claim in the Ontario Small Claims Court?",
+        "What are the consequences of failing to serve and file a Defence within the prescribed time, including being noted in default and default judgment?"
+      ],
+      "retrieved": [
+        "oreg-258-98-small-claims-rules r. 9.01 [0.80]",
+        "oreg-258-98-small-claims-rules r. 10.03 [0.79]",
+        "guide-making-a-claim Consequences of noting a defen [0.78]",
+        "scj-default-proceedings Default proceedings [0.76]",
+        "guide-replying-to-a-claim What happens if you are noted  [0.75]",
+        "scj-steps-in-a-case Default Proceedings [0.75]",
+        "guide-making-a-claim How long the defendant has to  [0.74]",
+        "oreg-258-98-small-claims-rules r. 9.02 (1)-(2) [0.74]",
+        "guide-making-a-claim Consequences of noting a defen [0.74]",
+        "scj-how-to-respond Case Information [0.72]",
+        "guide-making-a-claim How long the defendant to a de [0.72]",
+        "guide-serving-documents A defence [0.71]"
+      ]
+    },
+    {
+      "id": "they-never-answered",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "oreg-258-98-small-claims-rules 11.01",
+        "oreg-258-98-small-claims-rules 11.02"
+      ],
+      "viaReference": [
+        "oreg-258-98-small-claims-rules 11.02"
+      ],
+      "missed": [],
+      "queriesMs": 3967,
+      "embedMs": 280,
+      "totalMs": 4349,
+      "queries": [
+        "What is the time limit for a defendant to serve and file a defence after service of a plaintiff’s claim in the Ontario Small Claims Court?",
+        "What proof of service must be filed before a plaintiff may request that a defendant be noted in default?",
+        "How does a plaintiff request that a defendant who has failed to file a defence be noted in default in an existing Small Claims Court proceeding?",
+        "When may a plaintiff obtain default judgment for a debt or liquidated demand, and when must the plaintiff seek an assessment of damages by motion or an assessment hearing?"
+      ],
+      "retrieved": [
+        "guide-making-a-claim If the defendant to the defend [0.82]",
+        "ontario-suing-someone-small-claims If no Defence is filed within  [0.82]",
+        "scj-steps-in-a-case Default Proceedings [0.80]",
+        "ontario-suing-someone-small-claims If no Defence is filed within  [0.79]",
+        "scj-default-proceedings Default proceedings [0.79]",
+        "oreg-258-98-small-claims-rules r. 11.03 (1)-(3) [0.75]",
+        "oreg-258-98-small-claims-rules r. 11.03 (4)-(7) [0.75]",
+        "cleo-tribunals-and-courts-i-filed-online-liquidated-damages-can-i-get-default-judgment written in a contract [0.75]",
+        "guide-making-a-claim Liquidated claim [0.74]",
+        "scj-default-proceedings Default judgment [0.74]",
+        "oreg-258-98-small-claims-rules r. 9.01 [0.72]",
+        "oreg-258-98-small-claims-rules r. 11.01 (1)-(3) [0.71]",
+        "oreg-258-98-small-claims-rules r. 11.02 (1)-(3) (ref) [0.75]",
+        "oreg-258-98-small-claims-rules r. 8.01 (1)-(5.1) (ref) [0.75]"
+      ]
+    },
+    {
+      "id": "default-judgment-against-me",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "oreg-258-98-small-claims-rules 11.06"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 3752,
+      "embedMs": 213,
+      "totalMs": 4021,
+      "queries": [
+        "What is the procedure for a defendant to move to set aside a default judgment in the Ontario Small Claims Court?",
+        "What are the requirements for service of a plaintiff’s claim on a defendant who has changed their address, including the requirements for substituted service?",
+        "What grounds must a defendant establish to set aside a default judgment, including where the defendant did not receive the plaintiff’s claim?",
+        "What time limits apply to a motion to set aside a default judgment after the defendant learns of the judgment?",
+        "How may a defendant obtain a stay of enforcement pending determination of a motion to set aside a default judgment?"
+      ],
+      "retrieved": [
+        "oreg-258-98-small-claims-rules r. 11.06 [0.78]",
+        "cleo-tribunals-and-courts-what-can-i-do-if-theres-default-judgment-against-me  [0.74]",
+        "guide-replying-to-a-claim What happens if you are noted  [0.73]",
+        "oreg-258-98-small-claims-rules r. 11.04 [0.73]",
+        "guide-getting-ready-for-court Judgment against a party who d [0.73]",
+        "guide-serving-documents Changing address of service [0.71]",
+        "guide-serving-documents Example 2 [0.66]",
+        "guide-serving-documents Substituted Service [0.65]",
+        "oreg-258-98-small-claims-rules r. 8.01 (1)-(5.1) [0.65]",
+        "oreg-258-98-small-claims-rules r. 8.09 (1)-(2) [0.65]",
+        "guide-making-a-claim If the defendant to the defend [0.64]",
+        "cleo-tribunals-and-courts-what-can-i-do-if-theres-default-judgment-against-me Reviewed: January 1, 2023 [0.64]",
+        "oreg-258-98-small-claims-rules r. 8.02 (ref) [0.65]",
+        "oreg-258-98-small-claims-rules r. 8.03 (1)-(3) (ref) [0.65]",
+        "oreg-258-98-small-claims-rules r. 8.09.1 (1)-(3) (ref) [0.65]"
+      ]
+    },
+    {
+      "id": "claim-not-served-yet",
+      "court": "small-claims",
+      "hit": false,
+      "found": [],
+      "viaReference": [],
+      "missed": [
+        "oreg-258-98-small-claims-rules 8.01"
+      ],
+      "queriesMs": 3674,
+      "embedMs": 291,
+      "totalMs": 4025,
+      "queries": [
+        "What is the time limit for service of a plaintiff’s claim after it is issued in an existing Ontario Small Claims Court proceeding?",
+        "What methods of personal service or alternatives to personal service are permitted for a plaintiff’s claim on an individual in the Ontario Small Claims Court?",
+        "When may the Ontario Small Claims Court order substituted service or dispense with service where attempts to serve a defendant have been unsuccessful?",
+        "How may a plaintiff obtain an extension of time for service of a plaintiff’s claim in the Ontario Small Claims Court?"
+      ],
+      "retrieved": [
+        "oreg-258-98-small-claims-rules r. 8.03 (8)-(10) [0.78]",
+        "guide-serving-documents Alternative to personal servic [0.77]",
+        "guide-serving-documents Personal service and alternati [0.76]",
+        "oreg-258-98-small-claims-rules r. 8.03 (4)-(7) [0.76]",
+        "guide-serving-documents Alternative to personal servic [0.76]",
+        "oreg-258-98-small-claims-rules r. 8.04 [0.72]",
+        "guide-serving-documents How long the plaintiff has to  [0.71]",
+        "oreg-258-98-small-claims-rules r. 8.03 (1)-(3) [0.70]",
+        "ontario-suing-someone-small-claims When your trial date is less t [0.68]",
+        "cleo-tribunals-and-courts-how-do-i-fill-out-plaintiffs-claim-using-online-service the person or business you're  [0.68]"
+      ]
+    },
+    {
+      "id": "which-courthouse",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "oreg-258-98-small-claims-rules 6.01"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 7510,
+      "embedMs": 265,
+      "totalMs": 7849,
+      "queries": [
+        "Under the Rules of the Small Claims Court, may a plaintiff’s claim be commenced in the territorial division in which the cause of action arose where services were performed?",
+        "In which territorial division may a plaintiff’s claim be commenced against a corporate defendant that carries on business in Ontario?",
+        "Does the plaintiff’s place of residence determine the proper territorial division for commencing a proceeding in the Small Claims Court?"
+      ],
+      "retrieved": [
+        "oreg-258-98-small-claims-rules r. 6.01 (1)-(3) [0.75]",
+        "guide-making-a-claim What Small Claims Court office [0.68]",
+        "oreg-258-98-small-claims-rules r. 8.05 [0.67]",
+        "oreg-258-98-small-claims-rules r. 8.01 (1)-(5.1) [0.67]",
+        "guide-making-a-claim Serving the claim outside the  [0.67]",
+        "oreg-258-98-small-claims-rules r. 7.01 (1)-(2) [0.66]",
+        "ontario-suing-someone-small-claims you are the plaintiff (the def [0.61]",
+        "provincial-offences-act s. 26 (4) [0.59]",
+        "guide-serving-documents Corporation [0.59]",
+        "guide-making-a-claim Tel : 416-314-8880 [0.58]",
+        "oreg-258-98-small-claims-rules r. 8.02 (ref) [0.67]",
+        "oreg-258-98-small-claims-rules r. 8.03 (1)-(3) (ref) [0.67]"
+      ]
+    },
+    {
+      "id": "conference-coming",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "oreg-258-98-small-claims-rules 13.02"
+      ],
+      "viaReference": [],
+      "missed": [
+        "oreg-258-98-small-claims-rules 13.01"
+      ],
+      "queriesMs": 2183,
+      "embedMs": 214,
+      "totalMs": 2429,
+      "queries": [
+        "What is the purpose and procedure of a settlement conference in the Ontario Small Claims Court?",
+        "Are parties required to attend a settlement conference in the Ontario Small Claims Court, and what are the rules for attendance by a representative?",
+        "What are the consequences of failing to attend a settlement conference in the Ontario Small Claims Court?"
+      ],
+      "retrieved": [
+        "oreg-258-98-small-claims-rules r. 13.02 (1)-(5) [0.79]",
+        "oreg-258-98-small-claims-rules r. 13.02 (6)-(7) [0.77]",
+        "guide-getting-ready-for-court Who attends a settlement confe [0.77]",
+        "oreg-258-98-small-claims-rules r. 13.03 (1)-(3) [0.75]",
+        "guide-getting-ready-for-court Preparing for a settlement con [0.74]",
+        "guide-getting-ready-for-court Example 3 [0.74]",
+        "guide-getting-ready-for-court If you cannot attend on the da [0.72]",
+        "oreg-258-98-small-claims-rules r. 2 (6)-(9) [0.72]",
+        "scj-steps-in-a-case Trial management conference [0.72]",
+        "oreg-258-98-small-claims-rules r. 2 (2)-(5) (ref) [0.72]"
+      ]
+    },
+    {
+      "id": "won-but-not-paid",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "oreg-258-98-small-claims-rules 20.08"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 3755,
+      "embedMs": 269,
+      "totalMs": 4074,
+      "queries": [
+        "What enforcement procedures are available to a judgment creditor in the Ontario Small Claims Court when a judgment for the payment of money remains unpaid?",
+        "How does a judgment creditor obtain and serve a notice of garnishment on a judgment debtor’s employer under the Rules of the Small Claims Court?",
+        "What exemptions and limits apply to the garnishment of a judgment debtor’s wages under Ontario law?",
+        "What must a garnishee do after receiving a notice of garnishment, and how are garnished funds paid to the judgment creditor?"
+      ],
+      "retrieved": [
+        "scj-steps-in-a-case Enforcement steps [0.78]",
+        "oreg-258-98-small-claims-rules r. 20.08 (3) [0.78]",
+        "guide-after-judgment Writ of Seizure and Sale of Pe [0.77]",
+        "guide-after-judgment the details of the court order [0.76]",
+        "oreg-258-98-small-claims-rules r. 8.01 (9)-(12) [0.76]",
+        "guide-after-judgment Collecting money following a j [0.76]",
+        "oreg-258-98-small-claims-rules r. 20.08 (5.4)-(7) [0.76]",
+        "wages-act s. 7 (1)-(4) [0.75]",
+        "guide-after-judgment When the garnishee pays the mo [0.74]",
+        "wages-act s. 7 (5)-(7) [0.71]",
+        "oreg-258-98-small-claims-rules r. 20.08 (8)-(10) [0.65]",
+        "wages-act s. 7 (8) [0.62]",
+        "oreg-258-98-small-claims-rules r. 8.02 (ref) [0.76]",
+        "oreg-258-98-small-claims-rules r. 8.03 (1)-(3) (ref) [0.76]",
+        "oreg-258-98-small-claims-rules r. 8.01 (6)-(8) (ref) [0.76]"
+      ]
+    },
+    {
+      "id": "too-much-for-small-claims",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "oreg-626-00-monetary-jurisdiction 1"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 4031,
+      "embedMs": 174,
+      "totalMs": 4457,
+      "queries": [
+        "What is the monetary jurisdiction of the Small Claims Court for an action for the payment of money?",
+        "May a plaintiff abandon the portion of a claim exceeding the monetary jurisdiction of the Small Claims Court, and what is the effect of that abandonment?",
+        "Must an action to recover funds misappropriated from a corporation be commenced by the corporation, or may a shareholder bring a derivative action on its behalf?",
+        "What remedies are available under the Partnerships Act where a partner misappropriates partnership property?",
+        "What are the requirements for substituted service of a plaintiff’s claim where the defendant’s whereabouts are unknown?"
+      ],
+      "retrieved": [
+        "partnerships-act s. 41 [0.69]",
+        "partnerships-act s. 12 [0.67]",
+        "oreg-626-00-monetary-jurisdiction s. 1 (1)-(2) [0.67]",
+        "residential-tenancies-act-2006 s. 207 (1)-(3) [0.66]",
+        "business-corporations-act s. 246 (1)-(2) [0.66]",
+        "partnerships-act s. 35 (1) [0.64]",
+        "decision-bce paras. 42-43 [0.64]",
+        "business-corporations-act s. 231 (1)-(2) [0.63]",
+        "partnerships-act s. 29 (1)-(2) [0.63]",
+        "guide-serving-documents she does not know where Norman [0.63]",
+        "oreg-626-00-monetary-jurisdiction s. 2 (1)-(2) [0.62]",
+        "oreg-258-98-small-claims-rules r. 11.3.02 [0.62]"
+      ]
+    },
+    {
+      "id": "appeal-small-claims",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "cja-courts-of-justice-act 31"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 3699,
+      "embedMs": 196,
+      "totalMs": 4030,
+      "queries": [
+        "What statutory appeal rights and monetary jurisdictional limits apply to a final judgment of the Ontario Small Claims Court following trial?",
+        "To which court does an appeal from a final judgment of a deputy judge of the Small Claims Court lie?",
+        "What time limits, filing requirements and service requirements govern an appeal from a final judgment of the Small Claims Court?",
+        "What grounds of appeal and standards of appellate review apply to alleged errors in a Small Claims Court trial judgment?"
+      ],
+      "retrieved": [
+        "oreg-626-00-monetary-jurisdiction s. 2 (1)-(2) [0.69]",
+        "oreg-626-00-monetary-jurisdiction s. 1 (1)-(2) [0.68]",
+        "residential-tenancies-act-2006 s. 207 (1)-(3) [0.64]",
+        "cja-courts-of-justice-act s. 31 [0.62]",
+        "guide-getting-ready-for-court Appealing a judgement [0.62]",
+        "oreg-258-98-small-claims-rules r. 17.04 (5) [0.62]",
+        "guide-serving-documents How long the plaintiff has to  [0.62]",
+        "cleo-tribunals-and-courts-i-filed-online-non-liquidated-damages-can-i-get-default-judgment Language rights [0.62]",
+        "ontario-suing-someone-small-claims When your trial date is less t [0.61]",
+        "cja-courts-of-justice-act s. 17 [0.61]",
+        "oreg-258-98-small-claims-rules r. 8.01 (1)-(5.1) [0.61]",
+        "decision-brake paras. 53-54 [0.60]",
+        "oreg-258-98-small-claims-rules r. 8.02 (ref) [0.61]",
+        "oreg-258-98-small-claims-rules r. 8.03 (1)-(3) (ref) [0.61]"
+      ]
+    },
+    {
+      "id": "cannot-afford-fees",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "ontario-fee-waiver"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 2882,
+      "embedMs": 205,
+      "totalMs": 3123,
+      "queries": [
+        "What fee waiver is available to a plaintiff who is unable to pay the fee for filing a Plaintiff’s Claim in the Ontario Small Claims Court?",
+        "Does receipt of income support under the Ontario Disability Support Program qualify an applicant for a fee waiver?",
+        "What form, supporting documentation and filing procedure are required to request a fee waiver before commencing a claim in the Ontario Small Claims Court?"
+      ],
+      "retrieved": [
+        "ontario-fee-waiver income support from the Ontari [0.78]",
+        "oreg-2-05-court-fee-waivers s. 2.1 (1)-(2) [0.72]",
+        "ontario-fee-waiver Step 2: Fill out the form [0.72]",
+        "ontario-fee-waiver fees for serving documents on  [0.72]",
+        "ontario-fees-small-claims If you cannot afford to pay th [0.72]",
+        "ontario-fee-waiver a copy of the order you wish t [0.71]",
+        "ontario-suing-someone-small-claims If you think you can’t afford  [0.71]",
+        "ontario-fees-small-claims Small claims court fees [0.69]",
+        "ontario-fees-small-claims --> [0.68]",
+        "oreg-2-05-court-fee-waivers s. 2 (1)-(2) [0.65]"
+      ]
+    },
+    {
+      "id": "old-loan",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "limitations-act-2002 4"
+      ],
+      "viaReference": [],
+      "missed": [
+        "limitations-act-2002 5"
+      ],
+      "queriesMs": 2780,
+      "embedMs": 299,
+      "totalMs": 3135,
+      "queries": [
+        "What limitation period applies to commencing an action in the Ontario Small Claims Court for repayment of a loan?",
+        "When is a claim for repayment of a loan with a fixed repayment date discovered under the Limitations Act, 2002?",
+        "What effect does an acknowledgment of liability or part payment have on the limitation period for a debt claim before an action is commenced?"
+      ],
+      "retrieved": [
+        "limitations-act-2002 s. 13 (1)-(3) [0.74]",
+        "limitations-act-2002 s. 13 (8)-(11) [0.73]",
+        "limitations-act-2002 s. 4 [0.70]",
+        "limitations-act-2002 s. 15 (1)-(4) [0.66]",
+        "oreg-258-98-small-claims-rules r. 11.1.01 (1)-(3) [0.65]",
+        "consumer-reporting-act s. 23 (4) [0.62]",
+        "provincial-offences-act s. 76 (1)-(2) [0.61]",
+        "oreg-258-98-small-claims-rules r. 20.02 (4) [0.60]",
+        "real-property-limitations-act s. 13 [0.59]",
+        "limitations-act-2002 s. 13 (4)-(7) (ref) [0.73]",
+        "oreg-258-98-small-claims-rules r. 11.03 (1)-(3) (ref) [0.65]",
+        "oreg-258-98-small-claims-rules r. 9.03 (1)-(2) (ref) [0.65]"
+      ]
+    },
+    {
+      "id": "found-out-late",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "limitations-act-2002 5"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 3073,
+      "embedMs": 235,
+      "totalMs": 3392,
+      "queries": [
+        "What limitation period applies to commencing an action in the Ontario Small Claims Court for breach of a roofing contract or negligent workmanship?",
+        "How does the discoverability rule under the Limitations Act, 2002 determine when a claim for a latent construction defect is discovered?",
+        "How does the ultimate limitation period under the Limitations Act, 2002 apply to a claim for defective roofing work?",
+        "What monetary jurisdiction and subject-matter jurisdiction requirements apply to commencing a claim for defective roofing work in the Ontario Small Claims Court?"
+      ],
+      "retrieved": [
+        "limitations-act-2002 s. 5 (1)-(3) [0.74]",
+        "decision-grant-thornton para. 29 [0.70]",
+        "decision-pioneer para. 32 [0.70]",
+        "cja-courts-of-justice-act s. 23 (1)-(2) [0.69]",
+        "decision-grant-thornton paras. 27-28 [0.69]",
+        "decision-pioneer paras. 33-34 [0.68]",
+        "limitations-act-2002 s. 15 (1)-(4) [0.65]",
+        "limitations-act-2002 s. 4 [0.65]",
+        "residential-tenancies-act-2006 s. 207 (1)-(3) [0.65]",
+        "oreg-626-00-monetary-jurisdiction s. 1 (1)-(2) [0.64]",
+        "limitations-act-2002 s. 15 (4)-(6) [0.64]",
+        "ontario-new-home-warranties-plan-act s. 22 (4)-(5) [0.63]",
+        "cja-courts-of-justice-act s. 11 (1)-(2) (ref) [0.69]"
+      ]
+    },
+    {
+      "id": "door-to-door",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "consumer-protection-act-2002 43"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 6822,
+      "embedMs": 255,
+      "totalMs": 7185,
+      "queries": [
+        "Under Ontario’s Consumer Protection Act, what restrictions apply to unsolicited door-to-door solicitation and direct agreements for water heater rentals, and when is such an agreement void?",
+        "What cooling-off period and cancellation rights apply to a direct agreement for a water heater rental, and when does the cancellation period begin?",
+        "How must a consumer give notice of cancellation, and what obligations arise concerning refunds, removal of the water heater and cancellation charges?",
+        "Does the Ontario Small Claims Court have jurisdiction over a consumer’s claim for recovery of payments arising from a void or cancelled water heater rental agreement?"
+      ],
+      "retrieved": [
+        "oreg-17-05-consumer-protection-general s. 35.1 (1)-(2) [0.74]",
+        "cleo-debt-and-consumer-rights-does-door-door-salesperson-have-give-me-written-contract services for your home, like s [0.74]",
+        "consumer-protection-act-2002 s. 43 (1)-(2) [0.72]",
+        "cleo-debt-and-consumer-rights-i-bought-something-door-door-salesperson-can-i-get-out-contrac services for your home, like s [0.71]",
+        "oreg-17-05-consumer-protection-general s. 35 (2) [0.70]",
+        "oreg-17-05-consumer-protection-general s. 28 (3)-(4) [0.70]",
+        "cleo-debt-and-consumer-rights-i-felt-pressured-door-door-salesperson-what-can-i-do services for your home, like s [0.69]",
+        "energy-consumer-protection-act-2010 s. 9.1 (1)-(3) [0.69]",
+        "oreg-17-05-consumer-protection-general s. 26 (2)-(3) [0.68]",
+        "energy-consumer-protection-act-2010 s. 24 [0.67]",
+        "ontario-cpa-rights Cooling-off period [0.67]",
+        "consumer-protection-act-2002 s. 47 (1)-(2) [0.65]",
+        "consumer-protection-act-2002 s. 15 (1)-(2) (ref) [0.72]",
+        "consumer-protection-act-2002 s. 42 (1)-(2) (ref) [0.72]",
+        "oreg-17-05-consumer-protection-general s. 28 (1)-(2) (ref) [0.70]",
+        "energy-consumer-protection-act-2010 s. 16 (1) (ref) [0.69]",
+        "oreg-17-05-consumer-protection-general s. 26 (1) (ref) [0.68]",
+        "energy-consumer-protection-act-2010 s. 19 (1)-(4) (ref) [0.67]"
+      ]
+    },
+    {
+      "id": "estimate-blown",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "consumer-protection-act-2002 10"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 7263,
+      "embedMs": 299,
+      "totalMs": 7595,
+      "queries": [
+        "Under Ontario consumer protection legislation, when is a renovation supplier prohibited from charging more than the estimate included in a consumer agreement?",
+        "What requirements govern a consumer’s authorization of additional renovation work and amendments to the price under a consumer agreement?",
+        "What jurisdiction and procedures apply in the Ontario Small Claims Court to a claim for payment of a disputed renovation invoice and a defence disputing authorization of additional charges?"
+      ],
+      "retrieved": [
+        "consumer-protection-act-2002 s. 10 (1)-(3) [0.75]",
+        "cpo-protecting-consumer-rights Learn more about contracts [0.70]",
+        "cpo-guide-home-renovation-businesses section 35 of the General Regu [0.70]",
+        "oreg-17-05-consumer-protection-general s. 46 (1) [0.69]",
+        "consumer-protection-act-2002 s. 57 (1)-(4) [0.69]",
+        "consumer-protection-act-2002 s. 58 (1)-(2) [0.69]",
+        "oreg-17-05-consumer-protection-general s. 46 (1) [0.69]",
+        "oreg-17-05-consumer-protection-general s. 46 (3) [0.67]",
+        "consumer-protection-act-2002 s. 49 [0.67]",
+        "cja-courts-of-justice-act s. 23 (1)-(2) [0.65]",
+        "guide-getting-ready-for-court Assessment hearing [0.64]",
+        "guide-getting-ready-for-court Rule for claims less than $5,0 [0.64]",
+        "oreg-17-05-consumer-protection-general s. 46 (2) (ref) [0.69]",
+        "cja-courts-of-justice-act s. 11 (1)-(2) (ref) [0.65]"
+      ]
+    },
+    {
+      "id": "mechanic-holding-car",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "consumer-protection-act-2002 56"
+      ],
+      "viaReference": [],
+      "missed": [
+        "repair-and-storage-liens-act 3"
+      ],
+      "queriesMs": 4075,
+      "embedMs": 194,
+      "totalMs": 4329,
+      "queries": [
+        "What provisions of Ontario consumer protection legislation govern motor vehicle repair estimates and charges exceeding an estimate?",
+        "What authorization must a motor vehicle repairer obtain before performing repairs or charging for additional work?",
+        "Under the Repair and Storage Liens Act, when may a repairer retain possession of a motor vehicle for unpaid repair charges?",
+        "What procedure under the Repair and Storage Liens Act permits an owner to obtain release of a motor vehicle while disputing the repairer's lien or the amount claimed?",
+        "Does the Small Claims Court have jurisdiction over a claim arising from disputed motor vehicle repair charges, and what procedure applies to commencing the claim?"
+      ],
+      "retrieved": [
+        "oreg-17-05-consumer-protection-general s. 48 [0.81]",
+        "oreg-17-05-consumer-protection-general s. 48 [0.81]",
+        "cpo-guide-auto-repair any restrictions, limitations  [0.80]",
+        "consumer-protection-act-2002 s. 58 (1)-(2) [0.80]",
+        "consumer-protection-act-2002 s. 56 (1)-(2) [0.79]",
+        "oreg-17-05-consumer-protection-general s. 49 [0.74]",
+        "repair-and-storage-liens-act s. 24 (10)-(12) [0.73]",
+        "repair-and-storage-liens-act s. 24 (1.2)-(4) [0.73]",
+        "cpo-guide-auto-repair the amount you and the custome [0.72]",
+        "repair-and-storage-liens-act s. 24 (1)-(1.1) [0.71]",
+        "repair-and-storage-liens-act s. 24 (13)-(14) [0.71]",
+        "cja-courts-of-justice-act s. 23 (1)-(2) [0.65]",
+        "repair-and-storage-liens-act s. 24 (7)-(9) (ref) [0.71]",
+        "cja-courts-of-justice-act s. 11 (1)-(2) (ref) [0.65]"
+      ]
+    },
+    {
+      "id": "lied-to-at-sale",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "consumer-protection-act-2002 14",
+        "consumer-protection-act-2002 18"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 4505,
+      "embedMs": 154,
+      "totalMs": 4705,
+      "queries": [
+        "What remedies are available under the Consumer Protection Act for a false, misleading or deceptive representation concerning the quality or characteristics of used goods?",
+        "What implied conditions under the Sale of Goods Act apply where a used laptop does not correspond with its description or is not of merchantable quality or reasonably fit for its intended purpose?",
+        "When may a purchaser rescind a contract for misrepresentation or reject goods for breach of condition and recover the purchase price?",
+        "How does a purchaser commence a claim in the Ontario Small Claims Court for rescission, recovery of the purchase price or damages arising from the sale of goods?"
+      ],
+      "retrieved": [
+        "ontario-cpa-rights Misrepresentation [0.72]",
+        "sale-of-goods-act s. 15 [0.70]",
+        "sale-of-goods-act s. 14 [0.69]",
+        "oreg-258-98-small-claims-rules r. 7.01 (1)-(2) [0.69]",
+        "cleo-tribunals-and-courts-how-do-i-start-claim-small-claims-court-online-service Language rights [0.68]",
+        "sale-of-goods-act s. 16 (1)-(2) [0.67]",
+        "ontario-suing-someone-small-claims If you think you can’t afford  [0.66]",
+        "sale-of-goods-act s. 53 [0.66]",
+        "consumer-protection-act-2002 s. 18 (8)-(12) [0.66]",
+        "oreg-258-98-small-claims-rules r. 10.01 (1)-(4) [0.65]",
+        "consumer-protection-act-2002 s. 14 (2) [0.65]",
+        "consumer-protection-act-2002 s. 18 (1)-(3) [0.62]"
+      ]
+    },
+    {
+      "id": "product-not-fit",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "sale-of-goods-act 15"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 4696,
+      "embedMs": 231,
+      "totalMs": 4978,
+      "queries": [
+        "Under Ontario’s Sale of Goods Act, what implied condition of fitness for a particular purpose applies where a buyer makes the purpose known to the seller and relies on the seller’s skill or judgment?",
+        "Under Ontario’s Sale of Goods Act, what implied conditions concerning correspondence with description and merchantable quality apply to goods sold by a retailer?",
+        "Under Ontario consumer protection legislation, can an all-sales-final term exclude or restrict statutory warranties or implied conditions applicable to a consumer purchase?",
+        "What remedies, including rejection of goods, rescission and damages, are available for breach of an implied condition in a contract for the sale of goods?",
+        "What requirements govern commencing a plaintiff’s claim in the Ontario Small Claims Court for breach of a contract for the sale of goods?"
+      ],
+      "retrieved": [
+        "sale-of-goods-act s. 15 [0.80]",
+        "sale-of-goods-act s. 14 [0.76]",
+        "oreg-258-98-small-claims-rules r. 7.01 (1)-(2) [0.68]",
+        "sale-of-goods-act s. 53 [0.68]",
+        "sale-of-goods-act s. 12 (1)-(3) [0.66]",
+        "oreg-17-05-consumer-protection-general s. 18 [0.64]",
+        "oreg-17-05-consumer-protection-general s. 12 [0.63]",
+        "consumer-protection-act-2002 s. 9 (1)-(4) [0.63]",
+        "guide-getting-ready-for-court Rule for claims less than $5,0 [0.62]",
+        "oreg-258-98-small-claims-rules r. 8.01 (1)-(5.1) [0.62]",
+        "ontario-fees-small-claims --> [0.62]",
+        "oreg-258-98-small-claims-rules r. 8.02 (ref) [0.62]",
+        "oreg-258-98-small-claims-rules r. 8.03 (1)-(3) (ref) [0.62]"
+      ]
+    },
+    {
+      "id": "collection-calls",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "cpo-guide-collection-agencies"
+      ],
+      "viaReference": [],
+      "missed": [
+        "cleo-debt-and-consumer-rights-collection-agency-called-me-do-i-have-talk-them"
+      ],
+      "queriesMs": 4329,
+      "embedMs": 241,
+      "totalMs": 4612,
+      "queries": [
+        "What restrictions apply to a collection agency contacting a debtor at the debtor’s place of employment under the Collection and Debt Settlement Services Act and its regulations?",
+        "Is a debtor required to communicate with a collection agency, and what notice may the debtor give to require communications in writing or through a legal representative?",
+        "What limitation period applies to an action to recover an unpaid telecommunications debt, and how may acknowledgment or part payment affect that limitation period?",
+        "How does a defendant in an Ontario Small Claims Court action plead a limitation period defence, and what is the time limit for serving and filing a Defence?"
+      ],
+      "retrieved": [
+        "cpo-guide-collection-agencies When you can contact a debtor' [0.77]",
+        "cpo-guide-collection-agencies If a debtor seeks legal action [0.76]",
+        "guide-serving-documents A defence [0.75]",
+        "oreg-258-98-small-claims-rules r. 9.01 [0.74]",
+        "guide-making-a-claim How long the defendant to a de [0.74]",
+        "guide-making-a-claim How long the defendant has to  [0.73]",
+        "oreg-258-98-small-claims-rules r. 10.03 [0.73]",
+        "cpo-guide-collection-agencies contact the debtor [0.72]",
+        "cpo-guide-collection-agencies Rules on using aggressive tact [0.69]",
+        "limitations-act-2002 s. 13 (8)-(11) [0.65]",
+        "cleo-debt-and-consumer-rights-what-rules-do-collection-agencies-have-follow-and-what-are-my Rules about contacting you [0.65]",
+        "cleo-debt-and-consumer-rights-what-rules-do-collection-agencies-have-follow-and-what-are-my only at certain times of the d [0.65]",
+        "limitations-act-2002 s. 13 (1)-(3) (ref) [0.65]",
+        "limitations-act-2002 s. 13 (4)-(7) (ref) [0.65]"
+      ]
+    },
+    {
+      "id": "credit-report-wrong",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "consumer-reporting-act 13"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 4622,
+      "embedMs": 250,
+      "totalMs": 5113,
+      "queries": [
+        "What rights does a consumer have under the Consumer Reporting Act to dispute the accuracy or completeness of information in a consumer report and require the consumer reporting agency to investigate and correct that information?",
+        "What complaint and order-making procedures are available under the Consumer Reporting Act when a consumer reporting agency fails to correct disputed credit information?",
+        "Does the Small Claims Court have jurisdiction over a claim for damages arising from inaccurate consumer reporting, and can it order a consumer reporting agency to correct or remove information?",
+        "What causes of action and statutory requirements apply to a claim for damages against a consumer reporting agency for reporting a loan allegedly obtained through identity theft?",
+        "What limitation period and commencement requirements apply to an action in the Small Claims Court concerning inaccurate consumer reporting?"
+      ],
+      "retrieved": [
+        "consumer-reporting-act s. 13 (1)-(2) [0.74]",
+        "oreg-17-05-consumer-protection-general s. 46 (2) [0.71]",
+        "consumer-reporting-act s. 12 (5)-(7) [0.69]",
+        "consumer-reporting-act s. 23 (4) [0.67]",
+        "consumer-reporting-act s. 12.1 (1)-(4) [0.65]",
+        "consumer-protection-act-2002 s. 116 (6) [0.64]",
+        "libel-and-slander-act s. 6 [0.63]",
+        "securities-act s. 138.14 (1) [0.63]",
+        "securities-act s. 138 [0.62]",
+        "cleo-debt-and-consumer-rights-what-can-i-do-if-identity-theft-happens-me close accounts that were opene [0.61]",
+        "cpo-guide-collection-agencies The Director's powers [0.59]",
+        "oreg-17-05-consumer-protection-general s. 46 (1) (ref) [0.71]",
+        "securities-act s. 138.3 (1) (ref) [0.63]"
+      ]
+    },
+    {
+      "id": "deposit-kept",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "residential-tenancies-act-2006 106"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 5699,
+      "embedMs": 160,
+      "totalMs": 5921,
+      "queries": [
+        "Does the Residential Tenancies Act, 2006 apply to the rental unit, and does the Landlord and Tenant Board have exclusive jurisdiction over a former tenant’s claim for the return of a rent deposit rather than the Small Claims Court?",
+        "What are a landlord’s obligations to apply a rent deposit to the rent for the last rental period before a tenancy terminates and to return any rent deposit unlawfully retained?",
+        "What interest is payable by a landlord on a rent deposit under the Residential Tenancies Act, 2006?",
+        "What application and limitation period apply to a former tenant seeking an order from the Landlord and Tenant Board for the return of money unlawfully collected or retained by a landlord?"
+      ],
+      "retrieved": [
+        "residential-tenancies-act-2006 s. 135 (1)-(3) [0.80]",
+        "residential-tenancies-act-2006 s. 106 (6)-(8) [0.76]",
+        "residential-tenancies-act-2006 s. 9 (1)-(2) [0.73]",
+        "residential-tenancies-act-2006 s. 106 (9)-(10) [0.71]",
+        "oreg-516-06-rta-general s. 20 [0.62]",
+        "residential-tenancies-act-2006 s. 48.1 (1)-(2) (ref) [0.80]",
+        "residential-tenancies-act-2006 s. 49.1 (1)-(2) (ref) [0.80]",
+        "residential-tenancies-act-2006 s. 120 (1)-(3) (ref) [0.76]",
+        "residential-tenancies-act-2006 s. 106 (1)-(5) (ref) [0.76]",
+        "oreg-516-06-rta-general s. 18 (1)-(2) (ref) [0.62]",
+        "oreg-516-06-rta-general s. 26 (4)-(6) (ref) [0.62]"
+      ]
+    },
+    {
+      "id": "landlord-walks-in",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "residential-tenancies-act-2006 27"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 4699,
+      "embedMs": 223,
+      "totalMs": 4959,
+      "queries": [
+        "Under the Residential Tenancies Act, 2006, in what circumstances may a landlord enter a rental unit without written notice, and what notice requirements apply to other entries?",
+        "What application and remedies are available before the Landlord and Tenant Board where a landlord has illegally entered a rental unit or substantially interfered with a tenant’s reasonable enjoyment?",
+        "Does the Small Claims Court have jurisdiction over a tenant’s claim arising from a landlord’s entry into a rental unit, or does the matter fall within the exclusive jurisdiction of the Landlord and Tenant Board?"
+      ],
+      "retrieved": [
+        "residential-tenancies-act-2006 s. 27 (1) [0.82]",
+        "residential-tenancies-act-2006 s. 26 (1)-(3) [0.81]",
+        "residential-tenancies-act-2006 s. 207 (1)-(3) [0.65]",
+        "residential-tenancies-act-2006 s. 29 (1) [0.64]",
+        "cja-courts-of-justice-act s. 23 (1)-(2) [0.64]",
+        "decision-letestu paras. 10-11 [0.62]",
+        "decision-letestu paras. 5-9 [0.61]",
+        "decision-kaiman paras. 12-14 [0.60]",
+        "residential-tenancies-act-2006 s. 20 (1)-(2) (ref) [0.82]",
+        "residential-tenancies-act-2006 s. 161 (ref) [0.82]",
+        "cja-courts-of-justice-act s. 11 (1)-(2) (ref) [0.64]"
+      ]
+    },
+    {
+      "id": "repairs-ignored",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "residential-tenancies-act-2006 20"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 6359,
+      "embedMs": 224,
+      "totalMs": 6625,
+      "queries": [
+        "Does the Small Claims Court have jurisdiction over a residential tenant’s claim concerning inadequate heat, or must the tenant commence an application before the Landlord and Tenant Board?",
+        "What obligations does a landlord have under the Residential Tenancies Act, 2006 and applicable maintenance standards to provide adequate heat and maintain a rental unit in a state fit for habitation?",
+        "When may a tenant file a Tenant Application about Maintenance (Form T6) or an Application about Tenant Rights (Form T2) concerning a landlord’s failure to provide heat?",
+        "What remedies may a tenant request for failure to provide adequate heat, including a rent abatement, compensation for expenses, an order to complete repairs, or expedited proceedings?"
+      ],
+      "retrieved": [
+        "residential-tenancies-act-2006 s. 20 (1)-(2) [0.81]",
+        "residential-tenancies-act-2006 s. 161 [0.70]",
+        "oreg-516-06-rta-general s. 8 (4)-(5) [0.69]",
+        "oreg-516-06-rta-general s. 4 (1)-(3) [0.68]",
+        "residential-tenancies-act-2006 s. 207 (1)-(3) [0.61]",
+        "cja-courts-of-justice-act s. 23 (1)-(2) [0.57]",
+        "residential-tenancies-act-2006 s. 138 (6)-(8) [0.57]",
+        "decision-letestu paras. 10-11 [0.56]",
+        "oreg-258-98-small-claims-rules r. 6.01 (1)-(3) [0.56]",
+        "oreg-516-06-rta-general s. 40 [0.55]",
+        "cja-courts-of-justice-act s. 11 (1)-(2) (ref) [0.57]",
+        "residential-tenancies-act-2006 s. 138 (4)-(5) (ref) [0.57]",
+        "residential-tenancies-act-2006 s. 138 (1)-(3) (ref) [0.57]",
+        "oreg-516-06-rta-general s. 24 (1) (ref) [0.55]",
+        "oreg-516-06-rta-general s. 25 (1)-(2) (ref) [0.55]"
+      ]
+    },
+    {
+      "id": "own-use-eviction",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "residential-tenancies-act-2006 48"
+      ],
+      "viaReference": [
+        "residential-tenancies-act-2006 48"
+      ],
+      "missed": [],
+      "queriesMs": 5264,
+      "embedMs": 195,
+      "totalMs": 5559,
+      "queries": [
+        "Does the Ontario Small Claims Court have jurisdiction over a dispute concerning a notice of termination for a landlord’s own use, or does the Landlord and Tenant Board have exclusive jurisdiction?",
+        "What requirements apply to a notice of termination for residential occupation by a landlord’s child, including the notice period, termination date and prescribed form?",
+        "What good faith and minimum residential occupation requirements apply when a landlord seeks possession for occupation by the landlord’s child?",
+        "What compensation or alternative rental unit must a landlord provide when terminating a tenancy for occupation by the landlord’s child?",
+        "What application and eviction order are required after a landlord serves a notice of termination for own use, and how may a tenant dispute the termination before the Landlord and Tenant Board?",
+        "What remedies and limitation period apply to a tenant’s application alleging that a landlord gave a notice of termination for own use in bad faith?"
+      ],
+      "retrieved": [
+        "residential-tenancies-act-2006 s. 57 (6)-(7) [0.73]",
+        "residential-tenancies-act-2006 s. 77 (1)-(5) [0.72]",
+        "residential-tenancies-act-2006 s. 43 (1)-(2) [0.67]",
+        "residential-tenancies-act-2006 s. 72 (2)-(4) [0.66]",
+        "residential-tenancies-act-2006 s. 48.1 (1)-(2) [0.63]",
+        "decision-kaiman paras. 12-14 [0.62]",
+        "family-law-act s. 24 (4)-(6) [0.61]",
+        "family-law-act s. 56 (1)-(2) [0.59]",
+        "ontario-renting-commercial-property Renting commercial property in [0.59]",
+        "commercial-tenancies-act s. 74 (1)-(2) [0.58]",
+        "cja-courts-of-justice-act s. 23 (1)-(2) [0.57]",
+        "residential-tenancies-act-2006 s. 48 (1)-(2) (ref) [0.73]",
+        "residential-tenancies-act-2006 s. 4 (1)-(2) (ref) [0.73]",
+        "residential-tenancies-act-2006 s. 49 (1) (ref) [0.66]",
+        "residential-tenancies-act-2006 s. 50 (1)-(3) (ref) [0.66]",
+        "residential-tenancies-act-2006 s. 2 (2)-(4) (ref) [0.63]",
+        "cja-courts-of-justice-act s. 11 (1)-(2) (ref) [0.57]"
+      ]
+    },
+    {
+      "id": "dog-bite",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "dog-owners-liability-act 2"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 4200,
+      "embedMs": 219,
+      "totalMs": 4474,
+      "queries": [
+        "Under the Dog Owners’ Liability Act, is a dog owner liable for damages resulting from a bite or attack on another person without proof of negligence or knowledge of the dog’s propensity to bite?",
+        "Under the Dog Owners’ Liability Act, does a defective gate relieve a dog owner of liability for a dog bite?",
+        "What damages are recoverable for personal injuries caused by a dog bite under the Dog Owners’ Liability Act?",
+        "Does the Small Claims Court have jurisdiction over a claim for damages arising from a dog bite, and what is its monetary jurisdiction?",
+        "Under the Rules of the Small Claims Court, how is an action commenced on behalf of a minor plaintiff, and what requirements apply to the appointment of a litigation guardian?"
+      ],
+      "retrieved": [
+        "oreg-258-98-small-claims-rules r. 4.01 (1)-(3) [0.82]",
+        "dog-owners-liability-act s. 2 (1)-(4) [0.81]",
+        "oreg-258-98-small-claims-rules r. 4.02 (1)-(3) [0.78]",
+        "oreg-258-98-small-claims-rules r. 4.04 (1)-(2) [0.78]",
+        "oreg-258-98-small-claims-rules r. 4.03 (1)-(2) [0.78]",
+        "dog-owners-liability-act s. 3 (1)-(2) [0.75]",
+        "dog-owners-liability-act s. 4 (1)-(1.3) [0.75]",
+        "dog-owners-liability-act s. 4 (10) [0.73]",
+        "oreg-626-00-monetary-jurisdiction s. 1 (1)-(2) [0.59]"
+      ]
+    },
+    {
+      "id": "store-slip",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "occupiers-liability-act 3"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 4699,
+      "embedMs": 217,
+      "totalMs": 5098,
+      "queries": [
+        "Under the Occupiers’ Liability Act, what duty of care does an occupier of a grocery store owe to a person entering the premises in respect of a spill on the floor?",
+        "How do inspection, cleaning and warning procedures affect an occupier’s liability for injuries caused by a spill on the premises?",
+        "Under the Negligence Act, when may contributory negligence reduce damages in an occupiers’ liability action?",
+        "What damages may be recovered for personal injuries and loss of income arising from a slip and fall?",
+        "What monetary jurisdiction, limitation period and requirements for commencing an action apply to a personal injury claim in the Ontario Small Claims Court?"
+      ],
+      "retrieved": [
+        "negligence-act s. 3 [0.69]",
+        "oreg-258-98-small-claims-rules r. 11.1.01 (1)-(3) [0.67]",
+        "cja-courts-of-justice-act s. 23 (1)-(2) [0.67]",
+        "negligence-act s. 7 [0.64]",
+        "oreg-461-96-auto-court-proceedings s. 2 (1)-(2) [0.64]",
+        "guide-making-a-claim what happened that led to the  [0.64]",
+        "ontario-suing-someone-small-claims If you think you can’t afford  [0.64]",
+        "negligence-act s. 1 [0.63]",
+        "decision-waldick  [0.61]",
+        "occupiers-liability-act s. 3 (1)-(3) [0.61]",
+        "occupiers-liability-act s. 6 (1)-(3) [0.61]",
+        "insurance-act s. 267.5 (7) [0.53]",
+        "oreg-258-98-small-claims-rules r. 11.03 (1)-(3) (ref) [0.67]",
+        "oreg-258-98-small-claims-rules r. 9.03 (1)-(2) (ref) [0.67]",
+        "cja-courts-of-justice-act s. 11 (1)-(2) (ref) [0.67]",
+        "oreg-461-96-auto-court-proceedings s. 2 (2)-(4) (ref) [0.64]",
+        "insurance-act s. 267.5 (8)-(8.1) (ref) [0.53]"
+      ]
+    },
+    {
+      "id": "city-sidewalk",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "municipal-act-2001 44"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 4616,
+      "embedMs": 224,
+      "totalMs": 5167,
+      "queries": [
+        "What statutory notice requirements apply to a proposed action against a municipality for personal injury arising from snow or ice on a sidewalk, and when may failure to give notice be excused?",
+        "What duty does a municipality have to keep sidewalks in a reasonable state of repair, and what statutory defences and minimum maintenance standards apply to snow and ice?",
+        "What constitutes gross negligence in an action against a municipality for personal injury caused by snow or ice on a sidewalk?",
+        "What limitation period applies to commencing an action against a municipality for personal injury?",
+        "What are the monetary jurisdiction and procedural requirements for commencing a personal injury action against a municipality in the Small Claims Court?"
+      ],
+      "retrieved": [
+        "municipal-act-2001 s. 44 (9)-(12) [0.78]",
+        "oreg-239-02-municipal-highway-maintenance s. 16.5 (1)-(3) [0.76]",
+        "oreg-239-02-municipal-highway-maintenance s. 16.7 (1)-(2) [0.74]",
+        "oreg-239-02-municipal-highway-maintenance s. 16.3 (1)-(4) [0.73]",
+        "oreg-239-02-municipal-highway-maintenance s. 16.6 (1)-(3) [0.72]",
+        "occupiers-liability-act s. 6.1 (1)-(3) [0.67]",
+        "occupiers-liability-act s. 6.1 (4)-(7) [0.66]",
+        "cja-courts-of-justice-act s. 23 (1)-(2) [0.65]",
+        "residential-tenancies-act-2006 s. 207 (1)-(3) [0.64]",
+        "ontario-suing-someone-small-claims Small claims court: suing some [0.63]",
+        "municipal-act-2001 s. 45 (1)-(2) [0.62]",
+        "municipal-act-2001 s. 44 (1)-(3) (ref) [0.78]",
+        "oreg-239-02-municipal-highway-maintenance s. 3.1 (1)-(2) (ref) [0.76]",
+        "oreg-239-02-municipal-highway-maintenance s. 16.4 (1)-(3) (ref) [0.73]",
+        "oreg-239-02-municipal-highway-maintenance s. 4 (3)-(5) (ref) [0.73]",
+        "cja-courts-of-justice-act s. 11 (1)-(2) (ref) [0.65]"
+      ]
+    },
+    {
+      "id": "toronto-sidewalk",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "city-of-toronto-act-2006 42"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 6101,
+      "embedMs": 229,
+      "totalMs": 6383,
+      "queries": [
+        "What statutory duty does the City of Toronto owe to keep a sidewalk in a reasonable state of repair, and what statutory defences apply to a personal injury claim arising from sidewalk disrepair?",
+        "What written notice requirements apply to a personal injury claim against the City of Toronto arising from sidewalk disrepair, and when may failure to give notice be excused?",
+        "What limitation period and discoverability rules apply to commencing an action for personal injury arising from municipal sidewalk disrepair?",
+        "What rules govern the monetary jurisdiction of the Ontario Small Claims Court and the commencement and service of a plaintiff’s claim against a municipality?",
+        "What damages are recoverable for dental injuries in a negligence action arising from a trip and fall on a municipal sidewalk?"
+      ],
+      "retrieved": [
+        "city-of-toronto-act-2006 s. 42 (4)-(6) [0.76]",
+        "city-of-toronto-act-2006 s. 42 (1)-(3) [0.75]",
+        "city-of-toronto-act-2006 s. 42 (7)-(10) [0.74]",
+        "toronto-how-to-file-a-claim road or sidewalk, you are requ [0.73]",
+        "oreg-258-98-small-claims-rules r. 8.01 (1)-(5.1) [0.71]",
+        "occupiers-liability-act s. 6.1 (1)-(3) [0.70]",
+        "oreg-258-98-small-claims-rules r. 7.01 (1)-(2) [0.69]",
+        "oreg-258-98-small-claims-rules r. 8.02 [0.69]",
+        "cja-courts-of-justice-act s. 23 (1)-(2) [0.69]",
+        "city-of-toronto-act-2006 s. 392 (1)-(2) [0.68]",
+        "oreg-258-98-small-claims-rules r. 6.01 (1)-(3) [0.68]",
+        "city-of-toronto-act-2006 s. 117 (1)-(3) (ref) [0.75]",
+        "oreg-258-98-small-claims-rules r. 8.03 (1)-(3) (ref) [0.71]",
+        "oreg-258-98-small-claims-rules r. 11.03 (1)-(3) (ref) [0.71]",
+        "cja-courts-of-justice-act s. 11 (1)-(2) (ref) [0.69]"
+      ]
+    },
+    {
+      "id": "newspaper-lie",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "libel-and-slander-act 5"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 7890,
+      "embedMs": 176,
+      "totalMs": 8465,
+      "queries": [
+        "Does the Ontario Small Claims Court have jurisdiction over an action for libel arising from publication in a newspaper?",
+        "What notice requirements and limitation periods apply before commencing an action for libel in a newspaper under the Libel and Slander Act?",
+        "What elements must a plaintiff establish in an action for defamation concerning a business, and what defences are available?",
+        "Who has standing to bring a defamation action concerning a business: the business owner, the corporation operating the business, or both?",
+        "What damages may be claimed for injury to business reputation and resulting pecuniary loss in a defamation action?",
+        "What rules govern commencement of a defamation action, pleading the allegedly defamatory words, and service of the originating process in the court having jurisdiction?"
+      ],
+      "retrieved": [
+        "libel-and-slander-act s. 5 (1)-(2) [0.78]",
+        "libel-and-slander-act s. 6 [0.76]",
+        "libel-and-slander-act s. 5 (3) [0.70]",
+        "libel-and-slander-act s. 7 [0.62]",
+        "decision-hill 32. (1) This Charter applies [0.60]",
+        "decision-hill 32. (1) This Charter applies [0.59]",
+        "decision-hill 32. (1) This Charter applies [0.59]",
+        "decision-hill 32. (1) This Charter applies [0.57]",
+        "labour-relations-act-1995 s. 126 (3)-(5) [0.57]",
+        "historical-proceedings-against-the-crown-act-2006-10-19 s. 7 (1)-(2) [0.57]",
+        "criminal-code s. 303 (1)-(3) [0.55]",
+        "human-rights-code s. 46.3 (1)-(2) [0.54]",
+        "historical-proceedings-against-the-crown-act-2006-10-19 s. 7 (3) (ref) [0.57]",
+        "human-rights-code s. 2 (1)-(2) (ref) [0.54]",
+        "human-rights-code s. 5 (1)-(2) (ref) [0.54]"
+      ]
+    },
+    {
+      "id": "both-at-fault-fence",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "negligence-act 3"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 3633,
+      "embedMs": 315,
+      "totalMs": 4010,
+      "queries": [
+        "What is the jurisdiction of the Small Claims Court over a claim for damages to real property arising from the negligent operation of a motor vehicle?",
+        "What must a plaintiff establish in a Small Claims Court action for negligence causing damage to a fence?",
+        "Under the Negligence Act, how is liability apportioned where the defendant alleges that the plaintiff's negligence contributed to the property damage?",
+        "What effect does a fence encroachment beyond a property boundary have on a claim for damages caused by the negligent operation of a motor vehicle?"
+      ],
+      "retrieved": [
+        "negligence-act s. 3 [0.71]",
+        "negligence-act s. 1 [0.68]",
+        "oreg-626-00-monetary-jurisdiction s. 1 (1)-(2) [0.66]",
+        "negligence-act s. 7 [0.66]",
+        "negligence-act s. 4 [0.65]",
+        "decision-waldick  [0.64]",
+        "cja-courts-of-justice-act s. 23 (1)-(2) [0.61]",
+        "guide-making-a-claim what happened that led to the  [0.60]",
+        "city-of-toronto-act-2006 s. 42 (4)-(6) [0.59]",
+        "oreg-626-00-monetary-jurisdiction s. 2 (1)-(2) [0.58]",
+        "decision-clements paras. 6-8 [0.58]",
+        "decision-ryan paras. 11-12 [0.54]",
+        "cja-courts-of-justice-act s. 11 (1)-(2) (ref) [0.61]",
+        "city-of-toronto-act-2006 s. 42 (1)-(3) (ref) [0.59]"
+      ]
+    },
+    {
+      "id": "kid-vandalism",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "parental-responsibility-act-2000 2"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 3812,
+      "embedMs": 187,
+      "totalMs": 4044,
+      "queries": [
+        "Under Ontario’s Parental Responsibility Act, 2000, when is a parent liable in the Small Claims Court for property damage intentionally caused by their minor child?",
+        "What must a plaintiff prove in an action against a parent under the Parental Responsibility Act, 2000?",
+        "What defence is available to a parent who exercised reasonable supervision over the child and made reasonable efforts to prevent or discourage the activity that resulted in the property damage?",
+        "What rules govern commencing a Small Claims Court action against a minor and the appointment and duties of a litigation guardian?"
+      ],
+      "retrieved": [
+        "oreg-258-98-small-claims-rules r. 4.01 (1)-(3) [0.82]",
+        "oreg-258-98-small-claims-rules r. 4.04 (1)-(2) [0.81]",
+        "parental-responsibility-act-2000 s. 2 (1)-(2) [0.80]",
+        "oreg-258-98-small-claims-rules r. 4.03 (1)-(2) [0.80]",
+        "oreg-258-98-small-claims-rules r. 4.02 (1)-(3) [0.79]",
+        "parental-responsibility-act-2000 s. 5 [0.69]",
+        "parental-responsibility-act-2000 s. 10 (1)-(3) [0.69]",
+        "parental-responsibility-act-2000 s. 2 (3) [0.66]",
+        "decision-myers  [0.56]",
+        "decision-myers  [0.53]"
+      ]
+    },
+    {
+      "id": "neighbour-trespass",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "trespass-to-property-act 2"
+      ],
+      "viaReference": [
+        "trespass-to-property-act 2"
+      ],
+      "missed": [],
+      "queriesMs": 3555,
+      "embedMs": 189,
+      "totalMs": 3804,
+      "queries": [
+        "Does unauthorized entry onto land or placement of a trailer on land constitute trespass to land under Ontario law?",
+        "What damages may be recovered in an action for trespass to land in the Small Claims Court?",
+        "Does the Small Claims Court have jurisdiction to grant an injunction restraining continuing or repeated trespass to land?",
+        "How is an action for trespass to land commenced by filing and serving a Plaintiff’s Claim in the Small Claims Court?"
+      ],
+      "retrieved": [
+        "oreg-258-98-small-claims-rules r. 7.01 (1)-(2) [0.71]",
+        "ontario-suing-someone-small-claims you are the plaintiff (the def [0.69]",
+        "guide-making-a-claim a motion in writing for an ass [0.68]",
+        "guide-making-a-claim Settling a case [0.68]",
+        "guide-making-a-claim Checklist: Making a claim [0.68]",
+        "trespass-to-property-act s. 12 (3)-(6) [0.64]",
+        "trespass-to-property-act s. 12 (1)-(2) [0.63]",
+        "cja-courts-of-justice-act s. 23 (1)-(2) [0.59]",
+        "trespass-to-property-act s. 3 (1)-(2) [0.58]",
+        "civil-remedies-act-2001 s. 9 (1) [0.58]",
+        "guide-making-a-claim what happened that led to the  [0.57]",
+        "civil-remedies-act-2001 s. 9 (1)-(2.1) [0.57]",
+        "trespass-to-property-act s. 2 (1)-(2) (ref) [0.63]",
+        "cja-courts-of-justice-act s. 11 (1)-(2) (ref) [0.59]",
+        "civil-remedies-act-2001 s. 8 (1)-(3.1) (ref) [0.58]"
+      ]
+    },
+    {
+      "id": "fired-no-notice",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "esa-2000-ontario 57"
+      ],
+      "viaReference": [
+        "esa-2000-ontario 57"
+      ],
+      "missed": [
+        "esa-2000-ontario 54"
+      ],
+      "queriesMs": 4685,
+      "embedMs": 189,
+      "totalMs": 5019,
+      "queries": [
+        "Does the Ontario Small Claims Court have jurisdiction over an employee’s claim for damages for wrongful dismissal and unpaid termination entitlements?",
+        "What notice of termination or termination pay is required under the Employment Standards Act, 2000 when an employer terminates employment without notice, and what exemptions apply?",
+        "When is an employee entitled to severance pay under the Employment Standards Act, 2000?",
+        "What reasonable notice or damages in lieu of reasonable notice may an employee claim at common law for dismissal without cause?",
+        "How does filing a civil proceeding for wrongful dismissal affect an employee’s entitlement to file a complaint under the Employment Standards Act, 2000?",
+        "What limitation period and requirements for commencing an action by Plaintiff’s Claim apply to a wrongful dismissal claim in the Small Claims Court?"
+      ],
+      "retrieved": [
+        "esa-2000-ontario s. 64 (1)-(2) [0.78]",
+        "esa-guide-termination Termination pay [0.76]",
+        "esa-2000-ontario s. 97 (1)-(4) [0.75]",
+        "esa-2000-ontario s. 61 (1)-(1.1) [0.75]",
+        "esa-2000-ontario s. 98 (1)-(2) [0.74]",
+        "esa-guide-termination Written notice of termination [0.74]",
+        "esa-guide-termination See also: Employment Standards [0.73]",
+        "esa-guide-termination Termination of employment defi [0.73]",
+        "oreg-258-98-small-claims-rules r. 11.1.01 (1)-(3) [0.66]",
+        "decision-brake paras. 4-9 [0.65]",
+        "historical-proceedings-against-the-crown-act-2007-07-25 s. 7 (1)-(2) [0.64]",
+        "decision-honda para. 50 [0.64]",
+        "esa-2000-ontario s. 57 (ref) [0.75]",
+        "esa-2000-ontario s. 58 (1)-(3) (ref) [0.75]",
+        "oreg-258-98-small-claims-rules r. 11.03 (1)-(3) (ref) [0.66]",
+        "oreg-258-98-small-claims-rules r. 9.03 (1)-(2) (ref) [0.66]",
+        "historical-proceedings-against-the-crown-act-2007-07-25 s. 7 (3) (ref) [0.64]"
+      ]
+    },
+    {
+      "id": "common-law-notice",
+      "court": "civil",
+      "hit": true,
+      "found": [
+        "decision-honda",
+        "decision-brake"
+      ],
+      "viaReference": [],
+      "missed": [
+        "decision-machtinger"
+      ],
+      "queriesMs": 4356,
+      "embedMs": 227,
+      "totalMs": 4663,
+      "queries": [
+        "In a wrongful dismissal action in the Superior Court of Justice, when is an employee entitled to common law reasonable notice or damages in lieu of notice beyond the minimum entitlements under the Employment Standards Act, 2000?",
+        "What requirements must an employment contract’s termination provision satisfy to limit an employee’s entitlements on termination without cause?",
+        "How are age, length of service, character of employment and availability of similar employment considered in determining the reasonable notice period?",
+        "What are an employee’s entitlements to termination pay and severance pay under the Employment Standards Act, 2000 following termination without cause due to restructuring?",
+        "What is the duty to mitigate damages in a wrongful dismissal action, and how does the availability of comparable employment affect that duty?"
+      ],
+      "retrieved": [
+        "decision-brake paras. 157-158 [0.78]",
+        "decision-red-deer  [0.76]",
+        "decision-red-deer  [0.75]",
+        "decision-red-deer  [0.75]",
+        "esa-2000-ontario s. 64 (1)-(2) [0.72]",
+        "decision-red-deer  [0.72]",
+        "esa-2000-ontario s. 65 (3)-(5) [0.71]",
+        "decision-honda para. 50 [0.71]",
+        "decision-honda paras. 26-28 [0.68]",
+        "esa-2000-ontario s. 63 (2.3)-(3) [0.68]",
+        "esa-2000-ontario s. 65 (6)-(8) [0.68]",
+        "decision-waksdale para. 9 [0.68]",
+        "esa-2000-ontario s. 57 (ref) [0.71]",
+        "esa-2000-ontario s. 58 (1)-(3) (ref) [0.71]",
+        "esa-2000-ontario s. 66.1 (5)-(9) (ref) [0.68]",
+        "esa-2000-ontario s. 65 (1)-(2.1) (ref) [0.68]"
+      ]
+    },
+    {
+      "id": "severance",
+      "court": "civil",
+      "hit": true,
+      "found": [
+        "esa-2000-ontario 64"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 6099,
+      "embedMs": 192,
+      "totalMs": 6338,
+      "queries": [
+        "What are the eligibility requirements for severance pay under the Employment Standards Act, 2000, including length of employment, employer payroll outside Ontario, and permanent discontinuance of a business?",
+        "What notice of termination or termination pay is required under the Employment Standards Act, 2000 when an employer terminates employees as part of a mass termination or plant closure?",
+        "How is common law reasonable notice or damages in lieu of notice determined in a wrongful dismissal action, and when does an employment contract limit those entitlements?",
+        "How are statutory termination pay and severance pay accounted for in a wrongful dismissal action before the Ontario Superior Court of Justice, and how does an employment standards complaint affect the right to commence that action?"
+      ],
+      "retrieved": [
+        "esa-2000-ontario s. 64 (1)-(2) [0.79]",
+        "esa-guide-termination provide a copy of the Form 1 t [0.76]",
+        "esa-2000-ontario s. 64 (3)-(4) [0.76]",
+        "esa-2000-ontario s. 65 (1)-(2.1) [0.74]",
+        "esa-guide-termination Mass termination [0.73]",
+        "esa-guide-termination Termination pay [0.72]",
+        "termination-and-severance-of-employment s. 3 (1)-(2) [0.72]",
+        "esa-2000-ontario s. 63 (2.3)-(3) [0.71]",
+        "decision-honda para. 50 [0.70]",
+        "decision-machtinger V. Analysis [0.69]",
+        "decision-honda para. 25 [0.68]",
+        "esa-guide-termination See also: Employment Standards [0.68]",
+        "termination-and-severance-of-employment s. 3 (2)-(3) (ref) [0.72]",
+        "esa-2000-ontario s. 66.1 (5)-(9) (ref) [0.71]"
+      ]
+    },
+    {
+      "id": "vacation-pay",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "esa-2000-ontario 38",
+        "esa-2000-ontario 11"
+      ],
+      "viaReference": [],
+      "missed": [
+        "esa-2000-ontario 35.2",
+        "esa-2000-ontario 36"
+      ],
+      "queriesMs": 4343,
+      "embedMs": 218,
+      "totalMs": 4679,
+      "queries": [
+        "What provisions of the Employment Standards Act, 2000 govern an employer’s obligation to pay accrued vacation pay upon an employee’s resignation?",
+        "What is the statutory deadline for payment of outstanding wages, including vacation pay, when an employee’s employment ends?",
+        "Does the Small Claims Court have jurisdiction over a claim for unpaid vacation pay following resignation?",
+        "How does filing a complaint under the Employment Standards Act, 2000 affect an employee’s right to commence a civil proceeding for unpaid vacation pay?",
+        "What limitation period and procedural requirements apply to commencing a plaintiff’s claim in the Small Claims Court for unpaid vacation pay?"
+      ],
+      "retrieved": [
+        "esa-2000-ontario s. 76 (1)-(2) [0.81]",
+        "esa-2000-ontario s. 38 [0.78]",
+        "esa-2000-ontario s. 97 (1)-(4) [0.72]",
+        "esa-2000-ontario s. 11 (5) [0.66]",
+        "canada-labour-code s. 188 [0.66]",
+        "esa-guide-vacation When employment ends [0.66]",
+        "esa-guide-vacation When employment ends [0.66]",
+        "canada-labour-code s. 247.991 (5) [0.64]",
+        "historical-proceedings-against-the-crown-act-2006-10-19 s. 7 (1)-(2) [0.61]",
+        "historical-proceedings-against-the-crown-act-2007-07-25 s. 7 (1)-(2) [0.61]",
+        "historical-proceedings-against-the-crown-act-2004-11-04 s. 7 (1)-(2) [0.60]",
+        "historical-proceedings-against-the-crown-act-2007-05-17 s. 7 (1)-(2) [0.60]",
+        "canada-labour-code s. 247.99 (1)-(3) (ref) [0.64]",
+        "historical-proceedings-against-the-crown-act-2006-10-19 s. 7 (3) (ref) [0.61]",
+        "historical-proceedings-against-the-crown-act-2007-07-25 s. 7 (3) (ref) [0.61]",
+        "historical-proceedings-against-the-crown-act-2004-11-04 s. 7 (3) (ref) [0.60]",
+        "historical-proceedings-against-the-crown-act-2007-05-17 s. 7 (3) (ref) [0.60]"
+      ]
+    },
+    {
+      "id": "overtime",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "esa-2000-ontario 22"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 3917,
+      "embedMs": 189,
+      "totalMs": 4174,
+      "queries": [
+        "What provisions of the Employment Standards Act, 2000 govern entitlement to overtime pay, the overtime threshold and the calculation of overtime pay?",
+        "What exemptions or special rules under the Employment Standards Act, 2000 and its regulations apply to overtime pay for warehouse employees?",
+        "Does the Ontario Small Claims Court have jurisdiction over an employee’s civil claim for unpaid overtime wages?",
+        "What restrictions does the Employment Standards Act, 2000 impose on pursuing both a civil proceeding and an employment standards complaint for unpaid wages?",
+        "What limitation periods apply to commencing an Ontario Small Claims Court action for unpaid overtime wages?"
+      ],
+      "retrieved": [
+        "esa-2000-ontario s. 98 (1)-(2) [0.81]",
+        "esa-2000-ontario s. 97 (1)-(4) [0.81]",
+        "esa-2000-ontario s. 22 (1)-(2) [0.78]",
+        "esa-guide-overtime-pay on a weekly basis or [0.73]",
+        "esa-2000-ontario s. 111 (3) [0.72]",
+        "oreg-285-01-esa-exemptions r. 18 (1)-(2) [0.71]",
+        "esa-guide-overtime-pay Overtime pay [0.70]",
+        "oreg-285-01-esa-exemptions r. 17 (1)-(2) [0.68]",
+        "oreg-285-01-esa-exemptions r. 28 (1)-(7) [0.67]",
+        "oreg-285-01-esa-exemptions r. 18 (3)-(7) [0.66]",
+        "cleo-tribunals-and-courts-i-filed-online-non-liquidated-damages-can-i-get-default-judgment Language rights [0.63]",
+        "decision-danyluk para. 16 [0.62]"
+      ]
+    },
+    {
+      "id": "fired-pregnant",
+      "court": "civil",
+      "hit": false,
+      "found": [],
+      "viaReference": [],
+      "missed": [
+        "human-rights-code 5",
+        "human-rights-code 10"
+      ],
+      "queriesMs": 4401,
+      "embedMs": 238,
+      "totalMs": 4685,
+      "queries": [
+        "Does termination of employment because of pregnancy constitute discrimination in employment on the basis of sex under the Ontario Human Rights Code?",
+        "What protections against dismissal apply under the Employment Standards Act, 2000 where an employee is pregnant or eligible for pregnancy leave?",
+        "What notice of termination, termination pay or damages for wrongful dismissal may an employee claim where the employer alleges that the employee’s position was eliminated?",
+        "In a civil proceeding before the Ontario Superior Court of Justice, when may a plaintiff seek damages for infringement of rights under the Human Rights Code together with a claim for wrongful dismissal?"
+      ],
+      "retrieved": [
+        "esa-2000-ontario s. 46 (1)-(4) [0.76]",
+        "decision-jaffer para. 44 [0.73]",
+        "esa-2000-ontario s. 47 (1)-(2) [0.70]",
+        "canada-labour-code s. 209.3 (1)-(2) [0.70]",
+        "esa-2000-ontario s. 48 (1)-(2.1) [0.69]",
+        "decision-jaffer para. 43 [0.69]",
+        "esa-2000-ontario s. 51 (5) [0.69]",
+        "decision-jaffer para. 42 [0.67]",
+        "human-rights-code s. 46.1 (1)-(2) [0.67]",
+        "esa-guide-termination Constructive dismissal [0.66]",
+        "esa-guide-termination See also: Employment Standards [0.66]",
+        "decision-jaffer paras. 37-38 [0.66]",
+        "canada-labour-code s. 206.3 (1)-(3) (ref) [0.70]",
+        "canada-labour-code s. 206.9 (ref) [0.70]",
+        "esa-2000-ontario s. 32 (ref) [0.69]",
+        "esa-2000-ontario s. 53 (1)-(2) (ref) [0.69]",
+        "esa-2000-ontario s. 51 (1)-(4) (ref) [0.69]"
+      ]
+    },
+    {
+      "id": "move-away",
+      "court": "family",
+      "hit": true,
+      "found": [
+        "childrens-law-reform-act 39.3",
+        "divorce-act 16.9"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 4425,
+      "embedMs": 187,
+      "totalMs": 4809,
+      "queries": [
+        "Under the Divorce Act or the Children’s Law Reform Act, when does a proposed change in a child’s residence constitute a relocation?",
+        "What notice of a proposed relocation must a parent provide to a person who has parenting time or decision-making responsibility?",
+        "How may a parent object to a proposed relocation of a child, and what time limits apply?",
+        "Where a child spends substantially equal time in the care of each parent, who bears the burden of proof on an application for authorization to relocate the child, and what best interests factors must the court consider?",
+        "What procedure applies to an application or motion for a temporary order prohibiting a child’s relocation pending determination of the dispute, including any requirements for an urgent motion before a case conference?"
+      ],
+      "retrieved": [
+        "divorce-act s. 16.9 (1)-(3) [0.73]",
+        "childrens-law-reform-act s. 39.3 (1)-(3) [0.72]",
+        "childrens-law-reform-act s. 39.2 (1)-(3) [0.72]",
+        "childrens-law-reform-act s. 39.4 (6)-(9) [0.71]",
+        "family-law-rules r. 14 (1)-(3.1) [0.70]",
+        "family-law-rules r. 14 (4)-(6) [0.70]",
+        "family-law-rules r. 14 (6)-(10) [0.70]",
+        "family-law-rules r. 14 (11)-(11.2) [0.69]",
+        "divorce-act s. 16.93 (1)-(3) [0.67]",
+        "childrens-law-reform-act s. 39.3 (4)-(7) [0.66]",
+        "divorce-act s. 16.8 (1)-(4) [0.66]",
+        "divorce-act s. 16.91 (1)-(2) [0.64]",
+        "childrens-law-reform-act s. 39.4 (3)-(5) (ref) [0.71]",
+        "family-law-rules r. 25 (18)-(20) (ref) [0.70]",
+        "family-law-rules r. 31 (1)-(4) (ref) [0.70]",
+        "childrens-law-reform-act s. 21 (1)-(4) (ref) [0.66]",
+        "divorce-act s. 16.1 (1)-(4) (ref) [0.64]"
+      ]
+    },
+    {
+      "id": "afraid-of-ex",
+      "court": "family",
+      "hit": true,
+      "found": [
+        "family-law-act 46",
+        "childrens-law-reform-act 35"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 3772,
+      "embedMs": 198,
+      "totalMs": 4062,
+      "queries": [
+        "What are the eligibility requirements for a restraining order against a former cohabiting partner under the Family Law Act?",
+        "What conduct constitutes reasonable grounds to fear for one's own safety for the purpose of obtaining a restraining order under the Family Law Act?",
+        "What conditions may a restraining order impose to prohibit direct or indirect contact and attendance at an applicant's residence or place of employment?",
+        "What procedure applies under the Family Law Rules to commencing an application and bringing an urgent motion for a temporary restraining order, including a motion without notice?"
+      ],
+      "retrieved": [
+        "family-law-rules r. 8 (10)-(13) [0.74]",
+        "family-law-rules r. 8 (1)-(1.2) [0.74]",
+        "family-law-rules r. 14 (11.3)-(12) [0.74]",
+        "family-law-rules r. 14 (1)-(3.1) [0.73]",
+        "family-law-act s. 46 (1)-(3) [0.71]",
+        "criminal-code s. 810.03 (1)-(4) [0.70]",
+        "criminal-code s. 810.03 (1)-(3) [0.69]",
+        "criminal-code s. 810.03 (1)-(3) [0.69]",
+        "childrens-law-reform-act s. 35 (1)-(3) [0.67]",
+        "family-orders-and-agreements-enforcement-assistance-act s. 8 (3) [0.63]",
+        "criminal-code s. 810.03 (6) [0.62]",
+        "residential-tenancies-act-2006 s. 47.3 (3)-(4) [0.60]",
+        "family-law-rules r. 32.1 (1)-(2) (ref) [0.74]",
+        "family-law-rules r. 14 (21)-(24) (ref) [0.74]",
+        "criminal-code s. 151 (ref) [0.69]",
+        "criminal-code s. 152 (1)-(2) (ref) [0.69]",
+        "criminal-code s. 752 (ref) [0.69]",
+        "residential-tenancies-act-2006 s. 47.1 (1)-(3) (ref) [0.60]"
+      ]
+    },
+    {
+      "id": "child-support-amount",
+      "court": "family",
+      "hit": true,
+      "found": [
+        "ontario-child-support-guidelines-full 3",
+        "federal-child-support-guidelines-full 3"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 3538,
+      "embedMs": 183,
+      "totalMs": 3870,
+      "queries": [
+        "How is the table amount of child support determined under the applicable Child Support Guidelines where the children reside primarily with one parent?",
+        "How is the payor parent’s annual income determined for the purpose of calculating child support, and what financial disclosure is required?",
+        "How is eligibility for contributions to special or extraordinary expenses determined, and how are those expenses apportioned between the parents?",
+        "What is the procedure for commencing an application for child support following separation, and for requesting a temporary child support order under the Family Law Rules?"
+      ],
+      "retrieved": [
+        "ontario-child-support-guidelines-full s. 3 (1)-(2) [0.73]",
+        "federal-child-support-guidelines-full s. 3 (1)-(2) [0.72]",
+        "federal-child-support-guidelines-full s. 3 (3) [0.69]",
+        "ontario-child-support-guidelines-full s. 2 (1) [0.67]",
+        "federal-child-support-guidelines-full s. 22 (1)-(2) [0.65]",
+        "ontario-child-support-guidelines-full s. 22 (1)-(2) [0.64]",
+        "family-law-rules r. 35.1 (8)-(9) [0.64]",
+        "family-law-rules r. 8 (10)-(13) [0.64]",
+        "interjurisdictional-support-orders-act-2002 s. 5 (1)-(3) [0.63]",
+        "ontario-child-support-guidelines-full s. 7 (2)-(4) [0.62]",
+        "federal-child-support-guidelines-full s. 21 (1)-(2) [0.62]",
+        "ontario-child-support-guidelines-full s. 7 (1) (ref) [0.73]",
+        "federal-child-support-guidelines-full s. 7 (1) (ref) [0.72]",
+        "federal-child-support-guidelines-full s. 21 (1) (ref) [0.65]",
+        "ontario-child-support-guidelines-full s. 21 (1) (ref) [0.64]"
+      ]
+    },
+    {
+      "id": "common-law-support",
+      "court": "family",
+      "hit": true,
+      "found": [
+        "family-law-act 29"
+      ],
+      "viaReference": [],
+      "missed": [
+        "family-law-act 30"
+      ],
+      "queriesMs": 4492,
+      "embedMs": 362,
+      "totalMs": 4960,
+      "queries": [
+        "What is the definition of “spouse” for the purpose of entitlement to spousal support under Part III of Ontario’s Family Law Act where the parties cohabited but were not married?",
+        "How are entitlement to spousal support and the amount and duration of support determined under the Family Law Act, including the economic consequences of the relationship and responsibility for the care of a child?",
+        "How does an unmarried spouse commence an application for spousal support in the Ontario family courts under the Family Law Rules?",
+        "When may a party seek a temporary order for spousal support pending determination of an application under the Family Law Act?"
+      ],
+      "retrieved": [
+        "family-law-act s. 29 [0.75]",
+        "family-law-act s. 33 (9) [0.69]",
+        "workplace-safety-and-insurance-act-1997 s. 103.1 [0.68]",
+        "interjurisdictional-support-orders-act-2002 s. 5 (1)-(3) [0.68]",
+        "family-law-act s. 1 (1)-(2) [0.68]",
+        "family-law-act s. 33 (9)-(10) [0.68]",
+        "decision-bracklow para. 8 [0.67]",
+        "succession-law-reform-act s. 64 [0.67]",
+        "succession-law-reform-act s. 60 (1)-(2) [0.67]",
+        "decision-bracklow para. 8 [0.66]",
+        "decision-bracklow para. 39 [0.66]",
+        "decision-bracklow paras. 37-38 [0.65]",
+        "succession-law-reform-act s. 62 (1) (ref) [0.67]",
+        "succession-law-reform-act s. 63 (1)-(2) (ref) [0.67]",
+        "succession-law-reform-act s. 58 (1)-(3) (ref) [0.67]"
+      ]
+    },
+    {
+      "id": "dividing-property",
+      "court": "family",
+      "hit": true,
+      "found": [
+        "family-law-act 5"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 3557,
+      "embedMs": 183,
+      "totalMs": 3780,
+      "queries": [
+        "What rights does a married spouse have to equalization of net family property on divorce where the matrimonial home is owned solely by the other spouse?",
+        "What rights of possession does a non-titled spouse have in the matrimonial home upon separation and during divorce proceedings?",
+        "How may a spouse claim equalization of net family property and relief relating to the matrimonial home in an Ontario family court proceeding?",
+        "What limitation periods apply to an application for equalization of net family property following separation or divorce?"
+      ],
+      "retrieved": [
+        "family-law-act s. 5 (1)-(3) [0.72]",
+        "family-law-act s. 19 (1)-(2) [0.72]",
+        "family-law-act s. 10 (1)-(2) [0.68]",
+        "family-law-act s. 7 (1)-(3) [0.63]",
+        "family-law-rules r. 13 (14.3)-(15) [0.59]",
+        "family-law-rules r. 13 (14)-(14.2) [0.58]",
+        "limitations-act-2002 s. 15 (4)-(6) [0.57]"
+      ]
+    },
+    {
+      "id": "parenting-decisions",
+      "court": "family",
+      "hit": true,
+      "found": [
+        "childrens-law-reform-act 24"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 2684,
+      "embedMs": 325,
+      "totalMs": 3056,
+      "queries": [
+        "What legislation governs an application for a parenting order following separation in Ontario?",
+        "What factors must the court consider in determining the best interests of the child when making a parenting order?",
+        "How does the court determine parenting time and a child's primary residence when the parents cannot agree?",
+        "What procedural requirements apply to commencing an application for a parenting order in the Ontario family courts?"
+      ],
+      "retrieved": [
+        "childrens-law-reform-act s. 24 (1)-(3) [0.76]",
+        "childrens-law-reform-act s. 21 (1)-(4) [0.73]",
+        "family-law-rules r. 8 (3.1)-(4) [0.72]",
+        "divorce-act s. 16 (1)-(3) [0.72]",
+        "childrens-law-reform-act s. 24 (4)-(7) [0.72]",
+        "family-law-rules r. 8 (1)-(1.2) [0.70]",
+        "decision-barendregt para. 153 [0.70]",
+        "family-law-rules r. 35.1 (8)-(9) [0.70]",
+        "family-law-rules r. 8 (10)-(13) [0.70]",
+        "divorce-act s. 16 (4)-(7) [0.67]",
+        "childrens-law-reform-act s. 22 (2)-(3) [0.57]",
+        "family-law-rules r. 35.1 (1)-(3) (ref) [0.72]",
+        "family-law-rules r. 39 (6)-(8) (ref) [0.72]",
+        "family-law-rules r. 32.1 (1)-(2) (ref) [0.70]",
+        "family-law-rules r. 14 (21)-(24) (ref) [0.70]"
+      ]
+    },
+    {
+      "id": "divorce-grounds",
+      "court": "family",
+      "hit": true,
+      "found": [
+        "divorce-act 8"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 3065,
+      "embedMs": 232,
+      "totalMs": 3342,
+      "queries": [
+        "May a spouse apply for a divorce under the Divorce Act on the ground that the spouses have lived separate and apart for at least one year?",
+        "May an applicant obtain a divorce without the respondent spouse’s consent?",
+        "What are the requirements under the Family Law Rules for commencing a simple divorce application and serving the respondent?",
+        "How may an applicant proceed with an uncontested divorce if the respondent does not serve and file an answer?"
+      ],
+      "retrieved": [
+        "family-law-rules r. 36 (1)-(4) [0.74]",
+        "divorce-act s. 8 (1)-(3) [0.73]",
+        "family-law-rules r. 8 (5)-(6) [0.72]",
+        "family-law-rules r. 8 (1)-(1.2) [0.69]",
+        "family-law-rules r. 36 (5)-(5.1) [0.69]",
+        "divorce-act s. 8 (3) [0.65]",
+        "divorce-act s. 3 (1)-(3) [0.61]",
+        "succession-law-reform-act s. 43.1 (1)-(2) [0.61]",
+        "succession-law-reform-act s. 17 (4) [0.60]",
+        "divorce-act s. 21 (2)-(3) [0.57]",
+        "marriage-act s. 6 (1)-(2) [0.53]",
+        "family-law-rules r. 8 (7)-(9) (ref) [0.72]",
+        "family-law-rules r. 32.1 (1)-(2) (ref) [0.69]",
+        "family-law-rules r. 14 (21)-(24) (ref) [0.69]",
+        "succession-law-reform-act s. 17 (1)-(3) (ref) [0.60]",
+        "marriage-act s. 5 (1)-(4) (ref) [0.53]"
+      ]
+    },
+    {
+      "id": "urgent-family-motion",
+      "court": "family",
+      "hit": true,
+      "found": [
+        "family-law-rules 14",
+        "childrens-law-reform-act 36"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 4833,
+      "embedMs": 227,
+      "totalMs": 5111,
+      "queries": [
+        "What is the procedure for bringing an urgent motion in the Ontario family court for the return of children withheld following parenting time?",
+        "In what circumstances may a motion concerning parenting time or the return of children be brought without notice to the other party?",
+        "When may an urgent motion be heard before a case conference in a parenting proceeding?",
+        "What orders may the court make to enforce a parenting order where a party fails to return the children following parenting time?",
+        "In what circumstances may the court direct a police force to locate, apprehend and deliver a child to a person entitled to decision-making responsibility or parenting time?"
+      ],
+      "retrieved": [
+        "childrens-law-reform-act s. 36 (1)-(2) [0.75]",
+        "childrens-law-reform-act s. 36 (2)-(6) [0.73]",
+        "childrens-law-reform-act s. 40 [0.68]",
+        "childrens-law-reform-act s. 39.1 (4)-(5) [0.61]",
+        "family-law-rules r. 17 (4)-(5) [0.59]",
+        "family-law-rules r. 14 (4)-(6) [0.59]",
+        "family-law-rules r. 17 (13)-(14) [0.58]",
+        "family-law-rules r. 8 (3.1)-(4) [0.57]",
+        "childrens-law-reform-act s. 22 (1) (ref) [0.68]",
+        "childrens-law-reform-act s. 25 (ref) [0.68]",
+        "childrens-law-reform-act s. 39.1 (1)-(3) (ref) [0.61]",
+        "family-law-rules r. 15 (1)-(3) (ref) [0.59]",
+        "family-law-rules r. 25 (18)-(20) (ref) [0.59]",
+        "family-law-rules r. 31 (1)-(4) (ref) [0.59]"
+      ]
+    },
+    {
+      "id": "summary-judgment",
+      "court": "civil",
+      "hit": true,
+      "found": [
+        "rules-of-civil-procedure 20.04",
+        "rules-of-civil-procedure 20.01"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 4075,
+      "embedMs": 198,
+      "totalMs": 4468,
+      "queries": [
+        "In an existing civil action before the Ontario Superior Court of Justice, when may a plaintiff move for summary judgment on all or part of a claim under Rule 20 of the Rules of Civil Procedure?",
+        "How does the court determine whether there is a genuine issue requiring a trial on a motion for summary judgment?",
+        "When may a statement of defence be struck out under Rule 21 as disclosing no reasonable defence, or under Rule 25.11 as scandalous, frivolous, vexatious or an abuse of the process of the court?",
+        "What procedural requirements and evidence apply to a plaintiff’s motion for summary judgment or a motion to strike out a statement of defence?"
+      ],
+      "retrieved": [
+        "rules-of-civil-procedure r. 20.01 (1)-(3) [0.83]",
+        "rules-of-civil-procedure r. 20.04 (1)-(2.1) [0.76]",
+        "rules-of-civil-procedure r. 20.02 (1)-(2) [0.73]",
+        "decision-hryniak para. 42 [0.68]",
+        "rules-of-civil-procedure r. 21.01 (1)-(3) [0.67]",
+        "decision-hryniak para. 96 [0.67]",
+        "decision-hryniak paras. 46-47 [0.66]",
+        "decision-jaffer para. 17 [0.66]",
+        "decision-jaffer para. 16 [0.65]",
+        "decision-hryniak paras. 48-49 [0.63]",
+        "rules-of-civil-procedure r. 39.01 (1)-(4) (ref) [0.73]"
+      ]
+    },
+    {
+      "id": "contractor-holdback",
+      "court": "civil",
+      "hit": true,
+      "found": [
+        "construction-act 22"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 3796,
+      "embedMs": 195,
+      "totalMs": 4064,
+      "queries": [
+        "What holdback is an owner required to retain under the Construction Act in respect of a contract for improvements to a premises?",
+        "What obligations does an owner have upon receiving written notice of a lien claimed by an unpaid subcontractor under the Construction Act?",
+        "When may an owner pay a contractor or release a statutory holdback without liability to a subcontractor claiming a lien?",
+        "What requirements and time limits govern the preservation and perfection of a subcontractor’s construction lien, including commencement of an action in the Ontario Superior Court of Justice?"
+      ],
+      "retrieved": [
+        "construction-act s. 36 (1)-(3) [0.77]",
+        "construction-act s. 22 (1)-(2) [0.76]",
+        "construction-act s. 26 (4)-(6) [0.72]",
+        "construction-act s. 44 (6)-(7) [0.70]",
+        "construction-act s. 31 (1)-(2) (ref) [0.77]",
+        "construction-act s. 21 (ref) [0.70]",
+        "construction-act s. 23 (1)-(3) (ref) [0.70]"
+      ]
+    },
+    {
+      "id": "money-paid-by-mistake",
+      "court": "small-claims",
+      "hit": true,
+      "found": [
+        "decision-garland"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 3722,
+      "embedMs": 212,
+      "totalMs": 4022,
+      "queries": [
+        "May a plaintiff recover money transferred to a defendant by mistake on the basis of unjust enrichment or money had and received?",
+        "What defences are available to a claim for restitution of money paid by mistake, including change of position?",
+        "Does the Ontario Small Claims Court have jurisdiction over a claim for restitution of money transferred by mistake?",
+        "What are the requirements for commencing an action by issuing and serving a Plaintiff’s Claim in the Ontario Small Claims Court?",
+        "What limitation period applies to an action to recover money transferred by mistake, and when is the claim discovered?"
+      ],
+      "retrieved": [
+        "oreg-258-98-small-claims-rules r. 7.01 (1)-(2) [0.79]",
+        "oreg-258-98-small-claims-rules r. 8.01 (1)-(5.1) [0.78]",
+        "oreg-258-98-small-claims-rules r. 7.02 (1)-(4) [0.74]",
+        "oreg-258-98-small-claims-rules r. 8.01 (6)-(8) [0.73]",
+        "guide-making-a-claim Checklist: Making a claim [0.73]",
+        "decision-kerr para. 55 [0.64]",
+        "decision-kerr paras. 75-76 [0.64]",
+        "guide-making-a-claim Section 347 of the Criminal Co [0.63]",
+        "guide-after-judgment Enforcing an order from anothe [0.63]",
+        "decision-kerr paras. 55-57 [0.63]",
+        "limitations-act-2002 s. 5 (1)-(3) [0.63]",
+        "decision-garland para. 64 [0.55]",
+        "oreg-258-98-small-claims-rules r. 8.02 (ref) [0.78]",
+        "oreg-258-98-small-claims-rules r. 8.03 (1)-(3) (ref) [0.78]"
+      ]
+    },
+    {
+      "id": "insurer-bad-faith",
+      "court": "civil",
+      "hit": true,
+      "found": [
+        "decision-whiten",
+        "decision-fidler"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 5474,
+      "embedMs": 298,
+      "totalMs": 5873,
+      "queries": [
+        "What provisions of the Insurance Act govern an insurer’s denial of a claim for fire loss on the ground that the insured wilfully caused the loss?",
+        "What burden and standard of proof apply in an Ontario Superior Court of Justice civil action where an insurer alleges that the insured intentionally caused a fire?",
+        "What duties of good faith apply to an insurer’s investigation and denial of a fire insurance claim, and when may aggravated or punitive damages be available?",
+        "What statutory conditions govern proof of loss, the time for payment of insurance money and dispute resolution following a fire insurance loss?",
+        "What limitation period applies to commencing an action against an insurer for denial of a fire insurance claim, and how does discoverability affect that period?",
+        "What procedural and evidentiary requirements apply to commencing an insurance coverage action in the Ontario Superior Court of Justice and relying on a fire department’s findings concerning the cause of the fire?"
+      ],
+      "retrieved": [
+        "statutory-conditions s. 9 (1)-(2.1) [0.75]",
+        "insurance-act s. 148 (2) [0.71]",
+        "statutory-conditions s. 9 (3)-(4) [0.70]",
+        "insurance-act s. 309 (2)-(4) [0.68]",
+        "insurance-act s. 148 (6)-(2) [0.68]",
+        "statutory-conditions s. 6 (3)-(5) [0.68]",
+        "decision-whiten para. 83 [0.67]",
+        "decision-fidler para. 63 [0.67]",
+        "insurance-act s. 302.1 (1)-(2) [0.67]",
+        "rules-of-civil-procedure r. 31.06 (5)-(6) [0.66]",
+        "decision-fidler paras. 71-72 [0.65]",
+        "decision-bhasin paras. 55-56 [0.65]",
+        "insurance-act s. 309 (1)-(2) (ref) [0.68]",
+        "insurance-act s. 300 (ref) [0.67]",
+        "insurance-act s. 302.2 (ref) [0.67]"
+      ]
+    },
+    {
+      "id": "business-partner-lied",
+      "court": "civil",
+      "hit": true,
+      "found": [
+        "decision-bhasin",
+        "decision-callow"
+      ],
+      "viaReference": [],
+      "missed": [],
+      "queriesMs": 8092,
+      "embedMs": 202,
+      "totalMs": 8363,
+      "queries": [
+        "What is the scope of the duty of honest performance where a party makes representations about renewing a commercial supply agreement while arranging to replace the supplier?",
+        "When does termination or non-renewal of a commercial supply agreement require reasonable notice or constitute breach of contract?",
+        "What are the elements of fraudulent misrepresentation or negligent misrepresentation arising from assurances that a commercial agreement will be renewed?",
+        "What damages may be recoverable for breach of contract, breach of the duty of honest performance, or actionable misrepresentation in connection with termination or non-renewal of a commercial agreement?",
+        "What requirements under the Rules of Civil Procedure govern commencing an action in the Superior Court of Justice and pleading breach of contract, misrepresentation, and allegations of fraud or bad faith?"
+      ],
+      "retrieved": [
+        "rules-of-civil-procedure r. 25.01 (1)-(5) [0.72]",
+        "rules-of-civil-procedure r. 17.02 [0.71]",
+        "decision-bhasin para. 30 [0.71]",
+        "rules-of-civil-procedure r. 14.03 (1)-(3) [0.70]",
+        "decision-bhasin paras. 86-87 [0.69]",
+        "rules-of-civil-procedure r. 77.09 (4) [0.69]",
+        "decision-callow paras. 22-23 [0.69]",
+        "decision-bhasin para. 73 [0.69]",
+        "decision-callow paras. 77-78 [0.68]",
+        "decision-bhasin paras. 97-98 [0.68]",
+        "decision-callow para. 89 [0.65]",
+        "residential-tenancies-act-2006 s. 217 (1)-(2) [0.62]",
+        "rules-of-civil-procedure r. 27.03 (ref) [0.70]",
+        "rules-of-civil-procedure r. 29.02 (1)-(2) (ref) [0.70]"
+      ]
+    }
+  ]
+}
