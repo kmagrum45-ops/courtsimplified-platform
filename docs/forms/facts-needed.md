@@ -458,6 +458,36 @@ starting).
   boxes are the PDF's own save, print and clear buttons.
 - Form 8A ticks "Married" from `married` even when the side is not known: the tick says the same thing whoever files.
 
+## (m) Family Forms 14A, 14C and 35.1 (mapped 11 Dec 2026; Form 14 mapped, held back)
+
+The maps (`src/lib/case-system/forms/maps/familyForm14A.ts`, `familyForm14C.ts`, `familyForm35_1.ts`) fill each side's
+one box for name and address for service, and its lawyer's (`familyPartyBlock.ts`: only with a street address); Form
+14C's "My name is" and "I am the applicant / the respondent in this case" (when the person confirms it themselves,
+no lawyer recorded); Form 35.1's "My name is" and where the person lives. Form 14A's deponent is never filled: a witness
+may swear it. The facts already listed are reused: `courtFileNumber` and `courtOffice` (top), the addresses
+(`parties`), `childrensLawyer` from (l), and `children[]` and `party.familyDetails` from (d).
+
+| Fact | Type | Forms | Question (the form's own words) | Where | Not sure? |
+|---|---|---|---|---|---|
+| `motion.hearing` | date, time and place | 14 "THE COURT WILL HEAR A MOTION on (date) at … , or as soon as possible after that time, at (place of hearing)"; 14C "The scheduled date and time for this motion is (date) at" | "When and where will the motion be heard, as the court office arranged it?" | The motion step, the person bringing it | No (blank: by hand once it is set) |
+| `motion.orders` | text, the person's own words | 14 "State the order or orders requested on this motion"; 14C "List the specific orders below" | "What orders are you asking for on the motion?" (never suggested by the model, s. 4) | The motion step | Yes (blank: in their own words) |
+| `motion.served` | two ticks: the affidavits, a notice of case conference | 14 "A copy of the affidavit(s) in support of this motion is/are served with this notice.", "A notice of a case conference is served with this notice to change an order." | "Are you serving your affidavits with the notice? Is this a motion to change an order, served with a notice of case conference?" | The motion step | Yes |
+| `motion.relyingOn` | a list of documents | 14 "The person making this motion is also relying on the following documents in the continuing record: (List documents.)" | "Which documents already in the continuing record do you also rely on?" | The motion step | Yes (blank: by hand if it applies) |
+| `motion.confirmation` | conferred yes/no and why not; whether a case conference was held, and before whom; what is going ahead; the pages relied on; time estimates | 14C paragraphs 2 to 10 | "Have you conferred with the other party about the motion? Has a case conference been held? Is the motion going ahead, and on which issues?" | The confirmation step, three days before the motion | Yes (blank: by hand) |
+
+**Never filled by the site:** Form 14A's deponent and statements of fact, and everything on Form 35.1 but the parties,
+the person's name and where they live (sworn evidence: their birthdate and other names, the children, earlier and
+criminal cases, child protection history, the plan for the children and the police records check); signatures, dates
+and the swearing; the lawyer's boxes.
+
+**Found while mapping:** Form 14A's facts box and Form 35.1's "Name of child 1" hold the PDF's own default text ("1." and
+a space), which stays when the box is left blank (`docs/SOURCING_NOTES.md`, Official form PDFs).
+
+**Form 14, held back.** Its map is written (it would fill each side's box, "(name of person making the motion)" and the
+typed name and address of who signs; the rows above that name Form 14 are its facts), but in 10 of its 14 text boxes an
+accented name is drawn blank: pdf.js gives no sign, so the filler never adds the character map (`docs/SOURCING_NOTES.md`,
+Official form PDFs). It goes in once the filler is fixed.
+
 ## Form 20D: one-line boxes flagged multi-line are refused at 8pt (found 11 Dec 2026)
 
 Not a fact to collect: a defect found while mapping Form 20D, for the owner of `src/lib/case-system/forms/textFit.ts`.

@@ -196,6 +196,9 @@ export const SAMPLES: { form: string; story: StoryId; caseId?: keyof typeof CASE
   { form: "family/8A", story: "m14", caseId: "m14-applicant", why: "No test story starts a divorce. Closest: m14 from the other side, TEST Sarah Lindqvist, who starts the case with an application for divorce, as m14's story says she did (m14-served-divorce). family:before-filing:deciding-where-to-start lists Form 8A." },
   { form: "family/10A", story: "w6", why: "Closest: w6, the person starting, once the respondent's answer is received. family:applicant:answer-received lists Form 10A (r. 10 (6))." },
   { form: "family/12", story: "m14", why: "Closest: m14, the person served, if they withdraw their answer or part of it. family:both:withdrawing-a-claim lists Form 12 (r. 12 (1))." },
+  { form: "family/14A", story: "w6", why: "Closest: w6, the person starting, with the affidavit for their motion. family:both:bringing-a-motion lists Form 14A (r. 14 (9))." },
+  { form: "family/14C", story: "w6", why: "Closest: w6, the person starting, confirming their motion. family:both:bringing-a-motion lists Form 14C (r. 14 (11) (e))." },
+  { form: "family/35.1", story: "w6", why: "w6, the person starting, asks for parenting orders, so the affidavit goes with the application (r. 35.1 (1)). family:respondent:served-time-to-answer-running lists Form 35.1 for the other side's answer." },
 ];
 
 /** Each page of a PDF as a PNG (pdf.js draws the boxes' saved appearances, as a viewer shows the filled form). */
