@@ -47,8 +47,10 @@ dates, the Case file's dated lines (CaseFilePanel.tsx, from the case file itself
 
 `fileDateAnswers` (moved from stepDeadlines.ts to caseRecord.ts, exported; stepDeadlines.ts imports it, as it already
 imports caseRecord). `readCaseRecord` builds `record.dates` from it, over the guided answers, so every reader of
-`record.dates` lists every date the owner holds. Twin questions for one moment (caseFile.ts SAME_MOMENT, e.g.
+`record.dates` lists every date the owner holds. Twin questions for one moment (`src/lib/case-system/caseFile/caseFile.ts:1572` SAME_MOMENT, read by the new `oneMoment` beside it, e.g.
 `sc-date-defence-filed` / `case-date-own-defence-delivered`) are listed once.
+
+Changed site files (3): `src/lib/case-system/caseRecord.ts`, `src/lib/case-system/caseFile/stepDeadlines.ts`, `src/lib/case-system/caseFile/caseFile.ts`.
 
 ## How searched
 
