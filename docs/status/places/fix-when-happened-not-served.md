@@ -13,7 +13,7 @@ it; the one served-words rule (`servedWords.ts SERVED_WORDS`) does not know "han
 
 The patio's month is written "in July" with no year. The owner's round gives it: "patio built July 2026". The reading's
 year for a month written with no year is kept only when the story writes that year and the month is not after the latest
-month the story dates, nor after today (`readingStated.ts bareMonthOfStory`): T2's dates run from November 13, 2026 to
+month the story dates, nor after today (`readingStated.ts bareMonthOfStory`, reading the month through `dates.ts namesMonthWithoutYear`: date reading lives in dates.ts only, test:shared-behaviour): T2's dates run from November 13, 2026 to
 February 9, 2027, so "July 2026" is kept and "July 2027" never is (a reviewer's case). Anything else is asked. It is shown
 "from your story, not yet confirmed" and confirmed once.
 

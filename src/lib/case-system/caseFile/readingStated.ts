@@ -21,7 +21,7 @@
 import { amountNumber } from "../format/dollarFigures";
 import { formatAmount } from "../format/recordedAmount";
 import { addDays } from "../deadlines/holidays";
-import { findDates, isRealIsoDate, todayInOntario } from "../dates";
+import { findDates, isRealIsoDate, namesMonthWithoutYear, todayInOntario } from "../dates";
 import { SERVED_WORDS } from "../servedWords";
 import { courtCityIn, writesCity } from "./courtCity";
 import type { CaseFact } from "./factsOfQuestion";
@@ -304,8 +304,6 @@ export function namedAsBusiness(name: string): boolean {
   return /\S\s+(?:inc|incorporated|ltd|limited|ltée|corp|corporation|llp|llc|co)\.?$/i.test(given);
 }
 
-const MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
-
 /**
  * A month the quote writes with no year (T2: "the patio I built ... in July cracked by the end of September"; round of
  * 10 Dec 2026, Part 1.5: "patio built July 2026"). The reading's year is kept only when the story writes that year, and
@@ -314,11 +312,8 @@ const MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "ju
  * else is asked. Shown "from your story, not yet confirmed" and confirmed once (CLAUDE.md s. 4).
  */
 function bareMonthOfStory(yearMonth: string, quote: string, story: string): boolean {
-  const [year, monthNumber] = yearMonth.split("-");
-  const name = MONTH_NAMES[Number(monthNumber) - 1];
-  if (!name) return false;
-  const bare = new RegExp(`\\b${name}\\b(?![\\s,]*(?:\\d{1,2}(?:st|nd|rd|th)?[\\s,]+)?\\d{4})`, "i").test(quote);
-  if (!bare || !new RegExp(`\\b${year}\\b`).test(story)) return false;
+  const [year, month] = yearMonth.split("-");
+  if (!namesMonthWithoutYear(quote, Number(month)) || !new RegExp(`\\b${year}\\b`).test(story)) return false;
   const latest = findDates(story).map((date) => date.iso.slice(0, 7)).sort().pop();
   return Boolean(latest) && yearMonth <= (latest as string) && yearMonth <= todayInOntario().slice(0, 7);
 }

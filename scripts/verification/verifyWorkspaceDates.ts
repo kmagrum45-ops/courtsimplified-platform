@@ -33,6 +33,7 @@ import {
   findDates,
   findDayMonthWithoutYear,
   formatForCourt,
+  namesMonthWithoutYear,
   formatTimeForCourt,
   parseDate,
   resolveRelative,
@@ -395,6 +396,23 @@ console.log("");
   } else {
     fail("ordering is wrong", problems.join("\n"));
   }
+}
+
+// A month named with no year (round of 10 Dec 2026, Part 1.5; readingStated.ts reads the patio's "in July" through it).
+{
+  const cases: [string, number, boolean][] = [
+    ["the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September", 7, true],
+    ["the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September", 9, true],
+    ["the patio was built in July 2026", 7, false],
+    ["the patio was built on July 4, 2026", 7, false],
+    ["the patio was built on July 4, 2026 and redone in July", 7, true],
+    ["it may be cracked", 5, false],
+    ["it cracked in May", 5, true],
+    ["the patio I built in July", 8, false],
+  ];
+  const wrong = cases.filter(([text, month, want]) => namesMonthWithoutYear(text, month) !== want).map(([text, month, want]) => `"${text}" month ${month}: want ${want}`);
+  if (wrong.length === 0) pass("a month named with no year is told from a month in a full date or with its year, and \"may\" the verb is no month");
+  else fail("a month named with no year is misread", wrong.join("\n"));
 }
 
 console.log("");

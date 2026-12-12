@@ -600,6 +600,22 @@ const MONTH_ALONE = new RegExp(
   "i",
 );
 
+/**
+ * Whether the text names this month (1 to 12) with no year beside it ("the patio I built ... in July", "by the end of
+ * September"): never a month inside a full date or a month and year ("July 4, 2026", "July 2026"). "may" only as a date,
+ * as MONTH_ALONE reads it. Round of 10 Dec 2026, Part 1.5 (readingStated.ts bareMonthOfStory).
+ */
+export function namesMonthWithoutYear(text: string, month: number): boolean {
+  let rest = text;
+  for (const date of findDates(text)) if (date.source) rest = rest.split(date.source).join(" ");
+  for (const found of rest.matchAll(new RegExp(String.raw`\b(${MONTH_NAMES_PATTERN})\b\.?`, "gi"))) {
+    const at = found.index ?? 0;
+    if (found[1].toLowerCase() === "may" && !MONTH_ALONE.test(rest.slice(Math.max(0, at - 8), at + 8))) continue;
+    if (monthFromName(found[1]) === month) return true;
+  }
+  return false;
+}
+
 /** The first full, unambiguous date in a text, with the words it came from. */
 export function firstFullDate(text: string): { iso: string; source: string } | null {
   const found = findDates(text)
