@@ -34,8 +34,8 @@ POST /api/cases/forms/filled, as for every mapped form:
 
 **Not site files.**
 - docs/sources/forms/: the three PDFs, with their sha256, recorded in docs/sources/README.md.
-- src/lib/case-system/forms/boxGeometry.json and fontMaps.json, through scripts/forms.
-- scripts/verification/verifyFormMapsMore.ts (test:form-maps).
+- src/lib/case-system/forms/boxGeometry.json and src/lib/case-system/forms/fontMaps.json, through scripts/forms.
+- scripts/verification/verifyFormMapsMore.ts (test:form-maps), and scripts/verification/verifyNoNamesToModel.ts: its Family forms check now allows the other party's name to wait for the address that the 10A and 12 box needs with it, and still requires one form to hold both names.
 - scripts/forms/buildFormSamples.ts and docs/forms/samples/.
 - docs/forms/facts-needed.md and docs/forms/wording-needed.md.
 
