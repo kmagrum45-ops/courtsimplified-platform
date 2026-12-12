@@ -913,8 +913,13 @@ Forms 8, 10 and 13.
 
 ## 19. Family Forms 14, 14A, 14C and 35.1: the library's descriptions (added 11 Dec 2026)
 
-**Status: DRAFT, waiting for the site owner's approval.** Nothing below is in the library yet. Counted as in section 15.
-The quotes come from rules 14 and 35.1, in `docs/sources/corpus/family-law-rules.txt`, and from Form 14A's printed words.
+**Status: Family 14, 14A and 35.1 APPROVED by the site owner, 12 Dec 2026** (reviewing Lane B report 10: "APPROVED word
+for word"; every quote checked against `family-law-rules.txt`), and in the library as approved: each one's summary and
+details below are its `summary` and `details` in `src/lib/content-library/forms/formSummaries.json`, word for word.
+(Form 14's map stays held until the filler draws accented names, but its library description is not part of the map.)
+**Family 14C: a revised details draft, waiting for approval** (below): the owner asked on 12 Dec for the exception of
+r. 14 (11.0.1) to be named in plain words, trimmed elsewhere to stay within 150 words, with nothing else changed.
+Counted as in section 15. The quotes come from rules 14 and 35.1, in `docs/sources/corpus/family-law-rules.txt`, and from Form 14A's printed words.
 No costs consequences: Form 14C's printed note ("Failure to comply with the Family Law Rules may result in a cost order")
 and its costs confirmation are left out, under the owner's rule of 11 Dec.
 
@@ -981,6 +986,20 @@ and its costs confirmation are left out, under the owner's rule of 11 Dec.
   court office, or through the Justice Services Online website or the Ontario Courts Public Portal, whichever is
   available. Unless the court orders otherwise, a motion is not heard if it is not confirmed. A confirmation that is no
   longer correct is corrected, if possible immediately."
+- **Details (revised draft, 12 Dec 2026, 149 words), waiting for approval:** "The confirmation of motion that the party
+  making a motion with notice gives to the clerk not later than 2 p.m. three days before the motion date, after giving
+  a copy to every other party. In most child protection cases, that copy is not required. The party confers or makes
+  best efforts to confer, orally or in writing, with every other party about the issues in dispute in the motion,
+  unless a court order prohibits that communication or there is a risk of domestic violence by a party who is not
+  represented by a licensed representative. It is delivered or emailed to the court office, or submitted through the
+  Justice Services Online website or the Ontario Courts Public Portal, whichever is available. Unless the court orders
+  otherwise, a motion is not heard if it is not confirmed. A confirmation that is no longer correct is corrected, if
+  possible immediately."
+  - What changed from the first draft: the new second sentence, from r. 14 (11.0.1) (below; "most" because the
+    exception has its own exception, applications under ss. 53.1 to 53.5 of O. Reg. 155/18); and, to stay within 150
+    words, "It is given by delivering it to the court office, by email to the court office, or through" became "It is
+    delivered or emailed to the court office, or submitted through" (r. 14 (11) (e) (i) to (iii)). The summary and
+    everything else are unchanged.
 - **Sources:**
   - r. 14 (11): "A party making a motion with notice shall, … (c) confer or make best efforts to confer orally or in
     writing with every other party about the issues that are in dispute in the motion, unless the party is prohibited
@@ -991,9 +1010,10 @@ and its costs confirmation are left out, under the owner's rule of 11 Dec.
     confirmation of motion (Form 14C) by, (i) delivering it to the court office, (ii) sending it to the court office by
     email, or (iii) submitting it through the Justice Services Online website or through the Ontario Courts Public
     Portal, whichever is available."
-  - r. 14 (11.0.1): clause (11) (d) does not apply in child protection cases, other than applications for an order under
-    sections 53.1 to 53.5 of O. Reg. 155/18 (the details say "after giving a copy to every other party" as the current
-    summary does; the owner may want the exception named).
+  - r. 14 (11.0.1): "Clause (11) (d) does not apply with respect to child protection cases, other than applications for
+    an order under sections 53.1 to 53.5 of Ontario Regulation 155/18 (General Matters Under the Authority of the
+    Lieutenant Governor in Council) made under the Child, Youth and Family Services Act, 2017." (Named in the revised
+    details, at the owner's request of 12 Dec 2026.)
   - r. 14 (11.1): "Unless the court orders otherwise, a motion shall not be heard if confirmation of the motion is not
     given to the clerk in accordance with clause (11) (e)."
   - r. 14 (11.2): "If a party who has given a confirmation of motion determines at any time before the motion is heard

@@ -179,7 +179,8 @@
    "summary": "A financial statement used when a case includes a claim for support but not a property claim or a claim for exclusive possession of the matrimonial home and its contents."
   },
   "14": {
-   "summary": "The notice used to bring a motion. The rules say a motion requires a notice of motion and an affidavit, and may be supported by additional evidence."
+   "summary": "The notice of motion a party uses to bring a motion, which, whether made with or without notice, requires the notice of motion and an affidavit (Form 14A) and may be supported by additional evidence.",
+   "details": "The notice of motion a party uses to bring a motion, which, whether made with or without notice, requires the notice of motion and an affidavit (Form 14A) and may be supported by additional evidence. If a motion is limited to procedural, uncomplicated or unopposed matters, the party making it may use a motion form (Form 14B) instead of a notice of motion and affidavit. For a motion with notice, the party making it serves the documents on all other parties not later than six days before the motion date, and files them as soon as possible after service, but not later than four days before the motion date. A response to a motion made using a notice of motion is served and filed not later than four days before the motion date."
   },
   "15": {
    "summary": "Used by a party who wants to ask the court to change a final order or agreement. It is served and filed with all required attachments."
@@ -302,7 +303,8 @@
    "summary": "Compares the parties' net family property statements. The parties file one together before a settlement conference, or if they cannot agree, each party serves and files their own."
   },
   "14A": {
-   "summary": "The general affidavit form. The rules say a motion requires a notice of motion and an affidavit, and the rules also use this form in other situations."
+   "summary": "The general affidavit, in which the person signing it swears or affirms statements of fact in numbered paragraphs, used with a notice of motion (Form 14) and wherever else the rules call for an affidavit in Form 14A.",
+   "details": "The general affidavit, in which the person signing it swears or affirms statements of fact in numbered paragraphs, used with a notice of motion (Form 14) and wherever else the rules call for an affidavit in Form 14A. An affidavit for use on a motion contains, as much as possible, only information within the personal knowledge of the person signing it. It may also contain information the person learned from someone else, but only if the source of the information is identified by name and the affidavit states that the person believes the information is true, and, on a contempt motion, the information is not likely to be disputed."
   },
   "14B": {
    "summary": "A motion form that may be used instead of a notice of motion and affidavit when a motion is limited to procedural, uncomplicated or unopposed matters. The rules also require or allow it for certain other motions they name."
@@ -557,7 +559,8 @@
    "summary": "The application used to start a case asking the court to change or end an openness order."
   },
   "35.1": {
-   "summary": "An affidavit a party claiming decision-making responsibility, parenting time or contact with a child serves and files with the claim. A non-parent claiming decision-making responsibility attaches a police records check or other proof set out in the rules."
+   "summary": "An affidavit that a party making a claim about decision-making responsibility, parenting time or contact with a child serves and files with the application, answer or motion to change a final order that contains the claim.",
+   "details": "An affidavit that a party making a claim about decision-making responsibility, parenting time or contact with a child serves and files with the application, answer or motion to change a final order that contains the claim. If the child or any party to the case has been involved in a child protection case or has received services from a child protection agency, the party also serves and files an affidavit in Form 35.1A, which is not filed in the continuing record. A person who claims decision-making responsibility for a child and is not the child's parent attaches to Form 35.1 a police records check obtained not more than 60 days before starting the claim, or, if it was requested for the claim but has not been received, proof of the request."
   },
   "35.1A": {
    "summary": "An affidavit filed with a claim for decision-making responsibility, parenting time or contact when the child or any party has been involved in a child protection case or received services from a child protection agency. It is not filed in the continuing record."
