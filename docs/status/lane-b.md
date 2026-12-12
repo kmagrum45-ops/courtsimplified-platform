@@ -8,12 +8,49 @@ Lane B builds only the form maps and their explanations (owner's brief, 10 Dec 2
 - **Done 11 Dec 2026:** Small Claims maps through 20R; approved wording for 20 Small Claims forms in the library (#735,
   #741, #744); the rule index whole and complete, the guide showing three (#740, #745); samples for 7A, 8A, 9A, 10A
   (#746); Form 10A from whom the person's own claim is against, and the five samples from the owner's TEST names (#749);
-  Family Forms 8A, 10A and 12 (#751).
-- **In progress:** Family Forms 14A, 14C and 35.1 (branch `forms/family-14-14a-14c-35-1`), opened once its checks pass.
-  Form 14 is mapped but held back (below).
-- **Waiting for the owner:** s. 18 wording (8A, 10A, 12); the 8A sample's story; the Form 14 filler fix.
-- **Next:** the rest of the Family forms the steps list (15, 15B, 15C, 13A; 17, 17A, 17C, 17E, 17F; 13B, 13C, 22A, 23,
-  23C; 29E, 30B, 36, 38, 43B, 43C), then Civil.
+  Family Forms 8A, 10A and 12 (#751); Family Forms 14A, 14C and 35.1 (#752, 12 Dec).
+- **Waiting for the owner:** s. 18 wording (8A, 10A, 12); s. 19 wording (14, 14A, 14C, 35.1); Form 14: fix the filler,
+  ship with French pending, or keep holding (Report 10).
+- **Next:** Form 6 with the next Family batch (15, 15B, 15C, 13A), then 17, 17A, 17C, 17E, 17F; 13B, 13C, 22A, 23, 23C;
+  29E, 30B, 36, 38, 43B, 43C; then Civil.
+
+---
+
+# Report 10: Family Forms 14A, 14C and 35.1 (#752), Form 14 and Form 6, 12 Dec 2026
+
+- **#752**: merged, `12558ae93a3effa632b86ee90e07fa5eae73fbc4`. Checks green: typecheck-and-build (runs
+  `test:form-maps`, 20m57s), changes, browser-regression. Locally before pushing: tsc clean, 97 source-scanning suites
+  pass, plus `test:places-list`, `test:site-map`, `test:no-control-characters`.
+
+| Form | Sample | Boxes | Filled | Blank |
+|---|---|---|---|---|
+| Family 14A Affidavit (General) | `docs/forms/samples/family-14A-w6.pdf` | 20 | 0 | 20: court file number (2) and office (2), copy from the application; each side's name and address for service (2), **missing** (no address held); lawyers (2), not given; who swears it and the facts (4), by hand (sworn evidence, never from the story); the swearing (6) and signatures (2) |
+| Family 14C Confirmation of Motion | `family-14C-w6.pdf` | 45 | 3: "My name is" (TEST Maya Chen), "the applicant in this case" (ticked), "the respondent in this case" (unticked) | 42: court file number (2) and office (2); each side's name and address (2), **missing**; lawyers (2), not given; Children's Lawyer and other lawyer (5), by hand if it applies; conferring, the motion, pages, time estimates, confirmations (26), by hand; the orders (1), their own words; date and signature (2) |
+| Family 35.1 Affidavit (parenting) | `family-35.1-w6.pdf` | 246 | 1: "Full legal name" (TEST Maya Chen) | 245: court file numbers (8) and office (2); each side's name and address (2), **missing**; lawyers (2), not given; where the person lives (1), **missing** (w6 holds no city); the children (97), by hand; what the person swears to (123), by hand, never from the story; the swearing (6) and signatures (4) |
+
+- **Facts added** (`docs/forms/facts-needed.md` (m)): `motion.hearing`, `motion.orders`, `motion.served`,
+  `motion.relyingOn`, `motion.confirmation`.
+- **Wording waiting for the owner** (`docs/forms/wording-needed.md` s. 19): summary and details for 14 (35 / 133 words),
+  14A (38 / 109), 14C (35 / 145), 35.1 (36 / 131). No costs.
+- **8A sample story:** approved by the owner (11 Dec). INDEX.md now says so: only the sample script tells m14 from TEST
+  Sarah Lindqvist's side; the acceptance story texts are unchanged.
+- **Form 14 (Notice of Motion), the owner's 11 Dec question.** The version is confirmed. The official Family Law Rules
+  forms list gives "14 | Notice of Motion | March 1, 2018 | July 1, 2018 | form_14_2018.pdf", at
+  `/static/media/uploads/courtforms/family/14/form_14_2018.pdf`. The PDF footer reads "FLR 14 (March 1, 2018)". It was
+  fetched 11 Dec 2026, sha256 `d325b0751b026a55668daa8b25872ddc3139cce5df98c62106a5278b2f738634`. The Central Forms
+  Repository's flr-14 dataset is not publicly readable: its API (`package_show?id=flr-14`) answers 403 "Access denied:
+  User not authorised to read Form Profile", `/dataset/flr-14` answers 404, and a public search for "flr" finds no
+  forms. So the second source could not be compared, and only one official version was seen. **The reason it is still
+  held is the filler, not the version.** French accented names draw blank in 10 of its 14 text boxes, because
+  `fillReadable` (`officialPdf.ts`, outside Lane B's area) applies the font map only when pdf.js leaves
+  NeedAppearances set, and on this PDF it does not. The map, PDF and sample are ready. The owner's choice: (a) Lane A
+  fixes the trigger (use the font map whenever a value has a character outside ASCII); (b) ship Form 14 with a
+  `FRENCH_IN_BOXES_PENDING` entry, so accented names print blank on it until (a); (c) keep holding.
+- **Form 6 (Acknowledgment of Service): nothing is wrong with its page.** `/en/family-law-rules-forms/6/` loads Form 6
+  (Version Date Sept. 1, 2005, effective May 1, 2006) and links `family/06/flr_06-e.pdf`. The footer reads "FLR-6-E
+  (2005/09)"; sha256 `17f787873c1655c0f965f3d19e790d967c5349e707fdfdf1ea45188e57a32b53`; 33 boxes. I left it out of
+  #751 only to keep that PR small. The step `family:applicant:application-filed-not-served` lists it
+  (`nextStepPractical.ts:1654`). It goes in the next batch.
 
 ---
 
