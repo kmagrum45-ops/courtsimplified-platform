@@ -29,10 +29,9 @@
  */
 
 import { sideWordOf } from "../caseFile/side";
-import { userStory } from "../userStory";
 import { partiesHeldOfMaster, type PartiesHeld } from "../parties/partiesHeld";
 import { caseFileOfMaster, claimKindOfMaster, otherPartyOfMaster } from "../caseFile/caseFileOfMaster";
-import { changedWords } from "../caseFile/caseFile";
+import { changedWords, storyWordsOfFile } from "../caseFile/caseFile";
 import { parseRecordedAmount } from "../format/recordedAmount";
 
 export const CASE_REVIEW_RULES_SOURCE = {
@@ -263,8 +262,9 @@ export function caseFileFromMasterResult(masterResult: unknown, courtPath: strin
     courtPath: str(intake.courtPath) || courtPath || "",
     role: str(extra.yourRole),
     stage: str(intake.caseStage),
-    // The person's own story, never the labelled record the civil and Family intakes save with names in it.
-    story: userStory(intake as never),
+    // The person's own story, never the labelled record the civil and Family intakes save with names in it: the case file's
+    // one story owner (caseFile.ts storyWordsOfFile; Part 1.4), which reads an older intake's words through userStory.
+    story: storyWordsOfFile(changedFile),
     partiesHeld: partiesHeldOfMaster(master, str(intake.courtPath) || courtPath),
     yourName: str(intake.yourName),
     // The one owner (caseFile/otherParty.ts, through otherPartyOfMaster): the record, the case file's answer, an older copy only when none is held.

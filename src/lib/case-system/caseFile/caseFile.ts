@@ -35,7 +35,8 @@ import type { Checkpoint } from "../intakeCheckpoint";
 import { freshSections } from "../storyBasis";
 import { isTypedUnsure, isUnsureAnswer } from "./unsureAnswer";
 import { locationOf, storyOfMaster } from "../intakeStory";
-import { withoutGluedAnswers } from "../personWords";
+import { personWordsOnly, withoutGluedAnswers } from "../personWords";
+import { userStory } from "../userStory";
 import { situationAnswers, situationOf, situationOfCase, firstPageOf, stepFromSituation, SERVED_DATE_QUESTION, JUST_SERVED, nothingFiled, somethingFiled } from "../situation/situation";
 import { isKindOfClaim, kindFromStory, storyQuoteFor, wordsInStory } from "../intake/claimKind";
 import { CLAIM_TYPES } from "../intake/claimTypes";
@@ -638,7 +639,11 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
     const suggestion = fromReading ?? fromPicture;
     if (suggestion) file.sideSuggestion = suggestion; }
   file.area = checkpoint?.courtPath ?? court ?? undefined;
-  if (!file.storyText.trim() && master) file.savedStory = storyOfMaster(master) ?? undefined;
+  // The story a saved case holds when this checkpoint has none: its saved checkpoint's, else the person's words an older
+  // intake kept (userStory.ts: its story field, civil's facts, or the story inside the labelled record), never the raw
+  // labelled record ("Court path: ... / Main story: ...") and never "" while the older story field holds the words (Part 1.4,
+  // round of 10 Dec 2026: the Case file page said "Not recorded." for a saved story).
+  if (!file.storyText.trim() && master) file.savedStory = storyOfMaster({ intakeCheckpoint: object(master).intakeCheckpoint }) || userStory(object(object(master).intakeData)) || undefined;
   // The story is a fact: held once given, here or in the saved case (founder, 1 Nov: the Small Claims chat
   // showed its story box again after the story was sent). Its words stay in storyText / savedStory.
   const storyGiven = file.storyText.trim() || file.savedStory?.trim();
@@ -1437,6 +1442,16 @@ export function answeredInIntake(sections: Record<string, unknown> | undefined):
 /** The story the case file holds: the checkpoint's, else (an older saved case) the story it saved. */
 export function storyOfFile(file: CaseFile): string {
   return file.storyText?.trim() ? file.storyText : file.savedStory ?? "";
+}
+
+/**
+ * THE PERSON'S OWN WORDS OF THE STORY, for showing it back, for the drafts and for the case record the AI routes read (Part
+ * 1.4): storyOfFile with any question of the site's taken out (personWords.ts personWordsOnly: a question saved inside the
+ * story the old way, before 19 Nov 2026, and the follow-up block), as userStory.ts does for an older intake. A reader that
+ * matches quotes against the story (the readers, the parties offers) reads storyOfFile, the text as saved.
+ */
+export function storyWordsOfFile(file: CaseFile): string {
+  return personWordsOnly(storyOfFile(file));
 }
 
 /**

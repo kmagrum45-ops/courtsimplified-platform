@@ -23,12 +23,11 @@
 import { FROM_STORY_NOT_CONFIRMED } from "./copy/flowCopy";
 import { caseFileOfMaster, claimKindOfMaster, heldWordsOf, otherPartyOfMaster } from "./caseFile/caseFileOfMaster";
 import { partyNames } from "./parties/parties";
-import { bringsTheCase, changedWords, respondsToTheCase, sideSourceOf, type CaseFile, type ClaimKindHeld } from "./caseFile/caseFile";
+import { bringsTheCase, changedWords, respondsToTheCase, sideSourceOf, storyWordsOfFile, type CaseFile, type ClaimKindHeld } from "./caseFile/caseFile";
 import type { Side } from "./caseFile/side";
 import { nameRecorded } from "./privacy/modelPayloadNames";
 import { readCasePosition, settledStage, suggestedDatesFromAnswers, type CasePosition } from "./casePosition";
 import { filingFactsFromDocuments, recordedDocuments } from "./intelligence/answeredQuestions";
-import { userStory } from "./userStory";
 import { answerWords } from "./caseFile/unsureAnswer";
 import { recordedAmountOf } from "./amountNotes";
 import { claimsOf } from "./caseFile/amounts";
@@ -158,7 +157,8 @@ export function readCaseRecord(masterResult: unknown, courtPathColumn?: string |
     // Small Claims saves its court file number as extra.claimNumber (SmallClaimsIntake).
     courtFileNumber: text(civil.courtFileNumber) || text(extra.courtFileNumber) || text(intake.courtFileNumber) || text(extra.claimNumber),
     city: text(extra.yourCity) || text(extra.city) || text(civil.city),
-    story: userStory(intake),
+    // The case file's one story owner (caseFile.ts storyWordsOfFile; Part 1.4): the saved story in the person's own words, else an older intake's words.
+    story: storyWordsOfFile(changedFile),
     documents,
     filings: filingFactsFromDocuments(documentsOf(intake)),
   };
@@ -195,7 +195,7 @@ export function storedIntakeValues(masterResult: unknown): Record<string, string
   // whole form opened on the analysis copy's older amount, because only an answer given with "Change" counted here).
   const latestOf = (fact: "amount" | "wants" | "urgent", copy: string) => { const held = heldWordsOf(file, fact); return held.held ? held.words : copy; };
   const out: Record<string, string | string[]> = {
-    facts: userStory(intake),
+    facts: storyWordsOfFile(file),
     yourName: partyNames(file.parties.recorded ? file.parties.list : []).you || pick(intake.yourName, extra.yourName, civil.yourName),
     // Through the case file (G1a, 1 Nov): a removal or change wins; an older case's copy only when it holds none.
     otherParty: otherPartyOfMaster(master, file.area, file),

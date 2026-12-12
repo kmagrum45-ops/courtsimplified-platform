@@ -15,7 +15,6 @@ import { caseFactsText, readCaseRecord } from "@/src/lib/case-system/caseRecord"
 import { allDateQuestions } from "@/src/lib/case-system/casePosition";
 import { UUID_PATTERN } from "@/src/lib/case-system/events/caseEventRequest";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
-import { userStory } from "@/src/lib/case-system/userStory";
 
 /**
  * "The law on your question" for the Court Assistant: one question, researched
@@ -120,7 +119,8 @@ export function createAssistantLawPost(overrides: Partial<Dependencies> = {}) {
       const master = (owned.master_result && typeof owned.master_result === "object" ? owned.master_result : {}) as Record<string, unknown>;
       const record = readCaseRecord(master, owned.court_path);
       return {
-        story: userStory(master.intakeData as never),
+        // The case's story from its one owner (caseFile.ts storyOfFile, through the case record; Part 1.4).
+        story: record.story,
         // The saved case's side (the one owner), so the chat is never told two sides in one request.
         side: retrievalSideOf(record.side?.value),
         facts: caseFactsText(record, {

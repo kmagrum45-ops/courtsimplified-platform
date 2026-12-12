@@ -9,7 +9,9 @@
  * card said "Which one it is is not recorded yet".
  */
 import { caseFileOf, type CaseFile } from "../caseFile/caseFile";
+import { areaOfMaster } from "../caseFile/caseFileOfMaster";
 import { offerChoicesOf } from "../caseFile/offerChoice";
+import { readCheckpoint } from "../intakeCheckpoint";
 import { readingOfSections, withStoryStated } from "./storyStated";
 
 type Checkpoint = Parameters<typeof caseFileOf>[0];
@@ -20,4 +22,23 @@ export function flowCaseFileOf(checkpoint: Checkpoint, master: Master, signedIn:
   const sections = ((checkpoint as { sections?: Record<string, unknown> } | null)?.sections ?? {}) as Record<string, unknown>;
   const story = base.storyText ?? "";
   return withStoryStated(base, { story, reading: readingOfSections(sections, story), signedIn, choices: offerChoicesOf(sections) });
+}
+
+/**
+ * THE CASE FILE OF A SAVED CASE, AS EVERY SCREEN SHOWS IT (Part 1.4, round of 10 Dec 2026: "Read the one case record").
+ * flowCaseFileOf over the saved case's own checkpoint (caseFileOfMaster.ts areaOfMaster, readCheckpoint), signed in: a saved
+ * case belongs to a signed-in person (guests have no saved cases). The case page, its layout, the case facts panel and the
+ * Case file page each built this with their own copy of the call; the Case file page joined it with caseFileOfMaster for
+ * one fact only, so its amount and story missed what the Overview showed.
+ *
+ * For SHOWING only. A form box, a deadline and a save read caseFileOfMaster (the person's own record, through
+ * confirmedOnly where they need it): the reading's values here are offers ("from your story, not yet confirmed",
+ * source "story", confirmed false) that confirmedOnly does not take out, so they must never fill a box (check 21).
+ */
+export function shownCaseFileOfMaster(master: unknown, courtPath?: string | null): CaseFile {
+  const area = areaOfMaster(master, courtPath);
+  const stored = master && typeof master === "object" ? (master as Record<string, unknown>).intakeCheckpoint : undefined;
+  const file = flowCaseFileOf(area ? readCheckpoint(stored, area) : null, master as Master, true);
+  file.area ??= area ?? undefined;
+  return file;
 }

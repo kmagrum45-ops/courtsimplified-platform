@@ -37,6 +37,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { sentenceFromRecord, storyFromRecord, userStory } from "../../src/lib/case-system/userStory";
+import { caseFileOf, storyOfFile, storyWordsOfFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { candidatesFromTimeline } from "../../src/lib/case-system/events/caseEventCandidates";
 import { dateInSentence, storyDatesOf } from "../../src/lib/case-system/casePosition";
 import { storySuggestsDanger } from "../../src/lib/case-system/intake/orchestrateIntakeTurn";
@@ -174,11 +175,22 @@ check("the child question quotes it too", storyQuoteFor("child-together", family
 check("no quote when the story says nothing on it", storyQuoteFor("married-to-other-party", "he stopped paying in march.") === null);
 check("no quote for a question with no cue", storyQuoteFor("municipality", familyStory) === null);
 
-// The pages read the user's words through userStory.
+// The pages show the user's words only: through a reader that takes the site's questions out (userStory for an older intake,
+// caseFile.ts storyWordsOfFile for the case file; Part 1.4, 11 Dec 2026), never the story as saved (storyOfFile) or the
+// labelled record (intake.facts) itself. Asserted as a property: either reader passes, the raw story fails.
 const root = path.resolve(__dirname, "../..");
 for (const file of ["app/builder/_components/IntelligenceOverviewPanel.tsx", "app/cases/[id]/case-file/page.tsx"]) {
   const source = readFileSync(path.join(root, file), "utf8");
-  check(`${file} shows the story through userStory`, source.includes("userStory("));
+  check(`${file} shows the story through a reader of the person's words`, /\buserStory\(|\bstoryWordsOfFile\(/.test(source) && !/\bstoryOfFile\(/.test(source) && !/\{\s*intake\??\.facts\s*\}/.test(source));
+}
+{
+  // The case file's reader takes a site question saved inside the story out, as userStory does: the old format, the person's
+  // paragraph, then "<site question> <answer>" below it (personWords.ts removes it only after the first paragraph).
+  const question = QUESTION_BANK.map((entry) => entry.text ?? "").find((text) => text.trim().length > 20) ?? "";
+  const file = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000177", courtPath: "small-claims", revision: "00000000-0000-4000-8000-000000000178", sections: { story: { text: `He kept my deposit.\n\n${question} Yes, in March.` } } } as never);
+  const words = storyWordsOfFile(file);
+  check("storyWordsOfFile keeps the person's words and takes a site question out", Boolean(question) && words.includes("He kept my deposit.") && !words.includes(question), JSON.stringify(words));
+  check("self-test: the story as saved (storyOfFile) still holds that question, so the check above is not hollow", storyOfFile(file).includes(question) && question.length > 20);
 }
 
 // Every date question reads the story, not only the hand-written dozen

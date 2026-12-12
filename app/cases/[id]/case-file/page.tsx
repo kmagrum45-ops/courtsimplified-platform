@@ -25,10 +25,9 @@ import type { TimelineStanding } from "@/src/lib/case-workspace/timeline";
 import { caseDeadlines, caseIfRightDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { togetherHref } from "@/src/lib/case-system/flow/pageAddress";
 import IfRightDeadlineLine from "@/app/_components/IfRightDeadline";
-import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
-import { flowCaseFileOf } from "@/src/lib/case-system/flow/flowCaseFile";
-import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
-import { slotText } from "@/src/lib/case-system/caseFile/caseFile";
+import { shownCaseFileOfMaster } from "@/src/lib/case-system/flow/flowCaseFile";
+import { heldWordsOf } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
+import { slotText, storyWordsOfFile } from "@/src/lib/case-system/caseFile/caseFile";
 import { formatForCourt } from "@/src/lib/case-system/dates";
 import type { DecisionDetails } from "@/src/lib/case-workspace/courtDecision";
 
@@ -37,7 +36,6 @@ import { readCaseDrafts } from "@/src/lib/case-system/drafts/caseDrafts";
 import { findStage, type StagePathway } from "@/src/lib/case-system/stage-map/stageMap";
 import { caseStageWords } from "@/src/lib/case-system/caseStep";
 import { COURT_LABELS, authHeaders, caseTitle, formatDate, useCaseHome } from "../../_components/CaseHomeContext";
-import { userStory } from "@/src/lib/case-system/userStory";
 import { answerWords } from "@/src/lib/case-system/caseFile/unsureAnswer";
 import { storyNotesForPage } from "@/src/lib/case-system/flow/storyNotes";
 
@@ -91,11 +89,17 @@ export default function CaseFileSection() {
   const drafts = readCaseDrafts(master);
   // The amount and the other party, read from the case file (the one reader "What we have so far" uses): shown when
   // recorded, nothing when not (Chrome check of #545 at 7bce410, 1.6c: no amount line here after three changes).
-  // Who the other side is when no name is given ("your client (name not given)") comes from the builder the case page
-  // reads (flowCaseFileOf), so this page says it in the same words (B0 answer 3, 8 Dec 2026).
-  const file = { ...caseFileOfMaster(caseRecord.master_result, courtPath), otherPartyDescribed: flowCaseFileOf(courtPath ? readCheckpoint(master.intakeCheckpoint, courtPath) : null, master, true).otherPartyDescribed };
+  // The one record the case page shows (flowCaseFile.ts shownCaseFileOfMaster; Part 1.4, round of 10 Dec 2026: "Read the one
+  // case record"): what the story states comes with it, so this page and the Overview show the same amount, other side and
+  // story. It joined caseFileOfMaster with the shown file for who the other side is only (B0 answer 3, 8 Dec 2026), so an
+  // amount the reading held showed on the Overview and not here.
+  const file = shownCaseFileOfMaster(caseRecord.master_result, courtPath);
   // The other party from its one owner (#679); the two amounts from theirs (#684).
-  const fileWords = (fact: "amount") => (file[fact].state === "answered" && !file[fact].removed ? slotText(file[fact], formatForCourt) : "");
+  const fileWords = (fact: "amount" | "wants") => (file[fact].state === "answered" && !file[fact].removed ? slotText(file[fact], formatForCourt) : "");
+  // What the person wants: the case file's (their answer, or the story's words with their note); an older intake's goal only
+  // when the file holds nothing (heldWordsOf): a removal or "not sure" never brings the older copy back. Its note is made
+  // where the line is drawn, so the page's story notes quote each sentence once, in order.
+  const wants = heldWordsOf(file, "wants").held ? answerWords(fileWords("wants")) : answerWords(intake.goal);
   const otherParty = otherPartyOf(file);
   const claims = claimsOf(file);
   // This page's story notes: each sentence of the story quoted once, in the order the lines are shown (flow/storyNotes.ts).
@@ -219,13 +223,16 @@ export default function CaseFileSection() {
               {[names.you && `You: ${names.you}`, (names.others.length || otherParty.described) && `${otherParty.label}: ${otherParty.words || otherParty.described}`].filter(Boolean).join(" · ")}
             </p>
           ) : null}
-          {fileWords("amount") ? <p className="mb-2" data-testid="case-file-amount" data-fact="amount" data-claim="own">Amount: {fileWords("amount")}{file.amount.storyPending ? ` ${notes.pending(file.amount.storyPending, fileWords("amount"))}` : ""}</p> : null}
+          {fileWords("amount") ? <p className="mb-2" data-testid="case-file-amount" data-fact="amount" data-claim="own">Amount: {fileWords("amount")}{file.amount.storyPending ? ` ${notes.pending(file.amount.storyPending, fileWords("amount"))}` : file.amount.source?.kind === "story" && !file.amount.confirmed ? ` ${notes.offered(file.amount.source.quote, fileWords("amount"))}` : ""}</p> : null}
           {claims.against ? <p className="mb-2" data-testid="case-file-amount-against" data-fact="amount" data-claim="against">{AMOUNT_AGAINST_LABEL}: {claims.against.value}{file.storyPendingAnswers?.claimAgainst ? ` ${notes.pending(file.storyPendingAnswers.claimAgainst, claims.against.value)}` : claims.against.confirmed ? "" : ` ${notes.offered(claims.against.quote, claims.against.value)}`}</p> : null}
-          <p className="whitespace-pre-line">{userStory(intake) || "Not recorded."}</p>
+          {/* The story from the case file's one owner (caseFile.ts storyWordsOfFile: the saved story in the person's words, else an older intake's),
+              never the older intake field alone: it said "Not recorded." while the story was saved (Part 1.4). */}
+          <p className="whitespace-pre-line" data-testid="case-file-story">{storyWordsOfFile(file).trim() || "Not recorded."}</p>
           {/* "I do not know yet" is never shown as what the person wants (unsureAnswer.ts answerWords). */}
-          {answerWords(intake.goal) ? (
-            <p className="mt-3 whitespace-pre-line">
-              <strong>What you want:</strong> {answerWords(intake.goal)}
+          {wants ? (
+            <p className="mt-3 whitespace-pre-line" data-testid="case-file-wants" data-fact="wants">
+              <strong>What you want:</strong> {wants}
+              {fileWords("wants") && file.wants.storyPending ? ` ${notes.pending(file.wants.storyPending, wants)}` : fileWords("wants") && file.wants.source?.kind === "story" && !file.wants.confirmed ? ` ${notes.offered(file.wants.source.quote, wants)}` : ""}
             </p>
           ) : null}
         </FileSection>

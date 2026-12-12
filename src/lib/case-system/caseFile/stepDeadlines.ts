@@ -14,9 +14,9 @@ import { computedDeadlinesFor, countFromDate, type ComputedDeadline } from "../.
 import { keptForNotices, limitPassedState } from "../../content-library/nextStepPractical";
 import { userWordsOf } from "../../content-library/forms/formsInText";
 import { readCaseRecord } from "../caseRecord";
-import { caseFileOf, outrightStoryDay, storyPendingFacts, withCaseFileDates, withOutrightStoryDays, type CaseFile } from "./caseFile";
+import { outrightStoryDay, storyPendingFacts, withCaseFileDates, withOutrightStoryDays, type CaseFile } from "./caseFile";
 import { dayOfSlot } from "./factStatus";
-import { readCheckpoint } from "../intakeCheckpoint";
+import { caseFileOfMaster } from "./caseFileOfMaster";
 import { fullDayIn, readCasePosition } from "../casePosition";
 import { stageLineWords } from "../stage-map/timeRanOut";
 import { isRealIsoDate, todayInOntario } from "../dates";
@@ -105,7 +105,7 @@ export function caseDateAnswers(master: unknown, courtPath: string | null): Reco
   const record = (master && typeof master === "object" ? master : {}) as Record<string, unknown>;
   const court = courtPath === "small-claims" || courtPath === "civil" || courtPath === "family" ? courtPath : null;
   const position = readCasePosition(record, court);
-  const file = caseFileOf(court ? readCheckpoint(record.intakeCheckpoint, court) : null, record);
+  const file = caseFileOfMaster(record, court);
   return fileDateAnswers(file, position.dateAnswers);
 }
 
@@ -177,7 +177,7 @@ export function ifRightDeadline(stepId: string | null | undefined, file: CaseFil
 export function caseIfRightDeadline(master: unknown, courtPath: string | null, stepId: string | null | undefined, today: string = todayInOntario()): IfRightDeadline | null {
   const record = (master && typeof master === "object" ? master : {}) as Record<string, unknown>;
   const court = courtPath === "small-claims" || courtPath === "civil" || courtPath === "family" ? courtPath : null;
-  const file = caseFileOf(court ? readCheckpoint(record.intakeCheckpoint, court) : null, record);
+  const file = caseFileOfMaster(record, court);
   return ifRightDeadline(stepId, file, readCasePosition(record, court).dateAnswers, today, caseNoticeWords(master, courtPath));
 }
 
