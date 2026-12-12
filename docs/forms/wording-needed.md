@@ -823,3 +823,90 @@ No new words. Every blank box reuses an existing reason from `FORM_BOX_WHY` (`cl
 `courtOfficeNotHeld`, `fillByHand`, `fillByHandIfItApplies`, `writtenOnTheDay`, `signedByHand`, `forTheCourtOffice`),
 and 20I's name box for a company reuses "Not used for a company." (the words Form 11B's debtor boxes already show,
 `enforcementBoxes.ts`).
+
+## 18. Family Forms 8A, 10A and 12: the library's descriptions (added 11 Dec 2026)
+
+**Status: DRAFT, waiting for the site owner's approval.** Nothing below is in the library yet. Each draft gives a summary
+(one sentence, at most 50 words) and details (at most 150 words), counted the same way as section 15. The quotes come
+from rules 6, 10, 12, 36 and 38, in `docs/sources/corpus/family-law-rules.txt`, and from each form's own printed words
+(the PDFs saved under `docs/sources/forms/`). No costs consequences: r. 12 (3), the printed note on Form 12, and Form
+10A's "dismissed with costs" are left out, under the owner's rule of 11 Dec.
+
+### Family 8A, Application (Divorce): incomplete (simple or joint, who serves it, what the court needs before a divorce)
+
+- **Current:** "An application form a person files to start a divorce case."
+- **Summary (draft, 35 words):** "An application to start a divorce case: a simple application in which one spouse
+  asks only for a divorce, naming the other spouse as respondent, or a joint application by both spouses with no
+  respondent."
+- **Details (draft, 120 words):** "An application to start a divorce case: a simple application in which one spouse
+  asks only for a divorce, naming the other spouse as respondent, or a joint application by both spouses with no
+  respondent. In a joint application, the divorce and any other order asked for are made only with the consent of both
+  spouses. Unless an exception applies, special service of the application is carried out by someone other than the
+  party who has to serve it. The court does not grant a divorce until a marriage certificate (or an explanation in the
+  application of why one is impractical to obtain) and a report on earlier divorce cases from the Central Registry of
+  Divorce Proceedings have been filed."
+- **Sources:**
+  - r. 8 (1): "To start a case, a person shall file an application (Form 8, 8A, 8B, …)."
+  - r. 36 (1): "Either spouse may start a divorce case by, (a) filing an application naming the other spouse as a
+    respondent; or (b) filing a joint application with no respondent."
+  - r. 36 (2): "In a joint application, the divorce and any other order sought shall be made only with the consent of
+    both spouses."
+  - r. 6 (4.1) 1: "Subject to subrule (4.2), special service of the following documents shall be carried out by a person
+    other than the party required to serve the document: 1. An application (Form 8, 8A, …)". r. 6 (4.2): it does not
+    apply if the party serving or the person served is one referred to in clause 8 (6) (c), "or (b) the court orders
+    otherwise."
+  - r. 36 (4): "The court shall not grant a divorce until the following have been filed: 1. A marriage certificate or
+    marriage registration certificate, unless the application states that it is impractical to obtain a certificate
+    and explains why. 2. A report on earlier divorce cases started by either spouse, issued under the Central Registry
+    of Divorce Proceedings Regulations (Canada)."
+  - Form 8A (FLR 8A, April 1, 2024, `docs/sources/forms/flr-8a-apr24-en-fil.pdf`), its printed words: "Application
+    (Divorce)", "Simple (divorce only)", "Joint", and "USE THIS FRAME ONLY IF THE APPLICANT'S ONLY CLAIM IN THIS CASE
+    IS FOR DIVORCE."
+
+### Family 10A, Reply: incomplete (what it says)
+
+- **Current:** "A reply a party may serve and file to respond to a claim made in an answer. The rules say this may be
+  done within 10 days after being served with an answer."
+- **Summary (draft, 26 words):** "A reply a party may serve and file, within 10 days after being served with an answer,
+  in response to a claim made in the answer."
+- **Details (draft, 82 words):** "A reply a party may serve and file, within 10 days after being served with an answer,
+  in response to a claim made in the answer. In it, the party filing the reply names the claims in the answer they
+  agree with and those they do not agree with, by the numbers beside the boxes in the answer form, and sets out in
+  numbered paragraphs the important facts supporting their position. It is filed by the applicant or by an added
+  respondent."
+- **Sources:**
+  - r. 10 (6): "A party may, within 10 days after being served with an answer, serve and file a reply (Form 10A) in
+    response to a claim made in the answer."
+  - Form 10A (FLR-10A-E (2005/09), `docs/sources/forms/flr-10a-e.pdf`), its printed words: "Form 10A: Reply By
+    applicant / added respondent"; "2. I agree with the following claim(s) made by the respondent in his/her answer:
+    (Refer to the numbers alongside the boxes on page 3 of the answer form.)"; "3. I do not agree with the following
+    claim(s) made by the respondent"; "5. The important facts supporting my position in paragraph 3 are as follows:
+    (In numbered paragraphs, set out the reasons for your position. …)".
+
+### Family 12, Notice of Withdrawal: incomplete (who it is served on, special and child parties)
+
+- **Current:** "Used by a party who does not want to continue with all or part of a case to withdraw all or part of an
+  application, answer or reply. It is also used to withdraw an appeal."
+- **Summary (draft, 34 words):** "Served on every other party and filed by a party who does not want to continue with
+  all or part of a case, to withdraw all or part of the application, answer or reply."
+- **Details (draft, 90 words):** "Served on every other party and filed by a party who does not want to continue with
+  all or part of a case, to withdraw all or part of the application, answer or reply. An appellant also uses it to
+  withdraw an appeal. The application, answer or reply of a special party or a child party may be withdrawn only with
+  the court's permission, and the motion for permission is also served on the Public Guardian and Trustee, for a
+  special party, or the Children's Lawyer, for a child party."
+- **Sources:**
+  - r. 12 (1): "A party who does not want to continue with all or part of a case may withdraw all or part of the
+    application, answer or reply by serving a notice of withdrawal (Form 12) on every other party and filing it."
+  - r. 38 (31): "The appellant may withdraw an appeal by serving a notice of withdrawal (Form 12) on every other party
+    and filing it."
+  - r. 12 (2): "The application, answer or reply of a special party or a child party may be withdrawn (whether in whole
+    or in part) only with the court's permission, and the notice of motion for permission shall be served on every
+    other party and on, (a) the Public Guardian and Trustee, in the case of a special party; or (b) the Children's
+    Lawyer, in the case of a child party."
+
+### The reasons beside the blank boxes of Family 8A, 10A and 12
+
+No new words. Every blank box reuses an existing reason from `FORM_BOX_WHY` (`fillByHand`, `fillByHandIfItApplies`,
+`childrenByHand`, `divorceGroundsByHand`, `ordersYouAskFor`, `ordersInYourWords`, `claimFactsInYourWords`,
+`positionByHand`, `positionFactsInYourWords`, `completedWhenIssued`), or the reasons the Family helpers already give for
+Forms 8, 10 and 13.

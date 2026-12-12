@@ -99,7 +99,7 @@ const T1_SECTIONS = {
  *   them yet, and the Family maps leave those boxes for the person to fill in by hand (each map's own reason). Only
  *   "married" (yes or no) is held, which Form 8's "Married on" tick reads.
  */
-const CASES: Record<StoryId | "T1-two-defendants", Checkpoint> = {
+const CASES: Record<StoryId | "T1-two-defendants" | "m14-applicant", Checkpoint> = {
   T1: checkpoint({ ...T1_SECTIONS, caseFile: { parties: parties(T1_PARTIES) } }),
   "T1-two-defendants": checkpoint({ ...T1_SECTIONS, caseFile: { parties: parties([
     ...T1_PARTIES,
@@ -137,6 +137,17 @@ const CASES: Record<StoryId | "T1-two-defendants", Checkpoint> = {
     caseFile: { parties: parties([
       { id: "you", you: true, side: "yours", kind: "person", details: { firstName: "TEST Robert", lastName: "Lindqvist" }, unsure: [] },
       { id: "o1", side: "other", kind: "person", details: { firstName: "TEST Sarah", lastName: "Lindqvist" }, unsure: [] },
+    ]) },
+  }, "family"),
+  // m14 from the other side (Lane B, 11 Dec 2026, for Form 8A, which no story reaches): the person using the site is TEST
+  // Sarah Lindqvist, who starts the case with an Application for divorce, as m14's story says she did. The same TEST names
+  // and "married" as m14; nothing else.
+  "m14-applicant": checkpoint({
+    situation: { record: { where: "starting", filed: "nothing", court: "family" } },
+    family: { married: "yes" },
+    caseFile: { parties: parties([
+      { id: "you", you: true, side: "yours", kind: "person", details: { firstName: "TEST Sarah", lastName: "Lindqvist" }, unsure: [] },
+      { id: "o1", side: "other", kind: "person", details: { firstName: "TEST Robert", lastName: "Lindqvist" }, unsure: [] },
     ]) },
   }, "family"),
 };
@@ -181,6 +192,10 @@ export const SAMPLES: { form: string; story: StoryId; caseId?: keyof typeof CASE
   { form: "family/13", story: "w6", why: "The site owner's choice of story (11 Dec 2026). w6's story asks for child support. family:applicant:application-filed-not-served cites r. 13 (1), which names the financial statement (Form 13 or 13.1)." },
   { form: "family/10", story: "m14", why: "m14 was served with an application for divorce (tests/browser/storyPackMore.ts m14-served-divorce). family:respondent:served-time-to-answer-running cites r. 10 (1), which names Form 10." },
   { form: "family/13.1", story: "m14", why: "The site owner's choice of story (11 Dec 2026). m14's story: the applicant asks for spousal support and to sell the house. family:respondent:served-time-to-answer-running cites r. 13 (1), which names the financial statement (Form 13 or 13.1)." },
+  // Family Forms 8A, 10A and 12 (Lane B, 11 Dec 2026).
+  { form: "family/8A", story: "m14", caseId: "m14-applicant", why: "No test story starts a divorce. Closest: m14 from the other side, TEST Sarah Lindqvist, who starts the case with an application for divorce, as m14's story says she did (m14-served-divorce). family:before-filing:deciding-where-to-start lists Form 8A." },
+  { form: "family/10A", story: "w6", why: "Closest: w6, the person starting, once the respondent's answer is received. family:applicant:answer-received lists Form 10A (r. 10 (6))." },
+  { form: "family/12", story: "m14", why: "Closest: m14, the person served, if they withdraw their answer or part of it. family:both:withdrawing-a-claim lists Form 12 (r. 12 (1))." },
 ];
 
 /** Each page of a PDF as a PNG (pdf.js draws the boxes' saved appearances, as a viewer shows the filled form). */

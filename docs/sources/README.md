@@ -1175,6 +1175,13 @@ form PDFs"). test:form-maps checks each file's sha256 and that every box in it h
 | `forms/flr-10-jun25-en-fil.pdf` | Family Law Rules Form 10, Answer (FLR 10, June 13, 2025) | https://ontariocourtforms.on.ca/static/media/uploads/courtforms/family/10/flr-10-jun25-en-fil.pdf | 2026-11-15 | a1dc3693c8357adea943916a36617f9b1094fd8d662c61c373fc14f6d5c15cd9 |
 | `forms/flr-13-may21-en-fil.pdf` | Family Law Rules Form 13, Financial Statement (Support Claims) (FLR 13, May 1, 2021). Not encrypted, unlike the others | https://ontariocourtforms.on.ca/static/media/uploads/courtforms/family/13/flr-13-may21-en-fil.pdf | 2026-11-15 | 08f2e7e1bb112556f0c9d3f1959097eba0122e2c0e5724e50cef961981ab294d |
 | `forms/flr-13-1-may21-en-fil.pdf` | Family Law Rules Form 13.1, Financial Statement (Property and Support Claims) (FLR 13.1, May 1, 2021) | https://ontariocourtforms.on.ca/static/media/uploads/courtforms/family/13_1/flr-13-1-may21-en-fil.pdf | 2026-11-15 | 26c3dc34267f93a107ffdec0a9c31693e998f54bf81778756fe9f33cf2c00e53 |
+| `forms/flr-8a-apr24-en-fil.pdf` | Family Law Rules Form 8A, Application (Divorce) (FLR 8A, April 1, 2024; the form page gives it as effective July 15, 2024) | https://ontariocourtforms.on.ca/static/media/uploads/courtforms/family/08a/flr-8a-apr24-en-fil.pdf | 2026-12-11 | 76b3b39ee43248db3deedb2fb1686ef0de66ddf8b7511745aa592e57c75a67c3 |
+| `forms/flr-10a-e.pdf` | Family Law Rules Form 10A, Reply (FLR-10A-E (2005/09), Sept. 1, 2005). An XFA-style form: its boxes are named `form1[0].page1[0].body[0]…` | https://ontariocourtforms.on.ca/static/media/uploads/courtforms/family/10a/flr-10a-e.pdf | 2026-12-11 | 4787d1e6d52ee2ae2671f84ab438dcdb571043f4175ee7abc458cb613ba32c7b |
+| `forms/flr-12-sept105-en-fil.pdf` | Family Law Rules Form 12, Notice of Withdrawal (FLR 12, Sept. 1, 2005) | https://ontariocourtforms.on.ca/static/media/uploads/courtforms/family/12/flr-12-sept105-en-fil.pdf | 2026-12-11 | 2b8a198486ef8110b72f3eff2621b2bd95e0fe1b7ed9f95a22902e70b10609a7 |
+
+**Form 14's page is not at its address (2026-12-11).** https://ontariocourtforms.on.ca/en/family-law-rules-forms/14/
+serves Form 1.4's page, not Form 14's, so Form 14's current version could not be confirmed there and it was not
+saved. Look for Form 14 from the Family forms list page instead of typing the address.
 
 ## Sources for the forms' wording list (2026-11-15)
 

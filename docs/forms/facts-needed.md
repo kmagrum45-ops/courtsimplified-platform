@@ -424,6 +424,40 @@ company's. Form 20M is an affidavit: only its heading is filled.
 sums); everything on 20I but the debtor's name (their employers, income, expenses, debts and assets: from their own
 records, never asked or stored); 20H's hearing and the clerk's date and signature (the court office's).
 
+## (l) Family Forms 8A, 10A and 12 (mapped 11 Dec 2026)
+
+The maps (`src/lib/case-system/forms/maps/familyForm8A.ts`, `familyForm10A.ts`, `familyForm12.ts`, with the party and
+lawyer boxes of 10A and 12 in `familyPartyBlock.ts`) fill each side's name; each side's address, phone and email where
+the form has its own box for them (8A); the person's own name in "My name is" (10A) and "Full legal name" (12); where
+each spouse lives (8A, "Resident in (municipality & province)"); and 8A's "Married" tick from `married`. Form 12's party
+boxes hold the name and the address together in one box, so the box is filled only when both are held, never a name
+alone. Form 10A puts the name on one line and the address on the next. Nothing is filled when the side is not known.
+The facts already listed are reused: `courtFileNumber` and `courtOffice` (top), the addresses (`parties`), and
+`relationship.*`, `party.familyDetails`, `children[]` and `family.claims` from (d).
+
+| Fact | Type | Forms | Question (the form's own words) | Where | Not sure? |
+|---|---|---|---|---|---|
+| `divorce.kind` | a choice: simple (divorce only), or joint | 8A "Simple (divorce only)", "Joint", "THIS CASE IS A JOINT APPLICATION FOR DIVORCE", and which page's claims and signature frames apply | "Are you applying on your own and asking only for a divorce, or are you and your spouse applying together?" | The Family step, the person starting a divorce | No |
+| `party.ontarioResidentOneYear` | yes/no, for each spouse | 8A "Habitually resident in the province of Ontario for at least one year immediately before this application was filed - Yes / No" | "Has each of you lived in Ontario for at least one year right before the application is filed?" | Parties step, Family divorce only | Yes |
+| `childrensLawyer` | the Children's Lawyer's agent: name and address for service, and the name of the person represented | 10A "Name & address of Children's Lawyer's agent for service … and name of person represented" | "Is a lawyer from the Office of the Children's Lawyer in this case? If so, their name and address, and whom they represent." | The Family step, once a case is going | Yes (blank: by hand if it applies) |
+| `reply.claimsAgreed`, `reply.claimsDisputed` | lists of the claim numbers in the answer | 10A "2. I agree with the following claim(s) …", "3. I do not agree with the following claim(s) …", "4. … dismissed …" | "Which of the claims in the answer do you agree with, and which not? Use the numbers beside the boxes on page 3 of the answer." | The reply step | Yes (blank: the person's choice, by hand) |
+| `withdrawal.document`, `withdrawal.date` | a choice (the application, the answer, a notice of default hearing, a notice of motion, or something else, named); its date | 12 "I withdraw this application / answer / notice of default hearing / notice of motion dated (date)", "(Other; specify.)" | "What are you withdrawing, and what is its date?" | The withdrawal step | No |
+| `withdrawal.against`, `withdrawal.extent` | names of parties; completely, or only part (in the person's words) | 12 "against (names of parties against whom there is to be a withdrawal)", "completely", "regarding (State limited nature of withdrawal.)" | "Against whom is it withdrawn, and is it withdrawn completely or only in part? If in part, which part?" | The withdrawal step | No |
+
+**Never filled by the site:** 8A's divorce grounds (separation, adultery, cruelty: the person's own statement, by hand
+if they claim a divorce); its details of other orders and the facts for each claim (in the person's own words); the
+I/We choice of the certificate (`Dropdown41`, `Dropdown42`); 10A's position facts (paragraph 5, in the person's own
+words); signatures and dates; the lawyer's boxes; the court office's boxes (the court file number and issue date when
+starting).
+
+**Found while mapping:**
+
+- Form 10A is an XFA-style form whose boxes are named `form1[0].page1[0].body[0]…`, not by printed label. Its "Reply
+  By applicant / added respondent" choice is one radio group (`courtDetails[0].application[0]`), and the filler refuses
+  radio buttons (`officialPdf.ts`), so it stays blank, "Fill in by hand", even though the side is known. Three of its
+  boxes are the PDF's own save, print and clear buttons.
+- Form 8A ticks "Married" from `married` even when the side is not known: the tick says the same thing whoever files.
+
 ## Form 20D: one-line boxes flagged multi-line are refused at 8pt (found 11 Dec 2026)
 
 Not a fact to collect: a defect found while mapping Form 20D, for the owner of `src/lib/case-system/forms/textFit.ts`.

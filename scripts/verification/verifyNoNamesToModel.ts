@@ -216,12 +216,20 @@ function smallClaimsInput(story: string): SmallClaimsIntelligenceInput {
   check("Form: the other party marked \"not sure\" with no name held is left blank", noName.otherPartyName === "", JSON.stringify(noName.otherPartyName));
   check("Form: a name field on the form takes it", pickValueForField("Applicant full name", { ...values, side: "bringing" }).value === USER || pickValueForField("Name of applicant", { ...values, side: "bringing" }).value === USER, JSON.stringify(pickValueForField("Applicant full name", { ...values, side: "bringing" })));
   check("Form and draft, with the AI for the same case: the names went nowhere near the model", ![USER, OTHER].some((name) => hasName(allSent, name)));
-  // The official Family forms (forms/maps: Forms 8, 10, 13, 13.1) are filled on the server from the same saved case: both
-  // names are in each (the negative control: the names are there to be found), and the checks above show none was sent.
+  // The official Family forms (forms/maps) are filled on the server from the same saved case: the names are in them (the
+  // negative control: the names are there to be found), and the checks above show none was sent. The person's name is in
+  // each. The other party's name is in each too, unless the form's box asks for the name and the address for service
+  // together (Forms 10A and 12, familyPartyBlock.ts) and this case holds no address for them: then the box is left for
+  // the address, never filled with a name alone. At least one form holds both names, so the control cannot pass empty.
+  let bothNamesSomewhere = false;
   for (const map of FORM_MAPS.filter((item) => item.court === "family")) {
-    const text = JSON.stringify(Object.values(pdfValues(fillForm(map, formContextOf(cp, master)))));
-    check(`Official form ${map.id}: both names fill it, on the server, from the saved case`, text.includes(USER) && text.includes(OTHER), text.slice(0, 200));
+    const results = fillForm(map, formContextOf(cp, master));
+    const text = JSON.stringify(Object.values(pdfValues(results)));
+    const otherHeldForAddress = results.some((result) => result.state === "missing" && result.what.includes("address for service"));
+    bothNamesSomewhere ||= text.includes(USER) && text.includes(OTHER);
+    check(`Official form ${map.id}: the names fill it, on the server, from the saved case (the other party's waits only for an address its box needs)`, text.includes(USER) && (text.includes(OTHER) || otherHeldForAddress), text.slice(0, 200));
   }
+  check("Official Family forms: at least one holds both names (the control is not empty)", bothNamesSomewhere);
 
   // Every API route that can reach the AI client sets its case's names: it is behind the
   // confirmed-guidance gate or withRequestNames. A new AI route without either fails here.

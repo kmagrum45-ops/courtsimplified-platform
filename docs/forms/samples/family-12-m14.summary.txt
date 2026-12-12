@@ -1,0 +1,16 @@
+family/12 filled from story m14. Closest: m14, the person served, if they withdraw their answer or part of it. family:both:withdrawing-a-claim lists Form 12 (r. 12 (1)).
+
+Boxes: 24; filled 1; blank or missing 23.
+
+Filled:
+- "Full legal name": "TEST Robert Lindqvist"
+
+Blank, by reason:
+- The court file number is not held in the case record yet: copy it from the application. (1): "Court File Number"
+- The court office is not held in the case record yet: copy it from the application. (2): "Name of court", "Court office address"
+- Missing: the applicant's full legal name and address for service (added at: parties) (1): "Applicant(s) - Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)"
+- Not given: the applicant's lawyer (1): "Applicant(s) lawyer - Full legal name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)"
+- Missing: the respondent's full legal name and address for service (added at: parties) (1): "Respondent(s) - Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)"
+- Not given: the respondent's lawyer (1): "Respondent(s) lawyer - Full legal name & address — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)"
+- Fill in by hand. (14): "application", "Date of application", "answer", "Date of answer", "notice of default hearing", "Date of notice of default hearing", "notice of motion", "Date of notice of motion", "Other", "Specify", "Names of parties against whom there is to be a withdrawal", "completely", "regarding", "State limited nature of withdrawal"
+- Signed and dated by hand. (2): "Signature of party making withdrawal or of partys lawyer", "Date of signature"
