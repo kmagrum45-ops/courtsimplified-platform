@@ -22,6 +22,7 @@ import { amountNumber } from "../format/dollarFigures";
 import { formatAmount } from "../format/recordedAmount";
 import { addDays } from "../deadlines/holidays";
 import { findDates, isRealIsoDate } from "../dates";
+import { SERVED_WORDS } from "../servedWords";
 import { courtCityIn, writesCity } from "./courtCity";
 import type { CaseFact } from "./factsOfQuestion";
 import { sentences } from "../sentences";
@@ -35,7 +36,7 @@ export const READ_FACTS = {
   // Story 26 (the person sued AND sued back): the person's own claim, never the claim against them, when they bring one
   // (the code that replaced the reading's amount with a regex figure is gone, 9 Dec 2026).
   amount: { type: "amount", means: "the amount of money the person claims from the other side; for a person who is only being sued, the amount claimed against them. When the person brings a claim and is also sued back, their own claim" },
-  whenHappened: { type: "date", means: "when the events the claim is about happened" },
+  whenHappened: { type: "date", means: "when the events the claim is about happened (the work, the sale, the damage, the money not paid), never the day the person was served with court papers or a court date" },
   // B0 (site owner's live test, 8 Dec 2026, story b0): "they refuse to pay me the 4000 they owe me" is the outcome the person
   // suing asks for, and the reading returned no "wants" for it (one reading, 8 Dec: five facts kept, none dropped, no
   // "wants"), so page 1 asked the outcome question (sc-remedy-sought) blank. Never for the person being sued: money
@@ -80,7 +81,7 @@ export const READ_FACTS = {
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
-export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "the quote does not show the answer" | "not a combined kind's part" | "the quote does not name the part" | "fact already read" };
+export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "the quote does not show the answer" | "not a combined kind's part" | "the quote does not name the part" | "the day served is its own fact" | "fact already read" };
 
 /** Page 1's question for the newspaper or broadcast fact (its one id: missingFacts.ts FLOW_QUESTIONS, questionBank.ts). */
 export const NEWSPAPER_QUESTION = "sc-defamation-newspaper-or-broadcast";
@@ -421,6 +422,9 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     // The part of a combined kind: a combined kind read from the story, with its own part numbers, and a quote that names
     // each part it chose (kindPart.ts quoteNamesParts; site owner, 11 Dec 2026, answer 2), else the library name is shown.
     if (id === "kindPart") { const read = kindPartOf(words); if (!read) { rejected.push({ fact: id, why: "not a combined kind's part" }); continue; } if (!quoteNamesParts(read, said)) { rejected.push({ fact: id, why: "the quote does not name the part" }); continue; } }
+    // When it happened is the events the claim is about, never the day the person was served, its own fact (the one
+    // served-words rule, servedWords.ts; round of 10 Dec 2026, Part 1.5: T2's "When it happened" was the day served).
+    if (id === "whenHappened" && SERVED_WORDS.test(said)) { rejected.push({ fact: id, why: "the day served is its own fact" }); continue; }
     if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     kept.push({ fact: id as ReadFact, value: words, quote: said });
   }

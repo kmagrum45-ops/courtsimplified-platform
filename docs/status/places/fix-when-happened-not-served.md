@@ -1,0 +1,77 @@
+# Places: "When it happened" is the event the claim is about, never the day served (round of 10 Dec 2026, Part 1.5)
+
+## The fact
+
+"When it happened" (slot `whenHappened`) is when the events the claim is about happened. For T2, a person being sued, it
+is the patio: "the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September" (July 2026).
+Main's T2 run (48957236888, Case page) showed "When it happened: November 13, 2026 (from your story, not yet confirmed: “I
+was handed a plaintiff's claim in person on November 13 2026.”)": the day served, which has its own line ("Day you got the
+papers").
+
+Cause: the AI reading's `whenHappened` quoted the service sentence, and its check (`checkedStated`) has no rule against
+it; the one served-words rule (`servedWords.ts SERVED_WORDS`) does not know "handed a plaintiff's claim".
+
+The patio's month is written "in July" with no year. No year is guessed (a reviewer showed a "month in any year the story
+writes" rule keeping "July 2027", the conference's year): the reading's month is kept only when the story writes that
+month with its year, as before, so T2's When it happened is asked, not shown as the day served. Showing "July 2026" from
+this story needs the year worked out from the story's other dates: a question for the owner (the report).
+
+## Every place
+
+### Stored
+
+- The slot `whenHappened` (`src/lib/case-system/caseFile/caseFile.ts`), held from the story with `storyPending` (shown
+  "from your story, not yet confirmed") by `src/lib/case-system/flow/storyStated.ts:221` `withStoryStated`.
+- The checked reading: `record.readStated.whenHappened`, kept by `checkedStated`.
+
+### Worked out (the readers that give "When it happened" from the story)
+
+- `src/lib/case-system/caseFile/readingStated.ts:38` `READ_FACTS.whenHappened.means`: what the reading is asked for.
+- `src/lib/case-system/caseFile/readingStated.ts:398` `checkedStated` (the check on each reading entry; `:424` the
+  last check); `:339` `valueInQuote` (the month check) is unchanged.
+- `src/lib/case-system/flow/storyStated.ts:70` `storyReadOf`: the reading first, the pattern reader second.
+- `src/lib/case-system/caseFile/storyReader.ts:63` `whenItHappened` (pattern reader): already skips a served sentence
+  through `servedDateAt`.
+- `src/lib/case-system/intake/storyAnswerProposals.ts:173`: already skips a served quote through `SERVED_WORDS`.
+- THE RULE: `src/lib/case-system/servedWords.ts:8` `SERVED_WORDS` / `:11` `servedDateAt`: a sentence saying the person was
+  served. Widened to being handed, given or getting the papers ("I was handed a plaintiff's claim", "handed me papers",
+  "I was given the claim", "I received the plaintiff's claim"), a phone's curly apostrophe included; never "I handed the
+  papers to the clerk". Read now by `checkedStated` as well, so the three readers of "When it happened" refuse the same
+  sentences.
+
+### Found and not fixed here
+
+- The pattern reader's fallback (`storyReader.ts:63`) can still give a court step's day as When it happened when the story
+  writes it with its year ("I filed my defence on December 2, 2026." gives 2026-12-02; review of this PR). T2 as written
+  gives nothing ("December 2" has no year). A shared "court step sentence" rule for both readers belongs with Part 2's dates
+  by moment, where each court step's day is read into its own fact.
+
+### Shown
+
+Every place reads the slot, so each is fixed at the owner:
+- `app/cases/_components/CaseFilePanel.tsx:51` "When it happened" (the Case page and the Case file tab).
+- Page 1 "Here is what we understood" and page 2 "Your case, together" (the slot through `storyReadOf`).
+- `src/lib/case-system/drafts/recordDrafts.ts:80` the drafts' "When it happened".
+- The AI's case facts (`caseFactsText` reads the case file's facts).
+
+### Duplicate readers of "a sentence says the person was served", found and NOT merged here
+
+Each reads the same fact with its own words; merging them changes how the served DAY is read (Part 2's dates by moment),
+so they go to the cleanup audit table, not into this PR:
+- `app/builder/_components/storyAnswers.ts:632` `SERVED_WORDS` (the served-date reader `servedDateFromStory`; the person
+  must be the one served).
+- `src/lib/case-system/casePosition.ts:442` `STORY_CUES["sc-date-claim-served"]`.
+- `src/lib/case-system/events/stepEvent.ts:79` (the served step offered on the Timeline).
+
+## Owner
+
+`servedWords.ts SERVED_WORDS` (the served sentence) and `readingStated.ts checkedStated` (the reading's check).
+
+## How searched
+
+- `grep -rn "whenHappened" app src`: 24 files; the readers from the story are readingStated, storyStated, storyReader,
+  storyAnswerProposals, statedProposals (proposals from `storyReadOf`), the rest read the slot.
+- `grep -rn "SERVED_WORDS\|servedDateAt" src app`: servedWords.ts's two readers, and a second `SERVED_WORDS` in
+  storyAnswers.ts.
+- `grep -rn "handed" src`: casePosition.ts:442, stepEvent.ts:79, serviceEffectiveDate.ts:525 (how served, another fact).
+- The words on screen: "When it happened" in CaseFilePanel.tsx and recordDrafts.ts.

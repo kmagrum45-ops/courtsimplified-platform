@@ -39,6 +39,7 @@
  * Run: npm run test:reading-stated
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
+import { servedDateAt } from "../../src/lib/case-system/servedWords";
 import { checkedStated, HELD_SENTENCE_WORDS, heldValueOf, kindShownBy, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue } from "../../src/lib/case-system/caseFile/readingStated";
 import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
@@ -106,6 +107,17 @@ check("3. words in the reading's own understanding are kept when their quote is 
 check("3. an amount the story's figures do not give is rejected (an invented figure)", why(STORY, { fact: "amount", value: "$9,999", quote: "my neighbour borrowed $4,000 from me" }) === "value not in the quote");
 check("3. words whose quote is not in the story are rejected", why(STORY, { fact: "evidence", value: "the messages", quote: "I emailed him twice and I have the messages." }) === "quote not in the story");
 check("3. words the quote holds are kept", why(STORY, { fact: "evidence", value: "the messages", quote: "I texted him twice and I have the messages." }) === "kept");
+// When it happened is the events the claim is about, never the day served (round of 10 Dec 2026, Part 1.5): T2's run held
+// "I was handed a plaintiff's claim in person on November 13 2026." as When it happened. The patio's month is written "in
+// July" with no year: no year is guessed (the reading's "July 2026" or "July 2027" is not kept; the day is asked).
+const T2_STORY = "I run a small landscaping business, Ruiz Landscaping, it's just me. I was handed a plaintiff's claim in person on November 13 2026. Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September. I filed my defence on December 2. Now I got a notice of settlement conference for February 9 2027 at 1:30.";
+const PATIO = "the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September";
+check("1.5 T2: a When it happened that quotes the sentence about being served is rejected", why(T2_STORY, { fact: "whenHappened", value: "2026-11-13", quote: "I was handed a plaintiff's claim in person on November 13 2026." }) === "the day served is its own fact");
+check("1.5 T2: the same with a phone's curly apostrophe", why(T2_STORY.replace("plaintiff's", "plaintiff’s"), { fact: "whenHappened", value: "2026-11-13", quote: "I was handed a plaintiff’s claim in person on November 13 2026." }) === "the day served is its own fact");
+check("1.5 T2: a month written without its year is never given one (no year guessed, 2026 or 2027)", ["July 2026", "July 2027"].every((value) => why(T2_STORY, { fact: "whenHappened", value, quote: PATIO }) !== "kept"));
+const servedAt = (text: string) => servedDateAt(text, text.indexOf("2026"));
+check("1.5 the served-words rule reads being handed, given or getting the papers", ["I was handed a plaintiff's claim in person on November 13 2026.", "I was handed court papers on May 5, 2026.", "A sheriff handed me papers on May 5, 2026.", "He gave me the claim on May 5, 2026.", "I was given the claim on May 5, 2026.", "I received the plaintiff's claim on May 5, 2026."].every(servedAt));
+check("1.5 the served-words rule never reads handing the papers in, or other things handed over", !["I handed the papers to the clerk on May 5, 2026.", "I handed in my defence on May 5, 2026.", "I handed the papers to the process server on May 5, 2026.", "She handed me a cheque on May 5, 2026."].some(servedAt));
 const twice = checkedStated([{ fact: "amount", value: "$4,000", quote: "my neighbour borrowed $4,000 from me" }, { fact: "amount", value: "$4,000", quote: "I want my $4,000 back." }], STORY);
 check("4. each fact is read once", twice.kept.length === 1 && twice.rejected[0]?.why === "fact already read", JSON.stringify(twice));
 
