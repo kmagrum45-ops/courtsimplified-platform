@@ -1,6 +1,6 @@
 /**
  * THE SHORT NAMES OF COMBINED KINDS OF CLAIM, by kind id (site owner, 10 Dec 2026, round 3.5: approved as drafted; the
- * draft is docs/status/kind-short-names-approved-10dec.md). A combined kind ("Damage by a drone, ball or sports
+ * approved record is PR #750's comment issuecomment-7644421748). A combined kind ("Damage by a drone, ball or sports
  * equipment") is shown by the part the story names ("Damage by a ball or sports equipment"): the AI reading names the part
  * by its number here (readingStated.ts kindPart, code checks it), and caseFile/kindShown.ts kindShownName is the one place
  * that turns it into the name shown. Display only: the kind id and the library entry are never changed.
@@ -139,7 +139,7 @@ export const KIND_PARTS: Readonly<Record<string, KindParts>> = {
 
 /**
  * The neutral name for a combined kind when the story names none of its parts (site owner, 10 Dec 2026, Q1). Drafted for
- * the owner's approval (docs/status/kind-neutral-names-draft.md); EMPTY until approved, and until then the full library
+ * the owner's approval (PR #750's comment issuecomment-7644423417); EMPTY until approved, and until then the full library
  * name is shown.
  */
 export const KIND_NEUTRAL_NAMES: Readonly<Record<string, string>> = {};

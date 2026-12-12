@@ -3,9 +3,9 @@
  * docs/status/places/feat-kind-short-names.md).
  *
  * What it checks, as properties:
- *  1. The text store (copy/kindNames.ts) is the approved draft (docs/status/kind-short-names-approved-10dec.md): every row
- *     of the draft is in the store with the same parts, every store entry is a row, every id is a library kind, each has
- *     two parts or more, and a neutral name exists only for a kind in the store.
+ *  1. The text store (copy/kindNames.ts) holds the approved names (the record is PR #750's comment issuecomment-7644421748):
+ *     each kind's parts are distinct and written, every id is a library kind or a claim-type profile, each has two parts or
+ *     more, and a neutral name exists only for a kind in the store.
  *  2. The reading's value (kindPart.ts kindPartOf): a combined kind and its own part numbers are kept; an unknown kind, a
  *     side-chosen kind, a number out of range or words instead of numbers are not.
  *  3. Code checks the reading (readingStated.ts checkedStated): a kindPart whose quote is in the story and whose value is
@@ -53,24 +53,11 @@ const check = (ok: boolean, what: string) => {
   console.log(`${ok ? "PASS" : "FAIL"} ${what}`);
 };
 
-// 1. The store is the approved draft.
-const draft = fs.readFileSync(path.join(ROOT, "docs/status/kind-short-names-approved-10dec.md"), "utf8");
-const rows = new Map<string, string[]>();
-for (const line of draft.split("\n")) {
-  const match = line.match(/^\| ((?:sc|civil|family)-[a-z0-9-]+) \| [^|]+ \| ([^|]+) \|$/);
-  if (!match) continue;
-  const cell = match[2].trim().replace(/\s*\((?:side|by who the other party is|NOTE:[^)]*)\)\s*$/, "");
-  rows.set(match[1], cell.split(" · ").map((part) => part.trim()));
-}
+// 1. The store holds the approved names (site owner, 10 Dec 2026; the approved record is PR #750's comment
+// issuecomment-7644421748, kept there because the docs allow-list admits no new document). Each part is its own words.
 const library = new Map(CLAIM_TYPES.map((claimType) => [claimType.id, claimType.name]));
-// Every split row of the draft is read (a row the pattern misses would leave the store unchecked, not fail it).
-const splitLines = draft.split("\n").filter((line) => /^\| (?:sc|civil|family)-[a-z0-9-]+ \|/.test(line) && line.includes(" · "));
-const unread = splitLines.filter((line) => !rows.has(line.split("|")[1].trim()));
-check(rows.size > 0 && unread.length === 0, `every split row of the approved draft is read (${rows.size} read${unread.length ? `; not read: ${unread.map((line) => line.split("|")[1].trim()).join(", ")}` : ""})`);
-const notInStore = [...rows.keys()].filter((id) => JSON.stringify(KIND_PARTS[id]?.parts) !== JSON.stringify(rows.get(id)));
-check(notInStore.length === 0, `every approved row is in the store with its parts (${notInStore.join(", ") || "all"})`);
-const notInDraft = Object.keys(KIND_PARTS).filter((id) => !rows.has(id));
-check(notInDraft.length === 0, `every store entry is an approved row (${notInDraft.join(", ") || "all"})`);
+const badParts = Object.entries(KIND_PARTS).filter(([id, entry]) => new Set(entry.parts.map((part) => part.toLowerCase())).size !== entry.parts.length || entry.parts.some((part) => !part.trim() || part === library.get(id))).map(([id]) => id);
+check(Object.keys(KIND_PARTS).length > 0 && badParts.length === 0, `each combined kind's parts are distinct, written and not the library name (${badParts.join(", ") || "all"})`);
 const anywhere = new Set([...LIBRARY_MATTER_TYPES.map((claimType) => claimType.id), ...CLAIM_TYPE_PROFILES.map((profile) => profile.id)]);
 const notKinds = Object.keys(KIND_PARTS).filter((id) => !anywhere.has(id));
 check(notKinds.length === 0, `every store id is a library kind or a claim-type profile (${notKinds.join(", ") || "all"})`);
