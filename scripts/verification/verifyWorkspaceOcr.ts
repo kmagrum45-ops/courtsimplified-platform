@@ -432,6 +432,54 @@ const migrationSql = read(OCR_MIGRATION);
   }
 }
 
+// ---------------------------------------------------------------------------
+// 8. Photos and scans are read, from this site's own copy of the reader
+//    (owner, 12 Dec 2026: "call the text reader for images and scanned PDFs, so a
+//    phone picture of a claim is read too. A photo that can't be read says so.")
+// ---------------------------------------------------------------------------
+{
+  const problems: string[] = [];
+  const code = (file: string) => withoutComments(read(path.join(ROOT, file)));
+  const reader = code("src/lib/case-workspace/readUpload.ts");
+  const ocr = code("src/lib/case-workspace/clientOcr.ts");
+  const route = withoutComments(read(ROUTE));
+  const card = code("app/builder/_components/EvidenceUploadCard.tsx");
+  const list = code("app/cases/_components/CaseWorkspace.tsx");
+
+  // The reader is called: by readUpload only, and only after the server says a file needs it.
+  if (!/runClientOcr\(/.test(reader)) problems.push("readUpload.ts never calls runClientOcr: photos and scans stay unread");
+  if (!/needsOcr/.test(reader)) problems.push("readUpload.ts runs the reader without the server saying the file needs it");
+  if (!/clientOcrFailed: true/.test(reader)) problems.push("readUpload.ts does not tell the route when the reader could not read a file");
+  for (const [name, text] of [["the upload card", card], ["the Documents list", list]] as const) {
+    if (/runClientOcr\(/.test(text)) problems.push(`${name} runs the reader itself, beside readUpload.ts`);
+  }
+  // Both callers give the reader the file: the one just chosen, or the stored copy.
+  if (!/readUpload\(caseId, documentId, headers, async \(\) => file/.test(card)) problems.push("the upload card does not give the reader the file just chosen");
+  if (!/storedFileOf\(document\.id/.test(list) || !/waitsForBrowserReading\(/.test(list)) problems.push("the Documents list does not read a photo or scan the reader has not tried (from the stored copy)");
+
+  // The route: a photo or scan waits for the reader, takes its text, and records a failure in the site's own words.
+  if (!/needsOcr: true/.test(route)) problems.push("the extract route never says a file needs the browser's reader");
+  if (!/waitingForBrowser && \(body\.clientOcr !== undefined \|\| ocrFailed\)/.test(route)) problems.push("a skipped photo or scan is terminal: the reader's text is refused");
+  if (!/extraction_notice: OCR_FAILED_NOTICE/.test(route)) problems.push("a photo the reader cannot read does not say so (OCR_FAILED_NOTICE)");
+  if (/extraction_notice: body\./.test(route)) problems.push("the route stores a notice the browser wrote");
+
+  // Served from this site: the worker, the engine and the language data, never tesseract's CDN default.
+  if (!/\.\.\.ocrAssets\(window\.location\.origin\)/.test(ocr)) problems.push("createWorker is not given this site's worker, engine and language paths");
+  if (/jsdelivr|unpkg/.test(ocr)) problems.push("clientOcr.ts names a third-party CDN");
+  const plan = read(path.join(ROOT, "scripts", "build", "copyOcrAssets.mjs"));
+  for (const target of ['"worker.min.js"', '"core"', '"lang"']) if (!plan.includes(target)) problems.push(`copyOcrAssets.mjs places nothing at ${target}`);
+  const pkg = JSON.parse(read(path.join(ROOT, "package.json"))) as { scripts: Record<string, string>; dependencies: Record<string, string> };
+  for (const hook of ["prebuild", "predev"]) if (!/copyOcrAssets\.mjs/.test(pkg.scripts[hook] ?? "")) problems.push(`package.json ${hook} does not copy the reader's files`);
+  for (const lang of ["eng", "fra"]) if (!pkg.dependencies[`@tesseract.js-data/${lang}`]) problems.push(`the ${lang} language data is not a dependency`);
+  if (!/^public\/ocr\/$/m.test(read(path.join(ROOT, ".gitignore")))) problems.push("public/ocr/ is not ignored: 15 MB of copied files would be committed");
+
+  if (problems.length === 0) {
+    pass("photos and scans are read by the browser's reader through readUpload, a failure is said in the site's words, and the reader is served from this site");
+  } else {
+    fail("photos and scans are not read, or the reader is fetched from a third party", problems.join("\n"));
+  }
+}
+
 console.log("");
 if (failures > 0) {
   console.log(`${failures} FAILURE(S).`);

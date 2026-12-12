@@ -214,3 +214,6 @@ docs/review-packet.md
 
 # The generated who-reads-what (npm run docs:site-map); never committed
 docs/generated/
+
+# The in-browser text reader's files, copied from node_modules at build time (scripts/build/copyOcrAssets.mjs)
+public/ocr/

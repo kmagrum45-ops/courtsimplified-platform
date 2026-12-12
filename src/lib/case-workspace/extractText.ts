@@ -52,6 +52,7 @@
 
 import { pdfjsServer } from "../pdf/pdfjsServer";
 import { unzipSync } from "fflate";
+import { NEEDS_OCR_REASON } from "./readStatus";
 
 /** Matches `workspace_document_text.extraction_method`. */
 export type ExtractionMethod = "pdf-text-layer" | "docx" | "plain" | "rtf" | "ocr" | "none";
@@ -112,11 +113,8 @@ function isEffectivelyEmpty(text: string): boolean {
   return letters.length < 24;
 }
 
-const NEEDS_OCR_REASON =
-  "This looks like a scan or a photo rather than a file with text in it, so there " +
-  "is no text to read out of it. You can still give it a label, a date and an " +
-  "exhibit number yourself, and it will appear in your document list and your " +
-  "chronology like any other document.";
+// The reason a photo or a scan gives: kept in readStatus.ts, where the browser reads it too (Part 2.2, 12 Dec 2026).
+export { NEEDS_OCR_REASON };
 
 // ---------------------------------------------------------------------------
 // PDF

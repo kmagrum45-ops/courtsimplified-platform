@@ -36,6 +36,7 @@ import { createClient } from "@supabase/supabase-js";
 
 import { getAuthenticatedUser, getAuthenticatedOwnedCase } from "@/src/lib/supabase/serverAuth";
 import { extractDocumentText } from "@/src/lib/case-workspace/extractText";
+import { NEEDS_OCR_REASON, OCR_FAILED_NOTICE, waitsForBrowserReading } from "@/src/lib/case-workspace/readStatus";
 import { scanForPersonalData } from "@/src/lib/case-workspace/personalDataScan";
 import { DOCUMENT_BUCKET, isUuid } from "@/src/lib/case-workspace/storagePaths";
 import { safeError } from "@/src/lib/logging/safeLog";
@@ -100,6 +101,11 @@ type ExtractRequestBody = {
     pagesRead?: unknown;
     truncated?: unknown;
   };
+  /**
+   * The browser's reader ran on a photo or scan and found no text, or could not run to the end (Part 2.2, 12 Dec 2026).
+   * Only `true` counts; nothing the browser says is stored: the notice is the site's own (OCR_FAILED_NOTICE).
+   */
+  clientOcrFailed?: unknown;
 };
 
 type AcceptedClientOcr = {
@@ -209,9 +215,17 @@ export async function POST(req: NextRequest) {
      * attempt, every time, to reach the same answer. With it, a user who retries on a
      * better device or a straighter photograph gets a second reading.
      */
+    /*
+     * 'skipped' is terminal too, except for a photo or scan the browser's reader has not tried yet (NEEDS_OCR_REASON):
+     * that row takes the browser's reading, or its report that it could not read it (Part 2.2, 12 Dec 2026: "call the
+     * text reader for images and scanned PDFs").
+     */
+    const waitingForBrowser = waitsForBrowserReading(document.extraction_status, document.extraction_notice);
+    const ocrFailed = body.clientOcrFailed === true && body.clientOcr === undefined;
+
     const terminal =
       document.extraction_status === "done" ||
-      document.extraction_status === "skipped" ||
+      (document.extraction_status === "skipped" && !(waitingForBrowser && (body.clientOcr !== undefined || ocrFailed))) ||
       (document.extraction_status === "needs-details" && body.clientOcr === undefined);
 
     if (terminal) {
@@ -221,7 +235,20 @@ export async function POST(req: NextRequest) {
         status: document.extraction_status,
         notice: document.extraction_notice,
         alreadyComplete: true,
+        // The browser's reader is the next step for this file (readUpload.ts), with the mime it renders by.
+        ...(waitingForBrowser ? { needsOcr: true, mime: document.mime } : {}),
       });
+    }
+
+    // ---- the browser's reader could not read this photo or scan: said so, and not tried again ----
+
+    if (waitingForBrowser && ocrFailed) {
+      await supabase
+        .from("workspace_documents")
+        .update({ extraction_notice: OCR_FAILED_NOTICE })
+        .eq("id", documentId)
+        .eq("user_id", user.id);
+      return NextResponse.json({ success: true, documentId, status: "skipped", notice: OCR_FAILED_NOTICE, stillUsable: true });
     }
 
     // ---- somebody else is doing it, unless they died ----
@@ -336,6 +363,8 @@ export async function POST(req: NextRequest) {
          * know the document still counts.
          */
         stillUsable: true,
+        // A photo or scan: the browser's reader is the next step (readUpload.ts), with the mime it renders by.
+        ...(outcome.status === "skipped" && outcome.reason === NEEDS_OCR_REASON ? { needsOcr: true, mime: document.mime } : {}),
       });
     }
 

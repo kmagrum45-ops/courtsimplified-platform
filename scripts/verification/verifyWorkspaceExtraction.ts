@@ -424,7 +424,7 @@ async function main() {
     const decision = body(card, "handleDecision");
     if (decision && !/readUpload\(|handleFiles\(/.test(decision)) pass("a court decision is not read at upload: its text is read only on the person's click");
     else fail("a court decision is read at upload, or handleDecision was not found");
-    if (/\[\.\.\.dated, \.\.\.dateNeeded\]\.filter\(\(document\) => notReadYet\(/.test(list) && /readUpload\(caseId, document\.id/.test(list)) pass("the Documents list asks again for a document still not read, never a court decision (kept apart in decisions)");
+    if (/\[\.\.\.dated, \.\.\.dateNeeded\]\.filter\(\(document\) => \(?notReadYet\(/.test(list) && /readUpload\(caseId, document\.id/.test(list)) pass("the Documents list asks again for a document still not read, never a court decision (kept apart in decisions)");
     else fail("the Documents list never asks again for a document whose read did not finish");
   }
 }

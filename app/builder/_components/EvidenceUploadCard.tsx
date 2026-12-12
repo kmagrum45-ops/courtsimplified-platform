@@ -173,11 +173,11 @@ export default function EvidenceUploadCard({
     if (!caseId || !files || files.length === 0) return;
     setBusy(true);
     const list = Array.from(files);
-    const saved: string[] = [];
+    const saved: { documentId: string; file: File }[] = [];
     setRows((current) => [...list.map((file) => ({ name: file.name, state: "uploading" as const })), ...current]);
     for (const file of list) {
       try {
-        saved.push(await uploadOne(caseId, file));
+        saved.push({ documentId: await uploadOne(caseId, file), file });
         setRows((current) => current.map((row) => (row.name === file.name && row.state === "uploading" ? { ...row, state: "done" } : row)));
       } catch (error) {
         const message = error instanceof Error ? error.message : "That file could not be uploaded.";
@@ -190,9 +190,15 @@ export default function EvidenceUploadCard({
     if (input.current) input.current.value = "";
     onUploaded?.();
     // Then each saved file is read (readUpload.ts; Part 2.2: nothing read an upload), and the list shows what was read.
+    // A photo or scan is read by the reader in this browser, from the file just chosen; its row shows how far it is.
     if (saved.length) {
       const headers = await authHeader();
-      for (const documentId of saved) await readUpload(caseId, documentId, headers);
+      for (const { documentId, file } of saved) {
+        const showProgress = (message: string) =>
+          setRows((current) => current.map((row) => (row.name === file.name && row.state === "done" ? { ...row, message } : row)));
+        await readUpload(caseId, documentId, headers, async () => file, (progress) => showProgress(progress.message.toLowerCase()));
+        showProgress("added");
+      }
       onUploaded?.();
     }
   }
