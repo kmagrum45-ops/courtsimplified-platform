@@ -8,11 +8,43 @@ Lane B builds only the form maps and their explanations (owner's brief, 10 Dec 2
 - **Done 11 Dec 2026:** Small Claims maps through 20R; approved wording for 20 Small Claims forms in the library (#735,
   #741, #744); the rule index whole and complete, the guide showing three (#740, #745); samples for 7A, 8A, 9A, 10A
   (#746); Form 10A from whom the person's own claim is against, and the five samples from the owner's TEST names (#749);
-  Family Forms 8A, 10A and 12 (#751); Family Forms 14A, 14C and 35.1 (#752, 12 Dec).
-- **Waiting for the owner:** s. 18 wording (8A, 10A, 12); s. 19 wording (14, 14A, 14C, 35.1); Form 14: fix the filler,
-  ship with French pending, or keep holding (Report 10).
-- **Next:** Form 6 with the next Family batch (15, 15B, 15C, 13A), then 17, 17A, 17C, 17E, 17F; 13B, 13C, 22A, 23, 23C;
-  29E, 30B, 36, 38, 43B, 43C; then Civil.
+  Family Forms 8A, 10A and 12 (#751); Family Forms 14A, 14C and 35.1 (#752, 12 Dec); approved wording for 14, 14A and
+  35.1 (#753, 12 Dec); Family Forms 6, 13A and 15 (#754, 12 Dec).
+- **Waiting for the owner:** s. 18 wording (8A, 10A, 12); the revised 14C details (s. 19); s. 20 wording (6, 13A, 15,
+  15B, 15C).
+- **Held until Lane A's officialPdf.ts fix merges** (owner, 12 Dec): Form 14 (rebuild its sample with an accented TEST
+  name, check every box prints, ship); 15B and 15C (same cause).
+- **Next:** 17, 17A, 17C, 17E, 17F; 13B, 13C, 22A, 23, 23C; 29E, 30B, 36, 38, 43B, 43C; then Civil.
+
+---
+
+# Report 11: approved wording (#753); Family Forms 6, 13A and 15 (#754), 12 Dec 2026
+
+- **#753** (approved wording for 14, 14A, 35.1, word for word from s. 19): merged, `dd6ad35e886f76f3d5f545e6334ed7bb73719466`;
+  typecheck-and-build 20m5s. The 14C details are revised to name the r. 14 (11.0.1) exception and wait for approval.
+- **#754**: merged, `3d8515798c40f83b6689f13022cfc49a8c9a8d8a`. Checks green: typecheck-and-build (runs `test:form-maps`,
+  21m21s), changes, browser-regression. Locally: tsc clean; 97 source-scanning suites; `test:places-list`,
+  `test:site-map`, `test:side-one-owner`, `test:no-names-to-model`, `test:no-control-characters`.
+
+| Form | Sample | Boxes | Filled | Blank |
+|---|---|---|---|---|
+| Family 6 Acknowledgement of Service | `docs/forms/samples/family-6-w6.pdf` | 33 | 0 (the back's "To", own name and address for service, fills when the street is held; w6 holds none, so **missing**) | 33: court file number (1) and office (2), copy from the application; the person served's name and address (3), the documents ticked and dated (24), signature and date (2), all by the person served |
+| Family 13A Certificate of Financial Disclosure | `family-13A-w6.pdf` | 610 | 4: both names (TEST Maya Chen, TEST Daniel Okafor), "applicant" ticked, "respondent" unticked | 606: court file numbers (7) and office (2); each side's address (2), **missing**; phones, emails, lawyers (12), not given; the documents list (580), by hand; city and date (2), on the day; signature (1) |
+| Family 15 Motion to Change | `family-15-w6.pdf` | 165 | 4: both names; requesting party (TEST Maya Chen); responding party (TEST Daniel Okafor) | 161: court file numbers (7) and office (2), copy from the order or application; each side's address (2), **missing**; phones, emails, lawyers (12), not given; where each party lives (2), **missing**; clerk's boxes (9); assignee (8), if it applies; children (20); the orders asked for (9 ticks, 14 terms), the person's own choice and words; dates, income and the affidavit (47), by hand, sworn content never from the story; checklist (17); signatures (4) and dates (7) |
+
+- **Facts added** (`facts-needed.md` (n)): `service.documentsMailed`, `disclosure.documents`, `orderToChange`, `assignee`,
+  `party.incomeThreeYears`, `change.terms`.
+- **Wording waiting** (`wording-needed.md` s. 20): 6 (40 / 112 words), 13A (50 / 124), 15 (27 / 144), 15B (43 / 115),
+  15C (39 / 150). No costs.
+- **15B and 15C held**: accented names draw blank, the same cause as Form 14 (the font map is applied only when pdf.js
+  leaves NeedAppearances set; tested per PDF: 15 sets it, 15B and 15C do not). Maps, PDFs (sha256 in
+  `docs/sources/README.md`) and sample entries are kept ready.
+- **Found:** 13A's printed note says the certificate is served "seven days" before the conference; r. 13 (5.0.2) (b) (i)
+  now says six (last amended by O. Reg. 522/21, s. 4 (3)). Recorded in `docs/sources/README.md` and SOURCING_NOTES; the
+  site's deadline comes from the rule, not the form.
+- **One copy:** the side tick is `sideTick` in `signerBoxes.ts`, used by 13A, 13.1 and 14C (check 21 fails on a second
+  copy); the court-office and file-number reasons of 8 maps are in `FORM_BOX_WHY`. Still worded differently: Family 8,
+  8A, 13, 13.1; Small Claims 8A, 9A (later).
 
 ---
 
