@@ -42,7 +42,7 @@ Nothing is stored: the values come from the form map (formMap.ts pdfValues) each
 - The download: `app/api/cases/forms/filled/route.ts:63` `filledFormPdf` -> `fillReadable` (the only caller; grep below).
 - The box left blank with the whole value to write by hand: `formMap.ts:131` (fitValue's "fits: false"), shown on the form's
   card as "Too long for this box on the official form … Write it by hand" (unchanged wording).
-- Every mapped form: `src/lib/case-system/forms/maps/index.ts:46` `FORM_MAPS` (29 Small Claims, 10 Family today). Family Form
+- Every mapped form: `src/lib/case-system/forms/maps/index.ts:46` `FORM_MAPS` (29 Small Claims, 13 Family after #754). Family Form
   14 is not mapped on main (Lane B holds it back until this merges).
 
 ## Owner
@@ -68,10 +68,12 @@ New check: `scripts/verification/verifyFormAccentedNames.ts` (`npm run test:form
 `test:form-maps`, with MuPDF installed outside the project; the same step's `MUPDF_MODULE` also turns on the MuPDF half of
 verifyFormCharacters.ts in `test:form-maps`, which CI ran with pdf.js only before).
 
-- The fix: every mapped form (29 Small Claims, 10 Family) passes, two accented TEST cases x two roles (the person starting
+- The fix: every mapped form (29 Small Claims, 13 Family after #754) passes, two accented TEST cases x two roles (the person starting
   the case; the person sued by two parties with a co-defendant and an own claim against a named person, so Form 1A and
   Form 10A's own-claim boxes fill), read back by pdf.js and MuPDF. verifyFormCharacters.ts with MuPDF: 47 PASS.
 - Main's code (12558ae9): fails on 20H, Family 8, Family 13 ("G0L 1A0" after "Œ" read back "G0L 1A", MuPDF);
   verifyFormCharacters.ts with MuPDF: 7 FAIL (15A, 18A, 20C, 20D, 20E, 20H, 20L, "œuvre" read "œuvr").
 - Family Form 14 (not mapped; scratch test on `form_14_2018.pdf`, its 14 text boxes): main's code 8 of 14 blank (with this test's four values in turn; Lane B's "Élève" in every box: 10 of 14), the fix
   14 of 14 exact.
+- Family Forms 15B and 15C (held by Lane B in #754 for the same missed trigger as Form 14): not mapped on main, so not
+  in the check; Lane B reruns `test:form-maps` check 3 on them after this merges.
