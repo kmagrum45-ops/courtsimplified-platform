@@ -30,6 +30,30 @@ export function kindPartOf(value: unknown): KindPartRead | null {
   return { kind, parts: parts.sort((a, b) => a - b) };
 }
 
+/** Words that never tell one part from another (they name no thing the story could say). */
+const NOT_A_NAMING_WORD = new Set(["the", "and", "for", "from", "you", "your", "not", "did", "who", "has", "that", "with", "about", "been", "being", "into", "over", "something", "someone", "money"]);
+
+/**
+ * Whether the quote names every part the reading chose (site owner, 11 Dec 2026, answer 2: "the quote must share a word with
+ * the chosen part's wording in kindNames.ts ('ball' in 'baseball' counts); otherwise the full library name"). A part counts
+ * as named when the quote holds one of that part's own words: three letters or more anywhere (inside a longer word too), a
+ * two-letter word ("TV") as a whole word; a word
+ * not in every part of the kind ("Damage" is in both parts of the drone and ball kind, so it names neither), and not a word
+ * that names nothing (NOT_A_NAMING_WORD).
+ */
+export function quoteNamesParts(read: KindPartRead, quote: string): boolean {
+  const entry = KIND_PARTS[read.kind];
+  if (!entry) return false;
+  const wordsOf = (text: string) => new Set(text.toLowerCase().match(/[a-z]+/g) ?? []);
+  const each = entry.parts.map(wordsOf);
+  const inEvery = (word: string) => each.every((words) => words.has(word));
+  const said = quote.toLowerCase();
+  const saidWords = wordsOf(quote);
+  // Three letters or more anywhere in the quote ("ball" in "baseball"); a two-letter word ("TV") only as a whole word.
+  const holds = (word: string) => (word.length >= 3 ? said.includes(word) : word.length === 2 && saidWords.has(word));
+  return read.parts.every((part) => [...each[part - 1]].some((word) => !inEvery(word) && !NOT_A_NAMING_WORD.has(word) && !["an", "by", "to", "at", "in", "on", "of", "or"].includes(word) && holds(word)));
+}
+
 /** The list the reading chooses a part from: each combined kind read from the story, by id, with its numbered parts. */
 export function kindPartsCatalogue(): string {
   return Object.entries(KIND_PARTS)

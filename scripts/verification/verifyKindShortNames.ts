@@ -9,7 +9,10 @@
  *  2. The reading's value (kindPart.ts kindPartOf): a combined kind and its own part numbers are kept; an unknown kind, a
  *     side-chosen kind, a number out of range or words instead of numbers are not.
  *  3. Code checks the reading (readingStated.ts checkedStated): a kindPart whose quote is in the story and whose value is
- *     valid is kept; a quote not in the story, or an invalid value, is rejected.
+ *     valid is kept; a quote not in the story, or an invalid value, is rejected. 3b: the quote names each chosen part (site
+ *     owner, 11 Dec 2026, answer 2: shares a word with the part's wording, "ball" in "baseball" counts); a quote naming another
+ *     part, or only a word every part has, is rejected; every part can name itself, except a listed few.
+ *  8. The case page's Overview kind reads the same record as "What we have so far" (the shown file).
  *  4. The one owner (kindShown.ts kindShownName): the part the reading named; two parts joined; every part named is the
  *     library name; a part read for ANOTHER kind is not used; no part read is the library name while no neutral name is
  *     approved; a side-chosen kind by the side the case holds, the library name while the side is not known.
@@ -26,7 +29,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { KIND_NEUTRAL_NAMES, KIND_PARTS } from "../../src/lib/case-system/copy/kindNames";
-import { kindPartOf, kindPartsCatalogue } from "../../src/lib/case-system/caseFile/kindPart";
+import { kindPartOf, kindPartsCatalogue, quoteNamesParts } from "../../src/lib/case-system/caseFile/kindPart";
 import { kindShownName, partForSide } from "../../src/lib/case-system/caseFile/kindShown";
 import { checkedStated } from "../../src/lib/case-system/caseFile/readingStated";
 import { claimKindOf, emptyCaseFile, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
@@ -87,6 +90,20 @@ const notQuoted = checkedStated([{ fact: "kindPart", value: `${DRONE}: 2`, quote
 check(notQuoted.kept.length === 0 && notQuoted.rejected[0]?.why === "quote not in the story", "a quote not in the story is rejected");
 const badValue = checkedStated([{ fact: "kindPart", value: `${DRONE}: 5`, quote: QUOTE }], STORY);
 check(badValue.kept.length === 0, "an invalid kindPart value is rejected");
+// 3b. The quote names the part (site owner, 11 Dec 2026, answer 2): it shares a word with the chosen part's wording, "ball"
+// inside "baseball" counts; a quote that names another part, or only a word every part has, is rejected (the library name).
+const wrongPart = checkedStated([{ fact: "kindPart", value: `${DRONE}: 1`, quote: QUOTE }], STORY);
+check(wrongPart.kept.length === 0, "a part the quote does not name (a drone, for a baseball) is rejected");
+const DAMAGE_STORY = "There was damage to my car in the lot on June 3, 2026 and the repair cost $640.";
+const sharedOnly = checkedStated([{ fact: "kindPart", value: `${DRONE}: 2`, quote: "There was damage to my car" }], DAMAGE_STORY);
+check(sharedOnly.kept.length === 0, "a quote holding only a word every part has (\"damage\") names no part");
+check(quoteNamesParts({ kind: DRONE, parts: [2] }, "hit a baseball through my window"), "\"ball\" inside \"baseball\" names the ball part");
+check(!quoteNamesParts({ kind: DRONE, parts: [1, 2] }, "hit a baseball through my window"), "two parts chosen, one named: rejected");
+// PROPERTY: every part read from the story can name itself by its own wording, except a counted few that always show the
+// library name (each listed here, so a new one fails until it is looked at).
+const CANNOT_NAME_ITSELF = new Set(["sc-claim-borrowed-item-not-returned#1", "sc-claim-by-or-against-an-estate#1", "sc-claim-by-or-against-an-estate#2", "sc-defence-sued-by-a-former-partner#1"]);
+const unnamed = Object.entries(KIND_PARTS).filter(([, entry]) => !entry.bySide).flatMap(([kind, entry]) => entry.parts.flatMap((part, index) => (quoteNamesParts({ kind, parts: [index + 1] }, part) ? [] : [`${kind}#${index + 1}`])));
+check(unnamed.every((key) => CANNOT_NAME_ITSELF.has(key)), `every part names itself by its own wording, or is listed (${unnamed.filter((key) => !CANNOT_NAME_ITSELF.has(key)).join(", ") || "none new"})`);
 
 // 4. The one owner.
 const fileOf = (kind: string, extra: Partial<CaseFile> = {}): CaseFile => ({
@@ -124,6 +141,12 @@ const prompts = fs.readFileSync(path.join(ROOT, "src/lib/case-system/understandi
 check((prompts.match(/kindPartsCatalogue\(\)/g) ?? []).length === 2, "both reading prompts carry THE COMBINED KINDS list");
 const catalogueLines = kindPartsCatalogue().split("\n").length;
 check(catalogueLines === Object.entries(KIND_PARTS).filter(([id, entry]) => library.has(id) && !entry.bySide).length, `one catalogue line per kind read from the story (${catalogueLines})`);
+
+// 8. The case page's Overview kind and its case file are one record (the shown file, #748): the kind's name is the part's
+// in both, never the library name beside the part.
+const casePage = fs.readFileSync(path.join(ROOT, "app/cases/[id]/page.tsx"), "utf8");
+const overview = casePage.match(/<IntelligenceOverviewPanel[^>]*claimKind=\{claimKindOf\((\w+)\)\}[^>]*caseFile=\{(\w+)\}/);
+check(Boolean(overview) && overview![1] === overview![2], `the Overview's kind reads the record its case file reads (${overview ? `${overview[1]} / ${overview[2]}` : "not found"})`);
 
 console.log(failures ? `\n${failures} failed` : "\nAll passed");
 process.exit(failures ? 1 : 0);

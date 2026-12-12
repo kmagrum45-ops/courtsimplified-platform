@@ -28,7 +28,7 @@ import { sentences } from "../sentences";
 import { fitsFactType } from "./factTypes";
 import type { CaseFile } from "./caseFile";
 import { storyReadOf } from "../flow/storyStated";
-import { kindPartOf } from "./kindPart";
+import { kindPartOf, quoteNamesParts } from "./kindPart";
 
 /** The facts the reading reads, by registry id, each with its value type (factTypes.ts) and what it means for the model. */
 export const READ_FACTS = {
@@ -418,8 +418,9 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     // Person or company (decision 2, 9 Dec 2026): "person" or "company", and the quote shows it the way the owner set out (a
     // pronoun for a person; a business word or suffix for a company).
     if (id === "otherPartyKind" && !kindShownBy(words, said)) { rejected.push({ fact: id, why: "the quote does not show the answer" }); continue; }
-    // The part of a combined kind: a combined kind read from the story, with its own part numbers (kindPart.ts).
-    if (id === "kindPart" && !kindPartOf(words)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
+    // The part of a combined kind: a combined kind read from the story, with its own part numbers, and a quote that names
+    // each part it chose (kindPart.ts quoteNamesParts; site owner, 11 Dec 2026, answer 2), else the library name is shown.
+    if (id === "kindPart") { const read = kindPartOf(words); if (!read || !quoteNamesParts(read, said)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; } }
     if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     kept.push({ fact: id as ReadFact, value: words, quote: said });
   }

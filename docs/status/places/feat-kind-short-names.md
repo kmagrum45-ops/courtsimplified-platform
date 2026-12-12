@@ -23,7 +23,11 @@ Worked out:
   the reading chooses from) and the Civil and Family combined kinds list in both prompts (lines ~767, ~784).
 - `src/lib/case-system/caseFile/kindShown.ts` (new): `kindShownName(file, kindId)`, THE ONE OWNER of the shown name.
 - `src/lib/case-system/caseFile/kindPart.ts` (new): `kindPartOf` (code checks the reading's value: a combined kind a case can
-  hold, its own part numbers) and `kindPartsCatalogue` (THE COMBINED KINDS list in both reading prompts).
+  hold, its own part numbers), `quoteNamesParts` (site owner, 11 Dec 2026, answer 2: the quote must share a word with each
+  chosen part's wording, "ball" in "baseball" counts, else the full library name; only words that tell the kind's parts
+  apart count; 270 of the 275 story-read parts can be named this way, the other 5 always show the library name) and
+  `kindPartsCatalogue` (THE COMBINED KINDS list in both reading prompts). `readingStated.ts checkedStated` rejects a
+  `kindPart` whose quote does not name its parts.
 - `src/lib/case-system/caseFile/caseFile.ts:1287` `kindNameForSide` (now the side's kind, then its shown name).
 - `src/lib/case-system/caseFile/factRegistry.ts` (the read fact's registry entry), `factMeanings.ts`, `factTypes.ts`
   if the fact needs an entry there to be read.
@@ -37,6 +41,15 @@ Shown (each now reads the one owner):
 - `src/lib/case-system/flow/reviewLines.ts:55` (the review page's kind line): read the library name directly; now the owner.
 - `app/builder/_components/IntelligenceOverviewPanel.tsx:197` `pickedName` (the Overview's "Kind of claim you chose"):
   read the library name directly; now the owner.
+- `app/cases/[id]/page.tsx:411` the Overview's kind (`claimKind`): built from the person's own record (`ownFile`), which
+  holds no reading, so it would have shown the library name beside "What we have so far" showing the part; now the shown
+  file (`shownFile`, #748), the same record the panel reads. The kind id is the same in both (the reading never offers a kind).
+
+Which record each screen's kind reads, after #748: every saved-case screen reads the shown file
+(`flow/flowCaseFile.ts shownCaseFileOfMaster`), page 1 and 2 the flow record (`flowCaseFileOf`), so they show the part. The
+in-progress review panel (`app/_components/IntakeReviewPanel.tsx:260, 345`, `caseFileOf`) and the AI's case context
+(`aiContext/savedCase.ts`, `caseRecord.ts`) read the person's own record and show the library name (the AI is told the
+whole kind, by design; the review panel is listed for the builder's own PR).
 
 Kept as the full library name, on purpose (count 9):
 - Lists to choose a kind from: `app/builder/_flow/CaseQuestions.tsx:269`, `app/builder/_components/IntelligenceOverviewPanel.tsx:661`.
