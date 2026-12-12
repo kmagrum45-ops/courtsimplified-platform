@@ -33,6 +33,9 @@ story's sentence as the answer.
 
 ### Worked out (the readers that give "When it happened" from the story)
 
+- `src/lib/case-system/dates.ts:608` `namesMonthWithoutYear` (new): whether a text names a month with no year beside it;
+  the reading check reads the patio's "in July" through it (date reading lives in dates.ts only: test:shared-behaviour).
+
 - `src/lib/case-system/caseFile/readingStated.ts:38` `READ_FACTS.whenHappened.means`: what the reading is asked for.
 - `src/lib/case-system/caseFile/readingStated.ts:398` `checkedStated` (the check on each reading entry; `:424` the
   last check); `:339` `valueInQuote` (the month check) is unchanged.
