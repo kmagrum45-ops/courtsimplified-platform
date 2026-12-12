@@ -1053,3 +1053,156 @@ and its costs confirmation are left out, under the owner's rule of 11 Dec.
 No new words. Every blank box reuses an existing reason from `FORM_BOX_WHY` (`fillByHand`, `fillByHandIfItApplies`,
 `childrenByHand`, `ordersInYourWords`, `writtenOnTheDay`, `signedByHand`), or the court file number and court office
 reasons Forms 10A and 12 already give.
+
+## 20. Family Forms 6, 13A, 15, 15B and 15C: the library's descriptions (added 12 Dec 2026)
+
+**Status: DRAFT, waiting for the site owner's approval.** Nothing below is in the library yet. Counted as in section 15.
+The quotes come from rules 6, 13 and 15, in `docs/sources/corpus/family-law-rules.txt` (consolidation from Sept. 18,
+2026), and from Form 6's printed words. Forms 15B and 15C are mapped but held back (French in their boxes); their
+library descriptions are separate from the maps, as Form 14's are. No costs consequences.
+
+### Family 6, Acknowledgement of Service: incomplete (special service; the card's notice about the address)
+
+- **Current:** "An acknowledgment of service in the form of a prepaid return postcard, mailed with a document. The
+  person served signs it, and the signed postcard is filed in the continuing record."
+- **Summary (draft, 40 words):** "An acknowledgment of service in the form of a prepaid return postcard, mailed to the
+  person served together with a copy of the document, all in an envelope that is addressed to the person and has the
+  sender's return address."
+- **Details (draft, 112 words):** "An acknowledgment of service in the form of a prepaid return postcard, mailed to the
+  person served together with a copy of the document, all in an envelope that is addressed to the person and has the
+  sender's return address. Mailing in this way is one of the methods of special service, and service by it is not valid
+  unless the return postcard, signed by the person, is filed in the continuing record. The card's notice says that the
+  address the person gives on it will be used in future to serve documents by mail until the person informs the other
+  parties and the court office of a new address for service."
+- **Sources:**
+  - r. 6 (3): "Special service of a document on a person is carried out by, … (c) mailing a copy to the person, together
+    with an acknowledgment of service in the form of a prepaid return postcard (Form 6), all in an envelope that is
+    addressed to the person and has the sender’s return address (but service under this clause is not valid unless the
+    return postcard, signed by the person, is filed in the continuing record); …"
+  - Form 6 (FLR-6-E, 2005/09, `docs/sources/forms/flr_06-e.pdf`), its printed words: "NOTICE: The address that you give
+    above will be used in future to serve documents by mail until you inform the other parties and the court office of a
+    new address for service."
+
+### Family 13A, Certificate of Financial Disclosure: incomplete (the days; the updated certificate)
+
+- **Current:** "A certificate a party serves together with financial disclosure documents to confirm they were served,
+  and then files before a case conference."
+- **Summary (draft, 50 words):** "The certificate of financial disclosure that a party required to serve financial
+  disclosure documents serves together with the documents to confirm their service, and files no later than six days
+  before a case conference (the applicant or the party making the motion) or four days before it (the other party)."
+- **Details (draft, 124 words):** "The certificate of financial disclosure that a party required to serve financial
+  disclosure documents serves together with the documents to confirm their service, and files no later than six days
+  before a case conference (the applicant or the party making the motion) or four days before it (the other party).
+  Before any settlement conference or trial management conference, a party who has served a corrected, updated or new
+  version of a disclosure document, or additional documents, serves and files an updated certificate, no later than six
+  days before the conference in the case of the party requesting it (or, if no party requested it, the applicant or the
+  party making the motion), and four days before it in the case of the other party."
+- **Sources:**
+  - r. 13 (5.0.2): "A party who is required to serve documents under subrule (3.1), (3.3), (3.4) or (5.0.1) shall confirm
+    service by, (a) serving a certificate of financial disclosure (Form 13A) together with the documents; and (b) filing
+    the certificate no later than, (i) six days before a case conference, in the case of the applicant or the party
+    making the motion, as the case may be, and (ii) four days before the case conference, in the case of the other
+    party."
+  - r. 13 (13.1): "Before any settlement conference or trial management conference, a party who has served a corrected,
+    updated or new version of a document referred to in subrule (3.1), (3.3), (3.4) or (5.0.1) in accordance with
+    subrule (15), or additional documents in accordance with subrule (16), shall serve and file an updated certificate
+    of financial disclosure (Form 13A), no later than, (a) six days before the conference, in the case of the party
+    requesting the conference or, if the conference is not requested by a party, the applicant or the party making the
+    motion, as the case may be; and (b) four days before the conference, in the case of the other party."
+  - Form 13A's printed note ("seven days before the case conference") is older than r. 13 (5.0.2) (b) (i) and is not used
+    (`docs/SOURCING_NOTES.md`).
+
+### Family 15, Motion to Change: incomplete (rule 35.1's documents, the blank forms served with it, special service, the assignee, the consent motion)
+
+- **Current:** "Used by a party who wants to ask the court to change a final order or agreement. It is served and filed
+  with all required attachments."
+- **Summary (draft, 27 words):** "The motion to change that a party who wants to ask the court to change a final order
+  or agreement serves and files, with all required attachments."
+- **Details (draft, 144 words):** "The motion to change that a party who wants to ask the court to change a final order
+  or agreement serves and files, with all required attachments. If the motion includes a claim respecting
+  decision-making responsibility, parenting time or contact with respect to a child, the applicable documents referred
+  to in rule 35.1 go with it. The party making the motion serves on the other party, with it, a blank response to motion
+  to change (Form 15B) and a blank consent motion to change (Form 15C), by special service and not by regular service
+  (except on certain officials and agencies). If the order or agreement has been assigned, the documents are also served
+  on the assignee as if the assignee were a party. If the parties and any assignee agree to the change, the parties file
+  a consent motion to change (Form 15C) instead."
+- **Sources:**
+  - r. 15 (5): "Subject to subrules (17) and (18), a party who wants to ask the court to change a final order or agreement
+    shall serve and file a motion to change (Form 15), with all required attachments."
+  - r. 15 (5.1): "If the motion includes a claim respecting decision-making responsibility, parenting time or contact with
+    respect to a child, the documents referred to in subrule (5) shall be accompanied by the applicable documents
+    referred to in rule 35.1."
+  - r. 15 (6): "The party making the motion shall serve on the other party a blank response to motion to change (Form 15B)
+    and a blank consent motion to change (Form 15C) together with the documents referred to in subrule (5)."
+  - r. 15 (7): "The documents referred to in subrules (5), (5.1) and (6) shall be served by special service (subrule 6
+    (3)), and not by regular service." r. 15 (8): "Despite subrule (7), service on the persons mentioned in subrule 8
+    (6) (officials, agencies, etc.) may be made by regular service."
+  - r. 15 (11): "In a motion to change a final order or agreement that has been assigned to an assignee, a party shall, in
+    serving documents under subrule (5) or paragraph 1 of subrule (9), serve the documents on the assignee as if the
+    assignee were also a party."
+  - r. 15 (17): "Subject to subrule (18), if the parties to a final order or agreement want to ask the court to change the
+    final order or agreement and the parties and any assignee agree to the change, the parties shall file, (a) a consent
+    motion to change (Form 15C), with all required attachments; …"
+
+### Family 15B, Response to Motion to Change: incomplete (the 30 or 60 days; the assignee)
+
+- **Current:** "Used by a party who does not agree to a requested change to a final order or agreement, or who wants the
+  court to make an additional or different change."
+- **Summary (draft, 43 words):** "The response to motion to change that a party served with a motion to change serves
+  and files, with all required attachments, if the party does not agree to the change or wants the court to make an
+  additional or a different change."
+- **Details (draft, 115 words):** "The response to motion to change that a party served with a motion to change serves
+  and files, with all required attachments, if the party does not agree to the change or wants the court to make an
+  additional or a different change. It is served and filed no later than 30 days after the party receives the motion to
+  change and the supporting documents if the party resides in Canada or the United States of America, or no later than
+  60 days after in any other case. In a motion to change an order or agreement that has been assigned, it is also served
+  on the assignee as if the assignee were a party."
+- **Sources:**
+  - r. 15 (9) para. 1: "If the party does not agree to the change or if the party wants to ask the court to make an
+    additional or a different change to the final order or agreement, the party shall serve and file a response to
+    motion to change (Form 15B), with all required attachments, within the time set out in clause (10) (a) or (b), as
+    the case may be."
+  - r. 15 (10): "The documents referred to in paragraphs 1 and 2 of subrule (9) shall be served and filed or returned and
+    provided, (a) no later than 30 days after the party responding to the motion receives the motion to change and the
+    supporting documents, if that party resides in Canada or the United States of America; or (b) no later than 60 days
+    after the party responding to the motion receives the motion to change and the supporting documents, in any other
+    case."
+  - r. 15 (11), as quoted for Form 15.
+
+### Family 15C, Consent Motion to Change: incomplete (the assignee's copy, the 30 or 60 days, what is filed with it)
+
+- **Current:** "Filled in by a party who agrees to a requested change to a final order or agreement, or when the parties
+  agree to a different change."
+- **Summary (draft, 39 words):** "The consent motion to change that a party served with a motion to change completes and
+  returns, signed, to the party making the motion, if the party agrees to the change or the parties agree to a different
+  change."
+- **Details (draft, 150 words):** "The consent motion to change that a party served with a motion to change completes
+  and returns, signed, to the party making the motion, if the party agrees to the change or the parties agree to a
+  different change. A copy of the signed consent motion is also provided to the assignee, if any, within the same time:
+  no later than 30 days after the party receives the motion to change and the supporting documents if the party resides
+  in Canada or the United States of America, or 60 days in any other case. Parties who, with any assignee, agree to the
+  change file it with all required attachments, a motion form (Form 14B), five copies of a draft order, a stamped
+  envelope addressed to each party and to any assignee and, if the order relates to support, a support deduction order
+  information form and a draft support deduction order."
+- **Sources:**
+  - r. 15 (9) para. 2: "If the party agrees to the change or if the parties agree to a different change, the party shall
+    complete the applicable portions of the consent motion to change (Form 15C) and shall, within the time set out in
+    clause (10) (a) or (b), as the case may be, i. return a signed copy of the consent motion to change to the party
+    making the motion, and ii. provide a copy of the signed consent motion to change to the assignee, if any."
+  - r. 15 (10), as quoted for Form 15B.
+  - r. 15 (17): as quoted for Form 15, and "… (c) a motion form (Form 14B) asking that the court make the order described
+    in the consent motion to change; (d) five copies of a draft order; (e) a stamped envelope addressed to each party
+    and to the assignee, if any; and (f) if the order that is agreed on relates in whole or in part to a support
+    obligation, (i) a support deduction order information form prescribed under the Family Responsibility and Support
+    Arrears Enforcement Act, 1996, and (ii) a draft support deduction order."
+
+### The reasons beside the blank boxes of Family 6, 13A and 15
+
+New words, in `FORM_BOX_WHY` (`src/lib/case-system/copy/formBoxCopy.ts`), plain product words that state no law:
+`byServedPerson` "Filled in by the person served, about themselves."; `ticksByServedPerson` "Ticked and dated by the
+person served, for the documents they received."; `signedByServedPerson` "Signed and dated by the person served.";
+`completedWhenMotionIssued` "Completed by the clerk when the motion to change is issued."; `ownChecklist` "A checklist
+for your own use. Tick it by hand."; `fileNumberFromOrder` and `courtOfficeFromOrder` ("… copy it from the order or the
+application."). The court file number and court office reasons of Forms 6, 10, 10A, 12, 13A, 14A, 14C and 35.1 ("…
+copy it from the application.") moved to `FORM_BOX_WHY` unchanged (`fileNumberFromApplication`,
+`courtOfficeFromApplication`). Every other blank box reuses an existing reason.

@@ -16,12 +16,11 @@
  *
  * Pure. States no law.
  */
-import { bringsTheCase } from "../../caseFile/caseFile";
 import type { FormContext, FormMapDefinition } from "../formMap";
 import { blank, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { familyPartyBlock } from "./familyPartyBlock";
-import { ownNameBox, signerBlank } from "./signerBoxes";
+import { ownNameBox, sideTick, signerBlank } from "./signerBoxes";
 
 const COURT_OFFICE = "the Family court office the case is filed at (its name and address, as on the application)";
 const FILE_NUMBER = "the court file number on the application";
@@ -31,23 +30,11 @@ const CONFERRED = "whether the person conferred with the other party about the m
 const ORDERS = "the specific orders the person asks for on the motion, in their own words";
 const MATERIAL = "the pages or tabs of the motion material the person relies on, the time estimates and the confirmations, as the person gives them";
 
-const fileNumber = blank("The court file number is not held in the case record yet: copy it from the application.", FILE_NUMBER);
-const court = blank("The court office is not held in the case record yet: copy it from the application.", COURT_OFFICE);
+const fileNumber = blank(FORM_BOX_WHY.fileNumberFromApplication, FILE_NUMBER);
+const court = blank(FORM_BOX_WHY.courtOfficeFromApplication, COURT_OFFICE);
 
 const applicants = (ctx: FormContext) => ctx.plaintiffs;
 const respondents = (ctx: FormContext) => ctx.defendants;
-
-/**
- * "I am the applicant / the respondent in this case": ticked from the side, when the person confirms it themselves.
- * `startsTheCase` is true for the applicant's tick, false for the respondent's.
- */
-const iAm = (startsTheCase: boolean) => ({
-  kind: "fill" as const,
-  fact: `side (the person ${startsTheCase ? "starts" : "answers"} the case), when they confirm it themselves`,
-  read: (ctx: FormContext): boolean | null => (ctx.file.side.state === "answered" ? bringsTheCase(ctx.file) === startsTheCase : null),
-  missing: { what: "whether you started the case or are answering it", addAt: "story" as const },
-  blankWhen: signerBlank,
-});
 
 export const FAMILY_FORM_14C: FormMapDefinition = {
   id: "family/14C",
@@ -77,8 +64,8 @@ export const FAMILY_FORM_14C: FormMapDefinition = {
 
     // ---- 1. Who confirms it
     "Full legal name": ownNameBox(),
-    "the applicant in this case": iAm(true),
-    "the respondent in this case": iAm(false),
+    "the applicant in this case": sideTick(true, signerBlank),
+    "the respondent in this case": sideTick(false, signerBlank),
     ...each(["the lawyer", "Name", "other", "Specify"], blank(FORM_BOX_WHY.fillByHandIfItApplies, LAWYER_OR_OTHER)),
 
     // ---- 2 to 10. Conferring, the motion, the orders, the material

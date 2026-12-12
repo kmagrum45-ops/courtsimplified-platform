@@ -31,8 +31,8 @@ const FILE_NUMBER = "the court file number on the application";
 const CHILDREN = "each child's details (name, birthdate, age, parents, whom they live with, the person's relationship to them, their needs and caregivers)";
 const SWORN = "what the person swears or affirms about themselves, their household, earlier cases, criminal and child protection history, and their plan for the children (sworn evidence: never filled from the story)";
 
-const fileNumber = blank("The court file number is not held in the case record yet: copy it from the application.", FILE_NUMBER);
-const court = blank("The court office is not held in the case record yet: copy it from the application.", COURT_OFFICE);
+const fileNumber = blank(FORM_BOX_WHY.fileNumberFromApplication, FILE_NUMBER);
+const court = blank(FORM_BOX_WHY.courtOfficeFromApplication, COURT_OFFICE);
 
 const applicants = (ctx: FormContext) => ctx.plaintiffs;
 const respondents = (ctx: FormContext) => ctx.defendants;

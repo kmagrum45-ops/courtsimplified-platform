@@ -12,11 +12,11 @@
  * Pure. States no law.
  */
 import { partyName } from "../../parties/parties";
-import { bringsTheCase } from "../../caseFile/caseFile";
 import type { FormContext, FormMapDefinition } from "../formMap";
 import { familySideBoxes, municipalityAndProvince, you } from "../familyPartyBoxes";
 import { blank, each } from "../mapHelpers";
 import { financesByHand } from "../../copy/formBoxCopy";
+import { sideTick } from "./signerBoxes";
 
 const FILE_NUMBER = "the court file number of the case";
 const COURT_OFFICE = "the Family court office of the case (its name and address)";
@@ -26,12 +26,6 @@ const fileNumber = blank("The court file number is not held in the case record y
 const court = blank("The court office is not held in the case record yet. Fill in by hand.", COURT_OFFICE);
 const money = (page: number) => blank(financesByHand(page), FINANCES);
 const sworn = blank("Filled in when the statement is sworn or affirmed before a commissioner.");
-/** Which side the person is on, when the record says: true for the side they are on, false for the other; null if not held. */
-const filedBy = (side: "applicant" | "respondent") => (ctx: FormContext): boolean | null => {
-  if (ctx.file.side.state !== "answered") return null;
-  return (side === "applicant") === bringsTheCase(ctx.file);
-};
-
 /** Page 1: 6 boxes. */
 const PAGE_1: readonly string[] = [
   "employed by (name and address of employer)",
@@ -376,8 +370,8 @@ export const FAMILY_FORM_13_1: FormMapDefinition = {
       name: "Respondent(s) — Full legal name", address: "Respondent(s) — Address", phone: "Respondent(s) — Phone & fax", email: "Respondent(s) — Email",
       lawyerName: "Respondent(s) — Lawyer Full legal name", lawyerAddress: "Respondent(s) — Lawyer Address", lawyerPhone: "Respondent(s) — Lawyer Phone & fax", lawyerEmail: "Respondent(s) — Lawyer Email",
     }, (ctx: FormContext) => ctx.defendants, "respondents", "respondent", false),
-    "This form is filed by the applicant": { kind: "fill", fact: "side (the person starts the case)", read: filedBy("applicant"), missing: { what: "whether you started the case or are answering it", addAt: "story" } },
-    "This form is filed by the respondent": { kind: "fill", fact: "side (the person answers the case)", read: filedBy("respondent"), missing: { what: "whether you started the case or are answering it", addAt: "story" } },
+    "This form is filed by the applicant": sideTick(true),
+    "This form is filed by the respondent": sideTick(false),
     "full legal name": { kind: "fill", fact: "you: full legal name (\"My name is\")", read: (ctx) => { const party = you(ctx); return party ? partyName(party) : null; }, missing: { what: "your full legal name", addAt: "parties" } },
     "municipality & province": { kind: "fill", fact: "you: city, province (\"I live in\")", read: (ctx) => municipalityAndProvince(you(ctx)), missing: { what: "your city or town and province", addAt: "parties" } },
 

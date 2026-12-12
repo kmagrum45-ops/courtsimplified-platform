@@ -73,6 +73,13 @@
  *      not known, none places a party or ticks a box; all three are offered to either side; 14C's
  *      "My name is" and its applicant and respondent ticks are by hand when a lawyer is recorded for the person; 14A's
  *      deponent is never filled (a witness may swear it).
+ *   21. Family Forms 6 (Acknowledgement of Service), 13A (Certificate of Financial Disclosure) and 15 (Motion to
+ *      Change), added 12 Dec 2026 (Lane B): each is in check 2's table; with the side not known, none places a party or
+ *      ticks a box; all three are offered to either side; Form 6 fills only the back's "To" (the person mailing the card,
+ *      by hand when a lawyer is recorded), never what the person served writes; the "filed by" / "I am the" tick of 13A,
+ *      13.1 and 14C follows the person's side, and has one copy (no map but signerBoxes.ts reads the side); Form 15's
+ *      requesting party is the person and its responding party the other side, whichever side they are on; nothing in
+ *      Form 15's affidavit is filled.
  *
  * WHAT FAILURE THIS CATCHES: a saved official form with no map, a box filled from anything but the record, a party on the
  * wrong side of a form, or a map whose box names drifted from the PDF.
@@ -80,7 +87,7 @@
  * Run: npm run test:form-maps (this file runs after verifyFormMaps.ts)
  */
 import assert from "node:assert/strict";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { FORM_MAPS, filledFormFor } from "../../src/lib/case-system/forms/maps";
 import { FORM_9A } from "../../src/lib/case-system/forms/maps/form9A";
 import { FORM_10A, FORM_10A_DEFENDANT_BOXES, OWN_CLAIM_PARTY_ID } from "../../src/lib/case-system/forms/maps/form10A";
@@ -121,6 +128,9 @@ import { FAMILY_FORM_12 } from "../../src/lib/case-system/forms/maps/familyForm1
 import { FAMILY_FORM_14A } from "../../src/lib/case-system/forms/maps/familyForm14A";
 import { FAMILY_FORM_14C } from "../../src/lib/case-system/forms/maps/familyForm14C";
 import { FAMILY_FORM_35_1 } from "../../src/lib/case-system/forms/maps/familyForm35_1";
+import { FAMILY_FORM_6 } from "../../src/lib/case-system/forms/maps/familyForm6";
+import { FAMILY_FORM_13A } from "../../src/lib/case-system/forms/maps/familyForm13A";
+import { FAMILY_FORM_15 } from "../../src/lib/case-system/forms/maps/familyForm15";
 import { fillForm, pdfValues, type BoxValue, type FormMapDefinition, type FormContext } from "../../src/lib/case-system/forms/formMap";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { fitValue } from "../../src/lib/case-system/forms/textFit";
@@ -475,6 +485,25 @@ const EXPECTED_F35_1: Record<string, BoxValue> = {
   "Name of child 1": " ",
 };
 
+// Family 6, 13A and 15 (Lane B, 12 Dec 2026). Form 6: the person mailing the card, whose name and address it comes back
+// to. Form 13A: the person answering certifies their disclosure. Form 15: the person applying asks to change the order.
+const EXPECTED_F6: Record<string, BoxValue> = {
+  "form1[0].page2[0].body[0].objects[0].fullLegalName[1]": "Test Person\n21 Example Avenue, Sudbury ON, P3A 1A1",
+};
+const EXPECTED_F13A: Record<string, BoxValue> = {
+  "Applicant(s) — Full legal name": "Test Rae Other", "Applicant(s) — Address": "44 Example Drive, Sudbury ON, P3B 2B2", "Applicant(s) — Phone & fax": "705-555-0144",
+  "Applicant(s) — Lawyer's Full legal name": "Lee Counsel", "Applicant(s) — Lawyer's Address": "9 Law Lane, Sudbury ON, P3C 3C3", "Applicant(s) — Lawyer's Phone & fax": "705-555-0199", "Applicant(s) — Lawyer's Email": "lee@example.com",
+  "Respondent(s) — Full legal name": "Test Person", "Respondent(s) — Address": "21 Example Avenue, Sudbury ON, P3A 1A1", "Respondent(s) — Phone & fax": "705-555-0101", "Respondent(s) — Email": "test.person@example.com",
+  "respondent": true,
+};
+const EXPECTED_F15: Record<string, BoxValue> = {
+  "Applicant(s) - full legal name": "Test Person", "Applicant(s) - address": "21 Example Avenue, Sudbury ON, P3A 1A1", "Applicant(s) - phone & fax": "705-555-0101", "Applicant(s) - email": "test.person@example.com",
+  "Respondent(s) - full legal name": "Test Rae Other", "Respondent(s) - address": "44 Example Drive, Sudbury ON, P3B 2B2", "Respondent(s) - phone & fax": "705-555-0144",
+  "Responndent(s) Lawyer - name": "Lee Counsel", "Responndent(s) Lawyer - address": "9 Law Lane, Sudbury ON, P3C 3C3", "Responndent(s) Lawyer - phone & fax": "705-555-0199", "Responndent(s) Lawyer - email": "lee@example.com",
+  "Name of requesting party": "Test Person", "Name(s) of responding party(ies)": "Test Rae Other",
+  "Municipality requesting party lives in": "Sudbury, ON", "Municipality responding party lives in": "Sudbury, ON",
+};
+
 const CASES: { map: FormMapDefinition; record: Checkpoint; expected: Record<string, BoxValue>; label: string }[] = [
   { map: FORM_9A, record: DEFENCE, expected: EXPECTED_9A, label: "Small Claims 9A, the person defending (two parties a side)" },
   { map: FORM_10A, record: OWN_CLAIM_VS_PLAINTIFF, expected: EXPECTED_10A, label: "Small Claims 10A, the same defendant making their own claim against the person who sued them" },
@@ -513,6 +542,9 @@ const CASES: { map: FormMapDefinition; record: Checkpoint; expected: Record<stri
   { map: FAMILY_FORM_14A, record: FAMILY_APPLICANT, expected: EXPECTED_F14A, label: "Family 14A, the same person's affidavit" },
   { map: FAMILY_FORM_14C, record: FAMILY_APPLICANT, expected: EXPECTED_F14C, label: "Family 14C, the same person confirms the motion" },
   { map: FAMILY_FORM_35_1, record: FAMILY_APPLICANT, expected: EXPECTED_F35_1, label: "Family 35.1, the person applying claims parenting orders" },
+  { map: FAMILY_FORM_6, record: FAMILY_APPLICANT, expected: EXPECTED_F6, label: "Family 6, the person applying mails the card with the application" },
+  { map: FAMILY_FORM_13A, record: FAMILY_RESPONDENT, expected: EXPECTED_F13A, label: "Family 13A, the person answering certifies their disclosure" },
+  { map: FAMILY_FORM_15, record: FAMILY_APPLICANT, expected: EXPECTED_F15, label: "Family 15, the person applying asks to change the final order" },
 ];
 
 let failed = 0;
@@ -1084,6 +1116,59 @@ async function main() {
   await check("20. 14A: who swears it is never filled, even with the person's name and city held (a witness may swear it)", () => {
     const results = fillForm(FAMILY_FORM_14A, formContextOf(FAMILY_APPLICANT)).filter((item) => ["full legal name", "municipality & province"].includes(item.box));
     assert.deepEqual(results.map((item) => item.state), ["blank", "blank"]);
+  });
+
+  // 21. Family 6, 13A and 15 (Lane B, 12 Dec 2026).
+  await check("21. 6, 13A, 15 with the side not known: no party and not the person's name is filled, and nothing is ticked", () => {
+    for (const record of [FAMILY_APPLICANT, FAMILY_RESPONDENT]) {
+      const unknown = { ...record, sections: { ...record.sections, situation: { record: { court: "family" } } } } as Checkpoint;
+      for (const map of [FAMILY_FORM_6, FAMILY_FORM_13A, FAMILY_FORM_15]) {
+        const values = pdfValues(fillForm(map, formContextOf(unknown)));
+        for (const name of ["Test Person", "Test Rae Other", "Example Avenue", "Example Drive", "Sudbury"]) assert.ok(!Object.values(values).some((value) => typeof value === "string" && value.includes(name)), `${map.id} holds ${name} with the side not known`);
+        assert.deepEqual(Object.entries(values).filter(([, value]) => value === true).map(([box]) => box), [], `${map.id} ticks a box with the side not known`);
+      }
+    }
+  });
+  await check("21. 6, 13A and 15 are offered to either side", () => {
+    for (const number of ["6", "13A", "15"]) for (const starts of [true, false]) assert.equal(filledFormFor("family", number, starts)?.id, `family/${number}`);
+  });
+  // Form 6's front, its "From" and its signature are written by the person served, about themselves: never filled, even
+  // when the record holds every party's name and address.
+  await check("21. 6: only the back's \"To\" (the person mailing the card) is filled; nothing the person served writes is", () => {
+    for (const record of [FAMILY_APPLICANT, FAMILY_RESPONDENT]) {
+      const filled = fillForm(FAMILY_FORM_6, formContextOf(record)).filter((item) => item.state === "filled").map((item) => item.box);
+      assert.deepEqual(filled, ["form1[0].page2[0].body[0].objects[0].fullLegalName[1]"]);
+    }
+  });
+  await check("21. 6: with a lawyer recorded for the person, the back's \"To\" is by hand (who mails the card is their choice)", () => {
+    const result = fillForm(FAMILY_FORM_6, formContextOf(withLawyer)).find((item) => item.box === "form1[0].page2[0].body[0].objects[0].fullLegalName[1]");
+    assert.deepEqual([result?.state, result?.state === "blank" ? result.why : ""], ["blank", FORM_BOX_WHY.fillByHand]);
+  });
+  // "This form is filed by" / "I am the": the tick follows the side the person answered, on every form that has one.
+  await check("21. 13A, 13.1 and 14C: the side tick follows the person's side, for the person applying and the person answering", () => {
+    const ticks = (record: Checkpoint) => [
+      ...fillForm(FAMILY_FORM_13A, formContextOf(record)).filter((item) => ["applicant", "respondent"].includes(item.box)),
+      ...fillForm(FAMILY_FORM_13_1, formContextOf(record)).filter((item) => item.box.startsWith("This form is filed by the ")),
+      ...fillForm(FAMILY_FORM_14C, formContextOf(record)).filter((item) => ["the applicant in this case", "the respondent in this case"].includes(item.box)),
+    ].map((item) => (item.state === "filled" ? item.value : item.state));
+    assert.equal(JSON.stringify(ticks(FAMILY_APPLICANT)), JSON.stringify([true, false, true, false, true, false]));
+    assert.equal(JSON.stringify(ticks(FAMILY_RESPONDENT)), JSON.stringify([false, true, false, true, false, true]));
+  });
+  await check("21. the side tick has one copy: no form map but signerBoxes.ts reads the side itself", () => {
+    const dir = "src/lib/case-system/forms/maps";
+    const readers = readdirSync(dir).filter((file) => file.endsWith(".ts") && file !== "signerBoxes.ts" && readFileSync(`${dir}/${file}`, "utf8").includes("bringsTheCase"));
+    assert.deepEqual(readers, []);
+  });
+  await check("21. 15: the requesting party is the person and the responding party the other side, whichever side they are on", () => {
+    for (const record of [FAMILY_APPLICANT, FAMILY_RESPONDENT]) {
+      const values = pdfValues(fillForm(FAMILY_FORM_15, formContextOf(record)));
+      assert.deepEqual([values["Name of requesting party"], values["Name(s) of responding party(ies)"]], ["Test Person", "Test Rae Other"]);
+    }
+  });
+  await check("21. 15: nothing in the affidavit (pages 5 to 7) is filled, with every party's details held", () => {
+    const sworn = ["Facts that show why the court should change the order/agreement", "Your circumstances and the childs circumstances that support this request", "Child support owed to recipient (0.00)", "Yes 1", "No 1", "Today", "Before today"];
+    const results = fillForm(FAMILY_FORM_15, formContextOf(FAMILY_APPLICANT)).filter((item) => sworn.includes(item.box));
+    assert.deepEqual([results.length, results.filter((item) => item.state === "filled").length], [sworn.length, 0]);
   });
 
   if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

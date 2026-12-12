@@ -1,0 +1,13 @@
+family/6 filled from story w6. w6 starts the case, filed and not yet served: family:applicant:application-filed-not-served lists Form 6, the return card mailed with the documents (r. 6 (3) (c)). The site fills only the back's "To" (the sender), and w6 holds no street, so it shows as missing.
+
+Boxes: 33; filled 0; blank or missing 33.
+
+Filled:
+
+Blank, by reason:
+- The court file number is not held in the case record yet: copy it from the application. (1): "form1[0].page1[0].body[0].#subform[2].courtFileNumber[0]"
+- The court office is not held in the case record yet: copy it from the application. (2): "form1[0].page1[0].body[0].#subform[5].nameOfCourt[0]", "form1[0].page1[0].body[0].#subform[8].courtOfficeAddress[0]"
+- Filled in by the person served, about themselves. (3): "form1[0].page1[0].body[0].#subform[11].fullLegalName[0]", "form1[0].page1[0].body[0].#subform[14].address[0]", "form1[0].page2[0].body[0].objects[0].fullLegalName[0]"
+- Ticked and dated by the person served, for the documents they received. (24): "form1[0].page1[0].body[0].#subform[16].chk2[0]", "form1[0].page1[0].body[0].#subform[16].#subform[17].address[1]", "form1[0].page1[0].body[0].#subform[16].chk2[1]", "form1[0].page1[0].body[0].#subform[16].chk2[2]", "form1[0].page1[0].body[0].#subform[16].#subform[19].address[2]", "form1[0].page1[0].body[0].#subform[16].chk2[3]", "form1[0].page1[0].body[0].#subform[16].chk2[4]", "form1[0].page1[0].body[0].#subform[16].#subform[21].address[3]", "form1[0].page1[0].body[0].#subform[16].chk2[5]", "form1[0].page1[0].body[0].#subform[16].#subform[22].address[4]", "form1[0].page1[0].body[0].#subform[16].chk2[6]", "form1[0].page1[0].body[0].#subform[16].#subform[23].address[5]", "form1[0].page1[0].body[0].#subform[16].#subform[24].address[6]", "form1[0].page1[0].body[0].#subform[25].chk2[7]", "form1[0].page1[0].body[0].#subform[25].#subform[26].address[7]", "form1[0].page1[0].body[0].#subform[25].chk2[8]", "form1[0].page1[0].body[0].#subform[25].#subform[28].address[8]", "form1[0].page1[0].body[0].#subform[25].chk2[9]", "form1[0].page1[0].body[0].#subform[25].chk2[10]", "form1[0].page1[0].body[0].#subform[25].#subform[31].address[9]", "form1[0].page1[0].body[0].#subform[25].chk2[11]", "form1[0].page1[0].body[0].#subform[25].#subform[32].address[10]", "form1[0].page1[0].body[0].#subform[25].chk2[12]", "form1[0].page1[0].body[0].#subform[25].#subform[33].address[11]"
+- Signed and dated by the person served. (2): "form1[0].page1[0].body[0].#subform[35].signature[0]", "form1[0].page1[0].body[0].#subform[37].dateSignature[0]"
+- Missing: your name and street address (added at: parties) (1): "form1[0].page2[0].body[0].objects[0].fullLegalName[1]"

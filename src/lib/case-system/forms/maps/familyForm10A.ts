@@ -33,8 +33,8 @@ const CHILDRENS_LAWYER = "the Children's Lawyer's agent for service, if one acts
 const POSITION = "which of the claims in the answer the person agrees with and which they do not (by the numbers on page 3 of the answer), and whether they ask that the rest be dismissed with costs, each the person's own choice";
 const FACTS = "the important facts supporting the person's position, in numbered paragraphs, in their own words";
 
-const fileNumber = blank("The court file number is not held in the case record yet: copy it from the application.", FILE_NUMBER);
-const court = blank("The court office is not held in the case record yet: copy it from the application.", COURT_OFFICE);
+const fileNumber = blank(FORM_BOX_WHY.fileNumberFromApplication, FILE_NUMBER);
+const court = blank(FORM_BOX_WHY.courtOfficeFromApplication, COURT_OFFICE);
 const position = blank(FORM_BOX_WHY.positionByHand, POSITION);
 const signed = blank("Signed and dated by hand.");
 const formButton = blank("A button of the PDF itself (save, print or clear), not part of the printed form.");
