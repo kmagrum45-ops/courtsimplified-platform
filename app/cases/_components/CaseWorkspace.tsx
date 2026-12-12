@@ -40,7 +40,8 @@
  */
 
 import { readChip, readNote } from "@/src/lib/case-workspace/readStatus";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { notReadYet, readUpload } from "@/src/lib/case-workspace/readUpload";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { supabase } from "../../../src/lib/supabase/client";
 import { VerifiedServingPanel } from "../../../src/components/case-workspace/VerifiedServingPanel";
@@ -249,6 +250,22 @@ export default function CaseWorkspace({
   }, [section, load, refreshKey]);
 
   const allDocuments = useMemo(() => [...dated, ...dateNeeded, ...decisions], [dated, dateNeeded, decisions]);
+
+  // A document still not read when the list opens (a read that never finished: the tab closed, or the function stopped)
+  // is asked for once per visit (readUpload.ts, Part 2.2). Never a court decision: those are kept apart (`decisions`),
+  // and their text is read only on the person's click.
+  const askedToRead = useRef(new Set<string>());
+  useEffect(() => {
+    const unread = [...dated, ...dateNeeded].filter((document) => notReadYet(document.extractionStatus) && !askedToRead.current.has(document.id));
+    if (!unread.length) return;
+    unread.forEach((document) => askedToRead.current.add(document.id));
+    void (async () => {
+      const headers = await authHeaders();
+      if (!headers) return;
+      for (const document of unread) await readUpload(caseId, document.id, headers);
+      await load("documents");
+    })();
+  }, [dated, dateNeeded, caseId, load]);
   const selected = useMemo(
     () => allDocuments.find((document) => document.id === selectedId) ?? null,
     [allDocuments, selectedId],

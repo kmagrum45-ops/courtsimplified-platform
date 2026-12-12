@@ -122,6 +122,7 @@ const KNOWN: Record<string, string> = {
   "app/builder/_components/SourcedQuestions.tsx:askedFor": "(c) mirrors the saved sourced.askedFor (useIntakeState), written back to the checkpoint every render",
   "app/builder/_components/StageAnswerPanel.tsx:chosenHere": "(b) wording only: names the step the person chose on this visit as theirs, not as a suggestion; the step itself is saved to the case position",
   "app/builder/_components/StageAnswerPanel.tsx:rejected": "(b) the page's own copy of a choice the case keeps: a story date turned down with No or \"No, change it\" is also recorded as the offer's choice (date:<id>, offerChoiceSave.ts), which the panel reads back after a reload (storyDayChoice); this only hides the day at once on this visit (check 21, 11 Dec 2026: story dates are no longer kept on arrival)",
+  "app/cases/_components/CaseWorkspace.tsx:askedToRead": "(b) this visit only, no answer: the ids of documents the Documents list has already asked the server to read (readUpload.ts), so a read that never finished is asked for once per visit; the read itself is saved with the document by the extract route",
   "app/forms/FormsWorkspace.tsx:keptFromCase": "(a) NOT FIXED: the note saying a saved form answer was kept from the case; the answer is saved (formApplicability), the note is lost on reload (the form-applicability route stores no basis)",
 };
 const files: string[] = [];

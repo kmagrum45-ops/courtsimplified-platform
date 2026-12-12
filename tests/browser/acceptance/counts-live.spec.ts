@@ -7,7 +7,8 @@
  * 9 Feb 2027), and two small PDFs are uploaded through the Documents tab's own upload card, as a person does. Then the
  * Overview's Timeline and Documents cards are read, and each tab's entries: the card must give the number of entries its tab
  * lists (the uploaded documents on the Documents tab; on the Timeline, its key dates: the seeded documents have no
- * confirmed date and no step is recorded, so the key dates are every entry it lists here).
+ * confirmed date and no step is recorded, so the key dates are every entry it lists here). Part 2.2 also: each upload is
+ * read ("Text read" on the Documents tab), never left "Not read yet".
  *
  * <output>/counts.md has the row (what each card and tab showed, PASS or FAIL) and counts-*.jpg the screens.
  * Run through scripts/browser/liveRun.sh with LIVE_SPEC=counts.
@@ -93,6 +94,19 @@ test("counts live: the Overview's Timeline and Documents cards count what their 
     const documentsTab = flat(await page.locator("body").innerText().catch(() => ""));
     const listed = FILES.filter((file) => documentsTab.includes(file.name)).length;
     seen["Documents tab lists"] = `${listed} of ${FILES.length} uploaded`;
+    // Part 2.2 (round of 10 Dec 2026): "uploads stayed 'Not read yet' after 10 minutes and a reload". Each upload is read:
+    // its row reads "Text read" (readStatus.ts), and none is left "Not read yet". Up to two minutes, reloading as a person does.
+    let readText = documentsTab;
+    for (let tries = 0; tries < 8 && (/Not read yet/.test(readText) || (readText.match(/Text read/g) ?? []).length < FILES.length); tries += 1) {
+      await page.waitForTimeout(15_000);
+      await page.reload();
+      await passNotice(page);
+      await page.waitForTimeout(5_000);
+      readText = flat(await page.locator("body").innerText().catch(() => ""));
+    }
+    const readCount = (readText.match(/Text read/g) ?? []).length;
+    seen["Documents read"] = `${readCount} "Text read"; "Not read yet" ${/Not read yet/.test(readText) ? "still shown" : "not shown"}`;
+    if (readCount < FILES.length || /Not read yet/.test(readText)) failed.push(`uploads not read: ${seen["Documents read"]}`);
     await page.screenshot({ path: `${outDir}/counts-documents.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
 
     // The Timeline tab: every entry it lists.

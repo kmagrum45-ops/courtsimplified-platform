@@ -46,6 +46,7 @@ export const BUILT_ADDRESSES: Record<string, { routes: string[]; why: string }> 
   "app/builder/_components/positionSave.ts": { routes: ["/api/cases/drafts", "/api/cases/form-applicability", "/api/cases/position", "/api/cases/facts"], why: "Saves of the person's own case, queued, and sent as the page closes; no model." },
   "app/cases/_components/CaseWorkspace.tsx": { routes: ["/api/workspace/organisation", "/api/workspace/exhibit-book"], why: "The case workspace's views of the person's documents; no model." },
   "src/lib/canlii/canliiServer.ts": { routes: ["https://api.canlii.org/"], why: "Server side only: CanLII's metadata API (canliiCore.ts), never from the browser." },
+  "src/lib/case-workspace/readUpload.ts": { routes: ["/api/workspace/documents/extract"], why: "Reads the text of the person's own upload on the server: local parsing, no model (the route imports no model client); Part 2.2." },
 };
 
 /**

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { readUpload } from "@/src/lib/case-workspace/readUpload";
 
 import { supabase } from "../../../src/lib/supabase/client";
 import { COURT_DECISION_TYPE, DECISION_CAUTION, DECISION_SEARCH_HELP } from "../../../src/lib/case-workspace/courtDecision";
@@ -172,10 +173,11 @@ export default function EvidenceUploadCard({
     if (!caseId || !files || files.length === 0) return;
     setBusy(true);
     const list = Array.from(files);
+    const saved: string[] = [];
     setRows((current) => [...list.map((file) => ({ name: file.name, state: "uploading" as const })), ...current]);
     for (const file of list) {
       try {
-        await uploadOne(caseId, file);
+        saved.push(await uploadOne(caseId, file));
         setRows((current) => current.map((row) => (row.name === file.name && row.state === "uploading" ? { ...row, state: "done" } : row)));
       } catch (error) {
         const message = error instanceof Error ? error.message : "That file could not be uploaded.";
@@ -187,6 +189,12 @@ export default function EvidenceUploadCard({
     setBusy(false);
     if (input.current) input.current.value = "";
     onUploaded?.();
+    // Then each saved file is read (readUpload.ts; Part 2.2: nothing read an upload), and the list shows what was read.
+    if (saved.length) {
+      const headers = await authHeader();
+      for (const documentId of saved) await readUpload(caseId, documentId, headers);
+      onUploaded?.();
+    }
   }
 
   return (
