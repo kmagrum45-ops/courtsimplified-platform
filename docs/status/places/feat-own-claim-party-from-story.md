@@ -13,6 +13,7 @@ Read (before: nowhere; after: 1 owner):
 
 Offered (1 place):
 - app/builder/_flow/OwnClaimPartyBoxes.tsx (from #785): above the boxes, while no name is held, "Stoneline Concrete Ltd." with "(from your story, not yet confirmed)" (flow/storyNotes.ts `storyNoteWithoutQuote`, the one place that words a story note) and Yes / No / I'm not sure (app/_components/UseSuggestion.tsx, the shared offer: No and Not sure are recorded once and never offered again). Yes saves the kind and the name as the person's answers; nothing is put in a box before that.
+- src/lib/case-system/copy/flowCopy.ts NEW `OWN_CLAIM_PARTY_OFFER(name, kind)`: the offer shows the kind with the name ("Stoneline Concrete Ltd. (a company or business)"), so Yes confirms both (review of 13 Dec 2026: Yes saved a kind the person never saw). Its No / Not sure key is `ownClaimPartyOfferKey` (letters and digits of the name), since the shared store refuses a key with an apostrophe, "&" or an accent.
 - app/builder/_flow/CaseQuestions.tsx: passes the offer to the boxes (the page's reading sections and signed-in state, as PartiesStep.tsx:155-160 reads them).
 
 Filled (unchanged): src/lib/case-system/forms/maps/form10A.ts `ownClaimPartyOf` reads only the saved answers, so an offer not yet accepted fills no box (check 21).
