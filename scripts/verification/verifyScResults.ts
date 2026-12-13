@@ -20,6 +20,8 @@
  * because the old page waited on an AI analysis the new flow never ran).
  * 8. the person being sued sees the view for their side (intake/roleView.ts), on the step and in the Forms evidence list,
  *    never the plaintiff's kind (28 Nov 2026: 178 kinds showed the plaintiff's content to the person being sued).
+ * 12. evidence links (Part 2.4): a document linked to an item is saved on its record, records "I have this", is cleared by
+ *    "I don't have this", and is counted only while the document exists.
  * 9. the person being sued is not shown the general deadline to start a court case; Form 10A is offered only after a yes to
  *    the one question on the Forms step; the person suing is neither asked nor told "not covered yet" (owner, 28 Nov 2026).
  */
@@ -36,8 +38,9 @@ import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { DEADLINE_LINE_ITEMS } from "../../src/lib/case-system/applicability/catalogueConditions.generated";
 import { DEADLINE_DECISIONS } from "../../src/lib/case-system/results/deadlineLines";
-import { LIMITATION_KEY, limitationLine, scResults } from "../../src/lib/case-system/results/scResults";
-import { SNOW_ICE_OPENING } from "../../src/lib/case-system/copy/flowCopy";
+import { LIMITATION_KEY, limitationLine, linkedCount, linkedNow, recordedNow, scResults } from "../../src/lib/case-system/results/scResults";
+import { RESULTS_ELEMENT_LINK, RESULTS_ELEMENT_LINKED, RESULTS_ELEMENT_NO_DOCUMENTS, SNOW_ICE_OPENING } from "../../src/lib/case-system/copy/flowCopy";
+import { recordCannotProvide, recordDepthAnswer, recordLinkedDocuments, withElements } from "../../src/lib/case-system/intake/depth/elementStateMap";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -227,6 +230,51 @@ check("5 the closure was walked (more than the two files)", seen.size > 2, Strin
   // Both sides (site owner, 30 Nov 2026): the person responding gets the same two buttons on their list.
   check("11 the buttons are shown on both sides (not hidden for the person responding)", !/results\.responding\s*\?\s*null\s*:\s*\(\s*<span[^>]*role="group"/.test(blocks));
   check("11 the results checklist has the two buttons, in the shared copy, saved by the one writer to the flow's element map", /RESULTS_ELEMENT_HAVE/.test(blocks) && /RESULTS_ELEMENT_DONT/.test(blocks) && /writeAnswer\(\s*recovery,\s*"flow",\s*"elementStates"/.test(blocks));
+}
+
+// 12. Evidence links (round of 10 Dec 2026, Part 2.4): the person links their documents to the items they show; the link
+// is saved on the item's record in the case file by the one writer, a link records "I have this", "I don't have this"
+// clears the links, and the checklist counts the items with a document that still exists. Fails when a link is lost on
+// reload, counted for a deleted document, kept beside "I don't have this", or saved anywhere but the element map.
+{
+  const kind = SC.find((type) => scResults(recordWith({ "sc-orient-dispute-category": type.id })).elements.length >= 3)!;
+  const [first, second, third] = scResults(recordWith({ "sc-orient-dispute-category": kind.id })).elements;
+  const empty = withElements({}, [first, second, third].map((line) => ({ id: line.elementId, name: line.name })));
+  const linked = recordLinkedDocuments(empty, { elementId: first.elementId, documentIds: ["doc-a", "doc-b", "doc-a"] });
+  check("12 a link saves each document once", JSON.stringify(linked[first.elementId].documentIds) === JSON.stringify(["doc-a", "doc-b"]), JSON.stringify(linked[first.elementId]));
+  check("12 a link records \"I have this\" (the person's own act)", linked[first.elementId].state === "provided" && linked[first.elementId].providedVia === "document-link", JSON.stringify(linked[first.elementId]));
+  const answered = recordLinkedDocuments(recordDepthAnswer(empty, { elementId: second.elementId, questionId: "q", answerText: "The signed contract" }), { elementId: second.elementId, documentIds: ["doc-c"] });
+  check("12 a link keeps what the person wrote and how they said they have it", answered[second.elementId].userText === "The signed contract" && answered[second.elementId].providedVia === "depth-answer");
+  const unlinked = recordLinkedDocuments(linked, { elementId: first.elementId, documentIds: [] });
+  check("12 unlinking every document keeps \"I have this\"", unlinked[first.elementId].state === "provided" && unlinked[first.elementId].documentIds === undefined, JSON.stringify(unlinked[first.elementId]));
+  const declined = recordCannotProvide(linked, { elementId: first.elementId, questionId: "q" });
+  check("12 \"I don't have this\" clears the linked documents", declined[first.elementId].documentIds === undefined, JSON.stringify(declined[first.elementId]));
+  const pressedAgain = recordDepthAnswer(linked, { elementId: first.elementId, questionId: "q", answerText: "" });
+  check("12 pressing \"I have this\" again keeps the links", (pressedAgain[first.elementId].documentIds ?? []).length === 2);
+
+  const saved = caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: "Synthetic story." }, situation: { record: { where: "nothing", side: "starting", courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": kind.id } }, flow: { elementStates: recordLinkedDocuments(linked, { elementId: second.elementId, documentIds: ["doc-gone"] }) } } } as unknown as Checkpoint);
+  const lines = scResults(saved).elements;
+  const lineOf = (id: string) => lines.find((each) => each.elementId === id)!;
+  check("12 the links are on their line after a reload", JSON.stringify(lineOf(first.elementId).documentIds) === JSON.stringify(["doc-a", "doc-b"]) && lineOf(third.elementId).documentIds.length === 0);
+  check("12 the count is the items with a document that still exists (a deleted one links nothing)", linkedCount(lines, new Set(["doc-a", "doc-b"])) === 1, String(linkedCount(lines, new Set(["doc-a", "doc-b"]))));
+  check("12 with no documents, no item counts", linkedCount(lines, new Set()) === 0);
+  // Review of Part 2.4: a link-only "I have this" whose documents are all gone shows as not recorded (never pressed); one
+  // the person pressed stays; the saved ids are read only through linkedNow; a flip from "I don't have this" drops its text.
+  check("12 a link-only \"I have this\" with its documents gone shows as not recorded", recordedNow(lineOf(second.elementId), new Set(["doc-a"])) === null && lineOf(second.elementId).haveByLink);
+  check("12 a link-only \"I have this\" with a document still there shows as recorded", recordedNow(lineOf(first.elementId), new Set(["doc-b"])) === "have");
+  const pressedThenGone = scResults(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: "Synthetic story." }, situation: { record: { where: "nothing", side: "starting", courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": kind.id } }, flow: { elementStates: recordLinkedDocuments(recordDepthAnswer(empty, { elementId: third.elementId, questionId: "q", answerText: "" }), { elementId: third.elementId, documentIds: ["doc-gone"] }) } } } as unknown as Checkpoint)).elements.find((each) => each.elementId === third.elementId)!;
+  check("12 an \"I have this\" the person pressed stays when its linked document is gone", recordedNow(pressedThenGone, new Set()) === "have" && !pressedThenGone.haveByLink);
+  check("12 linkedNow keeps only documents that still exist", JSON.stringify(linkedNow(lineOf(first.elementId), new Set(["doc-b", "doc-z"]))) === JSON.stringify(["doc-b"]));
+  const flipped = recordLinkedDocuments(recordCannotProvide(empty, { elementId: third.elementId, questionId: "q", answerText: "I don't have that" }), { elementId: third.elementId, documentIds: ["doc-a"] });
+  check("12 a link after \"I don't have this\" does not keep that answer's words", flipped[third.elementId].userText === undefined && flipped[third.elementId].state === "provided", JSON.stringify(flipped[third.elementId]));
+
+  const blocks = fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8");
+  check("12 the screen saves links by the one writer to the element map, through recordLinkedDocuments", /writeAnswer\(recovery, "flow", "elementStates", recordLinkedDocuments\(held, \{ elementId, documentIds \}\)\)/.test(blocks));
+  check("12 the screen lists the case's own documents and never a court decision", /\/api\/workspace\/documents\?caseId=/.test(blocks) && /row\.user_type !== COURT_DECISION_TYPE/.test(blocks));
+  check("12 the checklist shows the count from linkedCount, in the shared words", /RESULTS_ELEMENT_LINK_COUNT\(linkedCount\(results\.elements, existing\), results\.elements\.length\)/.test(blocks));
+  check("12 the buttons show recordedNow once the documents are known", /aria-pressed=\{shownRecorded\(line\) === value\}/.test(blocks) && /documents === null \? line\.recorded : recordedNow\(line, existing\)/.test(blocks));
+  check("12 the screen reads the saved ids only through linkedNow", !/line\.documentIds/.test(blocks));
+  for (const words of [RESULTS_ELEMENT_LINK, RESULTS_ELEMENT_LINKED, RESULTS_ELEMENT_NO_DOCUMENTS]) check(`12 the screen keeps no copy of "${words}"`, !blocks.includes(words));
 }
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
