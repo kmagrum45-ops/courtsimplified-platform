@@ -49,6 +49,7 @@ import { DOCUMENT_TYPES } from "../../../src/lib/case-workspace/documentTypes";
 import { DOCUMENT_DATE_END_LABEL } from "../../../src/lib/case-workspace/documentDate";
 import { COMMUNICATION_ADD_WORDS, COMMUNICATION_METHODS, MAX_COMMUNICATION_PARTY, MAX_COMMUNICATION_SUMMARY } from "../../../src/lib/case-workspace/communicationLog";
 import { todayInOntario } from "../../../src/lib/case-system/dates";
+import { DETAIL_EDIT_WORDS, SUGGESTION_WORDS } from "../../../src/lib/case-workspace/documentSuggestions";
 import { COURT_DECISION_TYPE, type DecisionDetails } from "../../../src/lib/case-workspace/courtDecision";
 import type { TimelineStanding } from "../../../src/lib/case-workspace/timeline";
 import CourtDecisionPanel, { DecisionAttribution } from "./CourtDecisionPanel";
@@ -99,6 +100,17 @@ type DocumentView = {
   ambiguity: Ambiguity | null;
   /** Only on a court decision from CanLII (2026-10-07): the details for its "Source: CanLII" line. */
   decision?: DecisionDetails | null;
+  /** What the read text suggests for the details not set yet (documentSuggestions.ts, organisation route); null for none. */
+  suggestion?: DocumentSuggestionView | null;
+};
+
+type DocumentSuggestionView = {
+  type: { id: string; label: string; words: string } | null;
+  date: { start: string; end: string | null; words: string; display: string | null } | null;
+  people: string[];
+  amount: { value: number; words: string } | null;
+  amountsSeen: string[];
+  description: string | null;
 };
 
 type TimelineItem = {
@@ -678,6 +690,25 @@ function DocumentsTable({
  * it, and §3 means the answer is always the same: it describes the document and says
  * nothing about the case.
  */
+/** What the read text suggests, each with the words it was read from; saved only by the person's Confirm. */
+function SuggestionBox({ suggestion }: { suggestion: DocumentSuggestionView }) {
+  const said = (words: string) => <span className="text-[#6b8078]"> ({SUGGESTION_WORDS.readFrom} “{words}”)</span>;
+  return (
+    <div data-testid="document-suggestion" className="mt-4 rounded-xl border border-[#ead9b8] bg-[#fdf8ee] p-3 text-sm text-[#16302b]">
+      <p className="text-xs font-semibold uppercase tracking-wide text-[#7a5418]">{SUGGESTION_WORDS.heading}</p>
+      <ul className="mt-2 space-y-1">
+        {suggestion.type ? <li data-testid="suggested-type"><span className="font-semibold">{SUGGESTION_WORDS.type}:</span> {suggestion.type.label}{said(suggestion.type.words)}</li> : null}
+        {suggestion.date?.display ? <li data-testid="suggested-date"><span className="font-semibold">{SUGGESTION_WORDS.date}:</span> {suggestion.date.display}{said(suggestion.date.words)}</li> : null}
+        {suggestion.people.length ? <li data-testid="suggested-people"><span className="font-semibold">{SUGGESTION_WORDS.people}:</span> {suggestion.people.join(", ")}</li> : null}
+        {suggestion.amount ? <li data-testid="suggested-amount"><span className="font-semibold">{SUGGESTION_WORDS.amount}:</span> {suggestion.amount.words}</li> : null}
+        {!suggestion.amount && suggestion.amountsSeen.length > 1 ? <li data-testid="suggested-amounts-seen"><span className="font-semibold">{SUGGESTION_WORDS.amountsSeen}:</span> {suggestion.amountsSeen.join(", ")}</li> : null}
+        {suggestion.description ? <li data-testid="suggested-description"><span className="font-semibold">{SUGGESTION_WORDS.description}:</span> {suggestion.description}</li> : null}
+      </ul>
+      <p className="mt-2 text-xs text-[#4c615b]">{SUGGESTION_WORDS.confirmHint}</p>
+    </div>
+  );
+}
+
 const SUGGESTION_BOUNDARY =
   "Suggestions describe what a document is. They never say whether it helps your case.";
 
@@ -746,6 +777,9 @@ function DetailPanel({
   const [draftDateEnd, setDraftDateEnd] = useState("");
   const [draftType, setDraftType] = useState("");
   const [draftLabel, setDraftLabel] = useState("");
+  const [draftPeople, setDraftPeople] = useState("");
+  const [draftAmount, setDraftAmount] = useState("");
+  const [draftNotes, setDraftNotes] = useState("");
 
   useEffect(() => {
     setEditing(false);
@@ -753,7 +787,17 @@ function DetailPanel({
     setDraftDateEnd(document?.dateRangeEnd ?? "");
     setDraftType(document?.type ?? "");
     setDraftLabel(document?.label ?? "");
-  }, [document?.id, document?.date, document?.dateRangeEnd, document?.type, document?.label]);
+    // An open Edit starts from what is set, else what the document suggests (still the person's to change).
+    const suggested = document?.suggestion ?? null;
+    if (!document?.date && suggested?.date) {
+      setDraftDate(suggested.date.start);
+      setDraftDateEnd(suggested.date.end ?? "");
+    }
+    if (!document?.type && suggested?.type) setDraftType(suggested.type.id);
+    setDraftPeople((document?.parties?.length ? document.parties : suggested?.people ?? []).join(", "));
+    setDraftAmount(document?.amount ?? (suggested?.amount ? String(suggested.amount.value) : ""));
+    setDraftNotes(document?.notes ?? suggested?.description ?? "");
+  }, [document?.id, document?.date, document?.dateRangeEnd, document?.type, document?.label, document?.parties, document?.amount, document?.notes, document?.suggestion]);
 
   if (!document) {
     return (
@@ -859,6 +903,8 @@ function DetailPanel({
         </div>
       </dl>
 
+      {document.suggestion ? <SuggestionBox suggestion={document.suggestion} /> : null}
+
       {document.extractionNotice ? (
         <p className="mt-4 rounded-xl bg-[#fdf3e3] p-3 text-xs leading-5 text-[#7a5418]">
           {document.extractionNotice}
@@ -877,6 +923,9 @@ function DetailPanel({
               userDateEnd: draftDate && draftDateEnd ? draftDateEnd : null,
               userType: draftType || null,
               userLabel: draftLabel || null,
+              parties: draftPeople.split(",").map((name) => name.trim()).filter(Boolean),
+              amount: draftAmount.trim() ? Number(draftAmount.replace(/[$,\s]/g, "")) : null,
+              notes: draftNotes.trim() || null,
             }).then(() => setEditing(false));
           }}
         >
@@ -929,6 +978,40 @@ function DetailPanel({
             />
           </label>
 
+          <label className="block text-xs uppercase tracking-wide text-[#6b8078]">
+            {DETAIL_EDIT_WORDS.people}
+            <input
+              type="text"
+              data-testid="document-people"
+              value={draftPeople}
+              onChange={(event) => setDraftPeople(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-[#cfe3dd] px-2 py-1 text-sm text-[#16302b]"
+            />
+          </label>
+
+          <label className="block text-xs uppercase tracking-wide text-[#6b8078]">
+            {DETAIL_EDIT_WORDS.amount}
+            <input
+              type="text"
+              inputMode="decimal"
+              data-testid="document-amount"
+              value={draftAmount}
+              onChange={(event) => setDraftAmount(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-[#cfe3dd] px-2 py-1 text-sm text-[#16302b]"
+            />
+          </label>
+
+          <label className="block text-xs uppercase tracking-wide text-[#6b8078]">
+            {DETAIL_EDIT_WORDS.description}
+            <textarea
+              data-testid="document-notes"
+              value={draftNotes}
+              onChange={(event) => setDraftNotes(event.target.value)}
+              rows={3}
+              className="mt-1 w-full rounded-lg border border-[#cfe3dd] px-2 py-1 text-sm text-[#16302b]"
+            />
+          </label>
+
           <div className="flex gap-2">
             <button
               type="submit"
@@ -958,11 +1041,17 @@ function DetailPanel({
               // Anything typed in an open box is saved first (openEdits.ts, the one path for every Confirm).
               if (!saveOpenEditsBeforeConfirm(setUnsaved)) return;
               setUnsaved("");
+              // What is set stays; a detail not set takes the document's suggestion, shown above (the person's Confirm).
+              const suggested = document.suggestion ?? null;
+              const useDate = !document.date && suggested?.date ? suggested.date : null;
               void onSave(document.id, {
-                userDate: document.date,
-                userDatePrecision: document.datePrecision,
-                userDateEnd: document.dateRangeEnd ?? null,
-                userType: document.type,
+                userDate: useDate ? useDate.start : document.date,
+                userDatePrecision: useDate ? "day" : document.datePrecision,
+                userDateEnd: useDate ? useDate.end : document.dateRangeEnd ?? null,
+                userType: document.type ?? suggested?.type?.id ?? null,
+                ...(document.parties.length === 0 && suggested?.people.length ? { parties: suggested.people } : {}),
+                ...(document.amount === null && suggested?.amount ? { amount: suggested.amount.value } : {}),
+                ...(!document.notes && suggested?.description ? { notes: suggested.description } : {}),
               });
             }}
             className="rounded-full bg-[#2FB8AC] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#259E94] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2FB8AC]"

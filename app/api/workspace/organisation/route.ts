@@ -57,6 +57,11 @@ import {
 } from "@/src/lib/case-workspace/communicationLog";
 import { findDates, formatForCourt, type DatePrecision } from "@/src/lib/case-system/dates";
 import { documentDateWords } from "@/src/lib/case-workspace/documentDate";
+import { suggestFromText } from "@/src/lib/case-workspace/documentSuggestions";
+import { documentTypeById } from "@/src/lib/case-workspace/documentTypes";
+import { fileWasRead } from "@/src/lib/case-workspace/readStatus";
+import { otherPartyOf } from "@/src/lib/case-system/caseFile/otherParty";
+import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 import { DOCUMENT_TYPES } from "@/src/lib/case-workspace/documentTypes";
 import { timelineStandingFor, todayInOntario } from "@/src/lib/content-library/nextStepPractical";
 import { officialUrl, sourceName } from "@/src/lib/case-system/stage-map/citations";
@@ -124,6 +129,39 @@ function refuse(status: number, error: string, detail?: string) {
  */
 function dateIsConfirmed(row: DocumentRow): boolean {
   return row.user_date !== null && row.extraction_status !== "needs-details";
+}
+
+/** A read document with a detail not set yet: the ones the read text may suggest something for (Part 2.2). */
+function wantsSuggestions(row: DocumentRow): boolean {
+  return fileWasRead(row.extraction_status) && (!row.user_type || !row.user_date || !(row.parties ?? []).length || row.amount === null || !row.notes);
+}
+
+/** The suggestions for the details this document does not have yet; null when the text suggests none of them. */
+function suggestionFor(row: DocumentRow, text: string | null, names: readonly string[]) {
+  const found = suggestFromText(text, { names, dates: text ? findDates(text) : [] });
+  if (!found) return null;
+  const suggestion = {
+    type: row.user_type ? null : found.type ? { id: found.type.id, label: documentTypeById(found.type.id)?.label ?? found.type.id, words: found.type.words } : null,
+    // A date with two readings is asked (ambiguityPrompt), never suggested beside it.
+    date: row.user_date || ambiguityPrompt(row, text) ? null : found.date ? { ...found.date, display: documentDateWords(found.date.start, "day", found.date.end) } : null,
+    people: (row.parties ?? []).length ? [] : found.people,
+    amount: row.amount !== null ? null : found.amount,
+    amountsSeen: row.amount !== null ? [] : found.amountsSeen,
+    description: row.notes ? null : found.description,
+  };
+  const any = suggestion.type || suggestion.date || suggestion.people.length || suggestion.amount || suggestion.amountsSeen.length > 1 || suggestion.description;
+  return any ? suggestion : null;
+}
+
+/** The other party's names the case holds (otherParty.ts, the one reader), for matching in a document's text. */
+async function caseNamesFor(req: NextRequest, user: Awaited<ReturnType<typeof getAuthenticatedUser>>, caseId: string): Promise<string[]> {
+  if (!user) return [];
+  try {
+    const full = await getAuthenticatedOwnedCase(req, user, caseId);
+    return full ? otherPartyOf(caseFileOfMaster(full.master_result, full.court_path)).names : [];
+  } catch {
+    return [];
+  }
 }
 
 function toNumberable(row: DocumentRow): NumberableDocument {
@@ -224,19 +262,23 @@ async function getOrganisation(req: NextRequest) {
       const { dated, undated } = documentOrder(documents.map(toNumberable));
 
       /*
-       * Extracted text is read ONLY for the documents that have no date, and only to
-       * offer an ambiguity prompt. Loading it for the whole table would pull every
-       * document's full text into a list request that never displays it.
+       * Extracted text is read ONLY for the documents that have no date (to offer an ambiguity prompt) and for read
+       * documents whose details are not all set (to offer suggestions, documentSuggestions.ts; Part 2.2). Loading it for
+       * the whole table would pull every document's full text into a list request that never displays it.
        */
       const undatedIds = undated.map((entry) => entry.id);
+      const suggestIds = documents.filter(wantsSuggestions).map((row) => row.id);
+      const textIds = [...new Set([...undatedIds, ...suggestIds])];
       const textById = new Map<string, string>();
+      // The names the case holds (the other party), matched in a document's text; read only when a document wants them.
+      const names = suggestIds.length > 0 ? await caseNamesFor(req, user, caseId) : [];
 
-      if (undatedIds.length > 0) {
+      if (textIds.length > 0) {
         const { data: textRows } = await supabase
           .from("workspace_document_text")
           .select("document_id,extracted_text")
           .eq("user_id", user.id)
-          .in("document_id", undatedIds);
+          .in("document_id", textIds);
 
         for (const row of textRows ?? []) {
           if (row.extracted_text) textById.set(row.document_id, row.extracted_text);
@@ -267,6 +309,8 @@ async function getOrganisation(req: NextRequest) {
           amount: row.amount,
           notes: row.notes,
           ambiguity: ambiguityPrompt(row, textById.get(row.id) ?? null),
+          // What the read text suggests for the details not set yet: shown to confirm, never saved on its own (s. 4).
+          suggestion: wantsSuggestions(row) ? suggestionFor(row, textById.get(row.id) ?? null, names) : null,
         };
       };
 
