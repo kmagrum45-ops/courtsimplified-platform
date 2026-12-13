@@ -58,6 +58,8 @@ import { storyReadOf } from "../../src/lib/case-system/caseFile/missingFacts";
 import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { scResults } from "../../src/lib/case-system/results/scResults";
+import { readOtherPartyAddress } from "../../src/lib/case-system/parties/otherPartySuggestion";
+import { partyOfOffer, storyPartyOffers, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
 import { heldExtraLines } from "../../src/lib/case-system/caseFile/storyLines";
 import { FROM_STORY_NOT_CONFIRMED, STORY_NOT_CONFIRMED, STORY_OFFERED, UNDERSTOOD_EXTRA_LABELS } from "../../src/lib/case-system/copy/flowCopy";
@@ -807,6 +809,82 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     const offer = missingFacts(marco, "reading").find((item) => item.field === "amount");
     check(`22. the story's amount read as "${figure}" is offered as "$4,200"`, offer?.value === "$4,200", JSON.stringify(offer));
   }
+}
+
+// 23. The other party's address (round of 10 Dec 2026, Part 2.1). T1's "he lives at 88 Barton Street East in Hamilton"
+// left Defendant 1's address boxes empty: the parties reader reads an address only with a province. The reading reads the
+// street and the city with their quote; code keeps each only when it is a street (a number and a street) or a place, and
+// the quote gives it of the other side, never "I live at ..."; the Parties step offers both for the person to confirm.
+{
+  const T1_SENTENCE = "I live in Hamilton and he lives at 88 Barton Street East in Hamilton.";
+  const T1 = `I bought a used 2017 Honda Civic from a guy named Jordan Pell on August 15 2026 for $9,800. I want my $4,500. ${T1_SENTENCE}`;
+  check("23. T1's street is kept from its sentence", keptValue(T1, { fact: "otherPartyStreet", value: "88 Barton Street East", quote: T1_SENTENCE }) === "88 Barton Street East");
+  check("23. T1's city is kept: the sentence gives Hamilton of the other side too", keptValue(T1, { fact: "otherPartyCity", value: "Hamilton", quote: T1_SENTENCE }) === "Hamilton");
+  const OWN = "I live at 12 King Street West in Hamilton and he never paid me back.";
+  check("23. the person's own street (\"I live at ...\") is refused", why(OWN, { fact: "otherPartyStreet", value: "12 King Street West", quote: OWN }) === "the person's own address");
+  check("23. the person's own city is refused", why(OWN, { fact: "otherPartyCity", value: "Hamilton", quote: OWN }) === "the person's own address");
+  check("23. a street with no number is refused", why(T1, { fact: "otherPartyStreet", value: "Barton Street East", quote: T1_SENTENCE }) === "not a street address");
+  const HOUSE = `${T1} He went back to his house after that.`;
+  check("23. a city that is not a place's name is refused", why(HOUSE, { fact: "otherPartyCity", value: "his house", quote: "He went back to his house after that." }) === "not a place name");
+  check("23. a street the quote does not write is refused", why(T1, { fact: "otherPartyStreet", value: "90 Barton Street East", quote: T1_SENTENCE }) === "value not in the quote");
+  // The review of 13 Dec 2026: each story below was read the wrong way before. `whyOf` puts the sentence in a story and
+  // asks why the value is refused ("kept" when it is not).
+  const whyOf = (sentence: string, fact: "otherPartyStreet" | "otherPartyCity", value: string) => why(`${T1} ${sentence}`, { fact, value, quote: sentence });
+  const OWN_FORMS: [string, "otherPartyStreet" | "otherPartyCity", string][] = [
+    ["I live at 12 King Street West, Hamilton and he never paid.", "otherPartyCity", "Hamilton"],
+    ["I live at 12 King Street West, Hamilton and he never paid.", "otherPartyStreet", "12 King Street West"],
+    ["My address: 12 King St. He has not answered since.", "otherPartyStreet", "12 King St"],
+    ["My home, 12 King St, was damaged by his truck.", "otherPartyStreet", "12 King St"],
+    // "He" is the nearest before the value; only the words after it ("that I rent") show it is the person's.
+    ["He damaged the house at 12 King St that I rent.", "otherPartyStreet", "12 King St"],
+    // Second review of 13 Dec 2026: contractions, "my company", and a home the person shares.
+    ["My landlord says I've been at 12 King Street too long.", "otherPartyStreet", "12 King Street"],
+    ["He knows I'm at 12 King Street now.", "otherPartyStreet", "12 King Street"],
+    ["He knows we've lived in Ottawa for years.", "otherPartyCity", "Ottawa"],
+    ["My company is at 12 King Street and he never paid it.", "otherPartyStreet", "12 King Street"],
+    ["My store at 12 King Street was broken into by him.", "otherPartyStreet", "12 King Street"],
+    ["I live with my brother at 5 Elm Avenue.", "otherPartyStreet", "5 Elm Avenue"],
+    ["We rent from him at 5 Elm Ave.", "otherPartyStreet", "5 Elm Ave"],
+  ];
+  for (const [sentence, fact, value] of OWN_FORMS) check(`23. the person's own ${fact === "otherPartyCity" ? "city" : "street"} is refused: "${sentence}"`, whyOf(sentence, fact, value) === "the person's own address", String(whyOf(sentence, fact, value)));
+  const OTHER_FORMS: [string, "otherPartyStreet" | "otherPartyCity", string][] = [
+    ["My landlord lives at 300 Bay Street in Toronto.", "otherPartyStreet", "300 Bay Street"],
+    ["My landlord lives at 300 Bay Street in Toronto.", "otherPartyCity", "Toronto"],
+    ["Hamilton is where I live, and he is in Toronto now.", "otherPartyCity", "Toronto"],
+    ["My contractor's office is at 40 Main St. in Guelph.", "otherPartyCity", "Guelph"],
+    // "his company" is the other side's; "my landlord, at ..." is the landlord's; a clause the person ends ("I live in
+    // Toronto, he lives at ...") does not reach the other side's.
+    ["His company is at 12 King Street in Hamilton.", "otherPartyStreet", "12 King Street"],
+    ["I live in Toronto, he lives at 5 Elm Avenue.", "otherPartyStreet", "5 Elm Avenue"],
+    ["He'd moved to 5 Elm Avenue by then.", "otherPartyStreet", "5 Elm Avenue"],
+  ];
+  for (const [sentence, fact, value] of OTHER_FORMS) check(`23. the other side's ${fact === "otherPartyCity" ? "city" : "street"} is kept: "${sentence}"`, whyOf(sentence, fact, value) === "kept", String(whyOf(sentence, fact, value)));
+  for (const [sentence, fact, value] of [["The accident happened at 300 Bay Street in Toronto.", "otherPartyStreet", "300 Bay Street"], ["Hamilton is where I live, and he never came back.", "otherPartyCity", "Hamilton"]] as const) check(`23. a sentence that names no one before the value gives no one's address: "${sentence}"`, whyOf(sentence, fact, value) === "names no one", String(whyOf(sentence, fact, value)));
+  check("23. a court's city is refused with words between (\"the Toronto Small Claims Court\")", whyOf("His lawyer filed at the Toronto Small Claims Court.", "otherPartyCity", "Toronto") === "a court's place");
+  // Said of him, so only the street's own word decides.
+  for (const [sentence, phrase] of [["He said he would come back in 2 days and never came back.", "2 days and never came back"], ["He drove off in his 2017 Honda Civic.", "2017 Honda Civic"]] as const) check(`23. a number and words that are not a street are refused: "${phrase}"`, whyOf(sentence, "otherPartyStreet", phrase) === "not a street address", String(whyOf(sentence, "otherPartyStreet", phrase)));
+  for (const [sentence, value] of [["He said he would pay in August, he promised.", "August"], ["He told Bob Smith he would pay.", "Bob Smith"], ["He moved to Ontario last year.", "Ontario"]] as const) check(`23. "${value}" is not kept as a city`, whyOf(sentence, "otherPartyCity", value) === "not a place name", String(whyOf(sentence, "otherPartyCity", value)));
+  check("23. a court's city is refused (\"his lawyer said to file at the Toronto courthouse\")", whyOf("His lawyer said to file at the Toronto courthouse.", "otherPartyCity", "Toronto") === "a court's place");
+  check("23. a court's city is refused (\"the trial is at Brampton court\", he said)", whyOf("He said the trial is at Brampton court.", "otherPartyCity", "Brampton") === "a court's place");
+  check("23. \"US\" in capitals is not the person (\"he works for US Steel at 40 Main St\")", whyOf("He works for US Steel at 40 Main St in Guelph.", "otherPartyStreet", "40 Main St") === "kept");
+  // End to end: the record the reading saved, through the one owner (storyReadOf), to the Parties step's offers.
+  const held = { story: { text: T1 }, home: { readFrom: T1, understood: { understanding: { stated: [{ fact: "otherPartyStreet", value: "88 Barton Street East", quote: T1_SENTENCE }, { fact: "otherPartyCity", value: "Hamilton", quote: T1_SENTENCE }], missing: [], kinds: [] } } } };
+  const file = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000623", courtPath: "small-claims", revision: "r", sections: held } as unknown as Checkpoint);
+  const address = readOtherPartyAddress(file, held, true);
+  check("23. the read address reaches the Parties step through storyReadOf (signed in)", address.street?.value === "88 Barton Street East" && address.city?.value === "Hamilton", JSON.stringify(address));
+  check("23. nothing is read for a guest", Object.keys(readOtherPartyAddress(file, held, false)).length === 0);
+  const blank: PartiesRecord = { version: 1, list: [{ id: "you", you: true, side: "yours", details: {}, unsure: [] }, { id: "o1", side: "other", details: { fullName: "Jordan Pell" }, unsure: [] }], declined: [] };
+  const offered = storyPartyOffers(T1, blank, { value: "Jordan Pell", quote: "Jordan Pell" }, { readAddress: address });
+  const streetOffer = offered.find((offer) => offer.party === "other:1" && offer.detail === "street");
+  check("23. the Parties step offers Jordan Pell's street and city, each with the story's words", streetOffer?.value === "88 Barton Street East" && streetOffer.quote === T1_SENTENCE && offered.some((offer) => offer.party === "other:1" && offer.detail === "city" && offer.value === "Hamilton"), JSON.stringify(offered));
+  check("23. the offer is for the other party held (Defendant 1)", streetOffer ? partyOfOffer(blank, streetOffer)?.id === "o1" : false);
+  const heldStreet: PartiesRecord = { ...blank, list: blank.list.map((party) => (party.id === "o1" ? { ...party, details: { ...party.details, street: "88 Barton Street East" } } : party)) };
+  check("23. a street the record holds is not offered again", !storyPartyOffers(T1, heldStreet, { value: "Jordan Pell", quote: "Jordan Pell" }, { readAddress: address }).some((offer) => offer.detail === "street"));
+  // The reading's address names no party: with two other parties held it is offered for neither (it went to Bob for
+  // "Alice lives at ..."; review of 13 Dec 2026).
+  const two: PartiesRecord = { ...blank, list: [...blank.list, { id: "o2", side: "other", details: { fullName: "Alice Fay" }, unsure: [] }] };
+  check("23. with two other parties the read address is offered for neither", !storyPartyOffers(T1, two, { value: "Jordan Pell", quote: "Jordan Pell" }, { readAddress: address }).some((offer) => offer.detail === "street" || offer.detail === "city"));
+  check("23. a street turned down is not offered again", streetOffer ? !storyPartyOffers(T1, { ...blank, declined: [streetOffer.key] }, { value: "Jordan Pell", quote: "Jordan Pell" }, { readAddress: address }).some((offer) => offer.detail === "street") : false);
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

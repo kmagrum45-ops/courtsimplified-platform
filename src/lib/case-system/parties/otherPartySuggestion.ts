@@ -40,6 +40,26 @@ export function namedOtherParty(file: CaseFile, sections: Record<string, unknown
   return offeredOtherParty(story, readingFactsOf(sections, story), { court, stated });
 }
 
+type Read = { value: string; quote: string };
+/**
+ * The other party's street and city the story gives (round of 10 Dec 2026, Part 2.1; T1: "he lives at 88 Barton Street
+ * East in Hamilton"), as the checked AI reading read them (readingStated.ts otherPartyStreet / otherPartyCity), through
+ * the one owner of what the story states. Signed in only, like the name. Offered on the Parties step (storyPartyOffers),
+ * never put in a box until the person says Yes.
+ */
+export function readOtherPartyAddress(file: CaseFile, sections: Record<string, unknown> | undefined, signedIn: boolean): { street?: Read; city?: Read } {
+  if (!signedIn) return {};
+  const story = storyOfFile(file);
+  const read = storyReadOf(withStoryStated(file, { story, reading: readingOfSections(sections, story), signedIn }));
+  const one = (fact: "otherPartyStreet" | "otherPartyCity"): Read | undefined => {
+    const entry = read[fact];
+    return entry && typeof entry.value === "string" && entry.value.trim() ? { value: entry.value.trim(), quote: entry.quote } : undefined;
+  };
+  const street = one("otherPartyStreet");
+  const city = one("otherPartyCity");
+  return { ...(street ? { street } : {}), ...(city ? { city } : {}) };
+}
+
 /** The parties record a case holds, to change with one choice: its parties (the person first) and the offers turned down. */
 export function partiesRecordOf(file: CaseFile, sections: Record<string, unknown> | undefined): PartiesRecord {
   const saved = object(object(object(sections).caseFile).parties);

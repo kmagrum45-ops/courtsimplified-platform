@@ -303,6 +303,12 @@ export type GivenElsewhere = {
   location?: { city: string; province?: string } | null;
   /** The questions the person answered in the intake (the home page's reading, the chat), with their words. */
   answered?: readonly { question: string; answer: string }[];
+  /**
+   * The other party's street and city as the checked AI reading read them from the story (otherPartySuggestion.ts
+   * readOtherPartyAddress; round of 10 Dec 2026, Part 2.1), each with its quote: offered for the first other party when
+   * the story's own sentences give no address for it.
+   */
+  readAddress?: { street?: { value: string; quote: string }; city?: { value: string; quote: string } };
 };
 
 /**
@@ -522,6 +528,17 @@ export function storyPartyOffers(story: string, record: PartiesRecord, named?: {
     const kind: PartyKind = isCompanyName(name) ? "company" : "person";
     const detail: PartyDetail = kind === "company" ? "companyName" : name.includes(" ") ? "fullName" : "firstName";
     fromStory.push(...offersOf("other:1", [{ detail, value: name, quote: named!.quote }], name, kind));
+  }
+  // The other party's street and city the reading read (T1: "he lives at 88 Barton Street East in Hamilton"), for the
+  // first other party, each only when the story's sentences gave it none, under the name the offers give that party.
+  // The reading's address names no party, so it is offered only when one other party is held (the same rule as an
+  // answered address above): with two, "Alice lives at ..." was offered for Bob (review of 13 Dec 2026).
+  const firstOther = fromStory.find((offer) => offer.party === "other:1" && offer.partyName);
+  const oneOther = record.list.filter((party) => party.side === "other").length <= 1;
+  if (oneOther) for (const detail of ["street", "city"] as const) {
+    const read = given.readAddress?.[detail];
+    if (!read || fromStory.some((offer) => offer.party === "other:1" && offer.detail === detail)) continue;
+    fromStory.push(...offersOf("other:1", [{ detail, value: read.value, quote: read.quote }], firstOther?.partyName ?? name, firstOther?.kind));
   }
   return fromStory.filter((offer) => {
     if (declined.has(offer.key) || seen.has(offer.key)) return false;
