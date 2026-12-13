@@ -1351,7 +1351,7 @@ function BuilderPageContent() {
   // in default" 5 in 5, then 0 in 4, then 2 in 4). One rule with the case page: caseReader.ts stepAndQuoteFromStory.
   const scV2FromStory = scV2StoryAsked ? stepAndQuoteFromStory("small-claims", casePicture, respondingSide, sideIsKnown, builderCaseFile.storyText || builderCaseFile.savedStory || "") : { step: "", quote: "" };
   const storyReadFor = useRef<string | null>(null);
-  // While it reads (10 to 20 seconds), the panel says so, never "Not known yet" first and the step a moment later.
+  // While it reads (usually 20 to 40 seconds, READING_PROGRESS), the panel says so, never "Not known yet" first and the step a moment later.
   const [readingStory, setReadingStory] = useState(false);
   useEffect(() => {
     const caseId = savedCaseId();
