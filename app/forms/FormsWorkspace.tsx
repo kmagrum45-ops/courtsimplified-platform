@@ -15,10 +15,8 @@ import { loadOwnedCase } from "@/src/lib/case-system/loadCase";
 import { caseGuidanceReady, guidanceIsCurrent, guidanceNeedsUpdate } from "@/src/lib/case-system/intakeReview";
 import { stepFromRecordOnly } from "@/src/lib/case-system/flow/stepFromRecord";
 import { CONTINUE_QUESTIONS, QUESTIONS_NOT_FINISHED, QUESTIONS_NOT_FINISHED_HEADING } from "@/src/lib/case-system/copy/flowCopy";
-import { ownClaimOf } from "@/src/lib/case-system/results/scResults";
 
 /** The label practicalFor gives the own claim's form among the step's lead forms. */
-const OWN_CLAIM_LEAD_LABEL = "Optional: your own claim";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -55,15 +53,11 @@ import { answerOnOfferChoice } from "../../src/lib/case-system/forms/applicabili
 import { useOfferChoices } from "../_components/offerChoiceSave";
 import { openCaseFromAddress } from "@/src/lib/case-system/openCase";
 import { officialFormCount, oneRowPerForm } from "@/src/lib/content-library/forms/formCount";
-import FilledForm from "../_components/FilledForm";
-import FilledForm7A from "../_components/FilledForm7A";
-import { filledFormFor } from "@/src/lib/case-system/forms/maps";
-import { formContextOf } from "@/src/lib/case-system/forms/formContext";
-import SideNeeded, { startQuestionHref } from "../_components/SideNeeded";
-import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
-import { bringsTheCase, knownSideOf } from "@/src/lib/case-system/caseFile/caseFile";
-import { stepOfCase } from "@/src/lib/case-system/caseStep";
+import { FillFromCaseButton, FillFromCaseContext, useCaseFill } from "../_components/FillFromCase";
 import { builderHref } from "../cases/_components/CaseHomeContext";
+import SideNeeded, { startQuestionHref } from "../_components/SideNeeded";
+import { knownSideOf } from "@/src/lib/case-system/caseFile/caseFile";
+import { stepOfCase } from "@/src/lib/case-system/caseStep";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -447,20 +441,13 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
   const [stageSupport, setStageSupport] = useState<
     { supported: true } | { supported: false; reason: string; stage: string } | null
   >(null);
-  // The case record, as the filled forms read it (the same reader as the filled-form route): the filled official
-  // form is offered on its card, for the side that files it (Chrome, 16 Nov 2026, row 24).
-  const filledCtx = useMemo(() => {
-    if (!caseId || !masterResult || (path !== "small-claims" && path !== "family" && path !== "civil")) return null;
-    const master = masterResult as unknown as Record<string, unknown>;
-    return formContextOf(readCheckpoint(master.intakeCheckpoint, path, caseId), master);
-  }, [caseId, masterResult, path]);
+  // The case record, as the filled forms read it (FillFromCase.tsx useCaseFill, the reader the filled-form route uses): the filled
+  // official form is offered on its card, for the side that files it (Chrome, 16 Nov 2026, row 24).
+  const fill = useCaseFill(caseId, masterResult, path, builderHref({ id: caseId, court_path: path }, { openReview: true }));
+  const filledCtx = fill?.ctx ?? null;
   // The person's side is not known (the case file, side.ts): no form is filled, and the person is asked the start question.
   const [serverSideNeeded, setServerSideNeeded] = useState(false);
   const sideMissing = Boolean(caseId) && (serverSideNeeded || (filledCtx !== null && !filledCtx.sideKnown));
-  const filledHref = (place: "parties" | "amount" | "story") => {
-    const review = builderHref({ id: caseId, court_path: path }, { openReview: true });
-    return place === "parties" ? `${review}#parties` : place === "amount" ? `${review}&change=amount` : `${review}#story`;
-  };
 
 
   useEffect(() => {
@@ -909,8 +896,12 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
                 </>
               )}
 
+              {/* "Answer the questions below" only where the questions are drawn ("Check which forms apply", the same condition below):
+                  a Small Claims case's forms come from its step, with no questions (round of 10 Dec 2026, Part 4.2). */}
               <p className="mt-3 max-w-3xl leading-7 text-[#4f685f]">
-                {caseId
+                {caseId && stepFromRecordOnly(path)
+                  ? "Every official form for this court, with its official source and date."
+                  : caseId
                   ? "Answer the questions below and we will show which official forms apply to your case, each with its official source. You can also browse every official form for your court."
                   : "Every official form for this court, with its official source and date. Sign in and open a case to see which forms apply to you."}
               </p>
@@ -1432,28 +1423,12 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
                     );
                   })()}
 
-                  {(() => {
-                    // The official form with its boxes filled from this case, for the side that files it (FilledForm.tsx).
-                    // Only a form of the person's own step (the one owner, practicalFor, given here as leadForms) is offered filled; the side then
-                    // decides only whether the site fills it for them. Never chosen by side alone (round 20, fact "form": the person being sued
-                    // was shown the plaintiff's claim filled).
-                    // The own claim's Form 10A is an optional lead of the step: it is offered filled only once the person said they have that claim
-                    // (ownClaimOf, the owner's 28 Nov rule; page 2 asks it once), never to everyone who is sued.
-                    const ofTheStep = leadForms.some((lead) => formKey(lead.number) === formKey(cleanSpaces(form.form_number)) && (lead.label !== OWN_CLAIM_LEAD_LABEL || (filledCtx !== null && filledCtx !== undefined && ownClaimOf(filledCtx.file) === "yes")));
-                    const map = filledCtx && ofTheStep ? filledFormFor(form.court_type, cleanSpaces(form.form_number), filledCtx.sideKnown ? bringsTheCase(filledCtx.file) : null) : null;
-                    if (!map || !filledCtx) return null;
-                    // Folded, as on page 2: an open filled form repeats the story (its "Reasons for claim" box) beside the case's own story line.
-                    return (
-                      <details className="mt-5" data-testid="forms-tab-filled" data-form={map.id}>
-                        <summary className="cursor-pointer text-sm font-semibold text-[#2f7d67]">Form {map.number} filled from your case</summary>
-                        <div className="mt-3">
-                          {map.id === "small-claims/7A"
-                            ? <FilledForm7A ctx={filledCtx} caseId={caseId} addHref={filledHref} />
-                            : <FilledForm map={map} ctx={filledCtx} caseId={caseId} addHref={filledHref} />}
-                        </div>
-                      </details>
-                    );
-                  })()}
+                  {/* "A different form": every form the site has a map for offers it filled from the case, for the person's side, with the one
+                      button (forms/fillable.ts fillableMap: never the other side's form; Form 10A only after the person said they have that claim,
+                      the owner's 28 Nov rule). Round of 10 Dec 2026, Part 4.2: not only the step's own forms any more. */}
+                  <FillFromCaseContext.Provider value={fill}>
+                    <div className="mt-5"><FillFromCaseButton court={form.court_type} number={cleanSpaces(form.form_number)} /></div>
+                  </FillFromCaseContext.Provider>
 
                   <div className="mt-5 flex flex-wrap gap-3">
                     {form.pdf_path ? (

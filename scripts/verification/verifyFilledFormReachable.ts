@@ -12,7 +12,8 @@
  *   3. one browser file asks for a filled form (FilledForm.tsx, POST /api/cases/forms/filled), so every place that
  *      offers one shares its download, its button words and its "missing" list;
  *   4. (removed 2 Dec 2026 with the old Form 7A section, StatementOfClaimSurface.tsx);
- *   5. the Forms tab offers the filled form on the form's card (filledFormFor, FilledForm / FilledForm7A);
+ *   5. the Forms tab offers the filled form on the form's card and the step card's form rows, through the one button
+ *      (FillFromCase.tsx, which opens FilledForm / FilledForm7A), and every case tab is given the case to fill from;
  *   6. the button always says "filled" (filledButtonLabel), so it is never mistaken for the blank official form.
  *
  * What failure it catches: a kind of claim, a page or a new form from which the filled official form cannot be reached.
@@ -60,8 +61,15 @@ const askers = [...files("app"), ...files("src")].filter((file) => read(file).in
 check("one browser file asks for a filled form: app/_components/FilledForm.tsx", JSON.stringify(askers) === JSON.stringify(["app/_components/FilledForm.tsx"]), askers.join(", "));
 
 // 5.
+// Round of 10 Dec 2026, Part 4.2: through the one "Fill in Form N from my case" button (FillFromCase.tsx), on the catalogue
+// card and on the step card's form rows (NextStepPractical, drawn on the Overview and the Forms tab). The button opens the
+// one filler; the case layout provides the case it fills from.
 const forms = read("app/forms/FormsWorkspace.tsx");
-check("the Forms tab offers the filled form on the form's card (filledFormFor, FilledForm / FilledForm7A)", /filledFormFor\(form\.court_type/.test(forms) && /<FilledForm7A\b/.test(forms) && /<FilledForm map=\{map\}/.test(forms));
+const button = read("app/_components/FillFromCase.tsx");
+check("the Forms tab offers the filled form on the form's card, through the one button", /<FillFromCaseButton court=\{form\.court_type\}/.test(forms));
+check("the step card's form rows carry the same button (the Overview and the Forms tab)", /<FillFromCaseButton court=\{form\.court\} number=\{form\.number\}/.test(read("app/_components/NextStepPractical.tsx")));
+check("the button opens the one filler (FilledForm / FilledForm7A)", /<FilledForm7A\b/.test(button) && /<FilledForm map=\{map\}/.test(button));
+check("every case tab is given the case to fill from (the case layout provides FillFromCaseContext)", /<FillFromCaseContext\.Provider value=\{fill\}>/.test(read("app/cases/[id]/layout.tsx")));
 
 // 6.
 const shared = read("app/_components/FilledForm.tsx");

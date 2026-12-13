@@ -302,6 +302,10 @@ export const READING_PROGRESS = {
 } as const;
 /** Page 2: a filled form, folded until the person opens it. */
 export const FORM_SUMMARY = (form: string) => `${form}, filled in from your case (open to see every box)`;
+/** A case page: the one button that opens a form filled from the case (FillFromCase.tsx; round of 10 Dec 2026, Part 4.2, the owner's words). */
+export const FILL_FROM_CASE = (number: string) => `Fill in Form ${number} from my case`;
+/** The same button once the filled form is open. */
+export const FILL_FROM_CASE_CLOSE = (number: string) => `Close the filled Form ${number}`;
 /**
  * The next-step card's "Where you are" line once a step's own time has run out (site owner, 4 Dec 2026, item 3): the plain
  * fact and the date it was counted from, nothing more (what to do next is the card's, from reviewed entries). The count,

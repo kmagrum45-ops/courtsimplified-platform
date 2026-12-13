@@ -59,6 +59,7 @@ import {
   type CaseHome,
   type CaseRecord,
 } from "../_components/CaseHomeContext";
+import { FillFromCaseContext, useCaseFill } from "../../_components/FillFromCase";
 
 const SECTIONS = [
   { href: "", label: "Overview" },
@@ -196,6 +197,9 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
       reload: load,
     };
   }, [caseRecord, load]);
+  // The case every tab fills forms from, read once (FillFromCase.tsx useCaseFill; round of 10 Dec 2026, Part 4.2): the step card's
+  // "Fill in Form N from my case" on the Overview and the Forms tab.
+  const fill = useCaseFill(caseRecord?.id, caseRecord?.master_result, caseRecord?.court_path, caseRecord ? builderHref(caseRecord, { openReview: true }) : "");
 
   if (state === "loading" || caseRecord && caseRecord.id !== caseId) {
     return (
@@ -364,7 +368,9 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
           </nav>
         </header>
 
-        <div className="mt-6">{children}</div>
+        <FillFromCaseContext.Provider value={fill}>
+          <div className="mt-6">{children}</div>
+        </FillFromCaseContext.Provider>
 
         <div className="mt-10 print:hidden">
           <LegalInformationNotice />
