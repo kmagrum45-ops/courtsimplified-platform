@@ -9,7 +9,9 @@ Round of 10 Dec 2026, Part 2.6: "Reading time: the button says 'This usually tak
 - desktop 49044481007: 13 to 30 s, median 24;
 - phone 49044901962: 12 to 33 s, median 24;
 - 93 readings: 90% at 29 s or less; T1 and T2 30 s in all three. The owner timed T1 at about 40 s and T2 at about 80 s on the site.
-So "10 to 20" was below nearly every reading. The new words: "This usually takes 20 to 40 seconds." Page 1 still waits up to 90 s (READING_LIMIT_MS) before opening the questions from the story.
+So "10 to 20" was below nearly every reading. The new words: "This usually takes 20 to 40 seconds, sometimes longer." Page 1 still waits up to 90 s (READING_LIMIT_MS) before opening the questions from the story.
+
+Why the owner's times are longer than the runs' (review of 13 Dec 2026): the runs measure a warm preview with the harness's own network, so their times are a floor, not what a person sees. The owner's T1 (about 40 s) is at the top of the range, and T2 (about 80 s) is outside it, hence "sometimes longer". Not measured: the live site's own times (no record of them is kept).
 
 ## Every place
 

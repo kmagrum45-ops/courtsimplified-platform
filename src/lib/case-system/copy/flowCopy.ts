@@ -261,12 +261,12 @@ export const READING_FALLBACK = {
 /**
  * The reading's usual time (round of 10 Dec 2026, Part 2.6), measured on 12 Dec 2026 from pressing "Read my story" to
  * page 1's questions in three full runs (93 readings): 12 to 33 s, median 24, 90% at 29 s or less; the owner timed T1 at
- * about 40 s and T2 at about 80 s on the site. It said "10 to 20". Measure again before changing it
+ * about 40 s and T2 at about 80 s on the site, hence "sometimes longer". It said "10 to 20". Measure again before changing it
  * (docs/status/places/fix-reading-time-range.md).
  */
 export const READING_PROGRESS = {
   button: "Reading your story…",
-  reading: "Reading your story. This usually takes 20 to 40 seconds.",
+  reading: "Reading your story. This usually takes 20 to 40 seconds, sometimes longer.",
   saving: "Saving your case and listing what is still needed…",
 } as const;
 /** Page 2: a filled form, folded until the person opens it. */
