@@ -87,15 +87,6 @@ export type ContradictionSummary = {
   moderateFindings: number;
 
   lowFindings: number;
-
-  credibilityRiskScore: number;
-
-  overallRisk:
-    | "minimal"
-    | "manageable"
-    | "elevated"
-    | "serious"
-    | "critical";
 };
 
 export type ContradictionEngineResult = {

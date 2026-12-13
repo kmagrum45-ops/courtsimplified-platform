@@ -201,7 +201,8 @@ const STATIC_SCAN_FILES = [
   // Definition sites for ordinal grading types -- added after the self-test
   // showed the union was declared here, not where it is consumed.
   "src/lib/case-system/architecture/masterCaseSchema.ts",
-  "src/lib/case-system/contradictions/credibilityRiskEngine.ts",
+  // contradictions/credibilityRiskEngine.ts was here: deleted 12 Dec 2026
+  // (owner's decision; it graded the person's own credibility).
   // Added during tranche 1: blind spot 8 bit a second time. This page
   // renders `{exportResult.readinessScore}%` and was invisible to the arm
   // because the list was built from the dashboard surfaces only.
