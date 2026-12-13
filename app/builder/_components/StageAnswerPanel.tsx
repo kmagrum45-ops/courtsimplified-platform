@@ -189,7 +189,7 @@ import { ADD_EXACT_DATE, ADD_IT_LATER, DONT_KNOW_EXACT_DAY, HELD_ROUGH_DATE, HEL
 import { factLabel } from "@/src/lib/case-system/copy/factLabels";
 import { useOfferChoices } from "@/app/_components/offerChoiceSave";
 import { exactDayKey } from "@/src/lib/case-system/caseFile/offerChoice";
-import { DATE_WAITS_FOR_CONFIRM, NOT_KNOWN_YET, READING_PROGRESS } from "@/src/lib/case-system/copy/flowCopy";
+import { CHOOSE_ANOTHER_STEP, DATE_WAITS_FOR_CONFIRM, NOT_KNOWN_YET, READING_PROGRESS } from "@/src/lib/case-system/copy/flowCopy";
 import { storyNotesBelowHeldLines, storyNoteWithoutQuote } from "@/src/lib/case-system/flow/storyNotes";
 import { withoutOtherSidesStep } from "@/src/lib/content-library/sideOwnSentences";
 
@@ -1942,7 +1942,7 @@ export default function StageAnswerPanel({
             onClick={() => setChoosingStep(true)}
             className="font-semibold text-[#2f7d67] underline"
           >
-            Not right? Choose another step
+            {CHOOSE_ANOTHER_STEP}
           </button>
         </p>
       ) : null}
