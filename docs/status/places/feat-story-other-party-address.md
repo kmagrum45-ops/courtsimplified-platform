@@ -64,3 +64,18 @@ The reading's checked facts: readingStated.ts `READ_FACTS` / `checkedStated`. Wh
   nothing else asks it twice.
 - `grep -rn "whole: true" src`: requestNames.ts labels a held street.
 - The words a person sees: "Street address", the Parties step's offer line.
+
+## What code checks, and what it leaves to the reading (review of 13 Dec 2026)
+
+Code keeps a read street or city only when:
+- it is word for word in the quote;
+- a street has a number and a street word, and a city is a known place (factTypes.ts `isPlaceName`), never a province
+  and never written beside a court;
+- in the value's own sentence, the nearest word naming someone before it is the other side (a pronoun or "my landlord"),
+  not the person, and the person is not named after it.
+
+It is offered only when one other party is held. Left to the reading's instruction, because code cannot tell:
+- a story told in the third person ("The plaintiff, Jane Doe, lives at ...");
+- a sentence that names the other side only by name ("Jordan Pell lives at ..."), which code refuses (fails closed).
+
+Either way, nothing is filled until the person says Yes.

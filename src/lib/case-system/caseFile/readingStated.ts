@@ -25,8 +25,8 @@ import { findDates, isRealIsoDate, mightNameMonthWithoutYear, namesMonthWithoutY
 import { SERVED_WORDS } from "../servedWords";
 import { courtCityIn, writesCity } from "./courtCity";
 import type { CaseFact } from "./factsOfQuestion";
-import { sentences } from "../sentences";
-import { fitsFactType } from "./factTypes";
+import { sentences, sentenceSpans } from "../sentences";
+import { fitsFactType, isPlaceName } from "./factTypes";
 import type { CaseFile } from "./caseFile";
 import { storyReadOf } from "../flow/storyStated";
 import { kindPartOf, quoteNamesParts } from "./kindPart";
@@ -87,7 +87,7 @@ export const READ_FACTS = {
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
-export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "the quote does not show the answer" | "not a combined kind's part" | "the quote does not name the part" | "the day served is its own fact" | "fact already read" | "not a street address" | "not a place name" | "the person's own address" };
+export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "the quote does not show the answer" | "not a combined kind's part" | "the quote does not name the part" | "the day served is its own fact" | "fact already read" | "not a street address" | "not a place name" | "a court's place" | "the person's own address" };
 
 /** Page 1's question for the newspaper or broadcast fact (its one id: missingFacts.ts FLOW_QUESTIONS, questionBank.ts). */
 export const NEWSPAPER_QUESTION = "sc-defamation-newspaper-or-broadcast";
@@ -430,24 +430,51 @@ function exactSpan(story: string, words: string): string {
 
 /** A street address: a number (with a letter or a range, "88", "12B", "10-12"), then the street's words. */
 const STREET_ADDRESS = /^(?:(?:unit|apt\.?|suite)\s*\w+\s*,?\s*)?\d+[A-Za-z]?(?:-\d+)?,?\s+\p{L}[\p{L}'’.-]*(?:\s+[\p{L}\d][\p{L}\d'’.-]*){0,6}$/iu;
-/** A place's name: capitalised words, with the small joining words a town's name can hold ("Niagara-on-the-Lake"). */
-const PLACE_WORDS = /^\p{Lu}[\p{L}'’.]*(?:(?:\s+|-)(?:\p{Lu}[\p{L}'’.]*|on|the|de|du|la|le|sur|upon))*$/u;
-/** Where a clause starts (the words before a value are read back to here). */
-const CLAUSE_START = /[.;:,!?]|\b(?:and|but|while|whereas)\b/gi;
 /**
- * Whether the quote gives the value of the other side: at least one place it writes it, the clause before it is not the
- * person's own ("I live at", "my address is", "we are in"). "I live in Hamilton and he lives at 88 Barton Street East in
- * Hamilton" gives Hamilton of both, so it is kept.
+ * A street's own word: an address has one ("88 Barton Street East", "12 Elm Ave"). Without it a number and words is any
+ * phrase ("2 days and never came back", "2017 Honda Civic"; review of 13 Dec 2026).
+ */
+const STREET_WORD = /(?:^|\s)(?:street|st|avenue|ave|road|rd|drive|dr|boulevard|blvd|crescent|cres|court|ct|lane|ln|way|place|pl|terrace|terr|circle|cir|trail|trl|parkway|pkwy|highway|hwy|line|concession|sideroad|square|sq|gate|grove|heights|hts|path|row|close|rue|chemin|gardens|gdns|mews|ridge|walk)\.?(?=[\s,]|$)/i;
+/** A province, a territory or the country: a place, but never a city. */
+const NOT_A_CITY = /^(?:ontario|quebec|québec|british columbia|alberta|saskatchewan|manitoba|new brunswick|nova scotia|prince edward island|newfoundland(?: and labrador)?|yukon|northwest territories|nunavut|canada)$/i;
+/** A court, tribunal or registry: a city written beside one is where a court sits, not where the other side is. */
+const COURT_WORD = String.raw`(?:court(?:house|room)?s?|tribunal|registry)`;
+function besideCourt(city: string, sentence: string): boolean {
+  const name = normal(city).replace(/[.,]+$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(String.raw`${COURT_WORD}[^\p{L}]+(?:\p{L}+[^\p{L}]+){0,2}${name}|${name}[^\p{L}]+(?:\p{L}+[^\p{L}]+)?${COURT_WORD}`, "iu").test(normal(sentence));
+}
+/** The person, as one word ("I", "my", "we", "us"); "US" in capitals is a name ("US Steel"). */
+const PERSON_WORD = /^(?:i|me|my|mine|myself|we|our|ours|us)$/i;
+/**
+ * The other side, as one word: a pronoun, or what the person calls them ("my landlord lives at ..."). Never a court
+ * role ("defendant", "respondent"): which side that is depends on who is speaking (test:side-one-owner).
+ */
+const OTHER_SIDE_WORD = /^(?:he|she|they|him|her|them|his|hers|their|theirs|landlord|landlady|tenant|contractor|employer|neighbour|neighbor|ex|husband|wife|spouse|partner|company|business|seller|buyer|mechanic|builder|roofer|plumber|electrician|owner|friend|brother|sister|father|mother|son|daughter|cousin|uncle|aunt|boss|supplier|store|shop|dealer|dealership|roommate|guy|man|woman)$/i;
+const bareWord = (token: string) => token.replace(/^[^\p{L}]+|[^\p{L}'’]+$/gu, "").replace(/['’]s$/i, "");
+const isPersonWord = (token: string) => bareWord(token) !== "US" && PERSON_WORD.test(bareWord(token));
+/**
+ * Whether the quote gives the value of the other side, in at least one place it writes it, read in that place's sentence
+ * (the one sentence splitter: "St." does not end one): the nearest word naming someone before the value names the other
+ * side ("he lives at", "my landlord lives at"), not the person ("I live at", "my address:", "my home, ..."), and the
+ * sentence names the person nowhere after it ("the house at 12 King St that I rent"). A sentence that names no one before
+ * the value ("the accident happened at ...") gives no one's address and is refused. Commas do not end the reading back:
+ * "I live at 12 King Street West, Hamilton" is the person's city (review of 13 Dec 2026). A story told in the third
+ * person ("The plaintiff, Jane Doe, lives at ...") is left to the reading's instruction: code cannot tell who is speaking.
  */
 function saidOfOtherSide(value: string, quote: string): boolean {
-  const said = normal(quote);
+  const flat = quote.replace(/[‘’‛]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
+  const lower = flat.toLowerCase();
   const wanted = normal(value).replace(/[.,]+$/, "");
-  for (let at = said.indexOf(wanted); at >= 0; at = said.indexOf(wanted, at + 1)) {
-    const before = said.slice(0, at);
-    const starts = [...before.matchAll(CLAUSE_START)];
-    const last = starts.at(-1);
-    const clause = last ? before.slice((last.index ?? 0) + last[0].length) : before;
-    if (!FIRST_PERSON.test(clause)) return true;
+  const spans = sentenceSpans(flat);
+  for (let at = lower.indexOf(wanted); at >= 0; at = lower.indexOf(wanted, at + 1)) {
+    const span = spans.find((each) => at >= each.start && at < each.end);
+    if (!span) continue;
+    const before = flat.slice(span.start, at).split(" ").filter(Boolean).reverse();
+    const nearest = before.find((token) => isPersonWord(token) || OTHER_SIDE_WORD.test(bareWord(token)));
+    if (!nearest || isPersonWord(nearest)) continue;
+    const after = flat.slice(at + wanted.length, span.end).split(" ").filter(Boolean);
+    if (after.some(isPersonWord)) continue;
+    return true;
   }
   return false;
 }
@@ -497,8 +524,11 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     // Word for word, number included: the words check passes a street whose number the quote does not write ("90 Barton
     // Street East" for "88 Barton Street East").
     if ((id === "otherPartyStreet" || id === "otherPartyCity") && !normal(said).includes(normal(words).replace(/[.,]+$/, ""))) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
-    if (id === "otherPartyStreet" && !STREET_ADDRESS.test(words)) { rejected.push({ fact: id, why: "not a street address" }); continue; }
-    if (id === "otherPartyCity" && !PLACE_WORDS.test(words)) { rejected.push({ fact: id, why: "not a place name" }); continue; }
+    if (id === "otherPartyStreet" && !(STREET_ADDRESS.test(words) && STREET_WORD.test(words))) { rejected.push({ fact: id, why: "not a street address" }); continue; }
+    // A city only as a known place (factTypes.ts isPlaceName: Canada's larger cities and every Ontario courthouse's city),
+    // never a province, and never the city of a court the quote names beside it ("the Toronto courthouse").
+    if (id === "otherPartyCity" && (!isPlaceName(words) || NOT_A_CITY.test(words.trim().replace(/[.]+$/, "")))) { rejected.push({ fact: id, why: "not a place name" }); continue; }
+    if (id === "otherPartyCity" && besideCourt(words, said)) { rejected.push({ fact: id, why: "a court's place" }); continue; }
     if ((id === "otherPartyStreet" || id === "otherPartyCity") && !saidOfOtherSide(words, said)) { rejected.push({ fact: id, why: "the person's own address" }); continue; }
     if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     kept.push({ fact: id as ReadFact, value: words, quote: said });

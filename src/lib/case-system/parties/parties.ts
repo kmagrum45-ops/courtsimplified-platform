@@ -531,8 +531,11 @@ export function storyPartyOffers(story: string, record: PartiesRecord, named?: {
   }
   // The other party's street and city the reading read (T1: "he lives at 88 Barton Street East in Hamilton"), for the
   // first other party, each only when the story's sentences gave it none, under the name the offers give that party.
+  // The reading's address names no party, so it is offered only when one other party is held (the same rule as an
+  // answered address above): with two, "Alice lives at ..." was offered for Bob (review of 13 Dec 2026).
   const firstOther = fromStory.find((offer) => offer.party === "other:1" && offer.partyName);
-  for (const detail of ["street", "city"] as const) {
+  const oneOther = record.list.filter((party) => party.side === "other").length <= 1;
+  if (oneOther) for (const detail of ["street", "city"] as const) {
     const read = given.readAddress?.[detail];
     if (!read || fromStory.some((offer) => offer.party === "other:1" && offer.detail === detail)) continue;
     fromStory.push(...offersOf("other:1", [{ detail, value: read.value, quote: read.quote }], firstOther?.partyName ?? name, firstOther?.kind));
