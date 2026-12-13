@@ -76,9 +76,10 @@ export type AiCallType =
    */
   | "stage-resolver"
   /**
-   * Chat item 6: the library chat. It SELECTS published blocks by id and never
-   * writes prose, so what is worth auditing is which content it chose and
-   * whether it invented an id.
+   * The library chat (Chat item 6), deleted 12 Dec 2026 on the site owner's
+   * decision (one chat). Nothing produces this call type any more. It stays
+   * only because old log rows carry it and the database's allowed list names
+   * it (verifyAiCallLogging checks every allowed value is a call type here).
    */
   | "library-chat"
   /**
