@@ -251,16 +251,22 @@ export const OPENING_YOUR_CASE = "Opening your case…";
  */
 /**
  * Page 1 when the AI reading failed or ran past its time (owner, 2 Dec 2026, item 2): the questions come from the story.
- * "slow" past page 1's own limit (READING_PROGRESS says the reading usually takes 10 to 20 seconds); "failed" on an error.
+ * "slow" past page 1's own limit (READING_PROGRESS says the reading usually takes 20 to 40 seconds); "failed" on an error.
  * Never "longer than usual": that phrase is the next-step wait's (usualWait.ts, test:usual-wait-agrees).
  */
 export const READING_FALLBACK = {
   slow: "Reading your story is taking longer than expected, so these questions come from what you wrote. Your story is saved.",
   failed: "Your story could not be read just now, so these questions come from what you wrote. Your story is saved.",
 } as const;
+/**
+ * The reading's usual time (round of 10 Dec 2026, Part 2.6), measured on 12 Dec 2026 from pressing "Read my story" to
+ * page 1's questions in three full runs (93 readings): 12 to 33 s, median 24, 90% at 29 s or less; the owner timed T1 at
+ * about 40 s and T2 at about 80 s on the site. It said "10 to 20". Measure again before changing it
+ * (docs/status/places/fix-reading-time-range.md).
+ */
 export const READING_PROGRESS = {
   button: "Reading your story…",
-  reading: "Reading your story. This usually takes 10 to 20 seconds.",
+  reading: "Reading your story. This usually takes 20 to 40 seconds.",
   saving: "Saving your case and listing what is still needed…",
 } as const;
 /** Page 2: a filled form, folded until the person opens it. */
