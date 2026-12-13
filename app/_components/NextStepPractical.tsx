@@ -3,6 +3,7 @@ import type { ServedParties } from "../../src/lib/case-system/caseFile/otherPart
 import { CARD_TEXT, FEES_IF_CLAIMED_LABEL, SOURCE_SAVED_ON, feesAsOf, practicalFor, withoutDivorceApplication, withoutLines, type PlainLine, type PracticalCourt } from "@/src/lib/content-library/nextStepPractical";
 import { officialUrl, sourceName, type RuleCitation } from "@/src/lib/case-system/stage-map/citations";
 import { formatForCourt } from "@/src/lib/case-system/dates";
+import { FillFromCaseButton } from "./FillFromCase";
 
 /**
  * The practical half of "Your next step": the form, what filing it costs,
@@ -130,6 +131,8 @@ export default function NextStepPractical({
                       <Source cite={form.note.cite} />
                     </span>
                   ) : null}
+                  {/* On a case page, the form filled from the case (FillFromCase.tsx; Part 4.2): nothing on the builder, nothing without a map. */}
+                  <FillFromCaseButton court={form.court} number={form.number} />
                 </li>
               );
             })}

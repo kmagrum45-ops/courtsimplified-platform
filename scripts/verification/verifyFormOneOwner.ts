@@ -29,6 +29,8 @@ import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { practicalFor, STEP_PRACTICAL, type PracticalCourt } from "../../src/lib/content-library/nextStepPractical";
 import { flowFormsOfStep } from "../../src/lib/case-system/results/scResults";
+import { fillableMap } from "../../src/lib/case-system/forms/fillable";
+import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -105,6 +107,17 @@ const siteFiles = [...walk("app"), ...walk("src")];
     return Boolean(id) && flowFormsOfStep(files.suing, id).length === 0;
   })());
   check("with no step shown, a side that is not known is offered nothing (nobody is taken to be the plaintiff)", flowFormsOfStep(caseFileOfMaster({ courtPath: "small-claims" }, "small-claims"), null).length === 0);
+  // A case page offers a form filled through one rule (forms/fillable.ts fillableMap; round of 10 Dec 2026, Part 4.2).
+  {
+    const ctxOf = (file: ReturnType<typeof caseFileOfMaster>) => formContextOfFile(file, []);
+    const sued = files.sued;
+    const suedWithClaim = { ...sued, defendantsClaim: { ...sued.defendantsClaim, state: "answered" as const, value: true, confirmed: true } } as typeof sued;
+    const offered = (file: typeof sued, number: string) => fillableMap(ctxOf(file), "small-claims", number)?.id ?? null;
+    check("the person being sued is never offered the Plaintiff's Claim filled; the person suing is never offered the Defence", offered(sued, "7A") === null && offered(files.suing, "9A") === null && offered(sued, "9A") === "small-claims/9A" && offered(files.suing, "Form 7A") === "small-claims/7A");
+    check("Form 10A is offered filled only after the person said they have that claim (the owner's 28 Nov rule)", offered(sued, "10A") === null && offered(suedWithClaim, "10A") === "small-claims/10A");
+    check("a form either side files is offered to both (Form 13A)", offered(sued, "13A") === "small-claims/13A" && offered(files.suing, "13A") === "small-claims/13A");
+    check("a form with no map is offered nothing (Form 20A)", offered(files.suing, "20A") === null);
+  }
 }
 
 // 3b. Small Claims case pages are gated by the one rule (caseGuidanceReady), never by guidanceIsCurrent alone.
@@ -114,8 +127,13 @@ const siteFiles = [...walk("app"), ...walk("src")];
   const workspace = read("app/forms/FormsWorkspace.tsx");
   check("the Forms tab's catalogue gate reads caseGuidanceReady (Small Claims never writes guidance)", /forms-intake-gate/.test(workspace) && workspace.split("\n").some((line) => /forms-intake-gate/.test(line) && /caseGuidanceReady\(/.test(line)));
   check("the Forms tab's database 'Check which forms apply' (a second choice, asks again) is not drawn for a Small Claims case: the step's forms come from the map", /!stepFromRecordOnly\(path\)/.test(workspace));
-  check("the Forms tab offers a filled form only for a form of the step's own forms (leadForms), never by side alone", /ofTheStep/.test(workspace) && /filledCtx && ofTheStep \? filledFormFor\(/.test(workspace));
-  check("the Forms tab's filled forms are folded (open ones repeat the story beside the case's story line)", workspace.split("\n").filter((line) => /data-testid="forms-tab-filled"/.test(line)).every((line) => !/\bopen\b/.test(line)));
+  // Round of 10 Dec 2026, Part 4.2: "A different form" offers every form with a map, for the person's side, through the one
+  // button (FillFromCase.tsx) and the one rule (forms/fillable.ts fillableMap). It replaced "only the step's own forms".
+  const button = read("app/_components/FillFromCase.tsx");
+  check("the Forms tab offers a filled form only through the one button (FillFromCaseButton), never its own filler or map lookup", /<FillFromCaseButton\b/.test(workspace) && !/<FilledForm7A\b|<FilledForm\b|filledFormFor\(/.test(workspace));
+  check("the one button takes its map only from the one rule (fillableMap), never filledFormFor by itself", /fillableMap\(/.test(button) && !/filledFormFor\(/.test(button));
+  check("the filled form opens only on a click (an open one repeats the story beside the case's story line)", /useState\(false\)/.test(button) && /\{open \? \(/.test(button) && !/<details[^>]*\bopen\b/.test(button));
+
   const ownClaim = read("src/lib/case-system/results/ownClaimStep.ts");
   check("the fee for answering the own claim is read from the plaintiff's step (practicalFor), not picked by id", !/FEES\["sc-defence"\]/.test(ownClaim) && /practicalFor\(ANSWER_TO_OWN_CLAIM_STEP/.test(ownClaim));
   check("the own-claim line takes its form number from the owner, not from the copy", !/\(Form 9A\)/.test(read("src/lib/case-system/copy/flowCopy.ts").split("OWN_CLAIM_ANSWER_FEE =")[1]?.split("\n")[0] ?? ""));

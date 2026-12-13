@@ -4,8 +4,9 @@
  * A FORM AS THE SITE FILLS IT, FROM THE CASE RECORD: THE ONE PLACE A FILLED OFFICIAL FORM IS OFFERED (site owner, 14 and
  * 16 Nov 2026).
  *
- * Every form the site fills (forms/maps, FORM_MAPS) is offered here and only here: on the builder's Form 7A section
- * (FilledForm7A.tsx) and on the Forms tab (FormsWorkspace.tsx). "Download filled Form N (PDF)" is the court's own PDF with
+ * Every form the site fills (forms/maps, FORM_MAPS) is offered here and only here: on page 2's "Your forms" (CaseTogether.tsx,
+ * FilledForm7A.tsx for Form 7A) and, on a case page, behind the one "Fill in Form N from my case" button (FillFromCase.tsx: the
+ * step card on the Overview and the Forms tab, and every card of the catalogue). "Download filled Form N (PDF)" is the court's own PDF with
  * its boxes filled, made on the server from the saved record (POST /api/cases/forms/filled), attached pages included
  * when the person's words overflow a box. Under it, each box: what it holds, or what is missing with a link to the one
  * place to add it, or why it is blank. Nothing here says "not entered" for something the person gave.
