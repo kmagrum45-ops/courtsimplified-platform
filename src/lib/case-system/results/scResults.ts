@@ -84,7 +84,12 @@ export function sourcesOf(lines: readonly SourcedLine[]): ResultSource[] {
  */
 export const otherSideShownToPersonSuing = (states?: SwitchStates): boolean => shownWithoutServer("strategy", states);
 /** A checklist line: its element, and what the person recorded with the checklist's buttons, read from the saved case. */
-export type ElementLine = SourcedLine & { elementId: string; recorded: "have" | "dont" | null };
+export type ElementLine = SourcedLine & {
+  elementId: string;
+  recorded: "have" | "dont" | null;
+  /** The documents the person linked to this item as showing it (Part 2.4), as saved; a deleted one is dropped on screen. */
+  documentIds: string[];
+};
 export type ScResults = {
   claimTypeId: string | null;
   deadlines: (SourcedLine & { days: number })[];
@@ -102,6 +107,21 @@ export type ScResults = {
 function recordedFor(record: CaseFile, elementId: string): ElementLine["recorded"] {
   const state = (record.elementStates?.[elementId] as { state?: string } | undefined)?.state;
   return state === "provided" ? "have" : state === "cannot-provide" ? "dont" : null;
+}
+
+/** The documents the person linked to an element (the case file's element map, Part 2.4), each a string id, or none. */
+function linkedFor(record: CaseFile, elementId: string): string[] {
+  const ids = (record.elementStates?.[elementId] as { documentIds?: unknown } | undefined)?.documentIds;
+  return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
+}
+
+/**
+ * How many checklist items have at least one linked document that still exists (Part 2.4: "the checklist and the
+ * readiness bar count those links"). A count of what the person recorded, never a grade of the case (CLAUDE.md s. 3).
+ * `existing` is the case's documents as the documents list returns them now, so a deleted document links nothing.
+ */
+export function linkedCount(elements: readonly ElementLine[], existing: ReadonlySet<string>): number {
+  return elements.filter((line) => line.documentIds.some((id) => existing.has(id))).length;
 }
 
 const EMPTY: ScResults = { claimTypeId: null, deadlines: [], elements: [], considerations: [], notes: [], sources: [], asks: [], responding: false };
@@ -214,7 +234,7 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
     if (!shows("element", element.id)) return [];
     const line = lineOf(key, element.name, element.plainExplanation, element.sourceUrl, element.verifiedAt, element.alsoCites);
     // A cut deadline element is still something to show the court: it stays in the checklist (the cut is from D only).
-    return route(key, line) === "deadline" ? [] : [{ ...line, elementId: element.id, recorded: recordedFor(record, element.id) }];
+    return route(key, line) === "deadline" ? [] : [{ ...line, elementId: element.id, recorded: recordedFor(record, element.id), documentIds: linkedFor(record, element.id) }];
   });
   // Opposing argument is not drawn (nor asked about) for the person suing while the strategy switch is off; a kept notice
   // or time limit filed under it is still drawn, in the deadlines block (the 10-day municipal notice, deadlineLines.ts).

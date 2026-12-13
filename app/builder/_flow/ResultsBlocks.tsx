@@ -5,11 +5,14 @@
  * only: what shows comes from results/scResults.ts (the record and the catalogue's conditions, no AI), in the catalogue's
  * own stored words. The next-step card above it (row A) is the stage map's (StageAnswerPanel), drawn by the builder page.
  */
+import { useEffect, useState } from "react";
 import { useFlowRecord } from "./useFlowRecord";
+import { authHeaders } from "../../cases/_components/CaseHomeContext";
+import { COURT_DECISION_TYPE } from "../../../src/lib/case-workspace/courtDecision";
 import { courtCityOf } from "@/src/lib/case-system/caseFile/courtCity";
-import { scResults } from "../../../src/lib/case-system/results/scResults";
+import { linkedCount, scResults } from "../../../src/lib/case-system/results/scResults";
 import { checkedAdvice } from "../../../src/lib/case-system/results/lawAdvice";
-import { RESULTS_ACTIONS, RESULTS_DECISION_SAVED, RESULTS_DECISION_SOURCE, RESULTS_ELEMENT_DONT, RESULTS_ELEMENT_HAVE, RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING, RESULTS_NO_KIND, RESULTS_VERIFIED } from "../../../src/lib/case-system/copy/flowCopy";
+import { RESULTS_ACTIONS, RESULTS_DECISION_SAVED, RESULTS_DECISION_SOURCE, RESULTS_ELEMENT_ADD_DOCUMENTS, RESULTS_ELEMENT_DONT, RESULTS_ELEMENT_HAVE, RESULTS_ELEMENT_LINK, RESULTS_ELEMENT_LINK_CANCEL, RESULTS_ELEMENT_LINK_COUNT, RESULTS_ELEMENT_LINK_SAVE, RESULTS_ELEMENT_LINKED, RESULTS_ELEMENT_NO_DOCUMENTS, RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING, RESULTS_NO_KIND, RESULTS_VERIFIED } from "../../../src/lib/case-system/copy/flowCopy";
 import { writeAnswer } from "../../_components/caseWrite";
 import NextStepPractical, { Source } from "../../_components/NextStepPractical";
 import NarrowFold from "../../_components/NarrowFold";
@@ -18,7 +21,7 @@ import { todayInOntario } from "../../../src/lib/case-system/dates";
 import { ADD_ON_PAGE_ONE, LAW_FOR_YOU, OWN_CLAIM_ANSWER_FEE, OWN_CLAIM_CARD_HEADING, OWN_CLAIM_CHECK_WITH_COURT, OWN_CLAIM_DEADLINE_PASSED } from "../../../src/lib/case-system/copy/flowCopy";
 import { pageOneHref } from "../../../src/lib/case-system/flow/pageAddress";
 import { KIND_QUESTION } from "../../../src/lib/case-system/flow/storyAnswers";
-import { recordCannotProvide, recordDepthAnswer, withElements, type ElementStateMap } from "../../../src/lib/case-system/intake/depth/elementStateMap";
+import { recordCannotProvide, recordDepthAnswer, recordLinkedDocuments, withElements, type ElementStateMap } from "../../../src/lib/case-system/intake/depth/elementStateMap";
 
 export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, city = "" }: {
   onCasePage: () => void;
@@ -45,6 +48,32 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
   };
   // Page 1 of this case (the two pages): every "change" or "add" here opens it, with the case, never a step address alone.
   const at = { caseId: recovery?.getCaseId() ?? null, flowId: recovery?.flowId ?? null };
+  // The person's uploaded documents, for linking to the items they show (round of 10 Dec 2026, Part 2.4): the case's own
+  // list (GET /api/workspace/documents, the case and the person checked there), never a court decision they uploaded.
+  // Null until it answers (or with no case): no link control is drawn from a guess.
+  const [documents, setDocuments] = useState<{ id: string; name: string }[] | null>(null);
+  const [linking, setLinking] = useState<{ elementId: string; chosen: string[] } | null>(null);
+  const hasElements = results.elements.length > 0;
+  useEffect(() => {
+    if (!at.caseId || !hasElements) return;
+    let live = true;
+    void (async () => {
+      const headers = await authHeaders();
+      if (!headers) return;
+      const response = await fetch(`/api/workspace/documents?caseId=${encodeURIComponent(at.caseId!)}`, { headers }).catch(() => null);
+      const payload = response?.ok ? ((await response.json().catch(() => null)) as { documents?: { id: string; original_name?: string; user_label?: string | null; user_type?: string | null }[] } | null) : null;
+      if (!live || !payload?.documents) return;
+      setDocuments(payload.documents.filter((row) => row.user_type !== COURT_DECISION_TYPE).map((row) => ({ id: row.id, name: row.user_label || row.original_name || "" })));
+    })();
+    return () => { live = false; };
+  }, [at.caseId, hasElements]);
+  const existing = new Set((documents ?? []).map((document) => document.id));
+  const saveLinks = (elementId: string, documentIds: string[]) => {
+    if (!recovery || !record) return;
+    const held = withElements((record.elementStates ?? {}) as ElementStateMap, results.elements.map((line) => ({ id: line.elementId, name: line.name })));
+    writeAnswer(recovery, "flow", "elementStates", recordLinkedDocuments(held, { elementId, documentIds }));
+    setLinking(null);
+  };
   const headings = results.responding ? { ...RESULTS_HEADINGS, ...RESULTS_HEADINGS_RESPONDING } : RESULTS_HEADINGS;
   const box = "rounded-2xl border border-[#d8e6df] bg-white p-4";
   const lawBelow = results.considerations.length > 0 || results.notes.length > 0;
@@ -83,6 +112,14 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
       {results.elements.length ? (
         <section data-testid="results-checklist" className={box}>
           <h3 className="font-bold text-[#10231f]">{headings.checklist}</h3>
+          {documents === null ? null : documents.length ? (
+            <p data-testid="results-link-count" className="mt-1 text-sm text-[#24463d]">{RESULTS_ELEMENT_LINK_COUNT(linkedCount(results.elements, existing), results.elements.length)}</p>
+          ) : (
+            <p data-testid="results-no-documents" className="mt-1 text-sm text-[#24463d]">
+              {RESULTS_ELEMENT_NO_DOCUMENTS}{" "}
+              <button type="button" data-testid="results-add-documents" onClick={() => onCaseSection("documents")} className="font-semibold underline">{RESULTS_ELEMENT_ADD_DOCUMENTS}</button>
+            </p>
+          )}
           <ul className="mt-2 space-y-3">
             {results.elements.map((line) => (
               <li key={line.key} data-testid="results-element" data-key={line.key} className="text-sm">
@@ -94,6 +131,17 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
                       className={`rounded-xl px-4 py-2 text-sm font-semibold ${line.recorded === value ? "bg-[#2f7d67] text-white" : "border border-[#2f7d67] bg-white text-[#2f7d67]"}`}>{words}</button>
                   ))}
                 </span>
+                {documents?.length ? (
+                  <ElementDocuments
+                    linked={documents.filter((document) => line.documentIds.includes(document.id))}
+                    documents={documents}
+                    editing={linking?.elementId === line.elementId ? linking.chosen : null}
+                    onOpen={() => setLinking({ elementId: line.elementId, chosen: line.documentIds.filter((id) => existing.has(id)) })}
+                    onChoose={(chosen) => setLinking({ elementId: line.elementId, chosen })}
+                    onSave={(chosen) => saveLinks(line.elementId, chosen)}
+                    onCancel={() => setLinking(null)}
+                  />
+                ) : null}
               </li>
             ))}
           </ul>
@@ -174,6 +222,46 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
           </ul>
         </NarrowFold>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * One checklist item's documents (Part 2.4): the ones the person linked, by name, and the link button (RESULTS_ELEMENT_LINK),
+ * which lists the case's documents as checkboxes; Save writes the person's choice (recordLinkedDocuments). Layout only.
+ */
+function ElementDocuments({ linked, documents, editing, onOpen, onChoose, onSave, onCancel }: {
+  linked: { id: string; name: string }[];
+  documents: { id: string; name: string }[];
+  editing: string[] | null;
+  onOpen: () => void;
+  onChoose: (chosen: string[]) => void;
+  onSave: (chosen: string[]) => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div data-testid="results-element-documents" className="mt-2 text-sm text-[#24463d]">
+      {linked.length ? (
+        <p data-testid="results-element-linked">{RESULTS_ELEMENT_LINKED} {linked.map((document) => document.name).join(", ")}</p>
+      ) : null}
+      {editing === null ? (
+        <button type="button" data-testid="results-element-link" onClick={onOpen} className="mt-1 font-semibold text-[#2f7d67] underline">{RESULTS_ELEMENT_LINK}</button>
+      ) : (
+        <fieldset className="mt-2 rounded-xl border border-[#d8e6df] p-3">
+          <legend className="px-1 font-semibold text-[#16302b]">{RESULTS_ELEMENT_LINK}</legend>
+          {documents.map((document) => (
+            <label key={document.id} className="flex items-center gap-2 py-0.5">
+              <input type="checkbox" data-testid="results-element-link-option" checked={editing.includes(document.id)}
+                onChange={(event) => onChoose(event.target.checked ? [...editing, document.id] : editing.filter((id) => id !== document.id))} />
+              <span>{document.name}</span>
+            </label>
+          ))}
+          <span className="mt-2 flex gap-2">
+            <button type="button" data-testid="results-element-link-save" onClick={() => onSave(editing)} className="rounded-xl bg-[#2f7d67] px-4 py-1.5 font-semibold text-white">{RESULTS_ELEMENT_LINK_SAVE}</button>
+            <button type="button" onClick={onCancel} className="rounded-xl border border-[#2f7d67] px-4 py-1.5 font-semibold text-[#2f7d67]">{RESULTS_ELEMENT_LINK_CANCEL}</button>
+          </span>
+        </fieldset>
+      )}
     </div>
   );
 }

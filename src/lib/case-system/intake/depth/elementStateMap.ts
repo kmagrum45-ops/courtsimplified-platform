@@ -41,8 +41,11 @@ export type ElementRecordState =
  *
  * Session 48 removed "user-story", which marked an element provided because a
  * keyword appeared in the story. See selectDepthQuestions.ts for why.
+ *
+ * "document-link" (round of 10 Dec 2026, Part 2.4): the person linked one of their uploaded documents to this item. It is
+ * still the person's own act, never inferred from what a document says.
  */
-export type ProvidedVia = "depth-answer";
+export type ProvidedVia = "depth-answer" | "document-link";
 
 export type ElementRecord = {
   elementId: string;
@@ -59,6 +62,12 @@ export type ElementRecord = {
    * found"): never offered from the story again; the element stays to add (site owner, 23 Nov 2026).
    */
   storyDeclined?: boolean;
+  /**
+   * The person's uploaded documents (workspace_documents ids, this case's) they linked to this item as showing it (Part
+   * 2.4): their own statement, made by their click. The site never says what a document proves. A deleted document links
+   * nothing: readers count only ids the documents list still returns (scResults.ts linkedCount).
+   */
+  documentIds?: string[];
 };
 
 export type ElementStateMap = Record<string, ElementRecord>;
@@ -130,7 +139,26 @@ export function recordCannotProvide(
     providedVia: undefined,
     userText: args.answerText,
     questionId: args.questionId,
+    // "I don't have this" beside a document linked as showing it would contradict itself (Part 2.4).
+    documentIds: undefined,
   }));
+}
+
+/**
+ * The person chose which of their documents show this item (Part 2.4, "Which documents show this?"). Each id once. A
+ * person who links a document has it, so a link records "I have this" too (`provided`, via "document-link") and keeps
+ * what they wrote; unlinking every document keeps the "I have this" they gave, and never moves the item back.
+ */
+export function recordLinkedDocuments(
+  map: ElementStateMap,
+  args: { elementId: string; documentIds: readonly string[] },
+): ElementStateMap {
+  const documentIds = [...new Set(args.documentIds)];
+  return setRecord(map, args.elementId, (current) => {
+    if (!documentIds.length) return { ...current, documentIds: undefined };
+    if (current.state === "provided") return { ...current, documentIds };
+    return { ...current, state: "provided", providedVia: "document-link", questionId: `attestation:${args.elementId}`, documentIds };
+  });
 }
 
 /**

@@ -184,6 +184,18 @@ export const LAW_FOR_YOU = {
 /** The results checklist's two buttons on each item (Chrome on #580 (K); the Form 7A section's own words). */
 export const RESULTS_ELEMENT_HAVE = "I have this";
 export const RESULTS_ELEMENT_DONT = "I don't have this";
+/**
+ * Linking the person's documents to a checklist item (round of 10 Dec 2026, Part 2.4). UI words only: they say which
+ * documents the person linked, never that a document proves anything.
+ */
+export const RESULTS_ELEMENT_LINK = "Which documents show this?";
+export const RESULTS_ELEMENT_LINKED = "Your documents for this:";
+export const RESULTS_ELEMENT_LINK_SAVE = "Save";
+export const RESULTS_ELEMENT_LINK_CANCEL = "Cancel";
+export const RESULTS_ELEMENT_NO_DOCUMENTS = "No documents uploaded yet.";
+export const RESULTS_ELEMENT_ADD_DOCUMENTS = "Add documents";
+export const RESULTS_ELEMENT_LINK_COUNT = (linked: number, items: number) =>
+  `You have linked a document to ${linked} of ${items} item${items === 1 ? "" : "s"}.`;
 /** Under the kind list when it shows only the kinds that fit the story (site owner, 30 Nov 2026, H). */
 export const KINDS_SHOW_ALL = "Show all kinds of claim";
 export const RESULTS_HEADINGS_RESPONDING = { checklist: "About the claim against you", considerations: "What you may be able to raise" } as const;
