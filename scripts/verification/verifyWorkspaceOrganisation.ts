@@ -41,7 +41,9 @@ import {
   documentOrder,
   exhibitLabel,
   EXHIBIT_NUMBERING_WORDS,
+  numberedWithoutDate,
   proposeInYourOrder,
+  renumberWarning,
   proposeNumbering,
   proposeRenumberFromOne,
   type NumberableDocument,
@@ -580,6 +582,21 @@ async function main() {
     if (!screen.includes("disabled={busy || (moves > 0 && !acknowledged)}")) problems.push("Confirm is not held until the person ticks that numbers in use will change");
     if (!screen.includes("<ExhibitNumbering caseId={caseId}")) problems.push("the exhibit book does not show the control");
     for (const word of [EXHIBIT_NUMBERING_WORDS.suggest, EXHIBIT_NUMBERING_WORDS.acknowledge, EXHIBIT_NUMBERING_WORDS.confirm]) if (screen.includes(word)) problems.push(`the screen keeps its own copy of "${word}"`);
+
+    // Review of Part 2.3. A document that kept its number but lost its date would share a number with a renumbered one.
+    const stranded = numberedWithoutDate([a, b, document({ id: "kept", exhibitNumber: 1 })]);
+    if (stranded.map((entry) => entry.id).join() !== "kept") problems.push("a numbered document with no date is not found before renumbering");
+    if (numberedWithoutDate([a, b, undated]).length !== 0) problems.push("an undated document with no number blocks renumbering");
+    if (!/if \(mode !== "add-new"\) \{\s*const stranded = numberedWithoutDate\(numberable\);\s*if \(stranded\.length > 0\) \{\s*return refuse\(409/.test(route)) problems.push("the route renumbers beside a numbered document with no date (two of one number)");
+    // The numbers the person saw are compared, so a number given or moved since is refused, never ticked past.
+    if (!/if \(!agrees\) return refuse\(409/.test(route) || !/shown\.length === order!\.length/.test(route)) problems.push("the route does not compare the numbers the screen showed");
+    if (!/acknowledgeRenumber: acknowledged, shown \}/.test(screen)) problems.push("the control does not send the numbers it showed");
+    // The full warning is shown above the tick; one owner words it; a move clears the tick; an empty suffix is no suffix.
+    if (!screen.includes("{renumberWarning(moves)}")) problems.push("the control does not show the warning above the tick");
+    if (!/const move = \(index: number, by: -1 \| 1\) => \{\s*setAcknowledged\(false\);/.test(screen)) problems.push("a move keeps a tick given for other moves");
+    if ((proposeRenumberFromOne([document({ id: "a", userDate: "2026-02-05", exhibitNumber: 1 }), document({ id: "b", userDate: "2026-01-05", exhibitNumber: 2 })]).warning ?? "") !== renumberWarning(2)) problems.push("the two renumbering proposals word their warning differently");
+    const emptySuffix = proposeInYourOrder([document({ id: "a", userDate: "2026-01-05", exhibitNumber: 1, exhibitSuffix: "" })], ["a"]);
+    if (emptySuffix?.proposed[0]?.isChange) problems.push("an empty suffix is counted as a move (the screen shows none)");
 
     if (problems.length === 0) pass("exhibit numbers: the date order is suggested, the person's order is numbered, and a number in use moves only with their tick");
     else fail("the exhibit-number control", problems.join("\n"));

@@ -49,7 +49,7 @@ import { DOCUMENT_TYPES } from "../../../src/lib/case-workspace/documentTypes";
 import { DOCUMENT_DATE_END_LABEL } from "../../../src/lib/case-workspace/documentDate";
 import { COMMUNICATION_ADD_WORDS, COMMUNICATION_METHODS, MAX_COMMUNICATION_PARTY, MAX_COMMUNICATION_SUMMARY } from "../../../src/lib/case-workspace/communicationLog";
 import { formatForCourt, todayInOntario, type DatePrecision } from "../../../src/lib/case-system/dates";
-import { EXHIBIT_NUMBERING_WORDS } from "../../../src/lib/case-workspace/exhibitNumbering";
+import { EXHIBIT_NUMBERING_WORDS, renumberWarning } from "../../../src/lib/case-workspace/exhibitNumbering";
 import { DETAIL_EDIT_WORDS, SUGGESTION_WORDS } from "../../../src/lib/case-workspace/documentSuggestions";
 import { amountNumber } from "../../../src/lib/case-system/format/dollarFigures";
 import { COURT_DECISION_TYPE, type DecisionDetails } from "../../../src/lib/case-workspace/courtDecision";
@@ -1429,14 +1429,18 @@ function ExhibitNumbering({ caseId, onSaved }: { caseId: string; onSaved: () => 
     } catch { setFailed(words.failed); } finally { setBusy(false); }
   };
 
-  const move = (index: number, by: -1 | 1) => setRows((old) => {
-    if (!old) return old;
-    const next = [...old];
-    const to = index + by;
-    if (to < 0 || to >= next.length) return old;
-    [next[index], next[to]] = [next[to], next[index]];
-    return next;
-  });
+  // A move changes which numbers in use move, so a tick given before it no longer covers them.
+  const move = (index: number, by: -1 | 1) => {
+    setAcknowledged(false);
+    setRows((old) => {
+      if (!old) return old;
+      const next = [...old];
+      const to = index + by;
+      if (to < 0 || to >= next.length) return old;
+      [next[index], next[to]] = [next[to], next[index]];
+      return next;
+    });
+  };
 
   // A number already in use that this order changes (the server checks the same and asks for the tick).
   const moves = (rows ?? []).filter((row, index) => row.was !== null && row.was !== String(index + 1)).length;
@@ -1449,7 +1453,9 @@ function ExhibitNumbering({ caseId, onSaved }: { caseId: string; onSaved: () => 
     try {
       const order = rows.map((row) => row.documentId);
       const expect = rows.map((row, index) => ({ documentId: row.documentId, exhibitNumber: index + 1, exhibitSuffix: null }));
-      const { ok, payload } = await post({ mode: "your-order", order, expect, acknowledgeRenumber: acknowledged });
+      // The numbers shown beside each document go back too: one given or moved since is refused, never ticked past.
+      const shown = rows.map((row) => ({ documentId: row.documentId, was: row.was }));
+      const { ok, payload } = await post({ mode: "your-order", order, expect, acknowledgeRenumber: acknowledged, shown });
       if (!ok) { setFailed([payload.error, payload.detail].filter(Boolean).join(" ") || words.failed); return; }
       setRows(null); setNeedDates([]); setMessage(words.saved);
       onSaved();
@@ -1462,10 +1468,13 @@ function ExhibitNumbering({ caseId, onSaved }: { caseId: string; onSaved: () => 
     <div data-testid="exhibit-numbering" className="mt-4 rounded-2xl border border-[#e8efec] p-4">
       {rows === null ? (
         <button type="button" data-testid="exhibit-numbering-suggest" onClick={() => void suggest()} disabled={busy} className="rounded-full border border-[#2FB8AC] px-4 py-1.5 text-sm font-semibold text-[#1f7f77] disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2FB8AC]">
-          {busy ? words.saving : words.suggest}
+          {busy ? words.suggesting : words.suggest}
         </button>
       ) : rows.length === 0 ? (
-        <p className="text-sm text-[#6b8078]">{words.noneToNumber}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm text-[#6b8078]">{words.noneToNumber}</p>
+          <button type="button" onClick={() => { setRows(null); setNeedDates([]); setFailed(""); }} className="rounded-full border border-[#d8e6df] px-4 py-1.5 text-sm">{words.cancel}</button>
+        </div>
       ) : (
         <>
           <p className="text-sm text-[#6b8078]">{words.intro}</p>
@@ -1479,6 +1488,9 @@ function ExhibitNumbering({ caseId, onSaved }: { caseId: string; onSaved: () => 
               </li>
             ))}
           </ol>
+          {moves > 0 ? (
+            <p data-testid="exhibit-numbering-warning" className="mt-3 text-sm text-[#7a5418]">{renumberWarning(moves)}</p>
+          ) : null}
           {moves > 0 ? (
             <label className="mt-3 flex items-start gap-2 text-sm text-[#7a5418]">
               <input type="checkbox" data-testid="exhibit-numbering-acknowledge" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} />

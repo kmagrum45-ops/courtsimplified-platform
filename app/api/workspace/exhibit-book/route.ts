@@ -41,6 +41,9 @@ import { DOCUMENT_BUCKET, isUuid } from "@/src/lib/case-workspace/storagePaths";
 import { COURT_DECISION_TYPE } from "@/src/lib/case-workspace/courtDecision";
 import { readCaseRecord } from "@/src/lib/case-system/caseRecord";
 import {
+  EXHIBIT_NUMBERING_WORDS,
+  exhibitLabel,
+  numberedWithoutDate,
   proposeInYourOrder,
   proposeNumbering,
   proposeRenumberFromOne,
@@ -259,6 +262,8 @@ async function postGuidance(req: NextRequest) {
       order?: unknown;
       /** Return the proposal, write nothing (what the control shows before the person confirms). */
       preview?: boolean;
+      /** "your-order": each dated document's number as the screen showed it ("was"), so a change since is refused. */
+      shown?: unknown;
       /** What the screen showed, echoed back. */
       expect?: { documentId: string; exhibitNumber: number; exhibitSuffix: string | null }[];
     };
@@ -289,15 +294,33 @@ async function postGuidance(req: NextRequest) {
       .map(toNumberable);
 
     const mode = body.mode === "renumber-from-one" ? "renumber-from-one" : body.mode === "your-order" ? "your-order" : "add-new";
+    const rowsById = new Map(((data ?? []) as unknown as Row[]).map((row) => [row.id, row]));
+    const nameOf = (id: string) => rowsById.get(id)?.user_label || rowsById.get(id)?.original_name || "";
+
+    // Numbering from 1 beside a document that keeps its number but lost its date would print two of one number.
+    if (mode !== "add-new") {
+      const stranded = numberedWithoutDate(numberable);
+      if (stranded.length > 0) {
+        return refuse(409, EXHIBIT_NUMBERING_WORDS.numberedWithoutDate(stranded.map((document) => nameOf(document.id)).join(", ")));
+      }
+    }
+
     // The person's order: every dated document once, ids only (a list from another case or a stale screen numbers nothing).
     const order = Array.isArray(body.order) && body.order.length <= 1000 && body.order.every((id) => typeof id === "string" && isUuid(id)) ? (body.order as string[]) : null;
     const ordered = mode === "your-order" ? (order ? proposeInYourOrder(numberable, order) : null) : null;
     if (mode === "your-order" && !ordered) {
-      return refuse(
-        409,
-        "The numbering has changed since you saw it.",
-        "A document was added, dated or removed. Check the new numbering and confirm again.",
-      );
+      return refuse(409, "The numbering has changed since you saw it.", EXHIBIT_NUMBERING_WORDS.changedSinceShown);
+    }
+    // The numbers the person saw beside each document: a number given or moved since (another tab) is refused, so the
+    // tick never covers a move they were not shown.
+    if (mode === "your-order" && body.preview !== true) {
+      const now = new Map(numberable.map((document) => [document.id, document.exhibitNumber === null ? null : exhibitLabel(document.exhibitNumber, document.exhibitSuffix || null)]));
+      const shown = Array.isArray(body.shown) ? (body.shown as { documentId?: unknown; was?: unknown }[]) : null;
+      const agrees =
+        shown !== null &&
+        shown.length === order!.length &&
+        order!.every((id) => shown.some((entry) => entry.documentId === id && (entry.was ?? null) === now.get(id)));
+      if (!agrees) return refuse(409, "The numbering has changed since you saw it.", EXHIBIT_NUMBERING_WORDS.changedSinceShown);
     }
     const proposal =
       ordered ??
@@ -307,13 +330,13 @@ async function postGuidance(req: NextRequest) {
 
     // What the control shows before the person confirms: the proposal, each document's name and date, nothing written.
     if (body.preview === true) {
-      const rows = new Map(((data ?? []) as unknown as Row[]).map((row) => [row.id, row]));
-      const describe = (id: string) => { const row = rows.get(id); return { documentId: id, name: row?.user_label || row?.original_name || "", date: row?.user_date ?? null, datePrecision: row?.user_date_precision ?? "day" }; };
+      const describe = (id: string) => { const row = rowsById.get(id); return { documentId: id, name: nameOf(id), date: row?.user_date ?? null, datePrecision: row?.user_date_precision ?? "day" }; };
+      const wasOf = (id: string) => { const row = rowsById.get(id); return row?.exhibit_number != null ? exhibitLabel(row.exhibit_number, row.exhibit_suffix || null) : null; };
       return NextResponse.json({
         success: true,
         preview: true,
         mode,
-        proposed: proposal.proposed.map((entry) => ({ ...entry, ...describe(entry.documentId), was: rows.get(entry.documentId)?.exhibit_number != null ? `${rows.get(entry.documentId)!.exhibit_number}${rows.get(entry.documentId)!.exhibit_suffix ?? ""}` : null })),
+        proposed: proposal.proposed.map((entry) => ({ ...entry, ...describe(entry.documentId), was: wasOf(entry.documentId) })),
         needDates: proposal.needDates.map(describe),
         warning: proposal.warning,
       });

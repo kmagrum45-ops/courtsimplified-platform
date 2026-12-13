@@ -46,6 +46,15 @@ Checks:
 - Sabotage proofs, each failed the section and was restored: the route's null-order refusal removed; the order-length check removed; Confirm not held for the tick; a first number treated as a move.
 - SITE_MAP.md: one sentence on the Documents tab row.
 
+Review (second agent, no blocker), fixed in this PR:
+- A document that kept its number after its date was cleared would share a number with a renumbered one (two "Exhibit 1"s in the book). `numberedWithoutDate` finds them; the route refuses any renumbering (preview or write) until each is dated, naming them (`EXHIBIT_NUMBERING_WORDS.numberedWithoutDate`).
+- `expect` alone proved nothing for the person's order (always 1..n). The control now sends the number it showed beside each document (`shown`); the route refuses when any differs now (`changedSinceShown`, which tells the person to press Suggest again), so the tick never covers a move they were not shown.
+- The full warning ("served or filed … will no longer match") is shown above the tick, worded once by `renumberWarning` (both renumbering proposals and the control read it).
+- A move clears the tick; the empty state has Cancel; the Suggest button says `suggesting`, not "Saving…"; an empty suffix counts as no suffix on both sides.
+- Four more sabotage proofs, each failed 5c and was restored.
+
+Found, not fixed (pre-existing): the route writes each document's number in its own update, so a failure partway through a swap can leave two of one number until the person tries again (the route says "N of M were numbered. Try again to finish."). Making it one transaction needs a database function, which is a migration for the owner to apply; listed for the owner.
+
 Live runs: the journeys never open the Exhibit book view, so a live run shows only that nothing else changed. That is said in the PR, not claimed as proof of the control.
 
 ## Owner

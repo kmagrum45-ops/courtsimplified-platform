@@ -350,13 +350,7 @@ export function proposeRenumberFromOne(
   return {
     proposed,
     needDates: undated.map((document) => document.id),
-    warning:
-      moving > 0
-        ? `This changes the number of ${moving} document${moving === 1 ? "" : "s"} that ` +
-          `already had one. If you have already served or filed an exhibit book, or ` +
-          `referred to an exhibit by number in anything you have sent, those references ` +
-          `will no longer match.`
-        : null,
+    warning: renumberWarning(moving),
   };
 }
 
@@ -381,7 +375,7 @@ export function proposeInYourOrder(documents: readonly NumberableDocument[], ord
     const document = byId.get(id)!;
     const number = index + 1;
     const had = document.exhibitNumber !== null;
-    const changed = had && (document.exhibitNumber !== number || (document.exhibitSuffix ?? null) !== null);
+    const changed = had && (document.exhibitNumber !== number || Boolean(document.exhibitSuffix));
     return {
       documentId: id,
       label: exhibitLabel(number, null),
@@ -395,18 +389,37 @@ export function proposeInYourOrder(documents: readonly NumberableDocument[], ord
   return {
     proposed,
     needDates: undated.map((document) => document.id),
-    warning:
-      moving > 0
-        ? `This changes the number of ${moving} document${moving === 1 ? "" : "s"} that already had one. If you have already ` +
-          `served or filed an exhibit book, or referred to an exhibit by number in anything you have sent, those references ` +
-          `will no longer match.`
-        : null,
+    warning: renumberWarning(moving),
   };
 }
 
+/**
+ * The one warning before numbers already in use change, said by both renumbering proposals and shown above the
+ * control's tick for the moves the person's own order makes (Part 2.3). Null when nothing in use moves.
+ */
+export function renumberWarning(moving: number): string | null {
+  if (moving <= 0) return null;
+  return (
+    `This changes the number of ${moving} document${moving === 1 ? "" : "s"} that already had one. If you have already ` +
+    `served or filed an exhibit book, or referred to an exhibit by number in anything you have sent, those references ` +
+    `will no longer match.`
+  );
+}
+
+/**
+ * Documents that hold an exhibit number but no confirmed date (the date was cleared after numbering). Numbering the
+ * dated documents from 1 would give two documents the same number, so a renumbering is refused until each is dated
+ * (review of Part 2.3: undated "1" plus a new "1" printed two Exhibit 1s in the book).
+ */
+export function numberedWithoutDate(documents: readonly NumberableDocument[]): NumberableDocument[] {
+  return documentOrder(documents).undated.filter((document) => document.exhibitNumber !== null);
+}
+
+const SUGGEST_WORDS = "Suggest exhibit numbers";
+
 /** The exhibit-number control's words (Part 2.3), held once by id: ExhibitBookView reads them, nothing else words them. */
 export const EXHIBIT_NUMBERING_WORDS = {
-  suggest: "Suggest exhibit numbers",
+  suggest: SUGGEST_WORDS,
   intro: "Suggested in date order. Move a document up or down to change its number, then confirm.",
   moveUp: "Move up",
   moveDown: "Move down",
@@ -415,6 +428,9 @@ export const EXHIBIT_NUMBERING_WORDS = {
   confirm: "Confirm these numbers",
   cancel: "Cancel",
   saving: "Saving…",
+  suggesting: "Putting them in date order…",
+  numberedWithoutDate: (names: string) => `These documents have an exhibit number but no date: ${names}. Give each a date first, then suggest the numbers again.`,
+  changedSinceShown: `The numbers have changed since this list was drawn. Press “${SUGGEST_WORDS}” again to see them as they are now.`,
   saved: "Exhibit numbers saved.",
   needDates: "These documents need a date before they can be numbered:",
   noneToNumber: "No dated documents to number yet. Confirm each document's date first.",
