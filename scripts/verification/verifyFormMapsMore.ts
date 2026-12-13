@@ -24,6 +24,9 @@
  *      the person who sued them, the case's first other party (never the second); another person, the party they name and
  *      nothing of the case's other party; both, the other party and the Form 1A tick to attach by hand. Negative controls:
  *      a map that fills the name box from the second plaintiff, and one that ignores the answer, are each caught.
+ *      Page 1's boxes for the someone else (OwnClaimPartyBoxes.tsx, Part 3.7) save under form10A.ts OWN_CLAIM_PARTY_ID and
+ *      each detail they ask fills its Defendant box; a box saved under another id, or a detail the form does not read,
+ *      is caught.
  *   11. Form 9A's three response boxes follow the person's own answer to "Is there any part of this claim you accept you
  *      owe?" (2 Dec 2026, finding 6): "no" ticks "Dispute the claim" on the official PDF and neither admit box; any other
  *      words tick nothing and quote them; "not sure" ticks nothing; not answered, the box is missing and links to that
@@ -90,7 +93,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { FORM_MAPS, filledFormFor } from "../../src/lib/case-system/forms/maps";
 import { FORM_9A } from "../../src/lib/case-system/forms/maps/form9A";
-import { FORM_10A, FORM_10A_DEFENDANT_BOXES, OWN_CLAIM_PARTY_ID } from "../../src/lib/case-system/forms/maps/form10A";
+import { FORM_10A, FORM_10A_DEFENDANT_BOXES, OWN_CLAIM_PARTY_ID, ownClaimChoice } from "../../src/lib/case-system/forms/maps/form10A";
 import { FORM_BOX_WHY } from "../../src/lib/case-system/copy/formBoxCopy";
 import { FORM_8A } from "../../src/lib/case-system/forms/maps/form8A";
 import { FORM_13A } from "../../src/lib/case-system/forms/maps/form13A";
@@ -185,7 +188,7 @@ const DEFENCE = checkpoint("small-claims", {
 /** The same defence, with the person's answers to their own claim's questions (Form 10A; site owner, 11 Dec 2026). */
 const withOwnClaim = (answers: Record<string, string>) => checkpoint("small-claims", { ...(DEFENCE.sections as Record<string, unknown>), builder: { initialAnswers: answers } });
 /** Their own claim is against the person who sued them: the 10A table's case. */
-const OWN_CLAIM_VS_PLAINTIFF = withOwnClaim({ "sc-own-claim-against": "The person who sued me" });
+const OWN_CLAIM_VS_PLAINTIFF = withOwnClaim({ "sc-own-claim-against": ownClaimChoice("other-party") });
 
 // ---- The person starts the case against one company (Forms 11A and 11B are the plaintiff's) ----
 const STARTER_PARTIES: PartiesRecord = { version: 1, declined: [], list: [DEFENCE_PARTIES.list[0], DEFENCE_PARTIES.list[2]] };
@@ -913,14 +916,14 @@ async function main() {
 
   // Whom the person's own claim is against (site owner, 11 Dec 2026, replacing 7 Dec's a3): the 18 "Defendant by
   // Defendant's Claim" boxes follow their answer to "Who is your own claim against?" (sc-own-claim-against). Not answered:
-  // every one is blank and says "Whom your claim is against is not answered yet." "Another person": the person or company
+  // every one is blank and says "Whom your claim is against is not answered yet." Someone else: the person or company
   // they name (the answer ids form10A.ts proposes), never the case's other party; not named, every box says to fill it in
   // by hand. "Both": the case's other party, and the Form 1A tick says to attach Form 1A for the other.
   const DEFENDANT_BOXES_10A = FORM_10A_DEFENDANT_BOXES;
   assert.equal(DEFENDANT_BOXES_10A.length, 18, "Form 10A has 18 Defendant by Defendant's Claim boxes");
   const reasonsOf = (record: Checkpoint) => new Map(fillForm(FORM_10A, formContextOf(record)).map((result) => [result.box, result]));
   const theirs = ["Example Renovations", "50 Example Road", "613-555-0190", "office@example.com", "Rowan Paralegal", "P99887"];
-  /** What is wrong with a 10A fill for "Another person": a Defendant box holding the case's other party's details, or the named party missing. */
+  /** What is wrong with a 10A fill against someone else: a Defendant box holding the case's other party's details, or the named party missing. */
   const anotherPersonProblems = (map: FormMapDefinition, record: Checkpoint, named: string | null): string[] => {
     const results = fillForm(map, formContextOf(record));
     const problems = results.filter((result) => result.state === "filled" && theirs.some((value) => String(result.value).includes(value))).map((result) => `${result.box} holds the case's other party`);
@@ -933,14 +936,14 @@ async function main() {
     for (const box of DEFENDANT_BOXES_10A) assert.deepEqual([results.get(box)?.state, results.get(box)?.state === "blank" ? (results.get(box) as { why: string }).why : ""], ["blank", FORM_BOX_WHY.ownClaimAgainstNotAnswered], box);
     assert.equal((results.get("Additional defendant(s) listed on attached Form 1A") as { why?: string }).why, FORM_BOX_WHY.ownClaimAgainstNotAnswered);
   });
-  await check("10. 10A, \"Another person\", not named: no Defendant box holds the case's other party, and each says to fill it in by hand", () => {
-    const record = withOwnClaim({ "sc-own-claim-against": "Another person" });
+  await check("10. 10A, someone else, not named: no Defendant box holds the case's other party, and each says to fill it in by hand", () => {
+    const record = withOwnClaim({ "sc-own-claim-against": ownClaimChoice("someone-else") });
     assert.deepEqual(anotherPersonProblems(FORM_10A, record, null), []);
     const results = reasonsOf(record);
     for (const box of DEFENDANT_BOXES_10A) assert.equal((results.get(box) as { why?: string }).why, FORM_BOX_WHY.ownClaimPartyNotHeld, box);
   });
-  await check("10. 10A, \"Another person\", a company named: the company in the name box, nothing of the case's other party, its address to fill in by hand; the 1A tick unticked", () => {
-    const record = withOwnClaim({ "sc-own-claim-against": "Another person", [`${OWN_CLAIM_PARTY_ID}kind`]: "company", [`${OWN_CLAIM_PARTY_ID}companyName`]: "Named Supplier Ltd." });
+  await check("10. 10A, someone else, a company named: the company in the name box, nothing of the case's other party, its address to fill in by hand; the 1A tick unticked", () => {
+    const record = withOwnClaim({ "sc-own-claim-against": ownClaimChoice("someone-else"), [`${OWN_CLAIM_PARTY_ID}kind`]: "company", [`${OWN_CLAIM_PARTY_ID}companyName`]: "Named Supplier Ltd." });
     assert.deepEqual(anotherPersonProblems(FORM_10A, record, "Named Supplier Ltd."), []);
     const results = reasonsOf(record);
     assert.equal((results.get("Address (street number, apt., unit) - Defendant") as { why?: string }).why, FORM_BOX_WHY.fillByHand);
@@ -950,13 +953,50 @@ async function main() {
   });
   await check("10. negative control: a 10A map whose Defendant boxes ignore the answer (the case's other party, as on 7 Dec) is caught", () => {
     const ignoring: FormMapDefinition = { ...FORM_10A, boxes: { ...FORM_10A.boxes, "Last name, or name of company - Defendant": { kind: "fill", fact: "plaintiffs[0].companyName", read: (ctx) => ctx.plaintiffs[0]?.details.companyName, missing: { what: "x", addAt: "parties" } } } };
-    const record = withOwnClaim({ "sc-own-claim-against": "Another person", [`${OWN_CLAIM_PARTY_ID}companyName`]: "Named Supplier Ltd." });
+    const record = withOwnClaim({ "sc-own-claim-against": ownClaimChoice("someone-else"), [`${OWN_CLAIM_PARTY_ID}companyName`]: "Named Supplier Ltd." });
     assert.deepEqual(anotherPersonProblems(ignoring, record, "Named Supplier Ltd."), ["Last name, or name of company - Defendant holds the case's other party", `the Defendant name box is not "Named Supplier Ltd."`]);
   });
   await check("10. 10A, \"Both\": the case's other party in the Defendant boxes, and the Form 1A tick says to attach Form 1A for the other", () => {
-    const filled = pdfValues(fillForm(FORM_10A, formContextOf(withOwnClaim({ "sc-own-claim-against": "Both" }))));
+    const filled = pdfValues(fillForm(FORM_10A, formContextOf(withOwnClaim({ "sc-own-claim-against": ownClaimChoice("both") }))));
     assert.equal(filled["Last name, or name of company - Defendant"], "Example Renovations Inc.");
-    assert.equal((reasonsOf(withOwnClaim({ "sc-own-claim-against": "Both" })).get("Additional defendant(s) listed on attached Form 1A") as { why?: string }).why, FORM_BOX_WHY.ownClaimAlsoAgainstAnother);
+    assert.equal((reasonsOf(withOwnClaim({ "sc-own-claim-against": ownClaimChoice("both") })).get("Additional defendant(s) listed on attached Form 1A") as { why?: string }).why, FORM_BOX_WHY.ownClaimAlsoAgainstAnother);
+  });
+
+  // Page 1's boxes for the someone else (round of 10 Dec 2026, Part 3.7): every detail they ask is saved under the ids
+  // Form 10A reads and fills its own Defendant box. Read from the component's source, so a detail renamed or added there
+  // that the form does not read fails here, not on a printed form with a blank box.
+  const BOX_OF_DETAIL: Record<string, string> = {
+    companyName: "Last name, or name of company - Defendant", lastName: "Last name, or name of company - Defendant", firstName: "First name - Defendant",
+    street: "Address (street number, apt., unit) - Defendant", city: "City/Town - Defendant", province: "Province - Defendant", postalCode: "Postal code - Defendant",
+  };
+  /** The details a component asks for the someone else, from its `type Detail = ...` line; [] when it does not save under OWN_CLAIM_PARTY_ID. */
+  const askedDetails = (source: string): string[] => {
+    if (!/import \{[^}]*\bOWN_CLAIM_PARTY_ID\b[^}]*\} from "[^"]*forms\/maps\/form10A"/.test(source)) return [];
+    const union = /type Detail = ([^;]+);/.exec(source)?.[1] ?? "";
+    return [...union.matchAll(/"([A-Za-z]+)"/g)].map((match) => match[1]);
+  };
+  /** What is wrong: a detail asked that fills no Defendant box with the value typed. */
+  const partyBoxProblems = (details: readonly string[]): string[] => {
+    if (!details.length) return ["no detail is saved under OWN_CLAIM_PARTY_ID"];
+    return details.flatMap((detail) => {
+      const box = BOX_OF_DETAIL[detail];
+      if (!box) return [`${detail}: no Defendant box reads it`];
+      const kind = detail === "companyName" ? "company" : "person";
+      const value = `Typed ${detail}`;
+      const filled = pdfValues(fillForm(FORM_10A, formContextOf(withOwnClaim({ "sc-own-claim-against": ownClaimChoice("someone-else"), [`${OWN_CLAIM_PARTY_ID}kind`]: kind, [`${OWN_CLAIM_PARTY_ID}${kind === "company" ? "companyName" : "lastName"}`]: detail === "firstName" ? "Named" : value, [`${OWN_CLAIM_PARTY_ID}${detail}`]: value }))));
+      return filled[box] === value ? [] : [`${detail}: ${box} holds ${JSON.stringify(filled[box])}`];
+    });
+  };
+  const boxesSource = readFileSync("app/builder/_flow/OwnClaimPartyBoxes.tsx", "utf8");
+  await check("10. page 1's someone-else boxes save under Form 10A's ids, and every detail they ask fills its Defendant box", () => {
+    const details = askedDetails(boxesSource);
+    for (const needed of ["companyName", "firstName", "lastName", "street", "city", "province", "postalCode"]) assert.ok(details.includes(needed), `asks ${needed}`);
+    assert.deepEqual(partyBoxProblems(details), []);
+    assert.match(readFileSync("app/builder/_flow/CaseQuestions.tsx", "utf8"), /OWN_CLAIM_AGAINST_OTHER\.test\(value\) \? <OwnClaimPartyBoxes /, "page 1 shows the boxes after someone else or both");
+  });
+  await check("10. negative control: a box saved under another id, or a detail the form does not read, is caught", () => {
+    assert.deepEqual(partyBoxProblems(askedDetails(boxesSource.replace(/OWN_CLAIM_PARTY_ID \}/, "OTHER_ID }"))), ["no detail is saved under OWN_CLAIM_PARTY_ID"]);
+    assert.deepEqual(partyBoxProblems(askedDetails(boxesSource.replace(/"postalCode"/, "\"postcode\""))), ["postcode: no Defendant box reads it"]);
   });
 
   // What the person says to the claim (site owner, 1 Dec 2026, finding 6: the person said they dispute it, and Form 9A

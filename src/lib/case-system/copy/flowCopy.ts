@@ -115,6 +115,16 @@ export const OPTIONAL_BOXES_EMPTY = (count: number) => (count === 1 ? "1 box is 
 export const OPTIONAL_BOXES_INTRO = "Add these only if you have them.";
 /** Which party is asked, on the Parties step: never the same question twice on a page. */
 export const PERSON_OR_COMPANY = (party: string) => `${party}: a person or a company?`;
+/** A party detail's label wherever one is asked (the Parties step, PartiesStep.tsx; the own claim's someone else, CaseQuestions.tsx). */
+export const PARTY_DETAIL_LABELS = {
+  companyName: "Company's full legal name", firstName: "First name", secondName: "Second name", lastName: "Last name", fullName: "Name",
+  alsoKnownAs: "Also known as", street: "Street address (number, street, apartment or unit)", city: "City or town", province: "Province", postalCode: "Postal code",
+  phone: "Phone number", email: "Email address",
+  repName: "Representative's name", repLso: "Representative's Law Society of Ontario number", repStreet: "Representative's street address", repCity: "Representative's city or town",
+  repProvince: "Representative's province", repPostalCode: "Representative's postal code", repPhone: "Representative's phone number", repEmail: "Representative's email address",
+} as const;
+/** A party's two kinds, as the buttons and the held line say them. */
+export const PARTY_KIND_WORDS = { person: "A person", company: "A company or business" } as const;
 /** Between two labels whose fact is the same sentence of the story (flow/oncePerScreen.ts). */
 export const LABELS_TOGETHER = " · ";
 
@@ -148,8 +158,13 @@ export const OWN_CLAIM_CARD_HEADING = "Your own claim (a defendant's claim)";
 /** Beside a Questions page box the story answers (the own claim's amount and reasons): puts the story's words in the box. */
 export const USE_STORY_WORDS = "Use these words";
 export const OWN_CLAIM_DEADLINE_PASSED = "That day has passed.";
-/** Asked once of the person being sued (site owner's words, 28 Nov 2026); only yes offers Form 10A. */
-export const OWN_CLAIM_QUESTION = "Do you have your own claim against the person who sued you?";
+/** Asked once of the person being sued; only yes offers Form 10A. Both halves are the site owner's words (round of 10 Dec
+ *  2026, Part 3.7: r. 10.01 (1) lets a defendant claim against the plaintiff, another person, or both). */
+export const OWN_CLAIM_QUESTION = "Do you have your own claim, against the person suing you or against someone else (for example a subcontractor)?";
+/** Above the boxes for the someone else the own claim is against (Part 3.7, site owner 11 Dec 2026): they fill Form 10A's
+ *  "Defendant by Defendant's Claim" boxes. None is required: a box left empty says to fill it in by hand. */
+export const OWN_CLAIM_PARTY_HEADING = "The person or company your own claim is against";
+export const OWN_CLAIM_PARTY_HINT = "These go in the \"Defendant by Defendant's Claim\" part of Form 10A. Leave out anything you don't know.";
 /** Beside a filled form whose filling the owner has not marked reviewed (Form 10A, #569 "needs review"). */
 export const FORM_NEEDS_REVIEW = (form: string) => `Needs review: how the site fills ${form} has not been reviewed yet. Check every box against the official form.`;
 export const EVIDENCE_HEADING = "Evidence people often gather for this kind of claim";

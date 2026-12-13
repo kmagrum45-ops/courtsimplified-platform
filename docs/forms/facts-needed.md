@@ -265,14 +265,15 @@ The owner's decision, which replaces the one of 7 Dec (a3):
 - If they say someone else, the boxes hold the person or company they name (for T2: TEST Stoneline Concrete Ltd.).
 - Until they say, the boxes stay blank with the reason "Whom your claim is against is not answered yet."
 
-The choice is already asked: `sc-own-claim-against`, "Who is your own claim against?", with the choices "The person who
-sued me", "Another person" and "Both" (questionBank.ts). The map reads it. What the record does not hold yet is the
-other party's name and address.
+The choice is already asked: `sc-own-claim-against`, "Who is your own claim against?", with the choices "The person
+suing me", "Someone else (for example a subcontractor)" and "Both" (questionBank.ts; the site owner's words, round of 10 Dec
+2026, Part 3.7). The map reads it. Since Part 3.7 (feat/own-claim-against) page 1 also asks the someone else's kind, name
+and address, under the answer ids below (app/builder/_flow/OwnClaimPartyBoxes.tsx).
 
 | Fact | Type | Forms | Question | Where | Not sure? |
 |---|---|---|---|---|---|
 | `ownClaim.against` | "plaintiff" \| "someone else" (and "both", which the question offers) | 10A: the 18 "Defendant by Defendant's Claim" boxes and "Additional defendant(s) listed on attached Form 1A" | Built: "Who is your own claim against?" (`sc-own-claim-against`) | After the person's yes to a claim of their own (as `sc-own-claim-amount`) | Yes, already offered (the boxes stay blank and say it is not answered) |
-| `ownClaim.party` | the party's kind (person or company); a company's name, or a person's last, first and second name; street, city, province, postal code; phone and email if given | 10A: the same 18 boxes, when the answer is "Another person" | "What is the name of the person or company your claim is against?", then "What is their address?" (the same questions the parties page asks of the other side) | Right after "Another person" | Yes, for each detail (that box stays blank: fill in by hand) |
+| `ownClaim.party` | the party's kind (person or company); a company's name, or a person's last, first and second name; street, city, province, postal code; phone and email if given | 10A: the same 18 boxes, when the answer is someone else | Built: person or company, the name, the address (the parties page's own labels) | Right after "Someone else" or "Both" | Yes, for each detail (that box stays blank: fill in by hand) |
 
 **How the map reads `ownClaim.party` until Lane A names it** (`form10A.ts` `ownClaimPartyOf`, the only reader): the
 answer ids `sc-own-claim-against:kind` ("person" or "company") and `sc-own-claim-against:<detail>`, one per party detail
@@ -283,10 +284,10 @@ parties.ts `PARTY_DETAILS`). If Lane A holds the party another way (a separate p
 **What each answer fills:**
 - **Not answered:** all 18 boxes and the Form 1A tick are blank, each with "Whom your claim is against is not answered
   yet."
-- **"The person who sued me":** the case's first other party (`otherPartyOf`). The Form 1A tick is unticked, unless the
+- **"The person suing me":** the case's first other party (`otherPartyOf`). The Form 1A tick is unticked, unless the
   person was sued by more than one party: then it says "Fill in by hand.", because which of them the claim is against
   is not held.
-- **"Another person":** the party named. If no one is named yet, every box says "The name and address of the person or
+- **"Someone else (for example a subcontractor)":** the party named. If no one is named yet, every box says "The name and address of the person or
   company your claim is against are not held in the case record yet. Fill them in by hand." If a party is named, a
   detail not given says "Fill in by hand." The Form 1A tick is unticked.
 - **"Both":** the case's other party, and the Form 1A tick says "Your claim is also against someone other than the person
