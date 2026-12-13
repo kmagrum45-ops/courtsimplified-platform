@@ -949,7 +949,8 @@ function DetailPanel({
               parties: draftPeople.split(",").map((name) => name.trim()).filter(Boolean),
               amount,
               notes: draftNotes.trim() || null,
-            }).then(() => setEditing(false));
+              // Closed only when it saved; a refused save keeps what was typed and says why (second review, 13 Dec 2026).
+            }).then((failed) => (failed ? setDraftError(failed) : setEditing(false)));
           }}
         >
           <label className="block text-xs uppercase tracking-wide text-[#6b8078]">

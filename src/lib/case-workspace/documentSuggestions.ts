@@ -17,12 +17,15 @@
  *     "Fleet"). A name the case does not hold is never suggested: this reader cannot tell a person from a street.
  *   - amount: only where the text gives exactly one dollar amount, read by the one reader of dollar figures
  *     (format/dollarFigures.ts; "$4,500.00" and "$4500.00" are one amount); several are listed, never chosen.
- *
- * Which documents get suggestions (suggestionsWanted): a read one the person has not saved any detail of yet. Once they
- * Confirm or Edit and save a detail, the document offers nothing more, so a suggestion they cleared never comes back.
- * Only the first SUGGESTION_SCAN_CHARS of a text are read (a list request must stay fast on a long scan).
  *   - description: the line where the document names itself, as written ("BILL OF SALE", "Plaintiff's Claim, Ruiz
  *     Landscaping, July 20, 2026"); a document that names no type gets none.
+ *
+ * Which documents get suggestions (suggestionsWanted): a read one the person has not yet saved any of the details the
+ * suggestions fill beside the date (type, people, amount, description). Once they Confirm or Edit and save one, the
+ * document offers nothing more, so a suggestion they cleared never comes back. A date answered on its own (the
+ * two-readings question) or a new label is not that review, so the other suggestions stay.
+ * Only the first SUGGESTION_SCAN_CHARS of a text are read (a list request must stay fast on a long scan).
+ *
  * It never says what a document proves or whether it helps (the panel's line: "Suggestions describe what a document is.
  * They never say whether it helps your case.").
  */
@@ -44,13 +47,16 @@ export type HeldDocumentDetails = {
 };
 
 /**
- * Whether a document gets suggestions: read, and the person has saved no detail of it yet (review of 13 Dec 2026: a
- * suggestion the person cleared came back on the next load, and every list read every document's full text).
+ * Whether a document gets suggestions: read, and the person has saved none of its type, people, amount or description
+ * yet (review of 13 Dec 2026: a suggestion the person cleared came back on the next load, and every list read every
+ * document's full text). The date and the label are left out: the two-readings date question and a rename each save one
+ * on its own, and hid suggestions never confirmed (second review). The date suggestion itself is offered only while no
+ * date is set (the route's suggestionFor).
  */
 export function suggestionsWanted(row: HeldDocumentDetails, wasRead: boolean): boolean {
   if (!wasRead) return false;
-  const saved = row.user_type || row.user_date || row.user_label || (row.parties ?? []).length > 0 || (row.amount !== null && row.amount !== "") || row.notes;
-  return !saved;
+  const reviewed = row.user_type || (row.parties ?? []).length > 0 || (row.amount !== null && row.amount !== "") || row.notes;
+  return !reviewed;
 }
 
 export type DocumentSuggestion = {

@@ -83,8 +83,13 @@ check(longRead?.type?.id === "bill-of-sale" && longRead.amountsSeen.length === 0
 const untouched = { user_type: null, user_date: null, user_label: null, parties: [], amount: null, notes: null };
 check(suggestionsWanted(untouched, true), "a read document the person has not saved any detail of gets suggestions");
 check(!suggestionsWanted(untouched, false), "a document not read gets none");
-for (const [detail, saved] of [["type", { user_type: "invoice-receipt" }], ["date", { user_date: "2026-08-15" }], ["label", { user_label: "Bill" }], ["people", { parties: ["Jordan Pell"] }], ["amount", { amount: "4500" }], ["description", { notes: "Bill of sale" }]] as const) {
+for (const [detail, saved] of [["type", { user_type: "invoice-receipt" }], ["people", { parties: ["Jordan Pell"] }], ["amount", { amount: "4500" }], ["description", { notes: "Bill of sale" }]] as const) {
   check(!suggestionsWanted({ ...untouched, ...saved }, true), `once the person saved its ${detail}, a document offers nothing more (a cleared suggestion never comes back)`);
+}
+// Second review: the two-readings date question and a rename each save one detail on their own; the type, people,
+// amount and description suggestions stay until the person confirms or edits them.
+for (const [detail, saved] of [["date (the two-readings question)", { user_date: "2026-03-04" }], ["label (a rename)", { user_label: "Bill" }]] as const) {
+  check(suggestionsWanted({ ...untouched, ...saved }, true), `a ${detail} saved on its own keeps the other suggestions`);
 }
 
 // 5. Nothing to read.
@@ -109,6 +114,8 @@ check(effectBodies.length >= 3 && effectBodies.every((body) => !/onSave\(/.test(
 check(/amountNumber\(draftAmount\)/.test(panel) && /setDraftError\(DETAIL_EDIT_WORDS\.amountNotRead\)/.test(panel) && !/(?<!amount)Number\(draftAmount/.test(panel), "an amount the edit form cannot read is said, not saved as nothing");
 // An open Edit is not refilled by a list reload (the form kept closing and losing what was typed).
 check(/if \(editingRef\.current && !another\) return;/.test(panel), "an open Edit keeps what the person typed when the list reloads");
+// An Edit closes only when it saved: a refused save keeps what was typed and shows why (second review, 13 Dec 2026).
+check(/\.then\(\(failed\) => \(failed \? setDraftError\(failed\) : setEditing\(false\)\)\)/.test(panel), "a refused Edit save keeps the form open with its words and says why");
 
 console.log(failures ? `\n${failures} failed` : "\nAll passed");
 if (failures) process.exitCode = 1;
