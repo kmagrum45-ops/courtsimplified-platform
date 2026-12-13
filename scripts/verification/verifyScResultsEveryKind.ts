@@ -259,7 +259,17 @@ check("self-test: one section cited by two statements passes", problemsOn("The d
   check("own claim deadline: never before a yes, nor after a no", [master({ "sc-date-defence-filed": "2026-12-02" }), master({ defendantsClaim: "No", "sc-date-defence-filed": "2026-12-02" })].every((each) => ownOf(caseDeadlinesShown(each, "small-claims", STEP, TODAY)).length === 0 && timelineOwn(each).length === 0));
   check("own claim deadline: with no day the defence was filed, no date is listed", ownOf(caseDeadlinesShown(master({ defendantsClaim: "Yes" }), "small-claims", STEP, TODAY)).length === 0);
   const atDefenceFiled = caseDeadlinesShown(yes, "small-claims", "defendant:defence-filed", TODAY);
-  check("own claim deadline: never twice when the case's step counts the same 20 days (defendant:defence-filed)", ownOf(atDefenceFiled).length <= 1, JSON.stringify(ownOf(atDefenceFiled)));
+  check("own claim deadline: once, the step's own, when the case's step counts the same 20 days (defendant:defence-filed)", ownOf(atDefenceFiled).length === 1 && ownOf(atDefenceFiled)[0].id.endsWith(":defence-filed"), JSON.stringify(ownOf(atDefenceFiled)));
+  // Review of Part 3.7: a defence day typed on the step page (the case's position) counts the same on every page that lists
+  // deadlines, here and at defendant:defence-filed (two sets of days gave Dec 29 and Dec 22). The builder's results card
+  // reads the case file alone until that day is a case-file fact (reported to the owner).
+  const typed = { ...master({ defendantsClaim: "Yes" }), position: { stepId: STEP, dateAnswers: { "sc-date-defence-filed": "2026-12-05" }, service: {} } };
+  const typedShown = ownOf(caseDeadlinesShown(typed, "small-claims", STEP, TODAY));
+  const typedTimeline = timelineOwn(typed);
+  check("own claim deadline: a defence day typed on the step page is counted on the Overview, case file page and Timeline alike (2026-12-29)", typedShown.length === 1 && typedShown[0].date === "2026-12-29" && typedTimeline.length === 1 && typedTimeline[0].date === "2026-12-29", JSON.stringify({ typedShown, typedTimeline }));
+  const both = { ...yes, position: { stepId: STEP, dateAnswers: { "sc-date-defence-filed": "2026-12-05" }, service: {} } };
+  const dates = new Set([...ownOf(caseDeadlinesShown(both, "small-claims", STEP, TODAY)), ...ownOf(caseDeadlinesShown(both, "small-claims", "defendant:defence-filed", TODAY))].map((entry) => entry.date));
+  check("own claim deadline: one day for the 20 days whichever step the case is at, when the builder and the step page hold different days", dates.size === 1, JSON.stringify([...dates]));
   check("own claim deadline: caseDeadlines (the forms page's step logic) stays the step's alone", ownOf(caseDeadlines(yes, "small-claims", STEP)).length === 0);
   check("own claim deadline: the person suing never gets it", ownOf(caseDeadlinesShown(master({ defendantsClaim: "Yes", "sc-date-defence-filed": "2026-12-02" }, SIDES.suing), "small-claims", "plaintiff:claim-issued-not-served", TODAY)).length === 0);
   const panel = readFileSync(path.join(process.cwd(), "app/cases/_components/CaseFactsPanel.tsx"), "utf8");

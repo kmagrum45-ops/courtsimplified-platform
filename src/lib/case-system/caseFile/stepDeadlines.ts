@@ -74,9 +74,14 @@ function ownClaimDeadline(master: unknown, courtPath: string | null, stepId: str
   if (stepIds.some((id) => id.startsWith(ISSUE_DEADLINE))) return null;
   const record = (master && typeof master === "object" ? master : {}) as Record<string, unknown>;
   const view = ownClaimStep(caseFileOfMaster(record, "small-claims"), today, stepId ?? null);
-  const computed = view?.deadline.computed;
-  if (!view || !computed?.date) return null;
-  const counted: CountedDeadline = { id: computed.deadlineId, what: view.deadline.what, date: computed.date, passed: view.deadline.passed, statutory: computed.statutory };
+  if (!view) return null;
+  // Counted from the days every deadline on these pages counts from (caseDateAnswers: the step page's, with the case file's
+  // confirmed days added), so a defence day typed on the step page counts here as it does for the step's own deadlines
+  // (review of Part 3.7). The results card (ownClaimStep) reads the case file alone: the step page's day is not a case-file
+  // fact yet (applyFactRecords keeps slots only), and the case-file guard forbids reading it there; reported to the owner.
+  const computed = computedDeadlinesFor([view.deadline.limit], caseDatesFrom(caseDateAnswers(master, courtPath)), "caseFile")[0];
+  if (!computed?.date) return null;
+  const counted: CountedDeadline = { id: computed.deadlineId, what: view.deadline.what, date: computed.date, passed: limitPassedState({ date: computed.date, statutory: computed.statutory }, today).passed, statutory: computed.statutory };
   return { counted, computed, limit: view.deadline.limit };
 }
 

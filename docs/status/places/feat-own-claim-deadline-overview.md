@@ -38,6 +38,15 @@ Checks:
 - An unconfirmed story day counts nothing here: ownClaimStep counts from `withCaseFileDates`, which holds a story day only after Confirm (verifyReadingStated section 24, #781).
 - SITE_MAP.md: the Case file and Timeline rows name `caseDeadlinesShown`.
 
+Review (second agent, no blocker), fixed in this PR:
+- A defence day typed on the step page (the case's position) was counted by the step's deadlines and not by the own claim's, so one case could show Dec 29 at one step and Dec 22 at another. The pages now count the own claim's limit (`ownClaimStep`'s `deadline.limit`) from `caseDateAnswers`, the days every deadline on those pages counts from. Two new checks (a day typed only on the step page; different days in the builder and on the step page) and a sabotage proof.
+- The "never twice at defendant:defence-filed" check asserted `<= 1`. It now asserts exactly one entry, the step's own `:defence-filed` one.
+
+Found, not fixed (reported to the owner):
+- The builder's results card (`ownClaimStep`) still counts from the case file alone. A defence day typed only on the step page is not a case-file fact: `positionFactWrites` writes `defenceFiledDate`, but `applyFactRecords` (caseFile.ts:1107) keeps slots only. Passing the step page's dates into the card would read them outside the case file, which `test:case-file-guard` forbids (its allowed list only shrinks). The fix is to make the defence-filed day a case-file slot, which is its own PR. Until then, the card can differ from the pages only when the day was typed on the step page and not given in the builder.
+- A passed own-claim deadline on the Overview or case file page shows "That date has already passed." without the leave qualifier the results card adds. The step's own sibling deadline behaves the same way today.
+- The case file page matches a deadline's standing by date, not id (case-file/page.tsx:185). This predates the PR.
+
 ## Owner
 
 ownClaimStep.ts counts the own claim's deadline; stepDeadlines.ts is the one place pages get deadlines from, and now adds it there.
