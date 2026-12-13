@@ -6,7 +6,9 @@ import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaste
  * Builds the exhibit book, and applies a numbering the user has confirmed.
  *
  * GET  — returns the book as a PDF, or just its index when `preview=1`.
- * POST — applies a numbering proposal the user accepted.
+ * POST — applies a numbering proposal the user accepted; with `preview: true`, returns the proposal and writes nothing
+ *        (the exhibit-number control, round of 10 Dec 2026, Part 2.3). `mode: "your-order"` numbers the dated documents in
+ *        the order the person chose (`order`), from 1 (exhibitNumbering.ts proposeInYourOrder).
  *
  * *** WHY THE PREVIEW DOES NOT DOWNLOAD THE DOCUMENTS ***
  *
@@ -39,6 +41,10 @@ import { DOCUMENT_BUCKET, isUuid } from "@/src/lib/case-workspace/storagePaths";
 import { COURT_DECISION_TYPE } from "@/src/lib/case-workspace/courtDecision";
 import { readCaseRecord } from "@/src/lib/case-system/caseRecord";
 import {
+  EXHIBIT_NUMBERING_WORDS,
+  exhibitLabel,
+  numberedWithoutDate,
+  proposeInYourOrder,
   proposeNumbering,
   proposeRenumberFromOne,
   type NumberableDocument,
@@ -250,8 +256,14 @@ async function postGuidance(req: NextRequest) {
 
     const body = (await req.json()) as {
       caseId?: string;
-      mode?: "add-new" | "renumber-from-one";
+      mode?: "add-new" | "renumber-from-one" | "your-order";
       acknowledgeRenumber?: boolean;
+      /** "your-order": the dated documents' ids, in the order the person put them. */
+      order?: unknown;
+      /** Return the proposal, write nothing (what the control shows before the person confirms). */
+      preview?: boolean;
+      /** "your-order": each dated document's number as the screen showed it ("was"), so a change since is refused. */
+      shown?: unknown;
       /** What the screen showed, echoed back. */
       expect?: { documentId: string; exhibitNumber: number; exhibitSuffix: string | null }[];
     };
@@ -281,11 +293,54 @@ async function postGuidance(req: NextRequest) {
       .filter((row) => row.user_type !== COURT_DECISION_TYPE)
       .map(toNumberable);
 
-    const mode = body.mode === "renumber-from-one" ? "renumber-from-one" : "add-new";
+    const mode = body.mode === "renumber-from-one" ? "renumber-from-one" : body.mode === "your-order" ? "your-order" : "add-new";
+    const rowsById = new Map(((data ?? []) as unknown as Row[]).map((row) => [row.id, row]));
+    const nameOf = (id: string) => rowsById.get(id)?.user_label || rowsById.get(id)?.original_name || "";
+
+    // Numbering from 1 beside a document that keeps its number but lost its date would print two of one number.
+    if (mode !== "add-new") {
+      const stranded = numberedWithoutDate(numberable);
+      if (stranded.length > 0) {
+        return refuse(409, EXHIBIT_NUMBERING_WORDS.numberedWithoutDate(stranded.map((document) => nameOf(document.id)).join(", ")));
+      }
+    }
+
+    // The person's order: every dated document once, ids only (a list from another case or a stale screen numbers nothing).
+    const order = Array.isArray(body.order) && body.order.length <= 1000 && body.order.every((id) => typeof id === "string" && isUuid(id)) ? (body.order as string[]) : null;
+    const ordered = mode === "your-order" ? (order ? proposeInYourOrder(numberable, order) : null) : null;
+    if (mode === "your-order" && !ordered) {
+      return refuse(409, "The numbering has changed since you saw it.", EXHIBIT_NUMBERING_WORDS.changedSinceShown);
+    }
+    // The numbers the person saw beside each document: a number given or moved since (another tab) is refused, so the
+    // tick never covers a move they were not shown.
+    if (mode === "your-order" && body.preview !== true) {
+      const now = new Map(numberable.map((document) => [document.id, document.exhibitNumber === null ? null : exhibitLabel(document.exhibitNumber, document.exhibitSuffix || null)]));
+      const shown = Array.isArray(body.shown) ? (body.shown as { documentId?: unknown; was?: unknown }[]) : null;
+      const agrees =
+        shown !== null &&
+        shown.length === order!.length &&
+        order!.every((id) => shown.some((entry) => entry.documentId === id && (entry.was ?? null) === now.get(id)));
+      if (!agrees) return refuse(409, "The numbering has changed since you saw it.", EXHIBIT_NUMBERING_WORDS.changedSinceShown);
+    }
     const proposal =
-      mode === "renumber-from-one"
+      ordered ??
+      (mode === "renumber-from-one"
         ? proposeRenumberFromOne(numberable)
-        : proposeNumbering(numberable);
+        : proposeNumbering(numberable));
+
+    // What the control shows before the person confirms: the proposal, each document's name and date, nothing written.
+    if (body.preview === true) {
+      const describe = (id: string) => { const row = rowsById.get(id); return { documentId: id, name: nameOf(id), date: row?.user_date ?? null, datePrecision: row?.user_date_precision ?? "day" }; };
+      const wasOf = (id: string) => { const row = rowsById.get(id); return row?.exhibit_number != null ? exhibitLabel(row.exhibit_number, row.exhibit_suffix || null) : null; };
+      return NextResponse.json({
+        success: true,
+        preview: true,
+        mode,
+        proposed: proposal.proposed.map((entry) => ({ ...entry, ...describe(entry.documentId), was: wasOf(entry.documentId) })),
+        needDates: proposal.needDates.map(describe),
+        warning: proposal.warning,
+      });
+    }
 
     /*
      * *** THE SCREEN'S PROPOSAL AND THE SERVER'S MUST AGREE ***

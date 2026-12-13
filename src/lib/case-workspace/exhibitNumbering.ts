@@ -350,12 +350,89 @@ export function proposeRenumberFromOne(
   return {
     proposed,
     needDates: undated.map((document) => document.id),
-    warning:
-      moving > 0
-        ? `This changes the number of ${moving} document${moving === 1 ? "" : "s"} that ` +
-          `already had one. If you have already served or filed an exhibit book, or ` +
-          `referred to an exhibit by number in anything you have sent, those references ` +
-          `will no longer match.`
-        : null,
+    warning: renumberWarning(moving),
   };
 }
+
+/**
+ * THE PERSON'S OWN ORDER (round of 10 Dec 2026, Part 2.3: "suggest the order by date; the person can change it").
+ *
+ * `order` is the dated documents' ids in the order the person put them, starting from the date order the screen
+ * suggested. They are numbered 1, 2, 3 in that order. Null when `order` is not exactly the dated documents, each once:
+ * a document added, dated or removed since the screen was drawn, or an id from another case, numbers nothing.
+ *
+ * Undated documents are not placed, as in the date proposals: they stay in `needDates` until the person confirms a date.
+ * Enclosures (`attachedToId`) are not offered here: no screen records one yet, so every document is its own exhibit.
+ *
+ * `isChange` is true only for a document whose number is already in use and would change. A first number moves nothing
+ * anyone could have cited, so the route's acknowledgement (`acknowledgeRenumber`) is asked for exactly the moves.
+ */
+export function proposeInYourOrder(documents: readonly NumberableDocument[], order: readonly string[]): NumberingProposal | null {
+  const { dated, undated } = documentOrder(documents);
+  const byId = new Map(dated.map((document) => [document.id, document]));
+  if (order.length !== dated.length || new Set(order).size !== order.length || !order.every((id) => byId.has(id))) return null;
+  const proposed: ProposedNumber[] = order.map((id, index) => {
+    const document = byId.get(id)!;
+    const number = index + 1;
+    const had = document.exhibitNumber !== null;
+    const changed = had && (document.exhibitNumber !== number || Boolean(document.exhibitSuffix));
+    return {
+      documentId: id,
+      label: exhibitLabel(number, null),
+      exhibitNumber: number,
+      exhibitSuffix: null,
+      reason: changed ? `Was exhibit ${exhibitLabel(document.exhibitNumber!, document.exhibitSuffix)}, now ${number} in the order you chose.` : "Numbered in the order you chose.",
+      isChange: changed,
+    };
+  });
+  const moving = proposed.filter((entry) => entry.isChange).length;
+  return {
+    proposed,
+    needDates: undated.map((document) => document.id),
+    warning: renumberWarning(moving),
+  };
+}
+
+/**
+ * The one warning before numbers already in use change, said by both renumbering proposals and shown above the
+ * control's tick for the moves the person's own order makes (Part 2.3). Null when nothing in use moves.
+ */
+export function renumberWarning(moving: number): string | null {
+  if (moving <= 0) return null;
+  return (
+    `This changes the number of ${moving} document${moving === 1 ? "" : "s"} that already had one. If you have already ` +
+    `served or filed an exhibit book, or referred to an exhibit by number in anything you have sent, those references ` +
+    `will no longer match.`
+  );
+}
+
+/**
+ * Documents that hold an exhibit number but no confirmed date (the date was cleared after numbering). Numbering the
+ * dated documents from 1 would give two documents the same number, so a renumbering is refused until each is dated
+ * (review of Part 2.3: undated "1" plus a new "1" printed two Exhibit 1s in the book).
+ */
+export function numberedWithoutDate(documents: readonly NumberableDocument[]): NumberableDocument[] {
+  return documentOrder(documents).undated.filter((document) => document.exhibitNumber !== null);
+}
+
+const SUGGEST_WORDS = "Suggest exhibit numbers";
+
+/** The exhibit-number control's words (Part 2.3), held once by id: ExhibitBookView reads them, nothing else words them. */
+export const EXHIBIT_NUMBERING_WORDS = {
+  suggest: SUGGEST_WORDS,
+  intro: "Suggested in date order. Move a document up or down to change its number, then confirm.",
+  moveUp: "Move up",
+  moveDown: "Move down",
+  was: (label: string) => `was ${label}`,
+  acknowledge: "I understand numbers already in use will change.",
+  confirm: "Confirm these numbers",
+  cancel: "Cancel",
+  saving: "Saving…",
+  suggesting: "Putting them in date order…",
+  numberedWithoutDate: (names: string) => `These documents have an exhibit number but no date: ${names}. Give each a date first, then suggest the numbers again.`,
+  changedSinceShown: `The numbers have changed since this list was drawn. Press “${SUGGEST_WORDS}” again to see them as they are now.`,
+  saved: "Exhibit numbers saved.",
+  needDates: "These documents need a date before they can be numbered:",
+  noneToNumber: "No dated documents to number yet. Confirm each document's date first.",
+  failed: "The numbers could not be saved. Please try again.",
+} as const;
