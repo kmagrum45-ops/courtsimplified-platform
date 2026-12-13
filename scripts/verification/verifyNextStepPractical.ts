@@ -124,6 +124,7 @@ import {
   mailTimingLines,
   tooCloseFilingLine,
   tooCloseToFileOnline,
+  withoutDivorceApplication,
 } from "../../src/lib/content-library/nextStepPractical";
 import { addDays, dayOfWeek, formatLongDate, holidayFor } from "../../src/lib/case-system/deadlines/holidays";
 import { computedDeadlinesFor } from "../../src/lib/content-library/computedDeadline";
@@ -889,6 +890,46 @@ console.log("\nWalkthrough run 38525903567, FR: the fees for a parenting-only an
     check(`'${words}': Form 35.1 is a form for the answer, the fees are folded, Form 13 stays`, view.forms.some((form) => form.number === "35.1") && Boolean(view.feesIfClaimed) && view.forms.some((form) => form.number === "13"));
   }
   check("no words: Form 35.1 is listed", Boolean(practicalFor(STEP, "family", "Barrie", true)?.forms.some((form) => form.number === "35.1")));
+}
+
+console.log("\n9c. Form 17E, 13B and 13C only where their rules give them (owner, 12 Dec 2026)");
+{
+  // The rule a form carries, read from its quote: each check names the rule's own words, never our sentence.
+  const quoteOf = (form?: { note?: PlainLine; when?: PlainLine }) => (form?.note ?? form?.when)?.cite.quote ?? "";
+  const TMC = "family:both:trial-management-conference-scheduled";
+  const SC = "family:both:settlement-conference-scheduled";
+  const TRIAL = "family:both:trial-scheduled";
+  // Form 17E: r. 17 (13) para. 3 (the Ontario Court of Justice) and para. 5 (the Superior Court, a case (11.2) takes out
+  // of subrule (11)). No court level is recorded for a Family case, so it is listed with both paragraphs beside it.
+  for (const words of ["we have a trial management conference about our son", ""]) {
+    const brief = practicalFor(TMC, "family", "Barrie", false, words)!.forms.find((form) => form.number === "17E");
+    const quote = quoteOf(brief);
+    check(
+      `trial management conference ('${words || "no words"}'): Form 17E is listed with r. 17 (13) paras. 3 and 5 beside it`,
+      quote.includes("For a trial management conference held in the Ontario Court of Justice, a trial management conference brief (Form 17E)") &&
+        quote.includes("in relation to a case to which subrule (11) does not apply by virtue of subrule (11.2), a trial management conference brief (Form 17E)"),
+    );
+  }
+  // Form 13B (r. 13 (14)) and Form 13C (r. 13 (14.2)): only in a Part I property claim; folded under the rule otherwise.
+  const NFP = "each party to a property claim under Part I of the Family Law Act";
+  const property = practicalFor(SC, "family", "Barrie", false, "we are dividing the property and the equalization of our net family property")!;
+  const nfp = property.forms.find((form) => form.number === "13B");
+  check("settlement conference, a property claim: Form 13B is a form for the step, with r. 13 (14) and the conference time beside it", quoteOf(nfp).includes(NFP) && quoteOf(nfp).includes("(a) for a settlement conference"));
+  check("r. 13 (14) (b): the affidavit is beside Form 13B, in its quote and its words", quoteOf(nfp).includes("(b) if the party has already served a net family property statement") && /\baffidavit\b/.test(nfp?.note?.say ?? ""));
+  check("settlement conference, a property claim: Form 13C is a form for the step, with r. 13 (14.2) beside it", quoteOf(property.forms.find((form) => form.number === "13C")).includes("shall file a joint comparison of net family property statements (Form 13C)"));
+  for (const [step, words] of [[SC, "i want more parenting time with my son"], [TRIAL, "the trial is about parenting time with my son"]] as const) {
+    const view = practicalFor(step, "family", "Barrie", false, words)!;
+    const folded = view.formsIfClaimed.find((form) => form.number === "13B");
+    check(`${step}, parenting only: Form 13B is folded under r. 13 (14), never dropped`, !view.forms.some((form) => form.number === "13B") && quoteOf(folded).includes(NFP));
+    check(`${step}, parenting only: Form 13B never leads`, !view.leadForms.some((lead) => lead.number === "13B"));
+  }
+  const parenting = practicalFor(SC, "family", "Barrie", false, "i want more parenting time with my son")!;
+  check("settlement conference, parenting only: Form 13C is folded with Form 13B", !parenting.forms.some((form) => form.number === "13C") && parenting.formsIfClaimed.some((form) => form.number === "13C"));
+  check("settlement conference, no words: Forms 13B and 13C are listed, each with its condition", ["13B", "13C"].every((number) => Boolean(practicalFor(SC, "family")?.forms.find((form) => form.number === number)?.note)));
+  const trial = practicalFor(TRIAL, "family", "Barrie", false, "the trial is about dividing our property")!;
+  const trialNfp = quoteOf(trial.forms.find((form) => form.number === "13B"));
+  check("trial: Form 13B carries the trial time (r. 13 (14.0.1) (b)), not the conference time", trialNfp.includes("(b) for a trial") && !trialNfp.includes("(a) for a settlement conference"));
+  check("never married: Forms 13B and 13C are not listed on the settlement conference step", !withoutDivorceApplication(practicalFor(SC, "family"), true)!.forms.some((form) => form.number === "13B" || form.number === "13C"));
 }
 
 console.log("\n10. A deadline too close to file online, and mail near the deadline (walkthrough run 38525903567, SD)");

@@ -1669,7 +1669,8 @@ export const STEP_PRACTICAL: Record<string, StepPractical> = {
   // ---- Family: either side
   "family:both:served-with-automatic-order": NOTHING,
   "family:both:case-conference-scheduled": { forms: ["17A", "17F", "13A"], fees: [], files: true, serve: "ordinary" },
-  "family:both:settlement-conference-scheduled": { forms: ["17C", "17F", "13C"], fees: [], files: true, serve: "ordinary" },
+  // Form 13B only in a Part I property claim (r. 13 (14), (14.0.1) (a); owner, 12 Dec 2026): FAMILY_FORM_NEEDS folds it otherwise.
+  "family:both:settlement-conference-scheduled": { forms: ["17C", "17F", "13B", "13C"], fees: [], files: true, serve: "ordinary" },
   "family:both:trial-management-conference-scheduled": { forms: ["17E", "17F"], fees: [], files: true, serve: "ordinary" },
   "family:both:missed-or-unconfirmed-conference": NOTHING,
   "family:both:financial-disclosure-missing": NOTHING,
@@ -1858,13 +1859,73 @@ export const PARENTING_AFFIDAVIT_WHEN: PlainLine = {
 /** Words that show support, property or money at all; with any of them, the financial statement is never folded. */
 export const MONEY_WORDS = /\b(?:support|suport|pay|pays|paid|paying|owe|owes|owed|owing|amount|money|income|wages?|salary|alimony|property|pension|house|home|assets?|debts?)\b|\$/i;
 const moneyFits = (claims: FamilyClaims, words: string) => claims.support || claims.property || claims.home || MONEY_WORDS.test(proseOf(words));
-const FAMILY_FORM_NEEDS: Record<string, { when: PlainLine; respondingNote?: boolean; conditionNote?: boolean; fits: (claims: FamilyClaims, words: string, responding: boolean) => boolean }> = {
+
+/*
+ * Form 17E (owner, 12 Dec 2026): r. 17 (13) gives the trial management conference brief in two situations only, para. 3
+ * (the Ontario Court of Justice) and para. 5 (the Superior Court or its Family Court, in a case (11.2) takes out of
+ * subrule (11)). Nothing records which court a Family case is in, so the form is shown with both paragraphs beside it.
+ */
+export const TMC_BRIEF_WHEN: PlainLine = {
+  say: "Form 17E, the trial management conference brief, is for a conference in the Ontario Court of Justice. In the Superior Court of Justice or its Family Court, it is used only in a case that r. 17 (11.2) takes out of the trial scheduling endorsement form rule: a child protection case, a case to be scheduled for an uncontested trial, an enforcement, or a request to enforce a family arbitration award, unless a court order requires that form in the case. In any other Superior Court case, the papers for the conference are the trial scheduling endorsement form, completed and endorsed, if not already filed; an offer to settle all outstanding claims; and an outline of your opening statement.",
+  cite: flr(
+    "r. 17 (13), paras. 3 to 5; r. 17 (11.2), (12)",
+    "3. For a trial management conference held in the Ontario Court of Justice, a trial management conference brief (Form 17E). 4. For a trial management conference held in the Superior Court of Justice or the Family Court of the Superior Court of Justice, the following documents, subject to paragraph 5: i. The trial scheduling endorsement form referred to in clause (8) (a.1), completed by the parties and endorsed by the court, if it has not already been filed. ii. An offer to settle all outstanding claims in the case. iii. An outline of the party’s opening statement. 5. For a trial management conference held in the Superior Court of Justice or the Family Court of the Superior Court of Justice in relation to a case to which subrule (11) does not apply by virtue of subrule (11.2), a trial management conference brief (Form 17E). ... Subrule (11) does not apply with respect to any of the following cases, unless an order under clause (8) (a.1) requires the filing of the trial scheduling endorsement form in the case: 1. A child protection case. 2. A case to be scheduled for an uncontested trial. 3. A case referred to in subrule (12). ... 1. In an enforcement. 2. In a request to enforce a family arbitration award under rule 32.1.",
+  ),
+};
+
+/*
+ * Form 13B (owner, 12 Dec 2026): r. 13 (14) asks for the net family property statement before a settlement conference
+ * or trial only from a party to a property claim under Part I of the Family Law Act, or (b) an affidavit that an earlier
+ * one has not changed; r. 13 (14.0.1) gives the time, (a) for a settlement conference and (b) for a trial.
+ */
+const NFP_RULE =
+  "Before a settlement conference or trial, each party to a property claim under Part I of the Family Law Act shall, no later than the time specified in subrule (14.0.1), serve and file, (a) a net family property statement (Form 13B); or (b) if the party has already served a net family property statement and the information in that statement has not changed, an affidavit saying that the information in the statement has not changed and is still true.";
+const NFP_ARBITRATION_RULE =
+  "Subrule (14) does not apply if the property claim arises within a claim under the Arbitration Act, 1991 or the Family Law Act relating to a family arbitration, family arbitration agreement or family arbitration award.";
+const NFP_ONLY =
+  "Form 13B, the net family property statement, is needed only from a party to a property claim under Part I of the Family Law Act, and not when that claim arises within a family arbitration claim.";
+const NFP_SAME = "If you already served one and nothing in it has changed, serve and file an affidavit saying that it has not changed and is still true, instead.";
+export const NFP_WHEN_SETTLEMENT: PlainLine = {
+  say: `${NFP_ONLY} In that case, each party serves and files it before the settlement conference: six days before if you asked for the conference (or, if no party asked, you are the applicant or made the motion), and four days before otherwise. ${NFP_SAME}`,
+  cite: flr(
+    "r. 13 (14), (14.0.1) (a), (14.1)",
+    `${NFP_RULE} ... A party shall serve and file the document referred to in subrule (14) no later than, (a) for a settlement conference, (i) six days before the conference, in the case of the party requesting the conference or, if the conference is not requested by a party, the applicant or the party making the motion, as the case may be, and (ii) four days before the conference, in the case of the other party; ... ${NFP_ARBITRATION_RULE}`,
+  ),
+};
+export const NFP_WHEN_TRIAL: PlainLine = {
+  say: `${NFP_ONLY} In that case, each party serves and files it 30 days before the earlier of the start of the trial and the trial sitting. ${NFP_SAME}`,
+  cite: flr("r. 13 (14), (14.0.1) (b), (14.1)", `${NFP_RULE} ... (b) for a trial, 30 days before the earlier of the start of the trial and of the trial sitting, as applicable. ... ${NFP_ARBITRATION_RULE}`),
+};
+/*
+ * Form 13C goes with Form 13B (review of this change): r. 13 (14.2) asks parties who served net family property
+ * statements under (14) for a joint comparison, and (14.3) for each party's own when they cannot agree. Folded with 13B.
+ */
+export const NFP_COMPARISON_WHEN: PlainLine = {
+  say: "Form 13C, the comparison of net family property statements, is for parties who served and filed net family property statements (Form 13B). They file a joint one no later than six days before the settlement conference. If they cannot agree on a joint one, each party serves and files their own: six days before if you asked for the conference (or, if no party asked, you are the applicant or made the motion), and four days before otherwise.",
+  cite: flr(
+    "r. 13 (14.2), (14.3)",
+    "Parties who have served and filed net family property statements in accordance with subrule (14) shall file a joint comparison of net family property statements (Form 13C) no later than six days before a settlement conference, subject to subrule (14.3). ... If the parties fail to agree on a joint comparison of net family properties, each party shall serve and file the party’s own comparison of net family property statements (Form 13C) no later than, (a) six days before a settlement conference, in the case of the party requesting the conference or, if the settlement conference is not requested by a party, the applicant or the party making the motion, as the case may be; and (b) four days before the settlement conference, in the case of the other party.",
+  ),
+};
+
+const FAMILY_FORM_NEEDS: Record<string, { when: PlainLine; whenOn?: (stepId: string) => PlainLine; respondingNote?: boolean; conditionNote?: boolean; fits: (claims: FamilyClaims, words: string, responding: boolean) => boolean }> = {
   // Never folded on a responding step: the duty turns on what the other side's papers claim.
   "13": { when: FINANCIAL_STATEMENT_WHEN, respondingNote: true, fits: (claims, words, responding) => responding || moneyFits(claims, words) },
   "13.1": { when: FINANCIAL_STATEMENT_WHEN, respondingNote: true, fits: (claims, words, responding) => responding || moneyFits(claims, words) },
   // Shown with its condition beside it wherever it is listed (FR): it is the claim, not the step, that needs it.
   "35.1": { when: PARENTING_AFFIDAVIT_WHEN, conditionNote: true, fits: (claims) => claims.parenting },
+  // Shown with its condition wherever it is listed, and folded under it when the words name no property claim.
+  "13B": { when: NFP_WHEN_SETTLEMENT, whenOn: (stepId) => (stepId === "family:both:trial-scheduled" ? NFP_WHEN_TRIAL : NFP_WHEN_SETTLEMENT), conditionNote: true, fits: (claims) => claims.property },
+  "13C": { when: NFP_COMPARISON_WHEN, conditionNote: true, fits: (claims) => claims.property },
+  // The court decides it, and no court level is recorded: always shown, with r. 17 (13) paras. 3 and 5 beside it.
+  "17E": { when: TMC_BRIEF_WHEN, conditionNote: true, fits: () => true },
 };
+
+/** The condition a conditional Family form carries on this step (Form 13B: the conference time or the trial time). */
+function familyFormWhen(number: string, stepId: string): PlainLine {
+  const need = FAMILY_FORM_NEEDS[number];
+  return need.whenOn ? need.whenOn(stepId) : need.when;
+}
 
 /** A step on which the person answers papers served on them, so r. 13 (1) (b) can bind them. */
 export function respondingStep(stepId: string, responding: boolean): boolean {
@@ -2427,6 +2488,10 @@ export const MORE_CARD_LINES: PlainLine[] = [
   FINANCIAL_STATEMENT_WHEN_RESPONDING,
   FINANCIAL_STATEMENT_WHEN_RESPONDING_MOTION,
   PARENTING_AFFIDAVIT_WHEN,
+  TMC_BRIEF_WHEN,
+  NFP_WHEN_SETTLEMENT,
+  NFP_WHEN_TRIAL,
+  NFP_COMPARISON_WHEN,
   MIP_SUPPORT_ONLY_CHANGE,
   MIP_CHANGE_SUBJECT_UNKNOWN,
   FAMILY_SAME_PLACE,
@@ -3044,10 +3109,10 @@ export function practicalFor(
         form.court === "family" && FAMILY_FORM_NEEDS[form.number]?.respondingNote && respondingStep(stepId, responding)
           ? { ...form, note: financialStatementNoteFor(stepId) }
           : form.court === "family" && FAMILY_FORM_NEEDS[form.number]?.conditionNote
-            ? { ...form, note: FAMILY_FORM_NEEDS[form.number].when }
+            ? { ...form, note: familyFormWhen(form.number, stepId) }
             : form,
       ),
-    formsIfClaimed: allForms.filter(folded).map((form) => ({ ...form, when: FAMILY_FORM_NEEDS[form.number].when })),
+    formsIfClaimed: allForms.filter(folded).map((form) => ({ ...form, when: familyFormWhen(form.number, stepId) })),
     feeNotesFirst: foldFees || (exemptionLeads && fees.some((fee) => FIRST_INSTANCE_FAMILY_FEES.has(fee.id))),
     courtOffices: !step.files
       ? null
