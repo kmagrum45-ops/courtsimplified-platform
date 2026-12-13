@@ -21,7 +21,7 @@ construction lien. The site found the right law (Construction Act ss. 31, 36,
   action.
 
 None of that is a rule, a form or a deadline, so the legal lane cannot say it.
-The chat (`chat/libraryChat.ts`) can only select pre-checked blocks; the model
+The chat (`chat/libraryChat.ts`, deleted 12 Dec 2026) could only select pre-checked blocks; the model
 never writes words. That is right for law and is why everything outside law
 reads as robotic or is missing.
 
