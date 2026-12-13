@@ -26,6 +26,7 @@
  */
 
 import { stepIsRespondingStep } from "../case-system/caseFile/sideOfStep";
+import type { ServedParties } from "../case-system/caseFile/otherParty";
 import { sentences as sharedSentences } from "../case-system/sentences";
 import { MONTH_NAMES_PATTERN, WEEKDAY_NAMES_PATTERN, isRealIsoDate, todayInOntario } from "../case-system/dates";
 import type { RuleCitation } from "../case-system/stage-map/citations";
@@ -84,7 +85,13 @@ export type StepPractical = {
  * about serving a city is not shown to someone suing a neighbour); with no
  * words at all, every line is shown.
  */
-export type PlainLine = { say: string; cite: RuleCitation; about?: RegExp };
+/**
+ * `about`: shown only when the person's words match it. `servedIs`: shown only when who is served is that
+ * (caseFile/otherParty.ts servedPartiesOf; round of 10 Dec 2026, Part 3.3): a person, a company (a corporation or a
+ * municipality), someone outside Ontario, or a person under disability (not yet known by the case: shown only when nothing
+ * is known about who is served).
+ */
+export type PlainLine = { say: string; cite: RuleCitation; about?: RegExp; servedIs?: "person" | "company" | "outside-ontario" | "under-disability" };
 
 const cite = (sourceId: RuleCitation["sourceId"], pinpoint: string, quote: string): RuleCitation => ({ sourceId, pinpoint, quote });
 
@@ -999,12 +1006,20 @@ export const SERVICE: Record<PracticalCourt, ServiceLines> = {
           "r. 8.03 (7)",
           "Service of a plaintiff's claim or defendant's claim on an individual against whom the claim is made may be made by sending a copy of the claim by registered mail or by courier to the individual's place of residence, if the signature of the individual or any person who appears to be a member of the same household, verifying receipt of the copy, is obtained.",
         ),
+        servedIs: "person",
       },
       // How, in practice (held-back walkthrough, 2026-10-09: "stamped copies
       // for you to serve" never said how). Each from rule 8.02 itself.
+      // One line split at its full stop (Part 3.3): the same words and quote, each shown for whom it is about.
       {
-        say: "To serve a person personally, leave a copy with them. A person under disability, such as a minor, is served another way.",
+        say: "To serve a person personally, leave a copy with them.",
         cite: scr("r. 8.02 (a)", "on an individual, other than a person under disability, by leaving a copy of the document with him or her"),
+        servedIs: "person",
+      },
+      {
+        say: "A person under disability, such as a minor, is served another way.",
+        cite: scr("r. 8.02 (a)", "on an individual, other than a person under disability, by leaving a copy of the document with him or her"),
+        servedIs: "under-disability",
       },
       // Review 2026-10-13: the Small Claims rule for serving a municipality.
       {
@@ -1014,6 +1029,7 @@ export const SERVICE: Record<PracticalCourt, ServiceLines> = {
           "on a municipal corporation, by leaving a copy of the document with the chair, mayor, warden or reeve of the municipality, with the clerk or deputy clerk of the municipality or with a lawyer for the municipality",
         ),
         about: MUNICIPAL_PARTY,
+        servedIs: "company",
       },
       {
         say: "To serve a business that is a corporation, hand a copy to an officer or director, or to the person in charge at one of its places of business.",
@@ -1021,6 +1037,7 @@ export const SERVICE: Record<PracticalCourt, ServiceLines> = {
           "r. 8.02 (c)",
           "on any other corporation, by leaving a copy of the document with, (i) an officer, a director or another person authorized to act on behalf of the corporation, or (ii) a person at any place of business of the corporation who appears to be in control or management of the place of business",
         ),
+        servedIs: "company",
       },
       {
         say: "Serve the claim within six months after the court issues it. The court can give more time.",
@@ -1029,6 +1046,7 @@ export const SERVICE: Record<PracticalCourt, ServiceLines> = {
       {
         say: "If the other side is outside Ontario, the court can add the reasonable cost of serving them there to the costs it awards.",
         cite: scr("r. 8.05", "If the defendant is outside Ontario, the court may award as costs of the action the costs reasonably incurred in effecting service of the claim on the defendant there."),
+        servedIs: "outside-ontario",
       },
     ],
     ordinary: [
@@ -1114,8 +1132,14 @@ export const SERVICE: Record<PracticalCourt, ServiceLines> = {
         cite: rcp("r. 16.01 (1)", "An originating process shall be served personally as provided in rule 16.02 or by an alternative to personal service as provided in rule 16.03."),
       },
       {
-        say: "To serve a person personally, leave a copy with them. A person under disability, such as a minor, is served another way.",
+        say: "To serve a person personally, leave a copy with them.",
         cite: rcp("r. 16.02 (1) (a)", "on an individual, other than a person under disability, by leaving a copy of the document with the individual"),
+        servedIs: "person",
+      },
+      {
+        say: "A person under disability, such as a minor, is served another way.",
+        cite: rcp("r. 16.02 (1) (a)", "on an individual, other than a person under disability, by leaving a copy of the document with the individual"),
+        servedIs: "under-disability",
       },
       // Walkthrough 2026-10-13 (Toronto sidewalk fall, suing the City): the
       // card said how to serve a person and a company, not a city.
@@ -1126,6 +1150,7 @@ export const SERVICE: Record<PracticalCourt, ServiceLines> = {
           "on a municipal corporation, by leaving a copy of the document with the chair, mayor, warden or reeve of the municipality, with the clerk or deputy clerk of the municipality or with a lawyer for the municipality",
         ),
         about: MUNICIPAL_PARTY,
+        servedIs: "company",
       },
       {
         say: "To serve a corporation, such as an employer, hand a copy to an officer, director or agent, or to the person in charge at one of its places of business.",
@@ -1133,6 +1158,7 @@ export const SERVICE: Record<PracticalCourt, ServiceLines> = {
           "r. 16.02 (1) (c)",
           "on any other corporation, by leaving a copy of the document with an officer, director or agent of the corporation, or with a person at any place of business of the corporation who appears to be in control or management of the place of business",
         ),
+        servedIs: "company",
       },
     ],
     ordinary: [
@@ -2898,11 +2924,20 @@ export function rulesForWords(rules: RuleCitation[], words = "", city = ""): Rul
   return rules.filter((rule) => !NOTICE_FITS[rule.sourceId] || fitting.has(rule.sourceId));
 }
 
-/** A step's lines without those whose `about` the person's words do not match (all of them with no words). */
-function linesAbout(lines: PlainLine[], story: string, municipalNotice = false): PlainLine[] {
+/**
+ * A step's lines without those whose `about` the person's words do not match (all of them with no words), and, once
+ * who is served is known (caseFile/otherParty.ts servedPartiesOf; Part 3.3), without those about someone else: a
+ * person is not shown how to serve a corporation, a municipality, someone outside Ontario or a person under disability.
+ */
+function linesAbout(lines: PlainLine[], story: string, municipalNotice = false, served: ServedParties | null = null): PlainLine[] {
   const prose = proseOf(story);
-  if (!prose.trim()) return lines;
-  return lines.filter((line) => !line.about || (municipalNotice && line.about === MUNICIPAL_PARTY) || line.about.test(prose));
+  const forServed = (line: PlainLine) => {
+    if (!served || !line.servedIs) return true;
+    if (line.servedIs === "outside-ontario") return served.outsideOntario;
+    if (line.servedIs === "under-disability") return false;
+    return served.kinds.includes(line.servedIs);
+  };
+  return lines.filter((line) => forServed(line) && (!prose.trim() || !line.about || (municipalNotice && line.about === MUNICIPAL_PARTY) || line.about.test(prose)));
 }
 
 /** A notice step on the case that is a notice to a municipality (review 2026-10-13: then the municipal service line always shows). */
@@ -3049,6 +3084,8 @@ export function practicalFor(
     /** Small Claims: the city of the court office the claim is filed at (caseFile/courtCity.ts courtCityOf), never the city
      *  where the person lives (finding 5); "" when it is not known yet. */
     courtCity?: string;
+    /** Who the papers are served on (caseFile/otherParty.ts servedPartiesOf; Part 3.3): the service lines follow it. Not given: every line. */
+    served?: ServedParties | null;
   } = {},
 ): PracticalView | null {
   const step = STEP_PRACTICAL[stepId];
@@ -3074,7 +3111,7 @@ export function practicalFor(
     .filter((fee) => !(timing.timeRanOut && FEES_ONLY_WHILE_TIME_RUNS.has(fee.id)));
   // The divorce-answer fee is for an answer that asks for a divorce; it goes last when their words name none.
   const fees = claims && claims.known && !claims.divorce ? [...allFees.filter((fee) => fee.id !== "fam-answer-divorce"), ...allFees.filter((fee) => fee.id === "fam-answer-divorce")] : allFees;
-  const serviceLines = step.serve ? linesAbout(SERVICE[court][step.serve], story, isMunicipalNoticeStep(noticeStepId, story, city)) : [];
+  const serviceLines = step.serve ? linesAbout(SERVICE[court][step.serve], story, isMunicipalNoticeStep(noticeStepId, story, city), timing.served ?? null) : [];
   // An either-side step's form only the other side files is left out once the person's own answer gives their side
   // (onlyFor; site owner, 30 Nov 2026, acceptance story 6). With the side not known, every form is listed.
   const otherSidesOnly = new Set(timing.sideKnown ? (responding ? step.onlyFor?.bringing : step.onlyFor?.responding) ?? [] : []);

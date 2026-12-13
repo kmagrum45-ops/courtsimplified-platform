@@ -12,6 +12,7 @@ import IfRightDeadlineLine from "../../_components/IfRightDeadline";
 import { withTogetherLink } from "../../_components/TogetherLink";
 import { outrightStoryDay, slotText, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
 import { courtCityOf, rightCourtCityOf, WRONG_PLACE_STEP } from "../../../src/lib/case-system/caseFile/courtCity";
+import { servedPartiesOf, type ServedParties } from "../../../src/lib/case-system/caseFile/otherParty";
 import { factsOfQuestion } from "../../../src/lib/case-system/caseFile/factsOfQuestion";
 import { parseRecordedAmount } from "../../../src/lib/case-system/format/recordedAmount";
 import { isRealIsoDate, yearChoicesAround } from "../../../src/lib/case-system/dates";
@@ -571,7 +572,10 @@ export function NextStepCard({
   courtCityBelongs = false,
   withoutSourcesLine = false,
   sideKnown = false,
+  served = null,
 }: {
+  /** Who the papers are served on (caseFile/otherParty.ts servedPartiesOf; Part 3.3): the service lines follow it. */
+  served?: ServedParties | null;
   /** The person's side is known from their own answer (the either-side step's other side's form is left out; onlyFor). */
   sideKnown?: boolean;
   /** The new Small Claims flow: the results step has ONE source list at its foot (block table row 5f merged), so the card's own
@@ -611,7 +615,7 @@ export function NextStepCard({
   const { main, conditional, notClaimed, mipNote, changeMip, kept } = cardLimits(summary, responding, userWords, city, stepId);
   const ranOut = stageAfterTimeRanOut(stepId, main.deadlines, today);
   // The step's forms and fee, from the one owner, with the time-ran-out the Forms tab works out the same way (practicalFor timeRanOut).
-  const practical = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, userWords, noticeStepId, { deadline: filingDeadline.filing, serveBy: filingDeadline.serving, today, divisionalOnly: filingDeadline.divisionalOnly, sideKnown, courtCity, timeRanOut: Boolean(ranOut) }), notMarried);
+  const practical = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, userWords, noticeStepId, { deadline: filingDeadline.filing, serveBy: filingDeadline.serving, today, divisionalOnly: filingDeadline.divisionalOnly, sideKnown, courtCity, timeRanOut: Boolean(ranOut), served }), notMarried);
   const toDo = answer.sections.find((section) => section.heading === "What to do next")?.text ?? "";
   // The answer's first paragraph speaks of every notice the step covers; once
   // the notice filter has narrowed them, the card leaves it to the full
@@ -876,7 +880,7 @@ export function NextStepCard({
       {shownLead ? <SentenceRulesBox entries={(answer.sentenceRules ?? []).filter((entry) => !isLeaveSentence(entry.sentence) && shownLead.includes(courtWords(entry.sentence, court)))} /> : null}
       {/* The form, fee, filing and service for this step (Phase 2); the forms
           the answer's text names are the fallback for a step with none recorded. */}
-      {practical ? <NextStepPractical stepId={stepId} court={court} city={city} courtCity={courtCity} courtCityBelongs={courtCityBelongs} responding={responding} story={userWords} noticeStepId={noticeStepId} deadline={filingDeadline.filing} serveBy={filingDeadline.serving} divisionalOnly={filingDeadline.divisionalOnly} today={today} timeRanOut={Boolean(ranOut)} notMarried={notMarried} sideKnown={sideKnown} /> : null}
+      {practical ? <NextStepPractical stepId={stepId} court={court} city={city} courtCity={courtCity} courtCityBelongs={courtCityBelongs} responding={responding} story={userWords} noticeStepId={noticeStepId} deadline={filingDeadline.filing} serveBy={filingDeadline.serving} divisionalOnly={filingDeadline.divisionalOnly} today={today} timeRanOut={Boolean(ranOut)} notMarried={notMarried} sideKnown={sideKnown} served={served} /> : null}
       {(() => {
         // Say what the card doesn't list yet, instead of leaving a gap the
         // person can't see (build order Step 2E, 2026-10-12). Worded so it
@@ -2024,6 +2028,7 @@ export default function StageAnswerPanel({
           notMarried={notMarried}
           courtCity={stageId === WRONG_PLACE_STEP ? rightCourtCityOf(file) : courtCityOf(file)}
           courtCityBelongs={stageId === WRONG_PLACE_STEP}
+          served={servedPartiesOf(file)}
           arrival={arrivalNoteFor(result.dateQuestions ?? [], arrivalOnly, dateAnswers, serviceCourt, serviceMethod, storyServiceMethod, {
             stageId,
             hints: storyHints,

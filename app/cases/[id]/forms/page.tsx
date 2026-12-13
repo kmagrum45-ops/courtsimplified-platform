@@ -15,6 +15,7 @@ import { noticeStepForCase } from "@/src/lib/case-system/caseStep";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 import { hidesMarriedOnly } from "@/src/lib/case-system/family/marriedOnly";
 import { stepOfficeOf } from "@/src/lib/case-system/caseFile/courtCity";
+import { servedPartiesOf } from "@/src/lib/case-system/caseFile/otherParty";
 
 /**
  * Forms: first the forms the user's own next step names (so the Defence a
@@ -52,8 +53,10 @@ export default function CaseFormsSection() {
   // card (round of 10 Dec 2026, Part 3.4: this tab passed none, so Hamilton was shown the Toronto region's line).
   const office = stepId ? stepOfficeOf(caseFile, stepId) : { city: "", belongs: false };
   const courtCity = office.city;
+  // Who the papers are served on, so the card shows only the ways to serve them (Part 3.3; the Overview's card does the same).
+  const served = servedPartiesOf(caseFile);
   const practical =
-    withoutDivorceApplication(courtPath && stepId ? practicalFor(stepId, courtPath as PracticalCourt, city, responding, userWords, noticeStepId, { sideKnown, timeRanOut, courtCity }) : null, notMarried);
+    withoutDivorceApplication(courtPath && stepId ? practicalFor(stepId, courtPath as PracticalCourt, city, responding, userWords, noticeStepId, { sideKnown, timeRanOut, courtCity, served }) : null, notMarried);
 
   return (
     <div className="space-y-6">
@@ -77,6 +80,7 @@ export default function CaseFormsSection() {
             city={city}
             courtCity={courtCity}
             courtCityBelongs={office.belongs}
+            served={served}
             responding={responding}
             story={userWords}
             noticeStepId={noticeStepId}

@@ -1,4 +1,5 @@
 import { officialFormFor } from "@/src/lib/content-library/forms/officialFormLink";
+import type { ServedParties } from "../../src/lib/case-system/caseFile/otherParty";
 import { CARD_TEXT, FEES_IF_CLAIMED_LABEL, SOURCE_SAVED_ON, feesAsOf, practicalFor, withoutDivorceApplication, withoutLines, type PlainLine, type PracticalCourt } from "@/src/lib/content-library/nextStepPractical";
 import { officialUrl, sourceName, type RuleCitation } from "@/src/lib/case-system/stage-map/citations";
 import { formatForCourt } from "@/src/lib/case-system/dates";
@@ -56,7 +57,10 @@ export default function NextStepPractical({
   courtCity = "",
   courtCityBelongs = false,
   otherStep = false,
+  served = null,
 }: {
+  /** Who the papers are served on (caseFile/otherParty.ts servedPartiesOf; Part 3.3): the service lines follow it. Not given: every line. */
+  served?: ServedParties | null;
   /** This card shows another, optional step beside the person's own (the own-claim card on page 2): its forms and fees are not
    *  the case's form and fee, so they are marked data-other-step, never data-fact (fix/own-claim-card-tags). */
   otherStep?: boolean;
@@ -90,7 +94,7 @@ export default function NextStepPractical({
 }) {
   if (court !== "small-claims" && court !== "civil" && court !== "family") return null;
   // The same not-married view the next-step panel shows (nextStepPractical.ts withoutDivorceApplication).
-  const read = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, story, noticeStepId, { deadline, serveBy, today, divisionalOnly, notMarried, sideKnown, courtCity, timeRanOut }), notMarried);
+  const read = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, story, noticeStepId, { deadline, serveBy, today, divisionalOnly, notMarried, sideKnown, courtCity, timeRanOut, served }), notMarried);
   if (!read) return null;
   // What only fits while the time to defend runs (Form 18B and its fee) is left out inside practicalFor, the one owner (timeRanOut).
   const view = withoutLines(read, leaveOut);
