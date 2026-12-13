@@ -46,7 +46,9 @@ Read the items, not changed, with the reason:
     the person asks, which can be about an earlier step; the answer goes through the checked answer. Not help shown.
 13. `src/lib/content-library/contentInventory.ts:173`: the content inventory (a document list), no case.
 
-Count: 13 places; 5 changed (4, 5, 6, 7, 8; 5 is a new file).
+5a. NEW `src/lib/case-system/stage-map/stepGroups.ts`: the two step groups (before the Defence; and r. 8.10's, adding noted in default and default judgment) and `stepIsPast`, kept with the steps so a step id is written only in the stage map (test:side-one-owner reads "defendant:" anywhere else as a reading of the person's side).
+
+Count: 14 places; 6 changed (4, 5, 5a, 6, 7, 8; 5 and 5a are new files).
 
 Items bound to steps: 19 (7 elements or considerations, 12 procedural notes), from a survey of every Small Claims item whose words name the 20 days, noting in
 default, r. 8.10, r. 9.03, default judgment or setting aside (141 items, 26 distinct statements). Items whose step

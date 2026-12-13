@@ -15,13 +15,12 @@
  * business are listed; the r. 9.01 / r. 9.02 sentences that open a substantive defence (105 items) are not step help.
  * The list is in docs/status/places/fix-stage-past-help-hidden.md with the survey. Checked by test:catalogue-conditions.
  */
-import { movesFrom } from "../stage-map/stageSequence";
+import { BEFORE_DEFENCE_STEPS as BEFORE_DEFENCE, PAPERS_DID_NOT_REACH_YOU_STEPS as PAPERS_DID_NOT_REACH_YOU, stepIsPast } from "../stage-map/stepGroups";
 import { itemKey, type ItemKey } from "./catalogueConditions";
 
-/** The person sued, before their Defence is filed: the 20 days running, or run out and not yet noted in default. */
-const BEFORE_DEFENCE = ["defendant:served-defence-period-running", "defendant:defence-period-expired-not-yet-noted"] as const;
-/** Rule 8.10 is raised on a motion to set aside the consequences of default or for more time: before the Defence, and once noted in default or a default judgment is signed. */
-const PAPERS_DID_NOT_REACH_YOU = [...BEFORE_DEFENCE, "defendant:noted-in-default", "defendant:default-judgment-against-me"] as const;
+// The step groups and the walk over the stage sequence live with the steps (stage-map/stepGroups.ts), so a step id is
+// written only in the stage map (test:side-one-owner reads "defendant:" outside it as a reading of the person's side).
+export { stepIsPast };
 
 const note = (claimTypeId: string, index: number): ItemKey => itemKey(claimTypeId, "note", index);
 
@@ -52,20 +51,6 @@ export const ITEM_STEPS: Readonly<Partial<Record<ItemKey, readonly string[]>>> =
   [note("sc-defence-sued-by-a-former-partner", 0)]: BEFORE_DEFENCE,
   [note("sc-defence-money-you-say-was-a-gift", 0)]: BEFORE_DEFENCE,
 };
-
-/** Whether `stepId` lies past `ownSteps`: reached from them through the stage sequence's moves, and not one of them. */
-export function stepIsPast(ownSteps: readonly string[], stepId: string | null | undefined): boolean {
-  if (!stepId || ownSteps.includes(stepId)) return false;
-  const seen = new Set<string>(ownSteps);
-  const queue = [...ownSteps];
-  while (queue.length) {
-    for (const move of movesFrom(queue.shift() as string)) {
-      if (move.to === stepId) return true;
-      if (!seen.has(move.to)) { seen.add(move.to); queue.push(move.to); }
-    }
-  }
-  return false;
-}
 
 /** Whether this item's step is behind the person (false for an item bound to no step, or with no step known). */
 export function itemStepPast(key: ItemKey, stepId: string | null | undefined): boolean {
