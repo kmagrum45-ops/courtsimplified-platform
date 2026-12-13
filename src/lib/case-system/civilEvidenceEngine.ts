@@ -1,8 +1,7 @@
-import type { CaseRisk, CaseTimelineEvent } from "./caseContextEngine";
-
-import type { EvidenceItem } from "./evidenceEngine";
-
 import type {
+  CaseRisk,
+  CaseTimelineEvent,
+  EvidenceItem,
   CivilCaseType,
   CivilEvidenceProfile,
 } from "./types/civil-case";

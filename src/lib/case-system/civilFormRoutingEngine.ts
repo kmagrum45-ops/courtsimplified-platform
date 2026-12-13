@@ -1,6 +1,5 @@
-import type { CaseFormNeed } from "./caseContextEngine";
-
 import type {
+  CaseFormNeed,
   CivilCaseType,
   CivilProceduralTrack,
 } from "./types/civil-case";

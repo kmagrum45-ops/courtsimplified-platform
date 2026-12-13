@@ -833,11 +833,13 @@ function BuilderPageContent() {
        * read off its PersistedCaseRecord were its id and its title
        * (app/api/cases/route.ts's fallback title; the exhibit book's case
        * title, app/api/workspace/exhibit-book/route.ts). Those two survive as
-       * plain values below; the engine chain itself is deleted with this
-       * change (masterCaseOrchestrator.ts, caseContextEngine.ts,
-       * legalTheoryEngine.ts, civilEvidenceEngine.ts, civilFormRoutingEngine.ts,
-       * civilStrategyEngine.ts, civilWorkflowEngine.ts, civilMasterCaseEngine.ts,
-       * casePersistenceEngine.ts).
+       * plain values below. The chain stopped running here then; the files were
+       * not all deleted with it. masterCaseOrchestrator.ts and
+       * casePersistenceEngine.ts went then; caseContextEngine.ts and
+       * legalTheoryEngine.ts were deleted on 13 Dec 2026 (cleanup audit, types
+       * only). civilEvidenceEngine.ts, civilFormRoutingEngine.ts,
+       * civilStrategyEngine.ts, civilWorkflowEngine.ts and civilMasterCaseEngine.ts
+       * still exist (types/civil-case.ts holds their shared types).
        */
       const recordId = finalCaseId || crypto.randomUUID();
       const recordSummary = (analysis.summary || "").trim();
