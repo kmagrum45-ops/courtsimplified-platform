@@ -422,6 +422,22 @@ function exactSpan(story: string, words: string): string {
   return words.trim();
 }
 
+/**
+ * A date the reading gave as a month, held as the one full day its quote writes in that month, as an ISO day (the form
+ * the reading gives a full day in, which every page words; checkedStated keeps no other full-day form)
+ * (main run 49099540809, story 9: "February 2026" read from "We signed a contract on February 10, 2026 ...", so every page
+ * said "February 2026 (day not given yet)" and the day the story wrote was asked for). Two days in that month, or none:
+ * the month, as read. Any other value: unchanged.
+ */
+export function dayTheQuoteWrites(value: string, quote: string): string {
+  const read = findDates(value);
+  if (read.length !== 1 || read[0].precision !== "month") return value;
+  const month = read[0].iso.slice(0, 7);
+  const days = findDates(quote).filter((date) => date.precision === "day" && !date.ambiguous && date.iso.slice(0, 7) === month);
+  const distinct = [...new Set(days.map((date) => date.iso))];
+  return distinct.length === 1 ? distinct[0] : value;
+}
+
 /** The longest story sentence a words fact is held as; a longer one holds the reading's checked quote instead. */
 export const HELD_SENTENCE_WORDS = 25;
 
@@ -463,7 +479,7 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     // served-words rule, servedWords.ts; round of 10 Dec 2026, Part 1.5: T2's "When it happened" was the day served).
     if (id === "whenHappened" && SERVED_WORDS.test(said)) { rejected.push({ fact: id, why: "the day served is its own fact" }); continue; }
     if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
-    kept.push({ fact: id as ReadFact, value: words, quote: said });
+    kept.push({ fact: id as ReadFact, value: READ_FACTS[id as ReadFact].type === "date" ? dayTheQuoteWrites(words, said) : words, quote: said });
   }
   return { kept, rejected };
 }

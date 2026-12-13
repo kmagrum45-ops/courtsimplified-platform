@@ -809,5 +809,20 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   }
 }
 
+// 24. A date the reading gives as a month while its quote writes the day (main run 49099540809, story 9: "February 2026"
+// read from "We signed a contract on February 10, 2026 ...", and every page said "February 2026 (day not given yet)"). The
+// day the story writes is held; two days in that month, or none, keep the month as read.
+{
+  const NINE_QUOTE = "We signed a contract on February 10, 2026 saying they would finish by April 15, 2026.";
+  const NINE = `I hired Test Fakebuild Contracting Inc. to renovate my kitchen for $12,000. ${NINE_QUOTE}`;
+  check("24. story 9: the reading's \"February 2026\" is held as the day its quote writes", keptValue(NINE, { fact: "whenHappened", value: "February 2026", quote: NINE_QUOTE }) === "2026-02-10");
+  check("24. a completion date read as a month is held as its day too", keptValue(NINE, { fact: "completionDate", value: "April 2026", quote: NINE_QUOTE }) === "2026-04-15");
+  check("24. a full day the reading gave is unchanged", keptValue(NINE, { fact: "whenHappened", value: "2026-02-10", quote: NINE_QUOTE }) === "2026-02-10");
+  const TWO_QUOTE = "It started on February 3, 2026 and it happened again on February 20, 2026.";
+  check("24. two days in that month: the month stays", keptValue(`Something broke. ${TWO_QUOTE}`, { fact: "whenHappened", value: "February 2026", quote: TWO_QUOTE }) === "February 2026");
+  const MONTH_QUOTE = "The patio was built in July 2026 and it cracked later.";
+  check("24. a quote that writes only the month: the month stays", keptValue(`I am being sued. ${MONTH_QUOTE}`, { fact: "whenHappened", value: "July 2026", quote: MONTH_QUOTE }) === "July 2026");
+}
+
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
 console.log("\nThe facts the AI read are checked: every check passed.");
