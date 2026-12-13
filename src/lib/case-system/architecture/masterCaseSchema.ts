@@ -256,18 +256,10 @@ export type CaseContradictionCategory =
   | "causation-conflict"
   | "evidence-conflict"
   | "claim-conflict"
-  | "credibility-conflict"
   | "procedural-conflict"
   | "authority-conflict"
   | "statement-conflict"
   | "unknown";
-
-export type CaseCredibilityRiskLevel =
-  | "minimal"
-  | "manageable"
-  | "elevated"
-  | "serious"
-  | "critical";
 
 export type CaseFactPatternCategory =
   | "admission"
@@ -648,32 +640,7 @@ export type CaseContradictionAnalysis = {
   highFindings: number;
   moderateFindings: number;
   lowFindings: number;
-  credibilityRiskScore: number;
-  overallRisk: "minimal" | "manageable" | "elevated" | "serious" | "critical";
   warnings: string[];
-  summary: string;
-};
-
-export type CaseCredibilityRiskFinding = {
-  id: string;
-  category: string;
-  level: CaseCredibilityRiskLevel;
-  score: number;
-  title: string;
-  explanation: string;
-  linkedContradictionIds: string[];
-  recommendedFix: string;
-};
-
-export type CaseCredibilityAnalysis = {
-  version: "1.0.0";
-  generatedAt?: string;
-  overallScore: number;
-  overallLevel: CaseCredibilityRiskLevel;
-  findings: CaseCredibilityRiskFinding[];
-  documentReadinessImpact: "none" | "minor" | "moderate" | "major" | "severe";
-  warnings: string[];
-  nextActions: string[];
   summary: string;
 };
 
@@ -739,7 +706,6 @@ export type CaseMemorySnapshot = {
   nothingRecordedCount: number;
   authorityWarningCount: number;
   contradictionCount: number;
-  credibilityRiskLevel: CaseCredibilityRiskLevel;
 };
 
 export type MasterCaseSchema = {
@@ -773,7 +739,6 @@ export type MasterCaseSchema = {
   proofAnalysis: CaseProofAnalysis;
   authorityAnalysis: CaseAuthorityAnalysis;
   contradictionAnalysis: CaseContradictionAnalysis;
-  credibilityAnalysis: CaseCredibilityAnalysis;
 
   workflow: CaseWorkflowState;
   readiness: CaseReadinessState;

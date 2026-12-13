@@ -506,27 +506,6 @@ function detectLocationConflicts(timeline: CaseTimelineEvent[]): ContradictionFi
   return findings;
 }
 
-function scoreCredibilityRisk(findings: ContradictionFinding[]): number {
-  let score = 0;
-
-  for (const finding of findings) {
-    if (finding.severity === "critical") score += 30;
-    if (finding.severity === "high") score += 20;
-    if (finding.severity === "moderate") score += 10;
-    if (finding.severity === "low") score += 4;
-  }
-
-  return Math.max(0, Math.min(100, score));
-}
-
-function overallRisk(score: number): ContradictionEngineResult["summary"]["overallRisk"] {
-  if (score >= 80) return "critical";
-  if (score >= 60) return "serious";
-  if (score >= 35) return "elevated";
-  if (score >= 15) return "manageable";
-  return "minimal";
-}
-
 export function detectContradictions(
   input: ContradictionDetectionInput,
 ): ContradictionDetectionOutput {
@@ -556,8 +535,6 @@ export function detectContradictions(
     (finding) => finding.severity === "low",
   ).length;
 
-  const credibilityRiskScore = scoreCredibilityRisk(findings);
-
   return {
     version: "1.0.0",
     createdAt: nowIso(),
@@ -568,8 +545,6 @@ export function detectContradictions(
       highFindings,
       moderateFindings,
       lowFindings,
-      credibilityRiskScore,
-      overallRisk: overallRisk(credibilityRiskScore),
     },
     warnings: uniqueStrings([
       findings.length > 0

@@ -11,8 +11,6 @@ import {
   CaseContradictionFinding,
   CaseContradictionNode,
   CaseCourtPath,
-  CaseCredibilityAnalysis,
-  CaseCredibilityRiskFinding,
   CaseElementProofFinding,
   CaseEvidenceContradiction,
   CaseEvidenceGap,
@@ -69,7 +67,6 @@ import { weighAuthorities } from "../authority/authorityWeightEngine";
 import { evaluateCitationSafety } from "../authority/citationSafetyEngine";
 
 import { detectContradictions } from "../contradictions/contradictionDetectionEngine";
-import { assessCredibilityRisk } from "../contradictions/credibilityRiskEngine";
 
 type IntelligenceWithIntegratedAnalysis = LegalIntelligenceResult & {
   factPatternAnalysis?: FactPatternAnalysisResult;
@@ -538,24 +535,8 @@ function emptyContradictionAnalysis(): CaseContradictionAnalysis {
     highFindings: 0,
     moderateFindings: 0,
     lowFindings: 0,
-    credibilityRiskScore: 0,
-    overallRisk: "minimal",
     warnings: [],
     summary: "No contradiction analysis has been generated.",
-  };
-}
-
-function emptyCredibilityAnalysis(): CaseCredibilityAnalysis {
-  return {
-    version: "1.0.0",
-    generatedAt: nowIso(),
-    overallScore: 0,
-    overallLevel: "minimal",
-    findings: [],
-    documentReadinessImpact: "none",
-    warnings: [],
-    nextActions: [],
-    summary: "No credibility risk analysis has been generated.",
   };
 }
 
@@ -1025,51 +1006,19 @@ function buildContradictionAnalysis(
     highFindings: contradictionResult.summary.highFindings,
     moderateFindings: contradictionResult.summary.moderateFindings,
     lowFindings: contradictionResult.summary.lowFindings,
-    credibilityRiskScore: contradictionResult.summary.credibilityRiskScore,
-    overallRisk: contradictionResult.summary.overallRisk,
     warnings: contradictionResult.warnings,
     summary:
       contradictionResult.summary.totalFindings > 0
-        ? "Contradiction analysis found factual, evidentiary, or credibility issues requiring review."
+        ? "Contradiction analysis found factual or evidentiary conflicts to review."
         : "Contradiction analysis found no major conflicts.",
   };
 }
 
-function buildCredibilityAnalysis(
-  caseFile: MasterCaseSchema,
-): CaseCredibilityAnalysis {
-  const credibilityResult = assessCredibilityRisk({
-    caseFile,
-  });
-
-  const findings: CaseCredibilityRiskFinding[] = credibilityResult.findings.map(
-    (finding) => ({
-      id: finding.id,
-      category: finding.category,
-      level: finding.level,
-      score: finding.score,
-      title: finding.title,
-      explanation: finding.explanation,
-      linkedContradictionIds: finding.linkedContradictionIds,
-      recommendedFix: finding.recommendedFix,
-    }),
-  );
-
-  return {
-    version: "1.0.0",
-    generatedAt: credibilityResult.generatedAt,
-    overallScore: credibilityResult.overallScore,
-    overallLevel: credibilityResult.overallLevel,
-    findings,
-    documentReadinessImpact: credibilityResult.documentReadinessImpact,
-    warnings: credibilityResult.warnings,
-    nextActions: credibilityResult.nextActions,
-    summary:
-      credibilityResult.findings.length > 0
-        ? "Credibility analysis found issues that may affect judge confidence, cross-examination, settlement posture, or document readiness."
-        : "Credibility analysis found no major credibility risks.",
-  };
-}
+// buildCredibilityAnalysis stood here: a risk level (minimal to critical) and
+// a score of the person's own credibility, from credibilityRiskEngine.ts. No
+// screen showed it after 2026-10-04; it still fed the stored readiness count
+// and lists. Deleted with the engine on the owner's decision of 12 Dec 2026
+// (CLAUDE.md s. 3: the site never grades a case).
 
 function buildWorkflowState(
   intelligence: IntelligenceWithIntegratedAnalysis,
@@ -1078,7 +1027,6 @@ function buildWorkflowState(
   evidenceIntelligence: CaseEvidenceIntelligence,
   authorityAnalysis: CaseAuthorityAnalysis,
   contradictionAnalysis: CaseContradictionAnalysis,
-  credibilityAnalysis: CaseCredibilityAnalysis,
 ): CaseWorkflowState {
   const proofActions = intelligence.elementProofAnalysis?.globalNextActions || [];
 
@@ -1096,14 +1044,12 @@ function buildWorkflowState(
       ...(intelligence.elementProofAnalysis?.globalNothingRecorded || []),
       ...authorityAnalysis.warnings,
       ...contradictionAnalysis.warnings,
-      ...credibilityAnalysis.warnings,
     ]),
     nextActions: uniqueStrings([
       ...intelligence.nextBestActions,
       ...factPatternAnalysis.nextActions,
       ...evidenceIntelligence.recommendedEvidenceCollection,
       ...proofActions,
-      ...credibilityAnalysis.nextActions,
     ]),
     dependencyWarnings: uniqueStrings([
       ...intelligence.proceduralPosture.warnings,
@@ -1122,7 +1068,6 @@ function buildReadinessState(
   evidenceIntelligence: CaseEvidenceIntelligence,
   authorityAnalysis: CaseAuthorityAnalysis,
   contradictionAnalysis: CaseContradictionAnalysis,
-  credibilityAnalysis: CaseCredibilityAnalysis,
 ): CaseReadinessState {
   const proofMaps = intelligence.elementProofAnalysis?.claimProofMaps || [];
 
@@ -1146,14 +1091,7 @@ function buildReadinessState(
     claimsWithNothingRecorded +
     authorityAnalysis.warnings.length +
     contradictionAnalysis.highFindings +
-    contradictionAnalysis.criticalFindings * 2 +
-    (credibilityAnalysis.overallLevel === "critical"
-      ? 4
-      : credibilityAnalysis.overallLevel === "serious"
-        ? 3
-        : credibilityAnalysis.overallLevel === "elevated"
-          ? 2
-          : 0);
+    contradictionAnalysis.criticalFindings * 2;
 
   // `base` stood here: intelligence.confidence mapped to 85/70/50/30/15,
   // then `overallScore = clamp(base - blockerCount * 5)`, then a 85/70/45/20
@@ -1166,8 +1104,8 @@ function buildReadinessState(
   // meant anything on its own.
   return {
     // The five CaseConfidence grades that stood here are gone with the field
-    // on the type. Two of them read credibilityAnalysis.overallLevel, which is
-    // itself a grade and is the subject of the next block.
+    // on the type. Two of them read the credibility level, deleted with its
+    // engine on 12 Dec 2026.
     outstandingCount: blockerCount,
     blockers: uniqueStrings([
       ...intelligence.systemWarnings,
@@ -1177,14 +1115,12 @@ function buildReadinessState(
       ...(intelligence.elementProofAnalysis?.globalNothingRecorded || []),
       ...authorityAnalysis.warnings,
       ...contradictionAnalysis.warnings,
-      ...credibilityAnalysis.warnings,
     ]),
     reasons: uniqueStrings([
       ...intelligence.nextBestActions,
       ...factPatternAnalysis.nextActions,
       ...evidenceIntelligence.recommendedEvidenceCollection,
       ...(intelligence.elementProofAnalysis?.globalNextActions || []),
-      ...credibilityAnalysis.nextActions,
     ]),
   };
 }
@@ -1196,7 +1132,7 @@ function buildAuditEvent(intelligence: LegalIntelligenceResult): CaseAuditEvent 
     authorityLayer: "court-simplified-brain",
     action: "Mapped LegalIntelligenceResult into MasterCaseSchema",
     explanation:
-      "The bridge converted intelligence into the persistent case-state schema while preserving claims, warnings, evidence mapping, procedural posture, fact pattern analysis, evidence intelligence, proof analysis, authority analysis, contradiction analysis, and credibility analysis.",
+      "The bridge converted intelligence into the persistent case-state schema while preserving claims, warnings, evidence mapping, procedural posture, fact pattern analysis, evidence intelligence, proof analysis, authority analysis, and contradiction analysis.",
     affectedIds: [intelligence.id],
   };
 }
@@ -1225,7 +1161,6 @@ function buildMemorySnapshot(masterCase: MasterCaseSchema): CaseMemorySnapshot {
     nothingRecordedCount: masterCase.proofAnalysis.globalNothingRecorded.length,
     authorityWarningCount: masterCase.authorityAnalysis.warnings.length,
     contradictionCount: masterCase.contradictionAnalysis.totalFindings,
-    credibilityRiskLevel: masterCase.credibilityAnalysis.overallLevel,
   };
 }
 
@@ -1245,7 +1180,6 @@ export function buildMasterCaseFromIntelligence(args: {
 
   const emptyAuthority = emptyAuthorityAnalysis();
   const emptyContradiction = emptyContradictionAnalysis();
-  const emptyCredibility = emptyCredibilityAnalysis();
 
   const provisionalCase: MasterCaseSchema = {
     id:
@@ -1281,7 +1215,6 @@ export function buildMasterCaseFromIntelligence(args: {
     proofAnalysis,
     authorityAnalysis: emptyAuthority,
     contradictionAnalysis: emptyContradiction,
-    credibilityAnalysis: emptyCredibility,
 
     workflow: buildWorkflowState(
       intelligence,
@@ -1290,7 +1223,6 @@ export function buildMasterCaseFromIntelligence(args: {
       evidenceIntelligence,
       emptyAuthority,
       emptyContradiction,
-      emptyCredibility,
     ),
     readiness: {
       outstandingCount: 0,
@@ -1329,11 +1261,8 @@ export function buildMasterCaseFromIntelligence(args: {
     contradictionAnalysis,
   };
 
-  const credibilityAnalysis = buildCredibilityAnalysis(caseWithContradictions);
-
   const finalCase: MasterCaseSchema = {
     ...caseWithContradictions,
-    credibilityAnalysis,
     workflow: buildWorkflowState(
       intelligence,
       args.recommendedNextRoute,
@@ -1341,7 +1270,6 @@ export function buildMasterCaseFromIntelligence(args: {
       evidenceIntelligence,
       authorityAnalysis,
       contradictionAnalysis,
-      credibilityAnalysis,
     ),
     readiness: buildReadinessState(
       intelligence,
@@ -1349,7 +1277,6 @@ export function buildMasterCaseFromIntelligence(args: {
       evidenceIntelligence,
       authorityAnalysis,
       contradictionAnalysis,
-      credibilityAnalysis,
     ),
   };
 

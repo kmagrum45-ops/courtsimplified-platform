@@ -35,7 +35,6 @@ export type ContradictionCategory =
   | "causation-conflict"
   | "evidence-conflict"
   | "claim-conflict"
-  | "credibility-conflict"
   | "procedural-conflict"
   | "authority-conflict"
   | "statement-conflict"
@@ -87,15 +86,6 @@ export type ContradictionSummary = {
   moderateFindings: number;
 
   lowFindings: number;
-
-  credibilityRiskScore: number;
-
-  overallRisk:
-    | "minimal"
-    | "manageable"
-    | "elevated"
-    | "serious"
-    | "critical";
 };
 
 export type ContradictionEngineResult = {
