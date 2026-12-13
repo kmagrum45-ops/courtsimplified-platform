@@ -75,7 +75,8 @@ const CONFIRM_CONTROLS: { file: string; control: string; how: RegExp }[] = [
   // Page 2's one "Yes, this is right" for what the story gave (site owner, 9 Dec 2026): an open Change is saved first.
   { file: "app/builder/_flow/CaseTogether.tsx", control: "story-confirm", how: /if \(!recovery \|\| !saveOpenEditsBeforeConfirm\(setError\)\) return;\n(?:\s*const [^\n]*\n)?\s*writeAnswer\(recovery, "builder", "storyHeld", / }, // the flush, then the marks' write (a day with two readings keeps its mark, story 15)
   { file: "app/builder/_components/EventCandidateSurface.tsx", control: "event-candidate-confirm", how: /async function confirm\(candidate: ResolvedCandidate\) \{\n\s*\/\/[^\n]*\n\s*if \(!saveOpenEditsBeforeConfirm\(setError\)\) return;/ },
-  { file: "app/cases/_components/CaseWorkspace.tsx", control: "Confirm", how: /if \(!saveOpenEditsBeforeConfirm\(setUnsaved\)\) return;\n\s*setUnsaved\(""\);\n\s*void onSave\(document\.id, \{\n\s*userDate: document\.date,/ },
+  // The flush, then the save (Part 2.2: the save also carries the document's suggestions; comments and consts may sit between).
+  { file: "app/cases/_components/CaseWorkspace.tsx", control: "Confirm", how: /if \(!saveOpenEditsBeforeConfirm\(setUnsaved\)\) return;\n\s*setUnsaved\(""\);\n(?:\s*(?:\/\/[^\n]*|const [^\n]*)\n)*\s*void onSave\(document\.id, \{/ },
 ];
 function screens(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

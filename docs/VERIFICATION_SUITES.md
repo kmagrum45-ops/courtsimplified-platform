@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-377 documented, 26 without a header.
+378 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -120,6 +120,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:docs-allow-list` | **Only the listed documents may exist, and CLAUDE.md stays short (site owner, 5 Dec 2026, Part D item 10: "new .md files**<br>outside the allow-list fail CI; CLAUDE.md under 150 lines"). Raised to 165 by the site owner on 9 Dec 2026 to hold section 0, "How the work is divided", at the top of CLAUDE.md. |
 | `npm run test:docs-only-skip` | **A change to documentation only skips the heavy browser jobs, and the required check never skips (6 Dec 2026).**<br>What it checks (a GUARD of CI structure, not a pass of the site): 1. the classifier (scripts/ci/docsOnly.mjs) calls plain documentation docs-only and calls everything else, including the live stories in docs/acceptance/, the library, scripts, workflows, tests, |
 | `npm run test:document-link` | **OPEN, SAVE AND DELETE AN UPLOADED FILE (Charter re-test 2026-10-26).**<br>Checks, as properties, through the route itself (app/api/workspace/documents/link) with the database and storage stood in: - a link is made only for the signed-in owner's own file that is not being deleted: no sign-in, a bad id, someone else's file and a file  |
+| `npm run test:document-suggestions` | **A READ DOCUMENT'S SUGGESTIONS ARE ITS OWN WORDS, OFFERED TO CONFIRM (round of 10 Dec 2026, Part 2.2: "On reading: type,**<br>date or date range, people, amounts and description become suggestions to confirm"). |
 | `npm run test:drafts-from-record` | **THE FOUR DRAFTS READ THE PARTIES AND FACTS FROM THE CASE RECORD (site owner, 14 Nov 2026, rules 7 and 8; Chrome forms**<br>test on #550, rows 5 and 11 to 13: the Plaintiff's Claim draft said "Plaintiff name not entered" and "Defendant name not entered" and listed the site's questions as numbered facts; "Your story" held the site's questions; the affidavit outline and the chronolog |
 | `npm run test:elided-quote` | **Does a quote that skips material with "..." get found wherever it really is,**<br>and only there? |
 | `npm run test:every-question-has-fact` | **Every question the site can ask, by its id, asks for a fact of the case (site owner, 17 Nov 2026: "a build check that**<br>fails if any question is not mapped to a fact"). |
