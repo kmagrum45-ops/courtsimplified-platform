@@ -79,3 +79,13 @@ It is offered only when one other party is held. Left to the reading's instructi
 - a sentence that names the other side only by name ("Jordan Pell lives at ..."), which code refuses (fails closed).
 
 Either way, nothing is filled until the person says Yes.
+
+Second review (13 Dec 2026), also checked by code: contractions ("he knows I'm at ..."), "my company/store/business"
+(the person's own), and a home the person shares ("I live with my brother at ...", "we rent from him at ..."). Also left
+to the reading, because code reads only the quote:
+- a place named without a court word ("His hearing is in Brampton next month");
+- the next sentence saying whose it is ("He came to 12 King Street. That is where I live.").
+
+Code refuses more than it should, by design: "He lives at 40 Main St and owes me $500" and "My landlord, at 12 King St,
+kept my deposit" are refused (the person named after the value), so such stories get no offer and the box is asked as
+before.

@@ -87,7 +87,7 @@ export const READ_FACTS = {
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
-export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "the quote does not show the answer" | "not a combined kind's part" | "the quote does not name the part" | "the day served is its own fact" | "fact already read" | "not a street address" | "not a place name" | "a court's place" | "the person's own address" };
+export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "the quote does not show the answer" | "not a combined kind's part" | "the quote does not name the part" | "the day served is its own fact" | "fact already read" | "not a street address" | "not a place name" | "a court's place" | "the person's own address" | "names no one" };
 
 /** Page 1's question for the newspaper or broadcast fact (its one id: missingFacts.ts FLOW_QUESTIONS, questionBank.ts). */
 export const NEWSPAPER_QUESTION = "sc-defamation-newspaper-or-broadcast";
@@ -441,7 +441,8 @@ const NOT_A_CITY = /^(?:ontario|quebec|québec|british columbia|alberta|saskatch
 const COURT_WORD = String.raw`(?:court(?:house|room)?s?|tribunal|registry)`;
 function besideCourt(city: string, sentence: string): boolean {
   const name = normal(city).replace(/[.,]+$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(String.raw`${COURT_WORD}[^\p{L}]+(?:\p{L}+[^\p{L}]+){0,2}${name}|${name}[^\p{L}]+(?:\p{L}+[^\p{L}]+)?${COURT_WORD}`, "iu").test(normal(sentence));
+  // Up to three words between, either way ("the Toronto Small Claims Court", "the court in Brampton").
+  return new RegExp(String.raw`${COURT_WORD}[^\p{L}]+(?:\p{L}+[^\p{L}]+){0,3}${name}|${name}[^\p{L}]+(?:\p{L}+[^\p{L}]+){0,3}${COURT_WORD}`, "iu").test(normal(sentence));
 }
 /** The person, as one word ("I", "my", "we", "us"); "US" in capitals is a name ("US Steel"). */
 const PERSON_WORD = /^(?:i|me|my|mine|myself|we|our|ours|us)$/i;
@@ -450,33 +451,53 @@ const PERSON_WORD = /^(?:i|me|my|mine|myself|we|our|ours|us)$/i;
  * role ("defendant", "respondent"): which side that is depends on who is speaking (test:side-one-owner).
  */
 const OTHER_SIDE_WORD = /^(?:he|she|they|him|her|them|his|hers|their|theirs|landlord|landlady|tenant|contractor|employer|neighbour|neighbor|ex|husband|wife|spouse|partner|company|business|seller|buyer|mechanic|builder|roofer|plumber|electrician|owner|friend|brother|sister|father|mother|son|daughter|cousin|uncle|aunt|boss|supplier|store|shop|dealer|dealership|roommate|guy|man|woman)$/i;
-const bareWord = (token: string) => token.replace(/^[^\p{L}]+|[^\p{L}'’]+$/gu, "").replace(/['’]s$/i, "");
+/** What a person may own: "my company", "our store" is the person's own, not the other side. */
+const OWNABLE_WORD = /^(?:company|business|store|shop|dealer|dealership)$/i;
+/** A word with its punctuation and its ending taken off: "I've", "I'm", "we'd" are "I" and "we"; "landlord's" is "landlord". */
+const bareWord = (token: string) => token.replace(/^[^\p{L}]+|[^\p{L}'’]+$/gu, "").replace(/['’](?:s|m|ve|d|ll|re)$/i, "");
 const isPersonWord = (token: string) => bareWord(token) !== "US" && PERSON_WORD.test(bareWord(token));
+/** "my" or "our" just before a word: "my landlord" (the other side) or "my company" (the person's own). */
+const isPossessive = (token: string | undefined) => token !== undefined && /^(?:my|our)$/i.test(bareWord(token));
+/** Where a clause starts, read back from a word: a conjunction, or a word a comma or a semicolon ends. */
+const endsClause = (token: string) => /[,;]$/.test(token) || /^(?:and|but|while|whereas)$/i.test(bareWord(token));
 /**
  * Whether the quote gives the value of the other side, in at least one place it writes it, read in that place's sentence
  * (the one sentence splitter: "St." does not end one): the nearest word naming someone before the value names the other
  * side ("he lives at", "my landlord lives at"), not the person ("I live at", "my address:", "my home, ..."), and the
  * sentence names the person nowhere after it ("the house at 12 King St that I rent"). A sentence that names no one before
  * the value ("the accident happened at ...") gives no one's address and is refused. Commas do not end the reading back:
- * "I live at 12 King Street West, Hamilton" is the person's city (review of 13 Dec 2026). A story told in the third
+ * "I live at 12 King Street West, Hamilton" is the person's city (review of 13 Dec 2026). Contractions count ("he knows
+ * I'm at ..."); "my company", "our store" is the person's own; and the person named earlier in the same clause shares it
+ * ("I live with my brother at ...", "we rent from him at ...": the person's own home too). A story told in the third
  * person ("The plaintiff, Jane Doe, lives at ...") is left to the reading's instruction: code cannot tell who is speaking.
+ * Returns why it is refused, or null when it is the other side's.
  */
-function saidOfOtherSide(value: string, quote: string): boolean {
+function whyNotOtherSide(value: string, quote: string): "the person's own address" | "names no one" | null {
   const flat = quote.replace(/[‘’‛]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
   const lower = flat.toLowerCase();
   const wanted = normal(value).replace(/[.,]+$/, "");
   const spans = sentenceSpans(flat);
+  let why: "the person's own address" | "names no one" = "names no one";
   for (let at = lower.indexOf(wanted); at >= 0; at = lower.indexOf(wanted, at + 1)) {
     const span = spans.find((each) => at >= each.start && at < each.end);
     if (!span) continue;
     const before = flat.slice(span.start, at).split(" ").filter(Boolean).reverse();
-    const nearest = before.find((token) => isPersonWord(token) || OTHER_SIDE_WORD.test(bareWord(token)));
-    if (!nearest || isPersonWord(nearest)) continue;
+    const index = before.findIndex((token) => isPersonWord(token) || OTHER_SIDE_WORD.test(bareWord(token)));
+    if (index < 0) continue;
+    why = "the person's own address";
+    const nearest = before[index];
+    if (isPersonWord(nearest)) continue;
+    if (OWNABLE_WORD.test(bareWord(nearest)) && isPossessive(before[index + 1])) continue;
+    // The rest of the clause, read back past the other side's word ("my" just before it is "my landlord", not the person).
+    const rest = before.slice(index + 1);
+    const clauseEnd = rest.findIndex(endsClause);
+    const clause = clauseEnd < 0 ? rest : rest.slice(0, clauseEnd);
+    if (clause.some((token, at2) => isPersonWord(token) && !(at2 === 0 && isPossessive(token)))) continue;
     const after = flat.slice(at + wanted.length, span.end).split(" ").filter(Boolean);
     if (after.some(isPersonWord)) continue;
-    return true;
+    return null;
   }
-  return false;
+  return why;
 }
 
 /** The longest story sentence a words fact is held as; a longer one holds the reading's checked quote instead. */
@@ -529,7 +550,7 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     // never a province, and never the city of a court the quote names beside it ("the Toronto courthouse").
     if (id === "otherPartyCity" && (!isPlaceName(words) || NOT_A_CITY.test(words.trim().replace(/[.]+$/, "")))) { rejected.push({ fact: id, why: "not a place name" }); continue; }
     if (id === "otherPartyCity" && besideCourt(words, said)) { rejected.push({ fact: id, why: "a court's place" }); continue; }
-    if ((id === "otherPartyStreet" || id === "otherPartyCity") && !saidOfOtherSide(words, said)) { rejected.push({ fact: id, why: "the person's own address" }); continue; }
+    if (id === "otherPartyStreet" || id === "otherPartyCity") { const whose = whyNotOtherSide(words, said); if (whose) { rejected.push({ fact: id, why: whose }); continue; } }
     if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     kept.push({ fact: id as ReadFact, value: words, quote: said });
   }

@@ -837,7 +837,14 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     ["My home, 12 King St, was damaged by his truck.", "otherPartyStreet", "12 King St"],
     // "He" is the nearest before the value; only the words after it ("that I rent") show it is the person's.
     ["He damaged the house at 12 King St that I rent.", "otherPartyStreet", "12 King St"],
-    ["Hamilton is where I live, and he never came back.", "otherPartyCity", "Hamilton"],
+    // Second review of 13 Dec 2026: contractions, "my company", and a home the person shares.
+    ["My landlord says I've been at 12 King Street too long.", "otherPartyStreet", "12 King Street"],
+    ["He knows I'm at 12 King Street now.", "otherPartyStreet", "12 King Street"],
+    ["He knows we've lived in Ottawa for years.", "otherPartyCity", "Ottawa"],
+    ["My company is at 12 King Street and he never paid it.", "otherPartyStreet", "12 King Street"],
+    ["My store at 12 King Street was broken into by him.", "otherPartyStreet", "12 King Street"],
+    ["I live with my brother at 5 Elm Avenue.", "otherPartyStreet", "5 Elm Avenue"],
+    ["We rent from him at 5 Elm Ave.", "otherPartyStreet", "5 Elm Ave"],
   ];
   for (const [sentence, fact, value] of OWN_FORMS) check(`23. the person's own ${fact === "otherPartyCity" ? "city" : "street"} is refused: "${sentence}"`, whyOf(sentence, fact, value) === "the person's own address", String(whyOf(sentence, fact, value)));
   const OTHER_FORMS: [string, "otherPartyStreet" | "otherPartyCity", string][] = [
@@ -845,9 +852,15 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     ["My landlord lives at 300 Bay Street in Toronto.", "otherPartyCity", "Toronto"],
     ["Hamilton is where I live, and he is in Toronto now.", "otherPartyCity", "Toronto"],
     ["My contractor's office is at 40 Main St. in Guelph.", "otherPartyCity", "Guelph"],
+    // "his company" is the other side's; "my landlord, at ..." is the landlord's; a clause the person ends ("I live in
+    // Toronto, he lives at ...") does not reach the other side's.
+    ["His company is at 12 King Street in Hamilton.", "otherPartyStreet", "12 King Street"],
+    ["I live in Toronto, he lives at 5 Elm Avenue.", "otherPartyStreet", "5 Elm Avenue"],
+    ["He'd moved to 5 Elm Avenue by then.", "otherPartyStreet", "5 Elm Avenue"],
   ];
   for (const [sentence, fact, value] of OTHER_FORMS) check(`23. the other side's ${fact === "otherPartyCity" ? "city" : "street"} is kept: "${sentence}"`, whyOf(sentence, fact, value) === "kept", String(whyOf(sentence, fact, value)));
-  check("23. a sentence that names no one gives no one's address (\"The accident happened at ...\")", whyOf("The accident happened at 300 Bay Street in Toronto.", "otherPartyStreet", "300 Bay Street") === "the person's own address");
+  for (const [sentence, fact, value] of [["The accident happened at 300 Bay Street in Toronto.", "otherPartyStreet", "300 Bay Street"], ["Hamilton is where I live, and he never came back.", "otherPartyCity", "Hamilton"]] as const) check(`23. a sentence that names no one before the value gives no one's address: "${sentence}"`, whyOf(sentence, fact, value) === "names no one", String(whyOf(sentence, fact, value)));
+  check("23. a court's city is refused with words between (\"the Toronto Small Claims Court\")", whyOf("His lawyer filed at the Toronto Small Claims Court.", "otherPartyCity", "Toronto") === "a court's place");
   // Said of him, so only the street's own word decides.
   for (const [sentence, phrase] of [["He said he would come back in 2 days and never came back.", "2 days and never came back"], ["He drove off in his 2017 Honda Civic.", "2017 Honda Civic"]] as const) check(`23. a number and words that are not a street are refused: "${phrase}"`, whyOf(sentence, "otherPartyStreet", phrase) === "not a street address", String(whyOf(sentence, "otherPartyStreet", phrase)));
   for (const [sentence, value] of [["He said he would pay in August, he promised.", "August"], ["He told Bob Smith he would pay.", "Bob Smith"], ["He moved to Ontario last year.", "Ontario"]] as const) check(`23. "${value}" is not kept as a city`, whyOf(sentence, "otherPartyCity", value) === "not a place name", String(whyOf(sentence, "otherPartyCity", value)));
