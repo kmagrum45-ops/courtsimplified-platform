@@ -22,6 +22,9 @@
  * area chosen, a change clearing answers that no longer apply, the year rule on the
  * date, and every picture's record tracing to the official form list.
  *
+ * One step at a time (round of 10 Dec 2026, 3.8): with a step already set, the start question shows only that step,
+ * behind "Not right? Choose another step" (one copy, shared with the next-step card).
+ *
  * Then each place the independent reviewer found (gate D) is held to the same rule:
  * the situation date never frozen into a saved position, the Small Claims date and
  * papers never asked twice, the stage and "nothing filed" as the answers settle them.
@@ -243,6 +246,24 @@ for (const page of FIRST_PAGES) {
   const gate = fs.readFileSync("app/_components/IntakeRecovery.tsx", "utf8");
   const questions = fs.readFileSync("app/_components/SituationQuestions.tsx", "utf8");
   check("C9: the gate and the questions decide from the situation with the case file applied", /const incomplete = nextSituationQuestion\(held, court\) !== null;/.test(gate) && /nextSituationQuestion\(situationWithHeld\(known, held\), chosenCourt\)/.test(questions) && /held=\{file\}/.test(gate));
+}
+
+// 3.8, one step at a time (round of 10 Dec 2026: T2 saw 21 step choices on page 1): with the person's step already set,
+// the start question shows only that step, and the list is behind "Not right? Choose another step", as on the next-step
+// card; with none set, the whole list shows. One copy of the words.
+{
+  const questions = fs.readFileSync("app/_components/SituationQuestions.tsx", "utf8");
+  const stage = questions.slice(questions.indexOf("function StageQuestion"));
+  const start = stage.indexOf("if (current && situation.stage && !choosing) return <>");
+  const foldedBranch = start < 0 ? "" : stage.slice(start, stage.indexOf("</>;", start));
+  check("3.8: page 1's step question, with a step set, draws only that step and the way to another", start > 0 && (foldedBranch.match(/option\(/g) ?? []).length === 1 && !/usual\.map|wrong\.map/.test(foldedBranch) && /data-testid="situation-stage-other" onClick=\{\(\) => setChoosing\(true\)\}/.test(foldedBranch));
+  check("3.8: with no step set (or \"I'm not sure\"), the whole list shows", /const current = situation\.stage === JUST_SERVED && served \? [^;]+: steps\.find\(\(step\) => step\.id === situation\.stage\)\?\.userQuestion;/.test(stage) && /usual\.map\(\(step\) => option\(step\.id, step\.userQuestion\)\)/.test(stage.slice(start + 1)));
+  const card = fs.readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8");
+  const copy = fs.readFileSync("src/lib/case-system/copy/flowCopy.ts", "utf8");
+  check("3.8: the words \"Not right? Choose another step\" have one copy, used by the card and the start question", /export const CHOOSE_ANOTHER_STEP = "Not right\? Choose another step";/.test(copy) && /\{CHOOSE_ANOTHER_STEP\}/.test(card) && /\{CHOOSE_ANOTHER_STEP\}/.test(questions) && !/>\s*Not right\? Choose another step\s*</.test(card + questions));
+  check("3.8: the card's list stays folded while a step is shown", /className=\{stageId && !choosingStep \? "hidden" : "mt-4 block"\}/.test(card));
+  const harness = fs.readFileSync("tests/browser/harness/situation.ts", "utf8");
+  check("3.8: the browser harness opens the list before picking a step not shown, as a person would", /getByTestId\("situation-stage-other"\)\.click\(\)/.test(harness));
 }
 
 if (failures) { console.log(`${failures} check(s) failed across ${rows} situations.`); process.exit(1); }

@@ -16,6 +16,7 @@ import { useState } from "react";
 import { situationWithHeld } from "../../src/lib/case-system/caseFile/situationHeld";
 import type { CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { fileStageLine } from "../../src/lib/case-system/caseFile/stepDeadlines";
+import { CHOOSE_ANOTHER_STEP } from "../../src/lib/case-system/copy/flowCopy";
 import { dateAnswerCheck, formatForCourt, parseAnswerDate, todayInOntario } from "../../src/lib/case-system/dates";
 import {
   answerSituation,
@@ -256,8 +257,18 @@ function StageQuestion({ situation, onPick }: { situation: Situation; onPick: (v
   const wrong = steps.filter((step) => step.wentWrong);
   // Served: anything since (a conference date set, a motion), or nothing else yet (conference audit, 2026-10-26).
   const served = situation.where === "served";
+  const heading = <h2 className="text-lg font-bold text-[#10231f]">{served ? "Has anything else happened in the case since you were served?" : "What has happened in the case so far?"}</h2>;
+  // One step at a time (round of 10 Dec 2026, 3.8; T2 saw 21 choices): with the person's step already set, only that step
+  // shows, and the list is one click away, as on the next-step card. With none set, the list shows.
+  const [choosing, setChoosing] = useState(false);
+  const current = situation.stage === JUST_SERVED && served ? "Nothing else yet. I was just served" : steps.find((step) => step.id === situation.stage)?.userQuestion;
+  if (current && situation.stage && !choosing) return <>
+    {heading}
+    <div className="mt-4">{option(situation.stage, current)}</div>
+    <button type="button" data-testid="situation-stage-other" onClick={() => setChoosing(true)} className="mt-3 text-sm font-semibold text-[#2f7d67] underline">{CHOOSE_ANOTHER_STEP}</button>
+  </>;
   return <>
-    <h2 className="text-lg font-bold text-[#10231f]">{served ? "Has anything else happened in the case since you were served?" : "What has happened in the case so far?"}</h2>
+    {heading}
     <p className="mt-1 text-sm text-[#4d675f]">Pick the one closest to where you are now. We ask this once and keep your answer.</p>
     {served ? <div className="mt-4">{option(JUST_SERVED, "Nothing else yet. I was just served")}</div> : null}
     <div className="mt-4 grid gap-2 md:grid-cols-2">{usual.map((step) => option(step.id, step.userQuestion))}</div>
