@@ -983,7 +983,7 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   const asPerson = ownClaimPartyFromStory(fileWith(person), person, true);
   check("25. a person's name is split at its last space, as the Parties step splits one", asPerson?.kind === "person" && asPerson.answers[`${OWN_CLAIM_PARTY_ID}firstName`] === "Grace" && asPerson.answers[`${OWN_CLAIM_PARTY_ID}lastName`] === "Whitfield", JSON.stringify(asPerson));
   // Check 21: offered is not saved. Form 10A's Defendant name box holds Stoneline only once Yes has saved its answers.
-  const nameBox = (sections: Record<string, unknown>) => fillForm(FORM_10A, formContextOfFile(fileWith(sections))).find((result) => result.box === "Last name, or name of company - Defendant");
+  const nameBox = (sections: Record<string, unknown>) => fillForm(FORM_10A, formContextOfFile(fileWith(sections), [])).find((result) => result.box === "Last name, or name of company - Defendant");
   const before = nameBox(page);
   check("25. before Yes, Form 10A's Defendant name box is not filled from the story", before?.state !== "filled", JSON.stringify(before));
   const after = nameBox(sectionsWith(served, STATED, offer?.answers ?? {}));
