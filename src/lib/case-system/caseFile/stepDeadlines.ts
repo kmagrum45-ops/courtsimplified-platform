@@ -22,7 +22,7 @@ import { stageLineWords } from "../stage-map/timeRanOut";
 import { isRealIsoDate, todayInOntario } from "../dates";
 
 /** `passed`: has the day gone by, today being Ontario's? limitPassedState, the one test the next-step card uses. */
-export type CountedDeadline = { id: string; what: string; date: string; passed: boolean; statutory?: boolean };
+export type CountedDeadline = { id: string; what: string; date: string; passed: boolean; statutory?: boolean; presumption?: string | null };
 
 /**
  * The person's words and city, for the one notice filter (keptForNotices, the next-step card's own): once a notice fits
@@ -47,6 +47,8 @@ export function countedStepDeadlines(stepId: string | null | undefined, dateAnsw
     date: entry.date,
     passed: limitPassedState({ date: entry.date, statutory: entry.statutory }, today).passed,
     statutory: entry.statutory,
+    // Why the two-year limit counts from the day it happened (deadlineTemplates "presumed-discovery-from-injury"), when it does.
+    presumption: entry.presumption,
   })).filter((entry) => entry.what);
 }
 
@@ -134,7 +136,7 @@ export function fileStageLine(stepId: string | null | undefined, file: CaseFile 
  * (withOutrightStoryDays). Only a deadline the confirmed count does not already give, counted from one of those days; a
  * worked-out day ("the day before") gives none. The nearest still to come, else the latest passed. Null: nothing to say.
  */
-export type IfRightDeadline = { day: string; deadline: string; daysAway: number; passed: boolean };
+export type IfRightDeadline = { day: string; deadline: string; daysAway: number; passed: boolean; presumption: string | null };
 
 export function ifRightDeadline(stepId: string | null | undefined, file: CaseFile | null | undefined, dateAnswers: Record<string, string> | null | undefined, today: string = todayInOntario(), notices?: NoticeWords | null): IfRightDeadline | null {
   const stage = stepId ? findStage(stepId) : null;
@@ -162,7 +164,7 @@ export function ifRightDeadline(stepId: string | null | undefined, file: CaseFil
       // A statutory counted day gone by whose time may still run to the next open day (limitPassedState's runsTo) is neither
       // "N days" away nor passed: no sentence for it (review of f35262c9: "(-1 days)").
       if (daysAway < 0 && !entry.passed) return null;
-      return from && outright.has(from) ? { day: from, deadline: entry.date, daysAway, passed: entry.passed } : null;
+      return from && outright.has(from) ? { day: from, deadline: entry.date, daysAway, passed: entry.passed, presumption: entry.presumption ?? null } : null;
     })
     .filter((entry): entry is IfRightDeadline => entry !== null);
   const coming = found.filter((entry) => !entry.passed).sort((a, b) => a.daysAway - b.daysAway);

@@ -131,7 +131,7 @@ type NextStepSummary = {
   title: string;
   /** The step's time running out, for "Where you are" (stage-map/timeRanOut.ts). */
   timeRanOut?: TimeRanOutFacts | null;
-  deadlines: ({ what: string; date: string; statement: string } & LimitSource)[];
+  deadlines: ({ what: string; date: string; statement: string; presumption?: string | null } & LimitSource)[];
   periods: ({ what: string; count: number; unit: string; countFrom: string } & LimitSource)[];
 };
 
@@ -647,6 +647,8 @@ export function NextStepCard({
       <li key={`${deadline.what}-${deadline.date}`} data-testid="next-step-deadline" data-deadline={deadline.date} data-deadline-id={deadline.id}>
         <span className="font-semibold">{deadline.what}.</span> {line.statement ? courtWords(line.statement, court) : line.statement}
         {line.statement && line.passed ? <span className="font-semibold text-[#8a1c1c]"> That date has already passed.</span> : null}
+        {/* Why the two-year limit counts from the day it happened, and when it starts later (owner's sentence, 1.6). */}
+        {deadline.presumption ? <span data-testid="next-step-presumption" className="block">{deadline.presumption}</span> : null}
         {line.closedDay ? (
           <span data-testid="next-step-closed-day" className={`block font-semibold ${line.passed || line.closedDay.say.includes("Act ") ? "text-[#8a1c1c]" : "text-[#16302b]"}`}>
             {line.closedDay.say}
@@ -2053,7 +2055,7 @@ export default function StageAnswerPanel({
                   <p key={question.id} data-testid="stage-answer-date-pending" data-fact={waiting.fact} className="text-sm text-[#16302b]">
                     <span className="font-semibold">{shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span>{" "}
                     {slotText(waiting.slot, formatIso)} <span className="text-[#8a4b12]">{storyNoteWithoutQuote(waiting.slot.storyPending)}</span>{" "}
-                    {saysIfRight ? <IfRightDeadlineLine found={ifRight} href={ifRightHref} inline /> : withTogetherLink(DATE_WAITS_FOR_CONFIRM, ifRightHref, "date-waits-together-link")}
+                    {saysIfRight ? <IfRightDeadlineLine found={ifRight} href={ifRightHref} inline explain /> : withTogetherLink(DATE_WAITS_FOR_CONFIRM, ifRightHref, "date-waits-together-link")}
                   </p>
                 );
               }
@@ -2371,7 +2373,7 @@ export default function StageAnswerPanel({
       {/* The sentence once on the card even where no dates row says it (a day held as a page 1 answer, or no dates box):
           the Overview's header leaves it to the card (review of f35262c9). Evaluated after the dates rows above. */}
       {result?.outcome === "rendered" && ifRight && !ifRightSaid.size ? (
-        <IfRightDeadlineLine found={ifRight} href={ifRightHref} className="mt-4 text-sm font-semibold text-[#8a4b12]" />
+        <IfRightDeadlineLine found={ifRight} href={ifRightHref} className="mt-4 text-sm font-semibold text-[#8a4b12]" explain />
       ) : null}
 
       {result?.outcome === "rendered" && amountNote ? (

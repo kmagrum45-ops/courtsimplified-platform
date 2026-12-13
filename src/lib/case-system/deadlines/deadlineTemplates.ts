@@ -275,13 +275,22 @@ export const DEADLINE_TEMPLATES: Record<DeadlineTemplateId, DeadlineTemplate> = 
    * "guide like a lawyer" rule now asks for; behind caseSpecificDeadlines.
    * Page review, 2026-10-06: the site owner's own ice-slip story (13 January
    * 2025) never saw its last day to sue, 13 January 2027.
+   *
+   * The words are the site owner's own, approved word for word on 12 Dec 2026 (round of 10 Dec, item 1.6;
+   * docs/status/needs-review-wording.md). They name s. 4, s. 5 (1) and s. 5 (2), each quoted in its citation. "and" joining
+   * "you first knew" and "a reasonable person ... first ought to have known" is deliberate (owner): s. 5 (1) takes the
+   * earlier of the two days, so the start moves later only if both are later. Do not change a word without the owner.
    */
   "presumed-discovery-from-injury": {
     id: "presumed-discovery-from-injury",
     text:
-      "The Limitations Act presumes you knew about your claim on the day it happened, unless " +
-      "you can prove you learned of it later. So this is counted from the date you gave for when it happened.",
+      "We count your two years from the day the thing your claim is about happened, because the law presumes you knew " +
+      "of your claim that day unless you prove otherwise (Limitations Act, 2002, s. 5 (2)). They start later only if, on " +
+      "a later day, you first knew, and a reasonable person in your situation first ought to have known, that the loss " +
+      "happened, that the other person caused it, and that a court case was the right way to fix it (s. 4 and s. 5 (1)); " +
+      "you would have to prove that.",
     cites: C.S_LIMITATIONS_5_2_PRESUMPTION,
+    alsoCites: [C.S_LIMITATIONS_4_BASIC, C.S_LIMITATIONS_5_DISCOVERY],
   },
   "computed-date-has-passed": {
     id: "computed-date-has-passed",

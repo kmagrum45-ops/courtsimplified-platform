@@ -131,7 +131,8 @@ export function limitationLine(record: CaseFile): (SourcedLine & { days: number 
   const deadline = CASE_STAGES.flatMap((stage) => stage.deadlines as readonly StageDeadline[]).find((item) => item.id === LIMITATION_KEY);
   if (!deadline) return null;
   const counted = computedDeadlinesFor([deadline], caseDatesFrom(withCaseFileDates({}, record, fullDayIn)), "scResults")[0];
-  const words = counted ? `${deadline.what}. ${counted.statement}` : periodLine({ what: deadline.what, count: deadline.length.count, unit: deadline.length.unit, countFrom: deadline.countFrom });
+  // Counted from the day it happened: the presumption sentence first, as the full answer says it (round of 10 Dec, 1.6).
+  const words = counted ? `${deadline.what}. ${counted.presumption ? `${counted.presumption} ` : ""}${counted.statement}` : periodLine({ what: deadline.what, count: deadline.length.count, unit: deadline.length.unit, countFrom: deadline.countFrom });
   // Its checked date from the one source table (review of 3 Dec 2026, G3: the first source had none).
   return { key: LIMITATION_KEY, name: words, text: words, sourceUrl: officialUrl(deadline.rule), verifiedAt: sourceDisplayFor(deadline.rule.sourceId)?.checkedOn ?? null, days: 730 };
 }
