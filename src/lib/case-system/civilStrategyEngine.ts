@@ -1,6 +1,5 @@
-import type { CaseRisk } from "./caseContextEngine";
-
 import type {
+  CaseRisk,
   CivilCaseData,
   CivilCaseType,
   CivilLiabilityTheory,

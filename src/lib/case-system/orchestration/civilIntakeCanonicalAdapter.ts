@@ -2,7 +2,7 @@ import {
   runCivilMasterCaseEngine,
   type CivilMasterCaseResult,
 } from "../civilMasterCaseEngine";
-import type { EvidenceItem } from "../evidenceEngine";
+import type { EvidenceItem } from "../types/civil-case";
 import { formatRecordedAmount } from "../format/recordedAmount";
 import { nameRecorded } from "../privacy/modelPayloadNames";
 import { sideToldToAi } from "../caseFile/side";

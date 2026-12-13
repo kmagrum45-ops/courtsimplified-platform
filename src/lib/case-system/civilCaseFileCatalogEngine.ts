@@ -1,6 +1,5 @@
-import type { EvidenceItem } from "./evidenceEngine";
-
 import type {
+  EvidenceItem,
   CivilCaseData,
   CivilCaseFileCatalog,
 } from "./types/civil-case";

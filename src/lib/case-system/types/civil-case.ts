@@ -1,11 +1,119 @@
-import type {
-  CaseFormNeed,
-  CaseReadiness,
-  CaseRisk,
-  CaseTimelineEvent,
-} from "../caseContextEngine";
+/*
+ * The five shared types below (CaseTimelineEvent, CaseFormNeed, CaseRisk,
+ * CaseReadiness, EvidenceItem) and the three small ones they need
+ * (CaseStage, EvidenceStrength, RiskSeverity) lived in caseContextEngine.ts,
+ * evidenceEngine.ts and types/case.ts. Those files were imported only for
+ * these types (`import type`, no code of theirs ran) and were deleted
+ * (site owner, 12 Dec 2026; docs/status/places/cleanup-types-only-engines.md).
+ */
 
-import type { EvidenceItem } from "../evidenceEngine";
+type CaseStage =
+  | "starting-case"
+  | "responding"
+  | "already-started"
+  | "conference"
+  | "motion"
+  | "trial"
+  | "enforcement"
+  | "urgent"
+  | "not-sure";
+
+type EvidenceStrength =
+  | "strong"
+  | "moderate"
+  | "partial"
+  | "weak"
+  | "unknown";
+
+type RiskSeverity = "low" | "medium" | "high" | "critical";
+
+export type CaseTimelineEvent = {
+  id: string;
+  date?: string;
+  title: string;
+  description?: string;
+  linkedEvidenceIds: Array<string | number>;
+  linkedIssueIds: string[];
+  confidence: EvidenceStrength;
+};
+
+export type CaseFormNeed = {
+  formId?: string;
+  formNumber?: string;
+  title: string;
+  reason: string;
+  stage: CaseStage | "general";
+  status: "needed-now" | "not-needed-yet" | "already-completed" | "unknown";
+  linkedIssueIds: string[];
+  linkedEvidenceIds: Array<string | number>;
+};
+
+export type CaseRisk = {
+  id: string;
+  title: string;
+  description: string;
+  severity: Exclude<RiskSeverity, "critical">;
+  source:
+    | "intake"
+    | "forms"
+    | "evidence"
+    | "timeline"
+    | "procedure"
+    | "strategy";
+  suggestedFix?: string;
+};
+
+/**
+ * What is recorded in the file, and what is not.
+ *
+ * Was `{ level: CaseReadinessLevel; score: number; … }` — a 0-100 weighted
+ * sum (+20 for five evidence items, -15 for a high-severity risk) cut at
+ * 80/65/45/25 into a seven-value ladder ending at "trial-ready". Both graded
+ * the user's case, and the pair reached the user three separate times on the
+ * civil path as `Readiness level: organized (52/100)`.
+ *
+ * `reasons` and `blockers` were already the factual halves of the same
+ * checks: every check that produced score also pushed to one or the other.
+ * The counts say how many of the checks found something recorded, which is
+ * the fact the score was standing in for.
+ */
+export type CaseReadiness = {
+  /** Checks that found something recorded. */
+  recordedCount: number;
+  /** Checks performed. Never a denominator for a percentage. */
+  expectedCount: number;
+  /** What is recorded. */
+  reasons: string[];
+  /** What is not. */
+  blockers: string[];
+};
+
+export type EvidenceItem = {
+  id?: string | number;
+  label?: string;
+  title?: string;
+  description?: string;
+  relevance?: string;
+  category?: string;
+  date?: string;
+  source?: string;
+  content?: string;
+
+  fileName?: string;
+  fileType?: string;
+  storagePath?: string;
+
+  relatedIssue?: string;
+  relatedLegalElement?: string;
+  exhibitGroup?: string;
+  exhibitNumber?: string;
+
+  supportsClaim?: boolean;
+  supportsDefence?: boolean;
+
+  linkedForms?: string[];
+  linkedTimelineEvents?: string[];
+};
 
 export type CivilCaseType =
   | "negligence"

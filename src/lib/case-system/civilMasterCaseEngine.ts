@@ -1,12 +1,3 @@
-import type {
-  CaseFormNeed,
-  CaseReadiness,
-  CaseRisk,
-  CaseTimelineEvent,
-} from "./caseContextEngine";
-
-import type { EvidenceItem } from "./evidenceEngine";
-
 import {
   runCivilWorkflowEngine,
   type CivilWorkflowInput,
@@ -38,6 +29,11 @@ import {
 } from "./civilStrategyEngine";
 
 import type {
+  CaseFormNeed,
+  CaseReadiness,
+  CaseRisk,
+  CaseTimelineEvent,
+  EvidenceItem,
   CivilCaseData,
   CivilCaseType,
   CivilLiabilityTheory,

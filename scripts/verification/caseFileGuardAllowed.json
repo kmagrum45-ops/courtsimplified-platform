@@ -1986,22 +1986,6 @@
     "reason": "Inventory row 74: amount :: master_result.intakeData.extra.amountClaimed / civilInput.amountClaimed read by src/lib/case-system/amountNotes.ts:96 (recordedAmountOf)"
   },
   {
-    "row": 85,
-    "fact": "evidence",
-    "pattern": "ev.evidenceText",
-    "file": "src/lib/case-system/caseContextEngine.ts",
-    "reason": "Found by the guard's scan beside inventory row 85 (the same store or reader, in a file the inventory did not name): evidence :: caseReview.ts:253 (evidenceText); storyFacts.ts:164 (evidenceIn)",
-    "scanFound": true
-  },
-  {
-    "row": 132,
-    "fact": "many",
-    "pattern": "mn.engineCopies",
-    "file": "src/lib/case-system/caseContextEngine.ts",
-    "reason": "Found by the guard's scan beside inventory row 132 (the same store or reader, in a file the inventory did not name): many :: master_result.courtSimplifiedIntelligence, masterCaseFile, masterCase, familyFormRouting, civil summary/requiredNextForms (builder/page.tsx:922-930; CivilIntake.tsx:350-354,432)",
-    "scanFound": true
-  },
-  {
     "row": 20,
     "fact": "stage",
     "pattern": "st.confirmedStage",
@@ -3379,14 +3363,6 @@
     "pattern": "ai.brain",
     "file": "src/lib/case-system/intelligence/smallClaimsIntelligenceEngine.ts",
     "reason": "Inventory row 139: AI :: src/lib/case-system/intelligence/courtSimplifiedBrain.ts:2538 via smallClaimsIntelligenceEngine.ts:577, civilIntakeCanonicalAdapter.ts:305, familyIntakeCanonicalAdapter.ts:196 (/api/{small-claim"
-  },
-  {
-    "row": 85,
-    "fact": "evidence",
-    "pattern": "ev.evidenceText",
-    "file": "src/lib/case-system/legalTheoryEngine.ts",
-    "reason": "Found by the guard's scan beside inventory row 85 (the same store or reader, in a file the inventory did not name): evidence :: caseReview.ts:253 (evidenceText); storyFacts.ts:164 (evidenceIn)",
-    "scanFound": true
   },
   {
     "row": 60,
