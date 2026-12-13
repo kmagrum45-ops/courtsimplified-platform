@@ -39,3 +39,16 @@ documentSuggestions.ts `suggestFromText` (what is suggested); the documents PATC
 - `grep -rn "workspace_document_text"`, `grep -rn "ambiguityPrompt\|suggestedDate\|SUGGESTION_BOUNDARY"`,
   `grep -rn "userDate\|parties\|amount\|notes"` in CaseWorkspace.tsx and the workspace routes.
 - The words a person sees: "Suggested from the document", "please confirm", "Not set yet", "None recorded".
+
+## Review of 13 Dec 2026, fixed
+
+- Amounts are read by the one reader of dollar figures (format/dollarFigures.ts `dollarFiguresIn`), one per value;
+  the edit form reads a typed amount with `amountNumber` and says so when it cannot read one (test:amount-one-reader).
+- Suggestions are offered only for a read document the person has saved no detail of (`suggestionsWanted`), so a
+  cleared suggestion never comes back, and a list reads far fewer texts.
+- Only the first 20,000 characters of a text are read for suggestions, dates included.
+- The parties are read from the record's `intakeCheckpoint` and `intakeData` only, never the whole record.
+- An open Edit is not refilled or closed by a list reload.
+- Names match as whole words; "Defence" names a court form only as its own title line.
+
+Not changed: Edit still separates people with commas (its label says so), so "Smith, John" is two names.

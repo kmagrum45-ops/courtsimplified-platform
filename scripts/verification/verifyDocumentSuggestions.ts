@@ -24,7 +24,7 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { suggestFromText as suggestWith } from "../../src/lib/case-workspace/documentSuggestions";
+import { SUGGESTION_SCAN_CHARS, suggestFromText as suggestWith, suggestionsWanted } from "../../src/lib/case-workspace/documentSuggestions";
 import { findDates } from "../../src/lib/case-system/dates";
 
 // As the Documents route calls it: with the dates findDates reads from the same text.
@@ -62,6 +62,30 @@ check(stranger?.people.length === 0, "a name the case does not hold is never sug
 check(bill?.amount?.value === 4500, "one dollar amount is suggested", JSON.stringify(bill?.amount));
 const several = suggestFromText("Invoice\nLabour $120.00\nParts $35.50");
 check(several?.amount === null && several.amountsSeen.length === 2, "several amounts are listed and none is chosen", JSON.stringify(several));
+// Review of 13 Dec 2026: the same amount written two ways is one amount (the one reader of dollar figures).
+const twice = suggestFromText("Invoice\nTotal: $4,500.00\nAmount due $4500.00");
+check(twice?.amount?.value === 4500 && twice.amountsSeen.length === 1, "the same amount written two ways is one amount, and it is suggested", JSON.stringify(twice));
+
+// 3b. A name as whole words only: a held "Lee" is not in "Fleet".
+check(suggestFromText("Fleet invoice for the truck", { names: ["Lee"] })?.people.length === 0, "a held name inside another word is not suggested");
+check(JSON.stringify(suggestFromText("Paid to Lee on the day.", { names: ["Lee"] })?.people) === JSON.stringify(["Lee"]), "a held name as its own word is suggested");
+
+// 1b. "Defence" names the document only as its own title line.
+check(suggestFromText("I wrote my defence to the judge about the fence.")?.type === null, "\"defence\" in a sentence is not a court form");
+check(suggestFromText("ONTARIO\nSuperior Court of Justice\nDefence\nForm 9A")?.type?.id === "court-form", "\"Defence\" as a title line is a court form");
+
+// 4b. Only the opening of a long text is read (a list request stays fast).
+const long = `BILL OF SALE\n${"x ".repeat(SUGGESTION_SCAN_CHARS)}\nPaid $9,999.00 on March 3, 2026`;
+const longRead = suggestFromText(long);
+check(longRead?.type?.id === "bill-of-sale" && longRead.amountsSeen.length === 0, "words past the first SUGGESTION_SCAN_CHARS characters are not read", JSON.stringify(longRead?.amountsSeen));
+
+// 8. Which documents get suggestions: read, and the person has saved no detail yet.
+const untouched = { user_type: null, user_date: null, user_label: null, parties: [], amount: null, notes: null };
+check(suggestionsWanted(untouched, true), "a read document the person has not saved any detail of gets suggestions");
+check(!suggestionsWanted(untouched, false), "a document not read gets none");
+for (const [detail, saved] of [["type", { user_type: "invoice-receipt" }], ["date", { user_date: "2026-08-15" }], ["label", { user_label: "Bill" }], ["people", { parties: ["Jordan Pell"] }], ["amount", { amount: "4500" }], ["description", { notes: "Bill of sale" }]] as const) {
+  check(!suggestionsWanted({ ...untouched, ...saved }, true), `once the person saved its ${detail}, a document offers nothing more (a cleared suggestion never comes back)`);
+}
 
 // 5. Nothing to read.
 check(suggestFromText("") === null && suggestFromText(null) === null, "no text, no suggestion");
@@ -77,7 +101,14 @@ check(!/\.update\(/.test(route), "the Documents route writes nothing (a suggesti
 const panel = readFileSync(path.join(ROOT, "app/cases/_components/CaseWorkspace.tsx"), "utf8");
 const writesSuggestion = [...panel.matchAll(/suggest(?:ed|ion)\??\.(?:type|date|people|amount|description)/g)].length > 0;
 check(writesSuggestion && /<SuggestionBox suggestion=\{document\.suggestion\}/.test(panel), "the panel shows the suggestions in their own box");
-check(!/useEffect\([^)]*onSave/.test(panel), "no effect saves a suggestion: only Confirm and Edit call onSave");
+// No effect saves a suggestion: every onSave( call sits in a click or a form's submit, never in a useEffect body. Each
+// useEffect body is read to its closing "}, [" (the earlier one-line pattern stopped at "() =>" and could never fail).
+const effectBodies = [...panel.matchAll(/useEffect\(\s*\(\)\s*=>\s*\{([\s\S]*?)\n\s*\},\s*\[/g)].map((match) => match[1]);
+check(effectBodies.length >= 3 && effectBodies.every((body) => !/onSave\(/.test(body)), "no effect saves a suggestion: only Confirm and Edit call onSave", `${effectBodies.length} effects read`);
+// The edit form reads an amount with the one reader and refuses one it cannot read (never sends NaN as nothing).
+check(/amountNumber\(draftAmount\)/.test(panel) && /setDraftError\(DETAIL_EDIT_WORDS\.amountNotRead\)/.test(panel) && !/(?<!amount)Number\(draftAmount/.test(panel), "an amount the edit form cannot read is said, not saved as nothing");
+// An open Edit is not refilled by a list reload (the form kept closing and losing what was typed).
+check(/if \(editingRef\.current && !another\) return;/.test(panel), "an open Edit keeps what the person typed when the list reloads");
 
 console.log(failures ? `\n${failures} failed` : "\nAll passed");
 if (failures) process.exitCode = 1;

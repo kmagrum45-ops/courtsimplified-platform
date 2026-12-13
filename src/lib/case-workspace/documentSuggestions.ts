@@ -13,16 +13,45 @@
  *   - date (from the dates the caller read with findDates): the first whole date the text gives that has one reading (a date that could be read two ways is asked, never
  *     chosen: the list's own prompt). A message thread with several days suggests the range from its first day to its
  *     last (T1's texts, August 10 to September 10); any other document suggests one day.
- *   - people: only names the case already holds (the other party, the person's own name), where the text has them.
- *     A name the case does not hold is never suggested: this reader cannot tell a person from a street.
- *   - amount: only where the text gives exactly one dollar amount; several are listed, never chosen.
+ *   - people: only the other party's names the case holds, where the text has them as whole words ("Lee" is not in
+ *     "Fleet"). A name the case does not hold is never suggested: this reader cannot tell a person from a street.
+ *   - amount: only where the text gives exactly one dollar amount, read by the one reader of dollar figures
+ *     (format/dollarFigures.ts; "$4,500.00" and "$4500.00" are one amount); several are listed, never chosen.
+ *
+ * Which documents get suggestions (suggestionsWanted): a read one the person has not saved any detail of yet. Once they
+ * Confirm or Edit and save a detail, the document offers nothing more, so a suggestion they cleared never comes back.
+ * Only the first SUGGESTION_SCAN_CHARS of a text are read (a list request must stay fast on a long scan).
  *   - description: the line where the document names itself, as written ("BILL OF SALE", "Plaintiff's Claim, Ruiz
  *     Landscaping, July 20, 2026"); a document that names no type gets none.
  * It never says what a document proves or whether it helps (the panel's line: "Suggestions describe what a document is.
  * They never say whether it helps your case.").
  */
 import type { ParsedDate } from "../case-system/dates";
+import { dollarFiguresIn } from "../case-system/format/dollarFigures";
 import type { DocumentTypeId } from "./documentTypes";
+
+/** How much of a document's text the suggestions read: a title, a date and an amount sit near the start. */
+export const SUGGESTION_SCAN_CHARS = 20_000;
+
+/** The details a document holds, as the documents table stores them (only what decides whether to suggest). */
+export type HeldDocumentDetails = {
+  user_type: string | null;
+  user_date: string | null;
+  user_label: string | null;
+  parties: readonly string[] | null;
+  amount: string | number | null;
+  notes: string | null;
+};
+
+/**
+ * Whether a document gets suggestions: read, and the person has saved no detail of it yet (review of 13 Dec 2026: a
+ * suggestion the person cleared came back on the next load, and every list read every document's full text).
+ */
+export function suggestionsWanted(row: HeldDocumentDetails, wasRead: boolean): boolean {
+  if (!wasRead) return false;
+  const saved = row.user_type || row.user_date || row.user_label || (row.parties ?? []).length > 0 || (row.amount !== null && row.amount !== "") || row.notes;
+  return !saved;
+}
 
 export type DocumentSuggestion = {
   type: { id: DocumentTypeId; words: string } | null;
@@ -44,7 +73,8 @@ const OPENING_CHARS = 600;
 const SELF_NAMES: readonly { id: DocumentTypeId; pattern: RegExp }[] = [
   { id: "court-notice", pattern: /\bnotice of (?:settlement conference|trial|hearing|motion|examination|garnishment hearing|default hearing)\b/i },
   { id: "proof-of-service", pattern: /\b(?:affidavit|certificate) of service\b/i },
-  { id: "court-form", pattern: /\b(?:plaintiff's claim|defendant's claim|defence|statement of claim|statement of defence|form \d{1,2}[a-z](?:\.\d)?)\b/i },
+  // "Defence" only as a title on its own line (Form 9A's heading); in a sentence it is a word, not the document's name.
+  { id: "court-form", pattern: /\b(?:plaintiff's claim|defendant's claim|statement of claim|statement of defence|form \d{1,2}[a-z](?:\.\d)?)\b|^[ \t]*defence[ \t]*$/im },
   { id: "bill-of-sale", pattern: /\bbill of sale\b/i },
   { id: "invoice-receipt", pattern: /\b(?:invoice|receipt)\b/i },
   { id: "estimate-quote", pattern: /\b(?:estimate|quotation)\b/i },
@@ -58,13 +88,11 @@ const SELF_NAMES: readonly { id: DocumentTypeId; pattern: RegExp }[] = [
 const THREAD = /\b(?:from|to|sent|subject):\s/gi;
 const TEXT_TIMES = /\b\d{1,2}:\d{2}\s?(?:a\.?m\.?|p\.?m\.?)/gi;
 
-const AMOUNT = /\$\s?\d{1,3}(?:,\d{3})+(?:\.\d{2})?|\$\s?\d+(?:\.\d{2})?/g;
-
 function typeOf(text: string): DocumentSuggestion["type"] {
   const opening = text.slice(0, OPENING_CHARS);
   for (const { id, pattern } of SELF_NAMES) {
     const found = pattern.exec(opening);
-    if (found) return { id, words: found[0] };
+    if (found) return { id, words: found[0].trim() };
   }
   return null;
 }
@@ -85,22 +113,27 @@ function dateOf(found: readonly ParsedDate[], thread: boolean): DocumentSuggesti
   return end.iso > start.iso ? { start: start.iso, end: end.iso, words: `${start.source} … ${end.source}` } : { start: start.iso, end: null, words: start.source };
 }
 
+/** Whether the text writes a name as whole words: "Lee" is in "Paid to Lee." but not in "Fleet invoice". */
+function writesName(text: string, name: string): boolean {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "iu").test(text);
+}
+
 function peopleIn(text: string, names: readonly string[]): string[] {
-  const lower = text.toLowerCase();
   const found: string[] = [];
   for (const name of names) {
     const clean = name.trim();
     if (clean.length < 3) continue;
-    if (lower.includes(clean.toLowerCase()) && !found.some((held) => held.toLowerCase() === clean.toLowerCase())) found.push(clean);
+    if (writesName(text, clean) && !found.some((held) => held.toLowerCase() === clean.toLowerCase())) found.push(clean);
   }
   return found;
 }
 
-function amountsIn(text: string): string[] {
-  const seen: string[] = [];
-  for (const match of text.match(AMOUNT) ?? []) {
-    const words = match.replace(/\s/g, "");
-    if (!seen.includes(words)) seen.push(words);
+/** Every dollar amount the text gives, by value, once each, as first written (the one reader, dollarFigures.ts). */
+function amountsIn(text: string): { text: string; value: number }[] {
+  const seen: { text: string; value: number }[] = [];
+  for (const figure of dollarFiguresIn(text)) {
+    if (!seen.some((held) => held.value === figure.value)) seen.push({ text: figure.text.replace(/\s/g, ""), value: figure.value });
   }
   return seen;
 }
@@ -113,21 +146,20 @@ function descriptionOf(text: string, selfName: string | null): string | null {
 }
 
 export function suggestFromText(text: string | null | undefined, known: { names: readonly string[]; dates?: readonly ParsedDate[] } = { names: [] }): DocumentSuggestion | null {
-  const body = (text ?? "").trim();
+  const body = (text ?? "").slice(0, SUGGESTION_SCAN_CHARS).trim();
   if (!body) return null;
   const thread = isThread(body);
   // A thread that does not name itself is a message thread, shown with the first time or header it was read from.
   const threadWords = thread ? (body.match(TEXT_TIMES) ?? body.match(THREAD) ?? [null])[0] : null;
   const named = typeOf(body);
   const type = named ?? (threadWords ? { id: "email-or-text-message" as const, words: threadWords.trim() } : null);
-  const amountsSeen = amountsIn(body);
-  const only = amountsSeen.length === 1 ? Number(amountsSeen[0].replace(/[$,]/g, "")) : NaN;
+  const amounts = amountsIn(body);
   return {
     type,
     date: dateOf(known.dates ?? [], type?.id === "email-or-text-message" || thread),
     people: peopleIn(body, known.names),
-    amount: Number.isFinite(only) ? { value: only, words: amountsSeen[0] } : null,
-    amountsSeen,
+    amount: amounts.length === 1 ? { value: amounts[0].value, words: amounts[0].text } : null,
+    amountsSeen: amounts.map((amount) => amount.text),
     description: descriptionOf(body, named?.words ?? null),
   };
 }
@@ -149,5 +181,6 @@ export const SUGGESTION_WORDS = {
 export const DETAIL_EDIT_WORDS = {
   people: "People named (separate names with commas)",
   amount: "Amount (in dollars)",
+  amountNotRead: "Write the amount as a number, like 4500 or $4,500.00.",
   description: "Description",
 } as const;

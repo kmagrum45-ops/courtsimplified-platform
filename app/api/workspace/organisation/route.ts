@@ -57,7 +57,7 @@ import {
 } from "@/src/lib/case-workspace/communicationLog";
 import { findDates, formatForCourt, type DatePrecision } from "@/src/lib/case-system/dates";
 import { documentDateWords } from "@/src/lib/case-workspace/documentDate";
-import { suggestFromText } from "@/src/lib/case-workspace/documentSuggestions";
+import { SUGGESTION_SCAN_CHARS, suggestFromText, suggestionsWanted } from "@/src/lib/case-workspace/documentSuggestions";
 import { documentTypeById } from "@/src/lib/case-workspace/documentTypes";
 import { fileWasRead } from "@/src/lib/case-workspace/readStatus";
 import { otherPartyOf } from "@/src/lib/case-system/caseFile/otherParty";
@@ -131,14 +131,16 @@ function dateIsConfirmed(row: DocumentRow): boolean {
   return row.user_date !== null && row.extraction_status !== "needs-details";
 }
 
-/** A read document with a detail not set yet: the ones the read text may suggest something for (Part 2.2). */
+/** A read document the person has saved no detail of yet (documentSuggestions.ts suggestionsWanted; Part 2.2). */
 function wantsSuggestions(row: DocumentRow): boolean {
-  return fileWasRead(row.extraction_status) && (!row.user_type || !row.user_date || !(row.parties ?? []).length || row.amount === null || !row.notes);
+  return suggestionsWanted(row, fileWasRead(row.extraction_status));
 }
 
 /** The suggestions for the details this document does not have yet; null when the text suggests none of them. */
 function suggestionFor(row: DocumentRow, text: string | null, names: readonly string[]) {
-  const found = suggestFromText(text, { names, dates: text ? findDates(text) : [] });
+  // Only the text's opening is read, dates included (findDates grows fast on a long scan: review of 13 Dec 2026).
+  const scanned = text ? text.slice(0, SUGGESTION_SCAN_CHARS) : null;
+  const found = suggestFromText(scanned, { names, dates: scanned ? findDates(scanned) : [] });
   if (!found) return null;
   const suggestion = {
     type: row.user_type ? null : found.type ? { id: found.type.id, label: documentTypeById(found.type.id)?.label ?? found.type.id, words: found.type.words } : null,
@@ -157,7 +159,8 @@ function suggestionFor(row: DocumentRow, text: string | null, names: readonly st
 async function caseNamesFor(req: NextRequest, user: Awaited<ReturnType<typeof getAuthenticatedUser>>, caseId: string): Promise<string[]> {
   if (!user) return [];
   try {
-    const full = await getAuthenticatedOwnedCase(req, user, caseId);
+    // Only the parts of the record the parties are read from, never the whole record (the 57014 timeouts, below).
+    const full = await getAuthenticatedOwnedCase(req, user, caseId, { masterKeys: ["intakeCheckpoint", "intakeData"] });
     return full ? otherPartyOf(caseFileOfMaster(full.master_result, full.court_path)).names : [];
   } catch {
     return [];

@@ -467,6 +467,7 @@ console.log("");
     "app/api/workspace/exhibit-book/route.ts": "selects the rows and hands them to exhibitBook.ts, which words them",
     "src/lib/case-workspace/communicationLog.ts": "its displayDate is a communication's own day (one day, no range), not a document's",
     "src/lib/case-workspace/exhibitNumbering.ts": "orders documents by their day; words none",
+    "src/lib/case-workspace/documentSuggestions.ts": "asks only whether a date is set (suggestionsWanted); the suggested date is worded by the organisation route through documentDateWords",
   };
   const OWNER_FILES = new Set(["src/lib/case-workspace/documentDate.ts", "src/lib/case-system/dates.ts"]);
   const sourceFiles = (dir: string): string[] =>

@@ -50,6 +50,7 @@ import { DOCUMENT_DATE_END_LABEL } from "../../../src/lib/case-workspace/documen
 import { COMMUNICATION_ADD_WORDS, COMMUNICATION_METHODS, MAX_COMMUNICATION_PARTY, MAX_COMMUNICATION_SUMMARY } from "../../../src/lib/case-workspace/communicationLog";
 import { todayInOntario } from "../../../src/lib/case-system/dates";
 import { DETAIL_EDIT_WORDS, SUGGESTION_WORDS } from "../../../src/lib/case-workspace/documentSuggestions";
+import { amountNumber } from "../../../src/lib/case-system/format/dollarFigures";
 import { COURT_DECISION_TYPE, type DecisionDetails } from "../../../src/lib/case-workspace/courtDecision";
 import type { TimelineStanding } from "../../../src/lib/case-workspace/timeline";
 import CourtDecisionPanel, { DecisionAttribution } from "./CourtDecisionPanel";
@@ -781,8 +782,21 @@ function DetailPanel({
   const [draftAmount, setDraftAmount] = useState("");
   const [draftNotes, setDraftNotes] = useState("");
 
+  const [draftError, setDraftError] = useState("");
+  // An open Edit keeps what the person is typing: a list reload (another file's read finishing) refills nothing until they
+  // save, cancel or open another document (review of 13 Dec 2026: the form closed and lost their words).
+  const editingRef = useRef(false);
+  editingRef.current = editing;
+  const filledFor = useRef<string | null>(null);
+  const partiesKey = (document?.parties ?? []).join("\u0001");
+  const suggestionKey = JSON.stringify(document?.suggestion ?? null);
+
   useEffect(() => {
+    const another = filledFor.current !== (document?.id ?? null);
+    if (editingRef.current && !another) return;
+    filledFor.current = document?.id ?? null;
     setEditing(false);
+    setDraftError("");
     setDraftDate(document?.date ?? "");
     setDraftDateEnd(document?.dateRangeEnd ?? "");
     setDraftType(document?.type ?? "");
@@ -797,7 +811,8 @@ function DetailPanel({
     setDraftPeople((document?.parties?.length ? document.parties : suggested?.people ?? []).join(", "));
     setDraftAmount(document?.amount ?? (suggested?.amount ? String(suggested.amount.value) : ""));
     setDraftNotes(document?.notes ?? suggested?.description ?? "");
-  }, [document?.id, document?.date, document?.dateRangeEnd, document?.type, document?.label, document?.parties, document?.amount, document?.notes, document?.suggestion]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the arrays are compared by their keys, not by identity
+  }, [document?.id, document?.date, document?.dateRangeEnd, document?.type, document?.label, partiesKey, document?.amount, document?.notes, suggestionKey, editing]);
 
   if (!document) {
     return (
@@ -916,6 +931,14 @@ function DetailPanel({
           className="mt-4 space-y-3"
           onSubmit={(event) => {
             event.preventDefault();
+            // An amount is read by the one reader of amounts; one it cannot read is said, never saved as nothing
+            // (review of 13 Dec 2026: "4500 CAD" became NaN, sent as null, and erased the saved amount).
+            const amount = draftAmount.trim() ? amountNumber(draftAmount) : null;
+            if (draftAmount.trim() && amount === null) {
+              setDraftError(DETAIL_EDIT_WORDS.amountNotRead);
+              return;
+            }
+            setDraftError("");
             void onSave(document.id, {
               userDate: draftDate || null,
               userDatePrecision: "day",
@@ -924,7 +947,7 @@ function DetailPanel({
               userType: draftType || null,
               userLabel: draftLabel || null,
               parties: draftPeople.split(",").map((name) => name.trim()).filter(Boolean),
-              amount: draftAmount.trim() ? Number(draftAmount.replace(/[$,\s]/g, "")) : null,
+              amount,
               notes: draftNotes.trim() || null,
             }).then(() => setEditing(false));
           }}
@@ -997,9 +1020,11 @@ function DetailPanel({
               data-testid="document-amount"
               value={draftAmount}
               onChange={(event) => setDraftAmount(event.target.value)}
+              aria-invalid={draftError ? true : undefined}
               className="mt-1 w-full rounded-lg border border-[#cfe3dd] px-2 py-1 text-sm text-[#16302b]"
             />
           </label>
+          {draftError ? <p data-testid="document-amount-error" role="alert" className="text-sm font-semibold text-[#8a4b12]">{draftError}</p> : null}
 
           <label className="block text-xs uppercase tracking-wide text-[#6b8078]">
             {DETAIL_EDIT_WORDS.description}
