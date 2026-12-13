@@ -66,7 +66,7 @@ const MAX_BODY_BYTES = 16 * 1024;
  *  by accident: extracted text lives in another table and is not selected here. */
 const DOCUMENT_COLUMNS =
   "id,case_id,storage_path,original_name,mime,size_bytes,sha256,uploaded_at," +
-  "user_type,user_date,user_date_precision,user_label,exhibit_number,exhibit_suffix," +
+  "user_type,user_date,user_date_precision,user_date_end,user_label,exhibit_number,exhibit_suffix," +
   "parties,amount,notes,extraction_status,deleted_at";
 
 type RegisterRequestBody = {
@@ -344,6 +344,8 @@ export async function PATCH(req: NextRequest) {
       userType?: string | null;
       userDate?: string | null;
       userDatePrecision?: string | null;
+      /** The last day of a range (round of 10 Dec 2026, Part 2.2); written with userDate, never on its own. */
+      userDateEnd?: string | null;
       userLabel?: string | null;
       parties?: unknown;
       amount?: unknown;
@@ -404,8 +406,20 @@ export async function PATCH(req: NextRequest) {
         }
       }
 
+      /*
+       * The last day of a range: whole days only, never before the first, and always written with the first, so a
+       * changed start never leaves an old end behind it (the CHECK workspace_documents_date_range says the same).
+       */
+      const end = body.userDateEnd === undefined || body.userDateEnd === null || String(body.userDateEnd).trim() === "" ? null : String(body.userDateEnd).trim();
+      if (end !== null) {
+        if (!isRealIsoDate(end)) return refuse(422, "A date must be a real date written as YYYY-MM-DD.");
+        if (date === null || precision !== "day") return refuse(422, "A date range needs a first day.");
+        if (end < date) return refuse(422, "The last day of a range cannot be before its first day.");
+      }
+
       update.user_date = date;
       update.user_date_precision = precision;
+      update.user_date_end = end === date ? null : end;
     }
 
     if (body.userLabel !== undefined) {

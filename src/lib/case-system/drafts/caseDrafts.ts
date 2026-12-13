@@ -173,12 +173,15 @@ export type TimelineEntry = {
   when: string | null;
   /** The time of day written beside the date ("1:30 p.m."; caseFile.ts slotTime), if any. */
   time?: string | null;
+  /** The date already in words by its owner (a document's date or range: documentDateWords), said as given. */
+  shown?: string | null;
   title: string;
   detail: string | null;
   source: "timeline" | "document";
 };
 
 function formatEntryDate(entry: TimelineEntry): string {
+  if (entry.shown) return entry.time ? `${entry.shown} at ${entry.time}` : entry.shown;
   if (entry.date) {
     const [year, month, day] = entry.date.split("-").map(Number);
     if (year && month && day) {

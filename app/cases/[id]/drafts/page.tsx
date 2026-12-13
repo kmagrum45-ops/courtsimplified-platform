@@ -124,6 +124,8 @@ export default function CaseDraftsSection() {
         entries.push({
           date: doc.date,
           when: null,
+          // A range ("August 10, 2026 to September 10, 2026") as the Documents list words it (documentDateWords).
+          shown: typeof doc.displayDate === "string" ? doc.displayDate : null,
           title: `${exhibit}${String((doc.label as string) || doc.originalName || "Document")}`,
           detail: null,
           source: "document",

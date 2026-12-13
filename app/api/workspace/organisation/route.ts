@@ -56,6 +56,7 @@ import {
   type CommunicationRow,
 } from "@/src/lib/case-workspace/communicationLog";
 import { findDates, formatForCourt, type DatePrecision } from "@/src/lib/case-system/dates";
+import { documentDateWords } from "@/src/lib/case-workspace/documentDate";
 import { DOCUMENT_TYPES } from "@/src/lib/case-workspace/documentTypes";
 import { timelineStandingFor, todayInOntario } from "@/src/lib/content-library/nextStepPractical";
 import { officialUrl, sourceName } from "@/src/lib/case-system/stage-map/citations";
@@ -65,7 +66,7 @@ export const runtime = "nodejs";
 
 const DOCUMENT_COLUMNS =
   "id,case_id,storage_path,original_name,mime,size_bytes,uploaded_at," +
-  "user_type,user_date,user_date_precision,user_label,exhibit_number,exhibit_suffix," +
+  "user_type,user_date,user_date_precision,user_date_end,user_label,exhibit_number,exhibit_suffix," +
   "parties,amount,notes,extraction_status,extraction_notice";
 
 type DocumentRow = {
@@ -77,6 +78,7 @@ type DocumentRow = {
   user_type: string | null;
   user_date: string | null;
   user_date_precision: DatePrecision | null;
+  user_date_end?: string | null;
   user_label: string | null;
   exhibit_number: number | null;
   exhibit_suffix: string | null;
@@ -255,9 +257,9 @@ async function getOrganisation(req: NextRequest) {
           type: row.user_type,
           date: row.user_date,
           datePrecision: row.user_date_precision ?? "day",
-          displayDate: row.user_date
-            ? formatForCourt(row.user_date, row.user_date_precision ?? "day")
-            : null,
+          dateRangeEnd: row.user_date_end ?? null,
+          // A day, a month, a year or a range of days, worded once (documentDate.ts).
+          displayDate: documentDateWords(row.user_date, row.user_date_precision ?? "day", row.user_date_end),
           dateConfirmedByUser: dateIsConfirmed(row),
           extractionStatus: row.extraction_status,
           extractionNotice: row.extraction_notice,
@@ -377,6 +379,7 @@ async function getOrganisation(req: NextRequest) {
         id: row.id,
         userDate: row.user_date,
         userDatePrecision: row.user_date_precision ?? "day",
+        userDateEnd: row.user_date_end ?? null,
         userLabel: row.user_label,
         originalName: row.original_name,
         userType: null,

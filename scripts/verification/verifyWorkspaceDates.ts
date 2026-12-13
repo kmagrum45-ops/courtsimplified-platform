@@ -38,6 +38,13 @@ import {
   parseDate,
   resolveRelative,
 } from "../../src/lib/case-system/dates";
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+import { documentDateWords } from "../../src/lib/case-workspace/documentDate";
+import { INDEX_DATE_MAX_LINES, INDEX_DATE_MAX_WIDTH, INDEX_DATE_SIZE, INDEX_DATE_X, INDEX_PAGE_NUMBER_X, wrapLines } from "../../src/lib/case-workspace/exhibitBook";
+import { PDFDocument, StandardFonts } from "pdf-lib";
+
+const ROOT = path.resolve(import.meta.dirname, "..", "..");
 
 let failures = 0;
 const pass = (m: string) => console.log(`pass  ${m}`);
@@ -428,11 +435,103 @@ console.log("");
   else fail("a month named with no year is misread", wrong.join("\n"));
 }
 
-console.log("");
-if (failures > 0) {
-  console.log(`${failures} FAILURE(S).`);
-  process.exitCode = 1;
-} else {
-  console.log("All checks passed.");
+
+// ---------------------------------------------------------------------------
+// 10. A document's date range, worded once (round of 10 Dec 2026, Part 2.2: "A document can have a date range (T1 texts
+//     Aug 10 - Sep 10)"). documentDate.ts documentDateWords is the one owner; every page that words a document's date
+//     calls it, so a range reads the same on the list, the Timeline and the exhibit book.
+// ---------------------------------------------------------------------------
+{
+  const problems: string[] = [];
+  const cases: [string | null, "day" | "month" | "year", string | null, string | null][] = [
+    ["2026-08-10", "day", "2026-09-10", "August 10, 2026 to September 10, 2026"],
+    ["2026-08-10", "day", null, "August 10, 2026"],
+    ["2026-08-10", "day", "2026-08-10", "August 10, 2026"],
+    ["2026-08-10", "day", "2026-08-01", "August 10, 2026"],
+    ["2026-08-01", "month", "2026-09-10", "August 2026"],
+    [null, "day", "2026-09-10", null],
+  ];
+  for (const [start, precision, end, want] of cases) {
+    const got = documentDateWords(start, precision, end);
+    if (got !== want) problems.push(`${start} (${precision}) to ${end}: "${got}", want "${want}"`);
+  }
+  // Every file that reads a document's date (found, not listed: the stored column user_date, its camel-case copy
+  // userDate, the organisation route's dateConfirmedByUser or displayDate) words it through the owner
+  // (documentDateWords, or the displayDate it made), or is listed here with why it words no document's date. The Drafts page
+  // read the organisation route's day and worded it itself until the review of 13 Dec 2026, so a range showed only
+  // its first day there: a hand list of three files had missed it.
+  const READS_DOCUMENT_DATE = /\buser_date\b|\buserDate\b|\bdateConfirmedByUser\b|\bdisplayDate\b/;
+  const WORDS_THROUGH_OWNER = /documentDateWords\(|\.displayDate\b/;
+  const WORDS_NO_DOCUMENT_DATE: Record<string, string> = {
+    "app/api/workspace/documents/route.ts": "stores and checks the date the person enters; returns no words",
+    "app/api/workspace/exhibit-book/route.ts": "selects the rows and hands them to exhibitBook.ts, which words them",
+    "src/lib/case-workspace/communicationLog.ts": "its displayDate is a communication's own day (one day, no range), not a document's",
+    "src/lib/case-workspace/exhibitNumbering.ts": "orders documents by their day; words none",
+  };
+  const OWNER_FILES = new Set(["src/lib/case-workspace/documentDate.ts", "src/lib/case-system/dates.ts"]);
+  const sourceFiles = (dir: string): string[] =>
+    readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
+      const relative = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) return entry.name === "node_modules" ? [] : sourceFiles(relative);
+      return /\.tsx?$/.test(entry.name) ? [relative] : [];
+    });
+  const readers = [...sourceFiles("app"), ...sourceFiles("src")].filter((file) => !OWNER_FILES.has(file) && READS_DOCUMENT_DATE.test(readFileSync(path.join(ROOT, file), "utf8")));
+  for (const file of readers) {
+    const source = readFileSync(path.join(ROOT, file), "utf8");
+    if (!WORDS_THROUGH_OWNER.test(source) && !WORDS_NO_DOCUMENT_DATE[file]) problems.push(`${file} reads a document's date but does not word it through documentDateWords (or list it in WORDS_NO_DOCUMENT_DATE with a reason)`);
+    if (/(?:formatForCourt|toLocaleDateString)\([^)]*(?:user_date|userDate)\b/.test(source) || /\b(?:user_date|userDate)\b[^;\n]*\.toLocaleDateString\(/.test(source)) problems.push(`${file} words a document's stored date itself`);
+  }
+  for (const file of Object.keys(WORDS_NO_DOCUMENT_DATE)) if (!readers.includes(file)) problems.push(`WORDS_NO_DOCUMENT_DATE lists ${file}, which no longer reads a document's date: delete the entry`);
+  if (readers.length < 6) problems.push(`only ${readers.length} readers of a document's date found: the search is broken`);
+  // The Drafts page's chronology and affidavit say the range, not its first day.
+  if (!/shown:\s*typeof doc\.displayDate === "string"/.test(readFileSync(path.join(ROOT, "app/cases/[id]/drafts/page.tsx"), "utf8"))) problems.push("the Drafts page does not pass a document's displayDate to its chronology");
+  if (!/if \(entry\.shown\)/.test(readFileSync(path.join(ROOT, "src/lib/case-system/drafts/caseDrafts.ts"), "utf8"))) problems.push("caseDrafts formatEntryDate does not say an entry's shown date");
+  // The range is stored, read and written: the column in the latest migration, and the routes that select it.
+  const migrations = readdirSync(path.join(ROOT, "supabase", "migrations")).map((name) => readFileSync(path.join(ROOT, "supabase", "migrations", name), "utf8")).join("\n");
+  if (!/ADD COLUMN IF NOT EXISTS "user_date_end"/.test(migrations)) problems.push("no migration adds user_date_end");
+  for (const file of ["app/api/workspace/documents/route.ts", "app/api/workspace/organisation/route.ts", "app/api/workspace/exhibit-book/route.ts"]) {
+    if (!/user_date_end/.test(readFileSync(path.join(ROOT, file), "utf8"))) problems.push(`${file} never reads user_date_end: a range would be lost there`);
+  }
+  if (problems.length === 0) pass("a document's date range is worded once (documentDateWords) and read by every page that shows a document's date");
+  else fail("a document's date range is lost or worded twice", problems.join("\n"));
 }
-console.log("");
+
+// ---------------------------------------------------------------------------
+// 11. The exhibit book's index date fits its column (review of 13 Dec 2026). A range was drawn in one line at
+//     x=390 with the page number at x=510: "August 10, 2026 to September 10, 2026" is about 159pt wide and ran
+//     through the page number. Every date the index can show wraps within the column in at most two lines.
+// ---------------------------------------------------------------------------
+async function checkIndexDateColumn(): Promise<void> {
+  const problems: string[] = [];
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const measure = (text: string) => font.widthOfTextAtSize(text, INDEX_DATE_SIZE);
+  if (INDEX_DATE_X + INDEX_DATE_MAX_WIDTH >= INDEX_PAGE_NUMBER_X) problems.push(`the date column (${INDEX_DATE_X} + ${INDEX_DATE_MAX_WIDTH}) reaches the page number at ${INDEX_PAGE_NUMBER_X}`);
+  const widest = [
+    documentDateWords("2026-09-30", "day", "2026-12-31"),
+    documentDateWords("2026-09-30", "day", "2027-09-30"),
+    documentDateWords("2026-09-30", "day"),
+    documentDateWords("2026-09-01", "month"),
+    documentDateWords("2026-01-01", "year"),
+  ].filter((words): words is string => Boolean(words));
+  if (measure(widest[0]) <= INDEX_DATE_MAX_WIDTH) problems.push("the widest range fits in one line: this check no longer exercises the wrapping");
+  for (const words of widest) {
+    const lines = wrapLines(words, measure, INDEX_DATE_MAX_WIDTH);
+    if (lines.length > INDEX_DATE_MAX_LINES) problems.push(`"${words}" needs ${lines.length} lines; a row has room for ${INDEX_DATE_MAX_LINES}`);
+    for (const line of lines) if (measure(line) > INDEX_DATE_MAX_WIDTH) problems.push(`"${line}" is ${measure(line).toFixed(1)}pt, wider than the column (${INDEX_DATE_MAX_WIDTH}pt)`);
+  }
+  if (!/drawWrapped\(page, entry\.displayDate, \{[^}]*maxWidth: INDEX_DATE_MAX_WIDTH/.test(readFileSync(path.join(ROOT, "src/lib/case-workspace/exhibitBook.ts"), "utf8"))) problems.push("exhibitBook.ts does not wrap the index date within INDEX_DATE_MAX_WIDTH");
+  if (problems.length === 0) pass("the exhibit book's index date (a range included) wraps within its column, before the page number, in at most two lines");
+  else fail("the exhibit book's index date runs past its column", problems.join("\n"));
+}
+
+void checkIndexDateColumn().then(() => {
+  console.log("");
+  if (failures > 0) {
+    console.log(`${failures} FAILURE(S).`);
+    process.exitCode = 1;
+  } else {
+    console.log("All checks passed.");
+  }
+  console.log("");
+});

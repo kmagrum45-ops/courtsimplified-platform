@@ -46,6 +46,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../../../src/lib/supabase/client";
 import { VerifiedServingPanel } from "../../../src/components/case-workspace/VerifiedServingPanel";
 import { DOCUMENT_TYPES } from "../../../src/lib/case-workspace/documentTypes";
+import { DOCUMENT_DATE_END_LABEL } from "../../../src/lib/case-workspace/documentDate";
 import { COURT_DECISION_TYPE, type DecisionDetails } from "../../../src/lib/case-workspace/courtDecision";
 import type { TimelineStanding } from "../../../src/lib/case-workspace/timeline";
 import CourtDecisionPanel, { DecisionAttribution } from "./CourtDecisionPanel";
@@ -84,6 +85,8 @@ type DocumentView = {
   type: string | null;
   date: string | null;
   datePrecision: "day" | "month" | "year";
+  /** The last day of a range (round of 10 Dec 2026, Part 2.2); displayDate already says both days. */
+  dateRangeEnd?: string | null;
   displayDate: string | null;
   dateConfirmedByUser: boolean;
   extractionStatus: string;
@@ -736,15 +739,17 @@ function DetailPanel({
   const [editing, setEditing] = useState(false);
   const [unsaved, setUnsaved] = useState("");
   const [draftDate, setDraftDate] = useState("");
+  const [draftDateEnd, setDraftDateEnd] = useState("");
   const [draftType, setDraftType] = useState("");
   const [draftLabel, setDraftLabel] = useState("");
 
   useEffect(() => {
     setEditing(false);
     setDraftDate(document?.date ?? "");
+    setDraftDateEnd(document?.dateRangeEnd ?? "");
     setDraftType(document?.type ?? "");
     setDraftLabel(document?.label ?? "");
-  }, [document?.id, document?.date, document?.type, document?.label]);
+  }, [document?.id, document?.date, document?.dateRangeEnd, document?.type, document?.label]);
 
   if (!document) {
     return (
@@ -864,6 +869,8 @@ function DetailPanel({
             void onSave(document.id, {
               userDate: draftDate || null,
               userDatePrecision: "day",
+              // The last day of a range, only with a first day (the route refuses one on its own).
+              userDateEnd: draftDate && draftDateEnd ? draftDateEnd : null,
               userType: draftType || null,
               userLabel: draftLabel || null,
             }).then(() => setEditing(false));
@@ -876,6 +883,19 @@ function DetailPanel({
               value={draftDate}
               onChange={(event) => setDraftDate(event.target.value)}
               className="mt-1 w-full rounded-lg border border-[#cfe3dd] px-2 py-1 text-sm text-[#16302b]"
+            />
+          </label>
+
+          <label className="block text-xs uppercase tracking-wide text-[#6b8078]">
+            {DOCUMENT_DATE_END_LABEL}
+            <input
+              type="date"
+              data-testid="document-date-end"
+              value={draftDateEnd}
+              min={draftDate || undefined}
+              disabled={!draftDate}
+              onChange={(event) => setDraftDateEnd(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-[#cfe3dd] px-2 py-1 text-sm text-[#16302b] disabled:opacity-50"
             />
           </label>
 
@@ -937,6 +957,7 @@ function DetailPanel({
               void onSave(document.id, {
                 userDate: document.date,
                 userDatePrecision: document.datePrecision,
+                userDateEnd: document.dateRangeEnd ?? null,
                 userType: document.type,
               });
             }}

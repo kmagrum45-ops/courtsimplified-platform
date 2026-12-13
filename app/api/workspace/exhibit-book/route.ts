@@ -66,6 +66,7 @@ type Row = {
   user_type: string | null;
   user_date: string | null;
   user_date_precision: DatePrecision | null;
+  user_date_end?: string | null;
   user_label: string | null;
   exhibit_number: number | null;
   exhibit_suffix: string | null;
@@ -73,7 +74,7 @@ type Row = {
 
 const COLUMNS =
   "id,original_name,mime,size_bytes,storage_path,uploaded_at," +
-  "user_type,user_date,user_date_precision,user_label,exhibit_number,exhibit_suffix";
+  "user_type,user_date,user_date_precision,user_date_end,user_label,exhibit_number,exhibit_suffix";
 
 function getSupabaseAdmin() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -179,6 +180,7 @@ async function getGuidance(req: NextRequest) {
       userType: row.user_type,
       userDate: row.user_date,
       userDatePrecision: row.user_date_precision ?? "day",
+      userDateEnd: row.user_date_end ?? null,
       mime: row.mime,
     }));
 
