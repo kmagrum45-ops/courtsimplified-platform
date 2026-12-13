@@ -126,35 +126,46 @@ function reasonCannotPlace(mime: string): string | null {
   return "Supplied separately — print this document to include it in the book.";
 }
 
+/**
+ * The index's date column. A range ("August 10, 2026 to September 10, 2026") is wider than the room before the page
+ * number, so it wraps within INDEX_DATE_MAX_WIDTH; a row is 26pt tall, room for two lines of 9pt. verifyWorkspaceDates
+ * checks the column ends before the page number and that every date the index can show fits in two lines.
+ */
+export const INDEX_DATE_X = PAGE_WIDTH - MARGIN - 150;
+export const INDEX_PAGE_NUMBER_X = PAGE_WIDTH - MARGIN - 30;
+export const INDEX_DATE_MAX_WIDTH = 110;
+export const INDEX_DATE_SIZE = 9;
+export const INDEX_DATE_MAX_LINES = 2;
+
+/** Splits text into lines no wider than maxWidth (a single word wider than that stays whole on its own line). */
+export function wrapLines(text: string, measure: (line: string) => number, maxWidth: number): string[] {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const candidate = line.length === 0 ? word : `${line} ${word}`;
+    if (line.length > 0 && measure(candidate) > maxWidth) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = candidate;
+    }
+  }
+  if (line.length > 0) lines.push(line);
+  return lines;
+}
+
 /** Draws wrapped text and returns the y position after it. */
 function drawWrapped(
   page: PDFPage,
   text: string,
   options: { x: number; y: number; size: number; font: PDFFont; maxWidth: number; lineGap?: number },
 ): number {
-  const words = text.split(/\s+/).filter(Boolean);
   const lineGap = options.lineGap ?? 4;
-  let line = "";
   let y = options.y;
-
-  const flush = () => {
-    if (line.length === 0) return;
+  for (const line of wrapLines(text, (candidate) => options.font.widthOfTextAtSize(candidate, options.size), options.maxWidth)) {
     page.drawText(line, { x: options.x, y, size: options.size, font: options.font });
     y -= options.size + lineGap;
-    line = "";
-  };
-
-  for (const word of words) {
-    const candidate = line.length === 0 ? word : `${line} ${word}`;
-    if (options.font.widthOfTextAtSize(candidate, options.size) > options.maxWidth) {
-      flush();
-      line = word;
-    } else {
-      line = candidate;
-    }
   }
-  flush();
-
   return y;
 }
 
@@ -399,16 +410,18 @@ export async function buildExhibitBook(
     });
 
     if (entry.displayDate) {
-      page.drawText(entry.displayDate, {
-        x: PAGE_WIDTH - MARGIN - 150,
+      drawWrapped(page, entry.displayDate, {
+        x: INDEX_DATE_X,
         y: rowY,
-        size: 9,
+        size: INDEX_DATE_SIZE,
         font: regular,
+        maxWidth: INDEX_DATE_MAX_WIDTH,
+        lineGap: 2,
       });
     }
 
     page.drawText(entry.page !== null ? String(entry.page) : "—", {
-      x: PAGE_WIDTH - MARGIN - 30,
+      x: INDEX_PAGE_NUMBER_X,
       y: rowY,
       size: 9,
       font: regular,

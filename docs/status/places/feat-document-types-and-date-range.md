@@ -38,11 +38,17 @@ Now: one owner, `documentDateWords` (src/lib/case-workspace/documentDate.ts); th
 Shown / edited:
 - app/cases/_components/CaseWorkspace.tsx:476 (list row), :823 (detail), :863 (edit form: now a "to" day), :936
   (Confirm: now sends the end day). (4)
-- Exhibit book PDF index (exhibitBook.ts:400). (1)
+- Exhibit book PDF index (exhibitBook.ts:413): the date now wraps within its column (INDEX_DATE_MAX_WIDTH) so a range
+  no longer runs into the page number (review of 13 Dec 2026). (1)
+- app/cases/[id]/drafts/page.tsx:128, the Drafts page chronology and affidavit: it read the organisation route's day and
+  worded it itself, so a range showed only its first day (found by the review of 13 Dec 2026). It now passes the
+  route's `displayDate` as `shown`, and src/lib/case-system/drafts/caseDrafts.ts:184 `formatEntryDate` says it as given. (2)
 
 Ordering (unchanged, by the start day): exhibitNumbering.ts:110, :221, :234. (3)
 
-Total: 26 places; one owner of the words (`documentDateWords`), one of the types (`DOCUMENT_TYPES`).
+Not a document's date (same field name): src/lib/case-workspace/communicationLog.ts:113, a communication's own day. (1)
+
+Total: 29 places; one owner of the words (`documentDateWords`), one of the types (`DOCUMENT_TYPES`).
 
 ## Owner
 
@@ -53,4 +59,6 @@ Types: documentTypes.ts. A document's date in words: documentDate.ts `documentDa
 - `grep -rn "user_date\b\|user_date_precision\|userDate\b\|userDatePrecision"` over app and src.
 - `grep -rn "formatForCourt("` in the document routes and case-workspace files.
 - `grep -rln "DOCUMENT_TYPES\|type_in_catalogue"` over src, app, scripts.
+- verifyWorkspaceDates section 10 now finds every app/src file that reads a document's date (user_date, userDate,
+  dateConfirmedByUser, displayDate) instead of listing three; that search found the Drafts page and communicationLog.ts.
 - The words a person sees: "Not set yet", "Date", the type labels.
