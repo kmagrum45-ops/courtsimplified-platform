@@ -654,14 +654,21 @@ export function mightNameMonthWithoutYear(text: string, month: number): boolean 
 /**
  * The first month of a range of months in one year ("July–September 2026", "July to September 2026" -> "July 2026"), or
  * null when the text is not such a range. When it happened is when the events began (T2's reading gave "July–September
- * 2026" in full run 48974019370; readingStated.ts checkedStated).
+ * 2026" in full run 48974019370; readingStated.ts checkedStated). A year after the first month is read too ("July 2026 to
+ * September 2026" -> "July 2026", T2 in full runs 49050884339 and 49050913710; "November 2026 to February 2027" ->
+ * "November 2026"): the first month keeps its own year. With no year after the first month, a range across a year ("November
+ * to February 2027") is still never read: its first month's year is not written.
  */
 export function startOfMonthRange(text: string): string | null {
-  const range = new RegExp(String.raw`^\s*(${MONTH_NAMES_PATTERN})\.?\s*(?:–|—|-|to|through|until|à)\s*(${MONTH_NAMES_PATTERN})\.?,?\s+(\d{4})\s*$`, "i").exec(text);
+  const range = new RegExp(String.raw`^\s*(${MONTH_NAMES_PATTERN})\.?,?(?:\s+(\d{4}))?\s*(?:–|—|-|to|through|until|à)\s*(${MONTH_NAMES_PATTERN})\.?,?\s+(\d{4})\s*$`, "i").exec(text);
   if (!range) return null;
   const from = monthFromName(range[1]);
-  const to = monthFromName(range[2]);
-  return from && to && from < to ? `${range[1]} ${range[3]}` : null;
+  const to = monthFromName(range[3]);
+  if (!from || !to) return null;
+  const startYear = range[2] ? Number(range[2]) : Number(range[4]);
+  const endYear = Number(range[4]);
+  const inOrder = startYear < endYear || (startYear === endYear && from < to);
+  return inOrder ? `${range[1]} ${startYear}` : null;
 }
 
 /**

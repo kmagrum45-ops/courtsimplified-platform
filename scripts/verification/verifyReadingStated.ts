@@ -40,6 +40,7 @@
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { servedDateAt } from "../../src/lib/case-system/servedWords";
+import { startOfMonthRange } from "../../src/lib/case-system/dates";
 import { checkedStated, HELD_SENTENCE_WORDS, heldValueOf, kindShownBy, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue } from "../../src/lib/case-system/caseFile/readingStated";
 import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
@@ -148,7 +149,10 @@ check("1.5 the year is left open by \"That May\", a season, Christmas, New Year,
 // (48974019370). Each holds July 2026.
 const T2_FULL = "I run a small landscaping business, Ruiz Landscaping, it's just me. I was handed a plaintiff's claim in person on November 13 2026. Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September. I told her in writing not to skip the second gravel layer and she emailed me to confirm to skip it anyway. The gravel base and the concrete were done by my subcontractor Stoneline Concrete Ltd., who gave a two year warranty on their work. I filed my defence on December 2. Now I got a notice of settlement conference for February 9 2027 at 1:30. I think if anyone owes her it's Stoneline, not me. What do I do now?";
 const T2_QUOTE = "Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September.";
-check("1.5 the live T2 story holds July 2026 from each wording the reading has given (a month, a first clause, a range)", ["July 2026", "July 2026; alleged cracking by September 2026", "July–September 2026", "July to September 2026"].every((value) => keptValue(T2_FULL, { fact: "whenHappened", value, quote: T2_QUOTE }) === "July 2026"));
+check("1.5 the live T2 story holds July 2026 from each wording the reading has given (a month, a first clause, a range)", ["July 2026", "July 2026; alleged cracking by September 2026", "July–September 2026", "July to September 2026", "July 2026 to September 2026", "July 2026 – September 2026"].every((value) => keptValue(T2_FULL, { fact: "whenHappened", value, quote: T2_QUOTE }) === "July 2026"));
+// "July 2026 to September 2026" (full runs 49050884339, 49050913710: page 1 asked T2's date): a year after each month. The
+// first month keeps its own year; years out of order, or a range across a year with no first year, are never read.
+check("1.5 a range with a year after each month starts at its first month and year", startOfMonthRange("July 2026 to September 2026") === "July 2026" && startOfMonthRange("November 2026 to February 2027") === "November 2026" && startOfMonthRange("September 2026 to July 2026") === null && startOfMonthRange("February 2027 to November 2026") === null && startOfMonthRange("November to February 2027") === null);
 check("1.5 a range that crosses a year is never read as its first month (\"November–February 2027\")", !["November 2026", "November 2027"].includes(String(keptValue(T2_FULL, { fact: "whenHappened", value: "November–February 2027", quote: T2_QUOTE }))));
 check("1.5 T2 with \"it may have cracked\" still keeps July 2026 (\"may\" the verb is no earlier month)", why(T2_STORY.replace("cracked by the end of September", "may have cracked by the end of September"), { fact: "whenHappened", value: "July 2026", quote: PATIO.replace("cracked by the end of September", "may have cracked by the end of September") }) === "kept");
 check("1.5 a bare month is never after today (the deck in February, a trial set in 2099)", why("The deck at 4 Test Lane was built in February and it rotted. The trial is set for March 3, 2099.", { fact: "whenHappened", value: "February 2099", quote: "The deck at 4 Test Lane was built in February and it rotted." }) !== "kept");
