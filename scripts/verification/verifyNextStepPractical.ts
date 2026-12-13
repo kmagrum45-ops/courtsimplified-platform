@@ -280,7 +280,7 @@ for (const court of COURTS) {
   const forms = readFileSync(path.join(ROOT, "app", "cases", "[id]", "forms", "page.tsx"), "utf8");
   check(
     "the Forms tab passes the court office to the card and to its forms list",
-    /const courtCity = courtCityOf\(caseFile\);/.test(forms) && /\{ sideKnown, timeRanOut, courtCity \}/.test(forms) && /courtCity=\{courtCity\}/.test(forms),
+    /stepOfficeOf\(caseFile, stepId\)/.test(forms) && /const courtCity = office\.city;/.test(forms) && /\{ sideKnown, timeRanOut, courtCity \}/.test(forms) && /courtCity=\{courtCity\}/.test(forms),
   );
   const drawers = ["app/builder/_components/StageAnswerPanel.tsx", "app/builder/_flow/ResultsBlocks.tsx", "app/cases/[id]/forms/page.tsx"].filter((file) => /<NextStepPractical\b/.test(readFileSync(path.join(ROOT, file), "utf8")));
   const without = drawers.filter((file) => [...readFileSync(path.join(ROOT, file), "utf8").matchAll(/<NextStepPractical\b[\s\S]*?\/>/g)].some((match) => !/courtCity=/.test(match[0])));
@@ -443,7 +443,10 @@ console.log("\n8. Walkthrough fixes, 2026-10-13 (each a property, not today's li
       "the Forms tab's practicalFor gets the person's words and the notice step",
       /practicalFor\(stepId, courtPath as PracticalCourt, city, responding, userWords, noticeStepId(?:, \{[^}]*\})?\)/.test(formsPage) && /noticeStepForCase\(caseRecord\.master_result/.test(formsPage),
     );
-    check("the Forms tab's card gets them too", /<NextStepPractical[\s\S]{0,200}story=\{userWords\}[\s\S]{0,80}noticeStepId=\{noticeStepId\}/.test(formsPage));
+    // Both props on the card itself, in any order and with any others beside them (a fixed distance failed when the court
+    // office was passed too: Part 3.4).
+    const formsCard = /<NextStepPractical\b[\s\S]*?\/>/.exec(formsPage)?.[0] ?? "";
+    check("the Forms tab's card gets them too", /\bstory=\{userWords\}/.test(formsCard) && /\bnoticeStepId=\{noticeStepId\}/.test(formsCard));
     const persona = PERSONAS.find((candidate) => candidate.id === "family-respondent-parenting")!;
     const intake = { facts: persona.story, extra: { issues: persona.issues, yourCity: persona.city } };
     const words = userWordsOf(intake);

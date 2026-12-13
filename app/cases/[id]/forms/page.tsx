@@ -14,7 +14,7 @@ import { todayInOntario } from "@/src/lib/case-system/dates";
 import { noticeStepForCase } from "@/src/lib/case-system/caseStep";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 import { hidesMarriedOnly } from "@/src/lib/case-system/family/marriedOnly";
-import { courtCityOf } from "@/src/lib/case-system/caseFile/courtCity";
+import { stepOfficeOf } from "@/src/lib/case-system/caseFile/courtCity";
 
 /**
  * Forms: first the forms the user's own next step names (so the Defence a
@@ -48,9 +48,10 @@ export default function CaseFormsSection() {
   const timeRanOut = Boolean(
     stepId && stageAfterTimeRanOut(stepId, caseDeadlines(caseRecord.master_result, courtPath, stepId).map((entry) => ({ id: entry.id, date: entry.date, statement: entry.what, statutory: entry.statutory })), today),
   );
-  // Small Claims: the court office the claim is filed at picks the filing portal and the offices listed, as on the Overview's
+  // Small Claims: the step's court office (caseFile/courtCity.ts stepOfficeOf, the owner the case page's card uses too) picks the filing portal and the offices listed, as on the Overview's
   // card (round of 10 Dec 2026, Part 3.4: this tab passed none, so Hamilton was shown the Toronto region's line).
-  const courtCity = courtCityOf(caseFile);
+  const office = stepId ? stepOfficeOf(caseFile, stepId) : { city: "", belongs: false };
+  const courtCity = office.city;
   const practical =
     withoutDivorceApplication(courtPath && stepId ? practicalFor(stepId, courtPath as PracticalCourt, city, responding, userWords, noticeStepId, { sideKnown, timeRanOut, courtCity }) : null, notMarried);
 
@@ -75,6 +76,7 @@ export default function CaseFormsSection() {
             court={courtPath}
             city={city}
             courtCity={courtCity}
+            courtCityBelongs={office.belongs}
             responding={responding}
             story={userWords}
             noticeStepId={noticeStepId}

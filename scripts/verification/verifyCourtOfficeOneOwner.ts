@@ -154,7 +154,6 @@ const OWNER = "src/lib/case-system/caseFile/courtCity.ts";
 const DECLARED: Record<string, { count: number; why: string }> = {
   "src/lib/case-system/caseFile/readingStated.ts": { count: 4, why: "the AI reading's fact list asks for the stated office (courtLocation, rightCourtLocation) and keeps it only as a saved city in its quote: the owner's input, not a reading of it" },
   "app/builder/_components/StageAnswerPanel.tsx": { count: 3, why: "STILL OWN-WAY (places row 13): picks rightCourtCityOf on WRONG_PLACE_STEP itself; moves to stepOfficeOf once PRs #682 and #683 (both edit this file) merge" },
-  "app/cases/[id]/forms/page.tsx": { count: 1, why: "STILL OWN-WAY (places row 19): the Forms tab's card is given no court office; moves to stepOfficeOf once PR #682 (edits this file) merges" },
 };
 const found = new Map<string, string[]>();
 for (const file of ["app", "src"].flatMap(walk)) {

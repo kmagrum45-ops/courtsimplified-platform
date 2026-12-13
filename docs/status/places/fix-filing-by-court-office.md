@@ -14,7 +14,7 @@ Worked out (before: 2 places, both from the person's city; after: 1 owner):
 Shown (3 places draw the practical lines):
 - app/builder/_components/StageAnswerPanel.tsx:614, :879 (the step card on page 2 and the case Overview): passes `courtCity` (:2025 `courtCityOf(file)`, or the right court's city on the wrong-place step).
 - app/builder/_flow/ResultsBlocks.tsx:101 (the own claim's card): passes `courtCityOf(record)`.
-- app/cases/[id]/forms/page.tsx:51, :69 (the Forms tab's "Forms for your next step"): passed NO court city. After: `courtCityOf(caseFile)` to both `practicalFor` and `NextStepPractical`.
+- app/cases/[id]/forms/page.tsx:51, :69 (the Forms tab's "Forms for your next step"): passed NO court city. After: `stepOfficeOf(caseFile, stepId)` (caseFile/courtCity.ts, the owner the case page's card is meant to use; places row 19 of fix-court-office-one-owner.md) to both `practicalFor` and `NextStepPractical`, with `courtCityBelongs` on the wrong-place step. Its entry leaves test:court-office-one-owner's shrink-only list.
 - app/_components/NextStepPractical.tsx:93: draws what `practicalFor` gives; unchanged.
 
 Not shown to a person: src/lib/case-system/caseFile/stepPractical.ts:15, results/lawAdvice.ts:78, results/ownClaimStep.ts:73-96, results/scResults.ts:198 and content-library/nextStepCardInventory.ts:241 call `practicalFor` with no city for its forms only. Given to the AI: none (no prompt reads the filing lines).
