@@ -25,6 +25,12 @@
  *   4. A sentence about a missing document that grades the case. CLAUDE.md §3 allows
  *      "no document recorded for this" and forbids anything about weakness.
  *
+ *   5. A log entry that cannot be added, or is added without the one check (round of
+ *      10 Dec 2026, Part 2.5): parseNewCommunication refuses an unreal or future date, a
+ *      malformed time, a direction or method outside the lists and an empty summary; the
+ *      save route uses it and writes only the signed-in owner's case; the screen has an
+ *      Add control and keeps no copy of the form's words.
+ *
  * COSTS NOTHING in money. Builds and re-reads a few small PDFs, so it takes a couple
  * of seconds.
  *
@@ -40,10 +46,14 @@ import {
 } from "../../src/lib/case-workspace/exhibitNumbering";
 import { buildTimeline } from "../../src/lib/case-workspace/timeline";
 import {
+  COMMUNICATION_ADD_WORDS,
   NO_DOCUMENT_NOTE,
   buildCommunicationLog,
+  parseNewCommunication,
   type CommunicationRow,
 } from "../../src/lib/case-workspace/communicationLog";
+import { readFileSync as readSource } from "node:fs";
+import path from "node:path";
 import { buildExhibitBook } from "../../src/lib/case-workspace/exhibitBook";
 import type { ComputedDeadline } from "../../src/lib/content-library/computedDeadline";
 
@@ -460,6 +470,61 @@ async function main() {
     } else {
       fail("the communication log says too much", problems.join("\n"));
     }
+  }
+
+  // -------------------------------------------------------------------------
+  // 5b. AN ENTRY CAN BE ADDED (round of 10 Dec 2026, Part 2.5: the log had no "Add")
+  // -------------------------------------------------------------------------
+
+  {
+    const problems: string[] = [];
+    const today = "2026-12-12";
+    const good = { occurredOn: "2026-08-10", occurredAtTime: "14:30", direction: "received", otherParty: " Ms Tremblay ", method: "text-message", summary: " They said they would pay Friday ", documentId: "" };
+    const ok = parseNewCommunication(good, today);
+    if (!ok.ok) problems.push(`a good entry was refused: ${ok.error}`);
+    else {
+      if (ok.entry.otherParty !== "Ms Tremblay" || ok.entry.summary !== "They said they would pay Friday") problems.push("the words were not trimmed");
+      if (ok.entry.documentId !== null) problems.push("no document should be stored as null");
+      const shown = buildCommunicationLog([{ id: "n1", ...ok.entry }]).entries[0];
+      if (shown.headline !== "Received from Ms Tremblay by text message") problems.push(`the new entry reads "${shown.headline}"`);
+    }
+    const refused: [string, Record<string, unknown>][] = [
+      ["a date that does not exist", { ...good, occurredOn: "2026-02-30" }],
+      ["a date after today", { ...good, occurredOn: "2026-12-13" }],
+      ["a year the database refuses", { ...good, occurredOn: "0000-01-01" }],
+      ["a time that is not HH:MM", { ...good, occurredAtTime: "2pm" }],
+      ["a direction not in the list", { ...good, direction: "forwarded" }],
+      ["a method not in the list", { ...good, method: "fax" }],
+      ["no summary", { ...good, summary: "   " }],
+      ["a summary over the limit", { ...good, summary: "x".repeat(2001) }],
+    ];
+    for (const [what, input] of refused) if (parseNewCommunication(input, today).ok) problems.push(`${what} was accepted`);
+    if (!parseNewCommunication({ ...good, occurredAtTime: "" }, today).ok) problems.push("an entry with no time was refused");
+    if (!parseNewCommunication({ ...good, occurredOn: today }, today).ok) problems.push("today's date was refused");
+
+    // The route and the screen go through the one owner: the route checks with parseNewCommunication and writes
+    // the authenticated user's id; the screen has an Add control and shows the owner's words, not its own copy.
+    const root = path.resolve(__dirname, "../..");
+    const route = readSource(path.join(root, "app/api/workspace/communications/route.ts"), "utf8");
+    if (!route.includes("parseNewCommunication(body)")) problems.push("the save route does not check the entry with parseNewCommunication");
+    if (!route.includes("user_id: user.id")) problems.push("the save route does not write the signed-in user's id");
+    // The ownership check must be the call itself, and its refusal must come before the service-role client is made
+    // and before the insert; the import line alone also names getAuthenticatedOwnedCase (review of 13 Dec 2026).
+    const ownedCall = route.indexOf("await getAuthenticatedOwnedCase(req, user, caseId)");
+    const ownedRefusal = route.indexOf('if (!ownedCase) return refuse(404');
+    const adminMade = route.indexOf("const supabase = getSupabaseAdmin()");
+    const insert = route.indexOf(".insert(");
+    if (ownedCall < 0 || ownedRefusal < ownedCall) problems.push("the save route does not check that the case is the signed-in user's and refuse otherwise");
+    else if (adminMade < ownedRefusal || insert < ownedRefusal) problems.push("the save route reaches the service-role client or the insert before refusing a case that is not the user's");
+    // An uploaded court decision is never a log entry's backing document (CLAUDE.md, CanLII terms): the server refuses it.
+    if (!/user_type\s*===\s*COURT_DECISION_TYPE/.test(route)) problems.push("the save route accepts an uploaded court decision as the backing document");
+    const screen = readSource(path.join(root, "app/cases/_components/CaseWorkspace.tsx"), "utf8");
+    if (!screen.includes('data-testid="communication-add"')) problems.push("the log has no Add control");
+    if (!screen.includes("/api/workspace/communications")) problems.push("the Add form does not save through the route");
+    for (const word of [COMMUNICATION_ADD_WORDS.heading, COMMUNICATION_ADD_WORDS.summary]) if (screen.includes(word)) problems.push(`the screen keeps its own copy of "${word}"`);
+
+    if (problems.length === 0) pass("an entry can be added to the communication log, checked once by the log's owner");
+    else fail("adding to the communication log", problems.join("\n"));
   }
 
   // -------------------------------------------------------------------------

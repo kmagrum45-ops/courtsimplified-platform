@@ -70,6 +70,7 @@ export const TABLES: Record<string, StoryDataEntry> = {
   case_chat_messages: { storyData: "not-story", note: "The person's follow-up chat transcript; nothing reads it into answers, dates or forms (audit item 8, display only)." },
   workspace_documents: { storyData: "not-story", note: "Documents the person uploaded." },
   workspace_document_text: { storyData: "not-story", note: "Text read from uploaded documents." },
+  workspace_communications: { storyData: "not-story", note: "Communication log entries the person adds (Part 2.5); nothing reads them into answers, dates or forms." },
   ai_call_log: { storyData: "not-story", note: "Call metadata only, no story text." },
   server_errors: { storyData: "not-story", note: "Server error records: route, kind and a scrubbed message, no request body, story or names. An AI call log write that fails is recorded here (aiCallLog.ts reportWriteFailure)." },
   canlii_cache: { storyData: "not-story", note: "CanLII API metadata cache." },
