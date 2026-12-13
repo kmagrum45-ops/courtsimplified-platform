@@ -45,7 +45,7 @@ export function researchCaseContext(file: CaseFile): ResearchCaseContext {
   const held = claimKindOf(file, inWords);
   const context = kindOfClaimForAi(file);
   // A list answer (civil, Family issues) in its labels; a one-line answer given in the review as a code too.
-  const words = held.state === "answered" && held.source && held.words?.trim() ? inWords(held.words.trim().split(/,\s*/)).slice(0, MAX_CONTEXT_WORDS) : "";
+  const words = held.state === "answered" && held.source && held.aiWords?.trim() ? inWords(held.aiWords.trim().split(/,\s*/)).slice(0, MAX_CONTEXT_WORDS) : "";
   if (words && held.source && !(held.claimTypeId && context.removed.includes(held.claimTypeId))) return context.fromStory ? { storyKind: { words } } : { kind: { words, source: held.source } };
   if (context.openSuggestion && !context.removed.includes(context.openSuggestion.claimTypeId)) return { suggestedKind: { words: context.openSuggestion.words.slice(0, MAX_CONTEXT_WORDS) } };
   return {};

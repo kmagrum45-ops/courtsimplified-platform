@@ -172,6 +172,40 @@ check(reviewWords === "Damage by a ball or sports equipment", `the review page's
 check(caseFileKindWords(ball) === "Damage by a ball or sports equipment", `the Case file's confirmed kind shows the part ("${caseFileKindWords(ball)}")`);
 check(claimKindOf(ball).words === "Damage by a ball or sports equipment", `claimKindOf's words show the part ("${claimKindOf(ball).words}")`);
 
+// 5b. Display only (site owner, 12 Dec 2026; separate review of #771, 13 Dec 2026): the AI is never sent a neutral name.
+// claimKindOf's aiWords are what the AI paths read (aiCaseContext.ts, aiContext/kindOfClaim.ts, caseRecord.ts
+// caseFactsText): for every kind a case can hold with no part read, the library name, while the screens show the
+// neutral name. The part the story names still goes to the AI, as it did before (#750).
+const neutralNames = new Set(Object.values(KIND_NEUTRAL_NAMES));
+const holdable = Object.keys(KIND_NEUTRAL_NAMES).filter((id) => library.has(id) && !KIND_PARTS[id]?.bySide);
+const sentNeutral = holdable.filter((id) => neutralNames.has(claimKindOf(fileOf(id)).aiWords ?? ""));
+const shownNeutral = holdable.filter((id) => neutralNames.has(claimKindOf(fileOf(id)).words ?? ""));
+check(sentNeutral.length === 0, `no neutral name is sent to the AI (${sentNeutral.join(", ") || "none sent"})`);
+check(shownNeutral.length >= holdable.length / 2 && shownNeutral.every((id) => claimKindOf(fileOf(id)).aiWords === library.get(id)), `where a neutral name is shown (${shownNeutral.length} of ${holdable.length} kinds, side not known), the AI is sent the library name`);
+check(claimKindOf(ball).aiWords === "Damage by a ball or sports equipment", "the part the story names is still what the AI is sent");
+const proposedFile = { ...emptyCaseFile(), area: "small-claims", storyText: STORY, claimKindProposal: { claimTypeId: DRONE, quote: QUOTE } } as unknown as CaseFile;
+const proposal = claimKindOf(proposedFile).proposal;
+check(!proposal || (proposal.aiWords === library.get(DRONE) && proposal.words !== proposal.aiWords), `a suggested kind is sent to the AI by its library name too (${JSON.stringify(proposal)})`);
+// The AI paths read aiWords, never the shown words (a source read: each file names aiWords where it reads the kind).
+const AI_PATHS: [string, RegExp, RegExp][] = [
+  ["src/lib/case-system/caseFile/aiCaseContext.ts", /held\.aiWords\?\.trim\(\)/, /held\.words\?\.trim\(\)/],
+  ["src/lib/case-system/caseFile/aiContext/kindOfClaim.ts", /words: held\.proposal\.aiWords/, /words: held\.(?:proposal\.)?words\b/],
+  ["src/lib/case-system/caseRecord.ts", /record\.claimKind\.aiWords/, /const kind = record\.claimKind\?\.state === "answered" \? record\.claimKind\.words/],
+];
+for (const [file, reads, notReads] of AI_PATHS) {
+  const source = fs.readFileSync(path.join(ROOT, file), "utf8");
+  check(reads.test(source) && !notReads.test(source), `${file} sends the kind's aiWords, never its shown words`);
+}
+// Every combined kind a case can hold has a neutral name, or is declared here with why it keeps its library name; a
+// declared kind that has gained a name is caught too, so the list is kept true.
+const KEEPS_LIBRARY_NAME: Record<string, string> = {
+  "sc-claim-hit-and-run-or-uninsured-driver": "the site owner kept its library name (12 Dec 2026)",
+};
+const noNeutral = Object.keys(KIND_PARTS).filter((id) => library.has(id) && !KIND_PARTS[id].bySide && !(id in KIND_NEUTRAL_NAMES) && !KEEPS_LIBRARY_NAME[id]);
+check(noNeutral.length === 0, `every combined kind a case can hold has a neutral name or is declared to keep its library name (${noNeutral.join(", ") || "all"})`);
+const staleKeep = Object.keys(KEEPS_LIBRARY_NAME).filter((id) => id in KIND_NEUTRAL_NAMES || !(id in KIND_PARTS));
+check(staleKeep.length === 0, `a kind declared to keep its library name has no neutral name (${staleKeep.join(", ") || "all"})`);
+
 // 6. The guard against a new copy of the name is test:kind-of-claim-one-owner (kindShown.ts is its name owner).
 
 // 7. Both reading prompts carry the combined kinds.

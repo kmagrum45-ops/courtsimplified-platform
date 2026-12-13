@@ -9,7 +9,9 @@
  * side-chosen kind by the person's side (the construction lien and relocation kinds: Civil and Family library kinds no case can
  * hold yet, so not covered yet on any screen; site owner's answer 3, 11 Dec 2026: their own later PR), and before the side is
  * known its approved neutral name; else the approved neutral name (copy/kindNames.ts KIND_NEUTRAL_NAMES, approved 12 Dec 2026);
- * else the library name, unchanged. Display only:
+ * else the library name, unchanged. Display only: `neutral` false leaves the neutral name out, for the words sent to the
+ * AI (caseFile.ts ClaimKindHeld.aiWords; separate review of #771, 13 Dec 2026: the AI had been sent "A card refused" for
+ * the gift-card kind and lost the detail it searches the law with);
  * the kind id and the library entry are never changed.
  */
 import { CLAIM_TYPES } from "../intake/claimTypes";
@@ -41,7 +43,7 @@ function partsLine(names: string[], library: string): string {
  * The name shown for a kind this case holds or is offered. `asSide` false keeps the kind the person picked (a confirmed
  * kind is shown by its own name, never the other side's view: storyLines.ts caseFileKindWords). Null for an unknown id.
  */
-export function kindShownName(file: CaseFile | null | undefined, kindId: string, asSide = true): string | null {
+export function kindShownName(file: CaseFile | null | undefined, kindId: string, asSide = true, neutral = true): string | null {
   const responding = file ? respondsToTheCase(file) : false;
   const sideId = asSide ? kindForSide(kindId, responding).kindId ?? kindId : kindId;
   const shownId = libraryName(sideId) ? sideId : kindId;
@@ -50,8 +52,8 @@ export function kindShownName(file: CaseFile | null | undefined, kindId: string,
   const entry = KIND_PARTS[shownId];
   if (!entry) return library;
   // A side-chosen kind: the part for the side; before the side is known, the approved neutral name (owner, 12 Dec 2026).
-  if (entry.bySide) return partForSide(entry, file) ?? KIND_NEUTRAL_NAMES[shownId] ?? library;
+  if (entry.bySide) return partForSide(entry, file) ?? (neutral ? KIND_NEUTRAL_NAMES[shownId] : undefined) ?? library;
   const read = kindPartOf(storyReadOf(file ?? null).kindPart?.value);
   if (read && read.kind === shownId) return partsLine(read.parts.map((part) => entry.parts[part - 1]), library);
-  return KIND_NEUTRAL_NAMES[shownId] ?? library;
+  return (neutral ? KIND_NEUTRAL_NAMES[shownId] : undefined) ?? library;
 }

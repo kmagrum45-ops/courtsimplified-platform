@@ -282,7 +282,7 @@ export function caseFactsText(record: CaseRecord, describe: { stepTitle?: (stepI
   // The kind of claim the case file holds, in the words every screen shows (it was never sent: the
   // law lookup guessed one). Only the person's own: a kind the site proposed and they have not
   // ticked is not a fact of their case (site owner, 29 Oct).
-  const kind = record.claimKind?.state === "answered" ? record.claimKind.words : null;
+  const kind = record.claimKind?.state === "answered" ? record.claimKind.aiWords ?? record.claimKind.words : null;
   if (kind) lines.push(`Kind of claim: ${kind} (${record.claimKindFromStory ? FROM_STORY_NOT_CONFIRMED : record.claimKind.source === "confirmed" ? "suggested from their story and confirmed by the person" : "the person's own answer"})`);
   // Names never go to the model (privacy/modelPayloadNames.ts): only that one is recorded. This
   // text is sent to the checked answer by /api/assistant/law; it carried the other party's name
