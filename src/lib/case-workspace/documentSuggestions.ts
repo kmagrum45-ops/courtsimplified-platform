@@ -80,7 +80,9 @@ const SELF_NAMES: readonly { id: DocumentTypeId; pattern: RegExp }[] = [
   { id: "court-notice", pattern: /\bnotice of (?:settlement conference|trial|hearing|motion|examination|garnishment hearing|default hearing)\b/i },
   { id: "proof-of-service", pattern: /\b(?:affidavit|certificate) of service\b/i },
   // "Defence" only as a title on its own line (Form 9A's heading); in a sentence it is a word, not the document's name.
-  { id: "court-form", pattern: /\b(?:plaintiff's claim|defendant's claim|statement of claim|statement of defence|form \d{1,2}[a-z](?:\.\d)?)\b|^[ \t]*defence[ \t]*$/im },
+  // A claim is known by its form number (every Small Claims form prints "Form 7A", "Form 10A"), never by role words: a
+  // pattern over "plaintiff" or "defendant" is a side reading test:side-one-owner forbids (CI on #780, 13 Dec 2026).
+  { id: "court-form", pattern: /\b(?:statement of claim|statement of defence|form \d{1,2}[a-z](?:\.\d)?)\b|^[ \t]*defence[ \t]*$/im },
   { id: "bill-of-sale", pattern: /\bbill of sale\b/i },
   { id: "invoice-receipt", pattern: /\b(?:invoice|receipt)\b/i },
   { id: "estimate-quote", pattern: /\b(?:estimate|quotation)\b/i },
