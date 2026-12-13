@@ -67,7 +67,7 @@ export const extraAnswerOf = (record: Pick<CaseFile, "answers">, fact: (typeof S
  * The defence's day and the conference's day (round of 10 Dec 2026, Part 2.1) are the reading's only too: the site owner's
  * design for Part 2 is the reading checked by code, never a new story pattern.
  */
-export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "paymentHistory", "settlementEfforts", "responseFacts", "contractPrice", "amountPaid", "otherPartyDescribed", "otherPartyStreet", "otherPartyCity", "defenceFiledDate", "conferenceDate"]);
+export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "paymentHistory", "settlementEfforts", "responseFacts", "contractPrice", "amountPaid", "otherPartyDescribed", "otherPartyStreet", "otherPartyCity", "defenceFiledDate", "conferenceDate", "ownClaimParty"]);
 
 /**
  * WHAT THE STORY STATES, THE ONE READING FOR EVERY PAGE (3 Dec 2026), read from the case record: the checked AI reading's

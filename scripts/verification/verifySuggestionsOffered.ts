@@ -187,6 +187,7 @@ const NO_FACT: Record<string, string> = {
   "tidy-wording-use": "a wording fix is no case-file fact",
   "forms-suggested-save": "the forms page's applicability answer is its own record",
   "case-understanding-continue-suggested": "the person still chooses a court to go on, so Not sure settles no fact",
+  "own-claim-party-from-story": "the someone else an own claim is against (Part 3.7) is page 1's answers under form10A.ts OWN_CLAIM_PARTY_ID, not a case-file slot; the key keeps the No and Not sure",
 };
 const offers = screens.filter((file) => file.endsWith(".tsx")).flatMap((file) => [...code(read(file)).matchAll(/<UseSuggestion\b([\s\S]*?)\/>/g)].map((match) => ({ file, props: match[1], id: /testId=\{?[`"]([^`"$]+)/.exec(match[1])?.[1] ?? path.basename(file) })));
 const declaredFor = (list: Record<string, string>, offer: { file: string; id: string }) => Object.keys(list).some((declared) => offer.id.startsWith(declared) || path.basename(offer.file) === declared);

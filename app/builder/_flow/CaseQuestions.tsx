@@ -23,6 +23,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFlowRecord } from "./useFlowRecord";
 import PartiesStep from "../../_components/PartiesStep";
 import { OwnClaimPartyBoxes } from "./OwnClaimPartyBoxes";
+import { ownClaimPartyFromStory } from "../../../src/lib/case-system/parties/ownClaimParty";
 import { OWN_CLAIM_AGAINST_OTHER } from "../../../src/lib/case-system/caseFile/factRegistry";
 import { confirmedNow, failureWords, useIntakeReviewView } from "../../_components/IntakeRecovery";
 import { writeAnswer } from "../../_components/caseWrite";
@@ -117,6 +118,9 @@ export function CaseQuestions() {
   // Every question still missing, and every question shown on this visit (it stays, with its answer, once answered).
   const missing = missingFacts(record, "questions");
   const ownClaim = ownClaimOf(record);
+  // The someone else the story names, for the own claim's boxes (Part 3.7): the checked reading, signed in only, as the
+  // Parties step reads the other side's address (PartiesStep.tsx readOtherPartyAddress).
+  const ownClaimFromStory = ownClaimPartyFromStory(record, view?.checkpoint.sections as Record<string, unknown> | undefined, Boolean(recovery?.ownerId));
   const missingIds = [...new Set([...missing.map((item) => item.field), ...(ownClaim === "ask" ? [OWN_CLAIM_ANSWER] : []), ...essentials.map((item) => item.id).filter((id) => QUESTION_BANK.some((question) => question.id === id))])];
   // A question keeps the words it was first shown with: once answered it leaves the missing list, and its bank wording (with
   // parts the page had left out) must not appear in its place (story 11 on the preview, 1 Dec 2026).
@@ -290,7 +294,7 @@ export function CaseQuestions() {
               ) : null}
               {unsureButton} {status}
               {/* The someone else the own claim is against (Part 3.7): its name and address fill Form 10A. */}
-              {field === OWN_CLAIM_AGAINST_QUESTION && OWN_CLAIM_AGAINST_OTHER.test(value) ? <OwnClaimPartyBoxes valueOf={(id) => drafts[id] ?? answers[id] ?? ""} type={type} box={box} /> : null}
+              {field === OWN_CLAIM_AGAINST_QUESTION && OWN_CLAIM_AGAINST_OTHER.test(value) ? <OwnClaimPartyBoxes valueOf={(id) => drafts[id] ?? answers[id] ?? ""} type={type} box={box} fromStory={ownClaimFromStory} /> : null}
             </li>
           );
         })}
