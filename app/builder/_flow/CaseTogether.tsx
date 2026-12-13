@@ -230,7 +230,7 @@ export function WhatWeHave() {
 export function TogetherForms({ shownStepId = null }: { shownStepId?: string | null }) {
   const { record, recovery } = useFlowRecord();
   const ctx = useMemo(() => (record ? formContextOfFile(record, askedQuestionsOf(recovery?.getReview().checkpoint)) : null), [record, recovery]);
-  const evidence = evidenceForRecord(record);
+  const evidence = evidenceForRecord(record, {}, shownStepId);
   const at = { caseId: recovery?.getCaseId() ?? null, flowId: recovery?.flowId ?? null };
   const addHref = (place: "parties" | "amount" | "story", fact: string) => pageOneHref(at, questionOfFormFact(place, fact));
   if (!ctx) return null;

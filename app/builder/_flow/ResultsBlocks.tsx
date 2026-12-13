@@ -32,7 +32,8 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
   city?: string;
 }) {
   const { record, recovery } = useFlowRecord();
-  const results = scResults(record);
+  // The step the card above shows: an item about a step already behind the person is not drawn (round of 10 Dec 2026, 3.2).
+  const results = scResults(record, undefined, undefined, shownStepId);
   // The law-list ids the reading picked, checked against the step the card above shows (site owner, 2 Dec 2026).
   const advice = checkedAdvice(record?.adviceIds ?? [], { stepId: shownStepId ?? "", responding: results.responding });
   // The person being sued's own claim, after their yes on the Forms step (site owner, 1 Dec 2026): its step, from the map.

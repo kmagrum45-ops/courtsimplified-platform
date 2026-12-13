@@ -217,15 +217,16 @@ export function ownClaimOf(record: CaseFile | null | undefined): "not-theirs" | 
 /**
  * The kind's evidence categories (the Forms step's general list), each once, from the elements whose catalogue condition
  * the record meets: the one condition the results step uses (story 7, a private text: the newspaper and broadcast
- * notice's evidence showed, 28 Nov 2026).
+ * notice's evidence showed, 28 Nov 2026). `stepId`, the step the card shows: an element whose step is past is left out
+ * (round of 10 Dec 2026, Part 3.2; applicability/stagePast.ts).
  */
-export function evidenceForRecord(record: CaseFile | null | undefined, answers: ApplicabilityAnswers = {}): EvidenceCategory[] {
+export function evidenceForRecord(record: CaseFile | null | undefined, answers: ApplicabilityAnswers = {}, stepId: string | null = null): EvidenceCategory[] {
   const id = confirmedKindOf(record);
   const held = id ? CLAIM_TYPES.find((each) => each.id === id) : null;
   if (!record || !held) return [];
   const { shown: type, against } = viewForSide(record, held);
   const seen = new Set<string>();
-  return type.plaintiffElements.filter((element) => itemApplies(against, type.id, "element", element.id, answers).shows).flatMap((element) => element.evidenceCategories ?? []).filter((category) => {
+  return type.plaintiffElements.filter((element) => itemApplies(against, type.id, "element", element.id, answers, stepId).shows).flatMap((element) => element.evidenceCategories ?? []).filter((category) => {
     const key = category.name.trim().toLowerCase();
     if (seen.has(key)) return false;
     seen.add(key);
@@ -233,13 +234,14 @@ export function evidenceForRecord(record: CaseFile | null | undefined, answers: 
   });
 }
 
-export function scResults(record: CaseFile | null | undefined, answers: ApplicabilityAnswers = readingAnswersOf(record) as ApplicabilityAnswers, claimTypeId: string | null = confirmedKindOf(record)): ScResults {
+export function scResults(record: CaseFile | null | undefined, answers: ApplicabilityAnswers = readingAnswersOf(record) as ApplicabilityAnswers, claimTypeId: string | null = confirmedKindOf(record), stepId: string | null = null): ScResults {
   const held = claimTypeId ? CLAIM_TYPES.find((each) => each.id === claimTypeId && each.courtArea === "small-claims") : null;
   if (!record || !held) return EMPTY;
   const { responding, shown: type, against } = viewForSide(record, held);
   const asks = new Set<ApplicabilityFact>();
   const shows = (list: "element" | "consideration" | "note", id: string | number) => {
-    const verdict = itemApplies(against, type.id, list, id, answers);
+    // The step the card shows: an item about a step already behind the person is hidden, asking nothing (Part 3.2).
+    const verdict = itemApplies(against, type.id, list, id, answers, stepId);
     if (!verdict.shows) verdict.ask.forEach((fact) => asks.add(fact));
     return verdict.shows;
   };
