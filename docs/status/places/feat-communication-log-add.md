@@ -14,10 +14,14 @@ Worked out:
 - app/api/workspace/communications/route.ts:41 (new): POST, signed in, owned case, `parseNewCommunication`, a backing document only if it belongs to the case; inserts one row.
 
 Shown:
-- app/cases/_components/CaseWorkspace.tsx:1083 `CommunicationsView`: gains the Add button and form; after a save the list is read again from the organisation route.
+- app/cases/_components/CaseWorkspace.tsx:1085 `CommunicationsView`: gains the Add button and form; after a save the list is read again from the organisation route.
 - app/api/workspace/organisation/route.ts:406: the log read (unchanged).
 - app/api/workspace/export/route.ts:59: the export lists the table (unchanged).
 - The exhibit book and timeline do not read the log today (grep below), so no change there.
+
+Checked:
+- scripts/verification/verifyIntakeGuidanceGate.ts:191: the new route listed with the independent routes (no guidance, no model), with an anonymous request refused.
+- scripts/verification/verifyWorkspaceOrganisation.ts section 5b: the entry check, the route and the Add control.
 
 ## Owner
 
@@ -28,4 +32,3 @@ Shown:
 - `grep -rn "workspace_communications"` over app/, src/ and supabase/migrations (3 places: the export list, the organisation read, the migration).
 - `grep -rln -i "communication log|communicationLog|communication-log"` over app/ and src/ (5 files: export, organisation, CaseWorkspace, communicationLog.ts, extractText.ts's comment).
 - `grep -rn "COMMUNICATION_METHODS|COMMUNICATION_DIRECTIONS"` for every list of the choices.
-- scripts/verification/verifyIntakeGuidanceGate.ts:191: the new route listed with the independent routes (no guidance, no model), with an anonymous request refused.
