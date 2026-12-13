@@ -495,7 +495,7 @@ export const plaintiffPostFilingDeadlinesFixture: Fixture = {
 
 // ---------------------------------------------------------------------------
 // 10. Internally inconsistent amounts -- built to test contradiction/
-// credibility detection (credibilityRiskEngine.ts, documentReadinessImpact)
+// detection (documentReadinessImpact; credibilityRiskEngine.ts was deleted 12 Dec 2026)
 // rather than claim-type matching. The story, the invoice, and the remedy
 // sought each name a different dollar figure on purpose.
 export const contradictionAmountsFixture: Fixture = {

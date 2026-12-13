@@ -256,7 +256,6 @@ export type CaseContradictionCategory =
   | "causation-conflict"
   | "evidence-conflict"
   | "claim-conflict"
-  | "credibility-conflict"
   | "procedural-conflict"
   | "authority-conflict"
   | "statement-conflict"

@@ -16,6 +16,9 @@ The owner's decision of 12 Dec 2026: delete credibilityRiskEngine.ts and anythin
 
 Kept on purpose: the journeyBattery fixture records (scripts/verification/fixtures is never deleted; they hold past runs' output) and caseReviewFixtures.ts's comment about the fixture built to test it.
 
+Left behind, removed after the separate review (13 Dec 2026): the "credibility-conflict" category, produced only by the
+deleted engine (src/lib/case-system/architecture/masterCaseSchema.ts:259, src/lib/case-system/contradictions/contradictionSchema.ts:38); the inventory verdict now DELETED (docs/status/engine-inventory.md:57, scripts/diagnosis/buildInventoryDoc.mjs:63) and the stale caller at :56; the fixture comment (scripts/verification/fixtures/caseReviews/caseReviewFixtures.ts:498; the fixture itself is kept). (6)
+
 ## Owner
 
 The saved case record built by masterCaseBridge.ts. Its readiness and workflow lists have no reader on any screen: the readers of `readiness.blockers` and `readiness.reasons` in app/ and src/ read the Civil engine's own master case (civilMasterCaseEngine.ts), not this one, and nothing reads `outstandingCount`.

@@ -35,7 +35,6 @@ export type ContradictionCategory =
   | "causation-conflict"
   | "evidence-conflict"
   | "claim-conflict"
-  | "credibility-conflict"
   | "procedural-conflict"
   | "authority-conflict"
   | "statement-conflict"
