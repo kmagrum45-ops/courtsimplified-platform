@@ -10,10 +10,14 @@
  *   4. story 7 (defamation by private text): the newspaper/broadcast items are not shown and their one fact is asked;
  *      answered "no" they stay hidden, "yes" they show; set-off and the over-$50,000 text never show for its $10,000;
  *   5. story 8 (a loan with a due date): the demand-loan item asks its fact, the kind's own items show by default;
- *   6. the over-$50,000 text shows only when the recorded amount is over $50,000.
+ *   6. the over-$50,000 text shows only when the recorded amount is over $50,000;
+ *   8. once a step is past, its help is hidden (round of 10 Dec 2026, Part 3.2; applicability/stagePast.ts): every
+ *      step-bound item hides at every step after the Defence, asking nothing; it shows as before at its own steps and
+ *      with no step; no other item is hidden by any step; T2's page 2 after her Defence shows no 20 days, r. 8.10 or
+ *      r. 9.03 (and does before it); both pages pass the step their card shows.
  * What failure it exists to catch: law that does not apply to the person's case on their screen (story 7 showed the
- * newspaper notice, s. 111 set-off and the Landlord and Tenant Board for a private text), or an item shown with no
- * condition at all.
+ * newspaper notice, s. 111 set-off and the Landlord and Tenant Board for a private text; T2, her Defence filed, was
+ * shown the 20 days to respond and how to propose instalments), or an item shown with no condition at all.
  *
  * Costs nothing. Run: npm run test:catalogue-conditions
  */
@@ -22,6 +26,12 @@ import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import type { CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { conditionFor, itemApplies } from "../../src/lib/case-system/applicability/itemApplies";
 import { DEADLINE_LINE_ITEMS, ELEMENT_FACTS, NEEDS_OWN_RULE } from "../../src/lib/case-system/applicability/catalogueConditions.generated";
+import { readFileSync } from "node:fs";
+import { ITEM_STEPS, stepIsPast } from "../../src/lib/case-system/applicability/stagePast";
+import { ALL_STAGES } from "../../src/lib/case-system/stage-map/stageMap";
+import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
+import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
+import { evidenceForRecord, scResults } from "../../src/lib/case-system/results/scResults";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -95,6 +105,35 @@ check("7b. set-off on a claim type not about money owed is hidden and asks once 
 const sublet = items.filter((item) => item.type === "sc-claim-subletter-not-paying" && /set-off|\bs\. ?111\b/i.test(item.text));
 check("7c. set-off on \"subletter not paying\" (money owed) shows with no question", sublet.length > 0 && sublet.every((item) => itemApplies(record(item.type, 1_000), item.type, item.list, item.key).shows));
 check("7d. no item is left needing its own rule", NEEDS_OWN_RULE.length === 0, NEEDS_OWN_RULE.map((n) => n.key).join(", "));
+
+// 8. Once a step is past, its help is hidden (round of 10 Dec 2026, Part 3.2): T2 had filed her defence and still saw
+// the 20 days to respond, being noted in default, r. 8.10 and r. 9.03 instalments.
+const BEFORE = ["defendant:served-defence-period-running", "defendant:defence-period-expired-not-yet-noted"];
+const AFTER_DEFENCE = ["defendant:defence-filed", "defendant:considering-defendants-claim", "defendant:awaiting-settlement-conference", "defendant:trial-date-set", "defendant:judgment-against-me"];
+const bound = Object.keys(ITEM_STEPS);
+const ownSteps = (key: string): readonly string[] => ITEM_STEPS[key as keyof typeof ITEM_STEPS] ?? [];
+const itemAt = (key: string) => items.find((item) => `${item.type}|${item.list}|${item.key}` === key);
+const verdictAt = (key: string, step: string | null) => { const item = itemAt(key)!; return itemApplies(record(item.type, 1_000), item.type, item.list, item.key, {}, step); };
+check("8a. every step-bound item is a Small Claims catalogue item, and each of its own steps is a stage-map step", bound.length > 0 && bound.every((key) => itemAt(key)) && bound.every((key) => ownSteps(key).every((step) => ALL_STAGES.some((stage) => stage.id === step))), bound.filter((key) => !itemAt(key)).join(", "));
+check("8b. with no step known, and at each item's own steps, a step-bound item gives the verdict it gives with no step", bound.every((key) => { const none = JSON.stringify(verdictAt(key, null)); return ownSteps(key).every((step) => JSON.stringify(verdictAt(key, step)) === none); }));
+check("8c. every step after the Defence is filed hides every step-bound item, asking nothing", AFTER_DEFENCE.every((step) => bound.every((key) => { const v = verdictAt(key, step); return !v.shows && v.ask.length === 0; })));
+const r810 = bound.filter((key) => /papers-(?:never|did-not)/.test(key));
+check("8d. r. 8.10 still shows once noted in default or a default judgment is signed; the 20 days do not", r810.length === 2 && r810.every((key) => verdictAt(key, "defendant:noted-in-default").shows && verdictAt(key, "defendant:default-judgment-against-me").shows) && bound.filter((key) => !r810.includes(key)).every((key) => !verdictAt(key, "defendant:noted-in-default").shows));
+const unbound = items.filter((item) => !bound.includes(`${item.type}|${item.list}|${item.key}`));
+check("8e. an item bound to no step is never hidden by a step (every other item, at every Small Claims defendant step)", unbound.length > 1000 && [...BEFORE, ...AFTER_DEFENCE, "defendant:noted-in-default", "unknown"].every((step) => unbound.every((item) => JSON.stringify(itemApplies(record(item.type, 1_000), item.type, item.list, item.key, {}, step)) === JSON.stringify(itemApplies(record(item.type, 1_000), item.type, item.list, item.key)))));
+check("8f. a step the sequence does not reach from an item's own steps does not count as past (none, unknown, out of scope, the plaintiff's first step)", [null, "unknown", "out-of-scope", "plaintiff:claim-drafted-not-filed"].every((step) => !stepIsPast(BEFORE, step)) && stepIsPast(BEFORE, "defendant:defence-filed") && !stepIsPast(BEFORE, BEFORE[1]));
+// T2's own page: the person being sued, kind "served and confused", at the step after her defence was filed.
+const t2 = caseFileOf({ version: 1, flowId: "t2", courtPath: "small-claims", revision: "t2", sections: { situation: { record: { where: "served", court: "small-claims", papers: "small-claims-7A", receivedOn: "2026-11-10", courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": "sc-defence-served-and-confused" } } } } as unknown as Checkpoint);
+const pageText = (step: string | null) => { const r = scResults(t2, {}, undefined, step); return [...r.deadlines, ...r.elements, ...r.considerations, ...r.notes].map((line) => `${line.name} ${line.text}`).join("\n"); };
+const T2_SAW = [/time to respond/i, /rule 8\.10/i, /rule 9\.03/i, /20 calendar days from the date the claim was served/i];
+check("8g. T2 at her own step before the Defence (control): page 2 shows the 20 days, r. 8.10 and r. 9.03", scResults(t2).responding && T2_SAW.every((words) => words.test(pageText(BEFORE[0]))), T2_SAW.filter((words) => !words.test(pageText(BEFORE[0]))).join(" "));
+check("8h. T2 after her Defence was filed: page 2 shows none of them, and still shows the kind's other items", T2_SAW.every((words) => !words.test(pageText("defendant:defence-filed"))) && pageText("defendant:defence-filed").length > 0, T2_SAW.filter((words) => words.test(pageText("defendant:defence-filed"))).join(" "));
+const evidenceNames = (step: string | null) => evidenceForRecord(t2, {}, step).map((category) => category.name);
+check("8i. the evidence people often gather drops the past step's (\"Your dates\", \"How the papers arrived\") after the Defence, and keeps them before", ["Your dates", "How the papers arrived"].every((name) => evidenceNames(BEFORE[0]).includes(name) && !evidenceNames("defendant:defence-filed").includes(name)));
+// Both pages that draw the items give the owner the step their card shows.
+const RESULTS_BLOCKS = readFileSync("app/builder/_flow/ResultsBlocks.tsx", "utf8");
+const CASE_TOGETHER = readFileSync("app/builder/_flow/CaseTogether.tsx", "utf8");
+check("8j. page 2's results and the evidence list pass the step the card shows to the one owner", /scResults\([^)]*\bshownStepId\b[^)]*\)/.test(RESULTS_BLOCKS) && /evidenceForRecord\([^)]*\bshownStepId\b[^)]*\)/.test(CASE_TOGETHER));
 
 console.log(`\n${NEEDS_OWN_RULE.length} items need their own rule (kept on the default until written).`);
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }
