@@ -178,6 +178,7 @@ export const GUARD_PATTERNS: readonly GuardPattern[] = [
  * dropped: the guard prints them with every run.
  */
 export const ROWS_NOT_PATTERNS: readonly { row: number; why: string; trackedBy: string }[] = [
+  { row: 143, why: "The ids-only chat (chat/libraryChat.ts, assembleChatAnswer.ts) had no route; deleted 12 Dec 2026 on the owner's one-chat decision.", trackedBy: "The ai.libraryChat pattern stays: the name coming back in any scanned file fails as a new copy." },
   { row: 107, why: "An absence: the number of defendants is kept nowhere (only one otherParty string).", trackedBy: "Nothing to scan; recorded here until a slot for it exists (owner's conversion order, 'the rest')." },
   { row: 59, why: "storyFacts.ts complaintIn and its own A_DATE regex live inside the case file module (src/lib/case-system/caseFile/), which the guard does not scan.", trackedBy: "Listed here; the date conversion (owner's step 3) moves it to dates.ts." },
   { row: 131, why: "master_result.intakeData itself, the whole second record of every form fact: its readers are the other rows' patterns (userStory, otherParty, amountClaimed, yourRole, readCaseRecord ...), so a pattern of its own would only repeat them.", trackedBy: "The patterns of rows 39, 73, 87, 91, 102, 111, 129." },

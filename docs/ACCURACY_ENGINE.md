@@ -836,6 +836,8 @@ would make the eval worse.
 
 ## Chat item 6: a chat that can only say what has been verified
 
+**Deleted 12 Dec 2026** (owner's decision, one chat): `libraryChat.ts`, `assembleChatAnswer.ts`, `test:library-chat` and `chatCases.ts` had no route and no caller after 2026-10-14. The chat a person reaches is `CourtAssistantChat` (law through the checked answer, `/api/assistant/law`). This section is kept as the record of the design.
+
 `docs/chat-engine-report.md` audited the existing chat surface. The finding was
 not that a model was writing legal prose — no model is involved there at all. It
 was quieter: the chat states law and procedure from about 25 hand-written
@@ -1870,8 +1872,8 @@ own section) -- labelled "referred to in ...". "s. 35" is never followed
 passages the analysis cited with a verified quote, verbatim, behind
 `APPLIED_LAW=off`.
 
-**Not done yet.** The chat (`chat/libraryChat.ts`) still selects published
-blocks only.
+**Not done yet.** The ids-only chat (`chat/libraryChat.ts`) was deleted on
+12 Dec 2026; the chat a person reaches answers law through the checked answer.
 
 **How it is measured (2026-10-05).** `scripts/eval/retrievalRecallSet.ts`: 50
 stories in people's words, 63 labelled provisions, every label confirmed by

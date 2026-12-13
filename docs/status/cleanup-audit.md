@@ -62,8 +62,8 @@ Caveats (say so):
 | file | lines | used by | recommendation + why |
 |---|---|---|---|
 | src/lib/case-workspace/clientOcr.ts | 325 | tests only: `verifyWorkspaceOcr.ts` | **owner decides (delete unless Part 2.2 wires it)**: in-browser OCR of photographed uploads, never mounted; not in case-system, so `test:reachability` does not see it. Part 2.2 (uploads read, #766) is the place that would use it. If not wired there: delete with `verifyWorkspaceOcr.ts`. |
-| src/lib/case-system/chat/libraryChat.ts | 415 | `assembleChatAnswer.ts`; tests: `verifyLibraryChat.ts`, `scripts/eval/chatCases.ts` | **owner decides**: declared dormant (`verifyReachability.ts` DELIBERATELY_DORMANT) "until the assistant is consolidated onto one chat (MASTER_PLAN build order 6B), when it is either wired to the page or deleted". `docs/PLAN.md` (5 Dec reset) calls MASTER_PLAN history, so that decision has no current owner. |
-| src/lib/case-system/chat/assembleChatAnswer.ts | 173 | tests: `verifyLibraryChat.ts`, `scripts/eval/chatCases.ts` | **owner decides**, with libraryChat (same dormant reason). |
+| src/lib/case-system/chat/libraryChat.ts | 415 | `assembleChatAnswer.ts`; tests: `verifyLibraryChat.ts`, `scripts/eval/chatCases.ts` | **DELETED 12 Dec 2026** on the site owner's decision ("One chat: delete the dormant one"), with its two tests. Was: declared dormant (`verifyReachability.ts` DELIBERATELY_DORMANT) "until the assistant is consolidated onto one chat (MASTER_PLAN build order 6B), when it is either wired to the page or deleted". |
+| src/lib/case-system/chat/assembleChatAnswer.ts | 173 | tests: `verifyLibraryChat.ts`, `scripts/eval/chatCases.ts` | **DELETED 12 Dec 2026**, with libraryChat. |
 | src/lib/case-system/flow/understoodLines.ts | 17 | tests: `verifyUnderstoodStable.ts` | **keep for now**: its dormant reason says "delete both once page 2 has its own stability check". |
 | src/lib/case-system/caseFile/factPlaces.ts | 367 | tests: `verifyFactPlaces.ts` | **keep**: build-time declaration by design (dormant reason). |
 | src/lib/case-system/caseFile/factMeanings.ts | 108 | tests: `verifyFactMeanings.ts` | **keep**: build-time declaration by design. |
