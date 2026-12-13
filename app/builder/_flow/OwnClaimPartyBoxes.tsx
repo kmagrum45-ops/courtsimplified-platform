@@ -13,7 +13,7 @@
  * This party is not a party to the case (it is not sued in it), so it is not in the Parties step's record; the labels are
  * the Parties step's own (flowCopy.ts PARTY_DETAIL_LABELS). No model is involved. States no law.
  */
-import { OWN_CLAIM_PARTY_HEADING, OWN_CLAIM_PARTY_HINT, PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PERSON_OR_COMPANY } from "../../../src/lib/case-system/copy/flowCopy";
+import { OWN_CLAIM_PARTY_HEADING, OWN_CLAIM_PARTY_HINT, PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PERSON_OR_COMPANY, OWN_CLAIM_PARTY_OFFER } from "../../../src/lib/case-system/copy/flowCopy";
 import { storyNoteWithoutQuote } from "../../../src/lib/case-system/flow/storyNotes";
 import type { OwnClaimPartyOffer } from "../../../src/lib/case-system/parties/ownClaimParty";
 import { UseSuggestion } from "../../_components/UseSuggestion";
@@ -57,7 +57,7 @@ export function OwnClaimPartyBoxes({ valueOf, type, box, fromStory }: {
       {fromStory ? (
         <div className="mt-2 text-sm">
           {/* The story is in its box on this page: no quote under it (CaseQuestions.tsx's own offers do the same). */}
-          <UseSuggestion offer={{ key: `ownClaimParty:${fromStory.name}`, fact: null }} testId="own-claim-party-from-story" what={fromStory.name} whatAttrs={{ "data-fact": "ownClaimParty" }} note={storyNoteWithoutQuote({ quote: fromStory.quote })}
+          <UseSuggestion offer={{ key: fromStory.offerKey, fact: null }} testId="own-claim-party-from-story" what={OWN_CLAIM_PARTY_OFFER(fromStory.name, PARTY_KIND_WORDS[fromStory.kind])} whatAttrs={{ "data-fact": "ownClaimParty" }} note={storyNoteWithoutQuote({ quote: fromStory.quote })}
             onUse={() => { for (const [id, value] of Object.entries(fromStory.answers)) type(id, value, true); }} />
         </div>
       ) : null}

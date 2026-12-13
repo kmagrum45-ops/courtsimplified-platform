@@ -77,7 +77,9 @@ import { claimsOf } from "../../src/lib/case-system/caseFile/amounts";
 import { writeAnswer, writeChange, type CaseWriteRecovery } from "../../app/_components/caseWrite";
 import { fillForm } from "../../src/lib/case-system/forms/formMap";
 import { FORM_10A, OWN_CLAIM_PARTY_ID, ownClaimChoice } from "../../src/lib/case-system/forms/maps/form10A";
-import { ownClaimPartyFromStory } from "../../src/lib/case-system/parties/ownClaimParty";
+import { ownClaimPartyFromStory, ownClaimPartyOfferKey } from "../../src/lib/case-system/parties/ownClaimParty";
+import { OWN_CLAIM_PARTY_OFFER, PARTY_KIND_WORDS } from "../../src/lib/case-system/copy/flowCopy";
+import { isOfferKey } from "../../src/lib/case-system/caseFile/offerChoice";
 import { FORM_BOX_WHY } from "../../src/lib/case-system/copy/formBoxCopy";
 import { getCaseValues } from "../../app/api/generate-form/route";
 import { describedAsYours, otherPartyOf } from "../../src/lib/case-system/caseFile/otherParty";
@@ -982,6 +984,18 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   const person = sectionsWith(served, [{ fact: "ownClaimParty", value: "Grace Whitfield", quote: T2_QUOTE }]);
   const asPerson = ownClaimPartyFromStory(fileWith(person), person, true);
   check("25. a person's name is split at its last space, as the Parties step splits one", asPerson?.kind === "person" && asPerson.answers[`${OWN_CLAIM_PARTY_ID}firstName`] === "Grace" && asPerson.answers[`${OWN_CLAIM_PARTY_ID}lastName`] === "Whitfield", JSON.stringify(asPerson));
+  // The other side in other words (review of 13 Dec 2026): a shorter name, a middle name, another company ending.
+  for (const [other, read] of [["Stoneline Concrete Ltd.", "Stoneline"], ["Grace Anne Whitfield", "Grace Whitfield"], ["Stoneline Concrete Limited", "Stoneline Concrete Ltd."]] as const) {
+    const sections = sectionsWith(served, [{ fact: "otherParty", value: other, quote: `${other} is suing me.` }, { fact: "ownClaimParty", value: read, quote: `${read} did the work.` }]);
+    const story = `${T2_FULL} ${other} is suing me. ${read} did the work.`;
+    const withStory = { ...sections, story: { text: story }, home: { ...sections.home, readFrom: story } };
+    check(`25. the other side "${other}" is not offered back as "${read}"`, ownClaimPartyFromStory(fileWith(withStory), withStory, true) === null);
+  }
+  // No and Not sure are kept under the shared offer's key: every name the reading can keep gives a key the store takes.
+  for (const name of ["O'Brien Concrete Ltd.", "Smith & Sons Ltd.", "Béton Laval Ltée", "Stoneline Concrete, Inc.", "Renée Côté"]) check(`25. "${name}" gives an offer key the shared store keeps`, isOfferKey(ownClaimPartyOfferKey(name)), ownClaimPartyOfferKey(name));
+  const oneWord = sectionsWith(served, [{ fact: "ownClaimParty", value: "Stoneline", quote: "I think if anyone owes her it's Stoneline, not me." }]);
+  const alone = ownClaimPartyFromStory(fileWith(oneWord), oneWord, true);
+  check("25. a one-word name is a first name, as the Parties step holds one", alone?.answers[`${OWN_CLAIM_PARTY_ID}firstName`] === "Stoneline" && !alone.answers[`${OWN_CLAIM_PARTY_ID}lastName`], JSON.stringify(alone));
   // Check 21: offered is not saved. Form 10A's Defendant name box holds Stoneline only once Yes has saved its answers.
   const nameBox = (sections: Record<string, unknown>) => fillForm(FORM_10A, formContextOfFile(fileWith(sections), [])).find((result) => result.box === "Last name, or name of company - Defendant");
   const before = nameBox(page);
@@ -991,6 +1005,8 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   const boxes = readFileSync("app/builder/_flow/OwnClaimPartyBoxes.tsx", "utf8");
   check("25. page 1 saves the story's name only on Yes", /onUse=\{\(\) => \{ for \(const \[id, value\] of Object\.entries\(fromStory\.answers\)\) type\(id, value, true\); \}\}/.test(boxes) && (boxes.match(/fromStory\.answers/g) ?? []).length === 1);
   const questions = readFileSync("app/builder/_flow/CaseQuestions.tsx", "utf8");
+  check("25. the offer shows the kind with the name, so Yes confirms both, and is kept under the one key", /what=\{OWN_CLAIM_PARTY_OFFER\(fromStory\.name, PARTY_KIND_WORDS\[fromStory\.kind\]\)\}/.test(boxes) && /key: fromStory\.offerKey/.test(boxes));
+  check("25. the offer's words: \"Stoneline Concrete Ltd. (a company or business)\"", OWN_CLAIM_PARTY_OFFER("Stoneline Concrete Ltd.", PARTY_KIND_WORDS.company) === "Stoneline Concrete Ltd. (a company or business)");
   check("25. page 1 passes the one reader's offer to the boxes", /ownClaimPartyFromStory\(record, /.test(questions) && /fromStory=\{ownClaimFromStory\}/.test(questions));
 }
 
