@@ -22,7 +22,7 @@ import { otherPartyOf } from "@/src/lib/case-system/caseFile/otherParty";
 import { DecisionAttribution, DecisionCaution } from "@/app/cases/_components/CourtDecisionPanel";
 import { DeadlineStandingNote } from "@/app/cases/_components/CaseWorkspace";
 import type { TimelineStanding } from "@/src/lib/case-workspace/timeline";
-import { caseDeadlines, caseIfRightDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import { caseDeadlinesShown, caseIfRightDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { togetherHref } from "@/src/lib/case-system/flow/pageAddress";
 import IfRightDeadlineLine from "@/app/_components/IfRightDeadline";
 import { shownCaseFileOfMaster } from "@/src/lib/case-system/flow/flowCaseFile";
@@ -113,9 +113,9 @@ export default function CaseFileSection() {
   const [decisions, setDecisions] = useState<DecisionRow[]>([]);
   // The timeline route's counted items: read only for a deadline's standing (passed, a closed day), in the card's words.
   const [deadlines, setDeadlines] = useState<TimelineItem[] | null>(null);
-  // The deadlines themselves: the one source the case page shows too (stepDeadlines.ts caseDeadlines; Chrome check of
+  // The deadlines themselves: the one source the case page shows too (stepDeadlines.ts caseDeadlinesShown; Chrome check of
   // #544, F4: the next-step card said 3 March 2028, this page "None yet"). The count is the card's; nothing is counted here.
-  const counted = caseDeadlines(master, courtPath, stepId || null);
+  const counted = caseDeadlinesShown(master, courtPath, stepId || null);
   // A day the story writes outright says the deadline it would give (stepDeadlines.ts ifRightDeadline), beside any counted
   // ones (it leaves out a deadline already counted), as the header, dashboard and Timeline say it.
   // Civil and family used to show here, when nothing was counted, the full answer's deadline text over the person's dates

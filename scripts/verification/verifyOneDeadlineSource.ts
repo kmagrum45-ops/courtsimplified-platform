@@ -54,6 +54,9 @@ const STEP = "plaintiff:claim-drafted-not-filed";
 
 type CaseDeadlines = (master: unknown, courtPath: string, stepId: string | null) => { id: string; what: string; date: string }[];
 const caseDeadlines = (stepDeadlines as unknown as { caseDeadlines?: CaseDeadlines }).caseDeadlines;
+// What the Overview and the case file page list (Part 3.7): the step's deadlines (caseDeadlines) and the own claim's, both
+// from stepDeadlines.ts. The Forms page's step logic keeps caseDeadlines alone (another step's deadline never moves the step).
+const caseDeadlinesShown = (stepDeadlines as unknown as { caseDeadlinesShown?: CaseDeadlines }).caseDeadlinesShown;
 {
   const counted = caseDeadlines ? caseDeadlines(master, "small-claims", STEP) : null;
   check("F4: one source counts the step's deadline from the chat's date, as the next-step card does (3 March 2028)", Boolean(counted?.some((item) => item.date === "2028-03-03")), JSON.stringify(counted));
@@ -66,8 +69,8 @@ const casePage = readFileSync("app/cases/[id]/page.tsx", "utf8");
 // Since #682 the case page (and the Forms tab) draw "What we have so far" through CaseFactsPanel, which passes the deadlines.
 const factsPanel = readFileSync("app/cases/_components/CaseFactsPanel.tsx", "utf8");
 const caseFilePage = readFileSync("app/cases/[id]/case-file/page.tsx", "utf8");
-check("the case page's \"What we have so far\" deadlines come from caseDeadlines", /<CaseFactsPanel \/>/.test(casePage) && /deadlines=\{caseDeadlines\(/.test(factsPanel));
-check("the case file page's \"Deadlines worked out from your dates\" come from caseDeadlines", /= caseDeadlines\(/.test(caseFilePage) && /\{counted\.map\(/.test(caseFilePage));
+check("the case page's \"What we have so far\" deadlines come from stepDeadlines.ts (caseDeadlinesShown)", /<CaseFactsPanel \/>/.test(casePage) && /deadlines=\{caseDeadlinesShown\(/.test(factsPanel));
+check("the case file page's \"Deadlines worked out from your dates\" come from stepDeadlines.ts (caseDeadlinesShown)", /= caseDeadlinesShown\(/.test(caseFilePage) && /\{counted\.map\(/.test(caseFilePage));
 
 // ROUND OF 10 DEC 2026, ITEM 1.1 (site owner, 10 Dec 2026): "stepDeadlines.ts is the one owner, the organisation route's
 // copy is deleted, and a check fails if any page (Overview, case page, dashboard, Timeline Deadlines, Case file, Forms)
@@ -100,8 +103,8 @@ const cases: [string, Record<string, unknown>][] = [
 ];
 for (const [name, record] of cases) {
   const timeline = caseTimelineDeadlines ? caseTimelineDeadlines(record, "small-claims", STEP, TODAY) : null;
-  const pages = caseDeadlines?.(record, "small-claims", STEP);
-  check(`1.1 ${name}: the Timeline's counted deadlines are the case page's, Case file's and Forms page's (caseDeadlines)`, Boolean(timeline) && dated(timeline?.computed) === dated(pages), `timeline ${dated(timeline?.computed)} vs pages ${dated(pages)}`);
+  const pages = caseDeadlinesShown?.(record, "small-claims", STEP);
+  check(`1.1 ${name}: the Timeline's counted deadlines are the case page's, Case file's and Forms page's (caseDeadlinesShown)`, Boolean(timeline) && dated(timeline?.computed) === dated(pages), `timeline ${dated(timeline?.computed)} vs pages ${dated(pages)}`);
   const header = stepDeadlines.caseIfRightDeadline(record, "small-claims", STEP, TODAY);
   check(`1.1 ${name}: the Timeline's "If … is right" deadline is the header's and the dashboard's (caseIfRightDeadline)`, Boolean(timeline) && JSON.stringify(timeline?.ifRight ?? null) === JSON.stringify(header), `timeline ${JSON.stringify(timeline?.ifRight)} vs header ${JSON.stringify(header)}`);
 }
@@ -139,7 +142,7 @@ check("1.1 T1: the unconfirmed story date counts no deadline outright, on any pa
     ["app/dashboard/page.tsx", /caseIfRightDeadline\(/],
     ["app/cases/[id]/case-file/page.tsx", /caseIfRightDeadline\(/],
     ["app/cases/[id]/forms/page.tsx", /caseDeadlines\(/],
-    ["app/cases/_components/CaseFactsPanel.tsx", /caseDeadlines\(/],
+    ["app/cases/_components/CaseFactsPanel.tsx", /caseDeadlinesShown\(/],
   ];
   for (const [file, owner] of pages) {
     const source = readFileSync(file, "utf8");

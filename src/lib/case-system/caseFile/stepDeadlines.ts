@@ -20,6 +20,7 @@ import { caseFileOfMaster } from "./caseFileOfMaster";
 import { fullDayIn, readCasePosition } from "../casePosition";
 import { stageLineWords } from "../stage-map/timeRanOut";
 import { isRealIsoDate, todayInOntario } from "../dates";
+import { ISSUE_DEADLINE, ownClaimStep } from "../results/ownClaimStep";
 
 /** `passed`: has the day gone by, today being Ontario's? limitPassedState, the one test the next-step card uses. */
 export type CountedDeadline = { id: string; what: string; date: string; passed: boolean; statutory?: boolean; presumption?: string | null };
@@ -63,6 +64,39 @@ export function caseDeadlines(master: unknown, courtPath: string | null, stepId:
 }
 
 /**
+ * THE OWN CLAIM'S DEADLINE ON THE PAGES THAT LIST DEADLINES (round of 10 Dec 2026, Part 3.7: "its deadline counted from
+ * the defence filed date (T2: Dec 22 2026), shown on the Overview and the Timeline"). Counted once, by ownClaimStep (the
+ * results card's own count: only after the person's yes, only from a confirmed day the defence was filed); never when the
+ * case's own step already counts the same 20 days (defendant:defence-filed's deadline), so one day is never listed twice.
+ */
+function ownClaimDeadline(master: unknown, courtPath: string | null, stepId: string | null | undefined, stepIds: readonly string[], today: string) {
+  if (courtPath !== "small-claims") return null;
+  if (stepIds.some((id) => id.startsWith(ISSUE_DEADLINE))) return null;
+  const record = (master && typeof master === "object" ? master : {}) as Record<string, unknown>;
+  const view = ownClaimStep(caseFileOfMaster(record, "small-claims"), today, stepId ?? null);
+  if (!view) return null;
+  // Counted from the days every deadline on these pages counts from (caseDateAnswers: the step page's, with the case file's
+  // confirmed days added), so a defence day typed on the step page counts here as it does for the step's own deadlines
+  // (review of Part 3.7). The results card (ownClaimStep) reads the case file alone: the step page's day is not a case-file
+  // fact yet (applyFactRecords keeps slots only), and the case-file guard forbids reading it there; reported to the owner.
+  const computed = computedDeadlinesFor([view.deadline.limit], caseDatesFrom(caseDateAnswers(master, courtPath)), "caseFile")[0];
+  if (!computed?.date) return null;
+  const counted: CountedDeadline = { id: computed.deadlineId, what: view.deadline.what, date: computed.date, passed: limitPassedState({ date: computed.date, statutory: computed.statutory }, today).passed, statutory: computed.statutory };
+  return { counted, computed, limit: view.deadline.limit };
+}
+
+/**
+ * What the Overview ("What we have so far") and the case file page list: the step's own deadlines (caseDeadlines) and the
+ * own claim's (Part 3.7). caseDeadlines stays the step's alone: the forms page moves the step when its own time runs out
+ * (stageAfterTimeRanOut), and another step's deadline must never move it.
+ */
+export function caseDeadlinesShown(master: unknown, courtPath: string | null, stepId: string | null | undefined, today: string = todayInOntario()): CountedDeadline[] {
+  const step = caseDeadlines(master, courtPath, stepId);
+  const own = ownClaimDeadline(master, courtPath, stepId, step.map((entry) => entry.id), today);
+  return own ? [...step, own.counted] : step;
+}
+
+/**
  * A saved case's words and city for the notice filter, as the next-step card on the case page is given them
  * (app/cases/[id]/page.tsx: userWords = userWordsOf(intakeData), city = the case record's city).
  */
@@ -94,7 +128,13 @@ export function caseTimelineDeadlines(master: unknown, courtPath: string | null,
   const computed = limits.length && Object.keys(answers).length
     ? computedDeadlinesFor(limits, markStoryDates(caseDatesFrom(answers), answers, kept), "workspace").filter((entry) => counted.has(entry.deadlineId))
     : [];
-  return { computed, limits, ifRight: caseIfRightDeadline(master, courtPath, stepId, today) };
+  // The own claim's deadline, with the limit it was counted from (Part 3.7), as the Overview lists it.
+  const own = ownClaimDeadline(master, courtPath, stepId, computed.map((entry) => entry.deadlineId), today);
+  return {
+    computed: own ? [...computed, own.computed] : computed,
+    limits: own ? [...limits, own.limit] : limits,
+    ifRight: caseIfRightDeadline(master, courtPath, stepId, today),
+  };
 }
 
 /**
