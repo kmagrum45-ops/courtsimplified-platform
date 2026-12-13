@@ -40,3 +40,10 @@ Simulated on T2 through the real functions (scratch script, 13 Dec 2026):
 - `grep -rn "sc-date-defence-filed|sc-date-settlement-conference|conferenceDate|defenceFiledDate"` over src/: factPlaces.ts, factsOfQuestion.ts, casePosition.ts, deadlineEvents.ts, caseFile.ts (`CONFERENCE_QUESTIONS`, `TIMED`), factRegistry.ts (both apply once papers exist), factTypes.ts (both "date").
 - `grep -rn "storyPendingAnswers|storyPending"`: every reader of the "not yet confirmed" mark (confirmedOnly, withOutrightStoryDays, stepDeadlines, formContext, storyLines, reviewLines, storyNotes).
 - The T2 artifacts of desktop run 49112763141 (screens-T2.json, run-T2.json `seen.reading.stated`) for what each page showed and what the reading kept.
+
+## Review of 13 Dec 2026 (separate agent)
+
+- **Fixed:** a defence day whose quote is about being served or about a deadline ("I was served on November 13 and my defence is due December 3") was kept. It is now refused, with the reason "the quote names another moment". Checked in section 24 and proven by sabotage.
+- **Left as is, with the reason:**
+  - Page 2 now lists any held conference day, including one typed on the step page. Page 2 is Small Claims only (CaseTogether, the two-page flow), and the fact is held, so listing it is right.
+  - A conference quote that names two events ("the settlement conference was moved; the trial is March 3, 2027") could keep the trial's day. Such a value is held only as the story's, not yet confirmed, with its quote shown, and it counts nothing until the person says Yes.

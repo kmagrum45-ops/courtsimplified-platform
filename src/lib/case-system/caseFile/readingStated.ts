@@ -261,6 +261,7 @@ export const dateWrittenIn = (quote: string, iso: string): boolean => isoDaysIn(
 /** A quote about a defence, and one about a settlement conference: checks on the reading's quote, never a story reader. */
 const DEFENCE_WORD = /\bdefen[cs]e\b/i;
 const SETTLEMENT_CONFERENCE_WORD = /\bsettlement conference\b/i;
+const DUE_WORD = /\b(?:due|deadline|by when|have until|has until)\b/i;
 /**
  * Whether a value read from the story carries a day its quote does not write: the value itself as a date, or a full date
  * inside its words ("A contract signed on November 2, 2026, …" from "we signed a contract the day before"). Shown "worked
@@ -574,6 +575,9 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
       if (!isRealIsoDate(words)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
       if (!(id === "defenceFiledDate" ? DEFENCE_WORD : SETTLEMENT_CONFERENCE_WORD).test(said)) { rejected.push({ fact: id, why: "the quote names another moment" }); continue; }
       if (id === "conferenceDate" && !dateWrittenIn(said, words)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
+      // A defence's quote about being served or about when a defence is due names another day ("I was served on November 13
+      // and my defence is due December 3": review of 13 Dec 2026). Refused: the day it was filed is not that sentence's.
+      if (id === "defenceFiledDate" && (SERVED_WORDS.test(said) || DUE_WORD.test(said))) { rejected.push({ fact: id, why: "the quote names another moment" }); continue; }
     }
     if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     kept.push({ fact: id as ReadFact, value: words, quote: said });

@@ -912,6 +912,11 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   // The checks on the reading: each would keep a wrong day.
   const why = (fact: string, value: string, quote: string, text = story) => checkedStated([{ fact, value, quote }], text).rejected[0]?.why ?? "kept";
   check("24. a defence day whose quote is about being served is refused", why("defenceFiledDate", "2026-11-13", "I was handed a plaintiff's claim in person on November 13 2026.") === "the quote names another moment");
+  // Review of 13 Dec 2026: a quote with the word "defence" that is about being served or about a deadline.
+  const DUE = "I was served on November 13 2026 and my defence is due December 3 2026.";
+  check("24. a defence day whose quote is about being served is refused, even with the word defence", why("defenceFiledDate", "2026-11-13", DUE, `${story} ${DUE}`) === "the quote names another moment");
+  const DEADLINE = "The deadline for my defence was December 3 2026.";
+  check("24. a defence day whose quote is a deadline is refused", why("defenceFiledDate", "2026-12-03", DEADLINE, `${story} ${DEADLINE}`) === "the quote names another moment");
   check("24. a conference day whose quote names no settlement conference is refused", why("conferenceDate", "2026-11-13", "I was handed a plaintiff's claim in person on November 13 2026.") === "the quote names another moment");
   // The date type keeps a day within a month of a story day (a defence filed "on December 2"); a court date is written.
   check("24. a conference day the quote does not write (a day later) is refused", why("conferenceDate", "2027-02-10", CONFERENCE) === "value not in the quote");
