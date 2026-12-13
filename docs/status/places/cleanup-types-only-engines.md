@@ -64,7 +64,7 @@ Suites and lists that named the deleted files:
 - scripts/diagnosis/buildInventoryDoc.mjs:20, :70, :144: left as is. It is the one-off generator of the 6 Dec
   inventory (docs/status/engine-inventory.md); the three lines are text in that historical record (one is the 6 Dec
   decision to delete these engines), no suite or workflow runs it, and it reads no deleted file.
-- docs/VERIFICATION_SUITES.md: regenerated (`npm run docs:suites`); its only change, 377 to 378 documented, is drift
+- docs/VERIFICATION_SUITES.md: regenerated (`npm run docs:suites`), no change committed: its only change, 377 to 378 documented, is drift
   already on origin/main 67c64602 (the same command there gives the same line).
 
 Left as is (historical mentions only): app/builder/page.tsx:824, :837-838 (comment about an earlier change),
