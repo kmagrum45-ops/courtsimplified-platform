@@ -20,6 +20,8 @@ The chat a person reaches is `CourtAssistantChat` (app/builder/_components/Court
 | scripts/verification/caseFileGuardPatterns.ts:181 | row 143 recorded as deleted; the pattern stays to catch the name coming back |
 | docs/ACCURACY_ENGINE.md:839, docs/PRACTICAL_GUIDANCE_DESIGN.md:24, SITE_MAP.md:680 | the deletion noted; the design record kept |
 | docs/VERIFICATION_SUITES.md | regenerated |
+| src/lib/audit/aiCallLog.ts:79 | the "library-chat" call type kept for old log rows and the database's allowed list (test:ai-call-logging); its comment says nothing produces it now |
+| docs/status/engine-inventory.md:150, scripts/diagnosis/buildInventoryDoc.mjs:68, docs/status/cleanup-audit.md:65-66 | marked DELETED |
 
 ## Owner
 
