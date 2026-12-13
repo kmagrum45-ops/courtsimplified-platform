@@ -47,3 +47,13 @@ Simulated on T2 through the real functions (scratch script, 13 Dec 2026):
 - **Left as is, with the reason:**
   - Page 2 now lists any held conference day, including one typed on the step page. Page 2 is Small Claims only (CaseTogether, the two-page flow), and the fact is held, so listing it is right.
   - A conference quote that names two events ("the settlement conference was moved; the trial is March 3, 2027") could keep the trial's day. Such a value is held only as the story's, not yet confirmed, with its quote shown, and it counts nothing until the person says Yes.
+
+## Live runs at f64688b0 (staging), read by eye
+
+- **Desktop 49124427707:** 27/2 (T1, T2). Asked twice 0, agreement cells 3. Six TT2 lines are gone: the case page's and forms tab's "Settlement conference: Not answered yet" (4 lines), and the together page's defence and conference keys (2). No new line. T2 still fails on the three "a stage already past" lines in the baseline.
+- **Phone 49124438912:** 28/1. T2 now passes. The one line left is T1's address key: the harness never presses Yes.
+- **T2, desktop, on screen:**
+  - Page 1 no longer asks either date. "Still needed" went from four items to two. It shows "If February 9, 2027 is right, your deadline is January 26, 2027 (44 days). Confirm it on Your case, together."
+  - Page 2: "CONFERENCE DATE February 9, 2027 at 1:30 (from your story, not yet confirmed: …)" and "DAY THE DEFENCE WAS FILED December 2, 2026 (worked out from your story, not yet confirmed)".
+  - The case page, the forms page and After Back: "Settlement conference: February 9, 2027 at 1:30 (from your story, not yet confirmed: …)", "Day the defence was filed: December 2, 2026 (worked out …)", and the step's "Settlement conference has been scheduled: February 9, 2027 at 1:30 (from your story, not yet confirmed)".
+- **Found, not fixed here:** the conference slot's label is "Conference date" on page 2 (copy/factLabels.ts `conferenceDate`) and "Settlement conference" on the case page (caseFile.ts `conferenceKind`). These are two label owners for one fact, and making them one is a separate change.
