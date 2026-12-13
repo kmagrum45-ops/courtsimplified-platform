@@ -45,7 +45,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { servedDateAt } from "../../src/lib/case-system/servedWords";
 import { startOfMonthRange } from "../../src/lib/case-system/dates";
-import { checkedStated, HELD_SENTENCE_WORDS, heldValueOf, kindShownBy, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue } from "../../src/lib/case-system/caseFile/readingStated";
+import { checkedStated, HELD_SENTENCE_WORDS, heldValueOf, kindShownBy, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue, readingAnswersOf } from "../../src/lib/case-system/caseFile/readingStated";
 import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
@@ -291,6 +291,13 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     { fact: "publishedInNewspaperOrBroadcast", value: "No", quote: "None of it is true.", kept: false },
     { fact: "publishedInNewspaperOrBroadcast", value: "Yes", quote: "The Test Valley Gazette newspaper printed it, though none of it is true.", kept: true },
     { fact: "publishedInNewspaperOrBroadcast", value: "No", quote: "It was never printed in the newspaper; he only told my neighbours.", kept: true },
+    // A party under 18 (round of 10 Dec 2026, Part 3.6): a child word or an age under 18; never an adult's age.
+    { fact: "partyIsMinor", value: "Yes", quote: "the neighbour's son kicked his soccer ball through my front window", kept: true },
+    { fact: "partyIsMinor", value: "Yes", quote: "a 14-year-old flew his drone into my car", kept: true },
+    { fact: "partyIsMinor", value: "Yes", quote: "My 30-year-old son lent him the money.", kept: false },
+    { fact: "partyIsMinor", value: "Yes", quote: "He kicked a ball through my window.", kept: false },
+    { fact: "partyIsMinor", value: "No", quote: "He is 45 years old and kicked a ball through my window.", kept: true },
+    { fact: "partyIsMinor", value: "No", quote: "the neighbour's son kicked his soccer ball through my front window", kept: false },
   ];
   for (const item of CASES) {
     const result = why(item.quote, { fact: item.fact, value: item.value, quote: item.quote });
@@ -1008,6 +1015,35 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("25. the offer shows the kind with the name, so Yes confirms both, and is kept under the one key", /what=\{OWN_CLAIM_PARTY_OFFER\(fromStory\.name, PARTY_KIND_WORDS\[fromStory\.kind\]\)\}/.test(boxes) && /key: fromStory\.offerKey/.test(boxes));
   check("25. the offer's words: \"Stoneline Concrete Ltd. (a company or business)\"", OWN_CLAIM_PARTY_OFFER("Stoneline Concrete Ltd.", PARTY_KIND_WORDS.company) === "Stoneline Concrete Ltd. (a company or business)");
   check("25. page 1 passes the one reader's offer to the boxes", /ownClaimPartyFromStory\(record, /.test(questions) && /fromStory=\{ownClaimFromStory\}/.test(questions));
+}
+
+// 26. A child did it (round of 10 Dec 2026, Part 3.6): the story says the person who did it is under 18, the reading
+// states it with the story's words, and page 2 shows "A child was flying or playing" (Parental Responsibility Act, 2000,
+// s. 2) first. Before this, nothing read the catalogue's partyIsMinor and the item never showed.
+{
+  const KIND = "sc-claim-drone-ball-or-sports-equipment";
+  const resultsOf = (text: string, stated: unknown[]) => {
+    const sections = { story: { text }, home: { readFrom: text, understood: { understanding: { stated, kinds: [] } } } };
+    const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000626", courtPath: "small-claims", revision: "r", sections: { ...sections, situation: { record: { where: "starting", court: "small-claims", courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": KIND } } } } as unknown as Checkpoint);
+    const record = withStoryStated(base, { story: text, reading: readingOfSections(sections, text), signedIn: true });
+    return { record, results: scResults(record) };
+  };
+  const CHILD = "On June 2, 2026 the neighbour's son kicked his soccer ball through my front window. The repair cost $650.";
+  const ADULT = "On June 2, 2026 my neighbour, who is 45 years old, kicked his soccer ball through my front window. The repair cost $650.";
+  const childKey = `${KIND}|consideration|child-was-playing-ds`;
+  const child = resultsOf(CHILD, [{ fact: "partyIsMinor", value: "Yes", quote: "the neighbour's son kicked his soccer ball through my front window" }]);
+  check("26. the reading's \"Yes\" with the story's words gives the catalogue's partyIsMinor", readingAnswersOf(child.record).partyIsMinor === true, JSON.stringify(readingAnswersOf(child.record)));
+  check("26. page 2 shows \"A child was flying or playing\" first, once, and not again under what the other side may raise", child.results.leading.map((line) => line.key).join() === childKey && child.results.leading[0]?.name === "A child was flying or playing" && !child.results.considerations.some((line) => line.key === childKey));
+  check("26. the leading item keeps its source (Parental Responsibility Act, 2000)", /Parental Responsibility Act/.test(child.results.leading[0]?.text ?? "") && Boolean(child.results.leading[0]?.sourceUrl));
+  const adult = resultsOf(ADULT, [{ fact: "partyIsMinor", value: "No", quote: "my neighbour, who is 45 years old, kicked his soccer ball through my front window" }]);
+  check("26. an adult who did it: the child item does not show", readingAnswersOf(adult.record).partyIsMinor === false && adult.results.leading.length === 0 && !adult.results.considerations.some((line) => line.key === childKey));
+  const claimed = resultsOf(ADULT, [{ fact: "partyIsMinor", value: "Yes", quote: "my neighbour, who is 45 years old, kicked his soccer ball through my front window" }]);
+  check("26. a \"Yes\" whose words show an adult is not kept, and shows nothing", readingAnswersOf(claimed.record).partyIsMinor === undefined && claimed.results.leading.length === 0);
+  const silent = resultsOf(ADULT, []);
+  check("26. a story the reading says nothing about shows no child item (hidden by default)", silent.results.leading.length === 0);
+  check("26. the list the reading is given asks for a party under 18 with the story's words", READ_FACTS.partyIsMinor.type === "yes-no" && /under 18/.test(READ_FACTS.partyIsMinor.means));
+  const blocks = readFileSync("app/builder/_flow/ResultsBlocks.tsx", "utf8");
+  check("26. page 2 draws the leading items before the own claim, the deadlines and the checklist", blocks.indexOf("results.leading.map") > 0 && blocks.indexOf("results.leading.map") < blocks.indexOf("results-own-claim") && blocks.indexOf("results.leading.map") < blocks.indexOf("results-deadlines"));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

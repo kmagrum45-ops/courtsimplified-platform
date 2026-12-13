@@ -91,8 +91,12 @@ export const READ_FACTS = {
   // "my subcontractor Stoneline Concrete Ltd." ... "if anyone owes her it's Stoneline, not me"). Offered on page 1 with
   // the own claim's boxes (parties/ownClaimParty.ts), never put in a form box until the person says Yes (check 21).
   ownClaimParty: { type: "name", means: "only for a person being sued: a person or company other than the one suing them whom the story says is responsible instead, or did the work or part of it (for example a subcontractor or supplier): their name or the company's name exactly as written in the message, in its fullest form (a label in square brackets such as [name 2] is a name: copy it exactly); never the one suing them, never the person themselves, never a witness" },
-  // (The facts are the registry's, plus one applicability fact the catalogue's conditions read: catalogueConditions.ts.)
-} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "rightCourtLocation" | "kindPart" | "otherPartyStreet" | "otherPartyCity" | "ownClaimParty", { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
+  // A child did it (round of 10 Dec 2026, Part 3.6): the catalogue's own fact (catalogueConditions.ts partyIsMinor, "a party
+  // is under 18"), read from the story so "A child was flying or playing" (Parental Responsibility Act, 2000, s. 2) and the
+  // other items gated on it can show. Nothing asked it before, and no page read the results step's questions.
+  partyIsMinor: { type: "yes-no", means: "whether a party to the case (the person who did it, or the person hurt) is under 18: Yes when the story calls them a son, daughter, kid, child, boy, girl, teenager or minor, or gives an age under 18; No only when the story gives their age as 18 or over or calls them an adult" },
+  // (The facts are the registry's, plus the applicability facts the catalogue's conditions read: catalogueConditions.ts.)
+} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "partyIsMinor" | "rightCourtLocation" | "kindPart" | "otherPartyStreet" | "otherPartyCity" | "ownClaimParty", { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
@@ -110,16 +114,19 @@ export function readFactIds(ids: unknown): ReadFact[] {
 /** The applicability answers the reading gives (catalogueConditions.ts): the checked yes/no facts it stated. */
 export function readingAnswersOf(record: { readStated?: Partial<Record<string, { value: string }>>; readUnclear?: string[]; answers?: Record<string, unknown>; storyText?: string; savedStory?: string } | null | undefined): Record<string, boolean> {
   const out: Record<string, boolean> = {};
-  // The person's own answer on page 1 (or the story's, written as theirs: storyAnswers.ts) comes first (CLAUDE.md s. 4).
-  const answered = record?.answers?.[NEWSPAPER_QUESTION];
-  if (typeof answered === "string" && /^(?:yes|no)$/i.test(answered.trim())) {
-    out.publishedInNewspaperOrBroadcast = /^yes$/i.test(answered.trim());
-    return out;
-  }
   // Through the one owner of what the story states (flow/storyStated.ts storyReadOf), never the reading's facts read here
   // directly (site owner, 8 Dec 2026, answer 1; test:one-decider source-read).
-  const said = storyReadOf(record as CaseFile | null | undefined)?.publishedInNewspaperOrBroadcast?.value;
-  if (typeof said === "string" && !record?.readUnclear?.includes("publishedInNewspaperOrBroadcast")) out.publishedInNewspaperOrBroadcast = /^yes$/i.test(said);
+  const read = storyReadOf(record as CaseFile | null | undefined);
+  const fromStory = (fact: "publishedInNewspaperOrBroadcast" | "partyIsMinor") => {
+    const said = read?.[fact]?.value;
+    if (typeof said === "string" && !record?.readUnclear?.includes(fact)) out[fact] = /^yes$/i.test(said);
+  };
+  // The person's own answer on page 1 (or the story's, written as theirs: storyAnswers.ts) comes first (CLAUDE.md s. 4).
+  const answered = record?.answers?.[NEWSPAPER_QUESTION];
+  if (typeof answered === "string" && /^(?:yes|no)$/i.test(answered.trim())) out.publishedInNewspaperOrBroadcast = /^yes$/i.test(answered.trim());
+  else fromStory("publishedInNewspaperOrBroadcast");
+  // A party under 18 (Part 3.6): asked on no page, so the story's checked words alone.
+  fromStory("partyIsMinor");
   return out;
 }
 
@@ -155,6 +162,13 @@ const PERSON_DID_NOT = /\b(?:i|we)\s+(?:never|didn['’]t|did not|haven['’]t|h
 const OTHER_CHANNEL = /\b(?:said|told|spoke|telling|text(?:ed|s|ing)?|messag\w*|e-?mail\w*|post(?:ed|s|ing)?|facebook|instagram|twitter|tiktok|whatsapp|snapchat|group chat|wrote)\b/i;
 /** Printed or broadcast, as done: "printed", "published", "ran a story", "aired", "an article". */
 const PUT_OUT = /\b(?:printed|published|ran|aired|broadcast(?:ed)?|article|column|editorial|segment|interview(?:ed)?|appeared|reported)\b/i;
+/** A child named by a word: "their son", "the neighbour's kid", "a teenager", "a minor". */
+const CHILD_WORD = /\b(?:son|sons|daughter|daughters|step-?son|step-?daughter|grandson|granddaughter|kid|kids|child|children|boy|boys|girl|girls|teen|teens|teenager|teenagers|toddler|minor|minors)\b/i;
+/** The ages a quote gives: "12-year-old", "12 years old", "aged 12", "age 12". */
+const agesIn = (quote: string): number[] =>
+  [...quote.matchAll(/\b(\d{1,3})[\s-]*(?:years?|yrs?)[\s-]*old\b|\bage(?:d)?\s+(\d{1,3})\b/gi)].map((match) => Number(match[1] ?? match[2]));
+/** An adult named: "an adult", "a grown man". */
+const ADULT_WORD = /\b(?:adult|adults|grown (?:man|woman|men|women))\b/i;
 
 /**
  * Whether the quote's own words show the answer, one check for each yes/no fact (owner, 2 Dec 2026). A fact with no check of
@@ -175,6 +189,12 @@ const YES_NO_SHOWN: Record<string, { yes: (quote: string) => boolean; no: (quote
   publishedInNewspaperOrBroadcast: {
     yes: (quote) => MEDIUM.test(quote) && PUT_OUT.test(quote) && !MEDIUM_DENIED.test(quote) && !NOT_DONE.test(quote),
     no: (quote) => (OTHER_CHANNEL.test(quote) && !MEDIUM.test(quote)) || (MEDIUM.test(quote) && MEDIUM_DENIED.test(quote)),
+  },
+  // A party under 18 (Part 3.6): a child word or an age under 18, and no age of 18 or over beside it ("my 30-year-old son"
+  // is an adult); "No" only when the quote gives an age of 18 or over, or says adult, and gives no age under 18.
+  partyIsMinor: {
+    yes: (quote) => { const ages = agesIn(quote); return ages.some((age) => age < 18) || (CHILD_WORD.test(quote) && !ages.some((age) => age >= 18) && !ADULT_WORD.test(quote)); },
+    no: (quote) => { const ages = agesIn(quote); return !ages.some((age) => age < 18) && (ages.some((age) => age >= 18) || ADULT_WORD.test(quote)); },
   },
 };
 

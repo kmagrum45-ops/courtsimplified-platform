@@ -100,6 +100,8 @@ export type ScResults = {
   deadlines: (SourcedLine & { days: number })[];
   /** Each element of the kind, with what the person recorded for it ("I have this" / "I don't have this"), or null. */
   elements: ElementLine[];
+  /** The items the story puts first (a child did it, Part 3.6): drawn at the top of page 2, above the checklist. */
+  leading: SourcedLine[];
   considerations: SourcedLine[];
   notes: SourcedLine[];
   sources: ResultSource[];
@@ -147,7 +149,18 @@ export function recordedNow(line: ElementLine, existing: ReadonlySet<string>): E
   return line.haveByLink && linkedNow(line, existing).length === 0 ? null : line.recorded;
 }
 
-const EMPTY: ScResults = { claimTypeId: null, deadlines: [], elements: [], considerations: [], notes: [], sources: [], asks: [], responding: false };
+const EMPTY: ScResults = { claimTypeId: null, deadlines: [], elements: [], leading: [], considerations: [], notes: [], sources: [], asks: [], responding: false };
+
+/**
+ * A CHILD DID IT (round of 10 Dec 2026, Part 3.6): the items that name the Parental Responsibility Act, 2000, s. 2 for a
+ * child who took or damaged property. Each shows only on its own condition (a party under 18, catalogueConditions.ts
+ * partyIsMinor); when it shows it comes first on page 2, and for the person suing it is their own route against the
+ * parent, never the other side's argument, so the strategy switch does not hold it back.
+ */
+export const LEADING_ITEMS: readonly string[] = [
+  "sc-claim-drone-ball-or-sports-equipment|consideration|child-was-playing-ds",
+  "sc-claim-vandalism-known-person|consideration|child-did-it-vk",
+];
 
 /**
  * The kind's content for the person's side (intake/roleView.ts, the one place), and the record its conditions are read
@@ -264,8 +277,13 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
   // Opposing argument is not drawn (nor asked about) for the person suing while the strategy switch is off; a kept notice
   // or time limit filed under it is still drawn, in the deadlines block (the 10-day municipal notice, deadlineLines.ts).
   const otherSideShown = responding || otherSideShownToPersonSuing();
+  const leading: SourcedLine[] = [];
   const considerations = type.defendantConsiderations.flatMap((item) => {
     const key = itemKey(type.id, "consideration", item.id);
+    if (LEADING_ITEMS.includes(key)) {
+      if (shows("consideration", item.id)) leading.push(lineOf(key, item.name, `${item.plainExplanation} ${item.whenThisComesUp}`.trim(), item.sourceUrl, item.verifiedAt, item.alsoCites));
+      return [];
+    }
     if (!otherSideShown && !deadlineKeys.has(key)) return [];
     if (!shows("consideration", item.id)) return [];
     const line = lineOf(key, item.name, `${item.plainExplanation} ${item.whenThisComesUp}`.trim(), item.sourceUrl, item.verifiedAt, item.alsoCites);
@@ -291,9 +309,9 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
   // raise" item of a loan claim opens with the same two rule 9.01 / 9.02 sentences). A sentence already shown above is
   // left out of a later item; nothing is reworded. A line left with no text keeps its name.
   const shownSentences = new Set<string>();
-  for (const line of [...drawn, ...elements, ...considerations, ...notes]) {
+  for (const line of [...leading, ...drawn, ...elements, ...considerations, ...notes]) {
     const kept = sentences(line.text).filter((sentence) => { const key = sentence.replace(/\s+/g, " ").trim().toLowerCase(); if (shownSentences.has(key)) return false; shownSentences.add(key); return true; });
     line.text = kept.join(" ");
   }
-  return { claimTypeId: type.id, deadlines: drawn, elements, considerations, notes, sources: sourcesOf([...drawn, ...elements, ...considerations, ...notes]), asks: [...asks], responding };
+  return { claimTypeId: type.id, deadlines: drawn, elements, leading, considerations, notes, sources: sourcesOf([...leading, ...drawn, ...elements, ...considerations, ...notes]), asks: [...asks], responding };
 }
