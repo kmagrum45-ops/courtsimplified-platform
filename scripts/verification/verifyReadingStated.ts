@@ -46,7 +46,7 @@ import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
 import { sentences } from "../../src/lib/case-system/sentences";
-import { caseFileOf, slotText, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
+import { caseFileOf, caseFileTimes, slotText, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
 import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
 import { COURT_OFFICE_QUESTION, courtOfficeOf } from "../../src/lib/case-system/caseFile/courtCity";
 import { fullDayIn } from "../../src/lib/case-system/casePosition";
@@ -885,6 +885,69 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   const two: PartiesRecord = { ...blank, list: [...blank.list, { id: "o2", side: "other", details: { fullName: "Alice Fay" }, unsure: [] }] };
   check("23. with two other parties the read address is offered for neither", !storyPartyOffers(T1, two, { value: "Jordan Pell", quote: "Jordan Pell" }, { readAddress: address }).some((offer) => offer.detail === "street" || offer.detail === "city"));
   check("23. a street turned down is not offered again", streetOffer ? !storyPartyOffers(T1, { ...blank, declined: [streetOffer.key] }, { value: "Jordan Pell", quote: "Jordan Pell" }, { readAddress: address }).some((offer) => offer.detail === "street") : false);
+}
+
+// 24. THE DEFENCE'S DAY AND THE CONFERENCE'S DAY FROM THE READING (round of 10 Dec 2026, Part 2.1; places list
+// feat-story-defence-conference-dates.md). T2 says "I filed my defence on December 2." and "a notice of settlement conference
+// for February 9 2027 at 1:30"; page 1 asked both again and page 2 showed neither. Fails when either is asked again after the
+// reading kept it, when either is counted before the person confirms it (check 21), when the time is dropped, or when a
+// day the quote does not tie to that moment is kept.
+{
+  const t2 = journeys.find((journey) => journey.id === "T2");
+  const story = t2?.story ?? "";
+  const DEFENCE = "I filed my defence on December 2.";
+  const CONFERENCE = "Now I got a notice of settlement conference for February 9 2027 at 1:30.";
+  check("24. T2's story still writes both sentences (the checks below read them)", story.includes(DEFENCE) && story.includes(CONFERENCE));
+  const stated = [
+    { fact: "defenceFiled", value: "Yes", quote: DEFENCE },
+    { fact: "defenceFiledDate", value: "2026-12-02", quote: DEFENCE },
+    { fact: "conferenceDate", value: "2027-02-09", quote: CONFERENCE },
+  ];
+  const kept = checkedStated(stated, story);
+  check("24. the reading's defence day and conference day are kept", kept.rejected.length === 0 && kept.kept.length === 3, JSON.stringify(kept.rejected));
+  const conference = kept.kept.find((entry) => entry.fact === "conferenceDate");
+  check("24. the conference is held with the time its quote writes, as written", conference !== undefined && heldValueOf(conference, story) === "February 9, 2027 at 1:30", conference ? heldValueOf(conference, story) : "none");
+  const noTime = checkedStated([{ fact: "conferenceDate", value: "2027-02-09", quote: "The settlement conference is on February 9, 2027." }], "The settlement conference is on February 9, 2027.").kept[0];
+  check("24. a conference with no time written is held as its day", noTime !== undefined && heldValueOf(noTime, "The settlement conference is on February 9, 2027.") === "2027-02-09");
+  // The checks on the reading: each would keep a wrong day.
+  const why = (fact: string, value: string, quote: string, text = story) => checkedStated([{ fact, value, quote }], text).rejected[0]?.why ?? "kept";
+  check("24. a defence day whose quote is about being served is refused", why("defenceFiledDate", "2026-11-13", "I was handed a plaintiff's claim in person on November 13 2026.") === "the quote names another moment");
+  // Review of 13 Dec 2026: a quote with the word "defence" that is about being served or about a deadline.
+  const DUE = "I was served on November 13 2026 and my defence is due December 3 2026.";
+  check("24. a defence day whose quote is about being served is refused, even with the word defence", why("defenceFiledDate", "2026-11-13", DUE, `${story} ${DUE}`) === "the quote names another moment");
+  const DEADLINE = "The deadline for my defence was December 3 2026.";
+  check("24. a defence day whose quote is a deadline is refused", why("defenceFiledDate", "2026-12-03", DEADLINE, `${story} ${DEADLINE}`) === "the quote names another moment");
+  check("24. a conference day whose quote names no settlement conference is refused", why("conferenceDate", "2026-11-13", "I was handed a plaintiff's claim in person on November 13 2026.") === "the quote names another moment");
+  // The date type keeps a day within a month of a story day (a defence filed "on December 2"); a court date is written.
+  check("24. a conference day the quote does not write (a day later) is refused", why("conferenceDate", "2027-02-10", CONFERENCE) === "value not in the quote");
+  check("24. a month alone is no defence day", why("defenceFiledDate", "December 2026", DEFENCE) === "value not in the quote");
+  check("24. a month alone is no conference day", why("conferenceDate", "February 2027", CONFERENCE) === "value not in the quote");
+
+  // The page's record, signed in, at T2's step (the person being sued, the settlement conference scheduled).
+  const situation = { record: { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-13", court: "small-claims", courtFrom: "papers", stage: "defendant:awaiting-settlement-conference" } };
+  const sectionsOf = (builder: Record<string, unknown>) => ({ story: { text: story }, situation, home: { readFrom: story, understood: { understanding: { stated, kinds: [] } } }, builder });
+  const fileOf = (builder: Record<string, unknown>) => withStoryStated(caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000824", courtPath: "small-claims", revision: "r", sections: sectionsOf(builder) } as unknown as Checkpoint), { story, reading: readingOfSections(sectionsOf(builder), story), signedIn: true });
+  const before = fileOf({});
+  const held = storyAnswers(before);
+  check("24. page 1 holds the conference under its own question, with its time", held["sc-date-settlement-conference"] === "February 9, 2027 at 1:30", JSON.stringify(held));
+  check("24. page 1 holds the defence day under its own question", held["sc-date-defence-filed"] === "2026-12-02", JSON.stringify(held));
+  check("24. the keys are the questions page 1 asks", storyAnswerKey("conferenceDate") === "sc-date-settlement-conference" && storyAnswerKey("defenceFiledDate") === "sc-date-defence-filed" && extraAnswerId("defenceFiledDate") === "sc-date-defence-filed");
+  const marks = storyHeldOf(before, held);
+  check("24. both are marked as the story's; the defence day, whose quote writes no year, as worked out", marks["sc-date-settlement-conference"]?.quote === CONFERENCE && !marks["sc-date-settlement-conference"]?.workedOut && marks["sc-date-defence-filed"]?.workedOut === true, JSON.stringify(marks));
+  const pending = fileOf({ initialAnswers: held, storyHeld: marks });
+  const lines = reviewLines(pending).filter((line) => line.fact === "conferenceDate" || line.fact === "defenceFiledDate");
+  check("24. page 2 lists both, from the story, not yet confirmed", lines.length === 2 && lines.every((line) => line.pending) && lines.some((line) => line.words === "February 9, 2027 at 1:30") && lines.some((line) => line.words === "December 2, 2026"), JSON.stringify(lines));
+  check("24. page 2's label for the defence day is the one shared label", reviewLines(pending).some((line) => line.kind === "extra" && line.fact === "defenceFiledDate" && line.label === UNDERSTOOD_EXTRA_LABELS.defenceFiledDate));
+  // Check 21: nothing counted before the Yes; both counted after it, the conference with its time.
+  const counted = withCaseFileDates({}, pending, fullDayIn);
+  check("24. before the person confirms, neither day is counted from", !counted["sc-date-settlement-conference"] && !counted["sc-date-defence-filed"], JSON.stringify(counted));
+  const confirmed = fileOf({ initialAnswers: held, storyHeld: {} });
+  const days = withCaseFileDates({}, confirmed, fullDayIn);
+  check("24. once confirmed, both days are counted from", days["sc-date-settlement-conference"] === "2027-02-09" && days["sc-date-defence-filed"] === "2026-12-02", JSON.stringify(days));
+  check("24. once confirmed, the conference's time is the step's", caseFileTimes(days, confirmed)["sc-date-settlement-conference"] === "1:30", JSON.stringify(caseFileTimes(days, confirmed)));
+  // Never the rules reader: only the checked reading fills them.
+  const guest = withStoryStated(caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000825", courtPath: "small-claims", revision: "r", sections: sectionsOf({}) } as unknown as Checkpoint), { story, reading: readingOfSections(sectionsOf({}), story), signedIn: false });
+  check("24. with no reading (a guest), neither is held", guest.conferenceDate.state === "not-asked" && !guest.storyStated?.defenceFiledDate, JSON.stringify({ conference: guest.conferenceDate, stated: guest.storyStated }));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

@@ -21,7 +21,7 @@
 import { amountNumber } from "../format/dollarFigures";
 import { formatAmount } from "../format/recordedAmount";
 import { addDays } from "../deadlines/holidays";
-import { findDates, isRealIsoDate, mightNameMonthWithoutYear, namesMonthWithoutYear, speaksOfAnotherYear, startOfMonthRange, todayInOntario } from "../dates";
+import { findDates, formatForCourt, isRealIsoDate, mightNameMonthWithoutYear, namesMonthWithoutYear, speaksOfAnotherYear, startOfMonthRange, timeBesideDay, todayInOntario } from "../dates";
 import { SERVED_WORDS } from "../servedWords";
 import { courtCityIn, writesCity } from "./courtCity";
 import type { CaseFact } from "./factsOfQuestion";
@@ -56,6 +56,11 @@ export const READ_FACTS = {
   amountPaid: { type: "amount", means: "money already paid toward it (a deposit or part payment), as a figure" },
   settlementEfforts: { type: "words", means: "what the person did to settle or ask for payment before going to court" },
   defenceFiled: { type: "yes-no", means: "whether a defence has been filed in the case" },
+  // Round of 10 Dec 2026, Part 2.1 (T2: "I filed my defence on December 2." and "a notice of settlement conference for
+  // February 9 2027 at 1:30" were each asked again on page 1). Held from the story until the person confirms it, so neither
+  // fills a form box nor counts a deadline before then (check 21; caseFile.ts confirmedOnly).
+  defenceFiledDate: { type: "date", means: "the day a defence was filed in the case, as a full day (YYYY-MM-DD), only when the story gives that day; never the day papers were served, a deadline or a court date" },
+  conferenceDate: { type: "date", means: "the day of a settlement conference, as a full day (YYYY-MM-DD), only when the story writes that day with its year; never a deadline or the day papers were served" },
   noticeToContractor: { type: "yes-no", means: "whether the person told the contractor about the problem and asked them to fix, finish or refund" },
   completionDate: { type: "date", means: "the date the work was to be finished by" },
   claimIssuedDate: { type: "date", means: "the date on the issued claim" },
@@ -87,7 +92,7 @@ export const READ_FACTS = {
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
-export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "the quote does not show the answer" | "not a combined kind's part" | "the quote does not name the part" | "the day served is its own fact" | "fact already read" | "not a street address" | "not a place name" | "a court's place" | "the person's own address" | "names no one" };
+export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "the quote does not show the answer" | "not a combined kind's part" | "the quote does not name the part" | "the day served is its own fact" | "the quote names another moment" | "fact already read" | "not a street address" | "not a place name" | "a court's place" | "the person's own address" | "names no one" };
 
 /** Page 1's question for the newspaper or broadcast fact (its one id: missingFacts.ts FLOW_QUESTIONS, questionBank.ts). */
 export const NEWSPAPER_QUESTION = "sc-defamation-newspaper-or-broadcast";
@@ -253,6 +258,10 @@ function followsFromFigures(wanted: number, quote: string, story: string): boole
 const isoDaysIn = (text: string) => findDates(text).filter((date) => date.precision === "day").flatMap((date) => [date.iso, date.ambiguous?.monthFirst, date.ambiguous?.dayFirst].filter((day): day is string => Boolean(day)));
 /** Whether a quote writes this day outright (a date the reading worked out, such as "the day before", is not). */
 export const dateWrittenIn = (quote: string, iso: string): boolean => isoDaysIn(quote).includes(iso);
+/** A quote about a defence, and one about a settlement conference: checks on the reading's quote, never a story reader. */
+const DEFENCE_WORD = /\bdefen[cs]e\b/i;
+const SETTLEMENT_CONFERENCE_WORD = /\bsettlement conference\b/i;
+const DUE_WORD = /\b(?:due|deadline|by when|have until|has until)\b/i;
 /**
  * Whether a value read from the story carries a day its quote does not write: the value itself as a date, or a full date
  * inside its words ("A contract signed on November 2, 2026, …" from "we signed a contract the day before"). Shown "worked
@@ -399,6 +408,13 @@ export function heldValueOf(entry: StatedEntry, story: string): string {
     if (!Number.isFinite(inCents) || inCents <= 0) return given;
     // Written the one way every screen writes an amount (recordedAmount.ts formatAmount; test:ui-faults (g)).
     return formatAmount(inCents / 100);
+  }
+  // A settlement conference is held with the time its quote writes beside its day (dates.ts timeBesideDay, the one time
+  // reader; round of 10 Dec 2026, Part 1.2: "Hold the conference time and show it"): "February 9, 2027 at 1:30", the time
+  // as written (no a.m. or p.m. guessed). caseFile.ts slotTime and caseFileTimes read it back.
+  if (entry.fact === "conferenceDate" && isRealIsoDate(entry.value.trim())) {
+    const time = timeBesideDay(entry.quote, entry.value.trim());
+    return time ? `${formatForCourt(entry.value.trim())} at ${time}` : entry.value.trim();
   }
   if (READ_FACTS[entry.fact].type !== "words" || city) return entry.value.trim();
   // A long sentence is never held whole: it carries other facts beside this one (live run of 3 Dec 2026, story 17: "My
@@ -551,6 +567,18 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     if (id === "otherPartyCity" && (!isPlaceName(words) || NOT_A_CITY.test(words.trim().replace(/[.]+$/, "")))) { rejected.push({ fact: id, why: "not a place name" }); continue; }
     if (id === "otherPartyCity" && besideCourt(words, said)) { rejected.push({ fact: id, why: "a court's place" }); continue; }
     if (id === "otherPartyStreet" || id === "otherPartyCity") { const whose = whyNotOtherSide(words, said); if (whose) { rejected.push({ fact: id, why: whose }); continue; } }
+    // The day a defence was filed and the day of a settlement conference (round of 10 Dec 2026, Part 2.1): a full day, and
+    // a quote that names that moment. The conference is a day the court set, so its day is written in the quote (with its
+    // year), never worked out: valueInQuote's day within a month of a story day fits a defence filed "on December 2" in a
+    // story dated November 2026, never a court date.
+    if (id === "defenceFiledDate" || id === "conferenceDate") {
+      if (!isRealIsoDate(words)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
+      if (!(id === "defenceFiledDate" ? DEFENCE_WORD : SETTLEMENT_CONFERENCE_WORD).test(said)) { rejected.push({ fact: id, why: "the quote names another moment" }); continue; }
+      if (id === "conferenceDate" && !dateWrittenIn(said, words)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
+      // A defence's quote about being served or about when a defence is due names another day ("I was served on November 13
+      // and my defence is due December 3": review of 13 Dec 2026). Refused: the day it was filed is not that sentence's.
+      if (id === "defenceFiledDate" && (SERVED_WORDS.test(said) || DUE_WORD.test(said))) { rejected.push({ fact: id, why: "the quote names another moment" }); continue; }
+    }
     if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     kept.push({ fact: id as ReadFact, value: words, quote: said });
   }

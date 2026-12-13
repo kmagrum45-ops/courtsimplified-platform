@@ -23,11 +23,20 @@ import { FLOW_QUESTIONS, missingFacts, storyReadOf } from "../caseFile/missingFa
 import { COURT_OFFICE_QUESTION, courtCityIn } from "../caseFile/courtCity";
 import { factsOfQuestion } from "../caseFile/factsOfQuestion";
 import { slotStatus } from "../caseFile/factStatus";
-import { smallClaimsKinds, type StatedFact } from "./storyStated";
+import { extraAnswerId, smallClaimsKinds, STATED_EXTRAS, type StatedFact } from "./storyStated";
 import { dateWorkedOut, otherReadingOf } from "../caseFile/readingStated";
 
-/** The key each stated fact is kept under (the Questions list's own question; a fact no question asks, its own id). */
-export const storyAnswerKey = (fact: StatedFact | string): string => FLOW_QUESTIONS.find((item) => item.fact === fact)?.question ?? fact;
+/**
+ * The date questions page 1 asks from the step (intakeReview.ts remainingEssentialQuestions), for the stated facts they ask
+ * (round of 10 Dec 2026, Part 2.1): held under that question, the question is not asked. The Small Claims ids only: this
+ * flow is Small Claims (factPlaces.ts: conferenceDate is sc-date-settlement-conference there).
+ */
+const DATE_QUESTION_OF: Readonly<Record<string, string>> = { conferenceDate: "sc-date-settlement-conference" };
+
+/** The key each stated fact is kept under (the Questions list's own question; an extra's own answer id; a date asked from
+ *  the step, its question; a fact no question asks, its own id). */
+export const storyAnswerKey = (fact: StatedFact | string): string =>
+  FLOW_QUESTIONS.find((item) => item.fact === fact)?.question ?? ((STATED_EXTRAS as readonly string[]).includes(fact) ? extraAnswerId(fact as (typeof STATED_EXTRAS)[number]) : DATE_QUESTION_OF[fact] ?? fact);
 
 /** The kind question's key. */
 export const KIND_QUESTION = "sc-orient-dispute-category";

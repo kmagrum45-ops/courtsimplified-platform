@@ -37,18 +37,25 @@ import { stepAsksDateQuestion } from "../caseFile/stepAsks";
 /** The facts the Understood step can hold from the story, in the order it shows them. */
 // "defenceFiled" (site owner, 1 Dec 2026, finding 4): a story that says no defence was filed, or the other side was noted in
 // default, is never asked whether a defence was filed.
-export const STATED_FACTS = ["claimKind", "amount", "whenHappened", "wants", "otherParty", "agreementTerms", "evidence", "defenceFiled", "claimAgainstYouServedDate"] as const satisfies readonly SlotFact[];
+// "conferenceDate" (round of 10 Dec 2026, Part 2.1; T2's "settlement conference for February 9 2027 at 1:30" was asked
+// again on page 1): read by the checked reading only (READING_ONLY_FACTS; owner: Part 2 facts come from the reading, no new
+// story patterns), held with its time (readingStated.ts heldValueOf), and from the story until the person confirms it.
+export const STATED_FACTS = ["claimKind", "amount", "whenHappened", "wants", "otherParty", "agreementTerms", "evidence", "defenceFiled", "claimAgainstYouServedDate", "conferenceDate"] as const satisfies readonly SlotFact[];
 /** Facts with no slot of their own the Understood step also offers from the story (the kitchen story's deposit and demand
  * letter, 26 Nov 2026), held as the person's answer under the fact's own id (caseFile.ts file.answers). */
 // "responseFacts" (3 Dec 2026, story 17): the person being sued's own side ("the money was a gift for my birthday") was
 // filed under "What was agreed" and the question asked cold; offered from the story for the person being sued only.
 // "contractPrice", "amountPaid" (B0, site owner's answer 4, 8 Dec 2026): the agreed price and the money paid as figures,
 // each with its quote (story b0: contract $6,000, deposit $2,000 paid); held as "$6,000" (withStoryStated).
-export const STATED_EXTRAS = ["paymentHistory", "settlementEfforts", "completionDate", "responseFacts", "claimAgainst", "contractPrice", "amountPaid"] as const;
+// "defenceFiledDate" (round of 10 Dec 2026, Part 2.1; T2 "I filed my defence on December 2." was asked again): held under its
+// date question (sc-date-defence-filed), so page 1 does not ask it; from the story until confirmed, it counts no deadline.
+export const STATED_EXTRAS = ["paymentHistory", "settlementEfforts", "completionDate", "responseFacts", "claimAgainst", "contractPrice", "amountPaid", "defenceFiledDate"] as const;
+/** The stated extras that are days: a day is not a sentence, so it never shares or loses one (sentenceHeldElsewhere). */
+const DAY_EXTRAS: ReadonlySet<string> = new Set(["defenceFiledDate"]);
 /** The stated extras that are figures, held as money ("$6,000"), never as the words the reading wrote ("6000"). */
 const FIGURE_EXTRAS: ReadonlySet<string> = new Set(["contractPrice", "amountPaid"]);
 /** The id an extra's answer is kept under: its question's when a question asks it, else the fact's own. */
-export const extraAnswerId = (fact: (typeof STATED_EXTRAS)[number]) => (fact === "completionDate" ? "sc-contractor-completion-date" : fact === "responseFacts" ? "sc-defendant-response-facts" : fact);
+export const extraAnswerId = (fact: (typeof STATED_EXTRAS)[number]) => (fact === "completionDate" ? "sc-contractor-completion-date" : fact === "responseFacts" ? "sc-defendant-response-facts" : fact === "defenceFiledDate" ? "sc-date-defence-filed" : fact);
 export const extraAnswerOf = (record: Pick<CaseFile, "answers">, fact: (typeof STATED_EXTRAS)[number]) => record.answers?.[extraAnswerId(fact)]?.trim() ?? "";
 /**
  * The facts only the checked reading may fill, never the pattern reader (measured on all 25 acceptance stories, 3 Dec
@@ -57,8 +64,10 @@ export const extraAnswerOf = (record: Pick<CaseFile, "answers">, fact: (typeof S
  * side "Your friend" or "Your ex". Its own-claim values are offered only to a person being sued who said Yes. It read the amount, the
  * dates, what the person wants, their evidence, a defence not filed, telling a contractor first (asked only for a
  * contractor's case) and what was agreed (6 of 7) right, so those stay with it where the checked reading gives nothing.
+ * The defence's day and the conference's day (round of 10 Dec 2026, Part 2.1) are the reading's only too: the site owner's
+ * design for Part 2 is the reading checked by code, never a new story pattern.
  */
-export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "paymentHistory", "settlementEfforts", "responseFacts", "contractPrice", "amountPaid", "otherPartyDescribed", "otherPartyStreet", "otherPartyCity"]);
+export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "paymentHistory", "settlementEfforts", "responseFacts", "contractPrice", "amountPaid", "otherPartyDescribed", "otherPartyStreet", "otherPartyCity", "defenceFiledDate", "conferenceDate"]);
 
 /**
  * WHAT THE STORY STATES, THE ONE READING FOR EVERY PAGE (3 Dec 2026), read from the case record: the checked AI reading's
@@ -172,7 +181,7 @@ export function sentenceHeldElsewhere(read: Partial<Record<string, { value: stri
   const normal = (value: string) => value.toLowerCase().replace(/[‘’]/g, "'").replace(/[.,;:!?\s]+/g, " ").trim();
   // A figure is not a sentence ("Amount paid: $2,000"): it never shares or loses a sentence (everywhere review of #713:
   // "2000" was dropped as held in "she gave me 2000 ...", and "500" would match any sentence with "1500" in it).
-  const candidates = STATED_EXTRAS.flatMap((fact) => { const found = read[fact]; const said = found && !FIGURE_EXTRAS.has(fact) ? normal(words(found.value)) : ""; return said && factApplies(fact, context) ? [{ fact, said }] : []; });
+  const candidates = STATED_EXTRAS.flatMap((fact) => { const found = read[fact]; const said = found && !FIGURE_EXTRAS.has(fact) && !DAY_EXTRAS.has(fact) ? normal(words(found.value)) : ""; return said && factApplies(fact, context) ? [{ fact, said }] : []; });
   const dropped = new Set<string>();
   for (const [index, one] of candidates.entries()) {
     for (const [other, two] of candidates.entries()) {
@@ -218,7 +227,7 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   // (READING_ONLY_FACTS; review causes B2, D1 to D3). The other side is the parties record's, by name (the Parties step
   // offers it). The reading's label lines give only the checked total above, nothing else.
   const read = storyReadOf({ ...next, storyText: story }) as Partial<Record<SlotFact, { value: string | string[]; quote: string }>>;
-  for (const fact of ["amount", "whenHappened", "wants", "agreementTerms", "evidence", "defenceFiled", "claimAgainstYouServedDate"] as const) {
+  for (const fact of ["amount", "whenHappened", "wants", "agreementTerms", "evidence", "defenceFiled", "claimAgainstYouServedDate", "conferenceDate"] as const) {
     // The story's ONE served day goes to the slot of the document the person's step asks about (the stage map, stepAsks.ts): the day the claim against them
     // was served when their step counts from it, else the day the case's first papers were served. Offered with its quote, confirmed once.
     if (fact === "claimAgainstYouServedDate" && !stepAsksDateQuestion(record.stage?.value, "sc-date-defendants-claim-served")) continue;
