@@ -9,8 +9,8 @@
  * the same thing every time. "Invoice", "invoice", "Inv." and "bill" are four types
  * to a computer and one to a person.
  *
- * The list is duplicated as a CHECK in
- * `20260927090000_case_workspace_documents.sql` on purpose. The code list is what a
+ * The list is duplicated as a CHECK (last defined in
+ * `20261212180000_document_types_and_date_range.sql`) on purpose. The code list is what a
  * user picks from; the CHECK is what stops any other client, script or future edge
  * function writing something outside it. `test:workspace-catalogue` asserts the two
  * agree, because a duplicate that can drift is worse than no duplicate.
@@ -25,12 +25,15 @@
 
 export type DocumentTypeId =
   | "contract-agreement"
+  | "bill-of-sale"
   | "invoice-receipt"
   | "bank-or-transfer-record"
   | "letter-demand-letter"
   | "email-or-text-message"
+  | "advertisement"
   | "photo-or-video"
   | "court-form"
+  | "court-notice"
   | "court-order-endorsement"
   | "proof-of-service"
   | "witness-statement"
@@ -56,6 +59,12 @@ export const DOCUMENT_TYPES: readonly DocumentType[] = [
     hint: "Anything you and the other side both signed or agreed to, including a quote you accepted.",
   },
   {
+    // Round of 10 Dec 2026, Part 2.2 (T1: a used car bought privately).
+    id: "bill-of-sale",
+    label: "Bill of sale",
+    hint: "A paper recording that something was sold: what it was, the price, the buyer and the seller.",
+  },
+  {
     id: "invoice-receipt",
     label: "Invoice or receipt",
     hint: "A bill you sent or were sent, or proof that something was paid for.",
@@ -76,6 +85,14 @@ export const DOCUMENT_TYPES: readonly DocumentType[] = [
     hint: "A message or a thread. A screenshot counts.",
   },
   {
+    // Round of 10 Dec 2026, Part 2.2 (T1: the online listing for the car).
+    id: "advertisement",
+    label: "Advertisement",
+    hint: "An ad or listing for something offered, such as an online listing or a flyer.",
+  },
+  {
+    // Photos of the work or damage are this type (round of 10 Dec 2026, Part 2.2: "check the list first, add only
+    // what's missing").
     id: "photo-or-video",
     label: "Photo or video",
     hint: "A picture of damage, a place, an object, or a screen.",
@@ -85,6 +102,12 @@ export const DOCUMENT_TYPES: readonly DocumentType[] = [
     label: "Court form",
     hint: "A form filed at the court, such as a Plaintiff's Claim or a Defence.",
     wantsFormNumber: true,
+  },
+  {
+    // Round of 10 Dec 2026, Part 2.2 (T2: the notice of the settlement conference).
+    id: "court-notice",
+    label: "Notice from the court",
+    hint: "A notice the court office sent, such as the date and time of a conference or a hearing.",
   },
   {
     id: "court-order-endorsement",

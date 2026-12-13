@@ -43,6 +43,7 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf
 
 import { exhibitLabel } from "./exhibitNumbering";
 import { formatForCourt, todayInOntario, type DatePrecision } from "../case-system/dates";
+import { documentDateWords } from "./documentDate";
 import { documentTypeById } from "./documentTypes";
 import { printableValues } from "../case-system/forms/printableText";
 
@@ -56,6 +57,8 @@ export type ExhibitBookDocument = {
   userType: string | null;
   userDate: string | null;
   userDatePrecision?: DatePrecision;
+  /** The last day of a range (documentDate.ts). */
+  userDateEnd?: string | null;
   mime: string;
   /**
    * The file itself, for a document that can be placed in the book. Omitted for an
@@ -295,9 +298,7 @@ export async function buildExhibitBook(
       label,
       description: describe(document),
       typeLabel: document.userType ? documentTypeById(document.userType)?.label ?? null : null,
-      displayDate: document.userDate
-        ? formatForCourt(document.userDate, document.userDatePrecision ?? "day")
-        : null,
+      displayDate: documentDateWords(document.userDate, document.userDatePrecision ?? "day", document.userDateEnd),
       page: null,
       suppliedSeparately: cannotPlace,
     };

@@ -38,6 +38,11 @@ import {
   parseDate,
   resolveRelative,
 } from "../../src/lib/case-system/dates";
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+import { documentDateWords } from "../../src/lib/case-workspace/documentDate";
+
+const ROOT = path.resolve(import.meta.dirname, "..", "..");
 
 let failures = 0;
 const pass = (m: string) => console.log(`pass  ${m}`);
@@ -426,6 +431,42 @@ console.log("");
   const wrong = cases.filter(([text, month, want]) => namesMonthWithoutYear(text, month) !== want).map(([text, month, want]) => `"${text}" month ${month}: want ${want}`);
   if (wrong.length === 0) pass("a month named with no year is told from a month in a full date or with its year, and \"may\" the verb is no month");
   else fail("a month named with no year is misread", wrong.join("\n"));
+}
+
+
+// ---------------------------------------------------------------------------
+// 10. A document's date range, worded once (round of 10 Dec 2026, Part 2.2: "A document can have a date range (T1 texts
+//     Aug 10 - Sep 10)"). documentDate.ts documentDateWords is the one owner; every page that words a document's date
+//     calls it, so a range reads the same on the list, the Timeline and the exhibit book.
+// ---------------------------------------------------------------------------
+{
+  const problems: string[] = [];
+  const cases: [string | null, "day" | "month" | "year", string | null, string | null][] = [
+    ["2026-08-10", "day", "2026-09-10", "August 10, 2026 to September 10, 2026"],
+    ["2026-08-10", "day", null, "August 10, 2026"],
+    ["2026-08-10", "day", "2026-08-10", "August 10, 2026"],
+    ["2026-08-10", "day", "2026-08-01", "August 10, 2026"],
+    ["2026-08-01", "month", "2026-09-10", "August 2026"],
+    [null, "day", "2026-09-10", null],
+  ];
+  for (const [start, precision, end, want] of cases) {
+    const got = documentDateWords(start, precision, end);
+    if (got !== want) problems.push(`${start} (${precision}) to ${end}: "${got}", want "${want}"`);
+  }
+  // Every page that words a document's date takes it from the owner, never its own formatForCourt of the stored day.
+  for (const file of ["app/api/workspace/organisation/route.ts", "src/lib/case-workspace/timeline.ts", "src/lib/case-workspace/exhibitBook.ts"]) {
+    const source = readFileSync(path.join(ROOT, file), "utf8");
+    if (!/documentDateWords\(/.test(source)) problems.push(`${file} does not word a document's date through documentDateWords`);
+    if (/formatForCourt\((?:row\.user_date|document\.userDate)\b/.test(source)) problems.push(`${file} words a document's stored date itself`);
+  }
+  // The range is stored, read and written: the column in the latest migration, and the routes that select it.
+  const migrations = readdirSync(path.join(ROOT, "supabase", "migrations")).map((name) => readFileSync(path.join(ROOT, "supabase", "migrations", name), "utf8")).join("\n");
+  if (!/ADD COLUMN IF NOT EXISTS "user_date_end"/.test(migrations)) problems.push("no migration adds user_date_end");
+  for (const file of ["app/api/workspace/documents/route.ts", "app/api/workspace/organisation/route.ts", "app/api/workspace/exhibit-book/route.ts"]) {
+    if (!/user_date_end/.test(readFileSync(path.join(ROOT, file), "utf8"))) problems.push(`${file} never reads user_date_end: a range would be lost there`);
+  }
+  if (problems.length === 0) pass("a document's date range is worded once (documentDateWords) and read by every page that shows a document's date");
+  else fail("a document's date range is lost or worded twice", problems.join("\n"));
 }
 
 console.log("");

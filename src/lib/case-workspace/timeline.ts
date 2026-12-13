@@ -47,6 +47,7 @@
 
 import type { ComputedDeadline } from "../content-library/computedDeadline";
 import { formatForCourt, isRealIsoDate, type DatePrecision } from "../case-system/dates";
+import { documentDateWords } from "./documentDate";
 import { exhibitLabel } from "./exhibitNumbering";
 import type { TimelineEventTypeId } from "./documentTypes";
 
@@ -121,6 +122,8 @@ export type TimelineDocumentInput = {
   id: string;
   userDate: string | null;
   userDatePrecision?: DatePrecision;
+  /** The last day of a range (documentDate.ts): placed at its first day, worded with both. */
+  userDateEnd?: string | null;
   userLabel: string | null;
   originalName: string;
   userType: TimelineEventTypeId | null;
@@ -229,7 +232,7 @@ export function buildTimeline(input: TimelineBuildInput): Timeline {
     items.push({
       date,
       precision,
-      displayDate: formatForCourt(date, precision),
+      displayDate: documentDateWords(date, precision, document.userDateEnd) ?? formatForCourt(date, precision),
       title,
       eventType: document.userType,
       source: {
