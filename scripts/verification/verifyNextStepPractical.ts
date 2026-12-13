@@ -15,6 +15,8 @@
  *   - a fee from another court on a step;
  *   - the card choosing the wrong portal (Small Claims by the court office, never the person's city; Part 3.4): Toronto must get only the Toronto
  *     portal, a city outside Toronto only the other, and no city both;
+ *   - a service line for someone the papers are not served on (Part 3.3: a person is never shown how to serve a
+ *     corporation, a municipality, someone outside Ontario or a person under disability);
  *   - a plain-words line that grades a case;
  *   - (2026-10-13 walkthrough) a family step that files papers but says nothing
  *     about the fee; a parenting-only case whose fee exemption does not lead;
@@ -71,6 +73,8 @@
  * Run: npm run test:next-step-practical
  */
 
+import { servedPartiesOf, type ServedParties } from "../../src/lib/case-system/caseFile/otherParty";
+import type { Party } from "../../src/lib/case-system/parties/parties";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
@@ -285,6 +289,50 @@ for (const court of COURTS) {
   const drawers = ["app/builder/_components/StageAnswerPanel.tsx", "app/builder/_flow/ResultsBlocks.tsx", "app/cases/[id]/forms/page.tsx"].filter((file) => /<NextStepPractical\b/.test(readFileSync(path.join(ROOT, file), "utf8")));
   const without = drawers.filter((file) => [...readFileSync(path.join(ROOT, file), "utf8").matchAll(/<NextStepPractical\b[\s\S]*?\/>/g)].some((match) => !/courtCity=/.test(match[0])));
   check("every card drawn passes courtCity", drawers.length === 3 && without.length === 0, without.join(", "));
+}
+
+// 5b. Who is served picks the service lines (round of 10 Dec 2026, Part 3.3; T1, suing a person, was shown how to serve a
+// municipality, a corporation, a person under disability and someone outside Ontario).
+{
+  const scServe = steps.find((stage) => pathwayOf(stage) === "small-claims" && STEP_PRACTICAL[stage.id]?.serve === "originating")?.id ?? "";
+  const civilServe = steps.find((stage) => pathwayOf(stage) === "civil" && STEP_PRACTICAL[stage.id]?.serve === "originating")?.id ?? "";
+  const pinpoints = (stepId: string, court: PracticalCourt, served: ServedParties | null, story = "") => (practicalFor(stepId, court, "", false, story, "", { served })?.serving ?? []).map((line) => `${line.cite.pinpoint}|${line.say}`);
+  const has = (lines: string[], pinpoint: string, words = "") => lines.some((line) => line.startsWith(`${pinpoint}|`) && line.includes(words));
+  const person: ServedParties = { kinds: ["person"], outsideOntario: false };
+  const company: ServedParties = { kinds: ["company"], outsideOntario: false };
+  const t1 = pinpoints(scServe, "small-claims", person);
+  check(
+    "small-claims, a person served (T1): how to serve a person, never a corporation, a municipality, someone outside Ontario or a person under disability",
+    has(t1, "r. 8.02 (a)", "leave a copy with them") && has(t1, "r. 8.03 (7)") && !has(t1, "r. 8.02 (c)") && !has(t1, "r. 8.02 (b)") && !has(t1, "r. 8.05") && !has(t1, "r. 8.02 (a)", "under disability"),
+    t1.join(" || "),
+  );
+  const business = pinpoints(scServe, "small-claims", company);
+  check("small-claims, a company served: how to serve a corporation, not a person's home or hand", has(business, "r. 8.02 (c)") && !has(business, "r. 8.03 (7)") && !has(business, "r. 8.02 (a)"), business.join(" || "));
+  const city = pinpoints(scServe, "small-claims", company, "I am suing the City of Hamilton for my car, damaged by a pothole on Main Street.");
+  const cityAsPerson = pinpoints(scServe, "small-claims", person, "I am suing the City of Hamilton for my car, damaged by a pothole on Main Street.");
+  check("small-claims: the municipal line needs a company served as well as the words", has(city, "r. 8.02 (b)") && !has(cityAsPerson, "r. 8.02 (b)"));
+  check("small-claims: someone served outside Ontario gets the r. 8.05 line", has(pinpoints(scServe, "small-claims", { kinds: ["person"], outsideOntario: true }), "r. 8.05"));
+  const either = pinpoints(scServe, "small-claims", { kinds: ["person", "company"], outsideOntario: false });
+  check("small-claims: a party whose kind is not known gets both kinds' lines", has(either, "r. 8.02 (a)", "leave a copy") && has(either, "r. 8.02 (c)"));
+  const unknown = pinpoints(scServe, "small-claims", null);
+  check("small-claims: nobody known as served, every line shows as before (both halves of r. 8.02 (a) too)", ["r. 8.02 (a)", "r. 8.03 (7)", "r. 8.02 (c)", "r. 8.05"].every((pin) => has(unknown, pin)) && has(unknown, "r. 8.02 (a)", "under disability"), unknown.join(" || "));
+  const civilPerson = pinpoints(civilServe, "civil", person);
+  check("civil, a person served: no corporation or disability line (the same code)", has(civilPerson, "r. 16.02 (1) (a)", "leave a copy") && !has(civilPerson, "r. 16.02 (1) (c)") && !has(civilPerson, "r. 16.02 (1) (a)", "under disability"), civilPerson.join(" || "));
+  // The split keeps the words: the two halves are the old line's two sentences, each with the old quote.
+  for (const [court, pin] of [["small-claims", "r. 8.02 (a)"], ["civil", "r. 16.02 (1) (a)"]] as const) {
+    const halves = SERVICE[court].originating.filter((line) => line.cite.pinpoint === pin).map((line) => line.say);
+    check(`${court}: ${pin} is the same two sentences, split`, halves.join(" ") === "To serve a person personally, leave a copy with them. A person under disability, such as a minor, is served another way.", halves.join(" / "));
+  }
+  // The one owner of who is served, from the parties record.
+  const fileWith = (list: Party[]) => ({ parties: { version: 1, list, declined: [] }, otherParty: { state: "not-asked" } }) as never;
+  const you: Party = { id: "you", you: true, side: "yours", details: {}, unsure: [] };
+  check("servedPartiesOf: nothing held is null", servedPartiesOf(fileWith([you])) === null);
+  check("servedPartiesOf: a person in Hamilton, ON is a person, inside Ontario", JSON.stringify(servedPartiesOf(fileWith([you, { id: "o", side: "other", kind: "person", details: { fullName: "Jordan Pell", city: "Hamilton", province: "ON" }, unsure: [] }]))) === JSON.stringify({ kinds: ["person"], outsideOntario: false }));
+  check("servedPartiesOf: a company in Gatineau, QC is outside Ontario", JSON.stringify(servedPartiesOf(fileWith([you, { id: "o", side: "other", kind: "company", details: { companyName: "Test Co. Inc.", province: "QC" }, unsure: [] }]))) === JSON.stringify({ kinds: ["company"], outsideOntario: true }));
+  check("servedPartiesOf: a party with no kind counts as either", (servedPartiesOf(fileWith([you, { id: "o", side: "other", details: { fullName: "Sam Lee" }, unsure: [] }]))?.kinds ?? []).length === 2);
+  const panel = readFileSync(path.join(ROOT, "app", "builder", "_components", "StageAnswerPanel.tsx"), "utf8");
+  const formsTab = readFileSync(path.join(ROOT, "app", "cases", "[id]", "forms", "page.tsx"), "utf8");
+  check("the Overview's card and the Forms tab pass who is served", /served=\{servedPartiesOf\(file\)\}/.test(panel) && /const served = servedPartiesOf\(caseFile\);/.test(formsTab) && /served=\{served\}/.test(formsTab) && /timeRanOut, courtCity, served \}/.test(formsTab));
 }
 // Site owner's item B0-H (8 Dec 2026): the Small Claims filing lines led with "in person or by mail". They lead with the
 // court's own order of filing methods, quoted from the court's own page, whatever the city.

@@ -107,3 +107,23 @@ function build(parties: { name: string; kind: PartyKind | null }[], source: Held
   const names = parties.map((party) => party.name);
   return { settled: false, names, parties, list, words: names.join("; "), label: OTHER_PARTY_LABEL, held: true, source, aiLabel: otherPartyAiLabel(names.length), described: "" };
 }
+
+/**
+ * Who a step's papers are served on (round of 10 Dec 2026, Part 3.3): the kinds of the other parties the case holds and
+ * whether an address it holds for one is outside Ontario. The card's service lines follow it (nextStepPractical.ts
+ * linesAbout): a person is not shown how to serve a corporation, a municipality or someone outside Ontario (T1). A party
+ * whose kind is not known counts as either kind. No other party held: null, and every line shows, as before.
+ */
+export type ServedParties = { kinds: PartyKind[]; outsideOntario: boolean };
+const ONTARIO = /^(?:on|ont\.?|ontario)$/i;
+export function servedPartiesOf(file: (Pick<CaseFile, "parties" | "otherParty"> & Partial<Pick<CaseFile, "otherPartyDescribed">>) | null | undefined): ServedParties | null {
+  const other = otherPartyOf(file);
+  if (!other.held) return null;
+  const kinds = new Set<PartyKind>();
+  for (const party of other.parties) {
+    if (party.kind) kinds.add(party.kind);
+    else { kinds.add("person"); kinds.add("company"); }
+  }
+  const outsideOntario = other.list.some((party) => { const province = (party.details.province ?? "").trim(); return Boolean(province) && !ONTARIO.test(province); });
+  return { kinds: [...kinds], outsideOntario };
+}

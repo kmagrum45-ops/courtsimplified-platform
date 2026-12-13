@@ -199,3 +199,16 @@ moment (T1: the sale, August 15, 2026), never the first date in the story.
 | # | Where it shows | Exact words | Source | Quote or ours | Status |
 |---|---|---|---|---|---|
 | 61 | Next-step card, full answer and results step, with the two-year limit counted from the day it happened | We count your two years from the day the thing your claim is about happened, because the law presumes you knew of your claim that day unless you prove otherwise (Limitations Act, 2002, s. 5 (2)). They start later only if, on a later day, you first knew, and a reasonable person in your situation first ought to have known, that the loss happened, that the other person caused it, and that a court case was the right way to fix it (s. 4 and s. 5 (1)); you would have to prove that. | Limitations Act, 2002, s. 4, s. 5 (1), s. 5 (2) | ours (the owner's own words); the citations quote s. 4, s. 5 (1) and s. 5 (2) | approved by the owner, 12 Dec 2026 |
+
+## 11. Service lines shown by who is served (round of 10 Dec 2026, Part 3.3; no new words)
+
+The card's "how to serve" lines now show only for who the papers are served on (the other party's kind in the parties
+record, and an address outside Ontario). No word changes. One existing line is split at its full stop into two lines, each
+with the same quote, so the second sentence can be left out for a person:
+
+| # | Where it shows | Exact words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 62 | Next-step card, Small Claims, serving a claim, when a person is served or nothing is known about who is served | To serve a person personally, leave a copy with them. | r. 8.02 (a), O. Reg. 258/98 | ours (unchanged words; was the first sentence of one line) | needs review |
+| 63 | Same card, only while nothing is known about who is served (until the case holds that a party is under 18: Part 3.6) | A person under disability, such as a minor, is served another way. | r. 8.02 (a), O. Reg. 258/98 | ours (unchanged words; was the second sentence) | needs review |
+| 64 | Next-step card, Civil, serving a statement of claim, when a person is served or nothing is known | To serve a person personally, leave a copy with them. | r. 16.02 (1) (a), Rules of Civil Procedure | ours (unchanged words; first sentence) | needs review |
+| 65 | Same card, only while nothing is known about who is served | A person under disability, such as a minor, is served another way. | r. 16.02 (1) (a), Rules of Civil Procedure | ours (unchanged words; second sentence) | needs review |
