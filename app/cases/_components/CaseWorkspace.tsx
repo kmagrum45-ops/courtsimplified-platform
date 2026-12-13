@@ -46,7 +46,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../../../src/lib/supabase/client";
 import { VerifiedServingPanel } from "../../../src/components/case-workspace/VerifiedServingPanel";
 import { DOCUMENT_TYPES } from "../../../src/lib/case-workspace/documentTypes";
+<<<<<<< HEAD
 import { DOCUMENT_DATE_END_LABEL } from "../../../src/lib/case-workspace/documentDate";
+=======
+import { COMMUNICATION_ADD_WORDS, COMMUNICATION_METHODS, MAX_COMMUNICATION_PARTY, MAX_COMMUNICATION_SUMMARY } from "../../../src/lib/case-workspace/communicationLog";
+import { todayInOntario } from "../../../src/lib/case-system/dates";
+>>>>>>> 0d931fbd (Communication log: an Add button and form; entries saved through a new route, checked once by the log's owner (round of 10 Dec, Part 2.5))
 import { COURT_DECISION_TYPE, type DecisionDetails } from "../../../src/lib/case-workspace/courtDecision";
 import type { TimelineStanding } from "../../../src/lib/case-workspace/timeline";
 import CourtDecisionPanel, { DecisionAttribution } from "./CourtDecisionPanel";
@@ -399,7 +404,9 @@ export default function CaseWorkspace({
 
           {section === "timeline" ? <TimelineView items={timeline} /> : null}
 
-          {section === "communications" ? <CommunicationsView entries={communications} /> : null}
+          {section === "communications" ? (
+            <CommunicationsView caseId={caseId} entries={communications} documents={[...dated, ...dateNeeded]} onAdded={() => void load("communications")} />
+          ) : null}
 
           {section === "exhibit-book" ? (
             <ExhibitBookView caseId={caseId} index={exhibitIndex} />
@@ -1101,17 +1108,156 @@ function DeadlinesView({ items, ifRight, loading }: { items: TimelineItem[]; ifR
 // The communication log
 // ---------------------------------------------------------------------------
 
-function CommunicationsView({ entries }: { entries: CommunicationEntry[] }) {
+function CommunicationsView({
+  caseId,
+  entries,
+  documents,
+  onAdded,
+}: {
+  caseId: string;
+  entries: CommunicationEntry[];
+  documents: DocumentView[];
+  onAdded: () => void;
+}) {
+  const words = COMMUNICATION_ADD_WORDS;
+  const [adding, setAdding] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState("");
+  const [occurredOn, setOccurredOn] = useState("");
+  const [occurredAtTime, setOccurredAtTime] = useState("");
+  const [direction, setDirection] = useState<"sent" | "received">("received");
+  const [otherParty, setOtherParty] = useState("");
+  const [method, setMethod] = useState<string>(COMMUNICATION_METHODS[0].id);
+  const [summary, setSummary] = useState("");
+  const [documentId, setDocumentId] = useState("");
+
+  const reset = () => {
+    setOccurredOn("");
+    setOccurredAtTime("");
+    setDirection("received");
+    setOtherParty("");
+    setMethod(COMMUNICATION_METHODS[0].id);
+    setSummary("");
+    setDocumentId("");
+    setFailed("");
+  };
+
+  const submit = async () => {
+    setSaving(true);
+    setFailed("");
+    try {
+      const headers = await authHeaders();
+      if (!headers) { setFailed("Please sign in again."); return; }
+      const response = await fetch("/api/workspace/communications", {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ caseId, occurredOn, occurredAtTime, direction, otherParty, method, summary, documentId }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.success) { setFailed(payload.error || words.failed); return; }
+      reset();
+      setAdding(false);
+      onAdded();
+    } catch {
+      setFailed(words.failed);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const field = "mt-1 w-full rounded-xl border border-[#d8e6df] px-3 py-2 text-sm";
+
   return (
     <section className="rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm">
-      <h2 className="font-semibold text-[#10231f]">Communication log</h2>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-semibold text-[#10231f]">Communication log</h2>
+        {!adding ? (
+          <button
+            type="button"
+            data-testid="communication-add"
+            onClick={() => setAdding(true)}
+            className="rounded-full border border-[#2f7d67] px-3 py-1 text-sm font-semibold text-[#2f7d67]"
+          >
+            {words.add}
+          </button>
+        ) : null}
+      </div>
       <p className="mt-1 text-sm text-[#6b8078]">
         What was said, when, and whether a document goes with it.
       </p>
 
+      {adding ? (
+        <form
+          data-testid="communication-form"
+          className="mt-4 grid gap-3 rounded-2xl border border-[#e8efec] p-4"
+          onSubmit={(event) => { event.preventDefault(); void submit(); }}
+        >
+          <h3 className="text-sm font-semibold text-[#10231f]">{words.heading}</h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-sm">
+              {words.date}
+              <input data-testid="communication-date" type="date" required max={todayInOntario()} value={occurredOn} onChange={(event) => setOccurredOn(event.target.value)} className={field} />
+            </label>
+            <label className="text-sm">
+              {words.time}
+              <input data-testid="communication-time" type="time" value={occurredAtTime} onChange={(event) => setOccurredAtTime(event.target.value)} className={field} />
+            </label>
+          </div>
+          <fieldset className="text-sm">
+            <legend>{words.direction}</legend>
+            <div className="mt-1 flex gap-4">
+              <label className="flex items-center gap-2">
+                <input type="radio" name="communication-direction" data-testid="communication-received" checked={direction === "received"} onChange={() => setDirection("received")} />
+                {words.directionReceived}
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="radio" name="communication-direction" data-testid="communication-sent" checked={direction === "sent"} onChange={() => setDirection("sent")} />
+                {words.directionSent}
+              </label>
+            </div>
+          </fieldset>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-sm">
+              {words.otherParty}
+              <input data-testid="communication-party" type="text" maxLength={MAX_COMMUNICATION_PARTY} value={otherParty} onChange={(event) => setOtherParty(event.target.value)} className={field} />
+            </label>
+            <label className="text-sm">
+              {words.method}
+              <select data-testid="communication-method" value={method} onChange={(event) => setMethod(event.target.value)} className={field}>
+                {COMMUNICATION_METHODS.map((entry) => (
+                  <option key={entry.id} value={entry.id}>{entry.label}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label className="text-sm">
+            {words.summary}
+            <textarea data-testid="communication-summary" required rows={3} maxLength={MAX_COMMUNICATION_SUMMARY} value={summary} onChange={(event) => setSummary(event.target.value)} className={field} />
+          </label>
+          <label className="text-sm">
+            {words.document}
+            <select data-testid="communication-document" value={documentId} onChange={(event) => setDocumentId(event.target.value)} className={field}>
+              <option value="">{words.noDocument}</option>
+              {documents.map((document) => (
+                <option key={document.id} value={document.id}>{document.label || document.originalName}</option>
+              ))}
+            </select>
+          </label>
+          {failed ? <p className="text-sm text-[#a0322b]" role="alert">{failed}</p> : null}
+          <div className="flex gap-3">
+            <WorkingButton type="submit" data-testid="communication-save" disabled={saving} working={saving} workingLabel={words.saving} className="rounded-full bg-[#2f7d67] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+              {words.save}
+            </WorkingButton>
+            <button type="button" disabled={saving} onClick={() => { reset(); setAdding(false); }} className="rounded-full border border-[#d8e6df] px-4 py-2 text-sm">
+              {words.cancel}
+            </button>
+          </div>
+        </form>
+      ) : null}
+
       <ul className="mt-4 divide-y divide-[#e8efec]">
         {entries.map((entry) => (
-          <li key={entry.id} className="py-3">
+          <li key={entry.id} className="py-3" data-testid="communication-entry">
             <p className="text-xs text-[#6b8078]">{entry.displayDate}</p>
             <p className="text-sm font-medium">{entry.headline}</p>
             <p className="text-sm">{entry.summary}</p>
@@ -1122,7 +1268,7 @@ function CommunicationsView({ entries }: { entries: CommunicationEntry[] }) {
         ))}
       </ul>
 
-      {entries.length === 0 ? (
+      {entries.length === 0 && !adding ? (
         <p className="mt-4 text-sm text-[#6b8078]">Nothing logged yet.</p>
       ) : null}
     </section>

@@ -188,7 +188,12 @@ async function main() {
     const response = await post(new Request(`http://localhost/api/${name}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ input: {} }) }) as never);
     assert.equal(response.status, 401, `${name}: an anonymous request with no case is refused too`);
   }
-  const independentRoutes = ["case/understand", "classify-court-path", "intake/guided-turn", "intake/safety-check", "intake/tidy-wording", "law/explain", "cases", "cases/position", "cases/facts", "cases/forms/filled", "cases/drafts", "cases/event-candidates", "workspace/documents", "workspace/documents/upload-url", "workspace/documents/extract", "workspace/documents/link", "workspace/documents/file/[id]/[name]", "canlii/case", "site-access", "switches"];
+  const independentRoutes = ["case/understand", "classify-court-path", "intake/guided-turn", "intake/safety-check", "intake/tidy-wording", "law/explain", "cases", "cases/position", "cases/facts", "cases/forms/filled", "cases/drafts", "cases/event-candidates", "workspace/documents", "workspace/documents/upload-url", "workspace/documents/extract", "workspace/documents/link", "workspace/documents/file/[id]/[name]", "workspace/communications", "canlii/case", "site-access", "switches"];
+  // The communication log's Add (round of 10 Dec 2026, Part 2.5): the person's own entry in their own case, no
+  // guidance and no model, like workspace/documents; it refuses anyone not signed in.
+  const { POST: communicationsPost } = await import("../../app/api/workspace/communications/route");
+  const anonymousEntry = await communicationsPost(new NextRequest("http://localhost/api/workspace/communications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ caseId: id, occurredOn: "2026-08-10", direction: "received", method: "email", summary: "A test entry" }) }));
+  assert.equal(anonymousEntry.status, 401, "workspace/communications: an anonymous entry is refused");
   // The fact record's writer (case core G0) records facts before any confirmation, like cases/position; it refuses anyone not signed in.
   const { POST: factsPost } = await import("../../app/api/cases/facts/route");
   const anonymousFacts = await factsPost(new Request("http://localhost/api/cases/facts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ caseId: id, facts: [{ fact: "otherParty", state: "removed" }] }) }));

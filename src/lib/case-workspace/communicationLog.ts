@@ -32,7 +32,7 @@
  * NO MODEL IS CALLED HERE. Pure functions.
  */
 
-import { formatForCourt } from "../case-system/dates";
+import { formatForCourt, isRealIsoDate, todayInOntario } from "../case-system/dates";
 
 export type CommunicationDirection = "sent" | "received";
 
@@ -158,5 +158,73 @@ export function buildCommunicationLog(rows: readonly CommunicationRow[]): Commun
           .filter((party): party is string => typeof party === "string" && party.length > 0),
       ),
     ].sort((a, b) => a.localeCompare(b)),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Adding an entry (round of 10 Dec 2026, Part 2.5: the log had no "Add").
+// ---------------------------------------------------------------------------
+
+/** The words of the Add form, by id: the screen shows these and keeps no copy of its own. */
+export const COMMUNICATION_ADD_WORDS = {
+  add: "Add",
+  heading: "Add to the log",
+  date: "Date",
+  time: "Time (if you know it)",
+  direction: "Sent or received",
+  directionSent: "I sent it",
+  directionReceived: "I received it",
+  otherParty: "Who it was with",
+  method: "How",
+  summary: "What was said, in your words",
+  document: "A document that goes with it (if any)",
+  noDocument: "None",
+  save: "Save",
+  saving: "Saving...",
+  cancel: "Cancel",
+  failed: "That could not be saved. Please try again.",
+} as const;
+
+export const MAX_COMMUNICATION_SUMMARY = 2000;
+export const MAX_COMMUNICATION_PARTY = 200;
+
+export type NewCommunication = Omit<CommunicationRow, "id">;
+
+/**
+ * The one check of a new entry, used by the save route. A real date not after today (Ontario's day); a time only
+ * as HH:MM; one of the directions and methods above; the summary required. The backing document is checked against
+ * the case by the route, which can read it.
+ */
+export function parseNewCommunication(
+  input: Record<string, unknown>,
+  today: string = todayInOntario(),
+): { ok: true; entry: NewCommunication } | { ok: false; error: string } {
+  const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+  const occurredOn = text(input.occurredOn);
+  if (!isRealIsoDate(occurredOn)) return { ok: false, error: "A real date is required." };
+  if (occurredOn > today) return { ok: false, error: "The date cannot be after today." };
+  const time = text(input.occurredAtTime);
+  if (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { ok: false, error: "The time must be like 14:30." };
+  const direction = text(input.direction);
+  if (!COMMUNICATION_DIRECTIONS.includes(direction as CommunicationDirection)) return { ok: false, error: "Choose sent or received." };
+  const method = text(input.method);
+  if (!COMMUNICATION_METHODS.some((entry) => entry.id === method)) return { ok: false, error: "Choose how it was sent." };
+  const summary = text(input.summary);
+  if (!summary) return { ok: false, error: "Say what was said." };
+  if (summary.length > MAX_COMMUNICATION_SUMMARY) return { ok: false, error: `Keep it under ${MAX_COMMUNICATION_SUMMARY} characters.` };
+  const otherParty = text(input.otherParty);
+  if (otherParty.length > MAX_COMMUNICATION_PARTY) return { ok: false, error: `Keep the name under ${MAX_COMMUNICATION_PARTY} characters.` };
+  const documentId = text(input.documentId);
+  return {
+    ok: true,
+    entry: {
+      occurredOn,
+      occurredAtTime: time || null,
+      direction: direction as CommunicationDirection,
+      otherParty: otherParty || null,
+      method: method as CommunicationMethod,
+      summary,
+      documentId: documentId || null,
+    },
   };
 }
