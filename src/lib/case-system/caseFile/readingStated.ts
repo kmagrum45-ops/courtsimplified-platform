@@ -87,8 +87,12 @@ export const READ_FACTS = {
   // confirm (parties.ts storyPartyOffers), never put in a form box until they do (check 21).
   otherPartyStreet: { type: "words", means: "the street address of the other side (who the case is against, or who is suing the person), only when the story gives it: the number and the street exactly as written (for example \"88 Barton Street East\"), with a unit if given; never the person's own address, never where something happened, never a city alone" },
   otherPartyCity: { type: "words", means: "the city or town where the other side lives or has its business, only when the story says so, as written; never the person's own city unless the story says the other side is there too, never the court's city" },
+  // The someone else a person being sued may claim against (round of 10 Dec 2026, Part 3.7; site owner, 11 Dec 2026: T2's
+  // "my subcontractor Stoneline Concrete Ltd." ... "if anyone owes her it's Stoneline, not me"). Offered on page 1 with
+  // the own claim's boxes (parties/ownClaimParty.ts), never put in a form box until the person says Yes (check 21).
+  ownClaimParty: { type: "name", means: "only for a person being sued: a person or company other than the one suing them whom the story says is responsible instead, or did the work or part of it (for example a subcontractor or supplier): their name or the company's name exactly as written in the message, in its fullest form (a label in square brackets such as [name 2] is a name: copy it exactly); never the one suing them, never the person themselves, never a witness" },
   // (The facts are the registry's, plus one applicability fact the catalogue's conditions read: catalogueConditions.ts.)
-} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "rightCourtLocation" | "kindPart" | "otherPartyStreet" | "otherPartyCity", { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
+} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "rightCourtLocation" | "kindPart" | "otherPartyStreet" | "otherPartyCity" | "ownClaimParty", { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };

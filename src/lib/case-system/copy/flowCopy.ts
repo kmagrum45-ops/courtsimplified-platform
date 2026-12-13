@@ -164,6 +164,8 @@ export const OWN_CLAIM_QUESTION = "Do you have your own claim, against the perso
 /** Above the boxes for the someone else the own claim is against (Part 3.7, site owner 11 Dec 2026): they fill Form 10A's
  *  "Defendant by Defendant's Claim" boxes. None is required: a box left empty says to fill it in by hand. */
 export const OWN_CLAIM_PARTY_HEADING = "The person or company your own claim is against";
+/** The name the story gives for that party, offered with its kind, so Yes confirms both ("Stoneline Concrete Ltd. (a company or business)"). */
+export const OWN_CLAIM_PARTY_OFFER = (name: string, kind: string) => `${name} (${kind.charAt(0).toLowerCase()}${kind.slice(1)})`;
 export const OWN_CLAIM_PARTY_HINT = "These go in the \"Defendant by Defendant's Claim\" part of Form 10A. Leave out anything you don't know.";
 /** Beside a filled form whose filling the owner has not marked reviewed (Form 10A, #569 "needs review"). */
 export const FORM_NEEDS_REVIEW = (form: string) => `Needs review: how the site fills ${form} has not been reviewed yet. Check every box against the official form.`;

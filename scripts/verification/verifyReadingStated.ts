@@ -33,6 +33,10 @@
  *      $450 ... and $18.45") is held in the record, quoted in the story's own sentence, and page 1 reads the same; a total
  *      the story's amounts do not add up to is never held; a guest's reading gives nothing (ask-once sc-chrome3-s1-fall).
  *
+ *  25. The someone else the own claim may be against (Part 3.7, T2: Stoneline Concrete Ltd.): kept only as a name its
+ *      quote writes; offered (parties/ownClaimParty.ts) signed in, to the person being sued, while no name is held, never
+ *      the other side's own name; Form 10A's Defendant name box holds it only after Yes (check 21).
+ *
  * WHAT FAILURE THIS CATCHES: a fact on page 1 taken on the model's word: an invented amount or date, a quote the person
  * never wrote, or a model's wording shown in place of the story's.
  *
@@ -72,7 +76,10 @@ import { extraAnswerId } from "../../src/lib/case-system/flow/storyStated";
 import { claimsOf } from "../../src/lib/case-system/caseFile/amounts";
 import { writeAnswer, writeChange, type CaseWriteRecovery } from "../../app/_components/caseWrite";
 import { fillForm } from "../../src/lib/case-system/forms/formMap";
-import { FORM_10A } from "../../src/lib/case-system/forms/maps/form10A";
+import { FORM_10A, OWN_CLAIM_PARTY_ID, ownClaimChoice } from "../../src/lib/case-system/forms/maps/form10A";
+import { ownClaimPartyFromStory, ownClaimPartyOfferKey } from "../../src/lib/case-system/parties/ownClaimParty";
+import { OWN_CLAIM_PARTY_OFFER, PARTY_KIND_WORDS } from "../../src/lib/case-system/copy/flowCopy";
+import { isOfferKey } from "../../src/lib/case-system/caseFile/offerChoice";
 import { FORM_BOX_WHY } from "../../src/lib/case-system/copy/formBoxCopy";
 import { getCaseValues } from "../../app/api/generate-form/route";
 import { describedAsYours, otherPartyOf } from "../../src/lib/case-system/caseFile/otherParty";
@@ -189,8 +196,9 @@ check(`5. every journey story with an amount (${withAmount.length}): its own amo
 
 // 6: the list the reading is given.
 const listed = readFactsCatalogue().split("\n").map((line) => line.split(":")[0]);
-// The person's own name or a child's is never a fact the reading reads; the other side only by label (11b).
-check("6. the reading's list names every fact the checker reads, and no name but the other side's, by label", JSON.stringify(listed) === JSON.stringify(Object.keys(READ_FACTS)) && !listed.some((fact) => /name/i.test(fact)) && /square brackets/.test(READ_FACTS.otherParty.means));
+// The person's own name or a child's is never a fact the reading reads; the other side, and the someone else an own claim
+// may be against (Part 3.7), only by label (11b).
+check("6. the reading's list names every fact the checker reads, and no name but the other side's, by label", JSON.stringify(listed) === JSON.stringify(Object.keys(READ_FACTS)) && !listed.some((fact) => /name/i.test(fact)) && /square brackets/.test(READ_FACTS.otherParty.means) && /square brackets/.test(READ_FACTS.ownClaimParty.means));
 
 // 7: the page's record (useFlowRecord: withStoryStated over the saved reading), signed in: a checked fact of the reading
 // wins over the rules reader, an unchecked one is never used, and page 1's reader (storyReadOf) reads the same.
@@ -948,6 +956,58 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   // Never the rules reader: only the checked reading fills them.
   const guest = withStoryStated(caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000825", courtPath: "small-claims", revision: "r", sections: sectionsOf({}) } as unknown as Checkpoint), { story, reading: readingOfSections(sectionsOf({}), story), signedIn: false });
   check("24. with no reading (a guest), neither is held", guest.conferenceDate.state === "not-asked" && !guest.storyStated?.defenceFiledDate, JSON.stringify({ conference: guest.conferenceDate, stated: guest.storyStated }));
+}
+
+// 25. The someone else the own claim may be against (round of 10 Dec 2026, Part 3.7; site owner, 11 Dec 2026): T2's
+// subcontractor, read by the checked reading (ownClaimParty), offered on page 1 by its one reader
+// (parties/ownClaimParty.ts) for the person being sued only, and never in a Form 10A box until they say Yes (check 21).
+{
+  const STONELINE = "The gravel base and the concrete were done by my subcontractor Stoneline Concrete Ltd., who gave a two year warranty on their work.";
+  check("25. T2's subcontractor is kept from its sentence", keptValue(T2_FULL, { fact: "ownClaimParty", value: "Stoneline Concrete Ltd.", quote: STONELINE }) === "Stoneline Concrete Ltd.");
+  check("25. a name the quote does not write is refused", why(T2_FULL, { fact: "ownClaimParty", value: "Stoneline Paving Ltd.", quote: STONELINE }) !== "kept");
+  check("25. a relation word is no name (\"my subcontractor\")", why(T2_FULL, { fact: "ownClaimParty", value: "my subcontractor", quote: STONELINE }) !== "kept");
+  const served = { record: { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-13", court: "small-claims", courtFrom: "papers", stage: "defendant:awaiting-settlement-conference" } };
+  const suing = { record: { where: "starting", court: "small-claims" } };
+  const sectionsWith = (situation: unknown, stated: unknown[], answers: Record<string, string> = {}) => ({ story: { text: T2_FULL }, situation, home: { readFrom: T2_FULL, understood: { understanding: { stated, kinds: [] } } }, builder: { initialAnswers: { defendantsClaim: "Yes", "sc-own-claim-against": ownClaimChoice("someone-else"), ...answers } } });
+  const fileWith = (sections: Record<string, unknown>) => caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000837", courtPath: "small-claims", revision: "r", sections } as unknown as Checkpoint);
+  const STATED = [{ fact: "otherParty", value: "Grace Whitfield", quote: T2_QUOTE }, { fact: "ownClaimParty", value: "Stoneline Concrete Ltd.", quote: STONELINE }];
+  const page = sectionsWith(served, STATED);
+  const offer = ownClaimPartyFromStory(fileWith(page), page, true);
+  check("25. page 1 offers Stoneline Concrete Ltd., a company, with what Yes saves", offer?.name === "Stoneline Concrete Ltd." && offer.kind === "company" && offer.answers[`${OWN_CLAIM_PARTY_ID}companyName`] === "Stoneline Concrete Ltd." && offer.answers[`${OWN_CLAIM_PARTY_ID}kind`] === "company" && offer.quote === STONELINE, JSON.stringify(offer));
+  check("25. nothing is offered to a guest", ownClaimPartyFromStory(fileWith(page), page, false) === null);
+  const bringing = sectionsWith(suing, STATED);
+  check("25. nothing is offered to the person suing", ownClaimPartyFromStory(fileWith(bringing), bringing, true) === null);
+  const named = sectionsWith(served, STATED, { [`${OWN_CLAIM_PARTY_ID}companyName`]: "Another Name Inc." });
+  check("25. nothing is offered once a name is held", ownClaimPartyFromStory(fileWith(named), named, true) === null);
+  const theirs = sectionsWith(served, [{ fact: "otherParty", value: "Grace Whitfield", quote: T2_QUOTE }, { fact: "ownClaimParty", value: "Grace Whitfield", quote: T2_QUOTE }]);
+  check("25. the other side's own name is never offered as the someone else", ownClaimPartyFromStory(fileWith(theirs), theirs, true) === null);
+  const person = sectionsWith(served, [{ fact: "ownClaimParty", value: "Grace Whitfield", quote: T2_QUOTE }]);
+  const asPerson = ownClaimPartyFromStory(fileWith(person), person, true);
+  check("25. a person's name is split at its last space, as the Parties step splits one", asPerson?.kind === "person" && asPerson.answers[`${OWN_CLAIM_PARTY_ID}firstName`] === "Grace" && asPerson.answers[`${OWN_CLAIM_PARTY_ID}lastName`] === "Whitfield", JSON.stringify(asPerson));
+  // The other side in other words (review of 13 Dec 2026): a shorter name, a middle name, another company ending.
+  for (const [other, read] of [["Stoneline Concrete Ltd.", "Stoneline"], ["Grace Anne Whitfield", "Grace Whitfield"], ["Stoneline Concrete Limited", "Stoneline Concrete Ltd."]] as const) {
+    const sections = sectionsWith(served, [{ fact: "otherParty", value: other, quote: `${other} is suing me.` }, { fact: "ownClaimParty", value: read, quote: `${read} did the work.` }]);
+    const story = `${T2_FULL} ${other} is suing me. ${read} did the work.`;
+    const withStory = { ...sections, story: { text: story }, home: { ...sections.home, readFrom: story } };
+    check(`25. the other side "${other}" is not offered back as "${read}"`, ownClaimPartyFromStory(fileWith(withStory), withStory, true) === null);
+  }
+  // No and Not sure are kept under the shared offer's key: every name the reading can keep gives a key the store takes.
+  for (const name of ["O'Brien Concrete Ltd.", "Smith & Sons Ltd.", "Béton Laval Ltée", "Stoneline Concrete, Inc.", "Renée Côté"]) check(`25. "${name}" gives an offer key the shared store keeps`, isOfferKey(ownClaimPartyOfferKey(name)), ownClaimPartyOfferKey(name));
+  const oneWord = sectionsWith(served, [{ fact: "ownClaimParty", value: "Stoneline", quote: "I think if anyone owes her it's Stoneline, not me." }]);
+  const alone = ownClaimPartyFromStory(fileWith(oneWord), oneWord, true);
+  check("25. a one-word name is a first name, as the Parties step holds one", alone?.answers[`${OWN_CLAIM_PARTY_ID}firstName`] === "Stoneline" && !alone.answers[`${OWN_CLAIM_PARTY_ID}lastName`], JSON.stringify(alone));
+  // Check 21: offered is not saved. Form 10A's Defendant name box holds Stoneline only once Yes has saved its answers.
+  const nameBox = (sections: Record<string, unknown>) => fillForm(FORM_10A, formContextOfFile(fileWith(sections), [])).find((result) => result.box === "Last name, or name of company - Defendant");
+  const before = nameBox(page);
+  check("25. before Yes, Form 10A's Defendant name box is not filled from the story", before?.state !== "filled", JSON.stringify(before));
+  const after = nameBox(sectionsWith(served, STATED, offer?.answers ?? {}));
+  check("25. after Yes, Form 10A's Defendant name box holds Stoneline Concrete Ltd.", after?.state === "filled" && after.value === "Stoneline Concrete Ltd.", JSON.stringify(after));
+  const boxes = readFileSync("app/builder/_flow/OwnClaimPartyBoxes.tsx", "utf8");
+  check("25. page 1 saves the story's name only on Yes", /onUse=\{\(\) => \{ for \(const \[id, value\] of Object\.entries\(fromStory\.answers\)\) type\(id, value, true\); \}\}/.test(boxes) && (boxes.match(/fromStory\.answers/g) ?? []).length === 1);
+  const questions = readFileSync("app/builder/_flow/CaseQuestions.tsx", "utf8");
+  check("25. the offer shows the kind with the name, so Yes confirms both, and is kept under the one key", /what=\{OWN_CLAIM_PARTY_OFFER\(fromStory\.name, PARTY_KIND_WORDS\[fromStory\.kind\]\)\}/.test(boxes) && /key: fromStory\.offerKey/.test(boxes));
+  check("25. the offer's words: \"Stoneline Concrete Ltd. (a company or business)\"", OWN_CLAIM_PARTY_OFFER("Stoneline Concrete Ltd.", PARTY_KIND_WORDS.company) === "Stoneline Concrete Ltd. (a company or business)");
+  check("25. page 1 passes the one reader's offer to the boxes", /ownClaimPartyFromStory\(record, /.test(questions) && /fromStory=\{ownClaimFromStory\}/.test(questions));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

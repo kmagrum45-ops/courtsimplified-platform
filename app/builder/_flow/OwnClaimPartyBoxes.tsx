@@ -8,11 +8,15 @@
  * person or company, the name, and the address. Each is saved as a page 1 answer under the ids Form 10A reads
  * (form10A.ts OWN_CLAIM_PARTY_ID, the one owner of the ids), so it fills the form's "Defendant by Defendant's Claim" boxes
  * with no reader of its own. None is required: an empty box stays blank on the form and says to fill it in by hand.
+ * A name the story gives is offered above the boxes first (ownClaimPartyFromStory), saved only on Yes.
  *
  * This party is not a party to the case (it is not sued in it), so it is not in the Parties step's record; the labels are
  * the Parties step's own (flowCopy.ts PARTY_DETAIL_LABELS). No model is involved. States no law.
  */
-import { OWN_CLAIM_PARTY_HEADING, OWN_CLAIM_PARTY_HINT, PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PERSON_OR_COMPANY } from "../../../src/lib/case-system/copy/flowCopy";
+import { OWN_CLAIM_PARTY_HEADING, OWN_CLAIM_PARTY_HINT, PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PERSON_OR_COMPANY, OWN_CLAIM_PARTY_OFFER } from "../../../src/lib/case-system/copy/flowCopy";
+import { storyNoteWithoutQuote } from "../../../src/lib/case-system/flow/storyNotes";
+import type { OwnClaimPartyOffer } from "../../../src/lib/case-system/parties/ownClaimParty";
+import { UseSuggestion } from "../../_components/UseSuggestion";
 import { OWN_CLAIM_PARTY_ID } from "../../../src/lib/case-system/forms/maps/form10A";
 import { afterPointer } from "../../_components/afterPointer";
 
@@ -21,12 +25,18 @@ const ADDRESS: readonly Detail[] = ["street", "city", "province", "postalCode"];
 /** The answer id one detail is saved under. */
 export const ownClaimPartyId = (detail: Detail | "kind") => `${OWN_CLAIM_PARTY_ID}${detail}`;
 
-export function OwnClaimPartyBoxes({ valueOf, type, box }: {
+export function OwnClaimPartyBoxes({ valueOf, type, box, fromStory }: {
   /** What the box holds now: the person's typing, else the saved answer. */
   valueOf: (id: string) => string;
   /** Page 1's one way to save an answer (CaseQuestions.tsx type): now, or after a pause in typing. */
   type: (id: string, words: string, now?: boolean) => void;
   box: string;
+  /**
+   * The name the story gives (parties/ownClaimParty.ts ownClaimPartyFromStory, the one reader; Part 3.7, T2: Stoneline
+   * Concrete Ltd.), offered with Yes / No / I'm not sure while no name is held. Yes saves it as the person's answers; No
+   * and Not sure are recorded by the shared offer and never offered again. Nothing is saved before Yes (check 21).
+   */
+  fromStory?: OwnClaimPartyOffer | null;
 }) {
   const kind = valueOf(ownClaimPartyId("kind"));
   const names: readonly Detail[] = kind === "company" ? ["companyName"] : kind === "person" ? ["firstName", "lastName"] : [];
@@ -44,6 +54,13 @@ export function OwnClaimPartyBoxes({ valueOf, type, box }: {
     <div data-testid="own-claim-party" className="mt-3 rounded-xl border border-[#d8e6df] p-3">
       <p className="text-sm font-semibold text-[#16302b]">{OWN_CLAIM_PARTY_HEADING}</p>
       <p className="mt-1 text-xs text-[#4d675f]">{OWN_CLAIM_PARTY_HINT}</p>
+      {fromStory ? (
+        <div className="mt-2 text-sm">
+          {/* The story is in its box on this page: no quote under it (CaseQuestions.tsx's own offers do the same). */}
+          <UseSuggestion offer={{ key: fromStory.offerKey, fact: null }} testId="own-claim-party-from-story" what={OWN_CLAIM_PARTY_OFFER(fromStory.name, PARTY_KIND_WORDS[fromStory.kind])} whatAttrs={{ "data-fact": "ownClaimParty" }} note={storyNoteWithoutQuote({ quote: fromStory.quote })}
+            onUse={() => { for (const [id, value] of Object.entries(fromStory.answers)) type(id, value, true); }} />
+        </div>
+      ) : null}
       <div role="group" aria-label={PERSON_OR_COMPANY(OWN_CLAIM_PARTY_HEADING)} className="mt-2 flex flex-wrap gap-2 text-sm">
         {(["person", "company"] as const).map((choice) => (
           <button key={choice} type="button" data-testid={`own-claim-party-kind-${choice}`} aria-pressed={kind === choice} onClick={() => type(ownClaimPartyId("kind"), choice, true)} className="rounded-xl border border-[#2f7d67] px-3 py-1 font-semibold text-[#2f7d67] aria-pressed:bg-[#2f7d67] aria-pressed:text-white">{PARTY_KIND_WORDS[choice]}</button>
