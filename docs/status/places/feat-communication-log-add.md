@@ -22,6 +22,7 @@ Shown:
 Checked:
 - scripts/verification/verifyIntakeGuidanceGate.ts:191: the new route listed with the independent routes (no guidance, no model), with an anonymous request refused.
 - scripts/verification/verifyWorkspaceOrganisation.ts section 5b: the entry check, the route and the Add control.
+- src/lib/case-system/storage/storyDataRegistry.ts:73: workspace_communications listed as a table the site writes, not story data (test:story-data-registry).
 
 ## Owner
 
