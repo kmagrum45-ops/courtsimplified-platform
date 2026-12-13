@@ -1231,13 +1231,19 @@ export type ClaimKindHeld = {
   claimTypeId: string | null;
   /** What every screen shows for it: the person's words, or the catalogue's name for a kind they picked. */
   words: string | null;
+  /**
+   * The same kind in the words sent to the AI: `words`, except that a kind the person picked is named by its library name
+   * (or the part the story names), never its display-only neutral name (site owner, 12 Dec 2026: "display only"; separate
+   * review of #771). Read by every AI prompt: aiCaseContext.ts, aiContext/kindOfClaim.ts, caseRecord.ts caseFactsText.
+   */
+  aiWords: string | null;
   source: ClaimKindSource | null;
   /** The question the answer was given to (CLAIM_KIND_QUESTION for the overview's list), or null. */
   askedBy: string | null;
   /** For a suggestion the person ticked: the story's words it was shown with (checked to be in the story), else null. */
   quote: string | null;
   /** A kind made by the site and not ticked: offered with the story's words, never counted as held. */
-  proposal: { claimTypeId: string; words: string; quote: string } | null;
+  proposal: { claimTypeId: string; words: string; aiWords: string; quote: string } | null;
 };
 
 /**
@@ -1296,7 +1302,7 @@ const kindName = (id: string) => CLAIM_TYPES.find((claimType) => claimType.id ==
  * name written for the person suing ("A homeowner will not pay the contractor"; site owner, 14 Nov 2026). A combined kind
  * by the part the story names (kindShown.ts kindShownName, the one owner of the shown name; site owner, 10 Dec 2026).
  */
-const kindNameForSide = (file: CaseFile, id: string) => kindShownName(file, id) ?? kindName(id);
+const kindNameForSide = (file: CaseFile, id: string, neutral = true) => kindShownName(file, id, true, neutral) ?? kindName(id);
 
 /**
  * THE KIND OF CLAIM, AS THE CASE FILE HOLDS IT: every screen, card, checklist and AI prompt that
@@ -1315,11 +1321,13 @@ export function claimKindOf(file: CaseFile, listWords: (codes: string[]) => stri
   const source: ClaimKindSource | null = slot.state === "not-asked" ? null : question === CLAIM_KIND_TICKED ? "confirmed" : /^(?:civil|family):issues$/.test(question) ? "route-implied" : "person-said";
   let claimTypeId: string | null = null;
   let words: string | null = null;
+  let aiWords: string | null = null;
   if (slot.state === "answered") {
     const value = slot.value;
     if (typeof value === "string" && isKindOfClaim(value)) {
       claimTypeId = kindName(value) ? value : null;
       words = kindNameForSide(file, value) ?? value;
+      aiWords = kindNameForSide(file, value, false) ?? value;
     } else if (typeof value === "string" && value.trim()) {
       words = DISPUTE_CATEGORY_WORDS[value] ?? value.trim();
       claimTypeId = DISPUTE_KIND[value] ?? DISPUTE_KIND[words] ?? null;
@@ -1344,13 +1352,13 @@ export function claimKindOf(file: CaseFile, listWords: (codes: string[]) => stri
       const kind = CLAIM_TYPES.find((claimType) => claimType.id === stored.claimTypeId)!;
       // The story's own words for it: the words recorded with it, checked to be in the story, or its signal phrase.
       const quote = (stored.quote ? wordsInStory(story, stored.quote) : null) ?? storyQuoteFor(story, kind);
-      if (quote) proposal = { claimTypeId: stored.claimTypeId, words: name, quote };
+      if (quote) proposal = { claimTypeId: stored.claimTypeId, words: name, aiWords: kindNameForSide(file, stored.claimTypeId, false) ?? name, quote };
     } else if (!stored && story.trim()) {
       const read = kindFromStory(story, CLAIM_TYPES);
-      if (read && !removed.has(read.claimType.id)) proposal = { claimTypeId: read.claimType.id, words: kindNameForSide(file, read.claimType.id) ?? read.claimType.name, quote: read.quote };
+      if (read && !removed.has(read.claimType.id)) proposal = { claimTypeId: read.claimType.id, words: kindNameForSide(file, read.claimType.id) ?? read.claimType.name, aiWords: kindNameForSide(file, read.claimType.id, false) ?? read.claimType.name, quote: read.quote };
     }
   }
-  return { state: slot.state, claimTypeId, words, source, askedBy: question || null, quote, proposal };
+  return { state: slot.state, claimTypeId, words, aiWords: aiWords ?? words, source, askedBy: question || null, quote, proposal };
 }
 
 /**

@@ -28,7 +28,7 @@ const suggestionName = (id: string) => CLAIM_TYPES.find((claimType) => claimType
 export function kindOfClaimForAi(file: CaseFile): KindOfClaimForAi {
   const held = claimKindOf(file);
   const removed = [...new Set(file.claimKindRemoved ?? [])];
-  const answered = held.state === "answered" && held.words && held.source ? { claimTypeId: held.claimTypeId, words: held.words, source: held.source } : null;
+  const answered = held.state === "answered" && held.aiWords && held.source ? { claimTypeId: held.claimTypeId, words: held.aiWords, source: held.source } : null;
   const pending = file.claimKind?.storyPending;
   const confirmed = answered && !pending ? answered : null;
   const fromStory = answered && pending ? { claimTypeId: answered.claimTypeId, words: answered.words, quote: pending.quote } : null;
@@ -37,7 +37,7 @@ export function kindOfClaimForAi(file: CaseFile): KindOfClaimForAi {
     const pending = file.claimKindPending && !removed.includes(file.claimKindPending.claimTypeId) ? file.claimKindPending : null;
     const pendingName = pending ? suggestionName(pending.claimTypeId) : null;
     if (pending && pendingName) openSuggestion = { claimTypeId: pending.claimTypeId, words: pendingName, quote: pending.quote };
-    else if (held.proposal && !removed.includes(held.proposal.claimTypeId)) openSuggestion = { claimTypeId: held.proposal.claimTypeId, words: held.proposal.words, quote: held.proposal.quote };
+    else if (held.proposal && !removed.includes(held.proposal.claimTypeId)) openSuggestion = { claimTypeId: held.proposal.claimTypeId, words: held.proposal.aiWords, quote: held.proposal.quote };
   }
   return { confirmed, fromStory, openSuggestion, removed };
 }
