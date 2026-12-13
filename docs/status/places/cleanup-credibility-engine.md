@@ -6,13 +6,13 @@ The owner's decision of 12 Dec 2026: delete credibilityRiskEngine.ts and anythin
 
 | Place | What it held | Change |
 |---|---|---|
-| src/lib/case-system/contradictions/credibilityRiskEngine.ts | a risk level (minimal to critical) and score of the person's own credibility | deleted |
-| src/lib/case-system/contracts/masterCaseBridge.ts | buildCredibilityAnalysis, emptyCredibilityAnalysis, the credibility level in the stored outstanding count, its warnings and next actions in the stored readiness and workflow lists, the snapshot's credibilityRiskLevel, the contradiction analysis's credibilityRiskScore and overallRisk | removed |
-| src/lib/case-system/architecture/masterCaseSchema.ts | CaseCredibilityRiskLevel, CaseCredibilityRiskFinding, CaseCredibilityAnalysis, MasterCaseSchema.credibilityAnalysis, CaseMemorySnapshot.credibilityRiskLevel, CaseContradictionAnalysis.credibilityRiskScore and overallRisk | removed |
-| src/lib/case-system/contradictions/contradictionDetectionEngine.ts | scoreCredibilityRisk and overallRisk, used only for the two credibility fields | removed; the contradiction findings stay |
-| src/lib/case-system/contradictions/contradictionSchema.ts | ContradictionSummary.credibilityRiskScore and overallRisk | removed |
-| scripts/verification/journeyInvariants.ts | the engine in the static scan list | replaced by a comment |
-| docs/status/engine-inventory.md and scripts/diagnosis/buildInventoryDoc.mjs | the engine's KEEP row | the deletion noted |
+| src/lib/case-system/contradictions/credibilityRiskEngine.ts:1 | a risk level (minimal to critical) and score of the person's own credibility | deleted |
+| src/lib/case-system/contracts/masterCaseBridge.ts:1017 | buildCredibilityAnalysis, emptyCredibilityAnalysis, the credibility level in the stored outstanding count, its warnings and next actions in the stored readiness and workflow lists, the snapshot's credibilityRiskLevel, the contradiction analysis's credibilityRiskScore and overallRisk | removed |
+| src/lib/case-system/architecture/masterCaseSchema.ts:635 | CaseCredibilityRiskLevel, CaseCredibilityRiskFinding, CaseCredibilityAnalysis, MasterCaseSchema.credibilityAnalysis, CaseMemorySnapshot.credibilityRiskLevel, CaseContradictionAnalysis.credibilityRiskScore and overallRisk | removed |
+| src/lib/case-system/contradictions/contradictionDetectionEngine.ts:534 | scoreCredibilityRisk and overallRisk, used only for the two credibility fields | removed; the contradiction findings stay |
+| src/lib/case-system/contradictions/contradictionSchema.ts:89 | ContradictionSummary.credibilityRiskScore and overallRisk | removed |
+| scripts/verification/journeyInvariants.ts:204 | the engine in the static scan list | replaced by a comment |
+| docs/status/engine-inventory.md:57 and scripts/diagnosis/buildInventoryDoc.mjs:63 | the engine's KEEP row | the deletion noted |
 
 Kept on purpose: the journeyBattery fixture records (scripts/verification/fixtures is never deleted; they hold past runs' output) and caseReviewFixtures.ts's comment about the fixture built to test it.
 
