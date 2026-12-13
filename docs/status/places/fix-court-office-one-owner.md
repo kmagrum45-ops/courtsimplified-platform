@@ -53,7 +53,7 @@ counts these rows and prints `OWN-WAY PLACES: N of 30`; the count may only shrin
 | 16 | through the owner | [shown] app/_components/NextStepPractical.tsx:252 "Ask the court office how to have your claim moved." (src/lib/content-library/nextStepPractical.ts:298) |
 | 17 | through the owner | [shown] app/builder/_components/StageAnswerPanel.tsx:877 passes the court city to the card (builder page 2 and the case page) |
 | 18 | through the owner | [shown] app/builder/_flow/ResultsBlocks.tsx:69 courtCity={courtCityOf(record)} (the person sued's own-claim card) |
-| 19 | STILL OWN-WAY | [shown] app/cases/[id]/forms/page.tsx:88-96 the Forms tab's "Forms for your next step" card is given NO court city, so it says "It is not recorded here yet" while the case page names the office. Moves to stepOfficeOf once PR #682 (edits this file) merges |
+| 19 | MOVED | (fix/filing-by-court-office, round of 10 Dec 2026, Part 3.4: now stepOfficeOf(caseFile, stepId), to the card and its forms list) [shown] app/cases/[id]/forms/page.tsx:88-96 the Forms tab's "Forms for your next step" card is given NO court city, so it says "It is not recorded here yet" while the case page names the office. Moves to stepOfficeOf once PR #682 (edits this file) merges |
 | 20 | MOVED | [shown] src/lib/case-system/caseFile/flowAnswers.ts:49-57 the "Court office where the claim is filed" line showed the raw typed answer ("the Ottawa courthouse on Elgin") while the card showed "Ottawa"; now the owner's words |
 | 21 | through the owner | [shown] src/lib/case-system/flow/reviewLines.ts:57 page 2's review line, from flowAnswerLines |
 | 22 | through the owner | [shown] src/lib/case-system/caseFile/storyLines.ts:141 the case page's line, from flowAnswerLines |

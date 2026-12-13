@@ -13,7 +13,7 @@
  *   - a form for a step that the step's own rules, deadlines and published
  *     answer never name, or that the court's forms index does not have;
  *   - a fee from another court on a step;
- *   - the card choosing the wrong portal: Toronto must get only the Toronto
+ *   - the card choosing the wrong portal (Small Claims by the court office, never the person's city; Part 3.4): Toronto must get only the Toronto
  *     portal, a city outside Toronto only the other, and no city both;
  *   - a plain-words line that grades a case;
  *   - (2026-10-13 walkthrough) a family step that files papers but says nothing
@@ -242,20 +242,49 @@ check("every form is in its court's forms index", unknownForm.length === 0, unkn
 check("every form is named in the step's own rules, deadlines or published answer", unnamed.length === 0, unnamed.join("\n      "));
 check("every fee is the step's own court's", otherCourtFee.length === 0, otherCourtFee.join(", "));
 
-console.log("\n5. The card picks the portal for the person's city");
+console.log("\n5. The card picks the portal for where the papers are filed");
 check("Toronto and its former cities are the Toronto region", ["Toronto", "Scarborough", "north york", "Etobicoke"].every((city) => inTorontoRegion(city) === true));
 check("Ottawa, Newmarket and York Region are not", ["Ottawa", "Newmarket", "York Region", "Markham"].every((city) => inTorontoRegion(city) === false));
+// The portal follows where the papers are filed (round of 10 Dec 2026, Part 3.4): Small Claims by the court office's city,
+// never the person's own city (Hamilton and London were shown the Toronto region's line); Civil and Family by the city
+// until their court office has an owner. Toronto gets only the Toronto portal, elsewhere only the other, not known both.
 for (const court of COURTS) {
   const stepId = steps.find((stage) => pathwayOf(stage) === court && STEP_PRACTICAL[stage.id]?.files)?.id ?? "";
-  const toronto = practicalFor(stepId, court, "Toronto")?.filing ?? [];
-  const ottawa = practicalFor(stepId, court, "Ottawa")?.filing ?? [];
-  const nowhere = practicalFor(stepId, court, "")?.filing ?? [];
+  const filed = (place: string, lives = "") => (court === "small-claims" ? practicalFor(stepId, court, lives, false, "", "", { courtCity: place }) : practicalFor(stepId, court, place))?.filing ?? [];
+  const toronto = filed("Toronto");
+  const ottawa = filed("Ottawa");
+  const nowhere = filed("");
   check(
-    `${court}: Toronto gets only the Toronto portal, Ottawa only the other, no city both`,
+    `${court}: filed in Toronto gets only the Toronto portal, in Ottawa only the other, not known both`,
     toronto.includes(FILING[court].toronto) && !toronto.includes(FILING[court].elsewhere) &&
       ottawa.includes(FILING[court].elsewhere) && !ottawa.includes(FILING[court].toronto) &&
       nowhere.includes(FILING[court].toronto) && nowhere.includes(FILING[court].elsewhere),
   );
+  if (court === "small-claims") {
+    // The person's own city never decides: living in Toronto, filed in Hamilton (or London); living in Hamilton, filed in Toronto.
+    const hamilton = filed("Hamilton", "Toronto");
+    const london = filed("London", "Toronto");
+    const inToronto = filed("Toronto", "Hamilton");
+    check(
+      "small-claims: the court office picks the portal, never where the person lives (Hamilton, London, Toronto)",
+      hamilton.includes(FILING[court].elsewhere) && !hamilton.includes(FILING[court].toronto) && london.includes(FILING[court].elsewhere) && !london.includes(FILING[court].toronto) &&
+        inToronto.includes(FILING[court].toronto) && !inToronto.includes(FILING[court].elsewhere),
+    );
+    // With no court office yet, the person's own city picks nothing: both lines, each naming its region.
+    const livesOnly = practicalFor(stepId, court, "Toronto")?.filing ?? [];
+    check("small-claims: the person's city alone picks no portal (both lines, each naming its region)", livesOnly.includes(FILING[court].toronto) && livesOnly.includes(FILING[court].elsewhere));
+  }
+}
+// Every page that draws a Small Claims step's practical lines passes the court office (the Forms tab passed none).
+{
+  const forms = readFileSync(path.join(ROOT, "app", "cases", "[id]", "forms", "page.tsx"), "utf8");
+  check(
+    "the Forms tab passes the court office to the card and to its forms list",
+    /stepOfficeOf\(caseFile, stepId\)/.test(forms) && /const courtCity = office\.city;/.test(forms) && /practicalFor\([^;]*\{[^}]*\bcourtCity\b[^}]*\}\)/.test(forms) && /courtCity=\{courtCity\}/.test(forms),
+  );
+  const drawers = ["app/builder/_components/StageAnswerPanel.tsx", "app/builder/_flow/ResultsBlocks.tsx", "app/cases/[id]/forms/page.tsx"].filter((file) => /<NextStepPractical\b/.test(readFileSync(path.join(ROOT, file), "utf8")));
+  const without = drawers.filter((file) => [...readFileSync(path.join(ROOT, file), "utf8").matchAll(/<NextStepPractical\b[\s\S]*?\/>/g)].some((match) => !/courtCity=/.test(match[0])));
+  check("every card drawn passes courtCity", drawers.length === 3 && without.length === 0, without.join(", "));
 }
 // Site owner's item B0-H (8 Dec 2026): the Small Claims filing lines led with "in person or by mail". They lead with the
 // court's own order of filing methods, quoted from the court's own page, whatever the city.
@@ -414,7 +443,10 @@ console.log("\n8. Walkthrough fixes, 2026-10-13 (each a property, not today's li
       "the Forms tab's practicalFor gets the person's words and the notice step",
       /practicalFor\(stepId, courtPath as PracticalCourt, city, responding, userWords, noticeStepId(?:, \{[^}]*\})?\)/.test(formsPage) && /noticeStepForCase\(caseRecord\.master_result/.test(formsPage),
     );
-    check("the Forms tab's card gets them too", /<NextStepPractical[\s\S]{0,200}story=\{userWords\}[\s\S]{0,80}noticeStepId=\{noticeStepId\}/.test(formsPage));
+    // Both props on the card itself, in any order and with any others beside them (a fixed distance failed when the court
+    // office was passed too: Part 3.4).
+    const formsCard = /<NextStepPractical\b[\s\S]*?\/>/.exec(formsPage)?.[0] ?? "";
+    check("the Forms tab's card gets them too", /\bstory=\{userWords\}/.test(formsCard) && /\bnoticeStepId=\{noticeStepId\}/.test(formsCard));
     const persona = PERSONAS.find((candidate) => candidate.id === "family-respondent-parenting")!;
     const intake = { facts: persona.story, extra: { issues: persona.issues, yourCity: persona.city } };
     const words = userWordsOf(intake);
