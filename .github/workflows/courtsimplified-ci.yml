@@ -827,6 +827,9 @@ jobs:
       - name: Document types in code match the database's catalogue
         run: npm run test:workspace-catalogue
 
+      - name: A document's suggestions about itself are offered, never saved without the person
+        run: npm run test:document-suggestions
+
       - name: AI analysis cannot show an unsourced legal statement
         run: npm run test:grounded-analysis
 
