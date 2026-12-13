@@ -27,12 +27,12 @@ import { ownClaimOf } from "./scResults";
 import { findStage, type StageDeadline } from "../stage-map/stageMap";
 import { R_10_03_DEFENCE_TO_DEFENDANTS_CLAIM, type RuleCitation } from "../stage-map/citations";
 import { FEES, limitPassedState, practicalFor, practicalKeys, type Fee } from "../../content-library/nextStepPractical";
-import { computedDeadlinesFor } from "../../content-library/computedDeadline";
+import { computedDeadlinesFor, type ComputedDeadline } from "../../content-library/computedDeadline";
 import { caseDatesFrom } from "../deadlines/deadlineEvents";
 import { fullDayIn } from "../casePosition";
 
 export const OWN_CLAIM_STEP = "defendant:considering-defendants-claim";
-const ISSUE_DEADLINE = "deadline:issue-defendants-claim-20-days";
+export const ISSUE_DEADLINE = "deadline:issue-defendants-claim-20-days";
 
 export type OwnClaimView = {
   stepId: string;
@@ -52,6 +52,9 @@ export type OwnClaimView = {
     words: string;
     /** The rule the words quote: shown with its source name, pinpoint and checked date, never as a bare link. */
     rule: RuleCitation;
+    /** The engine's entry and the stage's limit it was counted from, for the pages that list deadlines (stepDeadlines.ts, Part 3.7). */
+    computed: ComputedDeadline | null;
+    limit: StageDeadline;
   };
   /** What the plaintiff pays to answer it: the defence fee, beside the rule that their answer is a defence (r. 10.03). */
   answerFee: { fee: Fee; form: string; rule: RuleCitation } | null;
@@ -87,6 +90,8 @@ export function ownClaimStep(record: CaseFile | null | undefined, today: string,
       leave: passed ? deadline.qualifier ?? null : null,
       words: [`“${deadline.rule.quote}”`, counted?.statement ?? ""].filter(Boolean).join(" "),
       rule: deadline.rule,
+      computed: counted ?? null,
+      limit: deadline,
     },
     answerFee: answer?.fees[0] && answer.forms[0] ? { fee: answer.fees[0], form: answer.forms[0].number, rule: R_10_03_DEFENCE_TO_DEFENDANTS_CLAIM } : null,
     serving: card.serving.map((line) => line.say),

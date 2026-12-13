@@ -1,7 +1,7 @@
 "use client";
 
 import { shownCaseFileOfMaster } from "@/src/lib/case-system/flow/flowCaseFile";
-import { caseDeadlines, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import { caseDeadlinesShown, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { stepOfCase } from "@/src/lib/case-system/caseStep";
 import CaseFilePanel from "./CaseFilePanel";
 import { builderHref, useCaseHome } from "./CaseHomeContext";
@@ -23,8 +23,8 @@ export default function CaseFactsPanel() {
       changeHref={href}
       situationHref={`${href}${href.includes("?") ? "&" : "?"}situation=change`}
       stepHref="#next-heading"
-      // The one source both pages show (stepDeadlines.ts caseDeadlines; F4): the next-step card's own count over the case's dates.
-      deadlines={caseDeadlines(master, courtPath, stepId || null)}
+      // The one source both pages show (stepDeadlines.ts caseDeadlinesShown: the step's and the own claim's; F4): the next-step card's own count over the case's dates.
+      deadlines={caseDeadlinesShown(master, courtPath, stepId || null)}
       // Counted from the same days, so "Where the case is" and the deadlines agree (decision 2, 4 Dec 2026).
       stageLine={(id) => caseStageLine(master, courtPath, id)}
       // "Where the case is" stands on the same step as the header and the next-step card (stepOfCase: chosen, else suggested).
