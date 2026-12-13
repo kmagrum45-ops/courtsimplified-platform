@@ -38,7 +38,7 @@ import {
 import { FROM_YOUR_ACCOUNT, OFFER_CHOICES } from "../../src/lib/case-system/copy/suggestionCopy";
 import { factStatus } from "../../src/lib/case-system/caseFile/factStatus";
 import { boxView } from "../../src/lib/case-system/caseFile/boxView";
-import { namedOtherParty } from "../../src/lib/case-system/parties/otherPartySuggestion";
+import { namedOtherParty, readOtherPartyAddress } from "../../src/lib/case-system/parties/otherPartySuggestion";
 
 const LABELS: Record<PartyDetail, string> = {
   companyName: "Company's full legal name", firstName: "First name", secondName: "Second name", lastName: "Last name", fullName: "Name",
@@ -162,7 +162,9 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   const named = namedOtherParty(file, readingSections, Boolean(recovery?.ownerId), court);
   // What the person gave outside the story too: the city at the start, and an address typed as an answer (findings 2, 3).
   const sections = view?.checkpoint.sections as Record<string, unknown> | undefined;
-  const offers = storyPartyOffers(storyOfFile(file), record, named, { location: locationOf((sections ?? {}) as never), answered: answeredInIntake(sections) });
+  // And the other party's street and city the reading read from the story (Part 2.1; one owner beside the name).
+  const readAddress = readOtherPartyAddress(file, readingSections, Boolean(recovery?.ownerId));
+  const offers = storyPartyOffers(storyOfFile(file), record, named, { location: locationOf((sections ?? {}) as never), answered: answeredInIntake(sections), readAddress });
   // The three choices' changes are parties.ts's (one owner with the other party's suggestion on the other pages).
   const acceptOffer = (offer: PartyOffer) => save((current) => withOfferAccepted(current, offer, newId));
   const declineOffer = (offer: PartyOffer) => save((current) => withOfferDeclined(current, offer));

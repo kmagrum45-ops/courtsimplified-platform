@@ -76,12 +76,18 @@ export const READ_FACTS = {
   // The part of a combined kind the story names (site owner, 10 Dec 2026, round 3.5): shown by caseFile/kindShown.ts as the
   // kind's name ("Damage by a ball or sports equipment", never drones for a baseball). Checked by kindPart.ts kindPartOf.
   kindPart: { type: "choice", means: "only when the kind of claim that fits is one of THE COMBINED KINDS in the message (for a person being sued, a \"Being sued\" kind) and the story names which of its parts it is: the kind id, a colon and the part number or numbers from that list (for example \"sc-claim-drone-ball-or-sports-equipment: 2\"); the quote is the story's words naming it" },
+  // The other side's address (round of 10 Dec 2026, Part 2.1: T1's "he lives at 88 Barton Street East in Hamilton" left
+  // Defendant 1's address boxes empty; the parties reader reads an address only in "I am suing X, street, City, ON").
+  // Read here, never by a new story pattern (site owner, 10 Dec 2026); offered on the Parties step for the person to
+  // confirm (parties.ts storyPartyOffers), never put in a form box until they do (check 21).
+  otherPartyStreet: { type: "words", means: "the street address of the other side (who the case is against, or who is suing the person), only when the story gives it: the number and the street exactly as written (for example \"88 Barton Street East\"), with a unit if given; never the person's own address, never where something happened, never a city alone" },
+  otherPartyCity: { type: "words", means: "the city or town where the other side lives or has its business, only when the story says so, as written; never the person's own city unless the story says the other side is there too, never the court's city" },
   // (The facts are the registry's, plus one applicability fact the catalogue's conditions read: catalogueConditions.ts.)
-} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "rightCourtLocation" | "kindPart", { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
+} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "rightCourtLocation" | "kindPart" | "otherPartyStreet" | "otherPartyCity", { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
-export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "the quote does not show the answer" | "not a combined kind's part" | "the quote does not name the part" | "the day served is its own fact" | "fact already read" };
+export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "the quote does not show the answer" | "not a combined kind's part" | "the quote does not name the part" | "the day served is its own fact" | "fact already read" | "not a street address" | "not a place name" | "the person's own address" };
 
 /** Page 1's question for the newspaper or broadcast fact (its one id: missingFacts.ts FLOW_QUESTIONS, questionBank.ts). */
 export const NEWSPAPER_QUESTION = "sc-defamation-newspaper-or-broadcast";
@@ -422,6 +428,30 @@ function exactSpan(story: string, words: string): string {
   return words.trim();
 }
 
+/** A street address: a number (with a letter or a range, "88", "12B", "10-12"), then the street's words. */
+const STREET_ADDRESS = /^(?:(?:unit|apt\.?|suite)\s*\w+\s*,?\s*)?\d+[A-Za-z]?(?:-\d+)?,?\s+\p{L}[\p{L}'’.-]*(?:\s+[\p{L}\d][\p{L}\d'’.-]*){0,6}$/iu;
+/** A place's name: capitalised words, with the small joining words a town's name can hold ("Niagara-on-the-Lake"). */
+const PLACE_WORDS = /^\p{Lu}[\p{L}'’.]*(?:(?:\s+|-)(?:\p{Lu}[\p{L}'’.]*|on|the|de|du|la|le|sur|upon))*$/u;
+/** Where a clause starts (the words before a value are read back to here). */
+const CLAUSE_START = /[.;:,!?]|\b(?:and|but|while|whereas)\b/gi;
+/**
+ * Whether the quote gives the value of the other side: at least one place it writes it, the clause before it is not the
+ * person's own ("I live at", "my address is", "we are in"). "I live in Hamilton and he lives at 88 Barton Street East in
+ * Hamilton" gives Hamilton of both, so it is kept.
+ */
+function saidOfOtherSide(value: string, quote: string): boolean {
+  const said = normal(quote);
+  const wanted = normal(value).replace(/[.,]+$/, "");
+  for (let at = said.indexOf(wanted); at >= 0; at = said.indexOf(wanted, at + 1)) {
+    const before = said.slice(0, at);
+    const starts = [...before.matchAll(CLAUSE_START)];
+    const last = starts.at(-1);
+    const clause = last ? before.slice((last.index ?? 0) + last[0].length) : before;
+    if (!FIRST_PERSON.test(clause)) return true;
+  }
+  return false;
+}
+
 /** The longest story sentence a words fact is held as; a longer one holds the reading's checked quote instead. */
 export const HELD_SENTENCE_WORDS = 25;
 
@@ -462,6 +492,14 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     // When it happened is the events the claim is about, never the day the person was served, its own fact (the one
     // served-words rule, servedWords.ts; round of 10 Dec 2026, Part 1.5: T2's "When it happened" was the day served).
     if (id === "whenHappened" && SERVED_WORDS.test(said)) { rejected.push({ fact: id, why: "the day served is its own fact" }); continue; }
+    // The other side's address (Part 2.1): a street is a number and a street; a city is a place's name; and the quote
+    // gives it of the other side, not the person ("I live at ..."), in at least one place it writes it.
+    // Word for word, number included: the words check passes a street whose number the quote does not write ("90 Barton
+    // Street East" for "88 Barton Street East").
+    if ((id === "otherPartyStreet" || id === "otherPartyCity") && !normal(said).includes(normal(words).replace(/[.,]+$/, ""))) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
+    if (id === "otherPartyStreet" && !STREET_ADDRESS.test(words)) { rejected.push({ fact: id, why: "not a street address" }); continue; }
+    if (id === "otherPartyCity" && !PLACE_WORDS.test(words)) { rejected.push({ fact: id, why: "not a place name" }); continue; }
+    if ((id === "otherPartyStreet" || id === "otherPartyCity") && !saidOfOtherSide(words, said)) { rejected.push({ fact: id, why: "the person's own address" }); continue; }
     if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     kept.push({ fact: id as ReadFact, value: words, quote: said });
   }

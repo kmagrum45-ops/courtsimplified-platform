@@ -58,7 +58,7 @@ export const extraAnswerOf = (record: Pick<CaseFile, "answers">, fact: (typeof S
  * dates, what the person wants, their evidence, a defence not filed, telling a contractor first (asked only for a
  * contractor's case) and what was agreed (6 of 7) right, so those stay with it where the checked reading gives nothing.
  */
-export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "paymentHistory", "settlementEfforts", "responseFacts", "contractPrice", "amountPaid", "otherPartyDescribed"]);
+export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "paymentHistory", "settlementEfforts", "responseFacts", "contractPrice", "amountPaid", "otherPartyDescribed", "otherPartyStreet", "otherPartyCity"]);
 
 /**
  * WHAT THE STORY STATES, THE ONE READING FOR EVERY PAGE (3 Dec 2026), read from the case record: the checked AI reading's

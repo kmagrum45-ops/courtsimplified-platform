@@ -136,7 +136,7 @@ section("Findings 2 and 3", () => {
   check("F3 round 2 self-test: a place the story does not name as a business is not the other side's address", atThe.every((item) => item.detail !== "street"), JSON.stringify(atThe));
   check("F3 self-test: with two other parties and no name, an unnamed address is not pinned on either", partyOfOffer(parties([you, unnamed, { ...unnamed, id: "o2" }]), unnamedStreet ?? toUnnamed[0]) === undefined);
   const parties2 = source("app/_components/PartiesStep.tsx");
-  check("F2/F3 the Parties step passes the start's city and the intake's answers to the offers", /storyPartyOffers\(storyOfFile\(file\), record, named, \{ location: locationOf\([^\n]*answered: answeredInIntake\(sections\) \}\)/.test(parties2));
+  check("F2/F3 the Parties step passes the start's city and the intake's answers to the offers", /storyPartyOffers\(storyOfFile\(file\), record, named, \{ location: locationOf\([^\n]*answered: answeredInIntake\(sections\)[^\n]*\}\)/.test(parties2));
 });
 
 section("Finding 4", () => {
