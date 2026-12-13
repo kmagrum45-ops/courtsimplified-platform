@@ -107,6 +107,13 @@ export type ClientOcrFailure = {
    * blocked worker, or a device that ran out of memory on a large scan.
    */
   reason: string;
+  /**
+   * "no-text": the reader ran over the whole file and found no text, which is an answer, stored once
+   * (OCR_FAILED_NOTICE). "could-not-run": it never finished (an old browser, its files did not load, a dropped
+   * connection, no memory), which is not an answer about the file, so nothing is stored and a later visit tries
+   * again (readUpload.ts; G8 review of #768).
+   */
+  kind: "no-text" | "could-not-run";
 };
 
 export type ClientOcrOutcome = ClientOcrResult | ClientOcrFailure;
@@ -131,8 +138,8 @@ export function browserCanRunOcr(): boolean {
   }
 }
 
-function failure(reason: string): ClientOcrFailure {
-  return { source: "client-ocr", failed: true, reason };
+function failure(reason: string, kind: ClientOcrFailure["kind"] = "could-not-run"): ClientOcrFailure {
+  return { source: "client-ocr", failed: true, reason, kind };
 }
 
 const CANNOT_RUN_REASON =
@@ -301,6 +308,7 @@ export async function runClientOcr(
       return failure(
         "There was no text CourtSimplified could read in this image. You can give " +
           "the document a label, a date and an exhibit number yourself.",
+        "no-text",
       );
     }
 

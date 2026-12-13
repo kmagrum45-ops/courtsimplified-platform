@@ -12,8 +12,9 @@
  * PHOTOS AND SCANS (owner, 12 Dec 2026: "call the text reader for images and scanned PDFs, so a phone picture of a
  * claim is read too"). The server cannot read a picture; when it says so (`needsOcr`), the reader in this browser
  * (clientOcr.ts, tesseract, no model, the image never leaves the device to be read) reads it, and the text goes to the
- * same route, which stores it as `client-ocr` with its confidence. When the reader finds no text or cannot finish, the
- * route is told, and the file says so (OCR_FAILED_NOTICE); its details stay "Not set" for the person to fill.
+ * same route, which stores it as `client-ocr` with its confidence. When the reader runs and finds no text, the route is
+ * told, and the file says so (OCR_FAILED_NOTICE); its details stay "Not set" for the person to fill. When the reader
+ * cannot run (its files, the connection, the device), nothing is stored and the next visit tries again.
  */
 
 import { browserCanRunOcr, runClientOcr, type OcrProgress } from "./clientOcr";
@@ -44,22 +45,35 @@ export async function readUpload(
   getFile?: FileGetter,
   onProgress?: (progress: OcrProgress) => void,
 ): Promise<void> {
-  const answer = await ask(caseId, documentId, headers);
-  // Only a photo or scan the server could not read, in a browser that can run the reader. Otherwise the file stays as
-  // the server left it, and a later visit on a device that can read it tries again.
-  if (!answer?.needsOcr || !answer.mime || !getFile || !browserCanRunOcr()) return;
-  const file = await getFile().catch(() => null);
-  if (!file) return;
-  const outcome = await runClientOcr(file, answer.mime, onProgress).catch(() => null);
-  if (!outcome) return;
-  if ("failed" in outcome) {
-    await ask(caseId, documentId, headers, { clientOcrFailed: true });
-    return;
+  // One reading of a document at a time in this tab: the upload card and the Documents list (shown together) both ask
+  // for a file just uploaded, and two readers would hold two workers' memory on a phone (G8 review of #768).
+  if (reading.has(documentId)) return;
+  reading.add(documentId);
+  try {
+    const answer = await ask(caseId, documentId, headers);
+    // Only a photo or scan the server could not read, in a browser that can run the reader. Otherwise the file stays as
+    // the server left it, and a later visit on a device that can read it tries again.
+    if (!answer?.needsOcr || !answer.mime || !getFile || !browserCanRunOcr()) return;
+    const file = await getFile().catch(() => null);
+    if (!file) return;
+    const outcome = await runClientOcr(file, answer.mime, onProgress).catch(() => null);
+    if (!outcome) return;
+    if ("failed" in outcome) {
+      // Only an answer about the file is stored: the reader ran and found no text. A reader that could not run tells the
+      // server nothing, so the file still waits and a later visit tries again.
+      if (outcome.kind === "no-text") await ask(caseId, documentId, headers, { clientOcrFailed: true });
+      return;
+    }
+    await ask(caseId, documentId, headers, {
+      clientOcr: { text: outcome.text, confidence: outcome.confidence, language: outcome.language, pagesRead: outcome.pagesRead, truncated: outcome.truncated },
+    });
+  } finally {
+    reading.delete(documentId);
   }
-  await ask(caseId, documentId, headers, {
-    clientOcr: { text: outcome.text, confidence: outcome.confidence, language: outcome.language, pagesRead: outcome.pagesRead, truncated: outcome.truncated },
-  });
 }
+
+/** Documents being read in this tab now (readUpload). */
+const reading = new Set<string>();
 
 /** The person's own stored file, through its one-minute signed link (the same link "Open" uses), for the reader. */
 export function storedFileOf(documentId: string, headers: Record<string, string>): FileGetter {

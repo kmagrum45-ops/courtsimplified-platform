@@ -37,10 +37,12 @@
  * Run: node --import tsx scripts/verification/verifyWorkspaceOcr.ts
  */
 
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 import { LOW_CONFIDENCE, MAX_OCR_PAGES, browserCanRunOcr } from "../../src/lib/case-workspace/clientOcr";
+import { NEEDS_OCR_REASON, OCR_FAILED_NOTICE, extractStep, type ExtractStep } from "../../src/lib/case-workspace/readStatus";
+import { ocrAssetPlan } from "../build/copyOcrAssets.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 
@@ -436,45 +438,70 @@ const migrationSql = read(OCR_MIGRATION);
 // 8. Photos and scans are read, from this site's own copy of the reader
 //    (owner, 12 Dec 2026: "call the text reader for images and scanned PDFs, so a
 //    phone picture of a claim is read too. A photo that can't be read says so.")
+//    Behaviour first (G8 review of #768): the route's decision is a pure function,
+//    tested over every case; the copy plan is checked against the files tesseract
+//    itself asks for. The wiring checks that remain look only for a call, never a spelling.
 // ---------------------------------------------------------------------------
 {
   const problems: string[] = [];
   const code = (file: string) => withoutComments(read(path.join(ROOT, file)));
-  const reader = code("src/lib/case-workspace/readUpload.ts");
-  const ocr = code("src/lib/case-workspace/clientOcr.ts");
+
+  // The route's one decision, over every case that matters.
+  const none = { clientOcr: false, clientOcrFailed: false };
+  const text = { clientOcr: true, clientOcrFailed: false };
+  const nothing = { clientOcr: false, clientOcrFailed: true };
+  const cases: [string, ExtractStep, ExtractStep][] = [
+    ["a photo waiting for the browser, given its text", extractStep("skipped", NEEDS_OCR_REASON, text), "browser-text"],
+    ["a photo waiting for the browser, whose reader found no text", extractStep("skipped", NEEDS_OCR_REASON, nothing), "browser-found-nothing"],
+    ["a photo waiting for the browser, asked again with nothing", extractStep("skipped", NEEDS_OCR_REASON, none), "finished"],
+    ["a file skipped for another reason, given browser text", extractStep("skipped", "This file is empty.", text), "finished"],
+    ["a photo already reported as unreadable, given text again", extractStep("skipped", OCR_FAILED_NOTICE, text), "finished"],
+    ["a photo already reported as unreadable, reported again", extractStep("skipped", OCR_FAILED_NOTICE, nothing), "finished"],
+    ["a document already read, given browser text", extractStep("done", null, text), "finished"],
+    ["a document needing details, asked again", extractStep("needs-details", null, none), "finished"],
+    ["a document needing details, given a second reading", extractStep("needs-details", null, text), "read"],
+    ["a new document", extractStep("pending", null, none), "read"],
+    ["a document with no status yet", extractStep(null, null, none), "read"],
+    ["a document whose read stopped", extractStep("running", null, none), "read"],
+    ["a found-nothing report that also carries text (the text wins)", extractStep("skipped", NEEDS_OCR_REASON, { clientOcr: true, clientOcrFailed: true }), "browser-text"],
+  ];
+  for (const [label, got, want] of cases) if (got !== want) problems.push(`${label}: the route would do "${got}", not "${want}"`);
   const route = withoutComments(read(ROUTE));
-  const card = code("app/builder/_components/EvidenceUploadCard.tsx");
-  const list = code("app/cases/_components/CaseWorkspace.tsx");
-
-  // The reader is called: by readUpload only, and only after the server says a file needs it.
-  if (!/runClientOcr\(/.test(reader)) problems.push("readUpload.ts never calls runClientOcr: photos and scans stay unread");
-  if (!/needsOcr/.test(reader)) problems.push("readUpload.ts runs the reader without the server saying the file needs it");
-  if (!/clientOcrFailed: true/.test(reader)) problems.push("readUpload.ts does not tell the route when the reader could not read a file");
-  for (const [name, text] of [["the upload card", card], ["the Documents list", list]] as const) {
-    if (/runClientOcr\(/.test(text)) problems.push(`${name} runs the reader itself, beside readUpload.ts`);
-  }
-  // Both callers give the reader the file: the one just chosen, or the stored copy.
-  if (!/readUpload\(caseId, documentId, headers, async \(\) => file/.test(card)) problems.push("the upload card does not give the reader the file just chosen");
-  if (!/storedFileOf\(document\.id/.test(list) || !/waitsForBrowserReading\(/.test(list)) problems.push("the Documents list does not read a photo or scan the reader has not tried (from the stored copy)");
-
-  // The route: a photo or scan waits for the reader, takes its text, and records a failure in the site's own words.
+  if (!/extractStep\(/.test(route)) problems.push("the extract route does not decide through extractStep (readStatus.ts)");
   if (!/needsOcr: true/.test(route)) problems.push("the extract route never says a file needs the browser's reader");
-  if (!/waitingForBrowser && \(body\.clientOcr !== undefined \|\| ocrFailed\)/.test(route)) problems.push("a skipped photo or scan is terminal: the reader's text is refused");
-  if (!/extraction_notice: OCR_FAILED_NOTICE/.test(route)) problems.push("a photo the reader cannot read does not say so (OCR_FAILED_NOTICE)");
   if (/extraction_notice: body\./.test(route)) problems.push("the route stores a notice the browser wrote");
 
-  // Served from this site: the worker, the engine and the language data, never tesseract's CDN default.
-  if (!/\.\.\.ocrAssets\(window\.location\.origin\)/.test(ocr)) problems.push("createWorker is not given this site's worker, engine and language paths");
+  // The browser side: one caller of the reader; a reader that could not run stores nothing.
+  const reader = code("src/lib/case-workspace/readUpload.ts");
+  if (!/runClientOcr\(/.test(reader)) problems.push("readUpload.ts never calls runClientOcr: photos and scans stay unread");
+  if (!/no-text/.test(reader)) problems.push("readUpload.ts reports every reader failure as an answer about the file (a 404 or a dropped connection would mark a photo unreadable for good)");
+  for (const [name, file] of [["the upload card", "app/builder/_components/EvidenceUploadCard.tsx"], ["the Documents list", "app/cases/_components/CaseWorkspace.tsx"]] as const) {
+    const source = code(file);
+    if (/runClientOcr\(/.test(source)) problems.push(`${name} runs the reader itself, beside readUpload.ts`);
+    // Each caller gives readUpload a way to get the file (its fourth argument): without one, no photo is read.
+    const call = source.match(/readUpload\(([^;]*)\)/);
+    if (!call || call[1].split(",").length < 4) problems.push(`${name} does not give the reader the file`);
+  }
+  if (!/waitsForBrowserReading\(/.test(code("app/cases/_components/CaseWorkspace.tsx"))) problems.push("the Documents list never asks to read a photo or scan uploaded earlier");
+
+  // Served from this site: every engine file tesseract can ask for, and both languages, are in the copy plan.
+  const ocr = code("src/lib/case-workspace/clientOcr.ts");
+  if (!/ocrAssets\(window\.location\.origin\)/.test(ocr)) problems.push("createWorker is not given this site's worker, engine and language paths");
   if (/jsdelivr|unpkg/.test(ocr)) problems.push("clientOcr.ts names a third-party CDN");
-  const plan = read(path.join(ROOT, "scripts", "build", "copyOcrAssets.mjs"));
-  for (const target of ['"worker.min.js"', '"core"', '"lang"']) if (!plan.includes(target)) problems.push(`copyOcrAssets.mjs places nothing at ${target}`);
+  const plan = ocrAssetPlan(path.join(ROOT, "node_modules"), path.join(ROOT, "public", "ocr")) as [string, string][];
+  const placed = new Set(plan.map(([, to]) => path.relative(path.join(ROOT, "public", "ocr"), to).split(path.sep).join("/")));
+  const getCore = read(path.join(ROOT, "node_modules", "tesseract.js", "src", "worker-script", "browser", "getCore.js"));
+  const asked = [...getCore.matchAll(/\/(tesseract-core[\w-]*-lstm\.wasm\.js)/g)].map((match) => match[1]);
+  if (asked.length === 0) problems.push("could not find the LSTM engine files tesseract asks for in getCore.js");
+  for (const name of new Set(asked)) if (!placed.has(`core/${name}`)) problems.push(`tesseract can ask for /ocr/core/${name}, which the copy plan does not place`);
+  for (const name of ["worker.min.js", "lang/eng.traineddata.gz", "lang/fra.traineddata.gz"]) if (!placed.has(name)) problems.push(`the copy plan does not place /ocr/${name}`);
+  for (const [from] of plan) if (!existsSync(from)) problems.push(`the copy plan's source is missing: ${path.relative(ROOT, from)}`);
   const pkg = JSON.parse(read(path.join(ROOT, "package.json"))) as { scripts: Record<string, string>; dependencies: Record<string, string> };
   for (const hook of ["prebuild", "predev"]) if (!/copyOcrAssets\.mjs/.test(pkg.scripts[hook] ?? "")) problems.push(`package.json ${hook} does not copy the reader's files`);
-  for (const lang of ["eng", "fra"]) if (!pkg.dependencies[`@tesseract.js-data/${lang}`]) problems.push(`the ${lang} language data is not a dependency`);
   if (!/^public\/ocr\/$/m.test(read(path.join(ROOT, ".gitignore")))) problems.push("public/ocr/ is not ignored: 15 MB of copied files would be committed");
 
   if (problems.length === 0) {
-    pass("photos and scans are read by the browser's reader through readUpload, a failure is said in the site's words, and the reader is served from this site");
+    pass("photos and scans are read by the browser's reader through readUpload, the route's decision holds in every case, and every file the reader asks for is served from this site");
   } else {
     fail("photos and scans are not read, or the reader is fetched from a third party", problems.join("\n"));
   }

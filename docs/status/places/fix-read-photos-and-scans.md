@@ -96,3 +96,12 @@ What happens on main:
 - clientOcr.ts's header says "What reaches the server is the text, which the user can see before it is sent." With
   this PR the text is sent once read; the person sees it afterwards with its notice ("may contain mistakes"). The
   header is corrected to say so.
+
+## Separate review (G8), and what changed after it
+
+- Blocking, fixed: every reader error (a missing /ocr file, a dropped connection, no memory) was stored as "could not read" and the photo was never tried again. Now only a reader that ran and found no text is reported (clientOcr.ts `kind: "no-text"`); one that could not run stores nothing, and the next visit tries again (readUpload.ts).
+- Fixed: the browser's text for a waiting photo re-downloaded and re-read the file on the server and counted an attempt, so a slow request could leave the photo re-read on every visit with nothing stored. Now that request skips the server read and counts no attempt (route.ts `fromBrowser`).
+- Fixed: the upload card and the Documents list could run two readers on one file in one tab. readUpload.ts reads one document at a time.
+- Fixed: the route's decision is one pure function, `extractStep` (readStatus.ts), tested over 13 cases in verifyWorkspaceOcr.ts section 8; the copy plan is checked against the engine files tesseract's getCore.js asks for.
+- Nit, fixed: the "found nothing" update writes only a row still waiting, and its error is checked.
+- Nits, not fixed: the list shows no progress while it reads a photo in the background (the chip says "No text to read" until it is read); upload card rows are matched by file name.
