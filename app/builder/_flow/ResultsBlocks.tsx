@@ -83,6 +83,13 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
   return (
     <div data-testid="sc-results-blocks" className="space-y-4">
       {!results.claimTypeId ? <p data-testid="results-no-kind" className="text-sm text-[#24463d]">{RESULTS_NO_KIND} <a data-testid="results-no-kind-add" href={pageOneHref(at, KIND_QUESTION)} className="font-semibold underline">{ADD_ON_PAGE_ONE}</a></p> : null}
+      {/* A child did it (round of 10 Dec 2026, Part 3.6): the item the story puts first, under its own catalogue name. */}
+      {results.leading.map((line) => (
+        <section key={line.key} data-testid="results-leading" data-key={line.key} className={box}>
+          <h3 className="font-bold text-[#10231f]">{line.name}</h3>
+          <p className="mt-1 text-sm text-[#24463d]">{line.text}</p>
+        </section>
+      ))}
       {ownClaim ? (
         <section data-testid="results-own-claim" data-step={ownClaim.stepId} className={box}>
           <h3 className="font-bold text-[#10231f]">{OWN_CLAIM_CARD_HEADING}</h3>
