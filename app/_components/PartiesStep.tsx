@@ -16,7 +16,7 @@
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { supabase } from "../../src/lib/supabase/client";
-import { PERSON_OR_COMPANY } from "../../src/lib/case-system/copy/flowCopy";
+import { PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PERSON_OR_COMPANY } from "../../src/lib/case-system/copy/flowCopy";
 import { storyNotesForPage } from "../../src/lib/case-system/flow/storyNotes";
 import { flowCaseFileOf } from "../../src/lib/case-system/flow/flowCaseFile";
 import { storyReadOf } from "../../src/lib/case-system/flow/storyStated";
@@ -40,13 +40,7 @@ import { factStatus } from "../../src/lib/case-system/caseFile/factStatus";
 import { boxView } from "../../src/lib/case-system/caseFile/boxView";
 import { namedOtherParty, readOtherPartyAddress } from "../../src/lib/case-system/parties/otherPartySuggestion";
 
-const LABELS: Record<PartyDetail, string> = {
-  companyName: "Company's full legal name", firstName: "First name", secondName: "Second name", lastName: "Last name", fullName: "Name",
-  alsoKnownAs: "Also known as", street: "Street address (number, street, apartment or unit)", city: "City or town", province: "Province", postalCode: "Postal code",
-  phone: "Phone number", email: "Email address",
-  repName: "Representative's name", repLso: "Representative's Law Society of Ontario number", repStreet: "Representative's street address", repCity: "Representative's city or town",
-  repProvince: "Representative's province", repPostalCode: "Representative's postal code", repPhone: "Representative's phone number", repEmail: "Representative's email address",
-};
+const LABELS: Record<PartyDetail, string> = PARTY_DETAIL_LABELS;
 const OPTIONAL: PartyDetail[] = ["secondName", "phone", "email", "repName", "repLso", "repStreet", "repCity", "repProvince", "repPostalCode", "repPhone", "repEmail"];
 
 const newId = () => `p-${Math.random().toString(36).slice(2, 10)}`;
@@ -280,7 +274,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
                 settles it on Yes, and after "No" this is asked (one asker; the question logs of #563: asked beside the offer). */}
             {personOrCompanyFromStory(party) ? (
               <p className="flex flex-wrap gap-2 text-sm" data-testid="parties-kind-from-story">
-                <span className="font-semibold">{party.kind === "company" ? "A company or business" : "A person"}</span>
+                <span className="font-semibold">{party.kind === "company" ? PARTY_KIND_WORDS.company : PARTY_KIND_WORDS.person}</span>
                 <span className="text-[#4f685f]">{storyInView ? FROM_YOUR_STORY.replace(/:$/, "") : notes.says(kindRead!.quote) ?? FROM_YOUR_STORY.replace(/:$/, "")}</span>
                 <button type="button" data-testid="parties-kind-change" className="text-[#2f7d67] underline" onClick={() => setKindAgain((current) => ({ ...current, [party.id]: true }))}>Change</button>
               </p>
@@ -288,8 +282,8 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
             {(!party.kind || kindAgain[party.id]) && !own.some((offer) => offer.kind && (offer.detail === "fullName" || offer.detail === "companyName")) ? (
               <div role="group" aria-label={`Is ${partyName(party) || "this party"} a person or a company?`} className="flex flex-wrap gap-2 text-sm" data-testid="parties-kind">
                 <span className="font-semibold">{PERSON_OR_COMPANY(partyName(party) || `${sideWord(party)} ${number}`)}</span>
-                <button type="button" data-testid="parties-kind-person" className="rounded border px-3 py-1" onClick={() => { setKind(party.id, "person"); setKindAgain((current) => ({ ...current, [party.id]: false })); }}>A person</button>
-                <button type="button" data-testid="parties-kind-company" className="rounded border px-3 py-1" onClick={() => { setKind(party.id, "company"); setKindAgain((current) => ({ ...current, [party.id]: false })); }}>A company or business</button>
+                <button type="button" data-testid="parties-kind-person" className="rounded border px-3 py-1" onClick={() => { setKind(party.id, "person"); setKindAgain((current) => ({ ...current, [party.id]: false })); }}>{PARTY_KIND_WORDS.person}</button>
+                <button type="button" data-testid="parties-kind-company" className="rounded border px-3 py-1" onClick={() => { setKind(party.id, "company"); setKindAgain((current) => ({ ...current, [party.id]: false })); }}>{PARTY_KIND_WORDS.company}</button>
               </div>
             ) : null}
             {(party.kind === "company" ? (["companyName"] as PartyDetail[]) : party.kind === "person" ? (["firstName", "lastName"] as PartyDetail[]) : []).map((detail) => (asked.includes(detail) || detailStatus(party, detail) !== "ask" ? box(party, detail) : null))}

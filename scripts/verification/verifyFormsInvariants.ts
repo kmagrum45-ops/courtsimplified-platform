@@ -23,6 +23,7 @@ import { filledFormFor, FORM_MAPS } from "../../src/lib/case-system/forms/maps";
 import { printableValues } from "../../src/lib/case-system/forms/printableText";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { PARTY_DETAILS } from "../../src/lib/case-system/parties/parties";
+import { ownClaimChoice } from "../../src/lib/case-system/forms/maps/form10A";
 
 const ID = "00000000-0000-4000-8000-000000000000";
 type Court = FormMapDefinition["court"];
@@ -43,7 +44,7 @@ function party(id: string, side: "yours" | "other", you: boolean, tag: string, u
   for (const key of Object.keys(details)) if (!details[key]) delete details[key];
   return { id, side, ...(you ? { you: true } : {}), kind: "person", details, unsure };
 }
-const OWN_CLAIM = { defendantsClaim: "Yes", "sc-own-claim-amount": "$1,200", "sc-own-claim-for": "I paid a $1,200 deposit on March 1, 2026 for work that was never done.", "sc-own-claim-against": "The person who sued me" };
+const OWN_CLAIM = { defendantsClaim: "Yes", "sc-own-claim-amount": "$1,200", "sc-own-claim-for": "I paid a $1,200 deposit on March 1, 2026 for work that was never done.", "sc-own-claim-against": ownClaimChoice("other-party") };
 const STORY = "On March 3, 2026 I lent my neighbour $4,000. He promised to repay it by June 1, 2026. He has not paid anything back. I want my $4,000 back.";
 /** The full record: three parties a side; the person on side "yours"; `unsure` details marked not sure for the person. */
 function fullRecord(court: Court, startsTheCase: boolean, unsure: string[] = []) {

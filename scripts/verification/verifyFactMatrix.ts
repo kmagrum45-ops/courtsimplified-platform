@@ -26,6 +26,7 @@ import { caseFileOf, type CaseFile } from "../../src/lib/case-system/caseFile/ca
 import { FLOW_QUESTIONS, missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { readFileSync } from "node:fs";
 import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
+import { ownClaimChoice } from "../../src/lib/case-system/forms/maps/form10A";
 import { fillForm } from "../../src/lib/case-system/forms/formMap";
 import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
 import { flowForm } from "../../src/lib/case-system/results/scResults";
@@ -69,7 +70,7 @@ const SIDES = {
 const OWN_CLAIM_YES = "defendantsClaim";
 const HELD: Partial<Record<keyof typeof SIDES, Record<string, string>>> = {
   "sued, own claim": { [OWN_CLAIM_YES]: "Yes" },
-  "sued, own claim against another person": { [OWN_CLAIM_YES]: "Yes", "sc-own-claim-against": "Another person" },
+  "sued, own claim against another person": { [OWN_CLAIM_YES]: "Yes", "sc-own-claim-against": ownClaimChoice("someone-else") },
 };
 
 /** Every question the Questions page asks for this kind and side, with the facts it asks. */
@@ -184,8 +185,8 @@ for (const journey of journeysOf(readFileSync(DOC, "utf8"))) {
     for (const field of OWN) cell(field, kind.id, "after yes", yes.includes(field) ? null : "not asked after yes");
     cell(CONNECTION, kind.id, "after yes, against the person who sued them", yes.includes(CONNECTION) ? "asked though the claim is not against another person" : null);
     cell("sc-amount-claimed", kind.id, "after yes", yes.includes("sc-amount-claimed") ? "the plaintiff's claim amount is asked" : null);
-    for (const against of ["Another person", "Both"]) cell(CONNECTION, kind.id, `after yes, against: ${against}`, asked("sued", kind.id, { [OWN_CLAIM_YES]: "Yes", "sc-own-claim-against": against }).includes(CONNECTION) ? null : "not asked");
-    cell(CONNECTION, kind.id, "after yes, against the person who sued them (answered)", asked("sued", kind.id, { [OWN_CLAIM_YES]: "Yes", "sc-own-claim-against": "The person who sued me" }).includes(CONNECTION) ? "asked" : null);
+    for (const against of [ownClaimChoice("someone-else"), ownClaimChoice("both")]) cell(CONNECTION, kind.id, `after yes, against: ${against}`, asked("sued", kind.id, { [OWN_CLAIM_YES]: "Yes", "sc-own-claim-against": against }).includes(CONNECTION) ? null : "not asked");
+    cell(CONNECTION, kind.id, "after yes, against the person who sued them (answered)", asked("sued", kind.id, { [OWN_CLAIM_YES]: "Yes", "sc-own-claim-against": ownClaimChoice("other-party") }).includes(CONNECTION) ? "asked" : null);
     for (const [label, side, extra] of [["before a yes", "sued", {}], ["after no", "sued", { [OWN_CLAIM_YES]: "No" }], ["the person suing", "suing", { [OWN_CLAIM_YES]: "Yes" }]] as const) {
       const list = asked(side, kind.id, extra);
       for (const field of [...OWN, CONNECTION]) cell(field, kind.id, label, list.includes(field) ? "asked" : null);

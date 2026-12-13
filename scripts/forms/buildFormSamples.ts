@@ -26,6 +26,7 @@ import { fillForm, type BoxResult, type FormMapDefinition } from "../../src/lib/
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { filledFormPdf } from "../../src/lib/case-system/forms/officialPdf";
 import { additionalParties, form1ACopies } from "../../src/lib/case-system/forms/maps/form1A";
+import { ownClaimChoice } from "../../src/lib/case-system/forms/maps/form10A";
 import { pdfjsServer } from "../../src/lib/pdf/pdfjsServer";
 import type { PartiesRecord } from "../../src/lib/case-system/parties/parties";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
@@ -85,7 +86,7 @@ const T1_SECTIONS = {
  *       "88 Barton Street East in Hamilton" (the story's words); $4,500.
  *   T2: the person sued (TEST Dana Ruiz, the owner's round), Grace Whitfield suing (TEST Grace Whitfield); $12,000; no address
  *       for either is in the story (17 Oakridge Crescent is where the patio was built, not said to be anyone's address).
- *       Their own claim is against the subcontractor (site owner, 11 Dec 2026): "Another person", TEST Stoneline Concrete
+ *       Their own claim is against the subcontractor (site owner, 11 Dec 2026): "Someone else (for example a subcontractor)", TEST Stoneline Concrete
  *       Ltd., a company, no address (the story gives none). The name is held under the answer ids form10A.ts proposes
  *       (ownClaimPartyOf), the one stand-in here: the site does not ask it yet (Lane A, Part 3.7).
  *   B1: the person suing, Ottawa; the other party is "my neighbor son", unnamed: no other party is held; $400.
@@ -113,7 +114,7 @@ const CASES: Record<StoryId | "T1-two-defendants" | "m14-applicant" | "w6-accent
     situation: { record: { where: "served", court: "small-claims" } },
     story: { text: withTestNames(STORIES.T2) },
     "small-claims": { input: { amountClaimed: "12000" } },
-    guided: answered({ "sc-own-claim-against": "Another person", "sc-own-claim-against:kind": "company", "sc-own-claim-against:companyName": "TEST Stoneline Concrete Ltd." }),
+    guided: answered({ "sc-own-claim-against": ownClaimChoice("someone-else"), "sc-own-claim-against:kind": "company", "sc-own-claim-against:companyName": "TEST Stoneline Concrete Ltd." }),
     caseFile: { parties: parties([
       { id: "you", you: true, side: "yours", kind: "person", details: { firstName: "TEST Dana", lastName: "Ruiz", city: "London", province: "ON" }, unsure: [] },
       { id: "o1", side: "other", kind: "person", details: { firstName: "TEST Grace", lastName: "Whitfield" }, unsure: [] },
@@ -197,7 +198,7 @@ export const SAMPLES: { form: string; story: StoryId; caseId?: keyof typeof CASE
   { form: "small-claims/7A", story: "T1", why: "T1 reaches it: the person suing, nothing filed yet. plaintiff:claim-drafted-not-filed lists Form 7A (r. 7.01 (1))." },
   { form: "small-claims/8A", story: "T1", why: "Closest: T1, the person suing, once the claim is issued and served. plaintiff:claim-issued-not-served and plaintiff:served-awaiting-defence list Form 8A (r. 8.09.1 (2))." },
   { form: "small-claims/9A", story: "T2", why: "T2 reaches it: the person sued, served in person on November 13, 2026. defendant:served-defence-period-running lists Form 9A (r. 9.01)." },
-  { form: "small-claims/10A", story: "T2", why: "T2 reaches it: the person sued, who says the subcontractor, not they, owes the plaintiff. defendant:considering-defendants-claim lists Form 10A (r. 10.01 (2)). Their own claim is against \"Another person\", TEST Stoneline Concrete Ltd. (site owner, 11 Dec 2026)." },
+  { form: "small-claims/10A", story: "T2", why: "T2 reaches it: the person sued, who says the subcontractor, not they, owes the plaintiff. defendant:considering-defendants-claim lists Form 10A (r. 10.01 (2)). Their own claim is against \"Someone else (for example a subcontractor)\", TEST Stoneline Concrete Ltd. (site owner, 11 Dec 2026)." },
   // The samples no story reached until the site owner's TEST names and stories of 11 Dec 2026.
   { form: "small-claims/1A", story: "T1", caseId: "T1-two-defendants", why: "T1 with a second defendant, TEST Pell Auto Sales Inc. (site owner, 11 Dec 2026): Form 7A holds TEST Jordan Pell as Defendant No. 1 and ticks \"Additional defendant(s) listed on attached Form 1A\"; this Form 1A holds the company as Defendant No. 2." },
   { form: "family/8", story: "w6", why: "w6 starts the case, nothing filed yet (tests/browser/storyPackMore.ts w6-family-children). family:applicant:application-filed-not-served cites r. 8 (1), which names Form 8." },

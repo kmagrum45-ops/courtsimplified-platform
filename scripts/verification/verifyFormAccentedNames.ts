@@ -42,7 +42,7 @@ import { fillOfficialPdf, filledFormPdf, officialPdfBytes } from "../../src/lib/
 import { printableValues } from "../../src/lib/case-system/forms/printableText";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { FORM_1A, additionalParties, form1ACopies } from "../../src/lib/case-system/forms/maps/form1A";
-import { OWN_CLAIM_PARTY_ID } from "../../src/lib/case-system/forms/maps/form10A";
+import { OWN_CLAIM_PARTY_ID, ownClaimChoice } from "../../src/lib/case-system/forms/maps/form10A";
 import { withCharacterMaps } from "../../src/lib/case-system/forms/fontMaps";
 import { cutOff, drawnText, type DrawnBox } from "./pdfDrawnText";
 
@@ -84,7 +84,7 @@ const record = (test: (typeof CASES)[number], role: Role): Checkpoint => ({
         { id: "o2", side: "other", kind: "person", details: test.you, unsure: [] },
       ] : []),
     ] } },
-    ...(role === "sued" ? { builder: { initialAnswers: { "sc-own-claim-against": "Another person", [`${OWN_CLAIM_PARTY_ID}kind`]: "person", ...prefixed(test.other) } } } : {}),
+    ...(role === "sued" ? { builder: { initialAnswers: { "sc-own-claim-against": ownClaimChoice("someone-else"), [`${OWN_CLAIM_PARTY_ID}kind`]: "person", ...prefixed(test.other) } } } : {}),
   } as never,
 });
 

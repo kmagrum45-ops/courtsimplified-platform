@@ -1,0 +1,56 @@
+"use client";
+
+/**
+ * THE SOMEONE ELSE THE OWN CLAIM IS AGAINST (round of 10 Dec 2026, Part 3.7; site owner, 11 Dec 2026).
+ *
+ * Shown on page 1 under the question bank's whom-is-it-against question (sc-own-claim-against) once the person being
+ * sued answers someone else, or both (factRegistry.ts OWN_CLAIM_AGAINST_OTHER, the one reader of that answer's words):
+ * person or company, the name, and the address. Each is saved as a page 1 answer under the ids Form 10A reads
+ * (form10A.ts OWN_CLAIM_PARTY_ID, the one owner of the ids), so it fills the form's "Defendant by Defendant's Claim" boxes
+ * with no reader of its own. None is required: an empty box stays blank on the form and says to fill it in by hand.
+ *
+ * This party is not a party to the case (it is not sued in it), so it is not in the Parties step's record; the labels are
+ * the Parties step's own (flowCopy.ts PARTY_DETAIL_LABELS). No model is involved. States no law.
+ */
+import { OWN_CLAIM_PARTY_HEADING, OWN_CLAIM_PARTY_HINT, PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PERSON_OR_COMPANY } from "../../../src/lib/case-system/copy/flowCopy";
+import { OWN_CLAIM_PARTY_ID } from "../../../src/lib/case-system/forms/maps/form10A";
+import { afterPointer } from "../../_components/afterPointer";
+
+type Detail = "companyName" | "firstName" | "lastName" | "street" | "city" | "province" | "postalCode";
+const ADDRESS: readonly Detail[] = ["street", "city", "province", "postalCode"];
+/** The answer id one detail is saved under. */
+export const ownClaimPartyId = (detail: Detail | "kind") => `${OWN_CLAIM_PARTY_ID}${detail}`;
+
+export function OwnClaimPartyBoxes({ valueOf, type, box }: {
+  /** What the box holds now: the person's typing, else the saved answer. */
+  valueOf: (id: string) => string;
+  /** Page 1's one way to save an answer (CaseQuestions.tsx type): now, or after a pause in typing. */
+  type: (id: string, words: string, now?: boolean) => void;
+  box: string;
+}) {
+  const kind = valueOf(ownClaimPartyId("kind"));
+  const names: readonly Detail[] = kind === "company" ? ["companyName"] : kind === "person" ? ["firstName", "lastName"] : [];
+  const input = (detail: Detail) => {
+    const id = ownClaimPartyId(detail);
+    const value = valueOf(id);
+    return (
+      <label key={detail} className="mt-2 block text-sm">
+        <span className="text-[#16302b]">{PARTY_DETAIL_LABELS[detail]}</span>
+        <input type="text" data-testid={`own-claim-party-${detail}`} value={value} onChange={(event) => type(id, event.target.value)} onBlur={() => afterPointer(() => type(id, value, true))} className={box} />
+      </label>
+    );
+  };
+  return (
+    <div data-testid="own-claim-party" className="mt-3 rounded-xl border border-[#d8e6df] p-3">
+      <p className="text-sm font-semibold text-[#16302b]">{OWN_CLAIM_PARTY_HEADING}</p>
+      <p className="mt-1 text-xs text-[#4d675f]">{OWN_CLAIM_PARTY_HINT}</p>
+      <div role="group" aria-label={PERSON_OR_COMPANY(OWN_CLAIM_PARTY_HEADING)} className="mt-2 flex flex-wrap gap-2 text-sm">
+        {(["person", "company"] as const).map((choice) => (
+          <button key={choice} type="button" data-testid={`own-claim-party-kind-${choice}`} aria-pressed={kind === choice} onClick={() => type(ownClaimPartyId("kind"), choice, true)} className="rounded-xl border border-[#2f7d67] px-3 py-1 font-semibold text-[#2f7d67] aria-pressed:bg-[#2f7d67] aria-pressed:text-white">{PARTY_KIND_WORDS[choice]}</button>
+        ))}
+      </div>
+      {names.map(input)}
+      {ADDRESS.map(input)}
+    </div>
+  );
+}

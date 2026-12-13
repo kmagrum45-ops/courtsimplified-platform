@@ -22,6 +22,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFlowRecord } from "./useFlowRecord";
 import PartiesStep from "../../_components/PartiesStep";
+import { OwnClaimPartyBoxes } from "./OwnClaimPartyBoxes";
+import { OWN_CLAIM_AGAINST_OTHER } from "../../../src/lib/case-system/caseFile/factRegistry";
 import { confirmedNow, failureWords, useIntakeReviewView } from "../../_components/IntakeRecovery";
 import { writeAnswer } from "../../_components/caseWrite";
 import { WorkingButton } from "../../_components/Working";
@@ -59,6 +61,8 @@ const orderOf = (field: string) => { const at = ORDER.indexOf(field); return at 
 /** The situation, as a question label, for the button's "Still needed". */
 const SITUATION_LABEL = "Where you are with this";
 /** The questions a yes to "your own claim" opens (FLOW_QUESTIONS' ownClaim* facts). */
+/** Whom the own claim is against (questionBank.ts); someone else or both opens the boxes for that party. */
+const OWN_CLAIM_AGAINST_QUESTION = "sc-own-claim-against";
 const OWN_CLAIM_QUESTIONS = new Set(FLOW_QUESTIONS.filter((item) => item.fact.startsWith("ownClaim")).map((item) => item.question));
 /** A question answered from a drop-down (the kind, a yes or no, a list of choices), as the page draws it below. */
 function choiceQuestion(field: string): boolean {
@@ -285,6 +289,8 @@ export function CaseQuestions() {
                 <button type="button" data-testid="flow-kinds-show-all" onClick={() => setShowAllKinds(true)} className="mt-2 mr-4 text-sm font-semibold text-[#2f7d67] underline">{KINDS_SHOW_ALL}</button>
               ) : null}
               {unsureButton} {status}
+              {/* The someone else the own claim is against (Part 3.7): its name and address fill Form 10A. */}
+              {field === OWN_CLAIM_AGAINST_QUESTION && OWN_CLAIM_AGAINST_OTHER.test(value) ? <OwnClaimPartyBoxes valueOf={(id) => drafts[id] ?? answers[id] ?? ""} type={type} box={box} /> : null}
             </li>
           );
         })}

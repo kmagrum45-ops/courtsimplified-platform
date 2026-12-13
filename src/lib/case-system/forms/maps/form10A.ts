@@ -71,6 +71,8 @@ const signedOnTheDay = blank(FORM_BOX_WHY.writtenOnTheDay);
 export type OwnClaimAgainst = "other-party" | "someone-else" | "both";
 const OWN_CLAIM_CHOICES: readonly OwnClaimAgainst[] = ["other-party", "someone-else", "both"];
 const ownClaimChoices = (): readonly string[] => QUESTION_BANK.find((question) => question.id === "sc-own-claim-against")?.choices ?? [];
+/** The question bank's words for one answer (tests and samples write an answer this way, so a change of wording is no failure). */
+export const ownClaimChoice = (which: OwnClaimAgainst): string => ownClaimChoices()[OWN_CLAIM_CHOICES.indexOf(which)] ?? "";
 export function againstOf(ctx: FormContext): OwnClaimAgainst | null {
   const words = (ctx.file.answers?.["sc-own-claim-against"] ?? "").trim().toLowerCase();
   const index = words ? ownClaimChoices().findIndex((choice) => choice.trim().toLowerCase() === words) : -1;
@@ -111,7 +113,7 @@ const SUED_ME = partyBoxes(DEFENDANT_NAMES, (ctx) => otherPartyOf(ctx.file).list
 const NAMED = partyBoxes(DEFENDANT_NAMES, ownClaimPartyOf, "ownClaim.party", "that party", false);
 /**
  * The 18 "Defendant by Defendant's Claim" boxes (site owner, 11 Dec 2026). Blank when the person is not the defendant, or
- * has not said whom the claim is against. "The person who sued me" or "Both": the case's other party. "Another person": the
+ * has not said whom the claim is against. The person suing them, or "Both": the case's other party. Someone else: the
  * party they name; not named yet, every box says to fill it in by hand; named, a detail not given says the same.
  */
 const DEFENDANT_BOXES: Record<string, BoxEntry> = Object.fromEntries(Object.entries(SUED_ME).map(([box, suedMe]) => {

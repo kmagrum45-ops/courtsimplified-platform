@@ -604,7 +604,8 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     appliesWhen: { field: "role", op: "equals", value: "responding" },
     text: "Who is your own claim against?",
     answerType: "choice",
-    choices: ["The person who sued me", "Another person", "Both"],
+    // The site owner's words (round of 10 Dec 2026, Part 3.7). Form 10A reads them by position (form10A.ts againstOf).
+    choices: ["The person suing me", "Someone else (for example a subcontractor)", "Both"],
     allowUnknown: true,
     sensitive: false,
     phase: "substance",
