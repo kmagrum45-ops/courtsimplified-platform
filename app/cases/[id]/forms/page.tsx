@@ -14,6 +14,7 @@ import { todayInOntario } from "@/src/lib/case-system/dates";
 import { noticeStepForCase } from "@/src/lib/case-system/caseStep";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 import { hidesMarriedOnly } from "@/src/lib/case-system/family/marriedOnly";
+import { courtCityOf } from "@/src/lib/case-system/caseFile/courtCity";
 
 /**
  * Forms: first the forms the user's own next step names (so the Defence a
@@ -42,13 +43,16 @@ export default function CaseFormsSection() {
   // side's own form (onlyFor; site owner, 30 Nov 2026). Not the start answer alone (6 Dec 2026, row 90).
   const sideKnown = knownSideOf(caseFile) !== null;
   // The same time-ran-out the Overview's card works out (its deadlines, counted from the case's own dates), so the card here lists
-  // the same forms and fee as the card there (round 20, fact "form" / "fee"). The court office is the next job's (fact "court office").
+  // the same forms and fee as the card there (round 20, fact "form" / "fee").
   const today = todayInOntario();
   const timeRanOut = Boolean(
     stepId && stageAfterTimeRanOut(stepId, caseDeadlines(caseRecord.master_result, courtPath, stepId).map((entry) => ({ id: entry.id, date: entry.date, statement: entry.what, statutory: entry.statutory })), today),
   );
+  // Small Claims: the court office the claim is filed at picks the filing portal and the offices listed, as on the Overview's
+  // card (round of 10 Dec 2026, Part 3.4: this tab passed none, so Hamilton was shown the Toronto region's line).
+  const courtCity = courtCityOf(caseFile);
   const practical =
-    withoutDivorceApplication(courtPath && stepId ? practicalFor(stepId, courtPath as PracticalCourt, city, responding, userWords, noticeStepId, { sideKnown, timeRanOut }) : null, notMarried);
+    withoutDivorceApplication(courtPath && stepId ? practicalFor(stepId, courtPath as PracticalCourt, city, responding, userWords, noticeStepId, { sideKnown, timeRanOut, courtCity }) : null, notMarried);
 
   return (
     <div className="space-y-6">
@@ -70,6 +74,7 @@ export default function CaseFormsSection() {
             stepId={stepId}
             court={courtPath}
             city={city}
+            courtCity={courtCity}
             responding={responding}
             story={userWords}
             noticeStepId={noticeStepId}

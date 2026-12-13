@@ -945,6 +945,16 @@ export function inTorontoRegion(city: string): boolean | null {
   return /\b(toronto|scarborough|etobicoke|north york|east york)\b/.test(name);
 }
 
+/**
+ * Which online filing portal line a step shows: the one decider (round of 10 Dec 2026, Part 3.4: Hamilton and London were
+ * shown the Toronto region's line). Small Claims: where the claim is filed, the court office's city
+ * (caseFile/courtCity.ts courtCityOf), never where the person lives (finding 5); not known yet, null (both lines, each
+ * naming its region). Civil and Family: the city, until their court office has one owner too.
+ */
+export function portalInToronto(court: PracticalCourt, city: string, courtCity = ""): boolean | null {
+  return inTorontoRegion(court === "small-claims" ? courtCity : city);
+}
+
 // ---------------------------------------------------------------- service
 
 export type ServiceLines = Record<ServeKind, PlainLine[]> & { proof: PlainLine };
@@ -1474,7 +1484,7 @@ export const CROWN_WAIT: { only: PlainLine; among: PlainLine } = {
   among: { say: "If your claim is against the Ontario Crown, the court case can be started only at least 60 days after the notice was served on the Crown.", cite: S_CLPA_18_1_NOTICE },
 };
 /** The lines for starting the case after a notice step, keyed to the notices the words fit; none for a step that is not a notice before suing. */
-export function claimAfterNotice(stepId: string, court: PracticalCourt, story = "", city = ""): PlainLine[] {
+export function claimAfterNotice(stepId: string, court: PracticalCourt, story = "", city = "", courtCity = ""): PlainLine[] {
   const step = STEP_PRACTICAL[stepId];
   if (!step || court === "family" || step.forms.length > 0) return [];
   const notices = alsoFor(step.also ?? [], story, city).filter((rule) => NOTICE_SOURCES.has(rule.sourceId));
@@ -1487,7 +1497,7 @@ export function claimAfterNotice(stepId: string, court: PracticalCourt, story = 
   // how to serve the claim on it (walkthrough 2026-10-14, SW: the card showed
   // the $243 fee but not where to file the claim or how to serve the City).
   // The court's own filing lines and service rules, never new words.
-  const toronto = inTorontoRegion(city);
+  const toronto = portalInToronto(court, city, courtCity);
   const filingLines = filingLinesFor(FILING[court], toronto);
   // Only when every notice kept is to a municipality: words that fit no notice keep all of them.
   const municipal = notices.every((rule) => MUNICIPAL_NOTICE_SOURCES.has(rule.sourceId));
@@ -3043,7 +3053,7 @@ export function practicalFor(
 ): PracticalView | null {
   const step = STEP_PRACTICAL[stepId];
   if (!step || (step.forms.length === 0 && step.fees.length === 0 && !step.files && !step.serve && !(step.also ?? []).length)) return null;
-  const toronto = inTorontoRegion(city);
+  const toronto = portalInToronto(court, city, timing.courtCity ?? "");
   const filingLines = FILING[court];
   const claims = court === "family" ? familyClaimsIn(story) : null;
   // A parenting-only (or support-only, not property) case: the fee exemption
@@ -3120,10 +3130,10 @@ export function practicalFor(
         ? familyCourtOfficesFor(stepId, city)
         : civilCourtOfficesFor(stepId, court, court === "small-claims" ? timing.courtCity ?? "" : city, respondingStep(stepId, responding)),
     noticeHow: also.flatMap((rule) => (rule.pinpoint.startsWith("s. 42 (6)") || rule.pinpoint.startsWith("s. 44 (10)") || rule.pinpoint.startsWith("s. 6.1 (1)") ? NOTICE_HOW[rule.sourceId] ?? [] : [])),
-    afterNotice: claimAfterNotice(stepId, court, story, city),
+    afterNotice: claimAfterNotice(stepId, court, story, city, timing.courtCity ?? ""),
     leadForms: [
       ...allForms.filter((form) => !folded(form) && form.court === court).map((form) => ({ number: form.number, label: "For your step" as const })),
-      ...(court !== "family" && claimAfterNotice(stepId, court, story, city).length > 0
+      ...(court !== "family" && claimAfterNotice(stepId, court, story, city, timing.courtCity ?? "").length > 0
         ? [{ number: CLAIM_AFTER_NOTICE[court].form, label: "After the notice" as const }]
         : []),
       /*
