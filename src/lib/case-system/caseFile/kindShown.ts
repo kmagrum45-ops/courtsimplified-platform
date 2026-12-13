@@ -7,7 +7,9 @@
  * In order: the kind as this side reads it (roleView.ts kindForSide); a combined kind (copy/kindNames.ts) by the part the
  * AI reading named, read through storyReadOf (the one reading) and checked by kindPart.ts and readingStated.ts; a
  * side-chosen kind by the person's side (the construction lien and relocation kinds: Civil and Family library kinds no case can
- * hold yet, so not covered yet on any screen; site owner's answer 3, 11 Dec 2026: their own later PR); else the approved neutral name; else the library name, unchanged. Display only:
+ * hold yet, so not covered yet on any screen; site owner's answer 3, 11 Dec 2026: their own later PR), and before the side is
+ * known its approved neutral name; else the approved neutral name (copy/kindNames.ts KIND_NEUTRAL_NAMES, approved 12 Dec 2026);
+ * else the library name, unchanged. Display only:
  * the kind id and the library entry are never changed.
  */
 import { CLAIM_TYPES } from "../intake/claimTypes";
@@ -47,7 +49,8 @@ export function kindShownName(file: CaseFile | null | undefined, kindId: string,
   if (!library) return null;
   const entry = KIND_PARTS[shownId];
   if (!entry) return library;
-  if (entry.bySide) return partForSide(entry, file) ?? library;
+  // A side-chosen kind: the part for the side; before the side is known, the approved neutral name (owner, 12 Dec 2026).
+  if (entry.bySide) return partForSide(entry, file) ?? KIND_NEUTRAL_NAMES[shownId] ?? library;
   const read = kindPartOf(storyReadOf(file ?? null).kindPart?.value);
   if (read && read.kind === shownId) return partsLine(read.parts.map((part) => entry.parts[part - 1]), library);
   return KIND_NEUTRAL_NAMES[shownId] ?? library;

@@ -17,7 +17,8 @@
  *     ("delay", "canceled", "cancellation", "nannies"); a quote over 30 words names nothing.
  *  4. The one owner (kindShown.ts kindShownName): the part the reading named; two parts or more are the library name (a
  *     joined line was never approved); a part read for ANOTHER kind is not used; no part read is the approved neutral name,
- *     else the library name; a side-chosen kind by the side the case holds, the library name while the side is not known;
+ *     else the library name; a side-chosen kind by the side the case holds, its neutral name while the side is not known
+ *     (site owner, 12 Dec 2026);
  *     a side-chosen kind a case can hold is named by its side (none can yet: site owner's answer 3, 11 Dec 2026).
  *     4b: the reading reaches the name only for a signed-in person (flow/storyStated.ts withStoryStated): a guest's case
  *     shows the neutral or library name for the same story and reading.
@@ -65,6 +66,10 @@ const held = Object.keys(KIND_PARTS).filter((id) => library.has(id)).length;
 console.log(`     combined kinds a case can hold: ${held} of ${Object.keys(KIND_PARTS).length} (the rest are Civil and Family library pages and claim-type profiles)`);
 check(Object.values(KIND_PARTS).every((entry) => entry.parts.length >= 2), "every combined kind has two parts or more");
 check(Object.keys(KIND_NEUTRAL_NAMES).every((id) => id in KIND_PARTS), "a neutral name exists only for a combined kind");
+// The approved neutral names (site owner, 12 Dec 2026): each is written and is not the library name (a copy of it would
+// show nothing new). Four are worded as the kind's own general part ("An injury from a vehicle"); the owner approved them.
+const notNeutral = Object.entries(KIND_NEUTRAL_NAMES).filter(([id, name]) => !name.trim() || name === library.get(id)).map(([id]) => id);
+check(notNeutral.length === 0, `each neutral name is written and is not the library name (${notNeutral.join(", ") || "all"})`);
 const bySide = Object.entries(KIND_PARTS).filter(([, entry]) => entry.bySide).map(([id]) => id).sort();
 check(JSON.stringify(bySide) === JSON.stringify(["civil-claim-construction-lien", "family-matter-relocation"]), `side-chosen kinds are the lien and relocation (${bySide.join(", ")})`);
 
@@ -135,16 +140,19 @@ const sided = (value: "bringing" | "responding") => ({ side: { state: "answered"
 check(kindShownName(fileOf(DRONE, read(`${DRONE}: 2`)), DRONE) === "Damage by a ball or sports equipment", "the part the reading named is the name");
 check(kindShownName(fileOf(NANNY, read(`${NANNY}: 1, 2`)), NANNY) === library.get(NANNY), "two parts named are the library name (a joined line was never approved)");
 check(kindShownName(fileOf(NANNY, read(`${NANNY}: 1, 2, 3`)), NANNY) === library.get(NANNY), "every part named is the library name");
-check(kindShownName(fileOf(NANNY, read(`${DRONE}: 2`)), NANNY) === library.get(NANNY), "a part read for another kind is not used");
+check(kindShownName(fileOf(NANNY, read(`${DRONE}: 2`)), NANNY) === (KIND_NEUTRAL_NAMES[NANNY] ?? library.get(NANNY)), "a part read for another kind is not used (the neutral name, else the library name)");
 check(kindShownName(fileOf(DRONE), DRONE) === (KIND_NEUTRAL_NAMES[DRONE] ?? library.get(DRONE)), "no part read: the approved neutral name, else the library name");
+// The site owner's own example (10 Dec 2026, Q1), approved on 12 Dec 2026: a story naming no part of the drone kind.
+check(kindShownName(fileOf(DRONE), DRONE) === "Damage from someone else's activity", `no part read: the owner's example neutral name ("${kindShownName(fileOf(DRONE), DRONE)}")`);
 const LIEN = KIND_PARTS["civil-claim-construction-lien"];
 check(partForSide(LIEN, fileOf(DRONE, sided("bringing"))) === "Enforcing a construction lien", "a side-chosen kind, the person bringing the case: the first part");
 check(partForSide(LIEN, fileOf(DRONE, sided("responding"))) === "Fighting a construction lien", "a side-chosen kind, the person responding: the second part");
-check(partForSide(LIEN, fileOf(DRONE)) === null, "a side-chosen kind, side not known: no part (the library name is shown)");
+check(partForSide(LIEN, fileOf(DRONE)) === null, "a side-chosen kind, side not known: no part (its neutral name is shown)");
 // A side-chosen kind a case can hold is named by its side; one no case can hold yet has no name (the later PR covers them).
 const sideKindsWrong = bySide.filter((id) => {
   const shown = kindShownName(fileOf(id, sided("bringing")), id, false);
-  return library.has(id) ? shown !== KIND_PARTS[id].parts[0] : shown !== null;
+  const unknownSide = kindShownName(fileOf(id), id, false);
+  return library.has(id) ? shown !== KIND_PARTS[id].parts[0] || unknownSide !== (KIND_NEUTRAL_NAMES[id] ?? library.get(id)) : shown !== null;
 });
 check(sideKindsWrong.length === 0, `each side-chosen kind is named by its side where a case can hold it (${sideKindsWrong.join(", ") || "all"}; holdable now: ${bySide.filter((id) => library.has(id)).join(", ") || "none"})`);
 // 4b. The reading reaches the name only for a signed-in person.
