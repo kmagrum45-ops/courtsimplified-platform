@@ -257,7 +257,7 @@ async function getOrganisation(req: NextRequest) {
           type: row.user_type,
           date: row.user_date,
           datePrecision: row.user_date_precision ?? "day",
-          dateEnd: row.user_date_end ?? null,
+          dateRangeEnd: row.user_date_end ?? null,
           // A day, a month, a year or a range of days, worded once (documentDate.ts).
           displayDate: documentDateWords(row.user_date, row.user_date_precision ?? "day", row.user_date_end),
           dateConfirmedByUser: dateIsConfirmed(row),

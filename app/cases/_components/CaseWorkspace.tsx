@@ -86,7 +86,7 @@ type DocumentView = {
   date: string | null;
   datePrecision: "day" | "month" | "year";
   /** The last day of a range (round of 10 Dec 2026, Part 2.2); displayDate already says both days. */
-  dateEnd?: string | null;
+  dateRangeEnd?: string | null;
   displayDate: string | null;
   dateConfirmedByUser: boolean;
   extractionStatus: string;
@@ -746,10 +746,10 @@ function DetailPanel({
   useEffect(() => {
     setEditing(false);
     setDraftDate(document?.date ?? "");
-    setDraftDateEnd(document?.dateEnd ?? "");
+    setDraftDateEnd(document?.dateRangeEnd ?? "");
     setDraftType(document?.type ?? "");
     setDraftLabel(document?.label ?? "");
-  }, [document?.id, document?.date, document?.dateEnd, document?.type, document?.label]);
+  }, [document?.id, document?.date, document?.dateRangeEnd, document?.type, document?.label]);
 
   if (!document) {
     return (
@@ -957,7 +957,7 @@ function DetailPanel({
               void onSave(document.id, {
                 userDate: document.date,
                 userDatePrecision: document.datePrecision,
-                userDateEnd: document.dateEnd ?? null,
+                userDateEnd: document.dateRangeEnd ?? null,
                 userType: document.type,
               });
             }}
