@@ -648,7 +648,7 @@ export function NextStepCard({
         <span className="font-semibold">{deadline.what}.</span> {line.statement ? courtWords(line.statement, court) : line.statement}
         {line.statement && line.passed ? <span className="font-semibold text-[#8a1c1c]"> That date has already passed.</span> : null}
         {/* Why the two-year limit counts from the day it happened, and when it starts later (owner's sentence, 1.6). */}
-        {deadline.presumption ? <span data-testid="next-step-presumption" className="block">{deadline.presumption}</span> : null}
+        {deadline.presumption ? <>{" "}<span data-testid="next-step-presumption" className="block">{deadline.presumption}</span></> : null}
         {line.closedDay ? (
           <span data-testid="next-step-closed-day" className={`block font-semibold ${line.passed || line.closedDay.say.includes("Act ") ? "text-[#8a1c1c]" : "text-[#16302b]"}`}>
             {line.closedDay.say}
