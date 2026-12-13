@@ -38,7 +38,7 @@ import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { DEADLINE_LINE_ITEMS } from "../../src/lib/case-system/applicability/catalogueConditions.generated";
 import { DEADLINE_DECISIONS } from "../../src/lib/case-system/results/deadlineLines";
-import { LIMITATION_KEY, limitationLine, linkedCount, scResults } from "../../src/lib/case-system/results/scResults";
+import { LIMITATION_KEY, limitationLine, linkedCount, linkedNow, recordedNow, scResults } from "../../src/lib/case-system/results/scResults";
 import { RESULTS_ELEMENT_LINK, RESULTS_ELEMENT_LINKED, RESULTS_ELEMENT_NO_DOCUMENTS, SNOW_ICE_OPENING } from "../../src/lib/case-system/copy/flowCopy";
 import { recordCannotProvide, recordDepthAnswer, recordLinkedDocuments, withElements } from "../../src/lib/case-system/intake/depth/elementStateMap";
 
@@ -258,11 +258,22 @@ check("5 the closure was walked (more than the two files)", seen.size > 2, Strin
   check("12 the links are on their line after a reload", JSON.stringify(lineOf(first.elementId).documentIds) === JSON.stringify(["doc-a", "doc-b"]) && lineOf(third.elementId).documentIds.length === 0);
   check("12 the count is the items with a document that still exists (a deleted one links nothing)", linkedCount(lines, new Set(["doc-a", "doc-b"])) === 1, String(linkedCount(lines, new Set(["doc-a", "doc-b"]))));
   check("12 with no documents, no item counts", linkedCount(lines, new Set()) === 0);
+  // Review of Part 2.4: a link-only "I have this" whose documents are all gone shows as not recorded (never pressed); one
+  // the person pressed stays; the saved ids are read only through linkedNow; a flip from "I don't have this" drops its text.
+  check("12 a link-only \"I have this\" with its documents gone shows as not recorded", recordedNow(lineOf(second.elementId), new Set(["doc-a"])) === null && lineOf(second.elementId).haveByLink);
+  check("12 a link-only \"I have this\" with a document still there shows as recorded", recordedNow(lineOf(first.elementId), new Set(["doc-b"])) === "have");
+  const pressedThenGone = scResults(caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: "Synthetic story." }, situation: { record: { where: "nothing", side: "starting", courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": kind.id } }, flow: { elementStates: recordLinkedDocuments(recordDepthAnswer(empty, { elementId: third.elementId, questionId: "q", answerText: "" }), { elementId: third.elementId, documentIds: ["doc-gone"] }) } } } as unknown as Checkpoint)).elements.find((each) => each.elementId === third.elementId)!;
+  check("12 an \"I have this\" the person pressed stays when its linked document is gone", recordedNow(pressedThenGone, new Set()) === "have" && !pressedThenGone.haveByLink);
+  check("12 linkedNow keeps only documents that still exist", JSON.stringify(linkedNow(lineOf(first.elementId), new Set(["doc-b", "doc-z"]))) === JSON.stringify(["doc-b"]));
+  const flipped = recordLinkedDocuments(recordCannotProvide(empty, { elementId: third.elementId, questionId: "q", answerText: "I don't have that" }), { elementId: third.elementId, documentIds: ["doc-a"] });
+  check("12 a link after \"I don't have this\" does not keep that answer's words", flipped[third.elementId].userText === undefined && flipped[third.elementId].state === "provided", JSON.stringify(flipped[third.elementId]));
 
   const blocks = fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8");
   check("12 the screen saves links by the one writer to the element map, through recordLinkedDocuments", /writeAnswer\(recovery, "flow", "elementStates", recordLinkedDocuments\(held, \{ elementId, documentIds \}\)\)/.test(blocks));
   check("12 the screen lists the case's own documents and never a court decision", /\/api\/workspace\/documents\?caseId=/.test(blocks) && /row\.user_type !== COURT_DECISION_TYPE/.test(blocks));
   check("12 the checklist shows the count from linkedCount, in the shared words", /RESULTS_ELEMENT_LINK_COUNT\(linkedCount\(results\.elements, existing\), results\.elements\.length\)/.test(blocks));
+  check("12 the buttons show recordedNow once the documents are known", /aria-pressed=\{shownRecorded\(line\) === value\}/.test(blocks) && /documents === null \? line\.recorded : recordedNow\(line, existing\)/.test(blocks));
+  check("12 the screen reads the saved ids only through linkedNow", !/line\.documentIds/.test(blocks));
   for (const words of [RESULTS_ELEMENT_LINK, RESULTS_ELEMENT_LINKED, RESULTS_ELEMENT_NO_DOCUMENTS]) check(`12 the screen keeps no copy of "${words}"`, !blocks.includes(words));
 }
 

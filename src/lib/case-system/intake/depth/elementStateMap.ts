@@ -157,7 +157,8 @@ export function recordLinkedDocuments(
   return setRecord(map, args.elementId, (current) => {
     if (!documentIds.length) return { ...current, documentIds: undefined };
     if (current.state === "provided") return { ...current, documentIds };
-    return { ...current, state: "provided", providedVia: "document-link", questionId: `attestation:${args.elementId}`, documentIds };
+    // From "I don't have this" or never answered: what was written for that state does not carry over (review of Part 2.4).
+    return { ...current, state: "provided", providedVia: "document-link", userText: undefined, questionId: `attestation:${args.elementId}`, documentIds };
   });
 }
 

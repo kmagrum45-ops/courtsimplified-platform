@@ -87,8 +87,13 @@ export const otherSideShownToPersonSuing = (states?: SwitchStates): boolean => s
 export type ElementLine = SourcedLine & {
   elementId: string;
   recorded: "have" | "dont" | null;
-  /** The documents the person linked to this item as showing it (Part 2.4), as saved; a deleted one is dropped on screen. */
+  /**
+   * The documents the person linked to this item as showing it (Part 2.4), AS SAVED: a document deleted (or re-typed as a
+   * court decision) since keeps its id here until the item is saved again. Read it only through `linkedNow`.
+   */
   documentIds: string[];
+  /** "I have this" came only from linking a document (providedVia "document-link"), not from the button or an answer. */
+  haveByLink: boolean;
 };
 export type ScResults = {
   claimTypeId: string | null;
@@ -110,6 +115,11 @@ function recordedFor(record: CaseFile, elementId: string): ElementLine["recorded
 }
 
 /** The documents the person linked to an element (the case file's element map, Part 2.4), each a string id, or none. */
+function haveByLinkFor(record: CaseFile, elementId: string): boolean {
+  const saved = record.elementStates?.[elementId] as { state?: string; providedVia?: string } | undefined;
+  return saved?.state === "provided" && saved.providedVia === "document-link";
+}
+
 function linkedFor(record: CaseFile, elementId: string): string[] {
   const ids = (record.elementStates?.[elementId] as { documentIds?: unknown } | undefined)?.documentIds;
   return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
@@ -121,7 +131,20 @@ function linkedFor(record: CaseFile, elementId: string): string[] {
  * `existing` is the case's documents as the documents list returns them now, so a deleted document links nothing.
  */
 export function linkedCount(elements: readonly ElementLine[], existing: ReadonlySet<string>): number {
-  return elements.filter((line) => line.documentIds.some((id) => existing.has(id))).length;
+  return elements.filter((line) => linkedNow(line, existing).length > 0).length;
+}
+
+/** The item's linked documents that the case's documents list still returns (the one filtered read of `documentIds`). */
+export function linkedNow(line: ElementLine, existing: ReadonlySet<string>): string[] {
+  return line.documentIds.filter((id) => existing.has(id));
+}
+
+/**
+ * What the item shows as recorded, with the documents known (review of Part 2.4): an "I have this" that came only from a
+ * link whose documents are all gone shows as not recorded, because the person never pressed it.
+ */
+export function recordedNow(line: ElementLine, existing: ReadonlySet<string>): ElementLine["recorded"] {
+  return line.haveByLink && linkedNow(line, existing).length === 0 ? null : line.recorded;
 }
 
 const EMPTY: ScResults = { claimTypeId: null, deadlines: [], elements: [], considerations: [], notes: [], sources: [], asks: [], responding: false };
@@ -234,7 +257,7 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
     if (!shows("element", element.id)) return [];
     const line = lineOf(key, element.name, element.plainExplanation, element.sourceUrl, element.verifiedAt, element.alsoCites);
     // A cut deadline element is still something to show the court: it stays in the checklist (the cut is from D only).
-    return route(key, line) === "deadline" ? [] : [{ ...line, elementId: element.id, recorded: recordedFor(record, element.id), documentIds: linkedFor(record, element.id) }];
+    return route(key, line) === "deadline" ? [] : [{ ...line, elementId: element.id, recorded: recordedFor(record, element.id), documentIds: linkedFor(record, element.id), haveByLink: haveByLinkFor(record, element.id) }];
   });
   // Opposing argument is not drawn (nor asked about) for the person suing while the strategy switch is off; a kept notice
   // or time limit filed under it is still drawn, in the deadlines block (the 10-day municipal notice, deadlineLines.ts).

@@ -49,6 +49,15 @@ Checks:
 - Sabotage proofs, each failed section 12 and was restored: unlinking moves the item back to not-yet; "I don't have this" keeps the links; the count includes a deleted document; court decisions are offered; a document is saved twice.
 - SITE_MAP.md: one sentence on the results step's row.
 
+Review (second agent, no blocker), fixed in this PR:
+- An "I have this" that came only from a link, with every linked document since deleted, showed as pressed though the person never pressed it. `ElementLine.haveByLink` and `recordedNow` (scResults.ts) show it as not recorded once the documents are known. One the person pressed stays.
+- A link after "I don't have this" kept that answer's words; `recordLinkedDocuments` now drops them when it flips the state.
+- `documentIds` is the saved list, which may hold a deleted (or re-typed as court decision) id until the item is saved again. `linkedNow` is its one filtered read: `linkedCount`, the screen and Part 5 read it, and section 12 fails if the screen reads `line.documentIds` directly.
+- A failed session read no longer throws inside the documents fetch.
+- Three more sabotage proofs, each failed section 12 and was restored.
+
+Left as they are (nits): the documents list loads once per visit to the results (coming back from "Add documents" reloads it); a case holding only court decisions shows "No documents uploaded yet."; a document with neither label nor file name shows a blank name.
+
 Live runs: the journeys press "I have this" (acceptance rule (h)) but upload no document, so the run shows the checklist's "No documents uploaded yet." line and no link control. The linking itself is not reached by the live run; its proof is section 12.
 
 ## Owner

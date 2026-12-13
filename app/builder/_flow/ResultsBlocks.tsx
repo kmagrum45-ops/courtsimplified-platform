@@ -10,7 +10,7 @@ import { useFlowRecord } from "./useFlowRecord";
 import { authHeaders } from "../../cases/_components/CaseHomeContext";
 import { COURT_DECISION_TYPE } from "../../../src/lib/case-workspace/courtDecision";
 import { courtCityOf } from "@/src/lib/case-system/caseFile/courtCity";
-import { linkedCount, scResults } from "../../../src/lib/case-system/results/scResults";
+import { linkedCount, linkedNow, recordedNow, scResults } from "../../../src/lib/case-system/results/scResults";
 import { checkedAdvice } from "../../../src/lib/case-system/results/lawAdvice";
 import { RESULTS_ACTIONS, RESULTS_DECISION_SAVED, RESULTS_DECISION_SOURCE, RESULTS_ELEMENT_ADD_DOCUMENTS, RESULTS_ELEMENT_DONT, RESULTS_ELEMENT_HAVE, RESULTS_ELEMENT_LINK, RESULTS_ELEMENT_LINK_CANCEL, RESULTS_ELEMENT_LINK_COUNT, RESULTS_ELEMENT_LINK_SAVE, RESULTS_ELEMENT_LINKED, RESULTS_ELEMENT_NO_DOCUMENTS, RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING, RESULTS_NO_KIND, RESULTS_VERIFIED } from "../../../src/lib/case-system/copy/flowCopy";
 import { writeAnswer } from "../../_components/caseWrite";
@@ -58,7 +58,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
     if (!at.caseId || !hasElements) return;
     let live = true;
     void (async () => {
-      const headers = await authHeaders();
+      const headers = await authHeaders().catch(() => null);
       if (!headers) return;
       const response = await fetch(`/api/workspace/documents?caseId=${encodeURIComponent(at.caseId!)}`, { headers }).catch(() => null);
       const payload = response?.ok ? ((await response.json().catch(() => null)) as { documents?: { id: string; original_name?: string; user_label?: string | null; user_type?: string | null }[] } | null) : null;
@@ -68,6 +68,8 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
     return () => { live = false; };
   }, [at.caseId, hasElements]);
   const existing = new Set((documents ?? []).map((document) => document.id));
+  // Until the documents answer, what was saved; after, a link-only "I have this" with every document gone is not shown.
+  const shownRecorded = (line: (typeof results.elements)[number]) => (documents === null ? line.recorded : recordedNow(line, existing));
   const saveLinks = (elementId: string, documentIds: string[]) => {
     if (!recovery || !record) return;
     const held = withElements((record.elementStates ?? {}) as ElementStateMap, results.elements.map((line) => ({ id: line.elementId, name: line.name })));
@@ -127,16 +129,16 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
                 <span className="block text-[#24463d]">{line.text}</span>
                 <span className="mt-2 flex flex-wrap gap-2" role="group" aria-label={line.name}>
                   {([[true, RESULTS_ELEMENT_HAVE, "have"], [false, RESULTS_ELEMENT_DONT, "dont"]] as const).map(([have, words, value]) => (
-                    <button key={value} type="button" data-testid={`results-element-${value}`} aria-pressed={line.recorded === value} onClick={() => record_(line.elementId, have)}
-                      className={`rounded-xl px-4 py-2 text-sm font-semibold ${line.recorded === value ? "bg-[#2f7d67] text-white" : "border border-[#2f7d67] bg-white text-[#2f7d67]"}`}>{words}</button>
+                    <button key={value} type="button" data-testid={`results-element-${value}`} aria-pressed={shownRecorded(line) === value} onClick={() => record_(line.elementId, have)}
+                      className={`rounded-xl px-4 py-2 text-sm font-semibold ${shownRecorded(line) === value ? "bg-[#2f7d67] text-white" : "border border-[#2f7d67] bg-white text-[#2f7d67]"}`}>{words}</button>
                   ))}
                 </span>
                 {documents?.length ? (
                   <ElementDocuments
-                    linked={documents.filter((document) => line.documentIds.includes(document.id))}
+                    linked={documents.filter((document) => linkedNow(line, existing).includes(document.id))}
                     documents={documents}
                     editing={linking?.elementId === line.elementId ? linking.chosen : null}
-                    onOpen={() => setLinking({ elementId: line.elementId, chosen: line.documentIds.filter((id) => existing.has(id)) })}
+                    onOpen={() => setLinking({ elementId: line.elementId, chosen: linkedNow(line, existing) })}
                     onChoose={(chosen) => setLinking({ elementId: line.elementId, chosen })}
                     onSave={(chosen) => saveLinks(line.elementId, chosen)}
                     onCancel={() => setLinking(null)}
