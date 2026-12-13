@@ -491,6 +491,7 @@ async function main() {
     const refused: [string, Record<string, unknown>][] = [
       ["a date that does not exist", { ...good, occurredOn: "2026-02-30" }],
       ["a date after today", { ...good, occurredOn: "2026-12-13" }],
+      ["a year the database refuses", { ...good, occurredOn: "0000-01-01" }],
       ["a time that is not HH:MM", { ...good, occurredAtTime: "2pm" }],
       ["a direction not in the list", { ...good, direction: "forwarded" }],
       ["a method not in the list", { ...good, method: "fax" }],
@@ -506,7 +507,17 @@ async function main() {
     const root = path.resolve(__dirname, "../..");
     const route = readSource(path.join(root, "app/api/workspace/communications/route.ts"), "utf8");
     if (!route.includes("parseNewCommunication(body)")) problems.push("the save route does not check the entry with parseNewCommunication");
-    if (!route.includes("user_id: user.id") || !route.includes("getAuthenticatedOwnedCase")) problems.push("the save route does not write the signed-in owner's own case");
+    if (!route.includes("user_id: user.id")) problems.push("the save route does not write the signed-in user's id");
+    // The ownership check must be the call itself, and its refusal must come before the service-role client is made
+    // and before the insert; the import line alone also names getAuthenticatedOwnedCase (review of 13 Dec 2026).
+    const ownedCall = route.indexOf("await getAuthenticatedOwnedCase(req, user, caseId)");
+    const ownedRefusal = route.indexOf('if (!ownedCase) return refuse(404');
+    const adminMade = route.indexOf("const supabase = getSupabaseAdmin()");
+    const insert = route.indexOf(".insert(");
+    if (ownedCall < 0 || ownedRefusal < ownedCall) problems.push("the save route does not check that the case is the signed-in user's and refuse otherwise");
+    else if (adminMade < ownedRefusal || insert < ownedRefusal) problems.push("the save route reaches the service-role client or the insert before refusing a case that is not the user's");
+    // An uploaded court decision is never a log entry's backing document (CLAUDE.md, CanLII terms): the server refuses it.
+    if (!/user_type\s*===\s*COURT_DECISION_TYPE/.test(route)) problems.push("the save route accepts an uploaded court decision as the backing document");
     const screen = readSource(path.join(root, "app/cases/_components/CaseWorkspace.tsx"), "utf8");
     if (!screen.includes('data-testid="communication-add"')) problems.push("the log has no Add control");
     if (!screen.includes("/api/workspace/communications")) problems.push("the Add form does not save through the route");

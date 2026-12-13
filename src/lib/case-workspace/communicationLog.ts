@@ -188,6 +188,9 @@ export const COMMUNICATION_ADD_WORDS = {
 export const MAX_COMMUNICATION_SUMMARY = 2000;
 export const MAX_COMMUNICATION_PARTY = 200;
 
+/** No log entry is dated before this (a year like 0000 passes the calendar check but the database refuses it). */
+export const EARLIEST_COMMUNICATION_DATE = "1900-01-01";
+
 export type NewCommunication = Omit<CommunicationRow, "id">;
 
 /**
@@ -201,14 +204,14 @@ export function parseNewCommunication(
 ): { ok: true; entry: NewCommunication } | { ok: false; error: string } {
   const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
   const occurredOn = text(input.occurredOn);
-  if (!isRealIsoDate(occurredOn)) return { ok: false, error: "A real date is required." };
+  if (!isRealIsoDate(occurredOn) || occurredOn < EARLIEST_COMMUNICATION_DATE) return { ok: false, error: "A real date is required." };
   if (occurredOn > today) return { ok: false, error: "The date cannot be after today." };
   const time = text(input.occurredAtTime);
   if (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { ok: false, error: "The time must be like 14:30." };
   const direction = text(input.direction);
   if (!COMMUNICATION_DIRECTIONS.includes(direction as CommunicationDirection)) return { ok: false, error: "Choose sent or received." };
   const method = text(input.method);
-  if (!COMMUNICATION_METHODS.some((entry) => entry.id === method)) return { ok: false, error: "Choose how it was sent." };
+  if (!COMMUNICATION_METHODS.some((entry) => entry.id === method)) return { ok: false, error: "Choose how it happened." };
   const summary = text(input.summary);
   if (!summary) return { ok: false, error: "Say what was said." };
   if (summary.length > MAX_COMMUNICATION_SUMMARY) return { ok: false, error: `Keep it under ${MAX_COMMUNICATION_SUMMARY} characters.` };

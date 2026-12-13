@@ -16,6 +16,7 @@ import { getAuthenticatedUser, getAuthenticatedOwnedCase } from "@/src/lib/supab
 import { isUuid } from "@/src/lib/case-workspace/storagePaths";
 import { parseNewCommunication } from "@/src/lib/case-workspace/communicationLog";
 import { safeError } from "@/src/lib/logging/safeLog";
+import { COURT_DECISION_TYPE } from "@/src/lib/case-workspace/courtDecision";
 
 export const runtime = "nodejs";
 
@@ -44,7 +45,14 @@ export async function POST(req: NextRequest) {
     if (!user) return refuse(401, "Authentication is required.");
     if (Number(req.headers.get("content-length") || 0) > MAX_BODY_BYTES) return refuse(413, "The request is too large.");
 
-    const body = (await req.json()) as Record<string, unknown>;
+    let raw: unknown;
+    try {
+      raw = await req.json();
+    } catch {
+      return refuse(400, "The request could not be read.");
+    }
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return refuse(400, "The request could not be read.");
+    const body = raw as Record<string, unknown>;
     const caseId = typeof body.caseId === "string" ? body.caseId.trim() : "";
     if (!isUuid(caseId)) return refuse(400, "A valid case id is required.");
 
@@ -61,7 +69,7 @@ export async function POST(req: NextRequest) {
     if (entry.documentId !== null) {
       const { data: document, error } = await supabase
         .from("workspace_documents")
-        .select("id")
+        .select("id, user_type")
         .eq("id", entry.documentId)
         .eq("case_id", caseId)
         .eq("user_id", user.id)
@@ -71,7 +79,10 @@ export async function POST(req: NextRequest) {
         console.error("workspace communications document check error:", safeError(error));
         return refuse(500, "CourtSimplified could not save that entry.");
       }
-      if (!document) return refuse(400, "That document could not be found.");
+      // An uploaded court decision stays apart from the person's own evidence (CLAUDE.md, CanLII terms): never a log entry's backing document.
+      if (!document || (document as { user_type?: string | null }).user_type === COURT_DECISION_TYPE) {
+        return refuse(400, "That document could not be found.");
+      }
     }
 
     const { data: row, error } = await supabase
