@@ -15,10 +15,13 @@ export function ifRightWords(found: IfRightDeadline): string {
 }
 
 /** `href` null: inside something that is itself a link (a dashboard card, which opens the case), where a link may not go: the
- * same words, the page name in bold, and the card opens the case, whose pages carry the link. */
-export default function IfRightDeadlineLine({ found, href, className, inline = false }: { found: IfRightDeadline | null; href: string | null; className?: string; inline?: boolean }) {
+ * same words, the page name in bold, and the card opens the case, whose pages carry the link.
+ * `explain`: the next-step card, which says why the two-year limit counts from the day it happened (the presumption
+ * sentence, deadlineTemplates "presumed-discovery-from-injury"; round of 10 Dec, 1.6). The short pages leave it to the card. */
+export default function IfRightDeadlineLine({ found, href, className, inline = false, explain = false }: { found: IfRightDeadline | null; href: string | null; className?: string; inline?: boolean; explain?: boolean }) {
   if (!found) return null;
-  const body = <>{ifRightWords(found)} {IF_STORY_DATE_CONFIRM_LEAD} <TogetherName href={href} testId="if-right-deadline-link" />.</>;
+  const why = explain && found.presumption ? <span data-testid="if-right-presumption" className="block font-normal text-[#16302b]">{found.presumption}</span> : null;
+  const body = <>{ifRightWords(found)} {IF_STORY_DATE_CONFIRM_LEAD} <TogetherName href={href} testId="if-right-deadline-link" />.{why ? <>{" "}{why}</> : null}</>;
   return inline
     ? <span data-testid="if-right-deadline" data-deadline={found.deadline}>{body}</span>
     : <p data-testid="if-right-deadline" data-deadline={found.deadline} className={className ?? "text-sm font-semibold text-[#8a4b12]"}>{body}</p>;

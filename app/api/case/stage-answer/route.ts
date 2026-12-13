@@ -181,7 +181,8 @@ function nextStepSummary(stageId: string, dates: ReturnType<typeof caseDatesFrom
     timeRanOut: timeRanOutFacts(stageId, dates),
     deadlines: counted.flatMap((deadline) => {
       const source = stage.deadlines.find((item) => item.id === deadline.deadlineId);
-      return source ? [{ what: source.what, date: deadline.date, statement: deadline.statement, ...about(source) }] : [];
+      // The presumption sentence goes with the two-year limit counted from the day it happened (round of 10 Dec, 1.6).
+      return source ? [{ what: source.what, date: deadline.date, statement: deadline.statement, presumption: deadline.presumption, ...about(source) }] : [];
     }),
     periods: stage.deadlines
       .filter((deadline) => deadline.length.count > 0 && !counted.some((item) => item.deadlineId === deadline.id))
