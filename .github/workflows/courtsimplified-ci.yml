@@ -172,6 +172,8 @@ jobs:
         run: npm run test:understood-stable
       - name: The filled official form is reachable wherever its form is (every kind of claim, the 7A section and the Forms tab)
         run: npm run test:filled-form-reachable
+      - name: The Forms tab's steps in order are read from the stage sequence (every step, both sides; joined by its moves)
+        run: npm run test:steps-in-order
       - name: Every offer of the amount and the other party reads the one offer reader (what the story reading showed)
         run: npm run test:offers-one-source
       - name: Nothing Chrome found asked twice in the milestone test of #550 is asked again (11 findings, each through its real function)

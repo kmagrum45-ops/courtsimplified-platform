@@ -302,6 +302,18 @@ export const READING_PROGRESS = {
 } as const;
 /** Page 2: a filled form, folded until the person opens it. */
 export const FORM_SUMMARY = (form: string) => `${form}, filled in from your case (open to see every box)`;
+/** The Forms tab's steps in order (stage-map/stepsInOrder.ts; round of 10 Dec 2026, Part 4.2, the heading in the owner's words). */
+export const FORMS_STEPS = {
+  heading: "Your forms, step by step",
+  intro: "The court's steps for your side, in order, with the forms for each. Your step now is marked.",
+  current: "Your step now",
+  earlier: (count: number) => `Earlier steps (${count})`,
+  next: "Steps that usually come next",
+  openEnded: "What comes after this depends on what happens in your case.",
+  noForm: "No form is listed for you at this step.",
+  /** The full catalogue below the steps, on the case's Forms tab (the owner's words). */
+  otherForm: "A different form",
+} as const;
 /** A case page: the one button that opens a form filled from the case (FillFromCase.tsx; round of 10 Dec 2026, Part 4.2, the owner's words). */
 export const FILL_FROM_CASE = (number: string) => `Fill in Form ${number} from my case`;
 /** The same button once the filled form is open. */

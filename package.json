@@ -53,6 +53,7 @@
     "test:offer-choices": "node --import tsx scripts/verification/verifyOfferChoices.ts",
     "test:analysis-input-from-record": "node --import tsx scripts/verification/verifyAnalysisInputFromRecord.ts",
     "test:filled-form-reachable": "node --import tsx scripts/verification/verifyFilledFormReachable.ts",
+    "test:steps-in-order": "node --import tsx scripts/verification/verifyStepsInOrder.ts",
     "test:offers-one-source": "node --import tsx scripts/verification/verifyOffersOneSource.ts",
     "test:milestone-ask-once": "node --import tsx scripts/verification/verifyMilestoneAskOnce.ts",
     "test:stale-copies": "node --import tsx scripts/verification/verifyStaleCopies.ts",
