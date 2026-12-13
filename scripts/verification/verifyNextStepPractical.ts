@@ -280,7 +280,7 @@ for (const court of COURTS) {
   const forms = readFileSync(path.join(ROOT, "app", "cases", "[id]", "forms", "page.tsx"), "utf8");
   check(
     "the Forms tab passes the court office to the card and to its forms list",
-    /stepOfficeOf\(caseFile, stepId\)/.test(forms) && /const courtCity = office\.city;/.test(forms) && /\{ sideKnown, timeRanOut, courtCity \}/.test(forms) && /courtCity=\{courtCity\}/.test(forms),
+    /stepOfficeOf\(caseFile, stepId\)/.test(forms) && /const courtCity = office\.city;/.test(forms) && /practicalFor\([^;]*\{[^}]*\bcourtCity\b[^}]*\}\)/.test(forms) && /courtCity=\{courtCity\}/.test(forms),
   );
   const drawers = ["app/builder/_components/StageAnswerPanel.tsx", "app/builder/_flow/ResultsBlocks.tsx", "app/cases/[id]/forms/page.tsx"].filter((file) => /<NextStepPractical\b/.test(readFileSync(path.join(ROOT, file), "utf8")));
   const without = drawers.filter((file) => [...readFileSync(path.join(ROOT, file), "utf8").matchAll(/<NextStepPractical\b[\s\S]*?\/>/g)].some((match) => !/courtCity=/.test(match[0])));
