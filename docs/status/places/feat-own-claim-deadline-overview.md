@@ -18,7 +18,7 @@ Shown (before this change, 1 of 4):
 - The Timeline, app/api/workspace/organisation/route.ts:396 `caseTimelineDeadlines` → CaseTimeline: NOT shown (stepDeadlines.ts:85-98).
 
 After this change:
-- stepDeadlines.ts NEW `caseDeadlinesShown(master, courtPath, stepId)`: the step's deadlines (`caseDeadlines`, unchanged) plus the own claim's from `ownClaimStep`. CaseFactsPanel.tsx:27 (Overview) and case-file/page.tsx:118 read it.
+- src/lib/case-system/caseFile/stepDeadlines.ts NEW `caseDeadlinesShown(master, courtPath, stepId)`: the step's deadlines (`caseDeadlines`, unchanged) plus the own claim's from `ownClaimStep`. CaseFactsPanel.tsx:27 (Overview) and case-file/page.tsx:118 read it.
 - stepDeadlines.ts `caseTimelineDeadlines`: adds the own claim's engine entry and limit, so the Timeline lists it with its rule and standing (route unchanged).
 - Not added when the case's own step already counts the same 20 days: `defendant:defence-filed`'s deadline `deadline:issue-defendants-claim-20-days:defence-filed` (stageMap.ts:1880), so one day is never listed twice.
 - `caseDeadlines` itself is NOT changed: app/cases/[id]/forms/page.tsx:48 passes it to `stageAfterTimeRanOut`, which moves the case's step when the step's own time runs out. Another step's deadline must not move it.
