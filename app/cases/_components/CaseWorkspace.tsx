@@ -48,7 +48,8 @@ import { VerifiedServingPanel } from "../../../src/components/case-workspace/Ver
 import { DOCUMENT_TYPES } from "../../../src/lib/case-workspace/documentTypes";
 import { DOCUMENT_DATE_END_LABEL } from "../../../src/lib/case-workspace/documentDate";
 import { COMMUNICATION_ADD_WORDS, COMMUNICATION_METHODS, MAX_COMMUNICATION_PARTY, MAX_COMMUNICATION_SUMMARY } from "../../../src/lib/case-workspace/communicationLog";
-import { todayInOntario } from "../../../src/lib/case-system/dates";
+import { formatForCourt, todayInOntario, type DatePrecision } from "../../../src/lib/case-system/dates";
+import { EXHIBIT_NUMBERING_WORDS } from "../../../src/lib/case-workspace/exhibitNumbering";
 import { DETAIL_EDIT_WORDS, SUGGESTION_WORDS } from "../../../src/lib/case-workspace/documentSuggestions";
 import { amountNumber } from "../../../src/lib/case-system/format/dollarFigures";
 import { COURT_DECISION_TYPE, type DecisionDetails } from "../../../src/lib/case-workspace/courtDecision";
@@ -419,7 +420,7 @@ export default function CaseWorkspace({
           ) : null}
 
           {section === "exhibit-book" ? (
-            <ExhibitBookView caseId={caseId} index={exhibitIndex} />
+            <ExhibitBookView caseId={caseId} index={exhibitIndex} onNumbered={() => void load("exhibit-book")} />
           ) : null}
 
           {section === "deadlines" ? (
@@ -1391,7 +1392,118 @@ function CommunicationsView({
 // The exhibit book — preview beside the verified serving content
 // ---------------------------------------------------------------------------
 
-function ExhibitBookView({ caseId, index }: { caseId: string; index: ExhibitIndexEntry[] }) {
+/** One document in the exhibit-number control: its name, its confirmed date, and the number it already has. */
+type NumberingRow = { documentId: string; name: string; date: string | null; datePrecision: DatePrecision; was: string | null };
+
+/**
+ * THE EXHIBIT-NUMBER CONTROL (round of 10 Dec 2026, Part 2.3: "suggest the order by date; the person can change it").
+ * The suggest button asks the one writer for the date order without writing (preview); the person moves documents
+ * up or down; Confirm sends their order ("your-order") with the numbers shown, so the server refuses a stale screen and
+ * asks for the tick before a number already in use moves (exhibit-book route, CLAUDE.md s. 4). Nothing is saved before
+ * Confirm. Words: EXHIBIT_NUMBERING_WORDS.
+ */
+function ExhibitNumbering({ caseId, onSaved }: { caseId: string; onSaved: () => void }) {
+  const words = EXHIBIT_NUMBERING_WORDS;
+  const [rows, setRows] = useState<NumberingRow[] | null>(null);
+  const [needDates, setNeedDates] = useState<NumberingRow[]>([]);
+  const [acknowledged, setAcknowledged] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [failed, setFailed] = useState("");
+
+  const post = async (body: Record<string, unknown>) => {
+    const headers = await authHeaders();
+    if (!headers) return { ok: false, payload: { error: "Please sign in again." } as Record<string, unknown> };
+    const response = await fetch("/api/workspace/exhibit-book", { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ caseId, ...body }) });
+    const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+    return { ok: response.ok && payload.success === true, payload };
+  };
+
+  const suggest = async () => {
+    setBusy(true); setFailed(""); setMessage(""); setAcknowledged(false);
+    try {
+      const { ok, payload } = await post({ mode: "renumber-from-one", preview: true });
+      if (!ok) { setFailed(String(payload.error || words.failed)); return; }
+      setRows((payload.proposed as NumberingRow[]) ?? []);
+      setNeedDates((payload.needDates as NumberingRow[]) ?? []);
+    } catch { setFailed(words.failed); } finally { setBusy(false); }
+  };
+
+  const move = (index: number, by: -1 | 1) => setRows((old) => {
+    if (!old) return old;
+    const next = [...old];
+    const to = index + by;
+    if (to < 0 || to >= next.length) return old;
+    [next[index], next[to]] = [next[to], next[index]];
+    return next;
+  });
+
+  // A number already in use that this order changes (the server checks the same and asks for the tick).
+  const moves = (rows ?? []).filter((row, index) => row.was !== null && row.was !== String(index + 1)).length;
+
+  const confirm = async () => {
+    if (!rows) return;
+    // A document's date still open in its box is saved first, through the one path (verifyConfirmFlushes).
+    if (!saveOpenEditsBeforeConfirm(setFailed)) return;
+    setBusy(true); setFailed("");
+    try {
+      const order = rows.map((row) => row.documentId);
+      const expect = rows.map((row, index) => ({ documentId: row.documentId, exhibitNumber: index + 1, exhibitSuffix: null }));
+      const { ok, payload } = await post({ mode: "your-order", order, expect, acknowledgeRenumber: acknowledged });
+      if (!ok) { setFailed([payload.error, payload.detail].filter(Boolean).join(" ") || words.failed); return; }
+      setRows(null); setNeedDates([]); setMessage(words.saved);
+      onSaved();
+    } catch { setFailed(words.failed); } finally { setBusy(false); }
+  };
+
+  const dateOf = (row: NumberingRow) => (row.date ? formatForCourt(row.date, row.datePrecision) : "—");
+
+  return (
+    <div data-testid="exhibit-numbering" className="mt-4 rounded-2xl border border-[#e8efec] p-4">
+      {rows === null ? (
+        <button type="button" data-testid="exhibit-numbering-suggest" onClick={() => void suggest()} disabled={busy} className="rounded-full border border-[#2FB8AC] px-4 py-1.5 text-sm font-semibold text-[#1f7f77] disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2FB8AC]">
+          {busy ? words.saving : words.suggest}
+        </button>
+      ) : rows.length === 0 ? (
+        <p className="text-sm text-[#6b8078]">{words.noneToNumber}</p>
+      ) : (
+        <>
+          <p className="text-sm text-[#6b8078]">{words.intro}</p>
+          <ol className="mt-3 space-y-2">
+            {rows.map((row, index) => (
+              <li key={row.documentId} data-testid="exhibit-numbering-row" data-document-id={row.documentId} className="flex items-center gap-3 text-sm">
+                <span className="w-8 font-semibold">{index + 1}</span>
+                <span className="flex-1">{row.name} <span className="text-[#6b8078]">· {dateOf(row)}</span>{row.was !== null && row.was !== String(index + 1) ? <span className="ml-2 text-xs text-[#7a5418]">({words.was(row.was)})</span> : null}</span>
+                <button type="button" aria-label={`${words.moveUp}: ${row.name}`} onClick={() => move(index, -1)} disabled={busy || index === 0} className="rounded border border-[#d8e6df] px-2 disabled:opacity-40">↑</button>
+                <button type="button" aria-label={`${words.moveDown}: ${row.name}`} onClick={() => move(index, 1)} disabled={busy || index === rows.length - 1} className="rounded border border-[#d8e6df] px-2 disabled:opacity-40">↓</button>
+              </li>
+            ))}
+          </ol>
+          {moves > 0 ? (
+            <label className="mt-3 flex items-start gap-2 text-sm text-[#7a5418]">
+              <input type="checkbox" data-testid="exhibit-numbering-acknowledge" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} />
+              <span>{words.acknowledge}</span>
+            </label>
+          ) : null}
+          <div className="mt-3 flex gap-2">
+            <button type="button" data-testid="exhibit-numbering-confirm" onClick={() => void confirm()} disabled={busy || (moves > 0 && !acknowledged)} className="rounded-full bg-[#2FB8AC] px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? words.saving : words.confirm}</button>
+            <button type="button" onClick={() => { setRows(null); setNeedDates([]); setFailed(""); }} disabled={busy} className="rounded-full border border-[#d8e6df] px-4 py-1.5 text-sm">{words.cancel}</button>
+          </div>
+        </>
+      )}
+      {rows !== null && needDates.length ? (
+        <div className="mt-3 text-sm text-[#6b8078]">
+          <p>{words.needDates}</p>
+          <ul className="ml-4 list-disc">{needDates.map((row) => <li key={row.documentId}>{row.name}</li>)}</ul>
+        </div>
+      ) : null}
+      {message ? <p role="status" data-testid="exhibit-numbering-saved" className="mt-2 text-sm text-[#1f7f77]">{message}</p> : null}
+      {failed ? <p role="alert" data-testid="exhibit-numbering-failed" className="mt-2 text-sm font-semibold text-[#8a4b12]">{failed}</p> : null}
+    </div>
+  );
+}
+
+function ExhibitBookView({ caseId, index, onNumbered }: { caseId: string; index: ExhibitIndexEntry[]; onNumbered: () => void }) {
   const [building, setBuilding] = useState(false);
   const [failed, setFailed] = useState("");
 
@@ -1430,6 +1542,8 @@ function ExhibitBookView({ caseId, index }: { caseId: string; index: ExhibitInde
           Cover page and index. Page numbers are filled in when the book is built, from the
           pages as assembled.
         </p>
+
+        <ExhibitNumbering caseId={caseId} onSaved={onNumbered} />
 
         <table className="mt-4 w-full border-collapse">
           <caption className="sr-only">The exhibit index: label, description, date and page.</caption>

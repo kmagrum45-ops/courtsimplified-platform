@@ -6,7 +6,9 @@ import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaste
  * Builds the exhibit book, and applies a numbering the user has confirmed.
  *
  * GET  — returns the book as a PDF, or just its index when `preview=1`.
- * POST — applies a numbering proposal the user accepted.
+ * POST — applies a numbering proposal the user accepted; with `preview: true`, returns the proposal and writes nothing
+ *        (the exhibit-number control, round of 10 Dec 2026, Part 2.3). `mode: "your-order"` numbers the dated documents in
+ *        the order the person chose (`order`), from 1 (exhibitNumbering.ts proposeInYourOrder).
  *
  * *** WHY THE PREVIEW DOES NOT DOWNLOAD THE DOCUMENTS ***
  *
@@ -39,6 +41,7 @@ import { DOCUMENT_BUCKET, isUuid } from "@/src/lib/case-workspace/storagePaths";
 import { COURT_DECISION_TYPE } from "@/src/lib/case-workspace/courtDecision";
 import { readCaseRecord } from "@/src/lib/case-system/caseRecord";
 import {
+  proposeInYourOrder,
   proposeNumbering,
   proposeRenumberFromOne,
   type NumberableDocument,
@@ -250,8 +253,12 @@ async function postGuidance(req: NextRequest) {
 
     const body = (await req.json()) as {
       caseId?: string;
-      mode?: "add-new" | "renumber-from-one";
+      mode?: "add-new" | "renumber-from-one" | "your-order";
       acknowledgeRenumber?: boolean;
+      /** "your-order": the dated documents' ids, in the order the person put them. */
+      order?: unknown;
+      /** Return the proposal, write nothing (what the control shows before the person confirms). */
+      preview?: boolean;
       /** What the screen showed, echoed back. */
       expect?: { documentId: string; exhibitNumber: number; exhibitSuffix: string | null }[];
     };
@@ -281,11 +288,36 @@ async function postGuidance(req: NextRequest) {
       .filter((row) => row.user_type !== COURT_DECISION_TYPE)
       .map(toNumberable);
 
-    const mode = body.mode === "renumber-from-one" ? "renumber-from-one" : "add-new";
+    const mode = body.mode === "renumber-from-one" ? "renumber-from-one" : body.mode === "your-order" ? "your-order" : "add-new";
+    // The person's order: every dated document once, ids only (a list from another case or a stale screen numbers nothing).
+    const order = Array.isArray(body.order) && body.order.length <= 1000 && body.order.every((id) => typeof id === "string" && isUuid(id)) ? (body.order as string[]) : null;
+    const ordered = mode === "your-order" ? (order ? proposeInYourOrder(numberable, order) : null) : null;
+    if (mode === "your-order" && !ordered) {
+      return refuse(
+        409,
+        "The numbering has changed since you saw it.",
+        "A document was added, dated or removed. Check the new numbering and confirm again.",
+      );
+    }
     const proposal =
-      mode === "renumber-from-one"
+      ordered ??
+      (mode === "renumber-from-one"
         ? proposeRenumberFromOne(numberable)
-        : proposeNumbering(numberable);
+        : proposeNumbering(numberable));
+
+    // What the control shows before the person confirms: the proposal, each document's name and date, nothing written.
+    if (body.preview === true) {
+      const rows = new Map(((data ?? []) as unknown as Row[]).map((row) => [row.id, row]));
+      const describe = (id: string) => { const row = rows.get(id); return { documentId: id, name: row?.user_label || row?.original_name || "", date: row?.user_date ?? null, datePrecision: row?.user_date_precision ?? "day" }; };
+      return NextResponse.json({
+        success: true,
+        preview: true,
+        mode,
+        proposed: proposal.proposed.map((entry) => ({ ...entry, ...describe(entry.documentId), was: rows.get(entry.documentId)?.exhibit_number != null ? `${rows.get(entry.documentId)!.exhibit_number}${rows.get(entry.documentId)!.exhibit_suffix ?? ""}` : null })),
+        needDates: proposal.needDates.map(describe),
+        warning: proposal.warning,
+      });
+    }
 
     /*
      * *** THE SCREEN'S PROPOSAL AND THE SERVER'S MUST AGREE ***

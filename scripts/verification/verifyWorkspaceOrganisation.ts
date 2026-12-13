@@ -40,6 +40,8 @@
 import {
   documentOrder,
   exhibitLabel,
+  EXHIBIT_NUMBERING_WORDS,
+  proposeInYourOrder,
   proposeNumbering,
   proposeRenumberFromOne,
   type NumberableDocument,
@@ -525,6 +527,62 @@ async function main() {
 
     if (problems.length === 0) pass("an entry can be added to the communication log, checked once by the log's owner");
     else fail("adding to the communication log", problems.join("\n"));
+  }
+
+  // -------------------------------------------------------------------------
+  // 5c. The exhibit-number control (round of 10 Dec 2026, Part 2.3): the date order is suggested, the person's own order
+  // is numbered from 1, a stale or foreign order numbers nothing, and a number in use moves only with the person's tick.
+  // Fails when there is no control, when the preview writes, when an order that is not exactly the dated documents is
+  // applied, or when a first number is treated as moving a number already in use.
+  // -------------------------------------------------------------------------
+  {
+    const problems: string[] = [];
+    const a = document({ id: "a", userDate: "2026-01-05" });
+    const b = document({ id: "b", userDate: "2026-02-05" });
+    const c = document({ id: "c", userDate: "2026-03-05" });
+    const undated = document({ id: "u" });
+    const fresh = proposeInYourOrder([a, b, c, undated], ["c", "a", "b"]);
+    if (!fresh) problems.push("the person's order of every dated document was refused");
+    else {
+      const got = fresh.proposed.map((entry) => `${entry.documentId}${entry.label}`).join(" ");
+      if (got !== "c1 a2 b3") problems.push(`the person's order was not numbered from 1: ${got}`);
+      if (fresh.proposed.some((entry) => entry.isChange) || fresh.warning) problems.push("a first number was reported as moving a number in use");
+      if (fresh.needDates.join() !== "u") problems.push("an undated document was numbered, or not listed as needing a date");
+    }
+    const refused: Array<[string, string[]]> = [
+      ["one missing", ["a", "b"]],
+      ["one twice", ["a", "a", "b"]],
+      ["an undated one", ["a", "b", "c", "u"]],
+      ["an unknown one", ["a", "b", "x"]],
+    ];
+    for (const [what, order] of refused) {
+      if (proposeInYourOrder([a, b, c, undated], order)) problems.push(`an order with ${what} was applied`);
+    }
+    const numbered = [document({ id: "a", userDate: "2026-01-05", exhibitNumber: 1 }), document({ id: "b", userDate: "2026-02-05", exhibitNumber: 2 }), c];
+    const swap = proposeInYourOrder(numbered, ["b", "a", "c"]);
+    const swapMoves = swap?.proposed.filter((entry) => entry.isChange).map((entry) => entry.documentId).join() ?? "";
+    if (swapMoves !== "b,a" || !swap?.warning) problems.push(`swapping exhibits 1 and 2 did not report exactly those two moves with the warning (got "${swapMoves}")`);
+    const keep = proposeInYourOrder(numbered, ["a", "b", "c"]);
+    if (!keep || keep.proposed.some((entry) => entry.isChange)) problems.push("keeping the numbers in use and adding the next was reported as a move");
+
+    const root = path.resolve(__dirname, "../..");
+    const route = readSource(path.join(root, "app/api/workspace/exhibit-book/route.ts"), "utf8");
+    const previewAt = route.indexOf("if (body.preview === true)");
+    const writeAt = route.indexOf(".update({");
+    if (previewAt < 0 || writeAt < 0 || previewAt > writeAt) problems.push("the route's preview is not answered before anything is written");
+    if (!route.includes("proposeInYourOrder(numberable, order)")) problems.push("the route does not number the person's order through proposeInYourOrder");
+    if (!/mode === "your-order" && !ordered\)\s*\{\s*return refuse\(\s*409/.test(route)) problems.push("the route applies an order that is not exactly the dated documents");
+    if (!route.includes("moves > 0 && body.acknowledgeRenumber !== true")) problems.push("the route no longer asks for the tick before a number in use moves");
+    const screen = readSource(path.join(root, "app/cases/_components/CaseWorkspace.tsx"), "utf8");
+    if (!screen.includes('data-testid="exhibit-numbering-suggest"') || !screen.includes('data-testid="exhibit-numbering-confirm"')) problems.push("the exhibit book has no control to suggest and confirm numbers");
+    if (!screen.includes('mode: "renumber-from-one", preview: true')) problems.push("the control does not ask for the date order as a preview");
+    if (!screen.includes('mode: "your-order", order, expect, acknowledgeRenumber: acknowledged')) problems.push("the control does not send the person's order with the numbers shown and their tick");
+    if (!screen.includes("disabled={busy || (moves > 0 && !acknowledged)}")) problems.push("Confirm is not held until the person ticks that numbers in use will change");
+    if (!screen.includes("<ExhibitNumbering caseId={caseId}")) problems.push("the exhibit book does not show the control");
+    for (const word of [EXHIBIT_NUMBERING_WORDS.suggest, EXHIBIT_NUMBERING_WORDS.acknowledge, EXHIBIT_NUMBERING_WORDS.confirm]) if (screen.includes(word)) problems.push(`the screen keeps its own copy of "${word}"`);
+
+    if (problems.length === 0) pass("exhibit numbers: the date order is suggested, the person's order is numbered, and a number in use moves only with their tick");
+    else fail("the exhibit-number control", problems.join("\n"));
   }
 
   // -------------------------------------------------------------------------
