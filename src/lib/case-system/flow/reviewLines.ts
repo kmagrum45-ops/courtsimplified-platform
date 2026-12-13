@@ -29,7 +29,9 @@ import { contextOfFile, factApplies } from "../caseFile/factRegistry";
 // The day the papers were served on the person (servedDate) is given in the start answers, not asked on the Questions page,
 // so FLOW_QUESTIONS does not hold it; page 2 lists it when held, as the case page does (live run 48041306459: stories 5, 17
 // and 24's page 2 counted the step from that day and never showed it; places list fix-served-day-on-page-two.md).
-export const REVIEWED_FACTS: readonly SlotFact[] = [...FLOW_QUESTIONS.map((item) => item.fact), "agreementTerms", "servedDate"].filter((fact): fact is SlotFact => (SLOT_FACTS as readonly string[]).includes(fact));
+// The conference date likewise: page 1 asks it from the step, not the Questions list, so page 2 lists it when held (round of
+// 10 Dec 2026, Part 2.1: T2's settlement conference, read from the story, was on no line of page 2).
+export const REVIEWED_FACTS: readonly SlotFact[] = [...FLOW_QUESTIONS.map((item) => item.fact), "agreementTerms", "servedDate", "conferenceDate"].filter((fact): fact is SlotFact => (SLOT_FACTS as readonly string[]).includes(fact));
 
 // `notAnswered` stays false for a fact the person settled: "I'm not sure", "I do not know yet" or removed is an answer,
 // shown as NOT_KNOWN_YET with Change (site owner, 29 Nov 2026, finding B: it was shown as "Not answered yet: add it when
