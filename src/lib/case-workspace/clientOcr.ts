@@ -14,7 +14,8 @@
  * `docs/security/DATA_FLOW_INVENTORY.md` §3.6. Running tesseract in the browser
  * means the bytes of a medical record are never transmitted anywhere for the purpose
  * of reading them — not to us, not to a third party. What reaches the server is the
- * text, which the user can see before it is sent.
+ * text, sent once it is read (readUpload.ts, Part 2.2, 12 Dec 2026), stored with this
+ * case only, and shown with a notice that a reading of an image may contain mistakes.
  *
  * *** WHAT IS SENT IS A SUGGESTION, AND IT IS LABELLED AS ONE ***
  *
@@ -57,6 +58,22 @@ export const LOW_CONFIDENCE = 70;
  */
 export const MAX_OCR_PAGES = 15;
 
+/**
+ * Where the reader's own files are served from: this site, copied out of node_modules at build time by
+ * scripts/build/copyOcrAssets.mjs into public/ocr/. The worker script, the engine directory (tesseract picks the
+ * build for this browser from it) and the English and French language data (4.0.0_best_int).
+ *
+ * Absolute: tesseract starts its worker from a blob (`importScripts("<workerPath>")`, spawnWorker.js), where a path
+ * that starts with "/" has no page to resolve against, and the worker fetches the engine and the data itself.
+ */
+export function ocrAssets(origin: string) {
+  return {
+    workerPath: `${origin}/ocr/worker.min.js`,
+    corePath: `${origin}/ocr/core`,
+    langPath: `${origin}/ocr/lang`,
+  };
+}
+
 /** Rendered page width in pixels. Tesseract wants roughly 300 dpi of a letter page. */
 const RENDER_WIDTH = 2000;
 
@@ -90,6 +107,13 @@ export type ClientOcrFailure = {
    * blocked worker, or a device that ran out of memory on a large scan.
    */
   reason: string;
+  /**
+   * "no-text": the reader ran over the whole file and found no text, which is an answer, stored once
+   * (OCR_FAILED_NOTICE). "could-not-run": it never finished (an old browser, its files did not load, a dropped
+   * connection, no memory), which is not an answer about the file, so nothing is stored and a later visit tries
+   * again (readUpload.ts; G8 review of #768).
+   */
+  kind: "no-text" | "could-not-run";
 };
 
 export type ClientOcrOutcome = ClientOcrResult | ClientOcrFailure;
@@ -114,8 +138,8 @@ export function browserCanRunOcr(): boolean {
   }
 }
 
-function failure(reason: string): ClientOcrFailure {
-  return { source: "client-ocr", failed: true, reason };
+function failure(reason: string, kind: ClientOcrFailure["kind"] = "could-not-run"): ClientOcrFailure {
+  return { source: "client-ocr", failed: true, reason, kind };
 }
 
 const CANNOT_RUN_REASON =
@@ -213,8 +237,13 @@ export async function runClientOcr(
     /*
      * Loaded on demand. The language data is a several-megabyte download, and a
      * user who never uploads a photograph should never fetch it.
+     *
+     * From this site (ocrAssets), never from cdn.jsdelivr.net, tesseract's default for
+     * the worker, the engine and the language data: the person's browser makes no
+     * request to a third party to read their document (Part 2.2, 12 Dec 2026).
      */
     worker = await createWorker("eng+fra", undefined, {
+      ...ocrAssets(window.location.origin),
       logger: (message: { status: string; progress: number }) => {
         if (message.status === "recognizing text") {
           onProgress({
@@ -279,6 +308,7 @@ export async function runClientOcr(
       return failure(
         "There was no text CourtSimplified could read in this image. You can give " +
           "the document a label, a date and an exhibit number yourself.",
+        "no-text",
       );
     }
 

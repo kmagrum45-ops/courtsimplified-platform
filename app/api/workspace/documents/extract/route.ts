@@ -35,7 +35,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
 import { getAuthenticatedUser, getAuthenticatedOwnedCase } from "@/src/lib/supabase/serverAuth";
-import { extractDocumentText } from "@/src/lib/case-workspace/extractText";
+import { extractDocumentText, type ExtractionOutcome } from "@/src/lib/case-workspace/extractText";
+import { NEEDS_OCR_REASON, OCR_FAILED_NOTICE, extractStep, waitsForBrowserReading } from "@/src/lib/case-workspace/readStatus";
 import { scanForPersonalData } from "@/src/lib/case-workspace/personalDataScan";
 import { DOCUMENT_BUCKET, isUuid } from "@/src/lib/case-workspace/storagePaths";
 import { safeError } from "@/src/lib/logging/safeLog";
@@ -100,6 +101,11 @@ type ExtractRequestBody = {
     pagesRead?: unknown;
     truncated?: unknown;
   };
+  /**
+   * The browser's reader ran on a photo or scan and found no text, or could not run to the end (Part 2.2, 12 Dec 2026).
+   * Only `true` counts; nothing the browser says is stored: the notice is the site's own (OCR_FAILED_NOTICE).
+   */
+  clientOcrFailed?: unknown;
 };
 
 type AcceptedClientOcr = {
@@ -209,19 +215,47 @@ export async function POST(req: NextRequest) {
      * attempt, every time, to reach the same answer. With it, a user who retries on a
      * better device or a straighter photograph gets a second reading.
      */
-    const terminal =
-      document.extraction_status === "done" ||
-      document.extraction_status === "skipped" ||
-      (document.extraction_status === "needs-details" && body.clientOcr === undefined);
+    /*
+     * 'skipped' is terminal too, except for a photo or scan the browser's reader has not tried yet (NEEDS_OCR_REASON):
+     * that row takes the browser's reading, or its report that it could not read it (Part 2.2, 12 Dec 2026: "call the
+     * text reader for images and scanned PDFs").
+     */
+    const waitingForBrowser = waitsForBrowserReading(document.extraction_status, document.extraction_notice);
+    const step = extractStep(document.extraction_status, document.extraction_notice, {
+      clientOcr: body.clientOcr !== undefined,
+      clientOcrFailed: body.clientOcrFailed === true,
+    });
+    // The browser's text for a photo or scan the server already found no text in: not read again, no attempt counted.
+    const fromBrowser = step === "browser-text";
 
-    if (terminal) {
+    if (step === "finished") {
       return NextResponse.json({
         success: true,
         documentId,
         status: document.extraction_status,
         notice: document.extraction_notice,
         alreadyComplete: true,
+        // The browser's reader is the next step for this file (readUpload.ts), with the mime it renders by.
+        ...(waitingForBrowser ? { needsOcr: true, mime: document.mime } : {}),
       });
+    }
+
+    // ---- the browser's reader could not read this photo or scan: said so, and not tried again ----
+
+    if (step === "browser-found-nothing") {
+      // Only a row still waiting for the browser (a second report, or one racing a reading, changes nothing).
+      const { error: noticeError } = await supabase
+        .from("workspace_documents")
+        .update({ extraction_notice: OCR_FAILED_NOTICE })
+        .eq("id", documentId)
+        .eq("user_id", user.id)
+        .eq("extraction_status", "skipped")
+        .eq("extraction_notice", NEEDS_OCR_REASON);
+      if (noticeError) {
+        console.error("workspace extract notice error:", safeError(noticeError));
+        return refuse(500, "CourtSimplified could not save this document's reading.");
+      }
+      return NextResponse.json({ success: true, documentId, status: "skipped", notice: OCR_FAILED_NOTICE, stillUsable: true });
     }
 
     // ---- somebody else is doing it, unless they died ----
@@ -250,7 +284,7 @@ export async function POST(req: NextRequest) {
        */
     }
 
-    if ((document.extraction_attempts ?? 0) >= MAX_ATTEMPTS) {
+    if (!fromBrowser && (document.extraction_attempts ?? 0) >= MAX_ATTEMPTS) {
       return NextResponse.json({
         success: true,
         documentId,
@@ -265,7 +299,7 @@ export async function POST(req: NextRequest) {
 
     // ---- claim it ----
 
-    const attempts = (document.extraction_attempts ?? 0) + 1;
+    const attempts = (document.extraction_attempts ?? 0) + (fromBrowser ? 0 : 1);
 
     await supabase
       .from("workspace_documents")
@@ -279,33 +313,42 @@ export async function POST(req: NextRequest) {
 
     // ---- read the object and parse it ----
 
-    const { data: blob, error: downloadError } = await supabase.storage
-      .from(DOCUMENT_BUCKET)
-      .download(document.storage_path);
-
-    if (downloadError || !blob) {
-      await supabase
-        .from("workspace_documents")
-        .update({
-          extraction_status: "failed",
-          extraction_notice:
-            "CourtSimplified could not open the stored file. You can still label and date it yourself.",
-        })
-        .eq("id", documentId)
-        .eq("user_id", user.id);
-
-      console.error("workspace extract download error:", safeError(downloadError));
-      return refuse(500, "CourtSimplified could not open the stored file.");
-    }
-
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-
     /*
-     * The mime stored at registration, which was decided from the bytes. Not a
-     * client's claim, and not re-sniffed here — the register route already did that
-     * and refused anything that failed.
+     * Not for the browser's text of a photo or scan: the server already found no text in that file (the row is waiting
+     * for the browser), so reading it again only repeats that answer, and a slow re-read could let the row go stale
+     * and the browser's text be refused (G8 review of #768).
      */
-    const outcome = await extractDocumentText(document.mime, bytes);
+    let outcome: ExtractionOutcome = { status: "skipped", method: "none", reason: NEEDS_OCR_REASON };
+
+    if (!fromBrowser) {
+      const { data: blob, error: downloadError } = await supabase.storage
+        .from(DOCUMENT_BUCKET)
+        .download(document.storage_path);
+
+      if (downloadError || !blob) {
+        await supabase
+          .from("workspace_documents")
+          .update({
+            extraction_status: "failed",
+            extraction_notice:
+              "CourtSimplified could not open the stored file. You can still label and date it yourself.",
+          })
+          .eq("id", documentId)
+          .eq("user_id", user.id);
+
+        console.error("workspace extract download error:", safeError(downloadError));
+        return refuse(500, "CourtSimplified could not open the stored file.");
+      }
+
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+
+      /*
+       * The mime stored at registration, which was decided from the bytes. Not a
+       * client's claim, and not re-sniffed here — the register route already did that
+       * and refused anything that failed.
+       */
+      outcome = await extractDocumentText(document.mime, bytes);
+    }
 
     // ---- no text from the server: the browser's OCR is the second chance ----
 
@@ -336,6 +379,8 @@ export async function POST(req: NextRequest) {
          * know the document still counts.
          */
         stillUsable: true,
+        // A photo or scan: the browser's reader is the next step (readUpload.ts), with the mime it renders by.
+        ...(outcome.status === "skipped" && outcome.reason === NEEDS_OCR_REASON ? { needsOcr: true, mime: document.mime } : {}),
       });
     }
 

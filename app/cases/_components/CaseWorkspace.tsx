@@ -39,8 +39,8 @@
  * control reachable and labelled. AODA review is Slice 4; the cheap part is done now.
  */
 
-import { readChip, readNote } from "@/src/lib/case-workspace/readStatus";
-import { notReadYet, readUpload } from "@/src/lib/case-workspace/readUpload";
+import { readChip, readNote, waitsForBrowserReading } from "@/src/lib/case-workspace/readStatus";
+import { notReadYet, readUpload, storedFileOf } from "@/src/lib/case-workspace/readUpload";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { supabase } from "../../../src/lib/supabase/client";
@@ -253,16 +253,18 @@ export default function CaseWorkspace({
 
   // A document still not read when the list opens (a read that never finished: the tab closed, or the function stopped)
   // is asked for once per visit (readUpload.ts, Part 2.2). Never a court decision: those are kept apart (`decisions`),
-  // and their text is read only on the person's click.
+  // and their text is read only on the person's click. A photo or scan the browser's reader has not tried yet (one
+  // uploaded before it was called, or on a device that could not run it) is read here from the stored copy (owner,
+  // 12 Dec 2026).
   const askedToRead = useRef(new Set<string>());
   useEffect(() => {
-    const unread = [...dated, ...dateNeeded].filter((document) => notReadYet(document.extractionStatus) && !askedToRead.current.has(document.id));
+    const unread = [...dated, ...dateNeeded].filter((document) => (notReadYet(document.extractionStatus) || waitsForBrowserReading(document.extractionStatus, document.extractionNotice)) && !askedToRead.current.has(document.id));
     if (!unread.length) return;
     unread.forEach((document) => askedToRead.current.add(document.id));
     void (async () => {
       const headers = await authHeaders();
       if (!headers) return;
-      for (const document of unread) await readUpload(caseId, document.id, headers);
+      for (const document of unread) await readUpload(caseId, document.id, headers, storedFileOf(document.id, headers));
       await load("documents");
     })();
   }, [dated, dateNeeded, caseId, load]);
