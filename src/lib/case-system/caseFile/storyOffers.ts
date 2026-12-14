@@ -41,7 +41,7 @@ export const SUGGESTED_FROM_YOUR_STORY = "Suggested from your story:";
 export const FROM_YOUR_START_ANSWERS = "(from your answers at the start; change them at the top of the page)";
 /** Beside a court office page 1 suggests to the person bringing a Small Claims case (round of 10 Dec 2026, Part 4.6; the owner's words,
  *  13 Dec 2026): read from the story, or from the address the person gave for the other side; nothing is chosen for them. */
-export const SUGGESTED_OFFICE_FROM = { story: "From your story, not yet confirmed", parties: "From the address you gave for them, not yet confirmed" } as const;
+export const SUGGESTED_OFFICE_FROM = { story: `${FROM_YOUR_STORY.replace(/:$/, "")}, not yet confirmed`, parties: "From the address you gave for them, not yet confirmed" } as const;
 
 const object = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 

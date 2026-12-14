@@ -90,10 +90,30 @@ Filled (form boxes, 2 owners, 24 maps):
     take the name box and the detail boxes.
 15. The 23 other maps that call `courtOfficeDetailBox`: each call becomes `courtOfficeDetailBoxes` with the same two box
     names.
-    - `form11A.ts`, `form11B.ts`, `form11_2A.ts`, `form11_3A.ts`, `form13A.ts`, `form14D.ts`, `form15A.ts`, `form15B.ts`,
-      `form18A.ts`, `form1B.ts`, `form1C.ts`, `form20C.ts`, `form20D.ts`, `form20E.ts`, `form20H.ts`, `form20L.ts`,
-      `form20M.ts`, `form20P.ts`, `form20R.ts`, `form8A.ts`, `form9A.ts`, `form9B.ts`, `offerBoxes.ts`, all under
-      `src/lib/case-system/forms/maps/`.
+    - The 23 maps:
+      - `src/lib/case-system/forms/maps/form11A.ts`
+      - `src/lib/case-system/forms/maps/form11B.ts`
+      - `src/lib/case-system/forms/maps/form11_2A.ts`
+      - `src/lib/case-system/forms/maps/form11_3A.ts`
+      - `src/lib/case-system/forms/maps/form13A.ts`
+      - `src/lib/case-system/forms/maps/form14D.ts`
+      - `src/lib/case-system/forms/maps/form15A.ts`
+      - `src/lib/case-system/forms/maps/form15B.ts`
+      - `src/lib/case-system/forms/maps/form18A.ts`
+      - `src/lib/case-system/forms/maps/form1B.ts`
+      - `src/lib/case-system/forms/maps/form1C.ts`
+      - `src/lib/case-system/forms/maps/form20C.ts`
+      - `src/lib/case-system/forms/maps/form20D.ts`
+      - `src/lib/case-system/forms/maps/form20E.ts`
+      - `src/lib/case-system/forms/maps/form20H.ts`
+      - `src/lib/case-system/forms/maps/form20L.ts`
+      - `src/lib/case-system/forms/maps/form20M.ts`
+      - `src/lib/case-system/forms/maps/form20P.ts`
+      - `src/lib/case-system/forms/maps/form20R.ts`
+      - `src/lib/case-system/forms/maps/form8A.ts`
+      - `src/lib/case-system/forms/maps/form9A.ts`
+      - `src/lib/case-system/forms/maps/form9B.ts`
+      - `src/lib/case-system/forms/maps/offerBoxes.ts`
 
 Words (4):
 
