@@ -11,7 +11,7 @@ import FormsWorkspace from "../../../forms/FormsWorkspace";
 import { userWordsOf } from "@/src/lib/content-library/forms/formsInText";
 import { useCaseHome } from "../../_components/CaseHomeContext";
 import { stageAfterTimeRanOut } from "../../../builder/_components/StageAnswerPanel";
-import { caseDeadlines } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import { caseDeadlines, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { todayInOntario } from "@/src/lib/case-system/dates";
 import { noticeStepForCase } from "@/src/lib/case-system/caseStep";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
@@ -63,14 +63,23 @@ export default function CaseFormsSection() {
   // The court's steps for the person's side, in order (stage-map/stepsInOrder.ts, read from the stage sequence; round of 10 Dec
   // 2026, Part 4.2), each with its forms from the one owner (practicalFor), the step's own court office and who is served.
   const order = courtPath && stepId ? stepsInOrder(stepId, responding) : null;
-  const otherStep = (id: string) => {
+  // The person's step in the words every page says it: the time-ran-out line when its time is counted (stepDeadlines.ts
+  // caseStageLine, as the Timeline and the case page), else its words without dates (live run of #794, stories 5 and 17).
+  const currentTitle = order ? caseStageLine(caseRecord.master_result, courtPath, order.current) ?? stepTitleOf(order.current) : "";
+  // A form already listed (at the person's step or an earlier step ahead) is named once more, short, never its whole line again
+  // (live run of #794, story 11: Form 20C's line twice, at two enforcement steps).
+  const listed = new Set((practical?.forms ?? []).map((form) => `${form.court}-${form.number}`));
+  const otherStep = (id: string, ahead = false) => {
     const forms = withoutDivorceApplication(practicalFor(id, courtPath as PracticalCourt, city, responding, userWords, noticeStepId, { sideKnown, courtCity: stepOfficeOf(caseFile, id).city, served }), notMarried)?.forms ?? [];
+    const again = (form: (typeof forms)[number]) => { const key = `${form.court}-${form.number}`; const seen = ahead && listed.has(key); if (ahead) listed.add(key); return seen; };
     return (
       <li key={id} data-testid="forms-step" data-step={id} className="rounded-2xl border border-[#e3ede8] p-4">
         <p className="font-semibold text-[#16302b]">{stepTitleOf(id)}</p>
         {/* Another step's forms: data-other-step, never data-fact, so the agreement check reads only the person's own step. */}
         {forms.length
-          ? <ul className="mt-1 space-y-1 text-sm leading-6 text-[#16302b]">{forms.map((form) => <StepFormRow key={`${form.court}-${form.number}`} form={form} marks={{ "data-other-step": "form" }} />)}</ul>
+          ? <ul className="mt-1 space-y-1 text-sm leading-6 text-[#16302b]">{forms.map((form) => again(form)
+              ? <li key={`${form.court}-${form.number}`} data-other-step="form" data-form={form.number} data-listed-above="true">{FORMS_STEPS.listedAbove(form.number)}</li>
+              : <StepFormRow key={`${form.court}-${form.number}`} form={form} marks={{ "data-other-step": "form" }} />)}</ul>
           : <p className="mt-1 text-sm text-[#4d675f]">{FORMS_STEPS.noForm}</p>}
       </li>
     );
@@ -90,20 +99,20 @@ export default function CaseFormsSection() {
           {order.before.length ? (
             <details data-testid="forms-steps-earlier">
               <summary className="cursor-pointer text-sm font-semibold text-[#2f7d67]">{FORMS_STEPS.earlier(order.before.length)}</summary>
-              <ol className="mt-2 space-y-2">{order.before.map(otherStep)}</ol>
+              <ol className="mt-2 space-y-2">{order.before.map((id) => otherStep(id))}</ol>
             </details>
           ) : null}
           {practical && (practical.forms.length > 0 || practical.afterNotice.length > 0) ? null : (
             <div data-testid="forms-step-now" className="rounded-2xl border-2 border-[#2f7d67] p-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-[#2f7d67]">{FORMS_STEPS.current}</p>
-              <p className="font-semibold text-[#16302b]">{stepTitleOf(order.current)}</p>
+              <p className="font-semibold text-[#16302b]">{currentTitle}</p>
               <p className="mt-1 text-sm text-[#4d675f]">{FORMS_STEPS.noForm}</p>
             </div>
           )}
       {practical && (practical.forms.length > 0 || practical.afterNotice.length > 0) && courtPath ? (
         <section data-testid="forms-for-next-step" className="rounded-2xl border-2 border-[#2f7d67] p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-[#2f7d67]">{FORMS_STEPS.current}</p>
-          <h3 className="font-semibold text-[#16302b]">{stepTitleOf(order.current)}</h3>
+          <h3 className="font-semibold text-[#16302b]">{currentTitle}</h3>
           <p className="mt-1 text-sm text-[#4f685f]">
             What your next step takes: the form, the fee, where to file it and how to serve it.{" "}
             <Link href={`/cases/${encodeURIComponent(caseRecord.id)}`} className="font-semibold text-[#2f7d67] underline">
@@ -129,7 +138,7 @@ export default function CaseFormsSection() {
           {order.after.length ? (
             <div data-testid="forms-steps-next">
               <h3 className="font-semibold text-[#16302b]">{FORMS_STEPS.next}</h3>
-              <ol className="mt-2 space-y-2">{order.after.map(otherStep)}</ol>
+              <ol className="mt-2 space-y-2">{order.after.map((id) => otherStep(id, true))}</ol>
             </div>
           ) : null}
           {order.openEnded ? <p data-testid="forms-steps-open-ended" className="text-sm text-[#4d675f]">{FORMS_STEPS.openEnded}</p> : null}

@@ -311,6 +311,8 @@ export const FORMS_STEPS = {
   next: "Steps that usually come next",
   openEnded: "What comes after this depends on what happens in your case.",
   noForm: "No form is listed for you at this step.",
+  /** A form already listed above, at the person's step or an earlier step ahead (live run of #794, story 11). */
+  listedAbove: (number: string) => `Form ${number} (listed above)`,
   /** The full catalogue below the steps, on the case's Forms tab (the owner's words). */
   otherForm: "A different form",
 } as const;

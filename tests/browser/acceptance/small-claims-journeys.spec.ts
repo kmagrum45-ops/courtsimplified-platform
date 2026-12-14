@@ -744,12 +744,15 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     // (4.2/4.6) "Fill in Form 7A from my case" on the person's step, opened as a person opens it, and its court office, names and
     // amount read (site owner, 13 Dec 2026: "click 'Fill in Form 7A from my case' on T1 and read the opened form's court office,
     // names and amount"). Every journey whose step offers the button; captured for the record only (not an agreement step).
-    const fill7A = page.locator('[data-testid="fill-from-case"][data-form="small-claims/7A"] [data-testid="fill-from-case-button"]').first();
+    // The visible one: an earlier step's copy sits in its folded list (live run of #794: T1's first match was hidden, so it was skipped).
+    const fill7A = page.locator('[data-testid="fill-from-case"][data-form="small-claims/7A"] [data-testid="fill-from-case-button"]:visible').first();
     if (await fill7A.isVisible().catch(() => false)) {
       await press(run, fill7A);
-      const opened = page.locator('[data-testid="forms-tab-filled"][data-form="small-claims/7A"]').first();
+      const opened = page.locator('[data-testid="forms-tab-filled"][data-form="small-claims/7A"]:visible').first();
       const shown = await opened.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false);
       const boxOf = async (name: string) => (await opened.locator(`[data-testid="form-box"][data-box="${name}"] [data-testid="form-box-value"]`).first().innerText({ timeout: 5_000 }).catch(() => "")).trim();
+      // A box the story gives but the person has not confirmed stays blank and says so (check 21): right, never a failure.
+      const waits = async (name: string) => /not confirmed it yet/i.test(await opened.locator(`[data-testid="form-box"][data-box="${name}"]`).first().innerText({ timeout: 5_000 }).catch(() => ""));
       const formText = shown ? await opened.innerText().catch(() => "") : "";
       const filled = await run.screen("Form 7A from my case", [formText], true);
       const office = await boxOf("Small Claims Court");
@@ -760,8 +763,8 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
         ...(shown ? [] : ["the button did not open the filled Form 7A"]),
         ...(chosen && office !== chosen ? [`the court office box shows "${office || "nothing"}"; the office chosen on page 1 was ${chosen}`] : []),
         ...(!chosen && office ? [`the court office box shows "${office}" though no office was chosen on page 1`] : []),
-        ...(journey.stated.otherParty && !new RegExp(journey.stated.otherParty, "i").test(defendant) ? [`the defendant's name boxes show "${defendant || "nothing"}", not ${journey.stated.otherParty}`] : []),
-        ...(journey.stated.amount && !new RegExp(journey.stated.amount).test(amount) ? [`the amount box shows "${amount || "nothing"}", not ${journey.stated.amount.replace(/\\/g, "")}`] : []),
+        ...(journey.stated.otherParty && (defendant || !(await waits("Defendant's last name or company's name"))) && !new RegExp(journey.stated.otherParty, "i").test(defendant) ? [`the defendant's name boxes show "${defendant || "nothing"}", not ${journey.stated.otherParty}`] : []),
+        ...(journey.stated.amount && (amount || !(await waits("Principal amount claimed"))) && !new RegExp(journey.stated.amount).test(amount) ? [`the amount box shows "${amount || "nothing"}", not ${journey.stated.amount.replace(/\\/g, "")}`] : []),
       ];
       run.add(filled.step, "Form 7A from my case", "(4.2) the opened form's court office, names and amount", problems);
     }

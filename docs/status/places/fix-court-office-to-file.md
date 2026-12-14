@@ -156,3 +156,23 @@ Unchanged readers (they read `courtOfficeOf`, so they get the answer as before):
 - `grep -rn "otherPartyCity\|otherPartyDescribed\|heldLocation" src`.
 - `grep -rn "R_6_01" src`.
 - T1 and B1's stories are read from `docs/acceptance/small-claims-journeys.md`.
+
+## Found by the live run of this branch (run 49192731686), fixed here
+
+The run of this branch on main + #793 + 4.6 found two #793 faults on the Forms tab ("Your forms, step by step"):
+
+1. Stories 5 and 17: "Served with a claim, time to defend still running" was shown 33 and 41 days after the person was served.
+   The headings read the map's title (`stepTitleOf`), not the one owner of a step's words.
+   - `app/cases/[id]/forms/page.tsx`: the person's step now reads `caseStageLine` (`stepDeadlines.ts`, as the Timeline and the
+     case page do), else its words without dates.
+   - `src/lib/case-system/stage-map/stepsInOrder.ts` `stepTitleOf`: now reads `timeRanOut.ts` `stepWordsWithoutDates`, the
+     owner for a step listed with no date (a title that states a time gives the step's own question).
+2. Story 11: Form 20C's whole line was shown twice, at two enforcement steps ahead.
+   - `app/cases/[id]/forms/page.tsx`: a form already listed (at the person's step or an earlier step ahead) is named once
+     more, short.
+   - `src/lib/case-system/copy/flowCopy.ts` `FORMS_STEPS.listedAbove`: "Form 20C (listed above)".
+
+Two harness faults, also fixed (`tests/browser/acceptance/small-claims-journeys.spec.ts`):
+
+- The "Fill in Form 7A" step took the first button, which on T1 sits in the folded earlier steps. It now takes the visible one.
+- A box left blank because its story value is not confirmed yet (check 21: story 6's amount) is now taken as right.
