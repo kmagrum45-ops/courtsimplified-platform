@@ -157,6 +157,17 @@ Unchanged readers (they read `courtOfficeOf`, so they get the answer as before):
 - `grep -rn "R_6_01" src`.
 - T1 and B1's stories are read from `docs/acceptance/small-claims-journeys.md`.
 
+## Found by the second live run (run 49201553087, 27 passed / 2 failed)
+
+- Story 8 and 8b by "stop-and-review": the new Form 7A row failed on blank defendant name boxes. That route never
+  confirms the other party (`pageOne` skips `acceptOtherParty`), so the boxes are rightly blank (check 21). The row was
+  too strict, not the site: it now asks for the name only on routes that confirm it, and a filled box must still name
+  the right person. Not fixed here (another fact, its own PR): those blank boxes say "Missing: … Add it in The parties"
+  although the story names the person, where the amount box says "Your story gives this, but you have not confirmed it
+  yet".
+- T1: TT1-06, the other party's address on Your case, together. The same row failed before this branch (TT1-07 in the
+  baseline); not this change.
+
 ## Found by the live run of this branch (run 49192731686), fixed here
 
 The run of this branch on main + #793 + 4.6 found two #793 faults on the Forms tab ("Your forms, step by step"):

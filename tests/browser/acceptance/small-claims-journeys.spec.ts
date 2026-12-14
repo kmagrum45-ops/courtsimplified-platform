@@ -763,7 +763,9 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
         ...(shown ? [] : ["the button did not open the filled Form 7A"]),
         ...(chosen && office !== chosen ? [`the court office box shows "${office || "nothing"}"; the office chosen on page 1 was ${chosen}`] : []),
         ...(!chosen && office ? [`the court office box shows "${office}" though no office was chosen on page 1`] : []),
-        ...(journey.stated.otherParty && (defendant || !(await waits("Defendant's last name or company's name"))) && !new RegExp(journey.stated.otherParty, "i").test(defendant) ? [`the defendant's name boxes show "${defendant || "nothing"}", not ${journey.stated.otherParty}`] : []),
+        // The stop-and-review route never confirms the other party (pageOne), so its name boxes are rightly blank (check 21);
+        // a filled box must still name the right person (live run 49201553087: story 8 by "stop-and-review").
+        ...(journey.stated.otherParty && (defendant || (route !== "stop-and-review" && !(await waits("Defendant's last name or company's name")))) && !new RegExp(journey.stated.otherParty, "i").test(defendant) ? [`the defendant's name boxes show "${defendant || "nothing"}", not ${journey.stated.otherParty}`] : []),
         ...(journey.stated.amount && (amount || !(await waits("Principal amount claimed"))) && !new RegExp(journey.stated.amount).test(amount) ? [`the amount box shows "${amount || "nothing"}", not ${journey.stated.amount.replace(/\\/g, "")}`] : []),
       ];
       run.add(filled.step, "Form 7A from my case", "(4.2) the opened form's court office, names and amount", problems);
