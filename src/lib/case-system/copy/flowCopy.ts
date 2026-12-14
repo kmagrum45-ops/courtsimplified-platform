@@ -338,7 +338,7 @@ export const COURT_OFFICE_TO_FILE = {
   choose: (office: string) => `Choose ${office}`,
   search: "Search the official list by city",
   noMatch: "No Small Claims court office in the official list matches that.",
-  noOffice: (city: string) => `${city} has no Small Claims court office of its own in the official list. Choose from the list, or see (b) in the rule below: the court location nearest to where they live or do business.`,
+  noOffice: (city: string) => `${city} has no Small Claims court office of its own in the official list. The office for the area that includes ${city} may be in another town: choose it from the list. You can also file at the court location nearest to where they live or do business (see (b) in the rule below).`,
   chosen: "You chose",
 } as const;
 /**
