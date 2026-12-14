@@ -14,7 +14,7 @@ import Link from "next/link";
 import { loadOwnedCase } from "@/src/lib/case-system/loadCase";
 import { caseGuidanceReady, guidanceIsCurrent, guidanceNeedsUpdate } from "@/src/lib/case-system/intakeReview";
 import { stepFromRecordOnly } from "@/src/lib/case-system/flow/stepFromRecord";
-import { CONTINUE_QUESTIONS, QUESTIONS_NOT_FINISHED, QUESTIONS_NOT_FINISHED_HEADING } from "@/src/lib/case-system/copy/flowCopy";
+import { CONTINUE_QUESTIONS, FORMS_STEPS, QUESTIONS_NOT_FINISHED, QUESTIONS_NOT_FINISHED_HEADING } from "@/src/lib/case-system/copy/flowCopy";
 
 /** The label practicalFor gives the own claim's form among the step's lead forms. */
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -880,7 +880,7 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
           <div className="flex flex-wrap items-start justify-between gap-6">
             <div>
               {embedded ? (
-                <h2 className="text-2xl font-bold text-[#10231f]">Court forms for this case</h2>
+                <h2 className="text-2xl font-bold text-[#10231f]">{FORMS_STEPS.otherForm}</h2>
               ) : (
                 <>
                   <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[#2f7d67]">

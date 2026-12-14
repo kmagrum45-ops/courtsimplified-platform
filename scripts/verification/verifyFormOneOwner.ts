@@ -154,7 +154,10 @@ const siteFiles = [...walk("app"), ...walk("src")];
   const feeLines = (screen.match(/\$\{fee\.amount\}/g) ?? []).length;
   // Each line carries its mark through mark(): data-fact for the person's own step, data-other-step for another, optional step's
   // card (the own-claim card on page 2; fix/own-claim-card-tags), so a page's case form and fee are never read from that card.
-  const formFacts = (screen.match(/\{\.\.\.mark\("form"\)\}/g) ?? []).length;
+  // The step's own forms are drawn by the one row, StepFormRow (round of 10 Dec 2026, Part 4.2): it spreads the marks it is given,
+  // and the card gives it mark("form").
+  const rowMarked = /<li \{\.\.\.marks\} data-form=\{form\.number\}>/.test(screen) && /<StepFormRow\b[^>]*marks=\{mark\("form"\)\}/.test(screen) ? 1 : 0;
+  const formFacts = (screen.match(/\{\.\.\.mark\("form"\)\}/g) ?? []).length + rowMarked;
   const feeFacts = (screen.match(/\{\.\.\.mark\("fee"\)\}/g) ?? []).length;
   check(`every form line of the card carries the form mark (${formFacts} of ${formLines})`, formLines > 0 && formFacts >= formLines);
   check(`every fee line of the card carries the fee mark (${feeFacts} of ${feeLines})`, feeLines > 0 && feeFacts >= feeLines);

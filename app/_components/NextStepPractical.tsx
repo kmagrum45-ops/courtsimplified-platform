@@ -40,6 +40,39 @@ function Line({ line }: { line: PlainLine }) {
   );
 }
 
+/** One form of a step: its number and official title, the official files, the rule's condition and, on a case page, "Fill in Form N
+ *  from my case". The one row every step's forms are drawn with: the step card here and the Forms tab's steps in order. */
+export type StepForm = NonNullable<ReturnType<typeof practicalFor>>["forms"][number];
+export function StepFormRow({ form, marks }: { form: StepForm; marks: Record<string, string | undefined> }) {
+  const official = officialFormFor(form.court, form.number);
+  return (
+    <li {...marks} data-form={form.number}>
+      <span className="font-semibold">Form {form.number}</span>
+      {official ? ` — ${official.title}` : ""}
+      {official?.pdf ? (
+        <a href={official.pdf} target="_blank" rel="noreferrer" className="ml-2 font-semibold text-[#2f7d67] underline">
+          PDF
+        </a>
+      ) : null}
+      {official?.docx ? (
+        <a href={official.docx} target="_blank" rel="noreferrer" className="ml-2 font-semibold text-[#2f7d67] underline">
+          Word
+        </a>
+      ) : null}
+      {form.note ? (
+        // The rule's condition for this form, beside it (Form 13 on a
+        // responding step, r. 13 (1) (b); legal review 2026-10-14).
+        <span data-testid="next-step-form-note" className="block text-[#4d675f]">
+          {form.note.say}
+          <Source cite={form.note.cite} />
+        </span>
+      ) : null}
+      {/* On a case page, the form filled from the case (FillFromCase.tsx; Part 4.2): nothing on the builder, nothing without a map. */}
+      <FillFromCaseButton court={form.court} number={form.number} />
+    </li>
+  );
+}
+
 export default function NextStepPractical({
   stepId,
   court,
@@ -107,35 +140,7 @@ export default function NextStepPractical({
         <div data-testid="next-step-forms">
           <p className="font-semibold">The form{view.forms.length > 1 ? "s" : ""}</p>
           <ul className="mt-1 space-y-1">
-            {view.forms.map((form) => {
-              const official = officialFormFor(form.court, form.number);
-              return (
-                <li key={`${form.court}-${form.number}`} {...mark("form")} data-form={form.number}>
-                  <span className="font-semibold">Form {form.number}</span>
-                  {official ? ` — ${official.title}` : ""}
-                  {official?.pdf ? (
-                    <a href={official.pdf} target="_blank" rel="noreferrer" className="ml-2 font-semibold text-[#2f7d67] underline">
-                      PDF
-                    </a>
-                  ) : null}
-                  {official?.docx ? (
-                    <a href={official.docx} target="_blank" rel="noreferrer" className="ml-2 font-semibold text-[#2f7d67] underline">
-                      Word
-                    </a>
-                  ) : null}
-                  {form.note ? (
-                    // The rule's condition for this form, beside it (Form 13 on a
-                    // responding step, r. 13 (1) (b); legal review 2026-10-14).
-                    <span data-testid="next-step-form-note" className="block text-[#4d675f]">
-                      {form.note.say}
-                      <Source cite={form.note.cite} />
-                    </span>
-                  ) : null}
-                  {/* On a case page, the form filled from the case (FillFromCase.tsx; Part 4.2): nothing on the builder, nothing without a map. */}
-                  <FillFromCaseButton court={form.court} number={form.number} />
-                </li>
-              );
-            })}
+            {view.forms.map((form) => <StepFormRow key={`${form.court}-${form.number}`} form={form} marks={mark("form")} />)}
           </ul>
           {view.formsIfClaimed.length > 0 ? (
             // Forms a rule needs only with a claim the person's words do not

@@ -3,7 +3,9 @@
 import { knownSideOf } from "@/src/lib/case-system/caseFile/caseFile";
 import Link from "next/link";
 import CaseFactsPanel from "../../_components/CaseFactsPanel";
-import NextStepPractical from "../../../_components/NextStepPractical";
+import NextStepPractical, { StepFormRow } from "../../../_components/NextStepPractical";
+import { stepsInOrder, stepTitleOf } from "@/src/lib/case-system/stage-map/stepsInOrder";
+import { FORMS_STEPS } from "@/src/lib/case-system/copy/flowCopy";
 import { practicalFor, withoutDivorceApplication, type PracticalCourt } from "@/src/lib/content-library/nextStepPractical";
 import FormsWorkspace from "../../../forms/FormsWorkspace";
 import { userWordsOf } from "@/src/lib/content-library/forms/formsInText";
@@ -58,6 +60,22 @@ export default function CaseFormsSection() {
   const practical =
     withoutDivorceApplication(courtPath && stepId ? practicalFor(stepId, courtPath as PracticalCourt, city, responding, userWords, noticeStepId, { sideKnown, timeRanOut, courtCity, served }) : null, notMarried);
 
+  // The court's steps for the person's side, in order (stage-map/stepsInOrder.ts, read from the stage sequence; round of 10 Dec
+  // 2026, Part 4.2), each with its forms from the one owner (practicalFor), the step's own court office and who is served.
+  const order = courtPath && stepId ? stepsInOrder(stepId, responding) : null;
+  const otherStep = (id: string) => {
+    const forms = withoutDivorceApplication(practicalFor(id, courtPath as PracticalCourt, city, responding, userWords, noticeStepId, { sideKnown, courtCity: stepOfficeOf(caseFile, id).city, served }), notMarried)?.forms ?? [];
+    return (
+      <li key={id} data-testid="forms-step" data-step={id} className="rounded-2xl border border-[#e3ede8] p-4">
+        <p className="font-semibold text-[#16302b]">{stepTitleOf(id)}</p>
+        {/* Another step's forms: data-other-step, never data-fact, so the agreement check reads only the person's own step. */}
+        {forms.length
+          ? <ul className="mt-1 space-y-1 text-sm leading-6 text-[#16302b]">{forms.map((form) => <StepFormRow key={`${form.court}-${form.number}`} form={form} marks={{ "data-other-step": "form" }} />)}</ul>
+          : <p className="mt-1 text-sm text-[#4d675f]">{FORMS_STEPS.noForm}</p>}
+      </li>
+    );
+  };
+
   return (
     <div className="space-y-6">
       {/* What the case holds (side, other party, amount, court office, ...), the one panel the case page draws, above the forms. */}
@@ -65,9 +83,27 @@ export default function CaseFormsSection() {
       {/* A notice step has no form of its own but names the claim form that
           follows it (walkthrough 2026-10-14, SW: no step section, so the
           catalogue's Form 1A led). */}
+      {order ? (
+        <section data-testid="forms-step-by-step" className="space-y-4 rounded-3xl border border-[#d8e6df] bg-white p-6 shadow-sm">
+          <h2 className="text-xl font-bold text-[#10231f]">{FORMS_STEPS.heading}</h2>
+          <p className="text-sm text-[#4f685f]">{FORMS_STEPS.intro}</p>
+          {order.before.length ? (
+            <details data-testid="forms-steps-earlier">
+              <summary className="cursor-pointer text-sm font-semibold text-[#2f7d67]">{FORMS_STEPS.earlier(order.before.length)}</summary>
+              <ol className="mt-2 space-y-2">{order.before.map(otherStep)}</ol>
+            </details>
+          ) : null}
+          {practical && (practical.forms.length > 0 || practical.afterNotice.length > 0) ? null : (
+            <div data-testid="forms-step-now" className="rounded-2xl border-2 border-[#2f7d67] p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#2f7d67]">{FORMS_STEPS.current}</p>
+              <p className="font-semibold text-[#16302b]">{stepTitleOf(order.current)}</p>
+              <p className="mt-1 text-sm text-[#4d675f]">{FORMS_STEPS.noForm}</p>
+            </div>
+          )}
       {practical && (practical.forms.length > 0 || practical.afterNotice.length > 0) && courtPath ? (
-        <section data-testid="forms-for-next-step" className="rounded-3xl border border-[#d8e6df] bg-white p-6 shadow-sm">
-          <h2 className="text-xl font-bold text-[#10231f]">Forms for your next step</h2>
+        <section data-testid="forms-for-next-step" className="rounded-2xl border-2 border-[#2f7d67] p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#2f7d67]">{FORMS_STEPS.current}</p>
+          <h3 className="font-semibold text-[#16302b]">{stepTitleOf(order.current)}</h3>
           <p className="mt-1 text-sm text-[#4f685f]">
             What your next step takes: the form, the fee, where to file it and how to serve it.{" "}
             <Link href={`/cases/${encodeURIComponent(caseRecord.id)}`} className="font-semibold text-[#2f7d67] underline">
@@ -88,6 +124,15 @@ export default function CaseFormsSection() {
             sideKnown={sideKnown}
             timeRanOut={timeRanOut}
           />
+        </section>
+      ) : null}
+          {order.after.length ? (
+            <div data-testid="forms-steps-next">
+              <h3 className="font-semibold text-[#16302b]">{FORMS_STEPS.next}</h3>
+              <ol className="mt-2 space-y-2">{order.after.map(otherStep)}</ol>
+            </div>
+          ) : null}
+          {order.openEnded ? <p data-testid="forms-steps-open-ended" className="text-sm text-[#4d675f]">{FORMS_STEPS.openEnded}</p> : null}
         </section>
       ) : null}
       {/* The step's forms (and the claim form after a notice) lead the
