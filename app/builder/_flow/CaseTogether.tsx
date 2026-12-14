@@ -23,7 +23,7 @@ import ChangeAnswer from "../../_components/ChangeAnswer";
 import { factLabel } from "../../../src/lib/case-system/copy/factLabels";
 import FilledForm7A from "../../_components/FilledForm7A";
 import FilledForm from "../../_components/FilledForm";
-import OtherPartySuggestion, { useOtherPartySuggestion } from "../../_components/OtherPartySuggestion";
+import OtherPartySuggestion, { useOtherPartyAddressSuggestion, useOtherPartySuggestion } from "../../_components/OtherPartySuggestion";
 import { holdOpenEdit, saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
 import { useIntakeConfirmed } from "../../_components/IntakeRecovery";
 import { writeAnswer } from "../../_components/caseWrite";
@@ -33,7 +33,7 @@ import { twoReadingsOf } from "../../../src/lib/case-system/caseFile/readingStat
 import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
 import { dateSlotOf } from "../../../src/lib/case-system/caseFile/dateSlots";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "../../../src/lib/case-system/caseFile/amounts";
-import { formContextOfFile } from "../../../src/lib/case-system/forms/formContext";
+import { addressLine, formContextOfFile } from "../../../src/lib/case-system/forms/formContext";
 import { FORM_9A } from "../../../src/lib/case-system/forms/maps/form9A";
 import { FORM_10A } from "../../../src/lib/case-system/forms/maps/form10A";
 import { evidenceForRecord, flowFormsOfStep, ownClaimOf } from "../../../src/lib/case-system/results/scResults";
@@ -138,6 +138,9 @@ export function WhatWeHave() {
   const at = { caseId: recovery?.getCaseId() ?? null, flowId: recovery?.flowId ?? null };
   // The story's name while none is confirmed (site owner, 8 Dec 2026, decision 2): the same suggestion as the case page and the Forms page.
   const suggested = useOtherPartySuggestion(record);
+  // And their address the story gives, once the name is held (owner, 14 Dec 2026, item 2: T1's address was offered on page
+  // 1 only, and this page never showed it).
+  const addressSuggested = useOtherPartyAddressSuggestion(record);
   const lines = reviewLines(record).filter((line) => !(line.kind === "extra" && line.fact === "claimAgainst"));
   // The claim against the person is listed below its own way (claimsOf); held from the story, it waits for the same "Yes".
   const againstPending = record?.storyPendingAnswers?.[extraAnswerId("claimAgainst")];
@@ -171,10 +174,15 @@ export function WhatWeHave() {
           const other = otherPartyOf(record);
           // The other party's suggestion quotes its own sentence ("From your story: …"): the notes below never quote it again.
           if (!other.held && suggested) notes.seen(suggested.quote);
+          // Their address: the one the case holds, else the story's as a suggestion, quoted once on the page (rule (f)).
+          const heldAddress = other.list.length === 1 ? addressLine(other.list[0]) : "";
+          const addressQuote = addressSuggested.length ? notes.quote(addressSuggested[0].quote) : "";
           return (
             <div data-testid="flow-review-line" data-fact="otherParty" className="rounded-xl border border-[#e3ede8] p-3">
               <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{other.label}</dt>
               <dd className="text-[#16302b]">{other.held ? other.words : suggested ? <OtherPartySuggestion offer={suggested} /> : other.described || NOT_KNOWN_YET}</dd>
+              {heldAddress ? <dd data-party-detail="address" className="text-[#16302b]">{heldAddress}</dd> : null}
+              {addressSuggested.length ? <dd><OtherPartySuggestion address={addressSuggested} quote={addressQuote} /></dd> : null}
               <a data-testid="flow-review-change-otherParty" href={pageOneHref(at, questionOfFormFact("parties", "otherParty"))} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</a>
             </div>
           );

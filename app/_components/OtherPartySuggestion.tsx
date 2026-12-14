@@ -20,7 +20,7 @@ import { UseSuggestion } from "./UseSuggestion";
 import { authHeaders, CaseHomeContext } from "../cases/_components/CaseHomeContext";
 import { caseFileOf, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { readCheckpoint } from "../../src/lib/case-system/intakeCheckpoint";
-import { otherPartySuggestionOf, partiesRecordOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
+import { otherPartyAddressSuggestionOf, otherPartySuggestionOf, partiesRecordOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
 import { withOfferAccepted, withOfferDeclined, withOfferUnsure, type PartiesRecord, type PartyOffer } from "../../src/lib/case-system/parties/parties";
 import { FROM_YOUR_STORY } from "../../src/lib/case-system/caseFile/storyOffers";
 import { OTHER_PARTY_SUGGESTED_ASK } from "../../src/lib/case-system/copy/askCopy";
@@ -42,7 +42,32 @@ export function useOtherPartySuggestion(file: CaseFile | null | undefined): Part
   return null;
 }
 
-export default function OtherPartySuggestion({ offer }: { offer: PartyOffer }) {
+/**
+ * The other party's address the story gives, not yet confirmed (owner, 14 Dec 2026, item 2), as the page it is on reads it:
+ * parties/otherPartySuggestion.ts otherPartyAddressSuggestionOf, the Parties step's own offers.
+ */
+export function useOtherPartyAddressSuggestion(file: CaseFile | null | undefined): PartyOffer[] {
+  const recovery = useIntakeRecovery();
+  const view = useIntakeReviewView();
+  const home = useContext(CaseHomeContext);
+  if (recovery) return otherPartyAddressSuggestionOf(file, view?.checkpoint.sections as Record<string, unknown> | undefined, Boolean(recovery.ownerId), view?.checkpoint.courtPath ?? file?.area);
+  if (home && home.courtPath) {
+    const master = (home.caseRecord.master_result ?? {}) as Record<string, unknown>;
+    return otherPartyAddressSuggestionOf(file, readCheckpoint(master.intakeCheckpoint, home.courtPath, home.caseRecord.id)?.sections as Record<string, unknown> | undefined, true, home.courtPath);
+  }
+  return [];
+}
+
+/**
+ * The other party's name, or (`address`) their address, as a suggestion: one control, the same words. The address is its
+ * offers' values on one line ("88 Barton Street East, Hamilton"); one Yes accepts each, one No turns each down, as the
+ * Parties step's own choices. `quote`: the story's words the page has not quoted yet (flow/storyNotes.ts, rule (f)); ""
+ * when it has, so the note says only where it came from. Left out: the offer's own sentence.
+ */
+export default function OtherPartySuggestion({ offer, address, quote }: { offer?: PartyOffer; address?: PartyOffer[]; quote?: string }) {
+  const offers = address?.length ? address : offer ? [offer] : [];
+  const first = offers[0];
+  const quoted = quote ?? first?.quote ?? "";
   const recovery = useIntakeRecovery();
   const home = useContext(CaseHomeContext);
   const [error, setError] = useState("");
@@ -74,23 +99,27 @@ export default function OtherPartySuggestion({ offer }: { offer: PartyOffer }) {
       setWorking(false);
     }
   };
+  if (!first) return null;
+  const id = address?.length ? "other-party-address-suggestion" : "other-party-suggestion";
+  const each = (change: (record: PartiesRecord, item: PartyOffer) => PartiesRecord) => (record: PartiesRecord) => offers.reduce(change, record);
   return (
-    <span className="block" data-testid="other-party-suggestion">
+    <span className="block" data-testid={id}>
       <UseSuggestion
-        offer={{ key: offer.key, fact: null, recordedBy: "screen" }}
-        testId="other-party-suggestion-yes"
-        noTestId="other-party-suggestion-no"
-        unsureTestId="other-party-suggestion-unsure"
+        offer={{ key: offers.map((item) => item.key).join("+"), fact: null, recordedBy: "screen" }}
+        testId={`${id}-yes`}
+        noTestId={`${id}-no`}
+        unsureTestId={`${id}-unsure`}
         ask={OTHER_PARTY_SUGGESTED_ASK}
-        what={offer.value}
-        whatAttrs={{ "data-fact": "otherParty", "data-suggested": "yes" }}
-        note={`${FROM_YOUR_STORY} "${offer.quote}"`}
+        what={offers.map((item) => item.value).join(", ")}
+        // The name is what the page shows for the other party (data-fact); the address is a detail of that party, never read as the name.
+        whatAttrs={address?.length ? { "data-party-detail": "address", "data-suggested": "yes" } : { "data-fact": "otherParty", "data-suggested": "yes" }}
+        note={quoted ? `${FROM_YOUR_STORY} "${quoted}"` : FROM_YOUR_STORY.replace(/:$/, "")}
         working={working}
-        onUse={() => void save((record) => withOfferAccepted(record, offer, newId))}
-        onNo={() => void save((record) => withOfferDeclined(record, offer))}
-        onUnsure={() => void save((record) => withOfferUnsure(record, offer))}
+        onUse={() => void save(each((record, item) => withOfferAccepted(record, item, newId)))}
+        onNo={() => void save(each((record, item) => withOfferDeclined(record, item)))}
+        onUnsure={() => void save(each((record, item) => withOfferUnsure(record, item)))}
       />
-      {error ? <span role="alert" data-testid="other-party-suggestion-error" className="block text-sm text-red-800">{error}</span> : null}
+      {error ? <span role="alert" data-testid={`${id}-error`} className="block text-sm text-red-800">{error}</span> : null}
     </span>
   );
 }

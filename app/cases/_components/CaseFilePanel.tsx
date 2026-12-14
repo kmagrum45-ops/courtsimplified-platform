@@ -28,7 +28,7 @@ import { storyNotesForPage } from "@/src/lib/case-system/flow/storyNotes";
 import { sameSentence, togetherBySentence } from "@/src/lib/case-system/flow/oncePerScreen";
 import { asLine } from "@/src/lib/case-system/caseFile/asLine";
 import type { CountedDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
-import OtherPartySuggestion, { useOtherPartySuggestion } from "@/app/_components/OtherPartySuggestion";
+import OtherPartySuggestion, { useOtherPartyAddressSuggestion, useOtherPartySuggestion } from "@/app/_components/OtherPartySuggestion";
 
 /** A rough time the person gave for a day ("July 2026"): kept and shown, the day still to add. */
 const roughTime = (value: unknown) => typeof value === "string" && Boolean(value.trim()) && !isUnsureAnswer(value);
@@ -74,6 +74,8 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
   // same record (two-day plan, after Small Claims).
   // The other party the story names while none is confirmed: the same suggestion as page 2 (site owner, 8 Dec 2026, decision 2).
   const suggested = useOtherPartySuggestion(otherPartyOf(file).held ? null : file);
+  // Their address the story gives, once the name is held: the same suggestion as page 2 (owner, 14 Dec 2026, item 2).
+  const addressSuggested = useOtherPartyAddressSuggestion(file);
   // Who they are when no name is given and none is suggested (B0 answer 3, 8 Dec 2026), from the one owner.
   const described = suggested ? "" : otherPartyOf(file).described;
   const fromStory = court === "small-claims" ? [] : storyLines(file.storyText ?? "", file, file.side.state === "answered" && file.side.value === "responding");
@@ -88,7 +90,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
   const lines = listedSlotFacts(file, toldInStory, (fact) => Boolean(shownValue(fact, file, stageLine)), courtDateIsConference(file));
   // What the case holds with no slot of its own (what was paid, what was tried, the person's own details).
   const extras = heldExtraLines(file);
-  if (!lines.length && !extras.length && !fromStory.length && !deadlines.length && !suggested && !described) return null;
+  if (!lines.length && !extras.length && !fromStory.length && !deadlines.length && !suggested && !described && !addressSuggested.length) return null;
   // Each story sentence once on the page (rule (f), as page 2's togetherBySentence does): facts holding the same sentence
   // share one line with all their labels, and a story line whose sentence is already shown adds its label there (live run
   // of 3 Dec 2026: "Evidence you have" and "What was agreed" both held one story sentence; so did "What was agreed" and
@@ -108,6 +110,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
   const notes = storyNotesForPage();
   // The other party's suggestion, first on the page, quotes its own sentence (OtherPartySuggestion.tsx).
   if (suggested) notes.seen(suggested.quote);
+  const addressQuote = addressSuggested.length ? notes.quote(addressSuggested[0].quote) : "";
   return (
     <section aria-labelledby="case-file-heading" data-testid="case-file" className="rounded-3xl border border-[#d8e6df] bg-white p-5">
       <h2 id="case-file-heading" className="text-xl font-bold text-[#10231f]">What we have so far</h2>
@@ -117,6 +120,12 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
           <div className="contents" data-testid="case-file-line" data-question="otherParty" data-state="suggested">
             <dt className="font-semibold text-[#10231f]">{OTHER_PARTY_LABEL}</dt>
             <dd><OtherPartySuggestion offer={suggested} /></dd>
+          </div>
+        ) : addressSuggested.length ? (
+          // The name held, their address from the story not yet confirmed (item 2): the name, and the address to confirm.
+          <div className="contents" data-testid="case-file-line" data-question="otherParty" data-state="address-suggested">
+            <dt className="font-semibold text-[#10231f]">{OTHER_PARTY_LABEL}</dt>
+            <dd>{otherPartyOf(file).words}<OtherPartySuggestion address={addressSuggested} quote={addressQuote} /></dd>
           </div>
         ) : described ? (
           // No name, and the story says who they are: "your client (name not given)", as page 2 shows it (B0 answer 3).

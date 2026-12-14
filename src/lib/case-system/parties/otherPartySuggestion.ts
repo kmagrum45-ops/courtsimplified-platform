@@ -19,7 +19,7 @@ import { locationOf } from "../intakeStory";
 import { otherPartyOf } from "../caseFile/otherParty";
 import { offeredOtherParty, readingFactsOf } from "../caseFile/storyOffers";
 import { readingOfSections, storyReadOf, withStoryStated } from "../flow/storyStated";
-import { storyPartyOffers, type Party, type PartiesRecord, type PartyDetail, type PartyOffer } from "./parties";
+import { partyOfOffer, storyPartyOffers, type Party, type PartiesRecord, type PartyDetail, type PartyOffer } from "./parties";
 
 const object = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 const NAME_DETAILS: ReadonlySet<PartyDetail> = new Set<PartyDetail>(["fullName", "companyName", "firstName"]);
@@ -94,4 +94,26 @@ export function otherPartySuggestionOf(file: CaseFile | null | undefined, sectio
   if (other.held || other.settled) return null;
   const named = namedOtherParty(file, sections, signedIn, court);
   return storyPartyOffers(storyOfFile(file), partiesRecordOf(file, sections), named).find((offer) => offer.party.startsWith("other") && NAME_DETAILS.has(offer.detail)) ?? null;
+}
+
+const ADDRESS_DETAILS: ReadonlySet<PartyDetail> = new Set<PartyDetail>(["street", "city", "province", "postalCode"]);
+
+/**
+ * THE OTHER PARTY'S ADDRESS THE STORY GIVES, NOT YET CONFIRMED (owner, 14 Dec 2026, item 2; places list
+ * docs/status/places/fix-other-party-address-shown.md): the Parties step's own offers for the first other party's street,
+ * city, province and postal code (storyPartyOffersOf), from the story only, in that order. Page 2 and the case page show
+ * them as one suggestion beside the other party (T1: "88 Barton Street East", "Hamilton"); one Yes or No answers them all,
+ * with the Parties step's own changes. Only once the other party is held in the parties record, as one party: a Yes on an
+ * address is never what confirms the name (section 4), so the name is answered first. Empty when the story gives none,
+ * once each is held, turned down or not sure.
+ */
+export function otherPartyAddressSuggestionOf(file: CaseFile | null | undefined, sections: Record<string, unknown> | undefined, signedIn: boolean, court: string | null | undefined = file?.area): PartyOffer[] {
+  if (!file) return [];
+  const other = otherPartyOf(file);
+  if (other.source !== "record" || other.list.length !== 1) return [];
+  const record = partiesRecordOf(file, sections);
+  const order = ["street", "city", "province", "postalCode"];
+  return storyPartyOffersOf(file, sections, signedIn, court, record)
+    .filter((offer) => offer.party === "other:1" && ADDRESS_DETAILS.has(offer.detail) && (!offer.from || offer.from === "story") && partyOfOffer(record, offer)?.id === other.list[0].id)
+    .sort((a, b) => order.indexOf(a.detail) - order.indexOf(b.detail));
 }
