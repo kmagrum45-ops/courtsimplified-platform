@@ -15,9 +15,10 @@ import { dayOfSlot, slotText, slotTime, type SlotFact } from "../caseFile/caseFi
 import { sideWordsOf } from "../parties/parties";
 import { formatForCourt } from "../dates";
 import { formatRecordedAmount } from "../format/recordedAmount";
-import { partyName, type Party } from "../parties/parties";
+import { partyName, type Party, type PartyDetail } from "../parties/parties";
 import { addressLine } from "../forms/formContext";
-import type { FormContext } from "../forms/formMap";
+import { ADDRESS_DETAILS, NAME_DETAILS, partyDetailWaits, type FormContext } from "../forms/formMap";
+import { FORM_BOX_WHY } from "../copy/formBoxCopy";
 import { partyLabelsOf } from "../parties/partyLabels";
 import { affidavitOutlineDraft, chronologyDraft, newId, orderTimeline, type CaseDraft, type DraftSection, type TimelineEntry } from "./caseDrafts";
 
@@ -50,15 +51,21 @@ function partyGroups(ctx: FormContext): { list: Party[]; word: string }[] {
   return [{ list: ctx.plaintiffs, word: words.plaintiff }, { list: ctx.defendants, word: words.defendant }];
 }
 
-/** One party, as a few lines: the name, the address, and the phone and email if given. */
-function partyLines(party: Party | undefined, role: string, number: number): string {
-  const label = `${role} ${number}${party?.you ? " (you)" : ""}`;
-  if (!party) return `${label}: not given yet. ${ADD_PARTIES}`;
+/**
+ * One party, as a few lines: the name, the address, and the phone and email if given. A name or address the story gives
+ * and the person has not confirmed says so, in the form boxes' words (formMap.ts partyDetailWaits; owner, 14 Dec 2026),
+ * never "not given yet. Add it in The parties."
+ */
+function partyLines(ctx: FormContext, list: readonly Party[], index: number, role: string): string {
+  const party = list[index];
+  const label = `${role} ${index + 1}${party?.you ? " (you)" : ""}`;
+  const waits = (details: readonly PartyDetail[]) => partyDetailWaits(ctx, list, index, details);
+  if (!party) return `${label}: ${waits(NAME_DETAILS) ? FORM_BOX_WHY.storyNotConfirmed : `not given yet. ${ADD_PARTIES}`}`;
   const name = partyName(party);
   const address = addressLine(party);
   return [
-    `${label}: ${name || `name not given yet. ${ADD_PARTIES}`}`,
-    `Address: ${address || `not given yet. ${ADD_PARTIES}`}`,
+    `${label}: ${name || (waits(NAME_DETAILS) ? `name: ${FORM_BOX_WHY.storyNotConfirmed}` : `name not given yet. ${ADD_PARTIES}`)}`,
+    `Address: ${address || (waits(ADDRESS_DETAILS) ? FORM_BOX_WHY.storyNotConfirmed : `not given yet. ${ADD_PARTIES}`)}`,
     party.details.phone ? `Phone: ${party.details.phone}` : "",
     party.details.email ? `Email: ${party.details.email}` : "",
     party.details.repName ? `Representative: ${party.details.repName}` : "",
@@ -68,7 +75,7 @@ function partyLines(party: Party | undefined, role: string, number: number): str
 /** Every party, each its own entry (rule 2). */
 export function partiesText(ctx: FormContext): string {
   return partyGroups(ctx)
-    .flatMap(({ list, word }) => (list.length ? list : [undefined]).map((party, index) => partyLines(party, word, index + 1)))
+    .flatMap(({ list, word }) => (list.length ? list : [undefined]).map((_party, index) => partyLines(ctx, list, index, word)))
     .join("\n\n");
 }
 

@@ -176,6 +176,8 @@ jobs:
         run: npm run test:steps-in-order
       - name: The person bringing a Small Claims case chooses the court office from the official list, with both bases of r. 6.01 (1) suggested, and it fills the forms' court boxes
         run: npm run test:court-office-to-file
+      - name: A party detail the story gives and the person has not confirmed waits in every form box and draft line, in the amount box words
+        run: npm run test:story-values-wait
       - name: Every offer of the amount and the other party reads the one offer reader (what the story reading showed)
         run: npm run test:offers-one-source
       - name: Nothing Chrome found asked twice in the milestone test of #550 is asked again (11 findings, each through its real function)

@@ -114,7 +114,10 @@ section("Findings 2 and 3", () => {
   check("C9 the held name is never saved in the parties record (the case file keeps it)", withoutHeldElsewhere(named[1]).details.fullName === undefined);
   // The Parties step's name to offer is read through parties/otherPartySuggestion.ts namedOtherParty since 8 Dec 2026 (decision 2:
   // the same name page 2, the case page and the Forms page suggest); that function reads the held name with heldOtherName too.
-  check("C9 the case file and the Parties step read the held name with one function", /withHeldOtherName\(file\.parties\.list, heldOtherName\(file\)\)/.test(source("src/lib/case-system/caseFile/caseFile.ts")) && /heldOtherName\(file\)\)/.test(source("app/_components/PartiesStep.tsx")) && /namedOtherParty\(file,/.test(source("app/_components/PartiesStep.tsx")) && /const held = heldOtherName\(file\);/.test(source("src/lib/case-system/parties/otherPartySuggestion.ts")));
+  // Since 14 Dec 2026 the Parties step reads its offers through storyPartyOffersOf (the one owner the form boxes read too),
+  // which reads the name through namedOtherParty.
+  const suggestionSource = source("src/lib/case-system/parties/otherPartySuggestion.ts");
+  check("C9 the case file and the Parties step read the held name with one function", /withHeldOtherName\(file\.parties\.list, heldOtherName\(file\)\)/.test(source("src/lib/case-system/caseFile/caseFile.ts")) && /heldOtherName\(file\)\)/.test(source("app/_components/PartiesStep.tsx")) && /storyPartyOffersOf\(file,/.test(source("app/_components/PartiesStep.tsx")) && /export function storyPartyOffersOf[\s\S]*?namedOtherParty\(file,/.test(suggestionSource) && /const held = heldOtherName\(file\);/.test(suggestionSource));
   check("F3 the store's address, typed as an answer, is offered for Defendant 1", offer("other:1", "street") === "100 Sample Road" && offer("other:1", "city") === "Ottawa" && offer("other:1", "postalCode") === "K1B 0B1", JSON.stringify(offered));
   const held = storyPartyOffers(S1, parties([{ ...you, details: { city: "Kanata", province: "ON" } }, { ...store, details: { ...store.details, street: "1 Other Road", city: "Ottawa", province: "ON", postalCode: "K1B 0B2" } }]), null, { location: { city: "Ottawa", province: "Ontario" }, answered: answeredInIntake(sections) });
   check("F2/F3 once held (or answered otherwise), neither is offered again", held.every((item) => !["city", "province", "street", "postalCode"].includes(item.detail)), JSON.stringify(held));
@@ -135,8 +138,9 @@ section("Findings 2 and 3", () => {
   const atThe = storyPartyOffers("I was hit by another driver at the corner of Bank Street. The other driver ran the light.", parties([you, unnamed]), null, { answered: [{ question: "What is the street address of the Bank Street corner?", answer: "100 Sample Road, Ottawa ON K1B 0B1" }] });
   check("F3 round 2 self-test: a place the story does not name as a business is not the other side's address", atThe.every((item) => item.detail !== "street"), JSON.stringify(atThe));
   check("F3 self-test: with two other parties and no name, an unnamed address is not pinned on either", partyOfOffer(parties([you, unnamed, { ...unnamed, id: "o2" }]), unnamedStreet ?? toUnnamed[0]) === undefined);
+  // The Parties step reads its offers through the one owner (storyPartyOffersOf, 14 Dec 2026), which passes both.
   const parties2 = source("app/_components/PartiesStep.tsx");
-  check("F2/F3 the Parties step passes the start's city and the intake's answers to the offers", /storyPartyOffers\(storyOfFile\(file\), record, named, \{ location: locationOf\([^\n]*answered: answeredInIntake\(sections\)[^\n]*\}\)/.test(parties2));
+  check("F2/F3 the Parties step passes the start's city and the intake's answers to the offers", /storyPartyOffersOf\(file, view\?\.checkpoint\.sections/.test(parties2) && /storyPartyOffers\(storyOfFile\(file\), record, named, \{ location: locationOf\([^\n]*answered: answeredInIntake\(sections\)[^\n]*\}\)/.test(source("src/lib/case-system/parties/otherPartySuggestion.ts")));
 });
 
 section("Finding 4", () => {

@@ -7,11 +7,12 @@
  */
 import { askedQuestionsOf, caseFileOf, confirmedOnly, knownSideOf, storyOfFile, storyPendingFacts, type CaseFile } from "../caseFile/caseFile";
 import { parseRecordedAmount } from "../format/recordedAmount";
-import { partiesByRole, storyWithoutPartyDetails, type Party } from "../parties/parties";
+import { partiesByRole, partyOfOffer, storyWithoutPartyDetails, type Party } from "../parties/parties";
+import { partiesRecordOf, storyPartyOffersOf } from "../parties/otherPartySuggestion";
 import { otherPartyOf } from "../caseFile/otherParty";
 import { personWordsOnly } from "../personWords";
 import type { Checkpoint } from "../intakeCheckpoint";
-import type { FormContext } from "./formMap";
+import type { FormContext, StoryWait } from "./formMap";
 
 /** A party's address on one line, as given (street, city, province, postal code). */
 export function addressLine(party: { details: Partial<Record<string, string>> } | undefined): string {
@@ -33,11 +34,33 @@ export function reasonsOf(file: CaseFile, asked: readonly string[]): string {
 
 /** The context a form is filled from, for a saved case's checkpoint (and its saved master, for an older case). */
 export function formContextOf(checkpoint: Checkpoint | null, master?: unknown): FormContext {
-  return formContextOfFile(caseFileOf(checkpoint, master), askedQuestionsOf(checkpoint));
+  // A saved case is its signed-in owner's (a guest has no saved case: guest removal), so the story's offers are read as
+  // the Parties step reads them for that owner.
+  return formContextOfFile(caseFileOf(checkpoint, master), askedQuestionsOf(checkpoint), { sections: checkpoint?.sections as Record<string, unknown> | undefined, signedIn: true });
 }
 
-/** The same, from a case file already read (a screen that holds one), with the questions the case recorded as asked. */
-export function formContextOfFile(fileAsHeld: CaseFile, asked: readonly string[]): FormContext {
+/**
+ * The party details the story gives that the person has not confirmed, by side and place (owner, 14 Dec 2026): the
+ * Parties step's own offers (parties/otherPartySuggestion.ts storyPartyOffersOf), from the story only (never the start's
+ * city or a typed answer: those are the person's own words). "you" is the first on the person's side; "other:N" is the
+ * other party it names when the record holds them, else the Nth while the record holds none.
+ */
+function storyWaitsOf(fileAsHeld: CaseFile, story: { sections: Record<string, unknown> | undefined; signedIn: boolean }, others: readonly Party[]): StoryWait[] {
+  const record = partiesRecordOf(fileAsHeld, story.sections);
+  return storyPartyOffersOf(fileAsHeld, story.sections, story.signedIn, fileAsHeld.area, record).flatMap((offer): StoryWait[] => {
+    if (offer.from && offer.from !== "story") return [];
+    if (offer.party === "you") return [{ side: "yours", index: 0, detail: offer.detail }];
+    const held = partyOfOffer(record, offer);
+    const index = held ? others.findIndex((party) => party.id === held.id) : others.length ? -1 : Number(offer.party.split(":")[1] ?? 1) - 1;
+    return index >= 0 ? [{ side: "other", index, detail: offer.detail }] : [];
+  });
+}
+
+/**
+ * The same, from a case file already read (a screen that holds one), with the questions the case recorded as asked, and
+ * the checkpoint's sections the story's offers are read from (signed in or not, as the Parties step reads them).
+ */
+export function formContextOfFile(fileAsHeld: CaseFile, asked: readonly string[], story?: { sections: Record<string, unknown> | undefined; signedIn: boolean }): FormContext {
   // A form box is filled only from the person's own facts: what the AI read from the story waits for their confirmation
   // on "Your case, together" (site owner, 9 Dec 2026); its box says so (formMap.ts, state "pending").
   const file = confirmedOnly(fileAsHeld);
@@ -50,5 +73,6 @@ export function formContextOfFile(fileAsHeld: CaseFile, asked: readonly string[]
   const theirs = otherPartyOf(file).list;
   const mine = { plaintiffs: partiesByRole(file.parties.list, true).plaintiffs, defendants: theirs };
   const sides = side ? (side === "bringing" ? { plaintiffs: mine.plaintiffs, defendants: theirs } : { plaintiffs: theirs, defendants: mine.plaintiffs }) : { plaintiffs: [] as Party[], defendants: [] as Party[] };
-  return { file, sideKnown: side !== null, plaintiffs: sides.plaintiffs, defendants: sides.defendants, yours: mine.plaintiffs, others: mine.defendants, amount: heldAmount(file), reasons: reasonsOf(file, asked), ...(pending.length ? { pending } : {}), ...(pendingAnswers.length ? { pendingAnswers } : {}) };
+  const storyWaits = story ? storyWaitsOf(fileAsHeld, story, theirs) : [];
+  return { file, sideKnown: side !== null, plaintiffs: sides.plaintiffs, defendants: sides.defendants, yours: mine.plaintiffs, others: mine.defendants, amount: heldAmount(file), reasons: reasonsOf(file, asked), ...(pending.length ? { pending } : {}), ...(pendingAnswers.length ? { pendingAnswers } : {}), ...(storyWaits.length ? { storyWaits } : {}) };
 }

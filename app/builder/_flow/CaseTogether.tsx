@@ -229,7 +229,13 @@ export function WhatWeHave() {
 /** Your forms: the side's form filled from the record, Form 10A after a yes, and the evidence people often gather. */
 export function TogetherForms({ shownStepId = null }: { shownStepId?: string | null }) {
   const { record, recovery } = useFlowRecord();
-  const ctx = useMemo(() => (record ? formContextOfFile(record, askedQuestionsOf(recovery?.getReview().checkpoint)) : null), [record, recovery]);
+  // The checkpoint's sections too: a party detail the story gives and the person has not confirmed waits, as on the Forms
+  // tab (owner, 14 Dec 2026).
+  const ctx = useMemo(() => {
+    if (!record) return null;
+    const checkpoint = recovery?.getReview().checkpoint;
+    return formContextOfFile(record, askedQuestionsOf(checkpoint), { sections: checkpoint?.sections as Record<string, unknown> | undefined, signedIn: Boolean(recovery?.ownerId) });
+  }, [record, recovery]);
   const evidence = evidenceForRecord(record, {}, shownStepId);
   const at = { caseId: recovery?.getCaseId() ?? null, flowId: recovery?.flowId ?? null };
   const addHref = (place: "parties" | "amount" | "story", fact: string) => pageOneHref(at, questionOfFormFact(place, fact));

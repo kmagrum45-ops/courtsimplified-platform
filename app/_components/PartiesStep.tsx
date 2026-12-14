@@ -25,12 +25,12 @@ import { afterPointer } from "./afterPointer";
 import { useIntakeRecovery } from "./IntakeRecovery";
 import { writeParties } from "./caseWrite";
 import { UseSuggestion } from "./UseSuggestion";
-import { answeredInIntake, caseFileOf, heldOtherName, knownSideOf, storyOfFile } from "../../src/lib/case-system/caseFile/caseFile";
+import { answeredInIntake, caseFileOf, heldOtherName, knownSideOf } from "../../src/lib/case-system/caseFile/caseFile";
 import { partyLabelsOf } from "../../src/lib/case-system/parties/partyLabels";
 import SideNeeded, { startQuestionHref } from "./SideNeeded";
 import { locationOf } from "../../src/lib/case-system/intakeStory";
 import {
-  accountEmailToOffer, ACCOUNT_OFFER_KEY, detailStatus, detailsToAsk, partyName, partyOfOffer, storyPartyOffers, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation,
+  accountEmailToOffer, ACCOUNT_OFFER_KEY, detailStatus, detailsToAsk, partyName, partyOfOffer, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation,
   withOfferAccepted, withOfferDeclined, withOfferUnsure,
   type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer,
   isCompanyName,
@@ -38,7 +38,7 @@ import {
 import { FROM_YOUR_ACCOUNT, OFFER_CHOICES } from "../../src/lib/case-system/copy/suggestionCopy";
 import { factStatus } from "../../src/lib/case-system/caseFile/factStatus";
 import { boxView } from "../../src/lib/case-system/caseFile/boxView";
-import { namedOtherParty, readOtherPartyAddress } from "../../src/lib/case-system/parties/otherPartySuggestion";
+import { storyPartyOffersOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
 
 const LABELS: Record<PartyDetail, string> = PARTY_DETAIL_LABELS;
 const OPTIONAL: PartyDetail[] = ["secondName", "phone", "email", "repName", "repLso", "repStreet", "repCity", "repProvince", "repPostalCode", "repPhone", "repEmail"];
@@ -150,15 +150,11 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   // values"): it waits until the person's own entry has none left (the PR #723 review).
   const emailOffer = accountEmailToOffer(record, accountEmail);
 
-  // The other party's name: the answer the case holds (not from this step), else the story's (one owner,
-  // parties/otherPartySuggestion.ts namedOtherParty: the same name page 2, the case page and the Forms page suggest).
-  const readingSections = view?.checkpoint.sections as Record<string, unknown> | undefined;
-  const named = namedOtherParty(file, readingSections, Boolean(recovery?.ownerId), court);
-  // What the person gave outside the story too: the city at the start, and an address typed as an answer (findings 2, 3).
-  const sections = view?.checkpoint.sections as Record<string, unknown> | undefined;
-  // And the other party's street and city the reading read from the story (Part 2.1; one owner beside the name).
-  const readAddress = readOtherPartyAddress(file, readingSections, Boolean(recovery?.ownerId));
-  const offers = storyPartyOffers(storyOfFile(file), record, named, { location: locationOf((sections ?? {}) as never), answered: answeredInIntake(sections), readAddress });
+  // The offers: the other party's name (the answer the case holds, else the story's: the same name page 2, the case page
+  // and the Forms page suggest), what the person gave outside the story (the city at the start, an address typed as an
+  // answer; findings 2, 3), and the other party's street and city the reading read (Part 2.1). One owner,
+  // parties/otherPartySuggestion.ts storyPartyOffersOf, which every form box and draft line reads too (owner, 14 Dec 2026).
+  const offers = storyPartyOffersOf(file, view?.checkpoint.sections as Record<string, unknown> | undefined, Boolean(recovery?.ownerId), court, record);
   // The three choices' changes are parties.ts's (one owner with the other party's suggestion on the other pages).
   const acceptOffer = (offer: PartyOffer) => save((current) => withOfferAccepted(current, offer, newId));
   const declineOffer = (offer: PartyOffer) => save((current) => withOfferDeclined(current, offer));
