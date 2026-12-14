@@ -20,14 +20,35 @@ import { storyReadOf } from "../flow/storyStated";
 /** The Questions page's question for the court office (its answer is the one source). */
 export const COURT_OFFICE_QUESTION = "sc-court-office";
 
+/**
+ * A Small Claims office in the courts' own saved location pages (courts/courtLocations.ts, the 59 Small Claims locations,
+ * each in a city of its own): the city (what the court office answer keeps), the location's name, the Small Claims
+ * service's address (the building's when the service gives none) and its General Inquiries phone, or null when the page
+ * lists none. Round of 10 Dec 2026, Part 4.6: the list page 1 offers, and the court boxes of every Small Claims form.
+ */
+export type SmallClaimsOffice = { city: string; name: string; address: string[]; phone: string | null; url: string; slug: string };
+
+const cityOfAddress = (lines: readonly string[]) => lines.map((line) => /^([^,]+),\s*Ontario\b/i.exec(line)?.[1]?.trim() ?? "").find(Boolean) ?? "";
+
+/** Every saved Small Claims office, by city (A to Z). */
+export const SMALL_CLAIMS_OFFICES: readonly SmallClaimsOffice[] = COURT_LOCATIONS.flatMap((location) => {
+  const service = location.services.find((each) => each.court === "small-claims");
+  const city = cityOfAddress(location.address);
+  if (!service || !city) return [];
+  const phone = service.contacts.find((contact) => contact.event === "General Inquiries" && contact.phone)?.phone ?? service.contacts.find((contact) => contact.phone)?.phone ?? null;
+  return [{ city, name: location.name, address: service.address.length ? service.address : location.address, phone, url: location.url, slug: location.slug }];
+}).sort((a, b) => a.city.localeCompare(b.city));
+
 /** The city of each saved Small Claims office, longest first (so "St. Catharines" is found before a shorter name in it). */
-export const SMALL_CLAIMS_CITIES: readonly string[] = [
-  ...new Set(
-    COURT_LOCATIONS.filter((location) => location.services.some((service) => service.court === "small-claims"))
-      .map((location) => location.address.map((line) => /^([^,]+),\s*Ontario\b/i.exec(line)?.[1]?.trim() ?? "").find(Boolean) ?? "")
-      .filter(Boolean),
-  ),
-].sort((a, b) => b.length - a.length);
+export const SMALL_CLAIMS_CITIES: readonly string[] = [...new Set(SMALL_CLAIMS_OFFICES.map((office) => office.city))].sort((a, b) => b.length - a.length);
+
+const sameCity = (a: string, b: string) => a.trim().toLowerCase().replace(/’/g, "'") === b.trim().toLowerCase().replace(/’/g, "'");
+
+/** The saved Small Claims office of a city ("Hamilton"), or null when the city has none of its own (never a guessed one). */
+export function smallClaimsOfficeOf(city: string): SmallClaimsOffice | null {
+  if (!city?.trim()) return null;
+  return SMALL_CLAIMS_OFFICES.find((office) => sameCity(office.city, city)) ?? null;
+}
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/’/g, "['’]");
 /** Any saved Small Claims city, as a whole word. */

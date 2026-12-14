@@ -221,6 +221,13 @@ export const R_6_01_PLACE = scc(
   "An action shall be commenced, (a) in the territorial division, (i) in which the cause of action arose, or (ii) in which the defendant or, if there are several defendants, in which any one of them resides or carries on business",
 );
 
+/** The whole of r. 6.01 (1), (a) and (b): quoted word for word under page 1's court office question for the person bringing a
+ *  Small Claims case (round of 10 Dec 2026, Part 4.6; site owner, 13 Dec 2026). */
+export const R_6_01_WHERE_TO_START = scc(
+  "r. 6.01 (1)",
+  "An action shall be commenced, (a) in the territorial division, (i) in which the cause of action arose, or (ii) in which the defendant or, if there are several defendants, in which any one of them resides or carries on business; or (b) at the court's place of sitting that is nearest to the place where the defendant or, if there are several defendants, where any one of them resides or carries on business.",
+);
+
 export const R_6_02_NO_DIVISION = scc(
   "r. 6.02",
   "A cause of action shall not be divided into two or more actions for the purpose of bringing it within the court's jurisdiction.",

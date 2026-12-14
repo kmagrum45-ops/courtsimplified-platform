@@ -212,3 +212,23 @@ with the same quote, so the second sentence can be left out for a person:
 | 63 | Same card, only while nothing is known about who is served (until the case holds that a party is under 18: Part 3.6) | A person under disability, such as a minor, is served another way. | r. 8.02 (a), O. Reg. 258/98 | ours (unchanged words; was the second sentence) | needs review |
 | 64 | Next-step card, Civil, serving a statement of claim, when a person is served or nothing is known | To serve a person personally, leave a copy with them. | r. 16.02 (1) (a), Rules of Civil Procedure | ours (unchanged words; first sentence) | needs review |
 | 65 | Same card, only while nothing is known about who is served | A person under disability, such as a minor, is served another way. | r. 16.02 (1) (a), Rules of Civil Procedure | ours (unchanged words; second sentence) | needs review |
+
+## 12. Where the person bringing a Small Claims case will file (round of 10 Dec 2026, Part 4.6)
+
+The site owner decided 4.6 on 13 Dec 2026 (option A, both bases of r. 6.01 (1) suggested) and approved the question and the
+plain line (rows 66 and 67) word for word that day. The quote (row 68) is the rule's own words, read from
+`docs/sources/corpus/oreg-258-98-small-claims-rules.txt` lines 865-873. The other rows are our words: two are parts of the
+approved line, the rest state no law. Page 1 ("What we still need to know"), the person bringing a Small Claims case, before
+anything is filed.
+
+| # | Where it shows | Exact words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 66 | Page 1, the question | Which Small Claims court office will you file your claim at? | none | ours, no law | approved by the owner, 13 Dec 2026 |
+| 67 | Page 1, under the question | You can start your claim where the problem happened, where the person you are suing (or any one of them) lives or does business, or at the court location nearest to where they live or do business. | r. 6.01 (1), O. Reg. 258/98 | ours | approved by the owner, 13 Dec 2026 |
+| 68 | Page 1, under the plain line, open | An action shall be commenced, (a) in the territorial division, (i) in which the cause of action arose, or (ii) in which the defendant or, if there are several defendants, in which any one of them resides or carries on business; or (b) at the court's place of sitting that is nearest to the place where the defendant or, if there are several defendants, where any one of them resides or carries on business. | r. 6.01 (1), O. Reg. 258/98 (`citations.ts` `R_6_01_WHERE_TO_START`) | quote | the rule's words; shown as the owner directed, 13 Dec 2026 |
+| 69 | Page 1, a suggested office's label for (a) (i) | Where the problem happened | r. 6.01 (1) (a) (i) | ours (part of row 67) | needs review |
+| 70 | Page 1, a suggested office's label for (a) (ii) | Where the person you are suing lives or does business | r. 6.01 (1) (a) (ii) | ours (part of row 67) | needs review |
+| 71 | Page 1, a suggested city with no Small Claims office of its own | {city} has no Small Claims court office of its own in the official list. Choose from the list, or see (b) in the rule below: the court location nearest to where they live or do business. | r. 6.01 (1) (b) | ours (the last part is row 67's words) | needs review |
+| 72 | Page 1, beside each suggestion | From your story, not yet confirmed · From the address you gave for them, not yet confirmed | none | ours, no law | needs review |
+| 73 | Every Small Claims form, the court phone box, when the office's page lists no phone (47 Sheppard) | The court's location page lists no Small Claims phone number for this office. Write it in by hand if you have one. | none | ours, no law | needs review |
+| 74 | Form 7A, the court boxes, before the person chose | Choose the court office you will file at on “What we still need to know” and it fills in here. | none | ours, no law | needs review |

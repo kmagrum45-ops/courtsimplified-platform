@@ -15,7 +15,7 @@
  * Pure. States no law.
  */
 import type { FormMapDefinition } from "../formMap";
-import { blank, courtOfficeDetailBox, courtOfficeNameBox, each } from "../mapHelpers";
+import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { creditorBoxes, moreThanOneDefendant, morePlaintiffsTick, onlyDebtorBoxes, onlyNameOf } from "./enforcementBoxes";
 
@@ -43,7 +43,7 @@ export const FORM_20E: FormMapDefinition = {
     ...each(["Claim Number, page 1", "Claim Number, page 2", "Claim Number, page 3", "Claim Number"], claimNumber),
     ...each(["Garnishment Number (Assigned by clerk), page 1", "Garnishment Number (Assigned by clerk), page 2", "Garnishment Number (Assigned by clerk), page 3", "Garnishment Number"], blank(FORM_BOX_WHY.forTheCourtOffice)),
     "Name of Small Claims Court": courtOfficeNameBox(FORM_BOX_WHY.courtOfficeNotHeld),
-    ...each(["Small Claims Court Address", "Small Claims Court Phone number"], courtOfficeDetailBox(FORM_BOX_WHY.courtOfficeNotHeld)),
+    ...courtOfficeDetailBoxes("Small Claims Court Address", "Small Claims Court Phone number", FORM_BOX_WHY.courtOfficeNotHeld),
     "Additional creditor(s) listed on the attached Form 1A": morePlaintiffsTick,
     ...creditorBoxes({
       lastOrCompany: "Last name, or name of company - creditor", first: "First name - creditor", second: "Second name - creditor", alsoKnownAs: "Also known as - creditor",

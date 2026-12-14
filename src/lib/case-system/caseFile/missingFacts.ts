@@ -23,10 +23,10 @@ import { formatForCourt, isRealIsoDate } from "../dates";
 import { formatAmount } from "../format/recordedAmount";
 import { sentences } from "../sentences";
 import { slotStatus } from "./factStatus";
-import { contextOfFile, factApplies } from "./factRegistry";
+import { choosesOfficeToFile, contextOfFile, factApplies } from "./factRegistry";
 import { STATED_EXTRAS, STATED_FACTS, storyReadOf } from "../flow/storyStated";
 import type { CaseFact } from "./factsOfQuestion";
-import { PUBLICATION_PARTS } from "../copy/flowCopy";
+import { COURT_OFFICE_TO_FILE, PUBLICATION_PARTS } from "../copy/flowCopy";
 import { NEWSPAPER_QUESTION } from "./readingStated";
 /** The story's own words offered beside an answer box: the value to put in it, and the sentence it came from. */
 export type OwnClaimOffer = { value: string; quote: string };
@@ -34,7 +34,7 @@ export type OwnClaimOffer = { value: string; quote: string };
 export { askedFacts, heldAnswer, type Held } from "./heldAnswer";
 
 /** One fact a place may still show: to ask, or to offer from the story (its value and the story's words). */
-export type MissingFact = { field: string; facts: SlotFact[]; status: "ask" | "offer"; value?: string; quote?: string; /** The question's words here, when the record holds part of what the bank's question asks. */ words?: string; /** On the Understood step: shown as read from the story, never offered (a fact not asked of this person; factApplies). */ shownOnly?: boolean; /** On the Questions page: the story's own words for this answer, offered once beside the box (the person's own claim). */ offer?: OwnClaimOffer };
+export type MissingFact = { field: string; facts: SlotFact[]; status: "ask" | "offer"; value?: string; quote?: string; /** The question's words here, when the record holds part of what the bank's question asks. */ words?: string; /** On the Understood step: shown as read from the story, never offered (a fact not asked of this person; factApplies). */ shownOnly?: boolean; /** On the Questions page: the story's own words for this answer, offered once beside the box (the person's own claim). */ offer?: OwnClaimOffer; /** The court office for the person bringing a Small Claims case before filing: the choice from the official list (round of 10 Dec 2026, Part 4.6). */ toFile?: true };
 
 /** The Small Claims whole form's boxes the story can give, by box (the form's own field names). */
 export const STORY_FORM_FIELDS = ["amountClaimed", "timeline", "evidence", "settlementEfforts", "yourEmail", "goal", "otherParty", "yourName"] as const;
@@ -263,7 +263,7 @@ function flowQuestions(record: CaseFile | null | undefined): MissingFact[] {
     // "not sure", in the record's answers (caseFile.ts file.answers, by question id).
     // Held once answered, said "not sure" to, or emptied (an emptied answer is kept as "", the slot facts' removal: never
     // asked again; site owner, 29 Nov 2026, the fact matrix).
-    if (!(SLOT_FACTS as readonly string[]).includes(fact)) return record.answers?.[question] !== undefined || record.unknownQuestions?.includes(question) || (record.storyStated as Partial<Record<string, unknown>> | undefined)?.[fact] ? [] : [{ field: question, facts: [], status: "ask" as const, ...(fact === "publication" ? { words: publicationWords(record) } : {}), ...ownClaimOfferFor(record, fact) }];
+    if (!(SLOT_FACTS as readonly string[]).includes(fact)) return record.answers?.[question] !== undefined || record.unknownQuestions?.includes(question) || (record.storyStated as Partial<Record<string, unknown>> | undefined)?.[fact] ? [] : [{ field: question, facts: [], status: "ask" as const, ...(fact === "publication" ? { words: publicationWords(record) } : {}), ...(fact === "courtLocation" && choosesOfficeToFile(context) ? { words: COURT_OFFICE_TO_FILE.question, toFile: true as const } : {}), ...ownClaimOfferFor(record, fact) }];
     const slotFact = fact as SlotFact;
     const slot = record[slotFact];
     const status = slotStatus(slot);

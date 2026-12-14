@@ -12,7 +12,7 @@
  */
 import { partyName, type Party } from "../../parties/parties";
 import type { FormMapDefinition } from "../formMap";
-import { blank, courtOfficeDetailBox, courtOfficeNameBox, each } from "../mapHelpers";
+import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 
 const CLAIM_NUMBER = "the claim number (court file number)";
 const DEPONENT = "who served the papers (the person swearing this affidavit): their full name and the municipality and province they live in";
@@ -43,7 +43,7 @@ export const FORM_8A: FormMapDefinition = {
   boxes: {
     // ---- Page 1: the court and the parties (filled from the record)
     "Small Claims Court": courtOfficeNameBox(COURT_NOT_HELD),
-    ...each(["Small Claims Court address", "Small Claims Court phone number"], courtOfficeDetailBox(COURT_NOT_HELD)),
+    ...courtOfficeDetailBoxes("Small Claims Court address", "Small Claims Court phone number", COURT_NOT_HELD),
     ...each(["Claim Number", "Claim Number, page 2", "Claim Number, page 3"], claimNumber),
     "Plaintiff(s)": { kind: "fill", fact: "plaintiffs[*] names", read: (ctx) => names(ctx.plaintiffs), missing: { what: "the name of each plaintiff", addAt: "parties" } },
     "Defendant(s)": { kind: "fill", fact: "defendants[*] names", read: (ctx) => names(ctx.defendants), missing: { what: "the name of each defendant", addAt: "parties" } },

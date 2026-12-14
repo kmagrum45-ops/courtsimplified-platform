@@ -360,7 +360,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   if (journey.answers?.ownDetails) await fillOwnDetails(page, run);
   if (route !== "stop-and-review") await acceptOtherParty(page, run);
   // A question is open while it has no "Saved" line; one answered stays shown with its answer (it never jumps away).
-  const open = () => page.getByTestId("flow-question").evaluateAll((rows) => rows.filter((row) => !row.querySelector("[data-testid^=answer-saved-], [data-testid^=answer-unsure-]")).map((row) => ({ field: row.getAttribute("data-question-id") ?? "", text: (row as HTMLElement).innerText, facts: (row.getAttribute("data-facts") ?? "").split(",").filter(Boolean), control: row.querySelector("select") ? "select" : row.querySelector("[data-testid^=own-claim-]") ? "own-claim" : row.querySelector("input[type=text]") ? "date" : "text" }))).catch(() => [] as { field: string; text: string; facts: string[]; control: string }[]);
+  const open = () => page.getByTestId("flow-question").evaluateAll((rows) => rows.filter((row) => !row.querySelector("[data-testid^=answer-saved-], [data-testid^=answer-unsure-]")).map((row) => ({ field: row.getAttribute("data-question-id") ?? "", text: (row as HTMLElement).innerText, facts: (row.getAttribute("data-facts") ?? "").split(",").filter(Boolean), control: row.querySelector("[data-testid=court-office-choice]") ? "court-office" : row.querySelector("select") ? "select" : row.querySelector("[data-testid^=own-claim-]") ? "own-claim" : row.querySelector("input[type=text]") ? "date" : "text" }))).catch(() => [] as { field: string; text: string; facts: string[]; control: string }[]);
   const settle = async () => { await page.waitForTimeout(1_500); await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {}); };
   const unsureId = (field: string) => (field === "defendantsClaim" ? "own-claim-unsure" : `flow-unsure-${field}`);
   if (route === "stop-and-review") {
@@ -403,6 +403,16 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
           // The person being sued is asked once whether they have their own claim (28 Nov 2026): yes, unless OWN_CLAIM=no.
           await press(run, page.getByTestId(process.env.OWN_CLAIM === "no" ? "own-claim-no" : "own-claim-yes"));
           give(field, process.env.OWN_CLAIM === "no" ? "No" : "Yes");
+        } else if (control === "court-office") {
+          // Where the person bringing the case will file (round of 10 Dec 2026, Part 4.6): the first office suggested, as a person
+          // picks it, kept with the city it saved; none suggested, "I'm not sure". The suggestions are on the page-1 screen above.
+          const suggested = page.getByTestId("court-office-choose").first();
+          if (await suggested.isVisible().catch(() => false)) {
+            const city = (await suggested.getAttribute("data-office").catch(() => null)) ?? "";
+            await press(run, suggested);
+            run.given.push({ what: first.slice(0, 80), value: city, where: "choice", facts });
+            give(field, city);
+          } else await unsureButton();
         } else if (outcome && outcomeAsked(text)) {
           await page.getByTestId(`flow-answer-${field}`).fill(outcome).catch(() => {});
           if (!run.given.some((g) => g.what === "Outcome")) run.given.push({ what: "Outcome", value: outcome, where: "typed", facts });
@@ -731,6 +741,30 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     const savedAfter = (formsReloaded.text.match(/Saved to your case/g) ?? []).length;
     const unansweredAfter = (formsReloaded.text.match(/Select an answer/g) ?? []).length;
     run.add(formsReloaded.step, "Forms tab check after a reload", "(G) saved answers kept after a reload", savedAfter < savedBefore || unansweredAfter > unansweredBefore ? [`before the reload: ${savedBefore} "Saved to your case", ${unansweredBefore} "Select an answer"; after: ${savedAfter} and ${unansweredAfter}`] : []);
+    // (4.2/4.6) "Fill in Form 7A from my case" on the person's step, opened as a person opens it, and its court office, names and
+    // amount read (site owner, 13 Dec 2026: "click 'Fill in Form 7A from my case' on T1 and read the opened form's court office,
+    // names and amount"). Every journey whose step offers the button; captured for the record only (not an agreement step).
+    const fill7A = page.locator('[data-testid="fill-from-case"][data-form="small-claims/7A"] [data-testid="fill-from-case-button"]').first();
+    if (await fill7A.isVisible().catch(() => false)) {
+      await press(run, fill7A);
+      const opened = page.locator('[data-testid="forms-tab-filled"][data-form="small-claims/7A"]').first();
+      const shown = await opened.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false);
+      const boxOf = async (name: string) => (await opened.locator(`[data-testid="form-box"][data-box="${name}"] [data-testid="form-box-value"]`).first().innerText({ timeout: 5_000 }).catch(() => "")).trim();
+      const formText = shown ? await opened.innerText().catch(() => "") : "";
+      const filled = await run.screen("Form 7A from my case", [formText], true);
+      const office = await boxOf("Small Claims Court");
+      const chosen = run.given.find((given) => /court office will you file/i.test(given.what) && given.where === "choice")?.value ?? "";
+      const defendant = [await boxOf("Defendant's first name"), await boxOf("Defendant's last name or company's name")].filter(Boolean).join(" ");
+      const amount = await boxOf("Principal amount claimed");
+      const problems = [
+        ...(shown ? [] : ["the button did not open the filled Form 7A"]),
+        ...(chosen && office !== chosen ? [`the court office box shows "${office || "nothing"}"; the office chosen on page 1 was ${chosen}`] : []),
+        ...(!chosen && office ? [`the court office box shows "${office}" though no office was chosen on page 1`] : []),
+        ...(journey.stated.otherParty && !new RegExp(journey.stated.otherParty, "i").test(defendant) ? [`the defendant's name boxes show "${defendant || "nothing"}", not ${journey.stated.otherParty}`] : []),
+        ...(journey.stated.amount && !new RegExp(journey.stated.amount).test(amount) ? [`the amount box shows "${amount || "nothing"}", not ${journey.stated.amount.replace(/\\/g, "")}`] : []),
+      ];
+      run.add(filled.step, "Form 7A from my case", "(4.2) the opened form's court office, names and amount", problems);
+    }
   }
   // The case file page: visited so the counter records what it asks (it is not a table step).
   await page.goto(`/cases/${caseId}/case-file`);

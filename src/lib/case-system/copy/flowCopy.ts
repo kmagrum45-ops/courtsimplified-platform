@@ -319,6 +319,27 @@ export const FILL_FROM_CASE = (number: string) => `Fill in Form ${number} from m
 /** The same button once the filled form is open. */
 export const FILL_FROM_CASE_CLOSE = (number: string) => `Close the filled Form ${number}`;
 /**
+ * Page 1: where the person bringing a Small Claims case will file it (round of 10 Dec 2026, Part 4.6; site owner, 13 Dec
+ * 2026, option A). The question and `plainLine` are the owner's, approved word for word on 13 Dec 2026; the rule itself is
+ * quoted under it (stage-map/citations.ts R_6_01_WHERE_TO_START). Each suggestion's label is a part of that approved line.
+ */
+export const COURT_OFFICE_TO_FILE = {
+  question: "Which Small Claims court office will you file your claim at?",
+  /** The answer's line on page 2 and the case page, before anything is filed. */
+  label: "Court office you will file at",
+  plainLine: "You can start your claim where the problem happened, where the person you are suing (or any one of them) lives or does business, or at the court location nearest to where they live or do business.",
+  suggested: "Suggested offices",
+  basis: {
+    happened: "Where the problem happened",
+    otherParty: "Where the person you are suing lives or does business",
+  },
+  choose: (office: string) => `Choose ${office}`,
+  search: "Search the official list by city",
+  noMatch: "No Small Claims court office in the official list matches that.",
+  noOffice: (city: string) => `${city} has no Small Claims court office of its own in the official list. Choose from the list, or see (b) in the rule below: the court location nearest to where they live or do business.`,
+  chosen: "You chose",
+} as const;
+/**
  * The next-step card's "Where you are" line once a step's own time has run out (site owner, 4 Dec 2026, item 3): the plain
  * fact and the date it was counted from, nothing more (what to do next is the card's, from reviewed entries). The count,
  * its unit and what the time was for are the stage map's (whenTimeRunsOut.toDo); the date is the deadline engine's. With
