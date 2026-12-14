@@ -56,6 +56,9 @@ export type FactEntry = { fact: CaseFact | string; home: FactHome; fromStory: st
 
 const papersExist = (context: FactContext) => !context.nothingFiled || context.side === "responding";
 const respondingOnly = (context: FactContext) => context.side === "responding";
+/** The person bringing a Small Claims case, before anything is filed: asked where they WILL file, and shown it as that (round
+ *  of 10 Dec 2026, Part 4.6; site owner, 13 Dec 2026). The one rule page 1's wording and the answer's line both read. */
+export const choosesOfficeToFile = (context: FactContext) => context.court === "small-claims" && context.side === "bringing" && context.nothingFiled;
 /** A kind's own question: only once the person's kind is known and is that kind (never on a guess). */
 const kindIs = (words: RegExp) => (context: FactContext) => typeof context.claimKind === "string" && words.test(context.claimKind);
 const NO_PAPERS_YET = "nothing has been filed with a court yet, so there are no court papers for this to be about";
@@ -84,8 +87,10 @@ const RULES: Partial<Record<CaseFact, { who: string; when: (context: FactContext
   courtDate: { who: "once something is filed, or the person is responding", when: papersExist, why: NO_PAPERS_YET },
   conferenceDate: { who: "once something is filed, or the person is responding", when: papersExist, why: NO_PAPERS_YET },
   defenceFiledDate: { who: "once something is filed, or the person is responding", when: papersExist, why: NO_PAPERS_YET },
-  // Where the claim is filed (finding 5, 2 Dec 2026): there is no court office before a claim exists.
-  courtLocation: { who: "once something is filed, or the person is responding", when: papersExist, why: NO_PAPERS_YET },
+  // Where the claim is filed (finding 5, 2 Dec 2026), and where the person bringing a Small Claims case will file it (round
+  // of 10 Dec 2026, Part 4.6; site owner, 13 Dec 2026, option A): the person chooses the office before filing, from the
+  // official list, and it fills Form 7A's court boxes (missingFacts.ts gives that person the "will you file" wording).
+  courtLocation: { who: "once something is filed, or the person is responding, or the person bringing a Small Claims case before filing", when: (context) => papersExist(context) || choosesOfficeToFile(context), why: NO_PAPERS_YET },
   // Whether a defence is filed: the new Small Claims flow asks it (the review's Confirm needs it once papers exist; 26 Nov 2026).
   defenceFiled: { who: "once something is filed, or the person is responding", when: papersExist, why: NO_PAPERS_YET },
   responseFacts: { who: "the person responding", when: respondingOnly, why: "a defence response is written by the person responding to someone else's claim" },

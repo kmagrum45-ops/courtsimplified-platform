@@ -1,0 +1,152 @@
+/**
+ * THE PERSON BRINGING A SMALL CLAIMS CASE CHOOSES THE COURT OFFICE THEY WILL FILE AT, FROM THE OFFICIAL LIST, AND IT FILLS
+ * THE FORMS' COURT BOXES (round of 10 Dec 2026, Part 4.6; site owner, 13 Dec 2026, option A with both bases of r. 6.01 (1);
+ * places list docs/status/places/fix-court-office-to-file.md).
+ *
+ * What it checks (no build, no browser, no model):
+ *   1. who is asked: the person bringing a Small Claims case before filing is asked "Which Small Claims court office will
+ *      you file your claim at?" (the same answer id the office's one owner reads, courtCity.ts courtOfficeOf); the person
+ *      responding and a case already filed keep the old wording; Civil is not asked;
+ *   2. the official list: 59 Small Claims offices, each with a city, a name and an address, one per city; a city with no
+ *      office of its own gets none (never a guessed one);
+ *   3. the suggestions (courtOfficeSuggestions): T1 gives Hamilton for both bases, once; B1 (the neighbour's son) gives
+ *      Ottawa for where the other side lives; a story where it happened in one city and the other side lives in another
+ *      gives two; the person's own city alone gives nothing; a city with no office goes to noOffice; the address the person
+ *      gave for the other side wins over the story's, and says so;
+ *   4. the reading's whereHappened is kept only as a place the quote writes, never a court's city or a province;
+ *   5. Form 7A's three court boxes (and every map's address and phone boxes) fill from the office chosen, and stay blank,
+ *      with where to choose it, before then;
+ *   6. reading the source: page 1 draws the choice with the approved plain line and r. 6.01 (1) word for word, and the
+ *      quote is the corpus's own words.
+ *
+ * What failure it catches: the person's home city taken for the court office, a guessed office for a city without one, an
+ * office suggested without its basis, a second store of the office, a form box filled before the person chose, or the
+ * approved line or the rule's words changed.
+ */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { COURT_OFFICE_QUESTION, SMALL_CLAIMS_OFFICES, courtOfficeOf, smallClaimsOfficeOf } from "../../src/lib/case-system/caseFile/courtCity";
+import { courtOfficeSuggestions } from "../../src/lib/case-system/caseFile/courtOfficeSuggestions";
+import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
+import { checkedStated } from "../../src/lib/case-system/caseFile/readingStated";
+import type { CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
+import { COURT_OFFICE_TO_FILE } from "../../src/lib/case-system/copy/flowCopy";
+import { FORM_BOX_WHY } from "../../src/lib/case-system/copy/formBoxCopy";
+import { R_6_01_WHERE_TO_START } from "../../src/lib/case-system/stage-map/citations";
+import { fillForm } from "../../src/lib/case-system/forms/formMap";
+import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
+import { filledFormFor } from "../../src/lib/case-system/forms/maps";
+import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
+import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
+
+const ROOT = path.resolve(import.meta.dirname, "..", "..");
+const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
+let failed = 0;
+function check(name: string, ok: boolean, detail = "") {
+  if (!ok) failed++;
+  console.log(`${ok ? "PASS" : "FAIL"} ${name}${!ok && detail ? ` -- ${detail}` : ""}`);
+}
+
+const answered = (value: unknown) => ({ state: "answered", value, confirmed: true });
+const fileOf = (court: string, side: "bringing" | "responding", filed: boolean, extra: Record<string, unknown> = {}) =>
+  ({ court: answered(court), side: answered(side), filed: answered(filed), answers: {}, otherParty: { state: "not-asked", confirmed: false }, parties: { list: [], recorded: false }, ...extra }) as unknown as CaseFile;
+const quoteOf = (value: string) => `${value} is named here in the story.`;
+const read$ = (facts: Record<string, string>) => ({ readStated: Object.fromEntries(Object.entries(facts).map(([fact, value]) => [fact, { value, quote: quoteOf(value) }])), storyText: Object.values(facts).map(quoteOf).join(" ") });
+
+// 1. Who is asked, and in which words.
+{
+  const asked = (file: CaseFile) => missingFacts(file, "questions").find((item) => item.field === COURT_OFFICE_QUESTION);
+  const toFile = asked(fileOf("small-claims", "bringing", false));
+  check("the person bringing a Small Claims case before filing is asked where they will file, under the one answer id", Boolean(toFile?.toFile) && toFile?.words === COURT_OFFICE_TO_FILE.question);
+  check("the question is the owner's, word for word", COURT_OFFICE_TO_FILE.question === "Which Small Claims court office will you file your claim at?");
+  const filed = asked(fileOf("small-claims", "bringing", true));
+  check("once a claim is filed, the person bringing it keeps the question about where it is filed", Boolean(filed) && !filed?.toFile && filed?.words !== COURT_OFFICE_TO_FILE.question);
+  const sued = asked(fileOf("small-claims", "responding", false));
+  check("the person being sued is unchanged: asked where the claim against them is filed, never the choice", Boolean(sued) && !sued?.toFile);
+  check("a Civil case is not asked the Small Claims office before filing", !asked(fileOf("civil", "bringing", false)));
+  check("an answer given is never asked again", !asked(fileOf("small-claims", "bringing", false, { answers: { [COURT_OFFICE_QUESTION]: "Hamilton" } })));
+  check("the answer is read by the office's one owner as its city", courtOfficeOf({ answers: { [COURT_OFFICE_QUESTION]: "Hamilton" } } as never).city === "Hamilton");
+}
+
+// 2. The official list.
+{
+  const json = JSON.parse(read("src/lib/content-library/courts/courtLocations.json")) as { locations: { services: { court: string }[] }[] };
+  const inData = json.locations.filter((location) => location.services.some((service) => service.court === "small-claims")).length;
+  check(`the list is every Small Claims location in the courts' own saved pages (${SMALL_CLAIMS_OFFICES.length} of ${inData})`, SMALL_CLAIMS_OFFICES.length === inData && inData === 59);
+  check("each office has a city, a name and an address", SMALL_CLAIMS_OFFICES.every((office) => office.city && office.name && office.address.length > 0));
+  check("one office per city (a city's answer names one office)", new Set(SMALL_CLAIMS_OFFICES.map((office) => office.city.toLowerCase())).size === SMALL_CLAIMS_OFFICES.length);
+  const hamilton = smallClaimsOfficeOf("Hamilton");
+  check("Hamilton's office is the courts' own entry, with its General Inquiries phone", Boolean(hamilton && /Hamilton/.test(hamilton.name) && hamilton.phone === "905-645-5252" && hamilton.address.join(", ") === "45 Main St. E., Hamilton, Ontario L8N 2B7"), JSON.stringify(hamilton));
+  check("a city with no office of its own gets none, never a guessed one (Stoney Creek, North York)", smallClaimsOfficeOf("Stoney Creek") === null && smallClaimsOfficeOf("North York") === null);
+}
+
+// 3. The suggestions.
+{
+  const sc = (extra: Record<string, unknown>) => fileOf("small-claims", "bringing", false, extra);
+  const t1 = courtOfficeSuggestions(sc({ ...read$({ whereHappened: "Hamilton", otherPartyCity: "Hamilton" }), location: { city: "Hamilton", province: "Ontario" } }));
+  check("T1: Hamilton, once, for both bases", t1.offices.length === 1 && t1.offices[0].office.city === "Hamilton" && t1.offices[0].reasons.map((reason) => reason.basis).sort().join() === "happened,otherParty", JSON.stringify(t1));
+  check("T1: each basis is the story's, not yet confirmed", t1.offices[0]?.reasons.every((reason) => reason.from === "story"));
+  const b1 = courtOfficeSuggestions(sc({ otherPartyDescribed: { value: "my neighbor son", quote: "my neighbor son was playing baseball in hi backyard" }, location: { city: "Ottawa", province: "Ontario" } }));
+  check("B1: Ottawa, for where the person being sued lives (the neighbour's son)", b1.offices.length === 1 && b1.offices[0].office.city === "Ottawa" && b1.offices[0].reasons[0].basis === "otherParty", JSON.stringify(b1));
+  const two = courtOfficeSuggestions(sc({ ...read$({ whereHappened: "Kingston", otherPartyCity: "Ottawa" }) }));
+  check("happened in one city, the other side lives in another: two suggestions, each with its basis", two.offices.length === 2 && two.offices.find((item) => item.office.city === "Kingston")?.reasons[0].basis === "happened" && two.offices.find((item) => item.office.city === "Ottawa")?.reasons[0].basis === "otherParty", JSON.stringify(two));
+  const home = courtOfficeSuggestions(sc({ location: { city: "Ottawa", province: "Ontario" } }));
+  check("the person's own city is never suggested because they live there", home.offices.length === 0 && home.noOffice.length === 0);
+  const notNeighbour = courtOfficeSuggestions(sc({ otherPartyDescribed: { value: "my landlord", quote: "my landlord kept the deposit" }, location: { city: "Ottawa", province: "Ontario" } }));
+  check("an unnamed other side who is not a neighbour gives no city", notNeighbour.offices.length === 0);
+  const stoney = courtOfficeSuggestions(sc({ ...read$({ whereHappened: "Stoney Creek" }) }));
+  check("a city with no office of its own is never matched: it goes to noOffice, and the page points to (b)", stoney.offices.length === 0 && stoney.noOffice[0]?.city === "Stoney Creek" && /\(b\)/.test(COURT_OFFICE_TO_FILE.noOffice("Stoney Creek")));
+  const given = courtOfficeSuggestions(sc({ ...read$({ otherPartyCity: "Ottawa" }), parties: { recorded: true, list: [{ id: "you", you: true, side: "yours", details: { city: "Ottawa" }, unsure: [] }, { id: "o1", side: "other", details: { lastName: "Pell", city: "Kingston" }, unsure: [] }] } }));
+  check("the city the person gave for the other side wins over the story's, and says it is theirs", given.offices.length === 1 && given.offices[0].office.city === "Kingston" && given.offices[0].reasons[0].from === "parties", JSON.stringify(given));
+}
+
+// 4. The reading's where-it-happened.
+{
+  const story = "I bought the car in Hamilton from a man who lives there. The court in Toronto sent me a letter. I live in Ontario.";
+  const keep = (value: string, quote: string) => checkedStated([{ fact: "whereHappened", value, quote }], story).kept.length === 1;
+  check("whereHappened is kept as a place its quote writes", keep("Hamilton", "I bought the car in Hamilton from a man who lives there."));
+  check("whereHappened is refused when the quote does not write it", !keep("Ottawa", "I bought the car in Hamilton from a man who lives there."));
+  check("whereHappened is refused as a court's city or a province", !keep("Toronto", "The court in Toronto sent me a letter.") && !keep("Ontario", "I live in Ontario."));
+}
+
+// 5. The forms' court boxes.
+{
+  const box = (file: CaseFile, number: string, name: string) => {
+    const map = filledFormFor("small-claims", number, number === "7A");
+    return map ? fillForm(map, formContextOfFile(file, [])).find((result) => result.box === name) : undefined;
+  };
+  const ID = "00000000-0000-4000-8000-000000000046";
+  const base = caseFileOfMaster({ courtPath: "small-claims", intakeCheckpoint: { version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: "Synthetic story." }, "small-claims": { input: { yourRole: "plaintiff" } } } } as unknown as Checkpoint }, "small-claims");
+  const withOffice = (city: string) => ({ ...base, answers: { ...(base.answers ?? {}), [COURT_OFFICE_QUESTION]: city } }) as CaseFile;
+  const chosen = withOffice("Hamilton");
+  const none = base;
+  // A long value is wrapped to fit the official box (textFit.ts): compared with its spaces and line breaks as one space.
+  const value = (result: ReturnType<typeof box>) => (result?.state === "filled" ? String(result.value).replace(/\s+/g, " ") : null);
+  check("Form 7A's court box is the office chosen", value(box(chosen, "7A", "Small Claims Court")) === "Hamilton", JSON.stringify(box(chosen, "7A", "Small Claims Court")));
+  check("Form 7A's address box is the office's address from the courts' own page", value(box(chosen, "7A", "Small Claims Court Address")) === "45 Main St. E., Hamilton, Ontario L8N 2B7", JSON.stringify(box(chosen, "7A", "Small Claims Court Address")));
+  check("Form 7A's phone box is the office's phone from the courts' own page", value(box(chosen, "7A", "Small Claims Court Phone number")) === "905-645-5252");
+  const blank = box(none, "7A", "Small Claims Court");
+  check("before the person chose, Form 7A's court box is blank and says where to choose it", blank?.state === "blank" && blank.why === FORM_BOX_WHY.courtOfficeNotChosen && !blank.needsWording, JSON.stringify(blank));
+  check("every other form's address and phone boxes fill from the same office (Form 9A)", value(box(chosen, "9A", "Small Claims Court Address")) === "45 Main St. E., Hamilton, Ontario L8N 2B7" && value(box(chosen, "9A", "Small Claims Court Phone number")) === "905-645-5252");
+  const sheppard = withOffice("Toronto");
+  const noPhone = box(sheppard, "7A", "Small Claims Court Phone number");
+  check("an office whose page lists no phone leaves the phone box blank, saying so (47 Sheppard)", noPhone?.state === "blank" && noPhone.why === FORM_BOX_WHY.courtPhoneNotListed, JSON.stringify(noPhone));
+  const helpers = read("src/lib/case-system/forms/mapHelpers.ts");
+  const maps = read("src/lib/case-system/forms/maps/index.ts");
+  check("no map keeps the old copy-from-the-claim detail box", !/courtOfficeDetailBox\(/.test(helpers) && !/courtOfficeDetailBox\b/.test(maps));
+}
+
+// 6. Page 1, and the rule's words.
+{
+  const choice = read("app/builder/_flow/CourtOfficeChoice.tsx");
+  const questions = read("app/builder/_flow/CaseQuestions.tsx");
+  check("page 1 draws the choice for the person bringing the case before filing", /<CourtOfficeChoice\b/.test(questions) && /item\?\.toFile/.test(questions));
+  check("the choice shows the approved plain line and r. 6.01 (1) open, under the list", /COURT_OFFICE_TO_FILE\.plainLine/.test(choice) && /<Source cite=\{R_6_01_WHERE_TO_START\} open \/>/.test(choice));
+  check("the choice saves through the page's own save, never a store of its own", /onChoose\(office\.city\)/.test(choice) && !/writeAnswer|fetch\(/.test(choice));
+  check("the plain line is the owner's approved words, unchanged", COURT_OFFICE_TO_FILE.plainLine === "You can start your claim where the problem happened, where the person you are suing (or any one of them) lives or does business, or at the court location nearest to where they live or do business.");
+  const corpus = read("docs/sources/corpus/oreg-258-98-small-claims-rules.txt").replace(/\s+/g, " ");
+  check("the quote is r. 6.01 (1) word for word, (a) and (b), from the saved Rules", corpus.includes(`6.01 (1) ${R_6_01_WHERE_TO_START.quote}`) && R_6_01_WHERE_TO_START.pinpoint === "r. 6.01 (1)" && /\(b\) at the court's place of sitting/.test(R_6_01_WHERE_TO_START.quote));
+}
+
+console.log(failed ? `\n${failed} check(s) failed` : "\nAll court-office-to-file checks passed");
+process.exit(failed ? 1 : 0);

@@ -87,6 +87,10 @@ export const READ_FACTS = {
   // confirm (parties.ts storyPartyOffers), never put in a form box until they do (check 21).
   otherPartyStreet: { type: "words", means: "the street address of the other side (who the case is against, or who is suing the person), only when the story gives it: the number and the street exactly as written (for example \"88 Barton Street East\"), with a unit if given; never the person's own address, never where something happened, never a city alone" },
   otherPartyCity: { type: "words", means: "the city or town where the other side lives or has its business, only when the story says so, as written; never the person's own city unless the story says the other side is there too, never the court's city" },
+  // Where it happened (round of 10 Dec 2026, Part 4.6; site owner, 13 Dec 2026): one of the two court offices page 1
+  // suggests to the person bringing a Small Claims case (caseFile/courtOfficeSuggestions.ts), shown "from your story, not
+  // yet confirmed". Held only as a place name the quote writes (the checks of otherPartyCity, below).
+  whereHappened: { type: "words", means: "the city or town where the events the case is about happened (where the thing was bought or sold, the work was done, or the damage or injury happened), only when the story says or plainly shows it, as written; never the person's own city just because they live there, never a court's city" },
   // The someone else a person being sued may claim against (round of 10 Dec 2026, Part 3.7; site owner, 11 Dec 2026: T2's
   // "my subcontractor Stoneline Concrete Ltd." ... "if anyone owes her it's Stoneline, not me"). Offered on page 1 with
   // the own claim's boxes (parties/ownClaimParty.ts), never put in a form box until the person says Yes (check 21).
@@ -96,7 +100,7 @@ export const READ_FACTS = {
   // other items gated on it can show. Nothing asked it before, and no page read the results step's questions.
   partyIsMinor: { type: "yes-no", means: "whether a party to the case (the person who did it, or the person hurt) is under 18: Yes when the story calls them a son, daughter, kid, child, boy, girl, teenager or minor, or gives an age under 18; No only when the story gives their age as 18 or over or calls them an adult" },
   // (The facts are the registry's, plus the applicability facts the catalogue's conditions read: catalogueConditions.ts.)
-} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "partyIsMinor" | "rightCourtLocation" | "kindPart" | "otherPartyStreet" | "otherPartyCity" | "ownClaimParty", { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
+} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "partyIsMinor" | "rightCourtLocation" | "kindPart" | "otherPartyStreet" | "otherPartyCity" | "ownClaimParty" | "whereHappened", { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
@@ -584,12 +588,14 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     // gives it of the other side, not the person ("I live at ..."), in at least one place it writes it.
     // Word for word, number included: the words check passes a street whose number the quote does not write ("90 Barton
     // Street East" for "88 Barton Street East").
-    if ((id === "otherPartyStreet" || id === "otherPartyCity") && !normal(said).includes(normal(words).replace(/[.,]+$/, ""))) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
+    if ((id === "otherPartyStreet" || id === "otherPartyCity" || id === "whereHappened") && !normal(said).includes(normal(words).replace(/[.,]+$/, ""))) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
     if (id === "otherPartyStreet" && !(STREET_ADDRESS.test(words) && STREET_WORD.test(words))) { rejected.push({ fact: id, why: "not a street address" }); continue; }
     // A city only as a known place (factTypes.ts isPlaceName: Canada's larger cities and every Ontario courthouse's city),
     // never a province, and never the city of a court the quote names beside it ("the Toronto courthouse").
-    if (id === "otherPartyCity" && (!isPlaceName(words) || NOT_A_CITY.test(words.trim().replace(/[.]+$/, "")))) { rejected.push({ fact: id, why: "not a place name" }); continue; }
-    if (id === "otherPartyCity" && besideCourt(words, said)) { rejected.push({ fact: id, why: "a court's place" }); continue; }
+    // Where it happened (round of 10 Dec 2026, Part 4.6) is held by the same checks as the other side's city, but it is no
+    // one's address, so whose it is is not asked.
+    if ((id === "otherPartyCity" || id === "whereHappened") && (!isPlaceName(words) || NOT_A_CITY.test(words.trim().replace(/[.]+$/, "")))) { rejected.push({ fact: id, why: "not a place name" }); continue; }
+    if ((id === "otherPartyCity" || id === "whereHappened") && besideCourt(words, said)) { rejected.push({ fact: id, why: "a court's place" }); continue; }
     if (id === "otherPartyStreet" || id === "otherPartyCity") { const whose = whyNotOtherSide(words, said); if (whose) { rejected.push({ fact: id, why: whose }); continue; } }
     // The day a defence was filed and the day of a settlement conference (round of 10 Dec 2026, Part 2.1): a full day, and
     // a quote that names that moment. The conference is a day the court set, so its day is written in the quote (with its

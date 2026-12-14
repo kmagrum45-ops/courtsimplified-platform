@@ -15,10 +15,11 @@ import { FillFromCaseButton } from "./FillFromCase";
  */
 
 /** One quoted rule's source line: its name and pinpoint as a link, the day it was checked, its words underneath. */
-export function Source({ cite }: { cite: RuleCitation }) {
+/** `open`: the rule's words shown unfolded (page 1's court office question quotes r. 6.01 (1) under its plain line; Part 4.6). */
+export function Source({ cite, open = false }: { cite: RuleCitation; open?: boolean }) {
   const saved = SOURCE_SAVED_ON[cite.sourceId];
   return (
-    <details className="mt-1 text-xs leading-5 text-[#4d675f]">
+    <details open={open} className="mt-1 text-xs leading-5 text-[#4d675f]">
       <summary className="cursor-pointer">
         <a href={officialUrl(cite)} target="_blank" rel="noreferrer" className="underline">
           {sourceName(cite)}

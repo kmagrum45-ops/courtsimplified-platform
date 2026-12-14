@@ -11,7 +11,7 @@
  */
 import { SLOT_FACTS, type CaseFile } from "./caseFile";
 import { FLOW_QUESTIONS } from "./missingFacts";
-import { AMOUNT_PAID_BY, AMOUNT_PAID_BY_YOU, AMOUNT_PAID_TO_YOU, FLOW_ANSWER_LABELS, NOT_KNOWN_YET, UNDERSTOOD_EXTRA_LABELS } from "../copy/flowCopy";
+import { AMOUNT_PAID_BY, AMOUNT_PAID_BY_YOU, AMOUNT_PAID_TO_YOU, COURT_OFFICE_TO_FILE, FLOW_ANSWER_LABELS, NOT_KNOWN_YET, UNDERSTOOD_EXTRA_LABELS } from "../copy/flowCopy";
 import { STATED_EXTRAS, extraAnswerId, storyReadOf } from "../flow/storyStated";
 import { sentences } from "../sentences";
 import { amountNumber, dollarFiguresIn } from "../format/dollarFigures";
@@ -20,6 +20,7 @@ import { formatRecordedAmount } from "../format/recordedAmount";
 import { asLine } from "./asLine";
 import { COURT_OFFICE_QUESTION, courtOfficeOf } from "./courtCity";
 import { otherPartyOf } from "./otherParty";
+import { choosesOfficeToFile, contextOfFile } from "./factRegistry";
 
 /** An answer as every screen writes it: a full date in the one date format ("April 15, 2026", never "2026-04-15"), and a
  *  plain amount in the one amount format (full review of 3 Dec 2026, I). Anything else is the person's own words. */
@@ -192,7 +193,8 @@ export function flowAnswerLines(record: CaseFile | null | undefined): FlowAnswer
     if (question === COURT_OFFICE_QUESTION) {
       const office = courtOfficeOf(record);
       if (!office.held) return [];
-      return [{ fact: question, label, words: office.notKnown ? NOT_KNOWN_YET : asLine(office.words), notKnown: office.notKnown }];
+      // Before anything is filed, the office the person will file at (Part 4.6), never "where the claim is filed".
+      return [{ fact: question, label: choosesOfficeToFile(contextOfFile(record)) ? COURT_OFFICE_TO_FILE.label : label, words: office.notKnown ? NOT_KNOWN_YET : asLine(office.words), notKnown: office.notKnown }];
     }
     const answer = record.answers?.[question];
     const unsure = record.unknownQuestions?.includes(question) ?? false;

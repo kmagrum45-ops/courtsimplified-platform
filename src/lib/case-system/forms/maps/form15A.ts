@@ -16,7 +16,7 @@
  * Pure. States no law.
  */
 import type { FormContext, FormMapDefinition } from "../formMap";
-import { blank, courtOfficeDetailBox, courtOfficeNameBox, each } from "../mapHelpers";
+import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { partyBoxes } from "../partyBoxes";
 
@@ -47,7 +47,7 @@ export const FORM_15A: FormMapDefinition = {
     // ---- Page 1: the court and the parties
     ...each(["Claim Number page 1", "Claim Number page 2", "Claim Number page 3", "Claim Number page 4", "Claim Number page 5"], claimNumber),
     "Small Claims Court's name": courtOfficeNameBox(FORM_BOX_WHY.courtOfficeNotHeld),
-    ...each(["Small Claims Court's Address", "Small Claims Court's Phone number"], courtOfficeDetailBox(FORM_BOX_WHY.courtOfficeNotHeld)),
+    ...courtOfficeDetailBoxes("Small Claims Court's Address", "Small Claims Court's Phone number", FORM_BOX_WHY.courtOfficeNotHeld),
     "Additional plaintiff(s) listed on attached Form 1A": { kind: "fill", fact: "parties: more than one plaintiff", read: (ctx) => ctx.plaintiffs.length > 1, missing: { what: "", addAt: "parties" } },
     ...partyBoxes({
       lastOrCompany: "Last name, or name of company for plantiff", first: "First name for plantiff", second: "Second name for plantiff", alsoKnownAs: "Plantiff also known as",

@@ -13,7 +13,7 @@ import { formatAmountForForm } from "../../format/recordedAmount";
 import type { AttachedSection, FormMapDefinition, FormContext } from "../formMap";
 import { partyBoxes } from "../partyBoxes";
 import { splitToBoxes } from "../textFit";
-import { blank, needsWording } from "../mapHelpers";
+import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, needsWording } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 
 const PDF_FILE = "docs/sources/forms/scr-7a-aug22-en-fil.pdf";
@@ -54,9 +54,10 @@ export const FORM_7A: FormMapDefinition = {
     "Claim Number page 1": claimNumberBox,
     "Claim Number page 2": claimNumberBox,
     "Claim Number page 3": claimNumberBox,
-    "Small Claims Court": { kind: "blank", why: "Which Small Claims Court office the claim is filed at is not chosen in the case yet.", needsWording: true },
-    "Small Claims Court Address": { kind: "blank", why: "Filled with the office once it is chosen.", needsWording: true },
-    "Small Claims Court Phone number": { kind: "blank", why: "Filled with the office once it is chosen.", needsWording: true },
+    // The office the person chose on page 1 (round of 10 Dec 2026, Part 4.6; site owner, 13 Dec 2026): its city, and its
+    // address and phone from the courts' own location page (mapHelpers.ts, the one owner of every form's court boxes).
+    "Small Claims Court": courtOfficeNameBox(FORM_BOX_WHY.courtOfficeNotChosen),
+    ...courtOfficeDetailBoxes("Small Claims Court Address", "Small Claims Court Phone number", FORM_BOX_WHY.courtOfficeNotChosen),
     "Additional plaintiff(s) listed on attached Form 1A": { kind: "fill", fact: "parties: more than one plaintiff", read: (ctx) => ctx.plaintiffs.length > 1, missing: { what: "", addAt: "parties" } },
     "Plaintiff under 18 years of age": blank(FORM_BOX_WHY.underEighteenByHand),
     ...partyBoxes({

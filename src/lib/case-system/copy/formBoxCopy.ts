@@ -9,11 +9,17 @@
  *
  * Plain product words: none states law, a deadline or what any box means in law. Pure.
  */
+import { QUESTIONS_PAGE_HEADING } from "./askCopy";
+
 export const FORM_BOX_WHY = {
   storyNotConfirmed: "Your story gives this, but you have not confirmed it yet. Confirm it on “Your case, together” and it fills in here.",
   claimNumberNotHeld: "The claim number is not held in the case record yet. Fill it in by hand.",
   courtOfficeNotHeld: "The court office is not held in the case record yet. Fill it in by hand.",
+  /** Form 7A before the person chose where to file (round of 10 Dec 2026, Part 4.6): the question is on “What we still need to know”. */
+  courtOfficeNotChosen: `Choose the court office you will file at on “${QUESTIONS_PAGE_HEADING}” and it fills in here.`,
   courtDetailsFromClaim: "Copy the court office's address and phone number from the claim.",
+  /** The office's location page lists no phone for Small Claims (round of 10 Dec 2026, Part 4.6: 47 Sheppard, Toronto). */
+  courtPhoneNotListed: "The court's location page lists no Small Claims phone number for this office. Write it in by hand if you have one.",
   underEighteenByHand: "If this party is under 18, tick this box by hand.",
   othersOnYourSideNotHeld: "Whether anyone else on your side makes this claim with you is not held in the case record yet. If they do, tick the box by hand and attach Form 1A.",
   onlyWhenYouAreTheDefendant: "Filled from the case record only when it says you are the defendant.",

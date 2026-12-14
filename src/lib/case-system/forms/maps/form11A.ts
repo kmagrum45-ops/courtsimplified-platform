@@ -14,7 +14,7 @@
  */
 import { partyName, type Party } from "../../parties/parties";
 import type { FormMapDefinition } from "../formMap";
-import { blank, courtOfficeDetailBox, courtOfficeNameBox, each } from "../mapHelpers";
+import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 
 const CLAIM_NUMBER = "the claim number (court file number)";
@@ -39,7 +39,7 @@ export const FORM_11A: FormMapDefinition = {
     // ---- Page 1: the court and the parties
     ...each(["Claim Number, page 1", "Claim Number, page 2"], claimNumber),
     "Small Claims Court": courtOfficeNameBox(FORM_BOX_WHY.courtOfficeNotHeld),
-    ...each(["Small Claim's Court's Address", "Small Claim's Court's Phone number"], courtOfficeDetailBox(FORM_BOX_WHY.courtOfficeNotHeld)),
+    ...courtOfficeDetailBoxes("Small Claim's Court's Address", "Small Claim's Court's Phone number", FORM_BOX_WHY.courtOfficeNotHeld),
     "Plaintiff(s)": { kind: "fill", fact: "plaintiffs[*] names", read: (ctx) => names(ctx.plaintiffs), missing: { what: "the name of each plaintiff", addAt: "parties" } },
     "Defendant(s)": { kind: "fill", fact: "defendants[*] names", read: (ctx) => names(ctx.defendants), missing: { what: "the name of each defendant", addAt: "parties" } },
 

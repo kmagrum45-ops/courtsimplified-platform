@@ -14,6 +14,7 @@
  */
 import { ALL_STAGES } from "./stageMap";
 import { FINAL_STEPS, STARTING_POINTS, USUAL_NEXT, movesFrom } from "./stageSequence";
+import { stepWordsWithoutDates } from "./timeRanOut";
 
 /** How many steps ahead the ordinary course is followed. */
 export const MAX_AHEAD = 12;
@@ -107,5 +108,7 @@ export function stepsInOrder(stepId: string | null | undefined, responding: bool
   return { before, current: stepId, after, openEnded: !FINAL_STEPS.some((final) => final.stage === (after[after.length - 1] ?? stepId)) };
 }
 
-/** A step's title as the map words it. */
-export const stepTitleOf = (id: string): string => ALL_STAGES.find((stage) => stage.id === id)?.title ?? id;
+/** A step's words where no date is counted (a step listed before or after the person's): its title, or, when the title states a
+ *  time ("time to defend still running"), its own question, which states none (timeRanOut.ts stepWordsWithoutDates, the one
+ *  owner; the live run of #794 found the Forms tab saying the time was still running 33 days after the person was served). */
+export const stepTitleOf = (id: string): string => stepWordsWithoutDates(id) ?? id;

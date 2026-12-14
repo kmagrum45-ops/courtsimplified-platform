@@ -23,6 +23,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFlowRecord } from "./useFlowRecord";
 import PartiesStep from "../../_components/PartiesStep";
 import { OwnClaimPartyBoxes } from "./OwnClaimPartyBoxes";
+import { CourtOfficeChoice } from "./CourtOfficeChoice";
+import { COURT_OFFICE_QUESTION } from "../../../src/lib/case-system/caseFile/courtCity";
 import { ownClaimPartyFromStory } from "../../../src/lib/case-system/parties/ownClaimParty";
 import { OWN_CLAIM_AGAINST_OTHER } from "../../../src/lib/case-system/caseFile/factRegistry";
 import { confirmedNow, failureWords, useIntakeReviewView } from "../../_components/IntakeRecovery";
@@ -46,7 +48,7 @@ import { knownSideOf } from "../../../src/lib/case-system/caseFile/caseFile";
 import { OFFER_CHOICES } from "../../../src/lib/case-system/copy/suggestionCopy";
 import {
   ANSWER_SAVED, REVIEW_CHANGE, ANSWER_UNSURE_SAVED, ANSWER_UNSURE_SAVED_CHOICE, CASE_QUESTIONS_HEADING, CASE_QUESTIONS_INTRO, DATE_BOX_EXAMPLE, FLOW_YES_NO, KINDS_SHOW_ALL,
-  FLOW_ANSWER_LABELS, OWN_CLAIM_QUESTION, SAVE_FAILED, SHOW_MY_CASE, SHOW_MY_CASE_WAITS, SHOW_MY_CASE_WORKING, USE_STORY_WORDS,
+  COURT_OFFICE_TO_FILE, FLOW_ANSWER_LABELS, OWN_CLAIM_QUESTION, SAVE_FAILED, SHOW_MY_CASE, SHOW_MY_CASE_WAITS, SHOW_MY_CASE_WORKING, USE_STORY_WORDS,
 } from "../../../src/lib/case-system/copy/flowCopy";
 import { factLabel } from "../../../src/lib/case-system/copy/factLabels";
 import { SLOT_FACTS, type SlotFact } from "../../../src/lib/case-system/caseFile/slotFacts";
@@ -270,8 +272,17 @@ export function CaseQuestions() {
               </select>
             );
           };
+          // Where the person bringing a Small Claims case will file it (Part 4.6): a choice from the official list, with the
+          // offices the story suggests (missingFacts.ts toFile; the words it was first shown with, once answered).
+          const toFile = field === COURT_OFFICE_QUESTION && (item?.toFile || wordsRef.current[field] === COURT_OFFICE_TO_FILE.question);
           return (
             <li key={field} id={questionAnchor(field)} data-testid="flow-question" data-question-id={field} data-facts={item?.facts.join(",") ?? ""} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
+              {toFile ? (
+                <div className="block text-sm">
+                  <p className="font-semibold text-[#16302b]">{COURT_OFFICE_TO_FILE.question}</p>
+                  <CourtOfficeChoice field={field} record={record} value={value} onChoose={(city) => type(field, city, true)} />
+                </div>
+              ) : (
               <label className="block text-sm">
                 <span className="font-semibold text-[#16302b]">{item?.words ?? wordsRef.current[field] ?? bank.text}</span>
                 {bank.whyAsked ? <span className="mt-1 block text-xs text-[#4d675f]">{bank.whyAsked}</span> : null}
@@ -281,6 +292,7 @@ export function CaseQuestions() {
                   : bank.answerType === "date" ? <input type="text" placeholder={DATE_BOX_EXAMPLE} data-testid={`flow-answer-${field}`} value={value} onChange={(event) => type(field, event.target.value)} onBlur={() => afterPointer(() => type(field, value, true))} className={box} />
                   : <textarea data-testid={`flow-answer-${field}`} rows={bank.answerType === "short-text" ? 3 : 1} value={value} onChange={(event) => type(field, event.target.value)} onBlur={() => afterPointer(() => type(field, value, true))} className={box} />}
               </label>
+              )}
               {item?.offer && held === undefined ? (
                 <p data-testid={`flow-offer-${field}`} className="mt-2 text-xs text-[#4d675f]">
                   {/* The story is in its box on this page: "From your story", never quoted under it again, as the parties

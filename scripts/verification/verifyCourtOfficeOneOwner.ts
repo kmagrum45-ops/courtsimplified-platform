@@ -89,7 +89,9 @@ for (const map of [FORM_9A, FORM_8A]) {
   const held = boxes({ [COURT_OFFICE_QUESTION]: "Ottawa" }).find((box) => box.box === "Small Claims Court");
   check(`Form ${map.number}: the court box holds the owner's words when the record holds the office`, held?.state === "filled" && held.value === "Ottawa", JSON.stringify(held));
   const details = boxes({ [COURT_OFFICE_QUESTION]: "Ottawa" }).filter((box) => /^Small Claims Court (?:Address|address|Phone number|phone number)$/.test(box.box));
-  check(`Form ${map.number}: with the office held, no court box says it is not held`, details.length === 2 && details.every((box) => box.state === "blank" && !/not held/i.test(box.why)), JSON.stringify(details));
+  // Filled from the courts' own page since Part 4.6 (mapHelpers.ts courtOfficeDetailBoxes), or blank with a reason that is
+  // never "not held": the property, not the box's state (a check pinned "blank" and called the filling a failure).
+  check(`Form ${map.number}: with the office held, no court box says it is not held`, details.length === 2 && details.every((box) => box.state === "filled" || (box.state === "blank" && !/not held/i.test(box.why))), JSON.stringify(details));
   const none = boxes({}, [COURT_OFFICE_QUESTION]).filter((box) => /^Small Claims Court/.test(box.box));
   check(`Form ${map.number}: with no office held, the court boxes are blank with the reason`, none.length === 3 && none.every((box) => box.state === "blank" && /not held/i.test(box.why)), JSON.stringify(none));
 }

@@ -71,7 +71,7 @@ import { offeredOtherParty } from "../../src/lib/case-system/caseFile/storyOffer
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { elementMapForKind } from "../../src/lib/case-system/flow/elementMapForKind";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
-import { NOT_KNOWN_YET } from "../../src/lib/case-system/copy/flowCopy";
+import { COURT_OFFICE_TO_FILE, NOT_KNOWN_YET } from "../../src/lib/case-system/copy/flowCopy";
 import { formatForCourt, isRealIsoDate } from "../../src/lib/case-system/dates";
 import { accountEmailToOffer, ACCOUNT_OFFER_KEY, storyPartyOffers, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
 import * as partiesModule from "../../src/lib/case-system/parties/parties";
@@ -438,7 +438,12 @@ for (const story of ACCEPTANCE) {
   const served = pageOne("On November 10, 2026 I was served with a Plaintiff's Claim. My former landlord says I owe $3,200 for damage to the apartment.", SERVED);
   check("13c a served story that names no court office is asked it on page 1", served.asked.includes(COURT_OFFICE_QUESTION) && served.held[COURT_OFFICE_QUESTION] === undefined, JSON.stringify(served));
   const before = pageOne("My neighbour borrowed $4,000 and has not paid it back.", { ...SMALL_CLAIMS[0].situation, courtFrom: "choice" });
-  check("13c before anything is filed, the court office is never asked", !before.asked.includes(COURT_OFFICE_QUESTION), before.asked.join(", "));
+  // Before anything is filed there is no office the claim is filed at, so nothing is held from the story (never the person's
+  // own city); the person bringing it is asked only where they WILL file (round of 10 Dec 2026, Part 4.6; site owner, 13 Dec
+  // 2026), never "is the claim filed at".
+  const beforeSituation = { ...SMALL_CLAIMS[0].situation, courtFrom: "choice" };
+  const beforeAsk = missingFacts(at("My neighbour borrowed $4,000 and has not paid it back.", beforeSituation, before.held), "questions").find((item) => item.field === COURT_OFFICE_QUESTION);
+  check("13c before anything is filed, no court office is held, and it is asked only as where the person will file", before.held[COURT_OFFICE_QUESTION] === undefined && (!beforeAsk || (beforeAsk.toFile === true && beforeAsk.words === COURT_OFFICE_TO_FILE.question)), JSON.stringify(beforeAsk));
   // The one source: the answer (a court city in it), never "not sure", never a word that is no court's city.
   check("13c the court city is the answer's saved court city", courtCityOf(at("x", SERVED, { [COURT_OFFICE_QUESTION]: "the Ottawa courthouse on Elgin" })) === "Ottawa");
   check("13c \"I'm not sure\" gives no court city", courtCityOf(at("x", SERVED, {}, [COURT_OFFICE_QUESTION])) === "" && courtCityOf(at("x", SERVED, { [COURT_OFFICE_QUESTION]: "I do not know yet" })) === "");
