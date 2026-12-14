@@ -192,7 +192,8 @@ check("a question about the person's own side is not", factOfAskedText("Are you 
   check("6. page 2, the case page and the Forms page draw the one suggestion", ["app/builder/_flow/CaseTogether.tsx", "app/cases/_components/CaseFilePanel.tsx"].every((file) => /useOtherPartySuggestion\(/.test(code(file)) && /<OtherPartySuggestion offer=\{suggested\} \/>/.test(code(file))));
   // Since 14 Dec 2026 through storyPartyOffersOf, the one owner of the step's offers, which reads namedOtherParty.
   check("6. the Parties step reads the same name and makes the same changes", /storyPartyOffersOf\(file,/.test(code("app/_components/PartiesStep.tsx")) && /export function storyPartyOffersOf[\s\S]*?namedOtherParty\(file,/.test(code("src/lib/case-system/parties/otherPartySuggestion.ts")) && /withOfferAccepted\(current, offer, newId\)/.test(code("app/_components/PartiesStep.tsx")) && !/offeredOtherParty\(/.test(code("app/_components/PartiesStep.tsx")));
-  check("6. the suggested name is tagged as the other party shown", /whatAttrs=\{\{ "data-fact": "otherParty"/.test(code("app/_components/OtherPartySuggestion.tsx")));
+  // The control also draws the address since 14 Dec 2026 (item 2), tagged as a detail of the party, never as the name.
+  check("6. the suggested name is tagged as the other party shown", /whatAttrs=\{[^\n]*\{ "data-fact": "otherParty", "data-suggested": "yes" \}/.test(code("app/_components/OtherPartySuggestion.tsx")) && !/"data-fact": "otherPartyAddress"/.test(code("app/_components/OtherPartySuggestion.tsx")));
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : "\nAll other-party one-owner checks passed.");
