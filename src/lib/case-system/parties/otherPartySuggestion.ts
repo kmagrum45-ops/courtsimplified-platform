@@ -14,7 +14,8 @@
  *
  * Pure: no React, no network. States no law.
  */
-import { heldOtherName, storyOfFile, type CaseFile } from "../caseFile/caseFile";
+import { answeredInIntake, heldOtherName, storyOfFile, type CaseFile } from "../caseFile/caseFile";
+import { locationOf } from "../intakeStory";
 import { otherPartyOf } from "../caseFile/otherParty";
 import { offeredOtherParty, readingFactsOf } from "../caseFile/storyOffers";
 import { readingOfSections, storyReadOf, withStoryStated } from "../flow/storyStated";
@@ -58,6 +59,20 @@ export function readOtherPartyAddress(file: CaseFile, sections: Record<string, u
   const street = one("otherPartyStreet");
   const city = one("otherPartyCity");
   return { ...(street ? { street } : {}), ...(city ? { city } : {}) };
+}
+
+/**
+ * EVERY PARTY DETAIL OFFERED TO THE PERSON, NOT YET CONFIRMED (owner, 14 Dec 2026; places list
+ * docs/status/places/fix-story-values-wait-in-boxes.md): the offers the Parties step shows ("From your story: Yes / No"):
+ * the other party's name, their street and city, the start's city, an address typed as an answer. The Parties step shows
+ * them; every form box and draft line that would hold one from the story says it waits for confirmation
+ * (forms/formContext.ts storyWaits), so the two never disagree. `record` is the parties record the offers are matched
+ * against: the Parties step's own (with what it holds from elsewhere), else the case's.
+ */
+export function storyPartyOffersOf(file: CaseFile, sections: Record<string, unknown> | undefined, signedIn: boolean, court: string | null | undefined = file.area, record: PartiesRecord = partiesRecordOf(file, sections)): PartyOffer[] {
+  const named = namedOtherParty(file, sections, signedIn, court);
+  const readAddress = readOtherPartyAddress(file, sections, signedIn);
+  return storyPartyOffers(storyOfFile(file), record, named, { location: locationOf((sections ?? {}) as never), answered: answeredInIntake(sections), readAddress });
 }
 
 /** The parties record a case holds, to change with one choice: its parties (the person first) and the offers turned down. */

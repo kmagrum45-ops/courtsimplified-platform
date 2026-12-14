@@ -16,7 +16,7 @@
  */
 import { SLOT_FACTS, type CaseFile, type SlotFact } from "../caseFile/caseFile";
 import { slotStatus } from "../caseFile/factStatus";
-import type { Party } from "../parties/parties";
+import type { Party, PartyDetail } from "../parties/parties";
 import { fitValue } from "./textFit";
 import { FORM_BOX_WHY } from "../copy/formBoxCopy";
 
@@ -46,7 +46,16 @@ export type FormContext = {
   pending?: SlotFact[];
   /** The same for answers with no slot of their own (the court office, by question id). */
   pendingAnswers?: string[];
+  /**
+   * The party details the story gives that the person has not confirmed (owner, 14 Dec 2026): each by side, its place in
+   * that side's list (`yours` / `others`), and the detail. Built in formContext.ts from parties/otherPartySuggestion.ts
+   * storyPartyOffersOf, the Parties step's own offers. Their boxes say so, never "Missing".
+   */
+  storyWaits?: StoryWait[];
 };
+
+/** One party detail the story gives, not yet confirmed: whose (the person's side or the other), which of them, and what. */
+export type StoryWait = { side: "yours" | "other"; index: number; detail: PartyDetail };
 
 /** A party after the first on its side: its own entry on Form 1A ("Defendant No. 2"). */
 export type AdditionalParty = { party: Party; side: "plaintiff" | "defendant"; number: number };
@@ -139,23 +148,86 @@ export function fillForm(map: FormMapDefinition, ctx: FormContext): BoxResult[] 
     // the same way (everywhere review of #715, finding 10).
     const answerIds = [...entry.fact.matchAll(/answers\["([^"]+)"\]/g)].map((found) => found[1]);
     if (ctx.pending?.includes(entry.fact.split("|")[0].trim() as SlotFact) || answerIds.some((id) => ctx.pendingAnswers?.includes(id))) return { box, state: "blank", why: FORM_BOX_WHY.storyNotConfirmed, needsWording: false };
+    // A party's detail the story gives (the other party's name, their street or city), not yet confirmed on the Parties
+    // step: the same words, never "Missing: … Add it in The parties" (owner, 14 Dec 2026; live run 49201553087, story 8
+    // by stop-and-review: the defendant's name boxes said Missing beside "Jordan Testfield, From your story").
+    if (storyGivesUnconfirmed(entry.fact, ctx)) return { box, state: "blank", why: FORM_BOX_WHY.storyNotConfirmed, needsWording: false };
     // Said "not sure" by the person: blank on the official form and not counted as missing, as an optional box is (site
     // owner, 29 Nov 2026: the fact matrix and test:forms-invariants; it was shown as Missing).
     return { box, state: entry.optional || saidNotSure(entry.fact, ctx) ? "not-given" : "missing", fact: entry.fact, what: entry.missing.what, addAt: entry.missing.addAt };
   });
 }
 
+/** The story's details that give each box detail: a name given whole gives the first and last name boxes. */
+const GIVEN_BY: Partial<Record<string, readonly PartyDetail[]>> = {
+  firstName: ["firstName", "fullName"],
+  lastName: ["lastName", "fullName"],
+  companyName: ["companyName"],
+  street: ["street"],
+  city: ["city"],
+  province: ["province"],
+  postalCode: ["postalCode"],
+  phone: ["phone"],
+  email: ["email"],
+  repName: ["repName"],
+};
+/** Family's whole-name and whole-address boxes ("respondents[*] full legal name"). */
+const FAMILY_GIVEN_BY: readonly [RegExp, readonly PartyDetail[]][] = [
+  [/full legal name/i, ["fullName", "firstName", "lastName", "companyName"]],
+  [/street, city/i, ["street", "city", "province", "postalCode"]],
+];
+
+/**
+ * Whether a box reads a party's detail the story gives and the person has not confirmed (ctx.storyWaits): the same party
+ * facts saidNotSure reads ("defendants[0].firstName", "defendants[0].lastName | defendants[0].companyName"), and Family's
+ * ("respondents[*] full legal name"). The side comes from the context's own lists: the plaintiffs are the person's side
+ * when they are bringing the case. Form 1A's later parties ("additional[1].street") are not matched: the story's offers
+ * are for the first party on a side.
+ */
+export function storyGivesUnconfirmed(fact: string, ctx: FormContext): boolean {
+  if (!ctx.storyWaits?.length) return false;
+  return fact.split("|").some((part) => {
+    const found = partyFactOf(part);
+    if (!found || found.list === "additional") return false;
+    const starting = found.list === "plaintiffs" || found.list === "applicants";
+    const details = GIVEN_BY[found.rest] ?? FAMILY_GIVEN_BY.find(([pattern]) => pattern.test(found.rest))?.[1] ?? [];
+    return partyDetailWaits(ctx, starting ? ctx.plaintiffs : ctx.defendants, found.index, details);
+  });
+}
+
+/** The story's details that give a party's name, and its address (the drafts' "name" and "Address" lines). */
+export const NAME_DETAILS: readonly PartyDetail[] = ["fullName", "firstName", "lastName", "companyName"];
+export const ADDRESS_DETAILS: readonly PartyDetail[] = ["street", "city", "province", "postalCode"];
+
+/**
+ * Whether one of `details` of the party at `index` of `list` (one of the context's own side lists; null: any on that side)
+ * is a detail the story gives and the person has not confirmed. The one test the form boxes and the drafts both use.
+ */
+export function partyDetailWaits(ctx: FormContext, list: readonly Party[], index: number | null, details: readonly PartyDetail[]): boolean {
+  const side: StoryWait["side"] = list === ctx.yours ? "yours" : "other";
+  return Boolean(ctx.storyWaits?.some((wait) => wait.side === side && (index === null || wait.index === index) && details.includes(wait.detail)));
+}
+
 /** Whether the person said "not sure" to the fact a box reads: a slot of the case file ("amount"), or a party's detail
  *  ("plaintiffs[0].phone", "defendants[0].street", "additional[1].email"; a "lastName | companyName" box by its first). */
 export function saidNotSure(fact: string, ctx: FormContext): boolean {
   const first = fact.split("|")[0].trim();
-  const party = /^(plaintiffs|defendants|additional)\[(\d+)\]\.([A-Za-z]+)$/.exec(first);
-  if (party) {
-    const index = Number(party[2]);
-    const held = party[1] === "plaintiffs" ? ctx.plaintiffs[index] : party[1] === "defendants" ? ctx.defendants[index] : ctx.additional?.[index]?.party;
-    return Boolean(held?.unsure?.includes(party[3] as never));
+  const party = partyFactOf(first);
+  if (party && party.list !== "applicants" && party.list !== "respondents" && party.index !== null && /^[A-Za-z]+$/.test(party.rest)) {
+    const held = party.list === "plaintiffs" ? ctx.plaintiffs[party.index] : party.list === "defendants" ? ctx.defendants[party.index] : ctx.additional?.[party.index]?.party;
+    return Boolean(held?.unsure?.includes(party.rest as never));
   }
   return (SLOT_FACTS as readonly string[]).includes(first) && slotStatus(ctx.file[first as SlotFact]) === "settled";
+}
+
+/**
+ * A box's party fact read once: the list a court's form names ("defendants", Family's "respondents"), the party's place on
+ * it (null: "[*]", every party on it), and the rest ("firstName", "full legal name"). The one reader of a form fact's party
+ * label (test:side-one-owner): a court form's own label, never the person's side.
+ */
+function partyFactOf(fact: string): { list: "plaintiffs" | "defendants" | "additional" | "applicants" | "respondents"; index: number | null; rest: string } | null {
+  const found = /^(plaintiffs|defendants|additional|applicants|respondents)\[(\d+|\*)\]\.?\s*(.*)$/.exec(fact.trim());
+  return found ? { list: found[1] as never, index: found[2] === "*" ? null : Number(found[2]), rest: found[3].trim() } : null;
 }
 
 /** The values to write into the official PDF: filled boxes only (a missing or blank box stays empty on the form). */
