@@ -483,9 +483,17 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
 async function follow(page: Page, run: Run, route: Route = "chat") {
   const { journey } = run;
   const id = journey.id;
-  // The owner's forced failure (14 Dec 2026, round 3.5): in the stop-and-review play the story-fit request is refused, as a
-  // call that fails or times out, so page 2 must show the full list (checked where page 2 is read).
-  if (route === "stop-and-review") await page.route("**/api/case/story-fit", (request) => request.abort());
+  // The owner's forced failure (14 Dec 2026, round 3.5): in the stop-and-review play the story-fit request gets the answer
+  // the route itself gives when the AI call fails or times out ({fit: null, skipped: "read-failed"}), so page 2 must show the
+  // full list (checked where page 2 is read). Not request.abort(): a refused request is a console fault on the page, which
+  // the run rightly counts as one (live run 49350887038, T8b-06 and T8b-17).
+  let fitAsked = 0;
+  if (route === "stop-and-review") {
+    await page.route("**/api/case/story-fit", (request) => {
+      fitAsked += 1;
+      return request.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, fit: null, skipped: "read-failed" }) });
+    });
+  }
   const outcome = journey.answers?.outcome;
   const outcomeAsked = (q: string) => /\boutcome\b|asking the court|want the court|what do you want/i.test(q);
   await autoAnswerSituation(page, startAnswersOf(journey.start));
@@ -647,10 +655,18 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     run.add(together.step, PAGE_TWO, "(3.5) the story fit settles", fitState === "reading" ? ["the story fit was still reading after 60 seconds"] : []);
     // B1, the owner's live check: the call answers for a signed-in case with a kind (the evidence list is the fitted one).
     if (id === "B1") run.add(together.step, PAGE_TWO, "(3.5) the story fit is made", fitState === "fitted" ? [] : [`the page shows "${fitState || "no state"}", not a fitted list`]);
-    // The forced failure (the stop-and-review play: its story-fit request is refused, below): the full list, never an empty one.
+    // The forced failure (the stop-and-review play: its story-fit call fails, above): the full list, never an empty one.
+    // Only a case with a kind has a library list (its core elements show); with no kind there is nothing to fit, nothing is
+    // asked and no evidence list shows, which is right (live run 49350887038: story 8 by stop-and-review, "Kind of claim: Not
+    // known yet"). So with a kind the call must have been made, failed, and left every evidence item showing.
     if (route === "stop-and-review") {
+      const hasKind = (await page.getByTestId("results-element").count()) > 0;
       const shownCategories = await page.getByTestId("evidence-category").count();
-      run.add(together.step, PAGE_TWO, "(3.5) a failed story fit shows the full list", fitState === "full" && shownCategories > 0 ? [] : [`state "${fitState || "none"}", ${shownCategories} evidence items shown`]);
+      run.add(together.step, PAGE_TWO, "(3.5) a failed story fit shows the full list", fitState !== "full"
+        ? [`state "${fitState || "none"}", not the full list`]
+        : hasKind && fitAsked === 0 ? ["the case has a kind but the story fit was never asked"]
+        : hasKind && shownCategories === 0 ? ["the case has a kind but no evidence items show"]
+        : []);
     }
   }
   if (v2) {
