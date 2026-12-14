@@ -8,24 +8,25 @@
  *     more, and a neutral name exists only for a kind in the store.
  *  2. The reading's value (kindPart.ts kindPartOf): a combined kind and its own part numbers are kept; an unknown kind, a
  *     side-chosen kind, a number out of range or words instead of numbers are not.
- *  3. Code checks the reading (readingStated.ts checkedStated): a kindPart whose quote is in the story and whose value is
- *     valid is kept; a quote not in the story, or an invalid value, is rejected. 3b: the quote names each chosen part (site
+ *  3. Code checks the story fit's parts (results/storyFit.ts checkedStoryFit; since 14 Dec 2026 the one small AI call after
+ *     the kind is set reads the part, no longer the main reading): parts whose quote is in the story and that are the kind's
+ *     own are kept; a quote not in the story, or a part not the kind's, is dropped (the name falls back). 3b: the quote names each chosen part (site
  *     owner, 11 Dec 2026, answer 2: shares a word with the part's wording, "ball" in "baseball" counts); a quote naming another
  *     part, or only a word every part has, is rejected; every part can name itself, except a listed few. 3c: the matcher's
  *     edges from the separate review (11 Dec 2026): a word inside another word does not count ("app" in "happened", "lot" in
  *     "pilot", "bus" in "business", "gas" in "Vegas", "ball" in "balloon"); the same word with a common ending does
  *     ("delay", "canceled", "cancellation", "nannies"); a quote over 30 words names nothing.
- *  4. The one owner (kindShown.ts kindShownName): the part the reading named; two parts or more are the library name (a
+ *  4. The one owner (kindShown.ts kindShownName): the part the story fit named; two parts or more are the library name (a
  *     joined line was never approved); a part read for ANOTHER kind is not used; no part read is the approved neutral name,
  *     else the library name; a side-chosen kind by the side the case holds, its neutral name while the side is not known
  *     (site owner, 12 Dec 2026);
  *     a side-chosen kind a case can hold is named by its side (none can yet: site owner's answer 3, 11 Dec 2026).
- *     4b: the reading reaches the name only for a signed-in person (flow/storyStated.ts withStoryStated): a guest's case
- *     shows the neutral or library name for the same story and reading.
+ *     4b: a fit read for another story, or another kind, never names the kind (storyFit.ts storyFitFor, keyed on both).
  *  5. The screens read the owner: the review line (flow/reviewLines.ts) and the Case file's confirmed kind
  *     (storyLines.ts caseFileKindWords) show the part's name for the same case; claimKindOf's words do too.
  *  6. (A new copy of the name is caught by test:kind-of-claim-one-owner, which names kindShown.ts as the name's owner.)
- *  7. Both reading prompts carry THE COMBINED KINDS list (understandCase.ts), one line per kind read from the story.
+ *  7. One reader of the part: the main reading no longer reads it (no kindPart fact, no combined-kinds list in its prompts);
+ *     the story fit's list carries the held kind's parts (storyFitList), none for a kind kept whole.
  *  8. The case page's Overview kind reads the same record as "What we have so far" (the shown file).
  *
  * Failure it exists to catch: a kind name that mentions things the story never said ("Damage by a drone, ball or sports
@@ -36,13 +37,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { KIND_NEUTRAL_NAMES, KIND_PARTS } from "../../src/lib/case-system/copy/kindNames";
-import { kindPartOf, kindPartsCatalogue, quoteNamesParts } from "../../src/lib/case-system/caseFile/kindPart";
+import { kindPartOf, quoteNamesParts } from "../../src/lib/case-system/caseFile/kindPart";
 import { kindShownName, partForSide } from "../../src/lib/case-system/caseFile/kindShown";
-import { checkedStated } from "../../src/lib/case-system/caseFile/readingStated";
+import { READ_FACTS } from "../../src/lib/case-system/caseFile/readingStated";
+import { checkedStoryFit, storyFitList, storyKeyOf, type StoryFitList } from "../../src/lib/case-system/results/storyFit";
 import { claimKindOf, emptyCaseFile, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { caseFileKindWords } from "../../src/lib/case-system/caseFile/storyLines";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
-import { withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { LIBRARY_MATTER_TYPES } from "../../src/lib/content-library/claimLibrary";
 import { CLAIM_TYPE_PROFILES } from "../../src/lib/case-system/claim-types/catalogue";
@@ -83,22 +84,19 @@ check(kindPartOf("civil-claim-construction-lien: 1") === null, "a side-chosen ki
 check(kindPartOf(`${DRONE}: 3`) === null && kindPartOf(`${DRONE}: 0`) === null, "a part number out of range is not kept");
 check(kindPartOf(`${DRONE}: ball`) === null && kindPartOf(DRONE) === null, "words instead of numbers are not kept");
 
-// 3. Code checks the reading.
+// 3. Code checks the story fit's parts (checkedStoryFit). One evidence number is chosen so the fit is kept at all.
 const STORY = "My neighbour's son hit a baseball through my front window on June 3, 2026. The glass cost $640 to replace.";
 const QUOTE = "hit a baseball through my front window";
-const kept = checkedStated([{ fact: "kindPart", value: `${DRONE}: 2`, quote: QUOTE }], STORY);
-check(kept.kept.length === 1 && kept.kept[0].fact === "kindPart", "a valid kindPart with its quote in the story is kept");
-const notQuoted = checkedStated([{ fact: "kindPart", value: `${DRONE}: 2`, quote: "flew a drone into my window" }], STORY);
-check(notQuoted.kept.length === 0 && notQuoted.rejected[0]?.why === "quote not in the story", "a quote not in the story is rejected");
-const badValue = checkedStated([{ fact: "kindPart", value: `${DRONE}: 5`, quote: QUOTE }], STORY);
-check(badValue.kept.length === 0, "an invalid kindPart value is rejected");
+const DRONE_LIST: StoryFitList = { kind: DRONE, kindName: library.get(DRONE) ?? "", items: [{ key: "evidence:x", line: "x" }], parts: [...KIND_PARTS[DRONE].parts] };
+const partsOf = (parts: unknown, partQuote: string, story = STORY) => checkedStoryFit({ fit: [1], parts, partQuote }, DRONE_LIST, story)?.parts ?? null;
+check(JSON.stringify(partsOf([2], QUOTE)) === "[2]", "a valid part with its quote in the story is kept");
+check(JSON.stringify(partsOf([2], "flew a drone into my window")) === "[]", "a quote not in the story: no part");
+check(JSON.stringify(partsOf([5], QUOTE)) === "[]" && JSON.stringify(partsOf(["ball"], QUOTE)) === "[]", "a part number not the kind's, or words: no part");
 // 3b. The quote names the part (site owner, 11 Dec 2026, answer 2): it shares a word with the chosen part's wording, "ball"
 // inside "baseball" counts; a quote that names another part, or only a word every part has, is rejected (the library name).
-const wrongPart = checkedStated([{ fact: "kindPart", value: `${DRONE}: 1`, quote: QUOTE }], STORY);
-check(wrongPart.kept.length === 0, "a part the quote does not name (a drone, for a baseball) is rejected");
+check(JSON.stringify(partsOf([1], QUOTE)) === "[]", "a part the quote does not name (a drone, for a baseball): no part");
 const DAMAGE_STORY = "There was damage to my car in the lot on June 3, 2026 and the repair cost $640.";
-const sharedOnly = checkedStated([{ fact: "kindPart", value: `${DRONE}: 2`, quote: "There was damage to my car" }], DAMAGE_STORY);
-check(sharedOnly.kept.length === 0, "a quote holding only a word every part has (\"damage\") names no part");
+check(JSON.stringify(partsOf([2], "There was damage to my car", DAMAGE_STORY)) === "[]", "a quote holding only a word every part has (\"damage\") names no part");
 check(quoteNamesParts({ kind: DRONE, parts: [2] }, "hit a baseball through my window"), "\"ball\" inside \"baseball\" names the ball part");
 check(!quoteNamesParts({ kind: DRONE, parts: [1, 2] }, "hit a baseball through my window"), "two parts chosen, one named: rejected");
 // PROPERTY: every part read from the story can name itself by its own wording, except a counted few that always show the
@@ -135,9 +133,10 @@ const fileOf = (kind: string, extra: Partial<CaseFile> = {}): CaseFile => ({
   claimKind: { state: "answered", value: kind, confirmed: true, source: { kind: "answer", question: "claim-kind" } },
   ...extra,
 }) as CaseFile;
-const read = (value: string) => ({ readStated: { kindPart: { value, quote: QUOTE } } }) as Partial<CaseFile>;
+// A story fit as the route stores it (master_result.storyFit), for this story: "kind: parts" as kindPartOf reads it.
+const read = (value: string, story = STORY) => { const parsed = kindPartOf(value); return { storyFit: { kind: parsed?.kind ?? value.split(":")[0], storyKey: storyKeyOf(story), offered: [], chosen: ["evidence:x"], parts: parsed?.parts ?? [], partQuote: QUOTE } } as Partial<CaseFile>; };
 const sided = (value: "bringing" | "responding") => ({ side: { state: "answered", value, source: { kind: "answer", question: "side" } } }) as unknown as Partial<CaseFile>;
-check(kindShownName(fileOf(DRONE, read(`${DRONE}: 2`)), DRONE) === "Damage by a ball or sports equipment", "the part the reading named is the name");
+check(kindShownName(fileOf(DRONE, read(`${DRONE}: 2`)), DRONE) === "Damage by a ball or sports equipment", "the part the story fit named is the name");
 check(kindShownName(fileOf(NANNY, read(`${NANNY}: 1, 2`)), NANNY) === library.get(NANNY), "two parts named are the library name (a joined line was never approved)");
 check(kindShownName(fileOf(NANNY, read(`${NANNY}: 1, 2, 3`)), NANNY) === library.get(NANNY), "every part named is the library name");
 check(kindShownName(fileOf(NANNY, read(`${DRONE}: 2`)), NANNY) === (KIND_NEUTRAL_NAMES[NANNY] ?? library.get(NANNY)), "a part read for another kind is not used (the neutral name, else the library name)");
@@ -155,12 +154,9 @@ const sideKindsWrong = bySide.filter((id) => {
   return library.has(id) ? shown !== KIND_PARTS[id].parts[0] || unknownSide !== (KIND_NEUTRAL_NAMES[id] ?? library.get(id)) : shown !== null;
 });
 check(sideKindsWrong.length === 0, `each side-chosen kind is named by its side where a case can hold it (${sideKindsWrong.join(", ") || "all"}; holdable now: ${bySide.filter((id) => library.has(id)).join(", ") || "none"})`);
-// 4b. The reading reaches the name only for a signed-in person.
-const readingOf = { stated: [{ fact: "kindPart", value: `${DRONE}: 2`, quote: QUOTE }], facts: [], missing: [] } as unknown as Parameters<typeof withStoryStated>[1]["reading"];
-const signedInName = kindShownName(withStoryStated(fileOf(DRONE), { story: STORY, reading: readingOf, signedIn: true }), DRONE);
-const guestName = kindShownName(withStoryStated(fileOf(DRONE), { story: STORY, reading: readingOf, signedIn: false }), DRONE);
-check(signedInName === "Damage by a ball or sports equipment", `signed in: the story's reading names the part ("${signedInName}")`);
-check(guestName === (KIND_NEUTRAL_NAMES[DRONE] ?? library.get(DRONE)), `a guest: the neutral or library name, never the AI reading's part ("${guestName}")`);
+// 4b. A fit for another story, or for another kind, never names the kind (keyed on both: storyFit.ts storyFitFor).
+const otherStory = kindShownName(fileOf(DRONE, read(`${DRONE}: 2`, "A drone crashed into my roof last week and cracked three shingles.")), DRONE);
+check(otherStory === (KIND_NEUTRAL_NAMES[DRONE] ?? library.get(DRONE)), `a fit read for another story is not used ("${otherStory}")`);
 const WHOLE = "sc-claim-dog-bite-animal-injury";
 check(!library.has(WHOLE) || kindShownName(fileOf(WHOLE), WHOLE) === library.get(WHOLE), "a kind kept whole keeps its library name");
 check(kindShownName(null, "sc-claim-not-a-kind") === null, "an unknown id has no name");
@@ -208,11 +204,11 @@ check(staleKeep.length === 0, `a kind declared to keep its library name has no n
 
 // 6. The guard against a new copy of the name is test:kind-of-claim-one-owner (kindShown.ts is its name owner).
 
-// 7. Both reading prompts carry the combined kinds.
+// 7. One reader of the part: the story fit. The main reading has no kindPart fact and no combined-kinds list.
 const prompts = fs.readFileSync(path.join(ROOT, "src/lib/case-system/understanding/understandCase.ts"), "utf8");
-check((prompts.match(/kindPartsCatalogue\(\)/g) ?? []).length >= 2, "both reading prompts carry THE COMBINED KINDS list");
-const catalogueLines = kindPartsCatalogue().split("\n").length;
-check(catalogueLines === Object.entries(KIND_PARTS).filter(([id, entry]) => library.has(id) && !entry.bySide).length, `one catalogue line per kind read from the story (${catalogueLines})`);
+check(!("kindPart" in READ_FACTS) && !/kindPart|COMBINED KINDS/.test(prompts), "the main reading no longer reads the part (no kindPart fact, no combined-kinds list in its prompts)");
+check(JSON.stringify(storyFitList(fileOf(DRONE))?.parts) === JSON.stringify(KIND_PARTS[DRONE].parts), "the story fit's list carries the held combined kind's parts");
+check(WHOLE ? (storyFitList(fileOf(WHOLE))?.parts.length ?? 0) === 0 : true, "a kind kept whole offers no parts");
 
 // 8. The case page's Overview kind and its case file are one record (the shown file, #748): the kind's name is the part's
 // in both, never the library name beside the part.

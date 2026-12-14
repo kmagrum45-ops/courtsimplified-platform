@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from "react";
 import { useFlowRecord } from "./useFlowRecord";
+import { useStoryFitRead } from "./useStoryFit";
 import { authHeaders } from "../../cases/_components/CaseHomeContext";
 import { COURT_DECISION_TYPE } from "../../../src/lib/case-workspace/courtDecision";
 import { courtCityOf } from "@/src/lib/case-system/caseFile/courtCity";
@@ -32,6 +33,9 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
   city?: string;
 }) {
   const { record, recovery } = useFlowRecord();
+  // Which of the kind's evidence examples and conditional items fit the story: asked once per case, story and kind, here
+  // only (site owner, 14 Dec 2026, round 3.5; useStoryFit.ts). Until it answers, and with no answer, every item shows.
+  useStoryFitRead(record, recovery);
   // The step the card above shows: an item about a step already behind the person is not drawn (round of 10 Dec 2026, 3.2).
   const results = scResults(record, undefined, undefined, shownStepId);
   // The law-list ids the reading picked, checked against the step the card above shows (site owner, 2 Dec 2026).

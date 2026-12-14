@@ -95,6 +95,9 @@
     "owner-t2": {
       "ownerRule": "T2 person being sued, partway through (London patio): TEST Dana Ruiz (works as Ruiz Landscaping) sued by TEST Grace Whitfield for $12,000, served personally Nov 13 2026, claim issued Nov 6, defence filed Dec 2, settlement conference Feb 9 2027 1:30 p.m. ... 1.2 Key dates: ... it must list every date the case holds (issued Nov 6, served Nov 13, defence filed Dec 2, settlement conference Feb 9 2027 at 1:30 p.m.). Hold the conference time and show it. ... 3.2 Stage: once a stage is past, its help is hidden (T2 had filed her defence and disputes the whole claim, but saw the 20 days to respond, being noted in default, papers not received (r. 8.10), and paying in instalments (r. 9.03)). (site owner, round of 10 Dec 2026)"
     },
+    "owner-14dec-story-fit": {
+      "ownerRule": "Site owner, 14 Dec 2026, round 3.5 (story fit): \"The kind's core elements (what the person must show: the legal test, causation, the amount) ALWAYS show, never filtered.\" Live check: \"B1 (baseball) shows no drone lines and the name 'Damage by a ball or sports equipment'; T1 and T2 show every core element; a forced failure shows the full list.\" The core elements are each kind's own checklist items, by name, from the library (intake/claimTypes.ts), as the person's side reads it."
+    },
     "owner-b1": {
       "ownerRule": "TESTS (live only: real AI, preview, browser): run T1 and T2 end to end on the preview, plus story 1 and the baseball story (\"my neighbor son … shatter my car window … 400 … july 13 2026\", Ottawa). (site owner, round of 10 Dec 2026)"
     }
@@ -848,6 +851,26 @@
           "label": "the last day to start the claim, counted from the earliest date",
           "pattern": "August 15, 2028",
           "source": "owner-t1"
+        },
+        {
+          "label": "the core element \"The vehicle did not match how it was described\" (never filtered by the story fit)",
+          "pattern": "The vehicle did not match how it was described",
+          "source": "owner-14dec-story-fit"
+        },
+        {
+          "label": "the core element \"The seller had the right to sell, and the vehicle was free of undisclosed debts\" (never filtered by the story fit)",
+          "pattern": "The seller had the right to sell, and the vehicle was free of undisclosed debts",
+          "source": "owner-14dec-story-fit"
+        },
+        {
+          "label": "the core element \"A statement the seller made about the vehicle was untrue\" (never filtered by the story fit)",
+          "pattern": "A statement the seller made about the vehicle was untrue",
+          "source": "owner-14dec-story-fit"
+        },
+        {
+          "label": "the core element \"The amount claimed and how it is calculated\" (never filtered by the story fit)",
+          "pattern": "The amount claimed and how it is calculated",
+          "source": "owner-14dec-story-fit"
         }
       ],
       "factsGiven": {
@@ -873,6 +896,11 @@
           "label": "the settlement conference, February 9, 2027 at 1:30 p.m.",
           "pattern": "February 9, 2027[^.]{0,40}1:30",
           "source": "owner-t2"
+        },
+        {
+          "label": "the core element \"What the papers are and what they say\" (never filtered by the story fit)",
+          "pattern": "What the papers are and what they say",
+          "source": "owner-14dec-story-fit"
         }
       ],
       "never": [

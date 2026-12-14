@@ -1,0 +1,70 @@
+/**
+ * THE STORY FIT'S ONE SMALL AI CALL (site owner, 14 Dec 2026, round 3.5). Server only. Given the person's story and the
+ * numbered list of the kind's filterable items (storyFit.ts storyFitList), it returns which numbers fit the story and
+ * which part(s) of the kind's name the story names, with the story's words naming them. It writes no text of its own:
+ * everything it returns goes through storyFit.ts checkedStoryFit, which drops any number or part not in the list.
+ *
+ * Standard tier at low effort (owner, rule 4), JSON, with a time limit: a call that fails or runs out of time returns
+ * null and the page shows the full list (rule 3). Names in the story reach the model as labels: the route runs inside
+ * the case's names (withConfirmedGuidance, privacy/modelNameContext.ts), like every AI route.
+ *
+ * Audited under the case reader's call type ("case-reader"): the database's CHECK list fixes the call types, and a new
+ * one needs a migration (never applied without the owner). Told apart by its prompt.
+ */
+import { createOpenAIClient } from "../openaiClient";
+import { modelParams } from "../aiModels";
+import { withAiCallContext } from "../../audit/aiCallLog";
+import { checkedStoryFit, type StoryFit, type StoryFitList } from "./storyFit";
+
+/** How long the call may take before the page keeps the full list (rule 3). */
+export const STORY_FIT_TIME_MS = 30_000;
+
+export const STORY_FIT_SYSTEM_PROMPT = `You help an Ontario court self-help site show a person only the parts of a checklist that fit their own story. You never give advice, never judge the case and never write any words of your own.
+
+You are given the person's story, the kind of claim the case is, and a numbered list of checklist items for that kind: kinds of evidence, examples of each, and topics that come up in some cases of this kind.
+
+Return the numbers of the items that FIT the story. An item fits unless the story plainly shows it is about something else: a different thing (a drone when the story is about a baseball), a different place (a roof when a car window was hit), or a situation the story rules out (a topic about a child when the story says the person who did it is an adult). When you are not sure, the item fits. An example fits only if its evidence item fits.
+
+If the kind's name has numbered PARTS, also return the part number or numbers the story names, and "partQuote": words copied exactly, character for character, from the story, at most 30 words, that name it. If the story names no part, return an empty list and an empty quote.
+
+Return JSON only: {"fit": [numbers], "parts": [numbers], "partQuote": "..."}`;
+
+/** The message: the story, the kind, the numbered items and the parts, nothing else. */
+export function storyFitUserPrompt(list: StoryFitList, story: string): string {
+  return [
+    `THE KIND OF CLAIM: ${list.kindName}`,
+    `CHECKLIST ITEMS:\n${list.items.map((item, index) => `${index + 1}. ${item.line}`).join("\n")}`,
+    list.parts.length ? `PARTS OF THE KIND'S NAME:\n${list.parts.map((part, index) => `${index + 1}. ${part}`).join("\n")}` : "PARTS OF THE KIND'S NAME: none",
+    `THE PERSON'S STORY:\n"""\n${story.slice(0, 12_000)}\n"""`,
+  ].join("\n\n");
+}
+
+/** The call, checked; null when it fails, runs out of time or returns no number in the list (the full list shows). */
+export async function readStoryFit(story: string, list: StoryFitList, options: { caseId?: string | null; apiKey?: string } = {}): Promise<StoryFit | null> {
+  if (!story.trim() || !list.items.length) return null;
+  try {
+    return await withAiCallContext({ callType: "case-reader", caseId: options.caseId ?? null }, async () => {
+      const client = createOpenAIClient(options.apiKey);
+      const response = await client.chat.completions.create(
+        {
+          ...modelParams("standard", { effort: "low", temperature: 0 }),
+          response_format: { type: "json_object" },
+          messages: [
+            { role: "system", content: STORY_FIT_SYSTEM_PROMPT },
+            { role: "user", content: storyFitUserPrompt(list, story) },
+          ],
+        },
+        { signal: AbortSignal.timeout(STORY_FIT_TIME_MS) },
+      );
+      let parsed: unknown = null;
+      try {
+        parsed = JSON.parse(response.choices[0]?.message?.content ?? "null");
+      } catch {
+        parsed = null;
+      }
+      return checkedStoryFit(parsed, list, story);
+    });
+  } catch {
+    return null;
+  }
+}

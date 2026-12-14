@@ -157,6 +157,10 @@ export type CaseFile = Record<SlotFact, Slot> & {
   readUnclear?: string[];
   /** The law-list ids the reading picked for this person (understandCase.ts advice); checked on page 2 (lawAdvice.ts). */
   adviceIds?: string[];
+  /** Which of the kind's library items fit the story, and the part of its name the story names (results/storyFit.ts; site
+   *  owner, 14 Dec 2026, round 3.5): the checkpoint's flow.storyFit, which page 2 writes through the one writer (useStoryFit.ts) from what /api/case/story-fit read. Read only
+   *  through storyFit.ts storyFitOf, which keeps it only for the kind and story the case holds now. */
+  storyFit?: unknown;
   /** The story's words a ticked suggestion was shown with (kept with the tick). */
   claimKindQuote?: string;
   /**
@@ -350,6 +354,8 @@ export function askedQuestionsOf(checkpoint: Checkpoint | null | undefined): str
 export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): CaseFile {
   const file = emptyCaseFile();
   const sections = checkpoint ? freshSections(checkpoint) : {};
+  // The story fit page 2 wrote (flow.storyFit; results/storyFit.ts reads it, for this kind and story only).
+  if (object(sections.flow).storyFit !== undefined) file.storyFit = object(sections.flow).storyFit;
   const court = checkpoint?.courtPath ?? (typeof object(master).courtPath === "string" ? (object(master).courtPath as string) : null);
 
   // 0. A step the person chose on the step page is their latest answer to "where the case is":

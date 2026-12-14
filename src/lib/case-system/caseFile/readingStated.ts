@@ -29,7 +29,6 @@ import { sentences, sentenceSpans } from "../sentences";
 import { fitsFactType, isPlaceName } from "./factTypes";
 import type { CaseFile } from "./caseFile";
 import { storyReadOf } from "../flow/storyStated";
-import { kindPartOf, quoteNamesParts } from "./kindPart";
 
 /** The facts the reading reads, by registry id, each with its value type (factTypes.ts) and what it means for the model. */
 export const READ_FACTS = {
@@ -78,9 +77,8 @@ export const READ_FACTS = {
   // "Nick", a witness, for Rebecca in 11). Names reach the model only as labels ("[name 1]") and are put back in what it
   // returns, so the model chooses WHO, by label, and code keeps the name only when the story writes it word for word.
   otherParty: { type: "name", means: "who the person's case is against, or who is suing them: their name or the company's name exactly as written in the message (a label in square brackets such as [name 1] is a name: copy it exactly); never a relationship word like 'my ex' or 'my landlord', never a witness, never the person themselves" },
-  // The part of a combined kind the story names (site owner, 10 Dec 2026, round 3.5): shown by caseFile/kindShown.ts as the
-  // kind's name ("Damage by a ball or sports equipment", never drones for a baseball). Checked by kindPart.ts kindPartOf.
-  kindPart: { type: "choice", means: "only when the kind of claim that fits is one of THE COMBINED KINDS in the message (for a person being sued, a \"Being sued\" kind) and the story names which of its parts it is: the kind id, a colon and the part number or numbers from that list (for example \"sc-claim-drone-ball-or-sports-equipment: 2\"); the quote is the story's words naming it" },
+  // The part of a combined kind the story names: read by the story fit since 14 Dec 2026 (results/storyFit.ts, the one small
+  // AI call after the kind is set; site owner, round 3.5), no longer a fact of this reading.
   // The other side's address (round of 10 Dec 2026, Part 2.1: T1's "he lives at 88 Barton Street East in Hamilton" left
   // Defendant 1's address boxes empty; the parties reader reads an address only in "I am suing X, street, City, ON").
   // Read here, never by a new story pattern (site owner, 10 Dec 2026); offered on the Parties step for the person to
@@ -100,11 +98,11 @@ export const READ_FACTS = {
   // other items gated on it can show. Nothing asked it before, and no page read the results step's questions.
   partyIsMinor: { type: "yes-no", means: "whether a party to the case (the person who did it, or the person hurt) is under 18: Yes when the story calls them a son, daughter, kid, child, boy, girl, teenager or minor, or gives an age under 18; No only when the story gives their age as 18 or over or calls them an adult" },
   // (The facts are the registry's, plus the applicability facts the catalogue's conditions read: catalogueConditions.ts.)
-} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "partyIsMinor" | "rightCourtLocation" | "kindPart" | "otherPartyStreet" | "otherPartyCity" | "ownClaimParty" | "whereHappened", { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
+} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "partyIsMinor" | "rightCourtLocation" | "otherPartyStreet" | "otherPartyCity" | "ownClaimParty" | "whereHappened", { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
-export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "the quote does not show the answer" | "not a combined kind's part" | "the quote does not name the part" | "the day served is its own fact" | "the quote names another moment" | "fact already read" | "not a street address" | "not a place name" | "a court's place" | "the person's own address" | "names no one" };
+export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "the quote does not show the answer" | "the day served is its own fact" | "the quote names another moment" | "fact already read" | "not a street address" | "not a place name" | "a court's place" | "the person's own address" | "names no one" };
 
 /** Page 1's question for the newspaper or broadcast fact (its one id: missingFacts.ts FLOW_QUESTIONS, questionBank.ts). */
 export const NEWSPAPER_QUESTION = "sc-defamation-newspaper-or-broadcast";
@@ -578,9 +576,6 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     // Person or company (decision 2, 9 Dec 2026): "person" or "company", and the quote shows it the way the owner set out (a
     // pronoun for a person; a business word or suffix for a company).
     if (id === "otherPartyKind" && !kindShownBy(words, said)) { rejected.push({ fact: id, why: "the quote does not show the answer" }); continue; }
-    // The part of a combined kind: a combined kind read from the story, with its own part numbers, and a quote that names
-    // each part it chose (kindPart.ts quoteNamesParts; site owner, 11 Dec 2026, answer 2), else the library name is shown.
-    if (id === "kindPart") { const read = kindPartOf(words); if (!read) { rejected.push({ fact: id, why: "not a combined kind's part" }); continue; } if (!quoteNamesParts(read, said)) { rejected.push({ fact: id, why: "the quote does not name the part" }); continue; } }
     // When it happened is the events the claim is about, never the day the person was served, its own fact (the one
     // served-words rule, servedWords.ts; round of 10 Dec 2026, Part 1.5: T2's "When it happened" was the day served).
     if (id === "whenHappened" && SERVED_WORDS.test(said)) { rejected.push({ fact: id, why: "the day served is its own fact" }); continue; }

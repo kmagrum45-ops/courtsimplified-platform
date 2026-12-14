@@ -18,7 +18,7 @@
 import { decisionSavedOn } from "../../content-library/decisionSaves";
 import type { CaseFile } from "../caseFile/caseFile";
 import { CLAIM_TYPES, type EvidenceCategory } from "../intake/claimTypes";
-import { confirmedKind, itemKey, type ApplicabilityAnswers, type ApplicabilityFact } from "../applicability/catalogueConditions";
+import { itemKey, type ApplicabilityAnswers, type ApplicabilityFact } from "../applicability/catalogueConditions";
 import { itemApplies } from "../applicability/itemApplies";
 import { readingAnswersOf } from "../caseFile/readingStated";
 import { DEADLINE_LINE_ITEMS } from "../applicability/catalogueConditions.generated";
@@ -32,7 +32,8 @@ import { caseDatesFrom } from "../deadlines/deadlineEvents";
 import { withCaseFileDates } from "../caseFile/caseFile";
 import { fullDayIn } from "../casePosition";
 import { sentences } from "../sentences";
-import { claimTypeForSide } from "../intake/roleView";
+import { confirmedKindOf, viewForSide } from "./kindView";
+import { fitsStory, storyFitFor, evidenceKey, exampleKey, considerationKey } from "./storyFit";
 import { bringsTheCase, respondsToTheCase } from "../caseFile/caseFile";
 import { practicalFor } from "../../content-library/nextStepPractical";
 import { filledFormFor } from "../forms/maps";
@@ -162,22 +163,7 @@ export const LEADING_ITEMS: readonly string[] = [
   "sc-claim-vandalism-known-person|consideration|child-did-it-vk",
 ];
 
-/**
- * The kind's content for the person's side (intake/roleView.ts, the one place), and the record its conditions are read
- * against: a defence view's items wait on that view being the kind, which it is for the person being sued. Until 28 Nov
- * 2026 this step drew the plaintiff's kind to both sides (196 of 196 kinds the same).
- */
-function viewForSide(record: CaseFile, type: (typeof CLAIM_TYPES)[number]) {
-  const responding = respondsToTheCase(record);
-  const shown = claimTypeForSide(type, responding);
-  return { responding, shown, against: shown.id === type.id ? record : { ...record, claimKind: { ...record.claimKind, value: shown.id } } };
-}
-
-/** The confirmed catalogue kind, or null: a proposal or a "not sure" shows nothing (hidden by default). */
-export function confirmedKindOf(record: CaseFile | null | undefined): string | null {
-  const id = confirmedKind(record ?? null);
-  return id && CLAIM_TYPES.some((type) => type.id === id && type.courtArea === "small-claims") ? id : null;
-}
+export { confirmedKindOf } from "./kindView";
 
 /** The stage map's basic two-year limitation deadline (Small Claims), as one deadlines line. */
 export const LIMITATION_KEY = "deadline:basic-limitation";
@@ -231,26 +217,32 @@ export function ownClaimOf(record: CaseFile | null | undefined): "not-theirs" | 
  * The kind's evidence categories (the Forms step's general list), each once, from the elements whose catalogue condition
  * the record meets: the one condition the results step uses (story 7, a private text: the newspaper and broadcast
  * notice's evidence showed, 28 Nov 2026). `stepId`, the step the card shows: an element whose step is past is left out
- * (round of 10 Dec 2026, Part 3.2; applicability/stagePast.ts).
+ * (round of 10 Dec 2026, Part 3.2; applicability/stagePast.ts). Only the categories and examples that fit the story, when
+ * the case holds a story fit for this kind and story (results/storyFit.ts; site owner, 14 Dec 2026, round 3.5); with none,
+ * every one, as before.
  */
 export function evidenceForRecord(record: CaseFile | null | undefined, answers: ApplicabilityAnswers = {}, stepId: string | null = null): EvidenceCategory[] {
   const id = confirmedKindOf(record);
   const held = id ? CLAIM_TYPES.find((each) => each.id === id) : null;
   if (!record || !held) return [];
   const { shown: type, against } = viewForSide(record, held);
+  const fit = storyFitFor(record, type.id);
   const seen = new Set<string>();
   return type.plaintiffElements.filter((element) => itemApplies(against, type.id, "element", element.id, answers, stepId).shows).flatMap((element) => element.evidenceCategories ?? []).filter((category) => {
     const key = category.name.trim().toLowerCase();
     if (seen.has(key)) return false;
     seen.add(key);
-    return true;
-  });
+    return fitsStory(fit, evidenceKey(category.name));
+  }).map((category) => ({ ...category, examples: category.examples.filter((example) => fitsStory(fit, exampleKey(category.name, example))) }));
 }
 
 export function scResults(record: CaseFile | null | undefined, answers: ApplicabilityAnswers = readingAnswersOf(record) as ApplicabilityAnswers, claimTypeId: string | null = confirmedKindOf(record), stepId: string | null = null): ScResults {
   const held = claimTypeId ? CLAIM_TYPES.find((each) => each.id === claimTypeId && each.courtArea === "small-claims") : null;
   if (!record || !held) return EMPTY;
   const { responding, shown: type, against } = viewForSide(record, held);
+  // The conditional items that fit the story (results/storyFit.ts; site owner, 14 Dec 2026, round 3.5): the elements, the
+  // deadlines and the notes are never filtered; with no fit for this kind and story, every item, as before.
+  const fit = storyFitFor(record, type.id);
   const asks = new Set<ApplicabilityFact>();
   const shows = (list: "element" | "consideration" | "note", id: string | number) => {
     // The step the card shows: an item about a step already behind the person is hidden, asking nothing (Part 3.2).
@@ -280,6 +272,8 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
   const leading: SourcedLine[] = [];
   const considerations = type.defendantConsiderations.flatMap((item) => {
     const key = itemKey(type.id, "consideration", item.id);
+    // A deadline is never filtered (rule 1): a kept notice or time limit filed as a consideration stays, wherever it is drawn.
+    if (!deadlineKeys.has(key) && !fitsStory(fit, considerationKey(item.id))) return [];
     if (LEADING_ITEMS.includes(key)) {
       if (shows("consideration", item.id)) leading.push(lineOf(key, item.name, `${item.plainExplanation} ${item.whenThisComesUp}`.trim(), item.sourceUrl, item.verifiedAt, item.alsoCites));
       return [];

@@ -5,7 +5,9 @@
  * (IntelligenceOverviewPanel.tsx). Lists to choose a kind from keep every kind's full library name.
  *
  * In order: the kind as this side reads it (roleView.ts kindForSide); a combined kind (copy/kindNames.ts) by the part the
- * AI reading named, read through storyReadOf (the one reading) and checked by kindPart.ts and readingStated.ts; a
+ * story fit named for the kind the case holds and its story now (results/storyFit.ts storyFitParts, from the one small AI
+ * call after the kind is set; site owner, 14 Dec 2026, round 3.5: until then the main reading's kindPart fact, which is
+ * deleted), checked by kindPart.ts when the fit was made; a
  * side-chosen kind by the person's side (the construction lien and relocation kinds: Civil and Family library kinds no case can
  * hold yet, so not covered yet on any screen; site owner's answer 3, 11 Dec 2026: their own later PR), and before the side is
  * known its approved neutral name; else the approved neutral name (copy/kindNames.ts KIND_NEUTRAL_NAMES, approved 12 Dec 2026);
@@ -17,8 +19,7 @@
 import { CLAIM_TYPES } from "../intake/claimTypes";
 import { kindForSide } from "../intake/roleView";
 import { KIND_NEUTRAL_NAMES, KIND_PARTS, type KindParts } from "../copy/kindNames";
-import { storyReadOf } from "../flow/storyStated";
-import { kindPartOf } from "./kindPart";
+import { storyFitParts } from "../results/storyFit";
 import { bringsTheCase, respondsToTheCase, type CaseFile } from "./caseFile";
 
 const libraryName = (id: string) => CLAIM_TYPES.find((claimType) => claimType.id === id)?.name ?? null;
@@ -53,7 +54,7 @@ export function kindShownName(file: CaseFile | null | undefined, kindId: string,
   if (!entry) return library;
   // A side-chosen kind: the part for the side; before the side is known, the approved neutral name (owner, 12 Dec 2026).
   if (entry.bySide) return partForSide(entry, file) ?? (neutral ? KIND_NEUTRAL_NAMES[shownId] : undefined) ?? library;
-  const read = kindPartOf(storyReadOf(file ?? null).kindPart?.value);
-  if (read && read.kind === shownId) return partsLine(read.parts.map((part) => entry.parts[part - 1]), library);
+  const parts = storyFitParts(file, shownId);
+  if (parts) return partsLine(parts.map((part) => entry.parts[part - 1]), library);
   return (neutral ? KIND_NEUTRAL_NAMES[shownId] : undefined) ?? library;
 }

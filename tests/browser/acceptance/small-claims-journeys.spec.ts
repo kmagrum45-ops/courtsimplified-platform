@@ -483,6 +483,9 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
 async function follow(page: Page, run: Run, route: Route = "chat") {
   const { journey } = run;
   const id = journey.id;
+  // The owner's forced failure (14 Dec 2026, round 3.5): in the stop-and-review play the story-fit request is refused, as a
+  // call that fails or times out, so page 2 must show the full list (checked where page 2 is read).
+  if (route === "stop-and-review") await page.route("**/api/case/story-fit", (request) => request.abort());
   const outcome = journey.answers?.outcome;
   const outcomeAsked = (q: string) => /\boutcome\b|asking the court|want the court|what do you want/i.test(q);
   await autoAnswerSituation(page, startAnswersOf(journey.start));
@@ -634,7 +637,22 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
       await page.waitForTimeout(1_500);
     }
   }
+  // The story fit (site owner, 14 Dec 2026, round 3.5): page 2 asks once which library items fit the story; the person sees
+  // the full list until it answers, and so the run reads page 2 once it has settled (data-story-fit: reading, fitted, full).
+  const storyFit = async () => (await page.getByTestId("together-forms").first().getAttribute("data-story-fit").catch(() => null)) ?? "";
+  if (v2) await expect.poll(storyFit, { timeout: 60_000, intervals: [1_000] }).not.toBe("reading").catch(() => {});
   const together = await run.screen(v2 ? PAGE_TWO : "Next step", v2 ? await page.getByTestId("flow-review-line").allInnerTexts().catch(() => []) : []);
+  if (v2 && (await page.getByTestId("together-forms").count()) > 0) {
+    const fitState = await storyFit();
+    run.add(together.step, PAGE_TWO, "(3.5) the story fit settles", fitState === "reading" ? ["the story fit was still reading after 60 seconds"] : []);
+    // B1, the owner's live check: the call answers for a signed-in case with a kind (the evidence list is the fitted one).
+    if (id === "B1") run.add(together.step, PAGE_TWO, "(3.5) the story fit is made", fitState === "fitted" ? [] : [`the page shows "${fitState || "no state"}", not a fitted list`]);
+    // The forced failure (the stop-and-review play: its story-fit request is refused, below): the full list, never an empty one.
+    if (route === "stop-and-review") {
+      const shownCategories = await page.getByTestId("evidence-category").count();
+      run.add(together.step, PAGE_TWO, "(3.5) a failed story fit shows the full list", fitState === "full" && shownCategories > 0 ? [] : [`state "${fitState || "none"}", ${shownCategories} evidence items shown`]);
+    }
+  }
   if (v2) {
     // (i) on page 2, where the old review's lines now are: every answer given, on the line of its fact (Chrome on #580 (A), (B)).
     run.add(together.step, PAGE_TWO, "(i) kept", keptProblems(run.given.filter((g) => g.where === "typed" || g.where === "chat-yes"), together.text));

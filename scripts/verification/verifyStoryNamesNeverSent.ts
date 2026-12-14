@@ -273,6 +273,8 @@ function aiRoutes(): string[] {
 /** The court a route's gate holds it to, else Family (the wordings are mostly Family's). */
 function courtFor(route: string): string {
   if (route.includes(`small-claims${path.sep}`)) return "small-claims";
+  // The story fit is a Small Claims route (a Small Claims kind of claim): it asks the model only for a Small Claims case.
+  if (route.includes(`story-fit${path.sep}`)) return "small-claims";
   if (route.includes(`civil${path.sep}`)) return "civil";
   return "family";
 }
@@ -293,6 +295,7 @@ function bodyFor(route: string, story: string, court: string): Record<string, un
     case "app/api/assistant/law/route.ts": return { question: "What happens next in my case?", story, courtPath: court, side, caseId: CASE_ID };
     case "app/api/case/read/route.ts": return { caseId: CASE_ID };
     case "app/api/case/stage-answer/route.ts": return { stageId: FAMILY_STAGE, courtPath: court, confirmedFacts: { facts: story }, dateAnswers: {} };
+    case "app/api/case/story-fit/route.ts": return { caseId: CASE_ID };
     case "app/api/case/strategy/route.ts": return { story, courtPath: court, side, caseId: CASE_ID };
     // The saved case's id only (rule R5, 7 Dec 2026): the route reads the story from the saved case (this suite's stand-in row).
     case "app/api/case/understand/route.ts": return { caseId: CASE_ID };
@@ -325,7 +328,10 @@ async function savedMaster(story: string, court: string): Promise<Record<string,
   const cp = { version: 1, flowId: CASE_ID, courtPath: court, revision: REVISION, inputRevision: REVISION, sections: { story: { text: story, location: { city: "Toronto", province: "Ontario" } }, builder: {} as Record<string, unknown>, [court === "small-claims" ? "smallClaims" : court]: {} } };
   // "I do not know yet" on each question still to answer, as a real confirmed case holds (test:no-names-to-model's setup).
   cp.sections.builder.initialUnknowns = remainingEssentialQuestions(cp as never).map((question) => question.id);
-  return { intakeCheckpoint: cp, workflowStatus: transitionReview(transitionReview({}, cp as never, "review", REVISION, "now"), cp as never, "confirm", REVISION, "now"), guidanceInputRevision: REVISION, intakeData: { facts: story } };
+  // A Small Claims case holds a kind of claim, as one on page 2 does, so the story fit (/api/case/story-fit, asked only once
+  // the kind is set) reaches the stand-in and is tested like every other route (14 Dec 2026).
+  const position = court === "small-claims" ? { position: { claimKind: "sc-claim-drone-ball-or-sports-equipment" } } : {};
+  return { intakeCheckpoint: cp, workflowStatus: transitionReview(transitionReview({}, cp as never, "review", REVISION, "now"), cp as never, "confirm", REVISION, "now"), guidanceInputRevision: REVISION, intakeData: { facts: story }, ...position };
 }
 
 type Handler = (request: Request) => Promise<Response>;
