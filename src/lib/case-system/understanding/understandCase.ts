@@ -52,7 +52,6 @@ import { ALL_STAGES, findStage, isSpecialStage, pathwayOf, type StagePathway } f
 import { CLAIM_TYPES } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
 import { readFactsCatalogue } from "../caseFile/readingStated";
-import { kindPartsCatalogue } from "../caseFile/kindPart";
 import { adviceCatalogue, isAdviceId, MAX_ADVICE } from "../results/lawAdvice";
 import { todayInOntario } from "../dates";
 import { factLinesForAi, savedCaseContextForAi } from "../caseFile/aiContext/savedCase";
@@ -464,9 +463,8 @@ export function withFixedRegime(understanding: CaseUnderstanding, story: string)
 }
 
 /**
- * The reading's stated facts as it wrote them: strings only, at most 30, each checked on page 1 (caseFile/readingStated.ts),
- * plus the first part of a combined kind (kindPart), kept beside the 30 so a kind's name never pushes a fact of the case
- * out (separate review of the kind short names, 11 Dec 2026). Pure.
+ * The reading's stated facts as it wrote them: strings only, at most 30, each checked on page 1 (caseFile/readingStated.ts).
+ * (The part of a combined kind is no longer one of them: the story fit reads it, results/storyFit.ts, 14 Dec 2026.) Pure.
  */
 export function statedEntries(stated: unknown): { fact: string; value: string; quote: string }[] {
   if (!Array.isArray(stated)) return [];
@@ -474,8 +472,7 @@ export function statedEntries(stated: unknown): { fact: string; value: string; q
     const { fact, value, quote } = (entry ?? {}) as Record<string, unknown>;
     return typeof fact === "string" && typeof value === "string" && typeof quote === "string" ? [{ fact: fact.slice(0, 60), value: value.slice(0, 400), quote: quote.slice(0, 600) }] : [];
   });
-  const part = all.find((entry) => entry.fact === "kindPart");
-  return [...all.filter((entry) => entry.fact !== "kindPart").slice(0, 30), ...(part ? [part] : [])];
+  return all.slice(0, 30);
 }
 
 /** The reading's law-list ids kept: ids the Small Claims law map holds, once each, at most MAX_ADVICE; none for another
@@ -772,7 +769,6 @@ function reasonUserPrompt(story: string, chosenCourt?: RetrievalCourt | null): s
     `TODAY: ${todayInOntario()}`,
     `THE SITE'S STEP MAP (choose "step" from the list for your main court):\n${stepCatalogue()}`,
     `THE SITE'S SMALL CLAIMS KINDS OF CLAIM (choose "kinds" from this list):\n${kindCatalogue()}`,
-    `THE COMBINED KINDS (for the "kindPart" fact):\n${kindPartsCatalogue()}`,
     `THE SITE'S FACT LIST ("stated" facts, by id):\n${readFactsCatalogue()}`,
     `THE SITE'S CHECKED LAW LIST FOR SMALL CLAIMS (choose "advice" from this list):\n${adviceCatalogue()}`,
     `THEIR WORDS:\n${story}`,
@@ -789,7 +785,7 @@ function intakeUserPrompt(story: string, chosenCourt?: RetrievalCourt | null): s
   // Today's date, so a date the story fixes from another ("the day before", "last Tuesday") can be worked out (owner's
   // note of 9 Dec 2026: the reading understands the story as a person does; the intake message had no date). The second
   // return that followed here could never run and is deleted.
-  return `INITIAL INTAKE. TODAY: ${todayInOntario()}\nTHEIR WORDS:\n${story}\nTheir provisional court choice: ${chosenCourt ?? "unknown"}\n\nTHE SITE'S SMALL CLAIMS KINDS OF CLAIM (choose "kinds" from this list):\n${kindCatalogue()}\n\nTHE COMBINED KINDS (for the "kindPart" fact):\n${kindPartsCatalogue()}\n\nTHE SITE'S FACT LIST ("stated" facts, by id):\n${readFactsCatalogue()}`;
+  return `INITIAL INTAKE. TODAY: ${todayInOntario()}\nTHEIR WORDS:\n${story}\nTheir provisional court choice: ${chosenCourt ?? "unknown"}\n\nTHE SITE'S SMALL CLAIMS KINDS OF CLAIM (choose "kinds" from this list):\n${kindCatalogue()}\n\nTHE SITE'S FACT LIST ("stated" facts, by id):\n${readFactsCatalogue()}`;
 }
 
 /**

@@ -109,6 +109,7 @@ export const FIELD_ROWS: readonly FieldRow[] = [
   none("guided", "declinedIds", "questions the person declined: kept by the gate, not a fact value"),
   none("guided", "depthStateMap", "each element's recorded state (the design's elementStates / evidence): no fact id yet"),
   none("flow", "pageOneAnswered", "which of page 1's questions the person answered in this case (CaseQuestions.tsx), so Back, Forward and a refresh show them again with their answers; the answers themselves are in builder.initialAnswers / initialUnknowns"),
+  none("flow", "storyFit", "which of the kind's library items fit the story and the part of its name the story names (results/storyFit.ts; site owner, 14 Dec 2026, round 3.5): what the story-fit call read, keyed on the kind and the story, written by page 2 (useStoryFit.ts) and never asked; not a fact value"),
   none("flow", "elementStates","the new flow's element map for the confirmed kind (flow/elementMapForKind.ts): each claim element's recorded state, built not yet; elements, not case facts (the site owner's Session 48 decision, as guided.depthStateMap), and never asked as a question"),
   ...["asksForAdvice", "claimGuidance", "completionPayload", "currentQuestion", "depthActive", "depthIndex", "depthQuestions", "evidenceGuidance",
     "halted", "heldPayload", "inputText", "intakeComplete", "messages", "noClaimTypeMatch", "proposalDrafts", "proposalMode", "readFrom", "reproposed", "started"]

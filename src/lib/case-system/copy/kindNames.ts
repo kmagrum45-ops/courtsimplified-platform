@@ -1,8 +1,8 @@
 /**
  * THE SHORT NAMES OF COMBINED KINDS OF CLAIM, by kind id (site owner, 10 Dec 2026, round 3.5: approved as drafted; the
  * approved record is PR #750's comment issuecomment-7644421748). A combined kind ("Damage by a drone, ball or sports
- * equipment") is shown by the part the story names ("Damage by a ball or sports equipment"): the AI reading names the part
- * by its number here (readingStated.ts kindPart, code checks it), and caseFile/kindShown.ts kindShownName is the one place
+ * equipment") is shown by the part the story names ("Damage by a ball or sports equipment"): the story fit names the part
+ * by its number here (results/storyFit.ts, the one small AI call after the kind is set; code checks it: kindPart.ts), and caseFile/kindShown.ts kindShownName is the one place
  * that turns it into the name shown. Display only: the kind id and the library entry are never changed.
  *
  * bySide: the part is the person's side, never read from the story: the first part for the person bringing the case, the

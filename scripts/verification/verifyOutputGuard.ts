@@ -230,6 +230,10 @@ function main(): void {
     // a story, then code shows a statement only with official words from the
     // library that support it (test:checked-answer). JSON output.
     "src/lib/case-system/retrieval/checkedAnswer.ts",
+    // Added 2026-12-14: the story fit (site owner, round 3.5). JSON output of
+    // numbers and part numbers only; code drops any not in the kind's own list
+    // (storyFit.ts checkedStoryFit). It writes no text that is shown.
+    "src/lib/case-system/results/storyFitModel.ts",
   ];
 
   for (const file of callSites) {

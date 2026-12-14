@@ -37,6 +37,7 @@ import { addressLine, formContextOfFile } from "../../../src/lib/case-system/for
 import { FORM_9A } from "../../../src/lib/case-system/forms/maps/form9A";
 import { FORM_10A } from "../../../src/lib/case-system/forms/maps/form10A";
 import { evidenceForRecord, flowFormsOfStep, ownClaimOf } from "../../../src/lib/case-system/results/scResults";
+import { storyFitOf } from "../../../src/lib/case-system/results/storyFit";
 import { reviewLines, type ReviewLine } from "../../../src/lib/case-system/flow/reviewLines";
 import { togetherBySentence } from "../../../src/lib/case-system/flow/oncePerScreen";
 import { extraAnswerId, type STATED_EXTRAS } from "../../../src/lib/case-system/flow/storyStated";
@@ -236,7 +237,7 @@ export function WhatWeHave() {
 
 /** Your forms: the side's form filled from the record, Form 10A after a yes, and the evidence people often gather. */
 export function TogetherForms({ shownStepId = null }: { shownStepId?: string | null }) {
-  const { record, recovery } = useFlowRecord();
+  const { record, recovery, storyFitReading } = useFlowRecord();
   // The checkpoint's sections too: a party detail the story gives and the person has not confirmed waits, as on the Forms
   // tab (owner, 14 Dec 2026).
   const ctx = useMemo(() => {
@@ -249,7 +250,9 @@ export function TogetherForms({ shownStepId = null }: { shownStepId?: string | n
   const addHref = (place: "parties" | "amount" | "story", fact: string) => pageOneHref(at, questionOfFormFact(place, fact));
   if (!ctx) return null;
   return (
-    <section data-testid="together-forms" className="space-y-3">
+    // data-story-fit: "reading" while the story fit is asked (useStoryFit.ts), then "fitted" when the case holds a fit for
+    // its kind and story, else "full" (every item, rule 3).
+    <section data-testid="together-forms" data-story-fit={storyFitReading ? "reading" : storyFitOf(record) ? "fitted" : "full"} className="space-y-3">
       <h3 className="font-bold text-[#10231f]">{TOGETHER_HEADINGS.forms}</h3>
       {/* Each form folded, opened on request: its boxes repeat what "What we have" already shows above, so the page says
           each fact once (acceptance rules (f) and (p)); everything in it is one click away. */}

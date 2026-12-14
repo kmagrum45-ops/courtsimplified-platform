@@ -1,9 +1,10 @@
 /**
- * THE PART OF A COMBINED KIND THE STORY NAMES, as the AI reading writes it and as code checks it (site owner, 10 Dec 2026,
- * round 3.5). The reading's `kindPart` value is a kind id, a colon and the part numbers from copy/kindNames.ts
- * ("sc-claim-drone-ball-or-sports-equipment: 2"). Code keeps it only for a combined kind whose parts are read from the
- * story (never a side-chosen one), with numbers that are that kind's own; the quote is checked against the story by
- * readingStated.ts checkedStated like every read fact. Pure: no story reader, no hand-written patterns about the parts.
+ * THE PART OF A COMBINED KIND THE STORY NAMES, as code checks it (site owner, 10 Dec 2026, round 3.5). Since 14 Dec 2026
+ * the story fit reads it (results/storyFit.ts checkedStoryFit, the one small AI call after the kind is set), as a kind id,
+ * a colon and the part numbers from copy/kindNames.ts ("sc-claim-drone-ball-or-sports-equipment: 2"). Code keeps it only
+ * for a combined kind whose parts are read from the story (never a side-chosen one), with numbers that are that kind's own,
+ * and a quote written in the story that names each part (quoteNamesParts). Pure: no story reader, no hand-written patterns
+ * about the parts.
  */
 import { KIND_PARTS } from "../copy/kindNames";
 import { CLAIM_TYPES } from "../intake/claimTypes";
@@ -72,12 +73,4 @@ export function quoteNamesParts(read: KindPartRead, quote: string): boolean {
   const each = entry.parts.map((part) => new Set(part.toLowerCase().match(/[a-z]+/g) ?? []));
   const ownWords = (index: number) => [...each[index]].filter((word) => !NOT_A_NAMING_WORD.has(word) && each.every((other, at) => at === index || !other.has(word)));
   return read.parts.every((part) => ownWords(part - 1).some((word) => saysWord(word, quoteWords)));
-}
-
-/** The list the reading chooses a part from: each combined kind read from the story, by id, with its numbered parts. */
-export function kindPartsCatalogue(): string {
-  return Object.entries(KIND_PARTS)
-    .filter(([kind]) => readFromStory(kind))
-    .map(([kind, entry]) => `- ${kind}: ${entry.parts.map((part, index) => `${index + 1} = ${part}`).join("; ")}`)
-    .join("\n");
 }

@@ -180,6 +180,8 @@ jobs:
         run: npm run test:story-values-wait
       - name: Page 2 and the case page show the other party address, held or the story one as a suggestion once the name is held
         run: npm run test:other-party-address-shown
+      - name: Page 2 shows only the library items that fit the story, the core elements always, and the full list when there is no fit (owner, 14 Dec 2026, 3.5)
+        run: npm run test:story-fit
       - name: Every offer of the amount and the other party reads the one offer reader (what the story reading showed)
         run: npm run test:offers-one-source
       - name: Nothing Chrome found asked twice in the milestone test of #550 is asked again (11 findings, each through its real function)

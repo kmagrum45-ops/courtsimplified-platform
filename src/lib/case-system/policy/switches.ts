@@ -141,6 +141,14 @@ export const FEATURE_SWITCHES = {
     needs: ["aiTextToUsers"],
     viewerAtEveryRead: true,
   },
+  storyFit: {
+    state: "everyone",
+    reason: "Site owner, 14 Dec 2026 (round 3.5): one small AI call per case after the kind is set, at the standard tier and low effort.",
+    turnsOn:
+      "After the kind of claim is set, the AI picks which of the kind's evidence examples and conditional items fit the story, " +
+      "and the part of the kind's name the story names; it writes no text, and with no answer the full list shows.",
+    viewerAtEveryRead: true,
+  },
   documentAnalysis: {
     state: "everyone",
     reason:

@@ -57,6 +57,7 @@
     "test:court-office-to-file": "node --import tsx scripts/verification/verifyCourtOfficeToFile.ts",
     "test:story-values-wait": "node --import tsx scripts/verification/verifyStoryValuesWait.ts",
     "test:other-party-address-shown": "node --import tsx scripts/verification/verifyOtherPartyAddressShown.ts",
+    "test:story-fit": "node --import tsx scripts/verification/verifyStoryFit.ts",
     "test:offers-one-source": "node --import tsx scripts/verification/verifyOffersOneSource.ts",
     "test:milestone-ask-once": "node --import tsx scripts/verification/verifyMilestoneAskOnce.ts",
     "test:stale-copies": "node --import tsx scripts/verification/verifyStaleCopies.ts",

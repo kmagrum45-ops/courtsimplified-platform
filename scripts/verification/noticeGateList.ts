@@ -15,7 +15,7 @@
  *
  * NOT_GATED: work routes sent with no notice anywhere before them. Empty since the home page's notice (15 Nov 2026).
  */
-export const WORK_ROUTE = /^\/api\/(small-claims|civil|family)\/analyze$|^\/api\/case\/(review|stage-answer|strategy|read|understand)$|^\/api\/intake\/(guided-turn|depth-turn|classify-claim-type|safety-check|sourced-questions|tidy-wording)$|^\/api\/(guided-assistant|assistant\/law|law\/explain|generate-form|classify-court-path|cases\/event-candidates|workspace\/documents\/decision-help)$/;
+export const WORK_ROUTE = /^\/api\/(small-claims|civil|family)\/analyze$|^\/api\/case\/(review|stage-answer|strategy|read|understand|story-fit)$|^\/api\/intake\/(guided-turn|depth-turn|classify-claim-type|safety-check|sourced-questions|tidy-wording)$|^\/api\/(guided-assistant|assistant\/law|law\/explain|generate-form|classify-court-path|cases\/event-candidates|workspace\/documents\/decision-help)$/;
 
 export const NOT_GATED: Record<string, string> = {};
 
@@ -35,6 +35,7 @@ export const WORK_SENDERS: { file: string; route: string }[] = [
   { file: "app/builder/_components/StageAnswerPanel.tsx", route: "/api/case/stage-answer" },
   { file: "app/builder/_components/TidyWordingReview.tsx", route: "/api/intake/tidy-wording" },
   { file: "app/builder/page.tsx", route: "/api/case/read" },
+  { file: "app/builder/_flow/useStoryFit.ts", route: "/api/case/story-fit" },
   { file: "app/cases/_components/CourtDecisionPanel.tsx", route: "/api/workspace/documents/decision-help" },
   { file: "app/forms/FormsWorkspace.tsx", route: "/api/generate-form" },
   { file: "src/lib/case-system/intake/clientSafetyCheck.ts", route: "/api/intake/safety-check" },
