@@ -22,6 +22,29 @@ Courts and sides: the Small Claims results step only (scResults.ts runs for a Sm
 results do not use these lists). Both sides: the kind as the person's side reads it (roleView.ts claimTypeForSide), so a
 person being sued gets their side's view of the kind filtered, keyed on that view's id.
 
+## Owner
+
+- Which items fit the story, and the part of the kind's name: `src/lib/case-system/results/storyFit.ts` (`storyFitList`,
+  `checkedStoryFit`, `storyFitOf` / `storyFitFor`, `fitsStory`, `storyFitParts`). Read by the two filtered screens through
+  `src/lib/case-system/results/scResults.ts` and by the name's one owner `src/lib/case-system/caseFile/kindShown.ts`.
+- The kind the results step shows for the person's side: `src/lib/case-system/results/kindView.ts` (moved from
+  scResults.ts so storyFit.ts reads the same kind; one copy).
+
+## Every place
+
+Every site file this branch changes, and why:
+- `src/lib/case-system/results/storyFit.ts:69`, `src/lib/case-system/results/storyFitModel.ts:43`, `src/lib/case-system/results/kindView.ts:20` (new): the owner, the call, the shared kind view.
+- `src/lib/case-system/results/scResults.ts:229` and `:245`: evidenceForRecord and the considerations / leading items read the fit; viewForSide and confirmedKindOf moved to kindView.ts.
+- `app/api/case/story-fit/route.ts:35` (new): reads the saved case, asks the model, returns; writes nothing.
+- `app/builder/_flow/useStoryFit.ts:43` and `:62` (new): asks once, writes `flow.storyFit` through the one writer.
+- `app/builder/_flow/useFlowRecord.ts:20`: carries whether the fit is being read (data-story-fit).
+- `app/builder/_flow/ResultsBlocks.tsx:38`: mounts the one asker. `app/builder/_flow/CaseTogether.tsx:255`: `data-story-fit` on page 2's forms block.
+- `src/lib/case-system/caseFile/caseFile.ts:358`: `CaseFile.storyFit`, read from `flow.storyFit`.
+- `src/lib/case-system/caseFile/fieldFacts.ts:112`: `flow.storyFit` registered as not a fact value.
+- `src/lib/case-system/caseFile/kindShown.ts:57`, `src/lib/case-system/caseFile/kindPart.ts`, `src/lib/case-system/copy/kindNames.ts`: the part from the story fit; comments; `kindPartsCatalogue` deleted (no reader left).
+- `src/lib/case-system/caseFile/readingStated.ts:80`, `src/lib/case-system/understanding/understandCase.ts:475`: the main reading's `kindPart` fact and its combined-kinds list deleted (one reader of the part).
+- `src/lib/case-system/policy/switches.ts:144`: the `storyFit` switch (everyone).
+
 ## Every place it is stored
 
 - NEW checkpoint field `flow.storyFit` (the case file's own sections): `{ kind, storyKey, offered, chosen, parts,
