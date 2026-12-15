@@ -19,7 +19,10 @@ Why two pages did not read it: the own claim's card was written inline in page 2
 drew the own claim's card, so neither read its fee.
 
 The fix: the card is one component, `app/_components/OwnClaimCard.tsx` (layout only, reads `ownClaimStep`), drawn by all
-three pages from the case file as page 2 reads it (`flowCaseFileOf`, through `shownCaseFileOfMaster` on the two case pages).
+three pages: page 2 and the case page from the case file as page 2 reads it (`flowCaseFileOf`, through
+`shownCaseFileOfMaster` on the case page); the Forms page from the confirmed case file every form there reads
+(`caseFileOfMaster`, as `stepDeadlines.ts` gives `ownClaimStep`), because `test:one-case-record` check 4 keeps the shown
+file out of every form file (a story value not yet confirmed fills no box and counts no deadline, check 21).
 
 ## Every place
 
@@ -45,6 +48,7 @@ Checks:
   (`small-claims-journeys.spec.ts`, "(fee) page 2's fees, the same on the case page and the Forms page"): every fee line
   page 2 shows (`[data-fee]`) is on the case page and the Forms page with the same amount. Checked on synthetic pages in
   `scripts/verification/verifyAgreementTable.ts`.
+- `scripts/verification/verifyOneCaseRecord.ts` 4 (unchanged): the Forms page reads no shown file.
 - Updated to read the card's file: `verifyNextStepPractical.ts` (every card passes courtCity), `verifyReadingStated.ts` 26
   (leading items before the own claim).
 
