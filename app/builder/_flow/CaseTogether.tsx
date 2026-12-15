@@ -23,7 +23,7 @@ import ChangeAnswer from "../../_components/ChangeAnswer";
 import { factLabel } from "../../../src/lib/case-system/copy/factLabels";
 import FilledForm7A from "../../_components/FilledForm7A";
 import FilledForm from "../../_components/FilledForm";
-import OtherPartySuggestion, { useOtherPartyAddressSuggestion, useOtherPartySuggestion } from "../../_components/OtherPartySuggestion";
+import OtherPartySuggestion, { OtherPartyAddressLine, useOtherPartyAddressSuggestion, useOtherPartySuggestion } from "../../_components/OtherPartySuggestion";
 import { holdOpenEdit, saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
 import { useIntakeConfirmed } from "../../_components/IntakeRecovery";
 import { writeAnswer } from "../../_components/caseWrite";
@@ -33,7 +33,7 @@ import { twoReadingsOf } from "../../../src/lib/case-system/caseFile/readingStat
 import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
 import { dateSlotOf } from "../../../src/lib/case-system/caseFile/dateSlots";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "../../../src/lib/case-system/caseFile/amounts";
-import { addressLine, formContextOfFile } from "../../../src/lib/case-system/forms/formContext";
+import { formContextOfFile } from "../../../src/lib/case-system/forms/formContext";
 import { FORM_9A } from "../../../src/lib/case-system/forms/maps/form9A";
 import { FORM_10A } from "../../../src/lib/case-system/forms/maps/form10A";
 import { evidenceForRecord, flowFormsOfStep, ownClaimOf } from "../../../src/lib/case-system/results/scResults";
@@ -175,17 +175,20 @@ export function WhatWeHave() {
           const other = otherPartyOf(record);
           // The other party's suggestion quotes its own sentence ("From your story: …"): the notes below never quote it again.
           if (!other.held && suggested) notes.seen(suggested.quote);
-          // Their address: the one the case holds, else the story's as a suggestion, quoted once on the page (rule (f)).
-          const heldAddress = other.list.length === 1 ? addressLine(other.list[0]) : "";
+          // Their address: the one the case holds, else the story's as a suggestion, quoted once on the page (rule (f)), on its
+          // own line under the name (owner, 15 Dec 2026: one fact per line; OtherPartyAddressLine, the case page's line too).
           const addressQuote = addressSuggested.length ? notes.quote(addressSuggested[0].quote) : "";
+          const partiesHref = pageOneHref(at, questionOfFormFact("parties", "otherParty"));
           return (
-            <div data-testid="flow-review-line" data-fact="otherParty" className="rounded-xl border border-[#e3ede8] p-3">
-              <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{other.label}</dt>
-              <dd className="text-[#16302b]">{other.held ? other.words : suggested ? <OtherPartySuggestion offer={suggested} /> : other.described || NOT_KNOWN_YET}</dd>
-              {heldAddress ? <dd data-party-detail="address" className="text-[#16302b]">{heldAddress}</dd> : null}
-              {addressSuggested.length ? <dd><OtherPartySuggestion address={addressSuggested} quote={addressQuote} /></dd> : null}
-              <a data-testid="flow-review-change-otherParty" href={pageOneHref(at, questionOfFormFact("parties", "otherParty"))} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</a>
-            </div>
+            <>
+              <div data-testid="flow-review-line" data-fact="otherParty" className="rounded-xl border border-[#e3ede8] p-3">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{other.label}</dt>
+                {/* The name alone is marked (data-party-name): the element the cross-page check reads (owner, 15 Dec 2026). */}
+                <dd className="text-[#16302b]">{other.held ? <span data-fact="otherParty" data-party-name="">{other.words}</span> : suggested ? <OtherPartySuggestion offer={suggested} /> : other.described || NOT_KNOWN_YET}</dd>
+                <a data-testid="flow-review-change-otherParty" href={partiesHref} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</a>
+              </div>
+              <OtherPartyAddressLine file={record} address={addressSuggested} quote={addressQuote} layout="review" change={{ href: partiesHref, testId: "flow-review-change-their-address" }} />
+            </>
           );
         })() : null}
         {togetherBySentence(lines, (line) => ("notKnown" in line && line.notKnown ? `not-known:${line.fact}` : line.words)).map((group) => { const line = group[0]; return (

@@ -193,7 +193,9 @@ check("a question about the person's own side is not", factOfAskedText("Are you 
   // Since 14 Dec 2026 through storyPartyOffersOf, the one owner of the step's offers, which reads namedOtherParty.
   check("6. the Parties step reads the same name and makes the same changes", /storyPartyOffersOf\(file,/.test(code("app/_components/PartiesStep.tsx")) && /export function storyPartyOffersOf[\s\S]*?namedOtherParty\(file,/.test(code("src/lib/case-system/parties/otherPartySuggestion.ts")) && /withOfferAccepted\(current, offer, newId\)/.test(code("app/_components/PartiesStep.tsx")) && !/offeredOtherParty\(/.test(code("app/_components/PartiesStep.tsx")));
   // The control also draws the address since 14 Dec 2026 (item 2), tagged as a detail of the party, never as the name.
-  check("6. the suggested name is tagged as the other party shown", /whatAttrs=\{[^\n]*\{ "data-fact": "otherParty", "data-suggested": "yes" \}/.test(code("app/_components/OtherPartySuggestion.tsx")) && !/"data-fact": "otherPartyAddress"/.test(code("app/_components/OtherPartySuggestion.tsx")));
+  check("6. the suggested name is tagged as the other party shown, and marked as the name alone", /whatAttrs=\{[^\n]*\{ "data-fact": "otherParty", "data-suggested": "yes", "data-party-name": "" \}/.test(code("app/_components/OtherPartySuggestion.tsx")) && !/"data-fact": "otherPartyAddress"/.test(code("app/_components/OtherPartySuggestion.tsx")));
+  // The cross-page check reads the name from its own marked element (owner, 15 Dec 2026): every page that shows a held name marks it.
+  check("6. every page that shows the held name marks the name alone (data-party-name)", ["app/builder/_flow/CaseTogether.tsx", "app/cases/_components/CaseFilePanel.tsx", "app/cases/[id]/case-file/page.tsx", "app/builder/_components/IntelligenceOverviewPanel.tsx"].every((file) => /"data-fact"?[:=]\s*"otherParty"[^\n]*data-party-name|data-fact="otherParty" data-party-name=""/.test(code(file))));
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : "\nAll other-party one-owner checks passed.");

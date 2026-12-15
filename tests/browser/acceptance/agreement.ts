@@ -43,7 +43,7 @@ export function stepOfMark(screen: string): AgreementStep | null {
   return stepOfScreen(screen) ?? (screen.startsWith("Page 1") ? "Page 1" : null);
 }
 
-export type SavedFacts = { step?: string; screen: string; text: string; lines?: { fact: string; text: string }[]; facts?: { fact: string; testid?: string; claim?: string; slot?: string; text: string }[]; fieldValues?: string[] };
+export type SavedFacts = { step?: string; screen: string; text: string; lines?: { fact: string; text: string }[]; facts?: { fact: string; testid?: string; claim?: string; slot?: string; partyName?: boolean; text: string }[]; fieldValues?: string[] };
 /** One fact's words on one page, by slot (a fact with one value has the slot ""; a date has "served", "deadline", "happened", "issued"). */
 export type Shown = Record<string, string>;
 
@@ -94,8 +94,13 @@ export function extractFacts(page: SavedFacts): Partial<Record<AgreementFact, Sh
     if (force || !(slot in shown)) shown[slot] = value;
   };
   const wins = new Set<string>();
+  // The other party's name from its own marked element (data-party-name; owner, 15 Dec 2026), never from a whole line that
+  // also holds their address or a question (T1's page 2 read "Jordan Pell Is this right? 88 Barton Street East ..." as the
+  // name). A page with no marked name element reads its line, as before.
+  const nameMarked = (page.facts ?? []).some((element) => element.fact === "otherParty" && element.partyName);
   for (const element of page.facts ?? []) {
     if (NOT_A_VALUE_TESTIDS.test(element.testid ?? "")) continue;
+    if (nameMarked && element.fact === "otherParty" && !element.partyName) continue;
     const mapped = LINE_FACT[element.fact] ?? (/^dates?$/.test(element.fact) ? (["date", element.slot || "deadline"] as [AgreementFact, string]) : null);
     if (!mapped) continue;
     const slot = mapped[0] === "amount" && element.claim ? element.claim : element.slot || mapped[1];
