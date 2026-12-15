@@ -209,6 +209,8 @@ export const LAW_FOR_YOU = {
 /** The results checklist's two buttons on each item (Chrome on #580 (K); the Form 7A section's own words). */
 export const RESULTS_ELEMENT_HAVE = "I have this";
 export const RESULTS_ELEMENT_DONT = "I don't have this";
+/** The third button, on the points the person being sued may raise (site owner, 15 Dec 2026, round A4: their words). */
+export const RESULTS_ELEMENT_UNSURE = "I'm not sure";
 /**
  * Linking the person's documents to a checklist item (round of 10 Dec 2026, Part 2.4). UI words only: they say which
  * documents the person linked, never that a document proves anything.

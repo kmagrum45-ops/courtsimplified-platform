@@ -7,9 +7,10 @@
  *   each distinct deadline once (an item marked `sameAs` another is not drawn again), soonest first by its stated
  *   period. The step's own deadline comes from the stage map's card, beside these.
  * - E, the evidence checklist: OWNS the plaintiff elements, each with its plain explanation, by its condition; an
- *   element that is a kept deadline is drawn in D only.
- * - L, the law for this claim: the defendant considerations and procedural notes ONLY, each by its condition, never an
- *   item drawn in D, never a deadline item that was cut.
+ *   element that is a kept deadline is drawn in D only. For the person being sued it also holds the points they may
+ *   raise (`raise`, round of 15 Dec 2026, A4), from kindView.ts considerationsForSide.
+ * - L, the law for this claim: the defendant considerations (for the person suing; the person being sued has them on the
+ *   checklist) and procedural notes ONLY, each by its condition, never an item drawn in D, never a deadline item that was cut.
  * - F, the sources: every source the blocks above show, each once, with the date it was verified.
  *
  * An item whose condition waits on a fact the record does not hold is hidden (`asks` lists the facts, for the one asker:
@@ -32,7 +33,7 @@ import { caseDatesFrom } from "../deadlines/deadlineEvents";
 import { withCaseFileDates } from "../caseFile/caseFile";
 import { fullDayIn } from "../casePosition";
 import { sentences } from "../sentences";
-import { confirmedKindOf, viewForSide } from "./kindView";
+import { confirmedKindOf, considerationsForSide, viewForSide } from "./kindView";
 import { fitsStory, storyFitFor, evidenceKey, exampleKey, considerationKey, storyFitWording } from "./storyFit";
 import { bringsTheCase, respondsToTheCase } from "../caseFile/caseFile";
 import { practicalFor } from "../../content-library/nextStepPractical";
@@ -87,7 +88,8 @@ export const otherSideShownToPersonSuing = (states?: SwitchStates): boolean => s
 /** A checklist line: its element, and what the person recorded with the checklist's buttons, read from the saved case. */
 export type ElementLine = SourcedLine & {
   elementId: string;
-  recorded: "have" | "dont" | null;
+  /** "unsure": "I'm not sure", offered on the points the person being sued may raise (round of 15 Dec 2026, A4). */
+  recorded: "have" | "dont" | "unsure" | null;
   /**
    * The documents the person linked to this item as showing it (Part 2.4), AS SAVED: a document deleted (or re-typed as a
    * court decision) since keeps its id here until the item is saved again. Read it only through `linkedNow`.
@@ -104,6 +106,13 @@ export type ScResults = {
   /** The items the story puts first (a child did it, Part 3.6): drawn at the top of page 2, above the checklist. */
   leading: SourcedLine[];
   considerations: SourcedLine[];
+  /**
+   * The person being sued's "What you may be able to raise" (round of 15 Dec 2026, A4): the considerations for their side
+   * that fit the story (kindView.ts considerationsForSide), each a checklist line ("I have this" / "I don't have this" /
+   * "I'm not sure", and their documents), keyed `raise:<id>` in the element map. Then they are not in `considerations`.
+   * Empty for the person suing. It organises their evidence for each point; it never grades the case (CLAUDE.md s. 3).
+   */
+  raise: ElementLine[];
   notes: SourcedLine[];
   sources: ResultSource[];
   asks: ApplicabilityFact[];
@@ -113,9 +122,12 @@ export type ScResults = {
 
 /** What the person recorded for an element with the checklist's buttons (the case file's element map), or null. */
 function recordedFor(record: CaseFile, elementId: string): ElementLine["recorded"] {
-  const state = (record.elementStates?.[elementId] as { state?: string } | undefined)?.state;
-  return state === "provided" ? "have" : state === "cannot-provide" ? "dont" : null;
+  const saved = record.elementStates?.[elementId] as { state?: string; unsure?: boolean } | undefined;
+  return saved?.state === "provided" ? "have" : saved?.state === "cannot-provide" ? (saved.unsure === true ? "unsure" : "dont") : null;
 }
+
+/** The element map's key for a point the person being sued may raise (A4): never one of a kind's element ids. */
+export const raiseElementId = (considerationId: string): string => `raise:${considerationId}`;
 
 /** The documents the person linked to an element (the case file's element map, Part 2.4), each a string id, or none. */
 function haveByLinkFor(record: CaseFile, elementId: string): boolean {
@@ -150,7 +162,7 @@ export function recordedNow(line: ElementLine, existing: ReadonlySet<string>): E
   return line.haveByLink && linkedNow(line, existing).length === 0 ? null : line.recorded;
 }
 
-const EMPTY: ScResults = { claimTypeId: null, deadlines: [], elements: [], leading: [], considerations: [], notes: [], sources: [], asks: [], responding: false };
+const EMPTY: ScResults = { claimTypeId: null, deadlines: [], elements: [], leading: [], considerations: [], raise: [], notes: [], sources: [], asks: [], responding: false };
 
 /**
  * A CHILD DID IT (round of 10 Dec 2026, Part 3.6): the items that name the Parental Responsibility Act, 2000, s. 2 for a
@@ -269,9 +281,10 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
   // deadlines and the notes are never filtered; with no fit for this kind and story, every item, as before.
   const fit = storyFitFor(record, type.id);
   const asks = new Set<ApplicabilityFact>();
-  const shows = (list: "element" | "consideration" | "note", id: string | number) => {
-    // The step the card shows: an item about a step already behind the person is hidden, asking nothing (Part 3.2).
-    const verdict = itemApplies(against, type.id, list, id, answers, stepId);
+  const shows = (list: "element" | "consideration" | "note", id: string | number, kindId: string = type.id) => {
+    // The step the card shows: an item about a step already behind the person is hidden, asking nothing (Part 3.2). A
+    // point of the kind itself (A4, considerationsForSide) is read by the kind's own conditions, against the record as held.
+    const verdict = kindId === type.id ? itemApplies(against, type.id, list, id, answers, stepId) : itemApplies(record, kindId, list, id, answers, stepId);
     if (!verdict.shows) verdict.ask.forEach((fact) => asks.add(fact));
     return verdict.shows;
   };
@@ -297,19 +310,31 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
   // or time limit filed under it is still drawn, in the deadlines block (the 10-day municipal notice, deadlineLines.ts).
   const otherSideShown = responding || otherSideShownToPersonSuing();
   const leading: SourcedLine[] = [];
-  const considerations = type.defendantConsiderations.flatMap((item) => {
-    const key = itemKey(type.id, "consideration", item.id);
+  // The considerations for the person's side, one list (kindView.ts considerationsForSide; A4): the view's own, and for a
+  // person being sued shown the generic served view, the kind's own as well.
+  const sideConsiderations = considerationsForSide(record, held).flatMap(({ kindId, item }) => {
+    const key = itemKey(kindId, "consideration", item.id);
+    const ofKind = kindId !== type.id;
     // A deadline is never filtered (rule 1): a kept notice or time limit filed as a consideration stays, wherever it is drawn.
     if (!deadlineKeys.has(key) && !fitsStory(fit, considerationKey(item.id))) return [];
     if (LEADING_ITEMS.includes(key)) {
-      if (shows("consideration", item.id)) leading.push(lineOf(key, item.name, `${item.plainExplanation} ${item.whenThisComesUp}`.trim(), item.sourceUrl, item.verifiedAt, item.alsoCites));
-      return [];
+      // The child item leads the page of the person suing (Part 3.6); for the person being sued it is one point to raise.
+      if (!ofKind) {
+        if (shows("consideration", item.id)) leading.push(lineOf(key, item.name, `${item.plainExplanation} ${item.whenThisComesUp}`.trim(), item.sourceUrl, item.verifiedAt, item.alsoCites));
+        return [];
+      }
     }
     if (!otherSideShown && !deadlineKeys.has(key)) return [];
-    if (!shows("consideration", item.id)) return [];
+    if (!shows("consideration", item.id, kindId)) return [];
     const line = lineOf(key, item.name, `${item.plainExplanation} ${item.whenThisComesUp}`.trim(), item.sourceUrl, item.verifiedAt, item.alsoCites);
-    return route(key, line) === "other" ? [line] : [];
+    return route(key, line) === "other" ? [{ line, id: item.id }] : [];
   });
+  // The person being sued: each point is a checklist line, with its buttons and documents (A4), not a line of law below.
+  const raise: ElementLine[] = responding ? sideConsiderations.map(({ line, id }) => {
+    const elementId = raiseElementId(id);
+    return { ...line, elementId, recorded: recordedFor(record, elementId), documentIds: linkedFor(record, elementId), haveByLink: haveByLinkFor(record, elementId) };
+  }) : [];
+  const considerations = responding ? [] : sideConsiderations.map(({ line }) => line);
   const notes = type.proceduralNotes.flatMap((note, index) => {
     const key = itemKey(type.id, "note", index);
     if (!shows("note", index)) return [];
@@ -330,9 +355,9 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
   // raise" item of a loan claim opens with the same two rule 9.01 / 9.02 sentences). A sentence already shown above is
   // left out of a later item; nothing is reworded. A line left with no text keeps its name.
   const shownSentences = new Set<string>();
-  for (const line of [...leading, ...drawn, ...elements, ...considerations, ...notes]) {
+  for (const line of [...leading, ...drawn, ...elements, ...raise, ...considerations, ...notes]) {
     const kept = sentences(line.text).filter((sentence) => { const key = sentence.replace(/\s+/g, " ").trim().toLowerCase(); if (shownSentences.has(key)) return false; shownSentences.add(key); return true; });
     line.text = kept.join(" ");
   }
-  return { claimTypeId: type.id, deadlines: drawn, elements, leading, considerations, notes, sources: sourcesOf([...leading, ...drawn, ...elements, ...considerations, ...notes]), asks: [...asks], responding };
+  return { claimTypeId: type.id, deadlines: drawn, elements, leading, considerations, raise, notes, sources: sourcesOf([...leading, ...drawn, ...elements, ...raise, ...considerations, ...notes]), asks: [...asks], responding };
 }

@@ -63,6 +63,11 @@ export type ElementRecord = {
    */
   storyDeclined?: boolean;
   /**
+   * The person pressed "I'm not sure" (round of 15 Dec 2026, A4, on the points a person being sued may raise). Only with
+   * `cannot-provide`: like "I don't know", a recorded answer, never a gap (property 4). Every other writer clears it.
+   */
+  unsure?: boolean;
+  /**
    * The person's uploaded documents (workspace_documents ids, this case's) they linked to this item as showing it (Part
    * 2.4): their own statement, made by their click. The site never says what a document proves. A deleted document links
    * nothing: readers count only ids the documents list still returns (scResults.ts linkedCount).
@@ -118,6 +123,7 @@ export function recordDepthAnswer(
     providedVia: "depth-answer",
     userText: args.answerText,
     questionId: args.questionId,
+    unsure: undefined,
   }));
 }
 
@@ -141,7 +147,20 @@ export function recordCannotProvide(
     questionId: args.questionId,
     // "I don't have this" beside a document linked as showing it would contradict itself (Part 2.4).
     documentIds: undefined,
+    unsure: undefined,
   }));
+}
+
+/**
+ * The person said "I'm not sure" (A4). The same recorded absence as "I don't know" (property 4: `cannot-provide`, never a
+ * gap), marked so the button they pressed shows as pressed. No document stays linked, as with "I don't have this".
+ */
+export function recordUnsure(
+  map: ElementStateMap,
+  args: { elementId: string; questionId: string },
+): ElementStateMap {
+  const next = recordCannotProvide(map, args);
+  return { ...next, [args.elementId]: { ...next[args.elementId], unsure: true } };
 }
 
 /**
@@ -157,8 +176,9 @@ export function recordLinkedDocuments(
   return setRecord(map, args.elementId, (current) => {
     if (!documentIds.length) return { ...current, documentIds: undefined };
     if (current.state === "provided") return { ...current, documentIds };
-    // From "I don't have this" or never answered: what was written for that state does not carry over (review of Part 2.4).
-    return { ...current, state: "provided", providedVia: "document-link", userText: undefined, questionId: `attestation:${args.elementId}`, documentIds };
+    // From "I don't have this", "I'm not sure" or never answered: what was written for that state does not carry over
+    // (review of Part 2.4).
+    return { ...current, state: "provided", providedVia: "document-link", userText: undefined, questionId: `attestation:${args.elementId}`, documentIds, unsure: undefined };
   });
 }
 

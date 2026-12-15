@@ -118,7 +118,8 @@ for (const [side, situation] of Object.entries(SIDES)) {
   const off = [{ ...ALL_EVERYONE, strategy: "off" }, { ...ALL_EVERYONE, strategy: "owner" }, { ...ALL_EVERYONE, checkedAnswers: "off" }].map((states) => suingWith(states as SwitchStates)), on = suingWith(ALL_EVERYONE);
   check("the person suing: no kind shows what the other side may raise while the strategy switch, or one it needs, is not \"everyone\"", off.every((count) => count === 0), JSON.stringify(off));
   check("the person suing: with the switch on, the kinds show it again (the check can see it)", on > 0, String(on));
-  check("the person being sued: some kinds still show what they may be able to raise", kinds.some((type) => read(type.id, SIDES["being sued"]).considerations.length > 0));
+  // On their checklist since A4 (round of 15 Dec 2026: scResults `raise`), with "I'm not sure" and their documents.
+  check("the person being sued: some kinds still show what they may be able to raise", kinds.some((type) => read(type.id, SIDES["being sued"]).raise.length > 0));
 }
 
 // THE PERSON BEING SUED'S OWN CLAIM, A DEFENDANT'S CLAIM (site owner, 1 Dec 2026, correction to decision 2). Once the
