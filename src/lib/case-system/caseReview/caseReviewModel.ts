@@ -19,6 +19,7 @@
 import { createOpenAIClient } from "../openaiClient";
 import { modelParams } from "../aiModels";
 import { parseRecordedAmount } from "../format/recordedAmount";
+import { documentCovers, roughDateHeld } from "../evidence/evidenceRecord";
 import { withAiCallContext } from "../../audit/aiCallLog";
 import {
   AI_FINDING_ARITY,
@@ -104,6 +105,10 @@ export function validateCaseReviewOutput(raw: unknown, file: ConfirmedCaseFile):
     );
     if (!allGrounded) continue;
     if (typedKind === "document-mentioned" && !beyondEvidence.includes(normalize(clean[0]))) continue;
+    // Never proof a saved document already covers, nor the exact day of a rough date the case already holds (the one
+    // evidence record, evidence/evidenceRecord.ts; round of 15 Dec 2026, A1: T1 and T2 were asked for both).
+    if (typedKind === "document-mentioned" && file.evidence && documentCovers(file.evidence, clean[0])) continue;
+    if (typedKind === "date-approximate" && roughDateHeld(clean[0], file.heldDays ?? [])) continue;
     // "You said 'About $5,200'. A written quote would give you a figure" --
     // a quote with a number in it is a figure, whatever the model thought.
     if (typedKind === "unknown-amount-mentioned" && /\d/.test(clean[0])) continue;

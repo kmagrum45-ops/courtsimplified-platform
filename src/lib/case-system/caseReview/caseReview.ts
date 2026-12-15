@@ -31,7 +31,9 @@
 import { sideWordOf } from "../caseFile/side";
 import { partiesHeldOfMaster, type PartiesHeld } from "../parties/partiesHeld";
 import { caseFileOfMaster, claimKindOfMaster, otherPartyOfMaster } from "../caseFile/caseFileOfMaster";
-import { changedWords, storyWordsOfFile } from "../caseFile/caseFile";
+import { changedWords, dayOfSlot, storyWordsOfFile } from "../caseFile/caseFile";
+import { SLOT_FACTS } from "../caseFile/slotFacts";
+import { evidenceRecordOf, hasRecordedEvidence, type EvidenceDocumentIn, type EvidenceRecord } from "../evidence/evidenceRecord";
 import { parseRecordedAmount } from "../format/recordedAmount";
 
 export const CASE_REVIEW_RULES_SOURCE = {
@@ -68,6 +70,14 @@ export type ConfirmedCaseFile = {
   claimKindWords?: string | null;
   /** Recorded filings, e.g. ["plaintiffs-claim"]. */
   filedDocuments: string[];
+  /**
+   * The case's evidence, the one record (evidence/evidenceRecord.ts; round of 15 Dec 2026, A1): its documents with their
+   * confirmed details and links, the items the person has, and their own words. Absent on an old caller: the typed answer
+   * alone, as before.
+   */
+  evidence?: EvidenceRecord;
+  /** Every day the case holds (its date facts and its documents' dates), so a rough date already held is never asked again. */
+  heldDays?: string[];
 };
 
 export type FindingKind =
@@ -163,7 +173,9 @@ export function deterministicFindings(file: ConfirmedCaseFile): CaseReviewFindin
     }
   }
 
-  if (!file.evidenceText.trim()) {
+  // Any evidence the person recorded counts: a document, an item they have, their own words (A1: "No evidence is recorded"
+  // beside five linked, dated, numbered documents).
+  if (!file.evidenceText.trim() && !(file.evidence && hasRecordedEvidence(file.evidence))) {
     out.push({
       kind: "no-evidence-recorded",
       text: "No evidence is recorded in your case file yet.",
@@ -243,7 +255,7 @@ const str = (value: unknown): string => (typeof value === "string" ? value : "")
  * the user-confirmed claim type. Only what the user entered or confirmed is
  * read; model output stored alongside it for audit is ignored.
  */
-export function caseFileFromMasterResult(masterResult: unknown, courtPath: string | null): ConfirmedCaseFile {
+export function caseFileFromMasterResult(masterResult: unknown, courtPath: string | null, documents: readonly EvidenceDocumentIn[] = []): ConfirmedCaseFile {
   const master = (masterResult && typeof masterResult === "object" ? masterResult : {}) as Record<string, unknown>;
   const intake = (master.intakeData && typeof master.intakeData === "object" ? master.intakeData : {}) as Record<
     string,
@@ -257,6 +269,8 @@ export function caseFileFromMasterResult(masterResult: unknown, courtPath: strin
   const filed = Array.isArray(extra.filedDocuments)
     ? extra.filedDocuments.filter((item): item is string => typeof item === "string")
     : [];
+  // The case's evidence, the one record (A1): the documents the route loaded, and the case file's checklist and words.
+  const evidence = evidenceRecordOf(changedFile, documents);
 
   return {
     courtPath: str(intake.courtPath) || courtPath || "",
@@ -278,5 +292,7 @@ export function caseFileFromMasterResult(masterResult: unknown, courtPath: strin
     claimTypeId: claimKind.claimTypeId,
     claimKindWords: claimKind.state === "answered" ? claimKind.words : null,
     filedDocuments: filed,
+    evidence,
+    heldDays: [...new Set([...SLOT_FACTS.flatMap((fact) => { const day = changedFile[fact] ? dayOfSlot(changedFile[fact]) : null; return day ? [day] : []; }), ...evidence.documents.flatMap((doc) => (doc.date ? [doc.date] : []))])],
   };
 }

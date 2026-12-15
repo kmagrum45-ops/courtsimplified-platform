@@ -461,7 +461,9 @@ console.log("");
   // read the organisation route's day and worded it itself until the review of 13 Dec 2026, so a range showed only
   // its first day there: a hand list of three files had missed it.
   const READS_DOCUMENT_DATE = /\buser_date\b|\buserDate\b|\bdateConfirmedByUser\b|\bdisplayDate\b/;
-  const WORDS_THROUGH_OWNER = /documentDateWords\(|\.displayDate\b/;
+  // The evidence record (evidence/evidenceRecord.ts) words every document's date through documentDateWords, so a
+  // file that hands its rows to it (evidenceDocumentOfRow, evidenceRecordOf) words them through the owner too.
+  const WORDS_THROUGH_OWNER = /documentDateWords\(|\.displayDate\b|evidenceRecordOf\(|\bevidenceDocumentOfRow\b/;
   const WORDS_NO_DOCUMENT_DATE: Record<string, string> = {
     "app/api/workspace/documents/route.ts": "stores and checks the date the person enters; returns no words",
     "app/api/workspace/exhibit-book/route.ts": "selects the rows and hands them to exhibitBook.ts, which words them",

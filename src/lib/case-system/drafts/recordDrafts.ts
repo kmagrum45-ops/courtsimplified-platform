@@ -20,6 +20,7 @@ import { addressLine } from "../forms/formContext";
 import { ADDRESS_DETAILS, NAME_DETAILS, partyDetailWaits, type FormContext } from "../forms/formMap";
 import { FORM_BOX_WHY } from "../copy/formBoxCopy";
 import { partyLabelsOf } from "../parties/partyLabels";
+import { evidenceLines, evidenceRecordOf, type EvidenceDocumentIn } from "../evidence/evidenceRecord";
 import { affidavitOutlineDraft, chronologyDraft, newId, orderTimeline, type CaseDraft, type DraftSection, type TimelineEntry } from "./caseDrafts";
 
 const ADD_PARTIES = "Add it in The parties.";
@@ -97,11 +98,19 @@ export function recordDates(ctx: FormContext): TimelineEntry[] {
   });
 }
 
-export type DraftGiven = { timeline: TimelineEntry[]; intake: Record<string, unknown>; now: Date };
+/**
+ * `documents`: the case's saved documents as the documents list gives them; with the case file's checklist and words they
+ * are the one evidence record the drafts list (evidence/evidenceRecord.ts; round of 15 Dec 2026, A1: the Form 7A draft said
+ * "Evidence to review: Nothing listed yet" beside five documents).
+ */
+export type DraftGiven = { timeline: TimelineEntry[]; intake: Record<string, unknown>; now: Date; documents?: readonly EvidenceDocumentIn[] };
+
+/** The evidence a draft lists, from the one record: each document by its label, date and exhibit, never its file name. */
+const evidenceListed = (ctx: FormContext, given: DraftGiven): string => evidenceLines(evidenceRecordOf(ctx.file, given.documents)).join("\n");
 
 /** The Plaintiff's Claim (Form 7A) working draft. */
 export function claimDraftOfRecord(ctx: FormContext, given: DraftGiven): CaseDraft {
-  const evidence = typeof given.intake.evidence === "string" ? given.intake.evidence.trim() : "";
+  const evidence = evidenceListed(ctx, given);
   return shell("Draft Plaintiff’s Claim (Form 7A)", "starting-document", [
     section("Parties", partiesText(ctx)),
     section("What you are asking for", wantsText(ctx) || "Not given yet: what you want the court to order."),
@@ -115,7 +124,7 @@ export function claimDraftOfRecord(ctx: FormContext, given: DraftGiven): CaseDra
 export function yourStoryOfRecord(ctx: FormContext, given: DraftGiven): CaseDraft {
   const who = partyGroups(ctx).flatMap(({ list, word }) => list.map((party, index) => `${party.you ? "You" : `${word} ${index + 1}`}: ${partyName(party) || "name not given yet"}`));
   const dates = orderTimeline(recordDates(ctx)).map((entry) => `${entry.title}: ${entry.date ? `${formatForCourt(entry.date)}${entry.time ? ` at ${entry.time}` : ""}` : entry.when}`);
-  const evidence = typeof given.intake.evidence === "string" ? given.intake.evidence.trim() : "";
+  const evidence = evidenceListed(ctx, given);
   return shell("Your story", "your-story", [
     ...(who.length ? [section("Who is involved", who.join("\n"))] : []),
     section("What happened", reasonsText(ctx)),
