@@ -9,6 +9,7 @@
  * Restates the person's own answers; states no law.
  */
 import Link from "next/link";
+import { Fragment } from "react";
 import { formatForCourt } from "@/src/lib/case-system/dates";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "@/src/lib/case-system/caseFile/amounts";
 import { factLabel } from "@/src/lib/case-system/copy/factLabels";
@@ -28,7 +29,7 @@ import { storyNotesForPage } from "@/src/lib/case-system/flow/storyNotes";
 import { sameSentence, togetherBySentence } from "@/src/lib/case-system/flow/oncePerScreen";
 import { asLine } from "@/src/lib/case-system/caseFile/asLine";
 import type { CountedDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
-import OtherPartySuggestion, { useOtherPartyAddressSuggestion, useOtherPartySuggestion } from "@/app/_components/OtherPartySuggestion";
+import OtherPartySuggestion, { OtherPartyAddressLine, useOtherPartyAddressSuggestion, useOtherPartySuggestion } from "@/app/_components/OtherPartySuggestion";
 
 /** A rough time the person gave for a day ("July 2026"): kept and shown, the day still to add. */
 const roughTime = (value: unknown) => typeof value === "string" && Boolean(value.trim()) && !isUnsureAnswer(value);
@@ -111,6 +112,9 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
   // The other party's suggestion, first on the page, quotes its own sentence (OtherPartySuggestion.tsx).
   if (suggested) notes.seen(suggested.quote);
   const addressQuote = addressSuggested.length ? notes.quote(addressSuggested[0].quote) : "";
+  // The other party's own line in the record (the name, held): the address line is drawn under it.
+  const otherPartyListed = groups.some((group) => group.includes("otherParty"));
+  const otherPartyChangeHref = `${changeHref}${changeHref.includes("?") ? "&" : "?"}change=otherParty`;
   return (
     <section aria-labelledby="case-file-heading" data-testid="case-file" className="rounded-3xl border border-[#d8e6df] bg-white p-5">
       <h2 id="case-file-heading" className="text-xl font-bold text-[#10231f]">What we have so far</h2>
@@ -121,12 +125,17 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
             <dt className="font-semibold text-[#10231f]">{OTHER_PARTY_LABEL}</dt>
             <dd><OtherPartySuggestion offer={suggested} /></dd>
           </div>
-        ) : addressSuggested.length ? (
-          // The name held, their address from the story not yet confirmed (item 2): the name, and the address to confirm.
-          <div className="contents" data-testid="case-file-line" data-question="otherParty" data-state="address-suggested">
-            <dt className="font-semibold text-[#10231f]">{OTHER_PARTY_LABEL}</dt>
-            <dd>{otherPartyOf(file).words}<OtherPartySuggestion address={addressSuggested} quote={addressQuote} /></dd>
-          </div>
+        ) : addressSuggested.length && !otherPartyListed ? (
+          // The name held but not listed below, their address from the story not yet confirmed (item 2): the name on its own
+          // line, then the address on its own (owner, 15 Dec 2026: one fact per line). When the name's line is listed below,
+          // the address line is drawn under it, and the name is never shown twice.
+          <>
+            <div className="contents" data-testid="case-file-line" data-question="otherParty" data-state="held">
+              <dt className="font-semibold text-[#10231f]">{OTHER_PARTY_LABEL}</dt>
+              <dd><span data-fact="otherParty" data-party-name="">{otherPartyOf(file).words}</span></dd>
+            </div>
+            <OtherPartyAddressLine file={file} address={addressSuggested} quote={addressQuote} layout="case" change={{ href: otherPartyChangeHref, testId: "case-file-change" }} />
+          </>
         ) : described ? (
           // No name, and the story says who they are: "your client (name not given)", as page 2 shows it (B0 answer 3).
           <div className="contents" data-testid="case-file-line" data-question="otherParty" data-state="described">
@@ -144,7 +153,8 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
           const viaChange = !question.startsWith("situation:") && !/date|^step$/.test(question) && !["side", "court", "stage", "papers"].includes(fact);
           const href = question.startsWith("situation:") ? situationHref : /date|^step$/.test(question) ? stepHref : viaChange ? `${changeHref}${changeHref.includes("?") ? "&" : "?"}change=${fact}` : changeHref;
           return (
-            <div key={fact} className="contents" data-testid="case-file-line" data-fact={group.join(" ")} data-claim={group.includes("amount") ? "own" : undefined} data-state={slot.state} data-question={fact} data-source={question}>
+            <Fragment key={fact}>
+            <div className="contents" data-testid="case-file-line" data-fact={group.join(" ")} data-claim={group.includes("amount") ? "own" : undefined} data-state={slot.state} data-question={fact} data-source={question}>
               <dt className="font-semibold text-[#10231f]">{[...group.map((each) => (each === "conferenceDate" ? conferenceKind(file[each]) : null) ?? factLabel(each, file)), ...extras.filter((line) => line.joinedTo && group.includes(line.joinedTo)).map((line) => line.label), ...(storyJoined.get(fact) ?? [])].join(LABELS_TOGETHER)}</dt>
               <dd>
                 {fact === "stage" && slot.state !== "answered" && step && findStage(step) ? (
@@ -162,7 +172,8 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
                   </>
                 ) : <>
                 {/* A date line carries its slot (dateSlots.ts, #685); the side is tagged on the row above (#683). */}
-                <span {...(dateSlotOf(fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(fact) } : {})}>{asLine(shownValue(fact, file, stageLine))}</span>{" "}
+                {/* The other party's held name alone is marked (data-party-name): the element the cross-page check reads (owner, 15 Dec 2026). */}
+                <span {...(dateSlotOf(fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(fact) } : fact === "otherParty" && otherPartyOf(file).held ? { "data-fact": "otherParty", "data-party-name": "" } : {})}>{asLine(shownValue(fact, file, stageLine))}</span>{" "}
                 {/* Read from the story, not yet the person's (site owner, 9 Dec 2026): confirmed on "Your case, together". */}
                 {group.map((each) => file[each].storyPending).find(Boolean) ? <><span data-testid="case-file-pending" className="text-[#8a4b12]">{notes.pending(group.map((each) => file[each].storyPending).find(Boolean)!, asLine(shownValue(fact, file, stageLine)))}</span>{" "}</> : null}
                 {slot.state === "unsure" && STEP_PAGE_DATES.has(fact) ? (
@@ -174,6 +185,9 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
                 </>}
               </dd>
             </div>
+            {/* Their address, its own line under the name, as page 2 draws it (owner, 15 Dec 2026). */}
+            {group.includes("otherParty") ? <OtherPartyAddressLine file={file} address={addressSuggested} quote={addressQuote} layout="case" change={{ href, testId: "case-file-change" }} /> : null}
+            </Fragment>
           );
         })}
         {claims.against ? (

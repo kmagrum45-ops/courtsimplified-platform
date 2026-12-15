@@ -57,6 +57,7 @@ export function UseSuggestion({
   frame,
   whatAttrs,
   yesNoOnly = false,
+  askAfter = false,
 }: {
   /** What the offer is for (its key and fact): the one handler records No and Not sure against it. */
   offer: OfferTarget;
@@ -89,6 +90,8 @@ export function UseSuggestion({
    * which names this offer; newer than the three choices of 14 Nov). The only such offer: PartiesStep.tsx's account offer.
    */
   yesNoOnly?: boolean;
+  /** The question after what is offered, on its line ("88 Barton Street East, Hamilton — Is this right?"): the other party's address only (owner, 15 Dec 2026). Else above it. */
+  askAfter?: boolean;
 }) {
   const [setAside, setSetAside] = useState<{ key: string; choice: OfferChoice } | null>(null);
   const choices = useOfferChoices();
@@ -104,8 +107,18 @@ export function UseSuggestion({
   };
   const control = (
     <span className="block" data-offer-choices="">
-      {ask ? <span data-offer-ask="" className="block">{ask}</span> : null}
-      {what ? <span data-testid={`${testId}-what`} className="block font-semibold" {...whatAttrs}>{what}</span> : null}
+      {askAfter ? (
+        // The value, then the question on the same line ("88 Barton Street East, Hamilton — Is this right?"; owner, 15 Dec 2026).
+        <span className="block">
+          {what ? <span data-testid={`${testId}-what`} className="font-semibold" {...whatAttrs}>{what}</span> : null}
+          {ask ? <span data-offer-ask="">{what ? " — " : ""}{ask}</span> : null}
+        </span>
+      ) : (
+        <>
+          {ask ? <span data-offer-ask="" className="block">{ask}</span> : null}
+          {what ? <span data-testid={`${testId}-what`} className="block font-semibold" {...whatAttrs}>{what}</span> : null}
+        </>
+      )}
       {note ? <span className="block text-xs font-normal text-[#4d675f]">{note}</span> : null}
       <span role="group" aria-label="Is this right?" className="mt-1 flex flex-wrap gap-2">
         {/* The site's own held button (Working.tsx): while the use saves it says so and is held (test:working-states). */}

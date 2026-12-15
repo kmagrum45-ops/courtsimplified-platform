@@ -75,6 +75,21 @@ check("SAME, DIFFERENT with both wordings, and not shown", () => {
   assert.match(table["Page 2"].amount.text, /\$1,?800/);
   assert.equal(table["Page 1"].amount.mark, "not shown");
 });
+check("the other party's name is read from its marked element, never from a whole line that holds an address or a question (owner, 15 Dec 2026: T1's page 2 DIFFERENT)", () => {
+  const crowded = { fact: "otherParty", testid: "flow-review-line", text: "THE OTHER PARTY\nTest Dana Builder\nIs this right?\n12 Test Street, Testville\nFrom your story\nChange" };
+  const plain = { fact: "otherParty", testid: "case-file-line", text: "The other party\nTest Dana Builder Change" };
+  const marked = { fact: "otherParty", partyName: true, text: "Test Dana Builder" };
+  // Marked: the name alone, whichever comes first on the page.
+  assert.equal(extractFacts(page("", { facts: [crowded, marked] })).otherParty?.[""], "Test Dana Builder");
+  assert.equal(extractFacts(page("", { facts: [marked, crowded] })).otherParty?.[""], "Test Dana Builder");
+  // Page 2 against the case page and the Forms page (as the live table: more pages than one vote for the reference).
+  const pagesFrom = (pageTwo: { fact: string; testid?: string; partyName?: boolean; text: string }[]) => Object.fromEntries(AGREEMENT_STEPS.map((step) => [step, step === "Page 2" ? extractFacts(page("", { facts: pageTwo })) : step === "Case page" || step === "Forms page" ? extractFacts(page("", { facts: [plain, marked] })) : {}])) as Parameters<typeof classify>[0];
+  assert.equal(classify(pagesFrom([crowded, marked]), {}, { given: {} })["Page 2"].otherParty.mark, "SAME");
+  // Not marked: the whole line is read, so the check still sees a crowded line as another value (it is not made quiet).
+  assert.equal(classify(pagesFrom([crowded]), {}, { given: {} })["Page 2"].otherParty.mark, "DIFFERENT");
+  // A marked name that differs is still DIFFERENT.
+  assert.equal(classify(pagesFrom([crowded, { ...marked, text: "Somebody Else" }]), {}, { given: {} })["Page 2"].otherParty.mark, "DIFFERENT");
+});
 check("WRONG against the key, and a fact the story gave shown as Not known yet", () => {
   const table = classify(pagesOf({ "Page 2": { amount: "$1,800", date: "Not known yet" }, "Case page": { amount: "$3,000" } }), {}, { given: { amount: "$3,000" } });
   assert.equal(table["Page 2"].amount.mark, "WRONG");

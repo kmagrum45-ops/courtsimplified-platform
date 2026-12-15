@@ -24,7 +24,9 @@ import { otherPartyAddressSuggestionOf, otherPartySuggestionOf, partiesRecordOf 
 import { withOfferAccepted, withOfferDeclined, withOfferUnsure, type PartiesRecord, type PartyOffer } from "../../src/lib/case-system/parties/parties";
 import { FROM_YOUR_STORY } from "../../src/lib/case-system/caseFile/storyOffers";
 import { OTHER_PARTY_SUGGESTED_ASK } from "../../src/lib/case-system/copy/askCopy";
-import { SAVE_FAILED } from "../../src/lib/case-system/copy/flowCopy";
+import { REVIEW_CHANGE, SAVE_FAILED } from "../../src/lib/case-system/copy/flowCopy";
+import { OTHER_PARTY_ADDRESS_LABEL, otherPartyOf } from "../../src/lib/case-system/caseFile/otherParty";
+import { addressLine } from "../../src/lib/case-system/forms/formContext";
 
 const newId = () => `p-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -110,9 +112,12 @@ export default function OtherPartySuggestion({ offer, address, quote }: { offer?
         noTestId={`${id}-no`}
         unsureTestId={`${id}-unsure`}
         ask={OTHER_PARTY_SUGGESTED_ASK}
+        // The address: its value, then "— Is this right?" on its own line (owner, 15 Dec 2026). The name keeps the question above.
+        askAfter={Boolean(address?.length)}
         what={offers.map((item) => item.value).join(", ")}
-        // The name is what the page shows for the other party (data-fact); the address is a detail of that party, never read as the name.
-        whatAttrs={address?.length ? { "data-party-detail": "address", "data-suggested": "yes" } : { "data-fact": "otherParty", "data-suggested": "yes" }}
+        // The name is what the page shows for the other party (data-fact), marked as the name alone (data-party-name, the
+        // element the cross-page check reads; owner, 15 Dec 2026); the address is a detail of that party, never read as the name.
+        whatAttrs={address?.length ? { "data-party-detail": "address", "data-suggested": "yes" } : { "data-fact": "otherParty", "data-suggested": "yes", "data-party-name": "" }}
         note={quoted ? `${FROM_YOUR_STORY} "${quoted}"` : FROM_YOUR_STORY.replace(/:$/, "")}
         working={working}
         onUse={() => void save(each((record, item) => withOfferAccepted(record, item, newId)))}
@@ -121,5 +126,37 @@ export default function OtherPartySuggestion({ offer, address, quote }: { offer?
       />
       {error ? <span role="alert" data-testid={`${id}-error`} className="block text-sm text-red-800">{error}</span> : null}
     </span>
+  );
+}
+
+/**
+ * THE OTHER PARTY'S ADDRESS, ITS OWN LINE UNDER THE NAME (site owner, 15 Dec 2026: "one fact per line", the same on page 2
+ * and the case page; places list docs/status/places/fix-other-party-address-own-line.md). "Their address": the address the
+ * case holds for the one other party (formContext.ts addressLine), and the story's address not yet confirmed as a suggestion
+ * ("88 Barton Street East, Hamilton — Is this right?"). Nothing when there is neither. `layout`: page 2's review line, or the
+ * case page's record line. `change`: where the held address is changed (the name's own Change: the Parties step).
+ */
+export function OtherPartyAddressLine({ file, address, quote, layout, change }: { file: CaseFile; address: PartyOffer[]; quote: string; layout: "review" | "case"; change: { href: string; testId: string } }) {
+  const other = otherPartyOf(file);
+  const held = other.held && other.list.length === 1 ? addressLine(other.list[0]) : "";
+  if (!held && !address.length) return null;
+  const value = (
+    <>
+      {held ? <span data-party-detail="address">{held}</span> : null}
+      {address.length ? <OtherPartySuggestion address={address} quote={quote} /> : null}
+    </>
+  );
+  const changeLink = held ? <a data-testid={change.testId} href={change.href} className="text-sm font-semibold text-[#2f7d67] underline">{layout === "review" ? REVIEW_CHANGE : "Change"}</a> : null;
+  return layout === "review" ? (
+    <div data-testid="other-party-address-line" className="rounded-xl border border-[#e3ede8] p-3">
+      <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{OTHER_PARTY_ADDRESS_LABEL}</dt>
+      <dd className="text-[#16302b]">{value}</dd>
+      {changeLink}
+    </div>
+  ) : (
+    <div className="contents" data-testid="other-party-address-line">
+      <dt className="font-semibold text-[#10231f]">{OTHER_PARTY_ADDRESS_LABEL}</dt>
+      <dd>{value}{changeLink ? <>{" "}{changeLink}</> : null}</dd>
+    </div>
   );
 }

@@ -220,7 +220,10 @@ export default function CaseFileSection() {
               #550, row 21: "Other side" named only the first defendant). */}
           {names.you || names.others.length || otherParty.described ? (
             <p className="mb-2" data-testid="case-file-parties" data-fact="otherParty">
-              {[names.you && `You: ${names.you}`, (names.others.length || otherParty.described) && `${otherParty.label}: ${otherParty.words || otherParty.described}`].filter(Boolean).join(" · ")}
+              {names.you ? `You: ${names.you}` : null}
+              {names.you && (names.others.length || otherParty.described) ? " · " : null}
+              {/* The other party's name alone is marked (data-party-name): the element the cross-page check reads (owner, 15 Dec 2026). */}
+              {names.others.length || otherParty.described ? <>{otherParty.label}: {otherParty.words ? <span data-fact="otherParty" data-party-name="">{otherParty.words}</span> : otherParty.described}</> : null}
             </p>
           ) : null}
           {fileWords("amount") ? <p className="mb-2" data-testid="case-file-amount" data-fact="amount" data-claim="own">Amount: {fileWords("amount")}{file.amount.storyPending ? ` ${notes.pending(file.amount.storyPending, fileWords("amount"))}` : file.amount.source?.kind === "story" && !file.amount.confirmed ? ` ${notes.offered(file.amount.source.quote, fileWords("amount"))}` : ""}</p> : null}

@@ -85,10 +85,14 @@ check("5. a guest's case (no reading): nothing is suggested", suggested(nameHeld
   const code = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
   const together = code("app/builder/_flow/CaseTogether.tsx");
   const casePage = code("app/cases/_components/CaseFilePanel.tsx");
-  check("6. page 2 draws the address suggestion through the one hook", /useOtherPartyAddressSuggestion\(record\)/.test(together) && /<OtherPartySuggestion address=\{addressSuggested\}/.test(together));
-  check("6. page 2 shows a held address with the one address line", /addressLine\(other\.list\[0\]\)/.test(together));
-  check("6. the case page draws the same suggestion through the same hook", /useOtherPartyAddressSuggestion\(file\)/.test(casePage) && /<OtherPartySuggestion address=\{addressSuggested\}/.test(casePage));
-  check("6. the hook reads the one owner", /otherPartyAddressSuggestionOf\(/.test(code("app/_components/OtherPartySuggestion.tsx")));
+  const control = code("app/_components/OtherPartySuggestion.tsx");
+  // One fact per line (owner, 15 Dec 2026): the address is its own line under the name, one component on both pages; no
+  // page draws the address inside the name's line (T1's page 2 read "Jordan Pell Is this right? 88 Barton ..." as the name).
+  check("6. page 2 draws the address on its own line, through the one hook", /useOtherPartyAddressSuggestion\(record\)/.test(together) && /<OtherPartyAddressLine file=\{record\} address=\{addressSuggested\}/.test(together) && !/<OtherPartySuggestion address=/.test(together) && !/data-party-detail/.test(together));
+  check("6. the case page draws the same line, through the same hook, and never repeats the name for it", /useOtherPartyAddressSuggestion\(file\)/.test(casePage) && /<OtherPartyAddressLine file=\{file\} address=\{addressSuggested\}/.test(casePage) && !/<OtherPartySuggestion address=/.test(casePage) && !/address-suggested/.test(casePage));
+  check("6. the line shows a held address with the one address line, and the story's as the suggestion, under its own label", /export function OtherPartyAddressLine[\s\S]*addressLine\(other\.list\[0\]\)[\s\S]*<OtherPartySuggestion address=\{address\}[\s\S]*OTHER_PARTY_ADDRESS_LABEL/.test(control));
+  check("6. the address puts its question after the value; the name keeps it above", /askAfter=\{Boolean\(address\?\.length\)\}/.test(control));
+  check("6. the hook reads the one owner", /otherPartyAddressSuggestionOf\(/.test(control));
 }
 
 console.log(failed ? `\n${failed} check(s) failed.` : "\nThe other party's address is shown on page 2 and the case page, held or suggested: every check passed.");

@@ -18,6 +18,9 @@ import type { CaseFile } from "./caseFile";
 /** The one label every screen puts on the other party's line (the Change dialog, page 2, the case page, the review). */
 export const OTHER_PARTY_LABEL = "The other party";
 
+/** The label of the other party's address, its own line under the name on page 2 and the case page (site owner, 15 Dec 2026: one fact per line). */
+export const OTHER_PARTY_ADDRESS_LABEL = "Their address";
+
 /** The words beside a description when the story gives no name (site owner, 8 Dec 2026, B0 answer 3). */
 export const OTHER_PARTY_NO_NAME = "name not given";
 

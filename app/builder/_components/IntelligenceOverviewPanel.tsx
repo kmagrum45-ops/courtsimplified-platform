@@ -423,7 +423,10 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
             <div key={label} className="contents">
               <dt className="font-semibold text-[#10231f]">{label}</dt>
               {/* The parties tagged as the other party (#679); side, step and dates through SNAPSHOT_FACT (#683); the two amounts own / against (#684). */}
-              <dd data-fact={label === "Parties recorded" ? "otherParty" : label === "Amount" || label === AMOUNT_AGAINST_LABEL ? "amount" : SNAPSHOT_FACT[label]} data-claim={label === AMOUNT_AGAINST_LABEL ? "against" : label === "Amount" ? "own" : undefined} data-slot={label === "When it happened" ? "happened" : undefined}>{value}</dd>
+              <dd data-fact={label === "Parties recorded" ? "otherParty" : label === "Amount" || label === AMOUNT_AGAINST_LABEL ? "amount" : SNAPSHOT_FACT[label]} data-claim={label === AMOUNT_AGAINST_LABEL ? "against" : label === "Amount" ? "own" : undefined} data-slot={label === "When it happened" ? "happened" : undefined}>
+                {/* Your name and theirs on one line: their names alone are marked (data-party-name), the element the cross-page check reads (owner, 15 Dec 2026). */}
+                {label === "Parties recorded" && other.names.length ? <>{named.you ? `${named.you}; ` : ""}<span data-fact="otherParty" data-party-name="">{other.names.join("; ")}</span></> : value}
+              </dd>
               {index === 0 && kind ? (
                 <>
                   <dt className="font-semibold text-[#10231f]">{kind.label}</dt>

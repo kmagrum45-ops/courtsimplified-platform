@@ -73,6 +73,19 @@ async function practicalFacts(page: Page, scope?: string): Promise<{ forms: stri
     return { forms: [...new Set(forms)].sort(), fees: [...new Set(fees)].sort() };
   }, scope ?? null);
 }
+/**
+ * One fact per line (site owner, 15 Dec 2026): the other party's address is never inside an element marked as the other party
+ * (data-fact otherParty), and wherever it shows it is on its own "Their address" line (other-party-address-line). T1's page 2
+ * held "Jordan Pell", "Is this right?" and "88 Barton Street East, Hamilton" in one line, read as the name.
+ */
+async function addressOwnLineProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const words = (n: Element) => (n.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+    const inName = [...document.querySelectorAll("[data-fact]")].filter((n) => (n.getAttribute("data-fact") ?? "").split(" ").includes("otherParty") && n.querySelector('[data-party-detail="address"]'));
+    const loose = [...document.querySelectorAll('[data-party-detail="address"]')].filter((n) => !n.closest('[data-testid="other-party-address-line"]'));
+    return [...inName.map((n) => `the other party's line holds their address: "${words(n)}"`), ...loose.map((n) => `their address "${words(n)}" is not on its own line`)];
+  }).catch((error) => [`could not read the page: ${(error as Error).message.slice(0, 80)}`]);
+}
 /** Every fee line the page shows (each element with data-fee: the step's own and another step's, as the own claim's card). */
 async function feeLinesOn(page: Page): Promise<string[]> {
   return page.evaluate(() => [...document.querySelectorAll("[data-fee]")].map((n) => (n.textContent ?? "").replace(/\s+/g, " ").trim()).filter(Boolean)).catch(() => []);
@@ -206,8 +219,9 @@ class Run {
       // The save band when it shows no words: how much room it still takes (item 1, 4 Dec 2026: an empty strip above page 2).
       const band = document.querySelector("[data-testid=intake-save-status]") as HTMLElement | null;
       const emptyBandPx = band && !band.innerText.trim() ? Math.round(band.getBoundingClientRect().height) : 0;
-      // Every element that names its fact (data-fact), for the agreement check: its own words, and its claim or slot where it has one.
-      const facts = [...document.querySelectorAll("[data-fact]")].map((e) => ({ fact: e.getAttribute("data-fact") ?? "", testid: e.getAttribute("data-testid") ?? undefined, claim: e.getAttribute("data-claim") ?? undefined, slot: e.getAttribute("data-slot") ?? undefined, text: textOf(e).slice(0, 400) })).filter((e) => e.fact && e.text);
+      // Every element that names its fact (data-fact), for the agreement check: its own words, and its claim or slot where it has one;
+      // the other party's name alone is marked data-party-name (owner, 15 Dec 2026), the element the check reads the name from.
+      const facts = [...document.querySelectorAll("[data-fact]")].map((e) => ({ fact: e.getAttribute("data-fact") ?? "", testid: e.getAttribute("data-testid") ?? undefined, claim: e.getAttribute("data-claim") ?? undefined, slot: e.getAttribute("data-slot") ?? undefined, ...(e.hasAttribute("data-party-name") ? { partyName: true } : {}), text: textOf(e).slice(0, 400) })).filter((e) => e.fact && e.text);
       const cards = [...document.querySelectorAll('article[data-catalogue-form]')].map((e) => (e as HTMLElement).innerText ?? "").filter((t) => t.trim().length > 0);
       const ownClaimForms = [...document.querySelectorAll('[data-testid="forms-tab-filled"][data-form="small-claims/10A"], [data-testid="together-form"][data-form="small-claims/10A"][open]')].map((e) => (e as HTMLElement).innerText ?? "").filter((t) => t.trim().length > 0);
       return { body, footer, emptyFields, fieldValues, lines, facts, overflowPx, cutOff, emptyBandPx, cards, ownClaimForms };
@@ -685,6 +699,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     // (i) on page 2, where the old review's lines now are: every answer given, on the line of its fact (Chrome on #580 (A), (B)).
     run.add(together.step, PAGE_TWO, "(i) kept", keptProblems(run.given.filter((g) => g.where === "typed" || g.where === "chat-yes"), together.text));
     run.add(together.step, PAGE_TWO, "(i) every answer on its line", answersShownProblems(run.given, together.lines, true));
+    run.add(together.step, PAGE_TWO, "(one fact per line) the other party's address on its own line", await addressOwnLineProblems(page));
   }
   const pageTwoFacts = v2 ? await practicalFacts(page) : { forms: [], fees: [] };
   // (fee) Page 2's fee lines, for the same-fee-on-every-page row after the Forms page (site owner, 15 Dec 2026).
@@ -746,6 +761,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   await page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }).catch(() => {});
   const casePage = await run.screen("Case page");
   const casePageFees = await feeLinesOn(page);
+  run.add(casePage.step, "Case page", "(one fact per line) the other party's address on its own line", await addressOwnLineProblems(page));
   deadlinePages.push(await deadlineMarksOf(page, "Case page"));
   // "I don't know yet" is looked for by its line (shown as not known), not as the words typed.
   const words = run.given.filter((g) => g.where !== "unsure");
