@@ -22,7 +22,8 @@ import { FORM_BOX_WHY } from "../copy/formBoxCopy";
 import { partyLabelsOf } from "../parties/partyLabels";
 import { documentLine, evidenceLines, evidenceRecordOf, type EvidenceDocumentIn } from "../evidence/evidenceRecord";
 import { factLabel } from "../copy/factLabels";
-import { OWN_CLAIM_PARTY_HEADING, STORY_NOT_CONFIRMED } from "../copy/flowCopy";
+import { OWN_CLAIM_PARTY_HEADING } from "../copy/flowCopy";
+import { storyNoteWithoutQuote } from "../flow/storyNotes";
 import { ownClaimPartyOf } from "../forms/maps/form10A";
 import { ownClaimPartyFromStory } from "../parties/ownClaimParty";
 import { offerChoiceOf } from "../caseFile/offerChoice";
@@ -100,7 +101,7 @@ function heldWantsText(ctx: FormContext): string {
   if (own) return own;
   const held = ctx.held?.wants;
   const words = held?.storyPending ? slotText(held, formatForCourt).trim() : "";
-  return words ? `${words} ${STORY_NOT_CONFIRMED("")}` : "";
+  return words && held?.storyPending ? `${words} ${storyNoteWithoutQuote(held.storyPending)}` : "";
 }
 
 /** The date facts a draft lists, each by its label on every screen (copy/factLabels.ts factLabel). */
@@ -154,7 +155,7 @@ function ownClaimPartyLine(ctx: FormContext): string {
   if (saved) return `${OWN_CLAIM_PARTY_HEADING}: ${partyName(saved)}`;
   const offer = ctx.story ? ownClaimPartyFromStory(ctx.held, ctx.story.sections, ctx.story.signedIn) : null;
   // A name they answered No to on page 1 is not theirs: never listed (offerChoice.ts, the one store of that answer).
-  return offer && offerChoiceOf(ctx.story?.sections, offer.offerKey) !== "no" ?`${OWN_CLAIM_PARTY_HEADING}: ${offer.name} ${STORY_NOT_CONFIRMED("")}` : "";
+  return offer && offerChoiceOf(ctx.story?.sections, offer.offerKey) !== "no" ?`${OWN_CLAIM_PARTY_HEADING}: ${offer.name} ${storyNoteWithoutQuote({ quote: offer.quote })}` : "";
 }
 
 /** "Your story": who is involved, what happened, when, what they have and what they want, from the record. */
@@ -183,7 +184,7 @@ export function yourStoryOfRecord(ctx: FormContext, given: DraftGiven): CaseDraf
  */
 export function draftEntries(ctx: FormContext, given: DraftGiven): TimelineEntry[] {
   const documents = evidenceRecordOf(ctx.file, given.documents).documents
-    .filter((doc) => doc.date && doc.dateConfirmed)
+    .filter((doc) => doc.date)
     .map((doc): TimelineEntry => ({ date: doc.date, when: null, shown: doc.dateWords, title: `${doc.exhibit ? `Exhibit ${doc.exhibit}: ` : ""}${doc.label}`, detail: null, source: "document" }));
   const listed = [...given.timeline, ...documents];
   const recorded = recordDates(ctx).filter((entry) => !listed.some((item) => item.date && item.date === entry.date));

@@ -55,8 +55,16 @@ Affidavit outline numbers the timeline entries (else the person's own words, as 
 7. `src/lib/case-system/drafts/recordDrafts.ts:125-129` "Who is involved": the two sides only -> also the party the
    person's own claim is against (Small Claims, the person being sued), saved (`ownClaimPartyOf`) or from the story, not
    yet confirmed (`ownClaimPartyFromStory`), under the owner's heading `OWN_CLAIM_PARTY_HEADING`.
-8. `src/lib/case-system/forms/formContext.ts:63-77` `formContextOfFile`: adds `held` (the file as held). No form box
-   reads it.
+8. `src/lib/case-system/forms/formContext.ts:63-77` `formContextOfFile` and its type in
+   `src/lib/case-system/forms/formMap.ts` (`FormContext`): adds `held` (the file as held) and `story` (the sections the
+   story is read from). No form box reads them.
+9. `app/cases/[id]/drafts/page.tsx:127`: the documents handed to the record carry a date only once the person confirmed
+   it (`dateConfirmedByUser`, the organisation route's); the page's old document entries skipped those too. The record
+   (`evidenceRecord.ts`) is unchanged.
+10. The marks "(from your story, not yet confirmed)": through the one note-maker (`flow/storyNotes.ts
+   storyNoteWithoutQuote`; test:reading-stated check 21).
+11. `scripts/verification/verifyWorkspaceDates.ts`: its range check read the Drafts page's own `displayDate` entry ->
+   reads that the drafts show a document's date in the record's words (`shown: doc.dateWords`).
 
 Not changed, with why:
 - The Plaintiff's Claim draft (`claimDraftOfRecord`): its evidence was fixed in A1; its parties and wants stay the

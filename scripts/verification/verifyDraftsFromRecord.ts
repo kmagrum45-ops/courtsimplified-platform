@@ -27,7 +27,8 @@
  *  11. "What you want" in "Your story": the story's value marked "(from your story, not yet confirmed)" until confirmed;
  *      the Form 7A draft keeps the person's own answer only;
  *  12. "Who is involved" lists the party the person's own claim is against (saved on page 1);
- *  13. the Drafts page builds no entry from a document and counts draftEntries.
+ *  13. the Drafts page builds no entry from a document, hands the record a date only once the person confirmed it, and
+ *      counts draftEntries.
  *
  * WHAT FAILURE THIS CATCHES: a draft built from its own copy of the answers instead of the case record; drafts that name
  * documents by file name ("Exhibit 1: A2-online-ad.pdf"), count one number and show another (T1: 6 and 5), leave "What you
@@ -136,10 +137,11 @@ check("7. the amounts are the same in every draft that shows them", () => {
 
 // Round of 15 Dec 2026, A2.
 const DOCS: EvidenceDocumentIn[] = [
-  { id: "e1", label: "Online ad", type: "photo-or-screenshot", date: "2026-08-10", datePrecision: "day", exhibitNumber: 1, exhibitSuffix: null, dateConfirmedByUser: true },
-  { id: "e2", label: "", type: "invoice-receipt", date: "2026-09-09", datePrecision: "day", exhibitNumber: 2, exhibitSuffix: null, dateConfirmedByUser: true },
+  { id: "e1", label: "Online ad", type: "photo-or-screenshot", date: "2026-08-10", datePrecision: "day", exhibitNumber: 1, exhibitSuffix: null },
+  { id: "e2", label: "", type: "invoice-receipt", date: "2026-09-09", datePrecision: "day", exhibitNumber: 2, exhibitSuffix: null },
   { id: "e3", label: "Texts with the seller", type: "email-or-text-message", date: "2026-08-10", datePrecision: "day", dateRangeEnd: "2026-09-10", exhibitNumber: null, exhibitSuffix: null },
-  { id: "e4", label: "Read but not checked", type: "invoice-receipt", date: "2026-09-01", datePrecision: "day", exhibitNumber: null, exhibitSuffix: null, dateConfirmedByUser: false },
+  // A date the person has not confirmed reaches the record as none (the Drafts page hands it over so; check 13).
+  { id: "e4", label: "Read but not checked", type: "invoice-receipt", date: null, datePrecision: "day", exhibitNumber: null, exhibitSuffix: null },
   { id: "e5", label: "No date yet", type: "invoice-receipt", date: null, exhibitNumber: null, exhibitSuffix: null },
 ];
 const EVENTS: TimelineEntry[] = [
@@ -197,6 +199,7 @@ check("13. the Drafts page builds no entry from a document and counts draftEntri
   const page = code("app/cases/[id]/drafts/page.tsx");
   assert.ok(!/originalName/.test(page) && !/source: "document"/.test(page), "the page builds its own document entries");
   assert.ok(/draftEntries\(recordCtx, recordGiven\(timeline \?\? \[\]\)\)\.length/.test(page) && !/recordDates\(/.test(page), "the count is not draftEntries");
+  assert.ok(/dateConfirmedByUser \? doc : \{ \.\.\.doc, date: null, dateRangeEnd: null \}/.test(page), "the page hands the record a date the person has not confirmed");
   const drafts = code("src/lib/case-system/drafts/recordDrafts.ts");
   assert.ok(/chronologyDraft\(draftEntries\(ctx, given\)/.test(drafts), "the Chronology does not read draftEntries");
   assert.ok(!/"Served on"|"When it happened"/.test(drafts), "the drafts keep their own label for a date fact");

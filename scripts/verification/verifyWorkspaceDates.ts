@@ -462,8 +462,9 @@ console.log("");
   // its first day there: a hand list of three files had missed it.
   const READS_DOCUMENT_DATE = /\buser_date\b|\buserDate\b|\bdateConfirmedByUser\b|\bdisplayDate\b/;
   // The evidence record (evidence/evidenceRecord.ts) words every document's date through documentDateWords, so a
-  // file that hands its rows to it (evidenceDocumentOfRow, evidenceRecordOf) words them through the owner too.
-  const WORDS_THROUGH_OWNER = /documentDateWords\(|\.displayDate\b|evidenceRecordOf\(|\bevidenceDocumentOfRow\b/;
+  // file that hands its rows to it (evidenceDocumentOfRow, evidenceRecordOf, or the drafts' draftEntries, which reads the
+  // record) words them through the owner too.
+  const WORDS_THROUGH_OWNER = /documentDateWords\(|\.displayDate\b|evidenceRecordOf\(|\bevidenceDocumentOfRow\b|\bdraftEntries\(/;
   const WORDS_NO_DOCUMENT_DATE: Record<string, string> = {
     "app/api/workspace/documents/route.ts": "stores and checks the date the person enters; returns no words",
     "app/api/workspace/exhibit-book/route.ts": "selects the rows and hands them to exhibitBook.ts, which words them",
@@ -486,8 +487,10 @@ console.log("");
   }
   for (const file of Object.keys(WORDS_NO_DOCUMENT_DATE)) if (!readers.includes(file)) problems.push(`WORDS_NO_DOCUMENT_DATE lists ${file}, which no longer reads a document's date: delete the entry`);
   if (readers.length < 6) problems.push(`only ${readers.length} readers of a document's date found: the search is broken`);
-  // The Drafts page's chronology and affidavit say the range, not its first day.
-  if (!/shown:\s*typeof doc\.displayDate === "string"/.test(readFileSync(path.join(ROOT, "app/cases/[id]/drafts/page.tsx"), "utf8"))) problems.push("the Drafts page does not pass a document's displayDate to its chronology");
+  // The drafts' chronology says the range, not its first day: its document entries are the evidence record's, each shown in
+  // the record's words (documentDateWords, a range included; round of 15 Dec 2026, A2: the Drafts page made its own
+  // entries until then; test:drafts-from-record check 8 reads a range through it).
+  if (!/shown:\s*doc\.dateWords/.test(readFileSync(path.join(ROOT, "src/lib/case-system/drafts/recordDrafts.ts"), "utf8"))) problems.push("the drafts' chronology does not show a document's date in the record's words (documentDateWords)");
   if (!/if \(entry\.shown\)/.test(readFileSync(path.join(ROOT, "src/lib/case-system/drafts/caseDrafts.ts"), "utf8"))) problems.push("caseDrafts formatEntryDate does not say an entry's shown date");
   // The range is stored, read and written: the column in the latest migration, and the routes that select it.
   const migrations = readdirSync(path.join(ROOT, "supabase", "migrations")).map((name) => readFileSync(path.join(ROOT, "supabase", "migrations", name), "utf8")).join("\n");

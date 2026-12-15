@@ -124,7 +124,10 @@ export default function CaseDraftsSection() {
       // The documents reach the drafts only through the one evidence record (recordDrafts.ts draftEntries; round of 15 Dec
       // 2026, A2: this page named them by file name, "Exhibit 1: A2-online-ad.pdf").
       setTimeline(entries);
-      setEvidenceDocuments([...((documents?.dated ?? []) as EvidenceDocumentIn[]), ...((documents?.dateNeeded ?? []) as EvidenceDocumentIn[])]);
+      // A document's date is in the record only once the person confirmed it (the organisation route's dateConfirmedByUser):
+      // the drafts list its confirmed details, never a date the site read and they have not checked.
+      const dated = (documents?.dated ?? []) as (EvidenceDocumentIn & { dateConfirmedByUser?: boolean })[];
+      setEvidenceDocuments([...dated.map(({ dateConfirmedByUser, ...doc }) => (dateConfirmedByUser ? doc : { ...doc, date: null, dateRangeEnd: null })), ...((documents?.dateNeeded ?? []) as EvidenceDocumentIn[])]);
     })();
   }, [caseId]);
 
