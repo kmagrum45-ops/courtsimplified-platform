@@ -13,7 +13,10 @@
  *   4. the Form 7A and "Your story" drafts list the documents by label, date and exhibit, never a file name, and say
  *      "Nothing listed yet" only with nothing recorded;
  *   5. the readers call the owner: the review route loads the documents, the review, the drafts and the Case file page read
- *      evidenceRecord.ts, and the drafts no longer read the intake's old evidence copy.
+ *      evidenceRecord.ts, and the drafts no longer read the intake's old evidence copy;
+ *   6. the review's model is told what the case holds (A1 follow-up, live run 49613007408): its request gives the person's
+ *      words, then each document's line from the record and each day the case holds, as context it may not quote (a quote
+ *      from it is dropped); its instructions say not to ask for a document a listed one shows, nor a day the case holds.
  *
  * What failure it exists to catch: a feature saying the case has no evidence, or asking for a document or a date, beside the
  * documents and days the person already saved (owner's Chrome tests, T1 and T2, 15 Dec 2026).
@@ -22,8 +25,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { documentCovers, evidenceLines, evidenceRecordOf, hasRecordedEvidence, roughDateHeld, type EvidenceDocumentIn } from "../../src/lib/case-system/evidence/evidenceRecord";
-import { deterministicFindings, type ConfirmedCaseFile } from "../../src/lib/case-system/caseReview/caseReview";
-import { validateCaseReviewOutput } from "../../src/lib/case-system/caseReview/caseReviewModel";
+import { caseFileText, deterministicFindings, type ConfirmedCaseFile } from "../../src/lib/case-system/caseReview/caseReview";
+import { caseReviewRequest, validateCaseReviewOutput } from "../../src/lib/case-system/caseReview/caseReviewModel";
 import { claimDraftOfRecord, yourStoryOfRecord } from "../../src/lib/case-system/drafts/recordDrafts";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 
@@ -112,6 +115,25 @@ const STATES = {
   check("5. the drafts read the record, never the intake's evidence copy", /evidenceLines\(evidenceRecordOf\(ctx\.file, given\.documents\)\)/.test(code("src/lib/case-system/drafts/recordDrafts.ts")) && !/given\.intake\.evidence/.test(code("src/lib/case-system/drafts/recordDrafts.ts")));
   check("5. the drafts page passes the documents", /documents: evidenceDocuments/.test(code("app/cases/[id]/drafts/page.tsx")));
   check("5. the Case file page lists documents from the record, never a file name", /evidenceRecordOf\(file, documents\)\.documents\.map/.test(code("app/cases/[id]/case-file/page.tsx")) && !/doc\.originalName/.test(code("app/cases/[id]/case-file/page.tsx")));
+}
+
+// 6. The model is told what the case holds (A1 follow-up: live run 49613007408 asked for proof of "replaced the
+// transmission for $4,350" beside the saved mechanic's invoice).
+{
+  const story = "The mechanic replaced the transmission for $4,350 on September 9. In July the car stalled.";
+  const file: ConfirmedCaseFile = { courtPath: "small-claims", role: "Plaintiff / claimant", stage: "starting-case", story, yourName: "", otherParty: "", otherPartyAddress: "", amountText: "", timelineText: "", evidenceText: "", goalText: "", claimTypeId: null, filedDocuments: [], evidence: evidenceRecordOf(FILE_WITH(STATES), DOCS), heldDays: ["2026-09-09", "2026-07-20", "2026-07-20"] };
+  const request = caseReviewRequest(file, caseFileText(file));
+  const words = request.indexOf("What they wrote:");
+  const documents = request.indexOf("Documents and evidence already in their case file");
+  const days = request.indexOf("Days their case file already holds");
+  check("6. the request gives the person's words first, then the documents and the days as context", words === 0 && documents > words && days > documents, request);
+  check("6. each document by its line from the one record", evidenceLines(file.evidence!).every((line) => request.includes(`- ${line}`)), request);
+  check("6. each held day once, in words", request.includes("- September 9, 2026") && request.split("- July 20, 2026").length === 2, request);
+  check("6. no context when the case holds nothing", caseReviewRequest({ ...file, evidence: evidenceRecordOf(FILE_WITH({}), []), heldDays: [] }, "x") === "What they wrote:\n\"\"\"\nx\n\"\"\"");
+  const fromContext = validateCaseReviewOutput({ findings: [{ kind: "document-mentioned", quotes: ["Exhibit 1: Invoice or receipt"] }] }, file);
+  check("6. a quote taken from the context, not their words, is dropped", fromContext.length === 0, JSON.stringify(fromContext));
+  const prompt = readFileSync(path.join(process.cwd(), "src/lib/case-system/caseReview/caseReviewModel.ts"), "utf8");
+  check("6. the instructions say not to ask for a document a listed one shows, nor a day the case holds", /Not for an event that a document already in their case file shows/.test(prompt) && /Not when their case file already holds the exact day/.test(prompt) && /content: caseReviewRequest\(file, text\)/.test(prompt));
 }
 
 console.log(failed ? `\n${failed} check(s) failed.` : "\nThe case's evidence is one record, and every feature reads it: every check passed.");
