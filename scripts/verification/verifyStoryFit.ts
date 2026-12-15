@@ -19,6 +19,10 @@
  *     returns no fit (the full list); it writes nothing.
  *  8. The page asks the route in one place (ResultsBlocks.tsx useStoryFitRead) and writes the fit in one place, through
  *     the one writer (writeAnswer, flow.storyFit, not as the person's answer); the case file reads it from there.
+ *  9. The part the story names (round 3.5 wording, 14 Dec 2026; copy/kindPartWording.ts, storyFitWording): every worded
+ *     piece is in its kind's library; with one part named, every case screen line (page 2's lines and evidence, the case
+ *     page's overview) is in that part's words and, for the ball, none says drone; with both parts or none, every line is
+ *     the library's own; the case page's evidence list takes the same fit as page 2.
  *
  * Failure it exists to catch: a core element hidden by the AI, an empty list when the call fails, a fit read for one story
  * shown for another, or the AI asked again on every page load.
@@ -33,6 +37,9 @@ import { evidenceForRecord, scResults } from "../../src/lib/case-system/results/
 import { checkedStoryFit, considerationKey, evidenceKey, exampleKey, storyFitList, storyKeyOf, type StoryFit } from "../../src/lib/case-system/results/storyFit";
 import { DEADLINE_LINE_ITEMS } from "../../src/lib/case-system/applicability/catalogueConditions.generated";
 import { createStoryFitPost } from "../../app/api/case/story-fit/route";
+import { KIND_PART_WORDING } from "../../src/lib/case-system/copy/kindPartWording";
+import { KIND_PARTS } from "../../src/lib/case-system/copy/kindNames";
+import { buildClaimTypeOverviewContent } from "../../src/lib/case-system/intake/claimTypeOverviewContent";
 
 const ROOT = path.resolve(__dirname, "../..");
 let failures = 0;
@@ -116,6 +123,45 @@ check(evidenceForRecord(fileOf(DRONE, { storyFit: otherKind })).some((category) 
 const neverOffered = { ...without(), offered: without().offered.filter((key) => key !== evidenceKey(earlier!.name)), chosen: without().chosen.filter((key) => key !== evidenceKey(earlier!.name)) };
 check(evidenceForRecord(fileOf(DRONE, { storyFit: neverOffered })).some((category) => category.name === earlier!.name), "an item the fit was never offered still shows");
 
+// 9. The part the story names (site owner, 14 Dec 2026, round 3.5 wording; copy/kindPartWording.ts, storyFitWording).
+// Every row's library piece is written in its kind's library (a row whose words the library no longer has would silently
+// stop applying), and its part numbers are the kind's own (copy/kindNames.ts KIND_PARTS).
+const libraryTexts = (kind: (typeof CLAIM_TYPES)[number]) => [kind.name, kind.broughtBy, ...kind.plaintiffElements.flatMap((element) => [element.name, element.plainExplanation, ...(element.evidenceCategories ?? []).flatMap((category) => [category.name, category.why, ...category.examples])]), ...kind.defendantConsiderations.flatMap((item) => [item.name, item.plainExplanation, item.whenThisComesUp])].join("\n");
+for (const [kindId, rows] of Object.entries(KIND_PART_WORDING)) {
+  const kind = CLAIM_TYPES.find((each) => each.id === kindId);
+  const missing = rows.filter((row) => !kind || !libraryTexts(kind).includes(row.library));
+  check(missing.length === 0, `${kindId}: every worded piece is in the library (${missing.map((row) => `"${row.library}"`).join(", ") || "all found"})`);
+  const partCount = KIND_PARTS[kindId]?.parts.length ?? 0;
+  check(rows.every((row) => Object.keys(row.parts).every((part) => Number(part) >= 1 && Number(part) <= partCount)), `${kindId}: every part number is one of the kind's ${partCount} parts`);
+}
+// Everything a case screen shows from the kind: page 2's lines and evidence, and the case page's overview.
+const shownTexts = (file: CaseFile) => {
+  const results = scResults(file, MINOR);
+  const overview = buildClaimTypeOverviewContent("", CLAIM_TYPES, DRONE, false, file);
+  return [
+    ...[...results.elements, ...results.considerations, ...results.leading].flatMap((line) => [line.name, line.text]),
+    ...evidenceForRecord(file).flatMap((category) => [category.name, category.why, ...category.examples]),
+    ...(overview ? [...overview.evidenceToOrganize, ...overview.courtPoints].map((item) => item.text) : []),
+  ].join("\n");
+};
+const partFit = (parts: number[]): StoryFit => ({ ...without(), parts, partQuote: "hit the ball through my car window" });
+const libraryShown = shownTexts(base);
+const rowsShown = KIND_PART_WORDING[DRONE].filter((row) => libraryShown.includes(row.library));
+check(rowsShown.length >= 7, `the case screens show the worded lines with no fit (${rowsShown.length} of ${KIND_PART_WORDING[DRONE].length}; who brings it is shown on no case screen)`);
+for (const [part, name] of [[2, "the ball"], [1, "the drone"]] as const) {
+  const shown = shownTexts(fileOf(DRONE, { storyFit: partFit([part]) }));
+  const unworded = rowsShown.filter((row) => shown.includes(row.library) || !shown.includes(row.parts[part]));
+  check(unworded.length === 0, `story names ${name}: every worded line shows in that part's words (${unworded.map((row) => `"${row.library}"`).join(", ") || "all"})`);
+}
+check(!/drone/i.test(shownTexts(fileOf(DRONE, { storyFit: partFit([2]) }))), "story names the ball: no case screen line says drone");
+check(shownTexts(fileOf(DRONE, { storyFit: partFit([1, 2]) })) === libraryShown && shownTexts(fileOf(DRONE, { storyFit: without() })) === libraryShown, "both parts or no part named: every line as the library writes it");
+// The case page's evidence list takes the same story fit as page 2 (the keys stay the library's own words).
+const overviewOf = (file: CaseFile | null) => buildClaimTypeOverviewContent("", CLAIM_TYPES, DRONE, false, file)?.evidenceToOrganize.map((item) => item.text) ?? [];
+check(overviewOf(null).includes(earlier!.name) && overviewOf(base).includes(earlier!.name), "the case page lists every category with no fit");
+check(!overviewOf(fileOf(DRONE, { storyFit: without(evidenceKey(earlier!.name)) })).includes(earlier!.name), "the case page drops a category the fit did not choose");
+const ballNoEarlier = { ...partFit([2]), chosen: partFit([2]).chosen.filter((key) => key !== evidenceKey(earlier!.name)) };
+check(!evidenceForRecord(fileOf(DRONE, { storyFit: ballNoEarlier })).some((category) => /earlier/i.test(category.name)), "a reworded list is still filtered by the library's own keys");
+
 // 7. The route, its dependencies replaced. It reads only: nothing in it writes the case.
 const CASE = "00000000-0000-4000-8000-0000000000a1";
 const FLOW = "00000000-0000-4000-8000-0000000000a2";
@@ -171,8 +217,14 @@ async function post(over: Parameters<typeof createStoryFitPost>[0], body: unknow
   const writers = all.filter((file) => /["']storyFit["']/.test(text(file)) && /writeAnswer\(|\.put\(/.test(text(file)) && /"flow",\s*"storyFit"/.test(text(file)));
   check(writers.length === 1 && writers[0].endsWith("useStoryFit.ts"), `the fit is written in one place, through the one writer (${rel(writers)})`);
   check(/writeAnswer\(recovery, "flow", "storyFit", fit, \{ touched: false/.test(text(path.join(ROOT, "app/builder/_flow/useStoryFit.ts"))), "it is written as not the person's answer (touched: false)");
+  // A write that is not the person's answer schedules no save (IntakeRecovery.tsx put), so the fit must be saved with the
+  // case at once, or the case page and the route's reuse never see it (live run 49350887038, B1's case page).
+  check(/writeAnswer\(recovery, "flow", "storyFit"[^;]*;\s*(?:\/\/[^\n]*\n\s*)*await recovery\.flush\(\)/.test(text(path.join(ROOT, "app/builder/_flow/useStoryFit.ts"))), "it is saved with the case as soon as it is written (recovery.flush)");
   const caseFileSource = text(path.join(ROOT, "src/lib/case-system/caseFile/caseFile.ts"));
   check(/file\.storyFit = object\(sections\.flow\)\.storyFit/.test(caseFileSource), "the case file reads the fit from the checkpoint the one writer saves");
+  const overviewCallers = all.filter((file) => /buildClaimTypeOverviewContent\(/.test(text(file)) && !file.endsWith("claimTypeOverviewContent.ts"));
+  const withoutFile = overviewCallers.filter((file) => !/buildClaimTypeOverviewContent\([^)]*,\s*caseFile\s*\)/.test(text(file)));
+  check(overviewCallers.length > 0 && withoutFile.length === 0, `every screen building the case overview gives it the case file, so the case page takes the story fit (${rel(withoutFile)})`);
 
   console.log(failures ? `\n${failures} failed` : "\nAll passed");
   process.exit(failures ? 1 : 0);

@@ -33,7 +33,7 @@ import { autoAnswerSituation, HOME_NOTICE_BY_SPEC, startAnswersOf } from "../har
 import { recordInitialUnknowns, tickIfAsked } from "../harness/intakeReview";
 import { chooseOffers } from "../harness/offers";
 import { factsAskedTwice, factsOfAsk, recordAsks } from "../harness/askOnce";
-import { deadlineProblems, type DeadlineMarks, answerKey, answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, kindShownAs, NOT_SURE, offeredValue, carriedFromCaseProblems, OWN_TEST_DETAILS, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
+import { deadlineProblems, type DeadlineMarks, answerKey, answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, keyFor, kindShownAs, NOT_SURE, offeredValue, carriedFromCaseProblems, OWN_TEST_DETAILS, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
 
 /** Phone size (owner, 2 Dec 2026, item 5: "Run every story at a phone screen size as well as desktop"): LIVE_VIEWPORT=phone. */
 const PHONE = process.env.LIVE_VIEWPORT === "phone";
@@ -47,6 +47,8 @@ const visible = (page: Page, testId: string, ms: number) => page.getByTestId(tes
 const TYPED = "The screenshots and the emails I kept";
 /** Page 2's screen name: "Next step" first, so the rules about the next step (rule (u)) read it as the next step. */
 const PAGE_TWO = "Next step: Your case, together";
+/** The answer key's source for the owner's 3.5 wording check (14 Dec 2026), read on the case page as well as page 2. */
+const PART_WORDING_SOURCE = "owner-14dec-part-wording";
 /** Which Small Claims screens the site under test shows (the same switch its build reads). */
 const FLOW = process.env.NEXT_PUBLIC_SC_FLOW_V2 === "on" ? "v2" : "old";
 /** Made-up details for the person's own boxes (rule (k)), by the Parties step's detail name. Never real. */
@@ -739,6 +741,16 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // (w) The case page reads the same state as the results step (Chrome on #580 (J): "Your next step has not been shown
   // yet" on every case page after it had been shown).
   run.add(casePage.step, "Case page", "(w) next step shown", /has not been shown yet/i.test(casePage.text) ? ["says \"Your next step has not been shown yet\" after it was shown"] : []);
+  // The owner's 3.5 wording check (14 Dec 2026) is for page 2 and the case page: page 2 reads the whole answer key, and the
+  // case page reads the key's part-wording items too (source "owner-14dec-part-wording": B1 names the ball part, no drone word).
+  const partWording = keyFor(id);
+  for (const item of (partWording?.show ?? []).filter((each) => each.source === PART_WORDING_SOURCE)) {
+    run.add(casePage.step, "Case page", `(3.5) shows ${item.label}`, new RegExp(item.pattern, "i").test(casePage.text) ? [] : [`not on the case page (key: /${item.pattern}/)`]);
+  }
+  for (const item of (partWording?.never ?? []).filter((each) => each.source === PART_WORDING_SOURCE)) {
+    const found = new RegExp(item.pattern, "i").exec(casePage.text);
+    run.add(casePage.step, "Case page", `(3.5) never shows ${item.label}`, found ? [`shown: "${casePage.text.slice(Math.max(0, found.index - 60), found.index + 60).replace(/\s+/g, " ")}"`] : []);
+  }
   // The forms page, then Back, then a refresh (the owner's Chrome script, 6 Dec 2026): the agreement check reads each (agreement.ts).
   await page.goto(`/cases/${caseId}/forms`);
   await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});

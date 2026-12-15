@@ -232,3 +232,26 @@ anything is filed.
 | 72 | Page 1, beside each suggestion | From your story, not yet confirmed · From the address you gave for them, not yet confirmed | none | ours, no law | approved by the owner, 14 Dec 2026 |
 | 73 | Every Small Claims form, the court phone box, when the office's page lists no phone (47 Sheppard) | The court's location page lists no Small Claims phone number for this office. Write it in by hand if you have one. | none | ours, no law | approved by the owner, 14 Dec 2026 |
 | 74 | Form 7A, the court boxes, before the person chose | Choose the court office you will file at on “What we still need to know” and it fills in here. | none | ours, no law | approved by the owner, 14 Dec 2026 |
+
+## 13. A combined kind's lines in the part the story names (round 3.5 wording, approved by the owner, 14 Dec 2026)
+
+The owner approved W1 to W9 on 14 Dec 2026, in the owner's own form, for the kind "Damage by a drone, ball or sports
+equipment" (`intake/moreClaimTypes/sc-property-damage-2.ts`, lines 1328 to 1460, unchanged). The words are in
+`src/lib/case-system/copy/kindPartWording.ts`. A case screen (page 2's lists, the case page's overview) shows them only
+when the story fit names one part. When the story names both parts or neither, the library line shows unchanged. Each row
+changes only the quoted piece; the rest of its sentence, and the source it cites, stay as the library writes them.
+
+| # | Where it shows | Library words | The ball part / the drone part | Source | Quote or ours | Status |
+|---|---|---|---|---|---|---|
+| 75 | Page 2, an element's name | The person flying or playing did not take reasonable care | The person playing did not take reasonable care / The person flying the drone did not take reasonable care | the element's own (Mustapha v. Culligan, 2008 SCC 27) | ours, no law (names the person) | approved by the owner, 14 Dec 2026 |
+| 76 | Page 2 and the case page, that element's explanation | …who was flying the drone or playing, where… | …who was playing, where… / …who was flying the drone, where… | as row 75 | ours, no law | approved by the owner, 14 Dec 2026 |
+| 77 | Page 2 and the case page, an evidence category | Who was flying or playing | Who was playing / Who was flying the drone | none | ours, no law | approved by the owner, 14 Dec 2026 |
+| 78 | Page 2, that category's reason | Shows whether balls or drones had come over before. | Shows whether balls had come over before. / Shows whether drones had come over before. | none | ours, no law | approved by the owner, 14 Dec 2026 |
+| 79 | Page 2, an element's name | The drone, ball or equipment caused the damage | The ball or equipment caused the damage / The drone caused the damage | the element's own (its sourceUrl in the library, unchanged) | ours, no law (names the thing) | approved by the owner, 14 Dec 2026 |
+| 80 | Page 2, an evidence example | The ball or drone parts, kept | The ball or equipment, kept / The drone parts, kept | none | ours, no law | approved by the owner, 14 Dec 2026 |
+| 81 | Page 2, a consideration's name | A child was flying or playing | A child was playing / A child was flying the drone | the item's own (Parental Responsibility Act, 2000, s. 2) | ours, no law (names the activity) | approved by the owner, 14 Dec 2026 |
+| 82 | Page 2, the defence topic | …the ball or drone was not theirs… | …the ball or equipment was not theirs… / …the drone was not theirs… | the item's own (r. 9.02, O. Reg. 258/98) | ours, no law | approved by the owner, 14 Dec 2026 |
+| 83 | No case screen today (who brings it shows only on the library pages, which have no story) | …damaged by a drone, a golf ball, a baseball or other sports equipment. | …damaged by a golf ball, a baseball or other sports equipment. / …damaged by a drone. | none | ours, no law | approved by the owner, 14 Dec 2026 |
+
+Not covered by the owner's table, posted to the owner and unchanged: the example "Photos of earlier balls or damage"
+(line 1353), which names balls on a drone-only case.

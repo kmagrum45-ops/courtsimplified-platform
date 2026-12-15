@@ -51,6 +51,8 @@ import { collectEvidenceCategories } from "./evidenceGapDetector";
 import { CLAIM_TYPES, DEFENCE_CONCEPTS, type ClaimType } from "./claimTypes";
 import { courtFitClaimType, defenceFitsCourt } from "./courtFitSources";
 import { claimTypeForSide } from "./roleView";
+import type { CaseFile } from "../caseFile/caseFile";
+import { evidenceKey, fitsStory, storyFitFor, storyFitWording } from "../results/storyFit";
 
 export type SourcedListItem = {
   text: string;
@@ -159,6 +161,12 @@ export function buildClaimTypeOverviewContent(
    * the one place; Chrome check of #550, S5).
    */
   responding = false,
+  /**
+   * The case file, when there is a case: its story fit chooses the evidence categories shown and the part of a combined
+   * kind its lines are worded for, the same as page 2 (results/storyFit.ts; site owner, 14 Dec 2026, round 3.5). With no
+   * file or no fit, every category, in the library's words, as before.
+   */
+  file: CaseFile | null = null,
 ): ClaimTypeOverviewContent | null {
   let claimType: ClaimType | undefined;
   if (confirmedClaimTypeId === null) return null;
@@ -171,22 +179,29 @@ export function buildClaimTypeOverviewContent(
   if (!claimType) return null;
   // The view for the person's side (roleView.ts): never what is written for the person suing, to the person being sued.
   claimType = claimTypeForSide(claimType, responding);
-  return overviewContentOf(claimType);
+  return overviewContentOf(claimType, file);
 }
 
-/** One claim type's overview content (its evidence list, court points and common defences), from another court's source never. */
-export function overviewContentOf(type: ClaimType): ClaimTypeOverviewContent {
+/**
+ * One claim type's overview content (its evidence list, court points and common defences), from another court's source
+ * never. With a case file: only the evidence categories that fit its story, and the lines in the part of the kind the
+ * story names (results/storyFit.ts storyFitFor and storyFitWording, the same as page 2); the court points are core
+ * elements and always show.
+ */
+export function overviewContentOf(type: ClaimType, file: CaseFile | null = null): ClaimTypeOverviewContent {
   // Nothing from another court's source (courtFitSources.ts).
   const claimType = courtFitClaimType(type);
   const sourceUrlByCategoryName = buildSourceUrlByCategoryName(claimType);
+  const fit = file ? storyFitFor(file, type.id) : null;
+  const say = storyFitWording(file, type.id);
 
-  const evidenceToOrganize: SourcedListItem[] = collectEvidenceCategories(claimType).map((category) => ({
-    text: category.name,
+  const evidenceToOrganize: SourcedListItem[] = collectEvidenceCategories(claimType).filter((category) => fitsStory(fit, evidenceKey(category.name))).map((category) => ({
+    text: say(category.name),
     sourceUrl: sourceUrlByCategoryName.get(category.name),
   }));
 
   const courtPoints: SourcedListItem[] = claimType.plaintiffElements.filter((element) => element.plainExplanation).map((element) => ({
-    text: element.plainExplanation,
+    text: say(element.plainExplanation),
     sourceUrl: element.sourceUrl,
   }));
 
