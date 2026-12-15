@@ -23,6 +23,7 @@
 import type { CaseFile } from "../caseFile/caseFile";
 import { CLAIM_TYPES } from "../intake/claimTypes";
 import { KIND_PARTS } from "../copy/kindNames";
+import { KIND_PART_WORDING } from "../copy/kindPartWording";
 import { kindPartOf, quoteNamesParts } from "../caseFile/kindPart";
 import { confirmedKindOf, viewForSide } from "./kindView";
 import { itemKey } from "../applicability/catalogueConditions";
@@ -124,6 +125,19 @@ export function fitsStory(fit: StoryFit | null, key: string): boolean {
 export function storyFitParts(file: CaseFile | null | undefined, shownKindId: string): number[] | null {
   const fit = storyFitFor(file, shownKindId);
   return fit && fit.parts.length ? fit.parts : null;
+}
+
+/**
+ * The kind's library lines in the part the story names (site owner, 14 Dec 2026, round 3.5 wording; copy/kindPartWording.ts):
+ * when the fit names exactly one part, each approved piece of a line is replaced by that part's words; with both parts,
+ * neither or no fit, every line as the library writes it. The one place a screen's builder gets it (scResults.ts lineOf
+ * and evidenceForRecord for page 2; claimTypeOverviewContent.ts overviewContentOf for the case page).
+ */
+export function storyFitWording(file: CaseFile | null | undefined, shownKindId: string | null | undefined): (text: string) => string {
+  const parts = shownKindId ? storyFitParts(file, shownKindId) : null;
+  const rows = shownKindId && parts?.length === 1 ? (KIND_PART_WORDING[shownKindId] ?? []).flatMap((row) => (row.parts[parts[0]] ? [{ from: row.library, to: row.parts[parts[0]] }] : [])) : [];
+  if (!rows.length) return (text) => text;
+  return (text) => rows.reduce((line, row) => line.split(row.from).join(row.to), text);
 }
 
 /** Whether the quote is written in the story (spacing and case aside). */

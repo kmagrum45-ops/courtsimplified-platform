@@ -215,7 +215,7 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
   const responding = respondingFromRecord(caseFile, role);
   // The side as the overview states it: the case file's, the one owner (caseFile/side.ts); the form's copy only when the file holds none.
   const sideHeld: Side | null = responding ? "responding" : caseFile && bringsTheCase(caseFile) ? "bringing" : sideWordOf(role);
-  const claimTypeContent = kindId && facts ? buildClaimTypeOverviewContent(facts, undefined, kindId, responding) : null;
+  const claimTypeContent = kindId && facts ? buildClaimTypeOverviewContent(facts, undefined, kindId, responding, caseFile) : null;
   const hasDefamationSignal = issueSignals.some((item) => /defamation|reputation/i.test(item));
   const hasAdoptionSignal = issueSignals.some((item) => /adoption/i.test(item));
   // Files only (2026-09-30). The typed evidence answer was listed here too and

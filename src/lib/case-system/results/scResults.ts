@@ -33,7 +33,7 @@ import { withCaseFileDates } from "../caseFile/caseFile";
 import { fullDayIn } from "../casePosition";
 import { sentences } from "../sentences";
 import { confirmedKindOf, viewForSide } from "./kindView";
-import { fitsStory, storyFitFor, evidenceKey, exampleKey, considerationKey } from "./storyFit";
+import { fitsStory, storyFitFor, evidenceKey, exampleKey, considerationKey, storyFitWording } from "./storyFit";
 import { bringsTheCase, respondsToTheCase } from "../caseFile/caseFile";
 import { practicalFor } from "../../content-library/nextStepPractical";
 import { filledFormFor } from "../forms/maps";
@@ -219,7 +219,8 @@ export function ownClaimOf(record: CaseFile | null | undefined): "not-theirs" | 
  * notice's evidence showed, 28 Nov 2026). `stepId`, the step the card shows: an element whose step is past is left out
  * (round of 10 Dec 2026, Part 3.2; applicability/stagePast.ts). Only the categories and examples that fit the story, when
  * the case holds a story fit for this kind and story (results/storyFit.ts; site owner, 14 Dec 2026, round 3.5); with none,
- * every one, as before.
+ * every one, as before. Each is worded for the part of the kind the story names, when it names one (storyFitWording; the
+ * keys stay the library's own words).
  */
 export function evidenceForRecord(record: CaseFile | null | undefined, answers: ApplicabilityAnswers = {}, stepId: string | null = null): EvidenceCategory[] {
   const id = confirmedKindOf(record);
@@ -227,13 +228,14 @@ export function evidenceForRecord(record: CaseFile | null | undefined, answers: 
   if (!record || !held) return [];
   const { shown: type, against } = viewForSide(record, held);
   const fit = storyFitFor(record, type.id);
+  const say = storyFitWording(record, type.id);
   const seen = new Set<string>();
   return type.plaintiffElements.filter((element) => itemApplies(against, type.id, "element", element.id, answers, stepId).shows).flatMap((element) => element.evidenceCategories ?? []).filter((category) => {
     const key = category.name.trim().toLowerCase();
     if (seen.has(key)) return false;
     seen.add(key);
     return fitsStory(fit, evidenceKey(category.name));
-  }).map((category) => ({ ...category, examples: category.examples.filter((example) => fitsStory(fit, exampleKey(category.name, example))) }));
+  }).map((category) => ({ ...category, name: say(category.name), why: say(category.why), examples: category.examples.filter((example) => fitsStory(fit, exampleKey(category.name, example))).map(say) }));
 }
 
 export function scResults(record: CaseFile | null | undefined, answers: ApplicabilityAnswers = readingAnswersOf(record) as ApplicabilityAnswers, claimTypeId: string | null = confirmedKindOf(record), stepId: string | null = null): ScResults {
@@ -252,7 +254,9 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
   };
   const deadlineKeys = new Set<string>(DEADLINE_LINE_ITEMS);
   const deadlines: ScResults["deadlines"] = [];
-  const lineOf = (key: string, name: string, text: string, sourceUrl?: string, verifiedAt?: string, alsoCites?: { sourceUrl: string }[]): SourcedLine => ({ key, name, text, sourceUrl: sourceUrl ?? null, verifiedAt: verifiedAt ?? null, alsoCites: (alsoCites ?? []).map((ref) => ref.sourceUrl) });
+  // Every line in the part of the kind the story names, when it names one (storyFitWording; round 3.5 wording, 14 Dec 2026).
+  const say = storyFitWording(record, type.id);
+  const lineOf = (key: string, name: string, text: string, sourceUrl?: string, verifiedAt?: string, alsoCites?: { sourceUrl: string }[]): SourcedLine => ({ key, name: say(name), text: say(text), sourceUrl: sourceUrl ?? null, verifiedAt: verifiedAt ?? null, alsoCites: (alsoCites ?? []).map((ref) => ref.sourceUrl) });
   const route = (key: string, line: SourcedLine): "deadline" | "cut" | "other" => {
     if (!deadlineKeys.has(key)) return "other";
     const decision = DEADLINE_DECISIONS[key];
