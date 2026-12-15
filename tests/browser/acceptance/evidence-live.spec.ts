@@ -152,6 +152,8 @@ for (const story of STORIES) {
       // Number the exhibits with the tab's own buttons.
       await page.reload();
       await passNotice(page);
+      // The numbering is in the tab's "Exhibit book" part (CaseWorkspace's sections; run 49613007408 never opened it).
+      await page.getByRole("navigation", { name: "Parts of this section" }).getByRole("button", { name: "Exhibit book" }).click({ timeout: 60_000 }).catch(() => failed.push("no Exhibit book part on the Documents tab"));
       const suggest = page.getByTestId("exhibit-numbering-suggest");
       if (await suggest.waitFor({ state: "visible", timeout: 60_000 }).then(() => true, () => false)) {
         await suggest.click();
