@@ -468,6 +468,11 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   }
   await settle();
   const done = await run.screen("Page 1: questions answered", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
+  // Part 3.6, second part (round of 10 Dec 2026): B1's story says the neighbour's son did it, so the person suing is asked
+  // for the parent's name on the other party's entry; D1's neighbour is not a child, so it is not.
+  const asksParent = (await page.getByTestId("parties-child-parent").count()) > 0;
+  if (journey.id === "B1") run.add(done.step, "Page 1: questions answered", "(3.6) the parent's name is asked", asksParent ? [] : ["the other party's entry does not ask for the parent's name"]);
+  if (journey.id === "D1") run.add(done.step, "Page 1: questions answered", "(3.6) no parent's name for an adult", asksParent ? ["the other party's entry asks for a parent's name"] : []);
   // (t) Page 1 leads on: "Show me my case" is there and can be pressed once every question is answered or "I'm not sure".
   const show = page.getByTestId("show-my-case-confirm");
   const shown = await show.isVisible().catch(() => false);

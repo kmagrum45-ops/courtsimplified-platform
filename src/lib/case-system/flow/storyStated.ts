@@ -29,7 +29,7 @@ import { quotesOf, statedInStory } from "../intakeReview";
 import { CLAIM_TYPES, type ClaimType } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
 import { sentences } from "../sentences";
-import { checkedStated, heldValueOf, namedAsBusiness, readFactIds } from "../caseFile/readingStated";
+import { PARTY_IS_MINOR_OFFER, checkedStated, heldValueOf, namedAsBusiness, readFactIds } from "../caseFile/readingStated";
 import { isAdviceId } from "../results/lawAdvice";
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
 import { stepAsksDateQuestion } from "../caseFile/stepAsks";
@@ -207,7 +207,12 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   for (const fact of saidNo) if (open(record[fact])) next[fact] = { ...(record[fact] ?? { state: "not-asked", confirmed: false }), declined: true };
   // The facts the AI reading stated, kept only when checkedStated finds the quote in the story and the value in the quote
   // (design step 5): they win over the rules reader's; the rules reader reads the rest.
-  const checked = reading?.stated?.length ? checkedStated(reading.stated, story).kept : [];
+  // "No, that's not right" or "I'm not sure" on the story's "under 18" (the Parties step's offer; site owner, 15 Dec 2026):
+  // the story's words are not kept, so the child items and the parent's name are not shown on any page. (This function is
+  // the only one that sets the reading's kept facts, so leaving it out here leaves it out everywhere.)
+  const minorChoice = input.choices?.[PARTY_IS_MINOR_OFFER];
+  const minorSetAside = minorChoice === "no" || minorChoice === "unsure";
+  const checked = (reading?.stated?.length ? checkedStated(reading.stated, story).kept : []).filter((entry) => !(minorSetAside && entry.fact === "partyIsMinor"));
   // Each fact the reading kept, in its own words with its quote as the source (heldValueOf).
   if (checked.length) next.readStated = Object.fromEntries(checked.map((entry) => [entry.fact, { value: heldValueOf(entry, story), quote: entry.quote }]));
   // The facts it said are missing or unclear, kept by id. A fact the story states is never asked (owner): the list never

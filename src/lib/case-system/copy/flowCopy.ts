@@ -115,6 +115,12 @@ export const OWN_DETAIL_LABELS = { street: "Your street address", city: "Your ci
 /** A filled form's empty boxes that only some people fill (FilledForm.tsx). */
 export const OPTIONAL_BOXES_EMPTY = (count: number) => (count === 1 ? "1 box is only for some people and is empty" : `${count} boxes are only for some people and are empty`);
 export const OPTIONAL_BOXES_INTRO = "Add these only if you have them.";
+/**
+ * The other party's entry on the Parties step when the child did it (results/scResults.ts parentAsk; round of 10 Dec 2026,
+ * Part 3.6). Approved by the site owner word for word, 15 Dec 2026 (in place of wording A). Offered with Yes / No / I'm not
+ * sure, as every story value; its law is s. 2 (1) of the Parental Responsibility Act, 2000, shown with its source.
+ */
+export const CHILD_PARENT_NAME_HINT = "Your story says the person who did it is under 18 (not yet confirmed). Under the Parental Responsibility Act, 2000, s. 2 (1), the owner of property a child damaged may bring a Small Claims Court action against a parent of the child. If you are claiming against a parent, enter the parent's name here.";
 /** Which party is asked, on the Parties step: never the same question twice on a page. */
 export const PERSON_OR_COMPANY = (party: string) => `${party}: a person or a company?`;
 /** A party detail's label wherever one is asked (the Parties step, PartiesStep.tsx; the own claim's someone else, CaseQuestions.tsx). */

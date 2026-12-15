@@ -127,10 +127,19 @@ export function readingAnswersOf(record: { readStated?: Partial<Record<string, {
   const answered = record?.answers?.[NEWSPAPER_QUESTION];
   if (typeof answered === "string" && /^(?:yes|no)$/i.test(answered.trim())) out.publishedInNewspaperOrBroadcast = /^yes$/i.test(answered.trim());
   else fromStory("publishedInNewspaperOrBroadcast");
-  // A party under 18 (Part 3.6): asked on no page, so the story's checked words alone.
-  fromStory("partyIsMinor");
+  // A party under 18 (Part 3.6): the person's Yes on the Parties step's offer first (site owner, 15 Dec 2026: from the story,
+  // not yet confirmed, with Yes / No / I'm not sure, as every story value); else the story's checked words. Their No or
+  // "I'm not sure" takes the story's words away (flow/storyStated.ts withStoryStated), so nothing is read then.
+  const confirmed = record?.answers?.[PARTY_IS_MINOR_ANSWER];
+  if (typeof confirmed === "string" && /^(?:yes|no)$/i.test(confirmed.trim())) out.partyIsMinor = /^yes$/i.test(confirmed.trim());
+  else fromStory("partyIsMinor");
   return out;
 }
+
+/** Where the person's Yes on "the person who did it is under 18" is kept (builder.initialAnswers, by this id). */
+export const PARTY_IS_MINOR_ANSWER = "sc-party-is-minor";
+/** The key the offer's No or "I'm not sure" is kept under (caseFile/offerChoice.ts, the shared handler). */
+export const PARTY_IS_MINOR_OFFER = "story:partyIsMinor";
 
 /** The list the reading is given: one fact a line, its id and what it means. */
 export function readFactsCatalogue(): string {
