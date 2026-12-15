@@ -207,13 +207,14 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   for (const fact of saidNo) if (open(record[fact])) next[fact] = { ...(record[fact] ?? { state: "not-asked", confirmed: false }), declined: true };
   // The facts the AI reading stated, kept only when checkedStated finds the quote in the story and the value in the quote
   // (design step 5): they win over the rules reader's; the rules reader reads the rest.
-  const checked = reading?.stated?.length ? checkedStated(reading.stated, story).kept : [];
+  // "No, that's not right" or "I'm not sure" on the story's "under 18" (the Parties step's offer; site owner, 15 Dec 2026):
+  // the story's words are not kept, so the child items and the parent's name are not shown on any page. (This function is
+  // the only one that sets the reading's kept facts, so leaving it out here leaves it out everywhere.)
+  const minorChoice = input.choices?.[PARTY_IS_MINOR_OFFER];
+  const minorSetAside = minorChoice === "no" || minorChoice === "unsure";
+  const checked = (reading?.stated?.length ? checkedStated(reading.stated, story).kept : []).filter((entry) => !(minorSetAside && entry.fact === "partyIsMinor"));
   // Each fact the reading kept, in its own words with its quote as the source (heldValueOf).
   if (checked.length) next.readStated = Object.fromEntries(checked.map((entry) => [entry.fact, { value: heldValueOf(entry, story), quote: entry.quote }]));
-  // "No, that's not right" or "I'm not sure" on the story's "under 18" (the Parties step's offer; site owner, 15 Dec 2026):
-  // the story's words are not read, so the child items and the parent's name are not shown on any page.
-  const minorChoice = input.choices?.[PARTY_IS_MINOR_OFFER];
-  if ((minorChoice === "no" || minorChoice === "unsure") && next.readStated?.partyIsMinor) next.readStated = Object.fromEntries(Object.entries(next.readStated).filter(([fact]) => fact !== "partyIsMinor"));
   // The facts it said are missing or unclear, kept by id. A fact the story states is never asked (owner): the list never
   // removes a value a reader found in the story (a live run showed the reading calling a stated $950 unclear).
   const unclear = readFactIds(reading?.missing);

@@ -33,7 +33,7 @@ Stored (2):
 Worked out (3):
 3. `src/lib/case-system/caseFile/readingStated.ts:117` `readingAnswersOf`: the person's Yes first, else the story's
    checked words.
-4. `src/lib/case-system/flow/storyStated.ts:212` `withStoryStated`: a No or "I'm not sure" drops the story's
+4. `src/lib/case-system/flow/storyStated.ts:215` `withStoryStated`: a No or "I'm not sure" leaves out the story's
    `partyIsMinor` from `readStated`, so every page built by `flowCaseFileOf` reads nothing.
 5. `src/lib/case-system/results/scResults.ts:172` `parentAsk` / `parentIsAsked`, from `scResults` (`leading`, line 241).
 
