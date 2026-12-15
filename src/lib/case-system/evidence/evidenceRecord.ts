@@ -60,8 +60,8 @@ export type EvidenceDocument = {
 export type EvidenceItem = {
   elementId: string;
   name: string;
-  /** What the person said about it: "have" (I have this, or a document linked), "do-not-have", or not answered. */
-  answer: "have" | "do-not-have" | null;
+  /** What the person said about it: "have" (I have this, or a document linked), "do-not-have", "not-sure" (A4), or not answered. */
+  answer: "have" | "do-not-have" | "not-sure" | null;
   /** Its linked documents that still exist. */
   documentIds: string[];
 };
@@ -79,9 +79,9 @@ const text = (value: unknown): string => (typeof value === "string" ? value.trim
 function itemsOf(file: CaseFile, existing: ReadonlySet<string>): EvidenceItem[] {
   return Object.entries(file.elementStates ?? {}).flatMap(([elementId, raw]): EvidenceItem[] => {
     if (!raw || typeof raw !== "object") return [];
-    const record = raw as { elementName?: unknown; state?: unknown; documentIds?: unknown };
+    const record = raw as { elementName?: unknown; state?: unknown; documentIds?: unknown; unsure?: unknown };
     const documentIds = Array.isArray(record.documentIds) ? record.documentIds.filter((id): id is string => typeof id === "string" && existing.has(id)) : [];
-    const answer = record.state === "provided" ? "have" : record.state === "cannot-provide" ? "do-not-have" : null;
+    const answer = record.state === "provided" ? "have" : record.state === "cannot-provide" ? (record.unsure === true ? "not-sure" : "do-not-have") : null;
     return [{ elementId, name: text(record.elementName) || elementId, answer, documentIds }];
   });
 }

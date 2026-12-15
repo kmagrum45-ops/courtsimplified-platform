@@ -714,6 +714,21 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     const have = page.getByRole("button", { name: "I have this", exact: true });
     const kindChosen = run.given.some((given) => given.what === "Kind of claim");
     run.add(`T${id}-7a`, "Next step", "(h) checklist, or the line asking for the kind", checklistOrKindLine({ kindChosen, checklistShown: await have.first().isVisible().catch(() => false), text: await page.locator("body").innerText().catch(() => "") }));
+    // (A4) T2, being sued over a patio, had one checklist item and nowhere to link her contract (round of 15 Dec 2026): the
+    // kind's points she may raise are on the checklist, under their heading, each with the three buttons.
+    if (id === "T2") {
+      const points = page.getByTestId("results-checklist").getByTestId("results-raise");
+      const count = await points.count();
+      const names = (await points.locator("span.font-semibold").allInnerTexts().catch(() => [])).map((name) => name.trim());
+      const problems: string[] = [];
+      if (!(await page.getByTestId("results-raise-heading").isVisible().catch(() => false))) problems.push("no \"What you may be able to raise\" heading on the checklist");
+      if (!count) problems.push("no point to raise on the checklist");
+      for (let index = 0; index < count; index++) {
+        const buttons = await points.nth(index).getByRole("button").allInnerTexts().catch((): string[] => []);
+        for (const words of ["I have this", "I don't have this", "I'm not sure"]) if (!buttons.includes(words)) problems.push(`"${names[index] ?? index}" has no "${words}" button`);
+      }
+      run.add(together.step, `${PAGE_TWO}: points to raise: ${names.join(" | ") || "none"}`, "(A4) the person being sued's points to raise are on the checklist, each with I have this / I don't have this / I'm not sure", problems);
+    }
     // Pressed here, checked after the reload below (Chrome on #580 (K): saved and kept after a reload).
     const first = page.getByTestId("results-element").filter({ has: page.getByTestId("results-element-have") }).first();
     if (await first.isVisible().catch(() => false)) {

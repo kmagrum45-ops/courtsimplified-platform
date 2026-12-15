@@ -25,7 +25,7 @@ import { CLAIM_TYPES } from "../intake/claimTypes";
 import { KIND_PARTS } from "../copy/kindNames";
 import { KIND_PART_WORDING } from "../copy/kindPartWording";
 import { kindPartOf, quoteNamesParts } from "../caseFile/kindPart";
-import { confirmedKindOf, viewForSide } from "./kindView";
+import { confirmedKindOf, considerationsForSide, viewForSide } from "./kindView";
 import { itemKey } from "../applicability/catalogueConditions";
 import { DEADLINE_LINE_ITEMS } from "../applicability/catalogueConditions.generated";
 
@@ -56,9 +56,12 @@ export function storyKeyOf(text: string): string {
 }
 
 /** The kind the fit is for: the confirmed Small Claims kind as the person's side reads it (kindView.ts), or null. */
-function shownKindOf(file: CaseFile | null | undefined) {
+function heldKindOf(file: CaseFile | null | undefined) {
   const id = confirmedKindOf(file);
-  const held = id ? CLAIM_TYPES.find((type) => type.id === id) : null;
+  return id ? CLAIM_TYPES.find((type) => type.id === id) ?? null : null;
+}
+function shownKindOf(file: CaseFile | null | undefined) {
+  const held = heldKindOf(file);
   return file && held ? viewForSide(file, held).shown : null;
 }
 
@@ -83,7 +86,10 @@ export function storyFitList(file: CaseFile | null | undefined): StoryFitList | 
   }
   // A consideration that is a notice or time limit is a deadline line (results/deadlineLines.ts): never offered, never hidden.
   const deadlines = new Set<string>(DEADLINE_LINE_ITEMS);
-  for (const item of shown.defendantConsiderations.filter((each) => !deadlines.has(itemKey(shown.id, "consideration", each.id)))) items.push({ key: considerationKey(item.id), line: `[topic] ${item.name}: ${item.whenThisComesUp}` });
+  // The considerations for the person's side: kindView.ts considerationsForSide, the one list page 2 draws (round A4).
+  for (const { kindId, item } of considerationsForSide(file!, heldKindOf(file)!)) {
+    if (!deadlines.has(itemKey(kindId, "consideration", item.id))) items.push({ key: considerationKey(item.id), line: `[topic] ${item.name}: ${item.whenThisComesUp}` });
+  }
   // A combined kind's parts only when the reading may name one (kindPart.ts: a held kind, not a side-chosen one).
   const entry = KIND_PARTS[shown.id];
   const parts = entry && kindPartOf(`${shown.id}: 1`) ? [...entry.parts] : [];

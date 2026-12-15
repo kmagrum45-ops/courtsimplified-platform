@@ -12,7 +12,9 @@
  *     July held;
  *   - the drafts: the Form 7A draft (T1) or "Your story" (T2) lists each document as "Exhibit N: <label> ..., <date>", never a
  *     file name, never "Nothing listed yet";
- *   - the Case file page: each document by its label with the item it is linked to, never a file name.
+ *   - the Case file page: each document by its label with the item it is linked to, never a file name;
+ *   - (A4, T2, whose case holds a kind) page 2: a point she may raise, whose document picker names each document as
+ *     "Exhibit N: <label>", never a file name; one is linked with the page's own control and still shown after a reload.
  *
  * Stand-ins (feedback: real save path in tests): the details are saved by the documents route (PATCH /api/workspace/documents,
  * the one write the Edit form and Confirm make) with the person's own session, not by typing in the form; the link to a
@@ -28,6 +30,7 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
+import { pageTwoHref } from "../../../src/lib/case-system/flow/pageAddress";
 import { deleteHarnessUser, refuseProduction } from "../harness/realTestSession";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
@@ -61,6 +64,8 @@ type Story = {
   covered: RegExp;
   draft: string;
   draftSection: string;
+  /** The kind of claim the case holds (A4: page 2's points to raise and their document picker), when the story has one. */
+  kind?: string;
 };
 
 const STORIES: Story[] = [
@@ -87,6 +92,7 @@ const STORIES: Story[] = [
     covered: /warranty letter|contract/i,
     draft: "Your story",
     draftSection: "What you have to show it",
+    kind: "sc-claim-contractor-poor-or-incomplete-work",
   },
 ];
 
@@ -118,6 +124,7 @@ for (const story of STORIES) {
       const sections = {
         situation: { record: sued ? { where: "served", court: "small-claims" } : { where: "starting", court: "small-claims", filed: "nothing" } },
         story: { text: story.story },
+        ...(story.kind ? { builder: { initialAnswers: { "sc-orient-dispute-category": story.kind } } } : {}),
         flow: { elementStates: { [story.element.id]: { elementId: story.element.id, elementName: story.element.name, state: "not-yet" } } },
       };
       const { error } = await admin.from("cases").insert({
@@ -236,6 +243,34 @@ for (const story of STORIES) {
       if (caseFileRows.length !== story.docs.length) failed.push(`the Case file lists ${caseFileRows.length} of ${story.docs.length} documents`);
       if (caseFileRows.some((row) => /\.pdf/i.test(row))) failed.push("the Case file names a file");
       if (!caseFileRows.some((row) => row.includes(story.docs[0].label) && row.includes(story.element.name))) failed.push(`the Case file does not show "${story.docs[0].label}" linked to "${story.element.name}"`);
+
+      // (A4) Page 2, the person being sued: a point she may raise, its document picker naming each document by what it is
+      // ("Exhibit N: <label>"), never a file name; one linked through the page's own control (the real save path) and shown.
+      if (story.kind) {
+        await page.goto(pageTwoHref({ caseId, flowId: null }));
+        await passNotice(page);
+        const point = page.getByTestId("results-raise").first();
+        if (!(await point.waitFor({ state: "visible", timeout: 120_000 }).then(() => true, () => false))) failed.push("page 2 shows no point to raise");
+        else {
+          seen["Point to raise"] = flat(await point.locator("span.font-semibold").first().innerText().catch(() => ""));
+          await point.getByTestId("results-element-link").click({ timeout: 60_000 }).catch(() => failed.push("the point has no \"Which documents show this?\" control"));
+          const options = point.getByTestId("results-element-link-option");
+          await options.first().waitFor({ state: "visible", timeout: 30_000 }).catch(() => {});
+          const names = (await point.locator("label").allInnerTexts().catch((): string[] => [])).map(flat).filter(Boolean);
+          seen["Document picker"] = names.join(" / ");
+          await page.screenshot({ path: `${outDir}/evidence-${story.id}-picker.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+          for (const doc of story.docs) if (!names.some((name) => new RegExp(`Exhibit \\d+[A-Z]?: ${doc.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(name))) failed.push(`the picker does not name "Exhibit N: ${doc.label}" (shows: ${names.join(" / ")})`);
+          if (names.some((name) => /\.pdf/i.test(name))) failed.push("the picker names a file");
+          await options.first().check().catch(() => options.first().click());
+          await point.getByTestId("results-element-link-save").click({ timeout: 30_000 }).catch(() => failed.push("could not save the link"));
+          await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+          await page.reload();
+          await passNotice(page);
+          const linked = flat(await page.getByTestId("results-raise").first().getByTestId("results-element-linked").innerText({ timeout: 90_000 }).catch(() => ""));
+          seen["Linked after a reload"] = linked;
+          if (!story.docs.some((doc) => linked.includes(doc.label))) failed.push(`after a reload the point shows no linked document by its label ("${linked}")`);
+        }
+      }
     } finally {
       const row = Object.entries(seen).map(([key, value]) => `${key}: ${value}`).join("; ").replace(/\|/g, "/");
       fs.writeFileSync(`${outDir}/evidence-${story.id}.md`, `| small-claims, ${story.id} (${story.side}), ${story.docs.length} PDFs uploaded on the Documents tab | Check my case file, ${story.draft} draft, Case file [review](evidence-${story.id}-review.jpg) [draft](evidence-${story.id}-draft.jpg) [case file](evidence-${story.id}-case-file.jpg) | ${row.slice(0, 3500)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);

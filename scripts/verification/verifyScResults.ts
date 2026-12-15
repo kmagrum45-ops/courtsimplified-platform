@@ -22,10 +22,15 @@
  *    never the plaintiff's kind (28 Nov 2026: 178 kinds showed the plaintiff's content to the person being sued).
  * 12. evidence links (Part 2.4): a document linked to an item is saved on its record, records "I have this", is cleared by
  *    "I don't have this", and is counted only while the document exists.
+ * 13. the person being sued's "What you may be able to raise" (round of 15 Dec 2026, A4): the considerations for their
+ *    side (kindView.ts considerationsForSide; for a kind with no view of its own, the kind's own points too) are checklist
+ *    lines with "I have this" / "I don't have this" / "I'm not sure" and documents, never also in the law below, never a
+ *    deadline line, never the person suing's; the story-fit list offers the same points; the picker names documents by the
+ *    evidence record. Failure it catches: T2, sued over a patio, had one checklist item and nowhere to link her contract.
  * 9. the person being sued is not shown the general deadline to start a court case; Form 10A is offered only after a yes to
  *    the one question on the Forms step; the person suing is neither asked nor told "not covered yet" (owner, 28 Nov 2026).
  */
-import { claimTypeForSide, hiddenForDefendant } from "../../src/lib/case-system/intake/roleView";
+import { claimTypeForSide, hiddenForDefendant, isDefendantSideKind } from "../../src/lib/case-system/intake/roleView";
 import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { confirmedAnswerChanged, confirmedFactMarks } from "../../src/lib/case-system/intakeReview";
 import { evidenceForRecord, flowForm, OWN_CLAIM_ANSWER, ownClaimOf } from "../../src/lib/case-system/results/scResults";
@@ -38,9 +43,13 @@ import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { DEADLINE_LINE_ITEMS } from "../../src/lib/case-system/applicability/catalogueConditions.generated";
 import { DEADLINE_DECISIONS } from "../../src/lib/case-system/results/deadlineLines";
-import { LIMITATION_KEY, limitationLine, linkedCount, linkedNow, recordedNow, scResults } from "../../src/lib/case-system/results/scResults";
-import { RESULTS_ELEMENT_LINK, RESULTS_ELEMENT_LINKED, RESULTS_ELEMENT_NO_DOCUMENTS, SNOW_ICE_OPENING } from "../../src/lib/case-system/copy/flowCopy";
-import { recordCannotProvide, recordDepthAnswer, recordLinkedDocuments, withElements } from "../../src/lib/case-system/intake/depth/elementStateMap";
+import { LIMITATION_KEY, limitationLine, linkedCount, linkedNow, raiseElementId, recordedNow, scResults } from "../../src/lib/case-system/results/scResults";
+import { RESULTS_ELEMENT_LINK, RESULTS_ELEMENT_LINKED, RESULTS_ELEMENT_NO_DOCUMENTS, RESULTS_ELEMENT_UNSURE, SNOW_ICE_OPENING } from "../../src/lib/case-system/copy/flowCopy";
+import { recordCannotProvide, recordDepthAnswer, recordLinkedDocuments, recordUnsure, withElements } from "../../src/lib/case-system/intake/depth/elementStateMap";
+import { considerationKey, storyFitList } from "../../src/lib/case-system/results/storyFit";
+import { evidenceRecordOf } from "../../src/lib/case-system/evidence/evidenceRecord";
+import { needsPointOfView } from "../../src/lib/case-system/results/kindView";
+import { RAISE_POINT_WORDING } from "../../src/lib/case-system/copy/raisePointWording";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -269,12 +278,76 @@ check("5 the closure was walked (more than the two files)", seen.size > 2, Strin
   check("12 a link after \"I don't have this\" does not keep that answer's words", flipped[third.elementId].userText === undefined && flipped[third.elementId].state === "provided", JSON.stringify(flipped[third.elementId]));
 
   const blocks = fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8");
-  check("12 the screen saves links by the one writer to the element map, through recordLinkedDocuments", /writeAnswer\(recovery, "flow", "elementStates", recordLinkedDocuments\(held, \{ elementId, documentIds \}\)\)/.test(blocks));
+  check("12 the screen saves links by the one writer to the element map, through recordLinkedDocuments", /writeAnswer\(recovery, "flow", "elementStates", recordLinkedDocuments\(heldMap\(\), \{ elementId, documentIds \}\)\)/.test(blocks));
   check("12 the screen lists the case's own documents and never a court decision", /\/api\/workspace\/documents\?caseId=/.test(blocks) && /row\.user_type !== COURT_DECISION_TYPE/.test(blocks));
-  check("12 the checklist shows the count from linkedCount, in the shared words", /RESULTS_ELEMENT_LINK_COUNT\(linkedCount\(results\.elements, existing\), results\.elements\.length\)/.test(blocks));
+  check("12 the checklist shows the count from linkedCount, in the shared words", /RESULTS_ELEMENT_LINK_COUNT\(linkedCount\(lines, existing\), lines\.length\)/.test(blocks) && /const lines = \[\.\.\.results\.elements, \.\.\.results\.raise\]/.test(blocks));
   check("12 the buttons show recordedNow once the documents are known", /aria-pressed=\{shownRecorded\(line\) === value\}/.test(blocks) && /documents === null \? line\.recorded : recordedNow\(line, existing\)/.test(blocks));
   check("12 the screen reads the saved ids only through linkedNow", !/line\.documentIds/.test(blocks));
   for (const words of [RESULTS_ELEMENT_LINK, RESULTS_ELEMENT_LINKED, RESULTS_ELEMENT_NO_DOCUMENTS]) check(`12 the screen keeps no copy of "${words}"`, !blocks.includes(words));
+}
+
+// 13. The person being sued's points to raise, on the checklist (round of 15 Dec 2026, A4).
+{
+  const T2_KIND = "sc-claim-contractor-poor-or-incomplete-work";
+  const servedWith = (kind: string, flow: Record<string, unknown> = {}) => caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: { where: "served", court: "small-claims", papers: "small-claims-7A", receivedOn: "2026-11-10", courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": kind } }, flow } } as unknown as Checkpoint);
+  const t2 = scResults(servedWith(T2_KIND));
+  const t2Kind = CLAIM_TYPES.find((type) => type.id === T2_KIND)!;
+  check("13 T2's kind (no view of its own for the person being sued) shows the kind's own points to raise", t2.raise.some((line) => line.key === `${T2_KIND}|consideration|dispute-quality-cpw`) && t2.raise.every((line) => line.elementId === raiseElementId(line.key.split("|")[2])), t2.raise.map((line) => line.key).join(", "));
+  check("13 ... in the kind's own words (no new wording)", t2.raise.length > 0 && t2.raise.every((line) => { const item = [...t2Kind.defendantConsiderations, ...claimTypeForSide(t2Kind, true).defendantConsiderations].find((each) => line.key.endsWith(`|${each.id}`)); return Boolean(item) && line.name === item!.name; }));
+  // Over every kind: the person being sued's points are checklist lines only, never also in the law below; no point is a
+  // deadline line; no raise id is any kind's element id; the person suing has none.
+  const elementIds = new Set(SC.flatMap((type) => type.plaintiffElements.map((element) => element.id)));
+  const twiceShown: string[] = [], deadlineRaised: string[] = [], collide: string[] = [], suingRaise: string[] = [], toSuing: string[] = [];
+  let kindsWithPoints = 0;
+  for (const type of SC) {
+    const sued = scResults(servedWith(type.id));
+    // A kind's own point (not its side's view: a kind written for the person being sued, "sc-defence-", says "you" to them,
+    // rightly) whose library words name the people from the person suing's side shows only in its approved point-of-view
+    // words: its approved name, none of the swapped passages, and never "the other side / person / party".
+    for (const line of sued.raise) {
+      if (isDefendantSideKind(type.id) || !line.key.startsWith(`${type.id}|`)) continue;
+      const item = type.defendantConsiderations.find((each) => line.key === `${type.id}|consideration|${each.id}`);
+      if (!item || !needsPointOfView(item)) continue;
+      const wording = RAISE_POINT_WORDING[line.key];
+      const shown = `${line.name} ${line.text}`;
+      if (!wording || line.name !== (wording.name ?? item.name) || (wording.swap ?? []).some(([from]) => shown.includes(from)) || /\bthe other (?:person|side|party|neighbour|owner|co-owner|roommate)\b/i.test(shown)) toSuing.push(line.key);
+    }
+    if (sued.considerations.length) twiceShown.push(type.id);
+    if (sued.raise.some((line) => DEADLINE_LINE_ITEMS.includes(line.key))) deadlineRaised.push(type.id);
+    if (sued.raise.some((line) => elementIds.has(line.elementId))) collide.push(type.id);
+    if (sued.raise.length) kindsWithPoints += 1;
+    if (scResults(recordWith({ "sc-orient-dispute-category": type.id })).raise.length) suingRaise.push(type.id);
+  }
+  check("13 the person being sued: the points are on the checklist, never also in the law below", twiceShown.length === 0, twiceShown.slice(0, 5).join(", "));
+  check("13 no point to raise is a notice or time limit (the deadlines are the person suing's)", deadlineRaised.length === 0, deadlineRaised.slice(0, 5).join(", "));
+  check("13 a point's id in the element map is never an element's id", collide.length === 0, collide.join(", "));
+  check("13 the person suing has no points to raise (their page is unchanged)", suingRaise.length === 0, suingRaise.slice(0, 5).join(", "));
+  check("13 a kind's point written from the person suing's side is shown to the person being sued only in its point-of-view words", toSuing.length === 0, toSuing.join(", "));
+  // The point-of-view table (copy/raisePointWording.ts): each entry is a real point that needs it, each swapped passage is
+  // in the library's words (a library change fails here, never half-applied), and the owner's two names word for word.
+  const pointOf = (key: string) => { const [kind, , id] = key.split("|"); return CLAIM_TYPES.find((type) => type.id === kind)?.defendantConsiderations.find((item) => item.id === id); };
+  const badEntries = Object.entries(RAISE_POINT_WORDING).filter(([key, wording]) => { const item = pointOf(key); return !item || !needsPointOfView(item) || (wording.swap ?? []).some(([from]) => !`${item.plainExplanation} ${item.whenThisComesUp}`.includes(from)); }).map(([key]) => key);
+  check("13 every point-of-view entry is a point that needs it, and each passage it swaps is in the library's words", badEntries.length === 0 && Object.keys(RAISE_POINT_WORDING).length >= 30, badEntries.join(", "));
+  const approved = scResults(servedWith("sc-claim-minor-assault-or-battery")).raise.map((line) => line.name).concat(scResults(servedWith("sc-claim-group-prize-dispute")).raise.map((line) => line.name));
+  check("13 the owner's two approved names show word for word", approved.includes("That the person suing agreed to the contact, or that it was not your fault") && approved.includes("That the person suing was not in the pool for the winning draw"), approved.join(" | "));
+  check("13 most kinds give the person being sued at least one point (the check can see them)", kindsWithPoints > SC.length / 2, `${kindsWithPoints} of ${SC.length}`);
+  // The story fit chooses from the same list page 2 draws.
+  const list = storyFitList(servedWith(T2_KIND));
+  check("13 the story-fit list offers T2's kind's points", Boolean(list?.items.some((item) => item.key === considerationKey("dispute-quality-cpw"))), (list?.items ?? []).map((item) => item.key).filter((key) => key.startsWith("consideration:")).join(", "));
+  // "I'm not sure": saved as a recorded absence, shown as pressed, and every other button and a link replace it.
+  const point = t2.raise[0];
+  const map = withElements({}, [{ id: point.elementId, name: point.name }]);
+  const unsure = recordUnsure(recordLinkedDocuments(map, { elementId: point.elementId, documentIds: ["doc-a"] }), { elementId: point.elementId, questionId: "q" });
+  check("13 \"I'm not sure\" is cannot-provide, marked unsure, with no document linked", unsure[point.elementId].state === "cannot-provide" && unsure[point.elementId].unsure === true && unsure[point.elementId].documentIds === undefined, JSON.stringify(unsure[point.elementId]));
+  const read = (saved: Record<string, unknown>) => scResults(servedWith(T2_KIND, { elementStates: saved })).raise.find((line) => line.elementId === point.elementId)?.recorded;
+  check("13 a reload shows \"I'm not sure\" pressed", read(unsure) === "unsure", String(read(unsure)));
+  check("13 \"I have this\", \"I don't have this\" and a link each replace it", read(recordDepthAnswer(unsure, { elementId: point.elementId, questionId: "q", answerText: "" })) === "have" && read(recordCannotProvide(unsure, { elementId: point.elementId, questionId: "q" })) === "dont" && read(recordLinkedDocuments(unsure, { elementId: point.elementId, documentIds: ["doc-a"] })) === "have");
+  const evidence = evidenceRecordOf(servedWith(T2_KIND, { elementStates: unsure }), []);
+  check("13 the evidence record reads it as not sure", evidence.items.find((item) => item.elementId === point.elementId)?.answer === "not-sure");
+  const blocks = fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8");
+  check("13 the screen: three buttons on a point, two on an element, from the shared words", /const RAISE_BUTTONS = \[\.\.\.ELEMENT_BUTTONS, \[RESULTS_ELEMENT_UNSURE, "unsure"\]\]/.test(blocks) && !/ELEMENT_BUTTONS = [^\n]*RESULTS_ELEMENT_UNSURE/.test(blocks) && !blocks.includes(RESULTS_ELEMENT_UNSURE));
+  check("13 the screen draws the points under their side's heading, on the checklist", /results\.raise\.map\(\(line\) => checklistItem\(line, "results-raise", RAISE_BUTTONS\)\)/.test(blocks) && /headings\.considerations/.test(blocks));
+  check("13 the screen names each document by the evidence record, never its file name", /evidenceRecordOf\(null, rows\)\.documents\.map\(\(doc\) => \(\{ id: doc\.id, name: documentLine\(doc\) \}\)\)/.test(blocks) && !/original_name/.test(blocks));
 }
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
