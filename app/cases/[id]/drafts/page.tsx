@@ -37,6 +37,7 @@ import {
 } from "@/src/lib/case-system/drafts/caseDrafts";
 import { startingDocumentDraft, startingDocumentTitle, type StartingDocumentIntake } from "@/src/lib/case-system/drafts/startingDocumentDraft";
 import { affidavitOutlineOfRecord, chronologyOfRecord, claimDraftOfRecord, recordDates, yourStoryOfRecord } from "@/src/lib/case-system/drafts/recordDrafts";
+import type { EvidenceDocumentIn } from "@/src/lib/case-system/evidence/evidenceRecord";
 import { formContextOf } from "@/src/lib/case-system/forms/formContext";
 import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
 import { respondingDocumentDraft, respondingDocumentTitle, type RespondingDocumentIntake } from "@/src/lib/case-system/drafts/respondingDocumentDraft";
@@ -78,6 +79,8 @@ export default function CaseDraftsSection() {
   const [savingLegacy, setSavingLegacy] = useState(false);
   const [message, setMessage] = useState("");
   const [timeline, setTimeline] = useState<TimelineEntry[] | null>(null);
+  // The case's saved documents, for the one evidence record the drafts list (evidenceRecord.ts; A1).
+  const [evidenceDocuments, setEvidenceDocuments] = useState<EvidenceDocumentIn[]>([]);
   const [legacy, setLegacy] = useState<CaseDraft | null>(null);
   const pending = useRef<CaseDraft | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -132,6 +135,7 @@ export default function CaseDraftsSection() {
         });
       }
       setTimeline(entries);
+      setEvidenceDocuments([...((documents?.dated ?? []) as EvidenceDocumentIn[]), ...((documents?.dateNeeded ?? []) as EvidenceDocumentIn[])]);
     })();
   }, [caseId]);
 
@@ -213,7 +217,7 @@ export default function CaseDraftsSection() {
   const now = () => new Date();
   // The parties and facts every draft reads, from the case record (site owner, 14 Nov 2026, rule 7; recordDrafts.ts).
   const recordCtx = formContextOf(courtPath === "small-claims" || courtPath === "civil" || courtPath === "family" ? readCheckpoint(master.intakeCheckpoint, courtPath, caseId) : null, master);
-  const recordGiven = (entries: TimelineEntry[]) => ({ timeline: entries, intake: intake as Record<string, unknown>, now: now() });
+  const recordGiven = (entries: TimelineEntry[]) => ({ timeline: entries, intake: intake as Record<string, unknown>, now: now(), documents: evidenceDocuments });
   const recordedDates = recordDates(recordCtx).length;
 
   // The document that starts a case, offered only where the builder offers it:

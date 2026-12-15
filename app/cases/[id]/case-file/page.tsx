@@ -38,6 +38,7 @@ import { caseStageWords } from "@/src/lib/case-system/caseStep";
 import { COURT_LABELS, authHeaders, caseTitle, formatDate, useCaseHome } from "../../_components/CaseHomeContext";
 import { answerWords } from "@/src/lib/case-system/caseFile/unsureAnswer";
 import { storyNotesForPage } from "@/src/lib/case-system/flow/storyNotes";
+import { evidenceRecordOf, type EvidenceDocumentIn } from "@/src/lib/case-system/evidence/evidenceRecord";
 
 type EventRow = {
   id: string;
@@ -48,7 +49,7 @@ type EventRow = {
   date_certainty: string;
 };
 
-type DocumentRow = {
+type DocumentRow = EvidenceDocumentIn & {
   id: string;
   exhibitNumber: number | null;
   exhibitSuffix: string | null;
@@ -262,18 +263,22 @@ export default function CaseFileSection() {
                 <tr className="border-b border-[#e3efe9]">
                   <th className="py-1 pr-3">Exhibit</th>
                   <th className="py-1 pr-3">Document</th>
-                  <th className="py-1">Date</th>
+                  <th className="py-1 pr-3">Date</th>
+                  <th className="py-1">Linked to</th>
                 </tr>
               </thead>
               <tbody>
-                {documents.map((doc) => (
-                  <tr key={doc.id} className="border-b border-[#f0f5f3]">
-                    <td className="py-1 pr-3">{doc.exhibitNumber !== null ? `${doc.exhibitNumber}${doc.exhibitSuffix ?? ""}` : "—"}</td>
-                    <td className="py-1 pr-3">{doc.label?.trim() || doc.originalName}</td>
-                    <td className="py-1">
-                      {doc.displayDate ?? "Date needed"}
-                      {doc.displayDate && !doc.dateConfirmedByUser ? " (not confirmed)" : ""}
+                {/* The case's evidence from the one record (evidenceRecord.ts; round of 15 Dec 2026, A1): each document by what
+                    it is (its label, else its type), never its file name, with the checklist items it is linked to. */}
+                {evidenceRecordOf(file, documents).documents.map((doc) => (
+                  <tr key={doc.id} data-testid="case-file-document" className="border-b border-[#f0f5f3]">
+                    <td className="py-1 pr-3">{doc.exhibit ?? "—"}</td>
+                    <td className="py-1 pr-3">{doc.label}{doc.typeLabel && doc.typeLabel !== doc.label ? ` (${doc.typeLabel})` : ""}</td>
+                    <td className="py-1 pr-3">
+                      {doc.dateWords ?? "Date needed"}
+                      {doc.dateWords && !documents.find((row) => row.id === doc.id)?.dateConfirmedByUser ? " (not confirmed)" : ""}
                     </td>
+                    <td className="py-1">{doc.linkedTo.length ? doc.linkedTo.join("; ") : "—"}</td>
                   </tr>
                 ))}
               </tbody>

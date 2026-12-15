@@ -1,0 +1,223 @@
+/**
+ * THE CASE'S EVIDENCE IS ONE RECORD, LIVE (site owner, round of 15 Dec 2026, A1; places list
+ * docs/status/places/fix-evidence-one-record.md).
+ *
+ * Against a build signed in with a real staging account (realTestSession.ts refuses production), two cases like the owner's
+ * Chrome tests are seeded, one per side: T1 (Alex, suing over a used car, Hamilton) and T2 (Dana, sued over patio work,
+ * London). On each, PDFs are uploaded through the Documents tab's own upload card, as a person does; their details (what it
+ * is, the date, a label) are saved through the documents route the Edit form saves through; the exhibits are numbered with the
+ * Documents tab's own "Suggest numbering" and "Confirm"; the first document is linked to a checklist item. Then:
+ *   - "Check my case file" (the Overview): never "No evidence is recorded in your case file yet"; never asks for proof of a
+ *     thing a saved document covers (the bill of sale, the invoice); never asks the exact date of "in July" with a day in
+ *     July held;
+ *   - the drafts: the Form 7A draft (T1) or "Your story" (T2) lists each document as "Exhibit N: <label> ..., <date>", never a
+ *     file name, never "Nothing listed yet";
+ *   - the Case file page: each document by its label with the item it is linked to, never a file name.
+ *
+ * Stand-ins (feedback: real save path in tests): the details are saved by the documents route (PATCH /api/workspace/documents,
+ * the one write the Edit form and Confirm make) with the person's own session, not by typing in the form; the link to a
+ * checklist item is written into the case's element map with the service key (the link control is on page 2, which this spec
+ * does not drive); the case is seeded, not built by the intake.
+ *
+ * <output>/evidence.md has one row per case (what each page showed, PASS or FAIL) and evidence-*.jpg the screens.
+ * Run through the acceptance workflow with live_spec=evidence, or scripts/browser/liveRun.sh with LIVE_SPEC=evidence.
+ */
+import crypto from "node:crypto";
+import fs from "node:fs";
+import { createClient } from "@supabase/supabase-js";
+import { expect, test, type Page } from "@playwright/test";
+import { PDFDocument, StandardFonts } from "pdf-lib";
+import { authenticateRealTestUser } from "../harness/intakeDriver";
+import { deleteHarnessUser, refuseProduction } from "../harness/realTestSession";
+
+test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
+  ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
+
+async function pdfWith(line: string): Promise<Buffer> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([612, 792]);
+  page.drawText(line, { x: 72, y: 700, size: 12, font: await doc.embedFont(StandardFonts.Helvetica) });
+  return Buffer.from(await doc.save());
+}
+
+async function passNotice(page: Page) {
+  const tick = page.getByTestId("acknowledgement-checkbox");
+  if (await tick.waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false)) {
+    await tick.check();
+    await page.getByTestId("acknowledgement-continue").click();
+  }
+}
+
+const flat = (text: string) => text.replace(/\s+/g, " ").trim();
+
+type Doc = { name: string; line: string; type: string; label: string; date: string; dateEnd?: string };
+type Story = {
+  id: "T1" | "T2";
+  side: "suing" | "sued";
+  story: string;
+  docs: Doc[];
+  element: { id: string; name: string };
+  /** Words of the story a saved document covers: "Check my case file" must never ask for proof of them. */
+  covered: RegExp;
+  draft: string;
+  draftSection: string;
+};
+
+const STORIES: Story[] = [
+  {
+    id: "T1", side: "suing",
+    story: "I bought a used 2017 Honda Civic from a guy named TEST Jordan Pell on August 15 2026 for $9,800. His online ad and the bill of sale both said it was never in an accident and the transmission was fine. In early September the transmission died and I had it towed. The mechanic replaced the transmission for $4,350 on September 9. I want my $4,500.",
+    docs: [
+      { name: "TEST-A3-bill-of-sale.pdf", line: "TEST bill of sale, 2017 Honda Civic, $9,800, August 15, 2026, never in an accident.", type: "contract-agreement", label: "Bill of sale", date: "2026-08-15" },
+      { name: "TEST-A4-mechanic-invoice.pdf", line: "TEST Bayview Auto invoice, transmission replaced, $4,350, September 9, 2026.", type: "invoice-receipt", label: "Mechanic's invoice", date: "2026-09-09" },
+    ],
+    element: { id: "sc-used-vehicle-described", name: "The vehicle did not match how it was described" },
+    covered: /bill of sale|mechanic|\$?4,?350/i,
+    draft: "Plaintiff",
+    draftSection: "Evidence to review",
+  },
+  {
+    id: "T2", side: "sued",
+    story: "I'm being sued by TEST Grace Holt for $12,000 for a patio my company TEST Ruiz Landscaping built at her house in London. We finished the work in July and she paid the deposit by e-transfer. She says the patio cracked. The concrete came from TEST Stoneline Concrete Ltd. and their warranty letter says the mix was guaranteed. What do I do now?",
+    docs: [
+      { name: "TEST-C2-contract.pdf", line: "TEST contract, Ruiz Landscaping and Grace Holt, patio, $12,000, signed June 2, 2026.", type: "contract-agreement", label: "Patio contract", date: "2026-06-02" },
+      { name: "TEST-C4-warranty-letter.pdf", line: "TEST warranty letter, Stoneline Concrete Ltd., July 20, 2026.", type: "letter-demand-letter", label: "Stoneline warranty letter", date: "2026-07-20" },
+    ],
+    element: { id: "sc-defence-work-done", name: "What the papers are and what they say" },
+    covered: /warranty letter|contract/i,
+    draft: "Your story",
+    draftSection: "What you have to show it",
+  },
+];
+
+/** The person's own bearer token, read where the site keeps the session, for the route the Edit form saves through. */
+async function saveDetails(page: Page, documentId: string, change: Record<string, unknown>): Promise<number> {
+  return page.evaluate(async ({ documentId, change }) => {
+    const key = Object.keys(localStorage).find((name) => /^sb-.*-auth-token$/.test(name));
+    const token = key ? (JSON.parse(localStorage.getItem(key) ?? "{}") as { access_token?: string }).access_token : undefined;
+    const response = await fetch("/api/workspace/documents", { method: "PATCH", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ documentId, ...change }) });
+    return response.status;
+  }, { documentId, change });
+}
+
+for (const story of STORIES) {
+  test(`evidence live: one record read by Check my case file, the drafts and the Case file (${story.id})`, async ({ page }, info) => {
+    test.setTimeout(600_000);
+    const outDir = info.outputPath("");
+    fs.mkdirSync(outDir, { recursive: true });
+    const userId = await authenticateRealTestUser(page, { realCases: true });
+    const failed: string[] = [];
+    const seen: Record<string, string> = {};
+    try {
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
+      refuseProduction(url);
+      const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY as string, { auth: { persistSession: false, autoRefreshToken: false } });
+      const caseId = crypto.randomUUID();
+      const revision = crypto.randomUUID();
+      const sued = story.side === "sued";
+      const sections = {
+        situation: { record: sued ? { where: "served", court: "small-claims" } : { where: "starting", court: "small-claims", filed: "nothing" } },
+        story: { text: story.story },
+        flow: { elementStates: { [story.element.id]: { elementId: story.element.id, elementName: story.element.name, state: "not-yet" } } },
+      };
+      const { error } = await admin.from("cases").insert({
+        id: caseId, user_id: userId, court_path: "small-claims", title: `Evidence live ${story.id}`, status: "active", current_stage: sued ? "responding" : "starting-case",
+        master_result: {
+          courtPath: "small-claims", province: "Ontario",
+          intakeCheckpoint: { version: 1, courtPath: "small-claims", flowId: caseId, revision, sections },
+          workflowStatus: { intakeCompleted: true, intakeReview: { version: 1, reviewedRevision: revision, confirmedRevision: revision } },
+          guidanceInputRevision: revision,
+        },
+      });
+      if (error) throw new Error(`could not seed the case: ${error.message}`);
+
+      // Upload through the Documents tab's own card.
+      await page.goto(`/cases/${caseId}/documents`);
+      await passNotice(page);
+      const card = page.getByTestId("evidence-upload");
+      await card.waitFor({ state: "visible", timeout: 90_000 });
+      await card.locator('input[type="file"]').first().setInputFiles(await Promise.all(story.docs.map(async (doc) => ({ name: doc.name, mimeType: "application/pdf", buffer: await pdfWith(doc.line) }))));
+      for (const doc of story.docs) {
+        const row = card.locator("li", { hasText: doc.name });
+        await row.waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
+        await expect(row).not.toContainText("uploading", { timeout: 120_000 }).catch(() => {});
+      }
+      // Each document's details, through the documents route the Edit form saves through.
+      const { data: rows } = await admin.from("workspace_documents").select("id,original_name").eq("case_id", caseId).is("deleted_at", null);
+      const idOf = (name: string) => rows?.find((row) => row.original_name === name)?.id ?? "";
+      for (const doc of story.docs) {
+        const status = await saveDetails(page, idOf(doc.name), { userType: doc.type, userLabel: doc.label, userDate: doc.date, userDatePrecision: "day", userDateEnd: doc.dateEnd ?? null });
+        if (status !== 200) failed.push(`the details of ${doc.name} were not saved (status ${status})`);
+      }
+      // Number the exhibits with the tab's own buttons.
+      await page.reload();
+      await passNotice(page);
+      const suggest = page.getByTestId("exhibit-numbering-suggest");
+      if (await suggest.waitFor({ state: "visible", timeout: 60_000 }).then(() => true, () => false)) {
+        await suggest.click();
+        const acknowledge = page.getByTestId("exhibit-numbering-acknowledge");
+        if (await acknowledge.waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false)) await acknowledge.check().catch(() => acknowledge.click());
+        await page.getByTestId("exhibit-numbering-confirm").click({ timeout: 30_000 }).catch(() => failed.push("could not confirm the exhibit numbering"));
+        await page.getByTestId("exhibit-numbering-saved").waitFor({ state: "visible", timeout: 30_000 }).catch(() => {});
+      } else failed.push("no exhibit numbering control on the Documents tab");
+      // The first document linked to a checklist item (stand-in: the element map, as page 2's link control writes it).
+      const first = idOf(story.docs[0].name);
+      const { data: caseRow } = await admin.from("cases").select("master_result").eq("id", caseId).single();
+      const master = caseRow!.master_result as { intakeCheckpoint: { sections: { flow: { elementStates: Record<string, Record<string, unknown>> } } } };
+      master.intakeCheckpoint.sections.flow.elementStates[story.element.id] = { elementId: story.element.id, elementName: story.element.name, state: "provided", providedVia: "document-link", questionId: `attestation:${story.element.id}`, documentIds: [first] };
+      await admin.from("cases").update({ master_result: master }).eq("id", caseId);
+      const { data: numbered } = await admin.from("workspace_documents").select("original_name,exhibit_number,exhibit_suffix").eq("case_id", caseId).is("deleted_at", null);
+      seen["Exhibits"] = (numbered ?? []).map((row) => `${row.original_name}: ${row.exhibit_number ?? "none"}${row.exhibit_suffix ?? ""}`).join(", ");
+      if ((numbered ?? []).some((row) => row.exhibit_number === null)) failed.push(`not every document was numbered: ${seen["Exhibits"]}`);
+
+      // "Check my case file", on the Overview.
+      await page.goto(`/cases/${caseId}`);
+      await passNotice(page);
+      const review = page.getByTestId("case-review");
+      await review.waitFor({ state: "visible", timeout: 90_000 }).catch(() => {});
+      await review.getByRole("button", { name: /Check my case file/ }).click({ timeout: 30_000 }).catch(() => failed.push("no Check my case file button"));
+      await expect(review.getByRole("button", { name: /Check again/ })).toBeVisible({ timeout: 180_000 }).catch(() => failed.push("the check did not finish"));
+      const reviewText = flat(await review.innerText().catch(() => ""));
+      seen["Check my case file"] = reviewText.slice(0, 900);
+      await page.screenshot({ path: `${outDir}/evidence-${story.id}-review.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+      if (/No evidence is recorded/i.test(reviewText)) failed.push("Check my case file says \"No evidence is recorded\" beside the saved documents");
+      for (const finding of reviewText.split(/(?=You mentioned)/).filter((part) => /^You mentioned/.test(part))) {
+        if (story.covered.test(/“([^”]+)”/.exec(finding)?.[1] ?? "")) failed.push(`Check my case file asks for proof a saved document covers: ${finding.slice(0, 160)}`);
+      }
+      if (/“[^”]*\bin July\b[^”]*” -- if you can find the exact date/i.test(reviewText)) failed.push("Check my case file asks the exact date of \"in July\" with July 20, 2026 held");
+
+      // The drafts.
+      await page.goto(`/cases/${caseId}/drafts`);
+      await passNotice(page);
+      const start = page.getByTestId("draft-start").filter({ hasText: story.draft }).first();
+      await start.waitFor({ state: "visible", timeout: 90_000 }).catch(() => {});
+      await page.waitForTimeout(5_000);
+      await start.click({ timeout: 30_000 }).catch(() => failed.push(`no "${story.draft}" draft to start`));
+      const editor = page.getByTestId("draft-editor");
+      await editor.waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
+      const draftText = await editor.evaluate((node) => [...node.querySelectorAll("textarea, input")].map((field) => (field as HTMLTextAreaElement).value).join("\n") + "\n" + (node as HTMLElement).innerText).catch(() => "");
+      seen["Draft"] = flat(draftText).slice(0, 900);
+      await page.screenshot({ path: `${outDir}/evidence-${story.id}-draft.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+      for (const doc of story.docs) if (!new RegExp(`Exhibit \\d+[A-Z]?: ${doc.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(draftText)) failed.push(`the draft does not list "Exhibit N: ${doc.label}"`);
+      if (/\.pdf/i.test(draftText)) failed.push("the draft names a file");
+      if (/Nothing listed yet/.test(draftText)) failed.push("the draft says \"Nothing listed yet\"");
+
+      // The Case file page.
+      await page.goto(`/cases/${caseId}/case-file`);
+      await passNotice(page);
+      const rowsShown = page.getByTestId("case-file-document");
+      await rowsShown.first().waitFor({ state: "visible", timeout: 90_000 }).catch(() => {});
+      const caseFileRows = await rowsShown.allInnerTexts().catch(() => [] as string[]);
+      seen["Case file documents"] = caseFileRows.map(flat).join(" / ");
+      await page.screenshot({ path: `${outDir}/evidence-${story.id}-case-file.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+      if (caseFileRows.length !== story.docs.length) failed.push(`the Case file lists ${caseFileRows.length} of ${story.docs.length} documents`);
+      if (caseFileRows.some((row) => /\.pdf/i.test(row))) failed.push("the Case file names a file");
+      if (!caseFileRows.some((row) => row.includes(story.docs[0].label) && row.includes(story.element.name))) failed.push(`the Case file does not show "${story.docs[0].label}" linked to "${story.element.name}"`);
+    } finally {
+      const row = Object.entries(seen).map(([key, value]) => `${key}: ${value}`).join("; ").replace(/\|/g, "/");
+      fs.writeFileSync(`${outDir}/evidence-${story.id}.md`, `| small-claims, ${story.id} (${story.side}), ${story.docs.length} PDFs uploaded on the Documents tab | Check my case file, ${story.draft} draft, Case file [review](evidence-${story.id}-review.jpg) [draft](evidence-${story.id}-draft.jpg) [case file](evidence-${story.id}-case-file.jpg) | ${row.slice(0, 3500)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);
+      await deleteHarnessUser(userId).catch(() => {});
+    }
+    expect(failed, "every feature reads the one evidence record").toEqual([]);
+  });
+}
