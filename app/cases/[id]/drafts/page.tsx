@@ -36,7 +36,7 @@ import {
   type TimelineEntry,
 } from "@/src/lib/case-system/drafts/caseDrafts";
 import { startingDocumentDraft, startingDocumentTitle, type StartingDocumentIntake } from "@/src/lib/case-system/drafts/startingDocumentDraft";
-import { affidavitOutlineOfRecord, chronologyOfRecord, claimDraftOfRecord, draftEntries, yourStoryOfRecord } from "@/src/lib/case-system/drafts/recordDrafts";
+import { affidavitOutlineOfRecord, chronologyOfRecord, claimDraftOfRecord, draftEntries, ownClaimDraftOfRecord, stepDraftsOf, witnessListDraftOfRecord, yourStoryOfRecord } from "@/src/lib/case-system/drafts/recordDrafts";
 import type { EvidenceDocumentIn } from "@/src/lib/case-system/evidence/evidenceRecord";
 import { formContextOf } from "@/src/lib/case-system/forms/formContext";
 import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
@@ -240,6 +240,10 @@ export default function CaseDraftsSection() {
     // Not past the defence (noted in default, a judgment, a defence filed).
     respondingDocumentStillDue(stepId);
 
+  // The court-form drafts the person's step and side offer (recordDrafts.ts stepDraftsOf; round of 15 Dec 2026, A3), under
+  // the same drafting gates.
+  const stepDrafts = COURT_DOCUMENT_DRAFTING_ENABLED && !FORM_COMPLETION_PAUSED ? stepDraftsOf(recordCtx, stepId) : [];
+
   const fileNow = caseFileOfMaster(master, courtPath);
   /** The same kind of draft made from the case as it is now: the builders the "start" buttons below use. */
   const freshOf = (draft: CaseDraft): CaseDraft | null => {
@@ -249,6 +253,8 @@ export default function CaseDraftsSection() {
     if (draft.kind === "affidavit-outline") return affidavitOutlineOfRecord(recordCtx, given);
     if (draft.kind === "starting-document") return courtPath === "small-claims" ? claimDraftOfRecord(recordCtx, given) : startingDocumentDraft(courtPath, master.intakeData as StartingDocumentIntake | undefined, new Date(), fileNow);
     if (draft.kind === "responding-document") return respondingDocumentDraft(courtPath, master.intakeData as RespondingDocumentIntake | undefined, new Date(), { you: partyNames(fileNow.parties.recorded ? fileNow.parties.list : []).you, others: otherPartyOf(fileNow, (master.intakeData as RespondingDocumentIntake | undefined)?.otherParty).names }, storyWordsOfFile(fileNow));
+    if (draft.kind === "witness-list") return witnessListDraftOfRecord(recordCtx, given);
+    if (draft.kind === "own-claim") return ownClaimDraftOfRecord(recordCtx, given);
     return null;
   };
   /**
@@ -333,7 +339,7 @@ export default function CaseDraftsSection() {
           Each one starts from what you have already told us, laid out under plain headings for you to edit. It is saved to
           your case, and you can download it for Word.
         </p>
-        {offerStartingDocument || offerRespondingDocument ? (
+        {offerStartingDocument || offerRespondingDocument || stepDrafts.length ? (
           <div className="mt-3">
             <ScopePreviewNotice scope="formCompletion" />
           </div>
@@ -382,6 +388,14 @@ export default function CaseDraftsSection() {
               }}
             />
           ) : null}
+          {stepDrafts.map((step) => (
+            <StartOption
+              key={step.kind}
+              title={step.title}
+              description={step.description}
+              onClick={() => void create(step.build(recordCtx, recordGiven(timeline ?? [])))}
+            />
+          ))}
           <StartOption title="Blank draft" description="Start from an empty page." onClick={() => void create(blankDraft(now()))} />
         </div>
       </section>
