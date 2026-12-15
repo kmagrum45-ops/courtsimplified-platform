@@ -964,6 +964,15 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
   const shown = await run.screen("Drafts: each kind opened", [], true);
   run.add(shown.step, "Drafts: each kind opened", "(D) every draft kind opens", problems);
   run.add(shown.step, `Drafts: what each is made of -- ${contents.join(" || ").slice(0, 2500)}`, "(A2) the drafts are made from the record: no file name, no empty line, the count is what the Chronology shows, what they want and every party", fromRecord);
+  // (A3) The drafts for the person's side and step (round of 15 Dec 2026; recordDrafts.ts stepDraftsOf): T2, being sued
+  // with her settlement conference set and her own claim said yes to, is offered the witness list and the Defendant's
+  // Claim; T1, who brings the case, is never offered a Defendant's Claim.
+  const perStep: string[] = [];
+  const offered = titles.map((b) => b.title);
+  const has = (form: string) => offered.some((title) => title.includes(form));
+  if (run.journey.id === "T2") for (const form of ["List of Proposed Witnesses (Form 13A)", "Defendant’s Claim (Form 10A)"]) if (!has(form)) perStep.push(`T2 is not offered "${form}" (offered: ${offered.join(", ")})`);
+  if (run.journey.id === "T1" && has("Form 10A")) perStep.push(`T1, who brings the case, is offered a Defendant's Claim (offered: ${offered.join(", ")})`);
+  run.add(shown.step, `Drafts offered: ${offered.join(", ")}`, "(A3) the drafts for the person's side and step: T2's witness list (Form 13A) and own claim (Form 10A)", perStep);
 }
 
 /** The stated facts a page may not ask again once the story has given them (the Parties offer of the other party is how the name is taken, so it is not one). */

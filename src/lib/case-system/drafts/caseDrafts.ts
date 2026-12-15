@@ -35,6 +35,9 @@ export type DraftKind =
   | "affidavit-outline"
   | "starting-document"
   | "responding-document"
+  // The court-form drafts a person's step and side offer (recordDrafts.ts stepDraftsOf; round of 15 Dec 2026, A3).
+  | "witness-list"
+  | "own-claim"
   | "imported";
 
 export const DRAFT_KIND_LABELS: Record<DraftKind, string> = {
@@ -44,6 +47,8 @@ export const DRAFT_KIND_LABELS: Record<DraftKind, string> = {
   "affidavit-outline": "Affidavit outline",
   "starting-document": "Starting document",
   "responding-document": "Response to the case",
+  "witness-list": "Witness list",
+  "own-claim": "Your own claim",
   imported: "Imported draft",
 };
 

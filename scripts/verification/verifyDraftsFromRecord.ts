@@ -29,6 +29,15 @@
  *  12. "Who is involved" lists the party the person's own claim is against (saved on page 1);
  *  13. the Drafts page builds no entry from a document, hands the record a date only once the person confirmed it, and
  *      counts draftEntries.
+ * Round of 15 Dec 2026, A3 (docs/status/places/fix-drafts-per-step.md; T2 had no draft for her step or her own claim):
+ *  14. the drafts a step and side offer (recordDrafts.ts stepDraftsOf): the List of Proposed Witnesses (Form 13A) when
+ *      the stage map lists it for the step, the Defendant's Claim (Form 10A) on the own-claim yes; Small Claims only;
+ *  15. the witness list: the parties, then the form's two lists, nobody put on them for the person;
+ *  16. the Defendant's Claim: whom it is against as answered (else the story's name, marked), the reasons and amount as
+ *      the person answered them, never the defence's words;
+ *  17. the Drafts page offers exactly stepDraftsOf and rebuilds both kinds from the case;
+ *  18. "What you want" in "Your story" reads the fact that applies (the person being sued in Small Claims: their outcome),
+ *      and says "Not given yet" when nothing is held, never an empty part (live run 49634758826: T2 empty).
  *
  * WHAT FAILURE THIS CATCHES: a draft built from its own copy of the answers instead of the case record; drafts that name
  * documents by file name ("Exhibit 1: A2-online-ad.pdf"), count one number and show another (T1: 6 and 5), leave "What you
@@ -39,11 +48,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { affidavitOutlineOfRecord, chronologyOfRecord, claimDraftOfRecord, draftEntries, draftsOfRecord, recordDates, yourStoryOfRecord } from "../../src/lib/case-system/drafts/recordDrafts";
+import { affidavitOutlineOfRecord, chronologyOfRecord, claimDraftOfRecord, draftEntries, draftsOfRecord, ownClaimDraftOfRecord, recordDates, stepDraftsOf, witnessListDraftOfRecord, yourStoryOfRecord } from "../../src/lib/case-system/drafts/recordDrafts";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import type { CaseDraft, TimelineEntry } from "../../src/lib/case-system/drafts/caseDrafts";
 import { documentLine, evidenceRecordOf, type EvidenceDocumentIn } from "../../src/lib/case-system/evidence/evidenceRecord";
-import { OWN_CLAIM_PARTY_ID } from "../../src/lib/case-system/forms/maps/form10A";
+import { OWN_CLAIM_PARTY_ID, ownClaimChoice } from "../../src/lib/case-system/forms/maps/form10A";
 import { FACT_LABEL } from "../../src/lib/case-system/copy/factLabels";
 import { OWN_CLAIM_PARTY_HEADING } from "../../src/lib/case-system/copy/flowCopy";
 import type { FormContext } from "../../src/lib/case-system/forms/formMap";
@@ -203,6 +212,62 @@ check("13. the Drafts page builds no entry from a document and counts draftEntri
   const drafts = code("src/lib/case-system/drafts/recordDrafts.ts");
   assert.ok(/chronologyDraft\(draftEntries\(ctx, given\)/.test(drafts), "the Chronology does not read draftEntries");
   assert.ok(!/"Served on"|"When it happened"/.test(drafts), "the drafts keep their own label for a date fact");
+});
+
+// Round of 15 Dec 2026, A3: the drafts for the person's side and step (places list docs/status/places/fix-drafts-per-step.md).
+const T2_STEP = "defendant:awaiting-settlement-conference";
+// The person (PARTIES' "you") being sued by Circle K and its manager: the parties as the case record's FormContext holds them.
+const [YOU, ...SUING] = PARTIES.list;
+const beingSued = (file: Record<string, unknown> = {}): FormContext => ({
+  ...ctxWith({ area: "small-claims", court: slot("small-claims"), side: slot("responding"), parties: { recorded: true, list: PARTIES.list }, ...file }),
+  sideKnown: true, plaintiffs: SUING, defendants: [YOU], yours: [YOU], others: SUING,
+});
+const kinds = (ctx: FormContext, step: string | null) => stepDraftsOf(ctx, step).map((draft) => draft.kind).join();
+
+check("14. the drafts a step and side offer: Form 13A when the step lists it, Form 10A on the own-claim yes; Small Claims only", () => {
+  assert.equal(kinds(beingSued({ defendantsClaim: slot("Yes") }), T2_STEP), "witness-list,own-claim", "T2: her step's witness list and her own claim");
+  assert.equal(kinds(beingSued(), T2_STEP), "witness-list", "no own claim answered: no Form 10A");
+  assert.equal(kinds(beingSued({ defendantsClaim: slot("No") }), T2_STEP), "witness-list", "a No offers no Form 10A");
+  assert.equal(kinds(beingSued({ defendantsClaim: slot("Yes") }), null), "own-claim", "no step: the own claim only");
+  const bringing = { ...ctxWith({ area: "small-claims", side: slot("bringing"), defendantsClaim: slot("Yes") }), sideKnown: true };
+  assert.equal(kinds(bringing, "plaintiff:claim-drafted-not-filed"), "", "T1's step lists no 13A, and the person suing has no own claim");
+  assert.equal(kinds(bringing, "plaintiff:awaiting-settlement-conference"), "witness-list", "either side's step listing 13A");
+  assert.equal(kinds({ ...beingSued({ area: "family", defendantsClaim: slot("Yes") }) }, "family:both:case-conference-scheduled"), "", "the Family 13A is another form");
+});
+check("15. the witness list (Form 13A): the parties, then the form's two lists, nobody put on them for the person", () => {
+  const draft = witnessListDraftOfRecord(beingSued(), withDocs);
+  assert.equal(draft.kind, "witness-list");
+  assert.deepEqual(draft.sections.map((section) => section.heading), ["Parties", "Your proposed witnesses", "Other persons with knowledge of the matter in dispute"]);
+  assert.ok(/Circle K Convenience Stores Ltd\./.test(part(draft, /Parties/)), part(draft, /Parties/));
+  for (const list of [/Your proposed witnesses/, /Other persons/]) assert.ok(/^Not entered yet\. For each person/.test(part(draft, list)), part(draft, list));
+});
+check("16. the Defendant's Claim (Form 10A): whom it is against, the reasons and amount as the person answered, never the defence's words", () => {
+  const answered = ownClaimDraftOfRecord(beingSued({ defendantsClaim: slot("Yes"), answers: { "sc-own-claim-for": "The concrete Test Concrete Ltd. supplied cracked in September 2026.", "sc-own-claim-amount": "2000", "sc-own-claim-against": ownClaimChoice("someone-else"), [`${OWN_CLAIM_PARTY_ID}kind`]: "company", [`${OWN_CLAIM_PARTY_ID}companyName`]: "Test Concrete Ltd." } }), withDocs);
+  assert.equal(answered.kind, "own-claim");
+  assert.equal(part(answered, /Reasons/), "The concrete Test Concrete Ltd. supplied cracked in September 2026.");
+  assert.equal(part(answered, /How much/), "$2,000", "the amount as every screen shows it (formatRecordedAmount)");
+  assert.ok(part(answered, /Parties/).includes("You (making this claim): Test Plaintiff") && part(answered, /Parties/).includes(`${OWN_CLAIM_PARTY_HEADING}: Test Concrete Ltd.`), part(answered, /Parties/));
+  assert.ok(!part(answered, /Parties/).includes("Circle K"), "someone else: the person suing is not who the claim is against");
+  const suing = ownClaimDraftOfRecord(beingSued({ defendantsClaim: slot("Yes"), answers: { "sc-own-claim-against": ownClaimChoice("other-party") } }), withDocs);
+  assert.ok(part(suing, /Parties/).includes(`${OWN_CLAIM_PARTY_HEADING}: Circle K Convenience Stores Ltd.`), part(suing, /Parties/));
+  const empty = ownClaimDraftOfRecord({ ...beingSued({ defendantsClaim: slot("Yes") }), reasons: "The patio was built to the plans." }, withDocs);
+  assert.equal(part(empty, /Reasons/), "Not given yet: what happened, where and when.", "the defence's words became the own claim's reasons");
+  assert.equal(part(empty, /How much/), "Not given yet: the amount of your own claim.");
+  assert.ok(part(empty, /Parties/).endsWith("Not given yet: who your own claim is against."), part(empty, /Parties/));
+});
+check("17. the Drafts page offers exactly stepDraftsOf, and rebuilds both kinds from the case", () => {
+  const page = readFileSync(path.join(process.cwd(), "app/cases/[id]/drafts/page.tsx"), "utf8");
+  assert.ok(/stepDraftsOf\(recordCtx, stepId\)/.test(page) && /stepDrafts\.map\(/.test(page), "the page does not offer the step's drafts");
+  assert.ok(/kind === "witness-list"\) return witnessListDraftOfRecord\(recordCtx, given\)/.test(page) && /kind === "own-claim"\) return ownClaimDraftOfRecord\(recordCtx, given\)/.test(page), "a saved draft of either kind is not rebuilt from the case");
+  assert.ok(!/"13A"|"10A"/.test(page), "the page decides a form itself");
+});
+check("18. 'What you want' reads the fact that applies: the person being sued in Small Claims, their outcome; nothing held says so", () => {
+  const wants = (ctx: FormContext) => part(yourStoryOfRecord(ctx, withDocs), /What you want/);
+  assert.equal(wants(beingSued({ outcome: slot("The claim dismissed"), wants: slot("Not hers: wants does not apply to her") })), "The claim dismissed");
+  const pending = beingSued();
+  assert.equal(wants({ ...pending, held: { ...pending.file, outcome: slot("The claim dismissed", { confirmed: false, storyPending: { quote: "if anyone owes her it's Stoneline, not me" } }) } as FormContext["file"] }), "The claim dismissed (from your story, not yet confirmed)");
+  assert.equal(wants(beingSued()), "Not given yet: what you want to happen.", "an empty part (live run 49634758826, T2)");
+  assert.equal(wants(ctxWith({ court: slot("small-claims"), side: slot("bringing"), wants: slot("$4,500") })), "$4,500", "the person suing: wants, as before");
 });
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

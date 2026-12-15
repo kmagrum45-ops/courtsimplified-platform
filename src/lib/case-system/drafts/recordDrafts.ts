@@ -11,7 +11,7 @@
  *
  * Every line is the person's own words or a plain label. No model, no law stated, nothing judged (CLAUDE.md s. 3).
  */
-import { dayOfSlot, slotText, slotTime, type SlotFact } from "../caseFile/caseFile";
+import { dayOfSlot, respondsToTheCase, slotText, slotTime, type SlotFact } from "../caseFile/caseFile";
 import { sideWordsOf } from "../parties/parties";
 import { formatForCourt } from "../dates";
 import { formatRecordedAmount } from "../format/recordedAmount";
@@ -24,7 +24,11 @@ import { documentLine, evidenceLines, evidenceRecordOf, type EvidenceDocumentIn 
 import { factLabel } from "../copy/factLabels";
 import { OWN_CLAIM_PARTY_HEADING } from "../copy/flowCopy";
 import { storyNoteWithoutQuote } from "../flow/storyNotes";
-import { ownClaimPartyOf } from "../forms/maps/form10A";
+import { againstOf, ownClaimPartyOf } from "../forms/maps/form10A";
+import { otherPartyOf } from "../caseFile/otherParty";
+import { contextOfFile, factApplies } from "../caseFile/factRegistry";
+import { ownClaimOf } from "../results/scResults";
+import { practicalFor } from "../../content-library/nextStepPractical";
 import { ownClaimPartyFromStory } from "../parties/ownClaimParty";
 import { offerChoiceOf } from "../caseFile/offerChoice";
 import { affidavitOutlineDraft, chronologyDraft, newId, orderTimeline, type CaseDraft, type DraftSection, type TimelineEntry } from "./caseDrafts";
@@ -95,13 +99,17 @@ const wantsText = (ctx: FormContext): string => (ctx.file.wants.state === "answe
  * What they want, as "Your story" shows it: their own answer, else what the story says, marked "(from your story, not yet
  * confirmed)" as every screen marks it (round of 15 Dec 2026, A2: T1's "What you want" was empty beside "Payment of $4,500
  * ... (from your story, not yet confirmed)" on the case page). A court form's draft keeps the person's own answer only.
+ * The fact is the one that applies to the person (caseFile/factRegistry.ts): the person being sued in Small Claims gives
+ * what they want as the outcome they ask for, never as `wants` (live run 49634758826: T2's "What you want" was empty).
+ * Nothing held says so, never an empty part.
  */
 function heldWantsText(ctx: FormContext): string {
-  const own = wantsText(ctx);
+  const fact: SlotFact = factApplies("wants", contextOfFile(ctx.file)) ? "wants" : "outcome";
+  const own = ctx.file[fact].state === "answered" ? slotText(ctx.file[fact], formatForCourt).trim() : "";
   if (own) return own;
-  const held = ctx.held?.wants;
+  const held = ctx.held?.[fact];
   const words = held?.storyPending ? slotText(held, formatForCourt).trim() : "";
-  return words && held?.storyPending ? `${words} ${storyNoteWithoutQuote(held.storyPending)}` : "";
+  return words && held?.storyPending ? `${words} ${storyNoteWithoutQuote(held.storyPending)}` : "Not given yet: what you want to happen.";
 }
 
 /** The date facts a draft lists, each by its label on every screen (copy/factLabels.ts factLabel). */
@@ -156,6 +164,83 @@ function ownClaimPartyLine(ctx: FormContext): string {
   const offer = ctx.story ? ownClaimPartyFromStory(ctx.held, ctx.story.sections, ctx.story.signedIn) : null;
   // A name they answered No to on page 1 is not theirs: never listed (offerChoice.ts, the one store of that answer).
   return offer && offerChoiceOf(ctx.story?.sections, offer.offerKey) !== "no" ?`${OWN_CLAIM_PARTY_HEADING}: ${offer.name} ${storyNoteWithoutQuote({ quote: offer.quote })}` : "";
+}
+
+/** What Form 13A asks for each person it lists (the form's own column headings). */
+const PERSON_DETAILS = "For each person: their name, then their address, phone number and email address.";
+
+/**
+ * The List of Proposed Witnesses (Form 13A) working draft (Small Claims, either side; round of 15 Dec 2026, A3): the
+ * parties, then the form's two lists under its own words. Nobody is put on either list for them: a name in the story is
+ * not a decision to call that person (as the form's map, forms/maps/form13A.ts).
+ */
+export function witnessListDraftOfRecord(ctx: FormContext, given: DraftGiven): CaseDraft {
+  return shell("Draft List of Proposed Witnesses (Form 13A)", "witness-list", [
+    section("Parties", partiesText(ctx)),
+    section("Your proposed witnesses", `Not entered yet. ${PERSON_DETAILS}`),
+    section("Other persons with knowledge of the matter in dispute", `Not entered yet. ${PERSON_DETAILS}`),
+  ], given.now);
+}
+
+/** Who the person's own claim is against, as their answer (sc-own-claim-against) says, else the story's name with its note. */
+function ownClaimAgainstText(ctx: FormContext): string {
+  const against = againstOf(ctx);
+  const suing = otherPartyOf(ctx.file).names.filter(Boolean);
+  const someoneElse = ownClaimPartyLine(ctx);
+  const lines = [
+    ...(against === "other-party" || against === "both" ? suing.map((name) => `${OWN_CLAIM_PARTY_HEADING}: ${name}`) : []),
+    ...(against !== "other-party" && someoneElse ? [someoneElse] : []),
+  ];
+  return lines.join("\n") || "Not given yet: who your own claim is against.";
+}
+
+/**
+ * The Defendant's Claim (Form 10A) working draft: the person being sued's own claim (Small Claims; round of 15 Dec 2026,
+ * A3). The parties to it, the reasons in their own words (their answer to sc-own-claim-for, as the form's reasons boxes
+ * read it), the amount, how it is connected to the claim against them, and the evidence record. Their own answers only:
+ * the defence's words are never its reasons.
+ */
+export function ownClaimDraftOfRecord(ctx: FormContext, given: DraftGiven): CaseDraft {
+  const answer = (id: string) => (ctx.file.answers?.[id] ?? "").trim();
+  const you = [...ctx.yours, ...ctx.others].find((party) => party.you);
+  const evidence = evidenceListed(ctx, given);
+  const connection = answer("sc-own-claim-connection");
+  return shell("Draft Defendant’s Claim (Form 10A)", "own-claim", [
+    section("Parties", [`You (making this claim): ${(you && partyName(you)) || `name not given yet. ${ADD_PARTIES}`}`, ownClaimAgainstText(ctx)].join("\n")),
+    section("Reasons for your claim, in your words", answer("sc-own-claim-for") || "Not given yet: what happened, where and when."),
+    section("How much you are claiming", answer("sc-own-claim-amount") ? formatRecordedAmount(answer("sc-own-claim-amount")) : "Not given yet: the amount of your own claim."),
+    ...(connection ? [section("How it is connected to the claim against you", connection)] : []),
+    section("Evidence to review", evidence || "Nothing listed yet."),
+  ], given.now);
+}
+
+/** A court-form draft a step offers: its kind, its title and line on the Drafts tab, and the builder. */
+export type StepDraft = { kind: "witness-list" | "own-claim"; title: string; description: string; build: (ctx: FormContext, given: DraftGiven) => CaseDraft };
+
+const WITNESS_LIST_DRAFT: StepDraft = {
+  kind: "witness-list",
+  title: "List of Proposed Witnesses (Form 13A)",
+  description: "The people you plan to call as witnesses, and others who know about the matter, laid out to compare with the official form.",
+  build: witnessListDraftOfRecord,
+};
+const OWN_CLAIM_DRAFT: StepDraft = {
+  kind: "own-claim",
+  title: "Defendant’s Claim (Form 10A)",
+  description: "Your own claim, laid out from your answers, to compare with the official form.",
+  build: ownClaimDraftOfRecord,
+};
+
+/**
+ * THE DRAFTS A PERSON'S STEP AND SIDE OFFER (round of 15 Dec 2026, A3; item 4.8 of 11 Dec: "T2 had no defence, 10A or 13A
+ * draft"): the List of Proposed Witnesses when the stage map lists Form 13A for their step (the Forms step's own reader,
+ * practicalFor), and the Defendant's Claim when they said yes to their own claim (results/scResults.ts ownClaimOf). Small
+ * Claims only: the Family step's "13A" is another form. The drafts page offers exactly these and decides nothing itself.
+ */
+export function stepDraftsOf(ctx: FormContext, stepId: string | null | undefined): StepDraft[] {
+  if (ctx.file.area !== "small-claims") return [];
+  const forms = stepId ? practicalFor(stepId, "small-claims", "", respondsToTheCase(ctx.file), "", "", { sideKnown: ctx.sideKnown })?.forms ?? [] : [];
+  const listed = (number: string) => forms.some((form) => form.court === "small-claims" && form.number === number);
+  return [...(listed("13A") ? [WITNESS_LIST_DRAFT] : []), ...(ownClaimOf(ctx.file) === "yes" ? [OWN_CLAIM_DRAFT] : [])];
 }
 
 /** "Your story": who is involved, what happened, when, what they have and what they want, from the record. */
