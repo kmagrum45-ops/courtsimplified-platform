@@ -55,13 +55,13 @@ import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
 import { COURT_OFFICE_QUESTION, courtOfficeOf } from "../../src/lib/case-system/caseFile/courtCity";
 import { fullDayIn } from "../../src/lib/case-system/casePosition";
 import { storyAnswerKey, storyHeldOf } from "../../src/lib/case-system/flow/storyAnswers";
-import { dateWorkedOut, dateWrittenIn } from "../../src/lib/case-system/caseFile/readingStated";
+import { dateWorkedOut, dateWrittenIn, PARTY_IS_MINOR_ANSWER, PARTY_IS_MINOR_OFFER } from "../../src/lib/case-system/caseFile/readingStated";
 import { storyNotesBelowHeldLines, storyNotesForPage, storyNoteWithoutQuote } from "../../src/lib/case-system/flow/storyNotes";
 import { storyDayWaiting } from "../../src/lib/case-system/caseFile/factStatus";
 import { storyReadOf } from "../../src/lib/case-system/caseFile/missingFacts";
 import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
-import { parentIsAsked, scResults } from "../../src/lib/case-system/results/scResults";
+import { parentAsk, parentIsAsked, scResults } from "../../src/lib/case-system/results/scResults";
 import { readOtherPartyAddress } from "../../src/lib/case-system/parties/otherPartySuggestion";
 import { partyOfOffer, storyPartyOffers, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
@@ -1022,10 +1022,10 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
 // s. 2) first. Before this, nothing read the catalogue's partyIsMinor and the item never showed.
 {
   const KIND = "sc-claim-drone-ball-or-sports-equipment";
-  const resultsOf = (text: string, stated: unknown[], kind: string = KIND) => {
+  const resultsOf = (text: string, stated: unknown[], kind: string = KIND, more: { answers?: Record<string, string>; choices?: Record<string, string> } = {}) => {
     const sections = { story: { text }, home: { readFrom: text, understood: { understanding: { stated, kinds: [] } } } };
-    const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000626", courtPath: "small-claims", revision: "r", sections: { ...sections, situation: { record: { where: "starting", court: "small-claims", courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": kind } } } } as unknown as Checkpoint);
-    const record = withStoryStated(base, { story: text, reading: readingOfSections(sections, text), signedIn: true });
+    const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000626", courtPath: "small-claims", revision: "r", sections: { ...sections, situation: { record: { where: "starting", court: "small-claims", courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": kind, ...(more.answers ?? {}) } } } } as unknown as Checkpoint);
+    const record = withStoryStated(base, { story: text, reading: readingOfSections(sections, text), signedIn: true, choices: more.choices });
     return { record, results: scResults(record) };
   };
   const CHILD = "On June 2, 2026 the neighbour's son kicked his soccer ball through my front window. The repair cost $650.";
@@ -1053,9 +1053,23 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("26b. the person being sued is never asked for the other side's parent", !bringsTheCase(responding) && !parentIsAsked(responding));
   const hurt = resultsOf("On June 2, 2026 my son, who is 9, broke his arm at Maple Daycare because the climber was loose. The bills cost $650.", [{ fact: "partyIsMinor", value: "Yes", quote: "my son, who is 9, broke his arm at Maple Daycare" }], "sc-claim-injury-at-school-or-daycare");
   check("26b. a child who was hurt (injury at a daycare): no parent's name asked", readingAnswersOf(hurt.record).partyIsMinor === true && !parentIsAsked(hurt.record), JSON.stringify(hurt.results.leading.map((line) => line.key)));
-  check("26b. the words name the parent and the age", /parent's name/.test(CHILD_PARENT_NAME_HINT) && /under 18/.test(CHILD_PARENT_NAME_HINT));
+  // The owner's words (15 Dec 2026): the age is the story's, not yet confirmed; the law is s. 2 (1) of the Act, shown with
+  // the child item's own source (the Act on ontario.ca) and the day it was checked.
+  check("26b. the words say the age is the story's, not yet confirmed, name s. 2 (1) of the Act and ask for the parent's name", /^Your story says .*under 18 \(not yet confirmed\)\./.test(CHILD_PARENT_NAME_HINT) && /Parental Responsibility Act, 2000, s\. 2 \(1\)/.test(CHILD_PARENT_NAME_HINT) && /enter the parent's name here\.$/.test(CHILD_PARENT_NAME_HINT));
+  const asked = parentAsk(child.record);
+  check("26b. the offer carries the Act's source and its checked day, and is not yet confirmed", Boolean(asked && /^https:\/\/www\.ontario\.ca\/laws\//.test(asked.line.sourceUrl ?? "") && asked.line.verifiedAt && !asked.confirmed), JSON.stringify(asked?.line));
+  // Yes / No / I'm not sure, as every story value.
+  const said = (more: { answers?: Record<string, string>; choices?: Record<string, string> }) => resultsOf(CHILD, [{ fact: "partyIsMinor", value: "Yes", quote: "the neighbour's son kicked his soccer ball through my front window" }], KIND, more).record;
+  const yes = said({ answers: { [PARTY_IS_MINOR_ANSWER]: "Yes" } });
+  check("26b. Yes: kept as the person's answer, the offer is not made again, the child item and the parent's name stay", readingAnswersOf(yes).partyIsMinor === true && parentAsk(yes)?.confirmed === true && scResults(yes).leading.length === 1);
+  for (const choice of ["no", "unsure"] as const) {
+    const record = said({ choices: { [PARTY_IS_MINOR_OFFER]: choice } });
+    check(`26b. ${choice === "no" ? "No, that's not right" : "I'm not sure"}: the story's "under 18" is not read, so page 2's child item and the parent's name go`, readingAnswersOf(record).partyIsMinor === undefined && scResults(record).leading.length === 0 && parentAsk(record) === null);
+  }
+  const silentYes = resultsOf(ADULT, [], KIND, { answers: { [PARTY_IS_MINOR_ANSWER]: "Yes" } }).record;
+  check("26b. the person's own Yes holds even where the reading said nothing", readingAnswersOf(silentYes).partyIsMinor === true);
   const parties = readFileSync("app/_components/PartiesStep.tsx", "utf8");
-  check("26b. the Parties step draws the words only from parentIsAsked, on the flow record page 2 reads, on the first other party only", /const storyFile = flowCaseFileOf\(/.test(parties) && /const askParent = parentIsAsked\(storyFile\);/.test(parties) && /\{askParent && party\.id === firstOther\?\.id \? <p[^>]*>\{CHILD_PARENT_NAME_HINT\}<\/p> : null\}/.test(parties) && (parties.match(/CHILD_PARENT_NAME_HINT/g) ?? []).length === 2);
+  check("26b. the Parties step offers the words with the three choices, from parentAsk on the flow record page 2 reads, on the first other party only, until Yes", /const storyFile = flowCaseFileOf\(/.test(parties) && /const parentOffer = parentAsk\(storyFile\);/.test(parties) && /\{parentOffer && !parentOffer\.confirmed && party\.id === firstOther\?\.id \? \(\s*<UseSuggestion offer=\{\{ key: PARTY_IS_MINOR_OFFER, fact: null \}\}/.test(parties) && /ask=\{CHILD_PARENT_NAME_HINT\}/.test(parties) && /\[PARTY_IS_MINOR_ANSWER\]: "Yes"/.test(parties) && (parties.match(/CHILD_PARENT_NAME_HINT/g) ?? []).length === 2);
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

@@ -16,15 +16,16 @@
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { supabase } from "../../src/lib/supabase/client";
-import { CHILD_PARENT_NAME_HINT, PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PERSON_OR_COMPANY } from "../../src/lib/case-system/copy/flowCopy";
-import { parentIsAsked } from "../../src/lib/case-system/results/scResults";
+import { CHILD_PARENT_NAME_HINT, PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PERSON_OR_COMPANY, RESULTS_VERIFIED } from "../../src/lib/case-system/copy/flowCopy";
+import { parentAsk } from "../../src/lib/case-system/results/scResults";
+import { PARTY_IS_MINOR_ANSWER, PARTY_IS_MINOR_OFFER } from "../../src/lib/case-system/caseFile/readingStated";
 import { storyNotesForPage } from "../../src/lib/case-system/flow/storyNotes";
 import { flowCaseFileOf } from "../../src/lib/case-system/flow/flowCaseFile";
 import { storyReadOf } from "../../src/lib/case-system/flow/storyStated";
 import { FROM_YOUR_STORY } from "../../src/lib/case-system/caseFile/storyOffers";
 import { afterPointer } from "./afterPointer";
 import { useIntakeRecovery } from "./IntakeRecovery";
-import { writeParties } from "./caseWrite";
+import { writeAnswer, writeParties } from "./caseWrite";
 import { UseSuggestion } from "./UseSuggestion";
 import { answeredInIntake, caseFileOf, heldOtherName, knownSideOf } from "../../src/lib/case-system/caseFile/caseFile";
 import { partyLabelsOf } from "../../src/lib/case-system/parties/partyLabels";
@@ -45,6 +46,8 @@ const LABELS: Record<PartyDetail, string> = PARTY_DETAIL_LABELS;
 const OPTIONAL: PartyDetail[] = ["secondName", "phone", "email", "repName", "repLso", "repStreet", "repCity", "repProvince", "repPostalCode", "repPhone", "repEmail"];
 
 const newId = () => `p-${Math.random().toString(36).slice(2, 10)}`;
+/** The answers the case holds (builder.initialAnswers), kept whole when one more is added. */
+const heldAnswers = (value: unknown): Record<string, string> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, string>) : {});
 
 /** The record to edit: the saved one, or what an older case holds (the person always first). */
 function startingRecord(list: readonly Party[], declined: readonly string[], placeholderId?: string): PartiesRecord {
@@ -168,8 +171,10 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   const storyFile = flowCaseFileOf(view!.checkpoint, recovery.getSavedMaster() ?? undefined, Boolean(recovery.ownerId));
   const storyKind = (storyReadOf(storyFile) as Partial<Record<string, { value: string | string[]; quote: string }>>).otherPartyKind;
   // The child did it (round of 10 Dec 2026, Part 3.6, second part): the first other party's entry asks for the parent's
-  // name, read from the same record and the same leading child item page 2 draws first (scResults.ts parentIsAsked).
-  const askParent = parentIsAsked(storyFile);
+  // name, read from the same record and the same leading child item page 2 draws first (scResults.ts parentAsk). The
+  // story's "under 18" is offered with Yes / No / I'm not sure (site owner, 15 Dec 2026): Yes is kept as the person's
+  // answer (PARTY_IS_MINOR_ANSWER); No and "I'm not sure" go through the shared handler and take the story's words away.
+  const parentOffer = parentAsk(storyFile);
   const kindRead = storyKind && (storyKind.value === "person" || storyKind.value === "company") ? { kind: storyKind.value as PartyKind, quote: storyKind.quote } : null;
   const firstOther = record.list.find((party) => party.side === "other");
   fillKindFromStory.current = () => {
@@ -268,7 +273,12 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
             onFocus={() => afterPointer(() => setInEntry(party.id))}
             onBlur={() => afterPointer(() => window.setTimeout(() => leftEntry(party.id), 0))}>
             <h3 className="font-semibold">{sideWord(party)} {number}{party.you ? " (you)" : ""}{partyName(party) ? `: ${partyName(party)}` : ""}</h3>
-            {askParent && party.id === firstOther?.id ? <p className="text-sm text-[#4f685f]" data-testid="parties-child-parent">{CHILD_PARENT_NAME_HINT}</p> : null}
+            {parentOffer && !parentOffer.confirmed && party.id === firstOther?.id ? (
+              <UseSuggestion offer={{ key: PARTY_IS_MINOR_OFFER, fact: null }} frame={{ testId: "parties-child-parent", className: "text-sm text-[#24463d]" }} testId="parties-child-yes" noTestId="parties-child-no" unsureTestId="parties-child-unsure"
+                ask={CHILD_PARENT_NAME_HINT}
+                note={parentOffer.line.sourceUrl ? <><a href={parentOffer.line.sourceUrl} target="_blank" rel="noreferrer" className="underline">{parentOffer.line.sourceUrl}</a>{parentOffer.line.verifiedAt ? ` (${RESULTS_VERIFIED(parentOffer.line.verifiedAt)})` : ""}</> : null}
+                onUse={() => writeAnswer(recovery, "builder", "initialAnswers", { ...heldAnswers(recovery.read("builder", "initialAnswers")), [PARTY_IS_MINOR_ANSWER]: "Yes" })} />
+            ) : null}
             {own.map((offer) => (
               <UseSuggestion key={offer.key} offer={{ key: offer.key, fact: null, recordedBy: "screen" }} testId="parties-offer-yes" noTestId="parties-offer-no" unsureTestId="parties-offer-unsure" what={`${LABELS[offer.detail]}: ${offer.value}`} note={offer.from && offer.from !== "story" ? offer.quote : storyInView ? FROM_YOUR_STORY : `${FROM_YOUR_STORY} "${offer.quote}"`} onUse={() => acceptOffer(offer)} onNo={() => declineOffer(offer)} onUnsure={() => unsureOffer(offer)} />
             ))}

@@ -258,8 +258,12 @@ changes only the quoted piece; the rest of its sentence, and the source it cites
 
 Shown on the Parties step, on the first other party's entry, for the person suing in Small Claims, only when page 2 shows
 the child item ("A child was flying or playing" or "The person who did it is under 18": `results/scResults.ts LEADING_ITEMS`, read by
-`parentIsAsked`). The words are in `src/lib/case-system/copy/flowCopy.ts CHILD_PARENT_NAME_HINT`.
+`parentAsk`). The words are in `src/lib/case-system/copy/flowCopy.ts CHILD_PARENT_NAME_HINT`. They are offered with Yes / No /
+I'm not sure (the story's "under 18" is not yet confirmed): Yes keeps it as the person's answer and the offer is not made
+again; No or "I'm not sure" takes the story's "under 18" away on every page. The s. 2 (1) sentence is shown with the child
+item's source, the Act on ontario.ca (https://www.ontario.ca/laws/docs/00p04_e.doc), and its checked day; it matches s. 2 (1)
+as saved (docs/sources/corpus/parental-responsibility-act-2000.txt, lines 27 to 35).
 
 | # | Where it shows | Words | Source | Quote or ours | Status |
 |---|---|---|---|---|---|
-| 85 | Page 1, the Parties step, the other party's entry | The person who did it is under 18. Enter their parent's name. | none (page 2's child item beside it cites the Parental Responsibility Act, 2000, s. 2) | ours, no law (wording A) | waiting for the owner's approval |
+| 85 | Page 1, the Parties step, the other party's entry, with Yes / No / I'm not sure | Your story says the person who did it is under 18 (not yet confirmed). Under the Parental Responsibility Act, 2000, s. 2 (1), the owner of property a child damaged may bring a Small Claims Court action against a parent of the child. If you are claiming against a parent, enter the parent's name here. | Parental Responsibility Act, 2000, s. 2 (1) (https://www.ontario.ca/laws/docs/00p04_e.doc) | ours (the s. 2 (1) sentence a plain version of the section) | approved by the owner, word for word, 15 Dec 2026 (in place of wording A) |

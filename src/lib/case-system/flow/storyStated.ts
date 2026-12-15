@@ -29,7 +29,7 @@ import { quotesOf, statedInStory } from "../intakeReview";
 import { CLAIM_TYPES, type ClaimType } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
 import { sentences } from "../sentences";
-import { checkedStated, heldValueOf, namedAsBusiness, readFactIds } from "../caseFile/readingStated";
+import { PARTY_IS_MINOR_OFFER, checkedStated, heldValueOf, namedAsBusiness, readFactIds } from "../caseFile/readingStated";
 import { isAdviceId } from "../results/lawAdvice";
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
 import { stepAsksDateQuestion } from "../caseFile/stepAsks";
@@ -210,6 +210,10 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   const checked = reading?.stated?.length ? checkedStated(reading.stated, story).kept : [];
   // Each fact the reading kept, in its own words with its quote as the source (heldValueOf).
   if (checked.length) next.readStated = Object.fromEntries(checked.map((entry) => [entry.fact, { value: heldValueOf(entry, story), quote: entry.quote }]));
+  // "No, that's not right" or "I'm not sure" on the story's "under 18" (the Parties step's offer; site owner, 15 Dec 2026):
+  // the story's words are not read, so the child items and the parent's name are not shown on any page.
+  const minorChoice = input.choices?.[PARTY_IS_MINOR_OFFER];
+  if ((minorChoice === "no" || minorChoice === "unsure") && next.readStated?.partyIsMinor) next.readStated = Object.fromEntries(Object.entries(next.readStated).filter(([fact]) => fact !== "partyIsMinor"));
   // The facts it said are missing or unclear, kept by id. A fact the story states is never asked (owner): the list never
   // removes a value a reader found in the story (a live run showed the reading calling a stated $950 unclear).
   const unclear = readFactIds(reading?.missing);

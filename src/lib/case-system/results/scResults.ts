@@ -20,7 +20,7 @@ import type { CaseFile } from "../caseFile/caseFile";
 import { CLAIM_TYPES, type EvidenceCategory } from "../intake/claimTypes";
 import { itemKey, type ApplicabilityAnswers, type ApplicabilityFact } from "../applicability/catalogueConditions";
 import { itemApplies } from "../applicability/itemApplies";
-import { readingAnswersOf } from "../caseFile/readingStated";
+import { PARTY_IS_MINOR_ANSWER, readingAnswersOf } from "../caseFile/readingStated";
 import { DEADLINE_LINE_ITEMS } from "../applicability/catalogueConditions.generated";
 import { DEADLINE_DECISIONS } from "./deadlineLines";
 import { SNOW_ICE_OPENING } from "../copy/flowCopy";
@@ -170,7 +170,20 @@ export const LEADING_ITEMS: readonly string[] = [
  * Small Claims only (scResults), the person bringing the case only.
  */
 export function parentIsAsked(record: CaseFile | null | undefined): boolean {
-  return Boolean(record) && bringsTheCase(record!) && scResults(record).leading.length > 0;
+  return parentAsk(record) !== null;
+}
+
+/**
+ * What the Parties step shows for it (site owner, 15 Dec 2026): the child item's line, whose source and checked date go with
+ * the words' s. 2 (1) sentence, and whether the person has said Yes to the story's "under 18" (then the offer is not made
+ * again; its No or "I'm not sure" takes the story's words away, so this is null).
+ */
+export function parentAsk(record: CaseFile | null | undefined): { line: SourcedLine; confirmed: boolean } | null {
+  if (!record || !bringsTheCase(record)) return null;
+  const line = scResults(record).leading[0];
+  if (!line) return null;
+  const said = record.answers?.[PARTY_IS_MINOR_ANSWER];
+  return { line, confirmed: typeof said === "string" && /^yes$/i.test(said.trim()) };
 }
 
 export { confirmedKindOf } from "./kindView";
