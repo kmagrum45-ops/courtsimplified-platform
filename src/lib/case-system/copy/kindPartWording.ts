@@ -34,5 +34,7 @@ export const KIND_PART_WORDING: Readonly<Record<string, readonly KindPartRow[]>>
     { library: "the ball or drone was not theirs", parts: { [BALL]: "the ball or equipment was not theirs", [DRONE]: "the drone was not theirs" } },
     // 9. Who brings it (shown today only on the library pages, which have no story).
     { library: "damaged by a drone, a golf ball, a baseball or other sports equipment.", parts: { [BALL]: "damaged by a golf ball, a baseball or other sports equipment.", [DRONE]: "damaged by a drone." } },
+    // 10. An evidence example (site owner, 14 Dec 2026, 3.5 last line): the drone part only; a ball story keeps the library line.
+    { library: "Photos of earlier balls or damage", parts: { [DRONE]: "Photos of earlier drones or damage" } },
   ],
 };

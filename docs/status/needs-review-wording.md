@@ -252,6 +252,4 @@ changes only the quoted piece; the rest of its sentence, and the source it cites
 | 81 | Page 2, a consideration's name | A child was flying or playing | A child was playing / A child was flying the drone | the item's own (Parental Responsibility Act, 2000, s. 2) | ours, no law (names the activity) | approved by the owner, 14 Dec 2026 |
 | 82 | Page 2, the defence topic | …the ball or drone was not theirs… | …the ball or equipment was not theirs… / …the drone was not theirs… | the item's own (r. 9.02, O. Reg. 258/98) | ours, no law | approved by the owner, 14 Dec 2026 |
 | 83 | No case screen today (who brings it shows only on the library pages, which have no story) | …damaged by a drone, a golf ball, a baseball or other sports equipment. | …damaged by a golf ball, a baseball or other sports equipment. / …damaged by a drone. | none | ours, no law | approved by the owner, 14 Dec 2026 |
-
-Not covered by the owner's table, posted to the owner and unchanged: the example "Photos of earlier balls or damage"
-(line 1353), which names balls on a drone-only case.
+| 84 | Page 2, an evidence example | Photos of earlier balls or damage | (the library line, unchanged) / Photos of earlier drones or damage | none | ours, no law | approved by the owner, 14 Dec 2026 (3.5 last line) |

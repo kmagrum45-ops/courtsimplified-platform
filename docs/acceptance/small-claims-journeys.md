@@ -442,6 +442,20 @@ journeys document's rules apply, and what the story states is never asked.
   "neverShown": ["You're being sued", "Defendant (you)"] }
 ```
 
+### Story D1: the drone into the windshield, Ottawa (site owner, 14 Dec 2026)
+
+The owner's drone story, word for word (site owner, 14 Dec 2026, 3.5 last line), in Ottawa, the person suing, nothing
+filed. Its key in docs/acceptance/answer-key.json is the owner's: the kind named "Damage by a drone"; drone wording only,
+no ball words (page 2 and the case page); the amount $650; the date August 2, 2026; the other party is the neighbour. The
+story gives no name for him, so his name may be asked. Otherwise the journeys document's rules apply.
+
+```json
+{ "id": "D1", "name": "drone into the windshield", "city": "Ottawa", "start": "nothing-filed",
+  "story": "my neighbour was flying his drone over our street on august 2 2026 and it crashed into my car and cracked the windshield. the repair shop quoted me 650 to replace it. he says it was the wind and not his fault. i want him to pay the 650",
+  "stated": {"amount": "\\$?650", "whenHappened": "[Aa]ugust 2,? 2026"},
+  "neverShown": ["You're being sued", "Defendant (you)"] }
+```
+
 ## The PASS/FAIL table
 
 One row per screen, per story. The run writes it to `table.md`; the Chrome tester fills the same columns by hand.

@@ -103,6 +103,9 @@
     },
     "owner-14dec-part-wording": {
       "ownerRule": "Site owner, 14 Dec 2026, round 3.5 wording (W1 to W9 approved): \"The part shown follows storyFitOf(file).parts; when the story names both parts or neither, the library line shows unchanged.\" Live check: \"prove on B1 in one run: no drone words anywhere on page 2 or the case page, and the kind name 'Damage by a ball or sports equipment'.\" Checked on page 2 (the key) and on the case page (small-claims-journeys.spec.ts reads this source's items there too)."
+    },
+    "owner-d1": {
+      "ownerRule": "Site owner, 14 Dec 2026, 3.5 last line: \"Add a short drone story to docs/acceptance as D1 (Ottawa, the person suing, nothing filed) ... Key: kind name 'Damage by a drone'; drone wording only (no ball words); amount $650; date August 2, 2026; the other party is the neighbour. Run it once, desktop, with the next batched run.\" The kind name and the no-ball-word item are under owner-14dec-part-wording, so the case page checks them too."
     }
   },
   "groups": {
@@ -969,6 +972,41 @@
         {
           "label": "a drone word",
           "pattern": "\\bdrones?\\b",
+          "source": "owner-14dec-part-wording"
+        }
+      ]
+    },
+    "D1": {
+      "name": "drone into the windshield",
+      "groups": [
+        "plaintiff"
+      ],
+      "note": "From the site owner's 3.5 last line of 14 Dec 2026: the person suing, nothing filed, so the owner-approved plaintiff group, plus the owner's key: the kind name, no ball word, the $650 shown, and the $650, August 2, 2026 and the neighbour as page 1's facts.",
+      "show": [
+        {
+          "label": "the $650 claimed",
+          "pattern": "\\$650\\b",
+          "source": "owner-d1"
+        },
+        {
+          "label": "the kind named for the drone part",
+          "pattern": "Damage by a drone(?! ?,)",
+          "source": "owner-14dec-part-wording"
+        }
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). The values are the owner's 3.5 last line of 14 Dec 2026.",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "neighbour",
+          "amount": "$650",
+          "whenHappened": "August 2, 2026"
+        }
+      },
+      "never": [
+        {
+          "label": "a ball word",
+          "pattern": "\\b(?:base|golf)?balls?\\b",
           "source": "owner-14dec-part-wording"
         }
       ]

@@ -150,10 +150,15 @@ const rowsShown = KIND_PART_WORDING[DRONE].filter((row) => libraryShown.includes
 check(rowsShown.length >= 7, `the case screens show the worded lines with no fit (${rowsShown.length} of ${KIND_PART_WORDING[DRONE].length}; who brings it is shown on no case screen)`);
 for (const [part, name] of [[2, "the ball"], [1, "the drone"]] as const) {
   const shown = shownTexts(fileOf(DRONE, { storyFit: partFit([part]) }));
-  const unworded = rowsShown.filter((row) => shown.includes(row.library) || !shown.includes(row.parts[part]));
-  check(unworded.length === 0, `story names ${name}: every worded line shows in that part's words (${unworded.map((row) => `"${row.library}"`).join(", ") || "all"})`);
+  const worded = rowsShown.filter((row) => row.parts[part]);
+  const unworded = worded.filter((row) => shown.includes(row.library) || !shown.includes(row.parts[part]));
+  check(worded.length > 0 && unworded.length === 0, `story names ${name}: every worded line shows in that part's words (${unworded.map((row) => `"${row.library}"`).join(", ") || "all"})`);
+  // A row with no words for this part keeps the library line (row 10: a ball story keeps "Photos of earlier balls or damage").
+  const kept = rowsShown.filter((row) => !row.parts[part] && !shown.includes(row.library));
+  check(kept.length === 0, `story names ${name}: a line with no words for that part shows as the library writes it (${kept.map((row) => `"${row.library}"`).join(", ") || "all"})`);
 }
 check(!/drone/i.test(shownTexts(fileOf(DRONE, { storyFit: partFit([2]) }))), "story names the ball: no case screen line says drone");
+check(!/\b(?:base|golf)?balls?\b/i.test(shownTexts(fileOf(DRONE, { storyFit: partFit([1]) }))), "story names the drone: no case screen line says ball");
 check(shownTexts(fileOf(DRONE, { storyFit: partFit([1, 2]) })) === libraryShown && shownTexts(fileOf(DRONE, { storyFit: without() })) === libraryShown, "both parts or no part named: every line as the library writes it");
 // The case page's evidence list takes the same story fit as page 2 (the keys stay the library's own words).
 const overviewOf = (file: CaseFile | null) => buildClaimTypeOverviewContent("", CLAIM_TYPES, DRONE, false, file)?.evidenceToOrganize.map((item) => item.text) ?? [];
