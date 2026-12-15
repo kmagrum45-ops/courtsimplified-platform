@@ -162,11 +162,20 @@ const siteFiles = [...walk("app"), ...walk("src")];
   check(`every form line of the card carries the form mark (${formFacts} of ${formLines})`, formLines > 0 && formFacts >= formLines);
   check(`every fee line of the card carries the fee mark (${feeFacts} of ${feeLines})`, feeLines > 0 && feeFacts >= feeLines);
   check("the mark is data-fact for the person's own step and data-other-step only when the card is another step's", /otherStep \? \{ "data-other-step": fact \} : \{ "data-fact": fact \}/.test(screen));
-  const results = read("app/builder/_flow/ResultsBlocks.tsx");
+  // The own claim's card is one component, drawn on page 2, the case page and the Forms page (site owner, 15 Dec 2026).
+  const results = read("app/_components/OwnClaimCard.tsx");
   const together = read("app/builder/_flow/CaseTogether.tsx");
   check("page 2's filled forms carry data-fact=\"form\"; the own-claim card's forms and its answer fee are another step's", /data-fact="form"/.test(together) && /<NextStepPractical stepId=\{ownClaim\.stepId\}[^>]*\botherStep\b/.test(results) && /own-claim-answer-fee" data-other-step="fee"/.test(results));
   // The filled Defendant's Claim (Form 10A, shown only after "yes" to a claim of their own) is another step's form too.
   check("page 2's filled Form 10A is marked another step's form (data-other-step), never data-fact", /data-other-step="form" data-form="small-claims\/10A"/.test(together) && !/data-fact="form" data-form="small-claims\/10A"/.test(together));
+  // 4b. The own claim's fee on every page (site owner, 15 Dec 2026: "Filing a defendant's claim: $108" must show on the case page
+  // and the Forms page exactly as on page 2; only page 2 drew the card). The one card is drawn by page 2, the case page and the
+  // Forms page, and no page file reads the own claim's step itself (a second card would be a second copy of its fee).
+  const pages = { "page 2": "app/builder/_flow/ResultsBlocks.tsx", "the case page": "app/cases/[id]/page.tsx", "the Forms page": "app/cases/[id]/forms/page.tsx" };
+  for (const [name, file] of Object.entries(pages)) check(`${name} draws the own claim's one card (OwnClaimCard)`, /import OwnClaimCard from "[^"]*_components\/OwnClaimCard"/.test(read(file)) && /<OwnClaimCard\b[^>]*\brecord=/.test(read(file)));
+  const appFiles = (dir: string): string[] => fs.readdirSync(path.join(process.cwd(), dir), { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? appFiles(path.join(dir, entry.name)) : /\.tsx?$/.test(entry.name) ? [path.join(dir, entry.name).replace(/\\/g, "/")] : []));
+  const ownReaders = appFiles("app").filter((file) => /\bownClaimStep\(/.test(read(file)));
+  check("no page reads the own claim's step but its one card", ownReaders.length === 1 && ownReaders[0] === "app/_components/OwnClaimCard.tsx", ownReaders.join(", "));
 }
 
 // 5. THE COUNT.

@@ -286,9 +286,9 @@ for (const court of COURTS) {
     "the Forms tab passes the court office to the card and to its forms list",
     /stepOfficeOf\(caseFile, stepId\)/.test(forms) && /const courtCity = office\.city;/.test(forms) && /practicalFor\([^;]*\{[^}]*\bcourtCity\b[^}]*\}\)/.test(forms) && /courtCity=\{courtCity\}/.test(forms),
   );
-  const drawers = ["app/builder/_components/StageAnswerPanel.tsx", "app/builder/_flow/ResultsBlocks.tsx", "app/cases/[id]/forms/page.tsx"].filter((file) => /<NextStepPractical\b/.test(readFileSync(path.join(ROOT, file), "utf8")));
+  const drawers = ["app/builder/_components/StageAnswerPanel.tsx", "app/builder/_flow/ResultsBlocks.tsx", "app/_components/OwnClaimCard.tsx", "app/cases/[id]/forms/page.tsx", "app/cases/[id]/page.tsx"].filter((file) => /<NextStepPractical\b/.test(readFileSync(path.join(ROOT, file), "utf8")));
   const without = drawers.filter((file) => [...readFileSync(path.join(ROOT, file), "utf8").matchAll(/<NextStepPractical\b[\s\S]*?\/>/g)].some((match) => !/courtCity=/.test(match[0])));
-  check("every card drawn passes courtCity", drawers.length === 3 && without.length === 0, without.join(", "));
+  check("every card drawn passes courtCity", drawers.length >= 3 && without.length === 0, without.join(", "));
 }
 
 // 5b. Who is served picks the service lines (round of 10 Dec 2026, Part 3.3; T1, suing a person, was shown how to serve a

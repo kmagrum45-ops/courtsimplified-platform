@@ -10,16 +10,13 @@ import { useFlowRecord } from "./useFlowRecord";
 import { useStoryFitRead } from "./useStoryFit";
 import { authHeaders } from "../../cases/_components/CaseHomeContext";
 import { COURT_DECISION_TYPE } from "../../../src/lib/case-workspace/courtDecision";
-import { courtCityOf } from "@/src/lib/case-system/caseFile/courtCity";
 import { linkedCount, linkedNow, recordedNow, scResults } from "../../../src/lib/case-system/results/scResults";
 import { checkedAdvice } from "../../../src/lib/case-system/results/lawAdvice";
 import { RESULTS_ACTIONS, RESULTS_DECISION_SAVED, RESULTS_DECISION_SOURCE, RESULTS_ELEMENT_ADD_DOCUMENTS, RESULTS_ELEMENT_DONT, RESULTS_ELEMENT_HAVE, RESULTS_ELEMENT_LINK, RESULTS_ELEMENT_LINK_CANCEL, RESULTS_ELEMENT_LINK_COUNT, RESULTS_ELEMENT_LINK_SAVE, RESULTS_ELEMENT_LINKED, RESULTS_ELEMENT_NO_DOCUMENTS, RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING, RESULTS_NO_KIND, RESULTS_VERIFIED } from "../../../src/lib/case-system/copy/flowCopy";
 import { writeAnswer } from "../../_components/caseWrite";
-import NextStepPractical, { Source } from "../../_components/NextStepPractical";
 import NarrowFold from "../../_components/NarrowFold";
-import { ownClaimStep } from "../../../src/lib/case-system/results/ownClaimStep";
-import { todayInOntario } from "../../../src/lib/case-system/dates";
-import { ADD_ON_PAGE_ONE, LAW_FOR_YOU, OWN_CLAIM_ANSWER_FEE, OWN_CLAIM_CARD_HEADING, OWN_CLAIM_CHECK_WITH_COURT, OWN_CLAIM_DEADLINE_PASSED } from "../../../src/lib/case-system/copy/flowCopy";
+import OwnClaimCard from "../../_components/OwnClaimCard";
+import { ADD_ON_PAGE_ONE, LAW_FOR_YOU } from "../../../src/lib/case-system/copy/flowCopy";
 import { pageOneHref } from "../../../src/lib/case-system/flow/pageAddress";
 import { KIND_QUESTION } from "../../../src/lib/case-system/flow/storyAnswers";
 import { recordCannotProvide, recordDepthAnswer, recordLinkedDocuments, withElements, type ElementStateMap } from "../../../src/lib/case-system/intake/depth/elementStateMap";
@@ -40,8 +37,6 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
   const results = scResults(record, undefined, undefined, shownStepId);
   // The law-list ids the reading picked, checked against the step the card above shows (site owner, 2 Dec 2026).
   const advice = checkedAdvice(record?.adviceIds ?? [], { stepId: shownStepId ?? "", responding: results.responding });
-  // The person being sued's own claim, after their yes on the Forms step (site owner, 1 Dec 2026): its step, from the map.
-  const ownClaim = ownClaimStep(record, todayInOntario(), shownStepId, city);
   // "I have this" / "I don't have this" on each item (Chrome on #580 (K)): saved in the case file's element map by the one
   // writer, read back from the saved case (scResults recorded), so a reload shows what was pressed. On both sides
   // (site owner, 30 Nov 2026): the person responding gets the same two buttons on their side's list.
@@ -94,25 +89,8 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
           <p className="mt-1 text-sm text-[#24463d]">{line.text}</p>
         </section>
       ))}
-      {ownClaim ? (
-        <section data-testid="results-own-claim" data-step={ownClaim.stepId} className={box}>
-          <h3 className="font-bold text-[#10231f]">{OWN_CLAIM_CARD_HEADING}</h3>
-          <p data-testid="own-claim-deadline" data-date={ownClaim.deadline.date ?? ""} className="mt-2 text-sm text-[#16302b]">{ownClaim.deadline.words}</p>
-          {ownClaim.deadline.leave ? <p data-testid="own-claim-leave" className="mt-1 text-sm text-[#8a4b12]">{OWN_CLAIM_DEADLINE_PASSED} {ownClaim.deadline.leave}</p> : null}
-          <Source cite={ownClaim.deadline.rule} />
-          {ownClaim.answerFee ? (
-            // What the plaintiff pays to answer the person's own claim: another step's fee, not the case's (fix/own-claim-card-tags).
-            <div data-testid="own-claim-answer-fee" data-other-step="fee" data-fee="sc-defence" className="mt-2 text-sm text-[#16302b]">
-              {OWN_CLAIM_ANSWER_FEE.replace("{form}", ownClaim.answerFee.form)}: ${ownClaim.answerFee.fee.amount}
-              <Source cite={ownClaim.answerFee.rule} />
-              <Source cite={ownClaim.answerFee.fee.cite} />
-            </div>
-          ) : null}
-          <p data-testid="own-claim-check-with-court" className="mt-1 text-sm text-[#16302b]">{OWN_CLAIM_CHECK_WITH_COURT}</p>
-          {/* The form, its fee and how to serve it: the stage's own practical card (nextStepPractical.ts), the same as every step's. */}
-          <NextStepPractical stepId={ownClaim.stepId} court="small-claims" city={city} courtCity={courtCityOf(record)} responding sideKnown leaveOut={ownClaim.leaveOut} otherStep />
-        </section>
-      ) : null}
+      {/* The own claim's card (one card, drawn the same on the case page and the Forms page: app/_components/OwnClaimCard.tsx). */}
+      <OwnClaimCard record={record} shownStepId={shownStepId} city={city} className={box} />
       {results.deadlines.length ? (
         <section data-testid="results-deadlines" className={box}>
           <h3 className="font-bold text-[#10231f]">{headings.deadlines}</h3>

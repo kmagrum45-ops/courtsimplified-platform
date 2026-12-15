@@ -145,6 +145,35 @@ export function extractFacts(page: SavedFacts): Partial<Record<AgreementFact, Sh
   return out;
 }
 
+/** One fee line as a page shows it ("Filing a defendant's claim: $108", its source after it left off), or null without an amount. */
+export function feeLineOf(words: string): { label: string; amount: string } | null {
+  const m = /^\s*([^$]*?)\s*:?\s*\$\s?([\d,]+(?:\.\d\d)?)/.exec(squash(words));
+  return m ? { label: m[1].replace(/:\s*$/, "").trim(), amount: m[2].replace(/,/g, "").replace(/\.00$/, "") } : null;
+}
+
+/**
+ * THE FEE ON EVERY PAGE, a PASS/FAIL row (site owner, 15 Dec 2026: "The fee is one of the nine facts with one owner: "Filing a
+ * defendant's claim: $108" must show on the case page and the Forms page exactly as on page 2 ... add the fee to the
+ * cross-page check (same value on every page)"; T2's case page and Forms page showed none, two MISSING cells counted and
+ * passed). The table above counts a fee cell; this fails the run. Each page's fee lines are every element with data-fee
+ * (the step's own fees and another step's, as the own claim's card): every line page 2 shows is on the case page and on the
+ * Forms page, under the same words, with the same amount.
+ */
+export function feeLinesProblems(pageTwo: readonly string[], others: Readonly<Record<string, readonly string[]>>): string[] {
+  const read = (lines: readonly string[]) => lines.map(feeLineOf).filter((line): line is { label: string; amount: string } => line !== null);
+  const key = (label: string) => label.toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, " ");
+  const problems: string[] = [];
+  for (const [name, lines] of Object.entries(others)) {
+    const there = read(lines);
+    for (const fee of read(pageTwo)) {
+      const same = there.filter((other) => key(other.label) === key(fee.label));
+      if (!same.length) problems.push(`${name} does not show "${fee.label}: $${fee.amount}" (page 2 does)`);
+      else if (!same.some((other) => other.amount === fee.amount)) problems.push(`${name} shows "${fee.label}: $${same[0].amount}", page 2 "$${fee.amount}"`);
+    }
+  }
+  return problems;
+}
+
 /** The role a side's words stand for, used only against the answer key (never to call two wordings the same). */
 export function roleOfSide(words: string): string {
   return /plaintiff|started this case|suing|bringing|claimant/i.test(words) ? "bringing" : /defendant|being sued|responding|served/i.test(words) ? "responding" : "";
