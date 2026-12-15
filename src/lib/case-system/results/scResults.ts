@@ -163,6 +163,16 @@ export const LEADING_ITEMS: readonly string[] = [
   "sc-claim-vandalism-known-person|consideration|child-did-it-vk",
 ];
 
+/**
+ * Whether the Parties step asks the person suing for the parent's name (round of 10 Dec 2026, Part 3.6, second part): the
+ * one reader of "the child did it" is page 2's leading child item, so the two pages always agree. Never partyIsMinor on its
+ * own: the reading's partyIsMinor also covers a child who was hurt (injury at school or daycare), where no parent is sued.
+ * Small Claims only (scResults), the person bringing the case only.
+ */
+export function parentIsAsked(record: CaseFile | null | undefined): boolean {
+  return Boolean(record) && bringsTheCase(record!) && scResults(record).leading.length > 0;
+}
+
 export { confirmedKindOf } from "./kindView";
 
 /** The stage map's basic two-year limitation deadline (Small Claims), as one deadlines line. */

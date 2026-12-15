@@ -16,7 +16,8 @@
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { supabase } from "../../src/lib/supabase/client";
-import { PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PERSON_OR_COMPANY } from "../../src/lib/case-system/copy/flowCopy";
+import { CHILD_PARENT_NAME_HINT, PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PERSON_OR_COMPANY } from "../../src/lib/case-system/copy/flowCopy";
+import { parentIsAsked } from "../../src/lib/case-system/results/scResults";
 import { storyNotesForPage } from "../../src/lib/case-system/flow/storyNotes";
 import { flowCaseFileOf } from "../../src/lib/case-system/flow/flowCaseFile";
 import { storyReadOf } from "../../src/lib/case-system/flow/storyStated";
@@ -164,7 +165,11 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   // Whether the other side is a person or a company, as the reading read it from the story with its quote (decision 2),
   // through the one owner of what the story states (storyReadOf). Only for the first other party, never in Family (every
   // party there is a person), and only while the person has not chosen.
-  const storyKind = (storyReadOf(flowCaseFileOf(view!.checkpoint, recovery.getSavedMaster() ?? undefined, Boolean(recovery.ownerId))) as Partial<Record<string, { value: string | string[]; quote: string }>>).otherPartyKind;
+  const storyFile = flowCaseFileOf(view!.checkpoint, recovery.getSavedMaster() ?? undefined, Boolean(recovery.ownerId));
+  const storyKind = (storyReadOf(storyFile) as Partial<Record<string, { value: string | string[]; quote: string }>>).otherPartyKind;
+  // The child did it (round of 10 Dec 2026, Part 3.6, second part): the first other party's entry asks for the parent's
+  // name, read from the same record and the same leading child item page 2 draws first (scResults.ts parentIsAsked).
+  const askParent = parentIsAsked(storyFile);
   const kindRead = storyKind && (storyKind.value === "person" || storyKind.value === "company") ? { kind: storyKind.value as PartyKind, quote: storyKind.quote } : null;
   const firstOther = record.list.find((party) => party.side === "other");
   fillKindFromStory.current = () => {
@@ -263,6 +268,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
             onFocus={() => afterPointer(() => setInEntry(party.id))}
             onBlur={() => afterPointer(() => window.setTimeout(() => leftEntry(party.id), 0))}>
             <h3 className="font-semibold">{sideWord(party)} {number}{party.you ? " (you)" : ""}{partyName(party) ? `: ${partyName(party)}` : ""}</h3>
+            {askParent && party.id === firstOther?.id ? <p className="text-sm text-[#4f685f]" data-testid="parties-child-parent">{CHILD_PARENT_NAME_HINT}</p> : null}
             {own.map((offer) => (
               <UseSuggestion key={offer.key} offer={{ key: offer.key, fact: null, recordedBy: "screen" }} testId="parties-offer-yes" noTestId="parties-offer-no" unsureTestId="parties-offer-unsure" what={`${LABELS[offer.detail]}: ${offer.value}`} note={offer.from && offer.from !== "story" ? offer.quote : storyInView ? FROM_YOUR_STORY : `${FROM_YOUR_STORY} "${offer.quote}"`} onUse={() => acceptOffer(offer)} onNo={() => declineOffer(offer)} onUnsure={() => unsureOffer(offer)} />
             ))}

@@ -50,7 +50,7 @@ import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
 import { sentences } from "../../src/lib/case-system/sentences";
-import { caseFileOf, caseFileTimes, slotText, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
+import { bringsTheCase, caseFileOf, caseFileTimes, slotText, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
 import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
 import { COURT_OFFICE_QUESTION, courtOfficeOf } from "../../src/lib/case-system/caseFile/courtCity";
 import { fullDayIn } from "../../src/lib/case-system/casePosition";
@@ -61,7 +61,7 @@ import { storyDayWaiting } from "../../src/lib/case-system/caseFile/factStatus";
 import { storyReadOf } from "../../src/lib/case-system/caseFile/missingFacts";
 import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
-import { scResults } from "../../src/lib/case-system/results/scResults";
+import { parentIsAsked, scResults } from "../../src/lib/case-system/results/scResults";
 import { readOtherPartyAddress } from "../../src/lib/case-system/parties/otherPartySuggestion";
 import { partyOfOffer, storyPartyOffers, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
@@ -78,7 +78,7 @@ import { writeAnswer, writeChange, type CaseWriteRecovery } from "../../app/_com
 import { fillForm } from "../../src/lib/case-system/forms/formMap";
 import { FORM_10A, OWN_CLAIM_PARTY_ID, ownClaimChoice } from "../../src/lib/case-system/forms/maps/form10A";
 import { ownClaimPartyFromStory, ownClaimPartyOfferKey } from "../../src/lib/case-system/parties/ownClaimParty";
-import { OWN_CLAIM_PARTY_OFFER, PARTY_KIND_WORDS } from "../../src/lib/case-system/copy/flowCopy";
+import { CHILD_PARENT_NAME_HINT, OWN_CLAIM_PARTY_OFFER, PARTY_KIND_WORDS } from "../../src/lib/case-system/copy/flowCopy";
 import { isOfferKey } from "../../src/lib/case-system/caseFile/offerChoice";
 import { FORM_BOX_WHY } from "../../src/lib/case-system/copy/formBoxCopy";
 import { getCaseValues } from "../../app/api/generate-form/route";
@@ -1022,9 +1022,9 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
 // s. 2) first. Before this, nothing read the catalogue's partyIsMinor and the item never showed.
 {
   const KIND = "sc-claim-drone-ball-or-sports-equipment";
-  const resultsOf = (text: string, stated: unknown[]) => {
+  const resultsOf = (text: string, stated: unknown[], kind: string = KIND) => {
     const sections = { story: { text }, home: { readFrom: text, understood: { understanding: { stated, kinds: [] } } } };
-    const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000626", courtPath: "small-claims", revision: "r", sections: { ...sections, situation: { record: { where: "starting", court: "small-claims", courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": KIND } } } } as unknown as Checkpoint);
+    const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000626", courtPath: "small-claims", revision: "r", sections: { ...sections, situation: { record: { where: "starting", court: "small-claims", courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": kind } } } } as unknown as Checkpoint);
     const record = withStoryStated(base, { story: text, reading: readingOfSections(sections, text), signedIn: true });
     return { record, results: scResults(record) };
   };
@@ -1044,6 +1044,18 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("26. the list the reading is given asks for a party under 18 with the story's words", READ_FACTS.partyIsMinor.type === "yes-no" && /under 18/.test(READ_FACTS.partyIsMinor.means));
   const blocks = readFileSync("app/builder/_flow/ResultsBlocks.tsx", "utf8");
   check("26. page 2 draws the leading items before the own claim, the deadlines and the checklist", blocks.indexOf("results.leading.map") > 0 && blocks.indexOf("results.leading.map") < blocks.indexOf("results-own-claim") && blocks.indexOf("results.leading.map") < blocks.indexOf("results-deadlines"));
+
+  // 26b. Part 3.6, second part: the Parties step asks the person suing for the parent's name, read from page 2's leading
+  // child item (scResults.ts parentIsAsked), never from partyIsMinor alone, which also covers a child who was hurt.
+  check("26b. the child did it, the person suing: the Parties step asks for the parent's name", bringsTheCase(child.record) && parentIsAsked(child.record));
+  check("26b. an adult who did it, or a story silent on age: no parent's name asked", !parentIsAsked(adult.record) && !parentIsAsked(claimed.record) && !parentIsAsked(silent.record));
+  const responding = { ...child.record, side: { ...child.record.side, state: "answered", value: "responding" } } as typeof child.record;
+  check("26b. the person being sued is never asked for the other side's parent", !bringsTheCase(responding) && !parentIsAsked(responding));
+  const hurt = resultsOf("On June 2, 2026 my son, who is 9, broke his arm at Maple Daycare because the climber was loose. The bills cost $650.", [{ fact: "partyIsMinor", value: "Yes", quote: "my son, who is 9, broke his arm at Maple Daycare" }], "sc-claim-injury-at-school-or-daycare");
+  check("26b. a child who was hurt (injury at a daycare): no parent's name asked", readingAnswersOf(hurt.record).partyIsMinor === true && !parentIsAsked(hurt.record), JSON.stringify(hurt.results.leading.map((line) => line.key)));
+  check("26b. the words name the parent and the age", /parent's name/.test(CHILD_PARENT_NAME_HINT) && /under 18/.test(CHILD_PARENT_NAME_HINT));
+  const parties = readFileSync("app/_components/PartiesStep.tsx", "utf8");
+  check("26b. the Parties step draws the words only from parentIsAsked, on the flow record page 2 reads, on the first other party only", /const storyFile = flowCaseFileOf\(/.test(parties) && /const askParent = parentIsAsked\(storyFile\);/.test(parties) && /\{askParent && party\.id === firstOther\?\.id \? <p[^>]*>\{CHILD_PARENT_NAME_HINT\}<\/p> : null\}/.test(parties) && (parties.match(/CHILD_PARENT_NAME_HINT/g) ?? []).length === 2);
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

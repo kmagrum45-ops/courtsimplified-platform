@@ -253,3 +253,13 @@ changes only the quoted piece; the rest of its sentence, and the source it cites
 | 82 | Page 2, the defence topic | …the ball or drone was not theirs… | …the ball or equipment was not theirs… / …the drone was not theirs… | the item's own (r. 9.02, O. Reg. 258/98) | ours, no law | approved by the owner, 14 Dec 2026 |
 | 83 | No case screen today (who brings it shows only on the library pages, which have no story) | …damaged by a drone, a golf ball, a baseball or other sports equipment. | …damaged by a golf ball, a baseball or other sports equipment. / …damaged by a drone. | none | ours, no law | approved by the owner, 14 Dec 2026 |
 | 84 | Page 2, an evidence example | Photos of earlier balls or damage | (the library line, unchanged) / Photos of earlier drones or damage | none | ours, no law | approved by the owner, 14 Dec 2026 (3.5 last line) |
+
+## 14. The parent's name when the child did it (round of 10 Dec 2026, Part 3.6, second part)
+
+Shown on the Parties step, on the first other party's entry, for the person suing in Small Claims, only when page 2 shows
+the child item ("A child was flying or playing" or "The person who did it is under 18": `results/scResults.ts LEADING_ITEMS`, read by
+`parentIsAsked`). The words are in `src/lib/case-system/copy/flowCopy.ts CHILD_PARENT_NAME_HINT`.
+
+| # | Where it shows | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 85 | Page 1, the Parties step, the other party's entry | The person who did it is under 18. Enter their parent's name. | none (page 2's child item beside it cites the Parental Responsibility Act, 2000, s. 2) | ours, no law (wording A) | waiting for the owner's approval |

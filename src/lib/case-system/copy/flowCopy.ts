@@ -115,6 +115,8 @@ export const OWN_DETAIL_LABELS = { street: "Your street address", city: "Your ci
 /** A filled form's empty boxes that only some people fill (FilledForm.tsx). */
 export const OPTIONAL_BOXES_EMPTY = (count: number) => (count === 1 ? "1 box is only for some people and is empty" : `${count} boxes are only for some people and are empty`);
 export const OPTIONAL_BOXES_INTRO = "Add these only if you have them.";
+/** The other party's entry on the Parties step when the child did it (results/scResults.ts parentIsAsked; round of 10 Dec 2026, Part 3.6, wording A, waits for the owner's approval). */
+export const CHILD_PARENT_NAME_HINT = "The person who did it is under 18. Enter their parent's name.";
 /** Which party is asked, on the Parties step: never the same question twice on a page. */
 export const PERSON_OR_COMPANY = (party: string) => `${party}: a person or a company?`;
 /** A party detail's label wherever one is asked (the Parties step, PartiesStep.tsx; the own claim's someone else, CaseQuestions.tsx). */
