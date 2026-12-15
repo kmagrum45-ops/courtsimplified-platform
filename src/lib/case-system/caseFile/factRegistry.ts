@@ -101,8 +101,10 @@ const RULES: Partial<Record<CaseFact, { who: string; when: (context: FactContext
   amount: { who: "anyone except the person responding in Small Claims", when: (context) => !(context.court === "small-claims" && context.side === "responding"), why: "in Small Claims the amount is the claim's, set by the person bringing it; the person being sued is not asked it (site owner, 30 Nov 2026)" },
   admission: { who: "the person responding", when: respondingOnly, why: "admitting or paying part of a claim is for the person a claim is made against" },
   publication: { who: "a defamation claim", when: kindIs(/defamation/), why: "who heard or read the words is about a defamation claim only" },
-  completionDate: { who: "a claim about a contractor's work", when: kindIs(/contractor/), why: "when the work was finished is about a contractor's work only" },
-  noticeToContractor: { who: "a claim about a contractor's work", when: kindIs(/contractor/), why: "telling the contractor before hiring someone else is about a contractor's work only" },
+  // The person bringing the case only (round of 10 Dec 2026, Part 3.1): the question bank writes both contractor questions for
+  // the customer ("before hiring anyone else"), and T2, the contractor being sued, was asked them.
+  completionDate: { who: "the person bringing a claim about a contractor's work", when: (context) => context.side !== "responding" && kindIs(/contractor/)(context), why: "when the work was to be finished is asked of the customer bringing a claim about a contractor's work; the question is written for that side" },
+  noticeToContractor: { who: "the person bringing a claim about a contractor's work", when: (context) => context.side !== "responding" && kindIs(/contractor/)(context), why: "telling the contractor before hiring someone else is asked of the customer bringing a claim about a contractor's work; the question is written for that side" },
   publishedInNewspaperOrBroadcast: { who: "a defamation claim", when: kindIs(/defamation/), why: "whether the words were in a newspaper or a broadcast is about a defamation claim only" },
   ownClaimAmount: { who: OWN_CLAIM_WHO, when: ownClaimMade, why: OWN_CLAIM_WHY },
   ownClaimFor: { who: OWN_CLAIM_WHO, when: ownClaimMade, why: OWN_CLAIM_WHY },
