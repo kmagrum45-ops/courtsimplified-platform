@@ -16,10 +16,11 @@
  */
 import type { CaseFile } from "../caseFile/caseFile";
 import { slotText } from "../caseFile/caseFile";
-import { findDates, formatForCourt, namesMonthWithoutYear, type DatePrecision } from "../dates";
+import { formatForCourt, MONTH_WORDS_EN, namesMonthWithoutYear, type DatePrecision } from "../dates";
 import { documentDateWords } from "../../case-workspace/documentDate";
 import { documentTypeById } from "../../case-workspace/documentTypes";
 import { exhibitLabel } from "../../case-workspace/exhibitNumbering";
+import { dollarFiguresIn } from "../format/dollarFigures";
 
 /** One saved document, as the documents list gives it (organisation route `shape`). Only what the record needs. */
 export type EvidenceDocumentIn = {
@@ -151,7 +152,6 @@ const TYPE_WORDS: Record<string, readonly string[]> = {
 };
 const FILLER = new Set(["about", "after", "again", "also", "back", "been", "before", "from", "have", "into", "just", "more", "much", "only", "over", "said", "says", "some", "than", "that", "their", "them", "then", "they", "this", "were", "what", "when", "which", "will", "with", "would", "your", "document"]);
 const wordsOf = (value: string): string[] => value.toLowerCase().replace(/[^a-z0-9$\s-]/g, " ").split(/\s+/).filter((word) => word.length >= 4 && !FILLER.has(word));
-const moneyOf = (value: string): number[] => [...value.matchAll(/\$?\s?(\d[\d,]*)(?:\.(\d\d))?/g)].map((m) => Number(`${m[1].replace(/,/g, "")}.${m[2] ?? "00"}`)).filter((n) => n >= 10);
 
 /**
  * Whether a document the case holds already covers what this quote of the person's story mentions: its label, the items
@@ -161,7 +161,8 @@ const moneyOf = (value: string): number[] => [...value.matchAll(/\$?\s?(\d[\d,]*
 export function documentCovers(record: EvidenceRecord, quote: string): boolean {
   const said = quote.toLowerCase();
   const saidWords = new Set(wordsOf(quote));
-  const saidMoney = moneyOf(quote);
+  // The quote's "$" figures, read by the one reader (format/dollarFigures.ts; test:amount-one-reader).
+  const saidMoney = dollarFiguresIn(quote).map((figure) => figure.value);
   return record.documents.some((doc) => {
     if (doc.amount !== null && saidMoney.includes(doc.amount)) return true;
     const named = [doc.label, ...doc.linkedTo].flatMap(wordsOf);
@@ -173,15 +174,17 @@ export function documentCovers(record: EvidenceRecord, quote: string): boolean {
 
 /**
  * Whether a rough date the person wrote ("in July", "July 2026") is already held as a day: a held day in the month it names
- * (and its year, when it names one). The months are read by the one date reader (dates.ts: namesMonthWithoutYear, which
- * never reads "may" as a verb, and findDates for a month and year). "Check my case file" never asks for the exact date then
- * (A1: T2's "in July" with July 20, 2026 saved).
+ * (and its year, when it names one). A month alone is read by the one date reader (dates.ts namesMonthWithoutYear, which
+ * never reads "may" as a verb); a month and year is the held day's own month and year in words ("July 2026"), so no date
+ * is read from the quote here (test:case-file-guard). "Check my case file" never asks for the exact date then (A1: T2's
+ * "in July" with July 20, 2026 saved).
  */
 export function roughDateHeld(quote: string, heldDays: readonly string[]): boolean {
-  const monthsWithYear = findDates(quote).filter((date) => date.precision === "month").map((date) => date.iso.slice(0, 7));
+  const said = quote.toLowerCase().replace(/,/g, " ").replace(/\s+/g, " ");
   return heldDays.some((day) => {
     const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(day);
     if (!m) return false;
-    return monthsWithYear.includes(`${m[1]}-${m[2]}`) || namesMonthWithoutYear(quote, Number(m[2]));
+    const month = Number(m[2]);
+    return said.includes(`${MONTH_WORDS_EN[month - 1].toLowerCase()} ${m[1]}`) || namesMonthWithoutYear(quote, month);
   });
 }

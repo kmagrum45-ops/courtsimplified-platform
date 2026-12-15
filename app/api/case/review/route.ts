@@ -26,7 +26,8 @@ async function caseDocuments(userId: string, caseId: string): Promise<EvidenceDo
     .eq("user_id", userId)
     .eq("case_id", caseId)
     .is("deleted_at", null);
-  if (error || !data) return [];
+  // Anything but a list of rows (an error, a stand-in's single object) gives none: the review never fails on its documents.
+  if (error || !Array.isArray(data)) return [];
   return data.filter((row) => row.user_type !== COURT_DECISION_TYPE).map(evidenceDocumentOfRow);
 }
 
