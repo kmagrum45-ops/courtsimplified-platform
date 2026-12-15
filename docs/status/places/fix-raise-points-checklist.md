@@ -44,6 +44,13 @@ list the fit chooses from and the list page 2 draws are the same list.
    (evidenceRecord.ts, never the file name), as the drafts do since A2.
 9. `src/lib/case-system/evidence/evidenceRecord.ts:84`: an item's answer can be "not-sure"; readers (`hasRecordedEvidence`,
    `evidenceLines`) read only "have", so nothing else changes.
+10. `src/lib/case-system/copy/raisePointWording.ts:18` (new, text by id): the point-of-view words of the 30 kind points
+    written from the person suing's side ("you", "the other side / person / party / neighbour / owner / co-owner /
+    roommate"), approved by the site owner on 15 Dec 2026; `kindView.ts` `needsPointOfView` and `forPersonBeingSued` apply
+    them (a point that needs them and has none is not shown). Listed in `docs/status/needs-review-wording.md` section 15,
+    rows 86 to 115.
+11. `tests/browser/acceptance/evidence-live.spec.ts`: T2's case holds her kind; page 2's picker on a point names each
+    document "Exhibit N: <label>", one is linked through the page's own control and shown after a reload.
 
 Read and left as they are (checked):
 
@@ -74,4 +81,10 @@ Read and left as they are (checked):
 - grep `scResults(` (every caller), `considerationKey`, `storyFitList`.
 - grep `elementStates`, `cannot-provide`, `do-not-have`, `.answer` (evidence item readers), `small-claims/analyze`.
 - grep `user_label || row.original_name` for the picker's document names.
+- Every one of the 300 kind points added for the person being sued, scanned for `you`, `your`, `yours`, `yourself`,
+  `the other person`, `the other side`, `the other party` (26 found, each read and given its point-of-view words); then
+  every `the other <word>` in the 300 (4 more: "the other neighbour", "owner", "roommate", "co-owner"; "the other
+  property", "the other elements", "the other way" and a symmetric "each roommate says the other owes them" read right to
+  either side and stay); and the 65 sentences with `they` (each names a role in the third person, "The neighbour says they
+  acted reasonably", which reads right to either side).
 - Read T2's page 2 text in live run 49634725253 (no "What you may be able to raise" section at all).

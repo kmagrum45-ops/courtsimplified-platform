@@ -48,7 +48,8 @@ import { RESULTS_ELEMENT_LINK, RESULTS_ELEMENT_LINKED, RESULTS_ELEMENT_NO_DOCUME
 import { recordCannotProvide, recordDepthAnswer, recordLinkedDocuments, recordUnsure, withElements } from "../../src/lib/case-system/intake/depth/elementStateMap";
 import { considerationKey, storyFitList } from "../../src/lib/case-system/results/storyFit";
 import { evidenceRecordOf } from "../../src/lib/case-system/evidence/evidenceRecord";
-import { speaksToPersonSuing } from "../../src/lib/case-system/results/kindView";
+import { needsPointOfView } from "../../src/lib/case-system/results/kindView";
+import { RAISE_POINT_WORDING } from "../../src/lib/case-system/copy/raisePointWording";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -300,9 +301,17 @@ check("5 the closure was walked (more than the two files)", seen.size > 2, Strin
   let kindsWithPoints = 0;
   for (const type of SC) {
     const sued = scResults(servedWith(type.id));
-    // A kind's own point (not its side's view) whose words say "you" speaks to the person suing.
-    // (A kind written for the person being sued, "sc-defence-", says "you" to them, rightly.)
-    for (const line of sued.raise) if (!isDefendantSideKind(type.id) && line.key.startsWith(`${type.id}|`) && /\byou(?:r|rs|rself)?\b/i.test(`${line.name} ${line.text}`)) toSuing.push(line.key);
+    // A kind's own point (not its side's view: a kind written for the person being sued, "sc-defence-", says "you" to them,
+    // rightly) whose library words name the people from the person suing's side shows only in its approved point-of-view
+    // words: its approved name, none of the swapped passages, and never "the other side / person / party".
+    for (const line of sued.raise) {
+      if (isDefendantSideKind(type.id) || !line.key.startsWith(`${type.id}|`)) continue;
+      const item = type.defendantConsiderations.find((each) => line.key === `${type.id}|consideration|${each.id}`);
+      if (!item || !needsPointOfView(item)) continue;
+      const wording = RAISE_POINT_WORDING[line.key];
+      const shown = `${line.name} ${line.text}`;
+      if (!wording || line.name !== (wording.name ?? item.name) || (wording.swap ?? []).some(([from]) => shown.includes(from)) || /\bthe other (?:person|side|party|neighbour|owner|co-owner|roommate)\b/i.test(shown)) toSuing.push(line.key);
+    }
     if (sued.considerations.length) twiceShown.push(type.id);
     if (sued.raise.some((line) => DEADLINE_LINE_ITEMS.includes(line.key))) deadlineRaised.push(type.id);
     if (sued.raise.some((line) => elementIds.has(line.elementId))) collide.push(type.id);
@@ -313,8 +322,14 @@ check("5 the closure was walked (more than the two files)", seen.size > 2, Strin
   check("13 no point to raise is a notice or time limit (the deadlines are the person suing's)", deadlineRaised.length === 0, deadlineRaised.slice(0, 5).join(", "));
   check("13 a point's id in the element map is never an element's id", collide.length === 0, collide.join(", "));
   check("13 the person suing has no points to raise (their page is unchanged)", suingRaise.length === 0, suingRaise.slice(0, 5).join(", "));
-  const minor = CLAIM_TYPES.find((type) => type.id === "sc-claim-minor-assault-or-battery")?.defendantConsiderations.find((item) => item.id === "consent-or-excuse-batt");
-  check("13 a kind's point written to the person suing (\"you\") is never shown to the person being sued", toSuing.length === 0 && Boolean(minor && speaksToPersonSuing(minor)), toSuing.join(", "));
+  check("13 a kind's point written from the person suing's side is shown to the person being sued only in its point-of-view words", toSuing.length === 0, toSuing.join(", "));
+  // The point-of-view table (copy/raisePointWording.ts): each entry is a real point that needs it, each swapped passage is
+  // in the library's words (a library change fails here, never half-applied), and the owner's two names word for word.
+  const pointOf = (key: string) => { const [kind, , id] = key.split("|"); return CLAIM_TYPES.find((type) => type.id === kind)?.defendantConsiderations.find((item) => item.id === id); };
+  const badEntries = Object.entries(RAISE_POINT_WORDING).filter(([key, wording]) => { const item = pointOf(key); return !item || !needsPointOfView(item) || (wording.swap ?? []).some(([from]) => !`${item.plainExplanation} ${item.whenThisComesUp}`.includes(from)); }).map(([key]) => key);
+  check("13 every point-of-view entry is a point that needs it, and each passage it swaps is in the library's words", badEntries.length === 0 && Object.keys(RAISE_POINT_WORDING).length >= 30, badEntries.join(", "));
+  const approved = scResults(servedWith("sc-claim-minor-assault-or-battery")).raise.map((line) => line.name).concat(scResults(servedWith("sc-claim-group-prize-dispute")).raise.map((line) => line.name));
+  check("13 the owner's two approved names show word for word", approved.includes("That the person suing agreed to the contact, or that it was not your fault") && approved.includes("That the person suing was not in the pool for the winning draw"), approved.join(" | "));
   check("13 most kinds give the person being sued at least one point (the check can see them)", kindsWithPoints > SC.length / 2, `${kindsWithPoints} of ${SC.length}`);
   // The story fit chooses from the same list page 2 draws.
   const list = storyFitList(servedWith(T2_KIND));
