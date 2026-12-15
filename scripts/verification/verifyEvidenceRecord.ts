@@ -78,7 +78,7 @@ const STATES = {
   check("3. no documents: the same finding is kept", kept("document-mentioned", "the bill of sale both said", { evidence: evidenceRecordOf(FILE_WITH({}), []) }));
   check("3. a rough date the case holds as a day: dropped", !kept("date-approximate", "In July the transmission died"));
   check("3. a rough date the case does not hold: kept", kept("date-approximate", "In July the transmission died", { heldDays: ["2026-08-15"] }));
-  check("3. the helpers agree", documentCovers(file.evidence!, "his online ad") === false && roughDateHeld("in july", ["2026-07-20"]) && !roughDateHeld("in july 2025", ["2026-07-20"]));
+  check("3. the helpers agree", documentCovers(file.evidence!, "his online ad") === false && roughDateHeld("in july", ["2026-07-20"]) && roughDateHeld("July 2026", ["2026-07-20"]) && !roughDateHeld("in july 2025", ["2026-07-20"]) && !roughDateHeld("it may have cracked", ["2026-05-02"]));
 }
 
 // 4. The drafts.

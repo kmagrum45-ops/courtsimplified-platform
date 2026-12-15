@@ -16,7 +16,7 @@
  */
 import type { CaseFile } from "../caseFile/caseFile";
 import { slotText } from "../caseFile/caseFile";
-import { formatForCourt, type DatePrecision } from "../dates";
+import { findDates, formatForCourt, namesMonthWithoutYear, type DatePrecision } from "../dates";
 import { documentDateWords } from "../../case-workspace/documentDate";
 import { documentTypeById } from "../../case-workspace/documentTypes";
 import { exhibitLabel } from "../../case-workspace/exhibitNumbering";
@@ -171,20 +171,17 @@ export function documentCovers(record: EvidenceRecord, quote: string): boolean {
   });
 }
 
-const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
-
 /**
- * Whether a rough date the person wrote ("in July", "mid-July 2026") is already held as a day: a held day in the month it
- * names (and its year, when it names one). "Check my case file" never asks for the exact date then (A1: T2's "in July"
- * with July 20, 2026 saved).
+ * Whether a rough date the person wrote ("in July", "July 2026") is already held as a day: a held day in the month it names
+ * (and its year, when it names one). The months are read by the one date reader (dates.ts: namesMonthWithoutYear, which
+ * never reads "may" as a verb, and findDates for a month and year). "Check my case file" never asks for the exact date then
+ * (A1: T2's "in July" with July 20, 2026 saved).
  */
 export function roughDateHeld(quote: string, heldDays: readonly string[]): boolean {
-  const said = quote.toLowerCase();
-  const month = MONTHS.findIndex((name) => new RegExp(`(^|[^a-z])(${name}|${name.slice(0, 3)}\\.?)([^a-z]|$)`).test(said));
-  if (month < 0) return false;
-  const year = /\b(19|20)\d\d\b/.exec(said)?.[0];
+  const monthsWithYear = findDates(quote).filter((date) => date.precision === "month").map((date) => date.iso.slice(0, 7));
   return heldDays.some((day) => {
     const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(day);
-    return Boolean(m) && Number(m![2]) === month + 1 && (!year || m![1] === year);
+    if (!m) return false;
+    return monthsWithYear.includes(`${m[1]}-${m[2]}`) || namesMonthWithoutYear(quote, Number(m[2]));
   });
 }
