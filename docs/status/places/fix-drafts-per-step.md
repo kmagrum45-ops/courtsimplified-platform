@@ -36,21 +36,21 @@ not offered here). Either side for 13A; the person being sued for 10A.
 
 ## Every place (before -> after)
 
-1. `src/lib/case-system/drafts/caseDrafts.ts` `DraftKind`, `DRAFT_KIND_LABELS`: no kind for a witness list or a
+1. `src/lib/case-system/drafts/caseDrafts.ts:39-40,50-51` `DraftKind`, `DRAFT_KIND_LABELS`: no kind for a witness list or a
    defendant's claim -> `"witness-list"`, `"own-claim"` added (the API accepts them through the same `KINDS`).
-2. `src/lib/case-system/drafts/recordDrafts.ts`: the two builders and `stepDraftsOf`, above.
-3. `app/cases/[id]/drafts/page.tsx` "Start a draft": the starting and responding documents only -> also one option per
+2. `src/lib/case-system/drafts/recordDrafts.ts:177,203,239`: the two builders and `stepDraftsOf`, above.
+3. `app/cases/[id]/drafts/page.tsx:245,256-257,391` "Start a draft": the starting and responding documents only -> also one option per
    `stepDraftsOf` draft; `freshOf` rebuilds both kinds from the case, as the others.
-4. `scripts/verification/verifyDraftsFromRecord.ts` (test:drafts-from-record): checks for the two drafts and the offer.
-5. `tests/browser/acceptance/small-claims-journeys.spec.ts` `draftsOpen`: a row for T2 that the Drafts tab offers the
+4. `scripts/verification/verifyDraftsFromRecord.ts:227-270` (test:drafts-from-record): checks for the two drafts and the offer.
+5. `tests/browser/acceptance/small-claims-journeys.spec.ts:967` `draftsOpen`: a row for T2 that the Drafts tab offers the
    witness list and the defendant's claim (each opens with its parts: the existing (D) row), and that T1 is never
    offered a Defendant's Claim.
 6. A2 follow-up, found by A2's live phone run 49634758826 (T2, "Your story": "What you want" empty):
-   `recordDrafts.ts heldWantsText` read `wants` for everyone; the person being sued in Small Claims gives what they want
+   `recordDrafts.ts:106 heldWantsText` read `wants` for everyone; the person being sued in Small Claims gives what they want
    as `outcome` (`caseFile/factRegistry.ts`: `wants` does not apply to them) -> it reads the fact that applies
    (`factApplies("wants", contextOfFile(file))`), and says "Not given yet: what you want to happen." when nothing is
    held, never an empty part. T2's story states no outcome, so hers says "Not given yet".
-7. `SITE_MAP.md`: the drafts paragraph names `stepDraftsOf` and the fact "What you want" reads.
+7. `SITE_MAP.md:429`: the drafts paragraph names `stepDraftsOf` and the fact "What you want" reads.
 
 ## Checks
 

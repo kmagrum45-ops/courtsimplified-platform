@@ -226,7 +226,7 @@ const WITNESS_LIST_DRAFT: StepDraft = {
 const OWN_CLAIM_DRAFT: StepDraft = {
   kind: "own-claim",
   title: "Defendant’s Claim (Form 10A)",
-  description: "Your own claim, laid out from your answers, to compare with the official form.",
+  description: "Your own claim (what it is for, how much, and who it is against), laid out to compare with the official form.",
   build: ownClaimDraftOfRecord,
 };
 
