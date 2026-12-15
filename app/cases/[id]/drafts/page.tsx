@@ -36,7 +36,7 @@ import {
   type TimelineEntry,
 } from "@/src/lib/case-system/drafts/caseDrafts";
 import { startingDocumentDraft, startingDocumentTitle, type StartingDocumentIntake } from "@/src/lib/case-system/drafts/startingDocumentDraft";
-import { affidavitOutlineOfRecord, chronologyOfRecord, claimDraftOfRecord, recordDates, yourStoryOfRecord } from "@/src/lib/case-system/drafts/recordDrafts";
+import { affidavitOutlineOfRecord, chronologyOfRecord, claimDraftOfRecord, draftEntries, yourStoryOfRecord } from "@/src/lib/case-system/drafts/recordDrafts";
 import type { EvidenceDocumentIn } from "@/src/lib/case-system/evidence/evidenceRecord";
 import { formContextOf } from "@/src/lib/case-system/forms/formContext";
 import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
@@ -121,19 +121,8 @@ export default function CaseDraftsSection() {
           source: "timeline",
         });
       }
-      for (const doc of (documents?.dated ?? []) as Array<Record<string, unknown>>) {
-        if (!doc.dateConfirmedByUser || typeof doc.date !== "string" || doc.datePrecision !== "day") continue;
-        const exhibit = doc.exhibitNumber !== null && doc.exhibitNumber !== undefined ? `Exhibit ${doc.exhibitNumber}${doc.exhibitSuffix ?? ""}: ` : "";
-        entries.push({
-          date: doc.date,
-          when: null,
-          // A range ("August 10, 2026 to September 10, 2026") as the Documents list words it (documentDateWords).
-          shown: typeof doc.displayDate === "string" ? doc.displayDate : null,
-          title: `${exhibit}${String((doc.label as string) || doc.originalName || "Document")}`,
-          detail: null,
-          source: "document",
-        });
-      }
+      // The documents reach the drafts only through the one evidence record (recordDrafts.ts draftEntries; round of 15 Dec
+      // 2026, A2: this page named them by file name, "Exhibit 1: A2-online-ad.pdf").
       setTimeline(entries);
       setEvidenceDocuments([...((documents?.dated ?? []) as EvidenceDocumentIn[]), ...((documents?.dateNeeded ?? []) as EvidenceDocumentIn[])]);
     })();
@@ -218,7 +207,8 @@ export default function CaseDraftsSection() {
   // The parties and facts every draft reads, from the case record (site owner, 14 Nov 2026, rule 7; recordDrafts.ts).
   const recordCtx = formContextOf(courtPath === "small-claims" || courtPath === "civil" || courtPath === "family" ? readCheckpoint(master.intakeCheckpoint, courtPath, caseId) : null, master);
   const recordGiven = (entries: TimelineEntry[]) => ({ timeline: entries, intake: intake as Record<string, unknown>, now: now(), documents: evidenceDocuments });
-  const recordedDates = recordDates(recordCtx).length;
+  // The count is the list the Chronology is made from (recordDrafts.ts draftEntries), so it is what the draft shows (A2).
+  const entryCount = draftEntries(recordCtx, recordGiven(timeline ?? [])).length;
 
   // The document that starts a case, offered only where the builder offers it:
   // drafting in scope, not paused, not already filed, and not to the side
@@ -351,7 +341,7 @@ export default function CaseDraftsSection() {
             description={
               timeline === null
                 ? "What happened, in date order, from your timeline and dated documents."
-                : `What happened, in date order: ${timeline.length + recordedDates} item${timeline.length + recordedDates === 1 ? "" : "s"} from your case, timeline and dated documents.`
+                : `What happened, in date order: ${entryCount} item${entryCount === 1 ? "" : "s"} from your timeline and dated documents.`
             }
             onClick={() => void create(chronologyOfRecord(recordCtx, recordGiven(timeline ?? [])))}
             disabled={timeline === null}

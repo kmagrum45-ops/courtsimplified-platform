@@ -16,15 +16,36 @@
  *      own words, not "Nothing is recorded";
  *   6. the chronology holds the date the record holds (October 4, 2026), even with an empty Timeline tab;
  *   7. the amounts: $5,468.45, and $5,000, $450 and $18.45, the same in every draft that shows them.
+ * Round of 15 Dec 2026, A2 (places list docs/status/places/fix-drafts-from-record.md):
+ *   8. the Chronology's one list (recordDrafts.ts draftEntries): the timeline entries, each document of the evidence record
+ *      whose date the person confirmed, by exhibit number, label and date or range in words, never a file name, and the
+ *      record's dates on days no other entry has; the Drafts tab's count is that list's length, and the Chronology shows
+ *      each entry, no more, no fewer;
+ *   9. no record date is a line with nothing after its label; each is named by its label on every screen (factLabels.ts),
+ *      never "Served on"; one read from the story carries the sentence;
+ *  10. the Affidavit outline's "Documents you refer to" lists the record's documents;
+ *  11. "What you want" in "Your story": the story's value marked "(from your story, not yet confirmed)" until confirmed;
+ *      the Form 7A draft keeps the person's own answer only;
+ *  12. "Who is involved" lists the party the person's own claim is against (saved on page 1);
+ *  13. the Drafts page builds no entry from a document and counts draftEntries.
  *
- * WHAT FAILURE THIS CATCHES: a draft built from its own copy of the answers instead of the case record.
+ * WHAT FAILURE THIS CATCHES: a draft built from its own copy of the answers instead of the case record; drafts that name
+ * documents by file name ("Exhibit 1: A2-online-ad.pdf"), count one number and show another (T1: 6 and 5), leave "What you
+ * want" empty beside the case page's own line, or leave out a party the person named (owner's Chrome tests, 15 Dec 2026).
  *
  * Run: npm run test:drafts-from-record
  */
 import assert from "node:assert/strict";
-import { draftsOfRecord } from "../../src/lib/case-system/drafts/recordDrafts";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { affidavitOutlineOfRecord, chronologyOfRecord, claimDraftOfRecord, draftEntries, draftsOfRecord, recordDates, yourStoryOfRecord } from "../../src/lib/case-system/drafts/recordDrafts";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
-import type { CaseDraft } from "../../src/lib/case-system/drafts/caseDrafts";
+import type { CaseDraft, TimelineEntry } from "../../src/lib/case-system/drafts/caseDrafts";
+import { documentLine, evidenceRecordOf, type EvidenceDocumentIn } from "../../src/lib/case-system/evidence/evidenceRecord";
+import { OWN_CLAIM_PARTY_ID } from "../../src/lib/case-system/forms/maps/form10A";
+import { FACT_LABEL } from "../../src/lib/case-system/copy/factLabels";
+import { OWN_CLAIM_PARTY_HEADING } from "../../src/lib/case-system/copy/flowCopy";
+import type { FormContext } from "../../src/lib/case-system/forms/formMap";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import type { PartiesRecord } from "../../src/lib/case-system/parties/parties";
 
@@ -111,6 +132,74 @@ check("7. the amounts are the same in every draft that shows them", () => {
   assert.ok(text(drafts.claim).includes("$5,468.45"), "the total is not in the claim draft");
   for (const draft of [drafts.claim, drafts.story]) for (const amount of ["$5,000", "$450", "$18.45"]) assert.ok(text(draft).includes(amount), `${draft.title} lacks ${amount}`);
   for (const draft of all) assert.ok(!/\$5,468\.4(?!5)|\$5468|\$18\.4(?!5)/.test(text(draft)), `${draft.title} shows an amount another way`);
+});
+
+// Round of 15 Dec 2026, A2.
+const DOCS: EvidenceDocumentIn[] = [
+  { id: "e1", label: "Online ad", type: "photo-or-screenshot", date: "2026-08-10", datePrecision: "day", exhibitNumber: 1, exhibitSuffix: null, dateConfirmedByUser: true },
+  { id: "e2", label: "", type: "invoice-receipt", date: "2026-09-09", datePrecision: "day", exhibitNumber: 2, exhibitSuffix: null, dateConfirmedByUser: true },
+  { id: "e3", label: "Texts with the seller", type: "email-or-text-message", date: "2026-08-10", datePrecision: "day", dateRangeEnd: "2026-09-10", exhibitNumber: null, exhibitSuffix: null },
+  { id: "e4", label: "Read but not checked", type: "invoice-receipt", date: "2026-09-01", datePrecision: "day", exhibitNumber: null, exhibitSuffix: null, dateConfirmedByUser: false },
+  { id: "e5", label: "No date yet", type: "invoice-receipt", date: null, exhibitNumber: null, exhibitSuffix: null },
+];
+const EVENTS: TimelineEntry[] = [
+  { date: "2026-09-05", when: null, title: "The transmission failed and the car was towed", detail: null, source: "timeline" },
+  { date: "2026-09-20", when: null, title: "I sent a demand letter", detail: null, source: "timeline" },
+];
+const blank = formContextOf(null);
+const slot = (value: string, extra: Record<string, unknown> = {}) => ({ state: "answered", value, confirmed: true, ...extra });
+const ctxWith = (file: Record<string, unknown>, held?: Record<string, unknown>): FormContext => ({ ...blank, file: { ...blank.file, ...file } as FormContext["file"], held: { ...blank.file, ...(held ?? file) } as FormContext["file"] });
+const withDocs = { timeline: EVENTS, intake: {}, now: NOW, documents: DOCS };
+const LABELS = Object.values(FACT_LABEL);
+
+check("8. the Chronology's one list: timeline entries, confirmed dated documents by exhibit and label, never a file name; the count is what it shows", () => {
+  const ctx = ctxWith({ whenHappened: slot("2026-08-15", { source: { kind: "story", quote: "I bought it on August 15 2026." } }), servedDate: slot("2026-09-05") });
+  const entries = draftEntries(ctx, withDocs);
+  const titles = entries.map((entry) => entry.title);
+  for (const title of ["Exhibit 1: Online ad", "Exhibit 2: Invoice or receipt", "Texts with the seller", EVENTS[0].title, EVENTS[1].title]) assert.ok(titles.includes(title), `${title} missing: ${titles.join(" | ")}`);
+  assert.ok(entries.some((entry) => entry.title === "Texts with the seller" && /August 10, 2026 to September 10, 2026/.test(entry.shown ?? "")), "the range is not in words");
+  assert.ok(!titles.some((title) => /Read but not checked|No date yet|\.(pdf|jpe?g|png|docx?)$/i.test(title)), titles.join(" | "));
+  assert.ok(titles.includes(FACT_LABEL.whenHappened) && !titles.includes(FACT_LABEL.servedDate), `a record date on a day no entry has is listed, one on an entry's day is not: ${titles.join(" | ")}`);
+  assert.equal(entries.map((entry) => entry.date).join(), [...entries.map((entry) => entry.date)].sort().join(), "not in date order");
+  assert.equal(chronologyOfRecord(ctx, withDocs).sections.length, entries.length, "the Chronology does not show the list the count counts");
+});
+check("9. no record date is a label alone or a line with nothing after it; labels from the one table, the story's sentence beside", () => {
+  const ctx = ctxWith({ whenHappened: slot("2026-08-15", { source: { kind: "story", quote: "I bought it on August 15 2026." } }), servedDate: slot("2026-11-13"), conferenceDate: slot("") });
+  const dates = recordDates(ctx);
+  assert.ok(!dates.some((entry) => entry.title === FACT_LABEL.conferenceDate), `a date with no words is a line: ${JSON.stringify(dates)}`);
+  assert.ok(dates.some((entry) => entry.title === FACT_LABEL.whenHappened && entry.detail === "“I bought it on August 15 2026.”"), JSON.stringify(dates));
+  const story = part(yourStoryOfRecord(ctx, withDocs), /When/);
+  assert.ok(story.split("\n").every((line) => !/:\s*$/.test(line)) && !/Served on/.test(story), story);
+  for (const section of chronologyOfRecord(ctx, withDocs).sections) assert.ok(section.text.trim(), `an empty Chronology entry: ${section.heading}`);
+  assert.ok(LABELS.includes(FACT_LABEL.servedDate));
+});
+check("10. the Affidavit outline lists the documents it refers to, by the one evidence record", () => {
+  const ctx = ctxWith({});
+  const documents = part(affidavitOutlineOfRecord(ctx, withDocs), /Documents you refer to/);
+  assert.equal(documents, evidenceRecordOf(ctx.file, DOCS).documents.map(documentLine).join("\n"));
+  assert.ok(/Exhibit 1: Online ad/.test(documents) && !/\.pdf/.test(documents), documents);
+  const statements = part(affidavitOutlineOfRecord(ctx, withDocs), /What happened/).split("\n").filter(Boolean);
+  assert.equal(statements.length, EVENTS.length, statements.join(" | "));
+});
+check("11. 'What you want': the story's value marked not yet confirmed; the Form 7A draft keeps the person's own answer only", () => {
+  const pending = ctxWith({}, { wants: slot("Payment of $4,500 for the transmission and towing", { confirmed: false, storyPending: { quote: "I want my $4,500." } }) });
+  assert.equal(part(yourStoryOfRecord(pending, withDocs), /What you want/), "Payment of $4,500 for the transmission and towing (from your story, not yet confirmed)");
+  assert.equal(part(yourStoryOfRecord(ctxWith({ wants: slot("$4,500") }), withDocs), /What you want/), "$4,500");
+  assert.ok(/^Not given yet/.test(part(claimDraftOfRecord(pending, withDocs), /What you are asking for/)), part(claimDraftOfRecord(pending, withDocs), /What you are asking for/));
+});
+check("12. 'Who is involved' lists the party the person's own claim is against", () => {
+  const ctx = ctxWith({ answers: { [`${OWN_CLAIM_PARTY_ID}kind`]: "company", [`${OWN_CLAIM_PARTY_ID}companyName`]: "Test Concrete Ltd." } });
+  assert.ok(part(yourStoryOfRecord(ctx, withDocs), /Who is involved/).includes(`${OWN_CLAIM_PARTY_HEADING}: Test Concrete Ltd.`), part(yourStoryOfRecord(ctx, withDocs), /Who is involved/));
+  assert.ok(!part(drafts.story, /Who is involved/).includes(OWN_CLAIM_PARTY_HEADING), "a line with no such party");
+});
+check("13. the Drafts page builds no entry from a document and counts draftEntries", () => {
+  const code = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
+  const page = code("app/cases/[id]/drafts/page.tsx");
+  assert.ok(!/originalName/.test(page) && !/source: "document"/.test(page), "the page builds its own document entries");
+  assert.ok(/draftEntries\(recordCtx, recordGiven\(timeline \?\? \[\]\)\)\.length/.test(page) && !/recordDates\(/.test(page), "the count is not draftEntries");
+  const drafts = code("src/lib/case-system/drafts/recordDrafts.ts");
+  assert.ok(/chronologyDraft\(draftEntries\(ctx, given\)/.test(drafts), "the Chronology does not read draftEntries");
+  assert.ok(!/"Served on"|"When it happened"/.test(drafts), "the drafts keep their own label for a date fact");
 });
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

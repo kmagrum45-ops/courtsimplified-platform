@@ -74,5 +74,5 @@ export function formContextOfFile(fileAsHeld: CaseFile, asked: readonly string[]
   const mine = { plaintiffs: partiesByRole(file.parties.list, true).plaintiffs, defendants: theirs };
   const sides = side ? (side === "bringing" ? { plaintiffs: mine.plaintiffs, defendants: theirs } : { plaintiffs: theirs, defendants: mine.plaintiffs }) : { plaintiffs: [] as Party[], defendants: [] as Party[] };
   const storyWaits = story ? storyWaitsOf(fileAsHeld, story, theirs) : [];
-  return { file, sideKnown: side !== null, plaintiffs: sides.plaintiffs, defendants: sides.defendants, yours: mine.plaintiffs, others: mine.defendants, amount: heldAmount(file), reasons: reasonsOf(file, asked), ...(pending.length ? { pending } : {}), ...(pendingAnswers.length ? { pendingAnswers } : {}), ...(storyWaits.length ? { storyWaits } : {}) };
+  return { file, sideKnown: side !== null, plaintiffs: sides.plaintiffs, defendants: sides.defendants, yours: mine.plaintiffs, others: mine.defendants, amount: heldAmount(file), reasons: reasonsOf(file, asked), ...(pending.length ? { pending } : {}), ...(pendingAnswers.length ? { pendingAnswers } : {}), ...(storyWaits.length ? { storyWaits } : {}), held: fileAsHeld, ...(story ? { story } : {}) };
 }

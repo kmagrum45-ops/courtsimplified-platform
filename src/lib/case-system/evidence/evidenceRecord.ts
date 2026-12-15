@@ -33,6 +33,8 @@ export type EvidenceDocumentIn = {
   exhibitNumber?: number | null;
   exhibitSuffix?: string | null;
   amount?: number | string | null;
+  /** Whether the person confirmed its date (the organisation route's `dateConfirmedByUser`); not given: taken as confirmed. */
+  dateConfirmedByUser?: boolean | null;
 };
 
 /** The same document from its table row (workspace_documents), for a route that reads the table itself. */
@@ -50,6 +52,8 @@ export type EvidenceDocument = {
   dateWords: string | null;
   /** The day it starts, for ordering and for the dates the case holds. */
   date: string | null;
+  /** Whether the person confirmed that date (a date the site read and they have not checked is not). */
+  dateConfirmed: boolean;
   /** "1", "1A", when numbered. */
   exhibit: string | null;
   amount: number | null;
@@ -101,6 +105,7 @@ export function evidenceRecordOf(file: CaseFile | null | undefined, documents: r
       typeLabel,
       dateWords: documentDateWords(doc.date ?? null, precision, doc.dateRangeEnd ?? null),
       date: doc.date ?? null,
+      dateConfirmed: doc.dateConfirmedByUser !== false,
       exhibit: typeof doc.exhibitNumber === "number" ? exhibitLabel(doc.exhibitNumber, doc.exhibitSuffix ?? null) : null,
       amount: amount !== null && Number.isFinite(amount) ? amount : null,
       linkedTo: items.filter((item) => item.documentIds.includes(doc.id)).map((item) => item.name),
