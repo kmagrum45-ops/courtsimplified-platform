@@ -175,7 +175,7 @@ for (const [side, situation] of Object.entries(SIDES)) {
   // card states no limit, and page 2 says to check with the court on that point, and on no fee.
   const ownCard = practicalFor("defendant:considering-defendants-claim", "small-claims", "", true, "", "", { sideKnown: true });
   check("own claim: its card states no limit for it (unverified: the page says to check with the court)", !JSON.stringify(ownCard?.also ?? []).includes("$50,000"), JSON.stringify(ownCard?.also ?? []).slice(0, 300));
-  check("own claim: page 2 says to check with the court on the limit only, never on a fee", /\$50,000[^.]*check with the court/.test(OWN_CLAIM_CHECK_WITH_COURT) && !/\bpays?\b|\bfee\b/i.test(OWN_CLAIM_CHECK_WITH_COURT) && readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8").includes("{OWN_CLAIM_CHECK_WITH_COURT}"));
+  check("own claim: page 2 says to check with the court on the limit only, never on a fee", /\$50,000[^.]*check with the court/.test(OWN_CLAIM_CHECK_WITH_COURT) && !/\bpays?\b|\bfee\b/i.test(OWN_CLAIM_CHECK_WITH_COURT) && readFileSync(path.join(process.cwd(), "app/_components/OwnClaimCard.tsx"), "utf8").includes("{OWN_CLAIM_CHECK_WITH_COURT}"));
   const answering = ownClaimStep(recordOf(kinds[0].id, SIDES["being sued"], { defendantsClaim: "Yes" }), TODAY);
   check("own claim: what the plaintiff pays to answer it is the defence fee, beside r. 10.03 (a defence answers a defendant's claim)", Boolean(answering?.answerFee && isDefenceFee(answering.answerFee.fee) && answering.answerFee.rule.pinpoint === "r. 10.03"), JSON.stringify(answering?.answerFee));
   // The deadline is the rule's own words, the court's leave included (review of 3 Dec 2026: "can be issued without the
@@ -221,9 +221,10 @@ for (const [side, situation] of Object.entries(SIDES)) {
   // The page draws it that way: the panel tells the step it shows, the results blocks read it with the city, and the own
   // claim's card is given what to leave out.
   const read = (file: string) => readFileSync(path.join(__dirname, "../..", file), "utf8");
-  const blocks = read("app/builder/_flow/ResultsBlocks.tsx"), page = read("app/builder/page.tsx"), panel = read("app/builder/_components/StageAnswerPanel.tsx");
+  // The card is one component (app/_components/OwnClaimCard.tsx; site owner, 15 Dec 2026), given the step and the city by page 2.
+  const blocks = read("app/builder/_flow/ResultsBlocks.tsx"), card = read("app/_components/OwnClaimCard.tsx"), page = read("app/builder/page.tsx"), panel = read("app/builder/_components/StageAnswerPanel.tsx");
   check("own claim: the page passes the step the card above shows, and the city, to the results blocks", /onStepShown=\{setScV2ShownStep\}/.test(page) && /<ResultsBlocks[^>]*shownStepId=\{scV2Stage \? scV2ShownStep : null\}[^>]*city=/.test(page) && /onStepShown\?\.\(stageId \|\| null\)/.test(panel));
-  check("own claim: its card is drawn with the city and leaves out what the card above says", /ownClaimStep\(record, todayInOntario\(\), shownStepId, city\)/.test(blocks) && /<NextStepPractical stepId=\{ownClaim\.stepId\}[^>]*city=\{city\}[^>]*leaveOut=\{ownClaim\.leaveOut\}/.test(blocks));
+  check("own claim: its card is drawn with the city and leaves out what the card above says", /<OwnClaimCard record=\{record\} shownStepId=\{shownStepId\} city=\{city\}/.test(blocks) && /ownClaimStep\(record, todayInOntario\(\), shownStepId, city\)/.test(card) && /<NextStepPractical stepId=\{ownClaim\.stepId\}[^>]*city=\{city\}[^>]*leaveOut=\{ownClaim\.leaveOut\}/.test(card));
 }
 
 const gone = Object.keys(KNOWN).filter((key) => !stillKnown.has(key));

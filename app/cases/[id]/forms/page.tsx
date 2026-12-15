@@ -18,6 +18,8 @@ import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaste
 import { hidesMarriedOnly } from "@/src/lib/case-system/family/marriedOnly";
 import { stepOfficeOf } from "@/src/lib/case-system/caseFile/courtCity";
 import { servedPartiesOf } from "@/src/lib/case-system/caseFile/otherParty";
+import { shownCaseFileOfMaster } from "@/src/lib/case-system/flow/flowCaseFile";
+import OwnClaimCard from "../../../_components/OwnClaimCard";
 
 /**
  * Forms: first the forms the user's own next step names (so the Defence a
@@ -144,6 +146,9 @@ export default function CaseFormsSection() {
           {order.openEnded ? <p data-testid="forms-steps-open-ended" className="text-sm text-[#4d675f]">{FORMS_STEPS.openEnded}</p> : null}
         </section>
       ) : null}
+      {/* The person being sued's own claim, after their yes: page 2's card (its deadline, Form 10A and its fee), the same here
+          (site owner, 15 Dec 2026: "Filing a defendant's claim: $108" was on page 2 only), read from the case file as page 2 reads it. */}
+      {courtPath === "small-claims" ? <OwnClaimCard record={shownCaseFileOfMaster(caseRecord.master_result, courtPath)} shownStepId={stepId ?? null} city={city} className="rounded-3xl border border-[#d8e6df] bg-white p-6 shadow-sm" /> : null}
       {/* The step's forms (and the claim form after a notice) lead the
           catalogue; the rest follow, all still listed. */}
       <FormsWorkspace caseId={caseRecord.id} courtPath={caseRecord.court_path} embedded leadForms={practical?.leadForms ?? []} hideMarriedOnly={notMarried} />

@@ -15,7 +15,7 @@
 import assert from "node:assert/strict";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { kindShownAs } from "../../tests/browser/acceptance/rules";
-import { AGREEMENT_FACTS, AGREEMENT_STEPS, askedBySteps, classify, extractFacts, normalize, roleOfSide, withoutUnsure, stepOfMark, storyTable, summaryLine, tableFactOfAsked, totals, type SavedRunFile } from "../../tests/browser/acceptance/agreement";
+import { AGREEMENT_FACTS, AGREEMENT_STEPS, askedBySteps, classify, extractFacts, feeLineOf, feeLinesProblems, normalize, roleOfSide, withoutUnsure, stepOfMark, storyTable, summaryLine, tableFactOfAsked, totals, type SavedRunFile } from "../../tests/browser/acceptance/agreement";
 
 const page = (text: string, extra: Partial<Parameters<typeof extractFacts>[0]> = {}) => ({ screen: "x", text: `Header\nLog out\n${text}`, ...extra });
 const line = (fact: string, label: string, value: string) => ({ fact, text: `${label}\n${value}\nChange` });
@@ -158,6 +158,19 @@ check("a combined kind shown by its part or neutral name is the key's kind; anot
     assert.ok(other, `${claimType.id}: no other kind to compare`);
     assert.equal(classify(pagesOf({ "Page 2": { kind: other.name } }), {}, key)["Page 2"].kind.mark, "WRONG", `${claimType.id}: another kind "${other.name}"`);
   }
+});
+// The fee on every page, a PASS/FAIL row (site owner, 15 Dec 2026: T2's "Filing a defendant's claim: $108" was on page 2 only).
+check("the fee row: page 2's fee missing from a page, or another amount there, fails; the same fee in another spacing, its source after it, or an extra fee passes", () => {
+  const two = ["Filing a defendant's claim: $108Source: O. Reg. 332/12, Schedule 1, item 3", "Answering a defendant's claim (Form 9A): $77"];
+  assert.deepEqual(feeLineOf(two[0]), { label: "Filing a defendant's claim", amount: "108" });
+  assert.deepEqual(feeLinesProblems(two, { "the case page": [...two], "the Forms page": ["Filing a defendant’s claim:  $108.00 Source", two[1], "Filing a claim: $102"] }), []);
+  const missing = feeLinesProblems(two, { "the case page": [two[1]], "the Forms page": two });
+  assert.equal(missing.length, 1);
+  assert.match(missing[0], /the case page does not show "Filing a defendant's claim: \$108"/);
+  const other = feeLinesProblems(two, { "the case page": two, "the Forms page": ["Filing a defendant's claim: $100", two[1]] });
+  assert.equal(other.length, 1);
+  assert.match(other[0], /the Forms page shows "Filing a defendant's claim: \$100", page 2 "\$108"/);
+  assert.deepEqual(feeLinesProblems([], { "the case page": [], "the Forms page": [] }), []);
 });
 if (failures) { console.log(`${failures} failing`); process.exit(1); }
 console.log("agreement table: ok");

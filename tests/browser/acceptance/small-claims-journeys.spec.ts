@@ -34,6 +34,7 @@ import { recordInitialUnknowns, tickIfAsked } from "../harness/intakeReview";
 import { chooseOffers } from "../harness/offers";
 import { factsAskedTwice, factsOfAsk, recordAsks } from "../harness/askOnce";
 import { deadlineProblems, type DeadlineMarks, answerKey, answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, keyFor, kindShownAs, NOT_SURE, offeredValue, carriedFromCaseProblems, OWN_TEST_DETAILS, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
+import { feeLinesProblems } from "./agreement";
 
 /** Phone size (owner, 2 Dec 2026, item 5: "Run every story at a phone screen size as well as desktop"): LIVE_VIEWPORT=phone. */
 const PHONE = process.env.LIVE_VIEWPORT === "phone";
@@ -71,6 +72,10 @@ async function practicalFacts(page: Page, scope?: string): Promise<{ forms: stri
     const fees = feeNodes.map((n) => (clean((n as HTMLElement).innerText).match(/\$\s?[0-9][0-9,]*/) ?? [])[0]).filter(Boolean) as string[];
     return { forms: [...new Set(forms)].sort(), fees: [...new Set(fees)].sort() };
   }, scope ?? null);
+}
+/** Every fee line the page shows (each element with data-fee: the step's own and another step's, as the own claim's card). */
+async function feeLinesOn(page: Page): Promise<string[]> {
+  return page.evaluate(() => [...document.querySelectorAll("[data-fee]")].map((n) => (n.textContent ?? "").replace(/\s+/g, " ").trim()).filter(Boolean)).catch(() => []);
 }
 /**
  * Rule (D)'s reading of one page: every deadline mark under `scope` (data-deadline, data-deadline-id, the "If … is right"
@@ -682,6 +687,8 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     run.add(together.step, PAGE_TWO, "(i) every answer on its line", answersShownProblems(run.given, together.lines, true));
   }
   const pageTwoFacts = v2 ? await practicalFacts(page) : { forms: [], fees: [] };
+  // (fee) Page 2's fee lines, for the same-fee-on-every-page row after the Forms page (site owner, 15 Dec 2026).
+  const pageTwoFees = await feeLinesOn(page);
   // (D) Page 2's deadlines, for the one-deadline check after the case pages.
   const deadlinePages: DeadlineMarks[] = [await deadlineMarksOf(page, v2 ? PAGE_TWO : "Next step")];
   const overviewUrl = page.url();
@@ -738,6 +745,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   await page.goto(`/cases/${caseId}`);
   await page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }).catch(() => {});
   const casePage = await run.screen("Case page");
+  const casePageFees = await feeLinesOn(page);
   deadlinePages.push(await deadlineMarksOf(page, "Case page"));
   // "I don't know yet" is looked for by its line (shown as not known), not as the words typed.
   const words = run.given.filter((g) => g.where !== "unsure");
@@ -762,8 +770,11 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // The forms tab fills in after the case loads: wait for its own words, as a person does, before it is read.
   await page.getByText(/Forms for your next step|Answer these and we will show the official forms|official forms/i).first().waitFor({ state: "visible", timeout: 30_000 }).catch(() => {});
   await page.waitForTimeout(1_500);
-  await run.screen("Forms page", [], true);
+  const formsPage = await run.screen("Forms page", [], true);
   deadlinePages.push(await deadlineMarksOf(page, "Forms page"));
+  // (fee) Every fee page 2 shows is on the case page and the Forms page, the same amount (site owner, 15 Dec 2026: T2's
+  // "Filing a defendant's claim: $108" was on page 2 only; agreement.ts feeLinesProblems).
+  run.add(formsPage.step, "Forms page", "(fee) page 2's fees, the same on the case page and the Forms page", feeLinesProblems(pageTwoFees, { "the case page": casePageFees, "the Forms page": await feeLinesOn(page) }));
   await page.goBack().catch(() => {});
   await page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }).catch(() => {});
   await run.screen("After Back", [], true);

@@ -46,6 +46,7 @@ import { stageHeldElsewhere } from "@/src/lib/case-system/caseFile/stageHeld";
 import { hidesMarriedOnly } from "@/src/lib/case-system/family/marriedOnly";
 import { fullDayIn } from "@/src/lib/case-system/casePosition";
 import CaseFactsPanel from "../_components/CaseFactsPanel";
+import OwnClaimCard from "@/app/_components/OwnClaimCard";
 import SafetyNotice from "@/app/_components/SafetyNotice";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { caseDeadlines, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
@@ -91,6 +92,8 @@ export default function CaseOverviewPage() {
   const [events, setEvents] = useState<EventsResponse | null>(null);
   const [documents, setDocuments] = useState<DocumentCounts | null>(null);
   const [stageError, setStageError] = useState("");
+  // The step the card below shows (StageAnswerPanel onStepShown), as page 2 passes it to the own claim's card.
+  const [shownStepId, setShownStepId] = useState<string | null>(null);
 
   const loadSignals = useCallback(async () => {
     const headers = await authHeaders();
@@ -328,8 +331,12 @@ export default function CaseOverviewPage() {
               // 2026-10-07: the case page silently dropped the snow-and-ice
               // notice step and its deadline).
               noticeStepId={noticeStepForCase(master, courtPath)}
+              onStepShown={setShownStepId}
             />
           )}
+          {/* The person being sued's own claim, after their yes: page 2's card, the same here (site owner, 15 Dec 2026: its fee,
+              "Filing a defendant's claim: $108", was on page 2 only). */}
+          {courtPath === "small-claims" ? <OwnClaimCard record={shownFile} shownStepId={shownStepId} city={record.city} /> : null}
         </section>
       ) : null}
 
