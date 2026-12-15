@@ -917,12 +917,37 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
   // Chronology and the affidavit outline wait for the case's timeline (disabled until it loads): every kind is waited for,
   // and one still not pressable is a failure, never skipped (the first live run of #723 passed with two kinds unpressed).
   await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-testid="draft-start"]')).every((button) => !(button as HTMLButtonElement).disabled), undefined, { timeout: 30_000 }).catch(() => {});
-  const titles = (await page.getByTestId("draft-start").evaluateAll((buttons) => buttons.map((b) => ({ title: (b.querySelector("p")?.textContent ?? "").trim(), disabled: (b as HTMLButtonElement).disabled })))).filter((b) => b.title);
-  for (const { title, disabled } of titles) {
+  const titles = (await page.getByTestId("draft-start").evaluateAll((buttons) => buttons.map((b) => ({ title: (b.querySelector("p")?.textContent ?? "").trim(), words: (b.textContent ?? "").trim(), disabled: (b as HTMLButtonElement).disabled })))).filter((b) => b.title);
+  // (A2) What each draft is made of (round of 15 Dec 2026): read from the editor's own boxes (inputs and textareas, which
+  // innerText leaves out).
+  const fromRecord: string[] = [];
+  const contents: string[] = [];
+  for (const { title, words, disabled } of titles) {
     if (disabled) { problems.push(`${title}: its start button stayed disabled`); continue; }
     if (!(await list())) { problems.push(`${title}: the drafts page did not come back`); continue; }
     await page.getByTestId("draft-start").filter({ hasText: title }).first().click({ timeout: 30_000 }).catch((error: Error) => problems.push(`${title}: the start button did not press (${error.message.split("\n")[0].slice(0, 120)})`));
     await opened(`start "${title}"`);
+    const parts = await page.getByTestId("draft-editor").first().evaluate((editor) => Array.from(editor.querySelectorAll("ol > li")).map((item) => ({
+      heading: (item.querySelector('input[aria-label^="Heading for part"]') as HTMLInputElement | null)?.value ?? "",
+      text: (item.querySelector("textarea") as HTMLTextAreaElement | null)?.value ?? "",
+    }))).catch(() => [] as { heading: string; text: string }[]);
+    contents.push(`${title}: ${parts.map((part) => `[${part.heading}] ${part.text.replace(/\s+/g, " ").slice(0, 160)}`).join(" ")}`);
+    for (const part of parts) {
+      const all = `${part.heading}\n${part.text}`;
+      if (/\.(pdf|jpe?g|png|heic|docx?)\b/i.test(all)) fromRecord.push(`${title}: a file name ("${all.match(/[^\s]+\.(pdf|jpe?g|png|heic|docx?)\b/i)?.[0]}")`);
+      const empty = part.text.split("\n").find((line) => /^[A-Z][^:]{2,40}:\s*$/.test(line.trim()));
+      if (empty) fromRecord.push(`${title}: a line with nothing after its label ("${empty.trim()}")`);
+    }
+    if (/^Chronology$/i.test(title)) {
+      const said = Number(words.match(/(\d+) items?\b/)?.[1] ?? NaN);
+      if (Number.isFinite(said) && said > 0 && said !== parts.length) fromRecord.push(`Chronology: the button said ${said}, the draft shows ${parts.length}`);
+    }
+    if (/^Your story$/i.test(title)) {
+      const wants = parts.find((part) => /What you want/i.test(part.heading))?.text.trim() ?? "";
+      if ((run.journey.id === "T1" || run.journey.id === "T2") && !wants) fromRecord.push("Your story: \"What you want\" is empty");
+      const who = parts.find((part) => /Who is involved/i.test(part.heading))?.text ?? "";
+      if (run.journey.id === "T2" && !/Stoneline/i.test(who)) fromRecord.push(`Your story: "Who is involved" leaves out Stoneline (${who.replace(/\s+/g, " ").slice(0, 200)})`);
+    }
   }
   // Each saved draft, opened again from the list (the crash was on open as well as on create).
   if (await list()) {
@@ -938,6 +963,7 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
   await list();
   const shown = await run.screen("Drafts: each kind opened", [], true);
   run.add(shown.step, "Drafts: each kind opened", "(D) every draft kind opens", problems);
+  run.add(shown.step, `Drafts: what each is made of -- ${contents.join(" || ").slice(0, 2500)}`, "(A2) the drafts are made from the record: no file name, no empty line, the count is what the Chronology shows, what they want and every party", fromRecord);
 }
 
 /** The stated facts a page may not ask again once the story has given them (the Parties offer of the other party is how the name is taken, so it is not one). */

@@ -52,6 +52,13 @@ export type FormContext = {
    * storyPartyOffersOf, the Parties step's own offers. Their boxes say so, never "Missing".
    */
   storyWaits?: StoryWait[];
+  /**
+   * The case file as held, the story's values not yet confirmed included, and the checkpoint's sections the story is read
+   * from (round of 15 Dec 2026, A2): for a draft to show such a value marked "(from your story, not yet confirmed)". No
+   * form box reads them: a box is filled from `file`, the person's own facts only.
+   */
+  held?: CaseFile;
+  story?: { sections: Record<string, unknown> | undefined; signedIn: boolean };
 };
 
 /** One party detail the story gives, not yet confirmed: whose (the person's side or the other), which of them, and what. */

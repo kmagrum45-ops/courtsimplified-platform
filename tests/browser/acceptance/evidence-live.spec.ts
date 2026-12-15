@@ -204,6 +204,27 @@ for (const story of STORIES) {
       if (/\.pdf/i.test(draftText)) failed.push("the draft names a file");
       if (/Nothing listed yet/.test(draftText)) failed.push("the draft says \"Nothing listed yet\"");
 
+      // (A2) The Chronology and the Affidavit outline: each document by its exhibit number, label and date, never a file
+      // name; the Chronology's count on its button is what it shows.
+      for (const kind of ["Chronology", "Affidavit outline"]) {
+        await page.goto(`/cases/${caseId}/drafts`);
+        await passNotice(page);
+        const button = page.getByTestId("draft-start").filter({ hasText: kind }).first();
+        await button.waitFor({ state: "visible", timeout: 90_000 }).catch(() => {});
+        await expect(button).toBeEnabled({ timeout: 60_000 }).catch(() => {});
+        const said = Number((await button.innerText().catch(() => "")).match(/(\d+) items?\b/)?.[1] ?? NaN);
+        await button.click({ timeout: 30_000 }).catch(() => failed.push(`no "${kind}" draft to start`));
+        const opened = page.getByTestId("draft-editor");
+        await opened.waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
+        const parts = await opened.evaluate((node) => Array.from(node.querySelectorAll("ol > li")).map((item) => `${(item.querySelector('input[aria-label^="Heading for part"]') as HTMLInputElement | null)?.value ?? ""}\n${(item.querySelector("textarea") as HTMLTextAreaElement | null)?.value ?? ""}`)).catch(() => [] as string[]);
+        const text = parts.join("\n");
+        seen[kind] = flat(text).slice(0, 700);
+        await page.screenshot({ path: `${outDir}/evidence-${story.id}-${kind.toLowerCase().replace(/\s+/g, "-")}.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+        for (const doc of story.docs) if (!new RegExp(`Exhibit \\d+[A-Z]?: ${doc.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(text)) failed.push(`the ${kind} does not list "Exhibit N: ${doc.label}"`);
+        if (/\.pdf/i.test(text)) failed.push(`the ${kind} names a file`);
+        if (kind === "Chronology" && Number.isFinite(said) && said !== parts.length) failed.push(`the Chronology's button said ${said}, the draft shows ${parts.length}`);
+      }
+
       // The Case file page.
       await page.goto(`/cases/${caseId}/case-file`);
       await passNotice(page);
