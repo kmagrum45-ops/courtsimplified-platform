@@ -57,6 +57,8 @@ type Doc = { name: string; line: string; type: string; label: string; date: stri
 type Story = {
   id: "T1" | "T2";
   side: "suing" | "sued";
+  /** The city the case holds (story.location): page 2 draws nothing for a case with no city, as a real case always has one. */
+  city: string;
   story: string;
   docs: Doc[];
   element: { id: string; name: string };
@@ -70,7 +72,7 @@ type Story = {
 
 const STORIES: Story[] = [
   {
-    id: "T1", side: "suing",
+    id: "T1", side: "suing", city: "Ottawa",
     story: "I bought a used 2017 Honda Civic from a guy named TEST Jordan Pell on August 15 2026 for $9,800. His online ad and the bill of sale both said it was never in an accident and the transmission was fine. In early September the transmission died and I had it towed. The mechanic replaced the transmission for $4,350 on September 9. I want my $4,500.",
     docs: [
       { name: "TEST-A3-bill-of-sale.pdf", line: "TEST bill of sale, 2017 Honda Civic, $9,800, August 15, 2026, never in an accident.", type: "contract-agreement", label: "Bill of sale", date: "2026-08-15" },
@@ -82,7 +84,7 @@ const STORIES: Story[] = [
     draftSection: "Evidence to review",
   },
   {
-    id: "T2", side: "sued",
+    id: "T2", side: "sued", city: "London",
     story: "I'm being sued by TEST Grace Holt for $12,000 for a patio my company TEST Ruiz Landscaping built at her house in London. We finished the work in July and she paid the deposit by e-transfer. She says the patio cracked. The concrete came from TEST Stoneline Concrete Ltd. and their warranty letter says the mix was guaranteed. What do I do now?",
     docs: [
       { name: "TEST-C2-contract.pdf", line: "TEST contract, Ruiz Landscaping and Grace Holt, patio, $12,000, signed June 2, 2026.", type: "contract-agreement", label: "Patio contract", date: "2026-06-02" },
@@ -123,7 +125,7 @@ for (const story of STORIES) {
       const sued = story.side === "sued";
       const sections = {
         situation: { record: sued ? { where: "served", court: "small-claims" } : { where: "starting", court: "small-claims", filed: "nothing" } },
-        story: { text: story.story },
+        story: { text: story.story, location: { province: "Ontario", city: story.city } },
         ...(story.kind ? { builder: { initialAnswers: { "sc-orient-dispute-category": story.kind } } } : {}),
         flow: { elementStates: { [story.element.id]: { elementId: story.element.id, elementName: story.element.name, state: "not-yet" } } },
       };
