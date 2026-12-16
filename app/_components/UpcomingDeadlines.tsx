@@ -4,13 +4,21 @@
  * the own claim card's legal quote). The list is the one owner's (stepDeadlines.ts upcomingCaseDeadlines); each card under
  * it keeps its own deadline with its rule. Drawn only when there is more than one: with one, the step's card says it.
  *
+ * The saved case is the only source, at the step the Overview counts from (caseStep.ts stepOfCase), on every page that
+ * shows it: the Overview and page 2 (owner, 16 Dec 2026: page 2's "Your next step" reads the saved case through the one
+ * owner, never the dates typed on that visit). Each page passes the case; none passes a list of its own.
+ *
  * States no law of its own: each line is the deadline's date and the stage map's words for it. No model.
  */
-import type { CountedDeadline } from "../../src/lib/case-system/caseFile/stepDeadlines";
+import { upcomingCaseDeadlines } from "../../src/lib/case-system/caseFile/stepDeadlines";
+import { stepOfCase } from "../../src/lib/case-system/caseStep";
+import type { StagePathway } from "../../src/lib/case-system/stage-map/stageMap";
 import { formatForCourt } from "../../src/lib/case-system/dates";
 import { UPCOMING_DEADLINES_HEADING } from "../../src/lib/case-system/copy/flowCopy";
 
-export default function UpcomingDeadlines({ deadlines }: { deadlines: readonly CountedDeadline[] }) {
+export default function UpcomingDeadlines({ master, courtPath }: { master: unknown; courtPath: StagePathway | null }) {
+  if (!master || !courtPath) return null;
+  const deadlines = upcomingCaseDeadlines(master, courtPath, stepOfCase(master, courtPath) || null);
   if (deadlines.length < 2) return null;
   return (
     <div data-testid="upcoming-deadlines" className="rounded-2xl border border-[#d8e6df] bg-white p-4 text-sm text-[#16302b]">
