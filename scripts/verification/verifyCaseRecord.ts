@@ -163,9 +163,10 @@ check("the record gives every date as an answer", Object.keys(recordedDateAnswer
 
 // ---- Forms suggestions -------------------------------------------------------
 const yesNo = [{ value: true }, { value: false }];
-// 2026-10-14 audit: a Small Claims file number is saved as extra.claimNumber,
-// and a guided date whose year was guessed is offered, never recorded.
-check("a Small Claims court file number is read", readCaseRecord({ intakeData: { extra: { claimNumber: "SC-26-123" } } }, "small-claims").courtFileNumber === "SC-26-123");
+// 2026-10-14 audit, replaced by B2 (15 Dec 2026): the deleted SmallClaimsIntake's extra.claimNumber is not a source; a
+// Small Claims claim number is the case file's (claimNumberOf, test:court-office-one-owner check 3b).
+check("the old Small Claims copy (extra.claimNumber) is not read as the court file number", readCaseRecord({ intakeData: { extra: { claimNumber: "SC-26-123" } } }, "small-claims").courtFileNumber === "");
+// A guided date whose year was guessed is offered, never recorded.
 check(
   "a guided date with no year is not recorded as the person's date",
   Object.keys(readCaseRecord({ intakeAnswers: [{ questionId: "sc-date-claim-served", answerText: "October 1" }] }, "small-claims").dates).length === 0,

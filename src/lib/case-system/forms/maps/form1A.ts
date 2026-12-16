@@ -8,6 +8,7 @@
 import type { AdditionalParty, BoxEntry, FormContext, FormMapDefinition } from "../formMap";
 import type { Party } from "../../parties/parties";
 import { partyBoxes } from "../partyBoxes";
+import { claimNumberBox } from "../mapHelpers";
 
 export const ENTRIES_PER_1A = 3;
 
@@ -60,7 +61,7 @@ export const FORM_1A: FormMapDefinition = {
     fetched: "2026-11-14",
   },
   boxes: {
-    "Claim Number": { kind: "blank", why: "For the court office." },
+    "Claim Number": claimNumberBox("For the court office."),
     ...entry(0, { rep: { street: "Representative's Address, (street number, apartment, unit) 1", postal: "Representative's Postal code 1", email: "Representative's Email address 1", phone: "Representative's phone number 1" } }),
     ...entry(1, { rep: { street: "Representative's Address (street number, apartment number, unit) 2", postal: "Representative's postal code 2", email: "Representative's email address 2", phone: "Representative's phone number 2" } }),
     ...entry(2, { rep: { street: "Representative's Address (street number, apartment, unit) 3", postal: "Representative's postal code 3", email: "Representative's email address 3", phone: "Representative's phone number 3" } }),

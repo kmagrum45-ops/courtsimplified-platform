@@ -16,17 +16,16 @@
  */
 import { partyName, type Party } from "../../parties/parties";
 import type { FormMapDefinition } from "../formMap";
-import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { ownNameBox } from "./signerBoxes";
 import { SIDE_WORD_BOX } from "./form1B";
 
-const CLAIM_NUMBER = "the claim number (court file number)";
 const HEARING = "the hearing the request is about: its type (trial, motion, settlement conference and so on) and its date";
 const THE_REQUEST = "the Request to Change Attendance Method (Form 1B) objected to: the party who filed it, each person it is for, and the method it asks for (as written on the Form 1B served)";
 const REASONS = "the reasons for the objection, in the person's own words";
 
-const claimNumber = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
+const claimNumber = claimNumberBox();
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
 
 export const FORM_1C: FormMapDefinition = {

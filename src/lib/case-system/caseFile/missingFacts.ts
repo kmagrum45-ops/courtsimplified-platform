@@ -209,6 +209,8 @@ export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string; bringi
   { fact: "claimAgainstYouServedDate", question: SERVED_DATE_QUESTION["small-claims-10A"] },
   // Where the claim is filed (finding 5): the one source of the court office on page 2 (courtCity.ts).
   { fact: "courtLocation", question: "sc-court-office" },
+  // The claim number, once (B2, 15 Dec 2026): the one source of every form's claim-number boxes (claimNumber.ts).
+  { fact: "courtFileNumber", question: "sc-claim-number", bringing: "sc-claim-number-issued" },
   // In the words of the person's own side (Chrome on #580 (I)): the person bringing the case is asked whether the other
   // party has filed one, never "Have you filed a Defence" (situation.ts picks the same two by side).
   { fact: "defenceFiled", question: "sc-defendant-defence-filed", bringing: "sc-defence-filed" },

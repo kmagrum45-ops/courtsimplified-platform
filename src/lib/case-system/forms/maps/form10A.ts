@@ -11,7 +11,8 @@
  *     defendant. Whether anyone else on their side joins the claim is not held, so the Form 1A tick stays blank.
  *   - The "Defendant" boxes stay blank unless the record says who the claim is against. (7 Dec 2026, a3's finding: they
  *     held the case's other party. Replaced by the owner's decision of 11 Dec 2026, below.)
- *   - Boxes the record does not hold (the claim number) are blank, each with the fact it needs. The court office is the
+ *   - The claim number is the case's, from its one owner (round B2, 15 Dec 2026; the clerk gives a defendant's claim the
+ *     plaintiff's claim's court file number), blank with its reason while the record holds none. The court office is the
  *     case's, from its one owner (round B1, 15 Dec 2026), blank with its reason only while the record holds none.
  * Site owner, 11 Dec 2026 (replaces 7 Dec, a3): the "Defendant by Defendant's Claim" boxes are filled from whom the person
  * says their own claim is against (sc-own-claim-against): the person suing them (the case's other party, from
@@ -32,7 +33,7 @@ import { respondsToTheCase } from "../../caseFile/caseFile";
 import { otherPartyOf } from "../../caseFile/otherParty";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import type { BoxEntry, FormMapDefinition, FormContext } from "../formMap";
-import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, needsWording } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, needsWording } from "../mapHelpers";
 import { partyBoxes, type PartyBoxNames } from "../partyBoxes";
 import { PARTY_DETAILS, type Party, type PartyDetail } from "../../parties/parties";
 import { QUESTION_BANK } from "../../intake/questionBank";
@@ -49,7 +50,6 @@ const onlyForTheDefendant = (entries: Record<string, BoxEntry>): Record<string, 
 
 const person = (ctx: FormContext) => ctx.defendants[0];
 
-const CLAIM_NUMBER = "the claim number (court file number) for the defendant's claim";
 const AGAINST_WHOM = "who the defendant's claim is against (the plaintiff, or another person), and that party's details";
 const OTHERS_ON_SIDE = "whether anyone else on the person's side makes the defendant's claim with them";
 const OWN_REASONS = "the reasons for the person's own claim against the other party, in their own words (what happened, where, when), held apart from their defence";
@@ -59,7 +59,7 @@ const OWN_AMOUNT = "the principal amount of the person's own claim";
 const ownAnswer = (ctx: FormContext, id: "sc-own-claim-amount" | "sc-own-claim-for"): string => (ctx.file.answers?.[id] ?? "").trim();
 const REASON_BOXES = ["Reasons for claims and details. What happened? Where? When?", "Reasons for claims and details. What happened? Where? When? (Continued)"];
 const ownReasons = (ctx: FormContext) => splitToBoxes(PDF_FILE, REASON_BOXES, ownAnswer(ctx, "sc-own-claim-for"));
-const claimNumberBox = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
+const claimNumber = claimNumberBox();
 const signedOnTheDay = blank(FORM_BOX_WHY.writtenOnTheDay);
 
 /**
@@ -149,7 +149,7 @@ export const FORM_10A: FormMapDefinition = {
   },
   boxes: {
     // ---- Page 1: the court and the parties
-    "Claim Number, page 1": claimNumberBox,
+    "Claim Number, page 1": claimNumber,
     // The case's court office from its one owner (caseFile/courtCity.ts courtOfficeOf), as on every Small Claims form: for
     // the person being sued, the office on the claim they were served (site owner, 15 Dec 2026, round B1: T2's 10A was blank
     // while her 13A filled London).
@@ -172,9 +172,9 @@ export const FORM_10A: FormMapDefinition = {
     ...DEFENDANT_BOXES,
 
     // ---- Pages 2 and 3: the reasons for the person's own claim (not their defence: the record holds no such words yet)
-    "Claim number, page 2": claimNumberBox,
+    "Claim number, page 2": claimNumber,
     "Reasons for claims and details. What happened? Where? When?": { kind: "fill", fact: `answers["sc-own-claim-for"] (${OWN_REASONS})`, read: (ctx) => (ownAnswer(ctx, "sc-own-claim-for") ? ownReasons(ctx)[0] : null), missing: { what: "what your own claim is for", addAt: "amount" }, blankWhen: notTheDefendant },
-    "Claim number, page 3": claimNumberBox,
+    "Claim number, page 3": claimNumber,
     "Reasons for claims and details. What happened? Where? When? (Continued)": { kind: "fill", fact: `answers["sc-own-claim-for"], continued`, read: (ctx) => ownReasons(ctx)[1] || null, missing: { what: "", addAt: "amount" }, optional: true, blankWhen: notTheDefendant },
     "Additonal pages are attached because more room was needed": blank(FORM_BOX_WHY.pagesAttachedByHand),
 

@@ -864,10 +864,16 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
       run.add(filled.step, "Form 7A from my case", "(4.2) the opened form's court office, names and amount", problems);
     }
     // (B1) One court office on every form (round of 15 Dec 2026): T2's Form 10A said "not held in the case record" while her
-    // Form 13A filled London from the same case. Both opened as a person opens them; each name box must say London.
+    // Form 13A filled London from the same case. Both opened as a person opens them; both name boxes must say the same, and,
+    // when page 1 was given an office, that office. (The journey's story never says where the claim was filed, so page 1 is
+    // answered "I'm not sure" here, as the owner's rule for page-1 answers has it, and both boxes are blank with the same
+    // reason: live runs 49687746847 / 49687750844, which pinned "London" and failed. London, as the owner typed it in her
+    // Chrome test, is checked by the evidence run, whose T2 holds that answer.)
     if (journey.id === "T2") {
       const offices: string[] = [];
+      const names: string[] = [];
       const problems: string[] = [];
+      const officeGiven = run.given.find((given) => given.facts?.includes("courtLocation") && given.value !== NOT_SURE)?.value ?? "";
       for (const form of ["10A", "13A"]) {
         const button = page.locator(`[data-testid="fill-from-case"][data-form="small-claims/${form}"] [data-testid="fill-from-case-button"]:visible`).first();
         if (!(await button.isVisible().catch(() => false))) { problems.push(`no "Fill in Form ${form} from my case" on the Forms tab`); continue; }
@@ -876,10 +882,12 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
         if (!(await opened.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false))) { problems.push(`Form ${form} did not open`); continue; }
         const name = (await opened.locator('[data-testid="form-box"][data-box="Name of Small Claims Court"]').first().innerText({ timeout: 5_000 }).catch(() => "")).replace(/\s+/g, " ").trim();
         offices.push(`${form}: ${name || "nothing"}`);
-        if (!/London/i.test(name) || /not held/i.test(name)) problems.push(`Form ${form}'s court office box shows "${name || "nothing"}", not London`);
+        names.push(name);
+        if (officeGiven && (!name.toLowerCase().includes(officeGiven.toLowerCase()) || /not held/i.test(name))) problems.push(`Form ${form}'s court office box shows "${name || "nothing"}", not ${officeGiven} (given on page 1)`);
       }
+      if (names.length === 2 && names[0].replace(/^[^:]*:\s*/, "") !== names[1].replace(/^[^:]*:\s*/, "")) problems.push(`Forms 10A and 13A show different court offices ("${names[0]}" / "${names[1]}")`);
       const forms = await run.screen("Forms 10A and 13A from my case", [offices.join(" | ")], true);
-      run.add(forms.step, `Court office: ${offices.join(" | ") || "none read"}`, "(B1) one court office on every form: T2's Forms 10A and 13A both name London", problems);
+      run.add(forms.step, `Court office: ${offices.join(" | ") || "none read"}`, `(B1) one court office on every form: T2's Forms 10A and 13A show the same office${officeGiven ? `, ${officeGiven} as given on page 1` : ""}`, problems);
     }
   }
   // The case file page: visited so the counter records what it asks (it is not a table step).

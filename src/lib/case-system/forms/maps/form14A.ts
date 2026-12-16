@@ -12,7 +12,7 @@
  * Pure. States no law.
  */
 import type { FormMapDefinition } from "../formMap";
-import { blank, each } from "../mapHelpers";
+import { blank, claimNumberBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { OFFER_P, offerFootBoxes, offerHeadingBoxes } from "./offerBoxes";
 
@@ -35,7 +35,7 @@ export const FORM_14A: FormMapDefinition = {
   boxes: {
     // ---- Page 1: the court, the parties, "My name is", "I am the"
     ...offerHeadingBoxes("motion3[0]"),
-    [`${P}#subform[2].pag2[0].#subform[0].claimNumber[0]`]: blank(FORM_BOX_WHY.claimNumberNotHeld, "the claim number (court file number)"),
+    [`${P}#subform[2].pag2[0].#subform[0].claimNumber[0]`]: claimNumberBox(),
 
     // ---- "2. I offer to settle this action against (Name of party(ies)) on the following terms" (pages 1 and 2)
     [`${P}#subform[2].#subform[4].requestingParty[0]`]: blank(FORM_BOX_WHY.fillByHand, TO_WHOM),

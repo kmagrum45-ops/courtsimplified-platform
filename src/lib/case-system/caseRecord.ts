@@ -166,8 +166,9 @@ export function readCaseRecord(masterResult: unknown, courtPathColumn?: string |
     yourName: partyNames(changedFile.parties.recorded ? changedFile.parties.list : []).you || text(intake.yourName) || text(extra.yourName) || text(civil.yourName),
     // The case file's other party (a removal included); an older saved case's analysis copy only when it holds none (G1a).
     otherParty: otherPartyOfMaster(master, courtPath, changedFile),
-    // Small Claims saves its court file number as extra.claimNumber (SmallClaimsIntake).
-    courtFileNumber: text(civil.courtFileNumber) || text(extra.courtFileNumber) || text(intake.courtFileNumber) || text(extra.claimNumber),
+    // Civil's own form field. A Small Claims claim number is the case file's (caseFile/claimNumber.ts claimNumberOf, B2):
+    // extra.claimNumber, the deleted SmallClaimsIntake's copy that nothing writes, is no longer read.
+    courtFileNumber: text(civil.courtFileNumber) || text(extra.courtFileNumber) || text(intake.courtFileNumber),
     city: text(extra.yourCity) || text(extra.city) || text(civil.city),
     // The case file's one story owner (caseFile.ts storyWordsOfFile; Part 1.4): the saved story in the person's own words, else an older intake's words.
     story: storyWordsOfFile(changedFile),

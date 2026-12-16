@@ -40,6 +40,8 @@ export const FLOW_ANSWER_LABELS: Readonly<Record<string, string>> = {
   // The court office the claim is filed at (finding 5; #623's live run showed the line under its raw id). By its question
   // id: the fact is read only through the case file (test:case-file-guard).
   "sc-court-office": "Court office where the claim is filed",
+  // The claim number (B2, 15 Dec 2026): by its fact, so both sides' questions show under one label.
+  courtFileNumber: "Claim number",
   responseFacts: "The facts you disagree with",
   admission: "What you accept you owe",
   // The person being sued's own claim (site owner, 1 Dec 2026).
@@ -165,6 +167,9 @@ export const OWN_CLAIM_ANSWER_FEE = "If the plaintiff disputes your own claim, t
 export const OWN_CLAIM_CARD_HEADING = "Your own claim (a defendant's claim)";
 /** Beside a Questions page box the story answers (the own claim's amount and reasons): puts the story's words in the box. */
 export const USE_STORY_WORDS = "Use these words";
+/** Under page 1's claim-number question: the numbers read from the person's own court papers (B2, 15 Dec 2026), each with the
+ *  document it came from and the words it was read from; offered with the one control (UseSuggestion) until they say Yes. */
+export const CLAIM_NUMBER_FROM_DOCUMENTS = { from: "From your documents, not yet confirmed:", says: "it says" } as const;
 export const OWN_CLAIM_DEADLINE_PASSED = "That day has passed.";
 /** Asked once of the person being sued; only yes offers Form 10A. Both halves are the site owner's words (round of 10 Dec
  *  2026, Part 3.7: r. 10.01 (1) lets a defendant claim against the plaintiff, another person, or both). */

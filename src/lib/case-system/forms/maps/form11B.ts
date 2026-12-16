@@ -18,12 +18,11 @@
  * Pure. States no law.
  */
 import type { FormContext, FormMapDefinition } from "../formMap";
-import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { partyBoxes } from "../partyBoxes";
 import { onlyDebtorNameBoxes } from "./enforcementBoxes";
 
-const CLAIM_NUMBER = "the claim number (court file number)";
 const WHICH_DEFAULT = "which applies: the defendant was noted in default, or the defendant defaulted in a payment (and the document it was under, with its date)";
 const AGAINST = "which defendants were noted in default (the judgment is given against them)";
 const DEBT = "the debt: the principal amount claimed minus any payments received since the claim was issued";
@@ -31,7 +30,7 @@ const INTEREST = "the pre-judgment interest: the sum it is calculated on, the ra
 const COSTS = "the costs to date, including the cost of issuing the judgment, and the total";
 const POST_JUDGMENT = "the post-judgment interest rate";
 
-const claimNumber = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
+const claimNumber = claimNumberBox();
 const plaintiff = (ctx: FormContext) => ctx.plaintiffs[0];
 const defendant = (ctx: FormContext) => ctx.defendants[0];
 

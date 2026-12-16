@@ -2,6 +2,7 @@ import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
 import { sideWordsOf } from "@/src/lib/case-system/parties/parties";
 import { otherPartyOf } from "@/src/lib/case-system/caseFile/otherParty";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
+import { claimNumberOf } from "@/src/lib/case-system/caseFile/claimNumber";
 /**
  * Builds the exhibit book, and applies a numbering the user has confirmed.
  *
@@ -166,7 +167,8 @@ async function getGuidance(req: NextRequest) {
 
     const caseDetails = {
       title: master.persistedRecord?.title ?? "Untitled case",
-      courtFileNumber: record.courtFileNumber || null,
+      // Small Claims: the claim number's one owner (caseFile/claimNumber.ts, B2); Civil: its own form field.
+      courtFileNumber: (ownedCase.court_path === "small-claims" ? claimNumberOf(held).words : record.courtFileNumber) || null,
       /*
        * Not invented. A case with no recorded court name gets no court line on the
        * cover rather than a guess at which court it is in.

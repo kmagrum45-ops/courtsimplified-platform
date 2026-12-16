@@ -16,20 +16,19 @@
  */
 import { partyName, type Party } from "../../parties/parties";
 import type { BoxEntry, FormMapDefinition } from "../formMap";
-import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { ownNameBox, signerBlank } from "./signerBoxes";
 import { knownSideOf } from "../../caseFile/caseFile";
 import { sideWordsOf } from "../../caseFile/sideWords";
 
-const CLAIM_NUMBER = "the claim number (court file number)";
 const HEARING = "the hearing the request is about: its type (trial, motion, settlement conference and so on) and its date";
 const FOR_ME = "how the person asks to attend the hearing themselves: in person, by video conference or by telephone conference";
 const FOR_OTHERS = "anyone else whose attendance is to change (the person's representative or a witness): their name, who they are in the case, and how they would attend";
 const CONSENT = "whether all parties have consented to the request";
 const REASONS = "why the request is being made, in the person's own words";
 
-const claimNumber = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
+const claimNumber = claimNumberBox();
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
 
 /** "I am a … in this case": the person's side in the court's own word, from the side's one owner (caseFile/side.ts order,

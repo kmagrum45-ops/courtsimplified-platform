@@ -15,17 +15,16 @@
  * Pure. States no law.
  */
 import type { FormMapDefinition } from "../formMap";
-import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { creditorBoxes, moreThanOneDefendant, morePlaintiffsTick, onlyDebtorBoxes, onlyNameOf } from "./enforcementBoxes";
 
-const CLAIM_NUMBER = "the claim number (court file number)";
 const GARNISHEE = "the garnishee (the person or business that owes or will owe the debtor money, such as an employer or bank): their name, address, phone and email";
 const ISSUING_COURT = "the Small Claims Court that issues the garnishment, and its address (where the garnishee sends each payment)";
 const UNSATISFIED = "the amount unsatisfied on the judgment";
 const PAYMENT = "the date and amount of each payment, written by the garnishee when they pay";
 
-const claimNumber = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
+const claimNumber = claimNumberBox();
 
 export const FORM_20E: FormMapDefinition = {
   id: "small-claims/20E",

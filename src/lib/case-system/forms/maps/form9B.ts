@@ -16,11 +16,10 @@
  */
 import { partyName, type Party } from "../../parties/parties";
 import type { FormMapDefinition } from "../formMap";
-import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { ownNameBox } from "./signerBoxes";
 
-const CLAIM_NUMBER = "the claim number (court file number)";
 const REQUEST = "what the person asks the clerk to do: the person's own choice, ticked by hand";
 const WHICH_DEFENDANTS = "which defendants the person asks the clerk to note in default (those who did not file a Defence in time)";
 const PAYMENT = "the amount paid into court and the order, settlement or offer to settle it is paid under, with its date";
@@ -28,7 +27,7 @@ const LEGISLATION = "the statute or regulation, and its section, under which mon
 const OTHER = "any other request to the clerk, in the person's own words";
 
 const P = "form1[0].page1[0].body[0].";
-const claimNumber = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
+const claimNumber = claimNumberBox();
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
 
 /** The person using the site: the party the record marks as them. */

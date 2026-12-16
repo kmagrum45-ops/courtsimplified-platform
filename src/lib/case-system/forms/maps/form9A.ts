@@ -15,7 +15,7 @@
 import { partyName } from "../../parties/parties";
 import { respondsToTheCase } from "../../caseFile/caseFile";
 import type { AttachedSection, BoxEntry, FormMapDefinition, FormContext } from "../formMap";
-import { blank, courtOfficeDetailBoxes, courtOfficeNameBox } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox } from "../mapHelpers";
 import { isUnsureAnswer } from "../../caseFile/unsureAnswer";
 import { FORM_BOX_WHY, RESPONSE_MISSING, responseInYourWords } from "../../copy/formBoxCopy";
 import { partyBoxes } from "../partyBoxes";
@@ -36,8 +36,7 @@ const reasonsAttached = (ctx: FormContext): AttachedSection[] =>
 const plaintiff = (ctx: FormContext) => ctx.plaintiffs[0];
 const defendant = (ctx: FormContext) => ctx.defendants[0];
 
-const CLAIM_NUMBER = "the claim number (court file number) on the Plaintiff's Claim the person was served with";
-const claimNumberBox = { kind: "blank" as const, why: "The claim number is not held in the case record yet: copy it from the Plaintiff's Claim.", needsFact: CLAIM_NUMBER };
+const claimNumber = claimNumberBox();
 // The court office from its one owner (caseFile/courtCity.ts courtOfficeOf); blank, with this reason, while the record holds none.
 const COURT_NOT_HELD = "The court office is not held in the case record yet: copy it from the Plaintiff's Claim.";
 const courtNameBox = courtOfficeNameBox(COURT_NOT_HELD);
@@ -92,7 +91,7 @@ export const FORM_9A: FormMapDefinition = {
   },
   boxes: {
     // ---- Page 1: the court and the parties
-    "Claim Number page 1": claimNumberBox,
+    "Claim Number page 1": claimNumber,
     "Small Claims Court": courtNameBox,
     ...courtOfficeDetailBoxes("Small Claims Court Address", "Small Claims Court Phone number", COURT_NOT_HELD),
     "Additional plaintiff(s) listed on attached Form 1A": { kind: "fill", fact: "parties: more than one plaintiff", read: (ctx) => ctx.plaintiffs.length > 1, missing: { what: "", addAt: "parties" } },
@@ -111,7 +110,7 @@ export const FORM_9A: FormMapDefinition = {
     }, defendant, "defendants[0]", "the defendant", true),
 
     // ---- Page 2: on whose behalf, the response, and the reasons in the person's own words
-    "Claim Number, page 2": claimNumberBox,
+    "Claim Number, page 2": claimNumber,
     "Name(s) of defendant(s)": {
       kind: "fill", fact: "defendants[*] names (the person's side)",
       read: (ctx) => { const names = ctx.defendants.map(partyName); return names.length && names.every(Boolean) ? names.join("; ") : null; },
@@ -132,7 +131,7 @@ export const FORM_9A: FormMapDefinition = {
     "Reasons for disputing the claim and details": { kind: "fill", fact: "story (the person's own words)", read: (ctx) => reasons(ctx)[0], missing: { what: "what happened, in your own words", addAt: "story" }, blankWhen: notTheDefendant },
 
     // ---- Page 3: the reasons continued, why the person disagrees, the date and signature
-    "Claim Number, page 3": claimNumberBox,
+    "Claim Number, page 3": claimNumber,
     "Reasons for disputing the claim and details, continued": { kind: "fill", fact: "story, continued", read: (ctx) => reasons(ctx)[1], missing: { what: "", addAt: "story" }, optional: true, blankWhen: notTheDefendant },
     "Reasons for disagreeing with all or part of the claim": {
       kind: "blank", why: FORM_BOX_WHY.disagreeInYourWords,

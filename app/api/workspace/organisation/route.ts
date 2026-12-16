@@ -60,6 +60,8 @@ import { documentDateWords } from "@/src/lib/case-workspace/documentDate";
 import { SUGGESTION_SCAN_CHARS, suggestFromText, suggestionsWanted } from "@/src/lib/case-workspace/documentSuggestions";
 import { documentTypeById } from "@/src/lib/case-workspace/documentTypes";
 import { fileWasRead } from "@/src/lib/case-workspace/readStatus";
+import { claimNumberIn } from "@/src/lib/case-system/caseFile/claimNumber";
+import { documentLine, evidenceDocumentOfRow, evidenceRecordOf } from "@/src/lib/case-system/evidence/evidenceRecord";
 import { otherPartyOf } from "@/src/lib/case-system/caseFile/otherParty";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 import { DOCUMENT_TYPES } from "@/src/lib/case-workspace/documentTypes";
@@ -258,6 +260,37 @@ async function getOrganisation(req: NextRequest) {
      */
     const decisionRows = allDocuments.filter((row) => row.user_type === COURT_DECISION_TYPE);
     const documents = allDocuments.filter((row) => row.user_type !== COURT_DECISION_TYPE);
+
+    // ---- claim-number: what the case's court papers give as the claim number (round of 15 Dec 2026, B2) ----
+    /*
+     * Page 1's claim-number question offers these under its box, as suggestions the person uses or not (CLAUDE.md s. 4);
+     * nothing is saved here. Read by code (caseFile/claimNumber.ts claimNumberIn) from read documents that are court
+     * papers, by type or by their own words, never from an insurance "claim number". Each is named as the person named it
+     * (evidenceRecord.ts documentLine: "Exhibit 2: Plaintiff's Claim"), never by its file name. At most three.
+     */
+    if (view === "claim-number") {
+      const read = documents.filter((row) => fileWasRead(row.extraction_status));
+      const texts = new Map<string, string>();
+      if (read.length > 0) {
+        const { data: textRows } = await supabase
+          .from("workspace_document_text")
+          .select("document_id,extracted_text")
+          .eq("user_id", user.id)
+          .in("document_id", read.map((row) => row.id));
+        for (const row of textRows ?? []) if (row.extracted_text) texts.set(row.document_id, row.extracted_text);
+      }
+      const named = new Map(evidenceRecordOf(null, read.map(evidenceDocumentOfRow)).documents.map((doc) => [doc.id, documentLine(doc)]));
+      const seen = new Set<string>();
+      const suggestions: { value: string; words: string; document: string }[] = [];
+      for (const row of read) {
+        for (const found of claimNumberIn(texts.get(row.id)?.slice(0, SUGGESTION_SCAN_CHARS), row.user_type)) {
+          if (seen.has(found.value.toUpperCase()) || suggestions.length >= 3) continue;
+          seen.add(found.value.toUpperCase());
+          suggestions.push({ ...found, document: named.get(row.id) ?? "" });
+        }
+      }
+      return NextResponse.json({ suggestions });
+    }
 
     // ---- documents: the table, with its "Date needed" group ----
 

@@ -17,14 +17,13 @@
 import { partyName, type Party } from "../../parties/parties";
 import type { BoxEntry, FormContext, FormMapDefinition } from "../formMap";
 import { addressLine } from "../formContext";
-import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 
-const CLAIM_NUMBER = "the claim number (court file number)";
 const WITNESSES = "the witnesses the person plans to call: for each, their name, address, phone number and email address";
 const OTHERS = "the other people who know about the matters in dispute: for each, their name, address, phone number and email address";
 
-const claimNumber = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
+const claimNumber = claimNumberBox();
 const witness = blank(FORM_BOX_WHY.fillByHand, WITNESSES);
 const other = blank(FORM_BOX_WHY.fillByHand, OTHERS);
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
