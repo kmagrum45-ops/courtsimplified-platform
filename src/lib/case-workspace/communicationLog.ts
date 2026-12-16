@@ -139,6 +139,29 @@ export function communicationTimeline(entries: readonly Pick<CommunicationEntry,
   return entries.map((entry) => ({ date: entry.occurredOn, when: null, time: communicationTime(entry.occurredAtTime), title: entry.headline, detail: entry.summary, source: "timeline" as const }));
 }
 
+/** One row of a list of what the person recorded: a case event, or a Communication log entry. */
+export type RecordedStep<E> = { kind: "event"; event: E } | { kind: "communication"; entry: CommunicationEntry };
+
+/**
+ * The one order of a list of the case's events and the Communication log's entries (the Case file's "Steps you recorded",
+ * the Timeline's "What you have recorded"): by the day each happened, newest first, undated last, ties in the order given.
+ * The events route returns rows newest saved first, and #829 put the log after them, so T1's September 21 entry was listed
+ * below August 15 (live run 49920334445). `dayOf` gives an event's day ("2026-09-05", or "2026-09" for a month), or null.
+ */
+/** A case event's day for recordedSteps: its normalized date ("2026-09-05", or "2026-09"), else null. */
+export const eventDayOf = (event: { occurred_at_normalized: string | null }): string | null => event.occurred_at_normalized?.match(/^\d{4}-\d{2}(?:-\d{2})?/)?.[0] ?? null;
+
+export function recordedSteps<E>(events: readonly E[], dayOf: (event: E) => string | null, entries: readonly CommunicationEntry[]): RecordedStep<E>[] {
+  const rows: { step: RecordedStep<E>; day: string }[] = [
+    ...events.map((event) => ({ step: { kind: "event" as const, event }, day: dayOf(event) ?? "" })),
+    ...entries.map((entry) => ({ step: { kind: "communication" as const, entry }, day: `${entry.occurredOn}${entry.occurredAtTime ? `T${entry.occurredAtTime}` : ""}` })),
+  ];
+  return rows
+    .map((row, index) => ({ ...row, index }))
+    .sort((a, b) => (a.day === b.day ? a.index - b.index : !a.day ? 1 : !b.day ? -1 : a.day < b.day ? 1 : -1))
+    .map((row) => row.step);
+}
+
 export type CommunicationLog = {
   entries: CommunicationEntry[];
   counts: {

@@ -12,12 +12,16 @@
  *   4. The wiring, read from the source: the drafts page adds communicationTimeline to the timeline it hands the drafts;
  *      the Timeline's "What you have recorded" and the Case file's "Steps you recorded" fetch the log and show each entry by
  *      communicationWhen and its headline; the log's name is one constant (COMMUNICATION_LOG_NAME), never a copy.
+ *   5. recordedSteps, the one order of events and log entries: by the day each happened, newest first, undated last, ties
+ *      in the order given (the events route returns rows newest SAVED first; #829 listed T1's September 21 entry below
+ *      August 15). Both screens list through it.
  *
  * WHAT FAILURE THIS CATCHES: a log entry recorded and then missing from the Timeline, the Chronology, the Affidavit outline
- * or the Case file; a screen that words an entry's day or time its own way; the log's name copied into a screen.
+ * or the Case file; a screen that words an entry's day or time its own way; the log's name copied into a screen; a log
+ * entry listed out of date order among the events.
  */
 import { readFileSync } from "node:fs";
-import { buildCommunicationLog, communicationTimeline, communicationWhen, toEntry, type CommunicationRow } from "../../src/lib/case-workspace/communicationLog";
+import { buildCommunicationLog, communicationTimeline, communicationWhen, eventDayOf, recordedSteps, toEntry, type CommunicationRow } from "../../src/lib/case-workspace/communicationLog";
 import { chronologyDraft } from "../../src/lib/case-system/drafts/caseDrafts";
 
 let failed = 0;
@@ -55,9 +59,23 @@ const caseFile = read("app/cases/[id]/case-file/page.tsx");
 const workspace = read("app/cases/_components/CaseWorkspace.tsx");
 check("4. the drafts page hands the drafts the log through communicationTimeline", /view=communications/.test(drafts) && /entries\.push\(\.\.\.communicationTimeline\(/.test(drafts) && drafts.indexOf("communicationTimeline(") < drafts.indexOf("setTimeline(entries)"));
 check("4. the Timeline's \"What you have recorded\" shows each entry by communicationWhen and its headline", /view=communications/.test(timelineTab) && /data-testid="recorded-communication"/.test(timelineTab) && /communicationWhen\(entry\)/.test(timelineTab) && /entry\.headline/.test(timelineTab) && /events\.length === 0 && communications\.length === 0/.test(timelineTab));
-check("4. the Case file's \"Steps you recorded\" shows each entry the same way", /view=communications/.test(caseFile) && /communicationWhen\(entry\)/.test(caseFile) && /entry\.headline/.test(caseFile));
+check("4. the Case file's \"Steps you recorded\" shows each entry the same way", /view=communications/.test(caseFile) && /communicationWhen\(step\.entry\)/.test(caseFile) && /step\.entry\.headline/.test(caseFile));
 check("4. no screen words an entry's time its own way", ![drafts, timelineTab, caseFile].some((code) => /occurredAtTime/.test(code)));
 check("4. the log's name is one constant", [timelineTab, workspace].every((code) => /COMMUNICATION_LOG_NAME/.test(code)) && ![timelineTab, workspace, caseFile, drafts].some((code) => /["'>]Communication log["'<]/.test(code)));
+
+// 5.
+type Ev = { id: string; occurred_at_normalized: string | null };
+const EVENTS: Ev[] = [
+  { id: "sept20", occurred_at_normalized: "2026-09-20" },
+  { id: "aug15", occurred_at_normalized: "2026-08-15" },
+  { id: "undated", occurred_at_normalized: null },
+  { id: "dec01", occurred_at_normalized: "2026-12-01T00:00:00+00:00" },
+];
+const LOGGED = buildCommunicationLog([{ id: "sept21", occurredOn: "2026-09-21", occurredAtTime: null, direction: "received", otherParty: null, method: "phone", summary: "They got my letter.", documentId: null }]).entries;
+const order = recordedSteps(EVENTS, eventDayOf, LOGGED).map((step) => (step.kind === "event" ? step.event.id : step.entry.id));
+check("5. events and log entries in one list, newest day first, undated last", JSON.stringify(order) === JSON.stringify(["dec01", "sept21", "sept20", "aug15", "undated"]), JSON.stringify(order));
+check("5. an event's day is its normalized date or month", eventDayOf({ occurred_at_normalized: "2026-09" }) === "2026-09" && eventDayOf({ occurred_at_normalized: "September" }) === null);
+check("5. both screens list events and log entries through recordedSteps", [timelineTab, caseFile].every((code) => /recordedSteps\(events( \?\? \[\])?, eventDayOf, communications\)/.test(code)) && ![timelineTab, caseFile].some((code) => /communications\.map\(/.test(code)));
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
 console.log("\nAll communication log checks passed.");

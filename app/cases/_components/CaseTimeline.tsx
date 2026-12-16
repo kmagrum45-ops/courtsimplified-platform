@@ -27,7 +27,7 @@
  */
 
 import { formatForPerson, isRealIsoDate } from "@/src/lib/case-system/dates";
-import { COMMUNICATION_LOG_NAME, communicationWhen, type CommunicationEntry } from "@/src/lib/case-workspace/communicationLog";
+import { COMMUNICATION_LOG_NAME, communicationWhen, eventDayOf, recordedSteps, type CommunicationEntry } from "@/src/lib/case-workspace/communicationLog";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
@@ -488,7 +488,8 @@ export default function CaseTimeline({
           </p>
         ) : (
           <ul className="mt-4 space-y-3">
-            {events.map((event) => (
+            {/* Events and log entries in one list, by the day each happened (communicationLog.ts recordedSteps). */}
+            {recordedSteps(events, eventDayOf, communications).map((step) => step.kind === "event" ? (() => { const event = step.event; return (
               <li
                 key={event.id}
                 data-testid="recorded-event"
@@ -516,8 +517,7 @@ export default function CaseTimeline({
                   </p>
                 ) : null}
               </li>
-            ))}
-            {communications.map((entry) => (
+            ); })() : (() => { const entry = step.entry; return (
               <li key={entry.id} data-testid="recorded-communication" className="rounded-2xl border border-[#d8e6df] bg-white p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <p className="font-bold text-[#10231f]">{entry.headline}</p>
@@ -526,7 +526,7 @@ export default function CaseTimeline({
                 <p className="mt-2 text-sm text-[#4f685f]">{entry.summary}</p>
                 <p className="mt-2 text-xs text-[#4f685f]">{COMMUNICATION_LOG_NAME}</p>
               </li>
-            ))}
+            ); })())}
           </ul>
         )}
       </section>
