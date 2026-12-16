@@ -44,6 +44,7 @@ loss is on the screens below.
 | "What we have so far" (Overview and Forms tab) | app/cases/_components/CaseFilePanel.tsx:68 (slotText) | the stored words, no weekday | through slotText (below) |
 | `slotText`, every screen that shows a slot (page 2 review lines src/lib/case-system/flow/reviewLines.ts:57; page 1 src/lib/case-system/intake/asker.ts:31, app/_components/AskedField.tsx:51; the review app/_components/IntakeReviewPanel.tsx:346; the step's waiting line app/builder/_components/StageAnswerPanel.tsx:2055) | src/lib/case-system/caseFile/caseFile.ts:1554 | a court day held in words passed through as stored | the day in the caller's format with its time; a caller asking for the stored value (`iso => iso`) gets the stored words |
 | Case file tab | app/cases/[id]/case-file/page.tsx | the conference not shown at all | "Key dates in your case", the Timeline's own list (keyDatesOf, dayWithTime) |
+| Key dates list, one for the Timeline and the Case file (new) | app/cases/_components/keyDateLines.ts | each screen built its own lines | keyDateLines: keyDatesOf, each day as dayWithTime with formatForPerson |
 | Drafts (Chronology, Affidavit outline) | src/lib/case-system/drafts/recordDrafts.ts:130, src/lib/case-system/drafts/caseDrafts.ts:190 | day and time, court format | unchanged |
 | The AI's fact list | src/lib/case-system/caseRecord.ts:278 | ISO day and time | unchanged (not shown) |
 
