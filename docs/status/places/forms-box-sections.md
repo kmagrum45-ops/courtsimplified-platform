@@ -26,8 +26,8 @@ not printed. Both are listed in the report to the owner.
 
 **Stored (2 places).**
 
-- `src/lib/case-system/forms/formMap.ts` `FillBox`, `BlankBox`: the optional `section?: string`, the words printed by the
-  box on its page (new; agreed with Lane A, 16 Dec, who reads exactly this field).
+- `src/lib/case-system/forms/formMap.ts` `FillBox`, `BlankBox`: the optional `section?: string` (Lane A's #830, already
+  on main; this branch does not change the file). The maps fill it.
 - `src/lib/case-system/forms/maps/boxSections.ts` (new): `withSections(sections, boxes)`, which gives each named entry
   its section, as a copy (an entry object shared by two boxes is never changed). It throws on a section for a box the
   map does not have.
@@ -64,14 +64,19 @@ how many boxes get a section.
 
 14A, 14B, 14C and 20R also have one of Lane A's 6 groups; those boxes get no section from this branch.
 
-**Checked (1 place).** `scripts/verification/verifyFormMaps.ts` (`test:form-maps`): every word of every section is
-printed on its box's own PDF page, apart from the count and "tick box"; "tick box" appears only on a check box. It
-includes a negative control. The uniqueness check is Lane A's, in their label PR, case-insensitive across every
-mapped form. There is one copy of it, so this branch adds none.
+**Checked (2 places).**
 
-**Shown (1 place, Lane A's, unchanged in this branch).** `app/_components/FilledForm.tsx:100` shows each box's label
-through `src/lib/case-system/forms/boxLabel.ts` `boxLabel`. Lane A changes `boxLabel` to show "<label> - <section>"
-where a label is shared and the entry has a section. No other screen draws a box's name. The download
+- `scripts/verification/verifyFormMaps.ts` (`test:form-maps`) check 8: every word of every section is printed on its
+  box's own PDF page, apart from the count and "tick box"; "tick box" appears only on a check box. It includes a
+  negative control.
+- `scripts/verification/verifyBoxLabels.ts` (`test:box-labels`) check 6, Lane A's uniqueness check: no two boxes on one
+  form read the same, capitals ignored. This branch empties its `WAITING_FOR_SECTIONS` list (123 lines deleted). With
+  the sections in place, the check passes with nothing waiting. It is the one uniqueness check, so this branch adds no
+  other.
+
+**Shown (1 place, Lane A's, unchanged in this branch).** `app/_components/FilledForm.tsx` shows each box's label
+through `src/lib/case-system/forms/boxLabel.ts` `boxLabel(map, box)` (#830), which shows "<label> - <section>" where
+a label is shared and the entry has a section. No other screen draws a box's name. The download
 (`app/api/cases/forms/filled/route.ts`) fills by box name and draws no labels.
 
 ## How searched
