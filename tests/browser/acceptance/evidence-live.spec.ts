@@ -152,7 +152,9 @@ for (const story of STORIES) {
           courtPath: "small-claims", province: "Ontario",
           intakeCheckpoint: { version: 1, courtPath: "small-claims", flowId: caseId, revision, sections },
           workflowStatus: { intakeCompleted: true, intakeReview: { version: 1, reviewedRevision: revision, confirmedRevision: revision } },
-          guidanceInputRevision: revision,
+          // No `guidanceInputRevision`: a Small Claims case never has one (its next step is built from the record; intakeReview.ts
+          // caseGuidanceReady). Seeded, it made the case look like a Civil one with saved guidance, so an answer added on page 1
+          // after Confirm locked the Forms tab ("Your next steps were made before your latest answer"; run 49701810748).
         },
       });
       if (error) throw new Error(`could not seed the case: ${error.message}`);
@@ -317,6 +319,15 @@ for (const story of STORIES) {
           await offer.getByTestId("flow-claim-number-use").click();
           await expect(page.getByTestId(`flow-answer-${CLAIM_NUMBER_QUESTION}`)).toHaveValue(paper.number, { timeout: 30_000 }).catch(() => failed.push("\"Yes\" did not put the number in the box"));
           await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+          // "Yes" saves it through the page's own save: the saved case holds it (run 49701810748: the Forms tab's list did not).
+          let savedAnswers: Record<string, unknown> = {};
+          for (let tries = 0; tries < 20 && savedAnswers[CLAIM_NUMBER_QUESTION] !== paper.number; tries++) {
+            const { data } = await admin.from("cases").select("master_result").eq("id", caseId).single();
+            savedAnswers = ((data?.master_result as { intakeCheckpoint?: { sections?: { builder?: { initialAnswers?: Record<string, unknown> } } } } | null)?.intakeCheckpoint?.sections?.builder?.initialAnswers) ?? {};
+            if (savedAnswers[CLAIM_NUMBER_QUESTION] !== paper.number) await page.waitForTimeout(1_000);
+          }
+          seen["Claim number saved"] = savedAnswers[CLAIM_NUMBER_QUESTION] === paper.number ? paper.number : `not saved (saved answers: ${Object.keys(savedAnswers).join(", ") || "none"})`;
+          if (savedAnswers[CLAIM_NUMBER_QUESTION] !== paper.number) failed.push(`"Yes" did not save the claim number (${seen["Claim number saved"]})`);
           // The forms she files, opened on the Forms tab as a person opens them; 10A only when it is offered (her own claim).
           await page.goto(`/cases/${caseId}/forms`);
           await passNotice(page);
